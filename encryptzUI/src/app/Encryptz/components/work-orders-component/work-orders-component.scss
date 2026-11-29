@@ -1320,16 +1320,38 @@
   .material-icons { font-size: 12px; } }
 
 /* Images in detail */
-.image-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
+.image-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+.img-item { min-width: 0; }
 .img-thumb {
   position: relative; aspect-ratio: 1; border-radius: 8px; overflow: hidden;
+  display: block; width: 100%; padding: 0; border: 0; cursor: zoom-in;
   background: #f1f5f9;
   img { width: 100%; height: 100%; object-fit: cover; }
+  &:focus-visible { outline: 3px solid #3b82f6; outline-offset: 2px; }
 }
+.img-uploaded-at { margin-top: 5px; font-size: 11px; color: #64748b; }
 .img-type-tag {
   position: absolute; bottom: 0; left: 0; right: 0; text-align: center;
   font-size: 10px; font-weight: 600; color: #fff;
   background: rgba(0,0,0,.5); padding: 3px;
+}
+.wo-image-preview-overlay {
+  position: fixed; inset: 0; z-index: 2200; display: flex; align-items: center;
+  justify-content: center; padding: 24px; background: rgba(15, 23, 42, .88);
+}
+.wo-image-preview {
+  position: relative; display: flex; flex-direction: column; align-items: center;
+  gap: 12px; max-width: 95vw; max-height: 95vh;
+  img { max-width: 92vw; max-height: 82vh; object-fit: contain; border-radius: 8px; }
+}
+.wo-image-preview-close {
+  position: absolute; top: -14px; right: -14px; z-index: 1; width: 36px; height: 36px;
+  border: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: #fff; color: #1e293b; cursor: pointer;
+}
+.wo-image-preview-meta {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px;
+  color: #f8fafc; font-size: 13px;
 }
 
 /* Work Order action buttons */
@@ -1870,6 +1892,12 @@
   display: inline-flex; align-items: center; gap: 5px;
   padding: 6px 12px; background: #FEF3C7; border: 1px solid #FDE68A;
   border-radius: 8px; font-size: 12px; font-weight: 500; color: #B45309;
+  .material-icons { font-size: 15px; }
+}
+.attendance-required-hint {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 6px 12px; background: #fff7ed; border: 1px solid #fed7aa;
+  border-radius: 8px; font-size: 12px; font-weight: 600; color: #c2410c;
   .material-icons { font-size: 15px; }
 }
 

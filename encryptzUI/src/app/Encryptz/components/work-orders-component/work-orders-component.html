@@ -1151,9 +1151,19 @@
  <div class="dm-tab-content">
  <div class="image-grid">
  @for (img of detailData()?.images; track img.imageId) {
- <div class="img-thumb">
- <img [src]="img.imageData || img.imagePath" [alt]="img.imageType" loading="lazy" />
+ <div class="img-item">
+ <button class="img-thumb" type="button" (click)="openDetailImage(img)"
+ [attr.aria-label]="'View full image: ' + (img.imageType || 'service image')">
+ <img [src]="img.imageData || img.imagePath" [alt]="img.imageType || 'Service image'" loading="lazy" />
  <span class="img-type-tag">{{ img.imageType }}</span>
+ </button>
+ <div class="img-uploaded-at">
+ @if (img.uploadedAt || img.UploadedAt) {
+ <span>Uploaded {{ (img.uploadedAt || img.UploadedAt) | date:'dd MMM yyyy, h:mm a' }}</span>
+ } @else {
+ <span>Upload time unavailable</span>
+ }
+ </div>
  </div>
  }
  </div>
@@ -1198,12 +1208,19 @@
  <button
  class="btn-action btn-complete"
  type="button"
- title="Complete Work"
+ [title]="canWork() ? 'Complete Work' : 'Check in before completing work'"
  aria-label="Complete Work"
+ [disabled]="!canWork()"
  (click)="openCompleteFromDetail($event)"
  >
  <span class="material-icons">check_circle</span> Complete
  </button>
+ }
+ @if (!canWork()) {
+ <div class="attendance-required-hint">
+ <span class="material-icons">login</span>
+ Check in before completing this work order.
+ </div>
  }
  @if (hasPendingParts()) {
  <div class="pending-parts-hint">
@@ -1224,6 +1241,27 @@
  }
  </div>
 }
+
+ @if (detailImagePreview()) {
+  <div class="wo-image-preview-overlay" (click)="closeDetailImage()">
+  <div class="wo-image-preview" role="dialog" aria-modal="true" aria-label="Full-size service image"
+  (click)="$event.stopPropagation()">
+  <button class="wo-image-preview-close" type="button" aria-label="Close image" (click)="closeDetailImage()">
+  <span class="material-icons">close</span>
+  </button>
+  <img [src]="detailImageSrc(detailImagePreview())"
+  [alt]="detailImagePreview()?.imageType || detailImagePreview()?.ImageType || 'Service image'" />
+  <div class="wo-image-preview-meta">
+  <strong>{{ detailImagePreview()?.imageType || detailImagePreview()?.ImageType || 'Service image' }}</strong>
+  @if (detailImagePreview()?.uploadedAt || detailImagePreview()?.UploadedAt) {
+  <span>Uploaded {{ (detailImagePreview()?.uploadedAt || detailImagePreview()?.UploadedAt) | date:'dd MMM yyyy, h:mm a' }}</span>
+  } @else {
+  <span>Upload time unavailable</span>
+  }
+  </div>
+  </div>
+  </div>
+ }
 
 <!--â•â•â•SPAREREQUESTDIALOGâ•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•-->
 @if (showSpareDialog()) {
@@ -1498,14 +1536,15 @@
  </label>
  <div class="adv-input-wrap">
  <input type="number" class="sp-advance-input" min="0" placeholder="0"
+ [disabled]="spareRequestSubmitted()"
  [ngModel]="spareAdvanceAmount()"
  (ngModelChange)="spareAdvanceAmount.set($event > 0 ? $event : null)" />
  <div class="adv-method-toggle">
- <button type="button" [class.active]="spareAdvanceMethod() === 'Cash'"
+ <button type="button" [disabled]="spareRequestSubmitted()" [class.active]="spareAdvanceMethod() === 'Cash'"
  (click)="spareAdvanceMethod.set('Cash')">
  <span class="material-icons">payments</span> Cash
  </button>
- <button type="button" [class.active]="spareAdvanceMethod() === 'UPI'"
+ <button type="button" [disabled]="spareRequestSubmitted()" [class.active]="spareAdvanceMethod() === 'UPI'"
  (click)="spareAdvanceMethod.set('UPI')">
  <span class="material-icons">qr_code_2</span> UPI
  </button>
@@ -1528,7 +1567,7 @@
  class="sp-submit"
  type="button"
  (click)="submitSpareRequest()"
- [disabled]="spareSubmitting() || spareCart().length === 0 || hasInvalidCustomParts()"
+ [disabled]="spareSubmitting() || (spareRequestSubmitted() ? (spareAdvanceAmount() || 0) <= 0 : spareCart().length === 0 || hasInvalidCustomParts())"
  >
  @if (spareSubmitting()) {
  <span class="mini-spin white"></span> Submitting...
