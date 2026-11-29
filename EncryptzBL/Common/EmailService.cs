@@ -1,6 +1,5 @@
 using EncryptzBL.Common.Provisioning;
 using EncryptzBL.Common.Tenant;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using System.Net;
 using System.Net.Mail;
@@ -8,19 +7,17 @@ using System.Threading.Tasks;
 
 namespace EncryptzBL.Common
 {
-    /// <summary>The mail server as it is used: each value from Platform Admin > Settings, else from the Smtp section of appsettings.json.</summary>
+    /// <summary>The mail server as configured in Platform Admin settings.</summary>
     public sealed record SmtpOptions(string Host, int Port, bool EnableSsl, string UserName, string Password, string FromEmail, string FromName);
 
     public class EmailService : IEmailService
     {
-        private readonly IConfiguration _config;
         private readonly PlatformSettingsReader _settings;
         private readonly ITenantSecretProtector _protector;
         private readonly ILogger<EmailService> _logger;
 
-        public EmailService(IConfiguration config, PlatformSettingsReader settings, ITenantSecretProtector protector, ILogger<EmailService> logger)
+        public EmailService(PlatformSettingsReader settings, ITenantSecretProtector protector, ILogger<EmailService> logger)
         {
-            _config = config;
             _settings = settings;
             _protector = protector;
             _logger = logger;
@@ -28,7 +25,7 @@ namespace EncryptzBL.Common
 
         public async Task SendEmailAsync(string to, string subject, string body, bool isHtml = true)
         {
-            var smtp = Resolve(await _settings.ReadAll(), _config.GetSection("Smtp"), Unprotect);
+            var smtp = Resolve(await _settings.ReadAll(), Unprotect);
 
             using (var client = new SmtpClient(smtp.Host, smtp.Port))
             {
@@ -48,27 +45,42 @@ namespace EncryptzBL.Common
             }
         }
 
-        /// <summary>A setting that is set wins; an empty one falls back to appsettings.json (Smtp section).</summary>
-        internal static SmtpOptions Resolve(IReadOnlyDictionary<string, string> settings, IConfiguration smtpSection, Func<string, string> unprotect)
+        /// <summary>SMTP configuration is read only from MainDB PlatformSettings.</summary>
+        internal static SmtpOptions Resolve(IReadOnlyDictionary<string, string> settings, Func<string, string> unprotect)
         {
-            string Pick(string key, string configKey)
-                => settings.TryGetValue(key, out var v) && !string.IsNullOrWhiteSpace(v) ? v.Trim() : smtpSection[configKey] ?? "";
+            string Required(string key)
+            {
+                if (!settings.TryGetValue(key, out var value) || string.IsNullOrWhiteSpace(value))
+                    throw new InvalidOperationException($"Mail setting '{key}' is missing from Platform Admin settings.");
+                return value.Trim();
+            }
 
-            var password = settings.TryGetValue(PlatformSettingRules.SmtpPassword, out var stored) && !string.IsNullOrWhiteSpace(stored)
-                ? unprotect(stored)
-                : smtpSection["Password"] ?? "";
+            var encryptedPassword = Required(PlatformSettingRules.SmtpPassword);
+            if (!settings.TryGetValue(PlatformSettingRules.SmtpPort, out var portText)
+                || !int.TryParse(portText, out var port) || port < 1 || port > 65535)
+                throw new InvalidOperationException("A valid SMTP port is required in Platform Admin settings.");
 
+            var sslText = settings.TryGetValue(PlatformSettingRules.SmtpEnableSsl, out var configuredSsl)
+                ? configuredSsl
+                : "";
+            var enableSsl = true;
+            if (!string.IsNullOrWhiteSpace(sslText) && !bool.TryParse(sslText, out enableSsl))
+                throw new InvalidOperationException("The SMTP SSL setting is invalid in Platform Admin settings.");
+            var fromName = settings.TryGetValue(PlatformSettingRules.SmtpFromName, out var configuredFromName)
+                && !string.IsNullOrWhiteSpace(configuredFromName)
+                    ? configuredFromName.Trim()
+                    : "Service Management";
             return new SmtpOptions(
-                Pick(PlatformSettingRules.SmtpHost, "Host"),
-                int.TryParse(Pick(PlatformSettingRules.SmtpPort, "Port"), out var port) ? port : 587,
-                !bool.TryParse(Pick(PlatformSettingRules.SmtpEnableSsl, "EnableSsl"), out var ssl) || ssl,
-                Pick(PlatformSettingRules.SmtpUserName, "UserName"),
-                password,
-                Pick(PlatformSettingRules.SmtpFromEmail, "FromEmail"),
-                Pick(PlatformSettingRules.SmtpFromName, "FromName"));
+                Required(PlatformSettingRules.SmtpHost),
+                port,
+                enableSsl,
+                Required(PlatformSettingRules.SmtpUserName),
+                unprotect(encryptedPassword),
+                Required(PlatformSettingRules.SmtpFromEmail),
+                fromName);
         }
 
-        /// <summary>The stored password; one that cannot be decrypted (another Tenant:SecretKey) is not used.</summary>
+        /// <summary>The stored password; a decryption failure is surfaced instead of using another source.</summary>
         private string Unprotect(string stored)
         {
             try
@@ -77,8 +89,8 @@ namespace EncryptzBL.Common
             }
             catch (Exception ex)
             {
-                _logger.LogWarning("The mail password of Platform Admin could not be decrypted ({ExceptionType}); appsettings.json is used", ex.GetType().Name);
-                return _config["Smtp:Password"] ?? "";
+                _logger.LogWarning("The mail password of Platform Admin could not be decrypted ({ExceptionType})", ex.GetType().Name);
+                throw new InvalidOperationException("The mail password in Platform Admin settings could not be decrypted.", ex);
             }
         }
     }

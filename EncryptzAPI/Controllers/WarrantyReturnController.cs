@@ -48,7 +48,7 @@ namespace EncryptzAPI.Controllers
 
         [MenuRight("/complaints/warranty", MenuRightKind.Edit)]
         [HttpPut("status")]
-        [Authorize(Roles = "Admin,Manager")]
+        [Authorize(Roles = "Admin,ServiceManager,Manager")]
         public async Task<IActionResult> UpdateStatus([FromBody] WarrantyReturnStatusDto dto)
         {
             var result = await _service.UpdateStatus(dto, GetUserId());

@@ -6,9 +6,8 @@
 
      PublicUrl       the address used in the links of mails (invite links)
      SmtpHost / SmtpPort / SmtpEnableSsl / SmtpUserName / SmtpPassword / SmtpFromEmail / SmtpFromName
-                     the mail server. Empty = the Smtp section of appsettings.json is used, so
-                     nothing changes until a value is set. SmtpPassword is stored encrypted by the
-                     API (Tenant:SecretKey) and never shown again.
+                     the mail server. Email sending requires these values in PlatformSettings.
+                     SmtpPassword is stored encrypted by the API (Tenant:SecretKey) and never shown again.
    ============================================================================= */
 SET NOCOUNT ON;
 SET XACT_ABORT ON;

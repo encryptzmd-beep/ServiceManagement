@@ -4,3 +4,13 @@ GET {{EncryptzAPI_HostAddress}}/weatherforecast/
 Accept: application/json
 
 ###
+
+### Request a registration email verification code
+POST {{EncryptzAPI_HostAddress}}/api/Auth/send-registration-email-otp
+Content-Type: application/json
+Accept: application/json
+
+{
+  "email": "new-user@example.com",
+  "customerPortal": false
+}

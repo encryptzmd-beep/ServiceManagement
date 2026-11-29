@@ -1,7 +1,6 @@
 using EncryptzBL.Common;
 using EncryptzBL.Common.Provisioning;
 using EncryptzBL.Infrastructure.Wallet;
-using Microsoft.Extensions.Configuration;
 using Xunit;
 
 namespace EncryptzTests
@@ -17,13 +16,6 @@ namespace EncryptzTests
             Assert.NotNull(dir);
             return File.ReadAllText(Path.Combine(dir!, "EncryptzAPI", "Database", "MainDB", "30_Platform_Url_And_Mail_Settings.sql"));
         }
-
-        private static IConfiguration AppSettingsSmtp() => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            ["Smtp:Host"] = "smtp.gmail.com", ["Smtp:Port"] = "587", ["Smtp:EnableSsl"] = "true",
-            ["Smtp:UserName"] = "app@x.com", ["Smtp:Password"] = "from-appsettings",
-            ["Smtp:FromEmail"] = "app@x.com", ["Smtp:FromName"] = "App"
-        }).Build().GetSection("Smtp");
 
         // ── the script ──
 
@@ -94,10 +86,10 @@ namespace EncryptzTests
         // ── which value is used ──
 
         [Fact]
-        public void Empty_mail_settings_use_appsettings()
+        public void Empty_mail_settings_do_not_fall_back_to_appsettings()
         {
-            var o = EmailService.Resolve(new Dictionary<string, string> { ["SmtpHost"] = "", ["SmtpPassword"] = "" }, AppSettingsSmtp(), _ => "never");
-            Assert.Equal(new SmtpOptions("smtp.gmail.com", 587, true, "app@x.com", "from-appsettings", "app@x.com", "App"), o);
+            Assert.Throws<InvalidOperationException>(() =>
+                EmailService.Resolve(new Dictionary<string, string> { ["SmtpHost"] = "", ["SmtpPassword"] = "" }, _ => "never"));
         }
 
         [Fact]
@@ -109,7 +101,7 @@ namespace EncryptzTests
                 ["SmtpUserName"] = "u@encryptz.in", ["SmtpPassword"] = "CIPHER",
                 ["SmtpFromEmail"] = "noreply@encryptz.in", ["SmtpFromName"] = "Encryptz"
             };
-            var o = EmailService.Resolve(settings, AppSettingsSmtp(), c => c == "CIPHER" ? "plain" : "wrong");
+            var o = EmailService.Resolve(settings, c => c == "CIPHER" ? "plain" : "wrong");
             Assert.Equal(new SmtpOptions("mail.encryptz.in", 465, false, "u@encryptz.in", "plain", "noreply@encryptz.in", "Encryptz"), o);
         }
 

@@ -465,6 +465,23 @@ BEGIN
 END
 GO
 
+CREATE OR ALTER PROCEDURE dbo.sp_GetComplaintPayments
+    @ComplaintId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT cp.PaymentId, cp.ComplaintId, cp.PaymentType, cp.ServiceChargeAmount, cp.SparePartsAmount,
+           cp.DiscountAmount, cp.TotalAmount, cp.AmountPaid, cp.PaymentMethod, cp.UpiIdUsed,
+           cp.TransactionReference, cp.PaymentStatus, cp.Remarks, cp.CreatedAt,
+           ISNULL(u.FullName, '') AS CreatedByName
+    FROM dbo.ComplaintPayments cp
+    LEFT JOIN dbo.Users u ON u.UserId = cp.CreatedBy
+    WHERE cp.ComplaintId = @ComplaintId
+    ORDER BY cp.CreatedAt DESC;
+END
+GO
+
 CREATE OR ALTER PROCEDURE dbo.sp_SparePart_GetRequests
     @TechnicianId INT = NULL,
     @ComplaintId  INT = NULL

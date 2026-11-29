@@ -6411,12 +6411,14 @@ CREATE PROCEDURE [dbo].[sp_GetComplaintPayments]
     @ComplaintId INT
 AS
 BEGIN
-    SELECT PaymentId, ComplaintId, PaymentType, ServiceChargeAmount, SparePartsAmount, 
-           DiscountAmount, TotalAmount, AmountPaid, PaymentMethod, UpiIdUsed, 
-           TransactionReference, PaymentStatus, Remarks, CreatedAt
-    FROM [dbo].[ComplaintPayments]
-    WHERE ComplaintId = @ComplaintId
-    ORDER BY CreatedAt DESC;
+    SELECT cp.PaymentId, cp.ComplaintId, cp.PaymentType, cp.ServiceChargeAmount, cp.SparePartsAmount,
+           cp.DiscountAmount, cp.TotalAmount, cp.AmountPaid, cp.PaymentMethod, cp.UpiIdUsed,
+           cp.TransactionReference, cp.PaymentStatus, cp.Remarks, cp.CreatedAt,
+           ISNULL(u.FullName, '') AS CreatedByName
+    FROM [dbo].[ComplaintPayments] cp
+    LEFT JOIN [dbo].[Users] u ON u.UserId = cp.CreatedBy
+    WHERE cp.ComplaintId = @ComplaintId
+    ORDER BY cp.CreatedAt DESC;
 END
 
 GO
@@ -11531,7 +11533,7 @@ BEGIN
         r.SparePartId,
         ISNULL(r.PartName,   sp.PartName)   AS PartName,
         ISNULL(r.PartNumber, sp.PartNumber) AS PartNumber,
-        sp.UnitPrice,
+        ISNULL(r.UnitPrice, sp.UnitPrice)   AS UnitPrice,
         r.Quantity,
         r.Status,
         r.UrgencyLevel,

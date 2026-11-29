@@ -287,10 +287,15 @@ setSession(data: any): void {
     mobileNumber: string;
     password: string;
     aadhaarNumber: string;
+    emailOtpCode: string;
     referralToken?: string;
     inviterKey?: string;
   }): Observable<ApiResponse<{ userId: number }>> {
     return this.http.post<ApiResponse<{ userId: number }>>(`${this.apiUrl}/self-register`, data);
+  }
+
+  sendRegistrationEmailOtp(email: string): Observable<ApiResponse<string>> {
+    return this.http.post<ApiResponse<string>>(`${this.apiUrl}/send-registration-email-otp`, { email });
   }
 
 loginWithCompanies(email: string, password: string): Observable<ApiResponse<ExtendedLoginResponse>> {

@@ -93,6 +93,10 @@ export class CustomerAuthService {
     return this.http.post<RegisterResponse>(`${this.apiUrl}/register`, registrationData);
   }
 
+  sendRegistrationEmailOtp(email: string): Observable<ApiResponse<string>> {
+    return this.http.post<ApiResponse<string>>(`${environment.apiUrl}/api/Auth/send-registration-email-otp`, { email, customerPortal: true });
+  }
+
 login(email: string, password: string): Observable<LoginResponseCustomer> {
   return this.http.post<LoginResponseCustomer>(`${this.apiUrl}/login`, { email, password })
     .pipe(
