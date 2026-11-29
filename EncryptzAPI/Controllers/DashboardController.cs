@@ -51,7 +51,7 @@ namespace EncryptzAPI.Controllers
 
         [MenuRight("/complaints/list", MenuRightKind.Edit)]
         [HttpPost("manage")]
-        [Authorize(Roles = "Admin,CompanyAdmin,Customer")]
+        [Authorize(Roles = "Admin,CompanyAdmin,ServiceManager,Manager,Customer")]
         public async Task<IActionResult> ManageComplaintDetails([FromBody] ManageComplaintRequestModel request)
         {
             // Stamp the user on every master-endpoint call too
@@ -64,7 +64,7 @@ namespace EncryptzAPI.Controllers
         }
 
         [HttpGet("{complaintId}")]
-        [Authorize(Roles = "Admin,CompanyAdmin,Technician,Customer")]
+        [Authorize(Roles = "Admin,CompanyAdmin,ServiceManager,Manager,Technician,Customer")]
         public async Task<IActionResult> GetComplaintDetails_NEW(int complaintId)
         {
             var request = new ManageComplaintRequestModel
@@ -115,7 +115,7 @@ namespace EncryptzAPI.Controllers
 
         [MenuRight("/complaints/list", MenuRightKind.Edit)]
         [HttpPut("complaints/{complaintId}")]
-        [Authorize(Roles = "Admin,CompanyAdmin,Customer")]
+        [Authorize(Roles = "Admin,CompanyAdmin,ServiceManager,Manager,Customer")]
         public async Task<IActionResult> UpdateComplaint(int complaintId, [FromBody] UpdateComplaintRequestModel request)
         {
             var manageRequest = new ManageComplaintRequestModel
@@ -141,7 +141,7 @@ namespace EncryptzAPI.Controllers
 
         [MenuRight("/complaints/list", MenuRightKind.Delete)]
         [HttpDelete("complaints/{complaintId}")]
-        [Authorize(Roles = "Admin,CompanyAdmin,Customer")]
+        [Authorize(Roles = "Admin,CompanyAdmin,ServiceManager,Manager,Customer")]
         public async Task<IActionResult> DeleteComplaint(int complaintId)
         {
             var manageRequest = new ManageComplaintRequestModel
@@ -158,7 +158,7 @@ namespace EncryptzAPI.Controllers
 
         [MenuRight("/complaints/list", MenuRightKind.Edit)]
         [HttpPut("customers/{customerId}")]
-        [Authorize(Roles = "Admin,CompanyAdmin")]
+        [Authorize(Roles = "Admin,CompanyAdmin,ServiceManager,Manager")]
         public async Task<IActionResult> UpdateCustomer(int customerId, [FromBody] UpdateCustomerRequestModel request)
         {
             var manageRequest = new ManageComplaintRequestModel
@@ -186,7 +186,7 @@ namespace EncryptzAPI.Controllers
 
         [MenuRight("/complaints/list", MenuRightKind.Edit)]
         [HttpPut("products/{productId}")]
-        [Authorize(Roles = "Admin,CompanyAdmin")]
+        [Authorize(Roles = "Admin,CompanyAdmin,ServiceManager,Manager")]
         public async Task<IActionResult> UpdateProduct(int productId, [FromBody] UpdateProductRequestModel request)
         {
             var manageRequest = new ManageComplaintRequestModel
@@ -210,7 +210,7 @@ namespace EncryptzAPI.Controllers
 
         [MenuRight("/complaints/list", MenuRightKind.Edit)]
         [HttpPut("locations/{complaintId}")]
-        [Authorize(Roles = "Admin,CompanyAdmin")]
+        [Authorize(Roles = "Admin,CompanyAdmin,ServiceManager,Manager")]
         public async Task<IActionResult> UpdateLocation(int complaintId, [FromBody] UpdateLocationRequestModel request)
         {
             var manageRequest = new ManageComplaintRequestModel
@@ -231,7 +231,7 @@ namespace EncryptzAPI.Controllers
 
         [MenuRight("/complaints/assign", MenuRightKind.Create)]
         [HttpPost("assignments")]
-        [Authorize(Roles = "Admin,CompanyAdmin")]
+        [Authorize(Roles = "Admin,CompanyAdmin,ServiceManager,Manager")]
         public async Task<IActionResult> AssignTechnician([FromBody] AssignTechnicianRequestModel request)
         {
             var manageRequest = new ManageComplaintRequestModel
@@ -256,7 +256,7 @@ namespace EncryptzAPI.Controllers
 
         [MenuRight("/complaints/assign", MenuRightKind.Edit)]
         [HttpPut("assignments/{assignmentId}")]
-        [Authorize(Roles = "Admin,CompanyAdmin")]
+        [Authorize(Roles = "Admin,CompanyAdmin,ServiceManager,Manager")]
         public async Task<IActionResult> UpdateAssignment(int assignmentId, [FromBody] UpdateAssignmentRequestModel request)
         {
             var manageRequest = new ManageComplaintRequestModel
@@ -284,7 +284,7 @@ namespace EncryptzAPI.Controllers
 
         [MenuRight("/complaints/assign", MenuRightKind.Delete)]
         [HttpDelete("assignments/{assignmentId}")]
-        [Authorize(Roles = "Admin,CompanyAdmin")]
+        [Authorize(Roles = "Admin,CompanyAdmin,ServiceManager,Manager")]
         public async Task<IActionResult> UnassignTechnician(int assignmentId)
         {
             var manageRequest = new ManageComplaintRequestModel
@@ -301,7 +301,7 @@ namespace EncryptzAPI.Controllers
 
         [MenuRight("/technicians/spare-requests", MenuRightKind.Create, AllowTechnician = true)]
         [HttpPost("spare-parts")]
-        [Authorize(Roles = "Admin,CompanyAdmin,Technician")]
+        [Authorize(Roles = "Admin,CompanyAdmin,ServiceManager,Manager,Technician")]
         public async Task<IActionResult> AddSparePart([FromBody] AddSparePartRequestModel request)
         {
             var manageRequest = new ManageComplaintRequestModel
@@ -323,7 +323,7 @@ namespace EncryptzAPI.Controllers
 
         [MenuRight("/technicians/spare-requests", MenuRightKind.Edit)]
         [HttpPut("spare-parts/{requestId}")]
-        [Authorize(Roles = "Admin,CompanyAdmin")]
+        [Authorize(Roles = "Admin,CompanyAdmin,ServiceManager,Manager")]
         public async Task<IActionResult> UpdateSparePart(int requestId, [FromBody] UpdateSparePartRequestModel request)
         {
             var manageRequest = new ManageComplaintRequestModel
@@ -344,7 +344,7 @@ namespace EncryptzAPI.Controllers
 
         [MenuRight("/technicians/spare-requests", MenuRightKind.Delete)]
         [HttpDelete("spare-parts/{requestId}")]
-        [Authorize(Roles = "Admin,CompanyAdmin")]
+        [Authorize(Roles = "Admin,CompanyAdmin,ServiceManager,Manager")]
         public async Task<IActionResult> DeleteSparePart(int requestId)
         {
             var manageRequest = new ManageComplaintRequestModel
@@ -361,7 +361,7 @@ namespace EncryptzAPI.Controllers
 
         [MenuRight("/complaints/list", MenuRightKind.Create, AllowTechnician = true)]
         [HttpPost("comments")]
-        [Authorize(Roles = "Admin,CompanyAdmin,Technician")]
+        [Authorize(Roles = "Admin,CompanyAdmin,ServiceManager,Manager,Technician")]
         public async Task<IActionResult> AddComment([FromBody] AddCommentRequestModel request)
         {
             var manageRequest = new ManageComplaintRequestModel
@@ -380,7 +380,7 @@ namespace EncryptzAPI.Controllers
 
         [MenuRight("/complaints/list", MenuRightKind.Edit)]
         [HttpPut("comments/{commentId}")]
-        [Authorize(Roles = "Admin,CompanyAdmin")]
+        [Authorize(Roles = "Admin,CompanyAdmin,ServiceManager,Manager")]
         public async Task<IActionResult> UpdateComment(int commentId, [FromBody] UpdateCommentRequestModel request)
         {
             var manageRequest = new ManageComplaintRequestModel
@@ -398,7 +398,7 @@ namespace EncryptzAPI.Controllers
 
         [MenuRight("/complaints/list", MenuRightKind.Delete)]
         [HttpDelete("comments/{commentId}")]
-        [Authorize(Roles = "Admin,CompanyAdmin")]
+        [Authorize(Roles = "Admin,CompanyAdmin,ServiceManager,Manager")]
         public async Task<IActionResult> DeleteComment(int commentId)
         {
             var manageRequest = new ManageComplaintRequestModel
@@ -414,7 +414,7 @@ namespace EncryptzAPI.Controllers
         }
 
         [HttpGet("{complaintId}/images")]
-        [Authorize(Roles = "Admin,CompanyAdmin,Technician,Customer")]
+        [Authorize(Roles = "Admin,CompanyAdmin,ServiceManager,Manager,Technician,Customer")]
         public async Task<IActionResult> GetComplaintAllImages(int complaintId)
         {
             var result = await _service.GetComplaintAllImages(complaintId);
@@ -422,7 +422,7 @@ namespace EncryptzAPI.Controllers
         }
 
         [HttpGet("{complaintId}/images/count")]
-        [Authorize(Roles = "Admin,CompanyAdmin,Technician,Customer")]
+        [Authorize(Roles = "Admin,CompanyAdmin,ServiceManager,Manager,Technician,Customer")]
         public async Task<IActionResult> GetComplaintImageCount(int complaintId)
         {
             var count = await _service.GetComplaintImageCount(complaintId);
@@ -430,7 +430,7 @@ namespace EncryptzAPI.Controllers
         }
 
         [HttpGet("spare-parts/dropdown")]
-        [Authorize(Roles = "Admin,CompanyAdmin,Technician")]
+        [Authorize(Roles = "Admin,CompanyAdmin,ServiceManager,Manager,Technician")]
         public async Task<IActionResult> GetSparePartsDropdown()
         {
             var result = await _service.GetSparePartsDropdown();
@@ -440,7 +440,7 @@ namespace EncryptzAPI.Controllers
         }
 
         [HttpGet("technicians/dropdown")]
-        [Authorize(Roles = "Admin,CompanyAdmin")]
+        [Authorize(Roles = "Admin,CompanyAdmin,ServiceManager,Manager")]
         public async Task<IActionResult> GetTechniciansDropdown()
         {
             var result = await _service.GetTechniciansDropdown();
@@ -450,7 +450,7 @@ namespace EncryptzAPI.Controllers
         }
         [MenuRight("/complaints/list", MenuRightKind.Edit)]
         [HttpPost("complaints/{complaintId}/products")]
-        [Authorize(Roles = "Admin,CompanyAdmin")]
+        [Authorize(Roles = "Admin,CompanyAdmin,ServiceManager,Manager")]
         public async Task<IActionResult> CreateProductAndLink(
     int complaintId,
     [FromBody] UpdateProductRequestModel request)

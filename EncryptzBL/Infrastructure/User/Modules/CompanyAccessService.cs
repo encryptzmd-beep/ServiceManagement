@@ -11,6 +11,7 @@ namespace EncryptzBL.Infrastructure.User.Modules
     public class CompanyAccessService : BaseRepository, ICompanyAccessService
     {
         private readonly IPlatformService _platform;
+        private readonly IAccountEmailOtpService _accountEmailOtp;
         private readonly ITenantUserSyncService _userSync;
         private readonly IConnectionResolver _connections;
         private readonly ILogger<CompanyAccessService> _logger;
@@ -18,11 +19,13 @@ namespace EncryptzBL.Infrastructure.User.Modules
         public CompanyAccessService(
             MainDbHelper db,
             IPlatformService platform,
+            IAccountEmailOtpService accountEmailOtp,
             ITenantUserSyncService userSync,
             IConnectionResolver connections,
             ILogger<CompanyAccessService> logger) : base(db)
         {
             _platform = platform;
+            _accountEmailOtp = accountEmailOtp;
             _userSync = userSync;
             _connections = connections;
             _logger = logger;
@@ -363,6 +366,20 @@ namespace EncryptzBL.Infrastructure.User.Modules
                 var problem = CompanyAccessRules.UserProblem(req);
                 if (problem != null)
                     return ApiResponse<int>.Fail(problem);
+
+                if (req.UserId <= 0 && !string.IsNullOrWhiteSpace(req.Email))
+                {
+                    var existing = await GetDataTableByQueryAsync(
+                        "SELECT TOP 1 UserId FROM dbo.Users WHERE Email = @Email",
+                        new[] { SqlParameterHelper.Input("@Email", req.Email.Trim()) });
+                    if (existing == null || existing.Rows.Count == 0)
+                    {
+                        var sent = await _accountEmailOtp.SendRegistrationCode(req.Email);
+                        return ApiResponse<int>.Fail(sent.Success
+                            ? "The account was not created. A verification link was sent to the recipient. They must finish registration, then you can add the existing account here."
+                            : sent.Message);
+                    }
+                }
 
                 if (req.UserId > 0)
                 {

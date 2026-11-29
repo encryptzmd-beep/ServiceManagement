@@ -9,7 +9,7 @@ namespace EncryptzAPI.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = "Admin,ServiceManager,Manager")]
     [AppModule("SERVICE")]
     public class ReportController : ControllerBase
     {

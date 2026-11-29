@@ -316,7 +316,7 @@ $text = (($parts | ForEach-Object { $_.Trim("`n") }) -join "`n`n") + "`n"
 # every batch separator must stand alone on its line
 $text = $text -replace "(?m)^[ \t]*GO[ \t]*$", 'GO'
 
-[System.IO.File]::WriteAllText($output, ($text -replace "`n", "`r`n"), (New-Object System.Text.UTF8Encoding($true)))
+[System.IO.File]::WriteAllText($output, $text, (New-Object System.Text.UTF8Encoding($true)))
 
 $lineCount = ($text -split "`n").Count
 Write-Host "Written $output ($lineCount lines)"

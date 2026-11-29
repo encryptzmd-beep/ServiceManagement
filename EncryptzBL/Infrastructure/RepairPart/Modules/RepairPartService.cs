@@ -99,6 +99,16 @@ namespace EncryptzBL.Infrastructure.RepairPart.Modules
                 return ApiResponse<string>.Fail(ex.Message);
             }
         }
+
+        public async Task<int?> GetRequestAssignmentId(int repairRequestId)
+        {
+            var dt = await GetDataTableByQueryAsync(
+                "SELECT AssignmentId FROM dbo.RepairPartRequests WHERE RepairRequestId = @RepairRequestId",
+                new[] { SqlParameterHelper.Input("@RepairRequestId", repairRequestId) });
+
+            return dt.Rows.Count == 0 ? null : Convert.ToInt32(dt.Rows[0]["AssignmentId"]);
+        }
+
         public async Task<ApiResponse<bool>> UpdateStatus(int repairRequestId, string status, string? notes)
         {
             try

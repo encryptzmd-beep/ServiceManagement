@@ -58,14 +58,14 @@ namespace EncryptzAPI.Controllers
 
         // GET api/technician/attendance-required  (Technicians page: check-in required per technician)
         [HttpGet("attendance-required")]
-        [Authorize(Roles = "Admin,Manager")]
+        [Authorize(Roles = "Admin,ServiceManager,Manager")]
         public async Task<IActionResult> GetAttendanceRules()
             => Ok(new { success = true, data = await _service.GetAttendanceRules() });
 
         // PUT api/technician/attendance-required  { technicianId, required }
         [MenuRight("/technicians/list", MenuRightKind.Edit)]
         [HttpPut("attendance-required")]
-        [Authorize(Roles = "Admin,Manager")]
+        [Authorize(Roles = "Admin,ServiceManager,Manager")]
         public async Task<IActionResult> SetAttendanceRequired([FromBody] AttendanceRequiredSetDto dto)
         {
             if (dto == null || dto.TechnicianId <= 0)
@@ -120,7 +120,7 @@ namespace EncryptzAPI.Controllers
 
         [MenuRight("/technicians/list", MenuRightKind.Create)]
         [HttpPost]
-        [Authorize(Roles = "Admin,Manager")]
+        [Authorize(Roles = "Admin,ServiceManager,Manager")]
         public async Task<IActionResult> Create([FromBody] TechnicianCreateDto dto)
         {
             var result = await _service.Create(dto);
@@ -130,7 +130,7 @@ namespace EncryptzAPI.Controllers
 
         [MenuRight("/technicians/list", MenuRightKind.Edit)]
         [HttpPut]
-        [Authorize(Roles = "Admin,Manager")]
+        [Authorize(Roles = "Admin,ServiceManager,Manager")]
         public async Task<IActionResult> Update([FromBody] TechnicianUpdateDto dto)
         {
             var result = await _service.Update(dto);

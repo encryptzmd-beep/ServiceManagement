@@ -146,6 +146,12 @@ namespace EncryptzBL.DTO_s
         public int RoleId { get; set; }
     }
 
+    public class EmailOtpRequestDto
+    {
+        public string Email { get; set; } = string.Empty;
+        public bool CustomerPortal { get; set; }
+    }
+
     // --- MENU ---
     public class MenuDto
     {
@@ -1718,6 +1724,7 @@ namespace EncryptzBL.DTO_s
             public string MobileNumber { get; set; } = null!;
             public string Password { get; set; } = null!;
             public string AadhaarNumber { get; set; } = null!;
+            public string EmailOtpCode { get; set; } = string.Empty;
             public string? ReferralToken { get; set; }
             public string? InviterKey { get; set; }
         }
@@ -1837,6 +1844,7 @@ namespace EncryptzBL.DTO_s
             public string Password { get; set; } = null!;
             public string Address { get; set; } = null!;
             public string City { get; set; } = null!;
+            public string EmailOtpCode { get; set; } = string.Empty;
         }
     public class CustomerLoginRequestDto
     {
@@ -2003,6 +2011,7 @@ namespace EncryptzBL.DTO_s
             public string Email { get; set; } = null!;
             public string MobileNumber { get; set; } = null!;
             public string PasswordHash { get; set; } = null!;
+            public string EmailOtpCode { get; set; } = string.Empty;
             public string Address { get; set; } = null!;
             public string City { get; set; } = null!;
             public string State { get; set; } = null!;

@@ -26,7 +26,7 @@ namespace EncryptzAPI.Controllers
         // ============================================
 
         [HttpGet("users")]
-        [Authorize(Roles = "Admin,CompanyAdmin")]
+        [Authorize(Roles = "Admin,CompanyAdmin,Manager")]
         public async Task<IActionResult> GetCompanyUsers()
         {
             var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0");
@@ -40,7 +40,7 @@ namespace EncryptzAPI.Controllers
         }
 
         [HttpPut("users/{targetUserId}/role")]
-        [Authorize(Roles = "Admin,CompanyAdmin")]
+        [Authorize(Roles = "Admin,CompanyAdmin,Manager")]
         public async Task<IActionResult> UpdateUserRole(int targetUserId, [FromBody] UpdateUserRoleDto dto)
         {
             var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0");
@@ -54,7 +54,7 @@ namespace EncryptzAPI.Controllers
         }
 
         [HttpDelete("users/{targetUserId}")]
-        [Authorize(Roles = "Admin,CompanyAdmin")]
+        [Authorize(Roles = "Admin,CompanyAdmin,Manager")]
         public async Task<IActionResult> RemoveUserFromCompany(int targetUserId)
         {
             var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0");
@@ -72,7 +72,7 @@ namespace EncryptzAPI.Controllers
         // ============================================
 
         [HttpPost("invite")]
-        [Authorize(Roles = "Admin,CompanyAdmin")]
+        [Authorize(Roles = "Admin,CompanyAdmin,Manager")]
         public async Task<IActionResult> InviteUser([FromBody] InviteUserRequestDto dto)
         {
             var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0");
@@ -86,7 +86,7 @@ namespace EncryptzAPI.Controllers
         }
    
         [HttpGet("invitations")]
-        [Authorize(Roles = "Admin,CompanyAdmin")]
+        [Authorize(Roles = "Admin,CompanyAdmin,Manager")]
         public async Task<IActionResult> GetPendingInvitations()
         {
             var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0");
@@ -100,7 +100,7 @@ namespace EncryptzAPI.Controllers
         }
 
         [HttpDelete("invitations/{invitationId}")]
-        [Authorize(Roles = "Admin,CompanyAdmin")]
+        [Authorize(Roles = "Admin,CompanyAdmin,Manager")]
         public async Task<IActionResult> CancelInvitation(int invitationId)
         {
             var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0");
@@ -118,7 +118,7 @@ namespace EncryptzAPI.Controllers
         // ============================================
 
         [HttpGet("requests")]
-        [Authorize(Roles = "Admin,CompanyAdmin")]
+        [Authorize(Roles = "Admin,CompanyAdmin,Manager")]
         public async Task<IActionResult> GetPendingJoinRequests()
         {
             var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0");
@@ -141,7 +141,7 @@ namespace EncryptzAPI.Controllers
         }
 
         [HttpPut("requests/{requestId}/approve")]
-        [Authorize(Roles = "Admin,CompanyAdmin")]
+        [Authorize(Roles = "Admin,CompanyAdmin,Manager")]
         public async Task<IActionResult> ApproveJoinRequest(int requestId)
         {
             var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0");
@@ -155,7 +155,7 @@ namespace EncryptzAPI.Controllers
         }
 
         [HttpPut("requests/{requestId}/reject")]
-        [Authorize(Roles = "Admin,CompanyAdmin")]
+        [Authorize(Roles = "Admin,CompanyAdmin,Manager")]
         public async Task<IActionResult> RejectJoinRequest(int requestId, [FromBody] RejectJoinRequestDto dto)
         {
             var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0");
@@ -182,7 +182,7 @@ namespace EncryptzAPI.Controllers
         }
 
         [HttpGet("available-roles")]
-        [Authorize(Roles = "Admin,CompanyAdmin")]
+        [Authorize(Roles = "Admin,CompanyAdmin,Manager")]
         public async Task<IActionResult> GetAvailableRoles()
         {
             var result = await _authService.GetAvailableRoles();

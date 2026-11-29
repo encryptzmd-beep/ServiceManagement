@@ -307,17 +307,7 @@
             <label>Email
               <input class="ca-input" type="email" maxlength="256" autocomplete="off" placeholder="name@example.com" [value]="u.email"
                      (input)="patchDraft({ email: valueOf($event) })" />
-              <small>If this person already has an account, they are added to your company.</small>
-            </label>
-            <label>Full name
-              <input class="ca-input" maxlength="200" autocomplete="off" [value]="u.fullName" (input)="patchDraft({ fullName: valueOf($event) })" />
-            </label>
-            <label>Mobile number
-              <input class="ca-input" maxlength="20" autocomplete="off" [value]="u.mobileNumber" (input)="patchDraft({ mobileNumber: valueOf($event) })" />
-            </label>
-            <label>Temporary password
-              <input class="ca-input" type="password" autocomplete="new-password" [value]="u.password" (input)="patchDraft({ password: valueOf($event) })" />
-              <small>Only needed for a person with no account. At least 6 characters.</small>
+              <small>Existing accounts can be added now. For a new person, a verification link is sent first; they must complete registration, then you can add them here.</small>
             </label>
           </div>
         }

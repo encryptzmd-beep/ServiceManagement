@@ -28,6 +28,7 @@ namespace EncryptzBL.DTO_s
         public string PaymentStatus { get; set; } = null!;
         public string Remarks { get; set; } = null!;
         public DateTime? CreatedAt { get; set; }
+        public string CreatedByName { get; set; } = string.Empty;
     }
 
     public class RecordPaymentRequest
@@ -50,7 +51,6 @@ namespace EncryptzBL.DTO_s
         public string ComplaintNumber { get; set; } = null!;
         public string CustomerName { get; set; } = null!;
         public string MobileNo { get; set; } = null!;
-        public string CreatedByName { get; set; } = null!;
         public bool IsVerified { get; set; }
         public string VerifiedByName { get; set; } = null!;
         public DateTime? VerifiedAt { get; set; }

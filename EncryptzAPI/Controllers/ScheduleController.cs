@@ -32,7 +32,7 @@ namespace EncryptzAPI.Controllers
 
         [MenuRight("/schedule/daily", MenuRightKind.Create)]
         [HttpPost]
-        [Authorize(Roles = "Admin,Manager")]
+        [Authorize(Roles = "Admin,ServiceManager,Manager")]
         public async Task<IActionResult> Create([FromBody] ScheduleCreateDto dto)
         {
             var result = await _service.Create(dto, GetUserId());
@@ -51,7 +51,7 @@ namespace EncryptzAPI.Controllers
 
         [MenuRight("/schedule/daily", MenuRightKind.Edit)]
         [HttpPut]
-        [Authorize(Roles = "Admin,Manager")]
+        [Authorize(Roles = "Admin,ServiceManager,Manager")]
         public async Task<IActionResult> Update([FromBody] ScheduleUpdateDto dto)
         {
             var result = await _service.Update(dto, GetUserId());
@@ -67,7 +67,7 @@ namespace EncryptzAPI.Controllers
 
         [MenuRight("/schedule/conflicts", MenuRightKind.Edit)]
         [HttpPost("conflicts/resolve")]
-        [Authorize(Roles = "Admin,Manager")]
+        [Authorize(Roles = "Admin,ServiceManager,Manager")]
         public async Task<IActionResult> ResolveConflict([FromBody] ConflictResolveDto dto)
         {
             var result = await _service.ResolveConflict(dto, GetUserId());

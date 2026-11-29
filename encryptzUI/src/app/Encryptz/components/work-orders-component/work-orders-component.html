@@ -719,6 +719,10 @@
  <p>No spare part requests</p>
  </div>
  } @else {
+ <div class="spare-cost-summary">
+ <span>Approved, dispatched, or used spare parts</span>
+ <strong>₹{{ complaintSpareActualTotal | number:'1.2-2' }}</strong>
+ </div>
  <div class="spare-items-list">
  @for (s of complaintSpares(); track s.requestId) {
  <div class="spare-item-card" [attr.data-status]="s.status?.toLowerCase()">
@@ -747,6 +751,15 @@
  </div>
  <div class="sic-right">
  <span class="sic-qty">&times;{{ s.quantity }}</span>
+ @if (isSpareCostApplicable(s)) {
+ <span class="sic-cost">
+ @if (spareRequestAmount(s) !== null) {
+ ₹{{ spareRequestAmount(s) | number:'1.2-2' }}
+ } @else {
+ Price not set
+ }
+ </span>
+ }
  @if (s.urgencyLevel) {
  <span class="urg-tag" [ngClass]="getUrgencyClass(s.urgencyLevel)">{{
  s.urgencyLevel
@@ -777,6 +790,9 @@
  <p>No repair requests yet</p>
  </div>
  } @else {
+ <div class="repair-cost-note">
+ Repair actual amounts are not recorded for these requests.
+ </div>
  <div class="repair-items-list">
  @for (r of detailData()?.repairDetails; track r.repairRequestId) {
  <div class="repair-item-card">
@@ -1822,6 +1838,16 @@
  </div>
  }
 
+ @if (!completePaymentLoading() && completePaymentLoadError()) {
+ <div class="cmp-pay-load-error">
+ <p>{{ completePaymentLoadError() }}</p>
+ <button type="button" class="pay-skip-btn" (click)="retryCompletePaymentLoad()">
+ <span class="material-icons">refresh</span>
+ Retry
+ </button>
+ </div>
+ }
+
  @if (!completePaymentLoading() && completePaymentStep()) {
  <div class="cmp-pay-step">
  <div class="cmp-pay-banner">
@@ -1863,6 +1889,26 @@
  (blur)="normalizePaymentNumber('sparePartsAmount')"
  class="fi num" min="0"/>
  </div>
+ @if (pricedComplaintSpares.length > 0) {
+ <div class="pay-fg full spare-payment-breakdown">
+ <label>Spare parts cost breakdown</label>
+ @for (s of pricedComplaintSpares; track s.requestId ?? s.RequestId) {
+ <div class="spare-payment-line">
+ <span>{{ s.partName ?? s.PartName }}: {{ s.quantity ?? s.Quantity }} × ₹{{ spareUnitPrice(s) | number:'1.2-2' }}</span>
+ <strong>₹{{ spareRequestAmount(s) | number:'1.2-2' }}</strong>
+ </div>
+ }
+ <div class="spare-payment-total">
+ <span>Calculated spare parts total</span>
+ <strong>₹{{ complaintSpareActualTotal | number:'1.2-2' }}</strong>
+ </div>
+ <small>Auto-filled from approved, dispatched, or used requests. The amount cannot be below this total.</small>
+ </div>
+ } @else {
+ <div class="pay-fg full spare-payment-breakdown-empty">
+ No priced approved, dispatched, or used spare requests were found.
+ </div>
+ }
  <div class="pay-fg full">
  <label>Discount (₹)</label>
  <input type="text" inputmode="decimal" [value]="paymentForm().discountAmount"
@@ -1876,8 +1922,26 @@
  </div>
  @if (completeAdvancePaid > 0) {
  <div class="pay-fg pay-net-total">
- <span class="pnt-label">Advance Less</span>
- <span class="pnt-value">- ₹{{ completeAdvancePaid | number:'1.2-2' }}</span>
+ <span class="pnt-label">Advance Collected</span>
+ <span class="pnt-value">₹{{ completeAdvancePaid | number:'1.2-2' }}</span>
+ </div>
+ }
+ @if (completeAdvanceAppliedToBill > 0) {
+ <div class="pay-fg pay-net-total">
+ <span class="pnt-label">Advance Applied to Bill</span>
+ <span class="pnt-value">- ₹{{ completeAdvanceAppliedToBill | number:'1.2-2' }}</span>
+ </div>
+ }
+ @if (completeUnadjustedAdvance > 0) {
+ <div class="pay-fg pay-net-total">
+ <span class="pnt-label">Unadjusted Advance Credit</span>
+ <span class="pnt-value">₹{{ completeUnadjustedAdvance | number:'1.2-2' }}</span>
+ </div>
+ }
+ @if (completeNonAdvancePaid > 0) {
+ <div class="pay-fg pay-net-total">
+ <span class="pnt-label">Previously Paid</span>
+ <span class="pnt-value">- ₹{{ completeNonAdvancePaid | number:'1.2-2' }}</span>
  </div>
  }
  <div class="pay-fg pay-net-total">
@@ -1891,15 +1955,15 @@
  </div>
  }
 
- @if (paymentForm().paymentType === 'Advance') {
+ @if (completePayments().some(p => (p.paymentType ?? '').toLowerCase() === 'advance')) {
  <div class="pay-fg full">
  <label>Advance Payments Collected</label>
- @if (completePayments().some(p => (p.paymentType ?? '').toLowerCase() === 'advance')) {
  @for (p of completePayments(); track $index) {
  @if ((p.paymentType ?? '').toLowerCase() === 'advance') {
  <div class="adv-history-row">
  <span class="adv-history-method">{{ p.paymentMethod }}</span>
  <span class="adv-history-date">{{ p.createdAt | date:'dd MMM yyyy' }}</span>
+ <span class="adv-history-by">Recorded by {{ p.createdByName || 'Unknown user' }}</span>
  <span class="adv-history-amt">₹{{ p.amountPaid | number:'1.2-2' }}</span>
  </div>
  }
@@ -1908,9 +1972,11 @@
  <span>Total Advance Paid</span>
  <strong>₹{{ completeAdvancePaid | number:'1.2-2' }}</strong>
  </div>
- } @else {
+ </div>
+ } @else if (paymentForm().paymentType === 'Advance') {
+ <div class="pay-fg full">
+ <label>Advance Payments Collected</label>
  <p class="adv-history-none">No advance payments recorded.</p>
- }
  </div>
  }
 
@@ -1976,7 +2042,7 @@
  </div>
  }
 
- @if (!completePaymentLoading() && !completePaymentStep()) {
+ @if (!completePaymentLoading() && !completePaymentLoadError() && !completePaymentStep()) {
  <!--Complete Work OrderSummary-->
  @if (completeWo()) {
  <div class="cmp-wo-summary">
@@ -2156,7 +2222,7 @@
  <button class="cmp-cancel" (click)="closeCompleteDialog()" [disabled]="completeBusy()">
  Cancel
  </button>
- @if (!completePaymentStep()) {
+ @if (!completePaymentLoading() && !completePaymentLoadError() && !completePaymentStep()) {
  @if (photosStillNeeded() > 0 && !completeBusy()) {
  <span class="cmp-photo-hint">{{ morePhotosHint(photosStillNeeded()) }}</span>
  }
