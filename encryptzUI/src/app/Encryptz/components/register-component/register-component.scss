@@ -17,6 +17,8 @@
 
 .field-wrap { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 
+.full-name-field { grid-column: 1 / -1; }
+
 .email-field-wrap {
   grid-column: 1 / -1;
   display: grid;

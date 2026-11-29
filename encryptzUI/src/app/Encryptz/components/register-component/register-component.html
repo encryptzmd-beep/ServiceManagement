@@ -31,7 +31,7 @@
       <form (ngSubmit)="register()" class="form" novalidate>
         <!-- every field is checked at once; its message sits under it and goes when the field changes -->
         <div class="form-grid">
-          <div class="field-wrap">
+          <div class="field-wrap full-name-field">
             <label class="field" [class.invalid]="fieldErrors()['fullName']">
               <span class="material-icons field-icon" aria-hidden="true">person_outline</span>
               <input type="text" [(ngModel)]="fullName" (ngModelChange)="clearError('fullName')" name="fullName" required
