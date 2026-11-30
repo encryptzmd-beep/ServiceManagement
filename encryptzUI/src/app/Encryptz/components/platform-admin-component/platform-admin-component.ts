@@ -117,16 +117,16 @@ export class PlatformAdminComponent implements OnInit {
       label: 'Platform address',
       help: 'The address used in the links of mails and invite links, such as https://serviceapp.encryptz.in.',
     },
-    SmtpHost: { label: 'Mail server', help: 'Such as smtp.gmail.com. Empty = the value in appsettings.json.' },
-    SmtpPort: { label: 'Mail server port', help: 'Usually 587. Empty = the value in appsettings.json.' },
-    SmtpEnableSsl: { label: 'Mail server SSL', help: 'true or false. Empty = the value in appsettings.json.' },
-    SmtpUserName: { label: 'Mail login', help: 'The account that sends the mails. Empty = the value in appsettings.json.' },
+    SmtpHost: { label: 'Mail server', help: 'Required. For Gmail, use smtp.gmail.com.' },
+    SmtpPort: { label: 'Mail server port', help: 'Required. For Gmail, use 587.' },
+    SmtpEnableSsl: { label: 'Mail server SSL', help: 'Set true for Gmail on port 587.' },
+    SmtpUserName: { label: 'Mail login', help: 'Required. The account that sends the mails.' },
     SmtpPassword: {
       label: 'Mail password',
-      help: 'For Gmail an app password. Stored encrypted and never shown again; save it empty to use appsettings.json.',
+      help: 'For Gmail, use an app password. Stored encrypted and never shown again; empty clears it.',
     },
-    SmtpFromEmail: { label: 'Mails sent from', help: 'The sender address. Empty = the value in appsettings.json.' },
-    SmtpFromName: { label: 'Sender name', help: 'Such as Encryptz Support. Empty = the value in appsettings.json.' },
+    SmtpFromEmail: { label: 'Mails sent from', help: 'Required. The sender address.' },
+    SmtpFromName: { label: 'Sender name', help: 'Optional; empty uses Service Management.' },
   };
 
   /** A setting the server stores encrypted: shown only as set or not, typed again to change. */

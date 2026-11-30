@@ -28,7 +28,7 @@ namespace EncryptzBL.Common.Provisioning
         /// <summary>The address of the platform, used in the links of mails (invites): https://host[/path], no trailing /.</summary>
         public const string PublicUrl = "PublicUrl";
 
-        // The mail server. An empty value means "use the Smtp section of appsettings.json".
+        // Mail settings are stored and read from MainDB PlatformSettings.
         public const string SmtpHost = "SmtpHost";
         public const string SmtpPort = "SmtpPort";
         public const string SmtpEnableSsl = "SmtpEnableSsl";
@@ -112,7 +112,7 @@ namespace EncryptzBL.Common.Provisioning
                 case SmtpPassword:
                     // the spaces of a Gmail app password are part of what is typed: kept as typed
                     var secret = value ?? "";
-                    if (secret == SecretMask) return (null, "Type the new password, or leave it empty to use appsettings.json");
+                    if (secret == SecretMask) return (null, "Type the new password, or leave it empty to clear it");
                     return secret.Length <= 200 && !secret.Any(char.IsControl)
                         ? (secret.Trim(), null)
                         : (null, "The password is longer than 200 characters");
