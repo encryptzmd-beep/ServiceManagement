@@ -925,7 +925,7 @@ namespace EncryptzBL.Infrastructure.User.Modules
             if (value == null)
                 return ApiResponse<bool>.Fail(error ?? "Unknown setting");
 
-            // a secret is stored encrypted; an empty one clears it (appsettings.json is used again)
+            // A secret is stored encrypted; an empty value clears it.
             if (PlatformSettingRules.IsSecret(req!.SettingKey) && value.Length > 0)
                 value = _protector.Protect(value);
 
