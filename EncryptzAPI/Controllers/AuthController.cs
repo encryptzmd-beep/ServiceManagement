@@ -33,6 +33,14 @@ namespace EncryptzAPI.Controllers
         public async Task<IActionResult> SendRegistrationEmailOtp([FromBody] EmailOtpRequestDto dto)
             => Ok(await _authService.SendRegistrationEmailOtp(dto.Email, dto.CustomerPortal));
 
+        /// <summary>Checks a registration e-mail code without consuming it.</summary>
+        [AllowAnonymous]
+        [EnableRateLimiting(RateLimitPolicies.PublicLookup)]
+        [HttpPost("verify-registration-email-otp")]
+        [ProducesResponseType(typeof(ApiResponse<string>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> VerifyRegistrationEmailOtp([FromBody] EmailOtpVerificationRequestDto dto)
+            => Ok(await _authService.VerifyRegistrationEmailOtp(dto.Email, dto.Code));
+
         [HttpPost("verify-otp")]
         public async Task<IActionResult> VerifyOtp([FromBody] OtpValidateDto dto)
             => Ok(await _authService.ValidateOtp(dto.MobileNumber, dto.OtpCode));

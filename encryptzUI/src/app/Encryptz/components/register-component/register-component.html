@@ -54,14 +54,21 @@
           </div>
 
           @if (otpSent()) {
-            <div class="field-wrap">
-              <label class="field" [class.invalid]="fieldErrors()['emailOtpCode']">
-                <span class="material-icons field-icon" aria-hidden="true">mark_email_read</span>
-                <input type="text" inputmode="numeric" maxlength="6" [(ngModel)]="emailOtpCode"
-                       (ngModelChange)="clearError('emailOtpCode')" name="emailOtpCode" required
-                       placeholder="E-mail verification code *" aria-label="E-mail verification code" autocomplete="one-time-code" [disabled]="loading()" />
-              </label>
-              @if (fieldErrors()['emailOtpCode']) { <span class="field-error" role="alert">{{ fieldErrors()['emailOtpCode'] }}</span> }
+            <div class="otp-code-wrap">
+              <div class="field-wrap">
+                <label class="field" [class.invalid]="fieldErrors()['emailOtpCode']">
+                  <span class="material-icons field-icon" aria-hidden="true">mark_email_read</span>
+                  <input type="text" inputmode="numeric" maxlength="6" [(ngModel)]="emailOtpCode"
+                         (ngModelChange)="emailOtpCodeChanged()" name="emailOtpCode" required
+                         placeholder="6-digit e-mail code *" aria-label="Six-digit e-mail verification code" autocomplete="one-time-code" [disabled]="loading() || otpVerified()" />
+                </label>
+                @if (fieldErrors()['emailOtpCode']) { <span class="field-error" role="alert">{{ fieldErrors()['emailOtpCode'] }}</span> }
+              </div>
+              <button type="button" class="otp-send-button otp-verify-button" (click)="verifyOtp()"
+                      [disabled]="loading() || otpVerified() || emailOtpCode.trim().length !== 6">
+                <span class="material-icons" aria-hidden="true">{{ otpVerified() ? 'check_circle' : 'verified_user' }}</span>
+                {{ otpVerified() ? 'Verified' : 'Verify code' }}
+              </button>
             </div>
           }
 

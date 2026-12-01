@@ -14,3 +14,13 @@ Accept: application/json
   "email": "new-user@example.com",
   "customerPortal": false
 }
+
+### Verify the registration email code
+POST {{EncryptzAPI_HostAddress}}/api/Auth/verify-registration-email-otp
+Content-Type: application/json
+Accept: application/json
+
+{
+  "email": "new-user@example.com",
+  "code": "123456"
+}

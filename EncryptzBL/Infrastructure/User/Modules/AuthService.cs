@@ -165,6 +165,14 @@ namespace EncryptzBL.Infrastructure.User.Modules
         public Task<ApiResponse<string>> SendRegistrationEmailOtp(string email, bool customerPortal = false)
             => _accountEmailOtp.SendRegistrationCode(email, customerPortal);
 
+        public async Task<ApiResponse<string>> VerifyRegistrationEmailOtp(string email, string code)
+        {
+            var result = await _accountEmailOtp.VerifyRegistrationCode(email, code);
+            return result.Success
+                ? ApiResponse<string>.Ok(null, "E-mail verified. Continue creating your account.")
+                : ApiResponse<string>.Fail(result.Message);
+        }
+
         public async Task<ApiResponse<string>> ForgotPasswordAsync(ForgotPasswordRequestDto dto)
         {
             var parameters = new[]

@@ -72,7 +72,8 @@ namespace EncryptzBL.Common
             }
             catch (Exception ex) when (ex is SmtpException || ex is InvalidOperationException || ex is FormatException || ex is ArgumentException)
             {
-                _logger.LogWarning("Registration e-mail OTP delivery failed ({ExceptionType})", ex.GetType().Name);
+                _logger.LogWarning("Registration e-mail OTP delivery failed ({ExceptionType}: {Reason})",
+                    ex.GetType().Name, ex.InnerException?.Message ?? ex.Message);
                 await ExecuteAsync("sp_AccountEmailOtp_Cancel", new[]
                 {
                     SqlParameterHelper.Input("@Email", normalizedEmail)

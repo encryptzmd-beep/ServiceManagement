@@ -33,6 +33,16 @@
   .field-error { grid-area: error; }
 }
 
+.otp-code-wrap {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px;
+  align-items: start;
+  gap: 4px 10px;
+
+  .otp-verify-button { grid-area: auto; align-self: center; }
+}
+
 .otp-send-button {
   grid-area: action;
   align-self: center;
@@ -88,4 +98,5 @@
   .form-grid .field input { font-size: 16px; }
   .email-field-wrap { grid-template-columns: 1fr; grid-template-areas: "input" "error" "action"; }
   .otp-send-button { min-height: 38px; }
+  .otp-code-wrap { grid-template-columns: minmax(0, 1fr) 110px; }
 }

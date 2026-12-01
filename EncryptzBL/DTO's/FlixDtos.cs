@@ -152,6 +152,9 @@ namespace EncryptzBL.DTO_s
         public bool CustomerPortal { get; set; }
     }
 
+    /// <summary>Checks a registration e-mail verification code.</summary>
+    public sealed record EmailOtpVerificationRequestDto(string Email, string Code);
+
     // --- MENU ---
     public class MenuDto
     {

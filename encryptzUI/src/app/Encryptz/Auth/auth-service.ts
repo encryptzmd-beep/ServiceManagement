@@ -307,6 +307,10 @@ setSession(data: any): void {
     return this.http.post<ApiResponse<string>>(`${this.apiUrl}/send-registration-email-otp`, { email });
   }
 
+  verifyRegistrationEmailOtp(email: string, code: string): Observable<ApiResponse<string>> {
+    return this.http.post<ApiResponse<string>>(`${this.apiUrl}/verify-registration-email-otp`, { email, code });
+  }
+
 loginWithCompanies(email: string, password: string): Observable<ApiResponse<ExtendedLoginResponse>> {
   return this.http
     .post<ApiResponse<ExtendedLoginResponse>>(`${this.apiUrl}/login-v2`, {
