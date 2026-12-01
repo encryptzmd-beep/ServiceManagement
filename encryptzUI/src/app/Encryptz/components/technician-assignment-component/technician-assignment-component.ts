@@ -134,7 +134,7 @@ export class TechnicianAssignmentComponent implements OnInit {
         this.saving.set(false);
         if (res.success) {
           const techName = this.technicians().find((t: any) => t.technicianId === this.form.technicianId)?.fullName || '';
-          this.successMsg.set(techName + ' assigned as ' + this.form.assignmentRole + ' to Complaint #' + this.form.complaintId);
+          this.successMsg.set(techName + ' assigned as ' + this.form.assignmentRole + ' to Ticket #' + this.form.complaintId);
           const newId = Number(res.data);
           if (newId > 0) this.lastAssignment.set({ assignmentId: newId, technicianName: techName });
           this.loadTechnicians(); this.loadActiveAssignments();

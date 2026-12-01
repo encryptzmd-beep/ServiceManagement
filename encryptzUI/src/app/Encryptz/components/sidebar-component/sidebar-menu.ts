@@ -10,7 +10,7 @@ const OUTSIDE_SIDE_MENU = new Set(['settings/roles', 'settings/access-management
 export const inSideMenu = (menu: any) => !OUTSIDE_SIDE_MENU.has(pathOf(menu));
 
 /**
- * Dashboard and Complaints are main menu entries, first in the list. The rows stay under the
+ * Dashboard and Tickets (installations and service) are main menu entries, first in the list. The rows stay under the
  * Complaints group in the database, so the rights ticked on them keep working.
  */
 export function promoteComplaintMenus(roots: any[]): any[] {
@@ -23,7 +23,7 @@ export function promoteComplaintMenus(roots: any[]): any[] {
   const list = candidates.find(menu => pathOf(menu) === 'complaints/list');
   const first = [
     ...(dashboard ? [{ ...dashboard, menuName: 'Dashboard', children: [] }] : []),
-    ...(list ? [{ ...list, menuName: 'Complaints', icon: group?.icon || list.icon, children: [] }] : []),
+    ...(list ? [{ ...list, menuName: 'Tickets', icon: 'confirmation_number', children: [] }] : []),
   ];
   const others = candidates.filter(menu => menu !== dashboard && menu !== list);
   return [...first, ...others];

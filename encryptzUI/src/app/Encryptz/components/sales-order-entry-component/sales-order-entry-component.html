@@ -89,7 +89,7 @@
         @if (customerCollapsed()) {
           <span class="card-head-summary">{{ customerSummary() || 'No customer selected' }}</span>
         } @else {
-          <span class="card-head-hint">A new customer is added to the customer master and can be used for complaints and the customer portal.</span>
+          <span class="card-head-hint">A new customer is added to the customer master and can be used for tickets and the customer portal.</span>
         }
         <button type="button" class="card-collapse" aria-controls="so-customer-details" [attr.aria-expanded]="!customerCollapsed()"
                 [attr.aria-label]="customerCollapsed() ? 'Expand customer details' : 'Collapse customer details'"
@@ -402,7 +402,7 @@
       <div class="modal-head">
         <div>
           <div class="modal-title">{{ customerPanelMode() === 'new' ? 'New Customer' : 'Edit Customer' }}</div>
-          <div class="modal-sub">Saved to the customer master (used by complaints, despatch and the customer portal)</div>
+          <div class="modal-sub">Saved to the customer master (used by tickets, despatch and the customer portal)</div>
         </div>
         <button type="button" class="modal-close" (click)="closeCustomerPanel()"><span class="material-icons">close</span></button>
       </div>
@@ -454,7 +454,7 @@
                 <span class="material-icons">location_on</span>
                 <span>{{ customer()!.latitude | number:'1.5-5' }}, {{ customer()!.longitude | number:'1.5-5' }}</span>
                 <a [href]="mapsUrl(customer()!)" target="_blank" rel="noopener">Open in Maps</a>
-                <small>Set from the complaint / customer portal; it is kept as it is.</small>
+                <small>Set from the ticket / customer portal; it is kept as it is.</small>
               </div>
             </div>
           }

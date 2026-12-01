@@ -1,3 +1,12 @@
+.tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+.tab {
+  display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px; border-radius: 10px; font-size: 13.5px; font-weight: 500;
+  border: 1px solid #e2e8f0; background: #fff; color: #5a6a7e; cursor: pointer;
+  .material-icons { font-size: 18px; }
+  .tab-count { font-size: 11.5px; background: #f1f5f9; color: #475569; padding: 1px 8px; border-radius: 20px; }
+  &.active { background: #1B4A7A; color: #fff; border-color: #1B4A7A; .tab-count { background: rgba(255,255,255,0.2); color: #fff; } }
+}
+
 .filter-bar {
   display: flex;
   gap: 10px;

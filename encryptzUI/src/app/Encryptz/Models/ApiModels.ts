@@ -259,7 +259,17 @@ export interface ComplaintCreate {
   priority: string;
 }
 
+export type TicketJobType = 'Installation' | 'Service';
+
+/** The tickets list; the counts are missing until the company database has 34_Ticket_Job_Type.sql. */
+export interface ComplaintPage extends PagedResult<ComplaintListItem> {
+  allCount?: number | null;
+  installationCount?: number | null;
+  serviceCount?: number | null;
+}
+
 export interface ComplaintFilter {
+  jobType?: TicketJobType;
   statusId?: number;
   priority?: string;
   fromDate?: string;

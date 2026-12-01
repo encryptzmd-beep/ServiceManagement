@@ -323,7 +323,7 @@ namespace EncryptzAPI.Controllers
                 if (!User.CanActAsTechnician(technicianId))
                     return this.Forbidden("You can only upload images as yourself");
                 if (!await _service.IsComplaintAssignedTo(complaintId, technicianId))
-                    return this.Forbidden("This complaint is not assigned to you");
+                    return this.Forbidden("This ticket is not assigned to you");
             }
 
             // Convert file to base64 data URI

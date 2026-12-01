@@ -1401,7 +1401,7 @@ openRepairDialog(wo: WorkOrder, event?: Event): void {
     },
     error: () => {
       this.repairLoading.set(false);
-      this.repairMsg.set('Unable to load complaint details for repair request');
+      this.repairMsg.set('Unable to load ticket details for repair request');
       this.repairMsgErr.set(true);
     }
   });

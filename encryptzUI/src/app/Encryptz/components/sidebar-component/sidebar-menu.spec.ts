@@ -31,19 +31,19 @@ describe('promoteComplaintMenus', () => {
   const group = (children: any[]) => ({ menuId: 1, menuName: 'Complaints', menuPath: '', icon: 'report_problem', children });
   const sales = { menuId: 9, menuName: 'Sales', menuPath: '', children: [{ menuId: 10 }] };
 
-  it('puts Dashboard and Complaints first and removes the group', () => {
+  it('puts Dashboard and Tickets first and removes the group', () => {
     const menu = promoteComplaintMenus([group([dashboard, list]), sales]);
-    expect(menu.map(m => m.menuName)).toEqual(['Dashboard', 'Complaints', 'Sales']);
-    expect(menu[1].icon).toBe('report_problem');
+    expect(menu.map(m => m.menuName)).toEqual(['Dashboard', 'Tickets', 'Sales']);
+    expect(menu[1].icon).toBe('confirmation_number');
   });
 
   it('removes the group whatever placeholder path it has', () => {
     const menu = promoteComplaintMenus([{ ...group([dashboard, list]), menuPath: '#complaints' }, sales]);
-    expect(menu.map(m => m.menuName)).toEqual(['Dashboard', 'Complaints', 'Sales']);
+    expect(menu.map(m => m.menuName)).toEqual(['Dashboard', 'Tickets', 'Sales']);
   });
 
   it('shows only the entries the user has', () => {
-    expect(promoteComplaintMenus([group([list]), sales]).map(m => m.menuName)).toEqual(['Complaints', 'Sales']);
+    expect(promoteComplaintMenus([group([list]), sales]).map(m => m.menuName)).toEqual(['Tickets', 'Sales']);
   });
 
   it('keeps any other entry of the group in the menu', () => {

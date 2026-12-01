@@ -163,7 +163,7 @@ namespace EncryptzBL.Infrastructure.Payments.Modules
         public async Task<ApiResponse<int>> RecordComplaintPayment(RecordPaymentRequest request, int userId)
         {
             if (request.ComplaintId <= 0)
-                return ApiResponse<int>.Fail("Invalid complaint");
+                return ApiResponse<int>.Fail("Invalid ticket");
 
             var paymentType = PaymentTypes.FirstOrDefault(t => string.Equals(t, request.PaymentType, StringComparison.OrdinalIgnoreCase));
             if (paymentType == null)

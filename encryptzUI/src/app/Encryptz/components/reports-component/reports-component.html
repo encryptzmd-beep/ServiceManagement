@@ -5,7 +5,7 @@
   </div>
 
   <div class="tabs">
-    <button [class.active]="tab==='complaint'" (click)="tab='complaint'">📊 Complaint Summary</button>
+    <button [class.active]="tab==='complaint'" (click)="tab='complaint'">📊 Ticket Summary</button>
     <button [class.active]="tab==='performance'" (click)="tab='performance'">👷 Technician Performance</button>
   </div>
 
@@ -19,7 +19,7 @@
     <div class="spinner"></div>
   </div>
 
-  <!-- Complaint Summary -->
+  <!-- Ticket Summary -->
   <div *ngIf="tab==='complaint' && !loading()" class="report-section">
     <div class="summary-cards">
       <div class="r-card"><span class="r-val">{{getTotalComplaints()}}</span><span class="r-lbl">Total</span></div>

@@ -342,7 +342,7 @@ export const routes: Routes = [
             (m) => m.StaffComplaintRegisterComponent,
           ),
         canActivate: [roleGuard(['Admin', 'CompanyAdmin', 'ServiceManager', 'Manager'])],
-        data: { title: 'Register Complaint' },
+        data: { title: 'Register Ticket' },
       },
 
       // 2. Customer Portal

@@ -33,6 +33,7 @@ namespace EncryptzAPI.Controllers
             return User.GetTenantUserId();
         }
 
+        [AppModule("SERVICE", "SUPPLYCHAIN")]
         [HttpGet("ServiceCharge")]
         public async Task<IActionResult> GetDefaultServiceCharge()
         {
@@ -52,6 +53,7 @@ namespace EncryptzAPI.Controllers
             return Ok(result);
         }
 
+        [AppModule("SERVICE", "SUPPLYCHAIN")]
         [HttpGet("UPI")]
         public async Task<IActionResult> GetUPIConfigurations()
         {
@@ -96,11 +98,12 @@ namespace EncryptzAPI.Controllers
             return Ok(result);
         }
 
+        [AppModule("SERVICE", "SUPPLYCHAIN")]
         [HttpGet("Complaint/{complaintId}")]
         public async Task<IActionResult> GetComplaintPayments(int complaintId)
         {
             if (User.IsTechnicianScoped() && !await _technicians.IsComplaintAssignedTo(complaintId, User.GetTechnicianId()))
-                return this.Forbidden("This complaint is not assigned to you");
+                return this.Forbidden("This ticket is not assigned to you");
 
             var result = await _paymentService.GetComplaintPayments(complaintId);
             return Ok(new { data = result });
@@ -115,7 +118,7 @@ namespace EncryptzAPI.Controllers
             {
                 var technicianId = User.GetTechnicianId();
                 if (!await _technicians.IsComplaintAssignedTo(request.ComplaintId, technicianId))
-                    return this.Forbidden("This complaint is not assigned to you");
+                    return this.Forbidden("This ticket is not assigned to you");
                 if (await _technicians.NeedsCheckIn(technicianId))
                     return BadRequest(new { success = false, message = "Please check in before recording a payment" });
             }

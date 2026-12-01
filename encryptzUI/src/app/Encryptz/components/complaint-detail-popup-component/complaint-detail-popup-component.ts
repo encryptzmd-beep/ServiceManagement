@@ -70,8 +70,8 @@ activeTab = signal<'overview'|'customer'|'product'|'location'|'assignments'|'spa
   isInstallation(): boolean {
     return String(this.complaintData()?.NatureOfJob ?? '').trim().toLowerCase() === 'installation';
   }
-  jobTitle(): string { return this.isInstallation() ? 'Installation' : 'Complaint'; }
-  jobNoun(): string { return this.isInstallation() ? 'installation job' : 'complaint'; }
+  jobTitle(): string { return this.isInstallation() ? 'Installation' : 'Ticket'; }
+  jobNoun(): string { return this.isInstallation() ? 'installation job' : 'ticket'; }
 
   /** Work can still be done: not completed, closed or cancelled (by name, the ids differ between databases). */
   jobOpen(): boolean {
@@ -675,7 +675,7 @@ nextImage()   { if (this.imagePage()   < this.imageTotalPages())   this.imagePag
       this.showMessage('Complete or remove the open technician assignment first', 'error');
       return;
     }
-    if (!(await this.dialog.confirm(this.isInstallation() ? 'Mark this installation job as completed?' : 'Mark this complaint as completed/resolved?'))) return;
+    if (!(await this.dialog.confirm(this.isInstallation() ? 'Mark this installation job as completed?' : 'Mark this ticket as completed/resolved?'))) return;
     this.saving.set(true);
     // the id of "WorkCompleted" is looked up: it used to be sent as 5, which is another
     // status ("Assigned") in this tenant's database
@@ -691,7 +691,7 @@ nextImage()   { if (this.imagePage()   < this.imageTotalPages())   this.imagePag
           next: (r: any) => {
             this.saving.set(false);
             if (r?.Success ?? r?.success) {
-              this.showMessage(this.isInstallation() ? 'Installation job completed' : 'Complaint resolved', 'success');
+              this.showMessage(this.isInstallation() ? 'Installation job completed' : 'Ticket resolved', 'success');
               this.loadAllData();
               this.refreshed.emit();
             } else {

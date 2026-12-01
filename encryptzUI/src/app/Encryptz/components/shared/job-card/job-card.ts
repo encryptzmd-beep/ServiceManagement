@@ -132,7 +132,7 @@ export function jobCardSections(c: JobCard, today = new Date()): { title: string
       { label: 'Priority', value: c.priority ?? '' },
       { label: 'Complete by (SLA)', value: cardDateTime(c.slaDeadline) },
       { label: 'Estimated time', value: c.estimatedDuration ? `${c.estimatedDuration} min` : '' },
-      { label: 'Complaint date', value: cardDate(c.complaintDate) },
+      { label: 'Ticket date', value: cardDate(c.complaintDate) },
       { label: 'Customer prefers', value: [cardDate(c.preferredDate), c.preferredTimeSlot].map(clean).filter(Boolean).join(', ') },
     ]) },
     { title: 'Technicians', rows: keep(team) },
@@ -151,7 +151,7 @@ export function jobCardSections(c: JobCard, today = new Date()): { title: string
       { label: 'Purchased on', value: cardDate(c.purchaseDate) },
       { label: 'Warranty', value: warrantyText(c, today) },
     ]) },
-    { title: 'Complaint', rows: keep([
+    { title: 'Ticket', rows: keep([
       { label: 'Subject', value: c.subject ?? '' },
       { label: 'Description', value: c.description ?? '' },
       { label: 'Instructions', value: c.notes ?? '' },
@@ -171,7 +171,7 @@ export function jobCardMessage(c: JobCard): string {
     customerAddress(c) && `Address: ${customerAddress(c)}`,
     mapUrl(c) && `Map: ${mapUrl(c)}`,
     [c.productName, c.brand, c.model].map(clean).filter(Boolean).join(' ') && `Product: ${[c.productName, c.brand, c.model].map(clean).filter(Boolean).join(' ')}`,
-    clean(c.subject) && `Complaint: ${clean(c.subject)}`,
+    clean(c.subject) && `Ticket: ${clean(c.subject)}`,
   ].filter(Boolean).join('\n');
 }
 

@@ -35,7 +35,7 @@ describe('job card', () => {
 
   it('carries the job, the team, the customer and the product, and leaves blanks out', () => {
     const sections = jobCardSections(card({ customerEmail: null }));
-    expect(sections.map(s => s.title)).toEqual(['Visit', 'Technicians', 'Customer', 'Product', 'Complaint']);
+    expect(sections.map(s => s.title)).toEqual(['Visit', 'Technicians', 'Customer', 'Product', 'Ticket']);
     const all = sections.flatMap(s => s.rows.map(r => `${r.label}: ${r.value}`));
     expect(all).toContain('Supporting: Rahul Das · 98460 54321');
     expect(all).toContain('Address: TC 12/345, MG Road, Near St. Mary School, Kochi, Kerala, 682016');

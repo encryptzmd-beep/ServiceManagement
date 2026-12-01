@@ -68,7 +68,7 @@ export class ApiService {
   //   return this.http.post<M.ApiResponse<M.Complaint>>(`${this.api}/complaint`, data);
   // }
 
-  getComplaints(filter: M.ComplaintFilter): Observable<M.PagedResult<M.ComplaintListItem>> {
+  getComplaints(filter: M.ComplaintFilter): Observable<M.ComplaintPage> {
     let params = new HttpParams()
       .set('pageNumber', filter.pageNumber)
       .set('pageSize', filter.pageSize);
@@ -76,7 +76,8 @@ export class ApiService {
     if (filter.priority) params = params.set('priority', filter.priority);
     if (filter.fromDate) params = params.set('fromDate', filter.fromDate);
     if (filter.toDate) params = params.set('toDate', filter.toDate);
-    return this.http.get<M.PagedResult<M.ComplaintListItem>>(`${this.api}/complaint`, { params });
+    if (filter.jobType) params = params.set('jobType', filter.jobType);
+    return this.http.get<M.ComplaintPage>(`${this.api}/complaint`, { params });
   }
 
   getComplaint(id: number): Observable<M.ApiResponse<M.Complaint>> {

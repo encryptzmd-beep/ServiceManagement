@@ -190,7 +190,7 @@ export class SpareRequestComponent implements OnInit {
   submit(): void {
     const complaint = this.selectedComplaint();
     if (!this.techId)           { this.show('Please select a technician', true); return; }
-    if (!complaint)             { this.show('Please select a complaint', true); return; }
+    if (!complaint)             { this.show('Please select a ticket', true); return; }
     if (this.cart().length === 0){ this.show('Please add at least one spare part', true); return; }
 
     this.submitting.set(true); this.msg.set('');

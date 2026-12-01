@@ -194,7 +194,7 @@
               } @else if (technicianId) {
                 <small class="hint">The job goes straight to {{ techName(technicianId) }} as the primary technician{{ preferredDate ? ', scheduled for ' + (preferredDate | date:'dd MMM yyyy') : '' }}.</small>
               } @else {
-                <small class="hint">Without a technician the job waits on the Complaint Dashboard.</small>
+                <small class="hint">Without a technician the job waits on the Operations Dashboard.</small>
               }
             </div>
           </div>
@@ -289,7 +289,7 @@
     <section class="card">
       <div class="card-head">
         <span>Units &amp; Warranty <span class="count">{{ v.units.length }}</span></span>
-        <span class="card-head-hint">Each unit is a product of the customer; complaints registered against it show its warranty status</span>
+        <span class="card-head-hint">Each unit is a product of the customer; tickets registered against it show its warranty status</span>
       </div>
       <div class="card-body no-pad">
         <div class="table-scroll">

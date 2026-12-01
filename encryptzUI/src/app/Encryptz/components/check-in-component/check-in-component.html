@@ -142,14 +142,14 @@
 
         <!-- COMPLAINT AUTOCOMPLETE -->
         <div class="ac-field">
-          <label>Complaint <span class="site-req">*</span></label>
+          <label>Ticket <span class="site-req">*</span></label>
           <div class="site-autocomplete">
             <div class="site-input-wrap" [class.has-val]="!!selectedSiteC()">
               <span class="material-icons site-ic">confirmation_number</span>
               <input type="text"
                      [(ngModel)]="siteSearch"
                      class="site-input"
-                     placeholder="Search complaint no, subject, customer..."
+                     placeholder="Search ticket no, subject, customer..."
                      (input)="onSiteSearch()"
                      (focus)="showSiteDropdown = true"
                      autocomplete="off" />

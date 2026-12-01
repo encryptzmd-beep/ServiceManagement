@@ -3,7 +3,7 @@
   <div class="fx-page-header page-header">
     <div>
       <div class="fx-page-title">SLA Compliance Report</div>
-      <div class="fx-page-sub">How many complaints were resolved within the target time of their priority</div>
+      <div class="fx-page-sub">How many tickets were resolved within the target time of their priority</div>
     </div>
 
     <form class="range" (ngSubmit)="loadReport()">
@@ -37,12 +37,12 @@
       </div>
       } @else {
       <span class="sum-big muted">—</span>
-      <span class="sum-note">No complaints in this period</span>
+      <span class="sum-note">No tickets in this period</span>
       }
     </div>
 
     <div class="sum-item">
-      <span class="sum-label">Complaints</span>
+      <span class="sum-label">Tickets</span>
       <span class="sum-num">{{ getTotalComplaints() }}</span>
     </div>
     <div class="sum-item">
@@ -73,7 +73,7 @@
         <tr>
           <th>Priority</th>
           <th class="num">Target</th>
-          <th class="num">Complaints</th>
+          <th class="num">Tickets</th>
           <th class="num">Within SLA</th>
           <th class="num">Breached</th>
           <th class="compliance-col">Compliance</th>
@@ -113,7 +113,7 @@
           </td>
           <td class="status-cell" data-label="Status">
             @if (!hasData(d)) {
-            <span class="status none">No complaints</span>
+            <span class="status none">No tickets</span>
             } @else if (d.compliancePercent! >= 90) {
             <span class="status good">On track</span>
             } @else if (d.compliancePercent! >= 70) {

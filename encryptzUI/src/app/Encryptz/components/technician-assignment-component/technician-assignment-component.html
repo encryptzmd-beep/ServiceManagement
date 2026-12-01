@@ -2,7 +2,7 @@
   <div class="page-header">
     <div>
       <h1 class="page-title">Technician Assignment</h1>
-      <p class="page-subtitle">Assign, schedule and manage technicians for complaints</p>
+      <p class="page-subtitle">Assign, schedule and manage technicians for tickets</p>
     </div>
     <div class="header-stats">
       <div class="stat-chip available">
@@ -49,14 +49,14 @@
       @if (activeTab === 'assign') {
       <form (ngSubmit)="assign()" class="form">
 
-        <!-- Complaint Autocomplete -->
+        <!-- Ticket Autocomplete -->
         <div class="field">
-          <label>Complaint <span class="req">*</span></label>
+          <label>Ticket <span class="req">*</span></label>
           <div class="autocomplete-wrap">
             <div class="iw">
               <span class="material-icons ic">confirmation_number</span>
               <input type="text" [(ngModel)]="complaintSearch" name="csearch" class="inp"
-                placeholder="Search complaint no, subject, customer..."
+                placeholder="Search ticket no, subject, customer..."
                 (input)="onComplaintSearch()" (focus)="showComplaintDropdown = true" autocomplete="off" />
               @if (form.complaintId) {
               <button type="button" class="clear-btn" (click)="clearComplaint()">
@@ -247,7 +247,7 @@
           <label>Select Assignment to Complete</label>
           <div class="search-box">
             <span class="material-icons ic">search</span>
-            <input type="text" [(ngModel)]="assignmentSearch" name="asearch" class="inp" placeholder="Search by technician, complaint, customer..." />
+            <input type="text" [(ngModel)]="assignmentSearch" name="asearch" class="inp" placeholder="Search by technician, ticket, customer..." />
           </div>
         </div>
         <div class="assignment-list">
@@ -318,7 +318,7 @@
       </div>
       <div class="audit-search">
         <div class="iw"><span class="material-icons ic">search</span>
-          <input type="number" [(ngModel)]="auditComplaintId" class="inp" placeholder="Complaint ID" />
+          <input type="number" [(ngModel)]="auditComplaintId" class="inp" placeholder="Ticket ID" />
         </div>
         <button class="btn-out" (click)="loadAuditLog()" [disabled]="!auditComplaintId">
           <span class="material-icons">search</span> Search
@@ -345,7 +345,7 @@
           </div>
         </div>
         } @empty {
-        <div class="audit-empty"><span class="material-icons">history_toggle_off</span><p>Enter a complaint ID to view history</p></div>
+        <div class="audit-empty"><span class="material-icons">history_toggle_off</span><p>Enter a ticket ID to view history</p></div>
         }
       </div>
     </div>
