@@ -1901,7 +1901,7 @@ private loadCompletionPaymentData(wo: WorkOrder): void {
           }
           this.completePaymentLoading.set(false);
         },
-        error: () => this.failCompletionPaymentLoad(wo, 'Unable to load this complaint payment history. Retry before completing the work order.')
+        error: () => this.failCompletionPaymentLoad(wo, 'Unable to load the payment history of this ticket. Retry before completing the work order.')
       });
     },
     error: () => this.failCompletionPaymentLoad(wo, 'Unable to load spare part costs. Retry before completing the work order.')
