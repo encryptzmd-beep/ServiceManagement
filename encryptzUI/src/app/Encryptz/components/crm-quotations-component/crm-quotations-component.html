@@ -7,7 +7,7 @@
         <h1>Quotations</h1>
         <p>Every quotation sent from a lead, with its status.</p>
       </div>
-      <div class="crm-page-actions"><button appRight="create" appRightMenu="/crm/quotations" type="button" class="crm-btn primary" (click)="openNew()">New quotation</button></div>
+      <div class="crm-page-actions"><button appRight="create" appRightMenu="/sales/quotations" type="button" class="crm-btn primary" (click)="openNew()">New quotation</button></div>
     </header>
 
     <section class="crm-listcard">
@@ -55,7 +55,7 @@
                   <td data-label="Quotation">
                     <div class="crm-main" [title]="r.contactName">{{ r.contactName }}</div>
                     <div class="crm-sub">
-                      <a [routerLink]="['/crm/quotations', r.quotationId]">{{ r.quotationNo }}</a>@if (r.revisionNo > 1) { <span> rev {{ r.revisionNo }}</span> } · {{ showDate(r.quoteDate) }}
+                      <a [routerLink]="[base, r.quotationId]">{{ r.quotationNo }}</a>@if (r.revisionNo > 1) { <span> rev {{ r.revisionNo }}</span> } · {{ showDate(r.quoteDate) }}
                     </div>
                   </td>
                   <td data-label="Lead / owner">
@@ -67,7 +67,7 @@
                   <td data-label="Age" class="num"><span class="crm-due">{{ r.ageDays }} d</span></td>
                   <td data-label="Actions" class="crm-actions-col">
                     <span class="crm-row-actions">
-                      <a class="fx-action-btn" [routerLink]="['/crm/quotations', r.quotationId]" title="Open quotation" [attr.aria-label]="'Open ' + r.quotationNo">
+                      <a class="fx-action-btn" [routerLink]="[base, r.quotationId]" title="Open quotation" [attr.aria-label]="'Open ' + r.quotationNo">
                         <span class="material-icons" aria-hidden="true">visibility</span>
                       </a>
                       <a class="fx-action-btn" [routerLink]="['/crm/leads', r.leadId]" title="Open lead" [attr.aria-label]="'Open lead ' + r.leadNo">

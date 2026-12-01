@@ -179,6 +179,7 @@ namespace EncryptzAPI.Controllers
 
 
 
+        [AppModule("SERVICE", "SALES", "SUPPLYCHAIN")]
         [HttpGet("product-master")]
         public async Task<IActionResult> GetProductMaster([FromQuery] string? search = null, [FromQuery] string? category = null)
     => Ok(await _svc.GetProductMaster(search!, category!));

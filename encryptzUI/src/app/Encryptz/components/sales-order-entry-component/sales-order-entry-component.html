@@ -331,7 +331,7 @@
                     @if (d.assignedTechnicians) { · Technician: {{ d.assignedTechnicians }} } @else { · <em>not assigned yet</em> }
                   } @else { No installation job was created. }
                 </div>
-                <button type="button" class="btn-link" (click)="viewDespatch(d.despatchId)">View despatch &amp; warranty →</button>
+                <button type="button" class="btn-link" appNeedsModule="SUPPLYCHAIN" (click)="viewDespatch(d.despatchId)">View despatch &amp; warranty →</button>
               </div>
             }
           </div>
@@ -371,11 +371,11 @@
             </button>
           } @else if (status() === 'Billed' && !isNew()) {
             <!-- a saved bill, shown read-only: it can go on to despatch without Edit -->
-            <button appRight="create" appRightMenu="/sales/despatch" type="button" class="btn-primary" [disabled]="saving()" (click)="goToDespatch()">
+            <button appRight="create" appRightMenu="/sales/despatch" appNeedsModule="SUPPLYCHAIN" type="button" class="btn-primary" [disabled]="saving()" (click)="goToDespatch()">
               <span class="material-icons">local_shipping</span> Despatch
             </button>
           } @else if (detail()?.despatches?.length) {
-            <button type="button" class="btn-primary" (click)="viewDespatch(detail()!.despatches[0].despatchId)">
+            <button type="button" class="btn-primary" appNeedsModule="SUPPLYCHAIN" (click)="viewDespatch(detail()!.despatches[0].despatchId)">
               <span class="material-icons">verified_user</span> Despatch &amp; Warranty
             </button>
           }

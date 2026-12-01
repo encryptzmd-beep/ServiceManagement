@@ -31,5 +31,5 @@ export function isModuleRefusal(err: any): boolean {
   `],
 })
 export class ModuleRefusedComponent {
-  moduleName = input('Service Management');
+  moduleName = input('Operations');
 }

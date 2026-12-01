@@ -63,6 +63,20 @@ namespace EncryptzTests
             Assert.Null(context.Result);
         }
 
+        [Theory]
+        [InlineData("SALES", true)]
+        [InlineData("crm", true)]
+        [InlineData("SERVICE", false)]
+        public void An_endpoint_of_several_modules_accepts_each_of_them(string moduleKey, bool accepted)
+        {
+            var context = Context(new object[] { new AppModuleAttribute("SUPPLYCHAIN"), new AppModuleAttribute("CRM", "SALES") },
+                new Claim("TenantKey", "K"), new Claim("ModuleKey", moduleKey), new Claim(ClaimTypes.Role, "Admin"));
+
+            new ModuleBoundaryFilter().OnAuthorization(context);
+
+            Assert.Equal(accepted, context.Result == null);
+        }
+
         [Fact]
         public void Customers_and_anonymous_callers_are_not_checked_here()
         {

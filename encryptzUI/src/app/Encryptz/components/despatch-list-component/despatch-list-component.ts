@@ -1,3 +1,4 @@
+import { NeedsModuleDirective } from '../shared/app-right/needs-module';
 import { TransporterMasterComponent, TransporterPickerComponent } from '../transporter-component/transporter-component';
 import { AppToastComponent } from '../app-toast-component/app-toast-component';
 import { statusText } from '../shared/sales-input-rules';
@@ -19,7 +20,7 @@ type DespatchSource = 'sales' | 'spare' | 'repair';
 @Component({
   selector: 'app-despatch-list',
   standalone: true,
-  imports: [TransporterMasterComponent, TransporterPickerComponent, AppToastComponent, AppRightDirective, CommonModule, FormsModule, RouterModule, ModuleRefusedComponent, ComplaintDetailPopupComponent],
+  imports: [NeedsModuleDirective, TransporterMasterComponent, TransporterPickerComponent, AppToastComponent, AppRightDirective, CommonModule, FormsModule, RouterModule, ModuleRefusedComponent, ComplaintDetailPopupComponent],
   templateUrl: './despatch-list-component.html',
   styleUrls: ['./despatch-list-component.scss'],
 })

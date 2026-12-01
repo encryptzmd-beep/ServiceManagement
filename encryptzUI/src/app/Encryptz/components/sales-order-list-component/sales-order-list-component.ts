@@ -1,3 +1,4 @@
+import { NeedsModuleDirective } from '../shared/app-right/needs-module';
 import { AppToastComponent } from '../app-toast-component/app-toast-component';
 import { statusText } from '../shared/sales-input-rules';
 import { AppRightDirective } from '../shared/app-right/app-right';
@@ -13,7 +14,7 @@ import { DialogService } from '../../Services/dialog-service';
 @Component({
   selector: 'app-sales-order-list',
   standalone: true,
-  imports: [AppToastComponent, AppRightDirective, CommonModule, FormsModule, RouterModule, ModuleRefusedComponent],
+  imports: [NeedsModuleDirective, AppToastComponent, AppRightDirective, CommonModule, FormsModule, RouterModule, ModuleRefusedComponent],
   templateUrl: './sales-order-list-component.html',
   styleUrls: ['./sales-order-list-component.scss'],
 })

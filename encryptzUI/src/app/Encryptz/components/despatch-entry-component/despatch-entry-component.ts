@@ -1,3 +1,4 @@
+import { NeedsModuleDirective } from '../shared/app-right/needs-module';
 import { TransporterPickerComponent } from '../transporter-component/transporter-component';
 import { AppToastComponent } from '../app-toast-component/app-toast-component';
 import { AppRightDirective } from '../shared/app-right/app-right';
@@ -41,7 +42,7 @@ interface UnitRow {
 @Component({
   selector: 'app-despatch-entry',
   standalone: true,
-  imports: [TransporterPickerComponent, AppToastComponent, AppRightDirective, CommonModule, FormsModule, RouterModule, ComplaintDetailPopupComponent, SalesDocumentsComponent],
+  imports: [NeedsModuleDirective, TransporterPickerComponent, AppToastComponent, AppRightDirective, CommonModule, FormsModule, RouterModule, ComplaintDetailPopupComponent, SalesDocumentsComponent],
   templateUrl: './despatch-entry-component.html',
   styleUrls: ['./despatch-entry-component.scss'],
 })

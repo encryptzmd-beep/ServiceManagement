@@ -98,6 +98,14 @@ export class AuthService {
   /** Tenant scope id of the token. Still read by the invitation and platform screens. */
   private _selectedProjectId = signal<number | null>(null);
 
+  /** Keys of the modules this person may open in the selected company (null: not read yet). */
+  private _openModules = signal<string[] | null>(null);
+
+  canOpenModule(moduleKey: string): boolean {
+    const open = this._openModules();
+    return !open || open.includes(moduleKey.toUpperCase());
+  }
+
   selectedModuleKey = this._selectedModuleKey.asReadonly();
   selectedLocationId = this._selectedLocationId.asReadonly();
   selectedLocationName = this._selectedLocationName.asReadonly();
@@ -223,6 +231,7 @@ export class AuthService {
     tabSession.removeItem('selected_location_name');
     tabSession.removeItem('encryptz_menus');
     tabSession.removeItem('temp_login');
+    this._openModules.set(null);
     this._currentUser.set(null);
     this._menus.set([]);
     this._companies.set([]);
@@ -369,7 +378,9 @@ selectCompany(companyId: number): Observable<ApiResponse<any>> {
 
 /** Every module of the catalogue, with whether this user can open it in the selected company. */
 getModules(): Observable<ApiResponse<ModuleDto[]>> {
-  return this.http.get<ApiResponse<ModuleDto[]>>(`${this.apiUrl}/modules`);
+  return this.http.get<ApiResponse<ModuleDto[]>>(`${this.apiUrl}/modules`).pipe(tap(res => {
+    if (res.success) this._openModules.set((res.data ?? []).filter(m => m.state === 'Available').map(m => m.moduleKey.toUpperCase()));
+  }));
 }
 
 /** Personal applications: the same for everybody, no company needed. */
@@ -442,6 +453,7 @@ rememberedBranchId(): number | null {
 
 /** Forget the module and branch (another company was selected). */
 private clearScope(): void {
+  this._openModules.set(null);
   tabSession.removeItem('selected_module_key');
   tabSession.removeItem('selected_project_key');
   tabSession.removeItem('selected_project_id');

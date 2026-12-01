@@ -1,3 +1,4 @@
+import { NeedsModuleDirective } from '../shared/app-right/needs-module';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -9,7 +10,7 @@ import { WarrantyLookupItem } from '../../Models/ApiModels';
 @Component({
   selector: 'app-warranty-lookup',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [NeedsModuleDirective, CommonModule, FormsModule, RouterModule],
   templateUrl: './warranty-lookup-component.html',
   styleUrls: ['./warranty-lookup-component.scss'],
 })

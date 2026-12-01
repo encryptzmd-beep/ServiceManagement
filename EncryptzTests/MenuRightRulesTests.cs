@@ -22,7 +22,17 @@ namespace EncryptzTests
         [Theory]
         [InlineData("/crm/leads", "CRM")]
         [InlineData("/consultancy/postings", "JOBCONSULTANCY")]
-        [InlineData("sales/orders", "SERVICE")]
+        [InlineData("sales/orders", "SALES")]
+        [InlineData("/sales/quotations", "SALES")]
+        [InlineData("sales/customers", "SALES")]
+        [InlineData("sales/reports/gst", "SALES")]
+        [InlineData("sales/despatch", "SUPPLYCHAIN")]
+        [InlineData("sales/reports/pending", "SUPPLYCHAIN")]
+        [InlineData("/products", "SUPPLYCHAIN")]
+        [InlineData("/spare-parts", "SUPPLYCHAIN")]
+        [InlineData("sales/warranty", "SERVICE")]
+        [InlineData("/technicians/spare-requests", "SERVICE")]
+        [InlineData("/complaints/list", "SERVICE")]
         public void A_path_belongs_to_its_module(string path, string module)
             => Assert.Equal(module, MenuRightRules.ModuleOf(path));
 

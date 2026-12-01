@@ -103,6 +103,7 @@ namespace EncryptzAPI.Controllers
             return Ok(new { success = true, data = rules });
         }
 
+        [AppModule("SERVICE", "SUPPLYCHAIN")]
         [HttpGet]
         public async Task<IActionResult> GetAll([FromQuery] TechnicianFilterDto filter)
         {
@@ -146,6 +147,7 @@ namespace EncryptzAPI.Controllers
             return Ok(result);
         }
         [MenuRight("/complaints/assign", MenuRightKind.Create)]
+        [AppModule("SERVICE", "SUPPLYCHAIN")]
         [HttpPost("assign")]
         public async Task<IActionResult> Assign([FromBody] AssignTechnicianDto dto)
         {

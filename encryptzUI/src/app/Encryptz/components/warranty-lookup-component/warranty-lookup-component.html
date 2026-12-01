@@ -110,8 +110,8 @@
                 </td>
                 <td>
                   <div class="actions">
-                    @if (i.salesOrderId) { <button class="fx-action-btn" title="Open bill" (click)="openBill(i)"><span class="material-icons">receipt_long</span></button> }
-                    @if (i.despatchId) { <button class="fx-action-btn" title="Open despatch" (click)="openDespatch(i)"><span class="material-icons">local_shipping</span></button> }
+                    @if (i.salesOrderId) { <button appNeedsModule="SALES" class="fx-action-btn" title="Open bill" (click)="openBill(i)"><span class="material-icons">receipt_long</span></button> }
+                    @if (i.despatchId) { <button appNeedsModule="SUPPLYCHAIN" class="fx-action-btn" title="Open despatch" (click)="openDespatch(i)"><span class="material-icons">local_shipping</span></button> }
                   </div>
                 </td>
               </tr>

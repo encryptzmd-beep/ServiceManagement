@@ -46,6 +46,7 @@ namespace EncryptzAPI.Controllers
         /// <summary>Decided by the token's role, never by the request.</summary>
         private bool IsCompanyAdmin() => ModuleAccess.IsCompanyAdminRole(User.FindFirst(ClaimTypes.Role)?.Value);
 
+        [AppModule("CRM", "SALES")]
         [HttpGet("me")]
         public async Task<IActionResult> Me()
             => Ok(ApiResponse<object>.Ok(new
@@ -55,6 +56,7 @@ namespace EncryptzAPI.Controllers
                 isManager = await Manager()
             }));
 
+        [AppModule("CRM", "SALES")]
         [HttpGet("leads")]
         public async Task<IActionResult> GetLeads([FromQuery] LeadFilterDto filter)
             => Answer(await _crm.GetLeads(Caller(), await Manager(), Company(), filter));
@@ -92,6 +94,7 @@ namespace EncryptzAPI.Controllers
         public async Task<IActionResult> ImportLeads([FromBody] List<LeadImportRowDto> rows)
             => Answer(await _crm.ImportLeads(Caller(), await Manager(), Company(), IsCompanyAdmin(), rows));
 
+        [AppModule("CRM", "SALES")]
         [HttpGet("leads/{id:int}")]
         public async Task<IActionResult> GetLead(int id)
         {
@@ -101,6 +104,7 @@ namespace EncryptzAPI.Controllers
         }
 
         [MenuRight("/crm/leads", MenuRightKind.Save, IdProperty = "LeadId")]
+        [AppModule("CRM", "SALES")]
         [HttpPost("leads")]
         public async Task<IActionResult> SaveLead([FromBody] LeadSaveDto dto)
             => Answer(await _crm.SaveLead(Caller(), await Manager(), Company(), dto));
@@ -130,11 +134,13 @@ namespace EncryptzAPI.Controllers
         public async Task<IActionResult> AddFollowUp(int id, [FromBody] FollowUpSaveDto dto)
             => Answer(await _crm.AddFollowUp(Caller(), await Manager(), Company(), id, dto));
 
+        [AppModule("CRM", "SALES")]
         [HttpGet("leads/{id:int}/convert-preview")]
         public async Task<IActionResult> PreviewConvert(int id, [FromQuery] int quotationId)
             => Answer(await _crm.PreviewConvert(Caller(), await Manager(), Company(), id, quotationId));
 
         [MenuRight("/crm/leads", MenuRightKind.Edit)]
+        [AppModule("CRM", "SALES")]
         [HttpPost("leads/{id:int}/convert")]
         public async Task<IActionResult> Convert(int id, [FromBody] ConvertRequestDto dto)
             => Answer(await _crm.Convert(Caller(), await Manager(), Company(), id, dto));
@@ -150,25 +156,28 @@ namespace EncryptzAPI.Controllers
         public async Task<IActionResult> CancelConvert(int id)
             => Answer(await _crm.ManagerCancelConvert(Caller(), await Manager(), Company(), id));
 
-        [MenuRight("/crm/quotations", MenuRightKind.Save, IdProperty = "QuotationId")]
+        [MenuRight("/sales/quotations", MenuRightKind.Save, IdProperty = "QuotationId")]
+        [AppModule("CRM", "SALES")]
         [HttpPost("quotations")]
         public async Task<IActionResult> SaveQuotation([FromBody] QuotationSaveDto dto)
             => Answer(await _crm.SaveQuotation(Caller(), await Manager(), Company(), dto));
 
         /// <summary>
         /// The customers that are already the same party (same mobile or GSTIN) as a new quotation's customer: the
-        /// warning on the quotation. The Sales endpoint is for Service Management sessions only.
+        /// warning on the quotation. Open to a CRM session too.
         /// </summary>
+        [AppModule("CRM", "SALES")]
         [HttpGet("customer-matches")]
         public async Task<IActionResult> CustomerMatches([FromServices] EncryptzBL.Infrastructure.Sales.Modules.ISalesService sales,
             [FromQuery] string? mobile = null, [FromQuery] string? gstin = null)
             => Ok(ApiResponse<List<CustomerMatchDto>>.Ok(await sales.CustomerMatches(mobile, gstin)));
 
         /// <summary>
-        /// CRM Settings > Quotation defaults (managers): the validity period and the GST mode a new quotation starts with
+        /// Sales > Settings > Quotation defaults (managers): the validity period and the GST mode a new quotation starts with
         /// (Print.QuotationValidity / Print.QuotationPrices, 31_Quotation_Defaults.sql). Read through print-settings.
         /// </summary>
-        [MenuRight("/crm/settings", MenuRightKind.Edit)]
+        [MenuRight("/sales/settings", MenuRightKind.Edit)]
+        [AppModule("CRM", "SALES")]
         [HttpPut("quotation-defaults")]
         public async Task<IActionResult> SaveQuotationDefaults([FromServices] ISettingsService settings, [FromBody] QuotationDefaultsDto dto)
         {
@@ -192,6 +201,7 @@ namespace EncryptzAPI.Controllers
         }
 
         /// <summary>Settings > Print for the quotation print; a CRM user need not have the admin Settings screen.</summary>
+        [AppModule("CRM", "SALES")]
         [HttpGet("print-settings")]
         public async Task<IActionResult> PrintSettings([FromServices] ISettingsService settings)
         {
@@ -201,6 +211,7 @@ namespace EncryptzAPI.Controllers
             return Ok(ApiResponse<Dictionary<string, string>>.Ok(map));
         }
 
+        [AppModule("CRM", "SALES")]
         [HttpGet("quotations/{id:int}")]
         public async Task<IActionResult> GetQuotation(int id)
         {
@@ -210,34 +221,41 @@ namespace EncryptzAPI.Controllers
         }
 
         // previous / next of the toolbar; id 0 = from a new quotation
+        [AppModule("CRM", "SALES")]
         [HttpGet("quotations/{id:int}/neighbours")]
         public async Task<IActionResult> GetQuotationNeighbours(int id)
             => Answer(await _crm.GetQuotationNeighbours(Caller(), await Manager(), Company(), id));
 
-        [MenuRight("/crm/quotations", MenuRightKind.Edit)]
+        [MenuRight("/sales/quotations", MenuRightKind.Edit)]
+        [AppModule("CRM", "SALES")]
         [HttpPost("quotations/{id:int}/revise")]
         public async Task<IActionResult> ReviseQuotation(int id)
             => Answer(await _crm.ReviseQuotation(Caller(), await Manager(), Company(), id));
 
-        [MenuRight("/crm/quotations", MenuRightKind.Edit, DeleteWhenStatus = "Cancelled")]
+        [MenuRight("/sales/quotations", MenuRightKind.Edit, DeleteWhenStatus = "Cancelled")]
+        [AppModule("CRM", "SALES")]
         [HttpPost("quotations/{id:int}/status")]
         public async Task<IActionResult> SetQuotationStatus(int id, [FromBody] QuotationStatusDto dto)
             => Answer(await _crm.SetQuotationStatus(Caller(), await Manager(), Company(), id, dto?.Status ?? ""));
 
+        [AppModule("CRM", "SALES")]
         [HttpGet("products")]
         public async Task<IActionResult> SearchProducts([FromQuery] string? term, [FromQuery] string? category = null, [FromQuery] int? top = null)
             => Answer(await _crm.SearchProducts(Caller(), await Manager(), Company(), term, category, top));
 
+        [AppModule("CRM", "SALES")]
         [HttpGet("product-categories")]
         public async Task<IActionResult> GetProductCategories()
             => Answer(await _crm.GetProductCategories(Caller(), await Manager(), Company()));
 
         /// <summary>A new product while writing a lead or a quotation: the Products menu's Create right decides. Only adds.</summary>
         [MenuRight("/products", MenuRightKind.Create)]
+        [AppModule("CRM", "SALES")]
         [HttpPost("products")]
         public async Task<IActionResult> CreateProduct([FromBody] ProductMasterRequestDto dto)
             => Answer(await _products.CreateProduct(dto));
 
+        [AppModule("CRM", "SALES")]
         [HttpGet("product-category-master")]
         public async Task<IActionResult> GetProductCategoryMaster()
             => Answer(await _products.GetCategories());
@@ -245,6 +263,7 @@ namespace EncryptzAPI.Controllers
         /// <summary>A new category or sub category from the product popup, on the same right as Products. Never renames or switches off one.</summary>
         [MenuRight("/products", MenuRightKind.Edit)]
         [Authorize(Roles = "Admin,CompanyAdmin,ServiceManager,Manager")]
+        [AppModule("CRM", "SALES")]
         [HttpPost("product-category-master")]
         public async Task<IActionResult> AddProductCategory([FromBody] ProductCategorySaveDto dto)
         {
@@ -263,6 +282,7 @@ namespace EncryptzAPI.Controllers
         public async Task<IActionResult> SaveMaster(string kind, [FromBody] CrmMasterDto dto)
             => Answer(await _crm.SaveMaster(Caller(), await Manager(), Company(), kind, dto));
 
+        [AppModule("CRM", "SALES")]
         [HttpGet("members")]
         public async Task<IActionResult> GetMembers()
             => Answer(await _crm.GetMembers(Caller(), await Manager(), Company()));
@@ -280,11 +300,13 @@ namespace EncryptzAPI.Controllers
         public async Task<IActionResult> GetBoard([FromQuery(Name = "ownerUserId")] int? owner)
             => Answer(await _crm.GetBoard(Caller(), await Manager(), Company(), owner));
 
+        [AppModule("CRM", "SALES")]
         [HttpGet("quotations")]
         public async Task<IActionResult> GetQuotations([FromQuery] QuotationFilterDto filter)
             => Answer(await _crm.GetQuotations(Caller(), await Manager(), Company(), filter));
 
         /// <summary>Quotations per status for the status tabs of the quotation list, under the list's filters.</summary>
+        [AppModule("CRM", "SALES")]
         [HttpGet("quotations/status-counts")]
         public async Task<IActionResult> GetQuotationStatusCounts([FromQuery] QuotationFilterDto filter)
             => Answer(await _crm.GetQuotationStatusCounts(Caller(), await Manager(), Company(), filter));

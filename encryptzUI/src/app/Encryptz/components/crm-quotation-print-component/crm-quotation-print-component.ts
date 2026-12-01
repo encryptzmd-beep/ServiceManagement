@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../Auth/auth-service';
+import { quotationBase } from '../../Auth/module-paths';
 import { QuotationDto } from '../../Models/CrmModels';
 import { CrmService } from '../../Services/crm-service';
 import { CrmRefusedComponent } from '../crm-shell-component/crm-refused';
@@ -27,6 +28,7 @@ export class CrmQuotationPrintComponent {
   private route = inject(ActivatedRoute);
   private pdf = inject(DocumentPdfService);
 
+  readonly base = quotationBase(inject(Router).url);
   readonly forbidden = FORBIDDEN;
   readonly id = Number(this.route.snapshot.paramMap.get('id') ?? 0);
 

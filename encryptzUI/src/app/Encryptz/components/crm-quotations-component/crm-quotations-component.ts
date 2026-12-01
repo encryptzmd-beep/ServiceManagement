@@ -1,3 +1,4 @@
+import { quotationBase } from '../../Auth/module-paths';
 import { AppRightDirective } from '../shared/app-right/app-right';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -23,6 +24,7 @@ export class CrmQuotationsComponent {
   private router = inject(Router);
   private route = inject(ActivatedRoute, { optional: true });
 
+  readonly base = quotationBase(this.router.url);
   readonly forbidden = FORBIDDEN;
   readonly statuses = ['Draft', 'Sent', 'Accepted', 'Rejected', 'Superseded', 'Cancelled'];
   readonly pill = pill;
@@ -65,7 +67,7 @@ export class CrmQuotationsComponent {
 
   /** New quotation: the quotation screen, where the customer is picked or typed. */
   openNew(): void {
-    this.router.navigate(['/crm/quotations/new']);
+    this.router.navigate([this.base + '/new']);
   }
 
   /** Reads page 1 (or the page asked) with the filter as it stands. */

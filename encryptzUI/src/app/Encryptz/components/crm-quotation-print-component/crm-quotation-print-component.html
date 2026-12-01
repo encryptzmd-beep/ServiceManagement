@@ -6,7 +6,7 @@
   <p class="qp-loading">Loading…</p>
 } @else {
   <div class="qp-bar">
-    <a [routerLink]="['/crm/quotations', id]">Back to the quotation</a>
+    <a [routerLink]="[base, id]">Back to the quotation</a>
     <span class="qp-actions">
       <button type="button" class="secondary" [disabled]="pdfBusy()" (click)="downloadPdf()">{{ pdfBusy() ? 'Preparing…' : 'Download PDF' }}</button>
       <button type="button" (click)="print()">Print</button>

@@ -13,7 +13,7 @@
       </div>
     </div>
     <div class="dsp-header-actions">
-      <button type="button" class="btn-outline" (click)="openBill()">
+      <button type="button" class="btn-outline" appNeedsModule="SALES" (click)="openBill()">
         <span class="material-icons">receipt_long</span> Open Bill
       </button>
       <button type="button" class="btn-outline" (click)="back()">← Back to Despatch</button>
@@ -275,7 +275,7 @@
                 </button>
               }
               <button type="button" class="btn-outline sm" (click)="openComplaint()"><span class="material-icons">open_in_new</span> View Installation Job</button>
-              <button type="button" class="btn-outline sm" (click)="goDashboard()"><span class="material-icons">dashboard</span> Dashboard</button>
+              <button type="button" class="btn-outline sm" appNeedsModule="SERVICE" (click)="goDashboard()"><span class="material-icons">dashboard</span> Dashboard</button>
             </div>
           } @else {
             <div class="muted">No installation job was created for this despatch.</div>

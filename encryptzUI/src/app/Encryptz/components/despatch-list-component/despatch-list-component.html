@@ -14,7 +14,7 @@
   @if (transportersOpen()) { <app-transporter-master (closed)="transportersOpen.set(false)" /> }
 
   @if (refused()) {
-  <app-module-refused moduleName="Service Management" />
+  <app-module-refused moduleName="Supply Chain" />
   } @else {
 
   <div class="sources" role="tablist" aria-label="What to despatch">
@@ -226,7 +226,7 @@
                 <td class="amount">₹{{ o.grandTotal | number:'1.2-2' }}</td>
                 <td>
                   <div class="actions">
-                    <button class="fx-action-btn" title="Open bill" (click)="openBill(o.salesOrderId)"><span class="material-icons">receipt_long</span></button>
+                    <button appNeedsModule="SALES" class="fx-action-btn" title="Open bill" (click)="openBill(o.salesOrderId)"><span class="material-icons">receipt_long</span></button>
                     <button appRight="create" appRightMenu="/sales/despatch" class="fx-btn-navy btn-xs" (click)="despatch(o)"><span class="material-icons" style="font-size:15px">local_shipping</span> Despatch</button>
                   </div>
                 </td>

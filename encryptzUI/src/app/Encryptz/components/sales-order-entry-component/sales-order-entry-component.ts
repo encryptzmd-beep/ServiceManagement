@@ -1,3 +1,4 @@
+import { NeedsModuleDirective } from '../shared/app-right/needs-module';
 import { UppercaseInputDirective } from '../shared/uppercase-input';
 import { ProductFormComponent, ProductFormResult } from '../product-form-component/product-form-component';
 import { AppToastComponent } from '../app-toast-component/app-toast-component';
@@ -51,7 +52,7 @@ interface BillLine {
 @Component({
   selector: 'app-sales-order-entry',
   standalone: true,
-  imports: [UppercaseInputDirective, ProductFormComponent, AppToastComponent, AppRightDirective, CommonModule, FormsModule, RouterModule, AutocompleteComponent, TransactionToolbarComponent, TransactionFindComponent, SalesDocumentsComponent, DocumentPrintComponent, CustomerMatchWarningComponent],
+  imports: [NeedsModuleDirective, UppercaseInputDirective, ProductFormComponent, AppToastComponent, AppRightDirective, CommonModule, FormsModule, RouterModule, AutocompleteComponent, TransactionToolbarComponent, TransactionFindComponent, SalesDocumentsComponent, DocumentPrintComponent, CustomerMatchWarningComponent],
   templateUrl: './sales-order-entry-component.html',
   styleUrls: ['./sales-order-entry-component.scss'],
 })

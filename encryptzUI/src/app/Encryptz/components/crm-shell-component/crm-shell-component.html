@@ -17,6 +17,12 @@
             <span class="nav-label">{{ item.label }}</span>
           </a>
         }
+        @if (showCustomers()) {
+          <a class="nav-item" routerLink="/crm/customers" routerLinkActive="active" title="Customers">
+            <span class="material-icons nav-icon">groups</span>
+            <span class="nav-label">Customers</span>
+          </a>
+        }
         <div class="nav-group" [class.expanded]="reportsOpen()">
           <button type="button" class="nav-item nav-group-header" [class.active]="reportsActive()" title="Reports"
             [attr.aria-expanded]="reportsOpen()" (click)="toggleReports()">

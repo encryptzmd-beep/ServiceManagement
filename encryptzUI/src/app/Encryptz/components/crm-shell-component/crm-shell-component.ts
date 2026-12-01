@@ -4,6 +4,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter } from 'rxjs';
 import { CRM_REPORTS } from '../crm-reports-component/crm-reports';
 import { CrmService } from '../../Services/crm-service';
+import { RightsService } from '../../Services/rights-service';
 import { DashboardStateService } from '../../Services/dashboard-state-service';
 import { FooterComponent } from '../footer-component/footer-component';
 import { HeaderComponent } from '../header-component/header-component';
@@ -11,7 +12,7 @@ import { HeaderComponent } from '../header-component/header-component';
 /** One entry of the CRM side menu (CRM has no menus in the database: they are fixed here). */
 interface CrmMenuItem { path: string; label: string; icon: string; }
 
-/** The frame of the CRM pages: the Service Management header and footer, and a CRM side menu that looks like theirs. */
+/** The frame of the CRM pages: the main layout's header and footer, and a CRM side menu that looks like theirs. */
 @Component({
   selector: 'app-crm-shell',
   standalone: true,
@@ -24,6 +25,10 @@ export class CrmShellComponent {
   private crm = inject(CrmService);
   private router = inject(Router);
   readonly dash = inject(DashboardStateService);
+  private rights = inject(RightsService);
+
+  /** The customer master is the page of Sales, on the same permission. */
+  readonly showCustomers = () => this.rights.can('view', '/sales/customers');
 
   /** Settings (after the Reports group) is for managers only; the API says who is one. */
   isManager = signal(false);
@@ -31,11 +36,10 @@ export class CrmShellComponent {
   readonly menu: CrmMenuItem[] = [
     { path: '/crm/dashboard', label: 'Dashboard', icon: 'view_kanban' },
     { path: '/crm/leads', label: 'Leads', icon: 'contacts' },
-    { path: '/crm/quotations', label: 'Quotations', icon: 'request_quote' },
   ];
 
   /** The Reports group: one sub-link per report, from the list the Reports page shares. */
-  readonly reports = CRM_REPORTS;
+  readonly reports = CRM_REPORTS.filter(r => r.key !== 'quotations');   // the quotation register is in Sales
   reportsOpen = signal(this.router.url.startsWith('/crm/reports'));
   reportsActive = signal(this.router.url.startsWith('/crm/reports'));
 
