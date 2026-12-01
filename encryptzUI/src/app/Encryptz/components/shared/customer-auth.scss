@@ -150,6 +150,7 @@ p.login-link { text-align: center; font-size: 14px; color: var(--ca-muted); font
   font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
   &:hover { background: #f8fafc; }
 }
+.otp-btn { min-height: 36px; padding: 0 12px; font-size: 13px; }
 
 .spinner {
   width: 16px; height: 16px; border-radius: 50%;

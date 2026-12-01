@@ -18,11 +18,13 @@ namespace EncryptzBL.Infrastructure.Customer.Modules
     {
         private readonly IConfiguration _configuration;
         private readonly IEmailService _emailService;
+        private readonly IAccountEmailOtpService _accountEmailOtp;
 
-        public CustomerService(DbHelper db, IConfiguration configuration, IEmailService emailService) : base(db)
+        public CustomerService(DbHelper db, IConfiguration configuration, IEmailService emailService, IAccountEmailOtpService accountEmailOtp) : base(db)
         {
             _configuration = configuration;
             _emailService = emailService;
+            _accountEmailOtp = accountEmailOtp;
         }
 
         public async Task<ApiResponse<string>> RequestCustomerPasswordReset(string email)
@@ -295,11 +297,32 @@ namespace EncryptzBL.Infrastructure.Customer.Modules
 
         public async Task<ApiResponse<RegisterResponse_Dto>> Register_Customer(CustomerRegister_Dto dto)
         {
+            dto.Email = dto.Email?.Trim() ?? string.Empty;
+            if (!RegistrationRules.IsEmail(dto.Email))
+                return ApiResponse<RegisterResponse_Dto>.Fail("Enter a valid e-mail address");
+
             var invalid = InputSanitizer.Validate(
                 ("Full name", dto.FullName), ("Address", dto.Address),
                 ("City", dto.City), ("State", dto.State));
             if (invalid != null)
                 return ApiResponse<RegisterResponse_Dto>.Fail(invalid);
+
+            var existingUser = await GetDataTableByQueryAsync(
+                @"SELECT TOP 1 UserId FROM dbo.Users
+                  WHERE Email = @Email OR MobileNumber = @MobileNumber",
+                Scoped(
+                    SqlParameterHelper.Input("@Email", dto.Email.Trim()),
+                    SqlParameterHelper.Input("@MobileNumber", dto.MobileNumber.Trim())));
+
+            if (existingUser == null || existingUser.Rows.Count == 0)
+            {
+                var verifiedOtp = await _accountEmailOtp.VerifyRegistrationCode(dto.Email, dto.EmailOtpCode);
+                if (!verifiedOtp.Success)
+                    return ApiResponse<RegisterResponse_Dto>.Fail(verifiedOtp.Message);
+
+                if (!await _accountEmailOtp.ConsumeRegistrationCode(verifiedOtp.Data, dto.Email))
+                    return ApiResponse<RegisterResponse_Dto>.Fail("The verification code is invalid, expired, or already used");
+            }
 
             var parameters = new[]
             {

@@ -63,6 +63,7 @@ urgencyOptions = ['Normal', 'Urgent', 'Critical'];
 spareSubmitting = signal(false);
 spareMsg = signal('');
 spareMsgErr = signal(false);
+spareRequestSubmitted = signal(false);
 
 spareCartTotal = computed(() =>
   this.spareCart().reduce((sum, i) => sum + i.quantity, 0)
@@ -121,6 +122,7 @@ repairAdvanceMethod = signal<'Cash' | 'UPI'>('Cash');
   detailWorkOrder = signal<WorkOrder | null>(null);
   detailLoading = signal(false);
   detailTab     = signal<string>('info'); // 'info' | 'map' | 'spares' | 'repairs' | 'timeline' | 'images' | 'payments'
+  detailImagePreview = signal<any | null>(null);
 
   // ── Payments ──────────────────────────────────────────
   paymentsList = signal<any[]>([]);
@@ -217,20 +219,61 @@ repairAdvanceMethod = signal<'Cash' | 'UPI'>('Cash');
 
   private payableNowFor(form: any): number {
     const gross = (form.serviceChargeAmount || 0) + (form.sparePartsAmount || 0) - (form.discountAmount || 0);
-    const advance = this.showCompleteDialog() ? this.completeAdvancePaid : this.advancePaid;
-    return Math.max(gross - advance, 0);
+    const payments = this.showCompleteDialog() ? this.completePayments() : this.paymentsList();
+    const collected = payments.reduce((sum, p) => sum + (Number(p.amountPaid ?? p.AmountPaid) || 0), 0);
+    return Math.max(gross - collected, 0);
   }
 
   get advancePaid(): number {
     return this.paymentsList()
-      .filter((p: any) => String(p.paymentType || '').toLowerCase() === 'advance')
-      .reduce((sum, p) => sum + (Number(p.amountPaid) || 0), 0);
+      .filter((p: any) => String(p.paymentType ?? p.PaymentType ?? '').toLowerCase() === 'advance')
+      .reduce((sum, p) => sum + (Number(p.amountPaid ?? p.AmountPaid) || 0), 0);
   }
 
   get completeAdvancePaid(): number {
     return this.completePayments()
-      .filter((p: any) => String(p.paymentType || '').toLowerCase() === 'advance')
-      .reduce((sum, p) => sum + (Number(p.amountPaid) || 0), 0);
+      .filter((p: any) => String(p.paymentType ?? p.PaymentType ?? '').toLowerCase() === 'advance')
+      .reduce((sum, p) => sum + (Number(p.amountPaid ?? p.AmountPaid) || 0), 0);
+  }
+
+  get completeNonAdvancePaid(): number {
+    return this.completePayments()
+      .filter((p: any) => String(p.paymentType ?? p.PaymentType ?? '').toLowerCase() !== 'advance')
+      .reduce((sum, p) => sum + (Number(p.amountPaid ?? p.AmountPaid) || 0), 0);
+  }
+
+  get completeAdvanceAppliedToBill(): number {
+    return Math.min(this.completeAdvancePaid, Math.max(this.netTotal - this.completeNonAdvancePaid, 0));
+  }
+
+  get completeUnadjustedAdvance(): number {
+    return Math.max(this.completeAdvancePaid - this.completeAdvanceAppliedToBill, 0);
+  }
+
+  isSpareCostApplicable(spare: any): boolean {
+    return ['approved', 'dispatched', 'used'].includes(String(spare?.status ?? '').toLowerCase());
+  }
+
+  spareRequestAmount(spare: any): number | null {
+    if (!this.isSpareCostApplicable(spare)) return null;
+    const unitPrice = this.spareUnitPrice(spare);
+    const quantity = Number(spare?.quantity ?? spare?.Quantity);
+    if (unitPrice === null || !Number.isFinite(quantity) || quantity <= 0) return null;
+    return unitPrice * quantity;
+  }
+
+  spareUnitPrice(spare: any): number | null {
+    if (!this.isSpareCostApplicable(spare)) return null;
+    const unitPrice = Number(spare?.unitPrice ?? spare?.UnitPrice);
+    return Number.isFinite(unitPrice) && unitPrice >= 0 ? unitPrice : null;
+  }
+
+  get pricedComplaintSpares(): any[] {
+    return this.complaintSpares().filter(spare => this.spareRequestAmount(spare) !== null);
+  }
+
+  get complaintSpareActualTotal(): number {
+    return this.complaintSpares().reduce((sum, spare) => sum + (this.spareRequestAmount(spare) ?? 0), 0);
   }
 
   get payableNow(): number {
@@ -791,8 +834,26 @@ private showCheckInMsg(m: string, err: boolean): void {
     this.showDetail.set(false);
     this.detailData.set(null);
     this.detailWorkOrder.set(null);
+    this.detailImagePreview.set(null);
     this.complaintSpares.set([]);
     this.paymentsList.set([]);
+  }
+
+  openDetailImage(image: any): void {
+    this.detailImagePreview.set(image);
+  }
+
+  closeDetailImage(): void {
+    this.detailImagePreview.set(null);
+  }
+
+  detailImageSrc(image: any): string {
+    return image?.imageData ?? image?.ImageData ?? image?.imagePath ?? image?.ImagePath ?? '';
+  }
+
+  @HostListener('document:keydown.escape')
+  closeDetailImageOnEscape(): void {
+    if (this.detailImagePreview()) this.closeDetailImage();
   }
 
   // ── Load Payments ─────────────────────────────────────
@@ -800,10 +861,7 @@ private showCheckInMsg(m: string, err: boolean): void {
     this.paymentsLoading.set(true);
     this.api.getComplaintPayments(complaintId).subscribe({
       next: (res: any) => {
-        const raw: any[] = Array.isArray(res) ? res
-          : Array.isArray(res?.data)  ? res.data
-          : Array.isArray(res?.items) ? res.items
-          : [];
+        const raw = this.normalizePaymentRows(res);
         // Append 'Z' to bare ISO datetimes so Angular date pipe treats them as UTC
         // and the ':+0530' timezone arg converts to IST for display
         raw.forEach((p: any) => {
@@ -813,7 +871,7 @@ private showCheckInMsg(m: string, err: boolean): void {
           }
         });
         this.paymentsList.set(raw);
-        const hasFinal = raw.some((p: any) => String(p.paymentType || '').toLowerCase() === 'final');
+        const hasFinal = raw.some((p: any) => String(p.paymentType ?? '').toLowerCase() === 'final');
         this.showNewPaymentForm.set(!hasFinal);
         if (!hasFinal) this.paymentFormTouched.set(false);
         if (this.paymentForm().paymentType === 'Final') {
@@ -828,19 +886,18 @@ private showCheckInMsg(m: string, err: boolean): void {
   initPaymentForm(): void {
     this.paymentMsg.set('');
 
-    // Calculate total for valid spare parts
-    const spares = this.complaintSpares() || [];
-    const validStatuses = ['Used', 'Dispatched', 'Approved'];
-    const totalSparesAmount = spares
-      .filter((s: any) => s.sparePartId && s.unitPrice && validStatuses.includes(s.status))
-      .reduce((sum: number, s: any) => sum + (s.unitPrice * (s.quantity || 1)), 0);
+    const totalSparesAmount = this.complaintSpareActualTotal;
 
     this.paymentForm.set({
       paymentType: 'Final',
       serviceChargeAmount: 0,
-      sparePartsAmount: 0,
+      sparePartsAmount: totalSparesAmount,
       discountAmount: 0,
-      amountPaid: 0,
+      amountPaid: this.payableNowFor({
+        serviceChargeAmount: 0,
+        sparePartsAmount: totalSparesAmount,
+        discountAmount: 0
+      }),
       paymentMethod: 'Cash',
       transactionReference: '',
       remarks: ''
@@ -1152,7 +1209,9 @@ openSpareDialog(wo: WorkOrder, event?: Event): void {
   this.spareMsg.set('');
   this.spareMsgErr.set(false);
   this.showSpareDropdown = false;
+  this.spareAdvanceAmount.set(null);
   this.spareAdvanceMethod.set('Cash');
+  this.spareRequestSubmitted.set(false);
   this.showSpareDialog.set(true);
   this.loadSpareOptions();
   this.loadDefaultUpiId();
@@ -1168,6 +1227,7 @@ closeSpareDialog(): void {
   this.showSpareDropdown = false;
   this.spareAdvanceAmount.set(null);
   this.spareAdvanceMethod.set('Cash');
+  this.spareRequestSubmitted.set(false);
 }
 
 onSpareSearch(): void {
@@ -1263,6 +1323,7 @@ getSpareItemMaxQty(item: SpareCartItem): number {
   return item.isCustom ? 999 : Math.max(1, Number(item.part?.stockQuantity ?? 1));
 }
 getSpareSubmitLabel(): string {
+  if (this.spareRequestSubmitted()) return 'Retry Advance Payment';
   const count = this.spareCartCount();
   return count === 1 ? 'Submit 1 Request' : `Submit ${count} Requests`;
 }
@@ -1280,6 +1341,11 @@ private loadSpareOptions(searchTerm: string = ''): void {
   });
 }
 submitSpareRequest(): void {
+  if (this.spareRequestSubmitted()) {
+    this.submitSpareAdvancePayment();
+    return;
+  }
+
   const wo = this.spareDialogWo();
 
   if (!wo) return;
@@ -1295,6 +1361,13 @@ submitSpareRequest(): void {
       this.spareMsgErr.set(true);
       return;
     }
+  }
+
+  const advance = Number(this.spareAdvanceAmount()) || 0;
+  if (advance > 0 && !this.canWork()) {
+    this.spareMsg.set('Check in before recording an advance payment.');
+    this.spareMsgErr.set(true);
+    return;
   }
 
   const payload = this.spareCart().map(item => ({
@@ -1313,30 +1386,22 @@ submitSpareRequest(): void {
   this.spareMsgErr.set(false);
 
   this.api.createSpareRequest(payload).subscribe({
-    next: (response: any) => {
+    next: () => {
+      this.spareRequestSubmitted.set(true);
       const customPhotos = this.spareCart()
         .filter(item => item.isCustom && item.customPartPhoto)
         .map(item => item.customPartPhoto!);
 
-      const advance = Number(this.spareAdvanceAmount()) || 0;
-      if (advance > 0) {
-        this.api.recordComplaintPayment({
-          complaintId: wo.complaintId,
-          paymentType: 'Advance',
-          serviceChargeAmount: 0, sparePartsAmount: 0, discountAmount: 0,
-          totalAmount: advance, amountPaid: advance,
-          paymentMethod: this.spareAdvanceMethod(),
-          upiIdUsed: this.spareAdvanceMethod() === 'UPI' ? this.defaultUpiId() : null,
-          remarks: 'Advance collected at spare parts request'
-        }).subscribe();
-      }
-
       const finish = () => {
-        this.spareSubmitting.set(false);
-        this.spareMsg.set(response?.message || 'Request submitted successfully');
-        this.spareMsgErr.set(false);
+        this.clearAllCustomPhotos();
         this.spareCart.set([]);
-        this.closeSpareDialog();
+        if (advance > 0) {
+          this.submitSpareAdvancePayment();
+        } else {
+          this.spareSubmitting.set(false);
+          this.load();
+          this.closeSpareDialog();
+        }
       };
 
       if (customPhotos.length === 0) { finish(); return; }
@@ -1358,6 +1423,50 @@ submitSpareRequest(): void {
     error: (err: any) => {
       this.spareSubmitting.set(false);
       this.spareMsg.set(err?.error?.message || 'Failed to submit request');
+      this.spareMsgErr.set(true);
+    }
+  });
+}
+
+private submitSpareAdvancePayment(): void {
+  const wo = this.spareDialogWo();
+  const amount = Number(this.spareAdvanceAmount()) || 0;
+  if (!wo || amount <= 0) return;
+
+  if (!this.canWork()) {
+    this.spareMsg.set('Spare request submitted, but the advance was not recorded. Check in, then retry the advance payment.');
+    this.spareMsgErr.set(true);
+    return;
+  }
+
+  this.spareSubmitting.set(true);
+  this.spareMsg.set('');
+  this.spareMsgErr.set(false);
+  const method = this.spareAdvanceMethod();
+  this.api.recordComplaintPayment({
+    complaintId: wo.complaintId,
+    paymentType: 'Advance',
+    serviceChargeAmount: 0, sparePartsAmount: 0, discountAmount: 0,
+    totalAmount: amount, amountPaid: amount,
+    paymentMethod: method,
+    upiIdUsed: method === 'UPI' ? this.defaultUpiId() : null,
+    remarks: 'Advance collected at spare parts request'
+  }).subscribe({
+    next: (response: any) => {
+      this.spareSubmitting.set(false);
+      if (response?.success === false) {
+        this.spareMsg.set(response?.message || 'Spare request submitted, but the advance payment was not recorded. Retry the payment.');
+        this.spareMsgErr.set(true);
+        return;
+      }
+      this.loadPayments(wo.complaintId);
+      this.load();
+      this.closeSpareDialog();
+    },
+    error: (err: any) => {
+      this.spareSubmitting.set(false);
+      const reason = err?.error?.message || 'Payment could not be recorded';
+      this.spareMsg.set(`Spare request submitted, but the advance was not recorded: ${reason}. Retry the advance payment; the request will not be duplicated.`);
       this.spareMsgErr.set(true);
     }
   });
@@ -1561,6 +1670,7 @@ openRepairFromDetail(event?: Event): void {
 
 openCompleteFromDetail(event?: Event): void {
   event?.stopPropagation();
+if (!this.canWork()) return;
   const wo = this.detailData() as WorkOrder | null;
   if (!wo) return;
 
@@ -1685,6 +1795,7 @@ completeMsg            = signal('');
 completeMsgErr         = signal(false);
 completePaymentStep    = signal(false);
 completePaymentLoading = signal(false);
+completePaymentLoadError = signal('');
 completePayments       = signal<any[]>([]);
 /** Warranty / installation job: the payment step may be skipped. */
 completeNoCharge       = computed(() => isNoChargeJob(this.completeWo()));
@@ -1699,11 +1810,26 @@ skipCompletionPayment(): void {
 get completeBalanceDue(): number {
   const payments = this.completePayments();
   const finalP = payments.find(p => String(p.paymentType ?? '').toLowerCase() === 'final');
-  if (finalP) return 0;
-  const totalBilled = payments.reduce((s: number, p: any) =>
-    String(p.paymentType ?? '').toLowerCase() === 'final' ? s + (Number(p.totalAmount) || 0) : s, 0);
+  if (!finalP) return 0;
+  const totalBilled = Number(finalP.totalAmount) || 0;
   const totalPaid   = payments.reduce((s: number, p: any) => s + (Number(p.amountPaid) || 0), 0);
   return Math.max(0, totalBilled - totalPaid);
+}
+
+private normalizePaymentRows(response: any): any[] {
+  const rows: any[] = Array.isArray(response) ? response
+    : Array.isArray(response?.data) ? response.data
+    : Array.isArray(response?.items) ? response.items
+    : [];
+  return rows.map(payment => ({
+    ...payment,
+    paymentType: payment.paymentType ?? payment.PaymentType,
+    amountPaid: payment.amountPaid ?? payment.AmountPaid,
+    totalAmount: payment.totalAmount ?? payment.TotalAmount,
+    paymentMethod: payment.paymentMethod ?? payment.PaymentMethod,
+    createdAt: payment.createdAt ?? payment.CreatedAt,
+    createdByName: payment.createdByName ?? payment.CreatedByName
+  }));
 }
 
 completeForm = {
@@ -1736,6 +1862,8 @@ openCompleteDialog(wo: WorkOrder, event?: Event): void {
   this.completePaymentStep.set(false);
   this.completePayments.set([]);
   this.showCompleteDialog.set(true);
+  this.paymentMsg.set('');
+  this.paymentMsgErr.set(false);
   this.completionRules.set(null);
   this.api.getCompletionRules(wo.assignmentId).subscribe({
     next: (r: any) => {
@@ -1744,30 +1872,58 @@ openCompleteDialog(wo: WorkOrder, event?: Event): void {
     },
     error: () => this.completionRules.set(null)
   });
+  this.loadCompletionPaymentData(wo);
+}
+
+private loadCompletionPaymentData(wo: WorkOrder): void {
   this.completePaymentLoading.set(true);
-  this.api.getComplaintPayments(wo.complaintId).subscribe({
-    next: (res: any) => {
-      const raw: any[] = Array.isArray(res) ? res
-        : Array.isArray(res?.data)  ? res.data
-        : Array.isArray(res?.items) ? res.items
+  this.completePaymentLoadError.set('');
+  this.paymentMsg.set('');
+  this.paymentMsgErr.set(false);
+  this.complaintSpares.set([]);
+  this.api.getSpareByComplaint(wo.complaintId).subscribe({
+    next: (spareResponse: any) => {
+      if (this.completeWo()?.complaintId !== wo.complaintId) return;
+      const spares = Array.isArray(spareResponse?.data) ? spareResponse.data
+        : Array.isArray(spareResponse) ? spareResponse
         : [];
-      this.completePayments.set(raw);
-      this.paymentsList.set(raw);
-      const hasFinal = raw.some(p => String(p.paymentType ?? '').toLowerCase() === 'final');
-      if (!hasFinal) {
-        this.completePaymentStep.set(true);
-        this.initPaymentForm();
-      }
-      this.completePaymentLoading.set(false);
+      this.complaintSpares.set(spares);
+      this.api.getComplaintPayments(wo.complaintId).subscribe({
+        next: (paymentResponse: any) => {
+          if (this.completeWo()?.complaintId !== wo.complaintId) return;
+          const raw = this.normalizePaymentRows(paymentResponse);
+          this.completePayments.set(raw);
+          this.paymentsList.set(raw);
+          const hasFinal = raw.some(p => String(p.paymentType ?? '').toLowerCase() === 'final');
+          if (!hasFinal) {
+            this.completePaymentStep.set(true);
+            this.initPaymentForm();
+          }
+          this.completePaymentLoading.set(false);
+        },
+        error: () => this.failCompletionPaymentLoad(wo, 'Unable to load this complaint payment history. Retry before completing the work order.')
+      });
     },
-    error: () => this.completePaymentLoading.set(false)
+    error: () => this.failCompletionPaymentLoad(wo, 'Unable to load spare part costs. Retry before completing the work order.')
   });
+}
+
+private failCompletionPaymentLoad(wo: WorkOrder, message: string): void {
+  if (this.completeWo()?.complaintId !== wo.complaintId) return;
+  this.completePaymentLoading.set(false);
+  this.completePaymentLoadError.set(message);
+}
+
+retryCompletePaymentLoad(): void {
+  const wo = this.completeWo();
+  if (wo) this.loadCompletionPaymentData(wo);
 }
 
 closeCompleteDialog(): void {
   this.showCompleteDialog.set(false);
   this.completeWo.set(null);
   this.completePaymentStep.set(false);
+  this.completePaymentLoadError.set('');
   this.completePayments.set([]);
   this.uploadQueue().forEach(q => URL.revokeObjectURL(q.preview));
   this.uploadQueue.set([]);

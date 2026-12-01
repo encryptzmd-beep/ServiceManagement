@@ -261,7 +261,7 @@ using System.Security.Claims;
 
     // GET: api/SparePart/{id}
     [HttpGet("{id}")]
-    [Authorize(Roles = "Admin,CompanyAdmin")]
+    [Authorize(Roles = "Admin,CompanyAdmin,ServiceManager,Manager,Storekeeper")]
     public async Task<IActionResult> GetById(int id)
     {
         var result = await _svc.GetSparePartById(id);
@@ -273,7 +273,7 @@ using System.Security.Claims;
     // POST: api/SparePart
     [MenuRight("/spare-parts", MenuRightKind.Create)]
     [HttpPost]
-    [Authorize(Roles = "Admin,CompanyAdmin")]
+    [Authorize(Roles = "Admin,CompanyAdmin,ServiceManager,Manager,Storekeeper")]
     public async Task<IActionResult> Create([FromBody] SparePartRequest_Model request)
     {
         var result = await _svc.CreateSparePart(request);
@@ -285,7 +285,7 @@ using System.Security.Claims;
     // PUT: api/SparePart/{id}
     [MenuRight("/spare-parts", MenuRightKind.Edit)]
     [HttpPut("{id}")]
-    [Authorize(Roles = "Admin,CompanyAdmin")]
+    [Authorize(Roles = "Admin,CompanyAdmin,ServiceManager,Manager,Storekeeper")]
     public async Task<IActionResult> Update(int id, [FromBody] SparePartRequest_Model request)
     {
         request.SparePartId = id;
@@ -298,7 +298,7 @@ using System.Security.Claims;
     // DELETE: api/SparePart/{id}
     [MenuRight("/spare-parts", MenuRightKind.Delete)]
     [HttpDelete("{id}")]
-    [Authorize(Roles = "Admin,CompanyAdmin")]
+    [Authorize(Roles = "Admin,CompanyAdmin,ServiceManager,Manager,Storekeeper")]
     public async Task<IActionResult> Delete(int id)
     {
         var result = await _svc.DeleteSparePart(id);
@@ -310,7 +310,7 @@ using System.Security.Claims;
     // POST: api/SparePart/bulk-delete
     [MenuRight("/spare-parts", MenuRightKind.Delete)]
     [HttpPost("bulk-delete")]
-    [Authorize(Roles = "Admin,CompanyAdmin")]
+    [Authorize(Roles = "Admin,CompanyAdmin,ServiceManager,Manager,Storekeeper")]
     public async Task<IActionResult> BulkDelete([FromBody] BulkDeleteRequest request)
     {
         var result = await _svc.BulkDeleteSpareParts(request.Ids);
@@ -321,7 +321,7 @@ using System.Security.Claims;
 
     // GET: api/SparePart/dropdown
     [HttpGet("dropdown")]
-    [Authorize(Roles = "Admin,CompanyAdmin,Technician")]
+    [Authorize(Roles = "Admin,CompanyAdmin,ServiceManager,Manager,Storekeeper,Technician")]
     public async Task<IActionResult> GetDropdown()
     {
         var result = await _svc.GetSparePartDropdown();

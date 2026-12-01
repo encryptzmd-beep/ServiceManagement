@@ -27,6 +27,12 @@ namespace EncryptzAPI.Controllers
         public async Task<IActionResult> SendOtp([FromBody] OtpRequestDto dto)
             => Ok(await _authService.GenerateOtp(dto.MobileNumber));
 
+        [AllowAnonymous]
+        [EnableRateLimiting(RateLimitPolicies.PublicLookup)]
+        [HttpPost("send-registration-email-otp")]
+        public async Task<IActionResult> SendRegistrationEmailOtp([FromBody] EmailOtpRequestDto dto)
+            => Ok(await _authService.SendRegistrationEmailOtp(dto.Email, dto.CustomerPortal));
+
         [HttpPost("verify-otp")]
         public async Task<IActionResult> VerifyOtp([FromBody] OtpValidateDto dto)
             => Ok(await _authService.ValidateOtp(dto.MobileNumber, dto.OtpCode));
@@ -36,7 +42,7 @@ namespace EncryptzAPI.Controllers
             => Ok(await _authService.Login(dto.Email, dto.Password));
 
         [HttpPost("register")]
-        [Authorize(Roles = "Admin,CompanyAdmin")]   // creates a login WITH a role: never anonymous (self-register has no role)
+        [Authorize(Roles = "Admin,CompanyAdmin,Manager")]   // creates a login WITH a role: never anonymous (self-register has no role)
         public async Task<IActionResult> Register([FromBody] RegisterDto dto)
             => Ok(await _authService.Register(dto));
 
@@ -96,7 +102,7 @@ namespace EncryptzAPI.Controllers
             => Ok(await _authService.GetMenusByRole(roleId));
 
         [HttpGet("users")]
-        [Authorize(Roles = "Admin,CompanyAdmin")]
+        [Authorize(Roles = "Admin,CompanyAdmin,Manager")]
         public async Task<IActionResult> GetUsers()
         {
             var result = await _authService.GetUsers(GetCurrentCompanyId());
@@ -104,7 +110,7 @@ namespace EncryptzAPI.Controllers
         }
 
         [HttpPost("users/save")]
-        [Authorize(Roles = "Admin,CompanyAdmin")]
+        [Authorize(Roles = "Admin,CompanyAdmin,Manager")]
         public async Task<IActionResult> SaveUser([FromBody] SaveUserRequest req)
         {
             var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0");
@@ -144,7 +150,7 @@ namespace EncryptzAPI.Controllers
         // ── MENU ACCESS ───────────────────────
 
         [HttpGet("menu-access/{roleId}")]
-        [Authorize(Roles = "Admin,CompanyAdmin")]
+        [Authorize(Roles = "Admin,CompanyAdmin,Manager")]
         public async Task<IActionResult> GetMenuAccess(int roleId)
         {
             var result = await _authService.GetMenuAccess(roleId);
@@ -263,7 +269,7 @@ namespace EncryptzAPI.Controllers
         }
 
         [HttpPost("invite-user")]
-        [Authorize(Roles = "Admin,CompanyAdmin")]
+        [Authorize(Roles = "Admin,CompanyAdmin,Manager")]
         public async Task<IActionResult> InviteUser([FromBody] InviteUserRequestDto dto)
         {
             var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0");
@@ -305,7 +311,7 @@ namespace EncryptzAPI.Controllers
         }
 
         [HttpGet("check-user")]
-        [Authorize(Roles = "Admin,CompanyAdmin")]
+        [Authorize(Roles = "Admin,CompanyAdmin,Manager")]
         public async Task<IActionResult> CheckUserExists([FromQuery] string email)
         {
             var result = await _authService.CheckUserExists(email);
@@ -313,7 +319,7 @@ namespace EncryptzAPI.Controllers
         }
 
         [HttpGet("company-users")]
-        [Authorize(Roles = "Admin,CompanyAdmin")]
+        [Authorize(Roles = "Admin,CompanyAdmin,Manager")]
         public async Task<IActionResult> GetCompanyUsers()
         {
             var companyId = GetCurrentCompanyId();
@@ -325,7 +331,7 @@ namespace EncryptzAPI.Controllers
         }
 
         [HttpGet("available-roles")]
-        [Authorize(Roles = "Admin,CompanyAdmin")]
+        [Authorize(Roles = "Admin,CompanyAdmin,Manager")]
         public async Task<IActionResult> GetAvailableRoles()
         {
             var result = await _authService.GetAvailableRoles();
@@ -405,7 +411,7 @@ namespace EncryptzAPI.Controllers
             return companyIdClaim != null ? int.Parse(companyIdClaim) : 0;
         }
         [HttpGet("users/search")]
-        [Authorize(Roles = "Admin,CompanyAdmin")]
+        [Authorize(Roles = "Admin,CompanyAdmin,Manager")]
         public async Task<IActionResult> SearchUsers([FromQuery] string searchTerm)
         {
             var result = await _authService.SearchUsers(searchTerm);

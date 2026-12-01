@@ -40,7 +40,7 @@
      06_Customer_Portal.sql       customer menus, dashboard, complaint procs
      07_Locations_Admin.sql       locations list/save for the Platform Admin screen
      08_Backoffice_Technician_Fixes.sql  complaint status sync, spare approvals (stock /
-                                  cost / reject reason), schedule conflicts, SLA report
+                                  cost / reject reason), payment history, schedule conflicts, SLA report
      09_Sales_Order_Despatch.sql  sales order (bill) -> despatch -> installation complaint,
                                   customer master from the bill, warranty lookup
 

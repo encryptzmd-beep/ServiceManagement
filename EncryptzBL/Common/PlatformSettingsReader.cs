@@ -5,8 +5,8 @@ namespace EncryptzBL.Common
 {
     /// <summary>
     /// The platform settings (MainDB dbo.PlatformSettings) for the code that uses them: the mail
-    /// server, the platform address, the wallet credits. Never fails: a database that cannot be
-    /// read gives no settings, and each caller falls back to appsettings.json.
+    /// server, the platform address, and wallet credits. A failed read returns an empty collection;
+    /// callers decide whether the setting is optional or required.
     /// </summary>
     public class PlatformSettingsReader : BaseRepository
     {

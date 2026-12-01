@@ -11,6 +11,7 @@ namespace EncryptzBL.Infrastructure.User.Modules
         Task<ApiResponse<string>> GenerateOtp(string mobileNumber);
         Task<ApiResponse<LoginResponseDto>> ValidateOtp(string mobileNumber, string otpCode);
         Task<ApiResponse<LoginResponseDto>> Login(string email, string password);
+        Task<ApiResponse<string>> SendRegistrationEmailOtp(string email, bool customerPortal = false);
         Task<ApiResponse> Register(RegisterDto dto);
         Task<ApiResponse<string>> ForgotPasswordAsync(ForgotPasswordRequestDto dto);
         Task<ApiResponse<string>> ResetPasswordAsync(ResetPasswordRequestDto dto);

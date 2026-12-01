@@ -100,16 +100,30 @@ namespace EncryptzAPI.Controllers
             return Ok(result);
         }
 
-        [MenuRight("/technicians/repair-parts", MenuRightKind.Edit)]
+        [MenuRight("/technicians/repair-parts", MenuRightKind.Edit, AllowTechnician = true)]
         [HttpPatch("request/{id}/status")]
         public async Task<IActionResult> UpdateStatus(int id, [FromBody] UpdateRepairStatusDto dto)
         {
+            if (User.IsTechnicianScoped())
+            {
+                if (!new[] { "Delivered", "Resolved" }.Contains(dto.Status, StringComparer.OrdinalIgnoreCase))
+                    return this.Forbidden();
+
+                var assignmentId = await _service.GetRequestAssignmentId(id);
+                if (assignmentId == null)
+                    return NotFound(new { success = false, message = "Repair request not found" });
+
+                var assignedTechnicianId = await _technicians.GetAssignmentTechnicianId(assignmentId.Value);
+                if (assignedTechnicianId != User.GetTechnicianId())
+                    return this.Forbidden("This repair request is not assigned to you");
+            }
+
             var result = await _service.UpdateStatus(id, dto.Status, dto.Notes);
             return Ok(result);
         }
 
         [HttpGet]
-        [Authorize(Roles = "Admin,CompanyAdmin")]
+        [Authorize(Roles = "Admin,CompanyAdmin,ServiceManager,Manager")]
         public async Task<IActionResult> GetAll(
             [FromQuery] string? status,
             [FromQuery] int? complaintId,

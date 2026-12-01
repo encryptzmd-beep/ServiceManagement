@@ -6295,12 +6295,14 @@ CREATE PROCEDURE [dbo].[sp_GetComplaintPayments]
     @ComplaintId INT
 AS
 BEGIN
-    SELECT PaymentId, ComplaintId, PaymentType, ServiceChargeAmount, SparePartsAmount, 
-           DiscountAmount, TotalAmount, AmountPaid, PaymentMethod, UpiIdUsed, 
-           TransactionReference, PaymentStatus, Remarks, CreatedAt
-    FROM [dbo].[ComplaintPayments]
-    WHERE ComplaintId = @ComplaintId
-    ORDER BY CreatedAt DESC;
+    SELECT cp.PaymentId, cp.ComplaintId, cp.PaymentType, cp.ServiceChargeAmount, cp.SparePartsAmount,
+           cp.DiscountAmount, cp.TotalAmount, cp.AmountPaid, cp.PaymentMethod, cp.UpiIdUsed,
+           cp.TransactionReference, cp.PaymentStatus, cp.Remarks, cp.CreatedAt,
+           ISNULL(u.FullName, '') AS CreatedByName
+    FROM [dbo].[ComplaintPayments] cp
+    LEFT JOIN [dbo].[Users] u ON u.UserId = cp.CreatedBy
+    WHERE cp.ComplaintId = @ComplaintId
+    ORDER BY cp.CreatedAt DESC;
 END
 GO
 /****** Object:  StoredProcedure [dbo].[sp_GetComplaintsByCustomer]    Script Date: 29-09-2026 20:26:58 ******/
@@ -11302,7 +11304,7 @@ BEGIN
         r.SparePartId,
         ISNULL(r.PartName,   sp.PartName)   AS PartName,
         ISNULL(r.PartNumber, sp.PartNumber) AS PartNumber,
-        sp.UnitPrice,
+        ISNULL(r.UnitPrice, sp.UnitPrice)   AS UnitPrice,
         r.Quantity,
         r.Status,
         r.UrgencyLevel,
@@ -16090,6 +16092,23 @@ BEGIN
     LEFT  JOIN dbo.Users        appr      ON appr.UserId       = r.ApprovedBy
     WHERE r.ComplaintId = @ComplaintId
     ORDER BY r.RequestedAt DESC;
+END
+GO
+
+CREATE OR ALTER PROCEDURE dbo.sp_GetComplaintPayments
+    @ComplaintId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT cp.PaymentId, cp.ComplaintId, cp.PaymentType, cp.ServiceChargeAmount, cp.SparePartsAmount,
+           cp.DiscountAmount, cp.TotalAmount, cp.AmountPaid, cp.PaymentMethod, cp.UpiIdUsed,
+           cp.TransactionReference, cp.PaymentStatus, cp.Remarks, cp.CreatedAt,
+           ISNULL(u.FullName, '') AS CreatedByName
+    FROM dbo.ComplaintPayments cp
+    LEFT JOIN dbo.Users u ON u.UserId = cp.CreatedBy
+    WHERE cp.ComplaintId = @ComplaintId
+    ORDER BY cp.CreatedAt DESC;
 END
 GO
 

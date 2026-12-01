@@ -29,9 +29,12 @@ export class RegisterComponent {
   /** The message of each field that is wrong, shown under it; a field's message goes when it changes. */
   fieldErrors = signal<Record<string, string>>({});
   showPassword = signal(false);
+  otpSent = signal(false);
 
   fullName = '';
   email = this.route.snapshot.queryParamMap.get('email') ?? '';
+  emailOtpCode = '';
+  private otpSentFor = '';
   mobileNumber = '';
   password = '';
   confirmPassword = '';
@@ -43,6 +46,44 @@ export class RegisterComponent {
       this.fieldErrors.set(rest);
     }
     this.error.set('');
+  }
+
+  emailChanged(): void {
+    this.clearError('email');
+    if (this.email.trim().toLowerCase() !== this.otpSentFor) {
+      this.otpSent.set(false);
+      this.otpSentFor = '';
+      this.emailOtpCode = '';
+    }
+  }
+
+  requestOtp(): void {
+    const email = this.email.trim();
+    if (!/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"'.]{2,}$/.test(email)) {
+      this.fieldErrors.set({ ...this.fieldErrors(), email: 'Enter a valid e-mail address' });
+      return;
+    }
+
+    this.loading.set(true);
+    this.error.set('');
+    this.success.set('');
+    this.auth.sendRegistrationEmailOtp(email).subscribe({
+      next: res => {
+        this.loading.set(false);
+        if (!res.success) {
+          this.error.set(res.message || 'Could not send a verification code');
+          return;
+        }
+        this.otpSentFor = email.toLowerCase();
+        this.otpSent.set(true);
+        this.emailOtpCode = '';
+        this.success.set(res.message || 'Verification code sent. Check your e-mail.');
+      },
+      error: err => {
+        this.loading.set(false);
+        this.error.set(err.error?.message || 'Could not send a verification code');
+      }
+    });
   }
 
   /** The same rules as the server (RegistrationRules), all fields at once. */
@@ -62,6 +103,10 @@ export class RegisterComponent {
     else if (this.password.length < 6) e['password'] = 'At least 6 characters';
     if (!this.confirmPassword) e['confirmPassword'] = 'Enter the password again';
     else if (this.password !== this.confirmPassword) e['confirmPassword'] = 'The passwords do not match';
+    if (!this.otpSent() || email.toLowerCase() !== this.otpSentFor)
+      e['emailOtpCode'] = 'Send a verification code to this e-mail address first';
+    else if (!/^\d{6}$/.test(this.emailOtpCode.trim()))
+      e['emailOtpCode'] = 'Enter the six-digit verification code';
     return e;
   }
 
@@ -83,6 +128,7 @@ export class RegisterComponent {
       mobileNumber: this.mobileNumber.trim(),
       password: this.password,
       aadhaarNumber: this.aadhaarNumber.trim(),
+      emailOtpCode: this.emailOtpCode.trim(),
       ...(this.referralToken ? { referralToken: this.referralToken } : {}),
       ...(this.inviterKey ? { inviterKey: this.inviterKey } : {})
     }).subscribe({

@@ -114,6 +114,7 @@ import { CustomerAuthService, CustomerTenantProject } from '../../Services/custo
                   id="email"
                   name="email"
                   [(ngModel)]="email"
+                  (ngModelChange)="emailChanged()"
                   required
                   email
                   #emailField="ngModel"
@@ -125,6 +126,9 @@ import { CustomerAuthService, CustomerTenantProject } from '../../Services/custo
               @if (emailField.invalid && emailField.touched) {
                 <div class="error-hint">Please enter a valid email</div>
               }
+              <button type="button" class="btn-cancel otp-btn" (click)="requestRegistrationOtp()" [disabled]="isLoading()">
+                {{ otpSent() ? 'Resend verification code' : 'Send verification code' }}
+              </button>
             </div>
 
             <div class="field">
@@ -153,6 +157,23 @@ import { CustomerAuthService, CustomerTenantProject } from '../../Services/custo
               }
             </div>
           </div>
+
+          @if (otpSent()) {
+            <div class="field">
+              <label for="emailOtpCode">E-mail verification code</label>
+              <input
+                type="text"
+                id="emailOtpCode"
+                name="emailOtpCode"
+                [(ngModel)]="emailOtpCode"
+                required
+                inputmode="numeric"
+                maxlength="6"
+                autocomplete="one-time-code"
+                placeholder="Enter the six-digit code"
+              />
+            </div>
+          }
 
           <div class="row-2">
             <div class="field">
@@ -240,7 +261,7 @@ import { CustomerAuthService, CustomerTenantProject } from '../../Services/custo
           <button
             type="submit"
             class="register-btn"
-            [disabled]="registerForm.invalid || password !== confirmPassword || isLoading()"
+            [disabled]="registerForm.invalid || password !== confirmPassword || !otpSent() || emailOtpCode.length !== 6 || isLoading()"
           >
             @if (isLoading()) {
               <span class="spinner"></span>
@@ -308,6 +329,9 @@ export class CustomerRegisterComponent implements OnInit {
   // Form fields
   fullName = '';
   email = '';
+  emailOtpCode = '';
+  otpSent = signal(false);
+  private otpSentFor = '';
   mobileNumber = '';
   password = '';
   confirmPassword = '';
@@ -404,6 +428,11 @@ export class CustomerRegisterComponent implements OnInit {
   }
 
   onSubmit() {
+    if (!this.otpSent() || this.email.trim().toLowerCase() !== this.otpSentFor || !/^\d{6}$/.test(this.emailOtpCode.trim())) {
+      this.errorMessage.set('Send a verification code to this e-mail address and enter the six-digit code');
+      return;
+    }
+
     if (this.password !== this.confirmPassword) {
       this.errorMessage.set('Passwords do not match');
       return;
@@ -417,6 +446,7 @@ export class CustomerRegisterComponent implements OnInit {
     const payload = {
       FullName: this.fullName,
       Email: this.email,
+      EmailOtpCode: this.emailOtpCode.trim(),
       MobileNumber: this.mobileNumber,
       PasswordHash: this.password,
       Address: this.address,
@@ -446,6 +476,44 @@ export class CustomerRegisterComponent implements OnInit {
       error: () => {
         this.isLoading.set(false);
         this.errorMessage.set('Unable to register');
+      }
+    });
+  }
+
+  emailChanged(): void {
+    if (this.email.trim().toLowerCase() !== this.otpSentFor) {
+      this.otpSent.set(false);
+      this.otpSentFor = '';
+      this.emailOtpCode = '';
+    }
+    this.errorMessage.set(null);
+  }
+
+  requestRegistrationOtp(): void {
+    const email = this.email.trim();
+    if (!/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"'.]{2,}$/.test(email)) {
+      this.errorMessage.set('Enter a valid e-mail address first');
+      return;
+    }
+
+    this.isLoading.set(true);
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
+    this.authService.sendRegistrationEmailOtp(email).subscribe({
+      next: response => {
+        this.isLoading.set(false);
+        if (!response.success) {
+          this.errorMessage.set(response.message || 'Could not send a verification code');
+          return;
+        }
+        this.otpSentFor = email.toLowerCase();
+        this.otpSent.set(true);
+        this.emailOtpCode = '';
+        this.successMessage.set(response.message || 'Verification code sent. Check your e-mail.');
+      },
+      error: err => {
+        this.isLoading.set(false);
+        this.errorMessage.set(err.error?.message || 'Could not send a verification code');
       }
     });
   }
@@ -532,7 +600,10 @@ export class CustomerRegisterComponent implements OnInit {
 
   private resetForm(): void {
     this.fullName = '';
-    this.email = '';
+    this.email = this.route.snapshot.queryParamMap.get('email') ?? '';
+    this.emailOtpCode = '';
+    this.otpSent.set(false);
+    this.otpSentFor = '';
     this.mobileNumber = '';
     this.password = '';
     this.confirmPassword = '';

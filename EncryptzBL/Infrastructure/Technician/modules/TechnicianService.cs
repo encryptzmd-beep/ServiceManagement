@@ -12,15 +12,17 @@ namespace EncryptzBL.Infrastructure.Technician.Modules
     public class TechnicianService : BaseRepository, ITechnicianService
     {
         private readonly MainDbHelper _mainDb;
+        private readonly IAccountEmailOtpService _accountEmailOtp;
         private readonly ITenantUserSyncService _userSync;
         private readonly TenantContext _tenant;
         private readonly ILogger<TechnicianService> _logger;
 
         // Technicians are MainDB users (company role "Technician" + project access); the
         // project DB only holds their profile/assignments, linked through Users.MainUserId.
-        public TechnicianService(DbHelper db, MainDbHelper mainDb, ITenantUserSyncService userSync, ILogger<TechnicianService> logger) : base(db)
+        public TechnicianService(DbHelper db, MainDbHelper mainDb, IAccountEmailOtpService accountEmailOtp, ITenantUserSyncService userSync, ILogger<TechnicianService> logger) : base(db)
         {
             _mainDb = mainDb;
+            _accountEmailOtp = accountEmailOtp;
             _userSync = userSync;
             _logger = logger;
             _tenant = db.Tenant;
@@ -89,6 +91,18 @@ namespace EncryptzBL.Infrastructure.Technician.Modules
         {
             if (string.IsNullOrWhiteSpace(dto.Email))
                 return ApiResponse<int>.Fail("Email is required: the technician signs in with it");
+
+            var existing = await _mainDb.ExecuteDataTableAsync("sp_AccountEmailOtp_UserExists", new[]
+            {
+                SqlParameterHelper.Input("@Email", dto.Email.Trim())
+            });
+            if (existing == null || existing.Rows.Count == 0)
+            {
+                var sent = await _accountEmailOtp.SendRegistrationCode(dto.Email);
+                return ApiResponse<int>.Fail(sent.Success
+                    ? "The technician account was not created. A verification link was sent to the recipient. They must finish registration, then you can add them again."
+                    : sent.Message);
+            }
 
             // 1) The login, company role and Service module access live in MainDB
             var main = await _mainDb.ExecuteDataTableAsync("sp_Company_CreateTechnicianUser", new[]
