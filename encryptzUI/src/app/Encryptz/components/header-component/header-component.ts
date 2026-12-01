@@ -107,7 +107,7 @@ export class HeaderComponent implements OnInit {
   private showBranchData(moduleKey: string, role: string): void {
     const path = this.router.url.split(/[?#]/)[0];
     if (/\/\d+(\/|$)/.test(path)) {
-      this.router.navigateByUrl(moduleLanding(moduleKey, role)).then(() => this.reloadPage());
+      this.router.navigateByUrl(moduleLanding(moduleKey, role, this.auth.menus?.())).then(() => this.reloadPage());
     } else {
       this.reloadPage();
     }
@@ -176,7 +176,7 @@ export class HeaderComponent implements OnInit {
             this.switching.set(null);
             this.moduleMenuOpen.set(false);
             this.loadBranches();   // another module can allow other branches
-            this.router.navigate([moduleLanding(m.moduleKey, s.data.role)]);
+            this.router.navigate([moduleLanding(m.moduleKey, s.data.role, s.data.menus)]);
           },
           error: () => { this.switching.set(null); this.switchError.set('Could not open ' + m.moduleName + '. Please try again.'); },
         });

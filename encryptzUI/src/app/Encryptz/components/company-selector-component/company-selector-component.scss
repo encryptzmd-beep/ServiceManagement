@@ -884,6 +884,7 @@ button { font-family: inherit; cursor: pointer; }
 .lx-locked-title { margin: 0 0 11px; font-size: 14px; font-weight: 700; letter-spacing: -0.3px; color: #101A33; }
 .lx-locked { display: flex; flex-wrap: wrap; gap: 12px 20px; }
 
+.lx-chip-open { color: inherit; font-family: inherit; text-align: left; cursor: pointer; &:hover { border-color: #93c5fd; } }
 .lx-chip {
   min-height: 48px;
   display: flex;

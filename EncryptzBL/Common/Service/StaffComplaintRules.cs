@@ -32,7 +32,7 @@ namespace EncryptzBL.Common.Service
         public static string RefusalOf(string? message)
             => message is "Could not create customer account" or "UserAlreadyExists"
                 ? NotACustomer
-                : (string.IsNullOrWhiteSpace(message) ? "The complaint could not be registered" : message);
+                : (string.IsNullOrWhiteSpace(message) ? "The ticket could not be registered" : message);
 
         /// <summary>The first problem of the request, or null. A new customer needs a name.</summary>
         public static string? Problem(PublicQuickComplaintRequest_Dto dto, bool customerFound)

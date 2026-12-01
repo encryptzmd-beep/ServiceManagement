@@ -9,6 +9,7 @@ import {
   ComplaintFilter,
   ComplaintListItem,
   PRIORITIES,
+  TicketJobType,
 } from '../../Models/ApiModels';
 import { ComplaintDetailPopupComponent } from "../complaint-detail-popup-component/complaint-detail-popup-component";
 
@@ -28,7 +29,27 @@ export class ComplaintListComponent implements OnInit {
   /** Status filter options: the statuses of this tenant database. */
   statuses = signal<ComplaintStatus[]>([]);
   priorities = PRIORITIES;
-  filter: ComplaintFilter = { pageNumber: 1, pageSize: 20 };
+  filter: ComplaintFilter = { pageNumber: 1, pageSize: 20, priority: '' };
+  error = signal('');
+  private seq = 0;
+
+  // ── tabs: an installation (raised by a despatch) is no complaint, so the list is called Tickets ──
+  jobType = signal<TicketJobType | undefined>(undefined);
+  private counts = signal<{ all?: number | null; installation?: number | null; service?: number | null }>({});
+  readonly tabs = computed(() => [
+    { key: 'Installation' as TicketJobType | undefined, label: 'Installation', title: 'Installation Tickets', icon: 'construction', count: this.counts().installation },
+    { key: 'Service' as TicketJobType | undefined, label: 'Service', title: 'Service Tickets', icon: 'build', count: this.counts().service },
+    { key: undefined as TicketJobType | undefined, label: 'All', title: 'All Tickets', icon: 'list_alt', count: this.counts().all },
+  ]);
+  readonly currentTab = computed(() => this.tabs().find(t => t.key === this.jobType())!);
+
+  setTab(key: TicketJobType | undefined): void {
+    if (key === this.jobType()) return;
+    this.jobType.set(key);
+    this.filter.jobType = key;
+    this.filter.pageNumber = 1;
+    this.load();
+  }
   realTotal = signal(0);
   showDetailPopup = signal(false);
 selectedComplaintId = signal<number | null>(null);
@@ -75,8 +96,12 @@ handleRefresh(): void {
 
   load(): void {
     this.filter.pageNumber = this.filter.pageNumber || 1;
-    this.api.getComplaints(this.filter).subscribe((res) => {
+    const seq = ++this.seq;   // an older answer must not replace the list of the tab opened after it
+    this.error.set('');
+    this.api.getComplaints(this.filter).subscribe({ next: (res) => {
+      if (seq !== this.seq) return;
       this.complaints.set(res.items);
+      this.counts.set({ all: res.allCount, installation: res.installationCount, service: res.serviceCount });
 
       // SP embeds TotalCount on each row; use it when the top-level count is missing or 0
       const total = res.totalCount > 0
@@ -89,7 +114,13 @@ handleRefresh(): void {
 
       this.totalPages.set(pages);
       this.realTotal.set(total);
-    });
+    }, error: err => {
+      if (seq !== this.seq) return;
+      this.complaints.set([]);
+      this.realTotal.set(0);
+      this.totalPages.set(1);
+      this.error.set(err?.error?.message || 'The tickets could not be read. Please try again.');
+    } });
   }
 
   prevPage(): void {

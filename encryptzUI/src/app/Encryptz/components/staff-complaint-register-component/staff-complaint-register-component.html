@@ -1,7 +1,7 @@
 <div class="scr-page">
   <div class="scr-head">
     <div>
-      <div class="fx-page-title">Register Complaint</div>
+      <div class="fx-page-title">Register Ticket</div>
       <div class="fx-page-sub">For a customer who calls or walks in</div>
     </div>
     <a class="scr-back" routerLink="/complaints/dashboard">
@@ -13,7 +13,7 @@
     <section class="scr-card scr-done" role="status">
       <span class="material-icons scr-done-icon" aria-hidden="true">check_circle</span>
       <div>
-        <h2>Complaint {{ number }} registered</h2>
+        <h2>Ticket {{ number }} registered</h2>
         <p>The service team can now assign a technician to it.</p>
       </div>
       <div class="scr-actions">
@@ -46,7 +46,7 @@
         }
       </div>
 
-      <h2 class="scr-section">Complaint</h2>
+      <h2 class="scr-section">Ticket</h2>
       <div class="scr-grid">
         <label class="scr-field"><span>Category</span>
           <select name="category" [value]="form().category" (change)="set('category', $any($event.target).value)">
@@ -79,7 +79,7 @@
         <a class="scr-link" routerLink="/complaints/dashboard">Cancel</a>
         <button type="submit" class="fx-btn-new" [disabled]="saving()">
           @if (saving()) { Registering… } @else {
-            <span class="material-icons" aria-hidden="true">add_task</span> Register complaint
+            <span class="material-icons" aria-hidden="true">add_task</span> Register ticket
           }
         </button>
       </div>

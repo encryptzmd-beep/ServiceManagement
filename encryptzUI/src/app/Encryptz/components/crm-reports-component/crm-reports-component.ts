@@ -191,14 +191,14 @@ export class CrmReportsComponent {
     }, error: () => {} });
     // the component is reused when moving between reports: follow the :report parameter
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe(p => {
-      const key = p.get('report') as ReportKey;
+      const key = (p.get('report') ?? this.route.snapshot?.data?.['report']) as ReportKey;   // Sales shows the quotation register by itself
       if (!REPORT_TABS.some(t => t.key === key)) {
         this.router.navigate(['/crm/reports', 'followups'], { replaceUrl: true });
         return;
       }
       this.tab.set(key);
       this.query.set('');
-      this.title.setTitle('CRM · ' + this.current().label);
+      this.title.setTitle((key === 'quotations' ? 'Sales · ' : 'CRM · ') + this.current().label);
       this.run();
     });
   }
@@ -472,7 +472,7 @@ export class CrmReportsComponent {
       barTitle: 'Value by status',
       bars: groupBars(rows, r => r['status'], r => Number(r['grandTotal']) || 0, rupees),
       cols: [
-        { key: 'quote', title: 'Quotation', link: r => ['/crm/quotations', r['quotationId']] },
+        { key: 'quote', title: 'Quotation', link: r => ['/sales/quotations', r['quotationId']] },
         { key: 'date', title: 'Date' },
         { key: 'leadNo', title: 'Lead', sub: 'contactName', link: r => ['/crm/leads', r['leadId']] },
         { key: 'ownerName', title: 'Owner' },

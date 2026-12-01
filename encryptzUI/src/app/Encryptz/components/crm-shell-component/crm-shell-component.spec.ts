@@ -43,11 +43,11 @@ describe('CrmShellComponent', () => {
     expect(el(f).querySelector('aside.crm-side')).not.toBeNull();
   });
 
-  it('shows Quotations in the menu', () => {
+  it('leaves Quotations to Sales and shows Customers', () => {
     const f = create(false);
     const links = Array.from(el(f).querySelectorAll<HTMLAnchorElement>('.crm-side a.nav-item'));
-    expect(links.map(a => a.getAttribute('href'))).toEqual(['/crm/dashboard', '/crm/leads', '/crm/quotations']);
-    expect(el(f).querySelector('.crm-side')!.textContent).toContain('Quotations');
+    expect(links.map(a => a.getAttribute('href'))).toEqual(['/crm/dashboard', '/crm/leads', '/crm/customers']);
+    expect(el(f).querySelector('.crm-side')!.textContent).not.toContain('Quotations');
   });
 
   it('a manager sees Settings after Reports', () => {
@@ -93,12 +93,12 @@ describe('CrmShellComponent', () => {
   const subLinks = (f: ReturnType<typeof create>) =>
     Array.from(el(f).querySelectorAll<HTMLAnchorElement>('.crm-side .nav-children a')).map(a => a.getAttribute('href'));
 
-  it('Reports is a group with the seven report links in order', () => {
+  it('Reports is a group with the six CRM report links in order', () => {
     const f = create(false);
     expect(group(f).textContent).toContain('Reports');
     group(f).click();
     f.detectChanges();
-    expect(subLinks(f)).toEqual(['followups', 'conversion', 'pipeline', 'sources', 'team', 'lost', 'quotations'].map(k => '/crm/reports/' + k));
+    expect(subLinks(f)).toEqual(['followups', 'conversion', 'pipeline', 'sources', 'team', 'lost'].map(k => '/crm/reports/' + k));
   });
 
   it('the reports group toggles open and closed', () => {
@@ -119,7 +119,7 @@ describe('CrmShellComponent', () => {
     f.detectChanges();
     expect(group(f).getAttribute('aria-expanded')).toBe('true');
     expect(group(f).classList).toContain('active');
-    expect(subLinks(f).length).toBe(7);
+    expect(subLinks(f).length).toBe(6);
   });
 
   it('a collapsed menu opens when the Reports icon is clicked', () => {

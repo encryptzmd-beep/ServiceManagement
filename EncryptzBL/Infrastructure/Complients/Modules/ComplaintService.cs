@@ -1,3 +1,4 @@
+using Microsoft.Data.SqlClient;
 using EncryptzBL.Common;
 using EncryptzBL.DTO_s;
 using System.Data;
@@ -39,22 +40,22 @@ namespace EncryptzBL.Infrastructure.Complients.Modules
             var rows = await ExecuteAsync("sp_Complaint_Create", parameters);
 
             if (rows <= 0)
-                return ApiResponse<ComplaintDto>.Fail("Failed to create complaint");
+                return ApiResponse<ComplaintDto>.Fail("Failed to create the ticket");
 
             var newId = SqlParameterHelper.GetOutputValue<int>(outputId);
 
             if (newId <= 0)
-                return ApiResponse<ComplaintDto>.Fail("Invalid complaint ID returned");
+                return ApiResponse<ComplaintDto>.Fail("Invalid ticket ID returned");
 
             var data = await GetByIdInternal(newId);
 
-            return ApiResponse<ComplaintDto>.Ok(data, "Complaint created");
+            return ApiResponse<ComplaintDto>.Ok(data, "Ticket created");
         }
 
         // 🔥 GET ALL (PAGINATION)
-        public async Task<PagedResult<ComplaintListDto>> GetAll(ComplaintFilterDto filter)
+        public async Task<ComplaintPageDto> GetAll(ComplaintFilterDto filter)
         {
-            var parameters = new[]
+            var parameters = new List<SqlParameter>
             {
                 SqlParameterHelper.Input("@StatusId", filter.StatusId),
                 SqlParameterHelper.Input("@Priority", filter.Priority),
@@ -64,11 +65,15 @@ namespace EncryptzBL.Infrastructure.Complients.Modules
                 SqlParameterHelper.Input("@PageSize", filter.PageSize)
             };
 
-            var ds = await GetDataSetAsync("sp_Complaint_GetAll", parameters);
+            // only sent when asked for: a company database without 34_Ticket_Job_Type.sql still shows every ticket
+            if (filter.JobType is "Installation" or "Service")
+                parameters.Add(SqlParameterHelper.Input("@JobType", filter.JobType));
+
+            var ds = await GetDataSetAsync("sp_Complaint_GetAll", parameters.ToArray());
 
             if (ds == null || ds.Tables.Count == 0)
             {
-                return new PagedResult<ComplaintListDto>(
+                return new ComplaintPageDto(
                     new List<ComplaintListDto>(),
                     0,
                     filter.PageNumber,
@@ -89,25 +94,27 @@ namespace EncryptzBL.Infrastructure.Complients.Modules
                 ? (int)Math.Ceiling(totalCount / (double)filter.PageSize)
                 : (items.Count > 0 ? 1 : 0);
 
-            return new PagedResult<ComplaintListDto>(
-                items,
-                totalCount,
-                filter.PageNumber,
-                filter.PageSize,
-                totalPages
-            );
+            var page = new ComplaintPageDto(items, totalCount, filter.PageNumber, filter.PageSize, totalPages);
+            if (ds.Tables.Count > 1 && ds.Tables[1].Rows.Count > 0 && ds.Tables[1].Columns.Contains("InstallationCount"))
+            {
+                var counts = ds.Tables[1].Rows[0];
+                page.AllCount = Convert.ToInt32(counts["AllCount"]);
+                page.InstallationCount = Convert.ToInt32(counts["InstallationCount"]);
+                page.ServiceCount = Convert.ToInt32(counts["ServiceCount"]);
+            }
+            return page;
         }
 
         // 🔥 GET BY ID
         public async Task<ApiResponse<ComplaintDto>> GetById(int id)
         {
             if (id <= 0)
-                return ApiResponse<ComplaintDto>.Fail("Invalid complaint id");
+                return ApiResponse<ComplaintDto>.Fail("Invalid ticket id");
 
             var data = await GetByIdInternal(id);
 
             return data == null
-                ? ApiResponse<ComplaintDto>.Fail("Complaint not found")
+                ? ApiResponse<ComplaintDto>.Fail("Ticket not found")
                 : ApiResponse<ComplaintDto>.Ok(data);
         }
 
@@ -150,7 +157,7 @@ namespace EncryptzBL.Infrastructure.Complients.Modules
         {
             // an id that is not a status of this database would only fail on the foreign key
             if (!(await GetStatuses()).Any(s => s.StatusId == dto.StatusId))
-                return new ApiResponse(false, "Unknown complaint status");
+                return new ApiResponse(false, "Unknown ticket status");
 
             var parameters = new[]
             {
@@ -166,7 +173,7 @@ namespace EncryptzBL.Infrastructure.Complients.Modules
                 "SELECT TOP 1 1 AS Found FROM dbo.Complaints WHERE ComplaintId = @ComplaintId",
                 new[] { SqlParameterHelper.Input("@ComplaintId", id) });
             if (found.Rows.Count == 0)
-                return new ApiResponse(false, "Complaint not found");
+                return new ApiResponse(false, "Ticket not found");
 
             await ExecuteAsync("sp_Complaint_UpdateStatus", parameters);
 
@@ -185,8 +192,8 @@ namespace EncryptzBL.Infrastructure.Complients.Modules
             var rows = await ExecuteAsync("sp_Complaint_ConfirmClosure", parameters);
 
             return rows > 0
-                ? new ApiResponse(true, "Complaint closed with customer confirmation")
-                : new ApiResponse(false, "Complaint not found");
+                ? new ApiResponse(true, "Ticket closed with customer confirmation")
+                : new ApiResponse(false, "Ticket not found");
         }
 
         // 🔥 GET BY CUSTOMER

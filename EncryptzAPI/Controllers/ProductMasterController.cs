@@ -12,7 +12,7 @@ namespace EncryptzAPI.Controllers
     [ApiController]
     [Authorize]
     [Route("api/[controller]")]
-    [AppModule("SERVICE")]
+    [AppModule("SUPPLYCHAIN", "SALES", "SERVICE")]
     public class ProductMasterController : ControllerBase
     {
         private readonly IProductMasterService _productMasterService;

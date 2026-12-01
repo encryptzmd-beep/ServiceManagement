@@ -2,8 +2,8 @@
 
   <div class="fx-page-header">
     <div>
-      <div class="fx-page-title">Complaints</div>
-      <div class="fx-page-sub">View and manage all service complaints</div>
+      <div class="fx-page-title">Tickets</div>
+      <div class="fx-page-sub">New installations and service requests in one place</div>
     </div>
     <button class="fx-btn-navy" (click)="showFilters.set(!showFilters())">
       <span class="material-icons" style="font-size:18px;">filter_list</span>
@@ -11,10 +11,19 @@
     </button>
   </div>
 
+  <nav class="tabs" aria-label="Type of ticket">
+    @for (t of tabs(); track t.label) {
+      <button type="button" class="tab" [class.active]="t.key === jobType()" [attr.aria-pressed]="t.key === jobType()" (click)="setTab(t.key)">
+        <span class="material-icons" aria-hidden="true">{{ t.icon }}</span> {{ t.label }}
+        @if (t.count !== null && t.count !== undefined) { <span class="tab-count">{{ t.count }}</span> }
+      </button>
+    }
+  </nav>
+
   <!-- STATS -->
   <div class="fx-stats-row">
     <div class="fx-stat-card">
-      <div class="fx-stat-label">Total Complaints</div>
+      <div class="fx-stat-label">{{ currentTab().key ? currentTab().title : 'Total Tickets' }}</div>
       <div class="fx-stat-val">{{ totalCount() }}</div>
       <div class="fx-stat-pill pill-navy">All records</div>
     </div>
@@ -50,7 +59,7 @@
   <div class="fx-table-wrap">
     <div class="fx-table-toolbar">
       <div class="fx-toolbar-left">
-        <span class="fx-table-title">All Complaints</span>
+        <span class="fx-table-title">{{ currentTab().title }}</span>
         <span class="fx-table-count">{{ filteredComplaints().length }} shown · {{ totalCount() }} total</span>
       </div>
       <div class="fx-toolbar-right">
@@ -62,7 +71,7 @@
           <input
             type="text"
             class="fx-search-input"
-            placeholder="Search complaints..."
+            placeholder="Search tickets..."
             [value]="searchTerm()"
             (input)="searchTerm.set($any($event.target).value)" />
         </div>
@@ -86,7 +95,7 @@
       <table class="fx-table data-table">
         <thead>
           <tr>
-            <th>Complaint #</th>
+            <th>Ticket #</th>
             <th>Subject</th>
             <th>Customer</th>
             <th>Product</th>
@@ -141,7 +150,7 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="10" class="fx-empty-row">No complaints found</td>
+              <td colspan="10" class="fx-empty-row">{{ error() || 'No tickets found' }}</td>
             </tr>
           }
         </tbody>

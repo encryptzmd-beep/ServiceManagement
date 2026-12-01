@@ -81,7 +81,7 @@
         <thead>
           <tr>
             <th>Return #</th>
-            <th>Complaint</th>
+            <th>Ticket</th>
             <th>Customer</th>
             <th>Serial No</th>
             <th>Type</th>
@@ -148,10 +148,10 @@
       <div class="modal-body">
         <div class="wr-form">
           <div class="wr-field wr-full">
-            <label for="wrComplaint">Complaint <span class="wr-req">*</span></label>
+            <label for="wrComplaint">Ticket <span class="wr-req">*</span></label>
             <input id="wrComplaint" type="text" class="wr-input" autocomplete="off"
                    [(ngModel)]="complaintSearch" (input)="onComplaintSearch()"
-                   placeholder="Search by complaint no, subject or customer..." />
+                   placeholder="Search by ticket no, subject or customer..." />
             <div class="wr-suggest" *ngIf="complaintResults().length > 0">
               <button type="button" class="wr-suggest-item" *ngFor="let c of complaintResults()" (click)="pickComplaint(c)">
                 <strong>{{ c.complaintNumber }}</strong>
@@ -161,7 +161,7 @@
             </div>
             <small class="wr-hint" *ngIf="selectedComplaint() as c">
               Customer: {{ c.customerName }}<ng-container *ngIf="c.customerPhone"> · {{ c.customerPhone }}</ng-container>.
-              Product and warranty dates are taken from the complaint.
+              Product and warranty dates are taken from the ticket.
             </small>
           </div>
 
@@ -206,7 +206,7 @@
       <div class="modal-body" *ngIf="selectedReturn() as r">
         <div class="detail-grid">
           <div class="d-field"><label>Return No</label><span>{{ r.returnNo }}</span></div>
-          <div class="d-field"><label>Complaint</label><span>{{ r.complaintNo }}</span></div>
+          <div class="d-field"><label>Ticket</label><span>{{ r.complaintNo }}</span></div>
           <div class="d-field"><label>Customer</label><span>{{ r.customerName }}</span></div>
           <div class="d-field"><label>Phone</label><span>{{ r.customerPhone }}</span></div>
           <div class="d-field"><label>Serial No</label><span>{{ r.productSerialNo }}</span></div>

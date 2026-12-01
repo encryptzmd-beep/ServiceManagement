@@ -63,11 +63,19 @@ namespace EncryptzAPI.Controllers
         [HttpGet]
         public async Task<IActionResult> GetAll([FromQuery] ComplaintFilterDto filter)
         {
-            var result = await _svc.GetAll(filter);
-            return Ok(result);
+            try
+            {
+                return Ok(await _svc.GetAll(filter));
+            }
+            // 8144 / 8145: the procedure does not know @JobType yet
+            catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 8144 or 8145)
+            {
+                return BadRequest(new ApiResponse(false, "Installation and Service are not separated for this company yet. Run 34_Ticket_Job_Type.sql in its database."));
+            }
         }
 
         // 🔹 STATUS LOOKUP: the status ids of THIS tenant database (they differ between databases)
+        [AppModule("SERVICE", "SUPPLYCHAIN")]
         [HttpGet("statuses")]
         public async Task<IActionResult> GetStatuses()
             => Ok(await _svc.GetStatuses());

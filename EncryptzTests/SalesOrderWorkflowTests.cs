@@ -108,13 +108,13 @@ namespace EncryptzTests
         }
 
         [Fact]
-        public void Quotation_defaults_are_kept_in_crm_settings_by_a_manager()
+        public void Quotation_defaults_are_kept_in_sales_settings_by_a_manager()
         {
             var api = Read("EncryptzAPI", "Controllers", "CrmController.cs");
             var at = api.IndexOf("[HttpPut(\"quotation-defaults\")]", StringComparison.Ordinal);
             Assert.True(at > 0, "the CRM quotation defaults endpoint is missing");
             var head = api.Substring(at - 200, 200);
-            Assert.Contains("[MenuRight(\"/crm/settings\", MenuRightKind.Edit)]", head);
+            Assert.Contains("[MenuRight(\"/sales/settings\", MenuRightKind.Edit)]", head);
             var body = api.Substring(at, api.IndexOf("BulkUpdate(", at, StringComparison.Ordinal) - at);
             Assert.Contains("if (!await Manager())", body);
             Assert.Contains("PrintSettingRules.Problem(key, value, row.DataType)", body);

@@ -93,17 +93,17 @@
 
     <div class="form-two-col">
 
-      <!-- LEFT: Complaint + Spare search -->
+      <!-- LEFT: Ticket + Spare search -->
       <div class="form-left">
 
-        <!-- Complaint Autocomplete -->
+        <!-- Ticket Autocomplete -->
         <div class="field">
-          <label>Complaint <span class="req">*</span></label>
+          <label>Ticket <span class="req">*</span></label>
           <div class="ac-wrap">
             <div class="ac-input-row">
               <span class="material-icons ac-ic">confirmation_number</span>
               <input type="text" [(ngModel)]="complaintSearch" class="ac-inp"
-                     placeholder="Search complaint no, subject, customer..."
+                     placeholder="Search ticket no, subject, customer..."
                      (input)="onComplaintSearch()" (focus)="showComplaintDropdown = true" autocomplete="off" />
               @if (complaintSearchLoading()) { <div class="ta-spinner inline"></div> }
               @if (selectedComplaint()) {
@@ -290,7 +290,7 @@
       <table class="data-table">
         <thead>
           <tr>
-            <th>#</th><th>Part Name</th><th>Complaint</th>
+            <th>#</th><th>Part Name</th><th>Ticket</th>
             <th>Qty</th><th>Urgency</th><th>Status</th><th>Requested</th><th>Approved By</th>
           </tr>
         </thead>
@@ -307,7 +307,7 @@
                 @if ($any(r).partNumber) { <small>{{ $any(r).partNumber }}</small> }
               </div>
             </td>
-            <td class="mono-id" data-label="Complaint">#{{ $any(r).complaintId }}</td>
+            <td class="mono-id" data-label="Ticket">#{{ $any(r).complaintId }}</td>
             <td data-label="Qty"><span class="qty-badge">× {{ r.quantity }}</span></td>
             <td data-label="Urgency">
               @if ($any(r).urgencyLevel) {

@@ -118,7 +118,7 @@ export class ImageUploadComponent {
   async uploadAll(): Promise<void> {
     const pending = this.items().filter(i => i.status === 'pending');
     if (!pending.length || !this.complaintId || !this.techId) {
-      this.show('Please fill complaint ID and select a technician', true);
+      this.show('Please fill ticket ID and select a technician', true);
       return;
     }
     this.uploading.set(true);

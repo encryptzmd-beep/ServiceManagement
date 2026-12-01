@@ -33,9 +33,11 @@ interface HomeApp {
 
 /** Icon colour of each application; a new application gets the neutral one. */
 const APP_TONES: Record<string, string> = {
-  SERVICE: 'blue', CRM: 'orange', JOBCONSULTANCY: 'purple', INVENTORY: 'green', ACCOUNTS: 'navy',
+  CRM: 'blue', SALES: 'green', SUPPLYCHAIN: 'orange', SERVICE: 'purple', JOBCONSULTANCY: 'slate', INVENTORY: 'lime', ACCOUNTS: 'navy', PROJECTS: 'orange',
   PAYROLL: 'lime', SCHOOL: 'amber', JOBPORTAL: 'blue', EXPENSE: 'lime',
 };
+/** The main business applications, in the catalogue's order. */
+const MAIN_APPS = ['CRM', 'SALES', 'SUPPLYCHAIN', 'SERVICE'];
 const appTone = (key: string): string => APP_TONES[(key || '').toUpperCase()] ?? 'slate';
 
 /** The search box shows only when there are more companies than this. */
@@ -622,13 +624,18 @@ export class CompanySelectorComponent {
     const term = this.appQuery().trim().toLowerCase();
     return term ? this.homeApps().filter(a => a.label.toLowerCase().includes(term)) : this.homeApps();
   });
-  openApps = computed(() => this.foundApps().filter(a => !a.disabled));
+  /** The four main business applications are the cards; the rest are listed under them. Without any of the four, all are cards. */
+  private isMain = (a: HomeApp) => this.mode() !== 'business' || MAIN_APPS.includes(a.key.toUpperCase())
+    || !this.homeApps().some(x => !x.disabled && MAIN_APPS.includes(x.key.toUpperCase()));
+  openApps = computed(() => this.foundApps().filter(a => !a.disabled && this.isMain(a)));
+  otherApps = computed(() => this.foundApps().filter(a => !a.disabled && !this.isMain(a)));
   lockedApps = computed(() => this.foundApps().filter(a => a.disabled));
   /** The Dock keeps every application that opens, whatever is typed in the search. */
   dockApps = computed(() => this.homeApps().filter(a => !a.disabled));
 
   /** One heading when the locked apps share a reason; otherwise each one shows its own. */
   lockedTitle = computed(() => {
+    if (this.otherApps().length) return 'Other Applications';
     const notes = new Set(this.lockedApps().map(a => a.note));
     if (notes.size !== 1) return 'More Apps';
     const note = [...notes][0];
@@ -789,7 +796,7 @@ export class CompanySelectorComponent {
           next: (scope) => {
             if (!scope.success || !scope.data) { toBranchStep(); return; }
             this.openingModule.set(null);
-            this.router.navigate([moduleLanding(module.moduleKey, scope.data.role)]);
+            this.router.navigate([moduleLanding(module.moduleKey, scope.data.role, scope.data.menus)]);
           },
           error: () => toBranchStep(),
         });
@@ -853,7 +860,7 @@ export class CompanySelectorComponent {
       next: (res) => {
         this.loading.set(false);
         if (res.success && res.data) {
-          this.router.navigate([moduleLanding(this.moduleKey, res.data.role)], extras);
+          this.router.navigate([moduleLanding(this.moduleKey, res.data.role, res.data.menus)], extras);
           return;
         }
         // leave the "entering" spinner so the reason and the list are visible

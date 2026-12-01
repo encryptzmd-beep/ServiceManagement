@@ -103,6 +103,7 @@ namespace EncryptzAPI.Controllers
             return Ok(new { success = true, data = rules });
         }
 
+        [AppModule("SERVICE", "SUPPLYCHAIN")]
         [HttpGet]
         public async Task<IActionResult> GetAll([FromQuery] TechnicianFilterDto filter)
         {
@@ -146,6 +147,7 @@ namespace EncryptzAPI.Controllers
             return Ok(result);
         }
         [MenuRight("/complaints/assign", MenuRightKind.Create)]
+        [AppModule("SERVICE", "SUPPLYCHAIN")]
         [HttpPost("assign")]
         public async Task<IActionResult> Assign([FromBody] AssignTechnicianDto dto)
         {
@@ -321,7 +323,7 @@ namespace EncryptzAPI.Controllers
                 if (!User.CanActAsTechnician(technicianId))
                     return this.Forbidden("You can only upload images as yourself");
                 if (!await _service.IsComplaintAssignedTo(complaintId, technicianId))
-                    return this.Forbidden("This complaint is not assigned to you");
+                    return this.Forbidden("This ticket is not assigned to you");
             }
 
             // Convert file to base64 data URI

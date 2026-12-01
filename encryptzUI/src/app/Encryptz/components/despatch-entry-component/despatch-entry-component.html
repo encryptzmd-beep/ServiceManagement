@@ -13,7 +13,7 @@
       </div>
     </div>
     <div class="dsp-header-actions">
-      <button type="button" class="btn-outline" (click)="openBill()">
+      <button type="button" class="btn-outline" appNeedsModule="SALES" (click)="openBill()">
         <span class="material-icons">receipt_long</span> Open Bill
       </button>
       <button type="button" class="btn-outline" (click)="back()">← Back to Despatch</button>
@@ -194,7 +194,7 @@
               } @else if (technicianId) {
                 <small class="hint">The job goes straight to {{ techName(technicianId) }} as the primary technician{{ preferredDate ? ', scheduled for ' + (preferredDate | date:'dd MMM yyyy') : '' }}.</small>
               } @else {
-                <small class="hint">Without a technician the job waits on the Complaint Dashboard.</small>
+                <small class="hint">Without a technician the job waits on the Operations Dashboard.</small>
               }
             </div>
           </div>
@@ -275,7 +275,7 @@
                 </button>
               }
               <button type="button" class="btn-outline sm" (click)="openComplaint()"><span class="material-icons">open_in_new</span> View Installation Job</button>
-              <button type="button" class="btn-outline sm" (click)="goDashboard()"><span class="material-icons">dashboard</span> Dashboard</button>
+              <button type="button" class="btn-outline sm" appNeedsModule="SERVICE" (click)="goDashboard()"><span class="material-icons">dashboard</span> Dashboard</button>
             </div>
           } @else {
             <div class="muted">No installation job was created for this despatch.</div>
@@ -289,7 +289,7 @@
     <section class="card">
       <div class="card-head">
         <span>Units &amp; Warranty <span class="count">{{ v.units.length }}</span></span>
-        <span class="card-head-hint">Each unit is a product of the customer; complaints registered against it show its warranty status</span>
+        <span class="card-head-hint">Each unit is a product of the customer; tickets registered against it show its warranty status</span>
       </div>
       <div class="card-body no-pad">
         <div class="table-scroll">

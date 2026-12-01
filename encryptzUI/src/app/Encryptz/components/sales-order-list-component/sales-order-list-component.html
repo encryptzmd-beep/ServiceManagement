@@ -11,7 +11,7 @@
   </div>
 
   @if (refused()) {
-  <app-module-refused moduleName="Service Management" />
+  <app-module-refused moduleName="Sales" />
   } @else {
 
   <div class="fx-stats-row">
@@ -112,7 +112,7 @@
                   <div class="actions">
                     <button class="fx-action-btn" title="Open bill" (click)="open(o)"><span class="material-icons">visibility</span></button>
                     @if (o.status === 'Billed') {
-                      <button appRight="create" appRightMenu="/sales/despatch" class="fx-btn-navy btn-xs" title="Despatch this bill" (click)="despatch(o)">
+                      <button appRight="create" appRightMenu="/sales/despatch" appNeedsModule="SUPPLYCHAIN" class="fx-btn-navy btn-xs" title="Despatch this bill" (click)="despatch(o)">
                         <span class="material-icons" style="font-size:15px">local_shipping</span> Despatch
                       </button>
                       <button appRight="delete" appRightMenu="/sales/orders" class="fx-action-btn is-danger" title="Cancel sales order" (click)="cancel(o, $event)"><span class="material-icons">block</span></button>
@@ -120,7 +120,7 @@
                       <!-- not billed yet: confirm / bill it on the order itself, where its invoice is attached -->
                       <button appRight="delete" appRightMenu="/sales/orders" class="fx-action-btn is-danger" title="Cancel sales order" (click)="cancel(o, $event)"><span class="material-icons">block</span></button>
                     } @else if (o.despatchId) {
-                      <button class="fx-action-btn" title="Despatch & warranty" (click)="viewDespatch(o)"><span class="material-icons">verified_user</span></button>
+                      <button appNeedsModule="SUPPLYCHAIN" class="fx-action-btn" title="Despatch & warranty" (click)="viewDespatch(o)"><span class="material-icons">verified_user</span></button>
                     }
                   </div>
                 </td>

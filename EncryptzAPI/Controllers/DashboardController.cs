@@ -63,6 +63,7 @@ namespace EncryptzAPI.Controllers
             return Ok(result);
         }
 
+        [AppModule("SERVICE", "SUPPLYCHAIN")]
         [HttpGet("{complaintId}")]
         [Authorize(Roles = "Admin,CompanyAdmin,ServiceManager,Manager,Technician,Customer")]
         public async Task<IActionResult> GetComplaintDetails_NEW(int complaintId)
@@ -413,6 +414,7 @@ namespace EncryptzAPI.Controllers
             return Ok(result);
         }
 
+        [AppModule("SERVICE", "SUPPLYCHAIN")]
         [HttpGet("{complaintId}/images")]
         [Authorize(Roles = "Admin,CompanyAdmin,ServiceManager,Manager,Technician,Customer")]
         public async Task<IActionResult> GetComplaintAllImages(int complaintId)
@@ -421,6 +423,7 @@ namespace EncryptzAPI.Controllers
             return Ok(new { data = result });
         }
 
+        [AppModule("SERVICE", "SUPPLYCHAIN")]
         [HttpGet("{complaintId}/images/count")]
         [Authorize(Roles = "Admin,CompanyAdmin,ServiceManager,Manager,Technician,Customer")]
         public async Task<IActionResult> GetComplaintImageCount(int complaintId)

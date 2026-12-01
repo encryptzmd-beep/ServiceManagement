@@ -18,7 +18,15 @@ describe('user rights', () => {
   it('finds the module of a menu', () => {
     expect(moduleOfMenu('/crm/leads')).toBe('CRM');
     expect(moduleOfMenu('/consultancy/clients')).toBe('JOBCONSULTANCY');
-    expect(moduleOfMenu('sales/orders')).toBe('SERVICE');
+    expect(moduleOfMenu('sales/orders')).toBe('SALES');
+    expect(moduleOfMenu('/sales/quotations/5')).toBe('SALES');
+    expect(moduleOfMenu('/sales/despatch/view/5?x=1')).toBe('SUPPLYCHAIN');
+    expect(moduleOfMenu('sales/reports/pending')).toBe('SUPPLYCHAIN');
+    expect(moduleOfMenu('sales/reports/gst')).toBe('SALES');
+    expect(moduleOfMenu('products/categories')).toBe('SUPPLYCHAIN');
+    expect(moduleOfMenu('spare-parts')).toBe('SUPPLYCHAIN');
+    expect(moduleOfMenu('technicians/spare-requests')).toBe('SERVICE');
+    expect(moduleOfMenu('sales/warranty')).toBe('SERVICE');
   });
 
   it('a missing row, or no View, allows nothing', () => {

@@ -23,7 +23,7 @@ const EMPTY: Form = {
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
-/** Office staff register a complaint for a customer who phones in (Complaints › Register Complaint). */
+/** Office staff register a complaint for a customer who phones in (Tickets › Register Ticket). */
 @Component({
   selector: 'app-staff-complaint-register',
   standalone: true,
@@ -134,12 +134,12 @@ export class StaffComplaintRegisterComponent {
     }).subscribe({
       next: (r: any) => {
         this.saving.set(false);
-        if (r?.success === false) { this.error.set(r?.message || 'The complaint could not be registered'); return; }
+        if (r?.success === false) { this.error.set(r?.message || 'The ticket could not be registered'); return; }
         this.done.set(r?.data?.complaintNumber ?? r?.data?.ComplaintNumber ?? 'Registered');
       },
       error: (err: any) => {
         this.saving.set(false);
-        this.error.set(err?.error?.message || 'The complaint could not be registered. Try again');
+        this.error.set(err?.error?.message || 'The ticket could not be registered. Try again');
       },
     });
   }

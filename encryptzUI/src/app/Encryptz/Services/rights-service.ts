@@ -3,25 +3,20 @@ import { Injectable, Injector, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../Auth/auth-service';
+import { moduleOfMenu, normalizeMenuPath } from '../Auth/module-paths';
 
-export type RightKind = 'create' | 'edit' | 'delete' | 'save';
+export { moduleOfMenu, normalizeMenuPath };
+
+export type RightKind = 'view' | 'create' | 'edit' | 'delete' | 'save';
 
 interface RightRow { path: string; canView: boolean; canCreate: boolean; canEdit: boolean; canDelete: boolean; }
 interface ModuleRights { fullAccess: boolean; rows: Record<string, RightRow>; }
-
-export const normalizeMenuPath = (path: string) => (path || '').trim().replace(/^\/+|\/+$/g, '').toLowerCase();
-
-export function moduleOfMenu(path: string): string {
-  const p = normalizeMenuPath(path);
-  if (p === 'crm' || p.startsWith('crm/')) return 'CRM';
-  if (p === 'consultancy' || p.startsWith('consultancy/')) return 'JOBCONSULTANCY';
-  return 'SERVICE';
-}
 
 /** A missing row or a right not ticked is no access. 'save' is for a form that is new or existing: the API checks which. */
 export function rowAllows(row: RightRow | undefined, right: RightKind): boolean {
   if (!row?.canView) return false;
   switch (right) {
+    case 'view': return true;
     case 'create': return row.canCreate;
     case 'edit': return row.canEdit;
     case 'delete': return row.canDelete;
@@ -56,6 +51,11 @@ export class RightsService {
 
   private loaded = signal<Record<string, ModuleRights>>({});
   private asked = new Set<string>();
+
+  /** Whether a link into another module leads anywhere for this person (true until the modules are read: the guard decides then). */
+  canOpenModule(moduleKey: string): boolean {
+    return this.auth?.canOpenModule?.(moduleKey) ?? true;
+  }
 
   can(right: RightKind, menuPath: string, allowTechnician = false): boolean {
     // the screens of the customer portal have their own login

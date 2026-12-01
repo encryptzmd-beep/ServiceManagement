@@ -14,7 +14,7 @@ using System.Security.Claims;
     [Route("api/spare-parts")]
     [ApiController]
     [Authorize]
-    [AppModule("SERVICE")]
+    [AppModule("SERVICE", "SUPPLYCHAIN")]
     public class SparePartController : ControllerBase
     {
         private readonly ISparePartService _svc;
@@ -35,7 +35,7 @@ using System.Security.Claims;
 
             dto.TechnicianId = User.GetTechnicianId();   // never the id from the body
             if (!await _technicians.IsComplaintAssignedTo(dto.ComplaintId, dto.TechnicianId))
-                return this.Forbidden("This complaint is not assigned to you");
+                return this.Forbidden("This ticket is not assigned to you");
             if (await _technicians.NeedsCheckIn(dto.TechnicianId))
                 return BadRequest(new { success = false, message = "Please check in before requesting spare parts" });
 
@@ -88,7 +88,7 @@ using System.Security.Claims;
     public async Task<IActionResult> GetByComplaint(int complaintId)
     {
         if (User.IsTechnicianScoped() && !await _technicians.IsComplaintAssignedTo(complaintId, User.GetTechnicianId()))
-            return this.Forbidden("This complaint is not assigned to you");
+            return this.Forbidden("This ticket is not assigned to you");
 
         var data = await _svc.GetByComplaint(complaintId);
         return Ok(new { success = true, data });
@@ -176,7 +176,7 @@ using System.Security.Claims;
         foreach (var dto in dtos)
         {
             if (dto.ComplaintId <= 0)
-                return BadRequest(new { success = false, message = "Invalid complaint ID" });
+                return BadRequest(new { success = false, message = "Invalid ticket ID" });
 
             if (dto.Quantity <= 0)
                 return BadRequest(new { success = false, message = "Quantity must be > 0" });
@@ -221,7 +221,7 @@ using System.Security.Claims;
     [HttpPost("request")]
     public async Task<IActionResult> CreateRequest([FromBody] SparePartRequestCreateDto dto)
     {
-        if (dto.ComplaintId <= 0) return BadRequest(new { success = false, message = "Invalid complaint ID" });
+        if (dto.ComplaintId <= 0) return BadRequest(new { success = false, message = "Invalid ticket ID" });
         if (dto.Quantity <= 0) return BadRequest(new { success = false, message = "Quantity must be > 0" });
         if ((dto.SparePartId == null || dto.SparePartId <= 0) && string.IsNullOrWhiteSpace(dto.CustomPartName))
             return BadRequest(new { success = false, message = "Part name required" });

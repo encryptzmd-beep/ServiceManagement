@@ -365,6 +365,20 @@ namespace EncryptzBL.DTO_s
         public DateTime? ToDate { get; set; }
         public int PageNumber { get; set; } = 1;
         public int PageSize { get; set; } = 20;
+
+        /// <summary>Installation or Service; empty = both.</summary>
+        public string? JobType { get; set; }
+    }
+
+    /// <summary>The tickets list, with the number of each job type (null: the company database has not run 34_Ticket_Job_Type.sql).</summary>
+    public class ComplaintPageDto : PagedResult<ComplaintListDto>
+    {
+        public ComplaintPageDto(List<ComplaintListDto> items, int totalCount, int pageNumber, int pageSize, int totalPages)
+            : base(items, totalCount, pageNumber, pageSize, totalPages) { }
+
+        public int? AllCount { get; set; }
+        public int? InstallationCount { get; set; }
+        public int? ServiceCount { get; set; }
     }
 
     public class ComplaintListDto

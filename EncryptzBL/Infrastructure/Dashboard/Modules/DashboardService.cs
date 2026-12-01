@@ -93,7 +93,7 @@ namespace EncryptzBL.Infrastructure.Dashboard.Modules
 
                 if (ds == null || ds.Tables.Count == 0)
                 {
-                    return ApiResponse<ComplaintDetailResponseModel>.Fail("Complaint not found");
+                    return ApiResponse<ComplaintDetailResponseModel>.Fail("Ticket not found");
                 }
 
                 var response = new ComplaintDetailResponseModel();
@@ -104,7 +104,7 @@ namespace EncryptzBL.Infrastructure.Dashboard.Modules
                 }
                 else
                 {
-                    return ApiResponse<ComplaintDetailResponseModel>.Fail("Complaint not found");
+                    return ApiResponse<ComplaintDetailResponseModel>.Fail("Ticket not found");
                 }
 
                 if (ds.Tables[1].Rows.Count > 0)
@@ -166,7 +166,7 @@ namespace EncryptzBL.Infrastructure.Dashboard.Modules
             }
             catch (Exception ex)
             {
-                return ApiResponse<ComplaintDetailResponseModel>.Fail($"Error fetching complaint details: {ex.Message}");
+                return ApiResponse<ComplaintDetailResponseModel>.Fail($"Error fetching ticket details: {ex.Message}");
             }
         }
 

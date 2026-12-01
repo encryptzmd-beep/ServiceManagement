@@ -21,7 +21,7 @@
           <button type="button" class="crm-btn" (click)="open('status')">Change status</button>
           <button type="button" class="crm-btn danger" (click)="open('lost')">Mark lost</button>
           @if (isManager()) { <button type="button" class="crm-btn crm-reassign" (click)="open('reassign')">Reassign</button> }
-          <button appRight="create" appRightMenu="/crm/quotations" type="button" class="crm-btn" (click)="newQuotation()">New quotation</button>
+          <button appRight="create" appRightMenu="/sales/quotations" type="button" class="crm-btn" (click)="newQuotation()">New quotation</button>
           @if (showConvert()) {
             <button appRight="edit" appRightMenu="/crm/leads" type="button" class="crm-btn primary crm-convert" [disabled]="busy() || !canConvert()"
               [attr.aria-describedby]="canConvert() ? null : 'ld-convert-hint'" (click)="openConvert()"><span class="material-icons" aria-hidden="true">shopping_cart_checkout</span>Convert to sales order</button>
@@ -54,7 +54,7 @@
     @if (pageError()) { <p class="crm-error">{{ pageError() }}</p> }
     @if (l.status === 'Converted') {
       <p class="crm-ok">Converted{{ l.convertedAt ? ' on ' + showDate(l.convertedAt) : '' }}.
-        @if (l.orderNo) { Sales order <strong>{{ l.orderNo }}</strong>. } Despatch and installation are done in the Sales screens of Service Management (switch module at the top).</p>
+        @if (l.orderNo) { Sales order <strong>{{ l.orderNo }}</strong>. } Despatch is done in Supply Chain and installation in Operations (switch module at the top).</p>
     }
     @if (l.status === 'Lost') {
       <p class="crm-error">Lost{{ l.lostAt ? ' on ' + showDate(l.lostAt) : '' }}: {{ l.lostReasonName }}@if (l.lostNote) { · {{ l.lostNote }} }</p>
@@ -112,7 +112,7 @@
               </tbody>
             </table>
           </div>
-          @if (!isClosed()) { <div class="crm-actions"><button appRight="create" appRightMenu="/crm/quotations" type="button" class="crm-btn" (click)="newQuotation()">New quotation</button></div> }
+          @if (!isClosed()) { <div class="crm-actions"><button appRight="create" appRightMenu="/sales/quotations" type="button" class="crm-btn" (click)="newQuotation()">New quotation</button></div> }
         }
       }
     </section>

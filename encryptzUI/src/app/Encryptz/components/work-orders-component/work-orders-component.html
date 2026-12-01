@@ -685,7 +685,7 @@
  <div class="dm-location-copy">
  <span class="material-icons">location_on</span>
  <div>
- <h4 class="dm-section-title">Complaint Location</h4>
+ <h4 class="dm-section-title">Job Location</h4>
  <p class="dm-desc">{{ getDetailLocationName() }}</p>
  @if (detailData()?.latitude && detailData()?.longitude) {
  <span class="dmi-val">Lat: {{ detailData()?.latitude }} | Lng: {{ detailData()?.longitude }}</span>
@@ -699,7 +699,7 @@
  } @else {
  <div class="dm-empty-tab">
  <span class="material-icons">location_off</span>
- <p>Location details are not available for this complaint.</p>
+ <p>Location details are not available for this ticket.</p>
  </div>
  }
  </div>
@@ -1395,7 +1395,7 @@
  @if (spareCartCount() > 0) {
  <span class="sp-cart-total">{{ spareCartTotal() }} item(s) total</span>
  } @else {
- <span class="sp-cart-subtitle">Add one or more parts for this complaint.</span>
+ <span class="sp-cart-subtitle">Add one or more parts for this ticket.</span>
  }
  </div>
  @if (hasInvalidCustomParts()) {

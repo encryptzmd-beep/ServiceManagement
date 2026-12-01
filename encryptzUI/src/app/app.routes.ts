@@ -132,10 +132,12 @@ export const routes: Routes = [
   // Service, but has its own shell (top navigation) instead of the main layout. Pages are filled in
   // by the CRM screens; until then each is a one-line placeholder component.
   { path: 'crm', redirectTo: 'crm/dashboard', pathMatch: 'full' },
-  { path: 'crm/quotations/:id/print', loadComponent: () => import('./Encryptz/components/crm-quotation-print-component/crm-quotation-print-component').then(m => m.CrmQuotationPrintComponent), canActivate: [authGuard], data: { title: 'Quotation' } },
+  { path: 'crm/reports/quotations', redirectTo: 'sales/reports/quotations', pathMatch: 'full' },
+  ...['crm/quotations/:id/print', 'sales/quotations/:id/print'].map(path => ({ path, loadComponent: () => import('./Encryptz/components/crm-quotation-print-component/crm-quotation-print-component').then(m => m.CrmQuotationPrintComponent), canActivate: [authGuard, scopeGuard], data: { title: 'Quotation' } })),
   {
     path: 'crm',
     canActivate: [authGuard],
+    canActivateChild: [scopeGuard],
     loadComponent: () => import('./Encryptz/components/crm-shell-component/crm-shell-component')
       .then(m => m.CrmShellComponent),
     children: [
@@ -143,6 +145,8 @@ export const routes: Routes = [
       { path: 'leads', loadComponent: () => import('./Encryptz/components/crm-leads-component/crm-leads-component').then(m => m.CrmLeadsComponent), canActivate: [authGuard], data: { title: 'Leads' } },
       { path: 'leads/new', loadComponent: () => import('./Encryptz/components/crm-lead-form-component/crm-lead-form-component').then(m => m.CrmLeadFormComponent), canActivate: [authGuard], data: { title: 'New lead' } },
       { path: 'leads/:id', loadComponent: () => import('./Encryptz/components/crm-lead-detail-component/crm-lead-detail-component').then(m => m.CrmLeadDetailComponent), canActivate: [authGuard], data: { title: 'Lead' } },
+      { path: 'customers', loadComponent: () => import('./Encryptz/components/customers-component/customers-component').then(m => m.CustomersComponent), canActivate: [authGuard], data: { title: 'Customers' } },
+      // the quotations of a lead; the Quotations menu is in Sales (sales/quotations)
       { path: 'quotations', loadComponent: () => import('./Encryptz/components/crm-quotations-component/crm-quotations-component').then(m => m.CrmQuotationsComponent), canActivate: [authGuard], data: { title: 'Quotations' } },
       { path: 'quotations/:id', loadComponent: () => import('./Encryptz/components/crm-quotation-component/crm-quotation-component').then(m => m.CrmQuotationComponent), canActivate: [authGuard], data: { title: 'Quotation' } },
       { path: 'reports', redirectTo: 'reports/followups', pathMatch: 'full' },
@@ -338,7 +342,7 @@ export const routes: Routes = [
             (m) => m.StaffComplaintRegisterComponent,
           ),
         canActivate: [roleGuard(['Admin', 'CompanyAdmin', 'ServiceManager', 'Manager'])],
-        data: { title: 'Register Complaint' },
+        data: { title: 'Register Ticket' },
       },
 
       // 2. Customer Portal
@@ -519,6 +523,10 @@ export const routes: Routes = [
   canActivate: [roleGuard(['Admin', 'CompanyAdmin', 'ServiceManager', 'Manager'])],
   data: { title: 'Sales Order', icon: 'receipt_long', menu: 'sales' }
 },
+{ path: 'sales/quotations', loadComponent: () => import('./Encryptz/components/crm-quotations-component/crm-quotations-component').then(m => m.CrmQuotationsComponent), data: { title: 'Quotations', menu: 'sales' } },
+{ path: 'sales/quotations/:id', loadComponent: () => import('./Encryptz/components/crm-quotation-component/crm-quotation-component').then(m => m.CrmQuotationComponent), data: { title: 'Quotation', menu: 'sales' } },
+{ path: 'sales/settings', loadComponent: () => import('./Encryptz/components/sales-settings-component/sales-settings-component').then(m => m.SalesSettingsComponent), data: { title: 'Sales Settings', menu: 'sales' } },
+{ path: 'sales/reports/quotations', loadComponent: () => import('./Encryptz/components/crm-reports-component/crm-reports-component').then(m => m.CrmReportsComponent), data: { title: 'Quotation Register', menu: 'sales', report: 'quotations' } },
 { path: 'sales/reports', redirectTo: 'sales/reports/register', pathMatch: 'full' },
 {
   path: 'sales/reports/:report',

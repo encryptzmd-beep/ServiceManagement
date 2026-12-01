@@ -1510,7 +1510,7 @@ openRepairDialog(wo: WorkOrder, event?: Event): void {
     },
     error: () => {
       this.repairLoading.set(false);
-      this.repairMsg.set('Unable to load complaint details for repair request');
+      this.repairMsg.set('Unable to load ticket details for repair request');
       this.repairMsgErr.set(true);
     }
   });
@@ -1901,7 +1901,7 @@ private loadCompletionPaymentData(wo: WorkOrder): void {
           }
           this.completePaymentLoading.set(false);
         },
-        error: () => this.failCompletionPaymentLoad(wo, 'Unable to load this complaint payment history. Retry before completing the work order.')
+        error: () => this.failCompletionPaymentLoad(wo, 'Unable to load the payment history of this ticket. Retry before completing the work order.')
       });
     },
     error: () => this.failCompletionPaymentLoad(wo, 'Unable to load spare part costs. Retry before completing the work order.')

@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, provideRouter, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
 import { AuthService } from './auth-service';
+import { firstValueFrom, isObservable, of, throwError } from 'rxjs';
 import { scopeGuard } from './guard-guard';
 import { ScopeState } from './scope-flow';
 
@@ -19,6 +20,37 @@ describe('scopeGuard', () => {
   };
 
   const full: ScopeState = { loggedIn: true, companyId: 2, moduleKey: 'SERVICE', locationId: 9 };
+
+  describe('a page of another module', () => {
+    const open = async (url: string, setScope: any) => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [provideRouter([]), { provide: AuthService, useValue: {
+          scopeState: () => full, isLoggedIn: () => true, currentUser: () => ({}), selectedLocationName: () => 'Kochi', setScope,
+        } }],
+      });
+      const result: any = TestBed.runInInjectionContext(() => scopeGuard({ data: {} } as any, { url } as RouterStateSnapshot));
+      const value = isObservable(result) ? await firstValueFrom(result) : result;
+      return value instanceof UrlTree ? TestBed.inject(Router).serializeUrl(value) : value;
+    };
+
+    it('is entered in its own module at the same branch', async () => {
+      const setScope = vi.fn(() => of({ success: true, data: {} }));
+      expect(await open('/sales/despatch?source=spare', setScope)).toBe(true);
+      expect(setScope).toHaveBeenCalledWith('SUPPLYCHAIN', 9, 'Kochi');
+    });
+
+    it('needs no switch within the module', async () => {
+      const setScope = vi.fn();
+      expect(await open('/sales/warranty', setScope)).toBe(true);
+      expect(setScope).not.toHaveBeenCalled();
+    });
+
+    it('is refused without access to the module', async () => {
+      expect(await open('/sales/orders', () => of({ success: false, message: 'No access' }))).toBe('/select-company');
+      expect(await open('/crm/leads', () => throwError(() => new Error('offline')))).toBe('/select-company');
+    });
+  });
 
   it('lets a fully scoped session into a business page', () => {
     expect(run(full)).toBe(true);

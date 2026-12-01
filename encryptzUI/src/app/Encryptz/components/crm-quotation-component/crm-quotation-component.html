@@ -5,7 +5,7 @@
     <header class="crm-page-head">
       <div>
         <p class="q-crumb">
-          <a class="crm-link" routerLink="/crm/quotations">Quotations</a>
+          <a class="crm-link" [routerLink]="base">Quotations</a>
           @if (leadId() && leadTitle()) { / <a class="crm-link" [routerLink]="['/crm/leads', leadId()]">{{ leadTitle() }}</a> }
         </p>
         <h1>
@@ -25,14 +25,14 @@
           }
         }
         @if (editable() || (status() === 'Draft' && quotationId() && saved()?.isLatest)) {
-          <button appRight="edit" appRightMenu="/crm/quotations" type="button" class="crm-btn primary" [disabled]="busy()" (click)="setStatus('Sent')">{{ editable() ? 'Save and mark sent' : 'Mark sent' }}</button>
+          <button appRight="edit" appRightMenu="/sales/quotations" type="button" class="crm-btn primary" [disabled]="busy()" (click)="setStatus('Sent')">{{ editable() ? 'Save and mark sent' : 'Mark sent' }}</button>
         }
         @if (status() === 'Sent' && saved()?.isLatest) {
-          <button appRight="edit" appRightMenu="/crm/quotations" type="button" class="crm-btn navy" [disabled]="busy()" (click)="setStatus('Rejected')">Mark rejected</button>
-          <button appRight="edit" appRightMenu="/crm/quotations" type="button" class="crm-btn primary q-revise" [disabled]="busy()" (click)="revise()">Revise</button>
+          <button appRight="edit" appRightMenu="/sales/quotations" type="button" class="crm-btn navy" [disabled]="busy()" (click)="setStatus('Rejected')">Mark rejected</button>
+          <button appRight="edit" appRightMenu="/sales/quotations" type="button" class="crm-btn primary q-revise" [disabled]="busy()" (click)="revise()">Revise</button>
         }
         @if (status() === 'Rejected' && saved()?.isLatest) {
-          <button appRight="edit" appRightMenu="/crm/quotations" type="button" class="crm-btn primary q-revise" [disabled]="busy()" (click)="revise()">Revise</button>
+          <button appRight="edit" appRightMenu="/sales/quotations" type="button" class="crm-btn primary q-revise" [disabled]="busy()" (click)="revise()">Revise</button>
         }
         @if (showConvert()) {
           <button appRight="edit" appRightMenu="/crm/leads" type="button" class="crm-btn primary q-convert" [disabled]="busy() || !canConvert()"
@@ -43,10 +43,10 @@
 
     <app-transaction-toolbar
       [mode]="mode()" [label]="saved() ? saved()!.quotationNo + ' / R' + saved()!.revisionNo : ''" [status]="saved()?.status ?? ''"
-      [canNew]="rights.can('create', '/crm/quotations')"
-      [canEdit]="canEditDoc() && rights.can('edit', '/crm/quotations')" [editLabel]="editLabel()"
-      [canSave]="editable() && rights.can(saved() ? 'edit' : 'create', '/crm/quotations')"
-      [canCancel]="canCancelDoc() && rights.can('delete', '/crm/quotations')"
+      [canNew]="rights.can('create', '/sales/quotations')"
+      [canEdit]="canEditDoc() && rights.can('edit', '/sales/quotations')" [editLabel]="editLabel()"
+      [canSave]="editable() && rights.can(saved() ? 'edit' : 'create', '/sales/quotations')"
+      [canCancel]="canCancelDoc() && rights.can('delete', '/sales/quotations')"
       [previousId]="neighbours().previousId" [nextId]="neighbours().nextId" [busy]="busy()" [canPdf]="!!saved()" [pdfBusy]="pdfBusy()"
       (newDoc)="onNew()" (edit)="onEdit()" (discard)="onDiscard()" (save)="onSave()" (print)="onPrint()" (downloadPdf)="onDownloadPdf()"
       (cancelDoc)="onCancelDoc()" (previous)="onPrevious()" (next)="onNext()" (find)="onFind()" />

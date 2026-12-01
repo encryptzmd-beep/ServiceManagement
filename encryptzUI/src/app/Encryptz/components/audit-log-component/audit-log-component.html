@@ -3,7 +3,7 @@
     <h1 class="page-title">Assignment Audit Log</h1>
   </div>
   <div class="search-row">
-    <input type="number" [(ngModel)]="complaintId" placeholder="Enter Complaint ID" class="input" />
+    <input type="number" [(ngModel)]="complaintId" placeholder="Enter Ticket ID" class="input" />
     <button (click)="load()" class="btn-primary">Search</button>
   </div>
   <div class="table-card">
@@ -30,7 +30,7 @@
             <td class="date">{{ a.changedAt | date:'dd MMM HH:mm' }}</td>
           </tr>
           } @empty { <tr>
-            <td colspan="6" class="empty">Enter a complaint ID to view audit log</td>
+            <td colspan="6" class="empty">Enter a ticket ID to view audit log</td>
           </tr> }
         </tbody>
       </table>

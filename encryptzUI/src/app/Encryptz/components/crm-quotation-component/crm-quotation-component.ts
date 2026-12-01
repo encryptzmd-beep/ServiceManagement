@@ -1,4 +1,5 @@
 import { UppercaseInputDirective } from '../shared/uppercase-input';
+import { quotationBase } from '../../Auth/module-paths';
 import { ProductFormComponent, ProductFormResult } from '../product-form-component/product-form-component';
 import { AppRightDirective } from '../shared/app-right/app-right';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
@@ -53,6 +54,7 @@ export class CrmQuotationComponent {
   private crm = inject(CrmService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  readonly base = quotationBase(this.router.url);
   private dialog = inject(DialogService);
   private pdf = inject(DocumentPdfService);
   readonly rights = inject(RightsService);
@@ -372,7 +374,7 @@ export class CrmQuotationComponent {
   /** Shows another quotation in this screen (the route is reused). */
   private openQuotation(id: number): void {
     // replace the address: the screen is reused, so Back must not show another quotation under this one's address
-    this.router.navigate(['/crm/quotations', id], { replaceUrl: true });
+    this.router.navigate([this.base, id], { replaceUrl: true });
     this.error.set(''); this.notice.set(''); this.warning.set(''); this.convertedOrderNo.set('');
     this.lead.set(null); this.leadLoaded.set(false);
     this.load(id);
@@ -381,7 +383,7 @@ export class CrmQuotationComponent {
   /** A blank quotation in this same screen; the customer is chosen on it. */
   onNew(): void {
     this.leave(() => {
-      this.router.navigate(['/crm/quotations', 'new'], { replaceUrl: true });
+      this.router.navigate([this.base, 'new'], { replaceUrl: true });
       this.error.set(''); this.notice.set(''); this.warning.set(''); this.convertedOrderNo.set('');
       this.startNew(0);
     });
@@ -400,7 +402,7 @@ export class CrmQuotationComponent {
 
   onPrint(): void {
     const id = this.quotationId();
-    if (id) window.open(this.router.serializeUrl(this.router.createUrlTree(['/crm/quotations', id, 'print'])), '_blank');
+    if (id) window.open(this.router.serializeUrl(this.router.createUrlTree([this.base, id, 'print'])), '_blank');
   }
 
   pdfBusy = signal(false);
@@ -634,7 +636,7 @@ export class CrmQuotationComponent {
         this.busy.set(false);
         if (!res.success || !res.data) { this.error.set(res.message || 'The quotation could not be saved'); return; }
         const id = res.data;
-        if (id !== this.quotationId()) this.router.navigate(['/crm/quotations', id], { replaceUrl: true });
+        if (id !== this.quotationId()) this.router.navigate([this.base, id], { replaceUrl: true });
         this.quotationId.set(id);
         this.notice.set('Quotation saved');
         this.load(id);
@@ -667,7 +669,7 @@ export class CrmQuotationComponent {
       next: res => {
         this.busy.set(false);
         if (!res.success || !res.data) { this.error.set(res.message || 'The quotation could not be revised'); return; }
-        this.router.navigate(['/crm/quotations', res.data], { replaceUrl: true });
+        this.router.navigate([this.base, res.data], { replaceUrl: true });
         this.notice.set('A new draft revision was made');
         this.load(res.data);
       },

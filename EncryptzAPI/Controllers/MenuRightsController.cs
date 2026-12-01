@@ -13,7 +13,7 @@ namespace EncryptzAPI.Controllers
     [Authorize]
     public class MenuRightsController : ControllerBase
     {
-        private static readonly string[] Modules = { "SERVICE", "CRM", "JOBCONSULTANCY" };
+        private static readonly string[] Modules = { "SERVICE", "CRM", "SALES", "SUPPLYCHAIN", "JOBCONSULTANCY" };
 
         private readonly IMenuRightsService _rights;
 

@@ -55,7 +55,7 @@ namespace EncryptzBL.Infrastructure.WarrantyReturn.Modules
         public async Task<ApiResponse<object>> Create(WarrantyReturnCreateDto dto, int createdBy)
         {
             if (dto.ComplaintId <= 0)
-                return ApiResponse<object>.Fail("Select the complaint the return is for");
+                return ApiResponse<object>.Fail("Select the ticket the return is for");
             if (string.IsNullOrWhiteSpace(dto.ReturnReason))
                 return ApiResponse<object>.Fail("Return reason is required");
 

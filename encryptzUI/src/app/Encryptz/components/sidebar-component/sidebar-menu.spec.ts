@@ -1,33 +1,17 @@
-import { groupDespatchMenus, inSideMenu, promoteComplaintMenus } from './sidebar-menu';
+import { addStorekeeperDespatch, inSideMenu, promoteComplaintMenus } from './sidebar-menu';
 
-describe('groupDespatchMenus', () => {
-  const item = (menuId: number, menuPath: string, menuName = menuPath) => ({ menuId, menuPath, menuName, children: [] });
-  const sales = (...children: any[]) => ({ menuId: 9, menuName: 'Sales', menuPath: '', children });
-  const products = { menuId: 20, menuName: 'Products', menuPath: '', children: [item(21, 'products')] };
+describe('addStorekeeperDespatch', () => {
+  const spare = { menuId: 21, menuPath: 'spare-parts', menuName: 'Spare Parts', children: [] };
+  const despatch = { menuId: 2, menuName: 'Despatch', menuPath: '', children: [{ menuId: 3, menuPath: '/sales/despatch', menuName: 'All Despatches' }] };
 
-  it('makes Despatch a main menu after Sales, with its reports', () => {
-    const menu = groupDespatchMenus([sales(item(1, 'sales/orders'), item(4, 'sales/reports/modes'), item(2, 'sales/despatch'),
-      item(3, 'sales/reports/pending'), item(5, 'sales/reports/despatch'), item(6, 'sales/reports/gst')), products]);
-    expect(menu.map(m => m.menuName)).toEqual(['Sales', 'Despatch', 'Products']);
-    expect(menu[0].children.map((c: any) => c.menuPath)).toEqual(['sales/orders', 'sales/reports/gst']);
-    expect(menu[1].children.map((c: any) => c.menuName)).toEqual(['All Despatches', 'Pending Despatch', 'Despatch Register', 'Despatch by Mode']);
+  it('gives a Storekeeper the Despatch screen in Supply Chain only', () => {
+    expect(addStorekeeperDespatch([spare], 'Storekeeper', 'SUPPLYCHAIN').map(m => m.menuPath)).toEqual(['sales/despatch', 'spare-parts']);
+    expect(addStorekeeperDespatch([spare], 'Storekeeper', 'SERVICE')).toEqual([spare]);
+    expect(addStorekeeperDespatch([spare], 'Manager', 'SUPPLYCHAIN')).toEqual([spare]);
   });
 
-  it('removes a Sales group left empty', () => {
-    expect(groupDespatchMenus([sales(item(2, '/sales/despatch')), products]).map(m => m.menuName)).toEqual(['Products', 'Despatch']);
-  });
-
-  it('gives a Storekeeper the Despatch menu without a menu row', () => {
-    const menu = groupDespatchMenus([products], 'Storekeeper');
-    expect(menu.map(m => m.menuName)).toEqual(['Products', 'Despatch']);
-    expect(menu[1].children.map((c: any) => c.menuPath)).toEqual(['sales/despatch']);
-    expect(groupDespatchMenus([products], 'Manager').map(m => m.menuName)).toEqual(['Products']);
-  });
-
-  it('shows only the pages the user has, and nothing without any', () => {
-    expect(groupDespatchMenus([sales(item(1, 'sales/orders'), item(3, 'sales/reports/pending'))])[1].children.length).toBe(1);
-    const none = [sales(item(1, 'sales/orders'))];
-    expect(groupDespatchMenus(none)).toBe(none);
+  it('adds nothing when the menu has it already', () => {
+    expect(addStorekeeperDespatch([despatch], 'Storekeeper', 'SUPPLYCHAIN')).toEqual([despatch]);
   });
 });
 
@@ -47,19 +31,19 @@ describe('promoteComplaintMenus', () => {
   const group = (children: any[]) => ({ menuId: 1, menuName: 'Complaints', menuPath: '', icon: 'report_problem', children });
   const sales = { menuId: 9, menuName: 'Sales', menuPath: '', children: [{ menuId: 10 }] };
 
-  it('puts Dashboard and Complaints first and removes the group', () => {
+  it('puts Dashboard and Tickets first and removes the group', () => {
     const menu = promoteComplaintMenus([group([dashboard, list]), sales]);
-    expect(menu.map(m => m.menuName)).toEqual(['Dashboard', 'Complaints', 'Sales']);
-    expect(menu[1].icon).toBe('report_problem');
+    expect(menu.map(m => m.menuName)).toEqual(['Dashboard', 'Tickets', 'Sales']);
+    expect(menu[1].icon).toBe('confirmation_number');
   });
 
   it('removes the group whatever placeholder path it has', () => {
     const menu = promoteComplaintMenus([{ ...group([dashboard, list]), menuPath: '#complaints' }, sales]);
-    expect(menu.map(m => m.menuName)).toEqual(['Dashboard', 'Complaints', 'Sales']);
+    expect(menu.map(m => m.menuName)).toEqual(['Dashboard', 'Tickets', 'Sales']);
   });
 
   it('shows only the entries the user has', () => {
-    expect(promoteComplaintMenus([group([list]), sales]).map(m => m.menuName)).toEqual(['Complaints', 'Sales']);
+    expect(promoteComplaintMenus([group([list]), sales]).map(m => m.menuName)).toEqual(['Tickets', 'Sales']);
   });
 
   it('keeps any other entry of the group in the menu', () => {

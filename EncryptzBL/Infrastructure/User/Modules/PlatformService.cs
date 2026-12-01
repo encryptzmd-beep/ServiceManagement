@@ -550,11 +550,11 @@ namespace EncryptzBL.Infrastructure.User.Modules
                 _logger.LogInformation("Module {ModuleKey} switched {State} for company {CompanyId} by user {UserId}",
                     moduleKey, req!.IsEnabled ? "on" : "off", companyId, actor.UserId);
 
-            // Service module switched ON: the company's users must be in its database again.
+            // A module of the company database switched ON: the company's users must be in its database again.
             // Switched OFF: nothing is synchronised (the procedure behind the sync
             // returns no company), so nobody in the tenant database changes.
-            // Any other module: the company database mirrors Service users only.
-            if (result.Success && req.IsEnabled && moduleKey == ModuleAccess.ServiceModuleKey)
+            // Any other module does not work in the company database.
+            if (result.Success && req.IsEnabled && ModuleAccess.MirrorsMembers(moduleKey))
                 await _userSync.TrySyncCompanyUsersAsync(companyId);
 
             return result;
@@ -604,8 +604,8 @@ namespace EncryptzBL.Infrastructure.User.Modules
 
             var result = ToFlag(dt);
 
-            // the company DB mirrors who may work in the Service module (users, technicians)
-            if (result.Success && key == ModuleAccess.ServiceModuleKey)
+            // the company DB mirrors who may work in it (users, technicians)
+            if (result.Success && ModuleAccess.MirrorsMembers(key))
                 await _userSync.TrySyncCompanyUsersAsync(companyId);
 
             return result;

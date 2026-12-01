@@ -1,6 +1,9 @@
 import { inject } from '@angular/core';
 import { CanActivateChildFn, CanActivateFn, Router } from '@angular/router';
+import { catchError, map, of } from 'rxjs';
+import { ToastService } from '../Services/toast-service';
 import { AuthService } from './auth-service';
+import { moduleNameOf, moduleOfMenu } from './module-paths';
 import { nextScopeStep, routeForStep, ScopeNeed } from './scope-flow';
 
 
@@ -75,8 +78,11 @@ export const dashboardRedirectGuard: CanActivateFn = () => {
  * A session that is not there yet is sent to the step it is missing.
  * A platform administrator opens pages marked `data: { platformAdmin: true }` without a company,
  * and is sent to Platform Admin from any other page that needs one.
+ *
+ * A session works in one module at a time (the API refuses the others). A page of another module is
+ * entered in that module first, at the same branch, so a link may lead from one module into another.
  */
-export const scopeGuard: CanActivateChildFn = (childRoute) => {
+export const scopeGuard: CanActivateChildFn = (childRoute, state) => {
   const auth = inject(AuthService);
   const router = inject(Router);
 
@@ -84,8 +90,23 @@ export const scopeGuard: CanActivateChildFn = (childRoute) => {
 
   const scope = childRoute.data?.['scope'];
   const need: ScopeNeed = scope === 'company' || scope === 'none' ? scope : 'full';
-  const step = nextScopeStep(auth.scopeState(), need);
-  if (step === 'ready') return true;
+  const scopeState = auth.scopeState();
+  const step = nextScopeStep(scopeState, need);
+  if (step === 'ready') {
+    const module = need === 'full' && state?.url ? moduleOfMenu(state.url) : null;
+    if (!module || module === scopeState.moduleKey?.toUpperCase()) return true;
+
+    const toasts = inject(ToastService);
+    // a link that leads nowhere leaves the person on the page they are on; an address opened directly goes to the apps
+    const refused = (message?: string) => {
+      toasts.flash(message || `You cannot open ${moduleNameOf(module)}. Ask your administrator.`, 'error');
+      return router.navigated ? false : router.createUrlTree(['/select-company']);
+    };
+    return auth.setScope(module, scopeState.locationId!, auth.selectedLocationName()).pipe(
+      map(res => (res.success && res.data ? true : refused(res.message))),
+      catchError(() => of(refused())),
+    );
+  }
 
   // A platform administrator without a company lands on Platform Admin, not on the company list.
   if (step === 'company' && auth.isLoggedIn() && auth.currentUser()?.isPlatformAdmin) {

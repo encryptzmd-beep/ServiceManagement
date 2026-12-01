@@ -41,7 +41,7 @@ namespace EncryptzAPI.Controllers
             {
                 dto.TechnicianId = User.GetTechnicianId();   // never the id from the body
                 if (!await _technicians.IsComplaintAssignedTo(dto.ComplaintId, dto.TechnicianId))
-                    return this.Forbidden("This complaint is not assigned to you");
+                    return this.Forbidden("This ticket is not assigned to you");
             }
 
             var result = await _service.CreateRequest(dto);
@@ -143,6 +143,7 @@ namespace EncryptzAPI.Controllers
             return Ok(result);
         }
 
+        [AppModule("SERVICE", "SUPPLYCHAIN")]
         [HttpGet("by-complaint/{complaintId}")]
         public async Task<IActionResult> GetByComplaint(int complaintId)
         {

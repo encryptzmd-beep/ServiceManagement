@@ -27,7 +27,7 @@ namespace EncryptzAPI.Controllers
     [ApiController]
     [Route("api/[controller]")]
     [Authorize]
-    [AppModule("SERVICE")]
+    [AppModule("SALES", "SUPPLYCHAIN")]
     public class SalesController : ControllerBase
     {
         private readonly ISalesService _svc;
@@ -61,6 +61,7 @@ namespace EncryptzAPI.Controllers
             => Ok(ApiResponse<List<TransporterDto>>.Ok(await _svc.GetTransporters(includeInactive)));
 
         [MenuRight("/sales/despatch", MenuRightKind.Save, IdProperty = "TransporterId", AllowRole = "Storekeeper")]
+        [AppModule("SUPPLYCHAIN")]
         [HttpPost("transporters")]
         public async Task<IActionResult> SaveTransporter([FromBody] TransporterDto dto)
         {
@@ -74,6 +75,7 @@ namespace EncryptzAPI.Controllers
             => Ok(ApiResponse<List<SalesCustomerDto>>.Ok(await _svc.SearchCustomers(search, top)));
 
         [MenuRight("/sales/orders", MenuRightKind.Save, IdProperty = "CustomerId", OrMenuPath = "/sales/customers")]
+        [AppModule("SALES", "CRM")]
         [HttpPost("customers")]
         public async Task<IActionResult> SaveCustomer([FromBody] SalesCustomerSaveDto dto)
         {
@@ -82,17 +84,21 @@ namespace EncryptzAPI.Controllers
         }
 
         /// <summary>The Customers screen: the one customer master (party) of CRM, Sales and Service.</summary>
+        [MenuRight("/sales/customers", MenuRightKind.View)]
+        [AppModule("SALES", "CRM")]
         [HttpGet("customers/list")]
         public async Task<IActionResult> ListCustomers([FromQuery] string? search = null, [FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 25)
             => Ok(ApiResponse<PagedResult<CustomerListDto>>.Ok(await _svc.ListCustomers(search, pageNumber, pageSize)));
 
         /// <summary>The customers that are the same party as a mobile / GSTIN being entered (same mobile or same GSTIN).</summary>
+        [AppModule("SALES", "CRM")]
         [HttpGet("customers/matches")]
         public async Task<IActionResult> CustomerMatches([FromQuery] string? mobile = null, [FromQuery] string? gstin = null, [FromQuery] int? excludeId = null)
             => Ok(ApiResponse<List<CustomerMatchDto>>.Ok(await _svc.CustomerMatches(mobile, gstin, excludeId)));
 
         /// <summary>Bulk upload of customers: apply=false checks the rows, apply=true saves them.</summary>
         [MenuRight("/sales/customers", MenuRightKind.Create)]
+        [AppModule("SALES", "CRM")]
         [HttpPost("customers/import")]
         public async Task<IActionResult> ImportCustomers([FromBody] CustomerImportRequestDto req)
         {
@@ -122,6 +128,7 @@ namespace EncryptzAPI.Controllers
         }
 
         [MenuRight("/sales/orders", MenuRightKind.Save, IdProperty = "SalesOrderId")]
+        [AppModule("SALES")]
         [HttpPost("orders")]
         public async Task<IActionResult> SaveOrder([FromBody] SalesOrderSaveDto dto)
         {
@@ -131,6 +138,7 @@ namespace EncryptzAPI.Controllers
 
         /// <summary>Sales Order → Sales Confirmed → Billed; Billed needs an Invoice PDF attached, and sends the order to Despatch.</summary>
         [MenuRight("/sales/orders", MenuRightKind.Edit)]
+        [AppModule("SALES")]
         [HttpPost("orders/{id:int}/status")]
         public async Task<IActionResult> SetOrderStatus(int id, [FromBody] SalesOrderStatusDto dto)
         {
@@ -139,6 +147,7 @@ namespace EncryptzAPI.Controllers
         }
 
         [MenuRight("/sales/orders", MenuRightKind.Delete)]
+        [AppModule("SALES")]
         [HttpPost("orders/{id:int}/cancel")]
         public async Task<IActionResult> CancelOrder(int id)
         {
@@ -159,6 +168,7 @@ namespace EncryptzAPI.Controllers
         }
 
         [MenuRight("/sales/despatch", MenuRightKind.Create)]
+        [AppModule("SUPPLYCHAIN")]
         [HttpPost("despatches")]
         public async Task<IActionResult> CreateDespatch([FromBody] DespatchCreateDto dto)
         {
@@ -176,6 +186,7 @@ namespace EncryptzAPI.Controllers
         }
 
         [MenuRight("/sales/despatch", MenuRightKind.Create, AllowRole = "Storekeeper")]
+        [AppModule("SUPPLYCHAIN")]
         [HttpPost("service-despatches")]
         [Authorize(Roles = "Admin,CompanyAdmin,ServiceManager,Manager,Storekeeper")]
         public async Task<IActionResult> CreateServiceDespatch([FromBody] ServiceDespatchCreateDto dto)
@@ -186,6 +197,7 @@ namespace EncryptzAPI.Controllers
 
         /// <summary>The missing mode and reference of an older spare or repair despatch.</summary>
         [MenuRight("/sales/despatch", MenuRightKind.Edit, AllowRole = "Storekeeper")]
+        [AppModule("SUPPLYCHAIN")]
         [HttpPost("service-despatches/details")]
         [Authorize(Roles = "Admin,CompanyAdmin,ServiceManager,Manager,Storekeeper")]
         public async Task<IActionResult> AddServiceDespatchDetails([FromBody] ServiceDespatchCreateDto dto)
@@ -196,6 +208,7 @@ namespace EncryptzAPI.Controllers
 
         /// <summary>The missing mode and reference of an older sales despatch.</summary>
         [MenuRight("/sales/despatch", MenuRightKind.Edit)]
+        [AppModule("SUPPLYCHAIN")]
         [HttpPost("despatches/{id:int}/details")]
         [Authorize(Roles = "Admin,CompanyAdmin,ServiceManager,Manager")]
         public async Task<IActionResult> AddDespatchDetails(int id, [FromBody] DespatchDetailsDto dto)
@@ -239,6 +252,7 @@ namespace EncryptzAPI.Controllers
             => Ok(await _svc.DeleteDocument(id, UserId));
 
         // ---------------- warranty ----------------
+        [AppModule("SERVICE", "SALES", "SUPPLYCHAIN")]
         [HttpGet("warranty")]
         public async Task<IActionResult> WarrantyLookup([FromQuery] WarrantyLookupFilterDto filter)
             => Ok(await _svc.WarrantyLookup(filter));
