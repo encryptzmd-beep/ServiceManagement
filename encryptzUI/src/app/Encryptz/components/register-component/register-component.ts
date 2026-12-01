@@ -30,6 +30,7 @@ export class RegisterComponent {
   fieldErrors = signal<Record<string, string>>({});
   showPassword = signal(false);
   otpSent = signal(false);
+  otpVerified = signal(false);
 
   fullName = '';
   email = this.route.snapshot.queryParamMap.get('email') ?? '';
@@ -52,9 +53,16 @@ export class RegisterComponent {
     this.clearError('email');
     if (this.email.trim().toLowerCase() !== this.otpSentFor) {
       this.otpSent.set(false);
+      this.otpVerified.set(false);
       this.otpSentFor = '';
       this.emailOtpCode = '';
     }
+  }
+
+  emailOtpCodeChanged(): void {
+    this.clearError('emailOtpCode');
+    this.otpVerified.set(false);
+    this.success.set('');
   }
 
   requestOtp(): void {
@@ -76,12 +84,51 @@ export class RegisterComponent {
         }
         this.otpSentFor = email.toLowerCase();
         this.otpSent.set(true);
+        this.otpVerified.set(false);
         this.emailOtpCode = '';
         this.success.set(res.message || 'Verification code sent. Check your e-mail.');
       },
       error: err => {
         this.loading.set(false);
         this.error.set(err.error?.message || 'Could not send a verification code');
+      }
+    });
+  }
+
+  verifyOtp(): void {
+    const email = this.email.trim();
+    const code = this.emailOtpCode.trim();
+    if (!this.otpSent() || email.toLowerCase() !== this.otpSentFor) {
+      this.fieldErrors.set({ ...this.fieldErrors(), emailOtpCode: 'Send a verification code to this e-mail address first' });
+      return;
+    }
+    if (!/^\d{6}$/.test(code)) {
+      this.fieldErrors.set({ ...this.fieldErrors(), emailOtpCode: 'Enter the six-digit verification code' });
+      return;
+    }
+
+    this.loading.set(true);
+    this.error.set('');
+    this.success.set('');
+    this.auth.verifyRegistrationEmailOtp(email, code).subscribe({
+      next: res => {
+        this.loading.set(false);
+        if (!res.success) {
+          this.otpVerified.set(false);
+          this.fieldErrors.set({ ...this.fieldErrors(), emailOtpCode: res.message || 'The verification code is invalid or expired' });
+          return;
+        }
+        this.otpVerified.set(true);
+        this.clearError('emailOtpCode');
+        this.success.set(res.message || 'E-mail verified. Continue creating your account.');
+      },
+      error: err => {
+        this.loading.set(false);
+        this.otpVerified.set(false);
+        this.fieldErrors.set({
+          ...this.fieldErrors(),
+          emailOtpCode: err.error?.message || 'Could not verify the e-mail code'
+        });
       }
     });
   }
@@ -107,6 +154,8 @@ export class RegisterComponent {
       e['emailOtpCode'] = 'Send a verification code to this e-mail address first';
     else if (!/^\d{6}$/.test(this.emailOtpCode.trim()))
       e['emailOtpCode'] = 'Enter the six-digit verification code';
+    else if (!this.otpVerified())
+      e['emailOtpCode'] = 'Verify the e-mail code before continuing';
     return e;
   }
 
