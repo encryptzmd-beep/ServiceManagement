@@ -832,6 +832,7 @@ CREATE TABLE [dbo].[SparePartRequests](
 	[TechnicianId] [int] NOT NULL,
 	[SparePartId] [int] NULL,
 	[Quantity] [int] NOT NULL,
+	[UnitPrice] [decimal](10, 2) NULL,
 	[Status] [nvarchar](30) NULL,
 	[RequestedAt] [datetime2](7) NULL,
 	[ApprovedBy] [int] NULL,

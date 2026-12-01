@@ -105,6 +105,21 @@ VALUES (0, 0, N'Head Office', N'HO', NULL, N'FelixServiceDB');";
         }
 
         [Fact]
+        public void Spare_request_unit_price_exists_before_procedures_reference_it()
+        {
+            var batches = TenantScript.Load(RepositoryScriptPath()).Batches.ToArray();
+            var tableIndex = Array.FindIndex(batches, b =>
+                b.Contains("CREATE TABLE [dbo].[SparePartRequests]", StringComparison.OrdinalIgnoreCase));
+            var procedureIndex = Array.FindIndex(batches, b =>
+                b.Contains("sp_SparePart_GetByComplaint", StringComparison.OrdinalIgnoreCase)
+                && b.Contains("r.UnitPrice", StringComparison.OrdinalIgnoreCase));
+
+            Assert.True(tableIndex >= 0, "SparePartRequests table definition was not found.");
+            Assert.True(procedureIndex > tableIndex, "The procedure must follow the SparePartRequests table.");
+            Assert.Contains("[UnitPrice] [decimal](10, 2) NULL", batches[tableIndex], StringComparison.OrdinalIgnoreCase);
+        }
+
+        [Fact]
         public void The_table_the_API_creates_matches_the_real_script_column_by_column()
         {
             // name, type (with its length) and nullability of every column, in order
