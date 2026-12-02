@@ -25,6 +25,7 @@ import { statusIdByName } from '../../Models/ApiModels';
 import { SerialNumbersComponent, serialsProblem } from '../shared/serial-numbers/serial-numbers';
 import { DEFAULT_PHOTO_CATEGORIES, photoCategoriesOf } from '../work-orders-component/completion-photos';
 import { firstValueFrom } from 'rxjs';
+import { Router } from '@angular/router';
 import { environment } from '../../../../environments/environment';
 import { DialogService } from '../../Services/dialog-service';
 import { statusText } from '../shared/sales-input-rules';
@@ -53,6 +54,7 @@ export class ComplaintDetailPopupComponent implements OnInit, AfterViewChecked, 
   @ViewChild('locationMap') locationMapRef?: ElementRef<HTMLDivElement>;
 
   private api = inject(ApiService);
+  private router = inject(Router);
   private leaflet = inject(LeafletLoaderService);
 
   // ── state ────────────────────────────────────────────
@@ -209,6 +211,19 @@ activeTab = signal<'overview'|'customer'|'product'|'location'|'assignments'|'spa
     this.activeTab.set('images');
     this.loadImages();
     this.loadPhotoCategories();
+  }
+
+  /**
+   * The back office does the technician's part of the job (spare or repair request, hold, payment,
+   * photos, completion) on the Work Orders screen, opened on that technician.
+   */
+  workAsTechnician(a: any): void {
+    const technicianId = Number(a?.TechnicianId);
+    if (!technicianId) return;
+    this.closed.emit();
+    this.router.navigate(['/technicians/work-orders'], {
+      queryParams: { technicianId, technicianName: a.TechnicianName || null },
+    });
   }
 
   // ═══════════════ WORK PHOTOS FROM THE BACK OFFICE ═══════════════

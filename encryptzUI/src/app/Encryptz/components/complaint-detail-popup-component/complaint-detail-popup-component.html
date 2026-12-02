@@ -596,6 +596,10 @@
                           <span class="material-icons">check_circle</span> Complete
                         </button>
                       }
+                      <!-- everything the technician does on the job (spares, repair, hold, payment, photos), done by the back office -->
+                      <button class="btn-work-as" (click)="workAsTechnician(a)" [title]="'Open ' + display(a.TechnicianName, 'the technician') + '\'s work orders and update this job for them'">
+                        <span class="material-icons">engineering</span> Work as technician
+                      </button>
                       <button appRight="edit" appRightMenu="/complaints/assign" class="btn-reassign" (click)="requestReassign(a)">
                         <span class="material-icons">swap_horiz</span> Reassign
                       </button>

@@ -2,7 +2,7 @@ import { JobCardActionsComponent } from '../shared/job-card/job-card-actions';
 import { Component, inject, OnInit, signal, computed, DestroyRef, HostListener, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterModule, Router } from '@angular/router';
+import { RouterModule, Router, ActivatedRoute } from '@angular/router';
 import { debounceTime, Subject } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApiService } from '../../Services/API/api-service';
@@ -15,6 +15,10 @@ import { CompletionRules, morePhotosHint, photoCategoriesOf, photosStillNeeded }
 import { canWorkWithoutCheckIn } from './attendance-rule';
 import { isNoChargeJob } from './no-charge-job';
 import { SerialNumbersComponent, serialsProblem } from '../shared/serial-numbers/serial-numbers';
+
+/** Staff roles that may pick a technician and do the work of the jobs for them (a technician without a login, or one who did not update the app). */
+export const BACK_OFFICE_ROLES = ['Admin', 'CompanyAdmin', 'ServiceManager', 'Manager'];
+
 type SpareCartItem = {
   part?: any;                 // for master item
   isCustom: boolean;          // flag
@@ -37,18 +41,20 @@ export class WorkOrdersComponent implements OnInit, OnDestroy {
   private api         = inject(ApiService);
   private auth        = inject(AuthService);
   private router      = inject(Router);
+  private route       = inject(ActivatedRoute);
   private _destroyRef = inject(DestroyRef);
   private techSearchSubject = new Subject<string>();
 constructor() {}
   // ── Role-based visibility ─────────────────────────────
-  isAdmin = computed(() => this.auth.userRole() === 'Admin');
+  /** The back office (any staff role, not a technician) works the jobs of a technician it picks: everything the technician can do, photos included. */
+  isBackOffice = computed(() => BACK_OFFICE_ROLES.includes(this.auth.userRole()));
   readonly gpsService = inject(GpsTracking);
 
 // ── Check-in/out state ──────────────────────────────────
 isCheckedIn  = signal(false);
 /** Technicians › detail: false when this technician may work without checking in (default true, as before). */
 attendanceRequired = signal(true);
-canWork = computed(() => canWorkWithoutCheckIn(this.isAdmin(), this.isCheckedIn(), this.attendanceRequired()));
+canWork = computed(() => canWorkWithoutCheckIn(this.isBackOffice(), this.isCheckedIn(), this.attendanceRequired()));
 checkInTime  = signal<Date | null>(null);
 currentCoords = signal('');
 checkInBusy  = signal(false);
@@ -366,7 +372,7 @@ repairAdvanceMethod = signal<'Cash' | 'UPI'>('Cash');
 
 // Add to ngOnInit, inside the else block (non-admin):
 ngOnInit(): void {
-  if (this.isAdmin()) {
+  if (this.isBackOffice()) {
     this.techSearchSubject.pipe(
       debounceTime(300),
       takeUntilDestroyed(this._destroyRef)
@@ -381,6 +387,10 @@ ngOnInit(): void {
         error: () => { this.techResults.set([]); this.techSearchLoading.set(false); }
       });
     });
+    // opened from a ticket ("Work as technician"): that technician's jobs at once
+    const q = this.route.snapshot.queryParamMap;
+    const preset = Number(q.get('technicianId') || 0);
+    if (preset > 0) this.selectTech({ technicianId: preset, fullName: q.get('technicianName') || '' });
   } else {
     this.checkTechnicianLocation();
     this.techId = this.auth.technicianId();
@@ -406,7 +416,7 @@ ngOnInit(): void {
   });
 });
   this.refreshInterval = setInterval(() => {
-    if (!this.isAdmin()) {
+    if (!this.isBackOffice()) {
       if (this.isAnyDialogOpen()) return;
       this.load();
     }
@@ -712,7 +722,7 @@ private showCheckInMsg(m: string, err: boolean): void {
   /** Admin: the chosen technician's Available/Busy chip follows the jobs just started or completed. */
   private refreshSelectedTech(): void {
     const t = this.selectedTech();
-    if (!this.isAdmin() || !t?.fullName) return;
+    if (!this.isBackOffice() || !t?.fullName) return;
     this.api.getTechnicians({ searchTerm: t.fullName, pageNumber: 1, pageSize: 10 } as any).subscribe({
       next: (d: any) => {
         const fresh = (d?.items || d || []).find((x: any) => x.technicianId === t.technicianId);
@@ -1716,7 +1726,7 @@ submitRepairRequest(): void {
   const payload = {
     complaintId: wo.complaintId,
     assignmentId: wo.assignmentId,
-    technicianId: this.auth.technicianId(),
+    technicianId: this.techId,   // the technician picked by the back office, or the signed-in technician
     customerId: customer.CustomerId,
     productId: product.productId,
     partName: this.repairForm.partName || wo.productName,
