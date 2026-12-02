@@ -86,6 +86,7 @@
               <h3>{{ tech.fullName }}</h3>
               <span class="emp-code">{{ tech.employeeCode }}</span>
               <span class="spec-tag">{{ tech.specialization }}</span>
+              <span class="no-login-tag" *ngIf="tech.hasLogin === false" title="No login: the back office updates the job status and uploads the photos">No login</span>
             </div>
             <span class="status-dot"
                   [style.background]="getStatusColor(tech.availabilityStatus, tech.isActive)"
@@ -162,8 +163,12 @@
             <input type="text" [(ngModel)]="formData.mobileNumber" class="form-input" placeholder="9876543210" />
           </div>
           <div class="form-group" *ngIf="!showEditModal">
-            <label>Email *</label>
+            <label>Email <span class="opt">(for login)</span></label>
             <input type="email" [(ngModel)]="formData.email" class="form-input" placeholder="tech@company.com" />
+            <small class="field-hint">
+              Leave empty if the technician will not use the app. They cannot sign in; you assign their jobs,
+              update the status and upload the photos from the ticket.
+            </small>
           </div>
           <div class="form-group">
             <label>Specialization *</label>
@@ -192,7 +197,9 @@
           </div>
         </div>
         <p class="form-note" *ngIf="!showEditModal">
-          * User account will be auto-created. Employee code auto-generated. Password is temporary (null).
+          {{ formData.email?.trim()
+            ? '* The technician signs in with this email. Employee code is auto-generated.'
+            : '* No email: a technician without a login. Employee code is auto-generated.' }}
         </p>
       </div>
       <div class="modal-footer">
@@ -217,7 +224,7 @@
           <div class="detail-info">
             <h3>{{ t.fullName }}</h3>
             <p>{{ t.employeeCode }} · {{ t.specialization }}</p>
-            <p>{{ t.email }} · {{ t.phone }}</p>
+            <p>{{ t.email || 'No login (no email)' }} · {{ t.phone }}</p>
           </div>
           <span class="status-pill"
                 [style.background]="getStatusColor(t.availabilityStatus, t.isActive)">

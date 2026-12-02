@@ -894,6 +894,37 @@
       <span class="cd-muted">{{ complaintImages().length }} image(s)</span>
     </div>
 
+    <!-- back office adds the work photos itself, e.g. for a technician without a login -->
+    @if (!viewOnly) {
+      @if (photoTechnicians().length) {
+        <div class="cd-photo-upload">
+          @if (photoTechnicians().length > 1) {
+            <label class="cd-photo-field">Technician
+              <select [value]="photoTechnicianId() ?? ''" (change)="photoTechnicianId.set(+$any($event.target).value)">
+                @for (t of photoTechnicians(); track t.id) { <option [value]="t.id">{{ t.name }}</option> }
+              </select>
+            </label>
+          }
+          <label class="cd-photo-field">Photo type
+            <select [value]="photoType()" (change)="photoType.set($any($event.target).value)">
+              @for (c of photoCategories(); track c) { <option [value]="c">{{ c }}</option> }
+            </select>
+          </label>
+          <label class="cd-photo-btn" [class.busy]="photoUploading()">
+            <span class="material-icons" aria-hidden="true">{{ photoUploading() ? 'hourglass_top' : 'add_a_photo' }}</span>
+            {{ photoUploading() ? 'Uploading…' : 'Upload photos' }}
+            <input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden [disabled]="photoUploading()"
+              (change)="uploadWorkPhotos($event)" />
+          </label>
+        </div>
+        @if (photoTechnicians().length === 1) {
+          <p class="cd-muted cd-photo-note">Saved as work photos of {{ photoTechnicians()[0].name }}.</p>
+        }
+      } @else {
+        <p class="cd-muted cd-photo-note">Assign a technician to add work photos here.</p>
+      }
+    }
+
     @if (imagesLoading()) {
       <div class="cd-loading">
         <div class="spinner"></div>

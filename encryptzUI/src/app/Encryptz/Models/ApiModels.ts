@@ -723,6 +723,8 @@ export interface TechnicianListItem {
   todayAssignments: number;
   activeComplaints: number;
   totalCount: number;
+  /** false: added without an email, cannot sign in (the back office works the jobs). */
+  hasLogin?: boolean;
 }
 
 export interface TechnicianDetail extends TechnicianListItem {

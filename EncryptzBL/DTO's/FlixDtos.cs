@@ -882,6 +882,8 @@ namespace EncryptzBL.DTO_s
         public int TodayAssignments { get; set; }
         public int ActiveComplaints { get; set; }
         public int TotalCount { get; set; }
+        /// <summary>False for a technician added without an email (37_Technician_Without_Login.sql): no login, the back office works their jobs.</summary>
+        public bool HasLogin { get; set; } = true;
     }
 
     public class TechnicianDetail : TechnicianListItem

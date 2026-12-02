@@ -89,8 +89,12 @@ namespace EncryptzBL.Infrastructure.Technician.Modules
 
         public async Task<ApiResponse<int>> Create(TechnicianCreateDto dto)
         {
+            if (dto == null || string.IsNullOrWhiteSpace(dto.FullName))
+                return ApiResponse<int>.Fail("Enter the name of the technician");
+
+            // without an email the technician gets no login: the back office works their jobs
             if (string.IsNullOrWhiteSpace(dto.Email))
-                return ApiResponse<int>.Fail("Email is required: the technician signs in with it");
+                return await CreateWithoutLogin(dto);
 
             var existing = await _mainDb.ExecuteDataTableAsync("sp_AccountEmailOtp_UserExists", new[]
             {
@@ -153,6 +157,40 @@ namespace EncryptzBL.Infrastructure.Technician.Modules
             return ApiResponse<int>.Ok(profileId, message);
         }
 
+
+        /// <summary>
+        /// A technician with no email: no MainDB user, so no login. They are created in this
+        /// company's database only (37_Technician_Without_Login.sql); jobs are assigned to them
+        /// and the back office updates the status and uploads the photos from the ticket.
+        /// </summary>
+        private async Task<ApiResponse<int>> CreateWithoutLogin(TechnicianCreateDto dto)
+        {
+            var mobile = EncryptzBL.Common.Sales.SalesInputRules.NormalizeMobile(dto.MobileNumber);
+            if (mobile == null)
+                return ApiResponse<int>.Fail("Without an email, enter the technician's 10-digit mobile number");
+
+            DataTable dt;
+            try
+            {
+                dt = await GetDataTableAsync("sp_Technician_CreateWithoutLogin", Scoped(
+                    SqlParameterHelper.Input("@FullName", dto.FullName.Trim()),
+                    SqlParameterHelper.Input("@MobileNumber", mobile),
+                    SqlParameterHelper.Input("@Specialization", string.IsNullOrWhiteSpace(dto.Specialization) ? "General" : dto.Specialization.Trim()),
+                    SqlParameterHelper.Input("@ExperienceYears", dto.ExperienceYears),
+                    SqlParameterHelper.Input("@CertificationDetails", dto.CertificationDetails ?? (object)DBNull.Value),
+                    SqlParameterHelper.Input("@MaxDailyAssignments", dto.MaxDailyAssignments),
+                    SqlParameterHelper.Input("@JoinDate", dto.JoinDate ?? (object)DBNull.Value)));
+            }
+            catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 2812)
+            {
+                return ApiResponse<int>.Fail("A technician without an email needs script 37 (37_Technician_Without_Login.sql) in this company database. Until then, enter the email.");
+            }
+
+            if (dt == null || dt.Rows.Count == 0) return ApiResponse<int>.Fail("Creation failed");
+            var profileId = Convert.ToInt32(dt.Rows[0]["ProfileId"]);
+            var message = dt.Rows[0]["Message"]?.ToString() ?? "Created";
+            return profileId == -1 ? ApiResponse<int>.Fail(message) : ApiResponse<int>.Ok(profileId, message);
+        }
 
         public async Task<ApiResponse<int>> Update(TechnicianUpdateDto dto)
         {
