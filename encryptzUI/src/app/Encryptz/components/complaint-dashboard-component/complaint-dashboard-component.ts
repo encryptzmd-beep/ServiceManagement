@@ -16,6 +16,7 @@ import { DashboardStateService } from '../../Services/dashboard-state-service';
 import { ComplaintDetailPopupComponent } from "../complaint-detail-popup-component/complaint-detail-popup-component";
 import { Router } from '@angular/router';
 import { attentionItems, kpiCards } from './attention';
+import { QuickAddedTechnician, TechnicianQuickAddComponent } from '../shared/technician-quick-add/technician-quick-add';
 
 interface TileConfig {
   key: string; label: string; statusId?: number; isSpare?: boolean;
@@ -24,7 +25,7 @@ interface TileConfig {
 
 @Component({
   selector: 'app-complaint-dashboard-component',
-  imports: [AppRightDirective, CommonModule, FormsModule, RouterModule, ComplaintDetailPopupComponent, JobCardActionsComponent],
+  imports: [AppRightDirective, CommonModule, FormsModule, RouterModule, ComplaintDetailPopupComponent, JobCardActionsComponent, TechnicianQuickAddComponent],
   templateUrl: './complaint-dashboard-component.html',
   styleUrl: './complaint-dashboard-component.scss',
 })
@@ -517,6 +518,28 @@ get pagedItems(): any[] {
   }
 
   selTech(id: number): void { this.selectedTech.set(this.selectedTech()===id ? null : id); }
+
+  /** "New technician" is open over the Assign panel (which keeps the ticket, schedule and notes). */
+  showQuickAdd = signal(false);
+
+  /** The new technician joins the list and is chosen for this assignment. */
+  onTechnicianAdded(t: QuickAddedTechnician): void {
+    this.showQuickAdd.set(false);
+    this.techSearch.set('');
+    this.techFilter = null;
+    this.api.getTechnicians().subscribe({
+      next: (d: any) => {
+        const list = d.items || d || [];
+        this.technicians.set(list);
+        const added = list.find((x: any) => x.profileId === t.profileId)
+          ?? list.find((x: any) => (x.mobileNumber || '').endsWith(t.mobileNumber));
+        if (added) this.selectedTech.set(added.technicianId);
+        this.assignErr.set('');
+        this.assignOk.set(`${t.fullName} added${added ? ' and selected' : ''}. Complete the assignment below.`);
+      },
+      error: () => this.assignOk.set(`${t.fullName} added. Reopen the panel to choose them.`),
+    });
+  }
   techLabel(s: number): string { return s===1?'Available':s===2?'Busy':'On Leave'; }
   techClass(s: number): string { return s===1?'av':s===2?'busy':'leave'; }
 

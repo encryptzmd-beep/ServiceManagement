@@ -521,7 +521,13 @@
 
     <!-- 3. Technician field -->
     <div class="ap-field">
-      <label>Technician <span class="req">*</span></label>
+      <div class="ap-label-row">
+        <label>Technician <span class="req">*</span></label>
+        <!-- opens over this panel: the ticket, schedule and notes chosen here stay -->
+        <button type="button" class="ap-new-tech" appRight="create" appRightMenu="/technicians/list" (click)="showQuickAdd.set(true)">
+          <span class="material-icons" aria-hidden="true">person_add</span> New technician
+        </button>
+      </div>
       <div class="ap-search-bar">
         <span class="material-icons">search</span>
         <input type="text" [ngModel]="techSearch()" (ngModelChange)="techSearch.set($event)" placeholder="Search..." />
@@ -1071,3 +1077,8 @@
        (customerRequested)="handleCustomerFromPopup($event)">
      </app-complaint-detail-popup>
    }
+
+<!-- a new technician without leaving the Assign panel: what was chosen there stays -->
+@if (showQuickAdd()) {
+  <app-technician-quick-add [initialName]="techSearch()" (added)="onTechnicianAdded($event)" (closed)="showQuickAdd.set(false)" />
+}
