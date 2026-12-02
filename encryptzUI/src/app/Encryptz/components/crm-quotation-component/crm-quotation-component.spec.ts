@@ -132,6 +132,20 @@ describe('CrmQuotationComponent', () => {
     expect(lines[0]).toEqual(expect.objectContaining({ productMasterId: 9, productName: 'Treadmill T-10C', rate: 45000, warrantyMonths: 24, hsnSac: '9506' }));
   });
 
+  it('picking a product fills the line with its sales rate, HSN and GST rate from the item master', () => {
+    params = { id: 'new' };
+    query = {};
+    const c = create().componentInstance;
+    c.pick({ productMasterId: 4, productCode: 'INV1', productName: 'Inverter 1kVA', brand: '', model: '', category: '', mrp: 9000, warrantyMonths: 12,
+      hsnSac: '8504', gstPercent: 5, salesRate: 8500 });
+    expect(c.lines()[0]).toEqual(expect.objectContaining({ productMasterId: 4, rate: 8500, hsnSac: '8504', gstPercent: 5 }));
+
+    // without a sales rate the MRP is charged; without a GST rate the line keeps its default
+    c.pick({ productMasterId: 5, productCode: 'BAT', productName: 'Battery', brand: '', model: '', category: '', mrp: 12000, warrantyMonths: 24,
+      hsnSac: null, gstPercent: null, salesRate: null });
+    expect(c.lines()[1]).toEqual(expect.objectContaining({ productMasterId: 5, rate: 12000, gstPercent: 18 }));
+  });
+
   it('picking a customer on a new quotation leaves the item lines blank', () => {
     params = { id: 'new' };
     query = {};

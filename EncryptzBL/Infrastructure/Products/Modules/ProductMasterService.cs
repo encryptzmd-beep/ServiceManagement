@@ -53,9 +53,41 @@ namespace EncryptzBL.Infrastructure.Products.Modules
             if (string.IsNullOrWhiteSpace(dto.ProductName)) return "Product name is required";
             if (dto.MRP < 0) return "MRP cannot be negative";
             if (dto.WarrantyMonths < 0) return "Warranty months cannot be negative";
+            if (dto.SalesRate < 0) return "Sales rate cannot be negative";
             dto.ProductCode = dto.ProductCode.Trim();
             dto.ProductName = dto.ProductName.Trim();
+
+            dto.HsnSac = string.IsNullOrWhiteSpace(dto.HsnSac) ? null : dto.HsnSac.Trim();
+            if (dto.HsnSac != null && (dto.HsnSac.Length < 2 || dto.HsnSac.Length > 8 || !dto.HsnSac.All(char.IsAsciiDigit)))
+                return "HSN/SAC code must be 2 to 8 digits";
+            if (dto.GstPercent.HasValue && !EncryptzBL.Common.Crm.CrmRules.GstRates.Contains(dto.GstPercent.Value))
+                return "GST rate must be 0, 5, 12, 18 or 28 percent";
             return null;
+        }
+
+        /// <summary>
+        /// Runs sp_ProductMaster_Upsert with the HSN and GST of the product. A company database
+        /// without 35_Product_Hsn_Gst.sql does not know them (error 8144): a product with neither
+        /// is saved as before; one with either asks for the script.
+        /// </summary>
+        private async Task<(System.Data.DataTable? Table, string? Refusal)> SaveWithTax(
+            Func<List<Microsoft.Data.SqlClient.SqlParameter>> parameters, ProductMasterRequestDto dto, bool update)
+        {
+            var withTax = parameters();
+            withTax.Add(SqlParameterHelper.Input("@HsnSac", dto.HsnSac));
+            withTax.Add(SqlParameterHelper.Input("@GstPercent", dto.GstPercent));
+            withTax.Add(SqlParameterHelper.Input("@SalesRate", dto.SalesRate));
+            if (update) withTax.Add(SqlParameterHelper.Input("@SetTax", true));
+            try
+            {
+                return (await GetDataTableAsync("sp_ProductMaster_Upsert", withTax.ToArray()), null);
+            }
+            catch (Microsoft.Data.SqlClient.SqlException e) when (e.Number == 8144)
+            {
+                if (dto.HsnSac != null || dto.GstPercent.HasValue || dto.SalesRate.HasValue)
+                    return (null, "HSN code, GST rate and sales rate need script 35 (35_Product_Hsn_Gst.sql) in this company database.");
+                return (await GetDataTableAsync("sp_ProductMaster_Upsert", parameters().ToArray()), null);
+            }
         }
 
         public async Task<ApiResponse<ProductMaster>> CreateProduct(ProductMasterRequestDto dto)
@@ -63,7 +95,7 @@ namespace EncryptzBL.Infrastructure.Products.Modules
             var invalid = InvalidProduct(dto);
             if (invalid != null) return ApiResponse<ProductMaster>.Fail(invalid);
 
-            var parameters = new[]
+            List<Microsoft.Data.SqlClient.SqlParameter> parameters() => new()
             {
                 SqlParameterHelper.Input("@OperationType", "CREATE"),
                 SqlParameterHelper.Input("@ProductCode", dto.ProductCode),
@@ -81,7 +113,8 @@ namespace EncryptzBL.Infrastructure.Products.Modules
                 SqlParameterHelper.Input("@IsActive", true)
             };
 
-            var dt = await GetDataTableAsync("sp_ProductMaster_Upsert", parameters);
+            var (dt, refusal) = await SaveWithTax(parameters, dto, update: false);
+            if (refusal != null) return ApiResponse<ProductMaster>.Fail(refusal);
 
             if (dt == null || dt.Rows.Count == 0)
                 return ApiResponse<ProductMaster>.Fail("Create failed - no response from database");
@@ -103,7 +136,7 @@ namespace EncryptzBL.Infrastructure.Products.Modules
             var invalid = InvalidProduct(dto);
             if (invalid != null) return ApiResponse<ProductMaster>.Fail(invalid);
 
-            var parameters = new[]
+            List<Microsoft.Data.SqlClient.SqlParameter> parameters() => new()
             {
                 SqlParameterHelper.Input("@OperationType", "UPDATE"),
                 SqlParameterHelper.Input("@ProductMasterId", dto.ProductMasterId),
@@ -122,7 +155,8 @@ namespace EncryptzBL.Infrastructure.Products.Modules
                 SqlParameterHelper.Input("@IsActive", dto.IsActive)
             };
 
-            var dt = await GetDataTableAsync("sp_ProductMaster_Upsert", parameters);
+            var (dt, refusal) = await SaveWithTax(parameters, dto, update: true);
+            if (refusal != null) return ApiResponse<ProductMaster>.Fail(refusal);
 
             if (dt == null || dt.Rows.Count == 0)
                 return ApiResponse<ProductMaster>.Fail("Update failed - no response from database");

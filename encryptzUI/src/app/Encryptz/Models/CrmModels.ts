@@ -71,6 +71,8 @@ export interface LeadProductDto {
   mrp: number;
   warrantyMonths: number;
   hsnSac?: string | null;
+  gstPercent?: number | null;
+  salesRate?: number | null;
   qty: number;
 }
 
@@ -289,6 +291,10 @@ export interface CrmProductDto {
   mrp: number;
   warrantyMonths: number;
   hsnSac?: string | null;
+  /** GST rate of the product master; null when not set. */
+  gstPercent?: number | null;
+  /** The rate a quotation charges; null = the MRP. */
+  salesRate?: number | null;
 }
 
 /** A lead source or a lost reason. */

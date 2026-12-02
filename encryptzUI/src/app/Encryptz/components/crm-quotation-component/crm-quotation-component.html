@@ -191,7 +191,7 @@
                 @for (p of products(); track p.productMasterId) {
                   <li><button type="button" (mousedown)="$event.preventDefault()" (click)="pick(p)">
                     <strong>{{ p.productName }}</strong> <span class="crm-muted">{{ p.productCode }}@if (p.brand) { · {{ p.brand }} }@if (p.model) { · {{ p.model }} }</span>
-                    <span class="q-mrp">{{ amount(p.mrp) }}</span>
+                    <span class="q-mrp">{{ rateLabels(p).rate }} <small>{{ rateLabels(p).mrp }}</small></span>
                   </button></li>
                 }
                 @if (searchOpen() && term().trim() && !searching() && !products().length) {

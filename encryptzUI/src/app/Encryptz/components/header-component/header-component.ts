@@ -33,6 +33,10 @@ export class HeaderComponent implements OnInit {
   modulesError = signal('');
   moduleMenuOpen = signal(false);
 
+  /** The switcher lists only the modules that open (the unsubscribed ones show under All apps). */
+  readonly switchableModules = computed(() =>
+    (this.modules() ?? []).filter(m => m.state === 'Available' || this.isCurrent(m)));
+
   /** The module the session works in, by name ('' before the list is read). */
   readonly currentModule = computed(() => {
     const key = this.activeModuleKey();

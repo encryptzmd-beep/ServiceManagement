@@ -57,7 +57,7 @@ describe('HeaderComponent', () => {
     expect(fixture.nativeElement.querySelector('.brand-branch')).toBeNull();
   });
 
-  it('shows the current module and switches to another one', () => {
+  it('shows the current module and lists only the modules that open', () => {
     const fixture = create();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('.mod-btn-name')!.textContent).toContain('Service Management');
@@ -65,14 +65,9 @@ describe('HeaderComponent', () => {
     (el.querySelector('.mod-btn') as HTMLButtonElement).click();
     fixture.detectChanges();
     const items = Array.from(el.querySelectorAll('button.mod-item')) as HTMLButtonElement[];
-    expect(items.map(i => i.querySelector('.mod-item-name')!.textContent!.trim())).toEqual(['Service Management', 'CRM', 'Accounts']);
+    expect(items.map(i => i.querySelector('.mod-item-name')!.textContent!.trim())).toEqual(['Service Management', 'CRM']);
     expect(items[0].classList).toContain('on');
-    expect(items[2].disabled).toBe(true);
-    expect(items[2].textContent).toContain('Not subscribed');
-
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    items[2].click();   // not subscribed: nothing happens
-    expect(navigate).not.toHaveBeenCalled();
+    expect(el.textContent).not.toContain('Not subscribed');   // Accounts waits under All apps
   });
 
   it('enters a module with one branch at once, without showing the branch step', () => {

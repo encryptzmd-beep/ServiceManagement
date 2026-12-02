@@ -882,6 +882,8 @@ namespace EncryptzBL.DTO_s
         public int TodayAssignments { get; set; }
         public int ActiveComplaints { get; set; }
         public int TotalCount { get; set; }
+        /// <summary>False for a technician added without an email (37_Technician_Without_Login.sql): no login, the back office works their jobs.</summary>
+        public bool HasLogin { get; set; } = true;
     }
 
     public class TechnicianDetail : TechnicianListItem
@@ -2198,6 +2200,12 @@ namespace EncryptzBL.DTO_s
             public bool IsActive { get; set; }
             public DateTime? CreatedDate { get; set; }
             public DateTime? UpdatedDate { get; set; }
+            /// <summary>HSN / SAC code (35_Product_Hsn_Gst.sql); null when not set.</summary>
+            public string? HsnSac { get; set; }
+            /// <summary>GST rate in percent; null when not set.</summary>
+            public decimal? GstPercent { get; set; }
+            /// <summary>The rate a bill charges; null = the MRP. The MRP is still printed on the bill.</summary>
+            public decimal? SalesRate { get; set; }
         }
 
         // ProductMasterRequestDto.cs
@@ -2217,6 +2225,12 @@ namespace EncryptzBL.DTO_s
             public DateTime? PriceEffectiveDate { get; set; }
             public int? WarrantyMonths { get; set; }
             public bool? IsActive { get; set; }
+            /// <summary>HSN / SAC code: digits only; empty clears it.</summary>
+            public string? HsnSac { get; set; }
+            /// <summary>GST rate in percent (0, 5, 12, 18 or 28); null when not set.</summary>
+            public decimal? GstPercent { get; set; }
+            /// <summary>The rate a bill charges; null = the MRP.</summary>
+            public decimal? SalesRate { get; set; }
             /// <summary>The product master screen also lists inactive products.</summary>
             public bool IncludeInactive { get; set; }
             public string? SearchTerm { get; set; }

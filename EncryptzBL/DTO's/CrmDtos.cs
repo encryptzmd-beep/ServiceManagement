@@ -391,6 +391,10 @@ namespace EncryptzBL.DTO_s
         public decimal MRP { get; set; }
         public int WarrantyMonths { get; set; }
         public string? HsnSac { get; set; }
+        /// <summary>GST rate of the product master; null when not set.</summary>
+        public decimal? GstPercent { get; set; }
+        /// <summary>The rate a quotation charges; null = the MRP.</summary>
+        public decimal? SalesRate { get; set; }
     }
 
     /// <summary>A product of a lead, with its quantity.</summary>

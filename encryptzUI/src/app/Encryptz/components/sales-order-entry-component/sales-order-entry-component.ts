@@ -12,6 +12,7 @@ import { debounceTime, distinctUntilChanged, Subject } from 'rxjs';
 import { ApiService } from '../../Services/API/api-service';
 import { AutocompleteComponent } from '../autocomplete-component/autocomplete-component';
 import { salesProductOptions } from './sales-product-options';
+import { chargedRate } from '../shared/product-rates';
 import { TransactionMode, TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
 import { FindQuery, FindRow, TransactionFindComponent } from '../shared/transaction-toolbar/transaction-find';
 import { SalesDocumentsComponent } from '../shared/sales-documents/sales-documents';
@@ -540,8 +541,16 @@ export class SalesOrderEntryComponent implements OnInit {
     line.productName = p ? p.productName : '';
     line.brand = p?.brand; line.model = p?.model;
     if (p) {
-      line.rate = Number(p.mrp || 0);
+      // the bill charges the sales rate (the MRP when there is none) and prints the MRP
+      line.rate = chargedRate(p);
+      line.mrp = p.mrp ?? null;
+      line.productDescription = p.description ?? null;
       line.warrantyMonths = Number(p.warrantyMonths ?? 12);
+      // the product master's HSN and GST rate (another product's HSN never stays on the line)
+      line.hsnSac = p.hsnSac ?? '';
+      // a product without a GST rate in the master starts at a new line's 18%, not at the previous product's rate
+      const gst = p.gstPercent == null ? null : Number(p.gstPercent);
+      line.gstPercent = gst != null && this.gstRates.includes(gst) ? gst : 18;
     }
     this.touch();
   }

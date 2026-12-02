@@ -234,35 +234,33 @@
                     </button>
                   }
                 </div>
-              } @else if (appQuery().trim() && lockedApps().length === 0 && otherApps().length === 0) {
+              } @else if (appQuery().trim() && lockedApps().length === 0) {
                 <div class="lx-state">No applications match your search.</div>
               } @else if (!appQuery().trim()) {
                 <div class="lx-state">No apps are open to you here yet.</div>
               }
 
-              @if (lockedApps().length > 0 || otherApps().length > 0) {
+              @if (lockedApps().length > 0) {
                 <div class="lx-divider"></div>
-                <h3 class="lx-locked-title">{{ lockedTitle() }}</h3>
-                <div class="lx-locked">
-                  @for (app of otherApps(); track app.key) {
-                    <button type="button" class="lx-chip lx-chip-open" [attr.aria-label]="'Open ' + app.label" (click)="app.open()">
-                      <span class="lx-icon sm" [attr.data-app]="app.tone" aria-hidden="true">
-                        <span class="material-icons">{{ app.icon }}</span>
-                      </span>
-                      <span>{{ app.label }}</span>
-                      @if (openingModule() === app.key) { <small>Opening…</small> }
-                    </button>
-                  }
-                  @for (app of lockedApps(); track app.key) {
-                    <div class="lx-chip" [title]="app.note">
-                      <span class="lx-icon sm" [attr.data-app]="app.tone" aria-hidden="true">
-                        <span class="material-icons">{{ app.icon }}</span>
-                      </span>
-                      <span>{{ app.label }}</span>
-                      @if (lockedTitle() === 'More Apps' || lockedTitle() === 'Other Applications') { <small>{{ app.note }}</small> }
-                    </div>
-                  }
-                </div>
+                <button type="button" class="lx-other-toggle" (click)="toggleOtherApps()"
+                        [attr.aria-expanded]="showLockedApps()" aria-controls="lx-other-apps">
+                  <span>Other Apps</span>
+                  <span class="lx-other-count">{{ lockedApps().length }}</span>
+                  <span class="material-icons" aria-hidden="true">{{ showLockedApps() ? 'expand_less' : 'expand_more' }}</span>
+                </button>
+                @if (showLockedApps()) {
+                  <div class="lx-locked" id="lx-other-apps">
+                    @for (app of lockedApps(); track app.key) {
+                      <div class="lx-chip" [title]="app.note">
+                        <span class="lx-icon sm" [attr.data-app]="app.tone" aria-hidden="true">
+                          <span class="material-icons">{{ app.icon }}</span>
+                        </span>
+                        <span>{{ app.label }}</span>
+                        <small>{{ app.note }}</small>
+                      </div>
+                    }
+                  </div>
+                }
               }
             }
           </section>

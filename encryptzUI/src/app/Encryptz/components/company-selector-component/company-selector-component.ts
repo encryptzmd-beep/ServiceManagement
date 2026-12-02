@@ -36,8 +36,6 @@ const APP_TONES: Record<string, string> = {
   CRM: 'blue', SALES: 'green', SUPPLYCHAIN: 'orange', SERVICE: 'purple', JOBCONSULTANCY: 'slate', INVENTORY: 'lime', ACCOUNTS: 'navy', PROJECTS: 'orange',
   PAYROLL: 'lime', SCHOOL: 'amber', JOBPORTAL: 'blue', EXPENSE: 'lime',
 };
-/** The main business applications, in the catalogue's order. */
-const MAIN_APPS = ['CRM', 'SALES', 'SUPPLYCHAIN', 'SERVICE'];
 const appTone = (key: string): string => APP_TONES[(key || '').toUpperCase()] ?? 'slate';
 
 /** The search box shows only when there are more companies than this. */
@@ -475,6 +473,7 @@ export class CompanySelectorComponent {
     this.activeCompany.set(company);
     this.companyMenuOpen.set(false);
     this.appQuery.set('');
+    this.otherAppsOpen.set(false);
     if (this.mode() === 'business') this.loadBusinessModules();
   }
 
@@ -498,6 +497,7 @@ export class CompanySelectorComponent {
   setMode(m: 'choose' | 'personal' | 'business'): void {
     this.modeTouched = true;
     this.appQuery.set('');
+    this.otherAppsOpen.set(false);
     this.showMode(m);
   }
 
@@ -624,23 +624,18 @@ export class CompanySelectorComponent {
     const term = this.appQuery().trim().toLowerCase();
     return term ? this.homeApps().filter(a => a.label.toLowerCase().includes(term)) : this.homeApps();
   });
-  /** The four main business applications are the cards; the rest are listed under them. Without any of the four, all are cards. */
-  private isMain = (a: HomeApp) => this.mode() !== 'business' || MAIN_APPS.includes(a.key.toUpperCase())
-    || !this.homeApps().some(x => !x.disabled && MAIN_APPS.includes(x.key.toUpperCase()));
-  openApps = computed(() => this.foundApps().filter(a => !a.disabled && this.isMain(a)));
-  otherApps = computed(() => this.foundApps().filter(a => !a.disabled && !this.isMain(a)));
+  /** Every application that opens is a card; the rest wait under Other Apps. */
+  openApps = computed(() => this.foundApps().filter(a => !a.disabled));
   lockedApps = computed(() => this.foundApps().filter(a => a.disabled));
   /** The Dock keeps every application that opens, whatever is typed in the search. */
   dockApps = computed(() => this.homeApps().filter(a => !a.disabled));
 
-  /** One heading when the locked apps share a reason; otherwise each one shows its own. */
-  lockedTitle = computed(() => {
-    if (this.otherApps().length) return 'Other Applications';
-    const notes = new Set(this.lockedApps().map(a => a.note));
-    if (notes.size !== 1) return 'More Apps';
-    const note = [...notes][0];
-    return note === 'Not subscribed' ? 'Not Subscribed' : note === 'Coming soon' ? 'Coming Soon' : 'More Apps';
-  });
+  /** The apps the company has not subscribed to (or cannot open) stay folded away until the user asks for them. */
+  otherAppsOpen = signal(false);
+  /** A search shows the matching folded-away apps too, so nothing is hidden from it. */
+  showLockedApps = computed(() => this.otherAppsOpen() || !!this.appQuery().trim());
+
+  toggleOtherApps(): void { this.otherAppsOpen.update(v => !v); }
 
   /** Administration needs the company selected, which reading its modules has done. */
   showAdminInDock(): boolean {

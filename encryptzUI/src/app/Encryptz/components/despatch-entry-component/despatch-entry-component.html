@@ -96,6 +96,10 @@
             <label for="dspDriver">Driver</label>
             <input id="dspDriver" type="text" maxlength="150" [(ngModel)]="driverName" />
           </div>
+          <div class="field">
+            <label for="dspDriverPhone">Driver Phone</label>
+            <input id="dspDriverPhone" type="tel" inputmode="tel" maxlength="16" autocomplete="off" [(ngModel)]="driverPhone" placeholder="10-digit mobile" />
+          </div>
         }
         <div class="field span-2">
           <label>Delivery Address</label>
@@ -140,8 +144,10 @@
                     </div>
                   </td>
                   <td>
-                    <input type="text" [(ngModel)]="u.serialNumber" (ngModelChange)="touchUnits()" placeholder="Scan / type serial number"
-                           [class.dup]="duplicateSerial() && u.serialNumber.trim().toUpperCase() === duplicateSerial()" />
+                    <app-serial-numbers [compact]="true" placeholder="Scan / type serial number"
+                      [label]="'Serial number of ' + u.productName + ' unit ' + u.unitNo"
+                      [duplicate]="duplicateSerial()"
+                      [value]="u.serialNumber" (valueChange)="u.serialNumber = $event; touchUnits()" />
                   </td>
                   <td>{{ u.warrantyMonths }} months</td>
                   <td>
@@ -241,6 +247,9 @@
           <div><span>Reference Date</span><strong>{{ v.despatch.referenceDate ? (v.despatch.referenceDate | date:'dd MMM yyyy') : '—' }}</strong></div>
           <div><span>Transporter</span><strong>{{ v.despatch.transporterName || '—' }}</strong></div>
           <div><span>Vehicle / Driver</span><strong>{{ vehicleLine(v.despatch) }}</strong></div>
+          @if (v.despatch.driverPhone) {
+            <div><span>Driver Phone</span><strong><a [href]="tel(v.despatch.driverPhone)">{{ v.despatch.driverPhone }}</a></strong></div>
+          }
           @if (v.despatch.remarks) { <div class="full"><span>Remarks</span><strong>{{ v.despatch.remarks }}</strong></div> }
         </div>
       </section>

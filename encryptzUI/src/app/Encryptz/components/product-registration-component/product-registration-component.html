@@ -82,11 +82,9 @@
 
       <div class="field">
         <label for="serial">Serial Number <span class="required">*</span></label>
-        <div class="input-wrapper">
-          <span class="material-icons input-icon">qr_code_2</span>
-          <input id="serial" [(ngModel)]="form.serialNumber" name="serialNumber" class="input"
-            placeholder="e.g. FLX-2024-00123" required />
-        </div>
+        <app-serial-numbers inputId="serial" placeholder="e.g. FLX-2024-00123"
+          [value]="form.serialNumber" (valueChange)="form.serialNumber = $event" />
+        <small class="field-hint">Two parts with their own serial, like an AC's indoor and outdoor unit? Use "Add serial".</small>
       </div>
 
       <div class="field">

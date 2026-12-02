@@ -68,11 +68,11 @@
  <!--Header-->
  <div class="fx-page-header page-header">
  <div>
- <div class="fx-page-title">My Work Orders</div>
- <div class="fx-page-sub">Active service assignments and tasks</div>
+ <div class="fx-page-title">{{ isBackOffice() ? 'Technician Work Orders' : 'My Work Orders' }}</div>
+ <div class="fx-page-sub">{{ isBackOffice() ? 'Pick a technician and update their jobs for them: status, spares, repair, payment and photos' : 'Active service assignments and tasks' }}</div>
  </div>
  <div class="header-controls">
- @if (isAdmin()) {
+ @if (isBackOffice()) {
  <!-- Technician search: Admin only -->
  <div class="tech-autocomplete">
  <div class="tech-input-wrap" [class.has-val]="!!selectedTech()">
@@ -156,7 +156,7 @@
  </div>
  </div>
  <!--â•â•â•CHECK-IN/CHECK-OUTBAR (Technicianonly)â•â•â•-->
-@if (!isAdmin()) {
+@if (!isBackOffice()) {
 <div class="checkin-bar" [class.active]="isCheckedIn()">
   <div class="cb-status">
     <div class="cb-pulse-wrap">
@@ -404,7 +404,7 @@
  </div>
  } @empty {
  <div class="empty-state">
- @if (isAdmin() && !techId && !loading()) {
+ @if (isBackOffice() && !techId && !loading()) {
  <span class="material-icons empty-icon">engineering</span>
  <h3>Search a Technician</h3>
  <p>Type a technician name above and select from the list to view their assignments.</p>
@@ -1655,14 +1655,11 @@
  <span>Part Name</span>
  <input [(ngModel)]="repairForm.partName" type="text" placeholder="Enter part name" />
  </label>
- <label class="rp-field">
- <span>Product Serial Number</span>
- <input
- [(ngModel)]="repairForm.partSerialNumber"
- type="text"
- placeholder="Scan or enter serial number"
- />
- </label>
+ <div class="rp-field">
+ <span id="rp-serial-label">Product Serial Number</span>
+ <app-serial-numbers placeholder="Scan or enter serial number" label="Product serial number"
+ [value]="repairForm.partSerialNumber" (valueChange)="repairForm.partSerialNumber = $event" />
+ </div>
  </div>
 
  <label class="rp-field full">

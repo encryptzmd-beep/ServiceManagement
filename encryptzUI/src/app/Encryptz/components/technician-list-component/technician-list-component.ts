@@ -5,6 +5,7 @@ import { Technician, TechnicianFilter, TechnicianListItem } from '../../Models/A
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DialogService } from '../../Services/dialog-service';
+import { normalizeMobile } from '../shared/sales-input-rules';
 
 @Component({
   selector: 'app-technician-list-component',
@@ -120,9 +121,10 @@ editTech(tech: TechnicianListItem) {
     if (this.showEditModal) {
       this.techService.updateTechnician(this.formData).subscribe({ next: () => { this.closeModals(); this.loadData(); } });
     } else {
-      // Technicians are login users in the main DB, so the email is mandatory
-      if (!this.formData.email?.trim()) {
-        this.dialog.alert('Email is required: the technician signs in with it');
+      // with an email the technician is a login user (main DB); without one they get no login
+      // and the back office works their jobs, so the mobile number must be a real one
+      if (!this.formData.email?.trim() && !normalizeMobile(this.formData.mobileNumber)) {
+        this.dialog.alert("Without an email, enter the technician's 10-digit mobile number");
         return;
       }
       // a blank date input is '' and the API only takes a date or null

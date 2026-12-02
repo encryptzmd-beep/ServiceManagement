@@ -22,6 +22,10 @@ import { ApiService } from '../../Services/API/api-service';
 import { AuthService } from '../../Auth/auth-service';
 import { LeafletLoaderService } from '../../Services/leaflet-loader-service';
 import { statusIdByName } from '../../Models/ApiModels';
+import { SerialNumbersComponent, serialsProblem } from '../shared/serial-numbers/serial-numbers';
+import { DEFAULT_PHOTO_CATEGORIES, photoCategoriesOf } from '../work-orders-component/completion-photos';
+import { firstValueFrom } from 'rxjs';
+import { Router } from '@angular/router';
 import { environment } from '../../../../environments/environment';
 import { DialogService } from '../../Services/dialog-service';
 import { statusText } from '../shared/sales-input-rules';
@@ -31,7 +35,7 @@ declare var L: any;
 @Component({
   selector: 'app-complaint-detail-popup',
   standalone: true,
-  imports: [UppercaseInputDirective, AppToastComponent, AppRightDirective, CommonModule, FormsModule],
+  imports: [UppercaseInputDirective, AppToastComponent, AppRightDirective, CommonModule, FormsModule, SerialNumbersComponent],
   templateUrl: './complaint-detail-popup-component.html',
   styleUrls: ['./complaint-detail-popup-component.scss']
 })
@@ -50,6 +54,7 @@ export class ComplaintDetailPopupComponent implements OnInit, AfterViewChecked, 
   @ViewChild('locationMap') locationMapRef?: ElementRef<HTMLDivElement>;
 
   private api = inject(ApiService);
+  private router = inject(Router);
   private leaflet = inject(LeafletLoaderService);
 
   // ── state ────────────────────────────────────────────
@@ -205,6 +210,94 @@ activeTab = signal<'overview'|'customer'|'product'|'location'|'assignments'|'spa
   openImagesTab() {
     this.activeTab.set('images');
     this.loadImages();
+    this.loadPhotoCategories();
+  }
+
+  /**
+   * The back office does the technician's part of the job (spare or repair request, hold, payment,
+   * photos, completion) on the Work Orders screen, opened on that technician.
+   */
+  workAsTechnician(a: any): void {
+    const technicianId = Number(a?.TechnicianId);
+    if (!technicianId) return;
+    this.closed.emit();
+    this.router.navigate(['/technicians/work-orders'], {
+      queryParams: { technicianId, technicianName: a.TechnicianName || null },
+    });
+  }
+
+  // ═══════════════ WORK PHOTOS FROM THE BACK OFFICE ═══════════════
+  // A technician without a login (no email) cannot upload from the field: the back office
+  // adds the photos here. They are saved like the technician's own (technician/{id}/upload-image).
+
+  /** The technicians on this job (removed assignments left out). */
+  photoTechnicians = computed(() => {
+    const seen = new Map<number, string>();
+    for (const a of this.assignments()) {
+      const id = Number(a.TechnicianId);
+      if (!id || String(a.Status ?? '').toLowerCase() === 'removed' || seen.has(id)) continue;
+      seen.set(id, a.TechnicianName || 'Technician');
+    }
+    return [...seen].map(([id, name]) => ({ id, name }));
+  });
+  /** The technician chosen for the upload (the first one by default). */
+  photoTechnicianId = signal<number | null>(null);
+  photoType = signal('After');
+  photoCategories = signal<string[]>(DEFAULT_PHOTO_CATEGORIES);
+  photoUploading = signal(false);
+  private photoCategoriesLoaded = false;
+
+  /** The photo types of Settings › Service Workflow, as the technician sees them. */
+  private loadPhotoCategories(): void {
+    if (this.photoCategoriesLoaded || this.viewOnly) return;
+    const assignment = this.assignments().find(a => String(a.Status ?? '').toLowerCase() !== 'removed');
+    if (!assignment?.AssignmentId) return;
+    this.photoCategoriesLoaded = true;
+    this.api.getCompletionRules(assignment.AssignmentId).subscribe({
+      next: (r: any) => {
+        const list = photoCategoriesOf(r?.data ?? null);
+        this.photoCategories.set(list);
+        if (!list.includes(this.photoType())) this.photoType.set(list.includes('After') ? 'After' : list[0]);
+      },
+      error: () => {},
+    });
+  }
+
+  async uploadWorkPhotos(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const files = Array.from(input.files ?? []);
+    input.value = '';
+    if (!files.length || this.photoUploading() || this.viewOnly) return;
+
+    const technicians = this.photoTechnicians();
+    const technicianId = technicians.some(t => t.id === this.photoTechnicianId()) ? this.photoTechnicianId()! : technicians[0]?.id;
+    if (!technicianId) { this.showMessage('Assign a technician first', 'error'); return; }
+
+    const allowed = ['image/jpeg', 'image/png', 'image/webp'];
+    const tooBig = files.find(f => f.size > 10 * 1024 * 1024);
+    if (files.some(f => !allowed.includes(f.type))) { this.showMessage('Only JPG, PNG and WEBP photos can be uploaded', 'error'); return; }
+    if (tooBig) { this.showMessage(`${tooBig.name} is larger than 10 MB`, 'error'); return; }
+
+    this.photoUploading.set(true);
+    let done = 0;
+    const failed: string[] = [];
+    for (const file of files) {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('complaintId', String(this.complaintId));
+      fd.append('imageType', this.photoType());
+      try {
+        const r: any = await firstValueFrom(this.api.uploadServiceImage(technicianId, fd));
+        if (r?.success === false) failed.push(file.name); else done++;
+      } catch {
+        failed.push(file.name);
+      }
+    }
+    this.photoUploading.set(false);
+    this.loadImages(true);
+    this.refreshed.emit();
+    if (failed.length) this.showMessage(`${done} uploaded; ${failed.length} failed: ${failed.join(', ')}`, 'error');
+    else this.showMessage(`${done} photo${done === 1 ? '' : 's'} uploaded`, 'success');
   }
 
   openRepairTab() {
@@ -514,6 +607,8 @@ onImgError(ev: Event) {
    */
   saveProduct() {
     const e = this.editData.product;
+    const tooLong = serialsProblem(e.SerialNumber);
+    if (tooLong) { this.showMessage(tooLong, 'error'); return; }
 
     if (e.__isProduct) {
       const pid = this.productData()?.ProductId;

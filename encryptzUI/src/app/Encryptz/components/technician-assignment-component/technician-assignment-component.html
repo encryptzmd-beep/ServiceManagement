@@ -102,7 +102,13 @@
 
         <!-- Technician List -->
         <div class="field">
-          <label>Select Technician <span class="req">*</span></label>
+          <div class="label-row">
+            <label>Select Technician <span class="req">*</span></label>
+            <!-- opens on top of this form: the ticket, schedule and notes typed here stay -->
+            <button type="button" class="new-tech-link" appRight="create" appRightMenu="/technicians/list" (click)="showQuickAdd.set(true)">
+              <span class="material-icons" aria-hidden="true">person_add</span> New technician
+            </button>
+          </div>
           <div class="search-box">
             <span class="material-icons ic">search</span>
             <input type="text" [(ngModel)]="searchTerm" name="search" class="inp" placeholder="Search by name, specialization..." />
@@ -351,3 +357,8 @@
     </div>
   </div>
 </div>
+
+<!-- a new technician without leaving the assignment: the form above keeps what was typed -->
+@if (showQuickAdd()) {
+  <app-technician-quick-add [initialName]="searchTerm" (added)="onTechnicianAdded($event)" (closed)="showQuickAdd.set(false)" />
+}

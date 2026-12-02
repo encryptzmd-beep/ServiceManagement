@@ -723,6 +723,10 @@ export interface TechnicianListItem {
   todayAssignments: number;
   activeComplaints: number;
   totalCount: number;
+  /** false: added without an email, cannot sign in (the back office works the jobs). */
+  hasLogin?: boolean;
+  /** The mobile number (the API's name; older screens read 'phone'). */
+  mobileNumber?: string | null;
 }
 
 export interface TechnicianDetail extends TechnicianListItem {
@@ -1352,6 +1356,12 @@ export interface ProductMasterDTO {
   isActive: boolean;
   createdDate: Date;
   updatedDate: Date;
+  /** HSN / SAC code; null when not set. */
+  hsnSac?: string | null;
+  /** GST rate in percent; null when not set. */
+  gstPercent?: number | null;
+  /** The rate a bill charges; null = the MRP. The MRP is still printed on the bill. */
+  salesRate?: number | null;
 }
 
 export interface ProductMasterRequest {
@@ -1371,6 +1381,12 @@ export interface ProductMasterRequest {
   priceEffectiveDate?: Date | string;
   warrantyMonths?: number;
   isActive?: boolean;
+  /** HSN / SAC code: digits; empty clears it. */
+  hsnSac?: string | null;
+  /** GST rate in percent; null when not set. */
+  gstPercent?: number | null;
+  /** The rate a bill charges; null = the MRP. */
+  salesRate?: number | null;
   searchTerm?: string;
   pageNumber: number;
   pageSize: number;

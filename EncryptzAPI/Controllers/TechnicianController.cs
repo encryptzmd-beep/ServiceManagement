@@ -299,7 +299,8 @@ namespace EncryptzAPI.Controllers
             return Ok(new { success = true, data = detail });
         }
 
-        [MenuRight("/technicians/work-orders", MenuRightKind.Edit, AllowTechnician = true)]
+        // the back office also adds the photos from the ticket (a technician without a login cannot)
+        [MenuRight("/technicians/work-orders", MenuRightKind.Edit, AllowTechnician = true, OrMenuPath = "/complaints/list")]
         [HttpPost("{technicianId}/upload-image")]
         [RequestSizeLimit(10 * 1024 * 1024)]
         public async Task<IActionResult> UploadImage(

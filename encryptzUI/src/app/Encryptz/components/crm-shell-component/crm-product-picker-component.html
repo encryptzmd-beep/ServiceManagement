@@ -25,7 +25,7 @@
               <span class="pp-name">{{ p.productName }}</span>
               @if (meta(p)) { <span class="pp-meta">{{ meta(p) }}</span> }
             </span>
-            <span class="pp-rate">₹{{ amount(p.mrp) }}</span>
+            <span class="pp-rate">{{ rateLabels(p).rate }} <small class="pp-mrp">{{ rateLabels(p).mrp }}</small></span>
           </li>
         }
       </ul>
