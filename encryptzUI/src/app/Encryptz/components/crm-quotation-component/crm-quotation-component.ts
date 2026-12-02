@@ -22,6 +22,7 @@ import { openPendingTab, whatsAppNumber, whatsAppUrl } from '../shared/whatsapp'
 import { quotationWhatsAppFileName, quotationWhatsAppMessage } from './quotation-whatsapp';
 import { CustomerMatchWarningComponent } from '../shared/customer-match/customer-match-warning';
 import { CustomerMatch } from '../../Models/ApiModels';
+import { chargedRate, productRateLabels } from '../shared/product-rates';
 
 export const GST_RATES = [0, 5, 12, 18, 28];
 
@@ -571,18 +572,25 @@ export class CrmQuotationComponent {
       productMasterId: p.productMasterId, productCode: p.productCode, productName: p.productName,
       brand: p.brand ?? '', model: p.model ?? '', category: p.category ?? '',
       mrp: Number(p.mrp ?? 0), warrantyMonths: Number(p.warrantyMonths ?? 0),
+      hsnSac: p.hsnSac ?? null, gstPercent: p.gstPercent ?? null, salesRate: p.salesRate ?? null,
     });
   }
 
-  /** The product goes on the first empty line, or a new one, at its MRP and warranty. */
+  /** The search shows the rate a line charges and the MRP under it. */
+  readonly rateLabels = productRateLabels;
+
+  /** The product goes on the first empty line, or a new one, at its sales rate (MRP when none), warranty, HSN and GST rate. */
   pick(p: CrmProductDto, qty = 1): void {
+    const gst = p.gstPercent == null ? null : Number(p.gstPercent);
     const line: Partial<QuotationItemDto> = {
       productMasterId: p.productMasterId,
       productName: p.productName,
       qty,
-      rate: p.mrp ?? 0,
+      rate: chargedRate(p),
       warrantyMonths: p.warrantyMonths ?? 0,
       ...(p.hsnSac ? { hsnSac: p.hsnSac } : {}),
+      // a rate the line cannot show keeps the line's own
+      ...(gst != null && GST_RATES.includes(gst) ? { gstPercent: gst } : {}),
     };
     this.lines.update(list => {
       const empty = list.findIndex(l => !l.productName.trim() && !l.productMasterId);

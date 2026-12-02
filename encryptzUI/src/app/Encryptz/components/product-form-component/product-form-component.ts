@@ -4,7 +4,7 @@ import { ChangeDetectorRef, Component, ElementRef, Input, Output, EventEmitter, 
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ProductCategory, categoryOptions, subCategoryOptions } from '../product-categories-component/product-category-options';
-import { ProductMasterDTO, ProductMasterRequest } from '../../Models/ApiModels';
+import { ProductMasterDTO, ProductMasterRequest, SALES_GST_RATES } from '../../Models/ApiModels';
 import { Observable } from 'rxjs';
 import { CrmService } from '../../Services/crm-service';
 import { ProductService } from '../../Services/product-service';
@@ -125,10 +125,35 @@ export type ProductFormResult = boolean | { refresh?: boolean; message?: string;
                     <input id="pf-mrp" type="number" min="0" class="form-control" [(ngModel)]="formData.mrp" name="mrp">
                   </div>
                   <div class="form-group">
+                    <label class="form-label" for="pf-sales-rate">Sales Rate (INR)</label>
+                    <input id="pf-sales-rate" type="number" min="0" class="form-control" [(ngModel)]="formData.salesRate" name="salesRate"
+                      placeholder="Same as MRP">
+                  </div>
+                </div>
+                <p class="field-note">The bill shows the MRP and charges the sales rate. Empty: the MRP is charged.</p>
+
+                <div class="form-row">
+                  <div class="form-group">
                     <label class="form-label" for="pf-warranty">Warranty (Months)</label>
                     <input id="pf-warranty" type="number" min="0" class="form-control" [(ngModel)]="formData.warrantyMonths" name="warrantyMonths">
                   </div>
                 </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="form-label" for="pf-hsn">HSN / SAC Code</label>
+                    <input id="pf-hsn" type="text" inputmode="numeric" class="form-control" [(ngModel)]="formData.hsnSac" name="hsnSac"
+                      maxlength="8" placeholder="e.g. 8504" autocomplete="off">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="pf-gst">GST Rate (%)</label>
+                    <select id="pf-gst" class="form-control" [(ngModel)]="formData.gstPercent" name="gstPercent">
+                      <option [ngValue]="null">Not set</option>
+                      <option *ngFor="let r of gstRates" [ngValue]="r">{{ r }}%</option>
+                    </select>
+                  </div>
+                </div>
+                <p class="field-note">Filled in on a quotation or sales order line when this product is picked.</p>
 
                 <div class="form-row">
                   <div class="form-group">
@@ -504,6 +529,12 @@ export type ProductFormResult = boolean | { refresh?: boolean; message?: string;
       color: #d42b2b;
     }
 
+    .field-note {
+      margin: -6px 0 16px;
+      font-size: 12px;
+      color: #64748b;
+    }
+
     .form-banner {
       margin-bottom: 16px;
       padding: 12px 14px;
@@ -641,18 +672,24 @@ export class ProductFormComponent implements OnInit {
     priceEffectiveDate: new Date(),
     warrantyMonths: 12,
     isActive: true,
+    hsnSac: '',
+    gstPercent: null,
+    salesRate: null,
     pageNumber: 1,
     pageSize: 20,
     sortColumn: 'ProductMasterId',
     sortDirection: 'DESC'
   };
 
+  /** The GST rates a quotation or bill line can take. */
+  readonly gstRates = SALES_GST_RATES;
+
   isSubmitting = false;
   activeTab = 'details';
   submitError = '';
   tabs = [
     { id: 'details', name: 'Product Details', icon: 'inventory_2' },
-    { id: 'pricing', name: 'Price & Warranty', icon: 'payments' }
+    { id: 'pricing', name: 'Price, Tax & Warranty', icon: 'payments' }
   ];
 
   constructor(private productService: ProductService) {}
@@ -779,6 +816,9 @@ export class ProductFormComponent implements OnInit {
         priceEffectiveDate: this.product.priceEffectiveDate,
         warrantyMonths: this.product.warrantyMonths,
         isActive: this.product.isActive,
+        hsnSac: this.product.hsnSac ?? '',
+        gstPercent: this.product.gstPercent ?? null,
+        salesRate: this.product.salesRate ?? null,
         pageNumber: 1,
         pageSize: 20,
         sortColumn: 'ProductMasterId',
@@ -795,10 +835,16 @@ export class ProductFormComponent implements OnInit {
     }
     if (Number(this.formData.mrp ?? 0) < 0) { this.activeTab = 'pricing'; this.submitError = 'MRP cannot be negative'; return; }
     if (Number(this.formData.warrantyMonths ?? 0) < 0) { this.activeTab = 'pricing'; this.submitError = 'Warranty months cannot be negative'; return; }
+    const hsn = (this.formData.hsnSac ?? '').trim();
+    if (hsn && !/^\d{2,8}$/.test(hsn)) { this.activeTab = 'pricing'; this.submitError = 'HSN/SAC code must be 2 to 8 digits'; return; }
+    // an emptied number box gives '' or null: no sales rate
+    const rate = this.formData.salesRate as unknown;
+    const salesRate = rate === '' || rate == null ? null : Number(rate);
+    if (salesRate != null && (isNaN(salesRate) || salesRate < 0)) { this.activeTab = 'pricing'; this.submitError = 'Sales rate cannot be negative'; return; }
 
     this.submitError = '';
     this.isSubmitting = true;
-    const request = { ...this.formData };
+    const request = { ...this.formData, hsnSac: hsn, salesRate };
 
     const apiCall: Observable<{ success: boolean; message?: string; data?: unknown }> = this.isEditMode && this.product
       ? this.productService.updateProduct(this.product.productMasterId, request)

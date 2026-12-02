@@ -53,8 +53,9 @@ describe('CrmProductPickerComponent', () => {
     type(f, '');
     const r = rows(f);
     expect(r.map(x => x.querySelector('.pp-name')!.textContent!.trim())).toEqual(['T-10C', 'T-20']);
-    expect(r[0].querySelector('.pp-rate')!.textContent!.trim()).toBe('₹45,000.00');
-    expect(r[1].querySelector('.pp-rate')!.textContent!.trim()).toBe('₹1,250.50');
+    // no sales rate in these products: the rate is the MRP, and the MRP shows under it
+    expect(r[0].querySelector('.pp-rate')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Rate ₹45,000.00 MRP ₹45,000.00');
+    expect(r[1].querySelector('.pp-mrp')!.textContent!.trim()).toBe('MRP ₹1,250.50');
     expect(r[0].querySelector('.pp-meta')!.textContent).toContain('P9');
   });
 

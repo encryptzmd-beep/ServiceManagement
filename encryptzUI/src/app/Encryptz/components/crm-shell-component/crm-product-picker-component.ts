@@ -4,6 +4,7 @@ import { CrmProductDto } from '../../Models/CrmModels';
 import { CrmService } from '../../Services/crm-service';
 import { RightsService } from '../../Services/rights-service';
 import { amount } from './crm-ui';
+import { productRateLabels } from '../shared/product-rates';
 
 /** The most products one category shows; the API allows up to 100. */
 export const PRODUCT_LIMIT = 100;
@@ -29,6 +30,8 @@ export class CrmProductPickerComponent {
   private static seq = 0;
   readonly listId = `pp-list-${++CrmProductPickerComponent.seq}`;
   readonly amount = amount;
+  /** The rate a line charges, with the MRP under it. */
+  readonly rateLabels = productRateLabels;
 
   category = input<string | null | undefined>('');
   productMasterId = input<number | null | undefined>(null);
@@ -141,6 +144,7 @@ export class CrmProductPickerComponent {
       productMasterId: x.productMasterId, productCode: x.productCode, productName: x.productName,
       brand: x.brand ?? '', model: x.model ?? '', category: x.category ?? '',
       mrp: Number(x.mrp ?? 0), warrantyMonths: Number(x.warrantyMonths ?? 0),
+      hsnSac: x.hsnSac ?? null, gstPercent: x.gstPercent ?? null, salesRate: x.salesRate ?? null,
     };
     this.crm.productCategories().subscribe({
       next: res => { if (res.success) this.master.set(res.data ?? []); }, error: () => {},

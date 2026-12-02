@@ -89,6 +89,9 @@
   .ac-aside { grid-column: 2; grid-row: 1 / span 2; }
 }
 .ac-aside { font-size: 13px; font-weight: 600; color: #141b34; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* under the rate: the MRP, smaller and quieter */
+.ac-aside:has(.ac-aside-sub) { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+.ac-aside-sub { font-size: 11.5px; font-weight: 500; color: #6b7489; }
 
 .ac-list li.ac-empty, .ac-list li.ac-more { cursor: default; font-size: 12.5px; color: #9aa3b5; &:hover { background: none; } }
 .ac-list li.ac-more { border-top: 1px dashed #eef1f6; margin-top: 2px; }

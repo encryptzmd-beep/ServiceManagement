@@ -131,6 +131,9 @@
               <th (click)="sortData('category')">Category {{ getSortIcon('category') }}</th>
               <th (click)="sortData('subCategory')">Sub Category {{ getSortIcon('subCategory') }}</th>
               <th (click)="sortData('mrp')">MRP {{ getSortIcon('mrp') }}</th>
+              <th>Sales Rate</th>
+              <th>HSN / SAC</th>
+              <th>GST</th>
               <th>Org</th>
               <th>Status</th>
               <th class="actions-col">Actions</th>
@@ -172,6 +175,12 @@
 
               <td class="price-cell">{{ formatCurrency(product.mrp) }}</td>
 
+              <td class="price-cell">{{ product.salesRate != null ? formatCurrency(product.salesRate) : '-' }}</td>
+
+              <td class="muted-cell">{{ product.hsnSac || '-' }}</td>
+
+              <td class="muted-cell">{{ product.gstPercent != null ? product.gstPercent + '%' : '-' }}</td>
+
               <td>
                 <span class="org-chip" [class.org-primary]="product.org === 'SOFPL'" [class.org-accent]="product.org === 'NFPL'">
                   {{ product.org }}
@@ -201,7 +210,7 @@
             </tr>
 
             <tr *ngIf="products().length === 0">
-              <td colspan="10" class="empty-row">
+              <td colspan="13" class="empty-row">
                 <div class="empty-state">
                   <div class="empty-title">No products found</div>
                   <div class="empty-sub">Try changing filters or add a new product to get started.</div>

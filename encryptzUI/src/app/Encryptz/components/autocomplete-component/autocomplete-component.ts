@@ -8,6 +8,8 @@ export interface AutocompleteOption<T = unknown> {
   sub?: string;
   /** Shown at the right of the choice, e.g. a rate. */
   aside?: string;
+  /** A smaller line under the aside, e.g. the MRP under the rate. */
+  asideSub?: string;
 }
 
 let nextId = 0;
