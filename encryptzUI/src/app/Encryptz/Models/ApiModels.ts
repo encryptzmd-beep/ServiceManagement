@@ -725,6 +725,8 @@ export interface TechnicianListItem {
   totalCount: number;
   /** false: added without an email, cannot sign in (the back office works the jobs). */
   hasLogin?: boolean;
+  /** The mobile number (the API's name; older screens read 'phone'). */
+  mobileNumber?: string | null;
 }
 
 export interface TechnicianDetail extends TechnicianListItem {

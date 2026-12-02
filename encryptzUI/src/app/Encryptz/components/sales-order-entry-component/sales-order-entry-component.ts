@@ -548,8 +548,9 @@ export class SalesOrderEntryComponent implements OnInit {
       line.warrantyMonths = Number(p.warrantyMonths ?? 12);
       // the product master's HSN and GST rate (another product's HSN never stays on the line)
       line.hsnSac = p.hsnSac ?? '';
+      // a product without a GST rate in the master starts at a new line's 18%, not at the previous product's rate
       const gst = p.gstPercent == null ? null : Number(p.gstPercent);
-      if (gst != null && this.gstRates.includes(gst)) line.gstPercent = gst;
+      line.gstPercent = gst != null && this.gstRates.includes(gst) ? gst : 18;
     }
     this.touch();
   }

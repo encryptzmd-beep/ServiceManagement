@@ -224,7 +224,7 @@
           <div class="detail-info">
             <h3>{{ t.fullName }}</h3>
             <p>{{ t.employeeCode }} · {{ t.specialization }}</p>
-            <p>{{ t.email || 'No login (no email)' }} · {{ t.phone }}</p>
+            <p>{{ t.email || 'No login (no email)' }} · {{ t.phone || t.mobileNumber }}</p>
           </div>
           <span class="status-pill"
                 [style.background]="getStatusColor(t.availabilityStatus, t.isActive)">
