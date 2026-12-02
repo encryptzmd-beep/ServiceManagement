@@ -69,7 +69,7 @@
             } @else if (modulesError()) {
               <div class="mod-menu-note">{{ modulesError() }}</div>
             } @else {
-              @for (m of modules(); track m.moduleKey) {
+              @for (m of switchableModules(); track m.moduleKey) {
                 <button type="button" class="mod-item" role="menuitem" [class.on]="isCurrent(m)"
                         [disabled]="m.state !== 'Available'" (click)="switchTo(m)">
                   <span class="mod-item-icon"><span class="material-icons" aria-hidden="true">{{ m.icon || 'apps' }}</span></span>
