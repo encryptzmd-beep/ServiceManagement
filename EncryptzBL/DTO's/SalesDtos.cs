@@ -281,6 +281,7 @@ namespace EncryptzBL.DTO_s
         public string? TransporterName { get; set; }
         public string? VehicleNo { get; set; }
         public string? DriverName { get; set; }
+        public string? DriverPhone { get; set; }
         public string? TrackingNo { get; set; }
         public string? DespatchMode { get; set; }
         public DateTime? ReferenceDate { get; set; }
@@ -318,6 +319,7 @@ namespace EncryptzBL.DTO_s
         public string? TransporterName { get; set; }
         public string? VehicleNo { get; set; }
         public string? DriverName { get; set; }
+        public string? DriverPhone { get; set; }
         public string? TrackingNo { get; set; }
         public string? DespatchMode { get; set; }
         public DateTime? ReferenceDate { get; set; }
@@ -384,6 +386,7 @@ namespace EncryptzBL.DTO_s
         public string? TransporterName { get; set; }
         public string? VehicleNo { get; set; }
         public string? DriverName { get; set; }
+        public string? DriverPhone { get; set; }
         public string? Remarks { get; set; }
         public decimal? UnitPrice { get; set; }
         public int? StockQuantity { get; set; }
@@ -415,6 +418,7 @@ namespace EncryptzBL.DTO_s
         public string? TransporterName { get; set; }
         public string? VehicleNo { get; set; }
         public string? DriverName { get; set; }
+        public string? DriverPhone { get; set; }
         public string? Remarks { get; set; }
     }
 
@@ -427,6 +431,7 @@ namespace EncryptzBL.DTO_s
         public string? TransporterName { get; set; }
         public string? VehicleNo { get; set; }
         public string? DriverName { get; set; }
+        public string? DriverPhone { get; set; }
     }
 
     public class ServiceDespatchResultDto

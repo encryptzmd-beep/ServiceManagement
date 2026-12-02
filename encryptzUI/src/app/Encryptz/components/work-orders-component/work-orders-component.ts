@@ -14,6 +14,7 @@ import { DialogService } from '../../Services/dialog-service';
 import { CompletionRules, morePhotosHint, photoCategoriesOf, photosStillNeeded } from './completion-photos';
 import { canWorkWithoutCheckIn } from './attendance-rule';
 import { isNoChargeJob } from './no-charge-job';
+import { SerialNumbersComponent, serialsProblem } from '../shared/serial-numbers/serial-numbers';
 type SpareCartItem = {
   part?: any;                 // for master item
   isCustom: boolean;          // flag
@@ -27,7 +28,7 @@ type SpareCartItem = {
 @Component({
   selector: 'app-work-orders',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, JobCardActionsComponent],
+  imports: [CommonModule, FormsModule, RouterModule, JobCardActionsComponent, SerialNumbersComponent],
   templateUrl: './work-orders-component.html',
   styleUrls: ['./work-orders-component.scss'],
 })
@@ -1685,6 +1686,12 @@ submitRepairRequest(): void {
   if (!wo || !detail) return;
   if (!this.repairForm.partSerialNumber.trim()) {
     this.repairMsg.set('Part serial number is required');
+    this.repairMsgErr.set(true);
+    return;
+  }
+  const serialsTooLong = serialsProblem(this.repairForm.partSerialNumber);
+  if (serialsTooLong) {
+    this.repairMsg.set(serialsTooLong);
     this.repairMsgErr.set(true);
     return;
   }

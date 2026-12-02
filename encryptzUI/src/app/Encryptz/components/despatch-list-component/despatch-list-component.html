@@ -386,6 +386,7 @@
               <div><dt>Reference Date</dt><dd>{{ v.referenceDate ? (v.referenceDate | date:'dd MMM yyyy') : '—' }}</dd></div>
               <div><dt>Transporter</dt><dd>{{ v.transporterName || '—' }}</dd></div>
               <div><dt>Vehicle / Driver</dt><dd>{{ [v.vehicleNo, v.driverName].join(' ').trim() || '—' }}</dd></div>
+              @if (v.driverPhone) { <div><dt>Driver Phone</dt><dd><a [href]="tel(v.driverPhone)">{{ v.driverPhone }}</a></dd></div> }
               <div><dt>Despatched By</dt><dd>{{ v.despatchedByName || '—' }}@if (v.addedLater) { <small> · details added later</small> }</dd></div>
               <div class="full"><dt>Remarks</dt><dd>{{ v.remarks || '—' }}</dd></div>
             </dl>
@@ -470,6 +471,7 @@
             @if (sdMode().vehicle) {
               <label>Vehicle no<input type="text" maxlength="50" placeholder="KL-07-AB-1234" [(ngModel)]="sd.vehicleNo" /></label>
               <label>Driver<input type="text" maxlength="150" [(ngModel)]="sd.driverName" /></label>
+              <label>Driver phone<input type="tel" inputmode="tel" maxlength="16" autocomplete="off" placeholder="10-digit mobile" [(ngModel)]="sd.driverPhone" /></label>
             }
             @if (!fillSales()) { <label class="full">Remarks<input type="text" maxlength="500" [(ngModel)]="sd.remarks" /></label> }
             @if (sdError()) { <div class="service-error full" role="alert">{{ sdError() }}</div> }

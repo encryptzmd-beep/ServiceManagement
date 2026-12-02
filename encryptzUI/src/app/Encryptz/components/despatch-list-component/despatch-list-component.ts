@@ -14,6 +14,7 @@ import { AuthService } from '../../Auth/auth-service';
 import { ModuleRefusedComponent, isModuleRefusal } from '../shared/module-refused';
 import { DESPATCH_MODES, DespatchFilter, DespatchListItem, SalesOrderListItem, ServiceDespatchCreate, ServiceDespatchItem } from '../../Models/ApiModels';
 import { todayInIndia } from '../shared/sales-input-rules';
+import { driverPhoneProblem, telLink } from '../shared/driver-phone';
 
 type DespatchSource = 'sales' | 'spare' | 'repair';
 
@@ -40,6 +41,7 @@ export class DespatchListComponent implements OnInit {
     { key: 'repair', label: 'Repair Parts', icon: 'construction' },
   ] as { key: DespatchSource; label: string; icon: string }[]).filter(s => !this.isStorekeeper || s.key !== 'sales');
   readonly modes = DESPATCH_MODES;
+  readonly tel = telLink;
   readonly today = todayInIndia();
   source = signal<DespatchSource>(this.isStorekeeper ? 'spare' : 'sales');
   serviceStage = signal<'Pending' | 'Despatched'>('Pending');
@@ -129,7 +131,7 @@ export class DespatchListComponent implements OnInit {
       despatchDate: (r.despatchDate || this.today).slice(0, 10),
       despatchMode: r.despatchMode || DESPATCH_MODES[0].value, referenceNo: r.referenceNo || '',
       referenceDate: (r.referenceDate || '').slice(0, 10),
-      transporterName: r.transporterName || '', vehicleNo: r.vehicleNo || '', driverName: r.driverName || '', remarks: r.remarks || '',
+      transporterName: r.transporterName || '', vehicleNo: r.vehicleNo || '', driverName: r.driverName || '', driverPhone: r.driverPhone || '', remarks: r.remarks || '',
     };
     this.modeLocked.set(!!r.despatchMode?.trim());
     this.sdError.set('');
@@ -144,6 +146,7 @@ export class DespatchListComponent implements OnInit {
       transporterName: mode.carrier ? this.sd.transporterName.trim() || null : null,
       vehicleNo: mode.vehicle ? this.sd.vehicleNo.trim() || null : null,
       driverName: mode.vehicle ? this.sd.driverName.trim() || null : null,
+      driverPhone: mode.vehicle ? this.sd.driverPhone.trim() || null : null,
     };
     const sales = this.fillSales();
     const row = this.despatching()[0];
@@ -316,7 +319,7 @@ export class DespatchListComponent implements OnInit {
   private blankServiceDespatch() {
     return {
       despatchDate: todayInIndia(), despatchMode: DESPATCH_MODES[0].value, referenceNo: '', referenceDate: '',
-      transporterName: '', vehicleNo: '', driverName: '', remarks: '',
+      transporterName: '', vehicleNo: '', driverName: '', driverPhone: '', remarks: '',
     };
   }
 
@@ -337,6 +340,8 @@ export class DespatchListComponent implements OnInit {
     }
     if (!this.sd.referenceNo.trim()) { this.sdError.set(`Enter the ${this.sdMode().reference}`); return; }
     if (this.sd.referenceDate && this.sd.referenceDate > this.today) { this.sdError.set('Reference date cannot be in the future'); return; }
+    const phoneProblem = this.sdMode().vehicle ? driverPhoneProblem(this.sd.driverPhone) : null;
+    if (phoneProblem) { this.sdError.set(phoneProblem); return; }
     if (this.fillSales() || this.fillService()) { await this.saveDetails(); return; }
 
     const mode = this.sdMode();
@@ -348,6 +353,7 @@ export class DespatchListComponent implements OnInit {
       transporterName: mode.carrier ? this.sd.transporterName.trim() || null : null,
       vehicleNo: mode.vehicle ? this.sd.vehicleNo.trim() || null : null,
       driverName: mode.vehicle ? this.sd.driverName.trim() || null : null,
+      driverPhone: mode.vehicle ? this.sd.driverPhone.trim() || null : null,
       remarks: this.sd.remarks.trim() || null,
     };
     this.sdSaving.set(true);

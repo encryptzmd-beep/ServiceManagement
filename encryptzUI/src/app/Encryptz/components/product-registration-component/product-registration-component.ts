@@ -3,11 +3,12 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../Services/API/api-service';
 import { Product, ProductCreate, ProductMaster } from '../../Models/ApiModels';
+import { SerialNumbersComponent, serialsProblem } from '../shared/serial-numbers/serial-numbers';
 
 @Component({
   selector: 'app-product-registration',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, SerialNumbersComponent],
   templateUrl: './product-registration-component.html',
   styleUrls: ['./product-registration-component.scss'],
 })
@@ -125,6 +126,8 @@ export class ProductRegistrationComponent implements OnInit {
   }
 
   addProduct(): void {
+    const tooLong = serialsProblem(this.form.serialNumber);
+    if (tooLong) { this.errorMsg.set(tooLong); return; }
     this.saving.set(true);
     this.successMsg.set('');
     this.errorMsg.set('');

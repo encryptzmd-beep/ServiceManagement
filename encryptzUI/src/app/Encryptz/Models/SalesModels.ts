@@ -225,6 +225,7 @@ export interface DespatchSummary {
   transporterName?: string | null;
   vehicleNo?: string | null;
   driverName?: string | null;
+  driverPhone?: string | null;
   trackingNo?: string | null;
   despatchMode?: string | null;
   referenceDate?: string | null;
@@ -258,6 +259,7 @@ export interface DespatchCreate {
   transporterName?: string | null;
   vehicleNo?: string | null;
   driverName?: string | null;
+  driverPhone?: string | null;
   trackingNo?: string | null;
   despatchMode?: string | null;
   referenceDate?: string | null;
@@ -304,6 +306,7 @@ export interface ServiceDespatchItem {
   transporterName?: string | null;
   vehicleNo?: string | null;
   driverName?: string | null;
+  driverPhone?: string | null;
   remarks?: string | null;
   unitPrice?: number | null;
   stockQuantity?: number | null;
@@ -342,6 +345,7 @@ export interface DespatchDetailsSave {
   transporterName?: string | null;
   vehicleNo?: string | null;
   driverName?: string | null;
+  driverPhone?: string | null;
 }
 
 export interface ServiceDespatchCreate {
@@ -354,6 +358,7 @@ export interface ServiceDespatchCreate {
   transporterName?: string | null;
   vehicleNo?: string | null;
   driverName?: string | null;
+  driverPhone?: string | null;
   remarks?: string | null;
 }
 

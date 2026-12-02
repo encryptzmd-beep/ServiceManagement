@@ -346,11 +346,31 @@ namespace EncryptzBL.Infrastructure.Sales.Modules
         // =====================================================================
         // Despatch
         // =====================================================================
+        // ── driver phone (36_Despatch_Driver_Phone.sql) ──
+        private const string DriverPhoneNotInstalled = "The driver phone needs script 36 (36_Despatch_Driver_Phone.sql) in this company database.";
+        private const string DriverPhoneInvalid = "Enter the driver's 10-digit mobile number.";
+
+        /// <summary>
+        /// The driver phone as 10 digits (null when not given), or why it is refused. It is sent to the
+        /// database only when given, so a company database without script 36 still despatches.
+        /// </summary>
+        private static (string? Phone, string? Problem) DriverPhone(string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return (null, null);
+            var phone = EncryptzBL.Common.Sales.SalesInputRules.NormalizeMobile(value);
+            return phone == null ? (null, DriverPhoneInvalid) : (phone, null);
+        }
+
+        private static SqlParameter[] WithDriverPhone(SqlParameter[] parameters, string? phone)
+            => phone == null ? parameters : parameters.Append(SqlParameterHelper.Input("@DriverPhone", phone)).ToArray();
+
         public async Task<ApiResponse<DespatchCreateResultDto>> CreateDespatch(DespatchCreateDto dto, int userId)
         {
             if (dto == null || dto.SalesOrderId <= 0) return ApiResponse<DespatchCreateResultDto>.Fail("Select the bill to despatch.");
             var details = EncryptzBL.Common.Sales.ServiceDespatchRules.DetailsProblem(dto.DespatchMode, dto.TrackingNo);
             if (details != null) return ApiResponse<DespatchCreateResultDto>.Fail(details);
+            var (driverPhone, phoneProblem) = DriverPhone(dto.DriverPhone);
+            if (phoneProblem != null) return ApiResponse<DespatchCreateResultDto>.Fail(phoneProblem);
 
             // the warranty starts on this date, so goods cannot leave before they were billed
             if (dto.DespatchDate.HasValue)
@@ -386,11 +406,11 @@ namespace EncryptzBL.Infrastructure.Sales.Modules
             DataTable dt;
             try
             {
-                dt = await GetDataTableAsync("sp_Despatch_Create", p);
+                dt = await GetDataTableAsync("sp_Despatch_Create", WithDriverPhone(p, driverPhone));
             }
             catch (SqlException ex) when (ex.Number == SqlTooManyArguments)
             {
-                return ApiResponse<DespatchCreateResultDto>.Fail(DocumentsNotInstalled);
+                return ApiResponse<DespatchCreateResultDto>.Fail(driverPhone != null ? DriverPhoneNotInstalled : DocumentsNotInstalled);
             }
             if (dt == null || dt.Rows.Count == 0)
                 return ApiResponse<DespatchCreateResultDto>.Fail("No response from the database.");
@@ -478,10 +498,12 @@ namespace EncryptzBL.Infrastructure.Sales.Modules
             var markup = InputSanitizer.Validate(("Reference", dto.ReferenceNo), ("Transporter", dto.TransporterName),
                 ("Vehicle", dto.VehicleNo), ("Driver", dto.DriverName), ("Remarks", dto.Remarks));
             if (markup != null) return ApiResponse<ServiceDespatchResultDto>.Fail(markup);
+            var (driverPhone, phoneProblem) = DriverPhone(dto.DriverPhone);
+            if (phoneProblem != null) return ApiResponse<ServiceDespatchResultDto>.Fail(phoneProblem);
 
             try
             {
-                var dt = await GetDataTableAsync("sp_ServiceDespatch_Create", new[]
+                var dt = await GetDataTableAsync("sp_ServiceDespatch_Create", WithDriverPhone(new[]
                 {
                     SqlParameterHelper.Input("@SourceType", EncryptzBL.Common.Sales.ServiceDespatchRules.Source(dto.SourceType)),
                     SqlParameterHelper.Input("@SourceId", dto.SourceId),
@@ -494,7 +516,7 @@ namespace EncryptzBL.Infrastructure.Sales.Modules
                     SqlParameterHelper.Input("@DriverName", Clean(dto.DriverName)),
                     SqlParameterHelper.Input("@Remarks", Clean(dto.Remarks)),
                     SqlParameterHelper.Input("@UserId", userId)
-                });
+                }, driverPhone));
                 if (dt == null || dt.Rows.Count == 0) return ApiResponse<ServiceDespatchResultDto>.Fail("No response from the database.");
                 var row = dt.Rows[0];
                 if (Convert.ToInt32(row["Success"]) != 1)
@@ -509,6 +531,10 @@ namespace EncryptzBL.Infrastructure.Sales.Modules
             {
                 return ApiResponse<ServiceDespatchResultDto>.Fail(ServiceDespatchNotInstalled);
             }
+            catch (SqlException ex) when (ex.Number == SqlTooManyArguments)
+            {
+                return ApiResponse<ServiceDespatchResultDto>.Fail(DriverPhoneNotInstalled);
+            }
         }
 
         public async Task<ApiResponse> AddServiceDespatchDetails(ServiceDespatchCreateDto dto, int userId)
@@ -519,8 +545,10 @@ namespace EncryptzBL.Infrastructure.Sales.Modules
                 ?? InputSanitizer.Validate(("Reference", dto.ReferenceNo), ("Transporter", dto.TransporterName),
                     ("Vehicle", dto.VehicleNo), ("Driver", dto.DriverName), ("Remarks", dto.Remarks));
             if (problem != null) return new ApiResponse(false, problem);
+            var (driverPhone, phoneProblem) = DriverPhone(dto.DriverPhone);
+            if (phoneProblem != null) return new ApiResponse(false, phoneProblem);
 
-            return await DetailsResult("sp_ServiceDespatch_AddDetails", new[]
+            return await DetailsResult("sp_ServiceDespatch_AddDetails", WithDriverPhone(new[]
             {
                 SqlParameterHelper.Input("@SourceType", EncryptzBL.Common.Sales.ServiceDespatchRules.Source(dto.SourceType)),
                 SqlParameterHelper.Input("@SourceId", dto.SourceId),
@@ -533,7 +561,7 @@ namespace EncryptzBL.Infrastructure.Sales.Modules
                 SqlParameterHelper.Input("@DriverName", Clean(dto.DriverName)),
                 SqlParameterHelper.Input("@Remarks", Clean(dto.Remarks)),
                 SqlParameterHelper.Input("@UserId", userId)
-            });
+            }, driverPhone));
         }
 
         public async Task<ApiResponse> AddDespatchDetails(int despatchId, DespatchDetailsDto dto, int userId)
@@ -544,8 +572,10 @@ namespace EncryptzBL.Infrastructure.Sales.Modules
                 ?? InputSanitizer.Validate(("Reference", dto.ReferenceNo), ("Transporter", dto.TransporterName),
                     ("Vehicle", dto.VehicleNo), ("Driver", dto.DriverName));
             if (problem != null) return new ApiResponse(false, problem);
+            var (driverPhone, phoneProblem) = DriverPhone(dto.DriverPhone);
+            if (phoneProblem != null) return new ApiResponse(false, phoneProblem);
 
-            return await DetailsResult("sp_Despatch_AddDetails", new[]
+            return await DetailsResult("sp_Despatch_AddDetails", WithDriverPhone(new[]
             {
                 SqlParameterHelper.Input("@DespatchId", despatchId),
                 SqlParameterHelper.Input("@DespatchMode", EncryptzBL.Common.Sales.ServiceDespatchRules.Mode(dto.DespatchMode)),
@@ -555,7 +585,7 @@ namespace EncryptzBL.Infrastructure.Sales.Modules
                 SqlParameterHelper.Input("@VehicleNo", Clean(dto.VehicleNo)),
                 SqlParameterHelper.Input("@DriverName", Clean(dto.DriverName)),
                 SqlParameterHelper.Input("@UserId", userId)
-            });
+            }, driverPhone));
         }
 
         private async Task<ApiResponse> DetailsResult(string procedure, SqlParameter[] parameters)
@@ -569,6 +599,10 @@ namespace EncryptzBL.Infrastructure.Sales.Modules
             catch (SqlException ex) when (ex.Number == SqlProcedureMissing)
             {
                 return new ApiResponse(false, ServiceDespatchNotInstalled);
+            }
+            catch (SqlException ex) when (ex.Number == SqlTooManyArguments)
+            {
+                return new ApiResponse(false, DriverPhoneNotInstalled);
             }
         }
 

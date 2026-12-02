@@ -22,6 +22,8 @@ import { ComplaintDetailPopupComponent } from '../complaint-detail-popup-compone
 import { DialogService } from '../../Services/dialog-service';
 import { statusText, todayInIndia } from '../shared/sales-input-rules';
 import { isProductLine } from './despatch-units';
+import { driverPhoneProblem, telLink } from '../shared/driver-phone';
+import { SerialNumbersComponent, serialsProblem, splitSerials } from '../shared/serial-numbers/serial-numbers';
 
 /** One unit (bill line × qty) that receives a serial number at despatch. */
 interface UnitRow {
@@ -42,7 +44,7 @@ interface UnitRow {
 @Component({
   selector: 'app-despatch-entry',
   standalone: true,
-  imports: [NeedsModuleDirective, TransporterPickerComponent, AppToastComponent, AppRightDirective, CommonModule, FormsModule, RouterModule, ComplaintDetailPopupComponent, SalesDocumentsComponent],
+  imports: [NeedsModuleDirective, TransporterPickerComponent, AppToastComponent, AppRightDirective, CommonModule, FormsModule, RouterModule, ComplaintDetailPopupComponent, SalesDocumentsComponent, SerialNumbersComponent],
   templateUrl: './despatch-entry-component.html',
   styleUrls: ['./despatch-entry-component.scss'],
 })
@@ -70,6 +72,8 @@ export class DespatchEntryComponent implements OnInit {
   transporterName = '';
   vehicleNo = '';
   driverName = '';
+  driverPhone = '';
+  readonly tel = telLink;
   trackingNo = '';
   referenceDate = '';
   readonly despatchModes = DESPATCH_MODES;
@@ -104,16 +108,20 @@ export class DespatchEntryComponent implements OnInit {
   private despatchDateSig = signal(this.despatchDate);
   unitCount = computed(() => this.units().length);
   missingSerials = computed(() => this.units().filter(u => !u.serialNumber?.trim()).length);
+  /** A serial typed twice, in one unit or in two (a unit may have several, e.g. indoor and outdoor). */
   duplicateSerial = computed(() => {
     const seen = new Set<string>();
     for (const u of this.units()) {
-      const s = (u.serialNumber || '').trim().toUpperCase();
-      if (!s) continue;
-      if (seen.has(s)) return s;
-      seen.add(s);
+      for (const serial of splitSerials(u.serialNumber)) {
+        const s = serial.toUpperCase();
+        if (seen.has(s)) return s;
+        seen.add(s);
+      }
     }
     return '';
   });
+  /** A unit whose serials together do not fit the field. */
+  serialsTooLong = computed(() => this.units().map(u => serialsProblem(u.serialNumber)).find(Boolean) ?? null);
   warrantyEndDates = computed(() => this.units().map(u => this.addMonths(this.despatchDateSig(), u.warrantyMonths)));
 
   ngOnInit(): void {
@@ -235,6 +243,10 @@ export class DespatchEntryComponent implements OnInit {
     if (this.preferredDate && this.preferredDate < this.today) { this.error.set('Preferred installation date cannot be in the past'); return; }
     const dup = this.duplicateSerial();
     if (dup) { this.error.set(`Serial number ${dup} is entered more than once`); return; }
+    const tooLong = this.serialsTooLong();
+    if (tooLong) { this.error.set(tooLong); return; }
+    const phoneProblem = this.modeInfo().vehicle ? driverPhoneProblem(this.driverPhone) : null;
+    if (phoneProblem) { this.error.set(phoneProblem); return; }
     if (this.missingSerials() > 0 && !(await this.dialog.confirm(`${this.missingSerials()} unit(s) have no serial number. A serial number will be generated from the bill number. Continue?`))) return;
     this.error.set('');
 
@@ -248,6 +260,7 @@ export class DespatchEntryComponent implements OnInit {
       transporterName: this.modeInfo().carrier ? this.transporterName || null : null,
       vehicleNo: this.modeInfo().vehicle ? this.vehicleNo || null : null,
       driverName: this.modeInfo().vehicle ? this.driverName || null : null,
+      driverPhone: this.modeInfo().vehicle ? this.driverPhone.trim() || null : null,
       trackingNo: this.trackingNo.trim() || null,
       despatchMode: this.despatchMode(),
       referenceDate: this.referenceDate || null,

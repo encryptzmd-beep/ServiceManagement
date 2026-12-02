@@ -414,9 +414,9 @@
                          placeholder="e.g. RT28M3022S8"></div>
               </div>
 
-              <div class="cd-field"><label>Serial Number</label>
-                <input class="cd-inp bare" [(ngModel)]="editData.product.SerialNumber"
-                       placeholder="e.g. SN12345ABC">
+              <div class="cd-field"><label for="cd-serial">Serial Number</label>
+                <app-serial-numbers inputId="cd-serial" placeholder="e.g. SN12345ABC"
+                  [value]="editData.product.SerialNumber" (valueChange)="editData.product.SerialNumber = $event" />
               </div>
 
               <div class="cd-form-row">

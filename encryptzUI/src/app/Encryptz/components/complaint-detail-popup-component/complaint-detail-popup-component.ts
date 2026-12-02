@@ -22,6 +22,7 @@ import { ApiService } from '../../Services/API/api-service';
 import { AuthService } from '../../Auth/auth-service';
 import { LeafletLoaderService } from '../../Services/leaflet-loader-service';
 import { statusIdByName } from '../../Models/ApiModels';
+import { SerialNumbersComponent, serialsProblem } from '../shared/serial-numbers/serial-numbers';
 import { environment } from '../../../../environments/environment';
 import { DialogService } from '../../Services/dialog-service';
 import { statusText } from '../shared/sales-input-rules';
@@ -31,7 +32,7 @@ declare var L: any;
 @Component({
   selector: 'app-complaint-detail-popup',
   standalone: true,
-  imports: [UppercaseInputDirective, AppToastComponent, AppRightDirective, CommonModule, FormsModule],
+  imports: [UppercaseInputDirective, AppToastComponent, AppRightDirective, CommonModule, FormsModule, SerialNumbersComponent],
   templateUrl: './complaint-detail-popup-component.html',
   styleUrls: ['./complaint-detail-popup-component.scss']
 })
@@ -514,6 +515,8 @@ onImgError(ev: Event) {
    */
   saveProduct() {
     const e = this.editData.product;
+    const tooLong = serialsProblem(e.SerialNumber);
+    if (tooLong) { this.showMessage(tooLong, 'error'); return; }
 
     if (e.__isProduct) {
       const pid = this.productData()?.ProductId;
