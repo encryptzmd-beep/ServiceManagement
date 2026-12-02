@@ -6,13 +6,14 @@ import { ApiService } from '../../Services/API/api-service';
 import { ActiveAssignment, AssignTechnician, AuditLog, ComplaintLookup, Technician } from '../../Models/ApiModels';
 import { debounceTime, Subject } from 'rxjs';
 import { JobCardActionsComponent } from '../shared/job-card/job-card-actions';
+import { QuickAddedTechnician, TechnicianQuickAddComponent } from '../shared/technician-quick-add/technician-quick-add';
 
 
 
 @Component({
   selector: 'app-technician-assignment',
   standalone: true,
-  imports: [AppRightDirective, CommonModule, FormsModule, JobCardActionsComponent],
+  imports: [AppRightDirective, CommonModule, FormsModule, JobCardActionsComponent, TechnicianQuickAddComponent],
   templateUrl: './technician-assignment-component.html',
   styleUrl: './technician-assignment-component.scss',
 })
@@ -106,6 +107,28 @@ export class TechnicianAssignmentComponent implements OnInit {
   selectComplaint(c: ComplaintLookup): void { this.selectedComplaint = c; this.form.complaintId = c.complaintId; this.complaintSearch = c.complaintNumber + ' - ' + c.subject; this.showComplaintDropdown = false; }
   clearComplaint(): void { this.selectedComplaint = null; this.form.complaintId = null; this.complaintSearch = ''; this.complaintResults.set([]); }
   selectTechnician(id: number): void { this.form.technicianId = id; }
+
+  /** "New technician" is open over the form (which keeps everything typed in it). */
+  showQuickAdd = signal(false);
+
+  /** The new technician joins the list and is chosen for this assignment. */
+  onTechnicianAdded(t: QuickAddedTechnician): void {
+    this.showQuickAdd.set(false);
+    this.searchTerm = '';
+    this.filterStatus = null;
+    this.api.getTechnicians().subscribe({
+      next: (data: any) => {
+        const list = data.items || data || [];
+        this.technicians.set(list);
+        const added = list.find((x: any) => x.profileId === t.profileId)
+          ?? list.find((x: any) => (x.mobileNumber || '').endsWith(t.mobileNumber));
+        if (added) this.form.technicianId = added.technicianId;
+        this.errorMsg.set('');
+        this.successMsg.set(`${t.fullName} added${added ? ' and selected' : ''}. Complete the assignment below.`);
+      },
+      error: () => this.successMsg.set(`${t.fullName} added. Refresh the list to choose them.`),
+    });
+  }
   selectAssignment(a: ActiveAssignment): void { this.completeForm.assignmentId = a.assignmentId; this.completeForm.remarks = ''; }
   getAvailableCount(): number { return this.technicians().filter((t: any) => t.availabilityStatus === 1).length; }
   getBusyCount(): number { return this.technicians().filter((t: any) => t.availabilityStatus === 2).length; }
