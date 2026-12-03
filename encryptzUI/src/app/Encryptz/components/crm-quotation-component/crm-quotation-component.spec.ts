@@ -540,6 +540,41 @@ describe('CrmQuotationComponent', () => {
       expect(c.head().warrantyText).toBe('Two years');
     });
 
+    it('a new quotation starts with the additional parts of Print Settings and saves its own copy', () => {
+      params = { id: 'new' };
+      query = { leadId: '5' };
+      crm.getPrintSettings = () => ok({ 'Print.OptionalItems': 'Outdoor Stand | 1200 | 1 Nos' });
+      const f = create();
+      const c = f.componentInstance;
+      expect(c.head().optionalItems).toBe('Outdoor Stand | 1200 | 1 Nos');
+      expect(c.isDirty()).toBe(false);
+      c.setHead('optionalItems', 'Outdoor Stand | 1100 | 1 Nos\nCopper Piping | 1800 | 2 Mtr');
+      c.lines.update((l: any[]) => l.map(x => ({ ...x, productName: 'Split AC', rate: 36500 })));
+      c.save();
+      expect(crm.saveQuotation).toHaveBeenCalledWith(expect.objectContaining({ optionalItems: 'Outdoor Stand | 1100 | 1 Nos\nCopper Piping | 1800 | 2 Mtr' }));
+    });
+
+    it('keeps the additional parts of a saved quotation, and saves a cleared list as cleared', () => {
+      current = quotation({ status: 'Draft', optionalItems: 'Outdoor Stand | 1200 | 1 Nos' });
+      crm.getPrintSettings = vi.fn(() => ok({ 'Print.OptionalItems': 'Default stand | 999' }));
+      const c = create().componentInstance;
+      expect(c.head().optionalItems).toBe('Outdoor Stand | 1200 | 1 Nos');
+      c.setHead('optionalItems', '');
+      c.save();
+      expect(crm.saveQuotation).toHaveBeenCalledWith(expect.objectContaining({ optionalItems: '' }));
+    });
+
+    it('does not save an additional part without a price', () => {
+      params = { id: 'new' };
+      query = { leadId: '5' };
+      const c = create().componentInstance;
+      c.lines.update((l: any[]) => l.map(x => ({ ...x, productName: 'Split AC', rate: 36500 })));
+      c.setHead('optionalItems', 'Outdoor Stand | ');
+      c.save();
+      expect(crm.saveQuotation).not.toHaveBeenCalled();
+      expect(c.error()).toBe('Additional part 1 needs a price');
+    });
+
     it('a saved quotation keeps its own text and is not refilled', () => {
       current = quotation({ terms: 'Own terms', warrantyText: '' });
       crm.getPrintSettings = vi.fn(() => ok({ 'Print.Terms': 'Default', 'Print.Warranty': 'Default' }));

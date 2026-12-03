@@ -49,6 +49,21 @@ namespace EncryptzAPI.Controllers
             return Ok(ApiResponse<string>.Ok(scope.CompanyName));
         }
 
+        /// <summary>The company logo for the sign-in and register pages, before anyone is signed in.</summary>
+        [HttpGet("tenant-logo")]
+        [AllowAnonymous]
+        public async Task<IActionResult> GetTenantLogo()
+        {
+            var tenantKey = Request.Headers[TenantResolutionMiddleware.TenantKeyHeader].FirstOrDefault();
+            if (string.IsNullOrWhiteSpace(tenantKey))
+                tenantKey = Request.Headers[TenantResolutionMiddleware.ProjectKeyHeader].FirstOrDefault();
+            if (await _connectionResolver.GetProjectScopeAsync(tenantKey?.Trim() ?? string.Empty) == null)
+                return BadRequest(ApiResponse<string>.Fail("Unknown company"));
+
+            var logo = await _svc.GetPortalLogo();
+            return Ok(logo == null ? ApiResponse<string>.Ok(string.Empty, "No logo") : ApiResponse<string>.Ok(logo));
+        }
+
         [HttpPost("register")]
         [AllowAnonymous]
         public async Task<IActionResult> Register([FromBody] CustomerRegister_Dto dto)

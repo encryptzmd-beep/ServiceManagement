@@ -12,6 +12,9 @@ export interface CustomerTenantProject {
 }
 
 
+/** The sign-in logo kept for the session, with the project it belongs to. */
+const LOGO_KEY = 'customer_company_logo';
+
 @Injectable({ providedIn: 'root' })
 export class CustomerAuthService {
   private http = inject(HttpClient);
@@ -24,6 +27,30 @@ export class CustomerAuthService {
   customerMenus = signal<CustomerMenu[]>([]);
   /** Company the portal is opened for (shown as the portal brand and in the tab title). */
   tenantName = signal<string>(localStorage.getItem('customer_company_name') || '');
+
+  /** The company logo of Print Settings (a data URL), or '' when the company has none. */
+  tenantLogo = signal<string>(this.cachedLogo());
+
+  /** Loads the logo of the company the portal is opened for; kept for the session, per project. */
+  loadTenantLogo(): void {
+    const key = localStorage.getItem('customer_project_key') || new URLSearchParams(window.location.search).get('project') || '';
+    if (!key) return;
+    this.http.get<ApiResponse<string>>(`${this.apiUrl}/tenant-logo`).subscribe({
+      next: res => {
+        const logo = res?.success && res.data?.startsWith('data:image/') ? res.data : '';
+        this.tenantLogo.set(logo);
+        try { sessionStorage.setItem(LOGO_KEY, JSON.stringify({ key, logo })); } catch { /* storage full: shown, not kept */ }
+      },
+      error: () => {},   // the initial stays
+    });
+  }
+
+  private cachedLogo(): string {
+    try {
+      const kept = JSON.parse(sessionStorage.getItem(LOGO_KEY) || 'null');
+      return kept && kept.key === localStorage.getItem('customer_project_key') ? kept.logo || '' : '';
+    } catch { return ''; }
+  }
 
   getTenantCompanyName(): Observable<ApiResponse<string>> {
     return this.http.get<ApiResponse<string>>(`${this.apiUrl}/tenant-info`);
@@ -79,6 +106,8 @@ export class CustomerAuthService {
     this.tenantName.set('');
     localStorage.removeItem('customer_company_code');
     sessionStorage.removeItem('customer_tenant_selected');
+    sessionStorage.removeItem(LOGO_KEY);
+    this.tenantLogo.set('');
 
     const url = new URL(window.location.href);
     url.searchParams.delete('project');

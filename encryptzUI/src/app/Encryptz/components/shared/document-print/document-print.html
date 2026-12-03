@@ -1,4 +1,147 @@
 @let d = doc();
+@if (template() === 'blue') {
+<article class="dp-sheet db-sheet">
+  @if (headerMode() === 'image') {
+    <img class="dp-banner" [src]="s('Print.HeaderImage')" alt="" />
+  } @else if (headerMode() === 'text') {
+    <div class="dp-band-text">@for (l of lines('Print.HeaderText'); track $index) { <div>{{ l }}</div> }</div>
+  }
+
+  <header class="db-head">
+    <div class="db-company">
+      <h1>{{ companyName() }}</h1>
+      @for (l of addressLines(); track $index) { <div>{{ l }}</div> }
+      <dl class="db-facts">
+        @if (s('Print.CompanyGSTIN')) { <div><dt class="b">GSTIN</dt><dd>: <b>{{ s('Print.CompanyGSTIN') }}</b></dd></div> }
+        @if (s('Print.CompanyMSME')) { <div><dt class="b">MSME</dt><dd>: <b>{{ msmeNumber() }}</b>{{ msmeNote() }}</dd></div> }
+        @if (s('Print.CompanyEmail')) { <div><dt>Email</dt><dd>: {{ s('Print.CompanyEmail') }}</dd></div> }
+      </dl>
+    </div>
+    @if (s('Print.CompanyLogo')) { <img class="db-logo" [src]="s('Print.CompanyLogo')" alt="Company logo" /> }
+  </header>
+
+  <h2 class="db-title">{{ d.title }}</h2>
+
+  <section class="db-party">
+    <div class="db-col">
+      <h3 class="db-bar">Customer Details</h3>
+      <div class="db-customer">
+        <div class="db-customer-name">{{ d.billTo.name }}</div>
+        @for (l of d.billTo.lines; track $index) { <div>{{ l }}</div> }
+        <dl class="db-facts">
+          <div><dt>Phone</dt><dd>: {{ d.billTo.phone }}</dd></div>
+          @if (d.billTo.email) { <div><dt>Email</dt><dd>: {{ d.billTo.email }}</dd></div> }
+          <div><dt>GSTIN</dt><dd>: {{ d.billTo.gstin || 'UNREGISTERED' }}</dd></div>
+        </dl>
+      </div>
+    </div>
+    <div class="db-divider"></div>
+    <div class="db-col">
+      <h3 class="db-bar">{{ d.metaTitle || d.title + ' Details' }}</h3>
+      <table class="db-meta">
+        @for (m of d.detailRows ?? d.metaRows; track m.label) { <tr><td>{{ label(m.label) }}</td><td>:</td><td>{{ m.value }}</td></tr> }
+      </table>
+    </div>
+  </section>
+
+  <table class="db-table">
+    <colgroup><col class="c-sl" /><col /><col class="c-price" /><col class="c-qty" /><col class="c-amt" /></colgroup>
+    <thead>
+      <tr><th>Sl. No.</th><th class="left">Description</th><th>Price / Unit</th><th>Quantity</th><th>Amount</th></tr>
+    </thead>
+    <tbody>
+      @for (l of d.lines; track $index; let n = $index) {
+        <tr class="db-line">
+          <td class="center">{{ n + 1 }}</td>
+          <td><div class="db-name">{{ l.description }}</div>@for (x of l.summary ?? l.details; track $index) { <div class="db-detail">{{ detail(x) }}</div> }</td>
+          <td class="center">{{ rate(l.rate) }}</td>
+          <td class="center">{{ l.qty }}</td>
+          <td class="right">₹ {{ money(l.amount) }}</td>
+        </tr>
+      }
+      @if (s('Print.ItemsNote')) { <tr class="db-note"><td colspan="5">{{ s('Print.ItemsNote') }}</td></tr> }
+      @if (d.notes) { <tr><td colspan="5" class="db-pre">{{ d.notes }}</td></tr> }
+    </tbody>
+  </table>
+
+  @if (showTaxSummary()) {
+    <table class="db-totals">
+      <tr><td>Sub Total{{ d.pricesIncludeGst ? ' (Incl. GST)' : '' }}</td><td>₹ {{ money(d.subTotal) }}</td></tr>
+      @if (d.discountTotal) { <tr><td>Discount</td><td>₹ {{ money(d.discountTotal) }}</td></tr> }
+      @if (d.pricesIncludeGst) { <tr><td>Taxable Value</td><td>₹ {{ money(d.taxableTotal ?? 0) }}</td></tr> }
+      @if (d.isInterState) {
+        <tr><td>IGST{{ d.pricesIncludeGst ? ' (included)' : '' }}</td><td>₹ {{ money(d.igst) }}</td></tr>
+      } @else {
+        <tr><td>CGST{{ d.pricesIncludeGst ? ' (included)' : '' }}</td><td>₹ {{ money(d.cgst) }}</td></tr>
+        <tr><td>SGST{{ d.pricesIncludeGst ? ' (included)' : '' }}</td><td>₹ {{ money(d.sgst) }}</td></tr>
+      }
+    </table>
+  }
+
+  <section class="db-final">
+    <div class="db-words"><div>Amount In Words :</div><b>{{ words() }}</b></div>
+    <div class="db-divider"></div>
+    <div class="db-final-box"><span>Final Amount</span><span>:</span><span>₹ {{ money(d.grandTotal) }}</span></div>
+  </section>
+
+  @if (optionalItems().length) {
+    <section class="db-optional">
+      <h3>Optional Items (If Required)</h3>
+      <table class="db-table db-table-small">
+        <colgroup><col class="c-sl" /><col /><col class="c-price" /><col class="c-qty" /><col class="c-amt" /></colgroup>
+        <thead><tr><th>Sl. No.</th><th class="left">Description</th><th>Price / Unit</th><th>Quantity</th><th>Amount</th></tr></thead>
+        <tbody>
+          @for (o of optionalItems(); track $index; let n = $index) {
+            <tr><td class="center">{{ n + 1 }}</td><td>{{ o.description }}</td><td class="center">{{ rate(o.rate) }}</td><td class="center">{{ o.qty }}</td><td class="right">₹ {{ money(o.amount) }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  }
+
+  <section class="db-lower">
+    <div class="db-col">
+      <h3 class="db-bar">{{ termsHeading() }}</h3>
+      @if (warranty().length || terms().length) {
+        <ol>
+          @for (w of warranty(); track $index) { <li>{{ w }}</li> }
+          @for (t of terms(); track $index) { <li>{{ t }}</li> }
+        </ol>
+      }
+    </div>
+    <div class="db-col">
+      @if (hasBank()) {
+        <h3 class="db-bar">Bank Details</h3>
+        <dl class="db-bank">
+          <div><dt>Account Holder</dt><dd>: {{ s('Print.BankAccountHolder') }}</dd></div>
+          <div><dt>Account No.</dt><dd>: {{ s('Print.BankAccountNo') }}</dd></div>
+          <div><dt>IFSC Code</dt><dd>: {{ s('Print.BankIFSC') }}</dd></div>
+          <div><dt>Bank Name</dt><dd>: {{ s('Print.BankName') }}</dd></div>
+        </dl>
+      }
+      <div class="db-seal">
+        @if (s('Print.SealImage')) { <img [src]="s('Print.SealImage')" alt="Seal and signature" /> }
+        <span>Authorized Seal &amp; Signature</span>
+      </div>
+    </div>
+  </section>
+
+  <footer class="db-foot">
+    <div class="db-closing">@for (l of closing(); track $index) { <div>{{ l }}</div> }</div>
+    <div class="db-regards">
+      <div>Thanks &amp; Regards</div>
+      <b>{{ s('Print.SignatoryName') || companyName() }}</b>
+      @if (s('Print.SignatoryMobile')) { <div>{{ s('Print.SignatoryMobile') }}</div> }
+    </div>
+  </footer>
+
+  @if (footerMode() === 'image') {
+    <img class="dp-banner" [src]="s('Print.FooterImage')" alt="" />
+  } @else if (footerMode() === 'text') {
+    <div class="dp-footer-text">@for (l of lines('Print.FooterText'); track $index) { <div>{{ l }}</div> }</div>
+  }
+</article>
+} @else {
 <article class="dp-sheet">
   @if (headerMode() === 'image') {
     <img class="dp-banner" [src]="s('Print.HeaderImage')" alt="" />
@@ -114,3 +257,4 @@
     <div class="dp-footer-text">@for (l of lines('Print.FooterText'); track $index) { <div>{{ l }}</div> }</div>
   }
 </article>
+}

@@ -27,6 +27,23 @@ namespace EncryptzBL.Infrastructure.Customer.Modules
             _accountEmailOtp = accountEmailOtp;
         }
 
+        public async Task<string?> GetPortalLogo()
+        {
+            try
+            {
+                var dt = await GetDataTableByQueryAsync(
+                    "SELECT SettingValue FROM dbo.SystemSettings WHERE SettingKey = @Key",
+                    new[] { SqlParameterHelper.Input("@Key", "Print.CompanyLogo") });
+                var logo = dt.Rows.Count > 0 && dt.Rows[0]["SettingValue"] != DBNull.Value ? dt.Rows[0]["SettingValue"].ToString() : null;
+                // only an image Print Settings accepted is shown (PrintSettingRules)
+                return PrintSettingRules.Problem("Print.CompanyLogo", logo, "image") == null && !string.IsNullOrEmpty(logo) ? logo : null;
+            }
+            catch (Microsoft.Data.SqlClient.SqlException)
+            {
+                return null;   // a company database without print settings: the page shows the initial
+            }
+        }
+
         public async Task<ApiResponse<string>> RequestCustomerPasswordReset(string email)
         {
             var dt = await GetDataTableAsync("sp_Customer_ForgotPassword", Scoped(

@@ -74,6 +74,81 @@ $right-column: 78mm;
 .dp-regards { margin-top: 2mm; padding-right: 1mm; text-align: right; break-inside: avoid; page-break-inside: avoid; b { display: block; } }
 .dp-footer-text { margin-top: 3mm; padding-top: 1mm; border-top: .2mm solid $line; text-align: center; }
 
+/* ── Blue template (Print.Template = blue) ───────────────────────────────
+   Measured from the company's sample sheet: 190 mm here is its 888 px content width. */
+$navy: #1b3d87;
+$navy-text: #173a85;
+$rule: .3mm solid #1a1a1a;
+/* the right column: QUOTATION DETAILS, Final Amount, Bank Details */
+$db-right: 84.5mm;
+
+.db-sheet { font-family: 'Mukta', 'Hind', Arial, Helvetica, sans-serif; font-size: 10.5pt; line-height: 1.3; color: #161616; }
+
+.db-head { display: flex; justify-content: space-between; align-items: center; gap: 8mm; padding: 0 0 4mm 6mm; break-inside: avoid; }
+.db-company { min-width: 0; font-size: 10.2pt; line-height: 1.28;
+  h1 { margin: 0 0 .6mm; color: $navy-text; font-size: 40pt; font-weight: 800; line-height: 1; letter-spacing: .2mm; } }
+.db-logo { display: block; width: 62mm; max-height: 18mm; object-fit: contain; object-position: right center; flex: none; }
+.db-facts { margin: 0;
+  > div { display: grid; grid-template-columns: 11.6mm 1fr; }
+  dt, dd { margin: 0; overflow-wrap: anywhere; } dt.b { font-weight: 700; } }
+
+.db-title { margin: 0 0 4.2mm; height: 9.6mm; background: $navy; color: #fff; text-align: center;
+  font-size: 26pt; font-weight: 700; line-height: 9.6mm; letter-spacing: .2mm; }
+.db-bar { margin: 0 0 1.6mm; height: 6.2mm; padding: 0 4.7mm; border-radius: .5mm; background: $navy; color: #fff;
+  font-size: 13pt; font-weight: 700; line-height: 6.2mm; text-transform: uppercase; letter-spacing: .1mm; }
+
+.db-party { display: grid; grid-template-columns: 94mm 1fr $db-right; padding: 0 0 2.4mm; margin-bottom: 3.8mm; border-bottom: $rule; break-inside: avoid; }
+.db-col { min-width: 0; }
+.db-divider { justify-self: center; width: 0; border-left: $rule; margin: 1mm 0; }
+.db-customer { padding: 0 4.7mm; font-size: 10.7pt; line-height: 1.28; }
+.db-customer-name { font-weight: 700; font-size: 12.5pt; text-transform: uppercase; }
+.db-customer .db-facts > div { grid-template-columns: 14mm 1fr; }
+.db-meta { border-collapse: collapse; margin: 0 3.6mm; font-size: 10.7pt;
+  td { height: 5.4mm; padding: 0; vertical-align: middle; }
+  td:first-child { width: 28.7mm; } td:nth-child(2) { width: 5.4mm; } td:last-child { font-weight: 700; overflow-wrap: anywhere; } }
+
+.db-table { width: 100%; border-collapse: collapse; table-layout: fixed;
+  .c-sl { width: 17.8mm; } .c-price { width: 26.5mm; } .c-qty { width: 20.8mm; } .c-amt { width: 30.6mm; }
+  th, td { padding: .5mm 1.8mm; border: .3mm solid #1a1a1a; vertical-align: middle; overflow-wrap: anywhere; }
+  th { height: 5.8mm; background: $navy; color: #fff; font-size: 11.5pt; font-weight: 700; text-align: center; border-color: $navy; border-left-color: #fff; border-right-color: #fff; }
+  th:first-child { border-left-color: $navy; } th:last-child { border-right-color: $navy; }
+  td { font-size: 12.4pt; }
+  tr { break-inside: avoid; page-break-inside: avoid; }
+  .left { text-align: left; } .center { text-align: center; } .right { text-align: right; padding-right: 2.5mm; }
+}
+.db-line td { height: 11.4mm; padding-top: .2mm; padding-bottom: .2mm; }
+.db-name { font-size: 11.5pt; font-weight: 700; line-height: 1.12; }
+.db-detail { font-size: 9.8pt; line-height: 1.05; }
+.db-note td { height: 6mm; font-size: 11.5pt; font-weight: 700; text-align: center; }
+.db-pre { white-space: pre-wrap; font-size: 10pt !important; }
+
+.db-totals { width: $db-right; margin: 0 0 0 auto; border-collapse: collapse; font-size: 10.5pt; break-inside: avoid;
+  td { padding: .6mm 2.5mm; border: .3mm solid #1a1a1a; border-top: 0; } td:last-child { width: 30.6mm; text-align: right; } }
+
+.db-final { display: grid; grid-template-columns: 108mm 1fr 74mm; align-items: end; margin: 4mm 0 5mm; break-inside: avoid; }
+.db-words { padding: 0 1.5mm; font-size: 11pt; div { margin-bottom: .8mm; } b { font-size: 11.5pt; } }
+.db-final .db-divider { align-self: stretch; margin: -1mm 0 0; }
+.db-final-box { display: grid; grid-template-columns: auto auto 1fr; gap: 0 3mm; align-items: center; height: 7.5mm; padding: 0 3mm; white-space: nowrap; line-height: 1;
+  background: $navy; color: #fff; font-size: 14pt; font-weight: 700;
+  span:last-child { text-align: right; } }
+
+.db-optional { margin-bottom: 5mm; break-inside: avoid;
+  h3 { margin: 0 0 2.2mm 1.5mm; color: $navy-text; font-size: 14pt; font-weight: 800; line-height: 1.1; text-transform: uppercase; } }
+.db-table-small { th { height: 4.8mm; font-size: 10.5pt; } td { height: 4.8mm; padding: 0 1.8mm; font-size: 10pt; } }
+
+.db-lower { display: grid; grid-template-columns: 100mm 1fr 81.5mm; break-inside: avoid; page-break-inside: avoid;
+  ol { margin: 0; padding: 0 2mm 0 7.5mm; font-size: 9.6pt; line-height: 1.1; li { padding: 0 0 0 1.2mm; } } }
+.db-lower > .db-col:last-child { grid-column: 3; display: flex; flex-direction: column; }
+.db-bank { margin: 0; padding: 0 0 0 3.6mm; font-size: 10.8pt;
+  > div { display: grid; grid-template-columns: 27.5mm 1fr; height: 5.5mm; align-items: center; }
+  dt { margin: 0; font-weight: 700; } dd { margin: 0; overflow-wrap: anywhere; } }
+.db-seal { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: flex-end; gap: 1mm; min-height: 17mm; padding: 2mm 0 .5mm; font-size: 10.5pt;
+  img { display: block; height: 20mm; max-width: 50mm; object-fit: contain; } }
+
+.db-foot { display: flex; justify-content: space-between; align-items: flex-start; gap: 8mm; margin-top: 2.5mm; padding: 3.5mm 4.5mm 0 5mm; border-top: $rule; break-inside: avoid; }
+.db-closing { font-style: italic; font-size: 10pt; line-height: 1.12; }
+.db-regards { flex: none; text-align: right; font-size: 10.5pt; line-height: 1.12; b { display: block; font-size: 13.5pt; } }
+
 @media print {
   /* overrides the app's landscape default while this document is on the page */
   @page { size: A4 portrait; margin: 10mm; }

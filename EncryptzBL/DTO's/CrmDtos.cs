@@ -321,6 +321,11 @@ namespace EncryptzBL.DTO_s
         /// <summary>The rates already contain GST; the taxable value is worked back from them.</summary>
         public bool PricesIncludeGst { get; set; }
         public string? WarrantyText { get; set; }
+        /// <summary>
+        /// The quotation's own IF REQUIRED parts, one per line: Description | Price | Quantity and unit
+        /// (39_Quotation_Optional_Items.sql). Null keeps the list the quotation has.
+        /// </summary>
+        public string? OptionalItems { get; set; }
         public List<QuotationItemDto> Items { get; set; } = new();
     }
 
@@ -357,6 +362,8 @@ namespace EncryptzBL.DTO_s
         public string? CustomerGstin { get; set; }
         public bool PricesIncludeGst { get; set; }
         public string WarrantyText { get; set; } = string.Empty;
+        /// <summary>The quotation's own IF REQUIRED parts; null when the company database has no script 39.</summary>
+        public string? OptionalItems { get; set; }
         public string Status { get; set; } = "Draft";
         public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }

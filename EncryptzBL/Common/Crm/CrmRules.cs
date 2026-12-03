@@ -124,6 +124,34 @@ namespace EncryptzBL.Common.Crm
             return i >= 0 && i < Array.IndexOf(LeadStatuses, "Quotation") ? "Quotation" : null;
         }
 
+        public const int MaxOptionalItems = 30;
+
+        /// <summary>
+        /// The IF REQUIRED parts of a quotation or of Print Settings, one per line:
+        /// Description | Price | Quantity and unit (the quantity may be left out).
+        /// </summary>
+        public static string? OptionalItemsProblem(string? text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return null;
+            if (text.Length > 4000) return "The additional parts are too long";
+            var lines = text.Replace("\r\n", "\n").Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
+            if (lines.Count > MaxOptionalItems) return $"Up to {MaxOptionalItems} additional parts can be listed";
+            for (var i = 0; i < lines.Count; i++)
+            {
+                var n = i + 1;
+                var cells = lines[i].Split('|').Select(c => c.Trim()).ToArray();
+                if (cells.Length is < 2 or > 3) return $"Additional part {n}: write it as Description | Price | Quantity";
+                if (cells[0].Length == 0) return $"Additional part {n} needs a description";
+                if (cells[0].Length > 200) return $"Additional part {n}: the description is too long";
+                var price = cells[1].Replace(",", "").Replace("₹", "").Trim();
+                if (!decimal.TryParse(price, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var rate)
+                    || rate < 0 || rate > MaxAmount)
+                    return $"Additional part {n} needs a price";
+                if (cells.Length == 3 && cells[2].Length > 30) return $"Additional part {n}: the quantity is too long";
+            }
+            return null;
+        }
+
         /// <summary>Only a Draft quotation is changed; a sent one is revised into a new revision.</summary>
         public static string? QuotationEditProblem(string? status)
             => string.Equals(T(status), "Draft", StringComparison.OrdinalIgnoreCase)
@@ -136,6 +164,12 @@ namespace EncryptzBL.Common.Crm
             if (q.Terms.Length > 4000) return "The terms are too long";
             q.WarrantyText = T(q.WarrantyText);
             if (q.WarrantyText.Length > 4000) return "The warranty is too long";
+            if (q.OptionalItems != null)
+            {
+                q.OptionalItems = string.Join("\n", q.OptionalItems.Replace("\r\n", "\n").Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0));
+                var parts = OptionalItemsProblem(q.OptionalItems);
+                if (parts != null) return parts;
+            }
             q.ReferenceNo = T(q.ReferenceNo);
             q.CustomerGstin = T(q.CustomerGstin).ToUpperInvariant();
             if (q.ReferenceNo.Length > 100) return "The quotation reference is too long";

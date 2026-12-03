@@ -260,6 +260,10 @@
             <label class="crm-field"><span>Terms &amp; Conditions</span>
               <textarea rows="6" maxlength="4000" placeholder="One point per line" [disabled]="!editable()" [ngModel]="head().terms" (ngModelChange)="setHead('terms', $event)"></textarea></label>
           </div>
+          <div class="crm-field q-parts">
+            <span>Additional parts (if required)</span>
+            <app-optional-items-editor [value]="head().optionalItems" (valueChange)="setHead('optionalItems', $event)" [disabled]="!editable()" />
+          </div>
         </section>
         <section class="crm-card q-totals" aria-label="Totals">
           <dl>

@@ -9,7 +9,8 @@ const CONTENT_WIDTH_MM = 190;
 const CONTENT_HEIGHT_MM = 277;
 const RENDER_SCALE = 2.5;
 /** Blocks a page may end after, so a page never cuts through a row or the seal. */
-const PAGE_STOPS = '.dp-head, .dp-title, .dp-party, tr, .dp-lower, .dp-closing, .dp-regards, .dp-banner, .dp-footer-text';
+const PAGE_STOPS = '.dp-head, .dp-title, .dp-party, tr, .dp-lower, .dp-closing, .dp-regards, .dp-banner, .dp-footer-text, '
+  + '.db-head, .db-title, .db-party, .db-totals, .db-final, .db-optional, .db-lower, .db-foot';
 
 /** Where each page ends: at the last stop that fits, or at the page height when nothing does. */
 export function pageEnds(total: number, pageHeight: number, stops: number[]): number[] {

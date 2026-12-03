@@ -12,6 +12,10 @@
       <div class="ps-grid">
         @for (f of section.fields; track f.key) {
           <div class="ps-field" [class.wide]="f.wide">
+            @if (f.script && !installed(f.key)) {
+              <span class="ps-label">{{ f.label }}</span>
+              <small class="ps-missing">Run {{ f.script }} in this company database to use this.</small>
+            } @else {
             @switch (f.kind) {
               @case ('image') {
                 <span class="ps-label">{{ f.label }}</span>
@@ -46,6 +50,10 @@
                   }
                 </select>
               }
+              @case ('parts') {
+                <span class="ps-label">{{ f.label }}</span>
+                <app-optional-items-editor [value]="value(f.key)" (valueChange)="set(f.key, $event)" />
+              }
               @case ('area') {
                 <label class="ps-label" [attr.for]="f.key">{{ f.label }}</label>
                 <textarea class="ps-input" rows="4" maxlength="4000" [id]="f.key" [value]="value(f.key)" (input)="set(f.key, text($event))"></textarea>
@@ -54,6 +62,7 @@
                 <label class="ps-label" [attr.for]="f.key">{{ f.label }}</label>
                 <input class="ps-input" type="text" maxlength="4000" [id]="f.key" [value]="value(f.key)" (input)="set(f.key, text($event))" />
               }
+            }
             }
             @if (f.hint) { <small>{{ f.hint }}</small> }
           </div>

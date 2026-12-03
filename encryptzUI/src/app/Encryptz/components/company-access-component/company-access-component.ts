@@ -4,6 +4,7 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { AuthService } from '../../Auth/auth-service';
+import { CompanyLogoService } from '../../Services/company-logo-service';
 import { apiErrorMessage } from '../../Auth/api-error';
 import { NotificationBellComponent } from '../notification-bell-component/notification-bell-component';
 import { CompanyPrintSettingsComponent } from './company-print-settings';
@@ -50,6 +51,8 @@ export class CompanyAccessComponent implements OnInit {
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
   auth = inject(AuthService);
+  /** The company logo of Print Settings, beside the name. */
+  readonly logo = inject(CompanyLogoService).logo;
 
   readonly accessLevels = ACCESS_LEVELS;
   readonly permissions = PERMISSIONS;
