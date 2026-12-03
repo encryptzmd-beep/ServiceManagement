@@ -33,4 +33,14 @@ describe('CompanyPrintSettingsComponent', () => {
     expect(savePrintSettings).toHaveBeenCalledWith({ 'Print.BankName': 'New bank' });
     expect(c.dirty()).toBe(false);
   });
+
+  it('asks for script 38 before a template can be chosen', () => {
+    const el = setup().fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Run 38_Print_Template.sql in this company database');
+    expect(el.querySelector('#Print\.Template')).toBeNull();
+  });
+
+  it('offers the If Required list of the blue template', () => {
+    expect((setup().fixture.nativeElement as HTMLElement).textContent).toContain('Additional parts (If Required)');
+  });
 });

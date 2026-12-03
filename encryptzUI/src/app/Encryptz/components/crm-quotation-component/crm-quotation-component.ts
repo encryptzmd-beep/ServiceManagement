@@ -15,6 +15,7 @@ import { TransactionMode, TransactionToolbarComponent } from '../shared/transact
 import { FindQuery, FindRow, TransactionFindComponent } from '../shared/transaction-toolbar/transaction-find';
 import { DocumentPdfService, documentFileName } from '../shared/document-print/document-pdf';
 import { quotationPrintDocument } from '../shared/document-print/quotation-document';
+import { OptionalItemsEditorComponent, optionalItemsProblem } from '../shared/optional-items/optional-items-editor';
 import { DialogService } from '../../Services/dialog-service';
 import { RightsService } from '../../Services/rights-service';
 import { QUOTATION_PRICES_KEY, QUOTATION_VALIDITY_KEY, pricesIncludeGstByDefault, validUntilFor } from '../shared/quotation-defaults';
@@ -32,7 +33,7 @@ const blankLine = (sortOrder: number): QuotationItemDto => ({
 });
 
 /** The header of the quotation being edited. */
-interface Head { quoteDate: string; validUntil: string; isInterState: boolean; terms: string; referenceNo: string; paymentDueDate: string; customerGstin: string; pricesIncludeGst: boolean; warrantyText: string; }
+interface Head { quoteDate: string; validUntil: string; isInterState: boolean; terms: string; referenceNo: string; paymentDueDate: string; customerGstin: string; pricesIncludeGst: boolean; warrantyText: string; optionalItems: string; }
 
 /** A customer typed on a new quotation; it becomes a lead when the quotation is saved. */
 interface NewCustomer { contactName: string; mobile: string; email: string; address: string; city: string; state: string; pinCode: string; }
@@ -46,7 +47,7 @@ const blankCustomer = (): NewCustomer => ({ contactName: '', mobile: '', email: 
 @Component({
   selector: 'app-crm-quotation',
   standalone: true,
-  imports: [UppercaseInputDirective, ProductFormComponent, AppRightDirective, FormsModule, RouterLink, CrmRefusedComponent, CrmConvertDialogComponent, TransactionToolbarComponent, TransactionFindComponent, CustomerMatchWarningComponent],
+  imports: [UppercaseInputDirective, ProductFormComponent, AppRightDirective, FormsModule, RouterLink, CrmRefusedComponent, CrmConvertDialogComponent, TransactionToolbarComponent, TransactionFindComponent, CustomerMatchWarningComponent, OptionalItemsEditorComponent],
   templateUrl: './crm-quotation-component.html',
   styleUrls: ['../crm-shell-component/crm-pages.scss', './crm-quotation-component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -70,7 +71,7 @@ export class CrmQuotationComponent {
   leadId = signal(0);
   saved = signal<QuotationDto | null>(null);
   leadTitle = signal('');
-  head = signal<Head>({ quoteDate: isoDate(new Date()), validUntil: '', isInterState: false, terms: '', referenceNo: '', paymentDueDate: '', customerGstin: '', pricesIncludeGst: false, warrantyText: '' });
+  head = signal<Head>({ quoteDate: isoDate(new Date()), validUntil: '', isInterState: false, terms: '', referenceNo: '', paymentDueDate: '', customerGstin: '', pricesIncludeGst: false, warrantyText: '', optionalItems: '' });
   lines = signal<QuotationItemDto[]>([]);
   error = signal('');
   notice = signal('');
@@ -134,7 +135,7 @@ export class CrmQuotationComponent {
     this.quotationId.set(0);
     this.saved.set(null);
     this.editing.set(false);
-    this.head.set({ quoteDate: isoDate(new Date()), validUntil: '', isInterState: false, terms: '', referenceNo: '', paymentDueDate: '', customerGstin: '', pricesIncludeGst: false, warrantyText: '' });
+    this.head.set({ quoteDate: isoDate(new Date()), validUntil: '', isInterState: false, terms: '', referenceNo: '', paymentDueDate: '', customerGstin: '', pricesIncludeGst: false, warrantyText: '', optionalItems: '' });
     this.lines.set([blankLine(1)]);
     this.lead.set(null);
     this.leadLoaded.set(false);
@@ -176,6 +177,7 @@ export class CrmQuotationComponent {
           ...h,
           terms: h.terms || (d['Print.Terms'] ?? ''),
           warrantyText: h.warrantyText || (d['Print.Warranty'] ?? ''),
+          optionalItems: h.optionalItems || (d['Print.OptionalItems'] ?? ''),
           validUntil: h.validUntil || validUntilFor(h.quoteDate, period),
           pricesIncludeGst: untouched ? pricesIncludeGstByDefault(d[QUOTATION_PRICES_KEY]) : h.pricesIncludeGst,
         }));
@@ -344,7 +346,7 @@ export class CrmQuotationComponent {
         this.head.set({
           quoteDate: (q.quoteDate ?? '').slice(0, 10), validUntil: (q.validUntil ?? '').slice(0, 10), isInterState: q.isInterState, terms: q.terms ?? '',
           referenceNo: q.referenceNo ?? '', paymentDueDate: (q.paymentDueDate ?? '').slice(0, 10), customerGstin: q.customerGstin ?? '',
-          pricesIncludeGst: !!q.pricesIncludeGst, warrantyText: q.warrantyText ?? '',
+          pricesIncludeGst: !!q.pricesIncludeGst, warrantyText: q.warrantyText ?? '', optionalItems: q.optionalItems ?? '',
         });
         this.lines.set([...(q.items ?? [])].sort((a, b) => a.sortOrder - b.sortOrder).map(i => ({ ...i })));
         this.loaded.set(true);
@@ -614,7 +616,7 @@ export class CrmQuotationComponent {
     const h = this.head();
     if (h.validUntil && h.validUntil < h.quoteDate) return 'The quotation cannot be valid until a date before it is dated';
     if (h.paymentDueDate && h.paymentDueDate < h.quoteDate) return 'The payment due date cannot be before the quotation date';
-    return null;
+    return optionalItemsProblem(h.optionalItems);
   }
 
   save(then?: () => void): void {
@@ -634,6 +636,8 @@ export class CrmQuotationComponent {
       isInterState: h.isInterState, terms: h.terms || null, referenceNo: h.referenceNo.trim() || null,
       paymentDueDate: h.paymentDueDate || null, customerGstin: h.customerGstin.trim().toUpperCase() || null,
       pricesIncludeGst: h.pricesIncludeGst, warrantyText: h.warrantyText.trim() || null,
+      // always sent, so clearing the list is saved too
+      optionalItems: h.optionalItems.trim(),
       items: this.lines().map((l, i) => ({
         ...l, sortOrder: i + 1, qty: Number(l.qty), rate: Number(l.rate), discountAmount: Number(l.discountAmount),
         gstPercent: Number(l.gstPercent), warrantyMonths: Number(l.warrantyMonths),

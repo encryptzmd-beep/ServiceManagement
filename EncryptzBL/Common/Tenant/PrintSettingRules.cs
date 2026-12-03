@@ -36,7 +36,9 @@ namespace EncryptzBL.Common.Tenant
                 return options.Contains(text.Trim().ToLowerInvariant()) ? null
                     : "Choose " + (options.Length == 1 ? options[0] : string.Join(", ", options[..^1]) + " or " + options[^1]);
             }
-            return text.Length > MaxTextLength ? $"{key} is too long" : null;
+            if (text.Length > MaxTextLength) return $"{key} is too long";
+            // the default IF REQUIRED parts of a new quotation
+            return key == "Print.OptionalItems" ? EncryptzBL.Common.Crm.CrmRules.OptionalItemsProblem(text) : null;
         }
     }
 }

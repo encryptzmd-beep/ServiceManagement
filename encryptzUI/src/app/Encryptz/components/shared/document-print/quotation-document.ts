@@ -9,12 +9,21 @@ const joined = (...parts: (string | null | undefined)[]): string => parts.filter
 export function quotationPrintDocument(x: QuotationDto): PrintDocument {
   return {
     title: 'QUOTATION',
+    metaTitle: 'Quotation Details',
     metaRows: [
       { label: 'Quote No.', value: `${x.quotationNo} / R${x.revisionNo}` },
       { label: 'Quote Ref.', value: x.referenceNo ?? '' },
       { label: 'Date:', value: shown(x.quoteDate) },
       { label: 'Payment Due Date:', value: shown(x.paymentDueDate) },
       { label: 'Valid up to', value: shown(x.validUntil) },
+    ],
+    // the blue template: the first issue prints its number alone, a revision adds / R2
+    detailRows: [
+      { label: 'Quote No.', value: x.revisionNo > 1 ? `${x.quotationNo} / R${x.revisionNo}` : x.quotationNo },
+      ...(x.referenceNo?.trim() ? [{ label: 'Quote Ref.', value: x.referenceNo ?? '' }] : []),
+      { label: 'Quote Date', value: shown(x.quoteDate) },
+      { label: 'Valid Up To', value: shown(x.validUntil) },
+      { label: 'Payment Due', value: shown(x.paymentDueDate) },
     ],
     billTo: {
       name: x.contactName,
@@ -24,11 +33,15 @@ export function quotationPrintDocument(x: QuotationDto): PrintDocument {
     lines: x.items.map(i => ({
       description: i.productName,
       details: printLineDetails(i),
+      summary: printLineDetails({ productDescription: i.productDescription, mrp: i.mrp }),
       rate: i.rate, qty: i.qty, amount: i.qty * i.rate,
     })),
     subTotal: x.subTotal, discountTotal: x.discountTotal, taxableTotal: x.taxableTotal,
     pricesIncludeGst: !!x.pricesIncludeGst, isInterState: x.isInterState,
     cgst: x.cgst, sgst: x.sgst, igst: x.igst, grandTotal: x.grandTotal,
     terms: x.terms ?? '', warranty: x.warrantyText ?? '',
+    showOptionalItems: true,
+    // null only when the company database has no script 39: the Print Settings list is printed then
+    optionalItems: x.optionalItems ?? null,
   };
 }

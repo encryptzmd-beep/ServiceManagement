@@ -4,13 +4,19 @@ import { apiErrorMessage } from '../../Auth/api-error';
 import { AppToastComponent } from '../app-toast-component/app-toast-component';
 import { CompanyAccessApi } from './company-access';
 import { SettingChoice } from '../shared/quotation-defaults';
+import { PRINT_TEMPLATE_CHOICES } from '../shared/document-print/document-print';
+import { OptionalItemsEditorComponent, optionalItemsProblem } from '../shared/optional-items/optional-items-editor';
 
-type FieldKind = 'text' | 'area' | 'image' | 'mode' | 'choice';
+type FieldKind = 'text' | 'area' | 'image' | 'mode' | 'choice' | 'parts';
 /** `choices` is for a 'choice' field: the first one shows when the setting is blank. */
-interface Field { key: string; label: string; kind: FieldKind; hint?: string; wide?: boolean; choices?: SettingChoice[]; }
+/** `script` is the company-database script that adds the setting: without it the field says so instead. */
+interface Field { key: string; label: string; kind: FieldKind; hint?: string; wide?: boolean; choices?: SettingChoice[]; script?: string; }
 interface Section { title: string; hint: string; fields: Field[]; hidden?: boolean; }
 
 export const PRINT_SECTIONS: Section[] = [
+  { title: 'Template', hint: 'The layout the quotation and the sales order print in, for this company only.', fields: [
+    { key: 'Print.Template', label: 'Print template', kind: 'choice', choices: PRINT_TEMPLATE_CHOICES, script: '38_Print_Template.sql' },
+  ] },
   { title: 'Logo and seal', hint: 'A transparent PNG prints best.', fields: [
     { key: 'Print.CompanyLogo', label: 'Company logo', kind: 'image' },
     { key: 'Print.SealImage', label: 'Seal and signature', kind: 'image' },
@@ -34,8 +40,10 @@ export const PRINT_SECTIONS: Section[] = [
     { key: 'Print.Warranty', label: 'Warranty', kind: 'area', hint: 'One point per row, without numbers', wide: true },
     { key: 'Print.Terms', label: 'Terms and conditions', kind: 'area', hint: 'One point per row, without numbers', wide: true },
   ] },
-  { title: 'Quotation content', hint: 'The same on every quotation.', hidden: true, fields: [
+  { title: 'Quotation content', hint: 'The same on every quotation.', fields: [
     { key: 'Print.ItemsNote', label: 'Note under the products', kind: 'text', wide: true },
+    { key: 'Print.OptionalItems', label: 'Additional parts (If Required)', kind: 'parts', wide: true,
+      hint: 'Blue template only. A new quotation starts with this list; each quotation can change its own copy.' },
     { key: 'Print.ClosingMessage', label: 'Closing message', kind: 'area', wide: true },
     { key: 'Print.SignatoryName', label: 'Name under Thanks & Regards', kind: 'text', hint: 'Blank uses the company name' },
     { key: 'Print.SignatoryMobile', label: 'Mobile under Thanks & Regards', kind: 'text' },
@@ -57,7 +65,7 @@ const MAX_IMAGE_LENGTH = 1_572_864;
 @Component({
   selector: 'app-company-print-settings',
   standalone: true,
-  imports: [AppToastComponent],
+  imports: [AppToastComponent, OptionalItemsEditorComponent],
   templateUrl: './company-print-settings.html',
   styleUrl: './company-print-settings.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -107,6 +115,8 @@ export class CompanyPrintSettingsComponent implements OnInit {
   }
 
   value(key: string): string { return this.values()[key] ?? ''; }
+  /** Whether the company database has the setting's row. */
+  installed(key: string): boolean { return key in this.saved(); }
   set(key: string, value: string): void {
     this.saveError.set('');
     this.values.update(v => ({ ...v, [key]: value }));
@@ -144,6 +154,8 @@ export class CompanyPrintSettingsComponent implements OnInit {
   save(): void {
     const sent = this.changes();
     if (!Object.keys(sent).length || this.saving()) return;
+    const parts = 'Print.OptionalItems' in sent ? optionalItemsProblem(sent['Print.OptionalItems']) : null;
+    if (parts) { this.saveError.set(parts); return; }
     this.saving.set(true);
     this.saveError.set('');
     this.api.savePrintSettings(sent).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({

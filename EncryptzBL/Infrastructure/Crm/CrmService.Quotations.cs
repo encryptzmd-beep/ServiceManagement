@@ -10,6 +10,7 @@ namespace EncryptzBL.Infrastructure.Crm
     public sealed partial class CrmService
     {
         private const string QuotationNotFound = "Quotation not found";
+        private const string OptionalItemsNotInstalled = "Additional parts on a quotation need script 39 (39_Quotation_Optional_Items.sql) in this company database.";
 
         // the lines go to crm.sp_Quotation_Save as camelCase JSON (the OPENJSON paths of 14_CRM.sql)
         private static readonly JsonSerializerOptions ItemsJsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
@@ -33,7 +34,7 @@ namespace EncryptzBL.Infrastructure.Crm
                 var t = CrmRules.Totals(dto.Items, dto.IsInterState, dto.PricesIncludeGst);
                 var itemsJson = JsonSerializer.Serialize(dto.Items, ItemsJsonOptions);
 
-                var dt = await GetDataTableAsync("crm.sp_Quotation_Save", new[]
+                var parameters = new List<Microsoft.Data.SqlClient.SqlParameter>
                 {
                     In("@CompanyId", companyId), In("@QuotationId", dto.QuotationId), In("@LeadId", dto.LeadId), In("@UserId", userId),
                     In("@IsManager", isManager), In("@LocationId", LocationId), In("@QuoteDate", dto.QuoteDate.Date),
@@ -42,7 +43,20 @@ namespace EncryptzBL.Infrastructure.Crm
                     In("@IGST", t.IGST), In("@GrandTotal", t.GrandTotal), In("@Terms", dto.Terms), In("@ReferenceNo", dto.ReferenceNo),
                     In("@PaymentDueDate", dto.PaymentDueDate?.Date), In("@CustomerGstin", dto.CustomerGstin),
                     In("@PricesIncludeGst", dto.PricesIncludeGst), In("@WarrantyText", dto.WarrantyText), In("@ItemsJson", itemsJson)
-                });
+                };
+                System.Data.DataTable dt;
+                try
+                {
+                    // the additional parts go only when sent, so a page without them keeps the quotation's list
+                    dt = await GetDataTableAsync("crm.sp_Quotation_Save", (dto.OptionalItems == null
+                        ? parameters : parameters.Append(In("@OptionalItems", dto.OptionalItems))).ToArray());
+                }
+                catch (Microsoft.Data.SqlClient.SqlException e) when (e.Number == 8144 && dto.OptionalItems != null)
+                {
+                    // a company database without script 39 has no list: an empty one saves as before
+                    if (dto.OptionalItems.Length > 0) return ApiResponse<int>.Fail(OptionalItemsNotInstalled);
+                    dt = await GetDataTableAsync("crm.sp_Quotation_Save", parameters.ToArray());
+                }
                 var saved = Answer(dt);
                 if (saved.Success) await LinkCustomer(userId, isManager, companyId, dto.LeadId, dto.CustomerGstin);
                 return ToResponse(saved);

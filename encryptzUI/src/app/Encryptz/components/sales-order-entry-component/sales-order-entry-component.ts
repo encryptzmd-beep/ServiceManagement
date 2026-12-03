@@ -725,6 +725,7 @@ export class SalesOrderEntryComponent implements OnInit {
     const despatch = this.detail()?.despatches?.[0];
     return {
       title: 'TAX INVOICE',
+      metaTitle: 'Invoice Details',
       metaRows: [
         { label: 'Invoice No.', value: this.orderNo() },
         { label: 'Reference / PO', value: this.referenceNo },
@@ -733,6 +734,16 @@ export class SalesOrderEntryComponent implements OnInit {
         { label: 'Payment Mode', value: this.paymentMode },
         { label: 'Place of Supply', value: this.state },
         { label: 'Status', value: this.status() },
+        ...(despatch ? [{ label: 'Despatch', value: `${despatch.despatchNo} · ${this.showPrintDate(String(despatch.despatchDate))}` }] : []),
+      ],
+      // the blue template: what the customer needs, without the blank rows
+      detailRows: [
+        { label: 'Invoice No.', value: this.orderNo() },
+        ...(this.referenceNo?.trim() ? [{ label: 'Reference / PO', value: this.referenceNo }] : []),
+        { label: 'Invoice Date', value: this.showPrintDate(this.orderDate) },
+        { label: 'Payment Due', value: this.showPrintDate(this.paymentDueDate) },
+        ...(this.paymentMode?.trim() ? [{ label: 'Payment Mode', value: this.paymentMode }] : []),
+        ...(this.state?.trim() ? [{ label: 'Place of Supply', value: this.state }] : []),
         ...(despatch ? [{ label: 'Despatch', value: `${despatch.despatchNo} · ${this.showPrintDate(String(despatch.despatchDate))}` }] : []),
       ],
       billTo: {

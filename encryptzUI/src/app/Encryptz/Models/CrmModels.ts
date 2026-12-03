@@ -240,6 +240,8 @@ export interface QuotationSaveDto {
   customerGstin?: string | null;
   pricesIncludeGst?: boolean;
   warrantyText?: string | null;
+  /** The IF REQUIRED parts, one per line: Description | Price | Quantity. Left out, the quotation keeps its list. */
+  optionalItems?: string | null;
   items: QuotationItemDto[];
 }
 
@@ -264,6 +266,8 @@ export interface QuotationDto {
   customerGstin?: string | null;
   pricesIncludeGst?: boolean;
   warrantyText?: string | null;
+  /** The quotation's own IF REQUIRED parts; null when the company database has no script 39. */
+  optionalItems?: string | null;
   status: string;
   createdAt: string;
   updatedAt: string;
