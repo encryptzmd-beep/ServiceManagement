@@ -1,4 +1,6 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { CompanyLogoService } from '../../Services/company-logo-service';
 import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { AuthService } from '../../Auth/auth-service';
@@ -19,6 +21,7 @@ describe('HeaderComponent', () => {
       imports: [HeaderComponent],
       providers: [
         provideRouter([]),
+        { provide: CompanyLogoService, useValue: { logo: signal(''), refresh: () => {} } },
         { provide: AuthService, useValue: {
           userName: () => 'Ann Lee',
           userRole: () => 'Admin',

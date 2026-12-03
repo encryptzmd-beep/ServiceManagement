@@ -1,5 +1,6 @@
 <div class="ca">
   <header class="ca-top">
+    @if (logo()) { <img class="ca-logo" [src]="logo()" [alt]="companyName + ' logo'" /> }
     <div class="ca-brand">{{ companyFirst }} <span>{{ companyRest }}</span></div>
     <span class="ca-grow"></span>
     <button type="button" class="ca-btn" (click)="backToApps()">

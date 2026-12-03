@@ -5,6 +5,7 @@ import { AppToastComponent } from '../app-toast-component/app-toast-component';
 import { CompanyAccessApi } from './company-access';
 import { SettingChoice } from '../shared/quotation-defaults';
 import { PRINT_TEMPLATE_CHOICES } from '../shared/document-print/document-print';
+import { CompanyLogoService } from '../../Services/company-logo-service';
 import { OptionalItemsEditorComponent, optionalItemsProblem } from '../shared/optional-items/optional-items-editor';
 
 type FieldKind = 'text' | 'area' | 'image' | 'mode' | 'choice' | 'parts';
@@ -73,6 +74,7 @@ const MAX_IMAGE_LENGTH = 1_572_864;
 export class CompanyPrintSettingsComponent implements OnInit {
   private api = inject(CompanyAccessApi);
   private destroyRef = inject(DestroyRef);
+  private companyLogo = inject(CompanyLogoService);
 
   readonly sections = PRINT_SECTIONS.filter(s => !s.hidden);
   loading = signal(true);
@@ -164,6 +166,7 @@ export class CompanyPrintSettingsComponent implements OnInit {
         if (!res.success) { this.saveError.set(res.message || 'The print settings could not be saved'); return; }
         this.saved.update(v => ({ ...v, ...sent }));
         this.toast.set('Print settings saved');
+        if ('Print.CompanyLogo' in sent) this.companyLogo.refresh();
         clearTimeout(this.toastTimer);
         this.toastTimer = setTimeout(() => this.toast.set(''), 3200);
       },

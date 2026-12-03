@@ -4,6 +4,7 @@
       <span class="material-icons">menu</span>
     </button>
     <div class="brand">
+  @if (logo()) { <img class="brand-logo" [src]="logo()" [alt]="companyName + ' logo'" /> }
   <span class="brand-text">
     {{ companyName }}
     <span class="brand-accent">{{ companySuffix }}</span>

@@ -1,4 +1,6 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { CompanyLogoService } from '../../Services/company-logo-service';
 import { of } from 'rxjs';
 import { CompanyAccessApi } from './company-access';
 import { CompanyPrintSettingsComponent } from './company-print-settings';
@@ -8,7 +10,7 @@ describe('CompanyPrintSettingsComponent', () => {
     const savePrintSettings = vi.fn(() => of({ success: true, message: '', data: true }));
     TestBed.configureTestingModule({
       imports: [CompanyPrintSettingsComponent],
-      providers: [{ provide: CompanyAccessApi, useValue: {
+      providers: [{ provide: CompanyLogoService, useValue: { logo: signal(''), refresh: () => {} } }, { provide: CompanyAccessApi, useValue: {
         printSettings: () => of({ success: true, message: '', data: { 'Print.BankName': 'Old bank', 'Print.CompanyLogo': 'data:image/png;base64,AAAA' } }),
         savePrintSettings,
       } }],

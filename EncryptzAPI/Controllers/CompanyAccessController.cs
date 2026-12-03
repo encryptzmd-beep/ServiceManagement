@@ -1,5 +1,7 @@
 using System.Security.Claims;
+using EncryptzBL.Common.Tenant;
 using EncryptzBL.DTO_s;
+using EncryptzBL.Infrastructure.Settings.Modules;
 using EncryptzBL.Infrastructure.User.Modules;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -48,6 +50,25 @@ namespace EncryptzAPI.Controllers
         [HttpPut("print-settings")]
         public async Task<IActionResult> SavePrintSettings([FromBody] SavePrintSettingsRequest req)
             => Ok(await _service.SavePrintSettings(req, Actor()));
+
+        /// <summary>
+        /// The company logo of Print Settings for the header of every signed-in screen, or '' when there is none.
+        /// Any member of the company may read it: it is the logo, not the other print settings.
+        /// </summary>
+        [HttpGet("logo")]
+        public async Task<IActionResult> GetLogo([FromServices] ISettingsService settings)
+        {
+            try
+            {
+                var logo = (await settings.GetAll("Print")).FirstOrDefault(r => r.SettingKey == "Print.CompanyLogo")?.SettingValue;
+                var shown = !string.IsNullOrEmpty(logo) && PrintSettingRules.Problem("Print.CompanyLogo", logo, "image") == null ? logo : "";
+                return Ok(ApiResponse<string>.Ok(shown));
+            }
+            catch (Microsoft.Data.SqlClient.SqlException)
+            {
+                return Ok(ApiResponse<string>.Ok(""));   // a company database without print settings: the header shows the name
+            }
+        }
 
         /// <summary>Who is calling and for which company: from the token, never from the body.</summary>
         private PlatformActor Actor() => new()

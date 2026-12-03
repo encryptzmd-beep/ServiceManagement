@@ -327,3 +327,10 @@
   .mod-btn { padding: 0 6px; }
 }
 .mod-menu-error { color: #b42323; }
+
+/* the company logo of Print Settings, before the name */
+.brand-logo {
+  display: block; flex: none; max-height: 34px; max-width: 150px; width: auto; height: auto; object-fit: contain;
+  padding-right: 10px; border-right: 1px solid #e2e8f0;
+}
+@media (max-width: 599px) { .brand-logo { max-width: 100px; max-height: 26px; padding-right: 0; border-right: 0; } }

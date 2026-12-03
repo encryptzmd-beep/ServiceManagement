@@ -5,6 +5,7 @@ import { WalletChipComponent } from '../wallet-chip-component/wallet-chip-compon
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../Auth/auth-service';
+import { CompanyLogoService } from '../../Services/company-logo-service';
 import { LocationDto, ModuleDto } from '../../Models/ApiModels';
 import { moduleLanding, moduleRoute } from '../shared/module-route';
 import { branchToEnter } from '../../Auth/scope-flow';
@@ -19,6 +20,8 @@ import { apiErrorMessage } from '../../Auth/api-error';
 })
 export class HeaderComponent implements OnInit {
   auth = inject(AuthService);
+  /** The company logo of Print Settings, beside the name. */
+  readonly logo = inject(CompanyLogoService).logo;
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
   toggleSidebar = output<void>();
