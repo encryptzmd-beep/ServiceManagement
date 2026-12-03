@@ -3,23 +3,55 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CustomerAuthService, CustomerTenantProject } from '../../Services/customer-auth-service';
+import { AuthIllustrationComponent } from '../shared/auth-illustration/auth-illustration';
 import { apiErrorMessage } from '../../Auth/api-error';
 
 
 @Component({
   selector: 'app-customer-login',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, AuthIllustrationComponent],
   template: `
 
-    <main class="page">
-      <div class="card">
+    <main class="auth-split">
+      <aside class="auth-aside">
+        <div class="aside-inner">
+          @if (logo()) {
+            <img class="aside-logo" [src]="logo()" [alt]="tenantCompanyName() + ' logo'" />
+          } @else {
+            <span class="aside-initial" aria-hidden="true">{{ initial() }}</span>
+          }
+          @if (tenantCompanyName() !== 'Customer Portal') { <p class="aside-eyebrow">Customer portal</p> }
+          <p class="aside-name">{{ tenantCompanyName() }}</p>
+          <div class="aside-feature">
+            <p class="aside-headline">Every service request, from booking to <span>done.</span></p>
+            <app-auth-illustration class="aside-art" />
+            <ul class="aside-points">
+              <li><span class="aside-icon"><span class="material-icons" aria-hidden="true">build</span></span>Book a service or raise a complaint</li>
+              <li><span class="aside-icon"><span class="material-icons" aria-hidden="true">timeline</span></span>Follow every request until it is done</li>
+              <li><span class="aside-icon"><span class="material-icons" aria-hidden="true">receipt_long</span></span>See your quotations and bills</li>
+            </ul>
+          </div>
+        </div>
+      </aside>
 
-        <div class="brand">
-          <div class="brand-icon">{{ (tenantCompanyName() || 'C').charAt(0) }}</div>
-          <span class="brand-name">{{ tenantCompanyName() }}</span>
+      <section class="auth-main">
+      <header class="auth-mhead">
+        <p class="mhead-eyebrow">{{ tenantCompanyName() }}</p>
+        <p class="mhead-title">Every service request, from booking to <span>done.</span></p>
+      </header>
+      <div class="card auth-card">
+
+        <div class="auth-brand">
+          @if (logo()) {
+            <img class="auth-logo" [src]="logo()" [alt]="tenantCompanyName() + ' logo'" />
+          } @else {
+            <span class="brand-icon" aria-hidden="true">{{ initial() }}</span>
+          }
+          <span class="auth-brand-name">{{ tenantCompanyName() }}</span>
         </div>
 
+        <span class="auth-hero" aria-hidden="true"><span class="material-icons">lock_open</span></span>
         <h1 class="heading">Welcome back</h1>
         <p class="subheading">Sign in to your customer portal</p>
 
@@ -44,9 +76,6 @@ import { apiErrorMessage } from '../../Auth/api-error';
             @if (tenantError()) { <div class="error-hint">{{ tenantError() }}</div> }
           </div>
         } @else {
-          <div class="tenant-current">
-            <span>{{ tenantCompanyName() }}</span>
-          </div>
 
         @if (errorMessage()) {
           <div class="alert-error">
@@ -145,7 +174,7 @@ import { apiErrorMessage } from '../../Auth/api-error';
           <button
             type="submit"
             class="login-btn"
-            [disabled]="loginForm.invalid || isLoading()"
+            [disabled]="isLoading()"
           >
             @if (isLoading()) {
               <span class="spinner"></span>
@@ -162,6 +191,8 @@ import { apiErrorMessage } from '../../Auth/api-error';
         <p class="register">Don't have an account? <a [routerLink]="registerUrl()">Register here</a></p>
 
       </div>
+      <p class="auth-foot">© {{ year }} {{ tenantCompanyName() }}</p>
+      </section>
     </main>
 
     @if (forgotPasswordOpen()) {
@@ -216,6 +247,10 @@ export class CustomerLoginComponent implements OnInit {
   forgotOtp = '';
   forgotNewPassword = '';
   tenantCompanyName = signal('Customer Portal');
+  readonly year = new Date().getFullYear();
+  /** The company logo of Print Settings; the initial shows until it loads, or when there is none. */
+  readonly logo = this.authService.tenantLogo;
+  initial(): string { return (this.tenantCompanyName() || 'C').trim().charAt(0).toUpperCase(); }
   tenantSelected = signal(false);
   tenantProjects = signal<CustomerTenantProject[]>([]);
   tenantLoading = signal(false);
@@ -235,6 +270,7 @@ export class CustomerLoginComponent implements OnInit {
     if (!this.authService.hasTenantProject()) return;
 
     this.tenantSelected.set(true);
+    this.authService.loadTenantLogo();
     const savedName = localStorage.getItem('customer_company_name');
     if (savedName) this.tenantCompanyName.set(savedName);
 
@@ -279,6 +315,7 @@ export class CustomerLoginComponent implements OnInit {
     this.authService.setTenantProject(selected, this.companyCode);
     this.tenantCompanyName.set(selected.companyName);
     this.tenantSelected.set(true);
+    this.authService.loadTenantLogo();
     this.tenantError.set('');
   }
 

@@ -15,6 +15,8 @@ namespace EncryptzBL.Infrastructure.Customer.Modules
         Task<ApiResponse<string>> UploadProductImage(int userId, int productId, string imagePath, string imageType);
         Task<ApiResponse<List<ProductMasterDto>>> GetProductMaster(string search, string category);
         Task<ApiResponse<List<string>>> GetComplaintCategories();
+        /// <summary>The company logo of Print Settings, for the portal sign-in page; null when there is none.</summary>
+        Task<string?> GetPortalLogo();
         Task<ApiResponse<string>> RequestCustomerPasswordReset(string email);
         Task<ApiResponse<string>> ResetCustomerPassword(string email, string otpCode, string newPassword);
         Task<ApiResponse<dynamic>> CreateComplaint(int userId, ComplaintCreateDto dto);
