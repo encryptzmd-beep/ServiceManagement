@@ -3,7 +3,7 @@
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** A part of a file name: letters and digits kept (any script), every other run of characters one hyphen. */
-const part = (value: string | null | undefined): string =>
+export const part = (value: string | null | undefined): string =>
   (value ?? '').normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '');
 
 /**
@@ -16,12 +16,12 @@ export function quotationWhatsAppFileName(quotationNo: string, revisionNo: numbe
   return `${[no || 'Quotation', name].filter(Boolean).join('_')}.pdf`;
 }
 
-const day = (value: string | null | undefined): string => {
+export const day = (value: string | null | undefined): string => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(value ?? '');
   return m ? `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}` : '';
 };
 
-const rupees = (n: number | null | undefined): string =>
+export const rupees = (n: number | null | undefined): string =>
   `Rs. ${(n ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 /** The message the chat opens with; the person attaches the downloaded PDF and presses Send. */

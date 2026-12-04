@@ -282,3 +282,11 @@ table.lines {
 /* the customer and product lists must not be cut by the card or the scrolling table while they are open */
 .card:has(.ac.open), .card:has(.customer-dropdown), .table-scroll:has(.ac.open) { overflow: visible; }
 .lines-table td app-autocomplete, td > app-autocomplete { display: block; min-width: 240px; }
+
+// Send via WhatsApp, as on a quotation
+.so-whatsapp { color: #128C4A; border-color: #9fd8b5; &:hover:not(:disabled) { background: #effaf3; } }
+.so-wa-icon { width: 17px; height: 17px; flex: 0 0 auto; }
+@media (max-width: 640px) {
+  .so-header-actions { width: 100%; flex-wrap: wrap; }
+  .so-header-actions .btn-outline { flex: 1 1 160px; min-height: 44px; }
+}
