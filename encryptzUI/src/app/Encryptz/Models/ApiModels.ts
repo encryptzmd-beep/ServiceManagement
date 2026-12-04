@@ -763,7 +763,8 @@ export interface TechnicianUpdateDto {
   profileId: number;
   specialization: string;
   experienceYears: number;
-  certificationDetails: string;
+  /** null: keep the saved certification (the Technicians screen does not show it) */
+  certificationDetails: string | null;
   maxDailyAssignments: number;
   availabilityStatus: number;
 }

@@ -117,6 +117,12 @@
               <button appRight="edit" appRightMenu="/technicians/list" class="fx-action-btn" (click)="editTech(tech); $event.stopPropagation()" title="Edit">
                 <span class="material-icons">edit</span>
               </button>
+              <button *ngIf="tech.isActive" appRight="edit" appRightMenu="/technicians/list" class="fx-action-btn is-danger" (click)="setActive(tech, false); $event.stopPropagation()" title="Deactivate">
+                <span class="material-icons">person_off</span>
+              </button>
+              <button *ngIf="!tech.isActive" appRight="edit" appRightMenu="/technicians/list" class="fx-action-btn" (click)="setActive(tech, true); $event.stopPropagation()" title="Activate">
+                <span class="material-icons">person_add</span>
+              </button>
             </div>
           </div>
         </div>

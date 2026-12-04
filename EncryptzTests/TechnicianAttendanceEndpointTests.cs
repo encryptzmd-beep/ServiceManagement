@@ -67,10 +67,10 @@ namespace EncryptzTests
             var c = Controller("TechnicianController");
             var list = Attributes(c, "GetAttendanceRules");
             Assert.Contains("[HttpGet(\"attendance-required\")]", list);
-            Assert.Contains("[Authorize(Roles = \"Admin,Manager\")]", list);
+            Assert.Contains("[Authorize(Roles = \"Admin,CompanyAdmin,ServiceManager,Manager\")]", list);
             var set = Attributes(c, "SetAttendanceRequired");
             Assert.Contains("[HttpPut(\"attendance-required\")]", set);
-            Assert.Contains("[Authorize(Roles = \"Admin,Manager\")]", set);
+            Assert.Contains("[Authorize(Roles = \"Admin,CompanyAdmin,ServiceManager,Manager\")]", set);
             var mine = Attributes(c, "GetMyAttendanceRule");
             Assert.Contains("[HttpGet(\"my-attendance-rule\")]", mine);
             Assert.DoesNotContain("Authorize(Roles", mine);

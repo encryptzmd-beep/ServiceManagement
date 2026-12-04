@@ -927,7 +927,8 @@ namespace EncryptzBL.DTO_s
         public int ProfileId { get; set; }
         public string Specialization { get; set; } = null!;
         public int ExperienceYears { get; set; }
-        public string CertificationDetails { get; set; } = null!;
+        /// <summary>Null: keep the saved certification (the Technicians screen does not show it).</summary>
+        public string? CertificationDetails { get; set; }
         public int MaxDailyAssignments { get; set; }
         public int AvailabilityStatus { get; set; }
     }

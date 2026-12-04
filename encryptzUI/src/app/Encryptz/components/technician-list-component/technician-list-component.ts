@@ -100,7 +100,7 @@ editTech(tech: TechnicianListItem) {
     profileId: tech.profileId,
     specialization: tech.specialization,
     experienceYears: tech.experienceYears,
-    certificationDetails: '',
+    certificationDetails: null,   // keep the saved one
     maxDailyAssignments: tech.maxDailyAssignments,
     availabilityStatus:
       !tech.isActive ? 4 :
@@ -111,15 +111,38 @@ editTech(tech: TechnicianListItem) {
   this.showEditModal = true;
 }
 
-  async deleteTech(tech: TechnicianListItem) {
-    if ((await this.dialog.confirm(`Deactivate ${tech.fullName}?`))) {
-      this.techService.deleteTechnicianFilter(tech.profileId).subscribe({ next: () => this.loadData() });
-    }
+  /**
+   * Deactivate / activate from the card. Goes through the same update as Edit > Status "Inactive"
+   * (sp_Technician_Update), which also turns the technician's company access off or on;
+   * the delete API (sp_Technician_Delete) changes the profile only.
+   */
+  async setActive(tech: TechnicianListItem, active: boolean) {
+    const ok = await this.dialog.confirm(active
+      ? { message: `Activate ${tech.fullName}? They can be assigned jobs again.`, okText: 'Activate' }
+      : { message: `Deactivate ${tech.fullName}? They will no longer be assigned jobs${tech.hasLogin === false ? '' : ' or be able to sign in'}.`, kind: 'danger', okText: 'Deactivate' });
+    if (!ok) return;
+
+    this.techService.updateTechnician({
+      profileId: tech.profileId,
+      specialization: tech.specialization,
+      experienceYears: tech.experienceYears,
+      certificationDetails: null,   // keep the saved one
+      maxDailyAssignments: tech.maxDailyAssignments,
+      availabilityStatus: active ? 1 : 4
+    }).subscribe({
+      next: () => this.loadData(),
+      error: (err) => this.dialog.alert(err?.error?.message
+        || (err?.status === 403 ? 'You do not have permission to change technicians' : 'Could not update technician'))
+    });
   }
 
   saveTechnician() {
     if (this.showEditModal) {
-      this.techService.updateTechnician(this.formData).subscribe({ next: () => { this.closeModals(); this.loadData(); } });
+      this.techService.updateTechnician(this.formData).subscribe({
+        next: () => { this.closeModals(); this.loadData(); },
+        error: (err) => this.dialog.alert(err?.error?.message
+          || (err?.status === 403 ? 'You do not have permission to edit technicians' : 'Could not update technician'))
+      });
     } else {
       // with an email the technician is a login user (main DB); without one they get no login
       // and the back office works their jobs, so the mobile number must be a real one

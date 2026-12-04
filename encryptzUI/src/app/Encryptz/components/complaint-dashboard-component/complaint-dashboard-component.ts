@@ -17,6 +17,7 @@ import { ComplaintDetailPopupComponent } from "../complaint-detail-popup-compone
 import { Router } from '@angular/router';
 import { attentionItems, kpiCards } from './attention';
 import { QuickAddedTechnician, TechnicianQuickAddComponent } from '../shared/technician-quick-add/technician-quick-add';
+import { activeOnly } from '../shared/active-technicians';
 
 interface TileConfig {
   key: string; label: string; statusId?: number; isSpare?: boolean;
@@ -512,7 +513,7 @@ get pagedItems(): any[] {
     this.techErr.set(false);
     this.technicians.set([]);
     this.api.getTechnicians().subscribe({
-      next: (d: any) => this.technicians.set(d.items || d || []),
+      next: (d: any) => this.technicians.set(activeOnly(d.items || d || [])),
       error: () => this.techErr.set(true),
     });
   }
@@ -529,7 +530,7 @@ get pagedItems(): any[] {
     this.techFilter = null;
     this.api.getTechnicians().subscribe({
       next: (d: any) => {
-        const list = d.items || d || [];
+        const list = activeOnly(d.items || d || []);
         this.technicians.set(list);
         const added = list.find((x: any) => x.profileId === t.profileId)
           ?? list.find((x: any) => (x.mobileNumber || '').endsWith(t.mobileNumber));
