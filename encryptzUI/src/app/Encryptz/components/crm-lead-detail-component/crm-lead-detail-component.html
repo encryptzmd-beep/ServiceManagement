@@ -23,7 +23,7 @@
           @if (isManager()) { <button type="button" class="crm-btn crm-reassign" (click)="open('reassign')">Reassign</button> }
           <button appRight="create" appRightMenu="/sales/quotations" type="button" class="crm-btn" (click)="newQuotation()">New quotation</button>
           @if (showConvert()) {
-            <button appRight="edit" appRightMenu="/crm/leads" type="button" class="crm-btn primary crm-convert" [disabled]="busy() || !canConvert()"
+            <button appRight="create" appRightMenu="/sales/orders" type="button" class="crm-btn primary crm-convert" [disabled]="busy() || !canConvert()"
               [attr.aria-describedby]="canConvert() ? null : 'ld-convert-hint'" (click)="openConvert()"><span class="material-icons" aria-hidden="true">shopping_cart_checkout</span>Convert to sales order</button>
           }
         }

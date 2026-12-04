@@ -27,6 +27,11 @@ namespace EncryptzTests
                     ? new ProjectScope { ProjectKey = "KNOWN", CompanyId = 7, ProjectId = 3, DefaultLocationId = 9 }
                     : null);
 
+            public Task<ProjectScope?> GetProjectScopeByLinkCodeAsync(string code)
+                => Task.FromResult(code == "Ab3dEf7hJk9mNp2q"
+                    ? new ProjectScope { ProjectKey = "KNOWN", CompanyId = 7, CompanyName = "NNV", ProjectId = 3, DefaultLocationId = 9 }
+                    : null);
+
             public void Evict(string projectKey) { }
         }
 
@@ -125,6 +130,43 @@ namespace EncryptzTests
             Assert.Equal(7, r.Tenant.CompanyId);
             Assert.Equal(3, r.Tenant.ProjectId);
             Assert.Equal(9, r.Tenant.LocationId);
+        }
+
+        [Fact]
+        public async Task An_anonymous_request_is_routed_by_a_link_code_and_marked()
+        {
+            var r = await Run(null, http => http.Request.Headers["X-Link-Code"] = " Ab3dEf7hJk9mNp2q ");
+
+            Assert.True(r.NextCalled);
+            Assert.True(r.Tenant.ViaLinkCode);
+            Assert.Equal("conn:KNOWN", r.Tenant.ServiceDbConnectionString);
+            Assert.Equal(7, r.Tenant.CompanyId);
+            Assert.Equal("NNV", r.Tenant.CompanyName);
+            Assert.Equal(9, r.Tenant.LocationId);
+        }
+
+        [Fact]
+        public async Task A_link_code_wins_over_a_key_header_beside_it()
+        {
+            // the old key header still sent by the page must not turn a bad code into another company's request
+            var r = await Run(null, http =>
+            {
+                http.Request.Headers["X-Link-Code"] = "WrongCode1234567";
+                http.Request.Headers["X-Project-Key"] = "KNOWN";
+            });
+
+            Assert.True(r.NextCalled);
+            Assert.False(r.Tenant.IsResolved);
+            Assert.False(r.Tenant.ViaLinkCode);
+            Assert.Empty(r.Resolver.Asked);
+        }
+
+        [Fact]
+        public async Task A_key_header_is_never_marked_as_a_link_code()
+        {
+            var r = await Run(null, http => http.Request.Headers["X-Tenant-Key"] = "KNOWN");
+            Assert.True(r.Tenant.IsResolved);
+            Assert.False(r.Tenant.ViaLinkCode);
         }
 
         [Fact]

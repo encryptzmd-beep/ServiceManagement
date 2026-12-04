@@ -123,4 +123,12 @@ export class CompanyAccessApi {
   setManager(userId: number, enabled: boolean): Observable<ApiResponse<boolean>> {
     return this.http.post<ApiResponse<boolean>>(`${this.url}/managers`, { userId, enabled });
   }
+  /** The random code of the company's quick complaint and customer portal links. */
+  customerLinks(): Observable<ApiResponse<{ code: string }>> {
+    return this.http.get<ApiResponse<{ code: string }>>(`${this.url}/customer-links`);
+  }
+  /** A new code: the links handed out so far stop working. */
+  renewCustomerLinks(): Observable<ApiResponse<{ code: string }>> {
+    return this.http.post<ApiResponse<{ code: string }>>(`${this.url}/customer-links/renew`, {});
+  }
 }

@@ -4,32 +4,26 @@ import { isPlatformBrowser } from '@angular/common';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { AuthService } from './auth-service';
-import { environment } from '../../../environments/environment';
 
 const PROJECT_KEY_STORAGE = 'customer_project_key';
 
-/**
- * Project the customer portal talks to. Customers have no company/project picker:
- * the portal link names the project (?project=KEY, remembered for the browser),
- * otherwise the configured default is used.
- */
-function customerProjectKey(): string {
-  const fromUrl = new URLSearchParams(window.location.search).get('project');
-  if (fromUrl) {
-    const current = localStorage.getItem(PROJECT_KEY_STORAGE);
-    if (current && current !== fromUrl) {
-      localStorage.removeItem('customer_token');
-      localStorage.removeItem('customer_data');
-      localStorage.removeItem('customer_menus');
-    }
-    localStorage.setItem(PROJECT_KEY_STORAGE, fromUrl);
-    return fromUrl;
-  }
-  const stored = localStorage.getItem(PROJECT_KEY_STORAGE);
-  if (stored) return stored;
+/** The quick complaint page: opened by a customer link, never signed in. */
+export const isPublicComplaintPage = (pathname: string) => /^\/customer\/public-complaint\/?$/.test(pathname);
 
-  const sharedTenantEntry = /^\/customer\/(login|register)(?:\/[^/]+)?\/?$/.test(window.location.pathname);
-  return sharedTenantEntry ? '' : environment.customerProjectKey || '';
+/**
+ * What names the company on an anonymous customer call.
+ * - The quick complaint page: only the random code of its link (?c=), sent as X-Link-Code. No key, no token:
+ *   a token or a key would let the server pick a company the link did not name.
+ * - The portal: the company chosen at sign-in (by its link's code or its company code), kept in the browser.
+ * The URL's ?project= and a configured default company are no longer read: the keys run in order, so a
+ * changed digit opened another company.
+ */
+export function customerCompanyHeaders(pathname: string, search: string, storedKey: string | null): Record<string, string> {
+  if (isPublicComplaintPage(pathname)) {
+    const code = new URLSearchParams(search).get('c')?.trim();
+    return code ? { 'X-Link-Code': code } : {};
+  }
+  return storedKey ? { 'X-Project-Key': storedKey } : {};
 }
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
@@ -38,14 +32,16 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   const auth = inject(AuthService);
   const router = inject(Router);
-  const isTenantResolverRequest = req.url.toLowerCase().includes('/api/auth/customer/resolve-tenant');
+  const url = req.url.toLowerCase();
+  const isTenantResolverRequest = url.includes('/api/auth/customer/resolve-tenant') || url.includes('/api/auth/customer/resolve-link');
+  const publicComplaint = isPublicComplaintPage(window.location.pathname);
 
   const isCustomerRequest = !isTenantResolverRequest && (
-    req.url.toLowerCase().includes('/api/customer') ||
+    url.includes('/api/customer') ||
     router.url.startsWith('/customer') ||
     window.location.pathname.startsWith('/customer'));
 
-  const token = isTenantResolverRequest
+  const token = isTenantResolverRequest || publicComplaint
     ? null
     : isCustomerRequest
     ? localStorage.getItem('customer_token')
@@ -58,10 +54,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   }
 
   // Public customer calls (register, login, public complaint) carry no token yet:
-  // the API picks the project database from this header. Ignored once logged in.
+  // the API picks the company's database from these headers. Ignored once logged in.
   if (isCustomerRequest) {
-    const projectKey = customerProjectKey();
-    if (projectKey) headers['X-Project-Key'] = projectKey;
+    Object.assign(headers, customerCompanyHeaders(window.location.pathname, window.location.search, localStorage.getItem(PROJECT_KEY_STORAGE)));
   }
 
   if (Object.keys(headers).length > 0) {

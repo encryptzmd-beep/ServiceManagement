@@ -103,6 +103,34 @@ namespace EncryptzBL.Infrastructure.Sales.Modules
             };
         }
 
+        /// <summary>A customer's quotations, sales orders and complaints with their technicians (40_Customer_History.sql).</summary>
+        public async Task<ApiResponse<CustomerHistoryDto>> CustomerHistory(int customerId)
+        {
+            if (customerId <= 0) return ApiResponse<CustomerHistoryDto>.Fail("Select a customer.");
+            DataSet ds;
+            try
+            {
+                ds = await GetDataSetAsync("sp_Customer_History", new[] { SqlParameterHelper.Input("@CustomerId", customerId) });
+            }
+            catch (SqlException ex) when (ex.Number == 2812 || ex.Number == 208)
+            {
+                return ApiResponse<CustomerHistoryDto>.Fail("The customer history needs script 40 (40_Customer_History.sql) in this company database.");
+            }
+
+            var history = new CustomerHistoryDto { CustomerId = customerId };
+            if (ds.Tables.Count > 0) history.Quotations = ds.Tables[0].ToList<CustomerHistoryQuotationDto>();
+            if (ds.Tables.Count > 1) history.Orders = ds.Tables[1].ToList<CustomerHistoryOrderDto>();
+            if (ds.Tables.Count > 2) history.Complaints = ds.Tables[2].ToList<CustomerHistoryComplaintDto>();
+            if (ds.Tables.Count > 3 && ds.Tables[3].Rows.Count > 0)
+            {
+                var t = ds.Tables[3].Rows[0];
+                history.TotalQuotations = Convert.ToInt32(t["TotalQuotations"]);
+                history.TotalOrders = Convert.ToInt32(t["TotalOrders"]);
+                history.TotalComplaints = Convert.ToInt32(t["TotalComplaints"]);
+            }
+            return ApiResponse<CustomerHistoryDto>.Ok(history);
+        }
+
         public async Task<List<CustomerMatchDto>> CustomerMatches(string? mobile, string? gstin, int? excludeCustomerId = null)
         {
             var m = SalesInputRules.NormalizeMobile(mobile);

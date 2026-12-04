@@ -12,6 +12,17 @@ export interface CustomerTenantProject {
 }
 
 
+/**
+ * The other portal entry page (sign-in ↔ registration) for the company chosen: by its link's code (?c=),
+ * else its company code. A ?project= key is never put in a link: the keys run in order.
+ */
+export function customerEntryUrl(page: 'login' | 'register', companyCodeInPath: string | null): string {
+  const linkCode = localStorage.getItem('customer_link_code');
+  if (linkCode) return `/customer/${page}?c=${encodeURIComponent(linkCode)}`;
+  const companyCode = companyCodeInPath || localStorage.getItem('customer_company_code');
+  return companyCode ? `/customer/${page}/${encodeURIComponent(companyCode)}` : `/customer/${page}`;
+}
+
 /** The sign-in logo kept for the session, with the project it belongs to. */
 const LOGO_KEY = 'customer_company_logo';
 
@@ -33,7 +44,7 @@ export class CustomerAuthService {
 
   /** Loads the logo of the company the portal is opened for; kept for the session, per project. */
   loadTenantLogo(): void {
-    const key = localStorage.getItem('customer_project_key') || new URLSearchParams(window.location.search).get('project') || '';
+    const key = localStorage.getItem('customer_project_key') || '';
     if (!key) return;
     this.http.get<ApiResponse<string>>(`${this.apiUrl}/tenant-logo`).subscribe({
       next: res => {
@@ -54,6 +65,14 @@ export class CustomerAuthService {
 
   getTenantCompanyName(): Observable<ApiResponse<string>> {
     return this.http.get<ApiResponse<string>>(`${this.apiUrl}/tenant-info`);
+  }
+
+  /** The company of a customer portal link's random code (/customer/login?c=), in the shape of resolveTenant. */
+  resolveLink(code: string): Observable<ApiResponse<CustomerTenantProject[]>> {
+    return this.http.get<ApiResponse<CustomerTenantProject[]>>(
+      `${environment.apiUrl}/api/auth/customer/resolve-link`,
+      { params: { code: code.trim() } }
+    );
   }
 
   resolveTenant(companyCode: string): Observable<ApiResponse<CustomerTenantProject[]>> {
@@ -80,22 +99,24 @@ export class CustomerAuthService {
     });
   }
 
+  /** A company was chosen in this tab: by its link's code (?c=) or its company code. A ?project= key is not read: the keys run in order. */
   hasTenantProject(): boolean {
-    return !!new URLSearchParams(window.location.search).get('project')
-      || sessionStorage.getItem('customer_tenant_selected') === 'true';
+    return sessionStorage.getItem('customer_tenant_selected') === 'true';
   }
 
-  setTenantProject(project: CustomerTenantProject, companyCode = ''): void {
+  setTenantProject(project: CustomerTenantProject, companyCode = '', linkCode = ''): void {
     const currentProjectKey = localStorage.getItem('customer_project_key');
     if (currentProjectKey && currentProjectKey !== project.projectKey) this.clearSession();
 
     const url = new URL(window.location.href);
     url.searchParams.delete('project');
+    url.searchParams.delete('c');
     window.history.replaceState({}, '', url.toString());
     localStorage.setItem('customer_project_key', project.projectKey);
     localStorage.setItem('customer_company_name', project.companyName);
     this.tenantName.set(project.companyName);
     if (companyCode) localStorage.setItem('customer_company_code', companyCode);
+    if (linkCode) localStorage.setItem('customer_link_code', linkCode);
     sessionStorage.setItem('customer_tenant_selected', 'true');
   }
 
@@ -105,6 +126,7 @@ export class CustomerAuthService {
     localStorage.removeItem('customer_company_name');
     this.tenantName.set('');
     localStorage.removeItem('customer_company_code');
+    localStorage.removeItem('customer_link_code');
     sessionStorage.removeItem('customer_tenant_selected');
     sessionStorage.removeItem(LOGO_KEY);
     this.tenantLogo.set('');

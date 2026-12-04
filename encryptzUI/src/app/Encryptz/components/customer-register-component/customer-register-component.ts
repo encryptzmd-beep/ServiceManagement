@@ -2,7 +2,7 @@ import { Component, signal, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { CustomerAuthService, CustomerTenantProject } from '../../Services/customer-auth-service';
+import { CustomerAuthService, CustomerTenantProject, customerEntryUrl } from '../../Services/customer-auth-service';
 import { AuthIllustrationComponent } from '../shared/auth-illustration/auth-illustration';
 
 
@@ -394,11 +394,16 @@ export class CustomerRegisterComponent implements OnInit {
   companyCode = '';
   selectedProjectKey = '';
 
+  /** The random code of the company's customer link (/customer/register?c=), when opened by one. */
+  linkCode = '';
+
   ngOnInit() {
     this.resetForm();
+    const linkCode = new URLSearchParams(window.location.search).get('c')?.trim();
     const companyCode = this.route.snapshot.paramMap.get('companyCode');
-    if (companyCode) {
-      this.companyCode = companyCode;
+    if (linkCode || companyCode) {
+      this.linkCode = linkCode || '';
+      this.companyCode = linkCode ? '' : companyCode!;
       this.authService.clearTenantSelection();
       this.resolveTenant();
       return;
@@ -429,7 +434,8 @@ export class CustomerRegisterComponent implements OnInit {
   resolveTenant(): void {
     this.tenantLoading.set(true);
     this.tenantError.set('');
-    this.authService.resolveTenant(this.companyCode).subscribe({
+    const found = this.linkCode ? this.authService.resolveLink(this.linkCode) : this.authService.resolveTenant(this.companyCode);
+    found.subscribe({
       next: response => {
         this.tenantLoading.set(false);
         if (!response.success || !response.data?.length) {
@@ -449,7 +455,7 @@ export class CustomerRegisterComponent implements OnInit {
   useTenantProject(project?: CustomerTenantProject): void {
     const selected = project ?? this.tenantProjects().find(item => item.projectKey === this.selectedProjectKey);
     if (!selected) return;
-    this.authService.setTenantProject(selected, this.companyCode);
+    this.authService.setTenantProject(selected, this.companyCode, this.linkCode);
     this.tenantCompanyName.set(selected.companyName);
     this.tenantSelected.set(true);
     this.tenantError.set('');
@@ -457,11 +463,7 @@ export class CustomerRegisterComponent implements OnInit {
   }
 
   loginUrl(): string {
-    const companyCode = this.route.snapshot.paramMap.get('companyCode') || localStorage.getItem('customer_company_code');
-    if (companyCode) return `/customer/login/${encodeURIComponent(companyCode)}`;
-
-    const projectKey = new URLSearchParams(window.location.search).get('project');
-    return projectKey ? `/customer/login?project=${encodeURIComponent(projectKey)}` : '/customer/login';
+    return customerEntryUrl('login', this.route.snapshot.paramMap.get('companyCode'));
   }
 
   onSubmit() {

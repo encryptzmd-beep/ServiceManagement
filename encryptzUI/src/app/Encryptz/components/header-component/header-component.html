@@ -113,6 +113,11 @@
       <a routerLink="/select-company" class="dropdown-item">
         <span class="material-icons">apps</span> Apps &amp; companies
       </a>
+      @if (auth.selectedCompanyId()) {
+        <a class="dropdown-item customer-links-item" (click)="linksOpen.set(true)">
+          <span class="material-icons">link</span> Customer links
+        </a>
+      }
       <a class="dropdown-item" (click)="auth.logout()">
         <span class="material-icons">logout</span> Logout
       </a>
@@ -120,3 +125,14 @@
     }
   </div>
 </header>
+
+@if (linksOpen()) {
+  <div class="links-backdrop" (click)="linksOpen.set(false)">
+    <div class="links-dialog" role="dialog" aria-modal="true" aria-label="Customer links" (click)="$event.stopPropagation()">
+      <button type="button" class="links-close" aria-label="Close" (click)="linksOpen.set(false)">
+        <span class="material-icons" aria-hidden="true">close</span>
+      </button>
+      <app-company-customer-links [manage]="false" />
+    </div>
+  </div>
+}

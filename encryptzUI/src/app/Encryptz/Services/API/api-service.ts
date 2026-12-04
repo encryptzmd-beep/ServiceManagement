@@ -1132,6 +1132,11 @@ listCustomers(search: string | undefined, pageNumber: number, pageSize: number):
   return this.get<M.ApiResponse<M.PagedResult<M.CustomerListItem>>>('Sales/customers/list', { search, pageNumber, pageSize });
 }
 
+/** A customer's history: quotations, sales orders and complaints with their technicians. */
+customerHistory(customerId: number): Observable<M.ApiResponse<M.CustomerHistory>> {
+  return this.get<M.ApiResponse<M.CustomerHistory>>(`Sales/customers/${customerId}/history`);
+}
+
 /** The customers that are the same party (same mobile or same GSTIN): the warning before a new customer is made. */
 customerMatches(mobile: string | null | undefined, gstin: string | null | undefined, excludeId?: number | null,
                 via: 'sales' | 'crm' = 'sales'): Observable<M.ApiResponse<M.CustomerMatch[]>> {

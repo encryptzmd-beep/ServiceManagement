@@ -51,6 +51,14 @@ namespace EncryptzAPI.Controllers
         public async Task<IActionResult> SavePrintSettings([FromBody] SavePrintSettingsRequest req)
             => Ok(await _service.SavePrintSettings(req, Actor()));
 
+        /// <summary>The code of the company's quick complaint and customer portal links (any member of the company).</summary>
+        [HttpGet("customer-links")]
+        public async Task<IActionResult> GetCustomerLinks() => Ok(await _service.GetCustomerLinks(Actor()));
+
+        /// <summary>A new code for the customer links (company admins): the links handed out so far stop working.</summary>
+        [HttpPost("customer-links/renew")]
+        public async Task<IActionResult> RenewCustomerLinks() => Ok(await _service.RenewCustomerLinks(Actor()));
+
         /// <summary>
         /// The company logo of Print Settings for the header of every signed-in screen, or '' when there is none.
         /// Any member of the company may read it: it is the logo, not the other print settings.

@@ -19,6 +19,8 @@ import { SalesDocumentsComponent } from '../shared/sales-documents/sales-documen
 import { CustomerMatchWarningComponent } from '../shared/customer-match/customer-match-warning';
 import { DocumentPrintComponent, PrintCompany, PrintDocument, printCompanyOf, printLineDetails } from '../shared/document-print/document-print';
 import { DocumentPdfService, documentFileName } from '../shared/document-print/document-pdf';
+import { openPendingTab, whatsAppNumber, whatsAppUrl } from '../shared/whatsapp';
+import { salesOrderWhatsAppFileName, salesOrderWhatsAppMessage } from './sales-order-whatsapp';
 import { RightsService } from '../../Services/rights-service';
 import { DialogService } from '../../Services/dialog-service';
 import { AuthService } from '../../Auth/auth-service';
@@ -716,6 +718,39 @@ export class SalesOrderEntryComponent implements OnInit {
     }
   }
 
+  /**
+   * Send via WhatsApp, as on a quotation (no WhatsApp API): downloads the bill's PDF as SO-0001_CUSTOMER.pdf and
+   * opens the customer's chat (wa.me, the bill's contact number) with a message; the person attaches the file and sends.
+   */
+  async onSendWhatsApp(): Promise<void> {
+    if (this.isNew() || this.pdfBusy()) return;
+    const mobile = this.contactNumber || this.customer()?.mobileNumber || '';
+    if (!whatsAppNumber(mobile)) {
+      this.showToast('error', `The contact number (${mobile || 'none'}) is not a valid 10-digit mobile number. Correct it on the bill first`);
+      return;
+    }
+    if (this.isDirty()) { this.showToast('error', 'Save the changes first, so the PDF sent has them'); return; }
+
+    // opened now, during the click: a tab opened after the PDF is made is blocked as a popup
+    const tab = openPendingTab();
+    this.pdfBusy.set(true);
+    try {
+      const customerName = this.customer()?.customerName ?? '';
+      const fileName = salesOrderWhatsAppFileName(this.orderNo(), customerName);
+      await this.pdf.download(this.buildPrintDoc(), this.printSettings(), fileName);
+      tab.go(whatsAppUrl(mobile, salesOrderWhatsAppMessage({
+        orderNo: this.orderNo(), orderDate: this.orderDate, paymentDueDate: this.paymentDueDate,
+        grandTotal: this.grandTotal(), customerName,
+      }, this.printSettings()['Print.CompanyName'] || this.printCompany().name)));
+      this.showToast('success', `${fileName} is downloaded. Attach it in the WhatsApp chat with ${customerName || 'the customer'} and press Send`, 8000);
+    } catch {
+      tab.close();
+      this.showToast('error', 'The PDF could not be made. Try again');
+    } finally {
+      this.pdfBusy.set(false);
+    }
+  }
+
   private showPrintDate(value: string): string {
     const [y, m, d] = (value || '').slice(0, 10).split('-');
     return d ? `${d}/${m}/${y}` : '';
@@ -727,7 +762,7 @@ export class SalesOrderEntryComponent implements OnInit {
       title: 'TAX INVOICE',
       metaTitle: 'Invoice Details',
       metaRows: [
-        { label: 'Invoice No.', value: this.orderNo() },
+        { label: 'SO No.', value: this.orderNo() },
         { label: 'Reference / PO', value: this.referenceNo },
         { label: 'Date:', value: this.showPrintDate(this.orderDate) },
         { label: 'Payment Due Date:', value: this.showPrintDate(this.paymentDueDate) },
@@ -738,7 +773,7 @@ export class SalesOrderEntryComponent implements OnInit {
       ],
       // the blue template: what the customer needs, without the blank rows
       detailRows: [
-        { label: 'Invoice No.', value: this.orderNo() },
+        { label: 'SO No.', value: this.orderNo() },
         ...(this.referenceNo?.trim() ? [{ label: 'Reference / PO', value: this.referenceNo }] : []),
         { label: 'Invoice Date', value: this.showPrintDate(this.orderDate) },
         { label: 'Payment Due', value: this.showPrintDate(this.paymentDueDate) },
@@ -779,9 +814,9 @@ export class SalesOrderEntryComponent implements OnInit {
   // =====================================================================
   // helpers
   // =====================================================================
-  showToast(type: 'success' | 'error', text: string): void {
+  showToast(type: 'success' | 'error', text: string, ms = 3500): void {
     this.toast.set({ type, text });
-    setTimeout(() => this.toast.set(null), 3500);
+    setTimeout(() => this.toast.set(null), ms);
   }
 
   num(v: any): number { const n = Number(v); return isNaN(n) ? 0 : n; }

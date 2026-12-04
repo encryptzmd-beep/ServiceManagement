@@ -383,6 +383,23 @@ namespace EncryptzAPI.Controllers
         public async Task<IActionResult> ResolveCustomerTenant([FromQuery] string companyCode)
             => Ok(await _authService.ResolveCustomerTenant(companyCode));
 
+        /// <summary>
+        /// The company of a customer portal link (/customer/login?c=, the random code of 41_Public_Link_Code.sql),
+        /// in the shape of resolve-tenant so the sign-in page goes on the same way. Rate limited like it.
+        /// </summary>
+        [AllowAnonymous]
+        [EnableRateLimiting(RateLimitPolicies.PublicLookup)]
+        [HttpGet("customer/resolve-link")]
+        public async Task<IActionResult> ResolveCustomerLink([FromQuery] string? code, [FromServices] IConnectionResolver resolver)
+        {
+            var scope = await resolver.GetProjectScopeByLinkCodeAsync(code?.Trim() ?? string.Empty);
+            if (scope == null)
+                return Ok(ApiResponse<List<CustomerTenantProjectDto>>.Fail(PublicLinkRules.NotValid));
+
+            var project = new CustomerTenantProjectDto { CompanyName = scope.CompanyName, ProjectName = scope.CompanyName, ProjectKey = scope.ProjectKey };
+            return Ok(ApiResponse<List<CustomerTenantProjectDto>>.Ok(new List<CustomerTenantProjectDto> { project }, "Company found", 1));
+        }
+
         [HttpPost("customer/register")]
         public async Task<IActionResult> CustomerRegister([FromBody] CustomerRegisterDto dto)
         {

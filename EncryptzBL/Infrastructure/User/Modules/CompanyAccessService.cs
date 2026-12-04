@@ -31,13 +31,13 @@ namespace EncryptzBL.Infrastructure.User.Modules
             _logger = logger;
         }
 
-        private sealed record Rights(bool CanManage, bool CanGrant);
+        private sealed record Rights(bool CanManage, bool CanGrant, bool IsMember);
 
         /// <summary>Read from the database on every call: a removed grant stops working at once.</summary>
         private async Task<Rights> ReadRightsAsync(PlatformActor actor)
         {
             if (actor.CompanyId <= 0 || actor.UserId <= 0)
-                return new Rights(false, false);
+                return new Rights(false, false, false);
 
             var dt = await GetDataTableAsync("sp_CompanyAccess_GetActor", new[]
             {
@@ -51,7 +51,8 @@ namespace EncryptzBL.Infrastructure.User.Modules
 
             return new Rights(
                 CompanyAccessRules.CanManage(actor.IsPlatformAdmin, row != null, isTenantAdmin, isManager),
-                CompanyAccessRules.CanGrant(actor.IsPlatformAdmin, row != null, isTenantAdmin));
+                CompanyAccessRules.CanGrant(actor.IsPlatformAdmin, row != null, isTenantAdmin),
+                actor.IsPlatformAdmin || row != null);
         }
 
         /// <summary>The existing branch screens' logic, called after this service checked the rights.</summary>
@@ -103,6 +104,48 @@ namespace EncryptzBL.Infrastructure.User.Modules
             catch (Exception ex) when (CompanyCreateRules.IsNotInstalled(ex))
             {
                 return ApiResponse<CompanyAccessOverviewDto>.Fail(CompanyAccessRules.NotInstalled);
+            }
+        }
+
+        // ── customer links: one random code in the quick complaint and customer portal links (41_Public_Link_Code.sql) ──
+
+        /// <summary>
+        /// The code of the company's customer links; made the first time it is read. Any active member of the
+        /// company may read it (staff hand the links to customers); only a manager makes a new one.
+        /// </summary>
+        public Task<ApiResponse<CustomerLinksDto>> GetCustomerLinks(PlatformActor actor) => SetLinkCode(actor, renew: false);
+
+        /// <summary>A new code: the links handed out so far stop working at once.</summary>
+        public Task<ApiResponse<CustomerLinksDto>> RenewCustomerLinks(PlatformActor actor) => SetLinkCode(actor, renew: true);
+
+        private async Task<ApiResponse<CustomerLinksDto>> SetLinkCode(PlatformActor actor, bool renew)
+        {
+            var rights = await ReadRightsAsync(actor);
+            if (renew ? !rights.CanManage : !rights.IsMember)
+                return ApiResponse<CustomerLinksDto>.Fail(renew ? CompanyAccessRules.NotAllowed : "You are not a member of this company");
+            try
+            {
+                // a code another company has (a chance of 1 in 2^95) is refused by the procedure: try another
+                for (var attempt = 0; attempt < 3; attempt++)
+                {
+                    var dt = await GetDataTableAsync("sp_Company_SetPublicLinkCode", new[]
+                    {
+                        SqlParameterHelper.Input("@CompanyId", actor.CompanyId),
+                        SqlParameterHelper.Input("@NewCode", PublicLinkRules.NewCode()),
+                        SqlParameterHelper.Input("@Renew", renew)
+                    });
+                    var row = dt.Rows.Count > 0 ? dt.Rows[0] : null;
+                    if (row != null && Convert.ToBoolean(row["Success"]))
+                        return ApiResponse<CustomerLinksDto>.Ok(new CustomerLinksDto { Code = row["Code"]?.ToString() ?? string.Empty },
+                            renew ? "New links made. The old links no longer open." : "Links read");
+                    if (row?["Message"]?.ToString() != "Taken")
+                        return ApiResponse<CustomerLinksDto>.Fail(row?["Message"]?.ToString() ?? "The links could not be read");
+                }
+                return ApiResponse<CustomerLinksDto>.Fail("The links could not be made. Try again");
+            }
+            catch (Exception ex) when (CompanyCreateRules.IsNotInstalled(ex))
+            {
+                return ApiResponse<CustomerLinksDto>.Fail("Customer links are not set up. Run 41_Public_Link_Code.sql in the main database");
             }
         }
 

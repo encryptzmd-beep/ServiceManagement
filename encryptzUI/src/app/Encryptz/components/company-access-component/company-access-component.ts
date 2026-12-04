@@ -8,12 +8,13 @@ import { CompanyLogoService } from '../../Services/company-logo-service';
 import { apiErrorMessage } from '../../Auth/api-error';
 import { NotificationBellComponent } from '../notification-bell-component/notification-bell-component';
 import { CompanyPrintSettingsComponent } from './company-print-settings';
+import { CompanyCustomerLinksComponent } from './company-customer-links';
 import {
   ACCESS_LEVELS, AccessModule, AccessOverview, AccessUser, CompanyAccessApi, CompanyRole, PERMISSIONS,
   PermissionKey, Permissions, RoleMenu, hasAnyPermission, noPermissions, withPermission,
 } from './company-access';
 
-type Tab = 'users' | 'roles' | 'access' | 'print';
+type Tab = 'users' | 'roles' | 'access' | 'print' | 'links';
 
 interface UserDraft {
   userId: number;
@@ -42,7 +43,7 @@ interface RoleDraft {
 @Component({
   selector: 'app-company-access',
   standalone: true,
-  imports: [AppToastComponent, CommonModule, NotificationBellComponent, CompanyPrintSettingsComponent],
+  imports: [AppToastComponent, CommonModule, NotificationBellComponent, CompanyPrintSettingsComponent, CompanyCustomerLinksComponent],
   templateUrl: './company-access-component.html',
   styleUrl: './company-access-component.scss',
 })
@@ -132,8 +133,9 @@ export class CompanyAccessComponent implements OnInit {
 
   openPrint(): void { this.printOpened.set(true); this.tab.set('print'); }
 
-  readonly pageTitle = computed(() => this.tab() === 'print' ? 'Print Settings' : this.tab() === 'users' ? 'Users' : this.tab() === 'roles' ? 'Roles' : 'Admin Access');
-  readonly pageSub = computed(() => this.tab() === 'print' ? 'Logo, seal, bank and other details printed on quotations' : this.tab() === 'users'
+  readonly pageTitle = computed(() => this.tab() === 'links' ? 'Customer Links' : this.tab() === 'print' ? 'Print Settings' : this.tab() === 'users' ? 'Users' : this.tab() === 'roles' ? 'Roles' : 'Admin Access');
+  readonly pageSub = computed(() => this.tab() === 'links' ? 'The quick complaint and customer portal links of this company'
+    : this.tab() === 'print' ? 'Logo, seal, bank and other details printed on quotations' : this.tab() === 'users'
     ? 'Roles decide which apps and menus each person can use'
     : this.tab() === 'roles' ? 'Choose modules, then what each role can do'
     : 'The tenant admin always has access and can grant it to others');

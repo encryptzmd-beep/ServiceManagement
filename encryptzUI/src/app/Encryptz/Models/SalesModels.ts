@@ -30,6 +30,24 @@ export interface CustomerListItem extends SalesCustomer {
   totalCount: number;
 }
 
+/** A customer's history: quotations, sales orders and complaints with their technicians (latest 200 of each). */
+export interface CustomerHistory {
+  customerId: number;
+  quotations: {
+    quotationId: number; leadId: number; quotationNo: string; revisionNo: number; quoteDate?: string | null;
+    validUntil?: string | null; grandTotal: number; status: string; salesOrderId?: number | null; salesOrderNo?: string | null; createdAt?: string | null;
+  }[];
+  orders: { salesOrderId: number; orderNo: string; orderDate?: string | null; grandTotal: number; status: string; createdAt?: string | null }[];
+  complaints: {
+    complaintId: number; complaintNumber?: string | null; subject?: string | null; natureOfJob?: string | null;
+    complaintDate?: string | null; closedAt?: string | null; statusName?: string | null; productName?: string | null;
+    technicianNames?: string | null;
+  }[];
+  totalQuotations: number;
+  totalOrders: number;
+  totalComplaints: number;
+}
+
 export interface CustomerImportRow {
   rowNumber: number;
   customerName?: string;

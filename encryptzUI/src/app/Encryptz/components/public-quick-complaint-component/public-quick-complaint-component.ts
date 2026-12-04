@@ -5,6 +5,9 @@ import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../Services/API/api-service';
 import { LeafletLoaderService } from '../../Services/leaflet-loader-service';
 import { DialogService } from '../../Services/dialog-service';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Title } from '@angular/platform-browser';
+import { environment } from '../../../../environments/environment';
 
 declare var L: any;
 
@@ -16,6 +19,14 @@ declare var L: any;
     <div class="page-wrapper">
       <div class="page-card">
 
+        <!-- The company the link is for: the complaint goes to it, so the customer sees whose page this is -->
+        @if (companyName()) {
+          <div class="brand">
+            @if (companyLogo()) { <img class="brand-logo" [src]="companyLogo()" alt="" /> }
+            <span class="brand-name">{{ companyName() }}</span>
+          </div>
+        }
+
         <!-- Header -->
         <div class="page-header">
           <div>
@@ -23,6 +34,17 @@ declare var L: any;
             <p>Report an equipment issue in seconds</p>
           </div>
         </div>
+
+        @if (linkState() !== 'ok') {
+          <div class="section link-state" role="status">
+            @switch (linkState()) {
+              @case ('checking') { <p><span class="spinner-small"></span> Opening the complaint page...</p> }
+              @case ('missing') { <p>This link is incomplete. Ask your service provider for their complaint link.</p> }
+              @case ('invalid') { <p>This complaint link is not valid any more. Ask your service provider for a new link.</p> }
+              @case ('offline') { <p>The page could not be opened. Check your connection and try again.</p> }
+            }
+          </div>
+        } @else {
 
         <!-- ── PHASE 1: Identity ─────────────────────────────────────────── -->
         <div class="section identity-section">
@@ -73,16 +95,16 @@ declare var L: any;
             </div>
           }
 
-          <!-- Existing customer badge -->
+          <!-- Existing customer: the name only masked, the page never shows a customer's details to whoever types a number -->
           @if (isExistingCustomer() && !isLooking()) {
             <div class="existing-badge">
               <span class="material-icons">verified</span>
-              Existing customer found — details pre-filled
+              <span>Welcome back <strong class="masked-name">{{ maskedName() }}</strong></span>
             </div>
           }
 
-          <!-- Name field -->
-          @if (showIdentityFields()) {
+          <!-- Name and e-mail: asked of a new customer only -->
+          @if (showIdentityFields() && !isExistingCustomer()) {
             <div class="form-field" [class.error]="nameTouched && !name.trim()">
               <label>
                 <span class="material-icons">badge</span>
@@ -94,8 +116,6 @@ declare var L: any;
                 name="name"
                 placeholder="Your full name"
                 class="input-field"
-                [readonly]="isExistingCustomer()"
-                [class.readonly]="isExistingCustomer()"
                 (blur)="nameTouched = true"
               />
               @if (nameTouched && !name.trim()) {
@@ -110,7 +130,7 @@ declare var L: any;
             <div class="form-field">
               <label>
                 <span class="material-icons">email</span>
-                Email @if (!isExistingCustomer()) { <span class="optional">(optional)</span> }
+                Email <span class="optional">(optional)</span>
               </label>
               <input
                 type="email"
@@ -118,18 +138,18 @@ declare var L: any;
                 name="email"
                 placeholder="you@example.com"
                 class="input-field"
-                [readonly]="isExistingCustomer()"
-                [class.readonly]="isExistingCustomer()"
                 inputmode="email"
               />
             </div>
+          }
 
+          @if (showIdentityFields()) {
             @if (!identityConfirmed()) {
               <button
                 class="btn-continue"
                 type="button"
                 (click)="confirmIdentity()"
-                [disabled]="!isValidMobile() || !name.trim()"
+                [disabled]="!isValidMobile() || (!isExistingCustomer() && !name.trim())"
               >
                 <span class="material-icons">arrow_downward</span>
                 Continue to Complaint
@@ -362,6 +382,7 @@ declare var L: any;
             </form>
           </div>
         }
+        }
 
         <!-- Footer link -->
         <!-- <div class="page-footer">
@@ -409,6 +430,12 @@ declare var L: any;
       border-radius: 12px;
       overflow: hidden;
     }
+
+    .brand { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--qc-border); min-width: 0; }
+    .brand-logo { height: 40px; max-width: 120px; object-fit: contain; flex: none; }
+    .brand-name { font-size: 16px; font-weight: 700; color: var(--qc-navy, #1e3a5f); overflow-wrap: anywhere; min-width: 0; }
+    @media (min-width: 600px) { .brand { padding: 16px 24px; } }
+    .link-state p { margin: 0; font-size: 14px; color: var(--qc-muted); display: flex; align-items: center; gap: 8px; }
 
     .page-header { padding: 20px 16px 16px; border-bottom: 1px solid var(--qc-border); }
     .page-header h1 { font-size: 20px; font-weight: 700; margin: 0 0 2px; letter-spacing: -0.01em; }
@@ -467,6 +494,7 @@ declare var L: any;
       background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; font-size: 14px;
     }
     .existing-badge .material-icons { font-size: 18px; }
+    .masked-name { letter-spacing: .04em; }
 
     .btn-continue, .btn-submit {
       width: 100%; min-height: 48px;
@@ -498,7 +526,7 @@ declare var L: any;
     .photo-preview-overlay { position: absolute; top: 8px; right: 8px; }
     .remove-photo-btn {
       display: inline-flex; align-items: center; gap: 4px;
-      padding: 6px 10px; min-height: 36px;
+      padding: 6px 12px; min-height: 44px;
       border: 0; border-radius: 6px; background: rgba(15, 23, 42, .75); color: #fff;
       font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
     }
@@ -609,12 +637,36 @@ export class PublicQuickComplaintComponent implements OnInit, AfterViewInit {
 
   private leaflet = inject(LeafletLoaderService);
 
+  // The company of the link: ?c= is its random code (the interceptor sends it as X-Link-Code).
+  // The page opens only for a company the server names from that code.
+  linkState   = signal<'checking' | 'missing' | 'invalid' | 'offline' | 'ok'>('checking');
+  companyName = signal('');
+  companyLogo = signal('');
+  /** An existing customer's name as the server gives it to an anonymous page: masked (A**** H****). */
+  maskedName  = signal('');
+  private http = inject(HttpClient);
+  private title = inject(Title);
+
   constructor(private apiService: ApiService, private ngZone: NgZone) {}
 
   ngOnInit(): void {
-    this.apiService.getComplaintCategories().subscribe({
-      next: (res: any) => this.categories.set(res?.data ?? []),
-      error: () => this.categories.set([])
+    // No code, no company: the page stops here rather than send the complaint anywhere.
+    if (!new URLSearchParams(window.location.search).get('c')?.trim()) {
+      this.linkState.set('missing');
+      return;
+    }
+
+    this.http.get<{ success: boolean; data?: { companyName: string; logo: string; categories: string[] } }>(
+      `${environment.apiUrl}/api/Customer/public-link/info`).subscribe({
+      next: res => {
+        if (!res?.success || !res.data?.companyName) { this.linkState.set('invalid'); return; }
+        this.companyName.set(res.data.companyName);
+        this.companyLogo.set(res.data.logo?.startsWith('data:image/') ? res.data.logo : '');
+        this.categories.set(res.data.categories ?? []);
+        this.title.setTitle(`Quick Complaint · ${res.data.companyName}`);
+        this.linkState.set('ok');
+      },
+      error: (err: HttpErrorResponse) => this.linkState.set(err.status === 400 || err.status === 404 ? 'invalid' : 'offline'),
     });
   }
 
@@ -652,14 +704,16 @@ export class PublicQuickComplaintComponent implements OnInit, AfterViewInit {
     this.isExistingCustomer.set(false);
     this.name = '';
     this.email = '';
+    this.maskedName.set('');
 
+    // the server says only whether the number is a customer, with the name masked; the complaint of an
+    // existing customer goes to the customer saved with that number, so no name or e-mail is asked
     this.apiService.checkCustomerByMobile(this.mobile).subscribe({
       next: (res) => {
         this.isLooking.set(false);
-        if (res.success && res.data) {
+        if (res.success && res.data?.exists) {
           this.isExistingCustomer.set(true);
-          this.name  = res.data.customerName || res.data.fullName || '';
-          this.email = res.data.email || '';
+          this.maskedName.set(res.data.maskedName || '');
         }
         this.showIdentityFields.set(true);
       },
@@ -673,7 +727,7 @@ export class PublicQuickComplaintComponent implements OnInit, AfterViewInit {
 
   confirmIdentity(): void {
     this.nameTouched = true;
-    if (!this.isValidMobile() || !this.name.trim()) return;
+    if (!this.isValidMobile() || (!this.isExistingCustomer() && !this.name.trim())) return;
     this.identityConfirmed.set(true);
     setTimeout(() => this.leaflet.load().then(() => this.initMiniMap()).catch(() => {}), 150);
   }
@@ -686,6 +740,7 @@ export class PublicQuickComplaintComponent implements OnInit, AfterViewInit {
     this.nameTouched = false;
     this.name = '';
     this.email = '';
+    this.maskedName.set('');
     if (this.map) { this.map.remove(); this.map = null; }
   }
 
@@ -880,8 +935,8 @@ export class PublicQuickComplaintComponent implements OnInit, AfterViewInit {
 
     const payload: any = {
       mobileNumber: this.mobile,
-      fullName:     this.name,
-      email:        this.email || undefined,
+      fullName:     this.isExistingCustomer() ? undefined : this.name,
+      email:        this.isExistingCustomer() ? undefined : this.email || undefined,
       subject:      this.subject,
       category:     this.category    || undefined,
       brandName:    this.brandName   || undefined,

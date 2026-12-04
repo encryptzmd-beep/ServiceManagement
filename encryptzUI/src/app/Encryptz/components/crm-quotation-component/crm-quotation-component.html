@@ -35,7 +35,7 @@
           <button appRight="edit" appRightMenu="/sales/quotations" type="button" class="crm-btn primary q-revise" [disabled]="busy()" (click)="revise()">Revise</button>
         }
         @if (showConvert()) {
-          <button appRight="edit" appRightMenu="/crm/leads" type="button" class="crm-btn primary q-convert" [disabled]="busy() || !canConvert()"
+          <button appRight="create" appRightMenu="/sales/orders" type="button" class="crm-btn primary q-convert" [disabled]="busy() || !canConvert()"
             [attr.aria-describedby]="canConvert() ? null : 'q-convert-hint'" (click)="openConvert()"><span class="material-icons" aria-hidden="true">shopping_cart_checkout</span>Convert to sales order</button>
         }
       </div>

@@ -116,10 +116,66 @@ namespace EncryptzTests
         [Fact]
         public void Controller_takes_the_company_from_tenant_context()
         {
-            Assert.NotNull(typeof(CrmController).GetConstructor(new[] { typeof(ICrmService), typeof(EncryptzBL.Common.Tenant.TenantContext), typeof(EncryptzBL.Infrastructure.Products.Modules.IProductMasterService) }));
+            Assert.NotNull(typeof(CrmController).GetConstructor(new[] { typeof(ICrmService), typeof(EncryptzBL.Common.Tenant.TenantContext), typeof(EncryptzBL.Infrastructure.Products.Modules.IProductMasterService), typeof(EncryptzBL.Infrastructure.User.Modules.IMenuRightsService) }));
             var source = File.ReadAllText(Path.Combine(Root(), "EncryptzAPI", "Controllers", "CrmController.cs"));
             Assert.Contains("_tenant.CompanyId", source);
             Assert.DoesNotContain("FindFirst(\"CompanyId\")", source);
+        }
+
+        /// <summary>Anyone with the view right on the Quotations menu sees every quotation of the branch, not only own leads'.</summary>
+        [Theory]
+        [InlineData("SaveQuotation")]
+        [InlineData("GetQuotation")]
+        [InlineData("GetQuotationNeighbours")]
+        [InlineData("ReviseQuotation")]
+        [InlineData("SetQuotationStatus")]
+        [InlineData("GetQuotations")]
+        [InlineData("GetQuotationStatusCounts")]
+        [InlineData("PreviewConvert")]
+        [InlineData("Convert")]
+        public void Quotation_endpoints_share_quotations_with_the_quotations_view_right(string service)
+        {
+            var source = File.ReadAllText(Path.Combine(Root(), "EncryptzAPI", "Controllers", "CrmController.cs"));
+            Assert.Contains($"_crm.{service}(Caller(), await SeesAllQuotations(),", source);
+            Assert.DoesNotContain($"_crm.{service}(Caller(), await Manager(),", source);
+            Assert.Contains("private const string QuotationsMenu = \"/sales/quotations\";", source);
+            Assert.Contains("MenuRightKind.View", source);
+        }
+
+        [Fact]
+        public void A_quotations_new_customer_needs_the_quotation_right_not_crm_leads()
+        {
+            // a Sales user has no CRM module: POST leads (a /crm/leads right) refused the quotation with 403
+            var method = typeof(CrmController).GetMethod("SaveQuotationCustomer")!;
+            var need = method.GetCustomAttribute<EncryptzAPI.Middleware.MenuRightAttribute>()!;
+            Assert.Equal("/sales/quotations", need.MenuPath);
+            Assert.Equal(EncryptzBL.Common.Tenant.MenuRightKind.Create, need.Right);
+            Assert.Contains("SALES", method.GetCustomAttribute<AppModuleAttribute>()!.ModuleKeys);
+            Assert.Contains(method.GetCustomAttributes<HttpPostAttribute>(), a => a.Template == "quotations/customer");
+
+            // only a new lead: never a way to change an existing lead without the Leads right
+            var source = File.ReadAllText(Path.Combine(Root(), "EncryptzAPI", "Controllers", "CrmController.cs"));
+            var body = source[source.IndexOf(" SaveQuotationCustomer(", StringComparison.Ordinal)..];
+            Assert.Contains("dto.LeadId = 0;", body[..body.IndexOf("\n        }", StringComparison.Ordinal)]);
+
+            var ts = File.ReadAllText(Path.Combine(Root(), "encryptzUI", "src", "app", "Encryptz", "components",
+                "crm-quotation-component", "crm-quotation-component.ts"));
+            Assert.DoesNotContain("this.crm.saveLead(", ts);
+        }
+
+        [Fact]
+        public void Convert_needs_the_right_to_create_a_sales_order()
+        {
+            var need = (EncryptzAPI.Middleware.MenuRightAttribute)Attribute.GetCustomAttribute(
+                typeof(CrmController).GetMethod("Convert")!, typeof(EncryptzAPI.Middleware.MenuRightAttribute))!;
+            Assert.Equal("/sales/orders", need.MenuPath);
+            Assert.Equal(EncryptzBL.Common.Tenant.MenuRightKind.Create, need.Right);
+
+            foreach (var page in new[] { "crm-quotation-component/crm-quotation-component.html", "crm-lead-detail-component/crm-lead-detail-component.html" })
+            {
+                var html = File.ReadAllText(Path.Combine(Root(), "encryptzUI", "src", "app", "Encryptz", "components", page));
+                Assert.Matches("appRight=\"create\" appRightMenu=\"/sales/orders\" type=\"button\" class=\"crm-btn primary (q|crm)-convert\"", html);
+            }
         }
 
         [Theory]

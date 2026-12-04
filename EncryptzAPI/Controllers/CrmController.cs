@@ -1,11 +1,13 @@
 using System.Security.Claims;
 using EncryptzAPI.Middleware;
+using EncryptzBL.Common;
 using EncryptzBL.Common.Tenant;
 using EncryptzBL.DTO_s;
 using EncryptzBL.DTO_s.EncryptzBL.DTO_s;
 using EncryptzBL.Infrastructure.Crm;
 using EncryptzBL.Infrastructure.Products.Modules;
 using EncryptzBL.Infrastructure.Settings.Modules;
+using EncryptzBL.Infrastructure.User.Modules;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -25,12 +27,16 @@ namespace EncryptzAPI.Controllers
 
         private readonly TenantContext _tenant;
         private readonly IProductMasterService _products;
+        private readonly IMenuRightsService _rights;
 
-        public CrmController(ICrmService crm, TenantContext tenant, IProductMasterService products)
+        private const string QuotationsMenu = "/sales/quotations";
+
+        public CrmController(ICrmService crm, TenantContext tenant, IProductMasterService products, IMenuRightsService rights)
         {
             _crm = crm;
             _tenant = tenant;
             _products = products;
+            _rights = rights;
         }
 
         private int Caller() => User.GetTenantUserId();
@@ -40,6 +46,20 @@ namespace EncryptzAPI.Controllers
         private int Company() => _tenant.CompanyId;
 
         private Task<bool> Manager() => _crm.IsManager(Caller(), User.FindFirst(ClaimTypes.Role)?.Value, Company());
+
+        /// <summary>
+        /// Quotations are shared in the branch: a CRM manager, or anyone given the view right on the Quotations menu,
+        /// sees (and, with the edit right the endpoint's MenuRight checks, works on) every quotation of the branch,
+        /// not only those of the leads they own.
+        /// </summary>
+        private async Task<bool> SeesAllQuotations()
+        {
+            if (await Manager()) return true;
+            var rights = await _rights.GetRights(MainIdentity.UserId(User), Company(), MenuRightRules.ModuleOf(QuotationsMenu),
+                User.FindFirst("PlatformAdmin")?.Value == "true");
+            return rights.FullAccess
+                || MenuRightRules.Has(rights.Rows.GetValueOrDefault(MenuRightRules.NormalizePath(QuotationsMenu)), MenuRightKind.View);
+        }
 
         private IActionResult Answer<T>(ApiResponse<T> result) => result.Success ? Ok(result) : BadRequest(result);
 
@@ -137,13 +157,17 @@ namespace EncryptzAPI.Controllers
         [AppModule("CRM", "SALES")]
         [HttpGet("leads/{id:int}/convert-preview")]
         public async Task<IActionResult> PreviewConvert(int id, [FromQuery] int quotationId)
-            => Answer(await _crm.PreviewConvert(Caller(), await Manager(), Company(), id, quotationId));
+            => Answer(await _crm.PreviewConvert(Caller(), await SeesAllQuotations(), Company(), id, quotationId));
 
-        [MenuRight("/crm/leads", MenuRightKind.Edit)]
+        /// <summary>
+        /// Convert makes a sales order, so it needs the right to create one (Sales Orders), not a right on the leads.
+        /// Whoever sees the quotation may convert it: the same branch-wide rule as the quotations.
+        /// </summary>
+        [MenuRight("/sales/orders", MenuRightKind.Create)]
         [AppModule("CRM", "SALES")]
         [HttpPost("leads/{id:int}/convert")]
         public async Task<IActionResult> Convert(int id, [FromBody] ConvertRequestDto dto)
-            => Answer(await _crm.Convert(Caller(), await Manager(), Company(), id, dto));
+            => Answer(await _crm.Convert(Caller(), await SeesAllQuotations(), Company(), id, dto));
 
         [MenuRight("/crm/leads", MenuRightKind.Edit)]
         [HttpPost("leads/{id:int}/link-order")]
@@ -160,7 +184,21 @@ namespace EncryptzAPI.Controllers
         [AppModule("CRM", "SALES")]
         [HttpPost("quotations")]
         public async Task<IActionResult> SaveQuotation([FromBody] QuotationSaveDto dto)
-            => Answer(await _crm.SaveQuotation(Caller(), await Manager(), Company(), dto));
+            => Answer(await _crm.SaveQuotation(Caller(), await SeesAllQuotations(), Company(), dto));
+
+        /// <summary>
+        /// The new customer of a new quotation, saved as a lead so the quotation has one. It takes the quotation's
+        /// Create right, not the CRM Leads right: a Sales user who may make quotations has no CRM module (a 403 before).
+        /// Only a new lead: an existing lead is changed on the Leads page.
+        /// </summary>
+        [MenuRight("/sales/quotations", MenuRightKind.Create)]
+        [AppModule("CRM", "SALES")]
+        [HttpPost("quotations/customer")]
+        public async Task<IActionResult> SaveQuotationCustomer([FromBody] LeadSaveDto dto)
+        {
+            dto.LeadId = 0;
+            return Answer(await _crm.SaveLead(Caller(), await Manager(), Company(), dto));
+        }
 
         /// <summary>
         /// The customers that are already the same party (same mobile or GSTIN) as a new quotation's customer: the
@@ -215,7 +253,7 @@ namespace EncryptzAPI.Controllers
         [HttpGet("quotations/{id:int}")]
         public async Task<IActionResult> GetQuotation(int id)
         {
-            var result = await _crm.GetQuotation(Caller(), await Manager(), Company(), id);
+            var result = await _crm.GetQuotation(Caller(), await SeesAllQuotations(), Company(), id);
             if (result.Success) return Ok(result);
             return result.Message == "Quotation not found" ? NotFound(result) : BadRequest(result);
         }
@@ -224,19 +262,19 @@ namespace EncryptzAPI.Controllers
         [AppModule("CRM", "SALES")]
         [HttpGet("quotations/{id:int}/neighbours")]
         public async Task<IActionResult> GetQuotationNeighbours(int id)
-            => Answer(await _crm.GetQuotationNeighbours(Caller(), await Manager(), Company(), id));
+            => Answer(await _crm.GetQuotationNeighbours(Caller(), await SeesAllQuotations(), Company(), id));
 
         [MenuRight("/sales/quotations", MenuRightKind.Edit)]
         [AppModule("CRM", "SALES")]
         [HttpPost("quotations/{id:int}/revise")]
         public async Task<IActionResult> ReviseQuotation(int id)
-            => Answer(await _crm.ReviseQuotation(Caller(), await Manager(), Company(), id));
+            => Answer(await _crm.ReviseQuotation(Caller(), await SeesAllQuotations(), Company(), id));
 
         [MenuRight("/sales/quotations", MenuRightKind.Edit, DeleteWhenStatus = "Cancelled")]
         [AppModule("CRM", "SALES")]
         [HttpPost("quotations/{id:int}/status")]
         public async Task<IActionResult> SetQuotationStatus(int id, [FromBody] QuotationStatusDto dto)
-            => Answer(await _crm.SetQuotationStatus(Caller(), await Manager(), Company(), id, dto?.Status ?? ""));
+            => Answer(await _crm.SetQuotationStatus(Caller(), await SeesAllQuotations(), Company(), id, dto?.Status ?? ""));
 
         [AppModule("CRM", "SALES")]
         [HttpGet("products")]
@@ -303,13 +341,13 @@ namespace EncryptzAPI.Controllers
         [AppModule("CRM", "SALES")]
         [HttpGet("quotations")]
         public async Task<IActionResult> GetQuotations([FromQuery] QuotationFilterDto filter)
-            => Answer(await _crm.GetQuotations(Caller(), await Manager(), Company(), filter));
+            => Answer(await _crm.GetQuotations(Caller(), await SeesAllQuotations(), Company(), filter));
 
         /// <summary>Quotations per status for the status tabs of the quotation list, under the list's filters.</summary>
         [AppModule("CRM", "SALES")]
         [HttpGet("quotations/status-counts")]
         public async Task<IActionResult> GetQuotationStatusCounts([FromQuery] QuotationFilterDto filter)
-            => Answer(await _crm.GetQuotationStatusCounts(Caller(), await Manager(), Company(), filter));
+            => Answer(await _crm.GetQuotationStatusCounts(Caller(), await SeesAllQuotations(), Company(), filter));
 
         [HttpGet("reports/pipeline")]
         public async Task<IActionResult> PipelineReport([FromQuery(Name = "ownerUserId")] int? owner)

@@ -37,11 +37,11 @@
     <div class="cu-scroll">
       <table class="fx-table">
         <thead>
-          <tr><th>Customer</th><th>GSTIN</th><th>Address</th><th class="num">Orders</th><th class="num">Service jobs</th><th class="num">Products</th><th>Added</th></tr>
+          <tr><th>Customer</th><th>GSTIN</th><th>Address</th><th class="num">Orders</th><th class="num">Service jobs</th><th class="num">Products</th><th>Added</th><th><span class="cu-sr">History</span></th></tr>
         </thead>
         <tbody>
           @if (loading()) {
-            <tr><td colspan="7" class="fx-empty-row">Loading…</td></tr>
+            <tr><td colspan="8" class="fx-empty-row">Loading…</td></tr>
           } @else {
             @for (c of customers(); track c.customerId) {
               <tr class="cu-row" tabindex="0" (click)="edit(c)" (keydown.enter)="edit(c)">
@@ -52,9 +52,15 @@
                 <td class="num">{{ c.totalComplaints }}</td>
                 <td class="num">{{ c.totalProducts || 0 }}</td>
                 <td class="nowrap">{{ c.createdAt ? (c.createdAt | date:'dd MMM yyyy') : '—' }}</td>
+                <td class="nowrap">
+                  <button type="button" class="fx-page-btn cu-history-btn" [attr.aria-label]="'History of ' + c.customerName"
+                          (click)="openHistory(c, $event)" (keydown.enter)="$event.stopPropagation()">
+                    <span class="material-icons" aria-hidden="true">history</span> History
+                  </button>
+                </td>
               </tr>
             } @empty {
-              <tr><td colspan="7" class="fx-empty-row">No customers found. Add one or upload your customer list.</td></tr>
+              <tr><td colspan="8" class="fx-empty-row">No customers found. Add one or upload your customer list.</td></tr>
             }
           }
         </tbody>
@@ -114,9 +120,134 @@
         @if (formError()) { <p class="cu-error" role="alert">{{ formError() }}</p> }
       </div>
       <div class="cu-dialog-foot">
+        @if (form().customerId) {
+          <button type="button" class="fx-page-btn cu-history-btn cu-foot-left" (click)="openHistory(form())">
+            <span class="material-icons" aria-hidden="true">history</span> History</button>
+        }
         <button type="button" class="fx-page-btn" (click)="formOpen.set(false)">Cancel</button>
         <button appRight="save" appRightMenu="/sales/customers" type="button" class="fx-btn-navy" [disabled]="saving()" (click)="save()">
           {{ saving() ? 'Saving…' : 'Save customer' }}</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ── customer history ────────────────────────────────── -->
+@if (historyFor(); as who) {
+  <div class="cu-overlay">
+    <div class="cu-dialog wide" role="dialog" aria-modal="true" aria-labelledby="cu-history-title" (keydown.escape)="closeHistory()">
+      <div class="cu-dialog-head">
+        <div>
+          <h2 id="cu-history-title">History · {{ who.customerName }}</h2>
+          <small class="cu-head-sub">{{ who.mobileNumber }}</small>
+        </div>
+        <button type="button" class="cu-close" aria-label="Close" (click)="closeHistory()"><span class="material-icons">close</span></button>
+      </div>
+      <div class="cu-dialog-body">
+        @if (historyLoading()) {
+          <p class="cu-muted" role="status">Loading…</p>
+        } @else if (historyError()) {
+          <p class="cu-error" role="alert">{{ historyError() }}</p>
+        } @else if (history(); as h) {
+          <div class="cu-tabs" role="tablist" aria-label="Customer history">
+            <button type="button" role="tab" class="cu-tab" [class.on]="historyTab() === 'all'" [attr.aria-selected]="historyTab() === 'all'"
+                    (click)="historyTab.set('all')">All <span>{{ timeline().length }}</span></button>
+            <button type="button" role="tab" class="cu-tab" [class.on]="historyTab() === 'complaints'" [attr.aria-selected]="historyTab() === 'complaints'"
+                    (click)="historyTab.set('complaints')">Complaints <span>{{ h.totalComplaints }}</span></button>
+            <button type="button" role="tab" class="cu-tab" [class.on]="historyTab() === 'orders'" [attr.aria-selected]="historyTab() === 'orders'"
+                    (click)="historyTab.set('orders')">Sales orders <span>{{ h.totalOrders }}</span></button>
+            <button type="button" role="tab" class="cu-tab" [class.on]="historyTab() === 'quotations'" [attr.aria-selected]="historyTab() === 'quotations'"
+                    (click)="historyTab.set('quotations')">Quotations <span>{{ h.totalQuotations }}</span></button>
+          </div>
+
+          <div class="cu-scroll cu-result" role="tabpanel">
+            @switch (historyTab()) {
+              @case ('all') {
+                <table class="fx-table">
+                  <thead><tr><th>Date</th><th>Type</th><th>No.</th><th>Details</th><th class="num">Amount</th><th>Status</th><th>Technician</th></tr></thead>
+                  <tbody>
+                    @for (t of timeline(); track t.key) {
+                      <tr [class.cu-row]="!!t.open" [attr.tabindex]="t.open ? 0 : null" (click)="t.open?.()" (keydown.enter)="t.open?.()">
+                        <td class="nowrap">{{ t.date ? (t.date | date:'dd MMM yyyy') : '—' }}</td>
+                        <td class="nowrap"><span class="cu-kind" [attr.data-kind]="t.kind">{{ t.kind }}</span></td>
+                        <td class="mono">{{ t.no }}</td>
+                        <td><div class="cu-cell">@if (t.title) { <span>{{ t.title }}</span> }@if (t.detail) { <small>{{ t.detail }}</small> }@if (!t.title && !t.detail) { — }</div></td>
+                        <td class="num">@if (t.amount !== null) { ₹ {{ t.amount | number:'1.2-2' }} } @else { — }</td>
+                        <td><span class="cu-status" [attr.data-kind]="statusKind(t.status)">{{ t.status }}</span></td>
+                        <td>{{ t.technician || '—' }}</td>
+                      </tr>
+                    } @empty {
+                      <tr><td colspan="7" class="fx-empty-row">No quotations, sales orders or complaints for this customer.</td></tr>
+                    }
+                  </tbody>
+                </table>
+              }
+              @case ('complaints') {
+                <table class="fx-table">
+                  <thead><tr><th>Complaint No.</th><th>Date</th><th>Complaint</th><th>Status</th><th>Technician</th></tr></thead>
+                  <tbody>
+                    @for (k of h.complaints; track k.complaintId) {
+                      <tr>
+                        <td class="mono">{{ k.complaintNumber || '—' }}</td>
+                        <td class="nowrap">{{ k.complaintDate ? (k.complaintDate | date:'dd MMM yyyy') : '—' }}</td>
+                        <td><div class="cu-cell"><span>{{ k.subject || '—' }}</span>
+                          @if (k.productName || k.natureOfJob) { <small>{{ k.productName }}@if (k.productName && k.natureOfJob) { · }{{ k.natureOfJob }}</small> }</div></td>
+                        <td><span class="cu-status" [attr.data-kind]="statusKind(k.statusName)">{{ k.statusName || '—' }}</span>
+                          @if (k.closedAt) { <small class="cu-muted cu-block">Closed {{ k.closedAt | date:'dd MMM yyyy' }}</small> }</td>
+                        <td>{{ k.technicianNames || 'Not assigned' }}</td>
+                      </tr>
+                    } @empty {
+                      <tr><td colspan="5" class="fx-empty-row">No complaints for this customer.</td></tr>
+                    }
+                  </tbody>
+                </table>
+              }
+              @case ('orders') {
+                <table class="fx-table">
+                  <thead><tr><th>SO No.</th><th>Date</th><th class="num">Amount</th><th>Status</th></tr></thead>
+                  <tbody>
+                    @for (o of h.orders; track o.salesOrderId) {
+                      <tr class="cu-row" tabindex="0" (click)="openOrder(o.salesOrderId)" (keydown.enter)="openOrder(o.salesOrderId)">
+                        <td class="mono">{{ o.orderNo }}</td>
+                        <td class="nowrap">{{ o.orderDate ? (o.orderDate | date:'dd MMM yyyy') : '—' }}</td>
+                        <td class="num">₹ {{ o.grandTotal | number:'1.2-2' }}</td>
+                        <td><span class="cu-status" [attr.data-kind]="statusKind(o.status)">{{ o.status }}</span></td>
+                      </tr>
+                    } @empty {
+                      <tr><td colspan="4" class="fx-empty-row">No sales orders for this customer.</td></tr>
+                    }
+                  </tbody>
+                </table>
+              }
+              @case ('quotations') {
+                <table class="fx-table">
+                  <thead><tr><th>Quotation No.</th><th>Date</th><th class="num">Amount</th><th>Status</th><th>SO No.</th></tr></thead>
+                  <tbody>
+                    @for (q of h.quotations; track q.quotationId) {
+                      <tr class="cu-row" tabindex="0" (click)="openQuotation(q.quotationId)" (keydown.enter)="openQuotation(q.quotationId)">
+                        <td class="mono">{{ q.quotationNo }}@if (q.revisionNo > 1) { <small> Rev {{ q.revisionNo }}</small> }</td>
+                        <td class="nowrap">{{ q.quoteDate ? (q.quoteDate | date:'dd MMM yyyy') : '—' }}</td>
+                        <td class="num">₹ {{ q.grandTotal | number:'1.2-2' }}</td>
+                        <td><span class="cu-status" [attr.data-kind]="statusKind(q.status)">{{ q.status }}</span></td>
+                        <td class="mono">{{ q.salesOrderNo || '—' }}</td>
+                      </tr>
+                    } @empty {
+                      <tr><td colspan="5" class="fx-empty-row">No quotations for this customer.</td></tr>
+                    }
+                  </tbody>
+                </table>
+              }
+            }
+          </div>
+          @if ((historyTab() === 'complaints' && h.totalComplaints > h.complaints.length)
+               || (historyTab() === 'orders' && h.totalOrders > h.orders.length)
+               || (historyTab() === 'quotations' && h.totalQuotations > h.quotations.length)) {
+            <p class="cu-muted">Showing the latest 200.</p>
+          }
+        }
+      </div>
+      <div class="cu-dialog-foot">
+        <button type="button" class="fx-page-btn" (click)="closeHistory()">Close</button>
       </div>
     </div>
   </div>

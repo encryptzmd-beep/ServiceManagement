@@ -42,6 +42,58 @@ namespace EncryptzBL.DTO_s
         public int TotalCount { get; set; }
     }
 
+    // ---- customer history (dbo.sp_Customer_History) ----
+    public class CustomerHistoryQuotationDto
+    {
+        public int QuotationId { get; set; }
+        public int LeadId { get; set; }
+        public string QuotationNo { get; set; } = string.Empty;
+        public int RevisionNo { get; set; }
+        public DateTime? QuoteDate { get; set; }
+        public DateTime? ValidUntil { get; set; }
+        public decimal GrandTotal { get; set; }
+        public string Status { get; set; } = string.Empty;
+        public int? SalesOrderId { get; set; }
+        public string? SalesOrderNo { get; set; }
+        public DateTime? CreatedAt { get; set; }
+    }
+
+    public class CustomerHistoryOrderDto
+    {
+        public int SalesOrderId { get; set; }
+        public string OrderNo { get; set; } = string.Empty;
+        public DateTime? OrderDate { get; set; }
+        public decimal GrandTotal { get; set; }
+        public string Status { get; set; } = string.Empty;
+        public DateTime? CreatedAt { get; set; }
+    }
+
+    public class CustomerHistoryComplaintDto
+    {
+        public int ComplaintId { get; set; }
+        public string? ComplaintNumber { get; set; }
+        public string? Subject { get; set; }
+        public string? NatureOfJob { get; set; }
+        public DateTime? ComplaintDate { get; set; }
+        public DateTime? ClosedAt { get; set; }
+        public string? StatusName { get; set; }
+        public string? ProductName { get; set; }
+        /// <summary>The technicians of the complaint, comma separated; null when none is assigned.</summary>
+        public string? TechnicianNames { get; set; }
+    }
+
+    /// <summary>What a customer has done: quotations, sales orders and complaints (latest 200 of each).</summary>
+    public class CustomerHistoryDto
+    {
+        public int CustomerId { get; set; }
+        public List<CustomerHistoryQuotationDto> Quotations { get; set; } = new();
+        public List<CustomerHistoryOrderDto> Orders { get; set; } = new();
+        public List<CustomerHistoryComplaintDto> Complaints { get; set; } = new();
+        public int TotalQuotations { get; set; }
+        public int TotalOrders { get; set; }
+        public int TotalComplaints { get; set; }
+    }
+
     /// <summary>A row of a bulk customer upload, as read from the file.</summary>
     public class CustomerImportRowDto
     {

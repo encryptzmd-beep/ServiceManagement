@@ -5,6 +5,8 @@ import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { AuthService } from '../../Auth/auth-service';
 import { HeaderComponent } from './header-component';
+import { CompanyAccessApi } from '../company-access-component/company-access';
+import { DialogService } from '../../Services/dialog-service';
 
 describe('HeaderComponent', () => {
   let branch = '';
@@ -22,6 +24,8 @@ describe('HeaderComponent', () => {
       providers: [
         provideRouter([]),
         { provide: CompanyLogoService, useValue: { logo: signal(''), refresh: () => {} } },
+        { provide: CompanyAccessApi, useValue: { customerLinks: () => of({ success: true, message: '', data: { code: 'Ab3dEf7hJk9mNp2q' } }) } },
+        { provide: DialogService, useValue: {} },
         { provide: AuthService, useValue: {
           userName: () => 'Ann Lee',
           userRole: () => 'Admin',
@@ -165,5 +169,27 @@ describe('HeaderComponent', () => {
     expect(hrefs.some(h => h.startsWith('/select-branch'))).toBe(false);
     expect(hrefs.some(h => h.endsWith('/select-module'))).toBe(false);
     expect(hrefs.some(h => h.endsWith('/select-company'))).toBe(true);
+  });
+
+  it('opens the customer links from the user menu for any user, without making new ones', () => {
+    const fixture = create();
+    const el = fixture.nativeElement as HTMLElement;
+    (el.querySelector('.user-menu') as HTMLElement).click();
+    fixture.detectChanges();
+    (el.querySelector('.customer-links-item') as HTMLElement).click();
+    fixture.detectChanges();
+
+    const urls = (Array.from(el.querySelectorAll('.links-dialog .cl-url')) as HTMLInputElement[]).map(i => i.value);
+    expect(urls).toEqual([
+      `${window.location.origin}/customer/public-complaint?c=Ab3dEf7hJk9mNp2q`,
+      `${window.location.origin}/customer/login?c=Ab3dEf7hJk9mNp2q`,
+    ]);
+    const open = Array.from(el.querySelectorAll('.links-dialog a.cl-open')) as HTMLAnchorElement[];
+    expect(open.map(a => a.getAttribute('target'))).toEqual(['_blank', '_blank']);
+    expect(el.querySelector('.links-dialog')!.textContent).not.toContain('Make new links');
+
+    (el.querySelector('.links-close') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.querySelector('.links-dialog')).toBeNull();
   });
 });
