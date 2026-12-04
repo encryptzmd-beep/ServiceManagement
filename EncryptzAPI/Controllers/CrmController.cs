@@ -187,6 +187,20 @@ namespace EncryptzAPI.Controllers
             => Answer(await _crm.SaveQuotation(Caller(), await SeesAllQuotations(), Company(), dto));
 
         /// <summary>
+        /// The new customer of a new quotation, saved as a lead so the quotation has one. It takes the quotation's
+        /// Create right, not the CRM Leads right: a Sales user who may make quotations has no CRM module (a 403 before).
+        /// Only a new lead: an existing lead is changed on the Leads page.
+        /// </summary>
+        [MenuRight("/sales/quotations", MenuRightKind.Create)]
+        [AppModule("CRM", "SALES")]
+        [HttpPost("quotations/customer")]
+        public async Task<IActionResult> SaveQuotationCustomer([FromBody] LeadSaveDto dto)
+        {
+            dto.LeadId = 0;
+            return Answer(await _crm.SaveLead(Caller(), await Manager(), Company(), dto));
+        }
+
+        /// <summary>
         /// The customers that are already the same party (same mobile or GSTIN) as a new quotation's customer: the
         /// warning on the quotation. Open to a CRM session too.
         /// </summary>

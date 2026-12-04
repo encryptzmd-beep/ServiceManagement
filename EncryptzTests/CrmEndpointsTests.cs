@@ -143,6 +143,27 @@ namespace EncryptzTests
         }
 
         [Fact]
+        public void A_quotations_new_customer_needs_the_quotation_right_not_crm_leads()
+        {
+            // a Sales user has no CRM module: POST leads (a /crm/leads right) refused the quotation with 403
+            var method = typeof(CrmController).GetMethod("SaveQuotationCustomer")!;
+            var need = method.GetCustomAttribute<EncryptzAPI.Middleware.MenuRightAttribute>()!;
+            Assert.Equal("/sales/quotations", need.MenuPath);
+            Assert.Equal(EncryptzBL.Common.Tenant.MenuRightKind.Create, need.Right);
+            Assert.Contains("SALES", method.GetCustomAttribute<AppModuleAttribute>()!.ModuleKeys);
+            Assert.Contains(method.GetCustomAttributes<HttpPostAttribute>(), a => a.Template == "quotations/customer");
+
+            // only a new lead: never a way to change an existing lead without the Leads right
+            var source = File.ReadAllText(Path.Combine(Root(), "EncryptzAPI", "Controllers", "CrmController.cs"));
+            var body = source[source.IndexOf(" SaveQuotationCustomer(", StringComparison.Ordinal)..];
+            Assert.Contains("dto.LeadId = 0;", body[..body.IndexOf("\n        }", StringComparison.Ordinal)]);
+
+            var ts = File.ReadAllText(Path.Combine(Root(), "encryptzUI", "src", "app", "Encryptz", "components",
+                "crm-quotation-component", "crm-quotation-component.ts"));
+            Assert.DoesNotContain("this.crm.saveLead(", ts);
+        }
+
+        [Fact]
         public void Convert_needs_the_right_to_create_a_sales_order()
         {
             var need = (EncryptzAPI.Middleware.MenuRightAttribute)Attribute.GetCustomAttribute(

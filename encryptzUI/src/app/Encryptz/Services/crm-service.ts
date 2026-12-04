@@ -45,6 +45,11 @@ export class CrmService {
     return this.http.post<ApiResponse<number>>(`${this.base}/leads`, dto);
   }
 
+  /** A new quotation's new customer, saved as a lead under the quotation right (a Sales user has no CRM Leads right). */
+  saveQuotationCustomer(dto: LeadSaveDto): Observable<ApiResponse<number>> {
+    return this.http.post<ApiResponse<number>>(`${this.base}/quotations/customer`, dto);
+  }
+
   /** Leads per status under the list's filters (the status itself and paging are ignored). */
   getLeadStatusCounts(filter: LeadFilterDto = {}): Observable<ApiResponse<LeadStatusCountDto[]>> {
     const { status, page, pageSize, ...rest } = filter;

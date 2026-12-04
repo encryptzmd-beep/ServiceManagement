@@ -487,7 +487,7 @@ describe('CrmQuotationComponent', () => {
 
     it('a new customer needs a name and a 10-digit mobile', () => {
       params = { id: 'new' };
-      crm.saveLead = vi.fn(() => ok(77));
+      crm.saveQuotationCustomer = vi.fn(() => ok(77));
       const f = create();
       withLine(f);
       f.componentInstance.custMode.set('new');
@@ -497,19 +497,19 @@ describe('CrmQuotationComponent', () => {
       f.componentInstance.setCust('mobile', '12345');
       f.componentInstance.save();
       expect(f.componentInstance.error()).toContain('mobile');
-      expect(crm.saveLead).not.toHaveBeenCalled();
+      expect(crm.saveQuotationCustomer).not.toHaveBeenCalled();
     });
 
-    it('a new customer becomes a lead, then the quotation is saved for it', () => {
+    it('a new customer becomes a lead under the quotation right (not CRM Leads), then the quotation is saved for it', () => {
       params = { id: 'new' };
-      crm.saveLead = vi.fn(() => ok(77));
+      crm.saveQuotationCustomer = vi.fn(() => ok(77));
       const f = create();
       withLine(f);
       f.componentInstance.custMode.set('new');
       f.componentInstance.setCust('contactName', 'Ravi');
       f.componentInstance.setCust('mobile', '98765 43210');
       f.componentInstance.save();
-      expect(crm.saveLead).toHaveBeenCalledWith(expect.objectContaining({ leadId: 0, contactName: 'Ravi', mobile: '98765 43210', remarks: 'Created from a quotation' }));
+      expect(crm.saveQuotationCustomer).toHaveBeenCalledWith(expect.objectContaining({ leadId: 0, contactName: 'Ravi', mobile: '98765 43210', remarks: 'Created from a quotation' }));
       expect(crm.saveQuotation).toHaveBeenCalledWith(expect.objectContaining({ quotationId: 0, leadId: 77 }));
     });
 

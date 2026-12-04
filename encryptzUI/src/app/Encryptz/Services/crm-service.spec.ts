@@ -53,6 +53,7 @@ describe('CrmService', () => {
       [() => service.addFollowUp(3, {} as any), 'POST', `${api}/leads/3/follow-ups`],
       [() => service.linkOrder(3, { orderNo: 'SO-1' }), 'POST', `${api}/leads/3/link-order`],
       [() => service.saveQuotation({} as any), 'POST', `${api}/quotations`],
+      [() => service.saveQuotationCustomer({} as any), 'POST', `${api}/quotations/customer`],
       [() => service.getQuotation(7), 'GET', `${api}/quotations/7`],
       [() => service.reviseQuotation(7), 'POST', `${api}/quotations/7/revise`],
       [() => service.setQuotationStatus(7, 'Sent'), 'POST', `${api}/quotations/7/status`],

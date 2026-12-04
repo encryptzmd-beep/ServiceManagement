@@ -298,7 +298,7 @@ export class CrmQuotationComponent {
       state: c.state.trim() || null, pinCode: c.pinCode.trim() || null, priority: 'Medium', remarks: 'Created from a quotation',
     };
     this.busy.set(true);
-    this.crm.saveLead(dto).subscribe({
+    this.crm.saveQuotationCustomer(dto).subscribe({
       next: res => {
         this.busy.set(false);
         if (!res.success || !res.data) { this.error.set(res.message || 'The customer could not be saved'); return; }
