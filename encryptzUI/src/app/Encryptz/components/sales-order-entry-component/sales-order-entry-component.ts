@@ -727,7 +727,7 @@ export class SalesOrderEntryComponent implements OnInit {
       title: 'TAX INVOICE',
       metaTitle: 'Invoice Details',
       metaRows: [
-        { label: 'Invoice No.', value: this.orderNo() },
+        { label: 'SO No.', value: this.orderNo() },
         { label: 'Reference / PO', value: this.referenceNo },
         { label: 'Date:', value: this.showPrintDate(this.orderDate) },
         { label: 'Payment Due Date:', value: this.showPrintDate(this.paymentDueDate) },
@@ -738,7 +738,7 @@ export class SalesOrderEntryComponent implements OnInit {
       ],
       // the blue template: what the customer needs, without the blank rows
       detailRows: [
-        { label: 'Invoice No.', value: this.orderNo() },
+        { label: 'SO No.', value: this.orderNo() },
         ...(this.referenceNo?.trim() ? [{ label: 'Reference / PO', value: this.referenceNo }] : []),
         { label: 'Invoice Date', value: this.showPrintDate(this.orderDate) },
         { label: 'Payment Due', value: this.showPrintDate(this.paymentDueDate) },
