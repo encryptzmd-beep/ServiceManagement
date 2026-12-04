@@ -13,5 +13,7 @@ namespace EncryptzBL.Infrastructure.User.Modules
         Task<ApiResponse<bool>> SetManager(SetCompanyManagerRequest req, PlatformActor actor);
         Task<ApiResponse<Dictionary<string, string>>> GetPrintSettings(PlatformActor actor);
         Task<ApiResponse<bool>> SavePrintSettings(SavePrintSettingsRequest req, PlatformActor actor);
+        Task<ApiResponse<CustomerLinksDto>> GetCustomerLinks(PlatformActor actor);
+        Task<ApiResponse<CustomerLinksDto>> RenewCustomerLinks(PlatformActor actor);
     }
 }

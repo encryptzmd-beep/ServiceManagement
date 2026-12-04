@@ -17,6 +17,15 @@ namespace EncryptzBL.Common.Tenant
         /// <summary>Companies.TenantKey: the routing key that resolves this company's database.</summary>
         public string? ProjectKey { get; set; }
 
+        /// <summary>
+        /// The anonymous request named its company by a customer link's random code (X-Link-Code), not by
+        /// the tenant key: the public complaint endpoints accept only such requests.
+        /// </summary>
+        public bool ViaLinkCode { get; set; }
+
+        /// <summary>Companies.CompanyName, known on a request resolved by a link code.</summary>
+        public string? CompanyName { get; set; }
+
         /// <summary>Module the token was issued for (empty on tokens issued before modules existed).</summary>
         public string? ModuleKey { get; set; }
 

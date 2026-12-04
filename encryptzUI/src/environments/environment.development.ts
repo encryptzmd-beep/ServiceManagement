@@ -8,9 +8,6 @@ export const environment = {
   // apiUrl:'http://192.168.1.39:5092'
   apiUrl:'http://localhost:5092',
 
-  // Customer portal: the project (MainDB Projects.ProjectKey) whose database customers
-  // register / log in to. A link with ?project=KEY overrides it for that browser.
-  customerProjectKey: 'C001-P001'
 };
 
 // src/environments/environment.prod.ts

@@ -334,3 +334,49 @@
   padding-right: 10px; border-right: 1px solid #e2e8f0;
 }
 @media (max-width: 599px) { .brand-logo { max-width: 100px; max-height: 26px; padding-right: 0; border-right: 0; } }
+
+/* Customer links, opened from the user menu: a plain sheet, full width on a phone */
+.links-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  background: rgba(15, 23, 42, 0.45);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 72px 16px 16px;
+  overflow-y: auto;
+}
+
+.links-dialog {
+  position: relative;
+  width: 100%;
+  max-width: 640px;
+  background: #fff;
+  border-radius: 12px;
+}
+
+.links-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  color: #475569;
+  cursor: pointer;
+}
+
+.links-close:hover { background: #f1f5f9; }
+
+.links-dialog ::ng-deep .ps-card header { padding-right: 44px; }
+
+@media (max-width: 640px) {
+  .links-backdrop { padding: 60px 8px 8px; }
+}

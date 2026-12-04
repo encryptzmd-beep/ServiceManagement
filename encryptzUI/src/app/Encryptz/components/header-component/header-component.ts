@@ -10,13 +10,15 @@ import { LocationDto, ModuleDto } from '../../Models/ApiModels';
 import { moduleLanding, moduleRoute } from '../shared/module-route';
 import { branchToEnter } from '../../Auth/scope-flow';
 import { apiErrorMessage } from '../../Auth/api-error';
+import { CompanyCustomerLinksComponent } from '../company-access-component/company-customer-links';
 
 @Component({
   selector: 'app-header',
   standalone: true,
-  imports: [CommonModule, RouterModule, NotificationBellComponent, WalletChipComponent],
+  imports: [CommonModule, RouterModule, NotificationBellComponent, WalletChipComponent, CompanyCustomerLinksComponent],
   templateUrl: './header-component.html',
   styleUrls: ['./header-component.scss'],
+  host: { '(document:keydown.escape)': 'linksOpen.set(false)' },
 })
 export class HeaderComponent implements OnInit {
   auth = inject(AuthService);
@@ -28,6 +30,8 @@ export class HeaderComponent implements OnInit {
   /** A module that works without a branch says here that it is the current one (the session scope has no entry for it). */
   moduleKey = input<string | null>(null);
   showDropdown = false;
+  /** The company's customer links, for any user who has forgotten them (only an admin makes new ones). */
+  linksOpen = signal(false);
 
   private readonly activeModuleKey = computed(() => (this.moduleKey() || this.auth.selectedModuleKey() || '').toUpperCase());
 

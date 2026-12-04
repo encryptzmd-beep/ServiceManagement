@@ -6,6 +6,7 @@ using EncryptzBL.Infrastructure.Customer.Modules;
 using EncryptzAPI.Middleware;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using System.Security.Claims;
 
 namespace EncryptzAPI.Controllers
@@ -150,13 +151,45 @@ namespace EncryptzAPI.Controllers
             return Ok(result);
         }
 
+        /// <summary>
+        /// The quick complaint page, opened by a customer link (?c= in the page, X-Link-Code here): the company's
+        /// name and logo, shown so the customer sees whose page it is, and its complaint categories.
+        /// </summary>
+        [HttpGet("public-link/info")]
+        [AllowAnonymous]
+        [EnableRateLimiting(RateLimitPolicies.PublicLookup)]
+        public async Task<IActionResult> PublicLinkInfo([FromServices] TenantContext tenant)
+        {
+            if (!tenant.ViaLinkCode) return BadRequest(ApiResponse<string>.Fail(PublicLinkRules.NotValid));
+
+            var categories = await _svc.GetComplaintCategories();
+            var logo = await _svc.GetPortalLogo();
+            return Ok(ApiResponse<PublicLinkInfoDto>.Ok(new PublicLinkInfoDto
+            {
+                CompanyName = tenant.CompanyName ?? string.Empty,
+                Logo = logo ?? string.Empty,
+                Categories = categories.Success ? categories.Data ?? new() : new()
+            }));
+        }
+
+        /// <summary>
+        /// Whether a mobile is already a customer, for the quick complaint page. Anonymous, so it says only that,
+        /// with the name masked: it never gives a stranger a customer's name, e-mail or address. Only through
+        /// a customer link (its random code), never a tenant key, and rate limited.
+        /// </summary>
         [HttpGet("check-by-mobile/{mobile}")]
         [AllowAnonymous]
-        public async Task<IActionResult> CheckByMobile(string mobile)
+        [EnableRateLimiting(RateLimitPolicies.PublicLookup)]
+        public async Task<IActionResult> CheckByMobile(string mobile, [FromServices] TenantContext tenant)
         {
+            if (!tenant.ViaLinkCode) return BadRequest(ApiResponse<string>.Fail(PublicLinkRules.NotValid));
+
             var result = await _svc.CheckByMobile(mobile);
-            if (!result.Success) return NotFound(result);
-            return Ok(result);
+            if (!result.Success || result.Data == null)
+                return Ok(ApiResponse<MobileCheckDto>.Ok(new MobileCheckDto { Exists = false }, "Not a customer yet"));
+
+            var name = string.IsNullOrWhiteSpace(result.Data.CustomerName) ? result.Data.FullName : result.Data.CustomerName;
+            return Ok(ApiResponse<MobileCheckDto>.Ok(new MobileCheckDto { Exists = true, MaskedName = PublicLinkRules.MaskName(name) }));
         }
 
         private async Task<int?> GetCustomerIdFromUserId()
@@ -259,10 +292,14 @@ namespace EncryptzAPI.Controllers
             return Ok(result);
         }
 
+        /// <summary>A complaint from the quick complaint page: only through a customer link (its random code), rate limited.</summary>
         [HttpPost("public-quick-complaint")]
         [AllowAnonymous]
-        public async Task<IActionResult> PublicQuickComplaint([FromBody] PublicQuickComplaintRequest_Dto dto)
+        [EnableRateLimiting(RateLimitPolicies.PublicLookup)]
+        public async Task<IActionResult> PublicQuickComplaint([FromBody] PublicQuickComplaintRequest_Dto dto, [FromServices] TenantContext tenant)
         {
+            if (!tenant.ViaLinkCode) return BadRequest(ApiResponse<string>.Fail(PublicLinkRules.NotValid));
+
             var result = await _svc.CreatePublicQuickComplaint(dto);
             if (!result.Success) return BadRequest(result);
             return Ok(result);

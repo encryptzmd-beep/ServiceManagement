@@ -27,6 +27,9 @@
         <button type="button" [class.on]="tab() === 'print'" (click)="openPrint()">
           <span class="material-icons" aria-hidden="true">print</span>Print Settings
         </button>
+        <button type="button" [class.on]="tab() === 'links'" (click)="tab.set('links')">
+          <span class="material-icons" aria-hidden="true">link</span>Customer Links
+        </button>
       </nav>
     </aside>
 
@@ -66,6 +69,8 @@
         @if (printOpened()) {
           <div [hidden]="tab() !== 'print'"><app-company-print-settings /></div>
         }
+
+        @if (tab() === 'links') { <app-company-customer-links /> }
 
         <!-- USERS -->
         @if (tab() === 'users') {

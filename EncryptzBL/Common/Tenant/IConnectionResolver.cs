@@ -31,6 +31,12 @@ namespace EncryptzBL.Common.Tenant
         /// </summary>
         Task<ProjectScope?> GetProjectScopeAsync(string projectKey);
 
+        /// <summary>
+        /// Company of a customer link's code (Companies.PublicLinkCode, 41_Public_Link_Code.sql). Not cached:
+        /// a code the admin replaced stops at once. Null when the code is unknown, or the company is not routable.
+        /// </summary>
+        Task<ProjectScope?> GetProjectScopeByLinkCodeAsync(string code);
+
         /// <summary>Drop a cached entry (after the company's connection changes).</summary>
         void Evict(string projectKey);
     }

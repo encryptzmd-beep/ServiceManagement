@@ -12,9 +12,6 @@ export const environment = {
   apiUrl:'',
   //apiUrl:'https://erp.encryptz.in',
 
-  // Customer portal: the project (MainDB Projects.ProjectKey) whose database customers
-  // register / log in to. A link with ?project=KEY overrides it for that browser.
-  customerProjectKey: 'C001-P001'
 };
 
 // src/environments/environment.prod.ts

@@ -16,6 +16,10 @@ namespace EncryptzAPI.Middleware
     /// the X-Tenant-Key header (X-Project-Key is the old name). The header is ignored
     /// for authenticated requests, so a token can never be pointed at another database.
     ///
+    /// A customer link (quick complaint, portal) names its company by a random code in the
+    /// X-Link-Code header instead (41_Public_Link_Code.sql): the keys run in order, the code
+    /// cannot be guessed. Such a request is marked ViaLinkCode.
+    ///
     /// The branch always comes from the token: changing it means calling set-scope,
     /// which checks the caller's access and issues a new token.
     ///
@@ -78,6 +82,23 @@ namespace EncryptzAPI.Middleware
                     tenant.TenantUserId = user.GetTenantUserId();
                     tenant.MainUserId = user.FindFirst("TenantUserId") != null ? nameId : 0;
                     tenant.TechnicianId = user.GetTechnicianId();
+                }
+            }
+            else if (context.Request.Headers.ContainsKey(PublicLinkRules.Header))
+            {
+                // A customer link's random code: it alone names the company, a key header beside it is ignored.
+                // An unknown code leaves the tenant unresolved; the endpoints then say the link is not valid.
+                var code = context.Request.Headers[PublicLinkRules.Header].FirstOrDefault()?.Trim() ?? string.Empty;
+                var scope = await resolver.GetProjectScopeByLinkCodeAsync(code);
+                if (scope != null)
+                {
+                    tenant.ProjectKey = scope.ProjectKey;
+                    tenant.CompanyId = scope.CompanyId;
+                    tenant.CompanyName = scope.CompanyName;
+                    tenant.ProjectId = scope.ProjectId;
+                    tenant.LocationId = scope.DefaultLocationId;
+                    tenant.ViaLinkCode = true;
+                    tenant.ServiceDbConnectionString = await resolver.GetServiceConnectionAsync(scope.ProjectKey);
                 }
             }
             else

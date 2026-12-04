@@ -72,6 +72,25 @@ namespace EncryptzBL.Common.Tenant
             return scope;
         }
 
+        public async Task<ProjectScope?> GetProjectScopeByLinkCodeAsync(string code)
+        {
+            if (!PublicLinkRules.IsWellFormed(code))
+                return null;
+
+            string? tenantKey = null;
+            await using (var conn = new SqlConnection(_mainConnectionString))
+            {
+                await conn.OpenAsync();
+                await using var cmd = new SqlCommand("dbo.sp_Company_GetByPublicLinkCode", conn) { CommandType = CommandType.StoredProcedure };
+                cmd.Parameters.Add("@Code", SqlDbType.VarChar, 32).Value = code;
+                await using var reader = await cmd.ExecuteReaderAsync();
+                if (await reader.ReadAsync())
+                    tenantKey = reader["TenantKey"]?.ToString();
+            }
+
+            return string.IsNullOrWhiteSpace(tenantKey) ? null : await GetProjectScopeAsync(tenantKey);
+        }
+
         public void Evict(string projectKey)
         {
             if (!string.IsNullOrWhiteSpace(projectKey))
