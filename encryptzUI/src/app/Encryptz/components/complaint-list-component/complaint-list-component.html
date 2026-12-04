@@ -143,9 +143,21 @@
               </td>
               <td class="date-cell">{{ c.createdAt | date:'dd MMM yyyy' }}</td>
               <td>
-                <button class="fx-action-btn" (click)="openComplaintDetails(c.complaintId, $event)" title="View">
-                  <span class="material-icons">visibility</span>
-                </button>
+                <div class="row-actions">
+                  <button class="fx-action-btn" (click)="openComplaintDetails(c.complaintId, $event)" title="View" aria-label="View ticket">
+                    <span class="material-icons">visibility</span>
+                  </button>
+                  @if (isOpen(c)) {
+                    <button appRight="create" appRightMenu="/complaints/assign" class="fx-action-btn" (click)="assignTechnician(c, $event)"
+                      title="Assign technician" [attr.aria-label]="'Assign a technician to ' + c.complaintNumber">
+                      <span class="material-icons">person_add</span>
+                    </button>
+                  }
+                  <button class="fx-action-btn" (click)="openComplaintDetails(c.complaintId, $event, 'assignments')"
+                    title="Job card: download or share" [attr.aria-label]="'Job cards of ' + c.complaintNumber">
+                    <span class="material-icons">assignment_ind</span>
+                  </button>
+                </div>
               </td>
             </tr>
           } @empty {
@@ -175,6 +187,7 @@
 @if (showDetailPopup() && selectedComplaintId()) {
   <app-complaint-detail-popup
     [complaintId]="selectedComplaintId()!"
+    [initialTab]="popupTab()"
     [viewOnly]="true"
     (closed)="closeDetailPopup()"
     (refreshed)="handleRefresh()">

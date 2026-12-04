@@ -624,6 +624,12 @@
                   @if (a.CompletionRemarks) { <div class="ac-row"><span class="material-icons">check_circle</span><span>{{ display(a.CompletionRemarks) }}</span></div> }
                 </div>
 
+                <!-- the job card of this assignment: share it with the technician (WhatsApp) or keep the PDF -->
+                @if (a.AssignmentId && a.Status?.toLowerCase() !== 'removed') {
+                  <app-job-card-actions class="ac-jobcard" [assignmentId]="a.AssignmentId"
+                    [label]="(complaintData()?.ComplaintNumber || '') + ' ' + display(a.TechnicianName, '')" />
+                }
+
                 @if (completingAssignmentId === a.AssignmentId) {
                   <div class="complete-form">
                     <div class="complete-form-header">
