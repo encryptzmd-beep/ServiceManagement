@@ -22,6 +22,20 @@ namespace EncryptzTests
         }
 
         [Fact]
+        public void Company_admin_can_edit_the_technician_master()
+        {
+            // the screen enables these for a CompanyAdmin; the API refused them with 403 and the edit did nothing
+            foreach (var action in new[]
+            {
+                nameof(TechnicianController.Create),
+                nameof(TechnicianController.Update),
+                nameof(TechnicianController.GetAttendanceRules),
+                nameof(TechnicianController.SetAttendanceRequired)
+            })
+                Assert.Contains("CompanyAdmin", ActionRoles<TechnicianController>(action)!);
+        }
+
+        [Fact]
         public void Storekeeper_can_use_spare_parts_with_menu_right_checks()
         {
             foreach (var actionName in new[]

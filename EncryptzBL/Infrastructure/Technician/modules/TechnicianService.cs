@@ -194,6 +194,18 @@ namespace EncryptzBL.Infrastructure.Technician.Modules
 
         public async Task<ApiResponse<int>> Update(TechnicianUpdateDto dto)
         {
+            // the Technicians screen does not show the certification: when it sends none, keep what is saved
+            // (sp_Technician_Update sets every column, so a blank would wipe it)
+            if (dto.CertificationDetails == null)
+            {
+                var current = await GetDataTableByQueryAsync(
+                    "SELECT CertificationDetails FROM dbo.TechnicianProfiles WHERE ProfileId = @ProfileId",
+                    new[] { SqlParameterHelper.Input("@ProfileId", dto.ProfileId) });
+                dto.CertificationDetails = current.Rows.Count > 0 && current.Rows[0][0] != DBNull.Value
+                    ? current.Rows[0][0].ToString()
+                    : null;
+            }
+
             var parameters = new[]
             {
                 SqlParameterHelper.Input("@ProfileId", dto.ProfileId),
@@ -258,6 +270,15 @@ namespace EncryptzBL.Infrastructure.Technician.Modules
             var today = DateTime.UtcNow.AddMinutes(330).Date;
             if (dto.ScheduledDate.HasValue && dto.ScheduledDate.Value.Date < today)
                 return ApiResponse<int>.Fail("Visit date cannot be in the past");
+
+            // an inactive technician (Technicians > Deactivate) gets no new jobs; no profile row: as before
+            var active = await GetDataTableByQueryAsync(
+                @"SELECT MAX(CAST(tp.IsActive AS INT)) FROM dbo.Technicians t
+                  INNER JOIN dbo.TechnicianProfiles tp ON tp.UserId = t.UserId
+                  WHERE t.TechnicianId = @TechnicianId",
+                new[] { SqlParameterHelper.Input("@TechnicianId", dto.TechnicianId) });
+            if (active.Rows.Count > 0 && active.Rows[0][0] != DBNull.Value && Convert.ToInt32(active.Rows[0][0]) == 0)
+                return ApiResponse<int>.Fail("This technician is inactive. Activate them on the Technicians screen first");
 
             var p = new[] {
         SqlParameterHelper.Input("@ComplaintId", dto.ComplaintId),

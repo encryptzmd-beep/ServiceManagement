@@ -2,7 +2,8 @@ import { statusText } from '../shared/sales-input-rules';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
+import { AppRightDirective } from '../shared/app-right/app-right';
 import { ApiService } from '../../Services/API/api-service';
 import {
   ComplaintStatus,
@@ -11,12 +12,12 @@ import {
   PRIORITIES,
   TicketJobType,
 } from '../../Models/ApiModels';
-import { ComplaintDetailPopupComponent } from "../complaint-detail-popup-component/complaint-detail-popup-component";
+import { ComplaintDetailPopupComponent, ComplaintPopupTab } from "../complaint-detail-popup-component/complaint-detail-popup-component";
 
 @Component({
   selector: 'app-complaint-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, ComplaintDetailPopupComponent],
+  imports: [CommonModule, FormsModule, RouterModule, ComplaintDetailPopupComponent, AppRightDirective],
   templateUrl: './complaint-list-component.html',
   styleUrls: ['./complaint-list-component.scss'],
 })
@@ -54,10 +55,26 @@ export class ComplaintListComponent implements OnInit {
   showDetailPopup = signal(false);
 selectedComplaintId = signal<number | null>(null);
 
-openComplaintDetails(complaintId: number, event?: Event): void {
+/** The popup's first tab: the Technicians tab (with the job cards) from the job card button. */
+popupTab = signal<ComplaintPopupTab | null>(null);
+private router = inject(Router);
+
+openComplaintDetails(complaintId: number, event?: Event, tab: ComplaintPopupTab | null = null): void {
   event?.stopPropagation();
+  this.popupTab.set(tab);
   this.selectedComplaintId.set(complaintId);
   this.showDetailPopup.set(true);
+}
+
+/** Work can still be assigned: not completed, closed or cancelled (by name, the ids differ between databases). */
+isOpen(c: ComplaintListItem): boolean {
+  return !['workcompleted', 'closed', 'cancelled'].includes(String(c.statusName ?? '').trim().toLowerCase());
+}
+
+/** The Assign screen, with this ticket already chosen. */
+assignTechnician(c: ComplaintListItem, event?: Event): void {
+  event?.stopPropagation();
+  this.router.navigate(['/complaints/assign'], { queryParams: { complaintId: c.complaintId, complaintNumber: c.complaintNumber } });
 }
 
 closeDetailPopup(): void {

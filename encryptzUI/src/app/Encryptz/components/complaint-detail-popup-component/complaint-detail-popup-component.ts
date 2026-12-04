@@ -1,3 +1,4 @@
+import { JobCardActionsComponent } from '../shared/job-card/job-card-actions';
 import { UppercaseInputDirective } from '../shared/uppercase-input';
 import { AppToastComponent } from '../app-toast-component/app-toast-component';
 import { AppRightDirective } from '../shared/app-right/app-right';
@@ -32,10 +33,12 @@ import { statusText } from '../shared/sales-input-rules';
 
 declare var L: any;
 
+export type ComplaintPopupTab = 'overview' | 'customer' | 'product' | 'location' | 'assignments' | 'spare' | 'repair' | 'comments' | 'images' | 'payment';
+
 @Component({
   selector: 'app-complaint-detail-popup',
   standalone: true,
-  imports: [UppercaseInputDirective, AppToastComponent, AppRightDirective, CommonModule, FormsModule, SerialNumbersComponent],
+  imports: [UppercaseInputDirective, AppToastComponent, AppRightDirective, CommonModule, FormsModule, SerialNumbersComponent, JobCardActionsComponent],
   templateUrl: './complaint-detail-popup-component.html',
   styleUrls: ['./complaint-detail-popup-component.scss']
 })
@@ -63,7 +66,7 @@ export class ComplaintDetailPopupComponent implements OnInit, AfterViewChecked, 
   savingSpare    = signal(false);
   savingComment  = signal(false);
   savingComplete = signal(false);
-activeTab = signal<'overview'|'customer'|'product'|'location'|'assignments'|'spare'|'repair'|'comments'|'images'|'payment'>('overview');
+activeTab = signal<ComplaintPopupTab>('overview');
 
   repairParts      = signal<any[]>([]);
   repairLoading    = signal(false);
@@ -169,7 +172,13 @@ activeTab = signal<'overview'|'customer'|'product'|'location'|'assignments'|'spa
   private readonly DEFAULT_LAT = 9.9312;
   private readonly DEFAULT_LNG = 76.2673;
 
-  ngOnInit() { this.loadAllData(); }
+  /** The tab to open on, e.g. 'assignments' from the Tickets list's job card button. */
+  @Input() initialTab: ComplaintPopupTab | null = null;
+
+  ngOnInit() {
+    if (this.initialTab) this.activeTab.set(this.initialTab);
+    this.loadAllData();
+  }
 
   ngAfterViewChecked() {
     if (this.editing.customer && this.customerMapRef?.nativeElement && !this.customerMap) {

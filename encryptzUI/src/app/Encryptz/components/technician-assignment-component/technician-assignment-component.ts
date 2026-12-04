@@ -3,10 +3,12 @@ import { Component, inject, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../Services/API/api-service';
+import { ActivatedRoute } from '@angular/router';
 import { ActiveAssignment, AssignTechnician, AuditLog, ComplaintLookup, Technician } from '../../Models/ApiModels';
 import { debounceTime, Subject } from 'rxjs';
 import { JobCardActionsComponent } from '../shared/job-card/job-card-actions';
 import { QuickAddedTechnician, TechnicianQuickAddComponent } from '../shared/technician-quick-add/technician-quick-add';
+import { activeOnly } from '../shared/active-technicians';
 
 
 
@@ -19,6 +21,7 @@ import { QuickAddedTechnician, TechnicianQuickAddComponent } from '../shared/tec
 })
 export class TechnicianAssignmentComponent implements OnInit {
   private api = inject(ApiService);
+  private route = inject(ActivatedRoute);
   private searchSubject = new Subject<string>();
 
   technicians = signal<Technician[]>([]);
@@ -91,10 +94,27 @@ export class TechnicianAssignmentComponent implements OnInit {
         error: () => this.complaintResults.set([]),
       });
     });
+    this.selectTicketFromLink();
+  }
+
+  /** From the Tickets list ("Assign technician"): ?complaintId=&complaintNumber= chooses that ticket. */
+  private selectTicketFromLink(): void {
+    const q = this.route.snapshot.queryParamMap;
+    const complaintId = Number(q.get('complaintId') || 0);
+    const complaintNumber = q.get('complaintNumber') || '';
+    if (!complaintId || !complaintNumber) return;
+    this.api.getComplaintsLookup(complaintNumber).subscribe({
+      next: (data: any) => {
+        const found = (Array.isArray(data) ? data : []).find((c: ComplaintLookup) => Number(c.complaintId) === complaintId);
+        if (found) this.selectComplaint(found);
+        else this.errorMsg.set(`Ticket ${complaintNumber} cannot take a technician (completed, closed or not found)`);
+      },
+      error: () => this.errorMsg.set(`Ticket ${complaintNumber} could not be read. Search for it below.`),
+    });
   }
 
   loadTechnicians(): void {
-    this.api.getTechnicians().subscribe({ next: (data: any) => this.technicians.set(data.items || data || []), error: () => {} });
+    this.api.getTechnicians().subscribe({ next: (data: any) => this.technicians.set(activeOnly(data.items || data || [])), error: () => {} });
   }
   loadActiveAssignments(): void {
     this.api.getActiveAssignments().subscribe({
@@ -118,7 +138,7 @@ export class TechnicianAssignmentComponent implements OnInit {
     this.filterStatus = null;
     this.api.getTechnicians().subscribe({
       next: (data: any) => {
-        const list = data.items || data || [];
+        const list = activeOnly(data.items || data || []);
         this.technicians.set(list);
         const added = list.find((x: any) => x.profileId === t.profileId)
           ?? list.find((x: any) => (x.mobileNumber || '').endsWith(t.mobileNumber));
