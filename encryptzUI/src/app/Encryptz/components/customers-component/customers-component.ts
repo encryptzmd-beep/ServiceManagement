@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../Services/API/api-service';
 import {
-  CustomerImportResult, CustomerImportRow, CustomerListItem, CustomerMatch, INDIAN_STATES, SalesCustomerSave,
+  CustomerHistory, CustomerImportResult, CustomerImportRow, CustomerListItem, CustomerMatch, INDIAN_STATES, SalesCustomerSave,
 } from '../../Models/ApiModels';
 import { AppToastComponent } from '../app-toast-component/app-toast-component';
 import { AppRightDirective } from '../shared/app-right/app-right';
@@ -12,7 +13,26 @@ import { ModuleRefusedComponent, isModuleRefusal } from '../shared/module-refuse
 import { CustomerMatchWarningComponent } from '../shared/customer-match/customer-match-warning';
 import { downloadCustomerTemplate, readCustomersExcel } from './customer-excel';
 
-const blankForm = (): SalesCustomerSave => ({
+/** a row of the history's All tab */
+interface TimelineItem {
+  kind: 'Complaint' | 'Sales order' | 'Quotation';
+  key: string;
+  date: string | null;
+  sort: string;
+  no: string;
+  title: string;
+  detail: string;
+  status: string;
+  amount: number | null;
+  technician: string;
+  open: (() => void) | null;
+}
+
+/** the day of the document first, then the time it was made, then its id: sorts as text, newest last */
+const sortKey = (day: string | null | undefined, made: string | null | undefined, id: number): string =>
+  (day ?? '').slice(0, 10) + '|' + (made ?? '').replace('T', ' ').slice(0, 19) + '|' + String(id).padStart(10, '0');
+
+const blankForm =(): SalesCustomerSave => ({
   customerId: 0, customerName: '', mobileNumber: '', alternatePhone: '', email: '', address: '', city: '', state: '',
   pinCode: '', landmark: '', gstin: '',
 } as SalesCustomerSave);
@@ -25,7 +45,7 @@ const blankForm = (): SalesCustomerSave => ({
 @Component({
   selector: 'app-customers',
   standalone: true,
-  imports: [DatePipe, FormsModule, AppToastComponent, AppRightDirective, ModuleRefusedComponent, CustomerMatchWarningComponent],
+  imports: [DatePipe, DecimalPipe, FormsModule, AppToastComponent, AppRightDirective, ModuleRefusedComponent, CustomerMatchWarningComponent],
   templateUrl: './customers-component.html',
   styleUrl: './customers-component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -65,9 +85,79 @@ export class CustomersComponent implements OnInit {
     return !!r && !r.applied && r.newCount + r.updateCount > 0;
   });
 
+  // ── history ──
+  historyFor = signal<{ customerId: number; customerName: string; mobileNumber: string } | null>(null);
+  history = signal<CustomerHistory | null>(null);
+  historyTab = signal<'all' | 'quotations' | 'orders' | 'complaints'>('all');
+  historyLoading = signal(false);
+  historyError = signal('');
+  private router = inject(Router);
+
+  /** quotations, sales orders and complaints in one list, newest first (same day: the one made later first) */
+  readonly timeline = computed<TimelineItem[]>(() => {
+    const h = this.history();
+    if (!h) return [];
+    const items: TimelineItem[] = [
+      ...h.complaints.map(k => ({
+        kind: 'Complaint' as const, key: 'c' + k.complaintId, date: k.complaintDate ?? null,
+        sort: sortKey(k.complaintDate, k.complaintDate, k.complaintId),
+        no: k.complaintNumber || '—', title: k.subject || '—',
+        detail: [k.productName, k.natureOfJob].filter(Boolean).join(' · '),
+        status: k.statusName || '—', amount: null, technician: k.technicianNames || 'Not assigned', open: null,
+      })),
+      ...h.orders.map(o => ({
+        kind: 'Sales order' as const, key: 'o' + o.salesOrderId, date: o.orderDate ?? null,
+        sort: sortKey(o.orderDate, o.createdAt, o.salesOrderId),
+        no: o.orderNo, title: '', detail: '', status: o.status, amount: o.grandTotal, technician: '',
+        open: () => this.openOrder(o.salesOrderId),
+      })),
+      ...h.quotations.map(q => ({
+        kind: 'Quotation' as const, key: 'q' + q.quotationId, date: q.quoteDate ?? null,
+        sort: sortKey(q.quoteDate, q.createdAt, q.quotationId),
+        no: q.quotationNo + (q.revisionNo > 1 ? ' Rev ' + q.revisionNo : ''), title: '',
+        detail: q.salesOrderNo ? 'SO No. ' + q.salesOrderNo : '', status: q.status, amount: q.grandTotal, technician: '',
+        open: () => this.openQuotation(q.quotationId),
+      })),
+    ];
+    return items.sort((a, b) => (a.sort < b.sort ? 1 : a.sort > b.sort ? -1 : 0));
+  });
+
   toast = signal<{ type: 'success' | 'error'; text: string } | null>(null);
 
   ngOnInit(): void { this.load(); }
+
+  // ── history: quotations, sales orders, complaints (with technicians) ──
+  openHistory(c: { customerId: number; customerName: string; mobileNumber: string }, event?: Event): void {
+    event?.stopPropagation();
+    if (!c.customerId) return;
+    this.formOpen.set(false);
+    this.historyFor.set({ customerId: c.customerId, customerName: c.customerName, mobileNumber: c.mobileNumber });
+    this.history.set(null);
+    this.historyError.set('');
+    this.historyLoading.set(true);
+    this.api.customerHistory(c.customerId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: r => {
+        this.historyLoading.set(false);
+        if (!r?.success || !r.data) { this.historyError.set(r?.message || 'The history could not be loaded'); return; }
+        this.history.set(r.data);
+        this.historyTab.set('all');
+      },
+      error: e => { this.historyLoading.set(false); this.historyError.set(e?.error?.message || 'The history could not be loaded'); },
+    });
+  }
+
+  closeHistory(): void { this.historyFor.set(null); this.history.set(null); }
+
+  openQuotation(id: number): void { this.closeHistory(); this.router.navigate(['/sales/quotations', id]); }
+  openOrder(id: number | null | undefined): void { if (!id) return; this.closeHistory(); this.router.navigate(['/sales/orders', id]); }
+
+  /** a status as a short kind for its badge colour */
+  statusKind(status: string | null | undefined): string {
+    const s = (status ?? '').toLowerCase().replace(/\s/g, '');
+    if (['closed', 'resolved', 'completed', 'accepted', 'billed', 'despatched', 'delivered'].includes(s)) return 'done';
+    if (['cancelled', 'rejected', 'superseded'].includes(s)) return 'off';
+    return 'open';
+  }
 
   load(): void {
     this.loading.set(true);

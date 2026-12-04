@@ -90,6 +90,16 @@ namespace EncryptzAPI.Controllers
         public async Task<IActionResult> ListCustomers([FromQuery] string? search = null, [FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 25)
             => Ok(ApiResponse<PagedResult<CustomerListDto>>.Ok(await _svc.ListCustomers(search, pageNumber, pageSize)));
 
+        /// <summary>A customer's history: quotations, sales orders and complaints with their technicians.</summary>
+        [MenuRight("/sales/customers", MenuRightKind.View)]
+        [AppModule("SALES", "CRM")]
+        [HttpGet("customers/{id:int}/history")]
+        public async Task<IActionResult> CustomerHistory(int id)
+        {
+            var result = await _svc.CustomerHistory(id);
+            return result.Success ? Ok(result) : BadRequest(result);
+        }
+
         /// <summary>The customers that are the same party as a mobile / GSTIN being entered (same mobile or same GSTIN).</summary>
         [AppModule("SALES", "CRM")]
         [HttpGet("customers/matches")]
