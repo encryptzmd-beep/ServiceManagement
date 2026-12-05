@@ -36,14 +36,67 @@
 .pd-muted { margin: 0; font-size: 13.5px; color: c.$muted; }
 .pd-about { margin: -6px 0 12px; font-size: 13.5px; color: c.$muted; }
 
+.pd-full { @include c.button; display: inline-flex; align-items: center; gap: 6px; margin-left: auto; .material-icons { font-size: 18px; } }
+
+// workflow: topic list beside the document
+.pd-wf {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 14px;
+  height: calc(100vh - 200px);
+  min-height: 480px;
+}
+.pd-topics {
+  @include c.card;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 12px;
+  .pd-search { margin-bottom: 6px; max-width: none; }
+}
+.pd-found { font-size: 12.5px; margin: 0 2px 8px; }
+.pd-topic-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; min-height: 0; }
+.pd-topic {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  padding: 7px 10px;
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  color: c.$ink;
+  cursor: pointer;
+  &:hover { background: c.$bg; }
+  &.on { background: c.$tint; color: c.$navy; font-weight: 600; }
+}
+.pd-sub { display: block; font-size: 12px; font-weight: 400; color: c.$muted; padding-left: 10px; margin-top: 2px; }
+.pd-download { margin-top: 10px; justify-content: center; }
+.pd-none { padding: 20px; }
+
 .pd-frame {
   display: block;
   width: 100%;
-  height: calc(100vh - 230px);
-  min-height: 480px;
+  height: 100%;
+  min-height: 0;
   border: 1px solid c.$line;
   border-radius: 8px;
   background: #fff;
+}
+
+// full screen: the page covers the console (Esc or the button leaves)
+:host(.full) .pd {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  max-width: none;
+  margin: 0;
+  padding: 14px 18px;
+  background: c.$bg;
+  overflow-y: auto;
+  .pd-head { display: none; }
+  .pd-wf { height: calc(100vh - 80px); }
 }
 
 .pd-search {
@@ -98,5 +151,10 @@ tr.hit td { background: c.$amber-tint; }
 
 @media (max-width: 640px) {
   .pd-row { grid-template-columns: minmax(0, 1fr) 24px; .pd-desc, .pd-count { display: none; } }
-  .pd-frame { height: calc(100vh - 260px); }
+  // phone: topics above the document, list kept short
+  .pd-wf { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(420px, 1fr); height: auto; }
+  .pd-topic-list { max-height: 180px; }
+  .pd-frame { height: 70vh; }
+  :host(.full) .pd .pd-wf { height: auto; }
+  .pd-full { margin-left: 0; }
 }

@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
-import { PlatformDocsComponent, SchemaDoc, SchemaTable, columnMatches, filterTables } from './platform-docs';
+import { PlatformDocsComponent, SchemaDoc, SchemaTable, columnMatches, filterTables, filterTopics, highlight, parseWorkflow, workflowPage } from './platform-docs';
 import { PLATFORM_NAV } from '../shell/platform-shell';
 
 const table = (name: string, about: string, columns: string[]): SchemaTable => ({
@@ -10,6 +10,13 @@ const table = (name: string, about: string, columns: string[]): SchemaTable => (
   columns: columns.map(c => ({ name: c, type: 'int', nullable: false, pk: false, identity: false, references: '', default: '', about: '', addedBy: '' })),
   relationsOut: [], relationsIn: [], indexes: [],
 });
+
+const WORKFLOW = '<html><head><style>h2 { color: navy; }</style></head><body>'
+  + '<header class="top"><h1>System workflow</h1><p>For training.</p></header>'
+  + '<nav class="toc"><a href="#tickets">Tickets</a></nav>'
+  + '<section id="tickets"><h2>6. Service: tickets</h2><h3>Ticket statuses</h3><p>New, Assigned, Closed.</p></section>'
+  + '<section id="sales"><h2>10. Sales</h2><h3>Invoice</h3><p>Billed orders get an invoice <b>PDF</b>.</p></section>'
+  + '</body></html>';
 
 const doc: SchemaDoc = {
   generated: '2026-12-05T10:00:00Z', commit: 'abc1234',
@@ -38,6 +45,38 @@ describe('Platform console documentation', () => {
     });
   });
 
+  describe('workflow topics', () => {
+    const wf = parseWorkflow(WORKFLOW);
+
+    it('takes one topic per section, with its title and subtopics', () => {
+      expect(wf.title).toBe('System workflow');
+      expect(wf.topics.map(t => t.id)).toEqual(['tickets', 'sales']);
+      expect(wf.topics[0].title).toBe('6. Service: tickets');
+      expect(wf.topics[1].subtopics).toEqual(['Invoice']);
+      expect(wf.style).toContain('color: navy');
+    });
+
+    it('finds topics by any text in them, every word, case ignored', () => {
+      expect(filterTopics(wf.topics, 'INVOICE pdf').map(t => t.id)).toEqual(['sales']);
+      expect(filterTopics(wf.topics, 'assigned').map(t => t.id)).toEqual(['tickets']);
+      expect(filterTopics(wf.topics, ' ')).toEqual(wf.topics);
+      expect(filterTopics(wf.topics, 'invoice assigned')).toEqual([]);
+    });
+
+    it('marks the hits in text only, never inside tags or attributes', () => {
+      const out = highlight('<p class="pdf">Billed orders get an invoice <b>PDF</b>.</p>', 'pdf');
+      expect(out).toBe('<p class="pdf">Billed orders get an invoice <b><mark>PDF</mark></b>.</p>');
+      expect(highlight('<p>a</p>', '')).toBe('<p>a</p>');
+    });
+
+    it('builds a page of only the chosen topics, without scripts', () => {
+      const page = workflowPage(wf, [wf.topics[1]], '');
+      expect(page).toContain('10. Sales');
+      expect(page).not.toContain('Ticket statuses');
+      expect(page).not.toContain('<script');
+    });
+  });
+
   describe('the page', () => {
     let http: HttpTestingController;
     const navigate = vi.fn();
@@ -62,13 +101,57 @@ describe('Platform console documentation', () => {
 
     it('opens the workflow from the console API in a frame that runs no script', () => {
       const fixture = render(null);
-      http.expectOne(r => r.url.endsWith('/api/sa/docs/workflow')).flush('<html><body><h1>Workflow</h1></body></html>');
+      http.expectOne(r => r.url.endsWith('/api/sa/docs/workflow')).flush(WORKFLOW);
       fixture.detectChanges();
 
       const frame = fixture.nativeElement.querySelector('iframe') as HTMLIFrameElement;
       expect(frame).toBeTruthy();
       expect(frame.hasAttribute('sandbox')).toBe(true);
       expect(frame.getAttribute('sandbox')).toBe('');
+    });
+
+    it('searches the topics and shows one topic when picked', () => {
+      const fixture = render(null);
+      http.expectOne(r => r.url.endsWith('/api/sa/docs/workflow')).flush(WORKFLOW);
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+      const page = () => String((fixture.componentInstance.workflow() as any).changingThisBreaksApplicationSecurity);
+
+      expect(Array.from(el.querySelectorAll('.pd-topic')).map(b => b.textContent!.trim())).toEqual(['All topics', '6. Service: tickets', '10. Sales']);
+
+      fixture.componentInstance.searchTopics('invoice');
+      fixture.detectChanges();
+      expect(el.textContent).toContain('1 of 2 topics match');
+      expect(el.querySelector('.pd-sub')?.textContent).toBe('Invoice');
+      expect(page()).toContain('<mark>invoice</mark>');
+      expect(page()).not.toContain('Ticket statuses');
+
+      fixture.componentInstance.searchTopics('');
+      fixture.componentInstance.pickTopic('tickets');
+      fixture.detectChanges();
+      expect(page()).toContain('Ticket statuses');
+      expect(page()).not.toContain('10. Sales');
+
+      fixture.componentInstance.searchTopics('nothing-like-this');
+      fixture.detectChanges();
+      expect(el.querySelector('iframe')).toBeNull();
+      expect(el.textContent).toContain('No topic matches');
+    });
+
+    it('goes full screen and leaves it with Esc', () => {
+      const fixture = render(null);
+      http.expectOne(r => r.url.endsWith('/api/sa/docs/workflow')).flush(WORKFLOW);
+      fixture.detectChanges();
+      const host = fixture.nativeElement as HTMLElement;
+
+      (host.querySelector('.pd-full') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      expect(host.classList.contains('full')).toBe(true);
+      expect(host.querySelector('.pd-full')?.textContent).toContain('Exit full screen');
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      fixture.detectChanges();
+      expect(host.classList.contains('full')).toBe(false);
     });
 
     it('lists the tables of the chosen database and opens one', () => {

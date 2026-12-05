@@ -361,13 +361,14 @@
     <tr><td>Settings</td><td>settings.manage</td><td>Public URL, mail (SMTP), limits, referral credits.</td></tr>
     <tr><td>Platform users</td><td>platformusers.manage</td><td>Staff of the console and their permissions; old Platform Admin administrators can be added from here.</td></tr>
     <tr><td>Audit log</td><td>audit.view</td><td>Everything done in the console.</td></tr>
-    <tr><td>Documentation</td><td>any platform user</td><td>This document and the database schema.</td></tr>
+    <tr><td>Documentation</td><td>any platform user</td><td>This document and the database schema. Topics are listed on the left: type in <strong>Search topics</strong> to see only the topics that mention the words (hits are highlighted), or pick one topic to read it alone. <strong>Full screen</strong> hides the console around it; Esc returns.</td></tr>
   </table>
   <div class="note">The old Platform Admin (Settings &gt; Platform in the company application) still works while <code>PlatformAdmin:LegacyConsole</code> is on (default). It will be switched off once everyone uses the console.</div>
   <div class="test"><h4>Test</h4><ul>
     <li>A platform user with only tenants.view sees Tenants but cannot save; Settings is not in the sidebar.</li>
     <li>Saving a setting asks for the e-mail code; cancelling the code does not save.</li>
     <li>Every save appears in the Audit log with the user's name.</li>
+    <li>Documentation: searching "invoice" lists only the topics that mention it, with the word highlighted; picking a topic shows only that topic; Full screen covers the console and Esc leaves it.</li>
   </ul></div>
 </section>
 
@@ -388,6 +389,7 @@
   <table>
     <tr><th>Date</th><th>Change</th></tr>
     <tr><td>2026-12-05</td><td>First version: every module, the platform console (with the old Platform Admin moved into it) and the rules.</td></tr>
+    <tr><td>2026-12-05</td><td>Platform console, Documentation: topic search with highlighted hits, read one topic at a time, full screen.</td></tr>
   </table>
 </section>
 

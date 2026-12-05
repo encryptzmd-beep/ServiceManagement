@@ -13,21 +13,55 @@
     <button type="button" role="tab" [attr.aria-selected]="tab() === 'schema'" [class.on]="tab() === 'schema'" (click)="show('schema')">
       <span class="material-icons" aria-hidden="true">schema</span> Database schema
     </button>
+    <button class="pd-full" type="button" (click)="toggleFull()" [attr.aria-pressed]="full()"
+            [title]="full() ? 'Leave full screen (Esc)' : 'Full screen'">
+      <span class="material-icons" aria-hidden="true">{{ full() ? 'fullscreen_exit' : 'fullscreen' }}</span>
+      {{ full() ? 'Exit full screen' : 'Full screen' }}
+    </button>
   </div>
 
   @if (tab() === 'workflow') {
-    <div class="pd-bar">
-      <span class="pd-muted">Every module, step by step, with what to test.</span>
-      <button class="pd-btn" type="button" (click)="downloadWorkflow()" [disabled]="!workflow()">
-        <span class="material-icons" aria-hidden="true">download</span> Download
-      </button>
-    </div>
     @if (workflowLoading()) {
       <p class="pd-muted">Loading…</p>
     } @else if (workflowError()) {
       <p class="pd-error" role="alert">{{ workflowError() }} <button class="pd-link" type="button" (click)="loadWorkflow()">Try again</button></p>
-    } @else if (workflow(); as html) {
-      <iframe class="pd-frame" title="System workflow" sandbox [srcdoc]="html"></iframe>
+    } @else if (workflowLoaded()) {
+      <div class="pd-wf">
+        <aside class="pd-topics" aria-label="Topics">
+          <label class="pd-search">
+            <span class="material-icons" aria-hidden="true">search</span>
+            <input type="search" placeholder="Search topics" aria-label="Search topics"
+                   [ngModel]="topicSearch()" (ngModelChange)="searchTopics($event)" />
+          </label>
+          <p class="pd-muted pd-found">
+            @if (topicSearch().trim()) { {{ topics().length }} of {{ allTopics().length }} topics match } @else { {{ allTopics().length }} topics }
+          </p>
+          <ul class="pd-topic-list">
+            <li>
+              <button type="button" class="pd-topic" [class.on]="topic() === null" (click)="pickTopic(null)">
+                {{ topicSearch().trim() ? 'All matching topics' : 'All topics' }}
+              </button>
+            </li>
+            @for (t of topics(); track t.id) {
+              <li>
+                <button type="button" class="pd-topic" [class.on]="topic() === t.id" [attr.aria-current]="topic() === t.id" (click)="pickTopic(t.id)">
+                  {{ t.title }}
+                  @for (s of subtopicHits(t); track s) { <span class="pd-sub">{{ s }}</span> }
+                </button>
+              </li>
+            }
+          </ul>
+          <button class="pd-btn pd-download" type="button" (click)="downloadWorkflow()">
+            <span class="material-icons" aria-hidden="true">download</span> Download
+          </button>
+        </aside>
+
+        @if (topics().length === 0 && topic() === null) {
+          <p class="pd-muted pd-none">No topic matches “{{ topicSearch().trim() }}”.</p>
+        } @else if (workflow(); as html) {
+          <iframe class="pd-frame" title="System workflow" sandbox [srcdoc]="html"></iframe>
+        }
+      </div>
     }
   }
 
