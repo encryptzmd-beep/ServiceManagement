@@ -119,6 +119,17 @@ namespace EncryptzTests
             Assert.DoesNotContain("<script", html, StringComparison.OrdinalIgnoreCase);   // shown in a sandboxed frame
         }
 
+        /// The console lists the topics under application tabs: every section names its application.
+        [Fact]
+        public void Every_workflow_section_names_its_application()
+        {
+            var html = File.ReadAllText(Path.Combine(Root(), "docs", PlatformDocsController.Workflow));
+            html = System.Text.RegularExpressions.Regex.Replace(html, @"<!--.*?-->", "", System.Text.RegularExpressions.RegexOptions.Singleline);
+            var sections = System.Text.RegularExpressions.Regex.Matches(html, @"<section\b[^>]*>");
+            Assert.True(sections.Count > 10);
+            Assert.All(sections, s => Assert.Matches(@"\bid=""[^""]+""[^>]*\bdata-app=""[^""]+""", s.Value));
+        }
+
         /// <summary>
         /// A change to any database script (or to the generator or its notes) without running
         /// node tools/schema-doc/build-schema-doc.js fails here. Skipped where node is not installed.

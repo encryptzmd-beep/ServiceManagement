@@ -27,7 +27,10 @@ export interface SchemaDoc { generated: string; commit: string; databases: Schem
 export type DocsTab = 'workflow' | 'schema';
 
 /** One <section id> of docs/System-Workflow.html: a topic of the topic list. */
-export interface WorkflowTopic { id: string; title: string; subtopics: string[]; html: string; text: string; }
+export interface WorkflowTopic { id: string; app: string; title: string; subtopics: string[]; html: string; text: string; }
+/** How the topics show in the frame: auto = open when one topic is picked or a search is typed. */
+export type Expand = 'auto' | 'all' | 'none';
+export const ALL_APPS = 'All';
 export interface WorkflowDoc { style: string; title: string; about: string; topics: WorkflowTopic[]; }
 
 const words = (search: string) => search.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -37,6 +40,7 @@ export function parseWorkflow(html: string): WorkflowDoc {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const topics = Array.from(doc.querySelectorAll('section[id]')).map(s => ({
     id: s.id,
+    app: (s.getAttribute('data-app') ?? '').trim() || 'General',
     title: (s.querySelector('h2')?.textContent ?? s.id).trim(),
     subtopics: Array.from(s.querySelectorAll('h3')).map(h => (h.textContent ?? '').trim()),
     html: s.outerHTML,
@@ -85,14 +89,70 @@ export function highlight(html: string, search: string): string {
   return doc.body.innerHTML;
 }
 
-/** The page shown in the frame: the document's own look, its heading and the chosen topics. */
-export function workflowPage(doc: WorkflowDoc, topics: WorkflowTopic[], search: string): string {
+/** The applications of the topics, in the order they first appear, after "All". */
+export function workflowApps(topics: WorkflowTopic[]): string[] {
+  return [ALL_APPS, ...Array.from(new Set(topics.map(t => t.app)))];
+}
+
+/**
+ * Makes a topic collapsible without script: the section's h2 becomes the summary of a <details>,
+ * and every h3 the summary of a nested <details> running to the next h3 or the Test checklist.
+ */
+export function collapsible(html: string, open: boolean): string {
+  const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html');
+  const section = doc.body.firstElementChild;
+  if (!section) return html;
+  const outer = doc.createElement('details');
+  outer.className = 'topic';
+  if (open) outer.setAttribute('open', '');
+  let sub: HTMLElement | null = null;
+  for (const node of Array.from(section.childNodes)) {
+    const el = node.nodeType === 1 ? node as HTMLElement : null;
+    if (el?.tagName === 'H2' && !outer.querySelector('summary')) {
+      const summary = doc.createElement('summary');
+      summary.appendChild(el);
+      outer.appendChild(summary);
+    } else if (el?.tagName === 'H3') {
+      sub = doc.createElement('details');
+      sub.className = 'sub';
+      sub.setAttribute('open', '');
+      const summary = doc.createElement('summary');
+      summary.appendChild(el);
+      sub.appendChild(summary);
+      outer.appendChild(sub);
+    } else {
+      if (el?.classList.contains('test')) sub = null;
+      (sub ?? outer).appendChild(node);
+    }
+  }
+  section.replaceChildren(outer);
+  return doc.body.innerHTML;
+}
+
+const FOLD_STYLE = `
+details > summary { list-style:none; cursor:pointer; display:flex; align-items:center; gap:10px; }
+details > summary::-webkit-details-marker { display:none; }
+details > summary::before { content:''; flex:none; width:0; height:0; border-left:6px solid var(--muted); border-top:5px solid transparent; border-bottom:5px solid transparent; transition:transform .15s; }
+details[open] > summary::before { transform:rotate(90deg); }
+details > summary h2, details > summary h3 { margin:0; }
+details > summary:hover h2, details > summary:hover h3 { text-decoration:underline; }
+details.topic[open] > summary { margin-bottom:10px; }
+details.sub { margin:14px 0 4px; }
+details.sub[open] > summary { margin-bottom:6px; }
+section { padding:14px 22px; margin-bottom:10px; }
+mark { background:#fef3e2; color:inherit; outline:1px solid #f9dbaf; border-radius:2px; }
+.wrap { padding-top:20px; }`;
+
+/** The page shown in the frame: the document's own look, its heading and the chosen topics, each collapsible. */
+export function workflowPage(doc: WorkflowDoc, topics: WorkflowTopic[], search: string, open = true): string {
+
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
     + '<meta name="viewport" content="width=device-width, initial-scale=1">'
-    + `<style>${doc.style}\nmark { background:#fef3e2; color:inherit; outline:1px solid #f9dbaf; border-radius:2px; }\n.wrap { padding-top:20px; }</style>`
+    + `<style>${doc.style}
+${FOLD_STYLE}</style>`
     + `</head><body><header class="top"><div class="wrap" style="padding-top:0"><h1>${esc(doc.title)}</h1><p>${esc(doc.about)}</p></div></header>`
-    + `<div class="wrap">${topics.map(t => highlight(t.html, search)).join('\n')}</div></body></html>`;
+    + `<div class="wrap">${topics.map(t => collapsible(highlight(t.html, search), open)).join('\n')}</div></body></html>`;
 }
 
 /** Tables whose name, description or a column matches every word of the search (case ignored). */
@@ -139,19 +199,34 @@ export class PlatformDocsComponent implements OnInit {
   workflowError = signal('');
   workflowLoading = signal(false);
   topicSearch = signal('');
+  /** Application tab of the workflow: ALL_APPS or one application. */
+  app = signal(ALL_APPS);
+  expand = signal<Expand>('auto');
   /** One topic picked from the list; null = every topic that matches the search. */
   topic = signal<string | null>(null);
 
   readonly workflowLoaded = computed(() => !!this.workflowDoc());
   readonly allTopics = computed(() => this.workflowDoc()?.topics ?? []);
-  readonly topics = computed(() => filterTopics(this.allTopics(), this.topicSearch()));
+  readonly apps = computed(() => workflowApps(this.allTopics()));
+  /** Topics matching the search, per application tab (shown on the tabs). */
+  readonly appCounts = computed(() => {
+    const hits = filterTopics(this.allTopics(), this.topicSearch());
+    return new Map(this.apps().map(a => [a, a === ALL_APPS ? hits.length : hits.filter(t => t.app === a).length]));
+  });
+  readonly topics = computed(() => filterTopics(
+    this.app() === ALL_APPS ? this.allTopics() : this.allTopics().filter(t => t.app === this.app()),
+    this.topicSearch()));
+  readonly opened = computed(() => {
+    const e = this.expand();
+    return e === 'all' || (e === 'auto' && (!!this.topic() || !!this.topicSearch().trim()));
+  });
   /** The frame's page: our own file from our own API, shown in a frame that runs no script. */
   readonly workflow = computed<SafeHtml | null>(() => {
     const doc = this.workflowDoc();
     if (!doc) return null;
     const picked = this.topic();
     const shown = picked ? doc.topics.filter(t => t.id === picked) : this.topics();
-    return this.sanitizer.bypassSecurityTrustHtml(workflowPage(doc, shown, this.topicSearch()));
+    return this.sanitizer.bypassSecurityTrustHtml(workflowPage(doc, shown, this.topicSearch(), this.opened()));
   });
 
   schema = signal<SchemaDoc | null>(null);
@@ -215,10 +290,23 @@ export class PlatformDocsComponent implements OnInit {
   searchTopics(text: string): void {
     this.topicSearch.set(text);
     this.topic.set(null);
+    this.expand.set('auto');
   }
 
   pickTopic(id: string | null): void {
     this.topic.set(id);
+    this.expand.set('auto');
+  }
+
+  pickApp(app: string): void {
+    this.app.set(app);
+    this.topic.set(null);
+    this.expand.set('auto');
+  }
+
+  /** Opens or folds every topic shown in the frame. */
+  expandAll(open: boolean): void {
+    this.expand.set(open ? 'all' : 'none');
   }
 
   /** Subtopics (h3) of a topic that match the search, shown under it in the list. */

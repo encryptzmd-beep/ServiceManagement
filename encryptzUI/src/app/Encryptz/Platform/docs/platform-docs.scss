@@ -43,7 +43,7 @@
   display: grid;
   grid-template-columns: 260px minmax(0, 1fr);
   gap: 14px;
-  height: calc(100vh - 200px);
+  height: calc(100vh - 250px);
   min-height: 480px;
 }
 .pd-topics {
@@ -96,7 +96,7 @@
   background: c.$bg;
   overflow-y: auto;
   .pd-head { display: none; }
-  .pd-wf { height: calc(100vh - 80px); }
+  .pd-wf { height: calc(100vh - 130px); }
 }
 
 .pd-search {
@@ -158,3 +158,15 @@ tr.hit td { background: c.$amber-tint; }
   :host(.full) .pd .pd-wf { height: auto; }
   .pd-full { margin-left: 0; }
 }
+
+// workflow: application tabs and expand / collapse
+.pd-appbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+  .pd-apps { margin-bottom: 10px; }
+}
+.pd-fold { display: flex; gap: 6px; margin-bottom: 10px; }

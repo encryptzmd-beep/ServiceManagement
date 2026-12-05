@@ -26,6 +26,23 @@
     } @else if (workflowError()) {
       <p class="pd-error" role="alert">{{ workflowError() }} <button class="pd-link" type="button" (click)="loadWorkflow()">Try again</button></p>
     } @else if (workflowLoaded()) {
+      <div class="pd-appbar">
+        <div class="pd-dbs pd-apps" role="tablist" aria-label="Applications">
+          @for (a of apps(); track a) {
+            <button type="button" role="tab" [attr.aria-selected]="app() === a" [class.on]="app() === a" (click)="pickApp(a)">
+              {{ a }} <span>{{ appCounts().get(a) }}</span>
+            </button>
+          }
+        </div>
+        <div class="pd-fold">
+          <button class="pd-btn" type="button" (click)="expandAll(true)">
+            <span class="material-icons" aria-hidden="true">unfold_more</span> Expand all
+          </button>
+          <button class="pd-btn" type="button" (click)="expandAll(false)">
+            <span class="material-icons" aria-hidden="true">unfold_less</span> Collapse all
+          </button>
+        </div>
+      </div>
       <div class="pd-wf">
         <aside class="pd-topics" aria-label="Topics">
           <label class="pd-search">
@@ -34,12 +51,12 @@
                    [ngModel]="topicSearch()" (ngModelChange)="searchTopics($event)" />
           </label>
           <p class="pd-muted pd-found">
-            @if (topicSearch().trim()) { {{ topics().length }} of {{ allTopics().length }} topics match } @else { {{ allTopics().length }} topics }
+            @if (topicSearch().trim()) { {{ topics().length }} {{ topics().length === 1 ? 'topic matches' : 'topics match' }} } @else { {{ topics().length }} topics }
           </p>
           <ul class="pd-topic-list">
             <li>
               <button type="button" class="pd-topic" [class.on]="topic() === null" (click)="pickTopic(null)">
-                {{ topicSearch().trim() ? 'All matching topics' : 'All topics' }}
+                {{ topicSearch().trim() ? 'All matching topics' : app() === 'All' ? 'All topics' : 'All ' + app() + ' topics' }}
               </button>
             </li>
             @for (t of topics(); track t.id) {
