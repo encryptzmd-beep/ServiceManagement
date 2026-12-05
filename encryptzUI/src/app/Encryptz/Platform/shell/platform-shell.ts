@@ -52,6 +52,9 @@ export const PLATFORM_NAV: NavItem[] = [
   { key: '/platform/audit', path: '/platform/audit', label: 'Audit log', icon: 'history', permission: 'audit.view', group: 'Platform',
     about: 'Every change made on the platform: who, what and when.' },
 
+  { key: '/platform/docs', path: '/platform/docs', label: 'Documentation', icon: 'menu_book', permission: null, group: 'Help',
+    about: 'How the system works, step by step, and every table of the databases.' },
+
   { key: '/platform/account', path: '/platform/account', label: 'My account', icon: 'person', permission: null, group: 'Account',
     about: 'Your details and your password.' },
 ];

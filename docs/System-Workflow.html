@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encryptz ERP · System workflow</title>
+<!--
+  KEEP THIS DOCUMENT UP TO DATE (project rule, see CLAUDE.md):
+  every change that adds or changes a screen, a step, a status, a role or a rule updates the
+  section it belongs to and adds a line to the Change log at the end, in the same commit.
+-->
+<style>
+  :root { --navy:#1b4a7a; --side:#0f2d4a; --red:#d42b2b; --ink:#1a2332; --muted:#5a6a7e; --faint:#8a9ab0; --line:#e2e8f0; --bg:#f5f7fa; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Segoe UI", Roboto, Arial, sans-serif; color:var(--ink); background:var(--bg); line-height:1.55; font-size:15px; }
+  header.top { background:var(--side); color:#fff; padding:28px 24px 22px; }
+  header.top h1 { margin:0 0 4px; font-size:26px; }
+  header.top p { margin:0; color:#c9d6e4; }
+  .wrap { max-width:1040px; margin:0 auto; padding:0 20px; }
+  nav.toc { background:#fff; border:1px solid var(--line); border-radius:8px; padding:16px 20px; margin:20px 0; }
+  nav.toc ol { margin:6px 0 0; padding-left:20px; columns:2; column-gap:32px; }
+  nav.toc a { color:var(--navy); text-decoration:none; }
+  section { background:#fff; border:1px solid var(--line); border-radius:8px; padding:20px 24px; margin:0 0 18px; }
+  h2 { margin:0 0 10px; font-size:20px; color:var(--navy); }
+  h3 { margin:18px 0 6px; font-size:16px; }
+  p, li { color:var(--ink); }
+  .muted { color:var(--muted); }
+  ol.steps { counter-reset: s; list-style:none; padding-left:0; }
+  ol.steps > li { counter-increment: s; position:relative; padding-left:34px; margin:8px 0; }
+  ol.steps > li::before { content: counter(s); position:absolute; left:0; top:1px; width:22px; height:22px; border-radius:50%; background:var(--navy); color:#fff; font-size:12px; text-align:center; line-height:22px; font-weight:600; }
+  .flow { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:10px 0; }
+  .flow span { background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:3px 10px; font-size:13px; font-weight:600; }
+  .flow b { color:var(--faint); font-weight:400; }
+  table { border-collapse:collapse; width:100%; margin:8px 0; font-size:14px; }
+  th, td { border-bottom:1px solid var(--line); text-align:left; padding:6px 8px; vertical-align:top; }
+  th { background:var(--bg); font-weight:600; }
+  .test { border-left:3px solid var(--red); background:#fdf3f3; padding:8px 14px; margin-top:14px; border-radius:0 6px 6px 0; }
+  .test h4 { margin:2px 0 4px; font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--red); }
+  .test ul { margin:0; padding-left:18px; }
+  .note { border-left:3px solid var(--navy); background:#f1f5fa; padding:8px 14px; border-radius:0 6px 6px 0; margin:10px 0; }
+  code { background:var(--bg); padding:1px 5px; border-radius:4px; font-size:13px; }
+  footer { color:var(--faint); font-size:13px; padding:10px 0 30px; }
+  @media (max-width: 640px) {
+    nav.toc ol { columns:1; } section { padding:16px; } header.top h1 { font-size:22px; }
+    table { display:block; overflow-x:auto; font-size:13px; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1>Encryptz ERP: system workflow</h1>
+    <p>How the platform works, screen by screen, for training new staff and for testing. Last updated 2026-12-05.</p>
+  </div>
+</header>
+
+<div class="wrap">
+<nav class="toc" aria-label="Contents">
+  <strong>Contents</strong>
+  <ol>
+    <li><a href="#overview">The platform at a glance</a></li>
+    <li><a href="#people">Who uses it (roles)</a></li>
+    <li><a href="#signin">Signing in and choosing where to work</a></li>
+    <li><a href="#company">Creating a company</a></li>
+    <li><a href="#admin">Company administration</a></li>
+    <li><a href="#service">Service: tickets</a></li>
+    <li><a href="#technician">Service: the technician's job</a></li>
+    <li><a href="#parts">Spares, repairs and service despatch</a></li>
+    <li><a href="#warranty">Warranty</a></li>
+    <li><a href="#sales">Sales: order to despatch</a></li>
+    <li><a href="#crm">CRM: lead to order</a></li>
+    <li><a href="#consultancy">Job Consultancy</a></li>
+    <li><a href="#jobs">Job Portal, wallet and personal apps</a></li>
+    <li><a href="#customer">Customer portal and quick complaint</a></li>
+    <li><a href="#reports">Reports</a></li>
+    <li><a href="#platform">Platform console (Encryptz staff)</a></li>
+    <li><a href="#rules">Rules every feature follows</a></li>
+    <li><a href="#changelog">Change log</a></li>
+  </ol>
+</nav>
+
+<section id="overview">
+  <h2>1. The platform at a glance</h2>
+  <p>Encryptz ERP is a SaaS platform: many companies (tenants) use the same application, each with its own data. A company switches on the <strong>modules</strong> (applications) it pays for:</p>
+  <table>
+    <tr><th>Module</th><th>What it is for</th></tr>
+    <tr><td>Service</td><td>Complaints / service tickets, technicians, visits, spares, warranty, payments.</td></tr>
+    <tr><td>Sales</td><td>Customers, quotations, sales orders, billing, despatch.</td></tr>
+    <tr><td>CRM</td><td>Leads (enquiries), follow-ups, quotations with revisions, converting a lead to a sales order.</td></tr>
+    <tr><td>Job Consultancy</td><td>Recruitment business: clients, job postings, candidates, placements.</td></tr>
+    <tr><td>Job Portal, Wallet</td><td>Free personal apps: a job-seeker profile, jobs, messages; referral credits.</td></tr>
+  </table>
+  <h3>Where the data lives</h3>
+  <table>
+    <tr><th>Database</th><th>One per</th><th>Holds</th></tr>
+    <tr><td>MainDB (MainDBEncryptz)</td><td>Installation</td><td>Companies, users, roles, menus, modules, platform settings, the platform console.</td></tr>
+    <tr><td>Company database (ProjectDB)</td><td>Company</td><td>All business data of that company: customers, tickets, technicians, products, sales, CRM, consultancy.</td></tr>
+    <tr><td>PersonalDB</td><td>Installation</td><td>Job Portal profiles, postings, applications, messages (shared by everyone).</td></tr>
+  </table>
+  <p class="muted">Every table and column is listed in the <strong>Database schema</strong> (docs/Database-Schema.xlsx, also in the platform console under Documentation).</p>
+</section>
+
+<section id="people">
+  <h2>2. Who uses it (roles)</h2>
+  <table>
+    <tr><th>Person</th><th>Signs in at</th><th>Does</th></tr>
+    <tr><td>Encryptz platform staff</td><td><code>/platform</code> (platform console)</td><td>Runs the platform: companies, databases, modules, settings, login ads, verification. Each one has permissions; an administrator has all.</td></tr>
+    <tr><td>Company administrator</td><td><code>/login</code></td><td>Everything in their company: users and roles, modules access, branches, settings.</td></tr>
+    <tr><td>Manager / Service manager</td><td><code>/login</code></td><td>Registers and assigns tickets, plans visits, approves spares, sees reports.</td></tr>
+    <tr><td>Storekeeper</td><td><code>/login</code></td><td>Spare parts, repairs and despatches.</td></tr>
+    <tr><td>Technician</td><td><code>/login</code> (phone)</td><td>Sees their work orders, starts and completes jobs, uploads photos, requests parts, collects payment.</td></tr>
+    <tr><td>Sales / CRM staff</td><td><code>/login</code></td><td>Leads, quotations, sales orders. A CRM manager sees the whole team.</td></tr>
+    <tr><td>Customer</td><td><code>/customer</code></td><td>Registers complaints, follows them, confirms closure.</td></tr>
+    <tr><td>Job seeker / anyone</td><td><code>/login</code> (personal account)</td><td>Job Portal profile, applications, messages, wallet.</td></tr>
+  </table>
+  <p>A company can make its <strong>own roles</strong> (Users &amp; Roles). Each company role "works as" one built-in level (Manager &gt; ServiceManager &gt; Storekeeper &gt; Technician) and chooses its modules and, per menu, view / create / edit / delete. A company role can never work as administrator.</p>
+</section>
+
+<section id="signin">
+  <h2>3. Signing in and choosing where to work</h2>
+  <ol class="steps">
+    <li><strong>Sign in</strong> at <code>/login</code> with e-mail and password. New people register at <code>/register</code> and verify their e-mail with a code.</li>
+    <li><strong>Select company</strong>: a person in several companies picks one. A person in none sees "No company" and can create one or ask to join.</li>
+    <li><strong>Select module</strong>: the modules switched on for the company <em>and</em> allowed for the person (Service, Sales, CRM, Consultancy).</li>
+    <li><strong>Select branch</strong> (Service and Sales): the branches (locations) the person may work in. Company administrators have every branch.</li>
+    <li>The menu shows only what the person's roles allow. Everything they see and save belongs to the selected company and branch.</li>
+  </ol>
+  <h3>Joining a company</h3>
+  <p>Either the company administrator <strong>invites</strong> the person (by e-mail), or the person sends a <strong>join request</strong> that the administrator accepts. Branches: a new member gets every active branch once; after that only an administrator changes them.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A user in two companies is asked to choose; a user in one goes straight on.</li>
+    <li>A module switched off for the company, or not given to the user, is not offered.</li>
+    <li>A user with no branch cannot enter Service; an administrator sees all branches.</li>
+    <li>Data saved in branch A is not visible after switching to branch B (unless the screen shows all branches).</li>
+  </ul></div>
+</section>
+
+<section id="company">
+  <h2>4. Creating a company</h2>
+  <ol class="steps">
+    <li>A signed-in user (or platform staff, in Tenants) enters the company name, code, address, phone and the first branch name.</li>
+    <li>The company is saved in MainDB with status <strong>Queued</strong>. A user may create a limited number of companies (platform setting MaxCompaniesPerUser).</li>
+    <li>The API builds the company database on the default <strong>database server</strong> (platform console &gt; Database servers): it runs <code>New_Tenant_Database.sql</code> and every company script numbered 10 and up.</li>
+    <li>Status becomes <strong>Ready</strong>; the creator becomes the company administrator and can sign in to it. If the build fails the status is <strong>Failed</strong> with the reason; platform staff can <strong>Retry</strong>.</li>
+  </ol>
+  <div class="note">Nobody can create a company until an active default database server exists.</div>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Create a company: it goes Queued → Ready and appears in Select company.</li>
+    <li>Creating more than the allowed number is refused with a clear message.</li>
+    <li>A failed build shows the reason in the platform console, and Retry finishes it.</li>
+  </ul></div>
+</section>
+
+<section id="admin">
+  <h2>5. Company administration</h2>
+  <table>
+    <tr><th>Screen</th><th>What it does</th></tr>
+    <tr><td>Users &amp; Roles (<code>company/users-roles</code>)</td><td>Invite members, make company roles, give roles to members, choose access managers (members who may manage users besides the administrator).</td></tr>
+    <tr><td>Access management</td><td>Who may open which module.</td></tr>
+    <tr><td>Branches / branch access</td><td>Add branches; choose the branches each member may work in.</td></tr>
+    <tr><td>Settings &gt; General</td><td>Company settings of the service app (numbering, defaults, attendance required or not).</td></tr>
+    <tr><td>Settings &gt; Service Workflow</td><td>Photos a technician must upload before completing a job (default 1) and the photo types offered.</td></tr>
+    <tr><td>Settings &gt; Payments</td><td>UPI ids and QR used to collect payments.</td></tr>
+    <tr><td>Products, categories, spare parts, transporters</td><td>The masters used by tickets, sales and despatch.</td></tr>
+  </table>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A member with a role that has only "view" on a menu cannot save on that screen.</li>
+    <li>Raising "minimum completion photos" to 2 stops a technician completing with 1 photo.</li>
+  </ul></div>
+</section>
+
+<section id="service">
+  <h2>6. Service: tickets</h2>
+  <h3>Where a ticket comes from</h3>
+  <ul>
+    <li><strong>Back office</strong>: Complaints &gt; Register (customer, product, category, job type, description, photos).</li>
+    <li><strong>Staff</strong> on the move: the staff complaint page.</li>
+    <li><strong>Customer</strong>: the customer portal or the public quick-complaint page (see section 14).</li>
+    <li><strong>Sales despatch</strong>: every despatched unit creates one "New Installation" ticket automatically (section 10).</li>
+  </ul>
+  <h3>Ticket statuses</h3>
+  <div class="flow"><span>New</span><b>→</b><span>Assigned</span><b>→</b><span>InProgress</span><b>→</b><span>WorkCompleted</span><b>→</b><span>Closed</span></div>
+  <p>At any open step a ticket can be put <strong>OnHold</strong> (with a reason; it appears in the hold list) or <strong>Cancelled</strong>. Every change is written to the ticket's timeline with who and when.</p>
+  <h3>Assigning and planning</h3>
+  <ol class="steps">
+    <li>On the dashboard or Complaints &gt; Assign, the manager picks one or more technicians for the ticket, with a visit date and time slot.</li>
+    <li>The visit appears on the <strong>daily schedule</strong>. Booking a technician twice for the same time is shown under <strong>Schedule conflicts</strong>.</li>
+    <li>A technician can be unassigned or replaced; every change is in the assignment audit log.</li>
+    <li>Technicians <strong>without a login</strong> (no e-mail) can also be assigned; the back office updates their status and uploads photos for them.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Register a ticket: it gets a number unique in the company and status New.</li>
+    <li>Assign it: status Assigned, it shows in the technician's work orders and on the schedule.</li>
+    <li>Assign the same technician to two tickets at the same time: a conflict is listed.</li>
+    <li>Put on hold with a reason, then resume; the timeline shows both.</li>
+  </ul></div>
+</section>
+
+<section id="technician">
+  <h2>7. Service: the technician's job</h2>
+  <p>The technician works from <strong>Work orders</strong> on the phone (fits a 390px screen).</p>
+  <ol class="steps">
+    <li><strong>Check in</strong> for the day (only when the company requires attendance).</li>
+    <li>Open the job: customer, address with map, product and warranty, other technicians. The <strong>job card</strong> can be downloaded as PDF for places without network.</li>
+    <li><strong>Start work</strong>: the ticket moves to InProgress; arrival at the site is recorded with the location.</li>
+    <li>If parts are needed: <strong>Request parts</strong> (spare request, with quantity and urgency) or <strong>Repair request</strong> (a part sent for repair, with photos). See section 8.</li>
+    <li><strong>Complete work</strong>: upload at least the required number of photos (Before, After, Part, Signature, Other), add notes, mark spares used.</li>
+    <li><strong>Collect payment</strong> if there is a charge (cash or UPI), or skip when nothing is due. The ticket moves to WorkCompleted.</li>
+    <li>The back office (or the customer, from the portal) <strong>closes</strong> the ticket.</li>
+    <li><strong>Check out</strong> at the end of the day. Location points sent during the day feed the tracking and travel reports.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>With attendance required, a technician who has not checked in is asked to check in first.</li>
+    <li>Complete with fewer photos than required: refused with the reason.</li>
+    <li>Collect a UPI payment: it shows on the ticket and in the payment report.</li>
+    <li>The job card PDF shows the visit, customer, product, warranty and every technician.</li>
+  </ul></div>
+</section>
+
+<section id="parts">
+  <h2>8. Spares, repairs and service despatch</h2>
+  <h3>Spare request</h3>
+  <div class="flow"><span>Pending</span><b>→</b><span>Approved / Rejected</span><b>→</b><span>Dispatched</span><b>→</b><span>Used on the job</span></div>
+  <ol class="steps">
+    <li>The technician requests parts from the job (quantity, urgency).</li>
+    <li>The manager or storekeeper approves or rejects (Technicians &gt; Spare requests).</li>
+    <li>An approved request is despatched from the <strong>Despatch</strong> screen (mode, reference, transporter); it moves to Dispatched.</li>
+    <li>The technician marks the spare as used when completing the job.</li>
+  </ol>
+  <h3>Repair request</h3>
+  <p>A part sent for repair is tracked in Technicians &gt; Repair parts: requested, resolved, delivered back, with photos. When it leaves, it is despatched like a spare.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A rejected request cannot be despatched.</li>
+    <li>Despatching records mode and reference; the request shows Dispatched with those details.</li>
+  </ul></div>
+</section>
+
+<section id="warranty">
+  <h2>9. Warranty</h2>
+  <ul>
+    <li>Every unit sold and despatched is an <strong>installed product</strong> of the customer with a serial number; warranty runs from the despatch date for the warranty months of the product.</li>
+    <li><strong>Warranty lookup</strong> finds a unit by serial number, customer or bill and shows whether it is still under warranty.</li>
+    <li>Tickets against a product show its warranty status.</li>
+    <li><strong>Warranty returns</strong> track items returned under warranty: reason, status, replacement.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Look up a despatched serial number: warranty end = despatch date + warranty months.</li>
+  </ul></div>
+</section>
+
+<section id="sales">
+  <h2>10. Sales: order to despatch</h2>
+  <div class="flow"><span>Sales Order</span><b>→</b><span>Sales Confirmed</span><b>→</b><span>Billed</span><b>→</b><span>Despatched</span></div>
+  <p class="muted">Cancelled is possible at any step before Despatched.</p>
+  <ol class="steps">
+    <li><strong>Quotation</strong> (optional): Sales &gt; Quotations; lines can be optional; printed with the company's print template.</li>
+    <li><strong>Sales Order</strong>: Sales &gt; Orders &gt; New, for a customer of the customer master (or a new customer created here). Each line is a product of the product master; its warranty months are copied and can be edited. Prices can include GST.</li>
+    <li><strong>Sales Confirmed</strong>: the customer confirmed. The order can still be changed. (An order converted from CRM starts here.)</li>
+    <li><strong>Billed</strong>: set only when an <strong>invoice PDF is attached</strong> (Documents). The order is locked and appears on the Despatch screen.</li>
+    <li><strong>Despatch</strong>: every unit gets a serial number; transporter, vehicle and driver are recorded. For each unit an installed product is created (warranty starts) and one <strong>New Installation ticket</strong> is created for the service team. The order becomes Despatched.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>An order cannot be despatched before it is Billed; it cannot be Billed without an invoice PDF.</li>
+    <li>A Billed order cannot be edited; the last invoice of a billed order cannot be deleted.</li>
+    <li>Despatching 2 units creates 2 installed products and 2 New Installation tickets.</li>
+  </ul></div>
+</section>
+
+<section id="crm">
+  <h2>11. CRM: lead to order</h2>
+  <ol class="steps">
+    <li><strong>Team</strong>: CRM settings say who is on the sales team and who is a CRM manager. Lead sources and lost reasons are editable masters.</li>
+    <li><strong>Lead</strong>: a new enquiry gets a number (LD-0001 per company): customer, source, products of interest, value, owner.</li>
+    <li><strong>Follow-ups</strong>: calls, visits and meetings with the next date and action. Every status change and reassignment is kept in the lead's history.</li>
+    <li><strong>Data request</strong>: a salesperson who wants the contact details of someone else's lead asks; the owner or a manager answers.</li>
+    <li><strong>Quotation</strong>: QT-0001 per company, with revisions 1, 2, ... printed for the customer.</li>
+    <li><strong>Convert</strong>: a won lead is converted into a sales order that starts as <em>Sales Confirmed</em>. While converting, the lead is locked; if it is not known whether the order was made, a manager links the order or cancels the convert.</li>
+    <li><strong>Lost</strong>: a lost lead records the lost reason.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A salesperson sees only their leads; a CRM manager sees the team's.</li>
+    <li>Converting twice at the same time creates only one order.</li>
+    <li>A converted lead's order appears in Sales as Sales Confirmed.</li>
+  </ul></div>
+</section>
+
+<section id="consultancy">
+  <h2>12. Job Consultancy</h2>
+  <ol class="steps">
+    <li><strong>Clients</strong>: the companies the consultancy recruits for.</li>
+    <li><strong>Postings</strong>: job postings published on the Job Portal; which client a posting is for is never shown to candidates.</li>
+    <li><strong>Candidates</strong>: search Job Portal candidates (matched to the posting) and the company's <strong>own candidates</strong> (added by the company, seen only by it). Candidates are followed by stage with notes.</li>
+    <li><strong>Messages</strong>: talk to candidates, invite them, schedule interviews, reject with a reason.</li>
+    <li><strong>Placements</strong>: who was placed where, the fee and the guarantee period. Reports show the pipeline and placements.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A candidate never sees the client name of a posting.</li>
+    <li>Own candidates of company A are not visible to company B.</li>
+  </ul></div>
+</section>
+
+<section id="jobs">
+  <h2>13. Job Portal, wallet and personal apps</h2>
+  <ul>
+    <li><strong>Profile</strong> (<code>apps/jobs/profile</code>): headline, experience, education, skills from the skill catalogue, certificates, preferences, expected CTC. A person chooses whether the profile is findable.</li>
+    <li><strong>Verification</strong>: certificates and job postings are reviewed by platform staff (platform console &gt; Verification); verified items get a badge.</li>
+    <li><strong>Jobs</strong>: browse postings, save, apply; matches and invitations from companies; messages and notifications.</li>
+    <li><strong>Public pages</strong>: public job list (<code>/jobs</code>), public profiles and short links (<code>/p/&lt;code&gt;</code>).</li>
+    <li><strong>Wallet</strong> (<code>apps/wallet</code>): a personal invite link; credits earned for referrals and their use.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A hidden profile does not appear in candidate search.</li>
+    <li>An approved certificate shows the verified badge.</li>
+  </ul></div>
+</section>
+
+<section id="customer">
+  <h2>14. Customer portal and quick complaint</h2>
+  <ol class="steps">
+    <li>A customer registers or signs in at <code>/customer</code> for the company (fits a 390px phone).</li>
+    <li>The dashboard shows their tickets and counts. They register a new complaint, follow its status and timeline, and can edit or withdraw it until it is completed, closed or cancelled.</li>
+    <li>When the work is completed the customer can <strong>confirm closure</strong>.</li>
+    <li>The public <strong>quick-complaint</strong> page lets a customer raise a complaint without signing in, from a link the company shares; it reaches the back office as a new ticket.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A customer sees only their own tickets.</li>
+    <li>A quick complaint appears for the back office as a new ticket / service request.</li>
+  </ul></div>
+</section>
+
+<section id="reports">
+  <h2>15. Reports</h2>
+  <table>
+    <tr><th>Module</th><th>Reports</th></tr>
+    <tr><td>Service</td><td>Complaints, SLA, technician productivity, attendance, travel, payments, task summary.</td></tr>
+    <tr><td>Sales</td><td>Sales reports, quotation reports.</td></tr>
+    <tr><td>CRM</td><td>Board and pipeline reports, quotation reports.</td></tr>
+    <tr><td>Consultancy</td><td>Pipeline and placement reports.</td></tr>
+  </table>
+  <p class="muted">Every report shows only the selected company, and the selected branch where the report is per branch.</p>
+</section>
+
+<section id="platform">
+  <h2>16. Platform console (Encryptz staff)</h2>
+  <ol class="steps">
+    <li><strong>Sign in</strong> at <code>/platform</code>: e-mail and password, then a 6-digit code e-mailed to the user. Company logins cannot open the console.</li>
+    <li>The sidebar shows only the sections the user's <strong>permissions</strong> allow (an administrator has all).</li>
+    <li>Sensitive actions (database connections, database servers, settings, suspending a company, platform users) ask for a <strong>fresh e-mail code</strong> (step-up) before they run.</li>
+    <li>Everything done is written to the <strong>Audit log</strong> (who, what, which company, before and after; secrets masked).</li>
+  </ol>
+  <table>
+    <tr><th>Section</th><th>Permission</th><th>What it does</th></tr>
+    <tr><td>Tenants</td><td>tenants.view / create / edit / suspend</td><td>Companies: create, edit, suspend, retry a failed database build, administrators, modules.</td></tr>
+    <tr><td>Company databases</td><td>tenants.database</td><td>Where each company's database is; test the connection.</td></tr>
+    <tr><td>Branches, Branch access, Module access</td><td>tenants.edit</td><td>Branches of a company and who may use them; who may open which module.</td></tr>
+    <tr><td>Applications</td><td>plans.manage</td><td>The modules (applications) the platform offers.</td></tr>
+    <tr><td>Menus</td><td>menus.manage</td><td>The menu tree of the company application.</td></tr>
+    <tr><td>Verification</td><td>verification.review</td><td>Approve or reject certificates and job postings.</td></tr>
+    <tr><td>Login ads</td><td>ads.manage</td><td>Slides on the sign-in pages (only in that area; they never block work).</td></tr>
+    <tr><td>Database servers</td><td>dbservers.manage</td><td>SQL Servers on which company databases are created.</td></tr>
+    <tr><td>Settings</td><td>settings.manage</td><td>Public URL, mail (SMTP), limits, referral credits.</td></tr>
+    <tr><td>Platform users</td><td>platformusers.manage</td><td>Staff of the console and their permissions; old Platform Admin administrators can be added from here.</td></tr>
+    <tr><td>Audit log</td><td>audit.view</td><td>Everything done in the console.</td></tr>
+    <tr><td>Documentation</td><td>any platform user</td><td>This document and the database schema.</td></tr>
+  </table>
+  <div class="note">The old Platform Admin (Settings &gt; Platform in the company application) still works while <code>PlatformAdmin:LegacyConsole</code> is on (default). It will be switched off once everyone uses the console.</div>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A platform user with only tenants.view sees Tenants but cannot save; Settings is not in the sidebar.</li>
+    <li>Saving a setting asks for the e-mail code; cancelling the code does not save.</li>
+    <li>Every save appears in the Audit log with the user's name.</li>
+  </ul></div>
+</section>
+
+<section id="rules">
+  <h2>17. Rules every feature follows</h2>
+  <ul>
+    <li><strong>Tenancy</strong>: every business row carries CompanyId (and ProjectId / LocationId in the company database). Every query filters on them; a user never sees another company's data.</li>
+    <li><strong>Branches</strong>: data entered in a branch belongs to that branch; access to branches is per member.</li>
+    <li><strong>Live clients first</strong>: database changes only add (new tables, columns, procedures); new behaviour is off by default; nobody is signed out by a release.</li>
+    <li><strong>Security</strong>: passwords and codes are stored only as hashes; secrets are encrypted; sensitive platform actions need a fresh code and are audited.</li>
+    <li><strong>Phones</strong>: technician, customer portal and quick-complaint pages fit a 390px phone.</li>
+    <li><strong>Documentation</strong>: every change updates this document and, for database changes, the database schema, in the same commit.</li>
+  </ul>
+</section>
+
+<section id="changelog">
+  <h2>18. Change log</h2>
+  <table>
+    <tr><th>Date</th><th>Change</th></tr>
+    <tr><td>2026-12-05</td><td>First version: every module, the platform console (with the old Platform Admin moved into it) and the rules.</td></tr>
+  </table>
+</section>
+
+<footer>Kept in git at docs/System-Workflow.html. Shown in the platform console under Documentation.</footer>
+</div>
+</body>
+</html>

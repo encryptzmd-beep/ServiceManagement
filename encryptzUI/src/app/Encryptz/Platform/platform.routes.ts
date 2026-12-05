@@ -45,6 +45,12 @@ export const PLATFORM_ROUTES: Routes = [
         canActivate: [platformAnyPermissionGuard(Object.values(SECTION_PERMISSION).filter((p): p is string => !!p))],
         title: 'Platform administration',
       },
+      {
+        // the system workflow and the database schema (docs/ in git), for every platform user
+        path: 'docs',
+        loadComponent: () => import('./docs/platform-docs').then(m => m.PlatformDocsComponent),
+        title: 'Documentation',
+      },
       { path: 'account', loadComponent: () => import('./account/platform-account').then(m => m.PlatformAccountComponent), title: 'My account' },
       { path: '**', redirectTo: '' },
     ],

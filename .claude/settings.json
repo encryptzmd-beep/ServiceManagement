@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/tools/docs-guard.js\"",
+            "timeout": 60,
+            "statusMessage": "Checking the schema and workflow documents"
+          }
+        ]
+      }
+    ]
+  }
+}

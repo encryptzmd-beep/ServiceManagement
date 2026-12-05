@@ -1,0 +1,127 @@
+<section class="pd">
+  <header class="pd-head">
+    <div>
+      <h1>Documentation</h1>
+      <p>How the system works and how its data is stored. For training and testing; updated with every change.</p>
+    </div>
+  </header>
+
+  <div class="pd-tabs" role="tablist" aria-label="Documents">
+    <button type="button" role="tab" [attr.aria-selected]="tab() === 'workflow'" [class.on]="tab() === 'workflow'" (click)="show('workflow')">
+      <span class="material-icons" aria-hidden="true">account_tree</span> System workflow
+    </button>
+    <button type="button" role="tab" [attr.aria-selected]="tab() === 'schema'" [class.on]="tab() === 'schema'" (click)="show('schema')">
+      <span class="material-icons" aria-hidden="true">schema</span> Database schema
+    </button>
+  </div>
+
+  @if (tab() === 'workflow') {
+    <div class="pd-bar">
+      <span class="pd-muted">Every module, step by step, with what to test.</span>
+      <button class="pd-btn" type="button" (click)="downloadWorkflow()" [disabled]="!workflow()">
+        <span class="material-icons" aria-hidden="true">download</span> Download
+      </button>
+    </div>
+    @if (workflowLoading()) {
+      <p class="pd-muted">Loading…</p>
+    } @else if (workflowError()) {
+      <p class="pd-error" role="alert">{{ workflowError() }} <button class="pd-link" type="button" (click)="loadWorkflow()">Try again</button></p>
+    } @else if (workflow(); as html) {
+      <iframe class="pd-frame" title="System workflow" sandbox [srcdoc]="html"></iframe>
+    }
+  }
+
+  @if (tab() === 'schema') {
+    @if (schemaLoading()) {
+      <p class="pd-muted">Loading…</p>
+    } @else if (schemaError() && !schema()) {
+      <p class="pd-error" role="alert">{{ schemaError() }} <button class="pd-link" type="button" (click)="loadSchema()">Try again</button></p>
+    } @else if (schema(); as doc) {
+      <div class="pd-bar">
+        <span class="pd-muted">{{ totals().tables }} tables, {{ totals().columns }} columns in {{ doc.databases.length }} databases · built {{ doc.generated.slice(0, 10) }}@if (doc.commit) { from {{ doc.commit }} }</span>
+        <button class="pd-btn" type="button" (click)="downloadWorkbook()" [disabled]="downloading()">
+          <span class="material-icons" aria-hidden="true">table_view</span> {{ downloading() ? 'Downloading…' : 'Excel' }}
+        </button>
+      </div>
+      @if (schemaError()) { <p class="pd-error" role="alert">{{ schemaError() }}</p> }
+
+      <div class="pd-dbs" role="tablist" aria-label="Databases">
+        @for (d of doc.databases; track d.name) {
+          <button type="button" role="tab" [attr.aria-selected]="db() === d.name" [class.on]="db() === d.name" (click)="pickDb(d.name)">
+            {{ d.name }} <span>{{ d.tables.length }}</span>
+          </button>
+        }
+      </div>
+      @if (database(); as d) { <p class="pd-about">{{ d.about }}</p> }
+
+      <label class="pd-search">
+        <span class="material-icons" aria-hidden="true">search</span>
+        <input type="search" placeholder="Search a table or column" aria-label="Search tables and columns"
+               [ngModel]="search()" (ngModelChange)="search.set($event)" />
+      </label>
+
+      @if (tables().length === 0) {
+        <p class="pd-muted">No table matches.</p>
+      } @else {
+        <ul class="pd-tables">
+          @for (t of tables(); track t.name) {
+            <li>
+              <button class="pd-row" type="button" (click)="toggle(t.name)" [attr.aria-expanded]="open() === t.name">
+                <span class="pd-name">{{ t.name }}</span>
+                <span class="pd-desc">{{ t.about }}</span>
+                <span class="pd-count">{{ t.columns.length }} col.</span>
+                <span class="material-icons" aria-hidden="true">{{ open() === t.name ? 'expand_less' : 'expand_more' }}</span>
+              </button>
+
+              @if (open() === t.name) {
+                <div class="pd-detail">
+                  <div class="pd-scroll">
+                    <table>
+                      <thead><tr><th>Column</th><th>Type</th><th>Null</th><th>Key</th><th>Refers to</th><th>Default</th><th>Description</th></tr></thead>
+                      <tbody>
+                        @for (c of t.columns; track c.name) {
+                          <tr [class.hit]="matches(c)">
+                            <td class="pd-col">{{ c.name }}</td>
+                            <td>{{ c.type }}@if (c.identity) { <span class="pd-tag">identity</span> }</td>
+                            <td>{{ c.nullable ? 'Yes' : 'No' }}</td>
+                            <td>@if (c.pk) { <span class="pd-tag pk">PK</span> }</td>
+                            <td>{{ c.references }}</td>
+                            <td class="pd-code">{{ c.default }}</td>
+                            <td>{{ c.about }}</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+
+                  @if (t.relationsOut.length || t.relationsIn.length) {
+                    <h3>Relations</h3>
+                    <ul class="pd-rel">
+                      @for (r of t.relationsOut; track r.columns + r.table) {
+                        <li>{{ r.columns }} → <button class="pd-link" type="button" (click)="toggle(r.table)">{{ r.table }}</button>.{{ r.toColumns }}
+                          @if (r.onDelete && r.onDelete !== 'NO ACTION') { <span class="pd-tag">on delete {{ r.onDelete.toLowerCase() }}</span> }</li>
+                      }
+                      @for (r of t.relationsIn; track r.table + r.columns) {
+                        <li><button class="pd-link" type="button" (click)="toggle(r.table)">{{ r.table }}</button>.{{ r.columns }} → {{ r.toColumns }}</li>
+                      }
+                    </ul>
+                  }
+
+                  @if (t.indexes.length) {
+                    <h3>Indexes</h3>
+                    <ul class="pd-rel">
+                      @for (i of t.indexes; track i.name) {
+                        <li><span class="pd-code">{{ i.name }}</span> · {{ i.kind }} · {{ i.keys }}@if (i.included) { (includes {{ i.included }}) }</li>
+                      }
+                    </ul>
+                  }
+                  <p class="pd-muted pd-src">Created by {{ t.createdBy || 'an earlier script' }}</p>
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      }
+    }
+  }
+</section>
