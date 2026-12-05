@@ -141,7 +141,7 @@ details.sub { margin:14px 0 4px; }
 details.sub[open] > summary { margin-bottom:6px; }
 section { padding:14px 22px; margin-bottom:10px; }
 mark { background:#fef3e2; color:inherit; outline:1px solid #f9dbaf; border-radius:2px; }
-.wrap { padding-top:20px; }`;
+.wrap { max-width:none; padding:20px 24px 0; }`;
 
 /** The page shown in the frame: the document's own look, its heading and the chosen topics, each collapsible. */
 export function workflowPage(doc: WorkflowDoc, topics: WorkflowTopic[], search: string, open = true): string {

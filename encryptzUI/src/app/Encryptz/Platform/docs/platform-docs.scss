@@ -2,7 +2,7 @@
 
 :host { display: block; }
 
-.pd { max-width: 1200px; color: c.$ink; }
+.pd { color: c.$ink; }
 .pd-head { @include c.page-head; display: block; }
 
 .pd-tabs, .pd-dbs {
