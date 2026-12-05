@@ -9,6 +9,26 @@
     </button>
   </header>
 
+  @if (legacyToAdd().length) {
+    <aside class="pu-legacy" aria-labelledby="pu-legacy-title">
+      <div class="pu-legacy-head">
+        <span class="material-icons" aria-hidden="true">move_up</span>
+        <div>
+          <h2 id="pu-legacy-title">From the old Platform Admin</h2>
+          <p>These administrators still sign in to the old screen. Add each one here; they get an e-mail to set a console password.</p>
+        </div>
+      </div>
+      <ul>
+        @for (a of legacyToAdd(); track a.userId) {
+          <li>
+            <span class="pu-who"><strong>{{ a.fullName }}</strong><span>{{ a.email }}</span></span>
+            <button class="pu-btn" type="button" (click)="addLegacy(a)">Add</button>
+          </li>
+        }
+      </ul>
+    </aside>
+  }
+
   <div class="pu-tools">
     <label class="pu-search">
       <span class="material-icons" aria-hidden="true">search</span>

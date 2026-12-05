@@ -377,3 +377,21 @@ code {
 @media (max-width: 640px) {
   .pa-member-row, .pa-member-add-row { flex-direction: column; align-items: stretch; }
 }
+
+/* The old place, for a platform administrator: the work is moving to the platform console */
+.pa-moved {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: -6px 0 18px;
+  padding: 10px 14px;
+  border: 1px solid #cddcec;
+  border-radius: 10px;
+  background: var(--fx-brand-navy-light, #e8eef5);
+  color: var(--fx-brand-navy, #1b4a7a);
+  font-size: 13px;
+  line-height: 1.45;
+
+  .material-icons { font-size: 18px; }
+  a { font-weight: 600; text-decoration: underline; }
+}

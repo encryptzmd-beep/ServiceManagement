@@ -1,6 +1,7 @@
 using EncryptzAPI.Middleware;
 using EncryptzBL.DTO_s;
 using EncryptzBL.Infrastructure.Platform;
+using EncryptzBL.Infrastructure.User.Modules;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -14,8 +15,25 @@ namespace EncryptzAPI.Controllers
     public class PlatformUsersController : ControllerBase
     {
         private readonly IPlatformUserService _users;
+        private readonly IPlatformService _legacy;
 
-        public PlatformUsersController(IPlatformUserService users) => _users = users;
+        public PlatformUsersController(IPlatformUserService users, IPlatformService legacy)
+        {
+            _users = users;
+            _legacy = legacy;
+        }
+
+        /// <summary>
+        /// The administrators of the old Platform Admin (main-database users with the global Admin
+        /// role), to add them here during the cutover. The screen leaves out those already added.
+        /// </summary>
+        [PlatformPermission("platformusers.manage")]
+        [HttpGet("users/legacy-admins")]
+        public async Task<IActionResult> LegacyAdmins()
+        {
+            var me = HttpContext.Principal()!;
+            return Ok(await _legacy.GetAdmins(PlatformActor.ForConsole(me.PlatformUserId, me.FullName)));
+        }
 
         [PlatformPermission("platformusers.manage")]
         [HttpGet("users")]

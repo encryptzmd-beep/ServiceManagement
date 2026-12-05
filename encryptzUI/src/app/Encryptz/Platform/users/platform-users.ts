@@ -2,7 +2,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
-import { PlatformConsoleApi, PlatformPermission, PlatformUser, SavePlatformUser, apiMessage, needsStepUp } from '../platform-api';
+import { LegacyPlatformAdmin, PlatformConsoleApi, PlatformPermission, PlatformUser, SavePlatformUser, apiMessage, legacyAdminsToAdd, needsStepUp } from '../platform-api';
 import { PlatformSessionService } from '../platform-session';
 import { PlatformStepUpService } from '../platform-step-up';
 import { ToastService } from '../../Services/toast-service';
@@ -61,6 +61,9 @@ export class PlatformUsersComponent implements OnInit {
   saving = signal(false);
   formError = signal('');
   inviting = signal<number | null>(null);
+  /** Administrators of the old Platform Admin, to add here (the move to the console). */
+  private legacy = signal<LegacyPlatformAdmin[]>([]);
+  readonly legacyToAdd = computed(() => legacyAdminsToAdd(this.legacy(), this.users()));
 
   readonly myId = computed(() => this.session.me()?.platformUserId ?? 0);
   readonly groups = computed(() => groupPermissions(this.permissions()));
@@ -84,6 +87,17 @@ export class PlatformUsersComponent implements OnInit {
       },
       error: err => this.error.set(apiMessage(err, 'Could not load the platform users.')),
     });
+    // a failure only hides the list of old administrators
+    this.api.legacyAdmins().subscribe({
+      next: res => this.legacy.set(res.success ? res.data ?? [] : []),
+      error: () => this.legacy.set([]),
+    });
+  }
+
+  /** Opens the form filled in from an administrator of the old Platform Admin; saving sends the invite. */
+  addLegacy(a: LegacyPlatformAdmin): void {
+    this.formError.set('');
+    this.form.set({ platformUserId: 0, fullName: a.fullName, email: a.email, mobileNumber: a.mobileNumber || '', isAdmin: true, isActive: true, permissions: [] });
   }
 
   add(): void {

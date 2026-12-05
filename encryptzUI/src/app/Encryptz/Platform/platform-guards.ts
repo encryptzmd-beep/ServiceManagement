@@ -27,3 +27,11 @@ export function platformPermissionGuard(permission: string): CanActivateFn {
     return session.has(permission) ? true : inject(Router).createUrlTree(['/platform']);
   };
 }
+
+/** The signed-in platform user has at least one of these permissions. */
+export function platformAnyPermissionGuard(permissions: string[]): CanActivateFn {
+  return () => {
+    const session = inject(PlatformSessionService);
+    return permissions.some(p => session.has(p)) ? true : inject(Router).createUrlTree(['/platform']);
+  };
+}

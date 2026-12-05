@@ -80,6 +80,7 @@ namespace EncryptzAPI.SrvInjection
             services.AddScoped<IPlatformUnlockService, PlatformUnlockService>();    // e-mailed access code for Platform Admin
             services.AddScoped<IPlatformAuthService, PlatformAuthService>();        // platform console sign-in (own users, own tokens)
             services.AddScoped<IPlatformUserService, PlatformUserService>();        // platform users, permissions and the audit log
+            services.AddScoped<IPlatformAuditService, PlatformAuditService>();      // audit rows of the platform console
             services.AddScoped<IWalletService, WalletService>();                    // credits and invites of an individual (MainDB)
             services.AddScoped<ILoginAdService, LoginAdService>();                  // login page advertisements (MainDB)
             services.AddScoped<IComplaintService, ComplaintService>();

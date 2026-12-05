@@ -307,8 +307,9 @@ export interface VerificationQueue {
 
 @Injectable({ providedIn: 'root' })
 export class PlatformService {
-  private http = inject(HttpClient);
-  private api = `${environment.apiUrl}/api/platform`;
+  protected http = inject(HttpClient);
+  /** The old route; the platform console (ConsolePlatformService) uses api/sa/admin with the same paths. */
+  protected api = `${environment.apiUrl}/api/platform`;
 
   // ── access code: the screen is locked until the e-mailed code was entered ──
   private static readonly UNLOCK_KEY = 'platform_unlock';
@@ -318,7 +319,7 @@ export class PlatformService {
     return sessionStorage.getItem(PlatformService.UNLOCK_KEY) ?? '';
   }
 
-  private get headers(): HttpHeaders {
+  protected get headers(): HttpHeaders {
     return new HttpHeaders({ 'X-Platform-Token': this.unlockToken });
   }
 

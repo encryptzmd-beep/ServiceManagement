@@ -126,12 +126,9 @@ $side: 230px;
   background: c.$sidebar;
 
   ul {
-    flex: 1;
     list-style: none;
     margin: 0;
-    padding: 4px 4px 12px;
-    overflow-y: auto;
-    scrollbar-width: thin;
+    padding: 0 4px 4px;
   }
 
   li a {
@@ -151,7 +148,26 @@ $side: 230px;
     &.active {
       background: c.$navy;
       color: #fff;
-      .ps-nav-icon { color: #fff; }
+      .ps-side-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 16px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+}
+
+.ps-group {
+  display: block;
+  padding: 14px 26px 4px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.ps-nav-icon { color: #fff; }
       .ps-nav-dot { background: c.$brand-red; }
     }
     &:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
@@ -159,7 +175,7 @@ $side: 230px;
 }
 
 .ps-side-title {
-  padding: 18px 26px 8px;
+  padding: 18px 26px 2px;
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.06em;

@@ -62,6 +62,21 @@ export interface PlatformAuditRow {
   ip: string | null;
 }
 
+/** An administrator of the old Platform Admin (a company login with the global Admin role). */
+export interface LegacyPlatformAdmin {
+  userId: number;
+  fullName: string;
+  email: string;
+  mobileNumber: string;
+  isActive: boolean;
+}
+
+/** The old administrators not yet added here (same e-mail, case ignored), active ones only. */
+export function legacyAdminsToAdd(legacy: LegacyPlatformAdmin[], users: PlatformUser[]): LegacyPlatformAdmin[] {
+  const taken = new Set(users.map(u => u.email.trim().toLowerCase()));
+  return legacy.filter(a => a.isActive && !!a.email?.trim() && !taken.has(a.email.trim().toLowerCase()));
+}
+
 /** The platform console's own endpoints (api/sa). Tokens are added by platformInterceptor. */
 @Injectable({ providedIn: 'root' })
 export class PlatformConsoleApi {
@@ -74,6 +89,11 @@ export class PlatformConsoleApi {
   /** Needs the step-up code (the interceptor sends the token while it is valid). */
   saveUser(user: SavePlatformUser): Observable<ApiResult<number>> {
     return this.http.post<ApiResult<number>>(`${PLATFORM_API}/users/save`, user);
+  }
+
+  /** The old Platform Admin's administrators, to add them here during the move. */
+  legacyAdmins(): Observable<ApiResult<LegacyPlatformAdmin[]>> {
+    return this.http.get<ApiResult<LegacyPlatformAdmin[]>>(`${PLATFORM_API}/users/legacy-admins`);
   }
 
   resendInvite(platformUserId: number): Observable<ApiResult<null>> {

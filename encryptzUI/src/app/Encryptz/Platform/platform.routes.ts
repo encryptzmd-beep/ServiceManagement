@@ -1,10 +1,12 @@
 import { Routes } from '@angular/router';
-import { platformGuard, platformPermissionGuard } from './platform-guards';
+import { platformAnyPermissionGuard, platformGuard, platformPermissionGuard } from './platform-guards';
+import { CONSOLE_PLATFORM_ADMIN_PROVIDERS, SECTION_PERMISSION } from './admin/console-platform-admin';
 
 /**
  * The platform console (/platform): own sign-in, own layout, nothing shared with the company
- * pages. Placed before the company layout in app.routes.ts. The old Platform Admin screen
- * (settings/platform) keeps working next to it until the cutover.
+ * pages. Placed before the company layout in app.routes.ts. The old Platform Admin screen runs
+ * here at /platform/admin against api/sa/admin; its old place (settings/platform) keeps working
+ * until PlatformAdmin:LegacyConsole is switched off.
  */
 export const PLATFORM_ROUTES: Routes = [
   {
@@ -34,6 +36,14 @@ export const PLATFORM_ROUTES: Routes = [
         loadComponent: () => import('./audit/platform-audit').then(m => m.PlatformAuditComponent),
         canActivate: [platformPermissionGuard('audit.view')],
         title: 'Audit log',
+      },
+      {
+        // the old Platform Admin screen, one section per sidebar item (?section=companies, …)
+        path: 'admin',
+        loadComponent: () => import('./admin/platform-admin-host').then(m => m.PlatformAdminHostComponent),
+        providers: CONSOLE_PLATFORM_ADMIN_PROVIDERS,
+        canActivate: [platformAnyPermissionGuard(Object.values(SECTION_PERMISSION).filter((p): p is string => !!p))],
+        title: 'Platform administration',
       },
       { path: 'account', loadComponent: () => import('./account/platform-account').then(m => m.PlatformAccountComponent), title: 'My account' },
       { path: '**', redirectTo: '' },

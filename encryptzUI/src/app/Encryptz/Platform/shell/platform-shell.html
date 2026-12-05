@@ -25,17 +25,23 @@
 
   <nav id="ps-nav" class="ps-side" aria-label="Platform console">
     <span class="ps-side-title">Platform console</span>
-    <ul>
-      @for (item of nav(); track item.path) {
-        <li>
-          <a [routerLink]="item.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: !!item.exact }">
-            <span class="material-icons ps-nav-icon" aria-hidden="true">{{ item.icon }}</span>
-            <span class="ps-nav-label">{{ item.label }}</span>
-            <span class="ps-nav-dot" aria-hidden="true"></span>
-          </a>
-        </li>
+    <div class="ps-side-scroll">
+      @for (g of groups(); track g.name) {
+        @if (g.name) { <span class="ps-group">{{ g.name }}</span> }
+        <ul>
+          @for (item of g.items; track item.key) {
+            <li>
+              <a [routerLink]="item.path" [queryParams]="item.section ? { section: item.section } : null"
+                 routerLinkActive="active" [routerLinkActiveOptions]="activeOptions(item)">
+                <span class="material-icons ps-nav-icon" aria-hidden="true">{{ item.icon }}</span>
+                <span class="ps-nav-label">{{ item.label }}</span>
+                <span class="ps-nav-dot" aria-hidden="true"></span>
+              </a>
+            </li>
+          }
+        </ul>
       }
-    </ul>
+    </div>
   </nav>
 
   <button class="ps-scrim" type="button" tabindex="-1" aria-hidden="true" (click)="menuOpen.set(false)"></button>
