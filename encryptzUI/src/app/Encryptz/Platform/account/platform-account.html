@@ -1,0 +1,41 @@
+<section class="pa">
+  <h1>My account</h1>
+
+  @if (session.me(); as me) {
+    <div class="pa-card">
+      <h2>Details</h2>
+      <dl>
+        <div><dt>Name</dt><dd>{{ me.fullName }}</dd></div>
+        <div><dt>E-mail</dt><dd>{{ me.email }}</dd></div>
+        <div><dt>Mobile</dt><dd>{{ me.mobileNumber || '—' }}</dd></div>
+        <div><dt>Access</dt><dd>{{ me.isAdmin ? 'Administrator (every permission)' : me.permissions.length + ' permission(s)' }}</dd></div>
+      </dl>
+      <p class="pa-hint">An administrator changes the name, e-mail and permissions in Platform users.</p>
+    </div>
+  }
+
+  <div class="pa-card">
+    <h2>Change password</h2>
+    <p class="pa-hint">At least 10 characters, with letters and at least one digit. You will be signed out everywhere and sign in again.</p>
+
+    <form (ngSubmit)="change()" novalidate>
+      <input type="text" name="username" autocomplete="username" [value]="session.me()?.email ?? ''" hidden />
+      <div class="pa-field">
+        <label for="pa-current">Current password</label>
+        <input id="pa-current" name="current" type="password" autocomplete="current-password" [(ngModel)]="current" />
+      </div>
+      <div class="pa-field">
+        <label for="pa-new">New password</label>
+        <input id="pa-new" name="next" type="password" autocomplete="new-password" [(ngModel)]="next" />
+      </div>
+      <div class="pa-field">
+        <label for="pa-confirm">Type the new password again</label>
+        <input id="pa-confirm" name="confirm" type="password" autocomplete="new-password" [(ngModel)]="confirm" />
+      </div>
+
+      @if (error()) { <p class="pa-error" role="alert">{{ error() }}</p> }
+
+      <div><button class="pa-primary" type="submit" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Change password' }}</button></div>
+    </form>
+  </div>
+</section>

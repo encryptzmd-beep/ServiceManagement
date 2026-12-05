@@ -1,0 +1,84 @@
+<main class="pl">
+  <section class="pl-card" aria-labelledby="pl-title">
+    <header class="pl-head">
+      <span class="pl-brand"><span class="material-icons" aria-hidden="true">hub</span>Encryptz <span>Platform</span></span>
+      <span class="pl-tag">Staff only</span>
+    </header>
+
+    @if (checking()) {
+      <p class="pl-muted">Checking your session…</p>
+    } @else {
+      @switch (step()) {
+        @case ('password') {
+          <h1 id="pl-title">Sign in</h1>
+          <p class="pl-muted">For Encryptz platform staff. Company users sign in at <a href="/login">the company login</a>.</p>
+
+          @if (info()) { <p class="pl-info" role="status">{{ info() }}</p> }
+
+          <form (ngSubmit)="signIn()" novalidate>
+            <div class="pl-field">
+              <label for="pl-email">E-mail</label>
+              <input id="pl-email" name="email" type="email" autocomplete="username" [(ngModel)]="email" required autofocus />
+            </div>
+            <div class="pl-field">
+              <label for="pl-password">Password</label>
+              <input id="pl-password" name="password" type="password" autocomplete="current-password" [(ngModel)]="password" required />
+            </div>
+
+            @if (error()) { <p class="pl-error" role="alert">{{ error() }}</p> }
+
+            <button class="pl-primary" type="submit" [disabled]="busy()">{{ busy() ? 'Checking…' : 'Continue' }}</button>
+          </form>
+
+          <button class="pl-link" type="button" (click)="showForgot()">Set or reset password</button>
+        }
+
+        @case ('code') {
+          <h1 id="pl-title">Enter the code</h1>
+          <p class="pl-muted">We sent a 6-digit code to <strong>{{ maskedEmail() }}</strong>. It is valid for a few minutes.</p>
+
+          <form (ngSubmit)="verify()" novalidate>
+            <div class="pl-field">
+              <label for="pl-code">Code</label>
+              <input id="pl-code" name="code" class="pl-code" type="text" inputmode="numeric" autocomplete="one-time-code"
+                     maxlength="6" [(ngModel)]="code" required autofocus />
+            </div>
+
+            @if (error()) { <p class="pl-error" role="alert">{{ error() }}</p> }
+
+            <button class="pl-primary" type="submit" [disabled]="busy()">{{ busy() ? 'Checking…' : 'Sign in' }}</button>
+          </form>
+
+          <div class="pl-row">
+            <button class="pl-link" type="button" (click)="back()">Back</button>
+            <button class="pl-link" type="button" (click)="resend()" [disabled]="busy()">Send a new code</button>
+          </div>
+        }
+
+        @case ('forgot') {
+          <h1 id="pl-title">Set or reset password</h1>
+          <p class="pl-muted">Enter the e-mail of your platform account. We will send a link to set a new password.</p>
+
+          <form (ngSubmit)="sendLink()" novalidate>
+            <div class="pl-field">
+              <label for="pl-forgot-email">E-mail</label>
+              <input id="pl-forgot-email" name="email" type="email" autocomplete="username" [(ngModel)]="email" required autofocus />
+            </div>
+
+            @if (error()) { <p class="pl-error" role="alert">{{ error() }}</p> }
+
+            <button class="pl-primary" type="submit" [disabled]="busy()">{{ busy() ? 'Sending…' : 'Send link' }}</button>
+          </form>
+
+          <button class="pl-link" type="button" (click)="back()">Back to sign in</button>
+        }
+
+        @case ('forgot-sent') {
+          <h1 id="pl-title">Check your e-mail</h1>
+          <p class="pl-info" role="status">If the e-mail belongs to an active platform user, a link is on its way. It works once and for a short time.</p>
+          <button class="pl-link" type="button" (click)="back()">Back to sign in</button>
+        }
+      }
+    }
+  </section>
+</main>

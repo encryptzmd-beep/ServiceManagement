@@ -1,0 +1,65 @@
+<section class="pa">
+  <header class="pa-head">
+    <h1>Audit log</h1>
+    <p>Every change made on the platform. Entries cannot be changed or deleted.</p>
+  </header>
+
+  <form class="pa-filters" (ngSubmit)="reload()">
+    <div class="pa-field">
+      <label for="pa-action">Action</label>
+      <select id="pa-action" name="action" [(ngModel)]="action">
+        @for (f of filters; track f.value) { <option [value]="f.value">{{ f.label }}</option> }
+      </select>
+    </div>
+    <div class="pa-field">
+      <label for="pa-from">From</label>
+      <input id="pa-from" name="from" type="date" [(ngModel)]="from" />
+    </div>
+    <div class="pa-field">
+      <label for="pa-to">To</label>
+      <input id="pa-to" name="to" type="date" [(ngModel)]="to" />
+    </div>
+    <button class="pa-primary" type="submit" [disabled]="loading()">Show</button>
+  </form>
+
+  @if (error()) { <p class="pa-error" role="alert">{{ error() }}</p> }
+
+  @if (rows().length === 0 && !loading() && !error()) {
+    <p class="pa-muted">Nothing recorded for this filter.</p>
+  }
+
+  @if (rows().length) {
+    <ul class="pa-list">
+      @for (r of rows(); track r.auditId) {
+        <li>
+          <button class="pa-row" type="button" (click)="toggle(r.auditId)" [attr.aria-expanded]="open() === r.auditId"
+                  [disabled]="!r.beforeJson && !r.afterJson">
+            <span class="pa-when">{{ r.at | date: 'd MMM y, h:mm:ss a' }}</span>
+            <span class="pa-what">
+              <strong>{{ label(r.action) }}</strong>
+              <span>
+                {{ r.userName }}
+                @if (r.entityType) { · {{ r.entityType }} {{ r.entityId }} }
+                @if (r.companyName) { · {{ r.companyName }} }
+              </span>
+            </span>
+            <span class="pa-ip">{{ r.ip || '' }}</span>
+            @if (r.beforeJson || r.afterJson) {
+              <span class="material-icons pa-chev" aria-hidden="true">{{ open() === r.auditId ? 'expand_less' : 'expand_more' }}</span>
+            }
+          </button>
+
+          @if (open() === r.auditId) {
+            <div class="pa-detail">
+              @if (r.beforeJson) { <div><h3>Before</h3><pre>{{ pretty(r.beforeJson) }}</pre></div> }
+              @if (r.afterJson) { <div><h3>After</h3><pre>{{ pretty(r.afterJson) }}</pre></div> }
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  @if (loading()) { <p class="pa-muted">Loading…</p> }
+  @else if (hasMore()) { <button class="pa-btn pa-more" type="button" (click)="more()">Load more</button> }
+</section>
