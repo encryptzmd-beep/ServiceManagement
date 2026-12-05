@@ -20,7 +20,7 @@ The complete schema of all three databases (MainDB, ProjectDB = company database
 How the system works, screen by screen, for training new staff and for testing.
 
 - Whenever a screen, step, status, role, permission, setting or rule is added or changed, update the section it belongs to (add a section for a new module) and its **Test** checklist.
-- A new section needs an `id` and a `data-app` (the application tab it is listed under: General, Service, Sales, CRM, Consultancy, Job Portal, Platform console); checked by `PlatformDocsTests`.
+- A new section needs an `id` and a `data-app` (the application tab it is listed under: General, Operations, Sales, Supply Chain, CRM, Job Consultancy, Job Portal, Wallet, Platform console); checked by `PlatformDocsTests`.
 - Add a line to the **Change log** at the end (date, what changed).
 - Write for a new staff member: plain words, the order things happen in, what to check. No code.
 - Self-contained HTML, no `<script>` (it is shown in a sandboxed frame).
