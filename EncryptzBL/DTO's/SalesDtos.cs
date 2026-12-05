@@ -204,6 +204,8 @@ namespace EncryptzBL.DTO_s
         public string? State { get; set; }
         public string? PinCode { get; set; }
         public bool IsInterState { get; set; }
+        /// <summary>The rates include GST (41_Sales_Order_Prices_Incl_Gst.sql); otherwise GST is added to them.</summary>
+        public bool PricesIncludeGst { get; set; }
         public string? Notes { get; set; }
         public string? Terms { get; set; }
         public string? WarrantyText { get; set; }
@@ -282,6 +284,8 @@ namespace EncryptzBL.DTO_s
         public string? State { get; set; }
         public string? PinCode { get; set; }
         public bool IsInterState { get; set; }
+        /// <summary>The rates include GST; false (GST added) before 41_Sales_Order_Prices_Incl_Gst.sql.</summary>
+        public bool PricesIncludeGst { get; set; }
         public string? Notes { get; set; }
         public string Terms { get; set; } = string.Empty;
         public string WarrantyText { get; set; } = string.Empty;

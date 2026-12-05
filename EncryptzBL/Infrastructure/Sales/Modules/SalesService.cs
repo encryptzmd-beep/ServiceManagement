@@ -289,7 +289,17 @@ namespace EncryptzBL.Infrastructure.Sales.Modules
                 SqlParameterHelper.Input("@Status", initialStatus)
             };
 
-            var dt = await GetDataTableAsync("sp_SalesOrder_Save", p);
+            // the flag goes only when set, so a company database without script 41 still saves GST-exclusive orders
+            DataTable dt;
+            try
+            {
+                dt = await GetDataTableAsync("sp_SalesOrder_Save", dto.PricesIncludeGst
+                    ? p.Append(SqlParameterHelper.Input("@PricesIncludeGst", true)).ToArray() : p);
+            }
+            catch (SqlException ex) when (ex.Number == SqlTooManyArguments && dto.PricesIncludeGst)
+            {
+                return ApiResponse<SalesOrderSaveResultDto>.Fail(PricesIncludeGstNotInstalled);
+            }
             if (dt == null || dt.Rows.Count == 0)
                 return ApiResponse<SalesOrderSaveResultDto>.Fail("No response from the database.");
 
@@ -303,6 +313,8 @@ namespace EncryptzBL.Infrastructure.Sales.Modules
                 OrderNo = row["OrderNo"]?.ToString() ?? string.Empty
             }, row["Message"]?.ToString() ?? "Saved");
         }
+
+        private const string PricesIncludeGstNotInstalled = "Sales order rates that include GST need script 41 (41_Sales_Order_Prices_Incl_Gst.sql) in this company database.";
 
         public async Task<ApiResponse> SetOrderStatus(int salesOrderId, string? status, int userId)
         {

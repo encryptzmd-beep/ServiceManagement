@@ -203,10 +203,16 @@
         </div>
         <div class="field check-field">
           <label>&nbsp;</label>
-          <label class="check">
-            <input type="checkbox" [(ngModel)]="isInterState" (ngModelChange)="touch()" [disabled]="!isEditable()" />
-            Inter-state supply (IGST)
-          </label>
+          <div class="checks">
+            <label class="check">
+              <input type="checkbox" [(ngModel)]="isInterState" (ngModelChange)="touch()" [disabled]="!isEditable()" />
+              Inter-state supply (IGST)
+            </label>
+            <label class="check">
+              <input type="checkbox" [(ngModel)]="pricesIncludeGst" (ngModelChange)="touch()" [disabled]="!isEditable()" />
+              Rates include GST
+            </label>
+          </div>
         </div>
       </div>
     </div>
@@ -228,7 +234,7 @@
               <th style="min-width:260px">Product / Service</th>
               <th style="width:110px">HSN/SAC</th>
               <th style="width:80px">Qty</th>
-              <th style="width:130px">Rate</th>
+              <th style="width:130px">{{ pricesIncludeGst ? 'Rate (incl. GST)' : 'Rate' }}</th>
               <th style="width:110px">Discount</th>
               <th style="width:100px">GST %</th>
               <th style="width:110px">Warranty</th>
@@ -349,13 +355,16 @@
     <section class="card summary">
       <div class="card-head">Invoice Summary</div>
       <div class="card-body">
-        <div class="sum-row"><span>Subtotal</span><strong>₹{{ subTotal() | number:'1.2-2' }}</strong></div>
+        <div class="sum-row"><span>Subtotal{{ pricesIncludeGst ? ' (incl. GST)' : '' }}</span><strong>₹{{ subTotal() | number:'1.2-2' }}</strong></div>
         <div class="sum-row"><span>Discount</span><strong>₹{{ discountTotal() | number:'1.2-2' }}</strong></div>
+        @if (pricesIncludeGst) {
+          <div class="sum-row"><span>Taxable value</span><strong>₹{{ taxableTotal() | number:'1.2-2' }}</strong></div>
+        }
         @if (isInterState) {
-          <div class="sum-row tax"><span>IGST</span><strong>₹{{ igst() | number:'1.2-2' }}</strong></div>
+          <div class="sum-row tax"><span>IGST{{ pricesIncludeGst ? ' (included)' : '' }}</span><strong>₹{{ igst() | number:'1.2-2' }}</strong></div>
         } @else {
-          <div class="sum-row tax"><span>CGST</span><strong>₹{{ cgst() | number:'1.2-2' }}</strong></div>
-          <div class="sum-row tax"><span>SGST</span><strong>₹{{ sgst() | number:'1.2-2' }}</strong></div>
+          <div class="sum-row tax"><span>CGST{{ pricesIncludeGst ? ' (included)' : '' }}</span><strong>₹{{ cgst() | number:'1.2-2' }}</strong></div>
+          <div class="sum-row tax"><span>SGST{{ pricesIncludeGst ? ' (included)' : '' }}</span><strong>₹{{ sgst() | number:'1.2-2' }}</strong></div>
         }
         <div class="sum-row grand"><span>Grand Total</span><strong>₹{{ grandTotal() | number:'1.2-2' }}</strong></div>
 

@@ -180,15 +180,20 @@ namespace EncryptzTests
         }
 
         [Fact]
-        public void An_inclusive_quotation_gives_the_sales_order_its_pre_gst_value()
+        public void An_inclusive_quotation_gives_the_sales_order_its_rates_unchanged_and_inclusive()
         {
-            var items = new List<QuotationItemDto> { new() { ProductName = "AC", Qty = 47, Rate = 44500m, GstPercent = 18m } };
+            var items = new List<QuotationItemDto> { new() { ProductName = "AC", Qty = 47, Rate = 44500m, DiscountAmount = 500m, GstPercent = 18m } };
             CrmRules.Totals(items, false, pricesIncludeGst: true);
             var order = CrmRules.BuildOrder(new LeadDetailDto(), new QuotationDto { PricesIncludeGst = true, Items = items }, 1, new ConvertRequestDto());
+            Assert.True(order.PricesIncludeGst);
             var line = order.Items.Single();
-            Assert.Equal(items[0].TaxableAmount, line.Qty * line.Rate - line.DiscountAmount);
-            Assert.InRange(line.DiscountAmount, 0m, line.Qty * 0.01m);
+            Assert.Equal(44500m, line.Rate);
+            Assert.Equal(500m, line.DiscountAmount);
         }
+
+        [Fact]
+        public void An_exclusive_quotation_gives_an_exclusive_sales_order()
+            => Assert.False(CrmRules.BuildOrder(new LeadDetailDto(), new QuotationDto { Items = new() { new() { ProductName = "AC", Qty = 1, Rate = 100m } } }, 1, new ConvertRequestDto()).PricesIncludeGst);
 
         [Theory]
         [InlineData("image", "", true)]

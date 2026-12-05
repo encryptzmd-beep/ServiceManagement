@@ -13,6 +13,7 @@ import { ApiService } from '../../Services/API/api-service';
 import { AutocompleteComponent } from '../autocomplete-component/autocomplete-component';
 import { salesProductOptions } from './sales-product-options';
 import { chargedRate } from '../shared/product-rates';
+import { QUOTATION_PRICES_KEY, pricesIncludeGstByDefault } from '../shared/quotation-defaults';
 import { TransactionMode, TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
 import { FindQuery, FindRow, TransactionFindComponent } from '../shared/transaction-toolbar/transaction-find';
 import { SalesDocumentsComponent } from '../shared/sales-documents/sales-documents';
@@ -89,6 +90,8 @@ export class SalesOrderEntryComponent implements OnInit {
   state = 'Kerala';
   pinCode = '';
   isInterState = false;
+  /** The rates include GST (a new bill starts from Settings > Sales > Prices); otherwise GST is added to them. */
+  pricesIncludeGst = false;
   notes = '';
   /** This bill's own copy; a new bill starts from Print Settings. */
   terms = '';
@@ -164,10 +167,11 @@ export class SalesOrderEntryComponent implements OnInit {
 
   // ── totals (same arithmetic as sp_SalesOrder_Save) ──
   private isInterStateSig = signal(false);
+  private pricesIncludeGstSig = signal(false);
   // a value Save would refuse counts as nothing, so no negative total shows while typing
   subTotal = computed(() => this.lines().reduce((s, l) => s + Math.max(0, this.num(l.qty)) * Math.max(0, this.num(l.rate)), 0));
   discountTotal = computed(() => this.lines().reduce((s, l) => s + Math.min(Math.max(0, this.num(l.discountAmount)), Math.max(0, this.num(l.qty)) * Math.max(0, this.num(l.rate))), 0));
-  taxableTotal = computed(() => this.lines().reduce((s, l) => s + this.lineNet(l), 0));
+  taxableTotal = computed(() => this.lines().reduce((s, l) => s + this.lineTaxableValue(l), 0));
   gstTotal = computed(() => this.lines().reduce((s, l) => s + this.lineGst(l), 0));
   cgst = computed(() => this.isInterStateSig() ? 0 : this.round2(this.gstTotal() / 2));
   sgst = computed(() => this.isInterStateSig() ? 0 : this.round2(this.gstTotal() - this.round2(this.gstTotal() / 2)));
@@ -195,6 +199,8 @@ export class SalesOrderEntryComponent implements OnInit {
           const untouched = !this.isDirty();
           this.isInterState = ['true', '1', 'yes'].includes((s['Sales.DefaultInterState'] || '').trim().toLowerCase());
           this.isInterStateSig.set(this.isInterState);
+          // Settings > Sales > Prices: whether a new bill's rates include GST
+          if (untouched) this.setPricesIncludeGst(pricesIncludeGstByDefault(s[QUOTATION_PRICES_KEY]));
           // never over what the person has typed meanwhile
           this.terms = this.terms || (s['Print.Terms'] || '');
           this.warrantyText = this.warrantyText || (s['Print.Warranty'] || '');
@@ -217,7 +223,7 @@ export class SalesOrderEntryComponent implements OnInit {
   /** Everything that a save would send, to tell unsaved work. */
   private snapshot(): string {
     return JSON.stringify([this.orderDate, this.paymentMode, this.paymentDueDate, this.referenceNo, this.contactNumber, this.gstin, this.billingAddress,
-      this.city, this.state, this.pinCode, this.isInterState, this.notes, this.terms, this.warrantyText, this.customer()?.customerId ?? null,
+      this.city, this.state, this.pinCode, this.isInterState, this.pricesIncludeGst, this.notes, this.terms, this.warrantyText, this.customer()?.customerId ?? null,
       this.lines().map(l => [l.productMasterId, l.productName, l.hsnSac, l.qty, l.rate, l.discountAmount, l.gstPercent, l.warrantyMonths])]);
   }
 
@@ -254,6 +260,7 @@ export class SalesOrderEntryComponent implements OnInit {
     this.warrantyText = this.printSettings()['Print.Warranty'] || '';
     this.isInterState = ['true', '1', 'yes'].includes((this.printSettings()['Sales.DefaultInterState'] || '').trim().toLowerCase());
     this.isInterStateSig.set(this.isInterState);
+    this.setPricesIncludeGst(pricesIncludeGstByDefault(this.printSettings()[QUOTATION_PRICES_KEY]));
     this.customer.set(null);
     this.lines.set([]);
     this.addLine();
@@ -354,6 +361,7 @@ export class SalesOrderEntryComponent implements OnInit {
         this.pinCode = o.pinCode || '';
         this.isInterState = !!o.isInterState;
         this.isInterStateSig.set(this.isInterState);
+        this.setPricesIncludeGst(!!o.pricesIncludeGst);
         this.notes = o.notes || '';
         this.terms = o.terms || '';
         this.warrantyText = o.warrantyText || '';
@@ -561,6 +569,7 @@ export class SalesOrderEntryComponent implements OnInit {
   touch(): void {
     this.lines.update(ls => [...ls]);
     this.isInterStateSig.set(this.isInterState);
+    this.pricesIncludeGstSig.set(this.pricesIncludeGst);
     if (this.error()) this.error.set('');
   }
 
@@ -569,8 +578,24 @@ export class SalesOrderEntryComponent implements OnInit {
   private lineNet(l: BillLine): number {
     return Math.max(0, Math.max(0, this.num(l.qty)) * Math.max(0, this.num(l.rate)) - Math.max(0, this.num(l.discountAmount)));
   }
-  lineGst(l: BillLine): number { return this.round2(this.lineNet(l) * this.num(l.gstPercent) / 100); }
-  lineTotal(l: BillLine): number { return this.round2(this.lineNet(l) + this.lineGst(l)); }
+  /**
+   * The line's value before GST, as sp_SalesOrder_Save works it out: the net amount, or with rates that include GST
+   * ROUND(net x 100 / (100 + percent), 2). The GST is then the rest of the net amount, or the percent of it added.
+   */
+  private lineTaxableValue(l: BillLine): number {
+    return this.pricesIncludeGstSig() ? this.round2(this.lineNet(l) * 100 / (100 + this.num(l.gstPercent))) : this.lineNet(l);
+  }
+  lineGst(l: BillLine): number {
+    return this.pricesIncludeGstSig()
+      ? this.round2(this.lineNet(l) - this.lineTaxableValue(l))
+      : this.round2(this.lineNet(l) * this.num(l.gstPercent) / 100);
+  }
+  lineTotal(l: BillLine): number { return this.round2(this.lineTaxableValue(l) + this.lineGst(l)); }
+
+  private setPricesIncludeGst(value: boolean): void {
+    this.pricesIncludeGst = value;
+    this.pricesIncludeGstSig.set(value);
+  }
 
   productLabel(p: ProductMasterDTO): string {
     const bits = [p.productName, p.model, p.brand].filter(Boolean);
@@ -624,6 +649,7 @@ export class SalesOrderEntryComponent implements OnInit {
       state: this.state || null,
       pinCode: this.pinCode || null,
       isInterState: !!this.isInterState,
+      pricesIncludeGst: !!this.pricesIncludeGst,
       notes: this.notes || null,
       terms: this.terms.trim() || null,
       warrantyText: this.warrantyText.trim() || null,
@@ -795,6 +821,7 @@ export class SalesOrderEntryComponent implements OnInit {
         rate: this.num(l.rate), qty: this.num(l.qty), amount: this.num(l.qty) * this.num(l.rate),
       })),
       subTotal: this.subTotal(), discountTotal: this.discountTotal(), isInterState: this.isInterState,
+      pricesIncludeGst: this.pricesIncludeGst, taxableTotal: this.round2(this.taxableTotal()),
       cgst: this.cgst(), sgst: this.sgst(), igst: this.igst(), grandTotal: this.grandTotal(), notes: this.notes,
       terms: this.terms, warranty: this.warrantyText,
     };
