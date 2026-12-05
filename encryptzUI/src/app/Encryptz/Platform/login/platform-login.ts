@@ -5,6 +5,7 @@ import { finalize } from 'rxjs';
 import { PlatformSessionService } from '../platform-session';
 import { apiMessage } from '../platform-api';
 import { safePlatformReturnUrl } from '../platform-guards';
+import { PlatformAuthArtComponent } from '../auth-art/platform-auth-art';
 
 type Step = 'password' | 'code' | 'forgot' | 'forgot-sent';
 
@@ -16,7 +17,7 @@ type Step = 'password' | 'code' | 'forgot' | 'forgot-sent';
 @Component({
   selector: 'app-platform-login',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, PlatformAuthArtComponent],
   templateUrl: './platform-login.html',
   styleUrl: './platform-login.scss',
 })

@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { PlatformSessionService } from '../platform-session';
 import { apiMessage } from '../platform-api';
+import { PlatformAuthArtComponent } from '../auth-art/platform-auth-art';
 
 /** The same rules as the API (PlatformAuthRules.CheckPassword); null when acceptable. */
 export function passwordProblem(password: string): string | null {
@@ -21,7 +22,7 @@ export function passwordProblem(password: string): string | null {
 @Component({
   selector: 'app-platform-set-password',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, PlatformAuthArtComponent],
   templateUrl: './platform-set-password.html',
   styleUrl: '../login/platform-login.scss',
 })

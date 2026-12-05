@@ -1,5 +1,6 @@
-// The console sign-in, set-password pages: the white card of the company sign-in
-// (components/auth-shared/_auth-page.scss) on its light background, without the brand panel.
+// The console sign-in, set-password pages, laid out like the company sign-in
+// (components/auth-shared/_auth-page.scss): a panel on the left, the white card on the right.
+// Below 900px only the card is shown.
 @use '../console' as c;
 
 :host { display: block; }
@@ -8,12 +9,24 @@
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px 16px;
   background: #eef3f9;
   font-family: var(--app-font);
   color: #0f1b3d;
+}
+
+.pl-art { flex: 0 0 56%; max-width: 56%; min-width: 0; }
+
+.pl-side {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+}
+
+@media (max-width: 900px) {
+  .pl-art { display: none; }
 }
 
 .pl-card {
@@ -105,6 +118,6 @@
 .pl-row { display: flex; justify-content: space-between; gap: 12px; }
 
 @media (max-width: 420px) {
-  .pl { align-items: flex-start; padding: 28px 12px; }
+  .pl-side { align-items: flex-start; padding: 28px 12px; }
   .pl-card { padding: 22px 18px 20px; }
 }
