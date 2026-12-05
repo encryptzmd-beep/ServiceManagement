@@ -289,7 +289,7 @@ namespace EncryptzBL.Common.Crm
 
         /// <summary>
         /// The sales order made from a lead and its quotation: the quotation lines unchanged, ReferenceNo the quotation
-        /// number and revision (QT-0007/R2), the lead's mobile and address, IsInterState from the quotation, and
+        /// number and revision (QT-0007/R2), the lead's mobile and address, IsInterState and PricesIncludeGst from the quotation, and
         /// Notes "From lead LD-0012". sp_SalesOrder_Save works out the amounts again, as for any bill.
         /// </summary>
         public static SalesOrderSaveDto BuildOrder(LeadDetailDto lead, QuotationDto q, int customerId, ConvertRequestDto req)
@@ -306,24 +306,20 @@ namespace EncryptzBL.Common.Crm
                 State = lead.State,
                 PinCode = lead.PinCode,
                 IsInterState = q.IsInterState,
+                PricesIncludeGst = q.PricesIncludeGst,
                 Notes = string.IsNullOrWhiteSpace(req.Comment) ? $"From lead {lead.LeadNo}" : $"From lead {lead.LeadNo}\n{T(req.Comment)}",
                 Terms = q.Terms,
                 WarrantyText = q.WarrantyText,
-                Items = q.Items.Select(i =>
+                Items = q.Items.Select(i => new SalesOrderItemSaveDto
                 {
-                    // a sales order always adds GST to its rate, so an inclusive quotation hands over its pre-GST value
-                    var rate = q.PricesIncludeGst ? Math.Ceiling(i.TaxableAmount * 100m / i.Qty) / 100m : i.Rate;
-                    return new SalesOrderItemSaveDto
-                    {
-                        ProductMasterId = i.ProductMasterId,
-                        ProductName = i.ProductName,
-                        HsnSac = i.HsnSac,
-                        Qty = i.Qty,
-                        Rate = rate,
-                        DiscountAmount = q.PricesIncludeGst ? i.Qty * rate - i.TaxableAmount : i.DiscountAmount,
-                        GstPercent = i.GstPercent,
-                        WarrantyMonths = i.WarrantyMonths
-                    };
+                    ProductMasterId = i.ProductMasterId,
+                    ProductName = i.ProductName,
+                    HsnSac = i.HsnSac,
+                    Qty = i.Qty,
+                    Rate = i.Rate,
+                    DiscountAmount = i.DiscountAmount,
+                    GstPercent = i.GstPercent,
+                    WarrantyMonths = i.WarrantyMonths
                 }).ToList()
             };
 

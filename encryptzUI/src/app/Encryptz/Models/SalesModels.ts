@@ -126,6 +126,8 @@ export interface SalesOrderSave {
   state?: string | null;
   pinCode?: string | null;
   isInterState: boolean;
+  /** The rates include GST (41_Sales_Order_Prices_Incl_Gst.sql); otherwise GST is added to them. */
+  pricesIncludeGst?: boolean;
   notes?: string | null;
   terms?: string | null;
   warrantyText?: string | null;
@@ -196,6 +198,8 @@ export interface SalesOrderHeader {
   state?: string | null;
   pinCode?: string | null;
   isInterState: boolean;
+  /** The rates include GST; false for an order saved before 41_Sales_Order_Prices_Incl_Gst.sql. */
+  pricesIncludeGst?: boolean;
   notes?: string | null;
   subTotal: number;
   discountTotal: number;

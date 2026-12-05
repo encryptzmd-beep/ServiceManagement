@@ -29,7 +29,7 @@
             <select [ngModel]="prices()" (ngModelChange)="prices.set($event)" aria-describedby="st-prices-hint">
               @for (c of priceChoices; track c.value) { <option [value]="c.value">{{ c.label }}</option> }
             </select>
-            <small id="st-prices-hint">How the rates of a new quotation are entered</small></label>
+            <small id="st-prices-hint">How the rates of a new quotation and of sales orders are entered</small></label>
           <button appRight="edit" appRightMenu="/sales/settings" type="button" class="crm-btn primary"
             [disabled]="savingDefaults() || !defaultsChanged()" (click)="saveDefaults()">{{ savingDefaults() ? 'Saving…' : 'Save' }}</button>
         </div>
