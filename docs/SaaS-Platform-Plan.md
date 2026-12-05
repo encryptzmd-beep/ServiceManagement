@@ -82,9 +82,19 @@ Default for every new subscription: one included user. More users need user lice
 | 3 | Subscriptions, licenses, enforcement, Create Tenant, self sign-up | 2 |
 | 4 | Operations: dashboard, extend, suspend, manual payments, GST invoices | 3 |
 | 5 | Company database script management | 1 |
-| 6 | Tenant delete, broadcasts, ads | 3 (ads), 1 (others) |
+| 6 | Tenant delete, broadcasts, maintenance banner, ads | 3 (ads), 1 (others) |
+| 7 | Support and health: support access, tenant health, backups and restore, error monitoring, onboarding checklist, support tickets | 3 |
 
 Phase 5 can run in parallel with phases 2 to 4.
+
+Extras chosen on 2026-12-05 and where they go:
+
+| Feature | Phase |
+|---|---|
+| Feature rollout per tenant (beta flags) | 3, as part of the entitlement snapshot |
+| Tenant billing page and in-app upgrade request | 4 |
+| Maintenance mode / banner | 6, with broadcasts |
+| Support access, tenant health and usage, scheduled backups and restore, error and alert monitoring, onboarding checklist, support tickets | 7 |
 
 ---
 
@@ -93,7 +103,7 @@ Phase 5 can run in parallel with phases 2 to 4.
 ### Database (MainDB `42_Platform_Users.sql`)
 - `PlatformUsers`: Id, FullName, Email (unique), Mobile, PasswordHash (BCrypt), IsAdmin, IsActive, FailedLoginCount, LockedUntil, LastLoginAt, PasswordChangedAt, CreatedBy, CreatedAt, RowVersion.
 - `PlatformPermissions`: PermissionKey (PK), Name, GroupName, IsSensitive. Seeded:
-  `tenants.view`, `tenants.create`, `tenants.edit`, `subscriptions.extend`, `subscriptions.change`, `tenants.suspend`, `tenants.delete`, `payments.record`, `invoices.view`, `plans.manage`, `partners.manage`, `scripts.edit`, `scripts.publish`, `scripts.run`, `broadcasts.send`, `ads.manage`, `platformusers.manage`, `audit.view`, `settings.manage`.
+  `tenants.view`, `tenants.create`, `tenants.edit`, `subscriptions.extend`, `subscriptions.change`, `tenants.suspend`, `tenants.delete`, `tenants.support`, `support.tickets`, `payments.record`, `invoices.view`, `plans.manage`, `partners.manage`, `scripts.edit`, `scripts.publish`, `scripts.run`, `broadcasts.send`, `ads.manage`, `platformusers.manage`, `audit.view`, `settings.manage`.
 - `PlatformUserPermissions`: PlatformUserId, PermissionKey, GrantedBy, GrantedAt. Admins need no rows.
 - `PlatformSessions`: refresh token hash, PlatformUserId, IP, UserAgent, CreatedAt, ExpiresAt, RevokedAt, ReplacedBy.
 - `PlatformAuditLog` (BIGINT id): At, PlatformUserId, Action, EntityType, EntityId, CompanyId, BeforeJson, AfterJson, Ip, CorrelationId. A trigger refuses UPDATE and DELETE.
@@ -163,6 +173,12 @@ Plan names and the number of plans are data. The starting set per product: Free,
 - Feature limits (for example `MaxBranches`) are checked by the save procedures through one function, `dbo.fn_Company_FeatureValue`.
 - `SubscriptionSweepWorker` (daily, and on start): Trial / Active past the end date → Grace; Grace past `GraceEndsOn` → Free. It posts in-app reminders to tenant admins 7, 3 and 1 day before an end date. It is idempotent: running twice changes nothing.
 
+### Feature rollout per tenant
+- `FeatureFlags`: FlagKey, Description, DefaultOn, IsActive. `CompanyFeatureFlags`: CompanyId, FlagKey, IsOn, SetBy, SetAt.
+- The flags are part of the entitlement snapshot. API: `IEntitlementService.IsOn(flag)`. UI: the flags come with the session, and a directive hides what is off.
+- A new feature ships with its flag off. It is turned on for a test tenant, then a few tenants, then everyone (`DefaultOn`). NNV gets it last unless asked for.
+- Permission: `settings.manage`. Every change is audited.
+
 ### Create Tenant (platform)
 A wizard with these steps:
 1. Company
@@ -206,6 +222,8 @@ A wizard with these steps:
 - **GST invoice**:
   - `PlatformInvoices` and lines with its own number series. Seller GSTIN and state come from `PlatformSettings`; CGST + SGST or IGST is chosen by the tenant's state. Printable / PDF.
   - Invoices are immutable; a correction is a credit note (later).
+- **Tenant billing page**: the tenant admin sees plans, end dates, users used / licensed, payment history, and downloads invoices (own company only).
+- **In-app upgrade request**: "Upgrade" and "Add users" buttons on the tenant side create an `UpgradeRequests` row (product, wanted plan or users, note). It shows on the platform dashboard and as an in-app notice to platform users who have `subscriptions.change`. It is closed when the payment is recorded.
 - **Gateway later**: payments go through an `IPaymentProvider` interface so Razorpay can be added without changing the billing tables.
 
 **Done when:** the dashboard opens in under a second with 5,000 tenants of test data, and every extend / payment shows in the tenant timeline and the audit log.
@@ -260,6 +278,13 @@ If any step fails: stop, set `Status = DeleteFailed`, leave the database in plac
 - `BroadcastReads`: BroadcastId, UserId, ReadAt.
 - A broadcast is stored once, not copied per user. The notification bell merges the user's own notifications with matching broadcasts, so a message to every user costs one row.
 
+### Maintenance mode / banner
+- A broadcast with `ShowAsBanner` and a start / end time announces planned work ("Maintenance tonight 10–11 PM").
+- `PlatformSettings.MaintenanceMode` (Off, ReadOnly) applies to every tenant or to selected ones:
+  - ReadOnly refuses writes (POST / PUT / DELETE) with a clear message.
+  - Reads keep working.
+  - The platform console is never blocked.
+
 ### Ads (Free plans, `ShowAds = 1`)
 - `AdSlotComponent` in fixed places only: a side panel on dashboards and the footer of long lists.
 - Space is reserved, so the layout does not jump when an ad loads.
@@ -267,6 +292,51 @@ If any step fails: stop, set `Status = DeleteFailed`, leave the database in plac
 - AdSense runs in an iframe served from a separate ads subdomain, so its script cannot read the app's pages or tokens. The app CSP allows only that origin in `frame-src`.
 - The slot loads after the page is idle and a failed ad leaves an empty space; it never blocks or slows the page.
 - Shown only when the tenant's plan for the open product has `ShowAds`. Unassigned tenants see none.
+
+---
+
+## Phase 7: Support and health
+
+### Support access (sign in as a tenant)
+- The tenant admin grants access from the tenant side: for how long (1 to 24 hours) and read-only or full.
+- A platform user with `tenants.support` (new permission, sensitive) opens the tenant from the platform. The API issues a tenant token marked `support=true` with the platform user's name, valid only inside the granted window.
+- Read-only access refuses every write. The tenant sees a banner while support is inside, and the tenant admin can end it at any time.
+- Every request made with support access is audited on both sides (platform audit and a list on the tenant's page).
+
+### Tenant health and usage
+- A nightly job writes `TenantUsageDaily`: CompanyId, Date, ActiveUsers, Logins, new records per product (complaints, sales orders, leads), DbSizeMb.
+- The dashboard shows last activity and a 30-day trend for each tenant, and lists **at-risk tenants** (no login for 14 days, or usage falling while the trial is ending).
+
+### Scheduled backups and restore
+- `BackupWorker` backs up every company database daily (`WITH CHECKSUM`, verified) to the backup folder, then copies it off the server (destination configured).
+- Retention is configurable, for example 7 daily, 4 weekly and 3 monthly. `TenantBackups` records each one, and the dashboard flags a database without a good backup in the last 26 hours.
+- **Restore** (`tenants.delete`-level permission, step-up) always restores into a new database for checking. Swapping it in for the live one is a separate, confirmed step.
+- The Phase 5 script runner can take a backup of each database just before a run.
+
+### Error and alert monitoring
+- The API logs unhandled errors with CompanyId, user, path and correlation id into `ApiErrorLog` (MainDB, bounded retention).
+- Slow requests (over 3 s) are logged into the same table.
+- The dashboard shows errors per tenant and per endpoint for the last 24 hours and 7 days.
+- In-app alerts go to platform users with `settings.manage` for:
+  - a spike in errors
+  - a failed provisioning, script run or backup
+  - a database server that cannot be reached
+
+### Onboarding checklist
+- New tenants see a checklist until it is done or dismissed:
+  - company logo and details
+  - first branch
+  - invite a user
+  - add a product / technician
+  - first complaint or sales order
+- Progress is computed from the tenant's data (no manual ticks). The platform dashboard shows each trial's progress, so partners can help tenants that are stuck.
+
+### Support tickets
+- The tenant side gets a "Help" button to raise a ticket: subject, product, description, screenshots (stored like the existing service images).
+- Tables `SupportTickets` and `SupportTicketMessages` live in MainDB. Statuses: Open, Waiting on customer, Resolved, Closed.
+- The platform side has a ticket queue with filters (tenant, partner, product, status), assignment to a platform user (`support.tickets`, new permission), replies and internal notes.
+- Notifications are in-app on both sides.
+- A ticket can grant support access in one click when the tenant admin raises it.
 
 ---
 

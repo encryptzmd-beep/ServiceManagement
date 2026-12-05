@@ -27,6 +27,7 @@ using EncryptzBL.Infrastructure.User.Modules;
 using EncryptzBL.Infrastructure.WarrantyReturn.Modules;
 using EncryptzBL.Infrastructure.RepairPart.Modules;
 using EncryptzBL.Infrastructure.Payments.Modules;
+using EncryptzBL.Infrastructure.Platform;
 using EncryptzBL.Infrastructure.Sales.Modules;
 
 namespace EncryptzAPI.SrvInjection
@@ -77,6 +78,8 @@ namespace EncryptzAPI.SrvInjection
             services.AddScoped<ICompanyAccessService, CompanyAccessService>();      // a company's users and roles (MainDB)
             services.AddScoped<IMenuRightsService, MenuRightsService>();            // add / edit / delete rights of a user (MainDB)
             services.AddScoped<IPlatformUnlockService, PlatformUnlockService>();    // e-mailed access code for Platform Admin
+            services.AddScoped<IPlatformAuthService, PlatformAuthService>();        // platform console sign-in (own users, own tokens)
+            services.AddScoped<IPlatformUserService, PlatformUserService>();        // platform users, permissions and the audit log
             services.AddScoped<IWalletService, WalletService>();                    // credits and invites of an individual (MainDB)
             services.AddScoped<ILoginAdService, LoginAdService>();                  // login page advertisements (MainDB)
             services.AddScoped<IComplaintService, ComplaintService>();

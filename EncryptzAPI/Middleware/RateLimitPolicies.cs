@@ -19,6 +19,13 @@ namespace EncryptzAPI.Middleware
         public const string PublicJobs = "public-jobs";
 
         /// <summary>
+        /// Platform console sign-in, codes and password links: 10 per minute per client IP
+        /// (100 for the shared bucket when the proxy passes no client IP on). The accounts
+        /// themselves lock after 5 wrong passwords and a code burns after 5 wrong tries.
+        /// </summary>
+        public const string PlatformAuth = "platform-auth";
+
+        /// <summary>
         /// Creating a company or retrying its set-up starts a database build: 5 per hour per
         /// logged-in user, whatever address the calls come from (see <see cref="CompanyCreationKey"/>).
         /// The limiter runs after authentication in Program.cs, so the policy sees the user;

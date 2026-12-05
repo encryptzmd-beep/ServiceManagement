@@ -119,7 +119,8 @@ namespace EncryptzTests
                 "PublicProfilesController", // a profile a person shared: no login, no company
                 "MessagesController",  // a person and a company: the Personal DB, HiringAccess on the company side
                 "OwnCandidatesController", // Job Consultancy: HiringAccess on every call, as ConsultancyController
-                "WalletController" // credits and invites of a person: the main database, no company
+                "WalletController", // credits and invites of a person: the main database, no company
+                "PlatformAuthController", "PlatformUsersController" // the platform console: own scheme, no company
             };
 
             var untagged = typeof(AuthController).Assembly.GetTypes()
