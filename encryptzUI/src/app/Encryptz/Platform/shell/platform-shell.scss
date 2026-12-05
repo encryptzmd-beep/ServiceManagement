@@ -148,7 +148,15 @@ $side: 230px;
     &.active {
       background: c.$navy;
       color: #fff;
-      .ps-side-scroll {
+      .ps-nav-icon { color: #fff; }
+      .ps-nav-dot { background: c.$brand-red; }
+    }
+    &:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+  }
+}
+
+// the sections scroll inside the sidebar when they do not fit the screen
+.ps-side-scroll {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -157,6 +165,7 @@ $side: 230px;
   scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
 }
 
+// heading over a group of sections (Tenants, Catalogue, ...)
 .ps-group {
   display: block;
   padding: 14px 26px 4px;
@@ -165,13 +174,6 @@ $side: 230px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.35);
-}
-
-.ps-nav-icon { color: #fff; }
-      .ps-nav-dot { background: c.$brand-red; }
-    }
-    &:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
-  }
 }
 
 .ps-side-title {
