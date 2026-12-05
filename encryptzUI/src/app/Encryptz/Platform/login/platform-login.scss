@@ -29,27 +29,28 @@
   form { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; }
 }
 
+// Same brand block as the company sign-in card (auth-shared/_auth-brand.scss .brand-dark)
 .pl-head {
   display: flex;
-  flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 8px;
 }
 
-.pl-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: -0.2px;
-  color: c.$ink;
-
-  .material-icons { font-size: 28px; color: c.$brand-red; }
-  > span:last-child { color: c.$brand-red; }
+// logo.png has a white background: a white tile keeps it clean
+.pl-logo {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  padding: 2px;
+  border-radius: 10px;
+  background: #fff;
 }
 
-.pl-tag { @include c.badge; background: c.$tint; color: c.$navy; }
+.pl-brand-text { display: flex; flex-direction: column; gap: 5px; }
+.pl-brand-name { font-size: 24px; font-weight: 700; line-height: 1; letter-spacing: 0.5px; color: #1e2b4d; }
+.pl-brand-tag { font-size: 9px; font-weight: 600; letter-spacing: 2.2px; color: c.$brand-red; }
 
 .pl-muted {
   margin: 0;

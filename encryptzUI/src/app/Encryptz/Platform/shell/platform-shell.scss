@@ -56,7 +56,7 @@ $side: 230px;
   color: c.$ink;
 }
 
-.ps-brand-icon { font-size: 26px; color: c.$brand-red; }
+.ps-logo { flex: none; width: 32px; height: 32px; object-fit: contain; border-radius: 8px; }
 
 .ps-brand-text {
   font-size: 15px;
