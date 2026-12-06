@@ -326,6 +326,8 @@ namespace EncryptzBL.DTO_s
         /// (39_Quotation_Optional_Items.sql). Null keeps the list the quotation has.
         /// </summary>
         public string? OptionalItems { get; set; }
+        /// <summary>Where the goods go, when not to the customer's own address (43_Delivery_Address.sql); empty = none.</summary>
+        public string? DeliveryAddress { get; set; }
         public List<QuotationItemDto> Items { get; set; } = new();
     }
 
@@ -364,6 +366,8 @@ namespace EncryptzBL.DTO_s
         public string WarrantyText { get; set; } = string.Empty;
         /// <summary>The quotation's own IF REQUIRED parts; null when the company database has no script 39.</summary>
         public string? OptionalItems { get; set; }
+        /// <summary>Where the goods go; null when none, or when the company database has no script 43.</summary>
+        public string? DeliveryAddress { get; set; }
         public string Status { get; set; } = "Draft";
         public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }

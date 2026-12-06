@@ -20,6 +20,79 @@ const card = (over: Partial<JobCard> = {}): JobCard => ({
 });
 
 describe('job card', () => {
+  const installation = (): JobCard => card({
+    natureOfJob: 'Installation',
+    subject: 'New Installation - Hamster 1.35 Ton HL18NG SAHYADRI 2026 (+1 more)',
+    description: 'Installation of products despatched against bill INV-20261206-0004 (despatch DSP-20261206-0001, 06-Dec-2026).\n'
+      + 'Hamster 1.35 Ton HL18NG SAHYADRI 2026 SAHYADRI | SN: AUTO-1 | Warranty 60 months till 06-Dec-2031\n'
+      + 'Remarks: Call before coming',
+    warrantyExpiryDate: '2031-12-06T00:00:00',
+    products: [
+      { productName: 'Hamster 1.35 Ton HL18NG SAHYADRI 2026', brand: 'Hamster', model: 'SAHYADRI', qty: 1, serialNumbers: 'AUTO-1' },
+      { productName: 'Hamster 1.85 Ton HL25NG SAMUDRA 2026', brand: 'Hamster', model: 'SAMUDRA', qty: 2, serialNumbers: 'AUTO-2, AUTO-3' },
+    ],
+  });
+
+  it('an installation lists every product with its quantity, without warranty or "+1 more"', () => {
+    const sections = jobCardSections(installation());
+    const products = sections.find(s => s.title === 'Products')!;
+    expect(products.rows.map(r => r.value)).toEqual([
+      'Hamster 1.35 Ton HL18NG SAHYADRI 2026 (Hamster / SAHYADRI) - Qty 1 - SN: AUTO-1',
+      'Hamster 1.85 Ton HL25NG SAMUDRA 2026 (Hamster / SAMUDRA) - Qty 2 - SN: AUTO-2, AUTO-3',
+    ]);
+    const all = JSON.stringify(sections);
+    expect(all).not.toContain('more)');
+    expect(all).not.toMatch(/warranty/i);
+    const ticket = sections.find(s => s.title === 'Ticket')!;
+    expect(ticket.rows.find(r => r.label === 'Subject')!.value).toBe('New Installation');
+    expect(ticket.rows.find(r => r.label === 'Description')!.value).toBe('Remarks: Call before coming');
+    expect(jobCardMessage(installation())).toContain('- Hamster 1.85 Ton HL25NG SAMUDRA 2026 (Hamster / SAMUDRA) - Qty 2');
+  });
+
+  it('without the product list (script 42 not run) the products are read from the despatch lines of the ticket', () => {
+    const c = card({
+      natureOfJob: 'Installation', products: [],
+      subject: 'New Installation - Hamster 2 Ton _ 5 Star (+1 more)',
+      description: 'Installation of products despatched against bill INV-20261202-0015 (despatch DSP-20261202-0009, 02-Dec-2026).\n'
+        + 'Hamster 2 Ton _ 5 Star H104 | SN: IDU-H104-8821 / ODU-H104-5530 | Warranty 12 months till 02-Dec-2027\n'
+        + 'Hamster 2 Ton _ 5 Star H104 | SN: IDU-H104-8822 | Warranty 12 months till 02-Dec-2027',
+    });
+    const sections = jobCardSections(c);
+    expect(sections.find(s => s.title === 'Products')!.rows.map(r => r.value)).toEqual([
+      'Hamster 2 Ton _ 5 Star H104 - Qty 2 - SN: IDU-H104-8821 / ODU-H104-5530, IDU-H104-8822',
+    ]);
+    const all = JSON.stringify(sections);
+    expect(all).not.toContain('more)');
+    expect(all).not.toMatch(/warranty/i);
+    expect(sections.find(s => s.title === 'Ticket')!.rows.find(r => r.label === 'Subject')!.value).toBe('New Installation');
+    expect(jobCardFileName(c)).toBe('Anil Kumar_Installation_CMP-0012.pdf');
+  });
+
+  it('an installation shows the delivery address and the billing address apart', () => {
+    const c = { ...installation(), deliveryAddress: 'Site 4, Kakkanad Infopark Phase 2, Kochi 682042', billingAddress: 'TC 12/345, MG Road, Kochi, Kerala, 682016' };
+    const rows = jobCardSections(c).find(s => s.title === 'Customer')!.rows;
+    expect(rows.find(r => r.label === 'Delivery address')!.value).toBe('Site 4, Kakkanad Infopark Phase 2, Kochi 682042');
+    expect(rows.find(r => r.label === 'Billing address')!.value).toBe('TC 12/345, MG Road, Kochi, Kerala, 682016');
+    expect(rows.find(r => r.label === 'Address')).toBeUndefined();
+    expect(jobCardMessage(c)).toContain('Address: Site 4, Kakkanad Infopark Phase 2, Kochi 682042');
+    // the same address twice is shown once
+    const same = jobCardSections({ ...c, billingAddress: c.deliveryAddress }).find(s => s.title === 'Customer')!.rows;
+    expect(same.find(r => r.label === 'Billing address')).toBeUndefined();
+  });
+
+  it('a service job goes to the ticket address and shows where the unit was delivered', () => {
+    const c = card({ deliveryAddress: 'Godown 2, Aluva', billingAddress: 'TC 12/345, MG Road' });
+    const sections = jobCardSections(c);
+    expect(sections.find(s => s.title === 'Customer')!.rows.find(r => r.label === 'Address')!.value).toContain('TC 12/345, MG Road');
+    expect(sections.find(s => s.title === 'Product')!.rows.find(r => r.label === 'Delivered to')!.value).toBe('Godown 2, Aluva');
+  });
+
+  it('a service job keeps its one product and warranty', () => {
+    const sections = jobCardSections(card());
+    expect(sections.find(s => s.title === 'Product')!.rows.some(r => r.label === 'Warranty')).toBe(true);
+    expect(sections.find(s => s.title === 'Products')).toBeUndefined();
+  });
+
   it('shows dates and times as the technician reads them', () => {
     expect(cardDate('2026-11-28T00:00:00')).toBe('28 Nov 2026');
     expect(cardTime('14:30:00')).toBe('02:30 PM');
@@ -52,7 +125,11 @@ describe('job card', () => {
   });
 
   it('names the file and the message after the job', () => {
-    expect(jobCardFileName(card())).toBe('JobCard-CMP-0012-Anil Kumar.pdf');
+    expect(jobCardFileName(card())).toBe('Anil Kumar_Service_CMP-0012.pdf');
+    expect(jobCardFileName(card({ natureOfJob: 'Installation' }))).toBe('Anil Kumar_Installation_CMP-0012.pdf');
+    expect(jobCardFileName(installation())).toBe('Anil Kumar_Installation_CMP-0012.pdf');
+    expect(jobCardFileName(card({ customerName: 'A/B Traders' }))).toBe('A-B Traders_Service_CMP-0012.pdf');
+    expect(jobCardFileName(card({ customerName: null }))).toBe('Service_CMP-0012.pdf');
     const text = jobCardMessage(card());
     expect(text).toContain('Job card CMP-0012 for Arjun Menon');
     expect(text).toContain('Map: https://www.google.com/maps?q=9.9312,76.2673');

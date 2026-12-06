@@ -47,8 +47,8 @@ namespace EncryptzTests
         public void The_flag_is_sent_only_when_set_so_an_older_database_still_saves()
         {
             var svc = Read("EncryptzBL", "Infrastructure", "Sales", "Modules", "SalesService.cs");
-            Assert.Contains("dto.PricesIncludeGst\n                    ? p.Append(SqlParameterHelper.Input(\"@PricesIncludeGst\", true)).ToArray() : p", svc);
-            Assert.Contains("ex.Number == SqlTooManyArguments && dto.PricesIncludeGst", svc);
+            Assert.Contains("if (dto.PricesIncludeGst) args.Add(SqlParameterHelper.Input(\"@PricesIncludeGst\", true));", svc);
+            Assert.Contains("ex.Number == SqlTooManyArguments && (dto.PricesIncludeGst || delivery != null)", svc);
         }
 
         [Fact]

@@ -185,6 +185,11 @@
         <textarea rows="2" [(ngModel)]="billingAddress" placeholder="Customer billing address" [disabled]="!isEditable()"></textarea>
       </div>
 
+      <div class="field" style="margin-top:14px">
+        <label for="so-delivery">Delivery address <span class="opt-note">(optional: where the goods go, when not to the billing address)</span></label>
+        <textarea id="so-delivery" rows="2" maxlength="500" [(ngModel)]="deliveryAddress" placeholder="Leave empty to deliver to the billing address" [disabled]="!isEditable()"></textarea>
+      </div>
+
       <div class="grid-4" style="margin-top:14px">
         <div class="field">
           <label>City</label>

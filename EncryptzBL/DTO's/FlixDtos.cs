@@ -1300,6 +1300,10 @@ namespace EncryptzBL.DTO_s
         public string? City { get; set; }
         public string? State { get; set; }
         public string? PinCode { get; set; }
+        /// <summary>Where the goods were delivered: the despatch's of an installation, else the unit's (43_Delivery_Address.sql).</summary>
+        public string? DeliveryAddress { get; set; }
+        /// <summary>The customer's own (billing) address, shown beside the delivery address (43_Delivery_Address.sql).</summary>
+        public string? BillingAddress { get; set; }
         public decimal? Latitude { get; set; }
         public decimal? Longitude { get; set; }
         public string? ProductName { get; set; }
@@ -1311,6 +1315,17 @@ namespace EncryptzBL.DTO_s
         public DateTime? WarrantyExpiryDate { get; set; }
         /// <summary>Every technician on the complaint (not removed), the primary first.</summary>
         public List<JobCardTechnicianDto> Team { get; set; } = new();
+        /// <summary>An installation job: every product of its despatch with the quantity (42_Job_Card_Products.sql); empty otherwise.</summary>
+        public List<JobCardProductDto> Products { get; set; } = new();
+    }
+
+    public class JobCardProductDto
+    {
+        public string? ProductName { get; set; }
+        public string? Brand { get; set; }
+        public string? Model { get; set; }
+        public int Qty { get; set; }
+        public string? SerialNumbers { get; set; }
     }
 
     public class JobCardTechnicianDto

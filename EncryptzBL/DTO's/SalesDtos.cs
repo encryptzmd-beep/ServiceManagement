@@ -203,6 +203,8 @@ namespace EncryptzBL.DTO_s
         public string? City { get; set; }
         public string? State { get; set; }
         public string? PinCode { get; set; }
+        /// <summary>Where the goods go, when not to the billing address (43_Delivery_Address.sql); empty = none.</summary>
+        public string? DeliveryAddress { get; set; }
         public bool IsInterState { get; set; }
         /// <summary>The rates include GST (41_Sales_Order_Prices_Incl_Gst.sql); otherwise GST is added to them.</summary>
         public bool PricesIncludeGst { get; set; }
@@ -283,6 +285,8 @@ namespace EncryptzBL.DTO_s
         public string? City { get; set; }
         public string? State { get; set; }
         public string? PinCode { get; set; }
+        /// <summary>Where the goods go; null when none, or before 43_Delivery_Address.sql.</summary>
+        public string? DeliveryAddress { get; set; }
         public bool IsInterState { get; set; }
         /// <summary>The rates include GST; false (GST added) before 41_Sales_Order_Prices_Incl_Gst.sql.</summary>
         public bool PricesIncludeGst { get; set; }
@@ -538,6 +542,8 @@ namespace EncryptzBL.DTO_s
         public string CustomerName { get; set; } = string.Empty;
         public string? CustomerMobile { get; set; }
         public string? CustomerEmail { get; set; }
+        /// <summary>The bill's billing address, shown beside the delivery address; null before 43_Delivery_Address.sql.</summary>
+        public string? BillingAddress { get; set; }
     }
 
     public class DespatchUnitDetailDto
@@ -597,6 +603,8 @@ namespace EncryptzBL.DTO_s
         public string CustomerName { get; set; } = string.Empty;
         public string? CustomerMobile { get; set; }
         public string? City { get; set; }
+        /// <summary>Where the unit was delivered: its own, else its despatch's (43_Delivery_Address.sql).</summary>
+        public string? DeliveryAddress { get; set; }
         public int? SalesOrderId { get; set; }
         public string? OrderNo { get; set; }
         public DateTime? OrderDate { get; set; }

@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
 import { ApiService } from '../../Services/API/api-service';
-import { StaffComplaintRegisterComponent } from './staff-complaint-register-component';
+import { matchProducts, StaffComplaintRegisterComponent } from './staff-complaint-register-component';
 
 describe('StaffComplaintRegisterComponent', () => {
   let api: any;
@@ -31,6 +31,12 @@ describe('StaffComplaintRegisterComponent', () => {
     register$ = new Subject();
     api = {
       getComplaintCategories: () => of({ success: true, data: ['AC Service', 'Installation'] }),
+      getProductMasterList: () => of({ success: true, data: [
+        { productName: 'Samudra 1.5 Ton Split AC', brand: 'HAMSTER', model: '1.85 Samudra', isActive: true },
+        { productName: 'Sahyadri 2 Ton Split AC', brand: 'HAMSTER', model: 'Sahyadri 2026', isActive: true },
+        { productName: 'Window AC 1 Ton', brand: 'Voltas', model: 'WA-102', isActive: true },
+        { productName: 'Old model', brand: 'Voltas', model: 'OLD-1', isActive: false },
+      ] }),
       staffCustomerLookup: vi.fn((m: string) => of({ success: true, data: m === '9847012345'
         ? { found: true, customerName: 'Anil Kumar', email: 'a@x.in' } : { found: false } })),
       staffRegisterComplaint: vi.fn(() => register$),
@@ -126,5 +132,45 @@ describe('StaffComplaintRegisterComponent', () => {
     input(f, 'subject', 'AC not cooling');
     submit(f);
     expect(el(f).textContent).toContain('Duplicate complaint');
+  });
+
+  it('Model suggests products of the product master; picking one fills Brand and Model', () => {
+    const f = create();
+    input(f, 'modelNumber', 'samudra');
+    const options = el(f).querySelectorAll('.scr-options li');
+    expect(options.length).toBe(1);
+    expect(options[0].textContent).toContain('HAMSTER · 1.85 Samudra');
+    options[0].dispatchEvent(new Event('mousedown'));
+    f.detectChanges();
+    expect((el(f).querySelector('[name="brandName"]') as HTMLInputElement).value).toBe('HAMSTER');
+    expect((el(f).querySelector('[name="modelNumber"]') as HTMLInputElement).value).toBe('1.85 Samudra');
+    expect(el(f).querySelector('.scr-options')).toBeNull();
+  });
+
+  it('a product not in the list is registered as typed', () => {
+    const f = create();
+    input(f, 'mobile', '9847012345');
+    input(f, 'subject', 'Not cooling');
+    input(f, 'brandName', 'Lloyd');
+    input(f, 'modelNumber', 'GLS18 Inverter');
+    expect(el(f).querySelector('.scr-options')).toBeNull();
+    submit(f);
+    expect(api.staffRegisterComplaint).toHaveBeenCalledWith(expect.objectContaining({ brandName: 'Lloyd', modelNumber: 'GLS18 Inverter' }));
+  });
+
+  it('Brand suggests the brands of the product master', () => {
+    const f = create();
+    const brands = [...el(f).querySelectorAll('#scr-brands option')].map(o => (o as HTMLOptionElement).value);
+    expect(brands).toEqual(['HAMSTER', 'Voltas']);
+  });
+
+  it('matching: every word, narrowed to a known brand only', () => {
+    const list = [
+      { name: 'Samudra 1.5 Ton', brand: 'HAMSTER', model: '1.85 Samudra' },
+      { name: 'Window AC', brand: 'Voltas', model: 'WA-102' },
+    ];
+    expect(matchProducts(list, 'ton samudra', '')).toHaveLength(1);
+    expect(matchProducts(list, '', 'voltas').map(p => p.model)).toEqual(['WA-102']);
+    expect(matchProducts(list, '', 'Unknown brand')).toHaveLength(2);
   });
 });

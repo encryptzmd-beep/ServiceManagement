@@ -225,6 +225,7 @@
   <div class="test"><h4>Test</h4><ul>
     <li>Register without verifying the e-mail code: refused with "Verify the e-mail code before continuing".</li>
     <li>Passwords that do not match, or shorter than 6 characters: refused.</li>
+    <li>On a computer the Login and Create Account cards are the same width, and the Create Account card is wide enough that every placeholder (Full name, E-mail, Mobile, Aadhaar, Password, Confirm) is read in full; on a phone the fields are one below the other.</li>
     <li>Wrong password: "Login failed"; the slides never cover the form on a phone.</li>
     <li>Forgot password with a wrong OTP is refused; the right one resets and the new password works.</li>
   </ul></div>
@@ -409,7 +410,7 @@
   <h3>Where a ticket comes from</h3>
   <table>
     <tr><th>Source</th><th>How</th></tr>
-    <tr><td>Back office / staff</td><td>Register Ticket (<code>/complaints/register</code>, quick access on the dashboard; administrators and managers): mobile number first (an existing customer is filled in), customer name, e-mail, category, subject, brand, model, problem description, location / address, photo (JPG, PNG or WEBP up to 5 MB). <strong>Register another</strong> starts the next one.</td></tr>
+    <tr><td>Back office / staff</td><td>Register Ticket (<code>/complaints/register</code>, quick access on the dashboard; administrators and managers): mobile number first (an existing customer is filled in), customer name, e-mail (optional: a new customer can be added without one, and no e-mail code is asked; if typed it must be a real e-mail address), category, subject, brand (the brands of the product master are suggested), product / model (type part of a product name or model: matching products of the product master drop down, narrowed to the brand typed; picking one fills brand and model; a product not in the list is kept exactly as typed), problem description, location / address, photo (JPG, PNG or WEBP up to 5 MB). <strong>Register another</strong> starts the next one.</td></tr>
     <tr><td>Customer portal</td><td>Register a Complaint in three steps (see Customer portal).</td></tr>
     <tr><td>Quick complaint link</td><td>No sign-in (see Quick complaint).</td></tr>
     <tr><td>Despatch</td><td>Every despatch of a sales order raises one "Installation" ticket for the service team (Supply Chain).</td></tr>
@@ -420,6 +421,10 @@
   <p>If the ticket cannot be saved, the reason from the server is shown on the screen and nothing is registered.</p>
   <div class="test"><h4>Test</h4><ul>
     <li>Register with a 9-digit mobile: refused ("Enter a valid 10-digit mobile number").</li>
+    <li>Register for a new mobile with the e-mail left empty: the customer and the ticket are created.</li>
+    <li>Type "abc@" as the e-mail: refused ("Enter a valid e-mail address, or leave it empty").</li>
+    <li>Type part of a product in Product / model: the matching products drop down; pick one: brand and model are filled.</li>
+    <li>Type a brand and model that are not in the product master: the ticket shows them exactly as typed.</li>
     <li>The new ticket has the next number and status New, and shows on the dashboard.</li>
     <li>Change the prefix to SRV: the next ticket starts with SRV.</li>
   </ul></div>
@@ -517,7 +522,7 @@
   </ul>
   <h3>Doing the job</h3>
   <ol class="steps">
-    <li>Open the work order: <strong>Info</strong> (customer, product, warranty, other technicians), <strong>Location</strong> (<strong>Open Map</strong>), <strong>Spare Parts</strong>, <strong>Repairs</strong>, <strong>Timeline</strong>, <strong>Images</strong>. The <strong>job card</strong> can be downloaded as a PDF to carry where there is no network.</li>
+    <li>Open the work order: <strong>Info</strong> (customer, product, warranty, other technicians), <strong>Location</strong> (<strong>Open Map</strong>), <strong>Spare Parts</strong>, <strong>Repairs</strong>, <strong>Timeline</strong>, <strong>Images</strong>. The <strong>job card</strong> can be downloaded as a PDF to carry where there is no network. The file is named customer name, kind of job (Installation or Service) and job ID (for example "HOTEL ANNAPOORNA_Installation_CMP-20261206-0001.pdf"). For an <strong>installation</strong> job the card lists every product of the despatch with its quantity and serial numbers; it shows no warranty lines and no "(+1 more)". When the goods went to a <strong>delivery address</strong>, the card shows the <strong>Delivery address</strong> (where to go) and the customer's <strong>Billing address</strong> apart. A service job shows the ticket address, and under Product <strong>Delivered to</strong> when the unit was delivered to a delivery address.</li>
     <li><strong>Start Work</strong>: status InProgress; site arrival is recorded with the location.</li>
     <li><strong>Spare Request</strong>: search the master list or add a custom part (name required), quantity (up to the stock), optional <strong>advance amount</strong>. Submit; the request goes to Spare Requests. The advance needs a check-in; if it fails, <strong>Retry Advance Payment</strong> records it without duplicating the request.</li>
     <li><strong>Repair Request</strong> (a part sent for repair): part name, <strong>part serial number</strong> (required), repair notes, <strong>1 part image</strong> and up to <strong>3 tagged images</strong> (both kinds required), optional advance.</li>
@@ -533,6 +538,9 @@
     <li>Repair request without a serial: "Part serial number is required"; with 4 tagged images: refused.</li>
     <li>Complete with fewer photos than required: "Add 1 more photo".</li>
     <li>Complete without work performed: "Please describe the work performed".</li>
+    <li>Download the job card of an installation job: the file is named Customer name_Installation_Job ID.pdf; of a service job: Customer name_Service_Job ID.pdf.</li>
+    <li>Job card of an installation of 2 products (one of them 2 units): both products are listed with Qty 1 and Qty 2; no warranty text and no "+1 more".</li>
+    <li>Job card of an installation whose sales order had a delivery address: Delivery address shows that address, Billing address the customer's own; the message shared with it gives the delivery address.</li>
   </ul></div>
 </section>
 
@@ -606,7 +614,7 @@
   <h2>23. Warranty</h2>
   <h3>Warranty Lookup</h3>
   <p class="where">Operations › Warranty › Warranty Lookup (<code>/sales/warranty</code>)</p>
-  <p>Every unit despatched is an <strong>installed product</strong> of the customer with its serial number(s). Warranty ends at the despatch date + the warranty months of the bill line. Search by serial, customer or bill; filter All / In warranty / Expired. Columns: serial, product, customer, bill / despatch, warranty period, status, tickets, last ticket; open the bill or the despatch.</p>
+  <p>Every unit despatched is an <strong>installed product</strong> of the customer with its serial number(s). Warranty ends at the despatch date + the warranty months of the bill line. Search by serial, customer or bill; filter All / In warranty / Expired. Columns: serial, product, customer (with <strong>Delivered to</strong>: the address the unit was delivered to, when it went to a delivery address), bill / despatch, warranty period, status, tickets, last ticket; open the bill or the despatch. The search also finds a unit by its delivery address.</p>
   <h3>Warranty Returns</h3>
   <p class="where">Operations › Warranty › Warranty Returns (<code>/complaints/warranty</code>)</p>
   <ol class="steps">
@@ -615,6 +623,7 @@
   </ol>
   <div class="test"><h4>Test</h4><ul>
     <li>Look up a despatched serial: warranty end = despatch date + warranty months; a ticket on it shows "in warranty".</li>
+    <li>Look up a unit despatched to a delivery address: the customer column shows "Delivered to" with that address; searching a word of the address finds it.</li>
     <li>Create a return of type Refund: it shows Pending, then Approved with the refund amount.</li>
   </ul></div>
 </section>
@@ -758,7 +767,7 @@
   <p class="muted">Revise makes a new draft revision (R2, R3…); the old one becomes Superseded. Cancel voids a Draft, Sent or Rejected quotation.</p>
   <ol class="steps">
     <li><strong>New quotation</strong>: choose the customer by searching a lead, or <strong>New customer</strong> (name and mobile required).</li>
-    <li>Header: quotation date, valid until (from the default validity; not before the quotation date), reference, payment due date (not before the quotation date), customer GSTIN, supply within the state (CGST + SGST) or another state (IGST).</li>
+    <li>Header: quotation date, valid until (from the default validity; not before the quotation date), reference, payment due date (not before the quotation date), customer GSTIN, supply within the state (CGST + SGST) or another state (IGST), and an optional <strong>Delivery address</strong>: where the goods go when that is not the customer's own address (for example a site or another branch). Leave it empty to deliver to the customer's address. It is kept apart from the customer's address, printed on the quotation as "Delivery Address", copied to a revision and to the sales order on convert.</li>
     <li>Lines: add a product (or a blank line, or a new product): HSN/SAC, quantity (at least 1), rate, discount (not more than the line amount), GST %, warranty months. The product's HSN, GST and sales rate are filled in. Rates include GST or not, from the default.</li>
     <li>Warranty and terms (from Print settings), and the <strong>additional parts (If required)</strong> list: each part needs a price.</li>
     <li>Save (number QT-0001 per company), <strong>Print</strong> / PDF, mark <strong>Sent</strong>. Editing a sent quotation makes a revision after asking.</li>
@@ -769,6 +778,8 @@
     <li>Valid until before the quotation date: refused.</li>
     <li>Revise a sent quotation: R2 is a draft; R1 shows Superseded and is unchanged.</li>
     <li>Cancel a quotation: it can no longer be sent or converted.</li>
+    <li>Save a quotation with a delivery address: the print shows the customer's address under the name and the delivery address under "Delivery Address"; the lead's and customer's address do not change.</li>
+    <li>Revise it: R2 has the same delivery address.</li>
   </ul></div>
 </section>
 
@@ -783,6 +794,7 @@
   <ol class="steps">
     <li><strong>New Sales Order</strong>: invoice date (required), payment mode, payment due date (not before the invoice date), reference / PO number.</li>
     <li>Customer: select from the customer master or <strong>New Customer</strong> (name, mobile, e-mail, alternate phone, GSTIN, address, landmark, city, state, PIN, mapped location). It is added to the customer master.</li>
+    <li>Billing address, city, state and PIN (they also update the customer master), and an optional <strong>Delivery address</strong>: where the goods go when not to the billing address. It stays on this order only (never written to the customer), is printed on the invoice as "Delivery Address", and the despatch starts from it.</li>
     <li><strong>Inter-state supply (IGST)</strong> and <strong>Rates include GST</strong> (default from Sales › Settings). With rates including GST, the taxable value is worked back from the rate.</li>
     <li>Lines: product, HSN/SAC, quantity (whole number, at least 1), rate (a rate of ₹0 asks "Save it as a free item?"), discount (not more than the line), GST %, warranty months (copied from the product, editable, not negative).</li>
     <li>Warranty and terms text. <strong>Save</strong>: "Sales order SO-… saved".</li>
@@ -794,6 +806,8 @@
     <li>Mark as Billed without an invoice PDF: refused with the reason.</li>
     <li>A Billed order cannot be edited; only Despatch and printing remain.</li>
     <li>With rates including GST, a ₹1,180 line at 18% shows taxable ₹1,000 and GST ₹180.</li>
+    <li>Save an order with a delivery address: open it again and the address is there; the customer's address in Customers is still the billing address; the print shows both.</li>
+    <li>Clear the delivery address and save: the order has none and the despatch starts from the billing address.</li>
     <li>Cancel an order: asked first, then it cannot be used again.</li>
   </ul></div>
 </section>
@@ -875,16 +889,20 @@
   <h2>37. Despatching a sales order</h2>
   <ol class="steps">
     <li>Open a billed order (Waiting, or Despatch on the sales order). Only a Billed order can be despatched.</li>
-    <li>Despatch date (required, not before the bill date), contact person and number, <strong>mode</strong> and its reference (required), reference date, transporter, vehicle, driver, driver phone, delivery address, remarks.</li>
+    <li>Despatch date (required, not before the bill date), contact person and number, <strong>mode</strong> and its reference (required), reference date, transporter, vehicle, driver, driver phone, delivery address, remarks. The <strong>delivery address</strong> starts as the sales order's delivery address when it has one, otherwise the billing address; it can be changed for this despatch. Left empty, the order's delivery address (or the billing address) is used.</li>
     <li><strong>Serial numbers</strong>: each unit gets its serial; a unit may carry several (for example the indoor and outdoor unit of an AC, joined with " / "). A serial entered twice or already registered is refused.</li>
-    <li>Installation: priority, preferred installation date (not in the past), and optionally <strong>assign to a technician</strong> now (technician, role primary / supporting, visit date not in the past, notes).</li>
-    <li>Save: the order becomes Despatched; every unit becomes an installed product of the customer (warranty starts) and <strong>one Installation ticket</strong> is created ("Despatch DSP-… saved; installation CMP-… assigned to …"). If the technician could not be assigned, assign from the despatch page.</li>
-    <li><strong>View Installation Job</strong> opens the ticket.</li>
+    <li>Installation: priority, preferred installation date (not in the past), and optionally <strong>assign to a technician</strong> now (technician, role primary / supporting, visit date not in the past, notes). The technician is not in the list yet? <strong>New technician</strong> (next to the field, for those who may add technicians) adds one on top of the form: name, mobile, specialization, e-mail for login (optional). They are then chosen; nothing typed in the despatch is lost.</li>
+    <li>Save: the order becomes Despatched; every unit becomes an installed product of the customer (warranty starts) and keeps the delivery address, for warranty enquiries later, and <strong>one Installation ticket</strong> is created ("Despatch DSP-… saved; installation CMP-… assigned to …"). If the technician could not be assigned, assign from the despatch page.</li>
+    <li><strong>View Installation Job</strong> opens the ticket; its Technicians tab can download or share the <strong>job card</strong> from here too. <strong>Assign a technician</strong> (or Add a technician) on the despatch page has the same <strong>New technician</strong> link.</li>
   </ol>
   <div class="test"><h4>Test</h4><ul>
     <li>Despatch date before the bill date: refused.</li>
     <li>The same serial twice: "Serial number … is entered more than once".</li>
     <li>Despatch 2 units: 2 installed products with warranty, 1 Installation ticket in All Tickets › Installation.</li>
+    <li>On the despatch page, View Installation Job › Technicians › PDF downloads the job card (no "Open this module" message).</li>
+    <li>Despatch an order that has a delivery address: the field starts with it; after saving, the despatch view shows the Delivery Address and the Billing Address apart, and the Installation ticket's location is the delivery address.</li>
+    <li>In Assign a technician, click New technician, add one without e-mail: the dialog stays with its notes, and the new technician is chosen; Assign works.</li>
+    <li>A member without the right to add technicians does not see New technician.</li>
   </ul></div>
 </section>
 
@@ -1028,6 +1046,7 @@
     <li>Only a lead in <strong>Quotation</strong> or <strong>Negotiation</strong> can be converted, and its quotation must be marked <strong>Sent</strong>.</li>
     <li><strong>Convert to sales order</strong>: pick the quotation (revision), order date, payment mode, comments / delivery instructions; lines can be checked.</li>
     <li>The customer is found by mobile; if there is none, a new customer is made from the lead.</li>
+    <li>The order gets the quotation's delivery address (if any); its billing address is the lead's address.</li>
     <li>Confirm: a sales order is made with status <strong>Sales Confirmed</strong> ("Converted to sales order SO-…") and the lead becomes Converted.</li>
     <li>While converting, the lead is locked. If it is not known whether the order was made, the lead waits for a manager: <strong>Link existing order</strong> (order number) or <strong>Cancel convert</strong>.</li>
   </ol>
@@ -1035,6 +1054,7 @@
     <li>Convert a lead whose quotation is a draft: "Mark the quotation as sent first".</li>
     <li>Pressing Convert twice at the same moment makes only one order.</li>
     <li>The order appears in Sales Orders as Sales Confirmed.</li>
+    <li>Convert a quotation that has a delivery address: the sales order shows the same delivery address.</li>
   </ul></div>
 </section>
 
@@ -1405,6 +1425,13 @@
     <tr><td>2026-12-06</td><td>Public job pages: new, changed and closed jobs are told to Google (Indexing API) every 15 minutes, within the daily limit. Off until a Google key is set.</td></tr>
     <tr><td>2026-12-06</td><td>The public job pages moved from careers.encryptz.in to jobs.encryptz.in; every careers address moves there for good (301).</td></tr>
     <tr><td>2026-12-06</td><td>The Verified tick is drawn whole on every page (it showed cut on one side).</td></tr>
+    <tr><td>2026-12-06</td><td>Register Ticket: the e-mail of a new customer is optional (no e-mail code is asked).</td></tr>
+    <tr><td>2026-12-06</td><td>Register Ticket: Brand and Product / model suggest the products of the product master; anything else is kept as typed.</td></tr>
+    <tr><td>2026-12-07</td><td>Job card: file named Customer name_Installation/Service_Job ID.pdf; an installation lists every product with its quantity, without warranty lines.</td></tr>
+    <tr><td>2026-12-07</td><td>Sign in and Create Account: the card is wider (both the same width), so the fields show their text in full.</td></tr>
+    <tr><td>2026-12-06</td><td>Despatch: New technician in the despatch form and in Assign a technician adds a technician without leaving the page.</td></tr>
+    <tr><td>2026-12-07</td><td>Delivery address: quotations and sales orders have an optional delivery address, kept apart from the customer's billing address. It goes from the quotation to the sales order, to the despatch (as its starting address), to every unit and the Installation ticket, and shows on the printed quotation and invoice, the despatch view, the job card and Warranty Lookup. Needs script 43.</td></tr>
+    <tr><td>2026-12-07</td><td>Despatch: the job card of the installation job can be downloaded and shared from the despatch page (it was refused with "Open this module from the module list first").</td></tr>
   </table>
 </section>
 

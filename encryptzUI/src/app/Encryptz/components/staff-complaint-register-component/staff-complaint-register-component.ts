@@ -20,6 +20,26 @@ const EMPTY: Form = {
   brandName: '', modelNumber: '', description: '', locationName: '',
 };
 
+/** A product of the product master, as the Model suggestions show it. */
+export interface ProductOption { name: string; brand: string; model: string; }
+
+/**
+ * The products that match what is typed in Model (name, model or brand; every word must match),
+ * narrowed to the brand typed when it is a known brand. At most `limit`.
+ */
+export function matchProducts(list: ProductOption[], typed: string, brand: string, limit = 8): ProductOption[] {
+  const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
+  const b = brand.trim().toLowerCase();
+  const knownBrand = !!b && list.some(p => p.brand.toLowerCase() === b);
+  return list
+    .filter(p => !knownBrand || p.brand.toLowerCase() === b)
+    .filter(p => {
+      const hay = `${p.name} ${p.model} ${p.brand}`.toLowerCase();
+      return words.every(w => hay.includes(w));
+    })
+    .slice(0, limit);
+}
+
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
@@ -46,6 +66,15 @@ export class StaffComplaintRegisterComponent {
   photo = signal<{ base64: string; name: string; type: string } | null>(null);
 
   readonly isNew = computed(() => this.customer()?.found === false);
+
+  /** The product master, for the Brand and Model suggestions. Anything else typed is kept as typed. */
+  products = signal<ProductOption[]>([]);
+  readonly brands = computed(() =>
+    [...new Set(this.products().map(p => p.brand).filter(Boolean))].sort((a, b) => a.localeCompare(b)));
+  productOpen = signal(false);
+  productActive = signal(-1);
+  readonly productMatches = computed(() =>
+    this.productOpen() ? matchProducts(this.products(), this.form().modelNumber, this.form().brandName) : []);
   private lookedUp = '';
 
   constructor() {
@@ -53,6 +82,62 @@ export class StaffComplaintRegisterComponent {
       next: (r: any) => this.categories.set(r?.data ?? []),
       error: () => this.categories.set([]),
     });
+    // the staff list (ProductMaster/list): /customer/product-master is sent with the customer token,
+    // and its 401 would sign the staff member out to the customer login
+    this.api.getProductMasterList(undefined, 1000).subscribe({
+      next: (r: any) => {
+        const raw = Array.isArray(r?.data) ? r.data : Array.isArray(r) ? r : [];
+        this.products.set(raw
+          .filter((p: any) => p && p.isActive !== false && (p.productName || p.model))
+          .map((p: any) => ({
+            name: String(p.productName ?? '').trim(),
+            brand: String(p.brand ?? '').trim(),
+            model: String(p.model ?? '').trim(),
+          })));
+      },
+      error: () => this.products.set([]),   // no suggestions; the fields still take what is typed
+    });
+  }
+
+  /** Typing in Model opens the product suggestions. */
+  onModelInput(value: string): void {
+    this.set('modelNumber', value);
+    this.productOpen.set(true);
+    this.productActive.set(-1);
+  }
+
+  /** A product picked from the list fills Brand and Model; both can still be changed. */
+  pickProduct(p: ProductOption): void {
+    this.form.update(f => ({ ...f, brandName: p.brand || f.brandName, modelNumber: p.model || p.name }));
+    this.closeProducts();
+  }
+
+  /** Brand · model under the product name in the suggestions. */
+  productLine(p: ProductOption): string {
+    return [p.brand, p.model].filter(Boolean).join(' · ');
+  }
+
+  closeProducts(): void {
+    this.productOpen.set(false);
+    this.productActive.set(-1);
+  }
+
+  /** Arrow keys move through the suggestions, Enter picks, Escape closes (what is typed stays). */
+  onModelKey(event: KeyboardEvent): void {
+    const list = this.productMatches();
+    if (event.key === 'Escape') { this.closeProducts(); return; }
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (!this.productOpen()) { this.productOpen.set(true); return; }
+      if (!list.length) return;
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      this.productActive.set((this.productActive() + step + list.length) % list.length);
+      return;
+    }
+    if (event.key === 'Enter' && this.productOpen() && this.productActive() >= 0 && list[this.productActive()]) {
+      event.preventDefault();
+      this.pickProduct(list[this.productActive()]);
+    }
   }
 
   set<K extends keyof Form>(key: K, value: string): void {
@@ -150,6 +235,7 @@ export class StaffComplaintRegisterComponent {
     this.lookedUp = '';
     this.lookingUp.set(false);
     this.photo.set(null);
+    this.closeProducts();
     this.error.set('');
     this.done.set(null);
   }

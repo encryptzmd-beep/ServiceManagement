@@ -59,7 +59,8 @@
 
 .card {
   width: 100%;
-  max-width: 400px;
+  /* login and create account the same width; two fields side by side need 500px to show their text */
+  max-width: 500px;
   margin: auto 0;
   background: #fff;
   border-radius: 16px;

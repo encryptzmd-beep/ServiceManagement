@@ -10,6 +10,7 @@ namespace EncryptzBL.Infrastructure.Crm
     public sealed partial class CrmService
     {
         private const string QuotationNotFound = "Quotation not found";
+        private const string DeliveryAddressNotInstalled = "A delivery address on a quotation needs script 43 (43_Delivery_Address.sql) in this company database.";
         private const string OptionalItemsNotInstalled = "Additional parts on a quotation need script 39 (39_Quotation_Optional_Items.sql) in this company database.";
 
         // the lines go to crm.sp_Quotation_Save as camelCase JSON (the OPENJSON paths of 14_CRM.sql)
@@ -44,12 +45,19 @@ namespace EncryptzBL.Infrastructure.Crm
                     In("@PaymentDueDate", dto.PaymentDueDate?.Date), In("@CustomerGstin", dto.CustomerGstin),
                     In("@PricesIncludeGst", dto.PricesIncludeGst), In("@WarrantyText", dto.WarrantyText), In("@ItemsJson", itemsJson)
                 };
+                // the delivery address goes only when there is one (43_Delivery_Address.sql): left out, the procedure saves none,
+                // so a company database without script 43 saves a quotation without one as before
+                if (!string.IsNullOrEmpty(dto.DeliveryAddress)) parameters.Add(In("@DeliveryAddress", dto.DeliveryAddress));
                 System.Data.DataTable dt;
                 try
                 {
                     // the additional parts go only when sent, so a page without them keeps the quotation's list
                     dt = await GetDataTableAsync("crm.sp_Quotation_Save", (dto.OptionalItems == null
                         ? parameters : parameters.Append(In("@OptionalItems", dto.OptionalItems))).ToArray());
+                }
+                catch (Microsoft.Data.SqlClient.SqlException e) when (e.Number == 8144 && !string.IsNullOrEmpty(dto.DeliveryAddress))
+                {
+                    return ApiResponse<int>.Fail(DeliveryAddressNotInstalled);
                 }
                 catch (Microsoft.Data.SqlClient.SqlException e) when (e.Number == 8144 && dto.OptionalItems != null)
                 {
