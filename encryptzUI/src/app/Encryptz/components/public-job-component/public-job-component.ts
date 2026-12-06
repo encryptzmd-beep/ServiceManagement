@@ -179,6 +179,8 @@ export class PublicJobComponent implements OnDestroy {
         address: { '@type': 'PostalAddress', addressLocality: p.city || undefined, addressCountry: 'IN' },
       },
       skills: skillList(p.skills, 30).join(', ') || undefined,
+      // applying needs an account and a profile first: not a one-step apply (Google for Jobs)
+      directApply: false,
       url,
     };
 

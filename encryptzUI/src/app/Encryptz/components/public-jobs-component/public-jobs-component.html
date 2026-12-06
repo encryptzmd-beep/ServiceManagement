@@ -26,6 +26,37 @@
       <a class="pj-start" routerLink="/register" rel="nofollow">Get started<span class="material-icons" aria-hidden="true">arrow_forward</span></a>
       <a class="pj-all" routerLink="/jobs" [queryParams]="{ q: '' }">Browse all open jobs</a>
     </section>
+
+    <!-- links people (and search engines) can follow from the first page -->
+    <div class="pj-wrap pj-browse">
+      @if (latest().length) {
+        <section aria-labelledby="pj-latest">
+          <h2 id="pj-latest">Latest jobs</h2>
+          <ul class="pj-latest">
+            @for (p of latest(); track p.postingId) {
+              <li>
+                <a [routerLink]="path(p)">{{ p.title }}</a>
+                <span>{{ p.companyName }} · {{ p.city }}@if (salaryLabel(p); as pay) { · {{ pay }} }</span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+      <section aria-labelledby="pj-browse-by">
+        <h2 id="pj-browse-by">Browse jobs</h2>
+        @if (latestCities().length) {
+          <h3>By city</h3>
+          <div class="pj-links">
+            @for (c of latestCities(); track c) { <a routerLink="/jobs" [queryParams]="{ city: c }">Jobs in {{ c }}</a> }
+          </div>
+        }
+        <h3>By type</h3>
+        <div class="pj-links">
+          @for (t of employmentTypes; track t) { <a routerLink="/jobs" [queryParams]="{ type: t }">{{ t }} jobs</a> }
+          <a routerLink="/jobs" [queryParams]="{ mode: 'Remote' }">Remote jobs</a>
+        </div>
+      </section>
+    </div>
   } @else {
     <!-- ═══════════ FILTER PILLS ═══════════ -->
     <div class="pj-wrap pj-pills">

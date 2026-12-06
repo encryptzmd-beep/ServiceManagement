@@ -1270,9 +1270,16 @@
   <ul>
     <li><strong>Public jobs</strong> (<code>/jobs</code>): anyone can search open jobs by skill, title and city, see the details and apply (signing in or registering first).</li>
     <li><strong>Public job page</strong>: a closed job says it is no longer open and offers the open jobs.</li>
+    <li><strong>First page</strong> (plain <code>/jobs</code>): under the search bar it lists the <strong>Latest jobs</strong> (the ten newest) and <strong>Browse jobs</strong> links: by city (the cities of the newest jobs) and by type (Full-time, Part-time, Contract, Internship, Remote).</li>
+    <li><strong>Search engines</strong>: every job page, search page and the first page carry a title, description, preview card (WhatsApp, LinkedIn) and job data for Google for Jobs. <code>/sitemap.xml</code> lists the first page, a "Jobs in &lt;city&gt;" page for every city with open jobs, and every open job. A closed job answers "not found" so search engines drop it.</li>
+    <li><strong>Own address</strong> (for example careers.encryptz.in): set by the server team with two settings of the page server, the site address and "job pages on their own address". Then the job pages opened on any other address move to the own address, and its home opens the job search. Off unless set.</li>
     <li><strong>Profile link</strong> (<code>/p/&lt;code&gt;</code>): the person switches it on in the profile and copies it. It shows name, headline, summary, city, Verified tick, photo, experience, education, skills, certificate titles and links; <strong>never</strong> the e-mail, phone, date of birth, resume, certificate files or expected CTC. Switched off, the link says "This profile is not shared". Switched on again, the same link works.</li>
   </ul>
   <div class="test"><h4>Test</h4><ul>
+    <li>Open <code>/jobs</code> signed out: Latest jobs and Browse jobs links show; each link opens the right job or search.</li>
+    <li>Open <code>/sitemap.xml</code>: it lists the city pages and the open jobs; a closed job is not listed.</li>
+    <li>Paste a job link into Google's Rich Results Test: a valid Job posting is found.</li>
+    <li>With the own address switched on: <code>/jobs</code> on the main address moves to the own address; the own address's home opens the job search.</li>
     <li>Open a shared profile signed out: no phone, e-mail or date of birth is shown.</li>
     <li>Switch the link off: the page says it is not shared.</li>
   </ul></div>
@@ -1391,6 +1398,7 @@
     <tr><td>2026-12-05</td><td>Platform console, Documentation: topic search with highlighted hits, read one topic at a time, full screen.</td></tr>
     <tr><td>2026-12-05</td><td>Platform console, Documentation: application tabs, topics and their parts fold and open, Expand all / Collapse all.</td></tr>
     <tr><td>2026-12-05</td><td>Whole document rewritten in detail, following the sidebar of every application menu by menu: General (12 topics), Operations (19), Sales (6), Supply Chain (7), CRM (7), Job Consultancy (8), Job Portal (5), Wallet, Platform console (4). Tabs now use the real application names (Operations, Supply Chain, Job Consultancy, Wallet).</td></tr>
+    <tr><td>2026-12-06</td><td>Public job pages: Latest jobs and Browse jobs (city, type) on the first page, city pages in the sitemap, richer preview cards and search data, and an optional own address for the job pages (careers.encryptz.in).</td></tr>
   </table>
 </section>
 
