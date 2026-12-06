@@ -136,6 +136,7 @@
     "jobs.SavedPostings": { "_": "Postings a person saved for later." },
     "jobs.Applications": { "_": "Applications of people to postings, with status." },
     "jobs.Rejections": { "_": "Applications or matches turned down, with the reason." },
+    "jobs.SearchIndexNotices": { "_": "The last notice sent to Google (Indexing API) about each public job page: its address, updated or deleted, the change of the job it was about, and when. Empty until the API is given a Google key.", "PostingId": "The job (jobs.Postings); one row per job.", "Url": "The public address of the job page Google was told about.", "NoticeType": "URL_UPDATED (the page is new or changed) or URL_DELETED (the job closed, expired or was removed).", "PostingUpdatedAt": "The last change of the job when Google was told; a later change is told again.", "NotifiedAt": "When Google accepted the notice; the last 24 hours count against the daily allowance." },
     "jobs.CandidateInvitations": { "_": "Invitations from a company to a candidate to apply or talk." },
     "jobs.Conversations": { "_": "Message threads between a company and a candidate." },
     "jobs.Messages": { "_": "Messages in a conversation (including interview and invitation messages)." },

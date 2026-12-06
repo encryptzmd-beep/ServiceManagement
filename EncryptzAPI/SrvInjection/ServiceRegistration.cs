@@ -65,6 +65,10 @@ namespace EncryptzAPI.SrvInjection
             services.AddScoped<TenantProvisioner>();
             services.AddHostedService<ProvisioningWorker>();
 
+            // the public job pages are told to Google (Indexing API); idle until GoogleIndexing is set
+            services.AddHttpClient(JobIndexingWorker.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(30));
+            services.AddHostedService<JobIndexingWorker>();
+
             // On shutdown a running set-up is cancelled and then cleans up: it asks the main
             // database, drops its half-built database (up to about two minutes) and records
             // the failure. The default of 30 seconds would cut that off and leave the database.
