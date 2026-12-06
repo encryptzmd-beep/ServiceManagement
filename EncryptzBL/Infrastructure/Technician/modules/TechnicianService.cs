@@ -595,6 +595,8 @@ namespace EncryptzBL.Infrastructure.Technician.Modules
             var card = ds != null && ds.Tables.Count > 0 ? ds.Tables[0].ToList<JobCardDto>().FirstOrDefault() : null;
             if (card == null) return null;
             card.Team = ds!.Tables.Count > 1 ? ds.Tables[1].ToList<JobCardTechnicianDto>() : new List<JobCardTechnicianDto>();
+            // a company database without 42_Job_Card_Products.sql has no third table: one product, as before
+            card.Products = ds.Tables.Count > 2 ? ds.Tables[2].ToList<JobCardProductDto>() : new List<JobCardProductDto>();
             return card;
         }
 

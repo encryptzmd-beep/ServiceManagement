@@ -242,6 +242,8 @@ export interface QuotationSaveDto {
   warrantyText?: string | null;
   /** The IF REQUIRED parts, one per line: Description | Price | Quantity. Left out, the quotation keeps its list. */
   optionalItems?: string | null;
+  /** Where the goods go, when not to the customer's own address (43_Delivery_Address.sql). */
+  deliveryAddress?: string | null;
   items: QuotationItemDto[];
 }
 
@@ -268,6 +270,8 @@ export interface QuotationDto {
   warrantyText?: string | null;
   /** The quotation's own IF REQUIRED parts; null when the company database has no script 39. */
   optionalItems?: string | null;
+  /** Where the goods go; null when none, or when the company database has no script 43. */
+  deliveryAddress?: string | null;
   status: string;
   createdAt: string;
   updatedAt: string;

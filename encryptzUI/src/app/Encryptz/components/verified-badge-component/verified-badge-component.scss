@@ -25,6 +25,7 @@
   width: 16px;
   height: 16px;
   flex: 0 0 auto;
+  overflow: visible;
 
   .compact & { width: 1.05em; height: 1.05em; min-width: 15px; min-height: 15px; }
 }

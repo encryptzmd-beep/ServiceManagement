@@ -58,7 +58,7 @@ namespace EncryptzAPI.Controllers
 
             // the mobile as the customer has it stored, so the quick complaint finds the same customer
             dto.MobileNumber = storedMobile ?? normalised!;
-            var result = await _customers.CreatePublicQuickComplaint(dto);
+            var result = await _customers.CreatePublicQuickComplaint(dto, enteredByStaff: true);
             if (!result.Success)
                 return BadRequest(new { success = false, message = StaffComplaintRules.RefusalOf(result.Message) });
             return Ok(result);

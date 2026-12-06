@@ -20,7 +20,7 @@ import { jobPath } from './app/Encryptz/Services/public-jobs-service';
  *                     addresses in the sitemap and the canonical links. Set it in production.
  *   API_URL           the API, if the server reaches it on another address than the browser
  *   NG_ALLOWED_HOSTS  the host names the site answers to (comma separated); see angular.json
- *   JOBS_HOST_ONLY    "true": SITE_URL is a host of its own for the job pages (careers.encryptz.in).
+ *   JOBS_HOST_ONLY    "true": SITE_URL is a host of its own for the job pages (jobs.encryptz.in).
  *                     The job pages, sitemap and robots.txt asked for on any other host move there
  *                     for good (301, so search engines keep one address per page), and the root of
  *                     the SITE_URL host opens /jobs. Off unless set. nginx must pass the Host header.

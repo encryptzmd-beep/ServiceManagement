@@ -1,4 +1,5 @@
 using EncryptzBL.DTO_s.EncryptzBL.DTO_s;
+using EncryptzBL.Common;
 
 namespace EncryptzBL.Common.Service
 {
@@ -8,6 +9,7 @@ namespace EncryptzBL.Common.Service
         public const string BadMobile = "Enter a valid 10-digit mobile number";
         public const string NoSubject = "Enter the subject";
         public const string NoName = "Enter the customer name";
+        public const string BadEmail = "Enter a valid e-mail address, or leave it empty";
 
         /// <summary>10 digits, after dropping spaces, dashes, +91 / 91 or a leading 0; otherwise null.</summary>
         public static string? NormaliseMobile(string? value)
@@ -34,12 +36,17 @@ namespace EncryptzBL.Common.Service
                 ? NotACustomer
                 : (string.IsNullOrWhiteSpace(message) ? "The ticket could not be registered" : message);
 
-        /// <summary>The first problem of the request, or null. A new customer needs a name.</summary>
+        /// <summary>The e-mail is optional: blank is fine, anything else must be an e-mail address.</summary>
+        public static bool IsEmailOrBlank(string? email)
+            => string.IsNullOrWhiteSpace(email) || RegistrationRules.IsEmail(email.Trim());
+
+        /// <summary>The first problem of the request, or null. A new customer needs a name; the e-mail is optional.</summary>
         public static string? Problem(PublicQuickComplaintRequest_Dto dto, bool customerFound)
         {
             if (NormaliseMobile(dto?.MobileNumber) == null) return BadMobile;
             if (string.IsNullOrWhiteSpace(dto!.Subject)) return NoSubject;
             if (!customerFound && string.IsNullOrWhiteSpace(dto.FullName)) return NoName;
+            if (!IsEmailOrBlank(dto.Email)) return BadEmail;
             return null;
         }
     }

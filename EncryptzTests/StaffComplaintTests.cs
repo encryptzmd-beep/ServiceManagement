@@ -49,6 +49,28 @@ namespace EncryptzTests
             Assert.Null(StaffComplaintRules.Problem(Dto(), customerFound: false));
         }
 
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("   ")]
+        [InlineData("tummy.singh@example.invalid")]
+        public void Email_is_optional(string? email)
+            => Assert.Null(StaffComplaintRules.Problem(new() { MobileNumber = "9538832264", Subject = "SERVICE", FullName = "Tummy Singh", Email = email! }, customerFound: false));
+
+        [Fact]
+        public void A_typed_email_must_be_an_email()
+            => Assert.Equal("Enter a valid e-mail address, or leave it empty",
+                StaffComplaintRules.Problem(new() { MobileNumber = "9538832264", Subject = "SERVICE", FullName = "Tummy Singh", Email = "tummy@" }, customerFound: false));
+
+        [Fact]
+        public void Staff_add_a_new_customer_without_an_email_code()
+        {
+            var controller = File.ReadAllText(Path.Combine(Root(), "EncryptzAPI", "Controllers", "StaffComplaintController.cs"));
+            Assert.Contains("CreatePublicQuickComplaint(dto, enteredByStaff: true)", controller);
+            var service = File.ReadAllText(Path.Combine(Root(), "EncryptzBL", "Infrastructure", "Customer", "Modules", "CustomerService.cs"));
+            Assert.Contains("RegisterCustomerByStaff(", service);
+        }
+
         [Fact]
         public void New_customer_needs_a_name()
             => Assert.Equal("Enter the customer name", StaffComplaintRules.Problem(Dto(name: " "), customerFound: false));

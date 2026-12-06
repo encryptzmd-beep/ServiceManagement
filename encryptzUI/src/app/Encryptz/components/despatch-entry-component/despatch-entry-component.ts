@@ -9,10 +9,13 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { ApiService } from '../../Services/API/api-service';
 import { AssignTechnician, DESPATCH_MODES, DespatchCreate, DespatchDetail, DespatchHeader, SalesOrderDetail, PRIORITIES, notDespatchableReason } from '../../Models/ApiModels';
 import { SalesDocumentsComponent } from '../shared/sales-documents/sales-documents';
+import { QuickAddedTechnician, TechnicianQuickAddComponent } from '../shared/technician-quick-add/technician-quick-add';
 
 /** A technician as the picker shows it. */
 interface TechOption {
   technicianId: number;
+  profileId?: number;
+  mobileNumber?: string | null;
   fullName: string;
   specialization?: string | null;
   availabilityStatus?: number;   // 1 Available · 2 Busy · 3 On leave
@@ -44,7 +47,7 @@ interface UnitRow {
 @Component({
   selector: 'app-despatch-entry',
   standalone: true,
-  imports: [NeedsModuleDirective, TransporterPickerComponent, AppToastComponent, AppRightDirective, CommonModule, FormsModule, RouterModule, ComplaintDetailPopupComponent, SalesDocumentsComponent, SerialNumbersComponent],
+  imports: [NeedsModuleDirective, TransporterPickerComponent, AppToastComponent, AppRightDirective, CommonModule, FormsModule, RouterModule, ComplaintDetailPopupComponent, SalesDocumentsComponent, SerialNumbersComponent, TechnicianQuickAddComponent],
   templateUrl: './despatch-entry-component.html',
   styleUrls: ['./despatch-entry-component.scss'],
 })
@@ -140,8 +143,8 @@ export class DespatchEntryComponent implements OnInit {
   // =====================================================================
   // technicians
   // =====================================================================
-  loadTechnicians(): void {
-    if (this.techLoading() || this.technicians().length) return;
+  loadTechnicians(force = false, then?: () => void): void {
+    if (this.techLoading() || (!force && this.technicians().length)) return;
     this.techLoading.set(true);
     this.techError.set('');
     this.api.getTechnicians({ pageNumber: 1, pageSize: 200 }).subscribe({
@@ -152,6 +155,7 @@ export class DespatchEntryComponent implements OnInit {
           .filter((t: any) => t?.technicianId && t.isActive !== false)
           .map((t: any) => ({
             technicianId: t.technicianId, fullName: t.fullName || `Technician ${t.technicianId}`,
+            profileId: t.profileId, mobileNumber: t.mobileNumber,
             specialization: t.specialization, availabilityStatus: t.availabilityStatus,
             todayAssignments: t.todayAssignments,
           }))
@@ -159,8 +163,26 @@ export class DespatchEntryComponent implements OnInit {
           .sort((a: TechOption, b: TechOption) =>
             (a.availabilityStatus ?? 9) - (b.availabilityStatus ?? 9) || a.fullName.localeCompare(b.fullName));
         this.technicians.set(list);
+        then?.();
       },
       error: () => { this.techLoading.set(false); this.techError.set('Could not load the technicians'); },
+    });
+  }
+
+  /** "New technician" opened from the despatch form ('create') or the assign dialog ('assign'); null = closed. */
+  quickAddFor = signal<'create' | 'assign' | null>(null);
+
+  /** The new technician joins the list and is chosen where "New technician" was clicked. */
+  onTechnicianAdded(t: QuickAddedTechnician): void {
+    const target = this.quickAddFor();
+    this.quickAddFor.set(null);
+    this.loadTechnicians(true, () => {
+      const list = this.technicians();
+      const added = list.find(x => x.profileId === t.profileId)
+        ?? list.find(x => (x.mobileNumber || '').replace(/\D/g, '').endsWith(t.mobileNumber));
+      if (added && target === 'assign') { this.assignTechId = added.technicianId; this.assignError.set(''); }
+      if (added && target === 'create') this.technicianId = added.technicianId;
+      this.showToast('success', `${t.fullName} added${added ? ' and selected' : ''}.`);
     });
   }
 
@@ -205,7 +227,8 @@ export class DespatchEntryComponent implements OnInit {
         if (d.order.status !== 'Billed') { this.error.set(notDespatchableReason(d.order.orderNo, d.order.status)); }
 
         const o = d.order;
-        this.deliveryAddress = [o.billingAddress, o.city, o.state, o.pinCode].filter(Boolean).join(', ');
+        // the order's delivery address when it has one, otherwise the billing address
+        this.deliveryAddress = o.deliveryAddress?.trim() || [o.billingAddress, o.city, o.state, o.pinCode].filter(Boolean).join(', ');
         this.contactPerson = o.customerName;
         this.contactNumber = o.contactNumber || o.customerMobile || '';
 

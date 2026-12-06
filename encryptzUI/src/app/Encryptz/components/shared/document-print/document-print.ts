@@ -20,6 +20,8 @@ export interface PrintDocument {
   /** The blue template's QUOTATION DETAILS rows; left out, it prints metaRows. */
   detailRows?: { label: string; value: string }[];
   billTo: { name: string; lines: string[]; phone?: string | null; email?: string | null; gstin?: string | null };
+  /** Where the goods go, printed under the customer when it is not the billing address; blank = not printed. */
+  deliveryAddress?: string | null;
   lines: PrintLine[];
   subTotal: number;
   discountTotal: number;

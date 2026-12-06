@@ -33,6 +33,9 @@
           @if (d.billTo.email) { <div><dt>Email</dt><dd>: {{ d.billTo.email }}</dd></div> }
           <div><dt>GSTIN</dt><dd>: {{ d.billTo.gstin || 'UNREGISTERED' }}</dd></div>
         </dl>
+        @if (d.deliveryAddress?.trim()) {
+          <div class="db-delivery"><b>Delivery Address</b><div>{{ d.deliveryAddress }}</div></div>
+        }
       </div>
     </div>
     <div class="db-divider"></div>
@@ -173,6 +176,9 @@
       <div class="dp-customer-gap">Phone : {{ d.billTo.phone }}</div>
       @if (d.billTo.email) { <div>Email : {{ d.billTo.email }}</div> }
       <div>GSTIN : <b>{{ d.billTo.gstin }}</b></div>
+      @if (d.deliveryAddress?.trim()) {
+        <div class="dp-customer-gap dp-delivery"><b>Delivery Address :</b> {{ d.deliveryAddress }}</div>
+      }
     </div>
     <table class="dp-meta">
       @for (m of d.metaRows; track m.label) { <tr><td>{{ m.label }}</td><td>{{ m.value }}</td></tr> }

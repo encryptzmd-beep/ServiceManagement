@@ -28,6 +28,26 @@ namespace EncryptzTests
         private static readonly object[] ServiceEndpoint = { new AppModuleAttribute("SERVICE") };
 
         [Fact]
+        public void A_technician_can_be_added_from_the_despatch_page()
+        {
+            // Supply Chain › Despatch › Assign a technician › New technician
+            var create = typeof(TechnicianController).GetMethod("Create")!;
+            var module = create.GetCustomAttributes<AppModuleAttribute>().Last();
+            Assert.True(module.Accepts("SUPPLYCHAIN"));
+            Assert.True(module.Accepts("SERVICE"));
+            Assert.Equal("/technicians/list", create.GetCustomAttribute<MenuRightAttribute>()!.MenuPath);
+        }
+
+        [Fact]
+        public void The_job_card_can_be_shared_from_the_despatch_page()
+        {
+            // Supply Chain › Despatch › View Installation Job › Technicians › PDF / Share Job Card
+            var module = typeof(TechnicianController).GetMethod("GetJobCard")!.GetCustomAttributes<AppModuleAttribute>().Last();
+            Assert.True(module.Accepts("SUPPLYCHAIN"));
+            Assert.True(module.Accepts("SERVICE"));
+        }
+
+        [Fact]
         public void A_token_for_the_module_passes()
         {
             var context = Context(ServiceEndpoint,

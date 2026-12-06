@@ -265,6 +265,8 @@ namespace EncryptzBL.Infrastructure.Sales.Modules
                 return ApiResponse<SalesOrderSaveResultDto>.Fail("The payment due date cannot be before the bill date.");
             if ((dto.Terms?.Trim().Length ?? 0) > 4000) return ApiResponse<SalesOrderSaveResultDto>.Fail("The terms are too long.");
             if ((dto.WarrantyText?.Trim().Length ?? 0) > 4000) return ApiResponse<SalesOrderSaveResultDto>.Fail("The warranty is too long.");
+            var delivery = Clean(dto.DeliveryAddress);
+            if ((delivery?.Length ?? 0) > 500) return ApiResponse<SalesOrderSaveResultDto>.Fail("The delivery address is too long.");
 
             var p = new[]
             {
@@ -289,16 +291,20 @@ namespace EncryptzBL.Infrastructure.Sales.Modules
                 SqlParameterHelper.Input("@Status", initialStatus)
             };
 
-            // the flag goes only when set, so a company database without script 41 still saves GST-exclusive orders
+            // the flag and the delivery address go only when set, so a company database without script 41 / 43 still saves
+            // the orders it could before (left out, the procedure takes GST-exclusive rates and no delivery address)
+            var args = p.ToList();
+            if (dto.PricesIncludeGst) args.Add(SqlParameterHelper.Input("@PricesIncludeGst", true));
+            if (delivery != null) args.Add(SqlParameterHelper.Input("@DeliveryAddress", delivery));
             DataTable dt;
             try
             {
-                dt = await GetDataTableAsync("sp_SalesOrder_Save", dto.PricesIncludeGst
-                    ? p.Append(SqlParameterHelper.Input("@PricesIncludeGst", true)).ToArray() : p);
+                dt = await GetDataTableAsync("sp_SalesOrder_Save", args.ToArray());
             }
-            catch (SqlException ex) when (ex.Number == SqlTooManyArguments && dto.PricesIncludeGst)
+            catch (SqlException ex) when (ex.Number == SqlTooManyArguments && (dto.PricesIncludeGst || delivery != null))
             {
-                return ApiResponse<SalesOrderSaveResultDto>.Fail(PricesIncludeGstNotInstalled);
+                return ApiResponse<SalesOrderSaveResultDto>.Fail(delivery != null
+                    ? DeliveryAddressNotInstalled : PricesIncludeGstNotInstalled);
             }
             if (dt == null || dt.Rows.Count == 0)
                 return ApiResponse<SalesOrderSaveResultDto>.Fail("No response from the database.");
@@ -314,6 +320,7 @@ namespace EncryptzBL.Infrastructure.Sales.Modules
             }, row["Message"]?.ToString() ?? "Saved");
         }
 
+        private const string DeliveryAddressNotInstalled = "A delivery address on a sales order needs script 43 (43_Delivery_Address.sql) in this company database.";
         private const string PricesIncludeGstNotInstalled = "Sales order rates that include GST need script 41 (41_Sales_Order_Prices_Incl_Gst.sql) in this company database.";
 
         public async Task<ApiResponse> SetOrderStatus(int salesOrderId, string? status, int userId)

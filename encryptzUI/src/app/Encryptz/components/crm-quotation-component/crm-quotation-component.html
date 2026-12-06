@@ -172,6 +172,8 @@
               </label></div>
             <div class="crm-field"><span>Prepared by</span>
               <div class="q-ro">@if (saved(); as q) { {{ q.createdByName || '—' }} } @else { <span class="q-none-val">You</span> }</div></div>
+            <label class="crm-field span-2"><span>Delivery address <small class="q-opt">(optional: where the goods go, when not to the customer's address)</small></span>
+              <textarea id="q-delivery" rows="2" maxlength="500" placeholder="Leave empty to deliver to the customer's address" [disabled]="!editable()" [ngModel]="head().deliveryAddress" (ngModelChange)="setHead('deliveryAddress', $event)"></textarea></label>
           </div>
           @if (saved(); as q) {
             <p class="q-stamp">Created {{ showDate(q.createdAt) }} · last changed {{ showDate(q.updatedAt) }}</p>

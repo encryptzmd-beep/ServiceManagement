@@ -291,3 +291,6 @@ table.lines {
   .so-header-actions { width: 100%; flex-wrap: wrap; }
   .so-header-actions .btn-outline { flex: 1 1 160px; min-height: 44px; }
 }
+
+/* the hint after the optional delivery address label */
+.opt-note { font-weight: 400; color: #64748b; text-transform: none; }

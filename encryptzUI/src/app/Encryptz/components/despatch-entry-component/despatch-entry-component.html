@@ -47,6 +47,9 @@
           <div><span>Mobile</span><strong>{{ d.order.customerMobile || '—' }}</strong></div>
           <div><span>GSTIN</span><strong>{{ d.order.gstin || '—' }}</strong></div>
           <div class="full"><span>Billing Address</span><strong>{{ [d.order.billingAddress, d.order.city, d.order.state, d.order.pinCode].join(', ') || '—' }}</strong></div>
+          @if (d.order.deliveryAddress) {
+            <div class="full"><span>Delivery Address (sales order)</span><strong>{{ d.order.deliveryAddress }}</strong></div>
+          }
         </div>
       </section>
     </div>
@@ -102,8 +105,8 @@
           </div>
         }
         <div class="field span-2">
-          <label>Delivery Address</label>
-          <textarea rows="2" [(ngModel)]="deliveryAddress"></textarea>
+          <label for="dspDelivery">Delivery Address</label>
+          <textarea id="dspDelivery" rows="2" maxlength="500" [(ngModel)]="deliveryAddress"></textarea>
         </div>
         <div class="field span-3">
           <label>Remarks</label>
@@ -188,7 +191,14 @@
               <input type="date" [(ngModel)]="preferredDate" [min]="today" [disabled]="!createInstallationComplaint" />
             </div>
             <div class="field span-2">
-              <label for="dspTech">Assign to technician <span class="opt">(optional)</span></label>
+              <div class="label-row">
+                <label for="dspTech">Assign to technician <span class="opt">(optional)</span></label>
+                @if (createInstallationComplaint) {
+                  <button type="button" class="new-tech-link" appRight="create" appRightMenu="/technicians/list" (click)="quickAddFor.set('create')">
+                    <span class="material-icons" aria-hidden="true">person_add</span> New technician
+                  </button>
+                }
+              </div>
               <select id="dspTech" [(ngModel)]="technicianId" [disabled]="!createInstallationComplaint || techLoading()">
                 <option [ngValue]="null">{{ techLoading() ? 'Loading technicians…' : 'Leave unassigned — assign later' }}</option>
                 @for (t of technicians(); track t.technicianId) {
@@ -261,6 +271,9 @@
           <div><span>Mobile</span><strong>{{ v.despatch.customerMobile || '—' }}</strong></div>
           <div><span>Contact</span><strong>{{ [v.despatch.contactPerson, v.despatch.contactNumber].join(' · ') || '—' }}</strong></div>
           <div class="full"><span>Delivery Address</span><strong>{{ v.despatch.deliveryAddress || '—' }}</strong></div>
+          @if (v.despatch.billingAddress && v.despatch.billingAddress !== v.despatch.deliveryAddress) {
+            <div class="full"><span>Billing Address</span><strong>{{ v.despatch.billingAddress }}</strong></div>
+          }
         </div>
       </section>
 
@@ -370,7 +383,13 @@
           <div class="dlg-note"><span class="material-icons">engineering</span>Already on the job: {{ v.despatch.assignedTechnicians }}</div>
         }
         <div class="field">
-          <label for="asgTech">Technician <span class="req">*</span></label>
+          <div class="label-row">
+            <label for="asgTech">Technician <span class="req">*</span></label>
+            <!-- opens on top of this dialog: role, date and notes typed here stay -->
+            <button type="button" class="new-tech-link" appRight="create" appRightMenu="/technicians/list" (click)="quickAddFor.set('assign')">
+              <span class="material-icons" aria-hidden="true">person_add</span> New technician
+            </button>
+          </div>
           <select id="asgTech" [(ngModel)]="assignTechId" [disabled]="techLoading()">
             <option [ngValue]="null">{{ techLoading() ? 'Loading technicians…' : 'Choose a technician' }}</option>
             @for (t of technicians(); track t.technicianId) {
@@ -407,6 +426,11 @@
       </div>
     </div>
   </div>
+}
+
+<!-- a new technician without leaving the despatch or the assign dialog -->
+@if (quickAddFor()) {
+  <app-technician-quick-add (added)="onTechnicianAdded($event)" (closed)="quickAddFor.set(null)" />
 }
 
 @if (toast(); as t) { <app-toast [text]="t.text" [kind]="t.type" /> }

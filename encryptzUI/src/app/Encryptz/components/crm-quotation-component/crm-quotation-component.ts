@@ -33,7 +33,7 @@ const blankLine = (sortOrder: number): QuotationItemDto => ({
 });
 
 /** The header of the quotation being edited. */
-interface Head { quoteDate: string; validUntil: string; isInterState: boolean; terms: string; referenceNo: string; paymentDueDate: string; customerGstin: string; pricesIncludeGst: boolean; warrantyText: string; optionalItems: string; }
+interface Head { quoteDate: string; validUntil: string; isInterState: boolean; terms: string; referenceNo: string; paymentDueDate: string; customerGstin: string; pricesIncludeGst: boolean; warrantyText: string; optionalItems: string; deliveryAddress: string; }
 
 /** A customer typed on a new quotation; it becomes a lead when the quotation is saved. */
 interface NewCustomer { contactName: string; mobile: string; email: string; address: string; city: string; state: string; pinCode: string; }
@@ -71,7 +71,7 @@ export class CrmQuotationComponent {
   leadId = signal(0);
   saved = signal<QuotationDto | null>(null);
   leadTitle = signal('');
-  head = signal<Head>({ quoteDate: isoDate(new Date()), validUntil: '', isInterState: false, terms: '', referenceNo: '', paymentDueDate: '', customerGstin: '', pricesIncludeGst: false, warrantyText: '', optionalItems: '' });
+  head = signal<Head>({ quoteDate: isoDate(new Date()), validUntil: '', isInterState: false, terms: '', referenceNo: '', paymentDueDate: '', customerGstin: '', pricesIncludeGst: false, warrantyText: '', optionalItems: '', deliveryAddress: '' });
   lines = signal<QuotationItemDto[]>([]);
   error = signal('');
   notice = signal('');
@@ -135,7 +135,7 @@ export class CrmQuotationComponent {
     this.quotationId.set(0);
     this.saved.set(null);
     this.editing.set(false);
-    this.head.set({ quoteDate: isoDate(new Date()), validUntil: '', isInterState: false, terms: '', referenceNo: '', paymentDueDate: '', customerGstin: '', pricesIncludeGst: false, warrantyText: '', optionalItems: '' });
+    this.head.set({ quoteDate: isoDate(new Date()), validUntil: '', isInterState: false, terms: '', referenceNo: '', paymentDueDate: '', customerGstin: '', pricesIncludeGst: false, warrantyText: '', optionalItems: '', deliveryAddress: '' });
     this.lines.set([blankLine(1)]);
     this.lead.set(null);
     this.leadLoaded.set(false);
@@ -347,6 +347,7 @@ export class CrmQuotationComponent {
           quoteDate: (q.quoteDate ?? '').slice(0, 10), validUntil: (q.validUntil ?? '').slice(0, 10), isInterState: q.isInterState, terms: q.terms ?? '',
           referenceNo: q.referenceNo ?? '', paymentDueDate: (q.paymentDueDate ?? '').slice(0, 10), customerGstin: q.customerGstin ?? '',
           pricesIncludeGst: !!q.pricesIncludeGst, warrantyText: q.warrantyText ?? '', optionalItems: q.optionalItems ?? '',
+          deliveryAddress: q.deliveryAddress ?? '',
         });
         this.lines.set([...(q.items ?? [])].sort((a, b) => a.sortOrder - b.sortOrder).map(i => ({ ...i })));
         this.loaded.set(true);
@@ -638,6 +639,8 @@ export class CrmQuotationComponent {
       pricesIncludeGst: h.pricesIncludeGst, warrantyText: h.warrantyText.trim() || null,
       // always sent, so clearing the list is saved too
       optionalItems: h.optionalItems.trim(),
+      // empty = the goods go to the customer's own address
+      deliveryAddress: h.deliveryAddress.trim() || null,
       items: this.lines().map((l, i) => ({
         ...l, sortOrder: i + 1, qty: Number(l.qty), rate: Number(l.rate), discountAmount: Number(l.discountAmount),
         gstPercent: Number(l.gstPercent), warrantyMonths: Number(l.warrantyMonths),

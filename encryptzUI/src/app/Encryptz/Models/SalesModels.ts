@@ -125,6 +125,8 @@ export interface SalesOrderSave {
   city?: string | null;
   state?: string | null;
   pinCode?: string | null;
+  /** Where the goods go, when not to the billing address (43_Delivery_Address.sql). */
+  deliveryAddress?: string | null;
   isInterState: boolean;
   /** The rates include GST (41_Sales_Order_Prices_Incl_Gst.sql); otherwise GST is added to them. */
   pricesIncludeGst?: boolean;
@@ -197,6 +199,8 @@ export interface SalesOrderHeader {
   city?: string | null;
   state?: string | null;
   pinCode?: string | null;
+  /** Where the goods go; null when none, or before 43_Delivery_Address.sql. */
+  deliveryAddress?: string | null;
   isInterState: boolean;
   /** The rates include GST; false for an order saved before 41_Sales_Order_Prices_Incl_Gst.sql. */
   pricesIncludeGst?: boolean;
@@ -473,6 +477,8 @@ export interface DespatchHeader extends DespatchSummary {
   customerName: string;
   customerMobile?: string | null;
   customerEmail?: string | null;
+  /** The bill's billing address, beside the delivery address (43_Delivery_Address.sql). */
+  billingAddress?: string | null;
 }
 
 export interface DespatchUnitDetail {
@@ -512,6 +518,8 @@ export interface WarrantyLookupItem {
   customerName: string;
   customerMobile?: string | null;
   city?: string | null;
+  /** Where the unit was delivered: its own, else its despatch's (43_Delivery_Address.sql). */
+  deliveryAddress?: string | null;
   salesOrderId?: number | null;
   orderNo?: string | null;
   orderDate?: string | null;

@@ -119,6 +119,8 @@ namespace EncryptzAPI.Controllers
             return Ok(result);
         }
 
+        // also from the despatch page (Supply Chain): "New technician" next to Assign a technician
+        [AppModule("SERVICE", "SUPPLYCHAIN")]
         [MenuRight("/technicians/list", MenuRightKind.Create)]
         [HttpPost]
         [Authorize(Roles = "Admin,CompanyAdmin,ServiceManager,Manager")]
@@ -275,6 +277,7 @@ namespace EncryptzAPI.Controllers
         /// the back office for any assignment, a technician only for an own one.
         /// </summary>
         [HttpGet("job-card/{assignmentId:int}")]
+        [AppModule("SERVICE", "SUPPLYCHAIN")] // the installation job opened from the despatch page shares its job card too
         public async Task<IActionResult> GetJobCard(int assignmentId)
         {
             var denied = await GuardAssignment(assignmentId);

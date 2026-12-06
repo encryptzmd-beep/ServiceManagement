@@ -34,6 +34,7 @@ $right-column: 78mm;
 .dp-customer { padding-left: 1mm; }
 .dp-customer-name { font-weight: 700; }
 .dp-customer-gap { margin-top: 3mm; }
+.dp-delivery { white-space: pre-line; }
 .dp-meta { width: 100%; border-collapse: collapse; table-layout: fixed;
   td { height: 4.6mm; padding: .3mm 1mm; border: .15mm solid #777; }
   td:last-child { text-align: right; font-weight: 700; overflow-wrap: anywhere; } }
@@ -101,6 +102,7 @@ $db-right: 84.5mm;
 .db-col { min-width: 0; }
 .db-divider { justify-self: center; width: 0; border-left: $rule; margin: 1mm 0; }
 .db-customer { padding: 0 4.7mm; font-size: 10.7pt; line-height: 1.28; }
+.db-delivery { margin-top: 2mm; white-space: pre-line; }
 .db-customer-name { font-weight: 700; font-size: 12.5pt; text-transform: uppercase; }
 .db-customer .db-facts > div { grid-template-columns: 14mm 1fr; }
 .db-meta { border-collapse: collapse; margin: 0 3.6mm; font-size: 10.7pt;

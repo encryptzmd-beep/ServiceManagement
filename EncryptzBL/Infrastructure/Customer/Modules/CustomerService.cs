@@ -367,6 +367,36 @@ namespace EncryptzBL.Infrastructure.Customer.Modules
 
             return ApiResponse<RegisterResponse_Dto>.Fail(result?.Message ?? "Registration failed");
         }
+        /// <summary>
+        /// A customer office staff add while registering a ticket: the e-mail is optional (saved as NULL when
+        /// blank) and no e-mail code is asked, because the customer is not signing up themselves.
+        /// The procedure refuses a mobile or e-mail that already belongs to a user (UserAlreadyExists).
+        /// </summary>
+        private async Task<ApiResponse<RegisterResponse_Dto>> RegisterCustomerByStaff(CustomerRegister_Dto dto)
+        {
+            var email = dto.Email?.Trim();
+            if (string.IsNullOrEmpty(email)) email = null;
+            else if (!RegistrationRules.IsEmail(email))
+                return ApiResponse<RegisterResponse_Dto>.Fail("Enter a valid e-mail address, or leave it empty");
+
+            var invalid = InputSanitizer.Validate(("Full name", dto.FullName));
+            if (invalid != null)
+                return ApiResponse<RegisterResponse_Dto>.Fail(invalid);
+
+            var dt = await GetDataTableAsync("sp_Customer_Register", new[]
+            {
+                SqlParameterHelper.Input("@FullName", dto.FullName),
+                SqlParameterHelper.Input("@Email", (object?)email ?? DBNull.Value),
+                SqlParameterHelper.Input("@MobileNumber", dto.MobileNumber),
+                SqlParameterHelper.Input("@PasswordHash", BCrypt.Net.BCrypt.HashPassword(dto.PasswordHash)),
+                SqlParameterHelper.Input("@CompanyId", DBNull.Value)
+            });
+            var result = dt?.ToList<RegisterResponse_Dto>().FirstOrDefault();
+            if (result != null && result.Success)
+                return ApiResponse<RegisterResponse_Dto>.Ok(result, result.Message);
+            return ApiResponse<RegisterResponse_Dto>.Fail(result?.Message ?? "Registration failed");
+        }
+
         /// <summary>Lifetime of a customer session token (Jwt:CustomerTokenHours, default 12).</summary>
         private int CustomerTokenHours =>
             int.TryParse(_configuration["Jwt:CustomerTokenHours"], out var hours) && hours > 0 ? hours : 12;
@@ -991,7 +1021,7 @@ namespace EncryptzBL.Infrastructure.Customer.Modules
         //    }
 
 
-        public async Task<ApiResponse<dynamic>> CreatePublicQuickComplaint(PublicQuickComplaintRequest_Dto dto)
+        public async Task<ApiResponse<dynamic>> CreatePublicQuickComplaint(PublicQuickComplaintRequest_Dto dto, bool enteredByStaff = false)
         {
             var invalid = InputSanitizer.Validate(
                 ("Full name", dto.FullName), ("Subject", dto.Subject), ("Description", dto.Description),
@@ -1020,7 +1050,9 @@ namespace EncryptzBL.Infrastructure.Customer.Modules
                         MobileNumber = dto.MobileNumber,
                         PasswordHash = dto.MobileNumber
                     };
-                    var regResult = await Register_Customer(registerDto);
+                    var regResult = enteredByStaff
+                        ? await RegisterCustomerByStaff(registerDto)
+                        : await Register_Customer(registerDto);
                     if (!regResult.Success || regResult.Data == null)
                         return ApiResponse<dynamic>.Fail(regResult.Message ?? "Registration failed");
 

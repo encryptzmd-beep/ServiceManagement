@@ -172,6 +172,8 @@ namespace EncryptzBL.Common.Crm
             }
             q.ReferenceNo = T(q.ReferenceNo);
             q.CustomerGstin = T(q.CustomerGstin).ToUpperInvariant();
+            q.DeliveryAddress = T(q.DeliveryAddress);
+            if (q.DeliveryAddress.Length > 500) return "The delivery address is too long";
             if (q.ReferenceNo.Length > 100) return "The quotation reference is too long";
             if (q.CustomerGstin.Length > 20) return "The GSTIN is too long";
             if (q.PaymentDueDate.HasValue && q.PaymentDueDate.Value.Date < q.QuoteDate.Date) return "The payment due date cannot be before the quotation date";
@@ -289,7 +291,7 @@ namespace EncryptzBL.Common.Crm
 
         /// <summary>
         /// The sales order made from a lead and its quotation: the quotation lines unchanged, ReferenceNo the quotation
-        /// number and revision (QT-0007/R2), the lead's mobile and address, IsInterState and PricesIncludeGst from the quotation, and
+        /// number and revision (QT-0007/R2), the lead's mobile and address, IsInterState, PricesIncludeGst and the delivery address from the quotation, and
         /// Notes "From lead LD-0012". sp_SalesOrder_Save works out the amounts again, as for any bill.
         /// </summary>
         public static SalesOrderSaveDto BuildOrder(LeadDetailDto lead, QuotationDto q, int customerId, ConvertRequestDto req)
@@ -305,6 +307,7 @@ namespace EncryptzBL.Common.Crm
                 City = lead.City,
                 State = lead.State,
                 PinCode = lead.PinCode,
+                DeliveryAddress = q.DeliveryAddress,
                 IsInterState = q.IsInterState,
                 PricesIncludeGst = q.PricesIncludeGst,
                 Notes = string.IsNullOrWhiteSpace(req.Comment) ? $"From lead {lead.LeadNo}" : $"From lead {lead.LeadNo}\n{T(req.Comment)}",

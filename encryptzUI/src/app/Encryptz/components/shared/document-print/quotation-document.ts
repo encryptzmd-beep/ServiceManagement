@@ -30,6 +30,7 @@ export function quotationPrintDocument(x: QuotationDto): PrintDocument {
       lines: [x.address, joined(x.city, x.state, x.pinCode)].filter((l): l is string => !!l?.trim()),
       phone: x.mobile, email: x.email, gstin: x.customerGstin,
     },
+    deliveryAddress: x.deliveryAddress ?? null,
     lines: x.items.map(i => ({
       description: i.productName,
       details: printLineDetails(i),

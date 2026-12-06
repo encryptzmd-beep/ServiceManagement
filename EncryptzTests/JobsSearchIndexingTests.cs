@@ -14,7 +14,7 @@ namespace EncryptzTests
     /// <summary>Telling Google about the public job pages (Indexing API, PersonalDB script 29).</summary>
     public class JobsSearchIndexingTests
     {
-        private const string Site = "https://careers.encryptz.in";
+        private const string Site = "https://jobs.encryptz.in";
         private static readonly DateTime Monday = new(2026, 12, 7, 10, 0, 0);
 
         private static string Root()
@@ -52,11 +52,11 @@ namespace EncryptzTests
         }
 
         [Theory]
-        [InlineData("https://careers.encryptz.in/", "https://careers.encryptz.in")]
+        [InlineData("https://jobs.encryptz.in/", "https://jobs.encryptz.in")]
         [InlineData("http://localhost:4000", "http://localhost:4000")]
-        [InlineData("careers.encryptz.in", null)]
-        [InlineData("https://careers.encryptz.in/?x=1", null)]
-        [InlineData("ftp://careers.encryptz.in", null)]
+        [InlineData("jobs.encryptz.in", null)]
+        [InlineData("https://jobs.encryptz.in/?x=1", null)]
+        [InlineData("ftp://jobs.encryptz.in", null)]
         [InlineData("", null)]
         public void Only_an_http_address_of_its_own_is_a_site(string configured, string? site)
             => Assert.Equal(site, JobIndexingRules.SiteUrl(configured));

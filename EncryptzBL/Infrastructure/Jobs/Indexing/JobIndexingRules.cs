@@ -19,7 +19,7 @@ namespace EncryptzBL.Infrastructure.Jobs.Indexing
         /// <summary>The JSON key of a Google service account (a file on the server, never in git).</summary>
         public string? KeyFile { get; set; }
 
-        /// <summary>The public address of the job pages, as the page server's SITE_URL: https://careers.encryptz.in.</summary>
+        /// <summary>The public address of the job pages, as the page server's SITE_URL: https://jobs.encryptz.in.</summary>
         public string? SiteUrl { get; set; }
 
         /// <summary>Notices per 24 hours; Google allows 200 a day unless more is asked for.</summary>

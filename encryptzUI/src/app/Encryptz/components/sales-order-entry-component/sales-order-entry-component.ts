@@ -89,6 +89,8 @@ export class SalesOrderEntryComponent implements OnInit {
   city = '';
   state = 'Kerala';
   pinCode = '';
+  /** Where the goods go, when not to the billing address; empty = the billing address. Never written to the customer. */
+  deliveryAddress = '';
   isInterState = false;
   /** The rates include GST (a new bill starts from Settings > Sales > Prices); otherwise GST is added to them. */
   pricesIncludeGst = false;
@@ -223,7 +225,7 @@ export class SalesOrderEntryComponent implements OnInit {
   /** Everything that a save would send, to tell unsaved work. */
   private snapshot(): string {
     return JSON.stringify([this.orderDate, this.paymentMode, this.paymentDueDate, this.referenceNo, this.contactNumber, this.gstin, this.billingAddress,
-      this.city, this.state, this.pinCode, this.isInterState, this.pricesIncludeGst, this.notes, this.terms, this.warrantyText, this.customer()?.customerId ?? null,
+      this.city, this.state, this.pinCode, this.deliveryAddress, this.isInterState, this.pricesIncludeGst, this.notes, this.terms, this.warrantyText, this.customer()?.customerId ?? null,
       this.lines().map(l => [l.productMasterId, l.productName, l.hsnSac, l.qty, l.rate, l.discountAmount, l.gstPercent, l.warrantyMonths])]);
   }
 
@@ -255,7 +257,7 @@ export class SalesOrderEntryComponent implements OnInit {
     this.salesOrderId.set(0); this.orderNo.set(''); this.status.set('Sales Order'); this.detail.set(null); this.documents.set([]);
     this.editing.set(false); this.error.set('');
     this.orderDate = this.todayInput(); this.paymentMode = 'Cash'; this.paymentDueDate = ''; this.referenceNo = ''; this.contactNumber = '';
-    this.gstin = ''; this.billingAddress = ''; this.city = ''; this.state = 'Kerala'; this.pinCode = ''; this.notes = '';
+    this.gstin = ''; this.billingAddress = ''; this.city = ''; this.state = 'Kerala'; this.pinCode = ''; this.deliveryAddress = ''; this.notes = '';
     this.terms = this.printSettings()['Print.Terms'] || '';
     this.warrantyText = this.printSettings()['Print.Warranty'] || '';
     this.isInterState = ['true', '1', 'yes'].includes((this.printSettings()['Sales.DefaultInterState'] || '').trim().toLowerCase());
@@ -359,6 +361,7 @@ export class SalesOrderEntryComponent implements OnInit {
         this.city = o.city || '';
         this.state = o.state || '';
         this.pinCode = o.pinCode || '';
+        this.deliveryAddress = o.deliveryAddress || '';
         this.isInterState = !!o.isInterState;
         this.isInterStateSig.set(this.isInterState);
         this.setPricesIncludeGst(!!o.pricesIncludeGst);
@@ -648,6 +651,7 @@ export class SalesOrderEntryComponent implements OnInit {
       city: this.city || null,
       state: this.state || null,
       pinCode: this.pinCode || null,
+      deliveryAddress: this.deliveryAddress.trim() || null,
       isInterState: !!this.isInterState,
       pricesIncludeGst: !!this.pricesIncludeGst,
       notes: this.notes || null,
@@ -812,6 +816,7 @@ export class SalesOrderEntryComponent implements OnInit {
         lines: [this.billingAddress, [this.city, this.state, this.pinCode].filter(Boolean).join(', ')].filter(Boolean),
         phone: this.contactNumber, email: this.customer()?.email, gstin: this.gstin,
       },
+      deliveryAddress: this.deliveryAddress.trim() || null,
       lines: this.lines().map(l => ({
         description: l.productName,
         details: printLineDetails({

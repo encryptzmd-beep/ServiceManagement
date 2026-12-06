@@ -1,6 +1,5 @@
 import type { jsPDF } from 'jspdf';
 import { PrintCompany } from '../document-print/document-print';
-import { documentFileName } from '../document-print/document-pdf';
 
 /** GET api/technician/job-card/{assignmentId} (dbo.sp_JobCard_Get, 32_Job_Card.sql). */
 export interface JobCard {
@@ -38,6 +37,10 @@ export interface JobCard {
   city?: string | null;
   state?: string | null;
   pinCode?: string | null;
+  /** Where the goods were delivered: the despatch's of an installation, else the unit's (43_Delivery_Address.sql). */
+  deliveryAddress?: string | null;
+  /** The customer's own (billing) address (43_Delivery_Address.sql). */
+  billingAddress?: string | null;
   latitude?: number | null;
   longitude?: number | null;
   productName?: string | null;
@@ -48,6 +51,16 @@ export interface JobCard {
   purchaseDate?: string | null;
   warrantyExpiryDate?: string | null;
   team?: JobCardTechnician[];
+  /** An installation job: every product of its despatch with the quantity (42_Job_Card_Products.sql). */
+  products?: JobCardProduct[];
+}
+
+export interface JobCardProduct {
+  productName?: string | null;
+  brand?: string | null;
+  model?: string | null;
+  qty?: number | null;
+  serialNumbers?: string | null;
 }
 
 export interface JobCardTechnician {
@@ -116,8 +129,67 @@ export function customerAddress(c: JobCard): string {
     .filter(Boolean).join(', ');
 }
 
+/** Where the technician goes: the delivery address of an installation, otherwise the customer's / ticket's address. */
+export function visitAddress(c: JobCard): string {
+  const delivery = clean(c.deliveryAddress);
+  return delivery && jobKind(c) === 'Installation' ? delivery : customerAddress(c);
+}
+
+/** The customer section's address rows: an installation with a delivery address shows it and the billing address apart. */
+function addressRows(c: JobCard): JobCardRow[] {
+  const delivery = clean(c.deliveryAddress);
+  if (!delivery || jobKind(c) !== 'Installation') return [{ label: 'Address', value: customerAddress(c) }];
+  const billing = clean(c.billingAddress);
+  return [
+    { label: 'Delivery address', value: delivery },
+    { label: 'Billing address', value: billing.toLowerCase() === delivery.toLowerCase() ? '' : billing },
+  ];
+}
+
 export function mapUrl(c: Pick<JobCard, 'latitude' | 'longitude'>): string {
   return c.latitude && c.longitude ? `https://www.google.com/maps?q=${c.latitude},${c.longitude}` : '';
+}
+
+/** "Hamster 1.35 Ton (Hamster / SAHYADRI) - Qty 2 - SN: A1, A2": one product of an installation. */
+export function productLine(p: JobCardProduct): string {
+  const brandModel = [p.brand, p.model].map(clean).filter(Boolean).join(' / ');
+  const name = clean(p.productName);
+  return [
+    [name, brandModel && (name ? `(${brandModel})` : brandModel)].filter(Boolean).join(' '),
+    `Qty ${p.qty || 1}`,
+    clean(p.serialNumbers) && `SN: ${clean(p.serialNumbers)}`,
+  ].filter(Boolean).join(' - ');
+}
+
+/**
+ * The products of an installation job: from the despatch (42_Job_Card_Products.sql) or, in a company database
+ * without that script, from the lines the despatch wrote into the ticket's description
+ * ("Hamster 2 Ton _ 5 Star H104 | SN: IDU-1 / ODU-1 | Warranty 12 months till ..."), counted per product.
+ * Empty for a service job.
+ */
+export function installationProducts(c: Pick<JobCard, 'products' | 'description'>): JobCardProduct[] {
+  if (c.products?.length) return c.products;
+  const byName = new Map<string, JobCardProduct>();
+  for (const line of (c.description ?? '').split(/\r?\n/)) {
+    const m = /^(.+?)\s*\|\s*SN:\s*([^|]*?)\s*(\||$)/.exec(clean(line));
+    if (!m) continue;
+    const name = clean(m[1]);
+    const serial = clean(m[2]);
+    const p = byName.get(name);
+    if (p) { p.qty = (p.qty ?? 1) + 1; p.serialNumbers = [p.serialNumbers, serial].filter(Boolean).join(', '); }
+    else byName.set(name, { productName: name, qty: 1, serialNumbers: serial });
+  }
+  return [...byName.values()];
+}
+
+/**
+ * The ticket of an installation job lists its products and their warranty in the subject and description;
+ * the card lists the products itself, so only "New Installation" and the remarks are kept.
+ */
+export function installationTicket(c: JobCard): { subject: string; description: string } {
+  const subject = clean(c.subject).replace(/\s*\(\+\d+ more\)$/i, '').replace(/^(New Installation)\s+-\s+.*$/i, '$1');
+  const remarks = (c.description ?? '').split(/\r?\n/).map(clean).find(l => /^remarks:/i.test(l)) ?? '';
+  return { subject, description: remarks };
 }
 
 /** The sections of facts on the card; blank facts are left out. */
@@ -125,6 +197,7 @@ export function jobCardSections(c: JobCard, today = new Date()): { title: string
   const keep = (rows: JobCardRow[]) => rows.map(r => ({ ...r, value: clean(r.value) })).filter(r => r.value);
   const team = (c.team?.length ? c.team : [{ assignmentId: c.assignmentId, technicianName: c.technicianName, technicianMobile: c.technicianMobile, assignmentRole: c.assignmentRole }])
     .map(t => ({ label: clean(t.assignmentRole) || 'Technician', value: [t.technicianName, t.technicianMobile].map(clean).filter(Boolean).join(' · ') }));
+  const products = installationProducts(c);
   return [
     { title: 'Visit', rows: keep([
       { label: 'Visit on', value: visitWhen(c) },
@@ -140,38 +213,52 @@ export function jobCardSections(c: JobCard, today = new Date()): { title: string
       { label: 'Name', value: c.customerName ?? '' },
       { label: 'Mobile', value: [c.customerMobile, c.customerAlternatePhone].map(clean).filter(Boolean).join(' / ') },
       { label: 'Email', value: c.customerEmail ?? '' },
-      { label: 'Address', value: customerAddress(c) },
+      ...addressRows(c),
       { label: 'Location', value: c.latitude && c.longitude ? `${c.latitude}, ${c.longitude}` : '' },
     ]) },
-    { title: 'Product', rows: keep([
+    (products.length ? { title: 'Products', rows: keep(products.map((p, i) => ({
+      label: products.length > 1 ? `Product ${i + 1}` : 'Product', value: productLine(p),
+    }))) } : { title: 'Product', rows: keep([
       { label: 'Product', value: c.productName ?? '' },
       { label: 'Brand / model', value: [c.brand, c.model].map(clean).filter(Boolean).join(' / ') },
       { label: 'Serial number', value: c.serialNumber ?? '' },
       { label: 'Category', value: c.productCategory || c.complaintCategory || '' },
       { label: 'Purchased on', value: cardDate(c.purchaseDate) },
+      { label: 'Delivered to', value: c.deliveryAddress ?? '' },
       { label: 'Warranty', value: warrantyText(c, today) },
-    ]) },
+    ]) }),
     { title: 'Ticket', rows: keep([
-      { label: 'Subject', value: c.subject ?? '' },
-      { label: 'Description', value: c.description ?? '' },
+      { label: 'Subject', value: products.length ? installationTicket(c).subject : c.subject ?? '' },
+      { label: 'Description', value: products.length ? installationTicket(c).description : c.description ?? '' },
       { label: 'Instructions', value: c.notes ?? '' },
     ]) },
   ].filter(s => s.rows.length > 0);
 }
 
-/** "JobCard-CMP-0012-ANIL KUMAR.pdf" */
-export const jobCardFileName = (c: JobCard): string => documentFileName('JobCard', c.complaintNumber, c.customerName);
+/** "Installation" for an installation job (nature of job, or a job raised by a despatch), otherwise "Service". */
+export const jobKind = (c: Pick<JobCard, 'natureOfJob' | 'products' | 'description'>): 'Installation' | 'Service' =>
+  /installation/i.test(clean(c.natureOfJob)) || installationProducts(c).length > 0 ? 'Installation' : 'Service';
+
+/** "ANIL KUMAR_Service_CMP-0012.pdf": the customer, the kind of job, then the job ID. */
+export function jobCardFileName(c: JobCard): string {
+  const name = [c.customerName, jobKind(c), c.complaintNumber].map(clean).filter(Boolean).join('_')
+    .replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-');
+  return `${name || 'JobCard'}.pdf`;
+}
 
 /** The message sent with the PDF (or alone, when the browser cannot share a file). */
 export function jobCardMessage(c: JobCard): string {
+  const products = installationProducts(c);
   return [
     `Job card ${c.complaintNumber}${c.technicianName ? ` for ${clean(c.technicianName)}` : ''}`,
     visitWhen(c) && `Visit: ${visitWhen(c)}`,
     [c.customerName, c.customerMobile].map(clean).filter(Boolean).join(', ') && `Customer: ${[c.customerName, c.customerMobile].map(clean).filter(Boolean).join(', ')}`,
-    customerAddress(c) && `Address: ${customerAddress(c)}`,
+    visitAddress(c) && `Address: ${visitAddress(c)}`,
     mapUrl(c) && `Map: ${mapUrl(c)}`,
-    [c.productName, c.brand, c.model].map(clean).filter(Boolean).join(' ') && `Product: ${[c.productName, c.brand, c.model].map(clean).filter(Boolean).join(' ')}`,
-    clean(c.subject) && `Ticket: ${clean(c.subject)}`,
+    products.length
+      ? 'Products:\n' + products.map(p => '- ' + productLine(p)).join('\n')
+      : [c.productName, c.brand, c.model].map(clean).filter(Boolean).join(' ') && `Product: ${[c.productName, c.brand, c.model].map(clean).filter(Boolean).join(' ')}`,
+    clean(c.subject) && `Ticket: ${products.length ? installationTicket(c).subject : clean(c.subject)}`,
   ].filter(Boolean).join('\n');
 }
 

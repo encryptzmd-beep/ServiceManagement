@@ -56,9 +56,26 @@
         <label class="scr-field"><span>Subject *</span>
           <input name="subject" maxlength="200" placeholder="e.g. AC not cooling" [value]="form().subject" (input)="set('subject', $any($event.target).value)" /></label>
         <label class="scr-field"><span>Brand</span>
-          <input name="brandName" maxlength="100" [value]="form().brandName" (input)="set('brandName', $any($event.target).value)" /></label>
-        <label class="scr-field"><span>Model</span>
-          <input name="modelNumber" maxlength="100" [value]="form().modelNumber" (input)="set('modelNumber', $any($event.target).value)" /></label>
+          <input name="brandName" maxlength="100" list="scr-brands" autocomplete="off" [value]="form().brandName" (input)="set('brandName', $any($event.target).value)" />
+          <datalist id="scr-brands">@for (b of brands(); track b) { <option [value]="b"></option> }</datalist></label>
+        <!-- products of the product master as you type; a product not in the list is kept as typed -->
+        <div class="scr-field scr-combo"><label for="scr-model">Product / model</label>
+          <input id="scr-model" name="modelNumber" maxlength="100" autocomplete="off" placeholder="Type a product or model"
+            role="combobox" aria-autocomplete="list" aria-controls="scr-products" [attr.aria-expanded]="productMatches().length > 0"
+            [value]="form().modelNumber" (input)="onModelInput($any($event.target).value)" (focus)="productOpen.set(true)"
+            (blur)="closeProducts()" (keydown)="onModelKey($event)" />
+          @if (productMatches().length) {
+            <ul id="scr-products" class="scr-options" role="listbox">
+              @for (p of productMatches(); track $index) {
+                <li role="option" [class.active]="$index === productActive()" [attr.aria-selected]="$index === productActive()"
+                  (mousedown)="$event.preventDefault(); pickProduct(p)">
+                  <strong>{{ p.name || p.model }}</strong>
+                  <span>{{ productLine(p) }}</span>
+                </li>
+              }
+            </ul>
+          }
+        </div>
         <label class="scr-field wide"><span>Problem description</span>
           <textarea name="description" rows="3" maxlength="2000" [value]="form().description" (input)="set('description', $any($event.target).value)"></textarea></label>
         <label class="scr-field wide"><span>Location / address</span>
