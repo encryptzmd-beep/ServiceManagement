@@ -132,7 +132,7 @@ namespace EncryptzBL.Infrastructure.LoginAds
                 new SqlParameter("@ImageType", SqlDbType.NVarChar, 20) { Value = image == null ? DBNull.Value : LoginAdRules.ContentTypeFor(name) },
                 // typed, so that "no image" is a NULL varbinary and not an nvarchar
                 new SqlParameter("@Image", SqlDbType.VarBinary, -1) { Value = (object?)image?.Content ?? DBNull.Value },
-                SqlParameterHelper.Input("@UserId", actor.UserId)
+                SqlParameterHelper.Input("@UserId", actor.AuditUserId)
             });
 
             var result = ToResult(dt);
@@ -150,7 +150,7 @@ namespace EncryptzBL.Infrastructure.LoginAds
             {
                 SqlParameterHelper.Input("@LoginAdId", loginAdId),
                 SqlParameterHelper.Input("@IsActive", isActive),
-                SqlParameterHelper.Input("@UserId", actor.UserId)
+                SqlParameterHelper.Input("@UserId", actor.AuditUserId)
             }));
         }
 
@@ -178,7 +178,7 @@ namespace EncryptzBL.Infrastructure.LoginAds
             var result = ToFlag(await GetDataTableAsync("sp_LoginAd_Reorder", new[]
             {
                 SqlParameterHelper.Input("@Ids", JsonSerializer.Serialize(ids)),
-                SqlParameterHelper.Input("@UserId", actor.UserId)
+                SqlParameterHelper.Input("@UserId", actor.AuditUserId)
             }));
             if (result.Success)
                 _logger.LogInformation("Login advertisements reordered by user {UserId}", actor.UserId);

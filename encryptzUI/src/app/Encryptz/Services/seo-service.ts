@@ -37,6 +37,18 @@ export class SeoService {
   private doc = inject(DOCUMENT);
   private site = inject(SITE_URL).replace(/\/+$/, '');
 
+  /** Encryptz as a schema.org Organization: who publishes the job pages (name and logo in search results). */
+  organization(): object {
+    return {
+      '@context': 'https://schema.org',
+      '@type': 'Organization',
+      '@id': this.url('/jobs#organization'),
+      name: SITE_NAME,
+      url: this.url('/jobs'),
+      logo: this.url('/logo.png'),
+    };
+  }
+
   url(path: string): string {
     return `${this.site}${path.startsWith('/') ? path : '/' + path}`;
   }
@@ -55,10 +67,13 @@ export class SeoService {
     this.tag('property', 'og:title', page.title);
     this.tag('property', 'og:description', description);
     this.tag('property', 'og:url', url);
+    this.tag('property', 'og:locale', 'en_IN');
     this.tag('property', 'og:image', this.url('/logo.png'));
+    this.tag('property', 'og:image:alt', SITE_NAME);
     this.tag('name', 'twitter:card', 'summary');
     this.tag('name', 'twitter:title', page.title);
     this.tag('name', 'twitter:description', description);
+    this.tag('name', 'twitter:image', this.url('/logo.png'));
 
     this.canonical(url);
     this.jsonLd(page.jsonLd);
@@ -67,8 +82,8 @@ export class SeoService {
   /** Leaving a public page: nothing of it stays for the next page of the app. */
   clear(): void {
     for (const selector of ['name="description"', 'name="robots"', 'property="og:type"', 'property="og:site_name"', 'property="og:title"',
-      'property="og:description"', 'property="og:url"', 'property="og:image"', 'name="twitter:card"', 'name="twitter:title"',
-      'name="twitter:description"']) {
+      'property="og:description"', 'property="og:url"', 'property="og:image"', 'property="og:locale"', 'property="og:image:alt"',
+      'name="twitter:card"', 'name="twitter:title"', 'name="twitter:description"', 'name="twitter:image"']) {
       this.meta.removeTag(selector);
     }
     this.doc.head.querySelector('link[rel="canonical"]')?.remove();

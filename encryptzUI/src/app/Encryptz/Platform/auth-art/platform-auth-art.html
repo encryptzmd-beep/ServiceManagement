@@ -1,0 +1,45 @@
+<div class="pa">
+  <div class="pa-brand">
+    <img class="pa-logo" src="logo.png" alt="" width="44" height="44" />
+    <span class="pa-brand-text">
+      <span class="pa-brand-name">ENCRYPTZ</span>
+      <span class="pa-brand-tag">PLATFORM CONSOLE</span>
+    </span>
+  </div>
+
+  <h2 class="pa-title">Every tenant, plan and database.<br /><span>One console.</span></h2>
+  <p class="pa-sub">For the Encryptz team: companies, subscriptions, scripts and support, managed from one secure place.</p>
+
+  <div class="pa-map" aria-hidden="true">
+    <svg [attr.viewBox]="'0 0 ' + w + ' ' + h" preserveAspectRatio="xMidYMid meet">
+      <circle class="pa-ring" [attr.cx]="cx" [attr.cy]="cy" r="118" />
+      <circle class="pa-ring pa-ring-in" [attr.cx]="cx" [attr.cy]="cy" r="74" />
+      @for (n of nodes; track n.label) {
+        <line class="pa-wire" [attr.x1]="cx" [attr.y1]="cy" [attr.x2]="n.x" [attr.y2]="n.y" />
+        <line class="pa-flow" [attr.x1]="cx" [attr.y1]="cy" [attr.x2]="n.x" [attr.y2]="n.y" [style.animation-delay.s]="$index * 0.45" />
+        <circle class="pa-joint" [attr.cx]="(cx + n.x) / 2" [attr.cy]="(cy + n.y) / 2" r="3" />
+      }
+    </svg>
+
+    <div class="pa-hub">
+      <img src="logo.png" alt="" width="40" height="40" />
+      <strong>Console</strong>
+    </div>
+
+    @for (n of nodes; track n.label) {
+      <div class="pa-node" [style.left]="left(n)" [style.top]="top(n)">
+        <span class="material-icons">{{ n.icon }}</span>
+        {{ n.label }}
+      </div>
+    }
+  </div>
+
+  <ul class="pa-points">
+    @for (p of points; track p.title) {
+      <li>
+        <span class="material-icons" aria-hidden="true">{{ p.icon }}</span>
+        <span><strong>{{ p.title }}</strong>{{ p.sub }}</span>
+      </li>
+    }
+  </ul>
+</div>

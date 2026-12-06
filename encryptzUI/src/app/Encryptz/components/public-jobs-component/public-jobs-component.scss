@@ -121,6 +121,49 @@ $tint: #eef4ff;
   &:hover { text-decoration: underline; }
 }
 
+/* ── home: latest jobs and browse links ── */
+.pj-browse {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 32px;
+  padding-bottom: 48px;
+
+  h2 { margin: 0 0 12px; font-size: 17px; font-weight: 700; color: $ink; }
+  h3 { margin: 14px 0 8px; font-size: 13px; font-weight: 700; color: #5a6475; text-transform: uppercase; letter-spacing: 0.04em; }
+}
+
+.pj-latest {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid #e3e7ee;
+
+  li { padding: 10px 0; border-bottom: 1px solid #e3e7ee; }
+  a { display: block; font-size: 15px; font-weight: 600; color: $accent; text-decoration: none; overflow-wrap: anywhere; }
+  a:hover { text-decoration: underline; }
+  span { display: block; margin-top: 2px; font-size: 13px; color: #5a6475; }
+}
+
+.pj-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  a {
+    padding: 6px 12px;
+    border: 1px solid #d4dae3;
+    border-radius: 16px;
+    font-size: 13.5px;
+    color: $ink;
+    text-decoration: none;
+    &:hover { border-color: $accent; color: $accent; }
+  }
+}
+
+@media (max-width: 760px) {
+  .pj-browse { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+}
+
 /* ── filter pills ── */
 .pj-pills {
   display: flex;

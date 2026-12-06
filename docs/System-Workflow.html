@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encryptz ERP · System workflow</title>
+<!--
+  KEEP THIS DOCUMENT UP TO DATE (project rule, see CLAUDE.md):
+  every change that adds or changes a screen, a step, a status, a role or a rule updates the
+  section it belongs to and adds a line to the Change log at the end, in the same commit.
+  Every <section> has an id and a data-app: the application tab it is listed under in the
+  platform console. The tabs follow the applications of the platform:
+  General, Operations, Sales, Supply Chain, CRM, Job Consultancy, Job Portal, Wallet, Platform console.
+  Sections follow the sidebar of each application, menu by menu.
+-->
+<style>
+  :root { --navy:#1b4a7a; --side:#0f2d4a; --red:#d42b2b; --ink:#1a2332; --muted:#5a6a7e; --faint:#8a9ab0; --line:#e2e8f0; --bg:#f5f7fa; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Segoe UI", Roboto, Arial, sans-serif; color:var(--ink); background:var(--bg); line-height:1.55; font-size:15px; }
+  header.top { background:var(--side); color:#fff; padding:28px 24px 22px; }
+  header.top h1 { margin:0 0 4px; font-size:26px; }
+  header.top p { margin:0; color:#c9d6e4; }
+  .wrap { max-width:1040px; margin:0 auto; padding:0 20px; }
+  nav.toc { background:#fff; border:1px solid var(--line); border-radius:8px; padding:16px 20px; margin:20px 0; }
+  nav.toc h4 { margin:12px 0 2px; font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+  nav.toc ol { margin:4px 0 0; padding-left:20px; columns:2; column-gap:32px; }
+  nav.toc a { color:var(--navy); text-decoration:none; }
+  section { background:#fff; border:1px solid var(--line); border-radius:8px; padding:20px 24px; margin:0 0 18px; }
+  h2 { margin:0 0 10px; font-size:20px; color:var(--navy); }
+  h3 { margin:18px 0 6px; font-size:16px; }
+  p, li { color:var(--ink); }
+  .muted { color:var(--muted); }
+  .where { color:var(--muted); font-size:13.5px; margin:-4px 0 10px; }
+  ol.steps { counter-reset: s; list-style:none; padding-left:0; }
+  ol.steps > li { counter-increment: s; position:relative; padding-left:34px; margin:8px 0; }
+  ol.steps > li::before { content: counter(s); position:absolute; left:0; top:1px; width:22px; height:22px; border-radius:50%; background:var(--navy); color:#fff; font-size:12px; text-align:center; line-height:22px; font-weight:600; }
+  .flow { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:10px 0; }
+  .flow span { background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:3px 10px; font-size:13px; font-weight:600; }
+  .flow b { color:var(--faint); font-weight:400; }
+  table { border-collapse:collapse; width:100%; margin:8px 0; font-size:14px; }
+  th, td { border-bottom:1px solid var(--line); text-align:left; padding:6px 8px; vertical-align:top; }
+  th { background:var(--bg); font-weight:600; }
+  .test { border-left:3px solid var(--red); background:#fdf3f3; padding:8px 14px; margin-top:14px; border-radius:0 6px 6px 0; }
+  .test h4 { margin:2px 0 4px; font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--red); }
+  .test ul { margin:0; padding-left:18px; }
+  .note { border-left:3px solid var(--navy); background:#f1f5fa; padding:8px 14px; border-radius:0 6px 6px 0; margin:10px 0; }
+  code { background:var(--bg); padding:1px 5px; border-radius:4px; font-size:13px; }
+  footer { color:var(--faint); font-size:13px; padding:10px 0 30px; }
+  @media (max-width: 640px) {
+    nav.toc ol { columns:1; } section { padding:16px; } header.top h1 { font-size:22px; }
+    table { display:block; overflow-x:auto; font-size:13px; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1>Encryptz ERP: system workflow</h1>
+    <p>How the platform works, application by application and screen by screen, for training new staff and for testing. Last updated 2026-12-05.</p>
+  </div>
+</header>
+
+<div class="wrap">
+<nav class="toc" aria-label="Contents">
+  <strong>Contents</strong>
+  <h4>General</h4>
+  <ol>
+    <li><a href="#overview">The platform at a glance</a></li>
+    <li><a href="#people">Who uses it (roles)</a></li>
+    <li><a href="#signin">Register, sign in, forgot password</a></li>
+    <li><a href="#workspace">Choosing where to work</a></li>
+    <li><a href="#company">Creating a company</a></li>
+    <li><a href="#joining">Joining a company</a></li>
+    <li><a href="#users-roles">Users, roles and branches</a></li>
+    <li><a href="#print-settings">Print settings</a></li>
+    <li><a href="#customer-links">Customer links</a></li>
+    <li><a href="#my-profile">My profile, password, notifications</a></li>
+  </ol>
+  <h4>Operations</h4>
+  <ol>
+    <li><a href="#ops-dashboard">Tickets › Dashboard</a></li>
+    <li><a href="#ops-tickets">Tickets › All Tickets</a></li>
+    <li><a href="#ops-register">Registering a ticket</a></li>
+    <li><a href="#ops-ticket-detail">The ticket window</a></li>
+    <li><a href="#ops-statuses">Ticket statuses</a></li>
+    <li><a href="#ops-assign">Jobs › Assign Technician</a></li>
+    <li><a href="#ops-technicians">Jobs › Technicians</a></li>
+    <li><a href="#ops-workorders">Jobs › Work Orders (technician)</a></li>
+    <li><a href="#ops-payments">Collecting payment</a></li>
+    <li><a href="#ops-schedule">Schedule</a></li>
+    <li><a href="#ops-spares">Parts › Spare Requests</a></li>
+    <li><a href="#ops-repairs">Parts › Repair Parts</a></li>
+    <li><a href="#ops-warranty">Warranty</a></li>
+    <li><a href="#ops-tracking">Tracking</a></li>
+    <li><a href="#ops-reports">Reports</a></li>
+    <li><a href="#ops-payment-report">Reports › Payment Reports</a></li>
+    <li><a href="#ops-settings">Settings</a></li>
+    <li><a href="#customer-portal">Customer portal</a></li>
+    <li><a href="#quick-complaint">Quick complaint (no sign-in)</a></li>
+  </ol>
+  <h4>Sales</h4>
+  <ol>
+    <li><a href="#sales-customers">Customers</a></li>
+    <li><a href="#sales-quotations">Quotations</a></li>
+    <li><a href="#sales-orders">Sales Orders</a></li>
+    <li><a href="#sales-documents">Print, PDF, e-mail and documents</a></li>
+    <li><a href="#sales-reports">Reports</a></li>
+    <li><a href="#sales-settings">Settings</a></li>
+  </ol>
+  <h4>Supply Chain</h4>
+  <ol>
+    <li><a href="#sc-despatch">Despatch › All Despatches</a></li>
+    <li><a href="#sc-sales-despatch">Despatching a sales order</a></li>
+    <li><a href="#sc-service-despatch">Despatching spares and repaired parts</a></li>
+    <li><a href="#sc-transporters">Transporters</a></li>
+    <li><a href="#sc-products">Items › Products and categories</a></li>
+    <li><a href="#sc-spare-parts">Items › Spare Parts</a></li>
+    <li><a href="#sc-reports">Reports and Pending Despatch</a></li>
+  </ol>
+  <h4>CRM</h4>
+  <ol>
+    <li><a href="#crm-dashboard">CRM Dashboard (board)</a></li>
+    <li><a href="#crm-leads">Leads list, import and export</a></li>
+    <li><a href="#crm-lead">A lead: form, follow-ups, status</a></li>
+    <li><a href="#crm-quotation">Quotations from a lead</a></li>
+    <li><a href="#crm-convert">Converting a lead to a sales order</a></li>
+    <li><a href="#crm-reports">CRM Reports</a></li>
+    <li><a href="#crm-settings">CRM Settings</a></li>
+  </ol>
+  <h4>Job Consultancy</h4>
+  <ol>
+    <li><a href="#jc-dashboard">Consultancy Dashboard</a></li>
+    <li><a href="#jc-postings">Job Postings and applicants</a></li>
+    <li><a href="#jc-candidates">Candidates</a></li>
+    <li><a href="#jc-own">Our Candidates</a></li>
+    <li><a href="#jc-messages">Messages</a></li>
+    <li><a href="#jc-clients">Clients</a></li>
+    <li><a href="#jc-placements">Placements</a></li>
+    <li><a href="#jc-reports">Consultancy Reports</a></li>
+  </ol>
+  <h4>Job Portal and Wallet</h4>
+  <ol>
+    <li><a href="#jp-dashboard">Job Portal dashboard</a></li>
+    <li><a href="#jp-profile">Profile and resume</a></li>
+    <li><a href="#jp-jobs">Finding and applying for jobs</a></li>
+    <li><a href="#jp-messages">Messages and notifications</a></li>
+    <li><a href="#jp-public">Public job pages and profile link</a></li>
+    <li><a href="#wallet">Wallet: credits and invites</a></li>
+  </ol>
+  <h4>Platform console and rules</h4>
+  <ol>
+    <li><a href="#pc-signin">Platform console: sign in and security</a></li>
+    <li><a href="#pc-sections">Platform console: sections</a></li>
+    <li><a href="#pc-verification">Platform console: verification</a></li>
+    <li><a href="#pc-docs">Platform console: documentation</a></li>
+    <li><a href="#rules">Rules every feature follows</a></li>
+    <li><a href="#changelog">Change log</a></li>
+  </ol>
+</nav>
+
+<!-- ═══════════════════════════════ GENERAL ═══════════════════════════════ -->
+
+<section id="overview" data-app="General">
+  <h2>1. The platform at a glance</h2>
+  <p>Encryptz ERP is a SaaS platform: many companies (tenants) use the same application, each with its own data. A company uses the <strong>applications</strong> it subscribes to; a person also has free <strong>personal applications</strong>.</p>
+  <h3>Applications</h3>
+  <table>
+    <tr><th>Application</th><th>Type</th><th>What it is for</th><th>Sidebar</th></tr>
+    <tr><td>Operations</td><td>Company</td><td>Service tickets (complaints), technicians, visits, spares, repairs, warranty, tracking, payments.</td><td>Tickets, Jobs, Schedule, Parts, Warranty, Tracking, Reports, Settings</td></tr>
+    <tr><td>Sales</td><td>Company</td><td>Customers, quotations, sales orders (bills).</td><td>Quotations, Sales Orders, Customers, Reports, Settings</td></tr>
+    <tr><td>Supply Chain</td><td>Company</td><td>Despatch of bills, spares and repaired parts; product and spare part masters.</td><td>Despatch, Items, Reports</td></tr>
+    <tr><td>CRM</td><td>Company (Sales family)</td><td>Leads, follow-ups, quotations with revisions, converting a lead to a sales order.</td><td>CRM Dashboard, Leads, CRM Reports, CRM Settings</td></tr>
+    <tr><td>Job Consultancy</td><td>Company</td><td>A recruitment business: job postings, candidates, clients, placements.</td><td>Dashboard, Job Postings, Candidates, Our Candidates, Messages, Clients, Placements, Reports</td></tr>
+    <tr><td>Job Portal</td><td>Personal (free)</td><td>A job seeker's profile, jobs, applications, messages.</td><td><code>/apps/jobs</code></td></tr>
+    <tr><td>Wallet</td><td>Personal (free)</td><td>Credits and invite link.</td><td><code>/apps/wallet</code></td></tr>
+  </table>
+  <p class="muted">Shown as "Coming soon" (not released yet): Expense Manager, Accounts, Inventory, Payroll, Projects, School. Platform staff release an application in the platform console (Applications).</p>
+  <h3>Where the data lives</h3>
+  <table>
+    <tr><th>Database</th><th>One per</th><th>Holds</th></tr>
+    <tr><td>MainDB (MainDBEncryptz)</td><td>Installation</td><td>Companies, users, roles, menus, applications, notifications, wallet, platform settings and the platform console.</td></tr>
+    <tr><td>Company database (ProjectDB)</td><td>Company</td><td>All business data of that company: customers, tickets, technicians, products, sales, despatch, CRM (schema crm), consultancy (schema consult).</td></tr>
+    <tr><td>PersonalDB</td><td>Installation</td><td>Job Portal: profiles, job postings, applications, messages (schema jobs), shared by everyone.</td></tr>
+  </table>
+  <p class="muted">Every table and column is listed in the <strong>Database schema</strong> (docs/Database-Schema.xlsx, also in the platform console under Documentation).</p>
+</section>
+
+<section id="people" data-app="General">
+  <h2>2. Who uses it (roles)</h2>
+  <table>
+    <tr><th>Person</th><th>Signs in at</th><th>Does</th></tr>
+    <tr><td>Encryptz platform staff</td><td><code>/platform</code></td><td>Runs the platform: companies, databases, applications, menus, settings, login ads, verification. Each one has permissions; an administrator has all.</td></tr>
+    <tr><td>Company administrator</td><td><code>/login</code></td><td>Everything in the company: users, roles, branches, applications, settings, print settings, customer links. The person who creates a company is its administrator; a company always keeps at least one.</td></tr>
+    <tr><td>Manager / Service manager</td><td><code>/login</code></td><td>Registers and assigns tickets, plans visits, approves spares, verifies payments, sees reports.</td></tr>
+    <tr><td>Storekeeper</td><td><code>/login</code></td><td>Spare parts, repairs and despatch.</td></tr>
+    <tr><td>Technician</td><td><code>/login</code> (phone)</td><td>Own work orders: check in, start, request parts, complete with photos, collect payment.</td></tr>
+    <tr><td>Sales / CRM staff</td><td><code>/login</code></td><td>Leads, quotations, sales orders. A CRM manager sees the whole team's leads.</td></tr>
+    <tr><td>Recruiter</td><td><code>/login</code></td><td>Job Consultancy: jobs, applicants, candidates, placements.</td></tr>
+    <tr><td>Customer of a company</td><td><code>/customer/login?c=…</code></td><td>Registers complaints, follows them, confirms closure, registers own products.</td></tr>
+    <tr><td>Anyone (personal account)</td><td><code>/login</code></td><td>Job Portal and Wallet.</td></tr>
+  </table>
+  <h3>Company roles</h3>
+  <p>A company makes its <strong>own roles</strong>. Each role "works as" one built-in level (Manager &gt; ServiceManager &gt; Storekeeper &gt; Technician), which decides the system actions it may do, and chooses its applications and, per menu, <strong>view / create / edit / delete</strong>. A company role can never work as administrator. A member can have several roles; the sidebar shows the menus any of them allow.</p>
+  <h3>Individual ID</h3>
+  <p>Every person gets one lifelong <strong>Individual ID</strong> (for example EZ-7K4M-2P9Q-XD3T). It never changes and tells nothing about the person. Platform staff can find a person by it.</p>
+</section>
+
+<section id="signin" data-app="General">
+  <h2>3. Register, sign in, forgot password</h2>
+  <p class="where"><code>/register</code>, <code>/login</code></p>
+  <h3>Register</h3>
+  <ol class="steps">
+    <li>Enter full name and e-mail, then <strong>Send verification code</strong>. Type the six-digit code from the e-mail; the account cannot be created until the e-mail is verified.</li>
+    <li>Enter mobile (10 digits), the Aadhaar number if asked (12 digits), a password (at least 6 characters) and the same password again.</li>
+    <li><strong>Create Account</strong>: the page says "Registration successful" and goes to sign-in.</li>
+    <li>A person who opened a friend's invite link (<code>/register?inv=…</code>) becomes that friend's referral (see Wallet).</li>
+  </ol>
+  <h3>Sign in</h3>
+  <p>E-mail and password, with <strong>Remember me</strong>. The left side of the page shows the login slides (login ads) managed by platform staff; they stay in that area and never block the form.</p>
+  <h3>Forgot password</h3>
+  <ol class="steps">
+    <li><strong>Forgot Password?</strong> → enter the e-mail → <strong>Send OTP</strong>. A 6-digit code is e-mailed.</li>
+    <li>Enter the code and a new password → <strong>Reset Password</strong>. Then sign in with the new password.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Register without verifying the e-mail code: refused with "Verify the e-mail code before continuing".</li>
+    <li>Passwords that do not match, or shorter than 6 characters: refused.</li>
+    <li>Wrong password: "Login failed"; the slides never cover the form on a phone.</li>
+    <li>Forgot password with a wrong OTP is refused; the right one resets and the new password works.</li>
+  </ul></div>
+</section>
+
+<section id="workspace" data-app="General">
+  <h2>4. Choosing where to work</h2>
+  <p class="where"><code>/select-company</code>, <code>/select-branch</code></p>
+  <ol class="steps">
+    <li>After sign-in the workspace page has two tabs: <strong>Business</strong> (the companies the person belongs to) and <strong>Personal</strong> (Job Portal, Wallet). Search companies with Ctrl + K.</li>
+    <li>Pick a company: its <strong>applications</strong> appear (only those the company has <em>and</em> the person's roles allow). Applications not released show "Coming soon".</li>
+    <li>Pick an application. For Operations, Sales and Supply Chain the person then picks a <strong>branch</strong> they may work in. A company administrator has every branch. A person with no branch sees "Ask your administrator to give you a branch".</li>
+    <li>The sidebar shows the menus of that application that the person's roles allow. Everything seen and saved belongs to the selected company and branch.</li>
+    <li>The header shows the company and the branch; click it to switch to another company or branch without signing out ("No access to this branch" when not allowed).</li>
+  </ol>
+  <p>Administrators also see <strong>Administration</strong> (users, roles, branches, settings) and <strong>Users &amp; Roles</strong> on the workspace page.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A person in two companies sees both; one in none sees the "No company" page.</li>
+    <li>An application the company does not have, or the person's role does not allow, is not offered.</li>
+    <li>Data saved in branch A is not visible after switching to branch B.</li>
+    <li>A person with no branch cannot enter Operations; an administrator sees all branches.</li>
+  </ul></div>
+</section>
+
+<section id="company" data-app="General">
+  <h2>5. Creating a company</h2>
+  <ol class="steps">
+    <li>On the workspace page: <strong>Set up a company</strong> → <strong>Create Company</strong>. Enter company name, <strong>company code</strong> (letters, digits, - and _; customers type this code to reach the portal), first branch, city, phone, address.</li>
+    <li>The company is saved with status <strong>Queued</strong> and its database is built on the default database server (all company scripts). The page says "Your company is still being set up" until it is ready.</li>
+    <li>Status <strong>Ready</strong>: the creator is the company administrator and can open it. The new company gets the default applications.</li>
+    <li>If the build fails the status is <strong>Failed</strong> with the reason. The creator (or platform staff, in Companies) presses <strong>Retry</strong>. "The earlier set-up is still being cleaned up" means wait a few minutes.</li>
+  </ol>
+  <div class="note">A person may create only a limited number of companies (platform setting MaxCompaniesPerUser): "You can create 1 company. You have reached the limit." Nobody can create a company until an active default database server exists.</div>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Create a company: Queued → Ready, then it opens with the creator as administrator.</li>
+    <li>A company code already used is refused ("This company code is already in use").</li>
+    <li>Creating more than the limit is refused with a clear message.</li>
+    <li>A failed build shows the reason; Retry finishes it.</li>
+  </ul></div>
+</section>
+
+<section id="joining" data-app="General">
+  <h2>6. Joining a company</h2>
+  <h3>Invitation (by the company)</h3>
+  <ol class="steps">
+    <li>The administrator invites by e-mail with a role (Users &amp; Roles, or User Management).</li>
+    <li>The person sees it on the "No company" page under <strong>Pending invitations</strong> (<strong>Check Invitations</strong>) and presses <strong>Accept</strong> or <strong>Reject</strong>.</li>
+    <li>After accepting, the company appears in the workspace.</li>
+  </ol>
+  <h3>Join request (by the person)</h3>
+  <ol class="steps">
+    <li><strong>Join a Company</strong>: choose the company, the role asked for (Technician or Storekeeper) and an optional remark → <strong>Send Request</strong>.</li>
+    <li>The request appears for the administrator, who approves (with a role) or rejects (optional reason). The person can cancel a pending request.</li>
+    <li><strong>Share my details with admin</strong> sends the person's details by e-mail, WhatsApp, Telegram or SMS, or copies them.</li>
+  </ol>
+  <h3>Branches of a new member</h3>
+  <p>A new member gets every active branch once. After that only an administrator changes them; a branch made later is given to nobody automatically.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Invite a person: they accept, and the company appears; cancelling the invitation first removes it from their page.</li>
+    <li>A join request appears for the administrator; approving adds the member with the chosen role.</li>
+  </ul></div>
+</section>
+
+<section id="users-roles" data-app="General">
+  <h2>7. Users, roles and branches</h2>
+  <p class="where">Workspace page → Users &amp; Roles (<code>/company/users-roles</code>). Older screens: Operations › Settings › User Roles and User Management.</p>
+  <h3>Users</h3>
+  <ol class="steps">
+    <li>The list shows every member with roles, applications, branches and status. Search by name or e-mail.</li>
+    <li><strong>Add User</strong>: e-mail, roles, branches (at least one), optional <strong>Can manage users and roles</strong> (lets this person manage users besides the administrator).</li>
+    <li>Edit a member: change roles, branches, active in this company, or remove them (asked first).</li>
+    <li><strong>Admin Access</strong>: make a member administrator or take it away. A company always keeps one administrator.</li>
+  </ol>
+  <h3>Roles</h3>
+  <ol class="steps">
+    <li><strong>New Role</strong>: role name, description, <strong>Works as</strong> (the built-in level).</li>
+    <li><strong>1. Choose modules</strong>: the applications this role opens (at least one).</li>
+    <li><strong>2. Set what this role can do</strong>: per menu, view / create / edit / delete, or "Full access" to an application. Each chosen application needs at least one permission.</li>
+    <li>A role in use is deleted only after asking; built-in roles cannot be deleted.</li>
+  </ol>
+  <h3>Branches</h3>
+  <p>Administration → branches: add or edit a branch (name, code, address). A new branch is given to nobody until it is ticked for members under branch access. Technicians are company-wide, but a technician sees only the jobs of the branches ticked for them.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A role with only "view" on a menu shows the screen but cannot save.</li>
+    <li>A member without a role for Sales does not see Sales on the workspace page.</li>
+    <li>Removing the last administrator is refused.</li>
+    <li>A new branch is not visible to a member until it is ticked for them.</li>
+  </ul></div>
+</section>
+
+<section id="print-settings" data-app="General">
+  <h2>8. Print settings</h2>
+  <p class="where">Workspace page → company gear → Print Settings (company administrator)</p>
+  <p>What the printed quotation and sales order show. Blank fields are not printed.</p>
+  <table>
+    <tr><th>Setting</th><th>What it does</th></tr>
+    <tr><td>Template</td><td><strong>Classic</strong> (default) or <strong>Blue</strong> (blue title bars, customer and quotation details side by side, the "If required" list under the total).</td></tr>
+    <tr><td>Header / footer</td><td>None, text or image letterhead above and below the document.</td></tr>
+    <tr><td>Company name, address, phone, e-mail, GSTIN, MSME / Udyam number</td><td>Printed at the top. A blank name uses the company name.</td></tr>
+    <tr><td>Logo, seal</td><td>PNG, JPG or WEBP, smaller than 5 MB (scaled down; a transparent PNG prints best).</td></tr>
+    <tr><td>Bank details</td><td>Account holder, account number, IFSC, bank name.</td></tr>
+    <tr><td>Warranty, Terms and conditions</td><td>One point per row, without numbers. Loaded into each new quotation and sales order, where they can be changed.</td></tr>
+    <tr><td>Additional parts (If required)</td><td>Blue template only. One part per row: <code>Description | Price | Quantity and unit</code>. A new quotation starts with this list; each quotation keeps its own copy.</td></tr>
+    <tr><td>Note under the products, closing message</td><td>Printed under the lines and at the end.</td></tr>
+    <tr><td>Signatory name and mobile</td><td>Printed under "Thanks &amp; Regards".</td></tr>
+    <tr><td>Quotation defaults</td><td>Validity (none, 7/14/15/30 days, 1/2/3 months) and whether rates include GST; see Sales › Settings.</td></tr>
+  </table>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Upload a logo over 5 MB: refused. Upload a PNG: it prints on the quotation.</li>
+    <li>Switch to Blue: a new quotation prints with blue bars and the "If required" list.</li>
+    <li>Edit the terms: a new quotation starts with them; an old one keeps its own.</li>
+  </ul></div>
+</section>
+
+<section id="customer-links" data-app="General">
+  <h2>9. Customer links</h2>
+  <p class="where">Workspace page → company gear → Customer Links (company administrator)</p>
+  <ul>
+    <li><strong>Quick complaint link</strong> (<code>/customer/public-complaint?c=&lt;code&gt;</code>): a customer reports a fault without signing in.</li>
+    <li><strong>Customer portal link</strong> (<code>/customer/login?c=&lt;code&gt;</code>): a customer signs in or registers to follow their complaints.</li>
+    <li>The code in the links is random and cannot be guessed. <strong>Make new links</strong> (asked first) stops the old links at once; send the new ones to customers.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Open each link: it shows this company's name and logo.</li>
+    <li>Make new links: the old link says "This link is not valid"; the new one works.</li>
+  </ul></div>
+</section>
+
+<section id="my-profile" data-app="General">
+  <h2>10. My profile, password, notifications</h2>
+  <ul>
+    <li><strong>My profile</strong> (<code>/profile</code>): full name, mobile; change password (current, new of at least 6 characters, confirm).</li>
+    <li><strong>Change Password</strong> on the workspace page: after a change the person is signed out and signs in again.</li>
+    <li><strong>Notification bell</strong> (header): what happened in every application (for example a new applicant, a message, a verified certificate). Click one to open it; <strong>Mark all as read</strong>.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Change the password with a wrong current password: refused.</li>
+    <li>A new message for the company shows in the bell with an unread count.</li>
+  </ul></div>
+</section>
+
+<!-- ══════════════════════════════ OPERATIONS ══════════════════════════════ -->
+
+<section id="ops-dashboard" data-app="Operations">
+  <h2>11. Tickets › Dashboard</h2>
+  <p class="where">Operations › Tickets › Dashboard (<code>/complaints/dashboard</code>)</p>
+  <h3>What it shows</h3>
+  <ul>
+    <li><strong>Needs attention now</strong>: tickets new and not yet assigned, spare requests waiting, visits scheduled today, work orders on hold. Click a tile to open the list behind it.</li>
+    <li><strong>Tickets received</strong> for the last 7, 15, 30 or 90 days, the <strong>status breakdown</strong>, and <strong>Latest tickets</strong> (ticket, subject, customer, product, job / warranty, priority, status, SLA, technician, created).</li>
+    <li><strong>Technician Management</strong>: technicians with All / Available / Busy, to assign from here.</li>
+    <li><strong>Spare Part Requests</strong>: filter by status (Pending, Approved, Dispatched, Rejected, Used) and urgency (Normal, Urgent, Critical).</li>
+  </ul>
+  <h3>Actions from the dashboard</h3>
+  <ol class="steps">
+    <li><strong>Assign Technician</strong> / <strong>Reassign</strong> / <strong>Unassign</strong> (with reason) / <strong>Complete</strong> an assignment (completion remarks). <strong>Audit</strong> shows every assignment change.</li>
+    <li>Spare requests: <strong>Approve</strong> (unit cost, not negative; stock is checked: "Not enough stock for this part", with <strong>Approve anyway</strong>), <strong>Reject</strong> (reason required), <strong>Dispatch</strong>, <strong>Mark Used</strong>. Several requests can be selected; only those in the right status are changed.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A new ticket appears under "New, not yet assigned" and in Latest tickets.</li>
+    <li>Reject a spare request without a reason: refused.</li>
+    <li>Select a Pending and a Dispatched request and press Dispatch: only the approved ones move; the message says why the others did not.</li>
+  </ul></div>
+</section>
+
+<section id="ops-tickets" data-app="Operations">
+  <h2>12. Tickets › All Tickets</h2>
+  <p class="where">Operations › Tickets › All Tickets (<code>/complaints/list</code>)</p>
+  <ul>
+    <li>Tabs: <strong>Installation</strong> (jobs raised by a despatch), <strong>Service</strong> (everything else), <strong>All</strong>, each with its count.</li>
+    <li>Filters: status, priority, search, dates. Paged list: ticket number, subject, customer, product, job / warranty, priority, status, SLA, created.</li>
+    <li>Row actions: <strong>View</strong> (opens the ticket window), <strong>Assign</strong>, <strong>Assignment</strong>.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A despatch creates a ticket that is listed under Installation, not Service.</li>
+    <li>Tickets of another branch are not listed.</li>
+  </ul></div>
+</section>
+
+<section id="ops-register" data-app="Operations">
+  <h2>13. Registering a ticket</h2>
+  <h3>Where a ticket comes from</h3>
+  <table>
+    <tr><th>Source</th><th>How</th></tr>
+    <tr><td>Back office / staff</td><td>Register Ticket (<code>/complaints/register</code>, quick access on the dashboard; administrators and managers): mobile number first (an existing customer is filled in), customer name, e-mail, category, subject, brand, model, problem description, location / address, photo (JPG, PNG or WEBP up to 5 MB). <strong>Register another</strong> starts the next one.</td></tr>
+    <tr><td>Customer portal</td><td>Register a Complaint in three steps (see Customer portal).</td></tr>
+    <tr><td>Quick complaint link</td><td>No sign-in (see Quick complaint).</td></tr>
+    <tr><td>Despatch</td><td>Every despatch of a sales order raises one "Installation" ticket for the service team (Supply Chain).</td></tr>
+  </table>
+  <h3>Numbering</h3>
+  <p>The ticket number is unique in the company: prefix (default <code>CMP</code>), optional date and a running number padded to 4 digits. Set in Settings › General Settings › Complaint.</p>
+  <h3>When it is refused</h3>
+  <p>If the ticket cannot be saved, the reason from the server is shown on the screen and nothing is registered.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Register with a 9-digit mobile: refused ("Enter a valid 10-digit mobile number").</li>
+    <li>The new ticket has the next number and status New, and shows on the dashboard.</li>
+    <li>Change the prefix to SRV: the next ticket starts with SRV.</li>
+  </ul></div>
+</section>
+
+<section id="ops-ticket-detail" data-app="Operations">
+  <h2>14. The ticket window</h2>
+  <p>Opened from any ticket list. Tabs:</p>
+  <table>
+    <tr><th>Tab</th><th>What it holds and what can be done</th></tr>
+    <tr><td>Overview</td><td>Subject, priority (Critical, High, Medium, Low), description, nature of the job, category, brand, model, preferred date and time slot (Morning 9–12, Afternoon 12–4, Evening 4–7). <strong>Edit</strong> and save.</td></tr>
+    <tr><td>Customer</td><td>Name, mobile, alternate phone, e-mail, home location on the map (drag the pin or search), address, city, state, PIN, landmark. <strong>View Full Profile</strong>.</td></tr>
+    <tr><td>Product</td><td>Product name, model, serial, purchase date, warranty expiry. A product typed here can be created and linked to the customer ("Product created and linked").</td></tr>
+    <tr><td>Location</td><td>The service location on the map and the complete address.</td></tr>
+    <tr><td>Technicians</td><td>Every assignment: <strong>Assign Technician</strong>, <strong>Start</strong>, <strong>Complete</strong> (work done required, parts used, remarks), <strong>Reassign</strong>, remove, <strong>Work as technician</strong> (for a technician without a login: the back office does the steps for them).</td></tr>
+    <tr><td>Spares</td><td>Spare requests of the ticket (part, quantity, urgency, status); delete a request that is still pending.</td></tr>
+    <tr><td>Repairs</td><td>Repair requests: serial, date, images, status.</td></tr>
+    <tr><td>Comments</td><td>Comments and the timeline of every change, with who and when; <strong>Post</strong> a comment or an internal note.</td></tr>
+    <tr><td>Photos</td><td>Photos by type (from Settings › Service Workflow); upload JPG, PNG or WEBP.</td></tr>
+    <tr><td>Payments</td><td>Payments of the ticket; <strong>Record Payment</strong> (see Collecting payment); download the receipt.</td></tr>
+  </table>
+  <h3>Closing from the window</h3>
+  <p>"Mark this ticket as completed/resolved?" closes a service ticket; "Mark this installation job as completed?" closes an installation. A technician must be assigned first, and an open assignment must be completed or removed first.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Try to complete a ticket with no technician: "Assign a technician first".</li>
+    <li>Complete an assignment without "work done": refused.</li>
+    <li>Every edit shows in Comments &amp; Timeline with the user's name.</li>
+  </ul></div>
+</section>
+
+<section id="ops-statuses" data-app="Operations">
+  <h2>15. Ticket statuses</h2>
+  <div class="flow"><span>New</span><b>→</b><span>Assigned</span><b>→</b><span>InProgress</span><b>→</b><span>WorkCompleted</span><b>→</b><span>Closed</span></div>
+  <table>
+    <tr><th>Status</th><th>Meaning</th><th>Set by</th></tr>
+    <tr><td>New</td><td>Registered, no technician yet.</td><td>Registration, despatch.</td></tr>
+    <tr><td>Assigned</td><td>A technician is assigned with a visit.</td><td>Assign Technician.</td></tr>
+    <tr><td>InProgress</td><td>The technician started the work.</td><td>Start Work.</td></tr>
+    <tr><td>OnHold</td><td>Waiting, for example for a spare or a repair; with a reason.</td><td>Technician or back office.</td></tr>
+    <tr><td>WorkCompleted</td><td>The work is done (photos, notes, payment).</td><td>Complete.</td></tr>
+    <tr><td>Closed</td><td>The ticket is finished.</td><td>Back office, or the customer's Confirm &amp; Close.</td></tr>
+    <tr><td>Cancelled</td><td>Withdrawn; no more work.</td><td>Back office or the customer (before completion).</td></tr>
+  </table>
+  <p><strong>SLA</strong>: each priority has a target time to complete: Critical 4 hours, High 12, Medium 24, Low 48. A ticket past its SLA deadline shows as breached in the lists and the SLA report.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Walk one ticket through every status; the timeline shows each step.</li>
+    <li>A Critical ticket open more than 4 hours shows SLA breached.</li>
+  </ul></div>
+</section>
+
+<section id="ops-assign" data-app="Operations">
+  <h2>16. Jobs › Assign Technician</h2>
+  <p class="where">Operations › Jobs › Assign Technician (<code>/complaints/assign</code>)</p>
+  <ol class="steps">
+    <li>Choose the <strong>ticket</strong> (search). A completed, closed or missing ticket cannot take a technician.</li>
+    <li>Choose the <strong>technician</strong>: filter All / Available / Busy. <strong>New technician</strong> adds one on the spot.</li>
+    <li>Role: <strong>Primary</strong> (leads the job) or <strong>Supporting</strong> (assists the primary). Several technicians can be on one ticket.</li>
+    <li>Priority, <strong>visit date</strong> (required, not in the past), a <strong>time slot</strong> or a specific start and end time (end after start, not in the past), estimated duration (minutes), notes.</li>
+    <li><strong>Assign</strong>: the ticket becomes Assigned and the job is in the technician's Work Orders and on the Daily Schedule.</li>
+    <li>To finish an assignment: select it, add completion remarks, <strong>Complete</strong>. <strong>Assignment Audit Log</strong>: action, old and new role, changed by, remarks, time.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A visit date in the past is refused.</li>
+    <li>Assign two technicians (primary and supporting): both see the job.</li>
+    <li>Booking the same technician twice at the same time shows in Schedule Conflicts.</li>
+  </ul></div>
+</section>
+
+<section id="ops-technicians" data-app="Operations">
+  <h2>17. Jobs › Technicians</h2>
+  <p class="where">Operations › Jobs › Technicians (<code>/technicians/list</code>)</p>
+  <ul>
+    <li>List with search, status filter (Available, On Job, On Leave, Inactive) and sort (name, rating, jobs).</li>
+    <li><strong>Add Technician</strong>: full name, mobile, <strong>e-mail (for login)</strong>, specialization, experience (years), max daily assignments, availability, join date.</li>
+    <li><strong>Without a login</strong>: leave the e-mail empty. The technician cannot sign in; the back office assigns jobs, updates the status and uploads the photos for them (Work as technician). If later invited with the same mobile number, they are linked and can sign in, history kept.</li>
+    <li><strong>Attendance check-in required</strong> (on by default): when off, this technician can start and complete jobs, request spares and record payments without checking in.</li>
+    <li><strong>Deactivate</strong> (asked first): no more jobs are assigned. <strong>Activate</strong> brings them back.</li>
+    <li>Technician detail: profile, current jobs, history.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Add a technician without e-mail: listed as without login; jobs can be assigned and completed from the back office.</li>
+    <li>Turn attendance off for one technician: they start a job without checking in; others still must check in.</li>
+    <li>A user without permission sees "You do not have permission to edit technicians".</li>
+  </ul></div>
+</section>
+
+<section id="ops-workorders" data-app="Operations">
+  <h2>18. Jobs › Work Orders (technician)</h2>
+  <p class="where">Operations › Jobs › Work Orders (<code>/technicians/work-orders</code>), made for a 390px phone</p>
+  <h3>Before starting</h3>
+  <ul>
+    <li><strong>Location is required</strong>. If the phone blocks location, the page shows the steps for mobile, tablet or computer and a <strong>Retry</strong>.</li>
+    <li><strong>Check In</strong> for the day (asked "Are you sure?"; the location is recorded). Required when attendance is on for this technician.</li>
+    <li>Filter: All, Assigned, In Progress, Completed. A manager can search a technician and see their work orders.</li>
+  </ul>
+  <h3>Doing the job</h3>
+  <ol class="steps">
+    <li>Open the work order: <strong>Info</strong> (customer, product, warranty, other technicians), <strong>Location</strong> (<strong>Open Map</strong>), <strong>Spare Parts</strong>, <strong>Repairs</strong>, <strong>Timeline</strong>, <strong>Images</strong>. The <strong>job card</strong> can be downloaded as a PDF to carry where there is no network.</li>
+    <li><strong>Start Work</strong>: status InProgress; site arrival is recorded with the location.</li>
+    <li><strong>Spare Request</strong>: search the master list or add a custom part (name required), quantity (up to the stock), optional <strong>advance amount</strong>. Submit; the request goes to Spare Requests. The advance needs a check-in; if it fails, <strong>Retry Advance Payment</strong> records it without duplicating the request.</li>
+    <li><strong>Repair Request</strong> (a part sent for repair): part name, <strong>part serial number</strong> (required), repair notes, <strong>1 part image</strong> and up to <strong>3 tagged images</strong> (both kinds required), optional advance.</li>
+    <li>When a spare arrives: <strong>Used</strong> ("mark this part as used?"). When a repaired part comes back: <strong>Delivered</strong>, then <strong>Resolved</strong>.</li>
+    <li><strong>Complete</strong>: work performed (required), parts used / replaced, additional remarks, customer feedback, <strong>service images</strong> (at least the number set in Service Workflow, by type: Before, After, Part, Signature, Other). The spare cost breakdown and the advances collected are shown; they must load before completing.</li>
+    <li>Collect the payment (next section). The ticket becomes WorkCompleted: "Work order completed successfully!"</li>
+    <li><strong>Unassign</strong> (optional reason): the job goes back to the administrator to reassign.</li>
+    <li><strong>Check Out</strong> at the end of the day.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>With location blocked the page asks for it and nothing can be started.</li>
+    <li>Record an advance before checking in: "Check in before recording an advance payment."</li>
+    <li>Repair request without a serial: "Part serial number is required"; with 4 tagged images: refused.</li>
+    <li>Complete with fewer photos than required: "Add 1 more photo".</li>
+    <li>Complete without work performed: "Please describe the work performed".</li>
+  </ul></div>
+</section>
+
+<section id="ops-payments" data-app="Operations">
+  <h2>19. Collecting payment</h2>
+  <p>From the work order (<strong>Record New Payment</strong>) or the ticket window (Payments).</p>
+  <ol class="steps">
+    <li>Payment type: <strong>Advance</strong> or <strong>Final</strong> (or Service Charge / Spare Parts / Both in the ticket window).</li>
+    <li>Service charge (not below the company's minimum, Settings › Payments), spare parts amount, discount. The amount paid must be greater than zero.</li>
+    <li>Method: <strong>Cash</strong> or <strong>UPI</strong> (the company's default UPI QR is shown); the back office can also choose Card or Net Banking. Transaction reference and remarks are optional.</li>
+    <li>Save: "Payment recorded successfully". The payment history of the job shows every advance and the final payment.</li>
+  </ol>
+  <p>Payments are checked by the office in Reports › Payment Reports. Changing a recorded payment needs the administrator password.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A service charge below the minimum is refused with the minimum shown.</li>
+    <li>An amount of 0 is refused.</li>
+    <li>A UPI payment shows on the ticket and in Payment Reports as collected by the technician.</li>
+  </ul></div>
+</section>
+
+<section id="ops-schedule" data-app="Operations">
+  <h2>20. Schedule</h2>
+  <h3>Daily Schedule</h3>
+  <p class="where">Operations › Schedule › Daily Schedule (<code>/schedule/daily</code>)</p>
+  <p>The visits of a day per technician, filter by status (Scheduled, In Progress, Completed). Every assignment with a visit date appears here.</p>
+  <h3>Schedule Conflicts</h3>
+  <p class="where">Operations › Schedule › Schedule Conflicts (<code>/schedule/conflicts</code>)</p>
+  <p>For a date: technician, severity, first job, second job, resolution. Two visits of one technician that overlap are listed. Change one visit, then mark the conflict <strong>resolved</strong>.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Assign a visit: it appears on that day's schedule.</li>
+    <li>Overlapping visits appear as a conflict; marking it resolved removes it from the open list.</li>
+  </ul></div>
+</section>
+
+<section id="ops-spares" data-app="Operations">
+  <h2>21. Parts › Spare Requests</h2>
+  <p class="where">Operations › Parts › Spare Requests (<code>/technicians/spare-requests</code>)</p>
+  <div class="flow"><span>Pending</span><b>→</b><span>Approved</span><b>→</b><span>Dispatched</span><b>→</b><span>Used</span></div>
+  <p class="muted">Or Pending → Rejected (with the reason).</p>
+  <ol class="steps">
+    <li><strong>New Request</strong> (back office for a technician): ticket, technician, parts with quantity and urgency (Normal, Urgent, Critical). At least one part.</li>
+    <li>Manager or storekeeper approves (unit cost; stock checked) or rejects with a reason. Also possible on the dashboard.</li>
+    <li>An approved request waits in Supply Chain › Despatch until it is despatched (mode, reference, transporter); then it is Dispatched.</li>
+    <li>The technician marks it Used on the job.</li>
+  </ol>
+  <p><strong>Request History</strong>: part, ticket, quantity, urgency, status, requested, approved by.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A request without a ticket or technician is refused.</li>
+    <li>A rejected request cannot be despatched.</li>
+    <li>An approved request appears in Supply Chain › Pending Despatch.</li>
+  </ul></div>
+</section>
+
+<section id="ops-repairs" data-app="Operations">
+  <h2>22. Parts › Repair Parts</h2>
+  <p class="where">Operations › Parts › Repair Parts (<code>/technicians/repair-parts</code>)</p>
+  <div class="flow"><span>Requested</span><b>→</b><span>Received at HQ</span><b>→</b><span>Under Repair</span><b>→</b><span>Repaired</span><b>→</b><span>Dispatched</span><b>→</b><span>Delivered</span><b>→</b><span>Resolved</span></div>
+  <ul>
+    <li>List: ticket, part, serial, technician, customer, status, date, images. Filter by dates (15 days, 30 days, all), status, page size.</li>
+    <li><strong>Update Status</strong> with optional notes. View the part and tagged images.</li>
+    <li>A repaired part leaves from Supply Chain › Despatch: "Mark the part as Repaired first, then despatch it from the Despatch menu".</li>
+    <li>The technician marks Delivered and Resolved from the work order.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A part not yet Repaired cannot be despatched.</li>
+    <li>Each status change keeps the note and shows on the ticket's Repairs tab.</li>
+  </ul></div>
+</section>
+
+<section id="ops-warranty" data-app="Operations">
+  <h2>23. Warranty</h2>
+  <h3>Warranty Lookup</h3>
+  <p class="where">Operations › Warranty › Warranty Lookup (<code>/sales/warranty</code>)</p>
+  <p>Every unit despatched is an <strong>installed product</strong> of the customer with its serial number(s). Warranty ends at the despatch date + the warranty months of the bill line. Search by serial, customer or bill; filter All / In warranty / Expired. Columns: serial, product, customer, bill / despatch, warranty period, status, tickets, last ticket; open the bill or the despatch.</p>
+  <h3>Warranty Returns</h3>
+  <p class="where">Operations › Warranty › Warranty Returns (<code>/complaints/warranty</code>)</p>
+  <ol class="steps">
+    <li><strong>New Return</strong>: ticket, return type (<strong>Replacement</strong>, <strong>Repair</strong>, <strong>Refund</strong>), reason, pickup address.</li>
+    <li>Status: Pending → Approved / Rejected → In Transit → Completed. Tracking number, refund amount and resolution are recorded on the return.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Look up a despatched serial: warranty end = despatch date + warranty months; a ticket on it shows "in warranty".</li>
+    <li>Create a return of type Refund: it shows Pending, then Approved with the refund amount.</li>
+  </ul></div>
+</section>
+
+<section id="ops-tracking" data-app="Operations">
+  <h2>24. Tracking</h2>
+  <table>
+    <tr><th>Menu</th><th>What it does</th></tr>
+    <tr><td>Attendance (<code>/tracking/attendance</code>)</td><td>Check in, check out and <strong>Record Site Arrival</strong> for a ticket, with the GPS location. Attendance records: technician, date, check-in time and place, check-out time and place, total hours.</td></tr>
+    <tr><td>Geo Tracking (<code>/tracking/geo</code>)</td><td>Pick a technician and a date (Today, Yesterday or any): <strong>Load Trail</strong> shows the day on the map and the activity timeline (check-in, arrivals, job steps). Open a point in Maps.</td></tr>
+    <tr><td>Travel Reports (<code>/tracking/travel</code>)</td><td>Technician and dates: distance travelled and site visits per day.</td></tr>
+  </table>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Check in with location blocked: "Unable to get GPS location"; nothing is saved.</li>
+    <li>After a day of work the trail shows the check-in, the arrivals and the check-out in order.</li>
+  </ul></div>
+</section>
+
+<section id="ops-reports" data-app="Operations">
+  <h2>25. Reports</h2>
+  <table>
+    <tr><th>Report</th><th>Filters</th><th>Shows</th></tr>
+    <tr><td>Ticket Report (<code>/reports/complaints</code>)</td><td>Dates, status, priority</td><td>Ticket, subject, customer, priority, status, SLA, date.</td></tr>
+    <tr><td>SLA Report (<code>/reports/sla</code>)</td><td>From and To (both required)</td><td>By priority: target hours, tickets, within SLA, breached, compliance %, average resolution.</td></tr>
+    <tr><td>Productivity Report (<code>/reports/productivity</code>)</td><td>From, To</td><td>Per technician: completed, pending, completion %, work hours, average resolution, distance, parts used.</td></tr>
+    <tr><td>Attendance Report (<code>/reports/attendance</code>)</td><td>Technician, dates</td><td>Date, check-in, check-out, hours.</td></tr>
+    <tr><td>Payment Reports (<code>/settings/payments</code>)</td><td>See next section</td><td>Every payment collected and its checking.</td></tr>
+  </table>
+  <p class="muted">Every report shows only the selected company and branch.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>SLA report without dates: "Please select both From Date and To Date".</li>
+    <li>Counts in the reports match the tickets of the period in All Tickets.</li>
+  </ul></div>
+</section>
+
+<section id="ops-payment-report" data-app="Operations">
+  <h2>26. Reports › Payment Reports</h2>
+  <p class="where">Operations › Reports › Payment Reports</p>
+  <ul>
+    <li>Filters: date range, technician, payment mode (Cash, UPI), company received status (Received, Pending, Partially Received), accounting status (Verified, Pending Entry). <strong>Apply Filter</strong>, <strong>Reset</strong>, <strong>Print</strong>.</li>
+    <li>Columns: date, job card no, customer, service / product, bill amount, advance collected, discount, net payable (bill – discount), final payment received, collected by, cash, UPI, company received status, received date / by, accounting status, remarks.</li>
+    <li><strong>Verify</strong>: the office confirms the money reached the company. The tab shows how many are still to verify.</li>
+    <li><strong>Edit payment</strong>: service charge, spare parts, discount, amount paid, method, status (Success, Pending, Failed), reference, remarks; needs the <strong>administrator password</strong>.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A cash payment of a technician shows as Pending until verified, then Verified with who and when.</li>
+    <li>Editing without the administrator password is refused.</li>
+  </ul></div>
+</section>
+
+<section id="ops-settings" data-app="Operations">
+  <h2>27. Settings</h2>
+  <table>
+    <tr><th>Menu</th><th>What it does</th></tr>
+    <tr><td>User Roles (<code>/settings/roles</code>)</td><td>Roles and menu access (view, create, edit, delete per menu). The newer screen is Users &amp; Roles on the workspace page.</td></tr>
+    <tr><td>General Settings (<code>/settings/general</code>)</td><td>One tab per setting group (below). Change values, then <strong>Save All Changes</strong>.</td></tr>
+    <tr><td>User Management (<code>/settings/access-management</code>)</td><td>Members of the company: invite (e-mail and role), change role, remove, cancel an invitation, approve or reject join requests.</td></tr>
+    <tr><td>Platform Admin (<code>/settings/platform</code>)</td><td>The old platform screen, for Encryptz staff only, while it is still switched on. Everything in it is now in the platform console.</td></tr>
+  </table>
+  <h3>General Settings tabs</h3>
+  <table>
+    <tr><th>Tab</th><th>Settings</th></tr>
+    <tr><td>Complaint</td><td>Ticket number prefix (CMP), number padding (4), include the date.</td></tr>
+    <tr><td>Sales</td><td>Invoice prefix (INV), padding, include the date, next number; despatch prefix (DSP), next number; inter-state (IGST) by default.</td></tr>
+    <tr><td>Service Workflow</td><td><strong>Minimum completion photos</strong> (default 1; 0 = none) and the <strong>photo types</strong> offered (Before, After, Part, Signature, Other).</td></tr>
+    <tr><td>Payments</td><td><strong>Default service charge</strong> (zero or more; the minimum a technician may charge) and <strong>UPI configurations</strong>: add a UPI ID (name@bank) with a display name, set one as default (its QR is shown to collect), remove.</td></tr>
+  </table>
+  <p class="muted">Print settings are not here: they are the company's, under the gear on the workspace page.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Set minimum completion photos to 2: a technician cannot complete with 1 photo.</li>
+    <li>Add a UPI ID without @: "Enter a valid UPI ID in the form name@bank".</li>
+    <li>A negative default service charge is refused.</li>
+  </ul></div>
+</section>
+
+<section id="customer-portal" data-app="Operations">
+  <h2>28. Customer portal</h2>
+  <p class="where"><code>/customer/login?c=&lt;code&gt;</code> and <code>/customer/register?c=&lt;code&gt;</code> (links from Customer links), made for a 390px phone</p>
+  <h3>Register and sign in</h3>
+  <ol class="steps">
+    <li>Register: full name, e-mail (with a six-digit verification code), mobile (10 digits), password (at least 6) and confirm. A company with several projects asks the customer to pick one.</li>
+    <li>Sign in with e-mail and password. <strong>Reset customer password</strong>: an e-mailed code and a new password.</li>
+    <li>Without a link, the customer enters the company code.</li>
+  </ol>
+  <h3>Inside the portal</h3>
+  <ul>
+    <li><strong>Home</strong>: total, active and resolved complaints; products, in and out of warranty; recent complaints.</li>
+    <li><strong>My Complaints</strong>: filter All, New, In Progress, Resolved, Closed. Open one to see the assigned technicians, the activity timeline, and send a message.</li>
+    <li><strong>Register a Complaint</strong> in steps: 1. which product has the issue, 2. subject, description, priority, up to 5 photos (JPG, PNG or WEBP, up to 10 MB), 3. service location on the map (or "Use my current location"), then <strong>Review</strong> and submit.</li>
+    <li>Until the work is completed the customer can <strong>edit</strong> or <strong>delete</strong> the complaint. After completion: <strong>Confirm &amp; Close</strong>.</li>
+    <li><strong>My Products</strong>: register a product (from the catalogue, or name, serial number, brand, model, purchase date).</li>
+    <li><strong>Profile</strong>: name, mobile, address, location (current location or from the map).</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A customer sees only their own complaints and products.</li>
+    <li>A complaint without a location on the map is refused at step 3.</li>
+    <li>A 6th photo is refused ("Maximum 5 images allowed").</li>
+    <li>Confirm &amp; Close is offered only after the work is completed.</li>
+  </ul></div>
+</section>
+
+<section id="quick-complaint" data-app="Operations">
+  <h2>29. Quick complaint (no sign-in)</h2>
+  <p class="where"><code>/customer/public-complaint?c=&lt;code&gt;</code>, made for a 390px phone</p>
+  <ol class="steps">
+    <li>The page shows the company's name and logo ("Quick Complaint · company").</li>
+    <li>The customer enters full name, mobile (10 digits), e-mail, category (optional), brand, model, the problem, and the location (search a city or area, or use the current location).</li>
+    <li>Submit: "Complaint #… registered successfully." The ticket reaches the back office as New.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A link with a wrong or old code: "This link is not valid."</li>
+    <li>The registered complaint appears on the dashboard with the customer's mobile.</li>
+    <li>The page fits a 390px phone without sideways scrolling.</li>
+  </ul></div>
+</section>
+
+<!-- ═════════════════════════════════ SALES ═════════════════════════════════ -->
+
+<section id="sales-customers" data-app="Sales">
+  <h2>30. Customers</h2>
+  <p class="where">Sales › Customers (<code>/sales/customers</code>)</p>
+  <p>One record per party, shared by CRM quotations, sales orders and service tickets.</p>
+  <ul>
+    <li><strong>New Customer</strong>: customer / party name and mobile (required), alternate phone, GSTIN (15 characters), e-mail, address, landmark, city, state, PIN (6 digits).</li>
+    <li><strong>No duplicates</strong>: the same mobile (last 10 digits) or the same GSTIN is the same party. Saving one that exists opens or updates the existing customer ("This customer was already there: its details were updated").</li>
+    <li>List: customer, GSTIN, address, number of orders, service jobs and products, added date.</li>
+    <li><strong>History</strong>: the customer's quotations, sales orders and complaints (with technicians), latest 200 of each.</li>
+    <li><strong>Upload customers</strong> from Excel (.xlsx; a CSV must be saved as Excel first): <strong>Template</strong>, then upload. Customer Name and Mobile columns are required. The result lists each row as added, updated or refused, with the reason.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Add a customer with a mobile that exists in another format (+91 …): the existing customer opens.</li>
+    <li>Upload a file without the Mobile column: "Use the template".</li>
+    <li>History shows the quotations, orders and complaints of the customer in this branch.</li>
+  </ul></div>
+</section>
+
+<section id="sales-quotations" data-app="Sales">
+  <h2>31. Quotations</h2>
+  <p class="where">Sales › Quotations (<code>/sales/quotations</code>); the same screen as CRM quotations</p>
+  <div class="flow"><span>Draft</span><b>→</b><span>Sent</span><b>→</b><span>Accepted / Rejected</span></div>
+  <p class="muted">Revise makes a new draft revision (R2, R3…); the old one becomes Superseded. Cancel voids a Draft, Sent or Rejected quotation.</p>
+  <ol class="steps">
+    <li><strong>New quotation</strong>: choose the customer by searching a lead, or <strong>New customer</strong> (name and mobile required).</li>
+    <li>Header: quotation date, valid until (from the default validity; not before the quotation date), reference, payment due date (not before the quotation date), customer GSTIN, supply within the state (CGST + SGST) or another state (IGST).</li>
+    <li>Lines: add a product (or a blank line, or a new product): HSN/SAC, quantity (at least 1), rate, discount (not more than the line amount), GST %, warranty months. The product's HSN, GST and sales rate are filled in. Rates include GST or not, from the default.</li>
+    <li>Warranty and terms (from Print settings), and the <strong>additional parts (If required)</strong> list: each part needs a price.</li>
+    <li>Save (number QT-0001 per company), <strong>Print</strong> / PDF, mark <strong>Sent</strong>. Editing a sent quotation makes a revision after asking.</li>
+    <li>Customer answers: <strong>Mark rejected</strong>, or <strong>Convert to sales order</strong> (see CRM › Converting).</li>
+  </ol>
+  <p>The toolbar has New, Edit, Save, Print, Cancel, Previous, Next and <strong>Find</strong> (list the quotations and open one).</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Valid until before the quotation date: refused.</li>
+    <li>Revise a sent quotation: R2 is a draft; R1 shows Superseded and is unchanged.</li>
+    <li>Cancel a quotation: it can no longer be sent or converted.</li>
+  </ul></div>
+</section>
+
+<section id="sales-orders" data-app="Sales">
+  <h2>32. Sales Orders</h2>
+  <p class="where">Sales › Sales Orders (<code>/sales/orders</code>)</p>
+  <div class="flow"><span>Sales Order</span><b>→</b><span>Sales Confirmed</span><b>→</b><span>Billed</span><b>→</b><span>Despatched</span></div>
+  <p class="muted">Cancelled is possible at any step before Despatched.</p>
+  <h3>List</h3>
+  <p>Bill no, date, customer, items, grand total, payment, status, despatch, installation. Filter by status and dates. Row actions: view, despatch, cancel, despatch warranty.</p>
+  <h3>Entering an order</h3>
+  <ol class="steps">
+    <li><strong>New Sales Order</strong>: invoice date (required), payment mode, payment due date (not before the invoice date), reference / PO number.</li>
+    <li>Customer: select from the customer master or <strong>New Customer</strong> (name, mobile, e-mail, alternate phone, GSTIN, address, landmark, city, state, PIN, mapped location). It is added to the customer master.</li>
+    <li><strong>Inter-state supply (IGST)</strong> and <strong>Rates include GST</strong> (default from Sales › Settings). With rates including GST, the taxable value is worked back from the rate.</li>
+    <li>Lines: product, HSN/SAC, quantity (whole number, at least 1), rate (a rate of ₹0 asks "Save it as a free item?"), discount (not more than the line), GST %, warranty months (copied from the product, editable, not negative).</li>
+    <li>Warranty and terms text. <strong>Save</strong>: "Sales order SO-… saved".</li>
+    <li><strong>Confirm Sale</strong> when the customer confirms: Sales Confirmed. The order can still be changed.</li>
+    <li>Attach the invoice PDF under Documents (type Invoice), then <strong>Mark as Billed</strong>: the order is locked and goes to Despatch.</li>
+    <li><strong>Despatch</strong> opens Supply Chain › despatch of this bill. <strong>Despatch Warranty</strong> shows each unit's serial and warranty end.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Mark as Billed without an invoice PDF: refused with the reason.</li>
+    <li>A Billed order cannot be edited; only Despatch and printing remain.</li>
+    <li>With rates including GST, a ₹1,180 line at 18% shows taxable ₹1,000 and GST ₹180.</li>
+    <li>Cancel an order: asked first, then it cannot be used again.</li>
+  </ul></div>
+</section>
+
+<section id="sales-documents" data-app="Sales">
+  <h2>33. Print, PDF, e-mail and documents</h2>
+  <ul>
+    <li><strong>Print</strong> uses the company's template (Classic or Blue) and print settings. Save the changes first: "Save the bill before printing".</li>
+    <li><strong>PDF</strong>: the file is named after the number and the customer, for example <code>SO-0001_CUSTOMER-NAME.pdf</code> or <code>QT-0008-R2_CUSTOMER.pdf</code>.</li>
+    <li><strong>E-mail / share</strong>: a ready text ("Please find attached our sales order … for Rs. …, payment due by …") with the PDF.</li>
+    <li><strong>Documents</strong> of a bill: PDF files such as the invoice and the e-way bill, added from the sales order or the despatch screen and seen on both. A removed document is only hidden; the last invoice of a billed order cannot be removed.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>The printed amount in words matches the total.</li>
+    <li>Remove the only invoice of a billed order: refused.</li>
+  </ul></div>
+</section>
+
+<section id="sales-reports" data-app="Sales">
+  <h2>34. Reports</h2>
+  <table>
+    <tr><th>Report</th><th>Shows</th></tr>
+    <tr><td>Sales Register</td><td>By bill date: bill, date, customer, city, payment, status, taxable, GST, total, despatch no. Totals leave out cancelled bills.</td></tr>
+    <tr><td>Sales by Customer</td><td>Highest sales first: bills, quantity, sales value, not despatched, last bill.</td></tr>
+    <tr><td>GST Summary</td><td>By bill month: bills, taxable, CGST, SGST, IGST, total GST, bill value. Check it against filed returns.</td></tr>
+    <tr><td>Quotation Register</td><td>Quotations of the period with value and status.</td></tr>
+  </table>
+  <p>Every report: date filter, search, <strong>Excel</strong> and <strong>PDF</strong>.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A cancelled bill is listed but left out of the totals.</li>
+    <li>GST summary CGST + SGST + IGST = total GST.</li>
+  </ul></div>
+</section>
+
+<section id="sales-settings" data-app="Sales">
+  <h2>35. Settings</h2>
+  <p class="where">Sales › Settings (<code>/sales/settings</code>)</p>
+  <ul>
+    <li><strong>Validity</strong>: valid until = quotation date + this period (none, 7, 14, 15, 30 days, 1, 2, 3 months).</li>
+    <li><strong>Prices</strong>: whether the rates of a new quotation and of a new sales order include GST, are without GST, or have no default.</li>
+  </ul>
+  <p class="muted">Only new documents take the defaults; saved ones keep what they were saved with.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Set validity 15 days: a new quotation dated today is valid until today + 15.</li>
+  </ul></div>
+</section>
+
+<!-- ═════════════════════════════ SUPPLY CHAIN ═════════════════════════════ -->
+
+<section id="sc-despatch" data-app="Supply Chain">
+  <h2>36. Despatch › All Despatches</h2>
+  <p class="where">Supply Chain › Despatch › All Despatches (<code>/sales/despatch</code>)</p>
+  <p>One despatch screen for sales bills and for service parts.</p>
+  <ul>
+    <li><strong>Waiting</strong>: billed orders and approved spares / repaired parts not yet despatched, with "ready since".</li>
+    <li><strong>Despatched</strong>: despatch no, date, mode and reference, status, bill no and date, items, total, units, warranty, installation. Filter by dates (To not before From, not in the future).</li>
+    <li><strong>Add details</strong>: an older despatch without mode and reference can get them once; details already recorded are never changed.</li>
+    <li><strong>Transporters</strong>: the transporter master (see Transporters).</li>
+  </ul>
+  <h3>Modes of despatch</h3>
+  <table>
+    <tr><th>Mode</th><th>Reference asked</th><th>Transporter</th><th>Vehicle</th></tr>
+    <tr><td>Own Vehicle</td><td>Trip / Gate Pass No</td><td>–</td><td>Yes</td></tr>
+    <tr><td>Road Transport</td><td>LR No</td><td>Yes</td><td>Yes</td></tr>
+    <tr><td>Courier</td><td>AWB / Docket No</td><td>Yes</td><td>–</td></tr>
+    <tr><td>Rail</td><td>RR No</td><td>Yes</td><td>–</td></tr>
+    <tr><td>Air</td><td>Air Waybill No</td><td>Yes</td><td>–</td></tr>
+    <tr><td>Sea</td><td>Bill of Lading No</td><td>Yes</td><td>–</td></tr>
+    <tr><td>Hand Delivery</td><td>Delivery Note No</td><td>–</td><td>–</td></tr>
+    <tr><td>Customer Pickup</td><td>Gate Pass No</td><td>–</td><td>Yes</td></tr>
+  </table>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A billed order appears under Waiting; after despatch it moves to Despatched.</li>
+    <li>Add details to an old despatch once; a second change is refused.</li>
+  </ul></div>
+</section>
+
+<section id="sc-sales-despatch" data-app="Supply Chain">
+  <h2>37. Despatching a sales order</h2>
+  <ol class="steps">
+    <li>Open a billed order (Waiting, or Despatch on the sales order). Only a Billed order can be despatched.</li>
+    <li>Despatch date (required, not before the bill date), contact person and number, <strong>mode</strong> and its reference (required), reference date, transporter, vehicle, driver, driver phone, delivery address, remarks.</li>
+    <li><strong>Serial numbers</strong>: each unit gets its serial; a unit may carry several (for example the indoor and outdoor unit of an AC, joined with " / "). A serial entered twice or already registered is refused.</li>
+    <li>Installation: priority, preferred installation date (not in the past), and optionally <strong>assign to a technician</strong> now (technician, role primary / supporting, visit date not in the past, notes).</li>
+    <li>Save: the order becomes Despatched; every unit becomes an installed product of the customer (warranty starts) and <strong>one Installation ticket</strong> is created ("Despatch DSP-… saved; installation CMP-… assigned to …"). If the technician could not be assigned, assign from the despatch page.</li>
+    <li><strong>View Installation Job</strong> opens the ticket.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Despatch date before the bill date: refused.</li>
+    <li>The same serial twice: "Serial number … is entered more than once".</li>
+    <li>Despatch 2 units: 2 installed products with warranty, 1 Installation ticket in All Tickets › Installation.</li>
+  </ul></div>
+</section>
+
+<section id="sc-service-despatch" data-app="Supply Chain">
+  <h2>38. Despatching spares and repaired parts</h2>
+  <ol class="steps">
+    <li>Under Waiting, the service list shows each approved spare request and each repaired part: part, job, customer, product, technician, quantity, ready since.</li>
+    <li><strong>Despatch</strong>: despatch date (not in the future), mode, reference, reference date, vehicle, driver, driver phone, remarks.</li>
+    <li>Save: the request becomes Dispatched in the same step and appears for the technician. Stock is not changed by a despatch.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A repair part not yet Repaired is not in the list.</li>
+    <li>After despatch the spare request shows Dispatched with the mode and reference.</li>
+  </ul></div>
+</section>
+
+<section id="sc-transporters" data-app="Supply Chain">
+  <h2>39. Transporters</h2>
+  <p class="where">Despatch screen → Transporters</p>
+  <p>Transporter name (required), mobile (10 digits), GSTIN (15 characters), active. Chosen on a despatch; a despatch keeps the name as text, so old despatches stay as they were.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Add a transporter: it is offered on the next despatch with a carrier mode.</li>
+  </ul></div>
+</section>
+
+<section id="sc-products" data-app="Supply Chain">
+  <h2>40. Items › Products and categories</h2>
+  <p class="where">Supply Chain › Items › Products (<code>/products</code>), Categories (<code>/products/categories</code>)</p>
+  <h3>Products</h3>
+  <ul>
+    <li>List: code, name, model, category, sub category, MRP, sales rate, HSN/SAC, GST, organisation, status. Filters, search, paging.</li>
+    <li><strong>Add Product</strong>: product code (unique) and name (required), category and sub category (from the category master; a new one can be added on the spot), brand, model, description, MRP, sales rate (blank = MRP), <strong>HSN/SAC</strong> (2 to 8 digits), <strong>GST rate</strong>, <strong>warranty months</strong>, organisation, price effective date. None of the amounts may be negative.</li>
+    <li><strong>Deactivate</strong> keeps the product as Inactive (can be activated); <strong>Delete</strong> hides it for good. Both can be done for several selected products, after asking.</li>
+    <li>Quotation and bill lines take the product's HSN, GST, sales rate and warranty when chosen.</li>
+  </ul>
+  <h3>Categories</h3>
+  <p>Categories and their sub categories, with the number of products. Add, rename (renames it on the products too), make inactive. A name already in the list is refused.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A duplicate product code is refused.</li>
+    <li>HSN with 1 digit is refused.</li>
+    <li>A deactivated product is not offered on a new bill but old bills still show it.</li>
+  </ul></div>
+</section>
+
+<section id="sc-spare-parts" data-app="Supply Chain">
+  <h2>41. Items › Spare Parts</h2>
+  <p class="where">Supply Chain › Items › Spare Parts (<code>/spare-parts</code>)</p>
+  <p>Part name (required), part number, unit price, stock quantity, status. Search by name or number, filter by status, sort. Add, edit, delete one or several (asked first).</p>
+  <p>Technicians request parts from this list; approving a request checks its stock.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A part without a name is refused.</li>
+    <li>A technician cannot request more than the stock of a part.</li>
+  </ul></div>
+</section>
+
+<section id="sc-reports" data-app="Supply Chain">
+  <h2>42. Reports and Pending Despatch</h2>
+  <table>
+    <tr><th>Report</th><th>Shows</th></tr>
+    <tr><td>Pending Despatch (Despatch menu)</td><td>Bills, approved spares and repaired parts not despatched yet, oldest first: type, bill / job no, item, date, customer, mobile, city, quantity, total, days waiting.</td></tr>
+    <tr><td>Despatch Register</td><td>Sales, spare and repair despatches by despatch date: type, despatch no, date, bill / job, item, customer, mode, reference, transporter, vehicle, units, value, status.</td></tr>
+    <tr><td>Despatch by Mode</td><td>Per mode: despatches, share, units, value, how many have no reference. Older ones show "Not set".</td></tr>
+  </table>
+  <p>Excel and PDF on every report.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A billed order not despatched is in Pending Despatch with its days waiting.</li>
+  </ul></div>
+</section>
+
+<!-- ══════════════════════════════════ CRM ══════════════════════════════════ -->
+
+<section id="crm-dashboard" data-app="CRM">
+  <h2>43. CRM Dashboard (board)</h2>
+  <p class="where">CRM › CRM Dashboard (<code>/crm/dashboard</code>)</p>
+  <div class="flow"><span>New</span><b>→</b><span>Contacted</span><b>→</b><span>Qualified</span><b>→</b><span>Quotation</span><b>→</b><span>Negotiation</span><b>→</b><span>Converted</span></div>
+  <p class="muted">Lost at any open stage (with a reason); a lost lead can be reopened.</p>
+  <ul>
+    <li>A column per stage with the lead cards; Comfortable or Compact view; filter by owner (a manager sees everyone).</li>
+    <li>Move a card to another stage to change its status. A lead with no quotation cannot move to Negotiation.</li>
+    <li><strong>Attention</strong> counts: overdue follow-up, due today, new and not contacted for more than 24 hours, no next follow-up, quotation sent more than 7 days ago with no answer, stuck in a stage for more than 14 days.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Drag a lead without a quotation to Negotiation: refused.</li>
+    <li>A follow-up dated yesterday makes the lead count as overdue.</li>
+  </ul></div>
+</section>
+
+<section id="crm-leads" data-app="CRM">
+  <h2>44. Leads list, import and export</h2>
+  <p class="where">CRM › Leads (<code>/crm/leads</code>)</p>
+  <ul>
+    <li>Status tabs with counts; filters: source, owner (Everyone), follow-up (any, due today, overdue, pending), search. Columns: lead, contact, interest, owner, next follow-up, priority, status.</li>
+    <li>A salesperson sees only their own leads; a CRM manager and the company administrator see all.</li>
+    <li><strong>Delete</strong> (owner or manager): only a lead not converted. It drops out of every list and report but is kept.</li>
+  </ul>
+  <h3>Import and export</h3>
+  <ol class="steps">
+    <li>A company administrator imports and exports freely. Anyone else presses <strong>Ask to import / export</strong> with an optional reason.</li>
+    <li>The administrator sees the requests (<strong>Requests</strong>) and approves or rejects. An approval is good for <strong>one</strong> import or export within 24 hours.</li>
+    <li>Import: <strong>Download Template</strong>, fill it, upload (.xlsx, up to 5 MB, a limited number of rows). Contact Name and Mobile columns are required; mobiles that are leads already are reported.</li>
+    <li>Export: an Excel file of the leads the person may see.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A salesperson cannot see another salesperson's lead.</li>
+    <li>A non-administrator exports once after approval; a second export needs a new request.</li>
+    <li>Import a file without the Mobile column: refused with the reason.</li>
+  </ul></div>
+</section>
+
+<section id="crm-lead" data-app="CRM">
+  <h2>45. A lead: form, follow-ups, status</h2>
+  <h3>New lead</h3>
+  <p class="where">CRM › Leads › New (<code>/crm/leads/new</code>)</p>
+  <p>Contact: name and mobile (10 digits) required, e-mail, address, city, state, PIN, landmark. Requirement: lead date, source, products of interest with quantity, estimated quantity, expected purchase, priority (Low, Medium, High), owner (Me or another member), model / requirement, remarks. The lead gets a number LD-0001 per company.</p>
+  <h3>Lead page</h3>
+  <ul>
+    <li><strong>Add follow-up</strong>: when, type (Phone Call, Meeting, Site Visit, WhatsApp, Email, Other), notes, next follow-up date and next action.</li>
+    <li><strong>Change status</strong> with a note. <strong>Mark lost</strong>: the lost reason is required. <strong>Reopen</strong> a lost lead.</li>
+    <li><strong>Reassign</strong> to a new owner (manager).</li>
+    <li><strong>New quotation</strong> and the list of the lead's quotations (date, valid until, taxable, total, status).</li>
+    <li><strong>Convert to sales order</strong> (next sections).</li>
+    <li><strong>Timeline</strong>: every follow-up, status change and reassignment, with who and when.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Mark lost without a reason: refused.</li>
+    <li>Reassign: the new owner sees the lead; the timeline shows the change.</li>
+  </ul></div>
+</section>
+
+<section id="crm-quotation" data-app="CRM">
+  <h2>46. Quotations from a lead</h2>
+  <p>The quotation screen is the one described under Sales › Quotations. From a lead it starts with the lead as the customer; saving it links the lead to its customer in the customer master and moves the lead to Quotation. CRM › Quotations lists the quotations with lead / owner, total, status and age.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Save a quotation from a lead: the lead shows it and the customer appears in Sales › Customers.</li>
+  </ul></div>
+</section>
+
+<section id="crm-convert" data-app="CRM">
+  <h2>47. Converting a lead to a sales order</h2>
+  <ol class="steps">
+    <li>Only a lead in <strong>Quotation</strong> or <strong>Negotiation</strong> can be converted, and its quotation must be marked <strong>Sent</strong>.</li>
+    <li><strong>Convert to sales order</strong>: pick the quotation (revision), order date, payment mode, comments / delivery instructions; lines can be checked.</li>
+    <li>The customer is found by mobile; if there is none, a new customer is made from the lead.</li>
+    <li>Confirm: a sales order is made with status <strong>Sales Confirmed</strong> ("Converted to sales order SO-…") and the lead becomes Converted.</li>
+    <li>While converting, the lead is locked. If it is not known whether the order was made, the lead waits for a manager: <strong>Link existing order</strong> (order number) or <strong>Cancel convert</strong>.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Convert a lead whose quotation is a draft: "Mark the quotation as sent first".</li>
+    <li>Pressing Convert twice at the same moment makes only one order.</li>
+    <li>The order appears in Sales Orders as Sales Confirmed.</li>
+  </ul></div>
+</section>
+
+<section id="crm-reports" data-app="CRM">
+  <h2>48. CRM Reports</h2>
+  <table>
+    <tr><th>Report</th><th>Shows</th></tr>
+    <tr><td>Leads &amp; follow-ups</td><td>Follow-ups of the period: date, lead, type, notes, next action.</td></tr>
+    <tr><td>Sales conversion</td><td>Leads and converted, by source, owner or month.</td></tr>
+    <tr><td>Pipeline</td><td>Open leads by stage, average days in stage.</td></tr>
+    <tr><td>Source performance</td><td>Leads, converted, lost and conversion % per source.</td></tr>
+    <tr><td>Team performance</td><td>Per owner: leads, converted, lost, converted value. A member sees only their own follow-ups.</td></tr>
+    <tr><td>Lost reasons</td><td>Lost leads by reason, quotation value lost.</td></tr>
+    <tr><td>Quotation register</td><td>Quotations of the period (opens Sales › Quotation Register).</td></tr>
+  </table>
+  <p>Filters: From and To (From not after To), owner. Excel and PDF.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>From after To: "The From date is after the To date".</li>
+    <li>A salesperson's team report shows only their own numbers.</li>
+  </ul></div>
+</section>
+
+<section id="crm-settings" data-app="CRM">
+  <h2>49. CRM Settings</h2>
+  <p class="where">CRM › CRM Settings (<code>/crm/settings</code>)</p>
+  <ul>
+    <li><strong>Team</strong>: add a person of the company to the sales team; tick <strong>Manager</strong> for a CRM manager (sees the whole team); active.</li>
+    <li><strong>Lead sources</strong>: where a lead came from (editable list, order).</li>
+    <li><strong>Lost reasons</strong>: one is asked when a lead is marked lost.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A new source is offered on the lead form; an inactive one is not.</li>
+  </ul></div>
+</section>
+
+<!-- ═══════════════════════════ JOB CONSULTANCY ═══════════════════════════ -->
+
+<section id="jc-dashboard" data-app="Job Consultancy">
+  <h2>50. Consultancy Dashboard</h2>
+  <p class="where">Job Consultancy › Consultancy Dashboard (<code>/consultancy/dashboard</code>)</p>
+  <ul>
+    <li><strong>Needs your attention</strong>: jobs returned by Encryptz, open jobs past the closing date, overdue fees, guarantees ending soon, interviews today or tomorrow, applicants waiting for a decision, jobs closing soon, jobs with no applicants, unread messages.</li>
+    <li><strong>At a glance</strong>, hiring pipeline, open jobs, latest applicants, upcoming interviews (next 30 days), fees.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>An interview tomorrow shows under Needs your attention.</li>
+  </ul></div>
+</section>
+
+<section id="jc-postings" data-app="Job Consultancy">
+  <h2>51. Job Postings and applicants</h2>
+  <p class="where">Job Consultancy › Job Postings (<code>/consultancy/postings</code>)</p>
+  <div class="flow"><span>Draft</span><b>→</b><span>InReview</span><b>→</b><span>Open</span><b>→</b><span>Closed</span></div>
+  <h3>A job</h3>
+  <ol class="steps">
+    <li><strong>New job</strong>: title, city and description (required), closing date, type of employment (Full-time, Part-time, Contract, Internship), working mode (On-site, Remote, Hybrid), experience from–to (0 to 60 years; from not more than to), salary from–to per month (optional), client (only the company sees it; people see the company's name), skills (comma separated).</li>
+    <li>Save as a draft, or <strong>Send for review</strong>: Encryptz staff check it. Approved: <strong>Open</strong>, people find it, with the Verified tick. Returned: back to Draft with the reason ("Returned by Encryptz: …").</li>
+    <li>Changing an open job sends it to review again; its applications stay.</li>
+    <li><strong>Share</strong> copies the public link. <strong>Close</strong>: no more applications, the applications stay. <strong>Reopen</strong>. <strong>Remove</strong> a draft.</li>
+  </ol>
+  <p class="muted">A company may have at most 100 jobs that are not closed.</p>
+  <h3>Applicants</h3>
+  <div class="flow"><span>Applied</span><b>→</b><span>Shortlisted</span><b>→</b><span>Hired</span></div>
+  <ul>
+    <li>View the profile and resume (the person sees which company viewed it), message, shortlist.</li>
+    <li><strong>Interview</strong>: date and time still to come, how (In person: address; Video: link starting with https://; Phone), note. Setting one shortlists a new applicant; move it or <strong>Call off</strong>. The person is told.</li>
+    <li><strong>Reject</strong>: a reason is required (at least 20 characters); the person reads it.</li>
+    <li><strong>Record placement</strong> for a hired applicant.</li>
+    <li><strong>Suitable candidates</strong>: Job Portal people who match the job; invite them to apply.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A job sent for review is not found by people until approved.</li>
+    <li>Experience from 5 to 2: refused.</li>
+    <li>Reject with a 10-character reason: refused.</li>
+    <li>A video interview with an http:// link: refused.</li>
+  </ul></div>
+</section>
+
+<section id="jc-candidates" data-app="Job Consultancy">
+  <h2>52. Candidates</h2>
+  <p class="where">Job Consultancy › Candidates (<code>/consultancy/candidates</code>)</p>
+  <ul>
+    <li><strong>Search all</strong>: Job Portal people who let employers find them, and the company's own candidates (marked "Your candidate"). Words: all words or any word. Filters: skills (any or all), Verified by Encryptz, has a resume, city, experience.</li>
+    <li>Open a candidate: looking for, about, experience, education, skills, certificates, resume.</li>
+    <li><strong>My pool</strong>: candidates the company keeps, with a <strong>stage</strong> (New, Contacted, Interview, Placed, Not suitable) and a note only the company sees (up to 1,000 characters). Remove from the pool (the note goes too).</li>
+    <li><strong>Invite to a job</strong>: one of the company's open jobs and an optional message (up to 500 characters).</li>
+    <li><strong>Message</strong>, <strong>Record a placement</strong>.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A person who hid their profile is not found.</li>
+    <li>Company A's pool notes are never seen by company B.</li>
+  </ul></div>
+</section>
+
+<section id="jc-own" data-app="Job Consultancy">
+  <h2>53. Our Candidates</h2>
+  <p class="where">Job Consultancy › Our Candidates (<code>/consultancy/our-candidates</code>)</p>
+  <p>People the company met outside Job Portal (walk-ins, referrals, CVs by e-mail). Only this company sees them; they are never on Job Portal.</p>
+  <ul>
+    <li><strong>Add candidate</strong>: full name (required), e-mail or phone (one of them required), headline, city, experience (0 to 60 years), skills, looking for, where you met them (Walk-in, Referral, Job board, Social media, E-mail, Other), stage, notes, resume (PDF or Word, up to 5 MB).</li>
+    <li><strong>No duplicates</strong>: one candidate per e-mail and per phone (last 10 digits). "You already have this candidate: … has the same phone number".</li>
+    <li>Edit, open the resume, remove (the resume goes too).</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Add a candidate with the phone of an existing one in another format: refused as a duplicate.</li>
+    <li>The candidate appears in Candidates › Search all, marked "Your candidate".</li>
+  </ul></div>
+</section>
+
+<section id="jc-messages" data-app="Job Consultancy">
+  <h2>54. Messages</h2>
+  <p class="where">Job Consultancy › Messages (<code>/consultancy/messages</code>)</p>
+  <ul>
+    <li>One conversation per person. The company can start one with a person who lets employers find them or who applied to its jobs.</li>
+    <li>A message is text up to 2,000 characters and may carry a job card. Search messages.</li>
+    <li>If the person blocked the company, it cannot write until the person writes again.</li>
+    <li>Limits: a company starts at most 200 conversations a day and sends at most 300 messages an hour.</li>
+    <li>Members who may open Job Consultancy are told of new messages (bell).</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A message of 2,001 characters is refused.</li>
+    <li>A reply from the person shows as unread for the company.</li>
+  </ul></div>
+</section>
+
+<section id="jc-clients" data-app="Job Consultancy">
+  <h2>55. Clients</h2>
+  <p class="where">Job Consultancy › Clients (<code>/consultancy/clients</code>)</p>
+  <p>The companies the consultancy recruits for: name (required), contact person, industry, phone, e-mail, city, notes, active. Search; <strong>Show inactive</strong>. Remove a client: its jobs stay, without the client. A job's client is never shown to candidates.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>An invalid e-mail or phone is refused.</li>
+    <li>The public job page never shows the client's name.</li>
+  </ul></div>
+</section>
+
+<section id="jc-placements" data-app="Job Consultancy">
+  <h2>56. Placements</h2>
+  <p class="where">Job Consultancy › Placements (<code>/consultancy/placements</code>)</p>
+  <ul>
+    <li><strong>New placement</strong>: candidate (linked to the Job Portal profile), client, job posting, job title and joining date (required), CTC per year, fee, fee status (<strong>Pending</strong>, <strong>Invoiced</strong>, <strong>Paid</strong>), replacement guarantee until (not before the joining date), notes.</li>
+    <li>Filter All / Invoiced / Paid; change the fee status; edit, remove.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Guarantee before the joining date: refused.</li>
+    <li>Mark a fee Paid: the dashboard and Fees outstanding no longer count it.</li>
+  </ul></div>
+</section>
+
+<section id="jc-reports" data-app="Job Consultancy">
+  <h2>57. Consultancy Reports</h2>
+  <table>
+    <tr><th>Report</th><th>Shows</th></tr>
+    <tr><td>Job performance</td><td>Every job: applicants, waiting, shortlisted, hired, rejected, hire rate, suitable, days open.</td></tr>
+    <tr><td>Client performance</td><td>Clients by fees: open jobs, placements, fees paid, outstanding.</td></tr>
+    <tr><td>Placement register</td><td>By joining date: candidate, job, client, CTC, fee, fee status, guarantee.</td></tr>
+    <tr><td>Fees outstanding</td><td>Oldest first; overdue means unpaid long after joining.</td></tr>
+    <tr><td>Guarantee tracker</td><td>Placements still under guarantee, the first to end on top, days left.</td></tr>
+    <tr><td>Candidate sources</td><td>Own candidates by where they were met: new, contacted, interview, placed.</td></tr>
+  </table>
+  <p>Excel and PDF on every report.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A placement joined last month appears in the register for last month.</li>
+  </ul></div>
+</section>
+
+<!-- ═══════════════════════════════ JOB PORTAL ═══════════════════════════════ -->
+
+<section id="jp-dashboard" data-app="Job Portal">
+  <h2>58. Job Portal dashboard</h2>
+  <p class="where">Workspace page → Personal → Job Portal (<code>/apps/jobs</code>)</p>
+  <ul>
+    <li><strong>Profile strength</strong>: what is still missing (name and headline, at least 3 skills, date of birth (needed to apply), work experience) and whether employers can find the person.</li>
+    <li><strong>Your applications</strong> and where they stand; <strong>Recommended for you</strong> (jobs matching the preferences); <strong>Recent activity</strong>; <strong>Messages</strong>; <strong>Who viewed your profile</strong> (the company and the job, never the person who looked).</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A profile with 2 skills shows "Add at least 3 skills (2 so far)".</li>
+  </ul></div>
+</section>
+
+<section id="jp-profile" data-app="Job Portal">
+  <h2>59. Profile and resume</h2>
+  <p class="where">Job Portal › Profile (<code>/apps/jobs/profile</code>)</p>
+  <ul>
+    <li>Photo (JPG or PNG), full name, headline, about you, city, <strong>date of birth</strong> (at least 14 years; shows the age, never on the shared link), contact e-mail and phone.</li>
+    <li><strong>Job preferences</strong>: up to 10 preferred jobs and 10 locations, working mode, expected CTC (yearly).</li>
+    <li><strong>Experience</strong>: organisation, title, started and ended (YYYY-MM) or "I work here now", what you did. <strong>Education</strong>: institution, course, field, years.</li>
+    <li><strong>Skills</strong> from the skill catalogue, with sub-skills and an optional proof link (https://).</li>
+    <li><strong>Certificates</strong>: title, issued by, issued on, file (PDF, JPG or PNG, up to 5 MB). A certificate with a file waits for Encryptz to verify it (Uploaded → Verified or Rejected with a note). Changing it sends it back to Uploaded.</li>
+    <li><strong>Resume</strong>: PDF, DOC or DOCX. <strong>Print resume / PDF</strong> builds one from the profile.</li>
+    <li>Interests and hobbies (up to 15 each), up to 10 links.</li>
+    <li><strong>Let employers find you</strong>: needs a name and a headline. When off, companies cannot find the profile.</li>
+    <li><strong>Verified tick</strong>: Encryptz can verify the person; changing the name or the date of birth takes the tick away.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Upload a resume as .txt: refused.</li>
+    <li>Edit a verified certificate: it goes back to waiting.</li>
+    <li>Switch "find you" off: the person disappears from Job Consultancy search.</li>
+  </ul></div>
+</section>
+
+<section id="jp-jobs" data-app="Job Portal">
+  <h2>60. Finding and applying for jobs</h2>
+  <p class="where">Job Portal › Jobs, Saved, Applications; a job page <code>/apps/jobs/job/&lt;id&gt;</code></p>
+  <div class="flow"><span>Applied</span><b>→</b><span>Shortlisted</span><b>→</b><span>Hired</span></div>
+  <p class="muted">Or Rejected (with the company's reason), or Withdrawn by the person.</p>
+  <ol class="steps">
+    <li>Search by job title, skill or company, city, type of employment and working mode; sort <strong>Best match</strong> or <strong>Newest</strong>.</li>
+    <li>Open a job: description, skills needed, details, similar jobs. <strong>Save</strong> it, <strong>Share</strong> it, <strong>Message the company</strong>.</li>
+    <li><strong>Apply</strong> with an optional note (up to 1,000 characters). Applying needs a name, a headline and a date of birth. "You have already applied" for a second time.</li>
+    <li>Follow it under Applications: interview details, the rejection reason. <strong>Withdraw</strong> (asked first): the company no longer sees the profile.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Apply without a date of birth: refused with what to add.</li>
+    <li>A closed job says "No longer takes applications".</li>
+    <li>Withdraw: the application disappears from the company's applicants.</li>
+  </ul></div>
+</section>
+
+<section id="jp-messages" data-app="Job Portal">
+  <h2>61. Messages and notifications</h2>
+  <ul>
+    <li><strong>Messages</strong> (<code>/apps/jobs/messages</code>): one conversation per company; up to 2,000 characters; <strong>Block</strong> a company (it cannot write until the person writes again). A person starts at most 20 conversations a day and sends at most 60 messages an hour.</li>
+    <li><strong>Notifications</strong> (<code>/apps/jobs/notifications</code>): shortlisted, rejected, hired, interview set or called off, job closed, certificate verified or not, verified tick. They name the company and the job, never who in the company did it.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Block a company: its next message is refused until the person writes.</li>
+    <li>Shortlisting an application creates a notification for the person.</li>
+  </ul></div>
+</section>
+
+<section id="jp-public" data-app="Job Portal">
+  <h2>62. Public job pages and profile link</h2>
+  <ul>
+    <li><strong>Public jobs</strong> (<code>/jobs</code>): anyone can search open jobs by skill, title and city, see the details and apply (signing in or registering first).</li>
+    <li><strong>Public job page</strong>: a closed job says it is no longer open and offers the open jobs.</li>
+    <li><strong>First page</strong> (plain <code>/jobs</code>): under the search bar it lists the <strong>Latest jobs</strong> (the ten newest) and <strong>Browse jobs</strong> links: by city (the cities of the newest jobs) and by type (Full-time, Part-time, Contract, Internship, Remote).</li>
+    <li><strong>Search engines</strong>: every job page, search page and the first page carry a title, description, preview card (WhatsApp, LinkedIn) and job data for Google for Jobs. <code>/sitemap.xml</code> lists the first page, a "Jobs in &lt;city&gt;" page for every city with open jobs, and every open job. A closed job answers "not found" so search engines drop it.</li>
+    <li><strong>Own address</strong> (for example careers.encryptz.in): set by the server team with two settings of the page server, the site address and "job pages on their own address". Then the job pages opened on any other address move to the own address, and its home opens the job search. Off unless set.</li>
+    <li><strong>Telling Google</strong> (Google for Jobs): every 15 minutes the system compares the open jobs with what it last told Google. A new or changed job is told "updated"; a job that was closed, passed its last date or was removed is told "deleted", so it leaves Google within hours instead of days. At most 180 notices a day (Google's limit is 200); what is left goes the next day. It runs only after the server team gives the API a Google service-account key and the site address, and the key is an owner of the site in Google Search Console. Off unless set.</li>
+    <li><strong>Profile link</strong> (<code>/p/&lt;code&gt;</code>): the person switches it on in the profile and copies it. It shows name, headline, summary, city, Verified tick, photo, experience, education, skills, certificate titles and links; <strong>never</strong> the e-mail, phone, date of birth, resume, certificate files or expected CTC. Switched off, the link says "This profile is not shared". Switched on again, the same link works.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Open <code>/jobs</code> signed out: Latest jobs and Browse jobs links show; each link opens the right job or search.</li>
+    <li>Open <code>/sitemap.xml</code>: it lists the city pages and the open jobs; a closed job is not listed.</li>
+    <li>Paste a job link into Google's Rich Results Test: a valid Job posting is found.</li>
+    <li>With Google set up: publish a job; within about 15 minutes Search Console (URL inspection) shows the page as submitted. Close the job; the next round tells Google it is gone.</li>
+    <li>With the own address switched on: <code>/jobs</code> on the main address moves to the own address; the own address's home opens the job search.</li>
+    <li>Open a shared profile signed out: no phone, e-mail or date of birth is shown.</li>
+    <li>Switch the link off: the page says it is not shared.</li>
+  </ul></div>
+</section>
+
+<!-- ═════════════════════════════════ WALLET ═════════════════════════════════ -->
+
+<section id="wallet" data-app="Wallet">
+  <h2>63. Wallet: credits and invites</h2>
+  <p class="where">Workspace page → Personal → Wallet (<code>/apps/wallet</code>); the balance also shows as a chip in the header</p>
+  <ul>
+    <li><strong>Invite a friend</strong>: a personal invite link (<code>/register?inv=…</code>) to copy or share, or an e-mail invite (<strong>Send</strong>; <strong>Resend</strong> if the mail failed). One invite per e-mail.</li>
+    <li><strong>Credits</strong>: a new person gets the <strong>welcome credits</strong> once the profile has a name and a mobile; the inviter gets the <strong>referral credits</strong> when the friend is onboarded. Amounts are platform settings; 0 switches a reward off.</li>
+    <li><strong>My invites</strong>: Sent → Joined → Credited. <strong>History</strong>: every credit (Newer / Older). The ledger is never changed, only added to.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Invite the same e-mail twice: "You already invited this person".</li>
+    <li>A friend who registers with the link and adds a name and mobile pays the inviter once.</li>
+  </ul></div>
+</section>
+
+<!-- ═══════════════════════════ PLATFORM CONSOLE ═══════════════════════════ -->
+
+<section id="pc-signin" data-app="Platform console">
+  <h2>64. Platform console: sign in and security</h2>
+  <ol class="steps">
+    <li><strong>Sign in</strong> at <code>/platform</code>: e-mail and password, then a 6-digit code e-mailed to the user. Company logins cannot open the console, and a console login cannot open a company.</li>
+    <li>New staff get an invite link; <strong>Set or reset password</strong> e-mails a single-use link.</li>
+    <li>The sidebar shows only the sections the user's <strong>permissions</strong> allow (an administrator has all).</li>
+    <li>Sensitive actions (database connections, database servers, settings, suspending a company, platform users) ask for a <strong>fresh e-mail code</strong> (step-up) before they run.</li>
+    <li>Everything done is written to the <strong>Audit log</strong> (who, what, which company, before and after; secrets masked). The log cannot be changed or deleted.</li>
+    <li><strong>My account</strong>: name, password.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A wrong e-mail code does not sign in.</li>
+    <li>Saving a setting asks for the e-mail code; cancelling the code does not save.</li>
+    <li>Every save appears in the Audit log with the user's name.</li>
+  </ul></div>
+</section>
+
+<section id="pc-sections" data-app="Platform console">
+  <h2>65. Platform console: sections</h2>
+  <table>
+    <tr><th>Section</th><th>Permission</th><th>What it does</th></tr>
+    <tr><td>Tenants (companies)</td><td>tenants.view / create / edit / suspend</td><td>Every company, its database set-up and whether it is active. Create, edit, suspend (users cannot sign in), <strong>Retry</strong> a failed database build. <strong>Administrators</strong>: add a registered person (by e-mail or Individual ID) with a role, make or unmake administrator (one always stays). <strong>Modules</strong>: switch applications on or off for the company.</td></tr>
+    <tr><td>Company databases</td><td>tenants.database</td><td>Where each company's database is (server, database, login, options); test the connection.</td></tr>
+    <tr><td>Branches, Branch access, Module access</td><td>tenants.edit</td><td>Branches of a company; which members may use each branch (administrators always have all); which members may open which application.</td></tr>
+    <tr><td>Applications</td><td>plans.manage</td><td>The applications: name, key, type (Commercial or Personal), family, icon, order, route (a personal app needs one before release), description, <strong>Released</strong> (clear it to show "Coming soon"), <strong>Active</strong> (clear it to hide it from everyone).</td></tr>
+    <tr><td>Menus</td><td>menus.manage</td><td>The sidebar tree: menu name, parent, path, icon, order, application, active.</td></tr>
+    <tr><td>Verification</td><td>verification.review</td><td>See the next section.</td></tr>
+    <tr><td>Login ads</td><td>ads.manage</td><td>Slides on the sign-in pages: image (up to 2 MB), tag, headline, short text, button text and link (http:// or https://), show from / until, active, order. They show only in the slide area and never block the form.</td></tr>
+    <tr><td>Database servers</td><td>dbservers.manage</td><td>SQL Servers on which company databases are created; one is the default for new companies. "Connected. This login can create databases" when the test passes.</td></tr>
+    <tr><td>Settings</td><td>settings.manage</td><td>Public URL, mail server (SMTP; for Gmail an app password, stored encrypted and never shown again), companies a user may create, welcome and referral credits, lookup source database (leave empty).</td></tr>
+    <tr><td>Platform users</td><td>platformusers.manage</td><td>Staff of the console and their permissions; old Platform Admin administrators were copied in with the same e-mail and password.</td></tr>
+    <tr><td>Audit log</td><td>audit.view</td><td>Everything done in the console.</td></tr>
+    <tr><td>Documentation</td><td>any platform user</td><td>This document and the database schema.</td></tr>
+  </table>
+  <div class="note">The old Platform Admin (Operations › Settings › Platform Admin, opened with a 4-digit access code) still works while it is switched on (default). It will be switched off once everyone uses the console.</div>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A platform user with only tenants.view sees Tenants but cannot save; Settings is not in the sidebar.</li>
+    <li>Clear Released on an application: companies see it as "Coming soon".</li>
+    <li>A login ad with an end date in the past is not shown on the sign-in page.</li>
+  </ul></div>
+</section>
+
+<section id="pc-verification" data-app="Platform console">
+  <h2>66. Platform console: verification</h2>
+  <ul>
+    <li><strong>Certificates</strong>: open the file; <strong>Verified</strong>, or <strong>Not verified</strong> with the reason (up to 500 characters), for example "The name on the file is another person". The person is told.</li>
+    <li><strong>Job postings</strong>: approve (the job opens with the Verified tick) or return it to the company with the reason to correct.</li>
+    <li><strong>People</strong>: <strong>Verify person</strong>, or <strong>Take the tick away</strong> with a reason the person reads. Filter not verified / verified / all.</li>
+    <li><strong>Rejections</strong>: every applicant rejection by companies, with the reason and the skills the job asked for.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Return a job without a reason: refused.</li>
+    <li>Verify a certificate: the badge shows on the person's profile.</li>
+  </ul></div>
+</section>
+
+<section id="pc-docs" data-app="Platform console">
+  <h2>67. Platform console: documentation</h2>
+  <p class="where">Platform console › Documentation (<code>/platform/docs</code>), for every platform user</p>
+  <ul>
+    <li><strong>System workflow</strong> (this document): tabs at the top list the topics of one application (All, General, Operations, Sales, Supply Chain, CRM, Job Consultancy, Job Portal, Wallet, Platform console; the number is how many topics match).</li>
+    <li>Each topic, and each part of it, opens and folds by clicking its heading; <strong>Expand all</strong> and <strong>Collapse all</strong> do it for every topic.</li>
+    <li>Topics are listed on the left: type in <strong>Search topics</strong> to see only the topics that mention the words (hits are highlighted), or pick one topic to read it alone. <strong>Download</strong> saves the document.</li>
+    <li><strong>Full screen</strong> hides the console around it; Esc returns.</li>
+    <li><strong>Database schema</strong>: every table and column of the three databases, searchable; download the Excel workbook.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>The Operations tab lists only Operations topics; topics open folded, Expand all opens them, clicking a heading folds it again.</li>
+    <li>Searching "invoice" lists only the topics that mention it, with the word highlighted; picking a topic shows only that topic; Full screen covers the console and Esc leaves it.</li>
+  </ul></div>
+</section>
+
+<!-- ═══════════════════════════════ GENERAL ═══════════════════════════════ -->
+
+<section id="rules" data-app="General">
+  <h2>68. Rules every feature follows</h2>
+  <ul>
+    <li><strong>Tenancy</strong>: every business row carries CompanyId (and ProjectId / LocationId in the company database). Every query filters on them; a user never sees another company's data.</li>
+    <li><strong>Branches</strong>: data entered in a branch belongs to that branch; access to branches is per member.</li>
+    <li><strong>Live clients first</strong>: database changes only add (new tables, columns, procedures); new behaviour is off by default; nobody is signed out by a release.</li>
+    <li><strong>Security</strong>: passwords and codes are stored only as hashes; secrets are encrypted; public links carry random codes; sensitive platform actions need a fresh code and are audited.</li>
+    <li><strong>Phones</strong>: work orders, the customer portal and the quick-complaint page fit a 390px phone.</li>
+    <li><strong>Times</strong> are India time.</li>
+    <li><strong>Documentation</strong>: every change updates this document and, for database changes, the database schema, in the same commit.</li>
+  </ul>
+</section>
+
+<section id="changelog" data-app="General">
+  <h2>69. Change log</h2>
+  <table>
+    <tr><th>Date</th><th>Change</th></tr>
+    <tr><td>2026-12-05</td><td>First version: every module, the platform console (with the old Platform Admin moved into it) and the rules.</td></tr>
+    <tr><td>2026-12-05</td><td>Platform console, Documentation: topic search with highlighted hits, read one topic at a time, full screen.</td></tr>
+    <tr><td>2026-12-05</td><td>Platform console, Documentation: application tabs, topics and their parts fold and open, Expand all / Collapse all.</td></tr>
+    <tr><td>2026-12-05</td><td>Whole document rewritten in detail, following the sidebar of every application menu by menu: General (12 topics), Operations (19), Sales (6), Supply Chain (7), CRM (7), Job Consultancy (8), Job Portal (5), Wallet, Platform console (4). Tabs now use the real application names (Operations, Supply Chain, Job Consultancy, Wallet).</td></tr>
+    <tr><td>2026-12-06</td><td>Public job pages: Latest jobs and Browse jobs (city, type) on the first page, city pages in the sitemap, richer preview cards and search data, and an optional own address for the job pages (careers.encryptz.in).</td></tr>
+    <tr><td>2026-12-06</td><td>Public job pages: new, changed and closed jobs are told to Google (Indexing API) every 15 minutes, within the daily limit. Off until a Google key is set.</td></tr>
+  </table>
+</section>
+
+<footer>Kept in git at docs/System-Workflow.html. Shown in the platform console under Documentation.</footer>
+</div>
+</body>
+</html>

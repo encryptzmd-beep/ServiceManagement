@@ -29,11 +29,14 @@ namespace EncryptzAPI.Controllers
         /// <summary>A login ad image of at most 2 MB plus the form fields.</summary>
         private const long LoginAdUploadLimit = 2_621_440;
 
-        public PlatformController(IPlatformService service, IPlatformUnlockService unlock, ILoginAdService loginAds)
+        private readonly bool _legacyOn;
+
+        public PlatformController(IPlatformService service, IPlatformUnlockService unlock, ILoginAdService loginAds, IConfiguration configuration)
         {
             _service = service;
             _unlock = unlock;
             _loginAds = loginAds;
+            _legacyOn = LegacyPlatformAdmin.IsOn(configuration);
         }
 
         // ── ACCESS CODE (the only endpoints that work while the screen is locked) ──
@@ -293,7 +296,8 @@ namespace EncryptzAPI.Controllers
             {
                 UserId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0"),
                 UserName = User.FindFirst(ClaimTypes.Name)?.Value ?? "",
-                IsPlatformAdmin = User.FindFirst("PlatformAdmin")?.Value == "true",
+                // switched off after the cutover: platform work is done in the platform console (api/sa/admin)
+                IsPlatformAdmin = _legacyOn && User.FindFirst("PlatformAdmin")?.Value == "true",
                 // the role claim of a company token is the role IN that company
                 IsCompanyAdmin = companyId > 0 && (User.IsInRole("Admin") || User.IsInRole("CompanyAdmin")),
                 CompanyId = companyId

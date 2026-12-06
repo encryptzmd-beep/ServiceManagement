@@ -13,6 +13,30 @@ namespace EncryptzBL.DTO_s
         public bool IsCompanyAdmin { get; set; }
         public int CompanyId { get; set; }
 
+        /// <summary>
+        /// The platform console user behind the call (0 = a main-database user). Such a caller has
+        /// no row in dbo.Users, so <see cref="UserId"/> is 0 and the "changed by" columns get NULL;
+        /// who did it is in dbo.PlatformAuditLog.
+        /// </summary>
+        public int PlatformUserId { get; set; }
+
+        /// <summary>
+        /// The value for a "changed by" column (most reference dbo.Users): the main-database user,
+        /// or NULL when there is none. 0 would break the foreign key.
+        /// </summary>
+        public object? AuditUserId => UserId > 0 ? UserId : null;
+
+        /// <summary>A platform console user, who may manage every company (permissions are checked by the console).</summary>
+        public static PlatformActor ForConsole(int platformUserId, string name) => new()
+        {
+            UserId = 0,
+            UserName = name ?? "",
+            IsPlatformAdmin = true,
+            IsCompanyAdmin = false,
+            CompanyId = 0,
+            PlatformUserId = platformUserId
+        };
+
         public bool CanManageCompany(int companyId)
             => IsPlatformAdmin || (IsCompanyAdmin && companyId > 0 && companyId == CompanyId);
     }

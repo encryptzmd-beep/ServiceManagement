@@ -3,7 +3,7 @@ import { Component, OnInit, computed, effect, inject, signal, untracked } from '
 import { CommonModule } from '@angular/common';
 import { Subscription, finalize } from 'rxjs';
 import { FormsModule } from '@angular/forms';
-import { AuthService } from '../../Auth/auth-service';
+import { PLATFORM_ADMIN_CONTEXT } from '../../Services/platform-admin-context';
 import {
   Branch,
   BranchAccess,
@@ -32,6 +32,21 @@ import { ScrollIntoViewOn } from '../shared/scroll-into-view';
 import { EscapeClose } from '../shared/escape-close';
 
 type Tab = PlatformTab;
+
+/** What each section is, as the platform console shows it above the section. */
+const SECTION_TEXT: Partial<Record<Tab, { title: string; help: string }>> = {
+  companies: { title: 'Tenants', help: 'Every company on the platform, its database set-up and whether it is active.' },
+  projects: { title: 'Company databases', help: 'Where each company is stored, and the connection to it.' },
+  locations: { title: 'Branches', help: 'The branches of a company.' },
+  branchAccess: { title: 'Branch access', help: 'Which branches each member of a company may work in.' },
+  access: { title: 'Module access', help: 'The applications a company has, and who may open each one.' },
+  applications: { title: 'Applications', help: 'The catalogue of applications companies can use.' },
+  verification: { title: 'Verification', help: 'Certificates, job postings and people waiting to be checked.' },
+  servers: { title: 'Database servers', help: 'The SQL servers new company databases are created on.' },
+  settings: { title: 'Platform settings', help: 'Mail, links, limits and credits of the whole platform.' },
+  loginAds: { title: 'Login ads', help: 'The slides of the sign-in and register pages.' },
+  menus: { title: 'Menus', help: 'The menu tree of the company application.' },
+};
 const SECTION_TABS: Tab[] = ['companies', 'applications', 'verification', 'projects', 'locations', 'branchAccess', 'access', 'menus', 'servers', 'settings', 'loginAds', 'admins'];
 
 /**
@@ -49,12 +64,19 @@ const SECTION_TABS: Tab[] = ['companies', 'applications', 'verification', 'proje
 })
 export class PlatformAdminComponent implements OnInit {
   private api = inject(PlatformService);
-  private auth = inject(AuthService);
+  /** Where the screen runs: the old place (company login) or the platform console. */
+  private ctx = inject(PLATFORM_ADMIN_CONTEXT);
+  /** Inside the platform console: no access code, sections by platform permission. */
+  readonly console = this.ctx.console;
 
   private nav = inject(PlatformNavService);
   private router = inject(Router);
 
-  isPlatformAdmin = computed(() => !!this.auth.currentUser()?.isPlatformAdmin);
+  isPlatformAdmin = computed(() => this.ctx.isPlatformAdmin());
+
+  /** Title and line under it of the open section, in the platform console (one section per menu item). */
+  sectionTitle = computed(() => SECTION_TEXT[this.tab()]?.title ?? 'Platform Admin');
+  sectionHelp = computed(() => SECTION_TEXT[this.tab()]?.help ?? '');
   /** The sidebar lists the sections: the tabs of this screen are hidden. */
   sectionsInSidebar = this.nav.inSidebar;
 
@@ -222,8 +244,15 @@ export class PlatformAdminComponent implements OnInit {
 
   private open(): void {
     this.unlocked.set(true);
-    this.loadCompanies();
-    this.loadProjects();
+    if (!this.ctx.canOpen(this.nav.tab())) {
+      const first = SECTION_TABS.find(t => this.ctx.canOpen(t));
+      if (first) this.nav.tab.set(first);
+    }
+    // the company lists feed most sections; a console user without tenants.view works without them
+    if (this.ctx.canOpen('companies')) {
+      this.loadCompanies();
+      this.loadProjects();
+    }
     if (this.nav.tab() !== this.tab()) this.setTab(this.nav.tab());
     // the list was cleared when the screen locked: read it again
     else if (this.tab() === 'applications') this.loadApplications();
@@ -319,6 +348,7 @@ export class PlatformAdminComponent implements OnInit {
 
   setTab(tab: Tab): void {
     if ((tab === 'servers' || tab === 'settings' || tab === 'applications' || tab === 'verification' || tab === 'loginAds' || tab === 'admins') && !this.isPlatformAdmin()) return;
+    if (!this.ctx.canOpen(tab)) return;
     if (tab !== this.tab()) { this.closeForms(); this.cancelServersLoad(); this.cancelSettingsLoad(); this.cancelApplicationsLoad(); }
     this.tab.set(tab);
     this.nav.tab.set(tab);
@@ -335,7 +365,7 @@ export class PlatformAdminComponent implements OnInit {
       // default to the project the admin is working in, else the first one
       if (!this.selectedProjectId()) {
         // a "project" is the company's database: its id is the company id
-        const current = this.auth.selectedCompanyId();
+        const current = this.ctx.selectedCompanyId();
         const match = this.projects().find(p => p.projectId === current) ?? this.projects()[0];
         if (match) this.selectedProjectId.set(match.projectId);
       }
@@ -1175,7 +1205,7 @@ export class PlatformAdminComponent implements OnInit {
     if (this.retryingCompany() !== null) return;
 
     this.retryingCompany.set(company.companyId);
-    this.auth.retryProvision(company.companyId).subscribe({
+    this.ctx.retryProvision(company.companyId).subscribe({
       next: res => {
         this.retryingCompany.set(null);
         this.notify(res.message, res.success);

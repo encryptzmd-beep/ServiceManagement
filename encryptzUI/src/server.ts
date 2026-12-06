@@ -20,6 +20,10 @@ import { jobPath } from './app/Encryptz/Services/public-jobs-service';
  *                     addresses in the sitemap and the canonical links. Set it in production.
  *   API_URL           the API, if the server reaches it on another address than the browser
  *   NG_ALLOWED_HOSTS  the host names the site answers to (comma separated); see angular.json
+ *   JOBS_HOST_ONLY    "true": SITE_URL is a host of its own for the job pages (careers.encryptz.in).
+ *                     The job pages, sitemap and robots.txt asked for on any other host move there
+ *                     for good (301, so search engines keep one address per page), and the root of
+ *                     the SITE_URL host opens /jobs. Off unless set. nginx must pass the Host header.
  */
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
@@ -33,6 +37,27 @@ const apiUrl = () => (setting('API_URL') || environment.apiUrl).replace(/\/+$/, 
 function siteUrl(req: express.Request): string {
   return (setting('SITE_URL') || `${req.protocol}://${req.get('host') ?? 'localhost'}`).replace(/\/+$/, '');
 }
+
+/** The host of SITE_URL ('' when it is not set or not an address). */
+function siteHost(): string {
+  try { return setting('SITE_URL') ? new URL(setting('SITE_URL')).host.toLowerCase() : ''; } catch { return ''; }
+}
+
+/** The job pages and what search engines read about them: one address each (JOBS_HOST_ONLY). */
+app.use((req, res, next) => {
+  const host = siteHost();
+  if (setting('JOBS_HOST_ONLY').toLowerCase() !== 'true' || !host) return next();
+  const here = (req.get('host') ?? '').toLowerCase();
+  if (here !== host && /^\/(jobs(\/|$)|sitemap\.xml$|robots\.txt$)/.test(req.path)) {
+    res.redirect(301, setting('SITE_URL').replace(/\/+$/, '') + req.originalUrl);
+    return;
+  }
+  if (here === host && req.path === '/') {
+    res.redirect(301, '/jobs');
+    return;
+  }
+  next();
+});
 
 const xml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -61,7 +86,17 @@ app.get('/sitemap.xml', async (req, res) => {
   try {
     const answer = await fetch(`${apiUrl()}/api/public/jobs/sitemap`, { signal: AbortSignal.timeout(10_000) });
     const body = answer.ok ? await answer.json() as { success: boolean; data?: { postingId: number; title: string; city: string; updatedAt: string }[] } : null;
-    for (const job of body?.success ? body.data ?? [] : []) {
+    const jobs = body?.success ? body.data ?? [] : [];
+    // a page for every city with open jobs ("Jobs in Kochi"): the searches people make most
+    const cities = new Map<string, string>();
+    for (const job of jobs) {
+      const city = (job.city ?? '').trim();
+      if (city && !cities.has(city.toLowerCase())) cities.set(city.toLowerCase(), city);
+    }
+    for (const city of [...cities.values()].sort((a, b) => a.localeCompare(b))) {
+      urls.push(`  <url><loc>${xml(`${site}/jobs?city=${encodeURIComponent(city)}`)}</loc><changefreq>daily</changefreq><priority>0.7</priority></url>`);
+    }
+    for (const job of jobs) {
       const updated = /^\d{4}-\d{2}-\d{2}/.test(job.updatedAt ?? '') ? `<lastmod>${job.updatedAt.slice(0, 10)}</lastmod>` : '';
       urls.push(`  <url><loc>${xml(site + jobPath(job))}</loc>${updated}<changefreq>daily</changefreq><priority>0.8</priority></url>`);
     }
@@ -85,6 +120,8 @@ app.use(
 
 /** Every page: the public job pages rendered here, the rest handed to the browser. */
 app.use((req, res, next) => {
+  // the job pages are the same for everybody: browsers and proxies may keep them a few minutes
+  if (/^\/jobs(\/|$)/.test(req.path)) res.set('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
   angularApp
     .handle(req)
     .then((response) => (response ? writeResponseToNodeResponse(response, res) : next()))

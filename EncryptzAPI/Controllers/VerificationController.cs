@@ -23,11 +23,17 @@ namespace EncryptzAPI.Controllers
     {
         private readonly IVerificationService _verification;
 
-        public VerificationController(IVerificationService verification) => _verification = verification;
+        private readonly bool _legacyOn;
 
-        /// <summary>The platform administrator who is logged in, or 0 for anybody else.</summary>
+        public VerificationController(IVerificationService verification, IConfiguration configuration)
+        {
+            _verification = verification;
+            _legacyOn = LegacyPlatformAdmin.IsOn(configuration);
+        }
+
+        /// <summary>The platform administrator who is logged in, or 0 for anybody else (and for everyone once the old route is switched off).</summary>
         private int Admin()
-            => User.FindFirst("PlatformAdmin")?.Value == "true" ? MainIdentity.UserId(User) : 0;
+            => _legacyOn && User.FindFirst("PlatformAdmin")?.Value == "true" ? MainIdentity.UserId(User) : 0;
 
         private string AdminName() => User.FindFirst(ClaimTypes.Name)?.Value ?? "";
 

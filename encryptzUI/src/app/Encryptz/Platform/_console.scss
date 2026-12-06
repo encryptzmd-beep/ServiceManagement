@@ -1,0 +1,150 @@
+// Shared look of the platform console. Same palette, type and shapes as the company pages
+// (styles.scss --fx-* variables, header, sidebar, sign-in card): navy and brand red on plain
+// white surfaces, no gradients or glass.
+// Use from a component: @use '../console' as c;  (path relative to the component's folder)
+
+$ink: #1a2332;          // --fx-text-primary
+$label: #33415c;        // sign-in labels
+$muted: #5a6a7e;        // --fx-text-secondary
+$faint: #8a9ab0;        // --fx-text-muted
+$line: #e2e8f0;         // --fx-border
+$field-line: #dce3ec;
+$bg: #f5f7fa;           // --fx-content-bg
+$navy: #1b4a7a;         // --fx-brand-navy
+$navy-dark: #163a60;
+$navy-mid: #4a7ab5;
+$tint: #e8eef5;         // --fx-brand-navy-light
+$sidebar: #0f2d4a;      // company sidebar
+$sidebar-hover: #1a3d60;
+$sidebar-text: #b8cfe6;
+$brand-red: #d42b2b;    // --fx-brand-red
+$brand-red-dark: #b82424;
+$red: #b42318;          // error text
+$red-tint: #fdecec;
+$red-line: #f5c2c2;
+$green: #067647;
+$green-tint: #e7f6ee;
+$green-line: #b7e4c7;
+$amber: #93370d;
+$amber-tint: #fef3e2;
+$amber-line: #f9dbaf;
+$radius: 12px;
+
+@mixin card {
+  background: #fff;
+  border: 1px solid $line;
+  border-radius: $radius;
+  box-shadow: 0 1px 2px rgba(15, 40, 90, 0.04);
+}
+
+// Page title row, as .fx-page-header / .fx-page-title / .fx-page-sub
+@mixin page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+
+  h1 { margin: 0; font-size: 22px; font-weight: 600; color: $ink; letter-spacing: -0.01em; }
+  p { margin: 3px 0 0; font-size: 13px; color: $faint; }
+}
+
+@mixin field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  label { font-size: 13px; font-weight: 600; color: $label; }
+
+  input, select, textarea {
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 12px;
+    border: 1px solid $field-line;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 14px;
+    color: $ink;
+    background: #fff;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+
+    &::placeholder { color: $faint; }
+    &:focus { border-color: $navy; box-shadow: 0 0 0 3px rgba(27, 74, 122, 0.12); }
+    &:disabled { background: $bg; color: $muted; cursor: not-allowed; }
+  }
+
+  .hint { font-size: 12px; color: $faint; }
+}
+
+@mixin button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 8px 16px;
+  border: 1px solid $line;
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: $ink;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+
+  .material-icons { font-size: 18px; }
+  &:hover:not(:disabled) { background: $bg; border-color: #cbd5e1; }
+  &:disabled { opacity: 0.55; cursor: not-allowed; }
+  &:focus-visible { outline: 2px solid $navy; outline-offset: 2px; }
+}
+
+// Save, confirm, filter: .fx-btn-navy
+@mixin primary {
+  @include button;
+  border-color: $navy;
+  background: $navy;
+  color: #fff;
+
+  &:hover:not(:disabled) { background: $navy-dark; border-color: $navy-dark; }
+}
+
+// The one "new" action of a page, and the sign-in button: .fx-btn-new
+@mixin accent {
+  @include button;
+  border-color: $brand-red;
+  background: $brand-red;
+  color: #fff;
+
+  &:hover:not(:disabled) { background: $brand-red-dark; border-color: $brand-red-dark; }
+}
+
+@mixin notice($tone: 'red') {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+
+  @if $tone == 'red' { background: $red-tint; border-color: $red-line; color: $red; }
+  @else if $tone == 'green' { background: $green-tint; border-color: $green-line; color: $green; }
+  @else if $tone == 'amber' { background: $amber-tint; border-color: $amber-line; color: $amber; }
+  @else { background: $tint; border-color: #cddcec; color: $navy; }
+}
+
+@mixin badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}

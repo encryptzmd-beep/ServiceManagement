@@ -1,0 +1,351 @@
+# SaaS Platform Plan
+
+Status: agreed design, not started · 2026-12-05
+
+This plan turns Platform Admin into the foundation for many products, plans and tenants:
+a separate platform login, product plans with trials, user licenses, sales partners,
+tenant creation from the platform, operations (dashboard, extend, suspend, payments),
+company database script management, tenant delete, broadcasts and ads.
+
+---
+
+## 1. Decisions
+
+| # | Topic | Decision |
+|---|---|---|
+| 1 | Platform login | Separate `PlatformUsers` table, own JWT (issuer, audience, key), own `/platform` login, OTP on every login |
+| 2 | Platform rights | Admin has every permission. A normal platform user gets permissions one by one |
+| 3 | Payment | Recorded by a platform user (UPI / bank reference) and a GST invoice is raised. Online gateway later |
+| 4 | User license | One platform-wide price. One license opens every app the tenant subscribes to, as far as the tenant admin's rights allow |
+| 5 | Expiry | Trial or paid period ends → grace days → the product drops to its Free plan. No data is lost |
+| 6 | Ads | Google AdSense on Free plans, in fixed slots only. Never over a form, in a popup, in print or blocking work |
+| 7 | Scripts | Company databases only. A script must succeed on a test company database before it can be published |
+| 8 | Tenant delete | Backup, verify the backup, then drop at once |
+| 9 | Broadcasts | In-app only |
+| 10 | Existing tenants | Start as **Unassigned** (nothing is enforced); a platform user sets each one's plans by hand |
+| 11 | Tenant admin when created from the platform | Owner's e-mail / mobile. An existing user becomes admin at once; otherwise a one-time, expiring invite link and the owner sets the password |
+| 12 | Sales partners | A master only, no commission |
+| 13 | Partner on a tenant | Required. A system partner **Direct** for self sign-up; a partner's referral link sets that partner. Changes are kept as history |
+
+Default for every new subscription: one included user. More users need user licenses.
+
+---
+
+## 2. Principles (apply to every phase)
+
+**Live clients come first (NNV and every tenant already in use)**
+- No release may stop, slow down or sign out a live client, or change what its users see, until a platform user decides to change that tenant.
+- Database scripts are additive only: new tables, new nullable or defaulted columns, `CREATE OR ALTER` with the same parameters and result columns (new parameters always have defaults). No column is dropped or renamed while the old API version can still be running.
+- Existing tenants start as **Unassigned**: no limits, no expiry, no ads, no forced logout.
+- Each phase ships behind a `PlatformSettings` switch that is off by default. It is turned on after it has been checked on a copy of NNV's databases.
+- Old and new paths run side by side during a cutover (old platform admin route, old tenant tokens, file-based provisioning). An old path is removed only after the new one is confirmed in production.
+- Every MainDB and ProjectDB script is first run on a restored copy of NNV's databases. Company database scripts reach NNV only through the Phase 5 runner, or by hand in SSMS until then, never automatically on deploy.
+- Deploys happen outside NNV's working hours, with a tested rollback: the previous API build, plus a script that undoes or a note that the old API ignores the change.
+
+**Security**
+- Platform and tenant tokens can never be used for each other's APIs (different audience and signing key; checked by policy on every controller).
+- Every platform endpoint has a permission attribute. No endpoint relies on the UI hiding a button.
+- Sensitive actions (suspend, delete, script publish / run, plan and price changes, platform users) ask for the OTP again ("step-up", valid 5 minutes).
+- Every platform change writes an append-only audit row (who, what, before, after, IP).
+- Secrets leave `appsettings.json`: user-secrets in development, environment variables / server configuration in production. Keys that were committed are rotated.
+- Security headers: CSP, HSTS, `frame-ancestors`, `Referrer-Policy`, `X-Content-Type-Options`.
+
+**Multi-tenancy and multi-branch**
+- MainDB holds the catalogue, subscriptions, licenses, partners, audit and script registry. Company data stays in each company database.
+- Limits are checked in one entitlement service, not in each controller.
+- Branch limits come from plan features (`MaxBranches`). Branch access per user stays as today.
+
+**Database**
+- New scripts follow the existing style: numbered, re-runnable, a guard block at the top, `CREATE OR ALTER`, no `USE`.
+- Next numbers: MainDB `42_…`, ProjectDB `42_…`.
+- Business dates (trial end, expiry) are `DATE`. Timestamps follow the current convention (IST via `DATEADD(MINUTE, 330, GETUTCDATE())`).
+- History tables are append-only. Prices and invoices are never edited once used; a new row replaces them.
+- `ROWVERSION` on master rows that two platform users may edit at once (plans, scripts, partners).
+- Every list query has a supporting index and keyset or bounded paging.
+
+**Performance**
+- The entitlement snapshot is cached per company in memory with a version stamp. Any change bumps `Companies.EntitlementVersion`.
+- Long work (provisioning, script runs, expiry sweeps, backups) runs in background services, never in the request.
+
+**UI**
+- Platform screens follow the existing design direction: no gradients, glass or decorative blobs.
+- The dashboard, tenant list and tenant detail screens work at 390 px width. The Create Tenant wizard stacks its steps on a phone.
+
+---
+
+## 3. Phases
+
+| Phase | Scope | Depends on |
+|---|---|---|
+| 1 | Security foundation: platform users, permissions, login, audit, JWT fixes, secrets | none |
+| 2 | Catalogue and partners: plans, prices, features, license price, sales partners | 1 |
+| 3 | Subscriptions, licenses, enforcement, Create Tenant, self sign-up | 2 |
+| 4 | Operations: dashboard, extend, suspend, manual payments, GST invoices | 3 |
+| 5 | Company database script management | 1 |
+| 6 | Tenant delete, broadcasts, maintenance banner, ads | 3 (ads), 1 (others) |
+| 7 | Support and health: support access, tenant health, backups and restore, error monitoring, onboarding checklist, support tickets | 3 |
+
+Phase 5 can run in parallel with phases 2 to 4.
+
+Extras chosen on 2026-12-05 and where they go:
+
+| Feature | Phase |
+|---|---|
+| Feature rollout per tenant (beta flags) | 3, as part of the entitlement snapshot |
+| Tenant billing page and in-app upgrade request | 4 |
+| Maintenance mode / banner | 6, with broadcasts |
+| Support access, tenant health and usage, scheduled backups and restore, error and alert monitoring, onboarding checklist, support tickets | 7 |
+
+---
+
+## Phase 1: Security foundation
+
+### Database (MainDB `42_Platform_Users.sql`)
+- `PlatformUsers`: Id, FullName, Email (unique), Mobile, PasswordHash (BCrypt), IsAdmin, IsActive, FailedLoginCount, LockedUntil, LastLoginAt, PasswordChangedAt, CreatedBy, CreatedAt, RowVersion.
+- `PlatformPermissions`: PermissionKey (PK), Name, GroupName, IsSensitive. Seeded:
+  `tenants.view`, `tenants.create`, `tenants.edit`, `subscriptions.extend`, `subscriptions.change`, `tenants.suspend`, `tenants.delete`, `tenants.support`, `support.tickets`, `payments.record`, `invoices.view`, `plans.manage`, `partners.manage`, `scripts.edit`, `scripts.publish`, `scripts.run`, `broadcasts.send`, `ads.manage`, `platformusers.manage`, `audit.view`, `settings.manage`.
+- `PlatformUserPermissions`: PlatformUserId, PermissionKey, GrantedBy, GrantedAt. Admins need no rows.
+- `PlatformSessions`: refresh token hash, PlatformUserId, IP, UserAgent, CreatedAt, ExpiresAt, RevokedAt, ReplacedBy.
+- `PlatformAuditLog` (BIGINT id): At, PlatformUserId, Action, EntityType, EntityId, CompanyId, BeforeJson, AfterJson, Ip, CorrelationId. A trigger refuses UPDATE and DELETE.
+- `PlatformSettings` additions: `PlatformIpAllowList` (empty = any), `PlatformSessionMinutes`.
+
+### API
+- A second JWT scheme, `Platform`, with its own issuer, audience and key. Access token 15 minutes; refresh token rotated on every use and revoked on logout or password change.
+- Login: password → e-mail OTP → tokens. Lock for 15 minutes after 5 failures. Rate limit per IP and per e-mail.
+- `[PlatformPermission("key")]` attribute, plus `[StepUp]` for sensitive keys.
+- Tenant JWT: new tokens carry an issuer and audience ([Program.cs:128](../EncryptzAPI/Program.cs#L128)). For one token lifetime, tokens without them are still accepted, so no live user is signed out. After that, validation is switched on by a setting.
+- `PlatformController` moves to the `Platform` scheme. `PlatformUnlockedAttribute` and the `Users.RoleId = 'Admin'` route are retired after cutover.
+- Audit writer: one service called inside each platform procedure's transaction (the procedure writes the row) so an audit row cannot be lost.
+
+### UI
+- `/platform/login` (separate from the tenant login), Platform Users screen with a permission checklist, own profile and password change, audit log viewer with filters.
+
+### Cutover
+1. Run the script; it creates no users.
+2. A one-off command creates the first platform admin from configuration (e-mail only) and sends an invite to set a password.
+3. Existing `Admin` users are invited the same way. After everyone has logged in, the old route is switched off by a setting, then removed.
+
+**Done when:** a tenant token gets 401 on every `/api/platform/*` endpoint and a platform token gets 401 on every tenant endpoint (automated test); every platform write has an audit row; no secret is left in `appsettings.json`.
+
+---
+
+## Phase 2: Catalogue and partners
+
+### Database (MainDB `43_Plans_And_Partners.sql`)
+- Products stay in `dbo.Modules` (commercial applications).
+- `Plans`: PlanId, ModuleId, PlanCode, PlanName, SortOrder (tier), Description, IsFree, IsDefaultTrial, TrialDays, GraceDays, IncludedUsers (default 1), ShowAds, IsPublic, IsActive, RowVersion.
+  - Filtered unique index: exactly one active `IsFree` plan per product (needed for the downgrade), and at most one `IsDefaultTrial`.
+- `PlanPrices`: PlanId, BillingCycle (Monthly, Quarterly, HalfYearly, Yearly), Price, GstPercent, EffectiveFrom, EffectiveTo. Never updated after use; a new row ends the old one.
+- `ModuleFeatures`: ModuleId, FeatureKey, Name, ValueType (Flag, Limit). Examples: `MaxBranches`, `MaxCustomers`, `CustomerPortal`, `WhatsAppShare`.
+- `PlanFeatures`: PlanId, FeatureKey, Value. A missing row means off / 0.
+- `UserLicensePrices`: BillingCycle, Price, GstPercent, EffectiveFrom, EffectiveTo (platform-wide).
+- `SalesPartners`: PartnerId, PartnerCode (unique), PartnerName, ContactPerson, Mobile, Email, GSTIN, Address, City, State, ReferralCode (unique, random), IsSystem, IsActive, RowVersion. Seeded: **Direct** (`IsSystem = 1`, cannot be deactivated).
+- `Companies` + `PartnerId` (backfilled to Direct, then NOT NULL), `CompanyPartnerHistory` (CompanyId, OldPartnerId, NewPartnerId, ChangedBy, ChangedAt, Reason).
+
+Plan names and the number of plans are data. The starting set per product: Free, Ad-free (same features, `ShowAds = 0`), Professional, Enterprise.
+
+### API and UI
+- Products → Plans editor (features, prices with history), User License Price, Sales Partners master (list, add, edit, deactivate, copy referral link).
+- Permissions: `plans.manage`, `partners.manage`.
+
+**Done when:** each released product has its plans set up, a Free plan exists for each, and partners can be maintained.
+
+---
+
+## Phase 3: Subscriptions, licenses, enforcement, tenant creation
+
+### Database (MainDB `44_Subscriptions.sql`)
+- `Companies` + `Status` (Provisioning, Active, Suspended, Deleting, Deleted, DeleteFailed; `IsActive` kept in step), `BillingState` (Unassigned, Managed), `EntitlementVersion INT`.
+- `CompanySubscriptions`: SubscriptionId, CompanyId, ModuleId, PlanId, State (Trial, Active, Grace, Free, Cancelled), BillingCycle, StartDate, TrialEndsOn, PeriodEndsOn, GraceEndsOn, RowVersion. Unique (CompanyId, ModuleId) where State ≠ Cancelled. Indexes on (State, PeriodEndsOn) and (State, TrialEndsOn).
+- `SubscriptionEvents` (append-only): Created, TrialStarted, Activated, Renewed, Extended, PlanChanged, EnteredGrace, DroppedToFree, Cancelled, with old / new plan and dates, reason and actor.
+- `CompanyLicenses`: CompanyId (PK), PurchasedUsers, ValidUntil, RowVersion. `LicenseEvents` for each purchase, extension or reduction.
+- `CompanyModules` stays the access switch the current procedures read. The subscription procedures keep it in step in the same transaction, so the existing access code does not change.
+
+### Rules
+- Licensed users = largest `IncludedUsers` among the tenant's active subscriptions + `PurchasedUsers` while `ValidUntil` is not past.
+- Adding or activating a member locks the `CompanyLicenses` row (`UPDLOCK`) and refuses when the count would exceed the licensed users (no race between two admins).
+- Over the limit after a downgrade or expiry: nobody is deactivated automatically. Only tenant admins can sign in until the admin deactivates enough users; the app tells them how many.
+- Unassigned tenants: no limits, no expiry, no ads. They show in a dashboard list until a plan is set.
+
+### Enforcement
+- `EntitlementService` loads one snapshot per company from `sp_Company_GetEntitlement` (status, each product's plan / state / features, licensed and used users, `ShowAds`), cached with `EntitlementVersion`.
+- It runs right after `TenantResolutionMiddleware`. A suspended or deleting tenant gets a clear response (HTTP 423 with a message); a product outside the subscription gets 403 through the existing `ModuleAccess`.
+- Feature limits (for example `MaxBranches`) are checked by the save procedures through one function, `dbo.fn_Company_FeatureValue`.
+- `SubscriptionSweepWorker` (daily, and on start): Trial / Active past the end date → Grace; Grace past `GraceEndsOn` → Free. It posts in-app reminders to tenant admins 7, 3 and 1 day before an end date. It is idempotent: running twice changes nothing.
+
+### Feature rollout per tenant
+- `FeatureFlags`: FlagKey, Description, DefaultOn, IsActive. `CompanyFeatureFlags`: CompanyId, FlagKey, IsOn, SetBy, SetAt.
+- The flags are part of the entitlement snapshot. API: `IEntitlementService.IsOn(flag)`. UI: the flags come with the session, and a directive hides what is off.
+- A new feature ships with its flag off. It is turned on for a test tenant, then a few tenants, then everyone (`DefaultOn`). NNV gets it last unless asked for.
+- Permission: `settings.manage`. Every change is audited.
+
+### Create Tenant (platform)
+A wizard with these steps:
+1. Company
+2. Partner (required)
+3. Owner (e-mail / mobile)
+4. Products and plan (trial or paid, cycle)
+5. User licenses
+6. First branch
+7. Database server
+
+- `sp_Platform_CreateTenant` does everything in one transaction, with an idempotency key so a double click creates one tenant: the company (`Status = Provisioning`), the partner, the owner as admin when the user exists, or an `Invitations` row (token stored as a hash, valid 72 hours, single use), the subscriptions, the licenses and the first branch.
+- It then queues the existing `ProvisioningQueue`. The screen shows provisioning progress and a retry for a failed run.
+
+### Self sign-up
+- The partner comes from the referral code in the link, otherwise Direct.
+- The chosen product starts on its `IsDefaultTrial` plan, otherwise its Free plan, with one user.
+
+### UI
+- Tenant detail: subscriptions with state and dates, licenses (used / licensed), partner with history, events timeline.
+- Tenant side: a Subscription page for the tenant admin, read-only for now (plan, end date, users used / licensed).
+
+**Done when:**
+- A tenant created from the platform works end to end through the owner's invite.
+- The license limit holds under two concurrent adds (test).
+- The sweep moves Trial → Grace → Free on the right dates (tests).
+- Unassigned tenants are untouched.
+
+---
+
+## Phase 4: Operations
+
+- **Dashboard**: one procedure returns all result sets.
+  - Tiles: active tenants, trials ending in 7 days, in grace, dropped to Free this month, due this month, unassigned, suspended, provisioning failed.
+  - Lists behind each tile, filtered by partner, product and plan.
+- **Extend**: new end date or + days, reason required (`subscriptions.extend`); writes a `SubscriptionEvent` and an audit row.
+- **Change plan**: upgrade or downgrade per product (`subscriptions.change`).
+- **Suspend / reactivate**: reason required, step-up OTP. A suspension revokes the tenant's sessions and logins show the reason.
+- **Manual payment** (MainDB `45_Platform_Billing.sql`):
+  - `PlatformPayments`: CompanyId, PartnerId (snapshot), Amount, Mode, Reference, PaidOn, RecordedBy.
+  - `PlatformPaymentLines`: what was bought, either a subscription period or licenses. Recording a payment extends the matching periods in the same transaction.
+- **GST invoice**:
+  - `PlatformInvoices` and lines with its own number series. Seller GSTIN and state come from `PlatformSettings`; CGST + SGST or IGST is chosen by the tenant's state. Printable / PDF.
+  - Invoices are immutable; a correction is a credit note (later).
+- **Tenant billing page**: the tenant admin sees plans, end dates, users used / licensed, payment history, and downloads invoices (own company only).
+- **In-app upgrade request**: "Upgrade" and "Add users" buttons on the tenant side create an `UpgradeRequests` row (product, wanted plan or users, note). It shows on the platform dashboard and as an in-app notice to platform users who have `subscriptions.change`. It is closed when the payment is recorded.
+- **Gateway later**: payments go through an `IPaymentProvider` interface so Razorpay can be added without changing the billing tables.
+
+**Done when:** the dashboard opens in under a second with 5,000 tenants of test data, and every extend / payment shows in the tenant timeline and the audit log.
+
+---
+
+## Phase 5: Company database script management
+
+### Database
+- MainDB `46_Db_Scripts.sql`:
+  - `DbScripts`: ScriptId, ScriptKey (for example `PDB-042-Schema-History`), Title, Description, Body, Checksum (SHA-256), Status (Draft, Published, Retired), RunOrder, CreatedBy/At, PublishedBy/At, RowVersion.
+  - `DbScriptRuns`: ScriptId, Checksum, Mode (Test, Selected, AllPending), RequestedBy, At.
+  - `DbScriptRunTargets`: RunId, CompanyId, Status (Queued, Running, Succeeded, Failed, Skipped), StartedAt, FinishedAt, DurationMs, Error.
+  - `Companies` + `IsTestDatabase`.
+- ProjectDB `42_Schema_History.sql`: `dbo.SchemaHistory` (ScriptKey, Checksum, AppliedAt, AppliedBy, DurationMs) in every company database, with baseline rows for scripts 01–41.
+
+### Rules
+- A draft can be edited or deleted. A published script cannot be edited: a fix is a new script. A script that has run anywhere is retired, never deleted.
+- **Publish gate**: a successful Test run of the same checksum on a database marked `IsTestDatabase` (`scripts.publish`, step-up).
+- **Run** (`scripts.run`, step-up): on selected companies or on every company where the script is pending. The runner skips a database where `SchemaHistory` already has the key with the same checksum, and refuses one where the checksum differs.
+- **Checks before saving**: refuse `USE`, `DROP DATABASE`, `xp_cmdshell`, `OPENROWSET`, and references to MainDB or other databases.
+
+### Runner
+- `ScriptRunWorker` (background): splits on `GO` (reusing the provisioning code) and runs up to 4 databases at a time with a command timeout.
+- It has a "stop after first failure" option. Live progress is pushed over SignalR (the existing `Hubs`), and every result is stored per database.
+
+### Provisioning
+- New company databases get the baseline and then every published script in `RunOrder`, so provisioning no longer depends on the list of files in `EncryptzAPI.csproj`.
+- The current files 01–41 are imported once as published records.
+
+### UI
+- Scripts list (status, pending count), editor with a monospace view, Test run, Publish, Run with a company picker (filter by product / plan / partner), and a run screen with per-database results and errors.
+
+**Done when:** a script published on the test database reaches every company database from the screen, a re-run changes nothing, and a new tenant's database matches an older one script for script.
+
+---
+
+## Phase 6: Delete, broadcasts, ads
+
+### Tenant delete (`tenants.delete`, step-up OTP, type the company code)
+1. Set `Status = Deleting`, block logins and revoke sessions.
+2. `BACKUP DATABASE … WITH CHECKSUM` to the configured backup folder (outside the web root).
+3. `RESTORE VERIFYONLY`.
+4. Record `TenantBackups` (path, size, checksum, at).
+5. Drop the database.
+6. Set `Status = Deleted`.
+
+If any step fails: stop, set `Status = DeleteFailed`, leave the database in place, and show the error. The company row, invoices and audit history are kept. A backup retention setting decides when old backup files are removed.
+
+### Broadcasts (in-app)
+- `PlatformBroadcasts`: Title, Body, Link, Severity, Target (All, Tenant admins, Companies, Product, Plan, Partner), ShowAsBanner, ScheduledAt, ExpiresAt, Status, CreatedBy.
+- `BroadcastReads`: BroadcastId, UserId, ReadAt.
+- A broadcast is stored once, not copied per user. The notification bell merges the user's own notifications with matching broadcasts, so a message to every user costs one row.
+
+### Maintenance mode / banner
+- A broadcast with `ShowAsBanner` and a start / end time announces planned work ("Maintenance tonight 10–11 PM").
+- `PlatformSettings.MaintenanceMode` (Off, ReadOnly) applies to every tenant or to selected ones:
+  - ReadOnly refuses writes (POST / PUT / DELETE) with a clear message.
+  - Reads keep working.
+  - The platform console is never blocked.
+
+### Ads (Free plans, `ShowAds = 1`)
+- `AdSlotComponent` in fixed places only: a side panel on dashboards and the footer of long lists.
+- Space is reserved, so the layout does not jump when an ad loads.
+- Ads never appear inside forms, dialogs, the technician, customer-portal or quick-complaint pages, or print / PDF (`@media print`). The slot collapses below 768 px.
+- AdSense runs in an iframe served from a separate ads subdomain, so its script cannot read the app's pages or tokens. The app CSP allows only that origin in `frame-src`.
+- The slot loads after the page is idle and a failed ad leaves an empty space; it never blocks or slows the page.
+- Shown only when the tenant's plan for the open product has `ShowAds`. Unassigned tenants see none.
+
+---
+
+## Phase 7: Support and health
+
+### Support access (sign in as a tenant)
+- The tenant admin grants access from the tenant side: for how long (1 to 24 hours) and read-only or full.
+- A platform user with `tenants.support` (new permission, sensitive) opens the tenant from the platform. The API issues a tenant token marked `support=true` with the platform user's name, valid only inside the granted window.
+- Read-only access refuses every write. The tenant sees a banner while support is inside, and the tenant admin can end it at any time.
+- Every request made with support access is audited on both sides (platform audit and a list on the tenant's page).
+
+### Tenant health and usage
+- A nightly job writes `TenantUsageDaily`: CompanyId, Date, ActiveUsers, Logins, new records per product (complaints, sales orders, leads), DbSizeMb.
+- The dashboard shows last activity and a 30-day trend for each tenant, and lists **at-risk tenants** (no login for 14 days, or usage falling while the trial is ending).
+
+### Scheduled backups and restore
+- `BackupWorker` backs up every company database daily (`WITH CHECKSUM`, verified) to the backup folder, then copies it off the server (destination configured).
+- Retention is configurable, for example 7 daily, 4 weekly and 3 monthly. `TenantBackups` records each one, and the dashboard flags a database without a good backup in the last 26 hours.
+- **Restore** (`tenants.delete`-level permission, step-up) always restores into a new database for checking. Swapping it in for the live one is a separate, confirmed step.
+- The Phase 5 script runner can take a backup of each database just before a run.
+
+### Error and alert monitoring
+- The API logs unhandled errors with CompanyId, user, path and correlation id into `ApiErrorLog` (MainDB, bounded retention).
+- Slow requests (over 3 s) are logged into the same table.
+- The dashboard shows errors per tenant and per endpoint for the last 24 hours and 7 days.
+- In-app alerts go to platform users with `settings.manage` for:
+  - a spike in errors
+  - a failed provisioning, script run or backup
+  - a database server that cannot be reached
+
+### Onboarding checklist
+- New tenants see a checklist until it is done or dismissed:
+  - company logo and details
+  - first branch
+  - invite a user
+  - add a product / technician
+  - first complaint or sales order
+- Progress is computed from the tenant's data (no manual ticks). The platform dashboard shows each trial's progress, so partners can help tenants that are stuck.
+
+### Support tickets
+- The tenant side gets a "Help" button to raise a ticket: subject, product, description, screenshots (stored like the existing service images).
+- Tables `SupportTickets` and `SupportTicketMessages` live in MainDB. Statuses: Open, Waiting on customer, Resolved, Closed.
+- The platform side has a ticket queue with filters (tenant, partner, product, status), assignment to a platform user (`support.tickets`, new permission), replies and internal notes.
+- Notifications are in-app on both sides.
+- A ticket can grant support access in one click when the tenant admin raises it.
+
+---
+
+## 4. Testing
+
+- `EncryptzTests`: entitlement rules, licensed-user count, the concurrent add race, the sweep state machine, price history selection, GST split, script checksum and skip rules, token audience separation.
+- Every MainDB / ProjectDB script runs twice on a copy of production data before release (re-run safety).
+- Phone-width checks (390 px) on platform dashboard, tenant list, tenant detail and the wizard.
+
+## 5. Later (not in this plan)
+
+Payment gateway and auto-renew, partner portal and commission, e-mail / WhatsApp broadcasts, credit notes, usage-based limits.

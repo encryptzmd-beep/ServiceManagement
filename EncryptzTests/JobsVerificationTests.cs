@@ -162,8 +162,9 @@ namespace EncryptzTests
             { Calls++; return Task.FromResult(ApiResponse<RejectionReviewPageDto>.Ok(new RejectionReviewPageDto())); }
         }
 
-        private static VerificationController Controller(FakeVerification fake, bool platformAdmin)
-            => new(fake)
+        private static VerificationController Controller(FakeVerification fake, bool platformAdmin, bool legacyOn = true)
+            => new(fake, new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+                { [LegacyPlatformAdmin.SettingKey] = legacyOn ? "true" : "false" }).Build())
             {
                 ControllerContext = new ControllerContext
                 {
@@ -205,6 +206,17 @@ namespace EncryptzTests
             var file = Assert.IsType<FileContentResult>(await controller.GetCertificateFile(1));
             Assert.Equal("c.pdf", file.FileDownloadName);
             Assert.Equal("nosniff", controller.Response.Headers["X-Content-Type-Options"].ToString());
+        }
+
+        [Fact]
+        public async Task Once_the_old_route_is_switched_off_a_platform_administrator_verifies_in_the_platform_console_only()
+        {
+            var fake = new FakeVerification();
+            var controller = Controller(fake, platformAdmin: true, legacyOn: false);
+
+            Assert.Equal(403, Assert.IsType<ObjectResult>(await controller.GetQueue()).StatusCode);
+            Assert.Equal(403, Assert.IsType<ObjectResult>(await controller.DecidePerson(Guid.NewGuid(), new VerificationDecisionRequest { Approve = true })).StatusCode);
+            Assert.Equal(0, fake.Calls);
         }
     }
 }

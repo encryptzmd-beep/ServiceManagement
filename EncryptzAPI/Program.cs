@@ -1,6 +1,7 @@
 using EncryptzAPI.Hubs;
 using EncryptzAPI.Middleware;
 using EncryptzAPI.SrvInjection;
+using EncryptzBL.Infrastructure.Platform;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
@@ -98,6 +99,21 @@ builder.Services.AddRateLimiter(options =>
             });
     });
 
+    options.AddPolicy(RateLimitPolicies.PlatformAuth, context =>
+    {
+        var ip = context.Connection.RemoteIpAddress;
+        var sharedBucket = ip == null || IPAddress.IsLoopback(ip);
+
+        return RateLimitPartition.GetFixedWindowLimiter(
+            "platform-auth:" + (ip?.ToString() ?? "unknown"),
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = sharedBucket ? 100 : 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            });
+    });
+
     // Each permitted call can start a database build: per logged-in user, else per IP.
     // The user is known here because UseRateLimiter() comes after UseAuthentication() below.
     options.AddPolicy(RateLimitPolicies.CompanyCreation, context =>
@@ -117,6 +133,13 @@ builder.Services.AddRateLimiter(options =>
 
 // 🔹 JWT Authentication (Required for [Authorize])
 var jwtKey = builder.Configuration["Jwt:Key"];
+var jwtIssuer = builder.Configuration["Jwt:Issuer"];
+var jwtAudience = builder.Configuration["Jwt:Audience"];
+
+// The platform console signs its own tokens (PlatformJwt:Key). Read once here for the scheme.
+var platformTokens = new PlatformTokenService(builder.Configuration);
+builder.Services.AddSingleton<IPlatformTokenService>(platformTokens);
+builder.Services.AddMemoryCache();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -125,8 +148,14 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         options.SaveToken = true;
         options.TokenValidationParameters = new TokenValidationParameters
         {
-            ValidateIssuer = false,
-            ValidateAudience = false,
+            // Every company / customer token is issued with Jwt:Issuer and Jwt:Audience (AuthService),
+            // so checking them signs nobody out. They are checked only when configured, so a server
+            // without them keeps working as before. This also stops a token of another audience
+            // (the Platform Admin unlock token) from being taken as a login.
+            ValidateIssuer = !string.IsNullOrWhiteSpace(jwtIssuer),
+            ValidIssuer = jwtIssuer,
+            ValidateAudience = !string.IsNullOrWhiteSpace(jwtAudience),
+            ValidAudience = jwtAudience,
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
             IssuerSigningKey =
@@ -145,7 +174,18 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 return Task.CompletedTask;
             }
         };
+    })
+    // Platform console tokens: own key, issuer and audience; used only by controllers that name
+    // this scheme (api/sa/*). Without PlatformJwt:Key the key is random and nothing validates.
+    .AddJwtBearer(PlatformAuthDefaults.Scheme, options =>
+    {
+        options.RequireHttpsMetadata = false;
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters = platformTokens.AccessValidation();
     });
+
+if (!platformTokens.IsConfigured)
+    Console.WriteLine("Platform console: PlatformJwt:Key is not set (or equals Jwt:Key); the platform login stays off.");
 
 // 🔹 Swagger / OpenAPI
 builder.Services.AddOpenApi();

@@ -5,6 +5,7 @@ import { Routes } from '@angular/router';
 import { MainLayoutComponent } from './Encryptz/components/main-layout-component/main-layout-component';
 import { authGuard, companySelectedGuard, companyUsersRolesGuard, dashboardRedirectGuard, roleGuard, scopeGuard } from './Encryptz/Auth/guard-guard';
 import { CUSTOMER_ROUTES } from './Encryptz/Routes/customer.routes';
+import { PLATFORM_ROUTES } from './Encryptz/Platform/platform.routes';
 
 export const routes: Routes = [
   // Public routes (no layout)
@@ -22,6 +23,8 @@ export const routes: Routes = [
         (m) => m.RegisterComponent,
       ),
   },
+  // The platform console: own sign-in and layout, before the company layout below
+  { path: 'platform', children: PLATFORM_ROUTES },
   // The public job pages: no login, rendered on the server for search engines (app.routes.server.ts)
   {
     path: 'jobs',

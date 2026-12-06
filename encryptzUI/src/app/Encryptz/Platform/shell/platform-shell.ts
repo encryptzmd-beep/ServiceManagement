@@ -1,0 +1,126 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { PlatformSessionService } from '../platform-session';
+import { PlatformStepUpComponent } from '../step-up/platform-step-up';
+import { PlatformTab } from '../../Services/platform-nav-service';
+import { SECTION_PERMISSION } from '../admin/console-platform-admin';
+
+export interface NavItem {
+  /** Unique: the path, plus the section of the old Platform Admin screen */
+  key: string;
+  path: string;
+  /** ?section= of /platform/admin (the old Platform Admin screen) */
+  section?: string;
+  label: string;
+  icon: string;
+  /** null: every platform user */
+  permission: string | null;
+  /** Heading the item is listed under; empty = at the top */
+  group: string;
+  /** One line about it, on the overview */
+  about?: string;
+  exact?: boolean;
+}
+
+const admin = (section: PlatformTab, label: string, icon: string, group: string, about: string): NavItem => ({
+  key: '/platform/admin?' + section, path: '/platform/admin', section, label, icon,
+  permission: SECTION_PERMISSION[section], group, about,
+});
+
+/** Sections of the console, in the order of the sidebar. Later phases add plans, partners and the rest here. */
+export const PLATFORM_NAV: NavItem[] = [
+  { key: '/platform', path: '/platform', label: 'Overview', icon: 'space_dashboard', permission: null, group: '', exact: true },
+
+  admin('companies', 'Tenants', 'apartment', 'Tenants', 'Every company on the platform and its database set-up.'),
+  admin('projects', 'Company databases', 'storage', 'Tenants', 'Where each company is stored, and the connection to it.'),
+  admin('locations', 'Branches', 'store', 'Tenants', 'The branches of a company.'),
+  admin('branchAccess', 'Branch access', 'lock_person', 'Tenants', 'Which branches each member of a company may work in.'),
+  admin('access', 'Module access', 'apps', 'Tenants', 'The applications a company has, and who may open each one.'),
+
+  admin('applications', 'Applications', 'widgets', 'Catalogue', 'The catalogue of applications companies can use.'),
+  admin('menus', 'Menus', 'menu_book', 'Catalogue', 'The menu tree of the company application.'),
+
+  admin('verification', 'Verification', 'verified', 'Content', 'Certificates, job postings and people waiting to be checked.'),
+  admin('loginAds', 'Login ads', 'view_carousel', 'Content', 'The slides of the sign-in and register pages.'),
+
+  admin('servers', 'Database servers', 'dns', 'Platform', 'The SQL servers new company databases are created on.'),
+  admin('settings', 'Settings', 'tune', 'Platform', 'Mail, links, limits and credits of the whole platform.'),
+  { key: '/platform/users', path: '/platform/users', label: 'Platform users', icon: 'manage_accounts', permission: 'platformusers.manage', group: 'Platform',
+    about: 'Add platform staff, choose what each one may do, and send invitations.' },
+  { key: '/platform/audit', path: '/platform/audit', label: 'Audit log', icon: 'history', permission: 'audit.view', group: 'Platform',
+    about: 'Every change made on the platform: who, what and when.' },
+
+  { key: '/platform/docs', path: '/platform/docs', label: 'Documentation', icon: 'menu_book', permission: null, group: 'Help',
+    about: 'How the system works, step by step, and every table of the databases.' },
+
+  { key: '/platform/account', path: '/platform/account', label: 'My account', icon: 'person', permission: null, group: 'Account',
+    about: 'Your details and your password.' },
+];
+
+/** Items under their headings, in order (consecutive items of one group form one heading). */
+export function groupNav(items: NavItem[]): { name: string; items: NavItem[] }[] {
+  const out: { name: string; items: NavItem[] }[] = [];
+  for (const item of items) {
+    const last = out[out.length - 1];
+    if (last && last.name === item.group) last.items.push(item);
+    else out.push({ name: item.group, items: [item] });
+  }
+  return out;
+}
+
+/** Exact match for a section link (its ?section= counts); a plain page also matches its sub-pages. */
+const SECTION_ACTIVE = { paths: 'exact', queryParams: 'exact', matrixParams: 'ignored', fragment: 'ignored' } as const;
+const PAGE_ACTIVE = { paths: 'subset', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' } as const;
+const PAGE_EXACT = { paths: 'exact', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' } as const;
+
+/**
+ * The frame of the platform console: the sections the user may open, the signed-in user and
+ * sign-out. On a phone the sections fold into a menu. Holds the step-up dialog.
+ */
+@Component({
+  selector: 'app-platform-shell',
+  standalone: true,
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, PlatformStepUpComponent],
+  templateUrl: './platform-shell.html',
+  styleUrl: './platform-shell.scss',
+})
+export class PlatformShellComponent {
+  readonly session = inject(PlatformSessionService);
+  private router = inject(Router);
+
+  menuOpen = signal(false);
+  signingOut = signal(false);
+
+  readonly nav = computed(() => {
+    this.session.me();   // re-evaluate when the user changes
+    return PLATFORM_NAV.filter(n => n.permission === null || this.session.has(n.permission));
+  });
+
+  /** The items the user may open, under their headings. */
+  readonly groups = computed(() => groupNav(this.nav()));
+
+  activeOptions(item: NavItem) {
+    return item.section ? SECTION_ACTIVE : item.exact ? PAGE_EXACT : PAGE_ACTIVE;
+  }
+
+  readonly initials = computed(() => (this.session.me()?.fullName ?? '')
+    .split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]!.toUpperCase()).join(''));
+
+  constructor() {
+    this.router.events.pipe(filter(e => e instanceof NavigationEnd), takeUntilDestroyed())
+      .subscribe(() => this.menuOpen.set(false));
+  }
+
+  signOut(): void {
+    if (this.signingOut()) return;
+    this.signingOut.set(true);
+    this.session.logout().subscribe({
+      complete: () => {
+        this.signingOut.set(false);
+        this.router.navigate(['/platform/login']);
+      },
+    });
+  }
+}

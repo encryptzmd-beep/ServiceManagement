@@ -1,0 +1,150 @@
+<section class="pu">
+  <header class="pu-head">
+    <div>
+      <h1>Platform users</h1>
+      <p>Encryptz staff who use this console, and what each may do.</p>
+    </div>
+    <button class="pu-add" type="button" (click)="add()">
+      <span class="material-icons" aria-hidden="true">person_add</span> Add platform user
+    </button>
+  </header>
+
+  @if (legacyToAdd().length) {
+    <aside class="pu-legacy" aria-labelledby="pu-legacy-title">
+      <div class="pu-legacy-head">
+        <span class="material-icons" aria-hidden="true">move_up</span>
+        <div>
+          <h2 id="pu-legacy-title">From the old Platform Admin</h2>
+          <p>These administrators still sign in to the old screen. Add each one here; they get an e-mail to set a console password.</p>
+        </div>
+      </div>
+      <ul>
+        @for (a of legacyToAdd(); track a.userId) {
+          <li>
+            <span class="pu-who"><strong>{{ a.fullName }}</strong><span>{{ a.email }}</span></span>
+            <button class="pu-btn" type="button" (click)="addLegacy(a)">Add</button>
+          </li>
+        }
+      </ul>
+    </aside>
+  }
+
+  <div class="pu-tools">
+    <label class="pu-search">
+      <span class="material-icons" aria-hidden="true">search</span>
+      <input type="search" placeholder="Search name, e-mail or mobile" aria-label="Search platform users"
+             [ngModel]="search()" (ngModelChange)="search.set($event)" />
+    </label>
+  </div>
+
+  @if (loading()) {
+    <p class="pu-muted">Loading…</p>
+  } @else if (error()) {
+    <p class="pu-error" role="alert">{{ error() }} <button class="pu-link" type="button" (click)="load()">Try again</button></p>
+  } @else if (shown().length === 0) {
+    <p class="pu-muted">No platform user matches.</p>
+  } @else {
+    <ul class="pu-list">
+      @for (u of shown(); track u.platformUserId) {
+        <li class="pu-row" [class.pu-inactive]="!u.isActive">
+          <div class="pu-who">
+            <strong>{{ u.fullName }} @if (u.platformUserId === myId()) { <span class="pu-you">You</span> }</strong>
+            <span>{{ u.email }}@if (u.mobileNumber) { · {{ u.mobileNumber }} }</span>
+          </div>
+
+          <div class="pu-access">
+            @if (u.isAdmin) { <span class="pu-badge pu-admin">Administrator</span> }
+            @else { <span class="pu-badge">{{ u.permissions.length }} permission(s)</span> }
+            @if (!u.isActive) { <span class="pu-badge pu-off">Inactive</span> }
+            @else if (!u.hasPassword) { <span class="pu-badge pu-wait">Invited</span> }
+          </div>
+
+          <div class="pu-last">
+            @if (u.lastLoginAt) { Last sign-in {{ u.lastLoginAt | date: 'd MMM y, h:mm a' }} } @else { Never signed in }
+          </div>
+
+          <div class="pu-actions">
+            @if (u.isActive && !u.hasPassword) {
+              <button class="pu-btn" type="button" (click)="invite(u)" [disabled]="inviting() === u.platformUserId">
+                {{ inviting() === u.platformUserId ? 'Sending…' : 'Send invitation' }}
+              </button>
+            }
+            <button class="pu-btn" type="button" (click)="edit(u)">Edit</button>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+@if (form(); as f) {
+  <div class="pu-backdrop" (click)="close()"></div>
+  <aside class="pu-panel" role="dialog" aria-modal="true" aria-labelledby="pu-form-title" (keydown.escape)="close()">
+    <header>
+      <h2 id="pu-form-title">{{ f.platformUserId ? 'Edit platform user' : 'Add platform user' }}</h2>
+      <button class="pu-icon" type="button" (click)="close()" aria-label="Close"><span class="material-icons" aria-hidden="true">close</span></button>
+    </header>
+
+    <form (ngSubmit)="save()" novalidate>
+      <div class="pu-field">
+        <label for="pu-name">Name</label>
+        <input id="pu-name" name="fullName" maxlength="200" [ngModel]="f.fullName" (ngModelChange)="patch({ fullName: $event })" autofocus />
+      </div>
+      <div class="pu-field">
+        <label for="pu-email">E-mail</label>
+        <input id="pu-email" name="email" type="email" maxlength="256" [ngModel]="f.email" (ngModelChange)="patch({ email: $event })" />
+        @if (!f.platformUserId) { <span class="hint">An invitation to set the password goes to this address.</span> }
+      </div>
+      <div class="pu-field">
+        <label for="pu-mobile">Mobile <span class="pu-opt">(optional)</span></label>
+        <input id="pu-mobile" name="mobile" type="tel" maxlength="20" [ngModel]="f.mobileNumber" (ngModelChange)="patch({ mobileNumber: $event })" />
+      </div>
+
+      <div class="pu-switches">
+        <label class="pu-check">
+          <input type="checkbox" name="isAdmin" [ngModel]="f.isAdmin" (ngModelChange)="patch({ isAdmin: $event })"
+                 [disabled]="f.platformUserId === myId()" />
+          <span><strong>Administrator</strong> Every permission, now and in future.</span>
+        </label>
+        <label class="pu-check">
+          <input type="checkbox" name="isActive" [ngModel]="f.isActive" (ngModelChange)="patch({ isActive: $event })"
+                 [disabled]="f.platformUserId === myId()" />
+          <span><strong>Active</strong> An inactive user cannot sign in; open sessions end at once.</span>
+        </label>
+        @if (f.platformUserId === myId()) { <p class="pu-muted">You cannot take away your own administrator or active status.</p> }
+      </div>
+
+      @if (!f.isAdmin) {
+        <fieldset class="pu-perms">
+          <legend>Permissions</legend>
+          @for (g of groups(); track g.name) {
+            <div class="pu-group">
+              <label class="pu-group-head">
+                <input type="checkbox" [checked]="groupState(g) === 'all'" [indeterminate]="groupState(g) === 'some'"
+                       (change)="toggleGroup(g, $any($event.target).checked)" />
+                {{ g.name }}
+              </label>
+              @for (p of g.items; track p.permissionKey) {
+                <label class="pu-perm">
+                  <input type="checkbox" [checked]="isGranted(p.permissionKey)" (change)="toggle(p.permissionKey, $any($event.target).checked)" />
+                  <span>{{ p.name }}</span>
+                  @if (p.isSensitive) { <span class="pu-sensitive" title="Asks for a fresh code before it runs">code</span> }
+                </label>
+              }
+            </div>
+          }
+        </fieldset>
+      }
+
+      @if (formError()) { <p class="pu-error" role="alert">{{ formError() }}</p> }
+
+      <footer>
+        <p class="pu-muted">Saving asks for a code sent to your e-mail.</p>
+        <div>
+          <button class="pu-btn" type="button" (click)="close()" [disabled]="saving()">Cancel</button>
+          <button class="pu-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+        </div>
+      </footer>
+    </form>
+  </aside>
+}

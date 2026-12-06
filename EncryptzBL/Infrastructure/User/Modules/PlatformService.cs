@@ -80,7 +80,7 @@ namespace EncryptzBL.Infrastructure.User.Modules
                 SqlParameterHelper.Input("@PhoneNumber", Nullable(dto.PhoneNumber)),
                 // only the platform can switch a company off
                 SqlParameterHelper.Input("@IsActive", actor.IsPlatformAdmin ? dto.IsActive : true),
-                SqlParameterHelper.Input("@SavedBy", actor.UserId)
+                SqlParameterHelper.Input("@SavedBy", actor.AuditUserId)
             });
 
             var result = ToResult(dt, "CompanyId");
@@ -151,7 +151,7 @@ namespace EncryptzBL.Infrastructure.User.Modules
                 SqlParameterHelper.Input("@DbUser", req.DbUser ?? ""),
                 SqlParameterHelper.Input("@DbPasswordEnc", passwordEnc),
                 SqlParameterHelper.Input("@ExtraOptions", Nullable(req.ExtraOptions)),
-                SqlParameterHelper.Input("@SavedBy", actor.UserId)
+                SqlParameterHelper.Input("@SavedBy", actor.AuditUserId)
             });
 
             var result = ToResult(dt, "ProjectId");
@@ -337,7 +337,7 @@ namespace EncryptzBL.Infrastructure.User.Modules
                 SqlParameterHelper.Input("@ProjectId", projectId),
                 SqlParameterHelper.Input("@UserId", req.UserId),
                 SqlParameterHelper.Input("@HasAccess", req.HasAccess),
-                SqlParameterHelper.Input("@GrantedBy", actor.UserId)
+                SqlParameterHelper.Input("@GrantedBy", actor.AuditUserId)
             });
 
             if (dt == null || dt.Rows.Count == 0)
@@ -413,7 +413,7 @@ namespace EncryptzBL.Infrastructure.User.Modules
                 SqlParameterHelper.Input("@CompanyId", companyId),
                 SqlParameterHelper.Input("@UserId", memberId),
                 SqlParameterHelper.Input("@RoleName", role),
-                SqlParameterHelper.Input("@ChangedBy", actor.UserId)
+                SqlParameterHelper.Input("@ChangedBy", actor.AuditUserId)
             });
 
             var result = ToFlag(dt);
@@ -449,7 +449,7 @@ namespace EncryptzBL.Infrastructure.User.Modules
                 SqlParameterHelper.Input("@Email", (object?)email ?? DBNull.Value),
                 SqlParameterHelper.Input("@IndividualId", (object?)individualId ?? DBNull.Value),
                 SqlParameterHelper.Input("@RoleName", role),
-                SqlParameterHelper.Input("@AddedBy", actor.UserId)
+                SqlParameterHelper.Input("@AddedBy", actor.AuditUserId)
             });
 
             if (dt == null || dt.Rows.Count == 0)
@@ -541,7 +541,7 @@ namespace EncryptzBL.Infrastructure.User.Modules
                 SqlParameterHelper.Input("@CompanyId", companyId),
                 SqlParameterHelper.Input("@ModuleKey", moduleKey),
                 SqlParameterHelper.Input("@IsEnabled", req!.IsEnabled),
-                SqlParameterHelper.Input("@SavedBy", actor.UserId)
+                SqlParameterHelper.Input("@SavedBy", actor.AuditUserId)
             });
 
             var result = ToFlag(dt);
@@ -599,7 +599,7 @@ namespace EncryptzBL.Infrastructure.User.Modules
                 SqlParameterHelper.Input("@ModuleKey", key),
                 SqlParameterHelper.Input("@UserId", req.UserId),
                 SqlParameterHelper.Input("@HasAccess", req.HasAccess),
-                SqlParameterHelper.Input("@GrantedBy", actor.UserId)
+                SqlParameterHelper.Input("@GrantedBy", actor.AuditUserId)
             });
 
             var result = ToFlag(dt);
@@ -704,7 +704,7 @@ namespace EncryptzBL.Infrastructure.User.Modules
                     SqlParameterHelper.Input("@MainUserId", req.UserId),
                     SqlParameterHelper.Input("@LocationId", req.LocationId),
                     SqlParameterHelper.Input("@HasAccess", req.HasAccess),
-                    SqlParameterHelper.Input("@GrantedBy", actor.UserId)
+                    SqlParameterHelper.Input("@GrantedBy", actor.AuditUserId)
                 });
 
                 return ToFlag(dt);
@@ -933,7 +933,7 @@ namespace EncryptzBL.Infrastructure.User.Modules
             {
                 SqlParameterHelper.Input("@SettingKey", req!.SettingKey),
                 SqlParameterHelper.Input("@SettingValue", value),
-                SqlParameterHelper.Input("@UpdatedBy", actor.UserId)
+                SqlParameterHelper.Input("@UpdatedBy", actor.AuditUserId)
             });
 
             var result = ToFlag(dt);
@@ -980,7 +980,7 @@ namespace EncryptzBL.Infrastructure.User.Modules
             var result = ToFlag(await GetDataTableAsync("sp_Platform_AddAdmin", new[]
             {
                 SqlParameterHelper.Input("@UserId", userId),
-                SqlParameterHelper.Input("@GrantedBy", actor.UserId)
+                SqlParameterHelper.Input("@GrantedBy", actor.AuditUserId)
             }));
 
             if (result.Success)
@@ -996,7 +996,7 @@ namespace EncryptzBL.Infrastructure.User.Modules
             var result = ToFlag(await GetDataTableAsync("sp_Platform_RemoveAdmin", new[]
             {
                 SqlParameterHelper.Input("@UserId", userId),
-                SqlParameterHelper.Input("@RemovedBy", actor.UserId)
+                SqlParameterHelper.Input("@RemovedBy", actor.AuditUserId)
             }));
 
             if (result.Success)

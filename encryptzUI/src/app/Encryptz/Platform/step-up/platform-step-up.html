@@ -1,0 +1,27 @@
+@if (stepUp.asking()) {
+  <div class="su-backdrop" (keydown.escape)="cancel()">
+    <section class="su" role="dialog" aria-modal="true" aria-labelledby="su-title">
+      <h2 id="su-title">Confirm it is you</h2>
+      <p>
+        This action needs a fresh code.
+        @if (sending()) { Sending it to your e-mail… }
+        @else if (sentTo()) { We sent it to <strong>{{ sentTo() }}</strong>. }
+      </p>
+
+      <form (ngSubmit)="confirm()" novalidate>
+        <label for="su-code">Code</label>
+        <input #codeInput id="su-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code"
+               maxlength="6" [(ngModel)]="code" [disabled]="sending()" />
+
+        @if (error()) { <p class="su-error" role="alert">{{ error() }}</p> }
+
+        <div class="su-actions">
+          <button class="su-link" type="button" (click)="send()" [disabled]="sending()">Send again</button>
+          <span class="su-grow"></span>
+          <button class="su-btn" type="button" (click)="cancel()">Cancel</button>
+          <button class="su-primary" type="submit" [disabled]="checking() || sending()">{{ checking() ? 'Checking…' : 'Confirm' }}</button>
+        </div>
+      </form>
+    </section>
+  </div>
+}

@@ -62,6 +62,9 @@ export class PublicJobsComponent implements OnDestroy {
   detailLoading = signal(false);
   copied = signal('');
   private details = new Map<number, JobPostingView>();
+  /** Plain /jobs: the newest open jobs and their cities, so the first page has jobs to read and follow. */
+  latest = signal<JobPostingView[]>([]);
+  latestCities = signal<string[]>([]);
 
   readonly path = jobPath;
   readonly dayLabel = dayLabel;
@@ -118,6 +121,26 @@ export class PublicJobsComponent implements OnDestroy {
     this.loading.set(false);
     this.error.set('');
     this.describe();
+    this.loadLatest();
+  }
+
+  /** The newest open jobs for plain /jobs; a failure only leaves the lists out. */
+  private loadLatest(): void {
+    if (this.latest().length) return;
+    this.api.search({ q: '', city: '', type: '', mode: '', page: 1 }).subscribe({
+      next: res => {
+        const jobs = res.success ? (res.data?.items ?? []).slice(0, 10) : [];
+        this.latest.set(jobs);
+        const cities = new Map<string, string>();
+        for (const p of res.success ? res.data?.items ?? [] : []) {
+          const city = (p.city ?? '').trim();
+          if (city && !cities.has(city.toLowerCase())) cities.set(city.toLowerCase(), city);
+        }
+        this.latestCities.set([...cities.values()].slice(0, 12));
+        if (!this.searched()) this.describe();
+      },
+      error: () => this.latest.set([]),
+    });
   }
 
   private go(changes: Partial<PublicJobFilter>): void {
@@ -238,7 +261,8 @@ export class PublicJobsComponent implements OnDestroy {
   /** Title, description, canonical address and the list as schema.org data. */
   private describe(): void {
     const query = new URLSearchParams();
-    if (this.filter.q) query.set('q', this.filter.q);
+    // the list of every open job (?q=) is a page of its own, not plain /jobs
+    if (this.filter.q || (this.searched() && !this.hasFilter && this.filter.page === 1)) query.set('q', this.filter.q);
     if (this.filter.city) query.set('city', this.filter.city);
     if (this.filter.type) query.set('type', this.filter.type);
     if (this.filter.mode) query.set('mode', this.filter.mode);
@@ -259,11 +283,14 @@ export class PublicJobsComponent implements OnDestroy {
       // an empty search is not worth a place in a search engine
       index: !this.searched() || this.loading() || count > 0,
       jsonLd: [
+        this.seo.organization(),
         {
           '@context': 'https://schema.org',
           '@type': 'WebSite',
           name: SITE_NAME,
           url: this.seo.url('/jobs'),
+          inLanguage: 'en-IN',
+          publisher: { '@id': this.seo.url('/jobs#organization') },
           potentialAction: {
             '@type': 'SearchAction',
             target: { '@type': 'EntryPoint', urlTemplate: `${this.seo.url('/jobs')}?q={search_term_string}` },
@@ -281,6 +308,12 @@ export class PublicJobsComponent implements OnDestroy {
             url: this.seo.url(jobPath(p)),
             name: p.title,
           })),
+        }] : this.latest().length ? [{
+          '@context': 'https://schema.org',
+          '@type': 'ItemList',
+          name: 'Latest jobs',
+          numberOfItems: this.latest().length,
+          itemListElement: this.latest().map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: this.seo.url(jobPath(p)), name: p.title })),
         }] : []),
       ],
     });

@@ -27,6 +27,7 @@ using EncryptzBL.Infrastructure.User.Modules;
 using EncryptzBL.Infrastructure.WarrantyReturn.Modules;
 using EncryptzBL.Infrastructure.RepairPart.Modules;
 using EncryptzBL.Infrastructure.Payments.Modules;
+using EncryptzBL.Infrastructure.Platform;
 using EncryptzBL.Infrastructure.Sales.Modules;
 
 namespace EncryptzAPI.SrvInjection
@@ -64,6 +65,10 @@ namespace EncryptzAPI.SrvInjection
             services.AddScoped<TenantProvisioner>();
             services.AddHostedService<ProvisioningWorker>();
 
+            // the public job pages are told to Google (Indexing API); idle until GoogleIndexing is set
+            services.AddHttpClient(JobIndexingWorker.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(30));
+            services.AddHostedService<JobIndexingWorker>();
+
             // On shutdown a running set-up is cancelled and then cleans up: it asks the main
             // database, drops its half-built database (up to about two minutes) and records
             // the failure. The default of 30 seconds would cut that off and leave the database.
@@ -77,6 +82,9 @@ namespace EncryptzAPI.SrvInjection
             services.AddScoped<ICompanyAccessService, CompanyAccessService>();      // a company's users and roles (MainDB)
             services.AddScoped<IMenuRightsService, MenuRightsService>();            // add / edit / delete rights of a user (MainDB)
             services.AddScoped<IPlatformUnlockService, PlatformUnlockService>();    // e-mailed access code for Platform Admin
+            services.AddScoped<IPlatformAuthService, PlatformAuthService>();        // platform console sign-in (own users, own tokens)
+            services.AddScoped<IPlatformUserService, PlatformUserService>();        // platform users, permissions and the audit log
+            services.AddScoped<IPlatformAuditService, PlatformAuditService>();      // audit rows of the platform console
             services.AddScoped<IWalletService, WalletService>();                    // credits and invites of an individual (MainDB)
             services.AddScoped<ILoginAdService, LoginAdService>();                  // login page advertisements (MainDB)
             services.AddScoped<IComplaintService, ComplaintService>();

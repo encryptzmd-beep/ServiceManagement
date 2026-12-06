@@ -21,6 +21,10 @@
 
   <ItemGroup>
     <!-- run by the API when a company's database is created -->
+    <!-- docs shown in the platform console (Documentation); kept in git under docs/ -->
+    <Content Include="..\docs\System-Workflow.html" Link="Docs\System-Workflow.html" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\docs\Database-Schema.json" Link="Docs\Database-Schema.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\docs\Database-Schema.xlsx" Link="Docs\Database-Schema.xlsx" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="Database\ProjectDB\New_Tenant_Database.sql" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <!-- tenant scripts added after the base script: run right after it for a new company database -->
     <Content Include="Database\ProjectDB\10_Branch_Access.sql" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

@@ -1,0 +1,123 @@
+// The console sign-in, set-password pages, laid out like the company sign-in
+// (components/auth-shared/_auth-page.scss): a panel on the left, the white card on the right.
+// Below 900px only the card is shown.
+@use '../console' as c;
+
+:host { display: block; }
+
+.pl {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  background: #eef3f9;
+  font-family: var(--app-font);
+  color: #0f1b3d;
+}
+
+.pl-art { flex: 0 0 56%; max-width: 56%; min-width: 0; }
+
+.pl-side {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+}
+
+@media (max-width: 900px) {
+  .pl-art { display: none; }
+}
+
+.pl-card {
+  width: 100%;
+  max-width: 400px;
+  padding: 26px 28px 24px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 14px 40px rgba(15, 40, 90, 0.1);
+
+  h1 { margin: 22px 0 6px; font-size: 22px; font-weight: 700; color: #0f1b3d; text-align: center; }
+  > .pl-muted { text-align: center; }
+  form { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; }
+}
+
+// Same brand block as the company sign-in card (auth-shared/_auth-brand.scss .brand-dark)
+.pl-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+// logo.png has a white background: a white tile keeps it clean
+.pl-logo {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  padding: 2px;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.pl-brand-text { display: flex; flex-direction: column; gap: 5px; }
+.pl-brand-name { font-size: 24px; font-weight: 700; line-height: 1; letter-spacing: 0.5px; color: #1e2b4d; }
+.pl-brand-tag { font-size: 9px; font-weight: 600; letter-spacing: 2.2px; color: c.$brand-red; }
+
+.pl-muted {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #5a6578;
+
+  a { color: #1d4ed8; font-weight: 500; }
+  a:hover { text-decoration: underline; }
+}
+
+.pl-field {
+  @include c.field;
+
+  input { background: #f7f9fc; }
+  input:focus { background: #fff; }
+}
+
+.pl-code { font-size: 22px !important; letter-spacing: 10px; text-align: center; font-variant-numeric: tabular-nums; }
+
+.pl-error { @include c.notice('red'); margin: 0; }
+.pl-info { @include c.notice('green'); margin: 16px 0 0; }
+
+.pl-primary {
+  @include c.accent;
+  width: 100%;
+  min-height: 42px;
+  margin-top: 4px;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.pl-link {
+  display: inline-block;
+  margin-top: 14px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #1d4ed8;
+  cursor: pointer;
+
+  &:hover:not(:disabled) { text-decoration: underline; }
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
+  &:focus-visible { outline: 2px solid c.$navy; outline-offset: 2px; border-radius: 4px; }
+}
+
+.pl-card > .pl-link { display: block; margin-left: auto; margin-right: auto; }
+.pl-row { display: flex; justify-content: space-between; gap: 12px; }
+
+@media (max-width: 420px) {
+  .pl-side { align-items: flex-start; padding: 28px 12px; }
+  .pl-card { padding: 22px 18px 20px; }
+}

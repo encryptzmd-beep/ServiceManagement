@@ -4,6 +4,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { AuthService } from './auth-service';
+import { isPlatformConsoleUrl } from '../Platform/platform-session';
 
 const PROJECT_KEY_STORAGE = 'customer_project_key';
 
@@ -29,6 +30,9 @@ export function customerCompanyHeaders(pathname: string, search: string, storedK
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   // the server renders only the public job pages: no login, no storage, no window there
   if (!isPlatformBrowser(inject(PLATFORM_ID))) return next(req);
+  // the platform console has its own login and tokens (platformInterceptor): never the company
+  // token there, and a 401 there never signs the company user out
+  if (isPlatformConsoleUrl(req.url)) return next(req);
 
   const auth = inject(AuthService);
   const router = inject(Router);

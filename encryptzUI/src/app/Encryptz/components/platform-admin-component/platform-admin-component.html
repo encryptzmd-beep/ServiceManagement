@@ -38,19 +38,29 @@
 
   <div class="fx-page-header">
     <div>
-      <div class="fx-page-title">Platform Admin</div>
+      <div class="fx-page-title">{{ console ? sectionTitle() : 'Platform Admin' }}</div>
       <div class="fx-page-sub">
-        @if (isPlatformAdmin()) {
+        @if (console) {
+          {{ sectionHelp() }}
+        } @else if (isPlatformAdmin()) {
           Companies and their modules, databases, branches, module access and menus of the main database
         } @else {
           Branches and module access of your company
         }
       </div>
     </div>
-    <button class="btn-secondary" (click)="lockNow()">Lock</button>
+    @if (!console) { <button class="btn-secondary" (click)="lockNow()">Lock</button> }
   </div>
 
+  @if (!console && isPlatformAdmin()) {
+    <div class="pa-moved" role="note">
+      <span class="material-icons" aria-hidden="true">info</span>
+      <span>Platform administration is moving to the <a href="/platform">platform console</a>, with its own sign-in. This screen keeps working until the move is complete.</span>
+    </div>
+  }
+
   <!-- STATS -->
+  @if (!console || tab() === 'companies' || tab() === 'projects') {
   <div class="fx-stats-row">
     <div class="fx-stat-card">
       <div class="fx-stat-label">Companies</div>
@@ -63,6 +73,7 @@
       <div class="fx-stat-pill pill-green">{{ activeProjects() }} active</div>
     </div>
   </div>
+  }
 
   <!-- TABS (in the sidebar for a platform administrator without a company) -->
   @if (!sectionsInSidebar()) {
