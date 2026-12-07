@@ -1174,3 +1174,10 @@
   }
 }
 
+
+/* Add technician (in the window): two columns, one on a phone */
+.add-tech-form { margin-bottom: 14px; }
+.add-tech-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px;
+  @media (max-width: 600px) { grid-template-columns: 1fr; }
+}

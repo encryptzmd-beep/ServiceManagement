@@ -124,7 +124,7 @@
               <label class="crm-field"><span>Pin code</span>
                 <input inputmode="numeric" maxlength="6" [ngModel]="e.pinCode" (ngModelChange)="setCustEdit('pinCode', $event)" /></label>
             </div>
-            <p class="crm-muted q-hint">Saved on the lead and, once converted, in the customer master. Update sales order then takes the new details.</p>
+            <p class="crm-muted q-hint">Saved on the lead and in the customer master (Customers). Update sales order then takes the new details.</p>
             <div class="q-cust-actions">
               <button type="button" class="crm-btn" [disabled]="custSaving()" (click)="cancelCustomerEdit()">Cancel</button>
               <button type="button" class="crm-btn primary" [disabled]="custSaving() || !e.contactName.trim()" (click)="saveCustomer()">{{ custSaving() ? 'Saving…' : 'Save customer' }}</button>
@@ -179,7 +179,7 @@
               </div>
               <!-- a customer already saved (same mobile or GSTIN) is used, not made again -->
               <app-customer-match-warning via="crm" [mobile]="newCust().mobile" [gstin]="head().customerGstin" (use)="useSavedCustomer($event)" />
-              <p class="crm-muted q-hint">A lead is made for this customer when the quotation is saved, and the customer is kept in Customers for later orders and service.</p>
+              <p class="crm-muted q-hint">A lead is made for this customer when the quotation is saved, and the customer is added to Customers at once for later orders and service.</p>
             }
           } @else {
             <p class="crm-muted">Loading the customer…</p>

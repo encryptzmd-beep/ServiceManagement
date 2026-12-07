@@ -26,6 +26,8 @@ namespace EncryptzBL.Infrastructure.Crm
         Task<ApiResponse<int>> Reassign(int userId, bool isManager, int companyId, int leadId, ReassignDto dto);
         Task<ApiResponse<int>> AddFollowUp(int userId, bool isManager, int companyId, int leadId, FollowUpSaveDto dto);
 
+        /// <summary>A new quotation's new customer: a lead, and at once its customer master row.</summary>
+        Task<ApiResponse<int>> SaveQuotationCustomer(int userId, bool isManager, int companyId, LeadSaveDto dto);
         Task<ApiResponse<int>> SaveQuotation(int userId, bool isManager, int companyId, QuotationSaveDto dto);
         Task<ApiResponse<QuotationDto>> GetQuotation(int userId, bool isManager, int companyId, int quotationId);
         /// <summary>Previous / next latest quotation the caller may see (0 = from a new one).</summary>

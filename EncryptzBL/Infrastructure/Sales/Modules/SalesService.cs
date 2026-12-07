@@ -315,12 +315,43 @@ namespace EncryptzBL.Infrastructure.Sales.Modules
             if (Convert.ToInt32(row["Success"]) != 1)
                 return ApiResponse<SalesOrderSaveResultDto>.Fail(row["Message"]?.ToString() ?? "Bill could not be saved.");
 
-            await FillCustomerMobile(dto.CustomerId, null, dto.ContactNumber);
+            // the contact number goes to the customer master too (the billing address and GSTIN went in sp_SalesOrder_Save)
+            var note = await UpdateCustomerFromSales(dto.CustomerId, dto.ContactNumber, null);
+            var message = row["Message"]?.ToString() ?? "Saved";
             return ApiResponse<SalesOrderSaveResultDto>.Ok(new SalesOrderSaveResultDto
             {
                 SalesOrderId = Convert.ToInt32(row["SalesOrderId"]),
                 OrderNo = row["OrderNo"]?.ToString() ?? string.Empty
-            }, row["Message"]?.ToString() ?? "Saved");
+            }, string.IsNullOrEmpty(note) ? message : message + " " + note);
+        }
+
+        /// <summary>
+        /// The mobile and / or GSTIN of a sales order or quotation onto its customer in the customer master
+        /// (dbo.sp_Customer_UpdateFromSales, 52_Customer_Master_From_Sales.sql). A number or GSTIN another customer has is
+        /// not taken: the answer is the note that says so, else empty. Never fails the save it follows. Before script 52
+        /// only a customer without a mobile gets one (dbo.sp_Customer_FillMobile).
+        /// </summary>
+        public async Task<string> UpdateCustomerFromSales(int customerId, string? mobile, string? gstin)
+        {
+            var m = EncryptzBL.Common.Sales.SalesInputRules.NormalizeMobile(mobile);
+            var g = SalesInputRules.IsGstinOrBlank(gstin) ? SalesInputRules.CleanGstin(gstin) : null;
+            if (customerId <= 0 || (m == null && g == null)) return string.Empty;
+            try
+            {
+                var dt = await GetDataTableAsync("dbo.sp_Customer_UpdateFromSales", new[]
+                {
+                    SqlParameterHelper.Input("@CustomerId", customerId),
+                    SqlParameterHelper.Input("@Mobile", m),
+                    SqlParameterHelper.Input("@GSTIN", g)
+                });
+                return dt != null && dt.Rows.Count > 0 ? dt.Rows[0]["Message"]?.ToString() ?? string.Empty : string.Empty;
+            }
+            catch (SqlException ex) when (ex.Number == 2812)
+            {
+                // the company database has no script 52 yet: as before, only a customer without a mobile gets one
+                await FillCustomerMobile(customerId, null, m);
+                return string.Empty;
+            }
         }
 
         /// <summary>

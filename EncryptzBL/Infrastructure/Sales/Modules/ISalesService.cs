@@ -17,6 +17,8 @@ namespace EncryptzBL.Infrastructure.Sales.Modules
         Task<ApiResponse<CustomerHistoryDto>> CustomerHistory(int customerId);
         /// <summary>The customers that are the same party as this mobile / GSTIN: the warning before a new customer is made.</summary>
         Task<List<CustomerMatchDto>> CustomerMatches(string? mobile, string? gstin, int? excludeCustomerId = null);
+        /// <summary>The mobile / GSTIN of a sales order or quotation onto its customer master row; the note of what was not taken.</summary>
+        Task<string> UpdateCustomerFromSales(int customerId, string? mobile, string? gstin);
         /// <summary>Bulk upload: checks every row (Apply false) or saves them (Apply true); a match is overwritten with the file's values.</summary>
         Task<ApiResponse<CustomerImportResultDto>> ImportCustomers(CustomerImportRequestDto req);
         Task<List<TransporterDto>> GetTransporters(bool includeInactive);

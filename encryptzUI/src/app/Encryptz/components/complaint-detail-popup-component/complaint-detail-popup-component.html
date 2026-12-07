@@ -566,8 +566,54 @@
             <button appRight="create" appRightMenu="/complaints/assign" class="cd-btn-add" (click)="requestNewAssign()">
               <span class="material-icons">person_add</span> Assign Technician
             </button>
+          } @else if (canAddTechnician() && !addingTech()) {
+            <button appRight="create" appRightMenu="/complaints/assign" class="cd-btn-add" (click)="openAddTechnician()">
+              <span class="material-icons">person_add</span> Add technician
+            </button>
           }
           </div>
+
+          @if (addingTech()) {
+            <div class="complete-form add-tech-form">
+              <div class="complete-form-header">
+                <span class="material-icons">person_add</span>
+                <strong>Add a technician to this {{ jobNoun() }}</strong>
+              </div>
+              <div class="add-tech-grid">
+                <div class="cd-field">
+                  <label>Technician <span class="req">*</span></label>
+                  <select class="cd-inp bare" [(ngModel)]="addTechForm.technicianId">
+                    <option [ngValue]="null">Choose a technician</option>
+                    @for (t of addTechChoices(); track t.technicianId) {
+                      <option [ngValue]="t.technicianId">{{ t.fullName }}@if (t.specialization) { · {{ t.specialization }} }</option>
+                    }
+                  </select>
+                </div>
+                <div class="cd-field">
+                  <label>Role</label>
+                  <select class="cd-inp bare" [(ngModel)]="addTechForm.role">
+                    <option value="Primary">Primary</option>
+                    <option value="Supporting">Supporting</option>
+                  </select>
+                </div>
+                <div class="cd-field">
+                  <label>Visit date</label>
+                  <input class="cd-inp bare" type="date" [(ngModel)]="addTechForm.scheduledDate">
+                </div>
+                <div class="cd-field">
+                  <label>Notes</label>
+                  <input class="cd-inp bare" maxlength="500" [(ngModel)]="addTechForm.notes" placeholder="For the technician (optional)">
+                </div>
+              </div>
+              <div class="cd-form-actions">
+                <button class="cd-btn-cancel" (click)="cancelAddTechnician()">Cancel</button>
+                <button class="cd-btn-save" (click)="saveAddTechnician()" [disabled]="addTechSaving() || !addTechForm.technicianId">
+                  @if (addTechSaving()) { <span class="mini-spinner white"></span> Adding… }
+                  @else { <span class="material-icons">person_add</span> Add technician }
+                </button>
+              </div>
+            </div>
+          }
 
           <div class="assign-list">
             @for (a of pagedAssignments(); track a.AssignmentId) {

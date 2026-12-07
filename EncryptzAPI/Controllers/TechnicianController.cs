@@ -32,6 +32,20 @@ namespace EncryptzAPI.Controllers
         /// <summary>WorkOrders:RequireCompletionPhoto (default true): no completion without a service photo.</summary>
         private bool RequireCompletionPhoto
             => !string.Equals(_config["WorkOrders:RequireCompletionPhoto"], "false", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// The refusal when the job has fewer photos than Settings › Service Workflow › Min Completion Photos, else null.
+        /// Checked on every way a job is completed (the technician's work order, Tickets and Assign) and for every login,
+        /// so the setting holds for the office too; 0 in the setting, or the appsettings switch off, turns it off.
+        /// </summary>
+        private async Task<string?> CompletionPhotoProblem(int assignmentId)
+        {
+            if (!RequireCompletionPhoto) return null;
+            var rules = await _service.GetCompletionRules(null);
+            if (rules.MinPhotos <= 0) return null;
+            return ServiceWorkflowRules.PhotoProblem(await _service.CountServiceImages(assignmentId), rules.MinPhotos);
+        }
+
         private int UserId => User.GetTenantUserId();
 
         private const string CheckInRequired = "Please check in before working on a job";
@@ -97,8 +111,8 @@ namespace EncryptzAPI.Controllers
             }
 
             var rules = await _service.GetCompletionRules(assignmentId);
-            // the minimum update-status will enforce for this caller: none for back office or with the switch off
-            if (!(RequireCompletionPhoto && User.IsTechnicianScoped()))
+            // the minimum a completion will enforce (CompletionPhotoProblem): none with the switch off
+            if (!RequireCompletionPhoto)
                 rules.MinPhotos = 0;
             return Ok(new { success = true, data = rules });
         }
@@ -168,6 +182,9 @@ namespace EncryptzAPI.Controllers
         {
             var denied = await GuardAssignment(dto.AssignmentId, requireCheckIn: true);
             if (denied != null) return denied;
+            // the photos of Settings › Service Workflow, as on the work order (the screens show the message)
+            var problem = await CompletionPhotoProblem(dto.AssignmentId);
+            if (problem != null) return Ok(new { success = false, message = problem });
             return Ok(await _service.CompleteAssignment(dto, UserId));
         }
 
@@ -244,13 +261,9 @@ namespace EncryptzAPI.Controllers
 
                 // the screen uploads the photos first, then completes
                 // how many: Settings > Service Workflow (default 1, as before)
-                if (RequireCompletionPhoto && User.IsTechnicianScoped())
-                {
-                    var rules = await _service.GetCompletionRules(null);
-                    var problem = ServiceWorkflowRules.PhotoProblem(await _service.CountServiceImages(dto.AssignmentId), rules.MinPhotos);
-                    if (problem != null)
-                        return BadRequest(new { success = false, message = problem });
-                }
+                var problem = await CompletionPhotoProblem(dto.AssignmentId);
+                if (problem != null)
+                    return BadRequest(new { success = false, message = problem });
             }
 
             var result = await _service.UpdateAssignmentStatus(dto, UserId);
