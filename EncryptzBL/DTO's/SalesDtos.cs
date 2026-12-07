@@ -284,6 +284,9 @@ namespace EncryptzBL.DTO_s
         public string? InstallationComplaintNo { get; set; }
         public string? InstallationStatus { get; set; }
         public DateTime CreatedAt { get; set; }
+        /// <summary>The accepted quotation of the lead the order was converted from (51_Sales_Order_Search_Quotation.sql).</summary>
+        public string? QuotationNo { get; set; }
+        public int? QuotationRevision { get; set; }
         public int TotalCount { get; set; }
     }
 

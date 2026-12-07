@@ -247,6 +247,11 @@ export interface QuotationSaveDto {
   items: QuotationItemDto[];
 }
 
+/** The customer's details changed on a draft quotation (POST Crm/quotations/{id}/customer). */
+export interface QuotationCustomerDto {
+  contactName: string; mobile: string; email: string; address: string; city: string; state: string; pinCode: string;
+}
+
 export interface QuotationDto {
   quotationId: number;
   leadId: number;

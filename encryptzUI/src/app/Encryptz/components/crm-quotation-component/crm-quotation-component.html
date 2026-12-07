@@ -97,12 +97,39 @@
               @if (canChangeCustomer() && mode() === 'new') {
                 <button type="button" class="crm-link q-change" (click)="changeCustomer()">Change</button>
               } @else {
-                <a class="crm-link" [routerLink]="['/crm/leads', c.leadId]">Open lead</a>
+                <span class="q-cust-links">
+                  @if (canEditCustomer()) {
+                    <button appRight="edit" appRightMenu="/sales/quotations" type="button" class="crm-link q-change" (click)="editCustomer()">Edit</button>
+                  }
+                  <a class="crm-link" [routerLink]="['/crm/leads', c.leadId]">Open lead</a>
+                </span>
               }
             }
           </header>
 
-          @if (customer(); as c) {
+          @if (custEdit(); as e) {
+            <div class="q-grid">
+              <label class="crm-field span-2"><span>Name <em>*</em></span>
+                <input appUppercase maxlength="200" [ngModel]="e.contactName" (ngModelChange)="setCustEdit('contactName', $event)" /></label>
+              <label class="crm-field"><span>Mobile</span>
+                <input inputmode="tel" maxlength="20" [ngModel]="e.mobile" (ngModelChange)="setCustEdit('mobile', $event)" placeholder="10-digit number" /></label>
+              <label class="crm-field"><span>E-mail</span>
+                <input type="email" maxlength="256" [ngModel]="e.email" (ngModelChange)="setCustEdit('email', $event)" /></label>
+              <label class="crm-field span-2"><span>Address</span>
+                <input maxlength="500" [ngModel]="e.address" (ngModelChange)="setCustEdit('address', $event)" /></label>
+              <label class="crm-field"><span>City</span>
+                <input maxlength="100" [ngModel]="e.city" (ngModelChange)="setCustEdit('city', $event)" /></label>
+              <label class="crm-field"><span>State</span>
+                <input maxlength="100" [ngModel]="e.state" (ngModelChange)="setCustEdit('state', $event)" /></label>
+              <label class="crm-field"><span>Pin code</span>
+                <input inputmode="numeric" maxlength="6" [ngModel]="e.pinCode" (ngModelChange)="setCustEdit('pinCode', $event)" /></label>
+            </div>
+            <p class="crm-muted q-hint">Saved on the lead and, once converted, in the customer master. Update sales order then takes the new details.</p>
+            <div class="q-cust-actions">
+              <button type="button" class="crm-btn" [disabled]="custSaving()" (click)="cancelCustomerEdit()">Cancel</button>
+              <button type="button" class="crm-btn primary" [disabled]="custSaving() || !e.contactName.trim()" (click)="saveCustomer()">{{ custSaving() ? 'Saving…' : 'Save customer' }}</button>
+            </div>
+          } @else if (customer(); as c) {
             <dl class="q-facts">
               <div class="span-2"><dt>Name</dt><dd class="q-strong">{{ c.name }}</dd></div>
               <div><dt>Mobile</dt><dd>@if (c.mobile) { <a [href]="'tel:' + c.mobile">{{ c.mobile }}</a> } @else { <span class="q-none-val">—</span> }</dd></div>

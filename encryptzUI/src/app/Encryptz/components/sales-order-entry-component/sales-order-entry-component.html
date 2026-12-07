@@ -7,6 +7,11 @@
       <div class="so-sub">Create and manage customer sales invoices</div>
     </div>
     <div class="so-header-actions">
+      @if (!isNew() && status() === 'Billed' && canReopen()) {
+        <button appRight="edit" appRightMenu="/sales/orders" type="button" class="btn-outline so-reopen" [disabled]="saving() || loading()" (click)="reopen()">
+          <span class="material-icons">lock_open</span> Reopen for changes
+        </button>
+      }
       @if (!isNew() && status() !== 'Cancelled') {
         <button type="button" class="btn-outline so-whatsapp" [disabled]="pdfBusy() || loading()" (click)="onSendWhatsApp()"
           [attr.aria-label]="'Send sales order ' + orderNo() + ' to ' + (customer()?.customerName || 'the customer') + ' via WhatsApp'">
@@ -394,11 +399,6 @@
               <span class="material-icons">receipt_long</span> Mark as Billed
             </button>
           } @else if (status() === 'Billed' && !isNew()) {
-            @if (canReopen()) {
-              <button appRight="edit" appRightMenu="/sales/orders" type="button" class="btn-outline so-reopen" [disabled]="saving()" (click)="reopen()">
-                <span class="material-icons">lock_open</span> Reopen for changes
-              </button>
-            }
             <!-- a saved bill, shown read-only: it can go on to despatch without Edit -->
             <button appRight="create" appRightMenu="/sales/despatch" appNeedsModule="SUPPLYCHAIN" type="button" class="btn-primary" [disabled]="saving()" (click)="goToDespatch()">
               <span class="material-icons">local_shipping</span> Despatch

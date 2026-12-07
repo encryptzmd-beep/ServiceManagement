@@ -46,7 +46,7 @@
       <div class="fx-toolbar-right">
         <div class="fx-search-box">
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5" stroke="#8a9ab0" stroke-width="1.5"/><path d="M11 11l3 3" stroke="#8a9ab0" stroke-width="1.5" stroke-linecap="round"/></svg>
-          <input type="text" class="fx-search-input" placeholder="Bill no, customer, mobile, product…"
+          <input type="text" class="fx-search-input" placeholder="Bill no, quotation no, customer, mobile, product…"
                  [(ngModel)]="filter.searchTerm" (keyup.enter)="search()" />
         </div>
         <select class="fx-filter-select" [(ngModel)]="filter.status" (change)="search()">
@@ -82,7 +82,7 @@
           } @else {
             @for (o of orders(); track o.salesOrderId) {
               <tr class="row-click" (click)="open(o)">
-                <td class="mono">{{ o.orderNo }}</td>
+                <td class="mono">{{ o.orderNo }}@if (o.quotationNo) { <small class="so-quote">{{ o.quotationNo }}@if ((o.quotationRevision ?? 1) > 1) { / R{{ o.quotationRevision }} }</small> }</td>
                 <td class="nowrap">{{ o.orderDate | date:'dd MMM yyyy' }}</td>
                 <td>
                   <div class="cell-2"><strong>{{ o.customerName }}</strong><small>{{ o.customerMobile }}@if (o.city) { · {{ o.city }} }</small></div>
@@ -126,7 +126,7 @@
                 </td>
               </tr>
             } @empty {
-              <tr><td colspan="10" class="fx-empty-row">No sales orders yet. Click “New Sales Order” to raise the first bill.</td></tr>
+              <tr><td colspan="10" class="fx-empty-row">@if (filter.searchTerm?.trim() || filter.status || filter.fromDate || filter.toDate) { No sales orders match the search. } @else { No sales orders yet. Click “New Sales Order” to raise the first bill. }</td></tr>
             }
           }
         </tbody>

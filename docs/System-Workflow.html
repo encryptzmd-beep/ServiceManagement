@@ -771,14 +771,15 @@
     <li>Header: quotation date, valid until (from the default validity; not before the quotation date), reference, payment due date (not before the quotation date), customer GSTIN, supply within the state (CGST + SGST) or another state (IGST), and an optional <strong>Delivery address</strong>: where the goods go when that is not the customer's own address (for example a site or another branch). Leave it empty to deliver to the customer's address. It is kept apart from the customer's address, printed on the quotation as "Delivery Address", copied to a revision and to the sales order on convert.</li>
     <li>Lines: add a product or a <strong>spare part</strong> (or a blank line, or a new product): HSN/SAC, quantity (at least 1), rate, discount (not more than the line amount), GST %, warranty months. The search lists the products and the spare parts together in name order (a spare part is marked "Spare", with its stock). The item's HSN, GST and sales rate (MRP when there is none) are filled in. A spare part line has no warranty and is not linked to the product master, so a despatch makes no serial number or installation unit for it. Rates include GST or not, from the default.</li>
     <li>Warranty and terms (from Print settings), and the <strong>additional parts (If required)</strong> list: each part needs a price.</li>
-    <li>Save (number QT-0001 per company), <strong>Print</strong> / PDF, mark <strong>Sent</strong>. Editing a sent quotation makes a revision after asking.</li>
+    <li><strong>Changing the customer's details</strong>: on a saved draft that is being edited, press <strong>Edit</strong> in the Customer box (next to Open lead). Change the name, mobile, e-mail, address, city, state or PIN and press <strong>Save customer</strong>. The lead is changed, also a converted one, and so is the customer in Sales › Customers that the lead was converted into. A mobile that another customer has is refused, and a customer that has a mobile cannot be left without one. The lines being edited stay as they are; save the quotation as usual.</li>
+    <li>Save (number QT-0001 per company), <strong>Print</strong> / PDF, mark <strong>Sent</strong>. Editing a sent quotation makes a revision after asking. A new revision (from Revise or from Edit) opens ready to change: there is no need to press Edit again.</li>
     <li>Customer answers: <strong>Mark rejected</strong>, or <strong>Convert to sales order</strong> (see CRM › Converting).</li>
-    <li><strong>Changing an accepted quotation before despatch</strong>: when the customer changes the order after it was converted, open the accepted quotation and press <strong>Revise</strong>. This works while the sales order is not billed or despatched (a billed order must first be reopened from the sales order, see Sales Orders). A new draft revision is made; the screen says which sales order it changes. Change the lines, print or send it as usual, then press <strong>Update sales order SO-…</strong>: the sales order gets the new lines, rates, GST mode, delivery address, terms and warranty, and keeps its number, customer, date, payment and contact. The new revision becomes Accepted and the one before it Superseded; the lead's history notes the change. Until you press Update sales order, the sales order is not changed. A change revision can be cancelled (the sales order keeps the accepted one) but not marked rejected.</li>
+    <li><strong>Changing an accepted quotation before despatch</strong>: when the customer changes the order after it was converted, open the accepted quotation and press <strong>Revise</strong>. This works while the sales order is not billed or despatched (a billed order must first be reopened from the sales order, see Sales Orders). A new draft revision is made; the screen says which sales order it changes. Change the lines, print or send it as usual, then press <strong>Update sales order SO-…</strong>: the sales order gets the new lines, rates, GST mode, delivery address, terms and warranty, and keeps its number, customer, date and payment. The contact number and billing address come from the quotation's customer details (changed with Edit in the Customer box); a detail left empty keeps the order's. The new revision becomes Accepted and the one before it Superseded; the lead's history notes the change. Until you press Update sales order, the sales order is not changed. A change revision can be cancelled (the sales order keeps the accepted one) but not marked rejected.</li>
   </ol>
   <p>The toolbar has New, Edit, Save, Print, Cancel, Previous, Next and <strong>Find</strong> (list the quotations and open one).</p>
   <div class="test"><h4>Test</h4><ul>
     <li>Valid until before the quotation date: refused.</li>
-    <li>Revise a sent quotation: R2 is a draft; R1 shows Superseded and is unchanged.</li>
+    <li>Revise a sent quotation: R2 is a draft; R1 shows Superseded and is unchanged. R2 opens in editing (Save is active, the fields can be typed in) without pressing Edit.</li>
     <li>Cancel a quotation: it can no longer be sent or converted.</li>
     <li>Save a quotation with a delivery address: the print shows the customer's address under the name and the delivery address under "Delivery Address"; the lead's and customer's address do not change.</li>
     <li>Revise it: R2 has the same delivery address.</li>
@@ -787,6 +788,9 @@
     <li>New customer without a mobile: the quotation saves; WhatsApp share says the mobile is missing. A mobile of 5 digits is refused.</li>
     <li>Convert a quotation (R1), then open R1: it is Accepted and shows "Accepted on sales order SO-…" with Revise. Revise: R2 is a draft that says which order it changes; R1 stays Accepted.</li>
     <li>On R2 change a quantity, save, press Update sales order: the sales order shows the new quantity and total, with the same number and customer; R2 is Accepted and R1 Superseded.</li>
+    <li>On a draft revision press Edit in the Customer box, change the mobile and address, Save customer: the box shows the new details, Sales › Customers shows them for that customer, and after Update sales order the sales order's phone and billing address are the new ones.</li>
+    <li>Edit the customer with the mobile of another customer: refused with "Another customer already uses this mobile number". Clear the mobile of a customer that has one: refused.</li>
+    <li>A sent or accepted quotation shows no Edit in the Customer box.</li>
     <li>Revise R2, then cancel R3: the sales order is unchanged; R2 can be revised again (the next one is R4).</li>
     <li>Mark the sales order billed, then open the accepted quotation: Revise is disabled with "Sales order SO-… is billed. Reopen it for changes first". After despatch it says the order is despatched and cannot be changed.</li>
   </ul></div>
@@ -798,7 +802,7 @@
   <div class="flow"><span>Sales Order</span><b>→</b><span>Sales Confirmed</span><b>→</b><span>Billed</span><b>→</b><span>Despatched</span></div>
   <p class="muted">Cancelled is possible at any step before Despatched. A billed order that is not despatched can be reopened for changes (back to Sales Confirmed).</p>
   <h3>List</h3>
-  <p>Bill no, date, customer, items, grand total, payment, status, despatch, installation. Filter by status and dates. Row actions: view, despatch, cancel, despatch warranty.</p>
+  <p>Bill no (with the quotation it came from under it, for example QT-0019 / R2), date, customer, items, grand total, payment, status, despatch, installation. Filter by status and dates. The search finds an order by bill no, quotation no (any quotation of the lead the order was converted from), customer name, mobile, reference or product. Row actions: view, despatch, cancel, despatch warranty.</p>
   <h3>Entering an order</h3>
   <ol class="steps">
     <li><strong>New Sales Order</strong>: invoice date (required), payment mode, payment due date (not before the invoice date), reference / PO number.</li>
@@ -810,11 +814,12 @@
     <li>Warranty and terms text. <strong>Save</strong>: "Sales order SO-… saved". The number is SO-, a running number (and the date when that setting is on); the prefix is set in Settings › General Settings › Sales. Orders saved before keep their INV- numbers.</li>
     <li><strong>Confirm Sale</strong> when the customer confirms: Sales Confirmed. The order can still be changed.</li>
     <li>Attach the invoice PDF under Documents (type Invoice), then <strong>Mark as Billed</strong>: the order is locked and goes to Despatch. Until an invoice is attached, the order is also listed in Sales › Pending Invoices, where the invoice can be attached without opening the order.</li>
-    <li><strong>Reopen for changes</strong> (a billed order that is not despatched yet): asked first, then the order goes back to Sales Confirmed and leaves the Despatch list, so it can be edited. Its invoice PDF stays under Documents as "Invoice (replaced)". After the changes, attach the new invoice and press Mark as Billed again. Once despatched, an order cannot be reopened. When the order came from a quotation, the quotation can also be revised and put on the order (see Quotations).</li>
+    <li><strong>Reopen for changes</strong> (a billed order that is not despatched yet; the button is at the top right, next to Send via WhatsApp): asked first, then the order goes back to Sales Confirmed and leaves the Despatch list, so it can be edited. Its invoice PDF stays under Documents as "Invoice (replaced)". After the changes, attach the new invoice and press Mark as Billed again. Once despatched, an order cannot be reopened. When the order came from a quotation, the quotation can also be revised and put on the order (see Quotations).</li>
     <li><strong>Despatch</strong> opens Supply Chain › despatch of this bill. <strong>Despatch Warranty</strong> shows each unit's serial and warranty end.</li>
   </ol>
   <div class="test"><h4>Test</h4><ul>
     <li>Mark as Billed without an invoice PDF: refused with the reason.</li>
+    <li>Search the list with the number of a converted quotation (for example QT-0019): its sales order is found and shows QT-0019 under the bill no. Search with another quotation number of the same lead: the same order is found. A number with no order: "No sales orders match the search."</li>
     <li>A Billed order cannot be edited until it is reopened; only Reopen for changes, Despatch and printing remain.</li>
     <li>Reopen a billed order: it is Sales Confirmed, it is gone from the Despatch list, it can be edited, and the old invoice shows as "Invoice (replaced)". Mark as Billed is refused until a new invoice PDF is attached.</li>
     <li>A despatched order shows no Reopen for changes button.</li>
@@ -1501,6 +1506,10 @@
     <tr><td>2026-12-07</td><td>Quotations and sales orders: spare parts are listed among the products in name order instead of after all of them (they were hidden behind "more" when there are many products).</td></tr>
     <tr><td>2026-12-07</td><td>New screen Sales › Pending Invoices: every sales order without an invoice PDF, oldest first; Attach invoice adds the PDF right there and the order leaves the list. Needs company script 49 and main script 44; log in again to see the menu.</td></tr>
     <tr><td>2026-12-07</td><td>Pending Invoices: the sales orders saved before the screen was switched on are taken as invoiced and not listed; only an older order reopened for changes comes back. Run company script 49 again.</td></tr>
+    <tr><td>2026-12-07</td><td>Sales order: the Reopen for changes button moved to the top right of the page, next to Send via WhatsApp.</td></tr>
+    <tr><td>2026-12-07</td><td>Quotations: Edit in the Customer box of a draft changes the customer's name, mobile, e-mail and address on the lead (also a converted one) and in the customer master; Update sales order then takes the new phone and billing address. Needs script 50.</td></tr>
+    <tr><td>2026-12-07</td><td>Quotations: a new revision opens ready to change, without pressing Edit again.</td></tr>
+    <tr><td>2026-12-07</td><td>Sales Orders: the search finds an order by its quotation number, and the list shows the quotation under the bill no. Needs script 51.</td></tr>
     <tr><td>2026-12-07</td><td>Sales orders and quotations: the mobile number of a new customer is optional. It can be given later as the phone of the sales order or the contact number of the despatch, which then becomes the customer's mobile. Needs script 47.</td></tr>
   </table>
 </section>

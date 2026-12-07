@@ -395,6 +395,18 @@ namespace EncryptzBL.DTO_s
         public List<QuotationItemDto> Items { get; set; } = new();
     }
 
+    /// <summary>The customer's details changed on a draft quotation (crm.sp_Quotation_UpdateCustomer).</summary>
+    public class QuotationCustomerDto
+    {
+        public string ContactName { get; set; } = string.Empty;
+        public string? Mobile { get; set; }
+        public string? Email { get; set; }
+        public string? Address { get; set; }
+        public string? City { get; set; }
+        public string? State { get; set; }
+        public string? PinCode { get; set; }
+    }
+
     public class QuotationStatusDto
     {
         public string Status { get; set; } = string.Empty;

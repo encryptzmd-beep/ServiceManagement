@@ -200,6 +200,9 @@ export interface SalesOrderListItem {
   installationComplaintNo?: string | null;
   installationStatus?: string | null;
   createdAt: string;
+  /** The accepted quotation of the lead the order came from, when there is one. */
+  quotationNo?: string | null;
+  quotationRevision?: number | null;
   totalCount: number;
 }
 

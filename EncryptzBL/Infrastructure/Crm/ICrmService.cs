@@ -31,6 +31,11 @@ namespace EncryptzBL.Infrastructure.Crm
         /// <summary>Previous / next latest quotation the caller may see (0 = from a new one).</summary>
         Task<ApiResponse<NeighboursDto>> GetQuotationNeighbours(int userId, bool isManager, int companyId, int quotationId);
         Task<ApiResponse<int>> ReviseQuotation(int userId, bool isManager, int companyId, int quotationId);
+        /// <summary>
+        /// The customer of a draft quotation: its lead and, once converted, its customer master row
+        /// (50_Quotation_Customer_Edit.sql).
+        /// </summary>
+        Task<ApiResponse<int>> UpdateQuotationCustomer(int userId, bool isManager, int companyId, int quotationId, QuotationCustomerDto dto);
         Task<ApiResponse<int>> SetQuotationStatus(int userId, bool isManager, int companyId, int quotationId, string status);
         Task<ApiResponse<List<CrmProductDto>>> SearchProducts(int userId, bool isManager, int companyId, string? term, string? category = null, int? top = null, string? kind = null);
         Task<ApiResponse<List<string>>> GetProductCategories(int userId, bool isManager, int companyId);

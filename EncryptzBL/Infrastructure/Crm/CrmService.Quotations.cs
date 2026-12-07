@@ -156,6 +156,34 @@ namespace EncryptzBL.Infrastructure.Crm
                 return ToResponse(Answer(dt));
             });
 
+        private const string CustomerEditNotInstalled = "Changing the customer on a quotation needs script 50 (50_Quotation_Customer_Edit.sql) in this company database.";
+
+        public Task<ApiResponse<int>> UpdateQuotationCustomer(int userId, bool isManager, int companyId, int quotationId, QuotationCustomerDto dto)
+            => Guard(async () =>
+            {
+                var problem = CrmRules.QuotationCustomerProblem(dto);
+                if (problem != null) return ApiResponse<int>.Fail(problem);
+                // the caller must see the quotation (own or, for a manager, the branch's)
+                if (quotationId <= 0 || await ReadQuotation(userId, isManager, companyId, quotationId) == null)
+                    return ApiResponse<int>.Fail("Quotation not found");
+
+                try
+                {
+                    var dt = await GetDataTableAsync("crm.sp_Quotation_UpdateCustomer", new[]
+                    {
+                        In("@CompanyId", companyId), In("@QuotationId", quotationId), In("@UserId", userId),
+                        In("@LocationId", LocationId), In("@ContactName", dto.ContactName), In("@Mobile", dto.Mobile),
+                        In("@Email", dto.Email), In("@Address", dto.Address), In("@City", dto.City),
+                        In("@State", dto.State), In("@PinCode", dto.PinCode)
+                    });
+                    return ToResponse(Answer(dt));
+                }
+                catch (SqlException e) when (e.Number == 2812)
+                {
+                    return ApiResponse<int>.Fail(CustomerEditNotInstalled);
+                }
+            });
+
         public Task<ApiResponse<int>> SetQuotationStatus(int userId, bool isManager, int companyId, int quotationId, string status)
             => Guard(async () =>
             {

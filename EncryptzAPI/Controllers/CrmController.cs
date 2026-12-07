@@ -275,6 +275,16 @@ namespace EncryptzAPI.Controllers
         /// A revision made after the accepted quotation is put on the lead's sales order (not billed or despatched yet).
         /// It changes a sales order, so it needs the edit right on Sales Orders.
         /// </summary>
+        /// <summary>
+        /// Edit in the Customer box of a draft quotation: the lead's contact and, once converted, the customer master
+        /// (50_Quotation_Customer_Edit.sql). Takes the quotation's Edit right, not the CRM Leads right.
+        /// </summary>
+        [MenuRight("/sales/quotations", MenuRightKind.Edit)]
+        [AppModule("CRM", "SALES")]
+        [HttpPost("quotations/{id:int}/customer")]
+        public async Task<IActionResult> UpdateQuotationCustomer(int id, [FromBody] QuotationCustomerDto dto)
+            => Answer(await _crm.UpdateQuotationCustomer(Caller(), await SeesAllQuotations(), Company(), id, dto));
+
         [MenuRight("/sales/orders", MenuRightKind.Edit)]
         [AppModule("CRM", "SALES")]
         [HttpPost("quotations/{id:int}/update-order")]

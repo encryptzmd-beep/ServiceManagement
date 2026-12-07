@@ -50,6 +50,31 @@ namespace EncryptzBL.Common.Crm
         }
 
         /// <param name="mobileOptional">true for a quotation's new customer: the mobile may be left empty (a given one must still be valid).</param>
+        /// <summary>
+        /// The customer changed on a draft quotation: tidied like a lead (name in capitals, mobile as 10 digits);
+        /// the mobile may be empty only for a customer that has none (the procedure checks that).
+        /// </summary>
+        public static string? QuotationCustomerProblem(QuotationCustomerDto? c)
+        {
+            if (c == null) return "Nothing to save";
+            c.ContactName = T(c.ContactName).ToUpperInvariant();
+            c.Mobile = NormaliseMobile(c.Mobile);
+            c.Email = T(c.Email);
+            c.Address = T(c.Address);
+            c.City = T(c.City);
+            c.State = T(c.State);
+            c.PinCode = T(c.PinCode);
+
+            if (c.ContactName.Length == 0) return "Enter the name of the customer";
+            if (c.ContactName.Length > 200) return "The name is too long";
+            if (c.Mobile.Length > 0 && !Mobile.IsMatch(c.Mobile)) return "Enter a valid 10-digit mobile number";
+            if (c.Email.Length > 0 && (c.Email.Length > 256 || !Email.IsMatch(c.Email))) return "Enter a valid e-mail address";
+            if (c.Address.Length > 500) return "The address is too long";
+            if (c.City.Length > 100 || c.State.Length > 100) return "The city or the state is too long";
+            if (c.PinCode.Length > 0 && !System.Text.RegularExpressions.Regex.IsMatch(c.PinCode, "^[0-9]{6}$")) return "PIN code must be 6 digits";
+            return null;
+        }
+
         public static string? LeadProblem(LeadSaveDto? l, bool mobileOptional = false)
         {
             if (l == null) return "Nothing to save";
@@ -344,12 +369,13 @@ namespace EncryptzBL.Common.Crm
                 PaymentMode = order.PaymentMode,
                 PaymentDueDate = order.PaymentDueDate,
                 ReferenceNo = $"{q.QuotationNo}/R{q.RevisionNo}",
-                ContactNumber = order.ContactNumber,
+                // the customer's details as the quotation has them now (changed with Edit on the quotation); empty keeps the order's
+                ContactNumber = Or(q.Mobile, order.ContactNumber),
                 GSTIN = string.IsNullOrWhiteSpace(q.CustomerGstin) ? order.GSTIN : q.CustomerGstin,
-                BillingAddress = order.BillingAddress,
-                City = order.City,
-                State = order.State,
-                PinCode = order.PinCode,
+                BillingAddress = Or(q.Address, order.BillingAddress),
+                City = Or(q.City, order.City),
+                State = Or(q.State, order.State),
+                PinCode = Or(q.PinCode, order.PinCode),
                 DeliveryAddress = q.DeliveryAddress,
                 IsInterState = q.IsInterState,
                 PricesIncludeGst = q.PricesIncludeGst,
@@ -358,6 +384,8 @@ namespace EncryptzBL.Common.Crm
                 WarrantyText = q.WarrantyText,
                 Items = OrderItemsOf(q)
             };
+
+        private static string? Or(string? first, string? fallback) => string.IsNullOrWhiteSpace(first) ? fallback : first.Trim();
 
         private static List<SalesOrderItemSaveDto> OrderItemsOf(QuotationDto q)
             => q.Items.Select(i => new SalesOrderItemSaveDto
