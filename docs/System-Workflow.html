@@ -103,6 +103,7 @@
     <li><a href="#sales-customers">Customers</a></li>
     <li><a href="#sales-quotations">Quotations</a></li>
     <li><a href="#sales-orders">Sales Orders</a></li>
+    <li><a href="#sales-pending-invoices">Pending Invoices</a></li>
     <li><a href="#sales-documents">Print, PDF, e-mail and documents</a></li>
     <li><a href="#sales-reports">Reports</a></li>
     <li><a href="#sales-settings">Settings</a></li>
@@ -687,7 +688,7 @@
   <table>
     <tr><th>Tab</th><th>Settings</th></tr>
     <tr><td>Complaint</td><td>Ticket number prefix (CMP), number padding (4), include the date.</td></tr>
-    <tr><td>Sales</td><td>Invoice prefix (INV), padding, include the date, next number; despatch prefix (DSP), next number; inter-state (IGST) by default.</td></tr>
+    <tr><td>Sales</td><td>Sales order number prefix (SO; the setting Sales.InvoicePrefix, INV before script 46), padding, include the date, next number; despatch prefix (DSP), next number; inter-state (IGST) by default.</td></tr>
     <tr><td>Service Workflow</td><td><strong>Minimum completion photos</strong> (default 1; 0 = none) and the <strong>photo types</strong> offered (Before, After, Part, Signature, Other).</td></tr>
     <tr><td>Payments</td><td><strong>Default service charge</strong> (zero or more; the minimum a technician may charge) and <strong>UPI configurations</strong>: add a UPI ID (name@bank) with a display name, set one as default (its QR is shown to collect), remove.</td></tr>
   </table>
@@ -764,22 +765,34 @@
   <h2>31. Quotations</h2>
   <p class="where">Sales › Quotations (<code>/sales/quotations</code>); the same screen as CRM quotations</p>
   <div class="flow"><span>Draft</span><b>→</b><span>Sent</span><b>→</b><span>Accepted / Rejected</span></div>
-  <p class="muted">Revise makes a new draft revision (R2, R3…); the old one becomes Superseded. Cancel voids a Draft, Sent or Rejected quotation.</p>
+  <p class="muted">Revise makes a new draft revision (R2, R3…); the old one becomes Superseded. An accepted quotation can be revised until its sales order is billed, and the revision put on that order. Cancel voids a Draft, Sent or Rejected quotation.</p>
   <ol class="steps">
-    <li><strong>New quotation</strong>: choose the customer by searching a lead, or <strong>New customer</strong> (name and mobile required).</li>
+    <li><strong>New quotation</strong>: choose the customer by searching a lead, or <strong>New customer</strong> (name required; the mobile is optional and, when given, must be 10 digits. Without one, it can be given later as the contact number of the sales order or the despatch).</li>
     <li>Header: quotation date, valid until (from the default validity; not before the quotation date), reference, payment due date (not before the quotation date), customer GSTIN, supply within the state (CGST + SGST) or another state (IGST), and an optional <strong>Delivery address</strong>: where the goods go when that is not the customer's own address (for example a site or another branch). Leave it empty to deliver to the customer's address. It is kept apart from the customer's address, printed on the quotation as "Delivery Address", copied to a revision and to the sales order on convert.</li>
-    <li>Lines: add a product (or a blank line, or a new product): HSN/SAC, quantity (at least 1), rate, discount (not more than the line amount), GST %, warranty months. The product's HSN, GST and sales rate are filled in. Rates include GST or not, from the default.</li>
+    <li>Lines: add a product or a <strong>spare part</strong> (or a blank line, or a new product): HSN/SAC, quantity (at least 1), rate, discount (not more than the line amount), GST %, warranty months. The search lists the products and the spare parts together in name order (a spare part is marked "Spare", with its stock). The item's HSN, GST and sales rate (MRP when there is none) are filled in. A spare part line has no warranty and is not linked to the product master, so a despatch makes no serial number or installation unit for it. Rates include GST or not, from the default.</li>
     <li>Warranty and terms (from Print settings), and the <strong>additional parts (If required)</strong> list: each part needs a price.</li>
-    <li>Save (number QT-0001 per company), <strong>Print</strong> / PDF, mark <strong>Sent</strong>. Editing a sent quotation makes a revision after asking.</li>
+    <li><strong>Changing the customer's details</strong>: on a saved draft that is being edited, press <strong>Edit</strong> in the Customer box (next to Open lead). Change the name, mobile, e-mail, address, city, state or PIN and press <strong>Save customer</strong>. The lead is changed, also a converted one, and so is the customer in Sales › Customers that the lead was converted into. A mobile that another customer has is refused, and a customer that has a mobile cannot be left without one. The lines being edited stay as they are; save the quotation as usual.</li>
+    <li>Save (number QT-0001 per company), <strong>Print</strong> / PDF, mark <strong>Sent</strong>. Editing a sent quotation makes a revision after asking. A new revision (from Revise or from Edit) opens ready to change: there is no need to press Edit again.</li>
     <li>Customer answers: <strong>Mark rejected</strong>, or <strong>Convert to sales order</strong> (see CRM › Converting).</li>
+    <li><strong>Changing an accepted quotation before despatch</strong>: when the customer changes the order after it was converted, open the accepted quotation and press <strong>Revise</strong>. This works while the sales order is not billed or despatched (a billed order must first be reopened from the sales order, see Sales Orders). A new draft revision is made; the screen says which sales order it changes. Change the lines, print or send it as usual, then press <strong>Update sales order SO-…</strong>: the sales order gets the new lines, rates, GST mode, delivery address, terms and warranty, and keeps its number, customer, date and payment. The contact number and billing address come from the quotation's customer details (changed with Edit in the Customer box); a detail left empty keeps the order's. The new revision becomes Accepted and the one before it Superseded; the lead's history notes the change. Until you press Update sales order, the sales order is not changed. A change revision can be cancelled (the sales order keeps the accepted one) but not marked rejected.</li>
   </ol>
   <p>The toolbar has New, Edit, Save, Print, Cancel, Previous, Next and <strong>Find</strong> (list the quotations and open one).</p>
   <div class="test"><h4>Test</h4><ul>
     <li>Valid until before the quotation date: refused.</li>
-    <li>Revise a sent quotation: R2 is a draft; R1 shows Superseded and is unchanged.</li>
+    <li>Revise a sent quotation: R2 is a draft; R1 shows Superseded and is unchanged. R2 opens in editing (Save is active, the fields can be typed in) without pressing Edit.</li>
     <li>Cancel a quotation: it can no longer be sent or converted.</li>
     <li>Save a quotation with a delivery address: the print shows the customer's address under the name and the delivery address under "Delivery Address"; the lead's and customer's address do not change.</li>
     <li>Revise it: R2 has the same delivery address.</li>
+    <li>Open Add a product without typing: the spare parts are listed among the products in name order (not at the end), marked "Spare". Type part of a spare part's name: it is listed, marked "Spare" with its stock; picking it fills in its sales rate (or MRP), HSN and GST % with warranty 0.</li>
+    <li>Convert that quotation: the sales order has the spare part line with the same rate and GST.</li>
+    <li>New customer without a mobile: the quotation saves; WhatsApp share says the mobile is missing. A mobile of 5 digits is refused.</li>
+    <li>Convert a quotation (R1), then open R1: it is Accepted and shows "Accepted on sales order SO-…" with Revise. Revise: R2 is a draft that says which order it changes; R1 stays Accepted.</li>
+    <li>On R2 change a quantity, save, press Update sales order: the sales order shows the new quantity and total, with the same number and customer; R2 is Accepted and R1 Superseded.</li>
+    <li>On a draft revision press Edit in the Customer box, change the mobile and address, Save customer: the box shows the new details, Sales › Customers shows them for that customer, and after Update sales order the sales order's phone and billing address are the new ones.</li>
+    <li>Edit the customer with the mobile of another customer: refused with "Another customer already uses this mobile number". Clear the mobile of a customer that has one: refused.</li>
+    <li>A sent or accepted quotation shows no Edit in the Customer box.</li>
+    <li>Revise R2, then cancel R3: the sales order is unchanged; R2 can be revised again (the next one is R4).</li>
+    <li>Mark the sales order billed, then open the accepted quotation: Revise is disabled with "Sales order SO-… is billed. Reopen it for changes first". After despatch it says the order is despatched and cannot be changed.</li>
   </ul></div>
 </section>
 
@@ -787,33 +800,74 @@
   <h2>32. Sales Orders</h2>
   <p class="where">Sales › Sales Orders (<code>/sales/orders</code>)</p>
   <div class="flow"><span>Sales Order</span><b>→</b><span>Sales Confirmed</span><b>→</b><span>Billed</span><b>→</b><span>Despatched</span></div>
-  <p class="muted">Cancelled is possible at any step before Despatched.</p>
+  <p class="muted">Cancelled is possible at any step before Despatched. A billed order that is not despatched can be reopened for changes (back to Sales Confirmed).</p>
   <h3>List</h3>
-  <p>Bill no, date, customer, items, grand total, payment, status, despatch, installation. Filter by status and dates. Row actions: view, despatch, cancel, despatch warranty.</p>
+  <p>Bill no (with the quotation it came from under it, for example QT-0019 / R2), date, customer, items, grand total, payment, status, despatch, installation. Filter by status and dates. The search finds an order by bill no, quotation no (any quotation of the lead the order was converted from), customer name, mobile, reference or product. Row actions: view, despatch, cancel, despatch warranty.</p>
   <h3>Entering an order</h3>
   <ol class="steps">
     <li><strong>New Sales Order</strong>: invoice date (required), payment mode, payment due date (not before the invoice date), reference / PO number.</li>
-    <li>Customer: select from the customer master or <strong>New Customer</strong> (name, mobile, e-mail, alternate phone, GSTIN, address, landmark, city, state, PIN, mapped location). It is added to the customer master.</li>
+    <li>Customer: select from the customer master or <strong>New Customer</strong> (name required; mobile optional, 10 digits when given; e-mail, alternate phone, GSTIN, address, landmark, city, state, PIN, mapped location). It is added to the customer master. A customer without a mobile is found again by its GSTIN only.</li>
+    <li><strong>Phone</strong> (the contact number of this order): for a customer without a mobile the screen says so; a valid 10-digit number saved here becomes the customer's mobile (also on its lead), unless another customer already has it. A customer that has a mobile keeps it.</li>
     <li>Billing address, city, state and PIN (they also update the customer master), and an optional <strong>Delivery address</strong>: where the goods go when not to the billing address. It stays on this order only (never written to the customer), is printed on the invoice as "Delivery Address", and the despatch starts from it.</li>
     <li><strong>Inter-state supply (IGST)</strong> and <strong>Rates include GST</strong> (default from Sales › Settings). With rates including GST, the taxable value is worked back from the rate.</li>
-    <li>Lines: product, HSN/SAC, quantity (whole number, at least 1), rate (a rate of ₹0 asks "Save it as a free item?"), discount (not more than the line), GST %, warranty months (copied from the product, editable, not negative).</li>
-    <li>Warranty and terms text. <strong>Save</strong>: "Sales order SO-… saved".</li>
+    <li>Lines: product or <strong>spare part</strong> (the search lists the products and the spare parts together in name order; a spare part shows as "Spare part · number · Stock"), HSN/SAC, quantity (whole number, at least 1), rate (a rate of ₹0 asks "Save it as a free item?"), discount (not more than the line), GST %, warranty months (copied from the product, editable, not negative). A spare part fills in its HSN, GST and sales rate (MRP when there is none) with warranty 0: it is despatched without a serial number and makes no installation unit. Stock is not changed by the sale.</li>
+    <li>Warranty and terms text. <strong>Save</strong>: "Sales order SO-… saved". The number is SO-, a running number (and the date when that setting is on); the prefix is set in Settings › General Settings › Sales. Orders saved before keep their INV- numbers.</li>
     <li><strong>Confirm Sale</strong> when the customer confirms: Sales Confirmed. The order can still be changed.</li>
-    <li>Attach the invoice PDF under Documents (type Invoice), then <strong>Mark as Billed</strong>: the order is locked and goes to Despatch.</li>
+    <li>Attach the invoice PDF under Documents (type Invoice), then <strong>Mark as Billed</strong>: the order is locked and goes to Despatch. Until an invoice is attached, the order is also listed in Sales › Pending Invoices, where the invoice can be attached without opening the order.</li>
+    <li><strong>Reopen for changes</strong> (a billed order that is not despatched yet; the button is at the top right, next to Send via WhatsApp): asked first, then the order goes back to Sales Confirmed and leaves the Despatch list, so it can be edited. Its invoice PDF stays under Documents as "Invoice (replaced)". After the changes, attach the new invoice and press Mark as Billed again. Once despatched, an order cannot be reopened. When the order came from a quotation, the quotation can also be revised and put on the order (see Quotations).</li>
     <li><strong>Despatch</strong> opens Supply Chain › despatch of this bill. <strong>Despatch Warranty</strong> shows each unit's serial and warranty end.</li>
   </ol>
   <div class="test"><h4>Test</h4><ul>
     <li>Mark as Billed without an invoice PDF: refused with the reason.</li>
-    <li>A Billed order cannot be edited; only Despatch and printing remain.</li>
+    <li>Search the list with the number of a converted quotation (for example QT-0019): its sales order is found and shows QT-0019 under the bill no. Search with another quotation number of the same lead: the same order is found. A number with no order: "No sales orders match the search."</li>
+    <li>A Billed order cannot be edited until it is reopened; only Reopen for changes, Despatch and printing remain.</li>
+    <li>Reopen a billed order: it is Sales Confirmed, it is gone from the Despatch list, it can be edited, and the old invoice shows as "Invoice (replaced)". Mark as Billed is refused until a new invoice PDF is attached.</li>
+    <li>A despatched order shows no Reopen for changes button.</li>
     <li>With rates including GST, a ₹1,180 line at 18% shows taxable ₹1,000 and GST ₹180.</li>
     <li>Save an order with a delivery address: open it again and the address is there; the customer's address in Customers is still the billing address; the print shows both.</li>
     <li>Clear the delivery address and save: the order has none and the despatch starts from the billing address.</li>
     <li>Cancel an order: asked first, then it cannot be used again.</li>
+    <li>Save a new order: its number starts with SO- (for example SO-0012), not INV-.</li>
+    <li>New Customer without a mobile: it saves and the order can be saved. Type a 10-digit number in Phone and save the order: Sales › Customers shows it as the customer's mobile.</li>
+    <li>Phone with a number another customer already has: the order saves; this customer's mobile stays empty.</li>
+    <li>Open the product list of a line: the spare parts are among the products in name order (a part named like "Compressor Relay" is near the top, not after every product).</li>
+    <li>Pick a spare part on a line: its sales rate (or MRP), HSN and GST % fill in and the warranty is 0; save and open again: the spare part is still shown on the line.</li>
+    <li>Despatch an order with a product and a spare part: only the product gets a serial number and an installation unit. An order with spare parts only cannot be despatched yet ("The bill has no product lines").</li>
+  </ul></div>
+</section>
+
+<section id="sales-pending-invoices" data-app="Sales">
+  <h2>33. Pending Invoices</h2>
+  <p class="where">Sales › Pending Invoices (<code>/sales/pending-invoices</code>). Seen by everyone who can see Sales Orders.</p>
+  <p>Every sales order that has no invoice PDF attached yet, the oldest first. As soon as the invoice is attached the order leaves the list. Cancelled orders are not listed.</p>
+  <p>The orders saved before this screen was switched on (before company script 49 first ran) are taken as invoiced and are not listed, even when they have no invoice PDF. Only an older order that is reopened for changes comes back, because it needs a new invoice. The point where the list starts is shown read-only in Settings › General Settings › Sales ("Pending Invoices lists orders after this id").</p>
+  <h3>List</h3>
+  <p>Order no, date, customer (with mobile), grand total, status and how many days the order has waited. An order waiting 3 days or more is marked, 7 days or more is shown in red. A reopened order whose old invoice was replaced shows "Reopened · new invoice needed". Search by order no, customer name, mobile or reference. On a phone each order is shown as a card.</p>
+  <h3>Attaching an invoice</h3>
+  <ol class="steps">
+    <li>Press <strong>Attach invoice</strong> on the order: the Documents box of that order opens under the row (the same box as on the sales order and the despatch screen).</li>
+    <li>Keep the type <strong>Invoice</strong>, choose the PDF and add it.</li>
+    <li>The order leaves the list with the message that the invoice is attached. Other document types (for example an e-way bill) are added too, but the order stays until an invoice is there.</li>
+    <li>The open button next to it opens the sales order itself, for example to Mark as Billed afterwards.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Save a new sales order: it appears in Pending Invoices.</li>
+    <li>An order saved before the screen was switched on, without an invoice PDF: it is not listed.</li>
+    <li>Reopen such an older billed order: it is listed until the new invoice is attached.</li>
+    <li>Attach an e-way bill only: the order stays in the list.</li>
+    <li>Attach an invoice PDF from Pending Invoices: the order leaves the list at once and does not come back after a refresh; the sales order shows the invoice under Documents.</li>
+    <li>Attach the invoice from the sales order instead: the order is gone from Pending Invoices.</li>
+    <li>Remove the invoice of an order that is not billed: it is listed again.</li>
+    <li>Reopen a billed order: it is listed again with "Reopened · new invoice needed".</li>
+    <li>Cancel an order: it is not listed.</li>
+    <li>Search by part of the customer's mobile: only that customer's orders are shown.</li>
+    <li>A user of one branch sees only the orders of that branch.</li>
+    <li>On a 390px phone the list shows cards and Attach invoice works.</li>
   </ul></div>
 </section>
 
 <section id="sales-documents" data-app="Sales">
-  <h2>33. Print, PDF, e-mail and documents</h2>
+  <h2>34. Print, PDF, e-mail and documents</h2>
   <ul>
     <li><strong>Print</strong> uses the company's template (Classic or Blue) and print settings. Save the changes first: "Save the bill before printing".</li>
     <li><strong>PDF</strong>: the file is named after the number and the customer, for example <code>SO-0001_CUSTOMER-NAME.pdf</code> or <code>QT-0008-R2_CUSTOMER.pdf</code>.</li>
@@ -827,7 +881,7 @@
 </section>
 
 <section id="sales-reports" data-app="Sales">
-  <h2>34. Reports</h2>
+  <h2>35. Reports</h2>
   <table>
     <tr><th>Report</th><th>Shows</th></tr>
     <tr><td>Sales Register</td><td>By bill date: bill, date, customer, city, payment, status, taxable, GST, total, despatch no. Totals leave out cancelled bills.</td></tr>
@@ -843,7 +897,7 @@
 </section>
 
 <section id="sales-settings" data-app="Sales">
-  <h2>35. Settings</h2>
+  <h2>36. Settings</h2>
   <p class="where">Sales › Settings (<code>/sales/settings</code>)</p>
   <ul>
     <li><strong>Validity</strong>: valid until = quotation date + this period (none, 7, 14, 15, 30 days, 1, 2, 3 months).</li>
@@ -858,7 +912,7 @@
 <!-- ═════════════════════════════ SUPPLY CHAIN ═════════════════════════════ -->
 
 <section id="sc-despatch" data-app="Supply Chain">
-  <h2>36. Despatch › All Despatches</h2>
+  <h2>37. Despatch › All Despatches</h2>
   <p class="where">Supply Chain › Despatch › All Despatches (<code>/sales/despatch</code>)</p>
   <p>One despatch screen for sales bills and for service parts.</p>
   <ul>
@@ -886,10 +940,10 @@
 </section>
 
 <section id="sc-sales-despatch" data-app="Supply Chain">
-  <h2>37. Despatching a sales order</h2>
+  <h2>38. Despatching a sales order</h2>
   <ol class="steps">
     <li>Open a billed order (Waiting, or Despatch on the sales order). Only a Billed order can be despatched.</li>
-    <li>Despatch date (required, not before the bill date), contact person and number, <strong>mode</strong> and its reference (required), reference date, transporter, vehicle, driver, driver phone, delivery address, remarks. The <strong>delivery address</strong> starts as the sales order's delivery address when it has one, otherwise the billing address; it can be changed for this despatch. Left empty, the order's delivery address (or the billing address) is used.</li>
+    <li>Despatch date (required, not before the bill date), contact person and number, <strong>mode</strong> and its reference (required), reference date, transporter, vehicle, driver, driver phone, delivery address, remarks. The <strong>delivery address</strong> starts as the sales order's delivery address when it has one, otherwise the billing address; it can be changed for this despatch. Left empty, the order's delivery address (or the billing address) is used. The <strong>contact number</strong> starts as the order's phone or the customer's mobile; when the customer has no mobile, a valid 10-digit number saved here becomes its mobile (unless another customer has it).</li>
     <li><strong>Serial numbers</strong>: each unit gets its serial; a unit may carry several (for example the indoor and outdoor unit of an AC, joined with " / "). A serial entered twice or already registered is refused.</li>
     <li>Installation: priority, preferred installation date (not in the past), and optionally <strong>assign to a technician</strong> now (technician, role primary / supporting, visit date not in the past, notes). The technician is not in the list yet? <strong>New technician</strong> (next to the field, for those who may add technicians) adds one on top of the form: name, mobile, specialization, e-mail for login (optional). They are then chosen; nothing typed in the despatch is lost.</li>
     <li>Save: the order becomes Despatched; every unit becomes an installed product of the customer (warranty starts) and keeps the delivery address, for warranty enquiries later, and <strong>one Installation ticket</strong> is created ("Despatch DSP-… saved; installation CMP-… assigned to …"). If the technician could not be assigned, assign from the despatch page.</li>
@@ -897,6 +951,7 @@
   </ol>
   <div class="test"><h4>Test</h4><ul>
     <li>Despatch date before the bill date: refused.</li>
+    <li>Despatch the order of a customer without a mobile with a 10-digit contact number: the customer now has that mobile.</li>
     <li>The same serial twice: "Serial number … is entered more than once".</li>
     <li>Despatch 2 units: 2 installed products with warranty, 1 Installation ticket in All Tickets › Installation.</li>
     <li>On the despatch page, View Installation Job › Technicians › PDF downloads the job card (no "Open this module" message).</li>
@@ -907,7 +962,7 @@
 </section>
 
 <section id="sc-service-despatch" data-app="Supply Chain">
-  <h2>38. Despatching spares and repaired parts</h2>
+  <h2>39. Despatching spares and repaired parts</h2>
   <ol class="steps">
     <li>Under Waiting, the service list shows each approved spare request and each repaired part: part, job, customer, product, technician, quantity, ready since.</li>
     <li><strong>Despatch</strong>: despatch date (not in the future), mode, reference, reference date, vehicle, driver, driver phone, remarks.</li>
@@ -920,7 +975,7 @@
 </section>
 
 <section id="sc-transporters" data-app="Supply Chain">
-  <h2>39. Transporters</h2>
+  <h2>40. Transporters</h2>
   <p class="where">Despatch screen → Transporters</p>
   <p>Transporter name (required), mobile (10 digits), GSTIN (15 characters), active. Chosen on a despatch; a despatch keeps the name as text, so old despatches stay as they were.</p>
   <div class="test"><h4>Test</h4><ul>
@@ -929,7 +984,7 @@
 </section>
 
 <section id="sc-products" data-app="Supply Chain">
-  <h2>40. Items › Products and categories</h2>
+  <h2>41. Items › Products and categories</h2>
   <p class="where">Supply Chain › Items › Products (<code>/products</code>), Categories (<code>/products/categories</code>)</p>
   <h3>Products</h3>
   <ul>
@@ -948,18 +1003,30 @@
 </section>
 
 <section id="sc-spare-parts" data-app="Supply Chain">
-  <h2>41. Items › Spare Parts</h2>
+  <h2>42. Items › Spare Parts</h2>
   <p class="where">Supply Chain › Items › Spare Parts (<code>/spare-parts</code>)</p>
-  <p>Part name (required), part number, unit price, stock quantity, status. Search by name or number, filter by status, sort. Add, edit, delete one or several (asked first).</p>
+  <p>Part name (required), part number, stock quantity, unit cost, status. Search by name, number or HSN code, filter by status, sort. Add, edit, delete one or several (asked first).</p>
+  <p>Like a product, a part also has (all optional):</p>
+  <ul>
+    <li><strong>MRP</strong>: the maximum retail price.</li>
+    <li><strong>Sales Rate</strong>: the price the customer is charged. Left empty, the MRP is charged; the list then shows "MRP".</li>
+    <li><strong>HSN / SAC Code</strong>: 2 to 8 digits.</li>
+    <li><strong>GST Rate</strong>: 0, 5, 12, 18 or 28 percent, or Not set.</li>
+  </ul>
+  <p>The <strong>unit cost</strong> is the purchase price; a spare request is approved at this cost unless the approver changes it. The list shows HSN / GST, MRP and Sales Rate beside it. A company database without script 44 saves a part as before and refuses one with any of the four new fields.</p>
   <p>Technicians request parts from this list; approving a request checks its stock.</p>
   <div class="test"><h4>Test</h4><ul>
     <li>A part without a name is refused.</li>
+    <li>Add a part with MRP 1200, sales rate 1100, HSN 8504 and GST 18%: the list shows 8504 · 18%, ₹1,200.00 and ₹1,100.00; edit it and the four fields come back filled in.</li>
+    <li>Clear the sales rate and save: the list shows "MRP" under Sales Rate.</li>
+    <li>HSN "85A4", a GST rate of 7 or a negative MRP or sales rate is refused with a message.</li>
+    <li>Searching by the HSN code finds the part.</li>
     <li>A technician cannot request more than the stock of a part.</li>
   </ul></div>
 </section>
 
 <section id="sc-reports" data-app="Supply Chain">
-  <h2>42. Reports and Pending Despatch</h2>
+  <h2>43. Reports and Pending Despatch</h2>
   <table>
     <tr><th>Report</th><th>Shows</th></tr>
     <tr><td>Pending Despatch (Despatch menu)</td><td>Bills, approved spares and repaired parts not despatched yet, oldest first: type, bill / job no, item, date, customer, mobile, city, quantity, total, days waiting.</td></tr>
@@ -975,7 +1042,7 @@
 <!-- ══════════════════════════════════ CRM ══════════════════════════════════ -->
 
 <section id="crm-dashboard" data-app="CRM">
-  <h2>43. CRM Dashboard (board)</h2>
+  <h2>44. CRM Dashboard (board)</h2>
   <p class="where">CRM › CRM Dashboard (<code>/crm/dashboard</code>)</p>
   <div class="flow"><span>New</span><b>→</b><span>Contacted</span><b>→</b><span>Qualified</span><b>→</b><span>Quotation</span><b>→</b><span>Negotiation</span><b>→</b><span>Converted</span></div>
   <p class="muted">Lost at any open stage (with a reason); a lost lead can be reopened.</p>
@@ -991,7 +1058,7 @@
 </section>
 
 <section id="crm-leads" data-app="CRM">
-  <h2>44. Leads list, import and export</h2>
+  <h2>45. Leads list, import and export</h2>
   <p class="where">CRM › Leads (<code>/crm/leads</code>)</p>
   <ul>
     <li>Status tabs with counts; filters: source, owner (Everyone), follow-up (any, due today, overdue, pending), search. Columns: lead, contact, interest, owner, next follow-up, priority, status.</li>
@@ -1013,7 +1080,7 @@
 </section>
 
 <section id="crm-lead" data-app="CRM">
-  <h2>45. A lead: form, follow-ups, status</h2>
+  <h2>46. A lead: form, follow-ups, status</h2>
   <h3>New lead</h3>
   <p class="where">CRM › Leads › New (<code>/crm/leads/new</code>)</p>
   <p>Contact: name and mobile (10 digits) required, e-mail, address, city, state, PIN, landmark. Requirement: lead date, source, products of interest with quantity, estimated quantity, expected purchase, priority (Low, Medium, High), owner (Me or another member), model / requirement, remarks. The lead gets a number LD-0001 per company.</p>
@@ -1033,7 +1100,7 @@
 </section>
 
 <section id="crm-quotation" data-app="CRM">
-  <h2>46. Quotations from a lead</h2>
+  <h2>47. Quotations from a lead</h2>
   <p>The quotation screen is the one described under Sales › Quotations. From a lead it starts with the lead as the customer; saving it links the lead to its customer in the customer master and moves the lead to Quotation. CRM › Quotations lists the quotations with lead / owner, total, status and age.</p>
   <div class="test"><h4>Test</h4><ul>
     <li>Save a quotation from a lead: the lead shows it and the customer appears in Sales › Customers.</li>
@@ -1041,7 +1108,7 @@
 </section>
 
 <section id="crm-convert" data-app="CRM">
-  <h2>47. Converting a lead to a sales order</h2>
+  <h2>48. Converting a lead to a sales order</h2>
   <ol class="steps">
     <li>Only a lead in <strong>Quotation</strong> or <strong>Negotiation</strong> can be converted, and its quotation must be marked <strong>Sent</strong>.</li>
     <li><strong>Convert to sales order</strong>: pick the quotation (revision), order date, payment mode, comments / delivery instructions; lines can be checked.</li>
@@ -1059,7 +1126,7 @@
 </section>
 
 <section id="crm-reports" data-app="CRM">
-  <h2>48. CRM Reports</h2>
+  <h2>49. CRM Reports</h2>
   <table>
     <tr><th>Report</th><th>Shows</th></tr>
     <tr><td>Leads &amp; follow-ups</td><td>Follow-ups of the period: date, lead, type, notes, next action.</td></tr>
@@ -1078,7 +1145,7 @@
 </section>
 
 <section id="crm-settings" data-app="CRM">
-  <h2>49. CRM Settings</h2>
+  <h2>50. CRM Settings</h2>
   <p class="where">CRM › CRM Settings (<code>/crm/settings</code>)</p>
   <ul>
     <li><strong>Team</strong>: add a person of the company to the sales team; tick <strong>Manager</strong> for a CRM manager (sees the whole team); active.</li>
@@ -1093,7 +1160,7 @@
 <!-- ═══════════════════════════ JOB CONSULTANCY ═══════════════════════════ -->
 
 <section id="jc-dashboard" data-app="Job Consultancy">
-  <h2>50. Consultancy Dashboard</h2>
+  <h2>51. Consultancy Dashboard</h2>
   <p class="where">Job Consultancy › Consultancy Dashboard (<code>/consultancy/dashboard</code>)</p>
   <ul>
     <li><strong>Needs your attention</strong>: jobs returned by Encryptz, open jobs past the closing date, overdue fees, guarantees ending soon, interviews today or tomorrow, applicants waiting for a decision, jobs closing soon, jobs with no applicants, unread messages.</li>
@@ -1105,7 +1172,7 @@
 </section>
 
 <section id="jc-postings" data-app="Job Consultancy">
-  <h2>51. Job Postings and applicants</h2>
+  <h2>52. Job Postings and applicants</h2>
   <p class="where">Job Consultancy › Job Postings (<code>/consultancy/postings</code>)</p>
   <div class="flow"><span>Draft</span><b>→</b><span>InReview</span><b>→</b><span>Open</span><b>→</b><span>Closed</span></div>
   <h3>A job</h3>
@@ -1134,7 +1201,7 @@
 </section>
 
 <section id="jc-candidates" data-app="Job Consultancy">
-  <h2>52. Candidates</h2>
+  <h2>53. Candidates</h2>
   <p class="where">Job Consultancy › Candidates (<code>/consultancy/candidates</code>)</p>
   <ul>
     <li><strong>Search all</strong>: Job Portal people who let employers find them, and the company's own candidates (marked "Your candidate"). Words: all words or any word. Filters: skills (any or all), Verified by Encryptz, has a resume, city, experience.</li>
@@ -1150,7 +1217,7 @@
 </section>
 
 <section id="jc-own" data-app="Job Consultancy">
-  <h2>53. Our Candidates</h2>
+  <h2>54. Our Candidates</h2>
   <p class="where">Job Consultancy › Our Candidates (<code>/consultancy/our-candidates</code>)</p>
   <p>People the company met outside Job Portal (walk-ins, referrals, CVs by e-mail). Only this company sees them; they are never on Job Portal.</p>
   <ul>
@@ -1165,7 +1232,7 @@
 </section>
 
 <section id="jc-messages" data-app="Job Consultancy">
-  <h2>54. Messages</h2>
+  <h2>55. Messages</h2>
   <p class="where">Job Consultancy › Messages (<code>/consultancy/messages</code>)</p>
   <ul>
     <li>One conversation per person. The company can start one with a person who lets employers find them or who applied to its jobs.</li>
@@ -1181,7 +1248,7 @@
 </section>
 
 <section id="jc-clients" data-app="Job Consultancy">
-  <h2>55. Clients</h2>
+  <h2>56. Clients</h2>
   <p class="where">Job Consultancy › Clients (<code>/consultancy/clients</code>)</p>
   <p>The companies the consultancy recruits for: name (required), contact person, industry, phone, e-mail, city, notes, active. Search; <strong>Show inactive</strong>. Remove a client: its jobs stay, without the client. A job's client is never shown to candidates.</p>
   <div class="test"><h4>Test</h4><ul>
@@ -1191,7 +1258,7 @@
 </section>
 
 <section id="jc-placements" data-app="Job Consultancy">
-  <h2>56. Placements</h2>
+  <h2>57. Placements</h2>
   <p class="where">Job Consultancy › Placements (<code>/consultancy/placements</code>)</p>
   <ul>
     <li><strong>New placement</strong>: candidate (linked to the Job Portal profile), client, job posting, job title and joining date (required), CTC per year, fee, fee status (<strong>Pending</strong>, <strong>Invoiced</strong>, <strong>Paid</strong>), replacement guarantee until (not before the joining date), notes.</li>
@@ -1204,7 +1271,7 @@
 </section>
 
 <section id="jc-reports" data-app="Job Consultancy">
-  <h2>57. Consultancy Reports</h2>
+  <h2>58. Consultancy Reports</h2>
   <table>
     <tr><th>Report</th><th>Shows</th></tr>
     <tr><td>Job performance</td><td>Every job: applicants, waiting, shortlisted, hired, rejected, hire rate, suitable, days open.</td></tr>
@@ -1223,7 +1290,7 @@
 <!-- ═══════════════════════════════ JOB PORTAL ═══════════════════════════════ -->
 
 <section id="jp-dashboard" data-app="Job Portal">
-  <h2>58. Job Portal dashboard</h2>
+  <h2>59. Job Portal dashboard</h2>
   <p class="where">Workspace page → Personal → Job Portal (<code>/apps/jobs</code>)</p>
   <ul>
     <li><strong>Profile strength</strong>: what is still missing (name and headline, at least 3 skills, date of birth (needed to apply), work experience) and whether employers can find the person.</li>
@@ -1235,7 +1302,7 @@
 </section>
 
 <section id="jp-profile" data-app="Job Portal">
-  <h2>59. Profile and resume</h2>
+  <h2>60. Profile and resume</h2>
   <p class="where">Job Portal › Profile (<code>/apps/jobs/profile</code>)</p>
   <ul>
     <li>Photo (JPG or PNG), full name, headline, about you, city, <strong>date of birth</strong> (at least 14 years; shows the age, never on the shared link), contact e-mail and phone.</li>
@@ -1256,7 +1323,7 @@
 </section>
 
 <section id="jp-jobs" data-app="Job Portal">
-  <h2>60. Finding and applying for jobs</h2>
+  <h2>61. Finding and applying for jobs</h2>
   <p class="where">Job Portal › Jobs, Saved, Applications; a job page <code>/apps/jobs/job/&lt;id&gt;</code></p>
   <div class="flow"><span>Applied</span><b>→</b><span>Shortlisted</span><b>→</b><span>Hired</span></div>
   <p class="muted">Or Rejected (with the company's reason), or Withdrawn by the person.</p>
@@ -1274,7 +1341,7 @@
 </section>
 
 <section id="jp-messages" data-app="Job Portal">
-  <h2>61. Messages and notifications</h2>
+  <h2>62. Messages and notifications</h2>
   <ul>
     <li><strong>Messages</strong> (<code>/apps/jobs/messages</code>): one conversation per company; up to 2,000 characters; <strong>Block</strong> a company (it cannot write until the person writes again). A person starts at most 20 conversations a day and sends at most 60 messages an hour.</li>
     <li><strong>Notifications</strong> (<code>/apps/jobs/notifications</code>): shortlisted, rejected, hired, interview set or called off, job closed, certificate verified or not, verified tick. They name the company and the job, never who in the company did it.</li>
@@ -1286,7 +1353,7 @@
 </section>
 
 <section id="jp-public" data-app="Job Portal">
-  <h2>62. Public job pages and profile link</h2>
+  <h2>63. Public job pages and profile link</h2>
   <ul>
     <li><strong>Public jobs</strong> (<code>/jobs</code>): anyone can search open jobs by skill, title and city, see the details and apply (signing in or registering first).</li>
     <li><strong>Public job page</strong>: a closed job says it is no longer open and offers the open jobs.</li>
@@ -1311,7 +1378,7 @@
 <!-- ═════════════════════════════════ WALLET ═════════════════════════════════ -->
 
 <section id="wallet" data-app="Wallet">
-  <h2>63. Wallet: credits and invites</h2>
+  <h2>64. Wallet: credits and invites</h2>
   <p class="where">Workspace page → Personal → Wallet (<code>/apps/wallet</code>); the balance also shows as a chip in the header</p>
   <ul>
     <li><strong>Invite a friend</strong>: a personal invite link (<code>/register?inv=…</code>) to copy or share, or an e-mail invite (<strong>Send</strong>; <strong>Resend</strong> if the mail failed). One invite per e-mail.</li>
@@ -1327,7 +1394,7 @@
 <!-- ═══════════════════════════ PLATFORM CONSOLE ═══════════════════════════ -->
 
 <section id="pc-signin" data-app="Platform console">
-  <h2>64. Platform console: sign in and security</h2>
+  <h2>65. Platform console: sign in and security</h2>
   <ol class="steps">
     <li><strong>Sign in</strong> at <code>/platform</code>: e-mail and password, then a 6-digit code e-mailed to the user. Company logins cannot open the console, and a console login cannot open a company.</li>
     <li>New staff get an invite link; <strong>Set or reset password</strong> e-mails a single-use link.</li>
@@ -1344,7 +1411,7 @@
 </section>
 
 <section id="pc-sections" data-app="Platform console">
-  <h2>65. Platform console: sections</h2>
+  <h2>66. Platform console: sections</h2>
   <table>
     <tr><th>Section</th><th>Permission</th><th>What it does</th></tr>
     <tr><td>Tenants (companies)</td><td>tenants.view / create / edit / suspend</td><td>Every company, its database set-up and whether it is active. Create, edit, suspend (users cannot sign in), <strong>Retry</strong> a failed database build. <strong>Administrators</strong>: add a registered person (by e-mail or Individual ID) with a role, make or unmake administrator (one always stays). <strong>Modules</strong>: switch applications on or off for the company.</td></tr>
@@ -1369,7 +1436,7 @@
 </section>
 
 <section id="pc-verification" data-app="Platform console">
-  <h2>66. Platform console: verification</h2>
+  <h2>67. Platform console: verification</h2>
   <ul>
     <li><strong>Certificates</strong>: open the file; <strong>Verified</strong>, or <strong>Not verified</strong> with the reason (up to 500 characters), for example "The name on the file is another person". The person is told.</li>
     <li><strong>Job postings</strong>: approve (the job opens with the Verified tick) or return it to the company with the reason to correct.</li>
@@ -1383,7 +1450,7 @@
 </section>
 
 <section id="pc-docs" data-app="Platform console">
-  <h2>67. Platform console: documentation</h2>
+  <h2>68. Platform console: documentation</h2>
   <p class="where">Platform console › Documentation (<code>/platform/docs</code>), for every platform user</p>
   <ul>
     <li><strong>System workflow</strong> (this document): tabs at the top list the topics of one application (All, General, Operations, Sales, Supply Chain, CRM, Job Consultancy, Job Portal, Wallet, Platform console; the number is how many topics match).</li>
@@ -1401,7 +1468,7 @@
 <!-- ═══════════════════════════════ GENERAL ═══════════════════════════════ -->
 
 <section id="rules" data-app="General">
-  <h2>68. Rules every feature follows</h2>
+  <h2>69. Rules every feature follows</h2>
   <ul>
     <li><strong>Tenancy</strong>: every business row carries CompanyId (and ProjectId / LocationId in the company database). Every query filters on them; a user never sees another company's data.</li>
     <li><strong>Branches</strong>: data entered in a branch belongs to that branch; access to branches is per member.</li>
@@ -1414,7 +1481,7 @@
 </section>
 
 <section id="changelog" data-app="General">
-  <h2>69. Change log</h2>
+  <h2>70. Change log</h2>
   <table>
     <tr><th>Date</th><th>Change</th></tr>
     <tr><td>2026-12-05</td><td>First version: every module, the platform console (with the old Platform Admin moved into it) and the rules.</td></tr>
@@ -1432,6 +1499,18 @@
     <tr><td>2026-12-06</td><td>Despatch: New technician in the despatch form and in Assign a technician adds a technician without leaving the page.</td></tr>
     <tr><td>2026-12-07</td><td>Delivery address: quotations and sales orders have an optional delivery address, kept apart from the customer's billing address. It goes from the quotation to the sales order, to the despatch (as its starting address), to every unit and the Installation ticket, and shows on the printed quotation and invoice, the despatch view, the job card and Warranty Lookup. Needs script 43.</td></tr>
     <tr><td>2026-12-07</td><td>Despatch: the job card of the installation job can be downloaded and shared from the despatch page (it was refused with "Open this module from the module list first").</td></tr>
+    <tr><td>2026-12-07</td><td>Spare Parts master: MRP, sales rate, HSN / SAC code and GST rate, the same as products; Unit Price is now called Unit Cost (the purchase price). Needs script 44.</td></tr>
+    <tr><td>2026-12-07</td><td>Quotations and sales orders: spare parts can be picked on a line like products (HSN, GST and sales rate filled in, no warranty, no installation unit). Needs script 45.</td></tr>
+    <tr><td>2026-12-07</td><td>Sales order numbers start with SO- instead of INV- (the prefix setting changes from INV to SO where it was never changed); saved orders keep their numbers. Needs script 46.</td></tr>
+    <tr><td>2026-12-07</td><td>Change before despatch: a billed sales order that is not despatched can be reopened for changes (back to Sales Confirmed; its invoice kept as "Invoice (replaced)" and a new one needed to bill it again). An accepted quotation can be revised while its sales order is not billed or despatched, and Update sales order puts the revision on the same order. Needs script 48.</td></tr>
+    <tr><td>2026-12-07</td><td>Quotations and sales orders: spare parts are listed among the products in name order instead of after all of them (they were hidden behind "more" when there are many products).</td></tr>
+    <tr><td>2026-12-07</td><td>New screen Sales › Pending Invoices: every sales order without an invoice PDF, oldest first; Attach invoice adds the PDF right there and the order leaves the list. Needs company script 49 and main script 44; log in again to see the menu.</td></tr>
+    <tr><td>2026-12-07</td><td>Pending Invoices: the sales orders saved before the screen was switched on are taken as invoiced and not listed; only an older order reopened for changes comes back. Run company script 49 again.</td></tr>
+    <tr><td>2026-12-07</td><td>Sales order: the Reopen for changes button moved to the top right of the page, next to Send via WhatsApp.</td></tr>
+    <tr><td>2026-12-07</td><td>Quotations: Edit in the Customer box of a draft changes the customer's name, mobile, e-mail and address on the lead (also a converted one) and in the customer master; Update sales order then takes the new phone and billing address. Needs script 50.</td></tr>
+    <tr><td>2026-12-07</td><td>Quotations: a new revision opens ready to change, without pressing Edit again.</td></tr>
+    <tr><td>2026-12-07</td><td>Sales Orders: the search finds an order by its quotation number, and the list shows the quotation under the bill no. Needs script 51.</td></tr>
+    <tr><td>2026-12-07</td><td>Sales orders and quotations: the mobile number of a new customer is optional. It can be given later as the phone of the sales order or the contact number of the despatch, which then becomes the customer's mobile. Needs script 47.</td></tr>
   </table>
 </section>
 

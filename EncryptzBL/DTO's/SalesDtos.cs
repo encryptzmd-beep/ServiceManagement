@@ -236,6 +236,27 @@ namespace EncryptzBL.DTO_s
         public int PageSize { get; set; } = 20;
     }
 
+    /// <summary>A sales order with no invoice PDF attached yet (Sales › Pending Invoices, 49_Pending_Invoices.sql).</summary>
+    public class PendingInvoiceDto
+    {
+        public int SalesOrderId { get; set; }
+        public string OrderNo { get; set; } = string.Empty;
+        public DateTime OrderDate { get; set; }
+        public string Status { get; set; } = string.Empty;
+        public string? ReferenceNo { get; set; }
+        public int CustomerId { get; set; }
+        public string CustomerName { get; set; } = string.Empty;
+        public string? CustomerMobile { get; set; }
+        public string? City { get; set; }
+        public decimal GrandTotal { get; set; }
+        public int LineCount { get; set; }
+        /// <summary>Days since the order date.</summary>
+        public int DaysWaiting { get; set; }
+        /// <summary>The order was reopened: its old invoice is kept as "Invoice (replaced)".</summary>
+        public bool InvoiceReplaced { get; set; }
+        public int TotalCount { get; set; }
+    }
+
     public class SalesOrderListDto
     {
         public int SalesOrderId { get; set; }
@@ -263,6 +284,9 @@ namespace EncryptzBL.DTO_s
         public string? InstallationComplaintNo { get; set; }
         public string? InstallationStatus { get; set; }
         public DateTime CreatedAt { get; set; }
+        /// <summary>The accepted quotation of the lead the order was converted from (51_Sales_Order_Search_Quotation.sql).</summary>
+        public string? QuotationNo { get; set; }
+        public int? QuotationRevision { get; set; }
         public int TotalCount { get; set; }
     }
 

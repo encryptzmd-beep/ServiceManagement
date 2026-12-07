@@ -141,6 +141,30 @@ export interface SalesOrderSaveResult {
   orderNo: string;
 }
 
+/** A sales order with no invoice PDF attached yet (Sales › Pending Invoices). */
+export interface PendingInvoice {
+  salesOrderId: number;
+  orderNo: string;
+  orderDate: string;
+  status: string;
+  referenceNo?: string | null;
+  customerId: number;
+  customerName: string;
+  customerMobile?: string | null;
+  city?: string | null;
+  grandTotal: number;
+  lineCount: number;
+  /** Days since the order date. */
+  daysWaiting: number;
+  /** Reopened for changes: its old invoice is kept as "Invoice (replaced)". */
+  invoiceReplaced: boolean;
+  totalCount?: number;
+}
+
+/** True when the documents of an order include an invoice PDF: the order leaves Pending Invoices. */
+export const hasInvoiceDocument = (docs: { documentType: string }[] | null | undefined) =>
+  (docs ?? []).some(d => d.documentType === INVOICE_DOCUMENT_TYPE);
+
 export interface SalesOrderFilter {
   searchTerm?: string;
   status?: string;
@@ -176,6 +200,9 @@ export interface SalesOrderListItem {
   installationComplaintNo?: string | null;
   installationStatus?: string | null;
   createdAt: string;
+  /** The accepted quotation of the lead the order came from, when there is one. */
+  quotationNo?: string | null;
+  quotationRevision?: number | null;
   totalCount: number;
 }
 
@@ -398,6 +425,8 @@ export const SALES_ORDER_STEPS = ['Sales Order', 'Sales Confirmed', 'Billed', 'D
 export const SALES_ORDER_STATUSES = [...SALES_ORDER_STEPS, 'Cancelled'];
 /** An order that can still be changed: it is not billed yet. */
 export const isOpenSalesOrder = (status: string | null | undefined) => status === 'Sales Order' || status === 'Sales Confirmed';
+/** A billed order that has no despatch can be reopened for changes (back to Sales Confirmed). */
+export const canReopenSalesOrder = (status: string | null | undefined, despatches: number) => status === 'Billed' && despatches === 0;
 /** The step a person may move the order to next, or null. */
 export const nextSalesOrderStep = (status: string | null | undefined): 'Sales Confirmed' | 'Billed' | null =>
   status === 'Sales Order' ? 'Sales Confirmed' : status === 'Sales Confirmed' ? 'Billed' : null;

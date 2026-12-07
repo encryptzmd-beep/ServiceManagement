@@ -32,9 +32,13 @@ namespace EncryptzBL.Infrastructure.Sales.Modules
         /// <summary>Sales Order → Sales Confirmed → Billed (Billed needs an Invoice PDF attached).</summary>
         Task<ApiResponse> SetOrderStatus(int salesOrderId, string? status, int userId);
         Task<ApiResponse> CancelOrder(int salesOrderId, int userId);
+        /// <summary>A billed order not despatched goes back to Sales Confirmed to be changed (48_Change_Before_Despatch.sql).</summary>
+        Task<ApiResponse> ReopenOrder(int salesOrderId, int userId);
         /// <summary>Previous / next sales order (0 = from a new one).</summary>
         Task<ApiResponse<NeighboursDto>> GetOrderNeighbours(int salesOrderId);
         Task<PagedResult<SalesOrderListDto>> GetOrders(SalesOrderFilterDto filter);
+        /// <summary>Sales orders with no invoice PDF attached yet, oldest first (status and dates of the filter are not used).</summary>
+        Task<PagedResult<PendingInvoiceDto>> GetPendingInvoices(SalesOrderFilterDto filter);
         Task<ApiResponse<SalesOrderDetailDto>> GetOrder(int salesOrderId);
 
         // despatch

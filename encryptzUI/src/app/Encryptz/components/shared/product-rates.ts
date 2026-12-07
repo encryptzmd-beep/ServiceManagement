@@ -15,3 +15,13 @@ export function chargedRate(p: { mrp?: number | null; salesRate?: number | null 
 export function productRateLabels(p: { mrp?: number | null; salesRate?: number | null }): { rate: string; mrp: string } {
   return { rate: 'Rate ' + inr(chargedRate(p)), mrp: 'MRP ' + inr(p.mrp) };
 }
+
+/** A spare part row of the product search (ItemType "Spare"; it has no product master id). */
+export function isSparePart(p: { itemType?: string | null; sparePartId?: number | null }): boolean {
+  return p.itemType === 'Spare' && !!p.sparePartId;
+}
+
+/** A key that tells a product and a spare part apart (both lists number from 1). */
+export function itemKey(p: { productMasterId?: number | null; itemType?: string | null; sparePartId?: number | null }): string {
+  return isSparePart(p) ? 's' + p.sparePartId : 'p' + (p.productMasterId ?? 0);
+}

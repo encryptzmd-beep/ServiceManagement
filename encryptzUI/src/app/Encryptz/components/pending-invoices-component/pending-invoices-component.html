@@ -1,0 +1,102 @@
+<div class="fx-page">
+
+  <div class="fx-page-header">
+    <div>
+      <div class="fx-page-title">Pending Invoices</div>
+      <div class="fx-page-sub">Sales orders waiting for their invoice PDF · attach the invoice here and the order leaves this list</div>
+    </div>
+  </div>
+
+  @if (refused()) {
+  <app-module-refused moduleName="Sales" />
+  } @else {
+
+  <div class="fx-table-wrap">
+    <div class="fx-table-toolbar">
+      <div class="fx-toolbar-left">
+        <span class="fx-table-title">Waiting for invoice</span>
+        <span class="fx-table-count">{{ totalCount() }} order(s)</span>
+      </div>
+      <div class="fx-toolbar-right">
+        <div class="fx-search-box">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5" stroke="#8a9ab0" stroke-width="1.5"/><path d="M11 11l3 3" stroke="#8a9ab0" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <input type="text" class="fx-search-input" placeholder="Order no, customer, mobile, reference…" aria-label="Search pending invoices"
+                 [(ngModel)]="filter.searchTerm" (keyup.enter)="search()" />
+        </div>
+        <button class="fx-btn-navy" style="padding:8px 14px" (click)="search()">Search</button>
+      </div>
+    </div>
+
+    <div class="table-scroll">
+      <table class="fx-table pi-table">
+        <thead>
+          <tr>
+            <th>Order No</th>
+            <th>Date</th>
+            <th>Customer</th>
+            <th style="text-align:right">Grand Total</th>
+            <th>Status</th>
+            <th>Waiting</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading()) {
+            <tr><td colspan="7" class="fx-empty-row">Loading…</td></tr>
+          } @else {
+            @for (o of orders(); track o.salesOrderId) {
+              <tr [class.is-open]="openId() === o.salesOrderId">
+                <td data-label="Order No">
+                  <span class="mono">{{ o.orderNo }}</span>
+                  @if (o.invoiceReplaced) { <small class="pi-reopened">Reopened · new invoice needed</small> }
+                </td>
+                <td data-label="Date" class="nowrap">{{ o.orderDate | date:'dd MMM yyyy' }}</td>
+                <td data-label="Customer">
+                  <div class="cell-2"><strong>{{ o.customerName }}</strong><small>{{ o.customerMobile }}@if (o.city) { · {{ o.city }} }</small></div>
+                </td>
+                <td data-label="Grand Total" class="amount">₹{{ o.grandTotal | number:'1.2-2' }}</td>
+                <td data-label="Status"><span class="fx-badge"><span class="fx-dot"></span>{{ o.status }}</span></td>
+                <td data-label="Waiting" class="nowrap"><span class="pi-wait" [ngClass]="waitClass(o.daysWaiting)">{{ o.daysWaiting }} day(s)</span></td>
+                <td data-label="Actions">
+                  <div class="actions">
+                    <button type="button" class="fx-btn-navy btn-xs" [attr.aria-expanded]="openId() === o.salesOrderId"
+                            [attr.aria-controls]="'pi-docs-' + o.salesOrderId" (click)="toggle(o)">
+                      <span class="material-icons" style="font-size:15px">attach_file</span>
+                      {{ openId() === o.salesOrderId ? 'Close' : 'Attach invoice' }}
+                    </button>
+                    <button type="button" class="fx-action-btn" title="Open sales order" [attr.aria-label]="'Open sales order ' + o.orderNo" (click)="open(o)">
+                      <span class="material-icons">visibility</span>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+              @if (openId() === o.salesOrderId) {
+                <tr class="pi-docs-row">
+                  <td colspan="7" [id]="'pi-docs-' + o.salesOrderId">
+                    <p class="pi-hint">Choose the type <strong>Invoice</strong> and attach the PDF. {{ o.orderNo }} leaves this list once its invoice is attached.</p>
+                    <app-sales-documents [salesOrderId]="o.salesOrderId" (documentsChange)="documentsChanged(o, $event)" />
+                  </td>
+                </tr>
+              }
+            } @empty {
+              <tr><td colspan="7" class="fx-empty-row">No sales order is waiting for its invoice.</td></tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (totalPages() > 1) {
+      <div class="fx-pagination">
+        <div class="fx-pagination-info">Page {{ filter.pageNumber }} of {{ totalPages() }} &nbsp;·&nbsp; {{ totalCount() }} orders</div>
+        <div class="fx-pagination-actions">
+          <button class="fx-page-btn" (click)="prevPage()" [disabled]="filter.pageNumber <= 1">‹ Prev</button>
+          <button class="fx-page-btn" (click)="nextPage()" [disabled]="filter.pageNumber >= totalPages()">Next ›</button>
+        </div>
+      </div>
+    }
+  </div>
+  }
+</div>
+
+@if (toast(); as t) { <app-toast [text]="t.text" [kind]="t.type" /> }

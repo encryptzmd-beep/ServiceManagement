@@ -69,6 +69,9 @@
         <div class="field">
           <label>Contact Number</label>
           <input type="tel" [(ngModel)]="contactNumber" />
+          @if (order() && !order()!.order.customerMobile) {
+            <small class="muted">The customer has no mobile number: a 10-digit number here is saved to the customer.</small>
+          }
         </div>
         <div class="field">
           <label for="dspMode">Mode of Despatch <span class="req">*</span></label>

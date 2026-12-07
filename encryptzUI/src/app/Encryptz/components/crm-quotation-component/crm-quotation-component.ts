@@ -23,7 +23,8 @@ import { openPendingTab, whatsAppNumber, whatsAppUrl } from '../shared/whatsapp'
 import { quotationWhatsAppFileName, quotationWhatsAppMessage } from './quotation-whatsapp';
 import { CustomerMatchWarningComponent } from '../shared/customer-match/customer-match-warning';
 import { CustomerMatch } from '../../Models/ApiModels';
-import { chargedRate, productRateLabels } from '../shared/product-rates';
+import { chargedRate, isSparePart, itemKey, productRateLabels } from '../shared/product-rates';
+import { orderChangeState } from './quotation-order-change';
 
 export const GST_RATES = [0, 5, 12, 18, 28];
 
@@ -91,10 +92,12 @@ export class CrmQuotationComponent {
   editing = signal(false);
   readonly mode = computed<TransactionMode>(() => !this.quotationId() ? 'new' : this.editing() ? 'edit' : 'view');
   readonly editable = computed(() => this.status() === 'Draft' && this.mode() !== 'view');
-  private readonly open = computed(() => !!this.saved()?.isLatest && ['Draft', 'Sent', 'Rejected'].includes(this.status())
-    && !['Converted', 'Lost'].includes(this.saved()?.leadStatus ?? ''));
-  /** Draft: edit it. Sent or rejected: Edit makes a new revision. */
-  readonly canEditDoc = computed(() => this.open());
+  /** A converted lead's quotation that changes, or may change, its sales order before despatch. */
+  readonly orderChange = computed(() => orderChangeState(this.saved()));
+  private readonly open = computed(() => (!!this.saved()?.isLatest && ['Draft', 'Sent', 'Rejected'].includes(this.status())
+    && !['Converted', 'Lost'].includes(this.saved()?.leadStatus ?? '')) || this.orderChange().isChange);
+  /** Draft: edit it. Sent or rejected, or accepted with an order not billed yet: Edit makes a new revision. */
+  readonly canEditDoc = computed(() => this.open() || (this.orderChange().canRevise && !this.orderChange().block));
   readonly editLabel = computed(() => this.status() === 'Draft' ? 'Edit' : 'Revise');
   readonly canCancelDoc = computed(() => this.open());
   neighbours = signal<{ previousId: number | null; nextId: number | null }>({ previousId: null, nextId: null });
@@ -264,6 +267,54 @@ export class CrmQuotationComponent {
     this.custMode.set('pick');
   }
 
+  // ── Edit in the Customer box of a saved draft: the lead and, once converted, the customer master ──
+  custEdit = signal<NewCustomer | null>(null);
+  custSaving = signal(false);
+  readonly canEditCustomer = computed(() => this.editable() && this.quotationId() > 0 && !!this.saved() && !this.custEdit());
+
+  editCustomer(): void {
+    const c = this.customer();
+    if (!c) return;
+    this.custEdit.set({ contactName: c.name ?? '', mobile: c.mobile ?? '', email: c.email ?? '', address: c.address ?? '',
+      city: c.city ?? '', state: c.state ?? '', pinCode: c.pinCode ?? '' });
+  }
+
+  setCustEdit<K extends keyof NewCustomer>(key: K, value: NewCustomer[K]): void {
+    this.custEdit.update(c => (c ? { ...c, [key]: value } : c));
+  }
+
+  cancelCustomerEdit(): void { this.custEdit.set(null); }
+
+  saveCustomer(): void {
+    const c = this.custEdit();
+    if (!c || this.custSaving()) return;
+    if (!c.contactName.trim()) { this.error.set('Enter the name of the customer'); return; }
+    this.custSaving.set(true);
+    this.error.set('');
+    const id = this.quotationId();
+    this.crm.updateQuotationCustomer(id, c).subscribe({
+      next: res => {
+        if (!res.success) { this.custSaving.set(false); this.error.set(res.message || 'The customer could not be saved'); return; }
+        // only the customer is read back: the lines being edited stay as they are on the screen
+        this.crm.getQuotation(id).subscribe({
+          next: r => {
+            this.custSaving.set(false);
+            const q = r.data;
+            if (r.success && q) {
+              this.saved.update(s => (s ? { ...s, contactName: q.contactName, mobile: q.mobile, email: q.email, address: q.address,
+                city: q.city, state: q.state, pinCode: q.pinCode } : s));
+              this.leadTitle.set(`${q.leadNo} · ${q.contactName}`);
+            }
+            this.custEdit.set(null);
+            this.notice.set(res.message || 'Customer details saved');
+          },
+          error: () => { this.custSaving.set(false); this.custEdit.set(null); this.notice.set(res.message || 'Customer details saved'); },
+        });
+      },
+      error: err => { this.custSaving.set(false); this.fail(err); },
+    });
+  }
+
   setCust<K extends keyof NewCustomer>(key: K, value: NewCustomer[K]): void {
     this.newCust.update(c => ({ ...c, [key]: value }));
   }
@@ -284,7 +335,8 @@ export class CrmQuotationComponent {
     if (this.custMode() === 'pick') return 'Choose the customer (search a lead) or add a new customer';
     const c = this.newCust();
     if (!c.contactName.trim()) return 'Enter the customer name';
-    if (c.mobile.replace(/\D/g, '').length < 10) return 'Enter a valid 10-digit mobile number';
+    // the mobile is optional (it can be given later on the sales order or the despatch); a given one must have 10 digits
+    if (c.mobile.trim() && c.mobile.replace(/\D/g, '').length < 10) return 'Enter a valid 10-digit mobile number';
     return null;
   }
 
@@ -334,7 +386,9 @@ export class CrmQuotationComponent {
     this.error.set(refusalOf(err));
   }
 
-  load(id: number): void {
+  /** Reads a quotation; `edit` opens it ready to change (a revision just made), otherwise read-only. */
+  load(id: number, edit = false): void {
+    this.custEdit.set(null);
     this.crm.getQuotation(id).subscribe({
       next: res => {
         const q = res.data;
@@ -351,8 +405,8 @@ export class CrmQuotationComponent {
         });
         this.lines.set([...(q.items ?? [])].sort((a, b) => a.sortOrder - b.sortOrder).map(i => ({ ...i })));
         this.loaded.set(true);
-        // a loaded quotation opens read-only; Edit unlocks a draft
-        this.editing.set(false);
+        // a loaded quotation opens read-only and Edit unlocks a draft; a revision just made opens for editing at once
+        this.editing.set(edit && q.status === 'Draft');
         this.markSaved();
         this.crm.quotationNeighbours(q.quotationId).subscribe({
           next: r => this.neighbours.set({ previousId: r?.data?.previousId ?? null, nextId: r?.data?.nextId ?? null }),
@@ -397,7 +451,36 @@ export class CrmQuotationComponent {
     if (!this.canEditDoc()) return;
     if (this.status() === 'Draft') { this.editing.set(true); return; }
     const q = this.saved();
-    if (await this.dialog.confirm({ message: `Make a new draft revision of ${q?.quotationNo}? This one stays as it was sent.`, okText: 'Revise' })) this.revise();
+    const message = q?.status === 'Accepted'
+      ? `Make a new draft revision of ${q.quotationNo} to change sales order ${this.orderChange().orderNo}? The sales order changes only when you press Update sales order on the new revision.`
+      : `Make a new draft revision of ${q?.quotationNo}? This one stays as it was sent.`;
+    if (await this.dialog.confirm({ message, okText: 'Revise' })) this.revise();
+  }
+
+  /** Puts this revision on the lead's sales order (a draft is saved first, so what goes is what is on the screen). */
+  async onUpdateOrder(): Promise<void> {
+    const change = this.orderChange();
+    if (!change.isChange || change.block || this.busy()) return;
+    const ok = await this.dialog.confirm({
+      message: `Put the lines of this revision on sales order ${change.orderNo}? Its products, rates and totals are replaced; its customer, date and number stay.`,
+      okText: 'Update sales order',
+    });
+    if (!ok) return;
+    this.error.set('');
+    this.notice.set('');
+    const go = () => {
+      this.busy.set(true);
+      this.crm.updateOrderFromQuotation(this.quotationId()).subscribe({
+        next: res => {
+          this.busy.set(false);
+          if (!res.success) { this.error.set(res.message || 'The sales order could not be updated'); return; }
+          this.notice.set(res.message || `Sales order ${change.orderNo} updated`);
+          this.load(this.quotationId());
+        },
+        error: err => { this.busy.set(false); this.fail(err); },
+      });
+    };
+    if (this.editable()) this.save(go); else go();
   }
 
   onDiscard(): void { this.leave(() => this.load(this.quotationId())); }
@@ -540,7 +623,8 @@ export class CrmQuotationComponent {
   search(term: string): void {
     this.term.set(term);
     this.searching.set(true);
-    this.crm.searchProducts(term.trim() || undefined, undefined, 100).subscribe({
+    // products and spare parts
+    this.crm.searchProducts(term.trim() || undefined, undefined, 100, 'all').subscribe({
       next: res => { this.searching.set(false); if (this.term() === term) this.products.set(res.success ? res.data ?? [] : []); },
       error: () => { this.searching.set(false); this.products.set([]); },
     });
@@ -581,12 +665,15 @@ export class CrmQuotationComponent {
 
   /** The search shows the rate a line charges and the MRP under it. */
   readonly rateLabels = productRateLabels;
+  readonly itemKey = itemKey;
+  readonly isSpare = isSparePart;
 
   /** The product goes on the first empty line, or a new one, at its sales rate (MRP when none), warranty, HSN and GST rate. */
   pick(p: CrmProductDto, qty = 1): void {
     const gst = p.gstPercent == null ? null : Number(p.gstPercent);
     const line: Partial<QuotationItemDto> = {
-      productMasterId: p.productMasterId,
+      // a spare part is a line without a product master link (no warranty, no installation unit)
+      productMasterId: isSparePart(p) ? null : p.productMasterId,
       productName: p.productName,
       qty,
       rate: chargedRate(p),
@@ -686,7 +773,7 @@ export class CrmQuotationComponent {
         if (!res.success || !res.data) { this.error.set(res.message || 'The quotation could not be revised'); return; }
         this.router.navigate([this.base, res.data], { replaceUrl: true });
         this.notice.set('A new draft revision was made');
-        this.load(res.data);
+        this.load(res.data, true);
       },
       error: err => { this.busy.set(false); this.fail(err); },
     });

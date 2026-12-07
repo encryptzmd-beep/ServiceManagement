@@ -7,6 +7,11 @@
       <div class="so-sub">Create and manage customer sales invoices</div>
     </div>
     <div class="so-header-actions">
+      @if (!isNew() && status() === 'Billed' && canReopen()) {
+        <button appRight="edit" appRightMenu="/sales/orders" type="button" class="btn-outline so-reopen" [disabled]="saving() || loading()" (click)="reopen()">
+          <span class="material-icons">lock_open</span> Reopen for changes
+        </button>
+      }
       @if (!isNew() && status() !== 'Cancelled') {
         <button type="button" class="btn-outline so-whatsapp" [disabled]="pdfBusy() || loading()" (click)="onSendWhatsApp()"
           [attr.aria-label]="'Send sales order ' + orderNo() + ' to ' + (customer()?.customerName || 'the customer') + ' via WhatsApp'">
@@ -54,7 +59,7 @@
     <div class="so-note info">
       <span class="material-icons">lock</span>
       This sales order is <strong>{{ status() }}</strong> and cannot be changed.
-      @if (status() === 'Billed') { It is waiting at Despatch. }
+      @if (status() === 'Billed') { It is waiting at Despatch. @if (canReopen()) { To change it before despatch, press <strong>Reopen for changes</strong>. } }
       @if (status() === 'Despatched') { The warranty of each unit starts on the despatch date. }
     </div>
   }
@@ -173,6 +178,9 @@
         <div class="field">
           <label>Phone</label>
           <input type="tel" [(ngModel)]="contactNumber" placeholder="+91 98765 43210" [disabled]="!isEditable()" />
+          @if (customer() && !customer()!.mobileNumber && isEditable()) {
+            <small class="muted">The customer has no mobile number: a 10-digit number here is saved to the customer.</small>
+          }
         </div>
         <div class="field">
           <label>GSTIN</label>
@@ -253,12 +261,12 @@
               <tr>
                 <td>
                   @if (isEditable()) {
-                    <app-autocomplete [ngModel]="l.productMasterId" (ngModelChange)="onProductChange(l, $event)"
-                      [options]="productOptions()" placeholder="Search product by name, code or model"
+                    <app-autocomplete [ngModel]="lineChoice(l)" (ngModelChange)="onProductChange(l, $event)"
+                      [options]="productOptions()" placeholder="Search product or spare part by name, code or model"
                       emptyText="No product matches" ariaLabel="Product"
                       [createLabel]="rights.can('create', '/products') ? 'Add new product' : ''" (create)="openNewProduct(l, $event)" />
 
-                    @if (l.productMasterId === null && l.productName) {
+                    @if (l.productMasterId === null && l.productName && lineChoice(l) === null) {
                       <small class="muted">{{ l.productName }}</small>
                     }
                   } @else {
@@ -434,8 +442,8 @@
             <input appUppercase type="text" [(ngModel)]="customerForm.customerName" placeholder="Full name / company" />
           </div>
           <div class="field">
-            <label>Mobile Number <span class="req">*</span></label>
-            <input type="tel" [(ngModel)]="customerForm.mobileNumber" placeholder="10-digit mobile" />
+            <label>Mobile Number</label>
+            <input type="tel" [(ngModel)]="customerForm.mobileNumber" placeholder="10-digit mobile (optional)" />
           </div>
           <div class="field">
             <label>E-mail</label>

@@ -2674,6 +2674,14 @@ namespace EncryptzBL.DTO_s
             public decimal? UnitPrice { get; set; }
             public bool IsActive { get; set; }
             public int? CompanyId { get; set; }
+            /// <summary>HSN / SAC code; null when none, or before 44_Spare_Part_Hsn_Mrp.sql.</summary>
+            public string? HsnSac { get; set; }
+            /// <summary>GST rate %; null = not set.</summary>
+            public decimal? GstPercent { get; set; }
+            /// <summary>Maximum retail price; null = not set.</summary>
+            public decimal? MRP { get; set; }
+            /// <summary>Selling rate; null = sell at the MRP.</summary>
+            public decimal? SalesRate { get; set; }
         }
 
         public class SparePartListResponse
@@ -2694,6 +2702,14 @@ namespace EncryptzBL.DTO_s
             public decimal? UnitPrice { get; set; }
             public bool? IsActive { get; set; }
             public int? CompanyId { get; set; }
+            /// <summary>HSN / SAC code, 2 to 8 digits; empty = none.</summary>
+            public string? HsnSac { get; set; }
+            /// <summary>GST rate % (0, 5, 12, 18 or 28); null = not set.</summary>
+            public decimal? GstPercent { get; set; }
+            /// <summary>Maximum retail price; null = not set.</summary>
+            public decimal? MRP { get; set; }
+            /// <summary>Selling rate; null = sell at the MRP.</summary>
+            public decimal? SalesRate { get; set; }
         }
 
         public class SparePartFilter_Model
@@ -2712,6 +2728,10 @@ namespace EncryptzBL.DTO_s
             public string PartName { get; set; } = null!;
             public string PartNumber { get; set; } = null!;
             public int StockQuantity { get; set; }
+            public string? HsnSac { get; set; }
+            public decimal? GstPercent { get; set; }
+            public decimal? MRP { get; set; }
+            public decimal? SalesRate { get; set; }
         }
         public class RepairPartRequestCreateDto
         {
