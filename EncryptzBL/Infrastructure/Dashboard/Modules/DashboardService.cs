@@ -183,6 +183,27 @@ namespace EncryptzBL.Infrastructure.Dashboard.Modules
                     if (status != "InProgress" && status != "Completed")
                         return ApiResponse<dynamic>.Fail("Invalid assignment status");
 
+                    // Complete in the ticket window: the photos of Settings › Service Workflow, as on the work order
+                    if (status == "Completed")
+                    {
+                        var photos = await GetDataTableByQueryAsync(
+                            @"SELECT (SELECT TOP 1 SettingValue FROM dbo.SystemSettings WHERE SettingKey = @MinKey) AS MinPhotos,
+                                     (SELECT COUNT(*) FROM dbo.ServiceImages si
+                                      INNER JOIN dbo.TechnicianAssignments a ON a.ComplaintId = si.ComplaintId
+                                      WHERE a.AssignmentId = @AssignmentId) AS Photos",
+                            new[]
+                            {
+                                SqlParameterHelper.Input("@MinKey", EncryptzBL.Common.Service.ServiceWorkflowRules.MinPhotosKey),
+                                SqlParameterHelper.Input("@AssignmentId", request.AssignmentId.Value)
+                            });
+                        if (photos.Rows.Count > 0)
+                        {
+                            var min = EncryptzBL.Common.Service.ServiceWorkflowRules.ParseMinPhotos(photos.Rows[0]["MinPhotos"]?.ToString());
+                            var problem = EncryptzBL.Common.Service.ServiceWorkflowRules.PhotoProblem(Convert.ToInt32(photos.Rows[0]["Photos"]), min);
+                            if (problem != null) return ApiResponse<dynamic>.Fail(problem);
+                        }
+                    }
+
                     var changed = await GetDataTableAsync("sp_Assignment_UpdateStatus", new[]
                     {
                         SqlParameterHelper.Input("@AssignmentId", request.AssignmentId.Value),

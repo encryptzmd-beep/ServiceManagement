@@ -440,7 +440,7 @@
     <tr><td>Customer</td><td>Name, mobile, alternate phone, e-mail, home location on the map (drag the pin or search), address, city, state, PIN, landmark. <strong>View Full Profile</strong>.</td></tr>
     <tr><td>Product</td><td>Product name, model, serial, purchase date, warranty expiry. A product typed here can be created and linked to the customer ("Product created and linked").</td></tr>
     <tr><td>Location</td><td>The service location on the map and the complete address.</td></tr>
-    <tr><td>Technicians</td><td>Every assignment: <strong>Assign Technician</strong>, <strong>Start</strong>, <strong>Complete</strong> (work done required, parts used, remarks), <strong>Reassign</strong>, remove, <strong>Work as technician</strong> (for a technician without a login: the back office does the steps for them).</td></tr>
+    <tr><td>Technicians</td><td>Every assignment: <strong>Assign Technician</strong>, <strong>Start</strong>, <strong>Complete</strong> (work done required, parts used, remarks), <strong>Reassign</strong>, remove, <strong>Work as technician</strong> (for a technician without a login: the back office does the steps for them). Opened from the Tickets list, the window has <strong>Add technician</strong> instead of Assign Technician: choose the technician (those already on the job are not offered), the role (Primary, or Supporting when someone is already on the job), the visit date and a note, then <strong>Add technician</strong>; the new technician appears in the list and gets the job in their work orders. Needs the Create right of Assign. <strong>Complete</strong> needs the minimum completion photos of Settings › Service Workflow (upload them in the Photos tab first).</td></tr>
     <tr><td>Spares</td><td>Spare requests of the ticket (part, quantity, urgency, status); delete a request that is still pending.</td></tr>
     <tr><td>Repairs</td><td>Repair requests: serial, date, images, status.</td></tr>
     <tr><td>Comments</td><td>Comments and the timeline of every change, with who and when; <strong>Post</strong> a comment or an internal note.</td></tr>
@@ -450,6 +450,8 @@
   <h3>Closing from the window</h3>
   <p>"Mark this ticket as completed/resolved?" closes a service ticket; "Mark this installation job as completed?" closes an installation. A technician must be assigned first, and an open assignment must be completed or removed first.</p>
   <div class="test"><h4>Test</h4><ul>
+    <li>Tickets list › open a ticket with one technician › Technicians › Add technician: choose a second technician as Supporting and add. Both show in the list; the second sees the job in their work orders. The first technician is not offered in the list.</li>
+    <li>Technicians › Complete with no photo while the minimum is 1: refused with "Upload at least one service photo before completing the work order".</li>
     <li>Try to complete a ticket with no technician: "Assign a technician first".</li>
     <li>Complete an assignment without "work done": refused.</li>
     <li>Every edit shows in Comments &amp; Timeline with the user's name.</li>
@@ -689,12 +691,13 @@
     <tr><th>Tab</th><th>Settings</th></tr>
     <tr><td>Complaint</td><td>Ticket number prefix (CMP), number padding (4), include the date.</td></tr>
     <tr><td>Sales</td><td>Sales order number prefix (SO; the setting Sales.InvoicePrefix, INV before script 46), padding, include the date, next number; despatch prefix (DSP), next number; inter-state (IGST) by default.</td></tr>
-    <tr><td>Service Workflow</td><td><strong>Minimum completion photos</strong> (default 1; 0 = none) and the <strong>photo types</strong> offered (Before, After, Part, Signature, Other).</td></tr>
+    <tr><td>Service Workflow</td><td><strong>Minimum completion photos</strong> (default 1; 0 = none). It holds for every way a job is completed: the technician's work order, and Complete on the Tickets and Assign screens, also for administrators and managers and the <strong>photo types</strong> offered (Before, After, Part, Signature, Other).</td></tr>
     <tr><td>Payments</td><td><strong>Default service charge</strong> (zero or more; the minimum a technician may charge) and <strong>UPI configurations</strong>: add a UPI ID (name@bank) with a display name, set one as default (its QR is shown to collect), remove.</td></tr>
   </table>
   <p class="muted">Print settings are not here: they are the company's, under the gear on the workspace page.</p>
   <div class="test"><h4>Test</h4><ul>
     <li>Set minimum completion photos to 2: a technician cannot complete with 1 photo.</li>
+    <li>With minimum 1 and no photo on the job, press Complete on the Tickets screen (or Assign) as an administrator: refused with "Upload at least one service photo before completing the work order". Upload a photo in the ticket's Photos tab and complete again: done.</li>
     <li>Add a UPI ID without @: "Enter a valid UPI ID in the form name@bank".</li>
     <li>A negative default service charge is refused.</li>
   </ul></div>
@@ -767,11 +770,11 @@
   <div class="flow"><span>Draft</span><b>→</b><span>Sent</span><b>→</b><span>Accepted / Rejected</span></div>
   <p class="muted">Revise makes a new draft revision (R2, R3…); the old one becomes Superseded. An accepted quotation can be revised until its sales order is billed, and the revision put on that order. Cancel voids a Draft, Sent or Rejected quotation.</p>
   <ol class="steps">
-    <li><strong>New quotation</strong>: choose the customer by searching a lead, or <strong>New customer</strong> (name required; the mobile is optional and, when given, must be 10 digits. Without one, it can be given later as the contact number of the sales order or the despatch).</li>
+    <li><strong>New quotation</strong>: choose the customer by searching a lead, or <strong>New customer</strong> (name required; the mobile is optional and, when given, must be 10 digits. Without one, it can be given later as the contact number of the sales order or the despatch). The new customer is added to Sales › Customers as soon as it is saved, even before the quotation is saved; when a customer with the same mobile is already there, that customer is used.</li>
     <li>Header: quotation date, valid until (from the default validity; not before the quotation date), reference, payment due date (not before the quotation date), customer GSTIN, supply within the state (CGST + SGST) or another state (IGST), and an optional <strong>Delivery address</strong>: where the goods go when that is not the customer's own address (for example a site or another branch). Leave it empty to deliver to the customer's address. It is kept apart from the customer's address, printed on the quotation as "Delivery Address", copied to a revision and to the sales order on convert.</li>
     <li>Lines: add a product or a <strong>spare part</strong> (or a blank line, or a new product): HSN/SAC, quantity (at least 1), rate, discount (not more than the line amount), GST %, warranty months. The search lists the products and the spare parts together in name order (a spare part is marked "Spare", with its stock). The item's HSN, GST and sales rate (MRP when there is none) are filled in. A spare part line has no warranty and is not linked to the product master, so a despatch makes no serial number or installation unit for it. Rates include GST or not, from the default.</li>
     <li>Warranty and terms (from Print settings), and the <strong>additional parts (If required)</strong> list: each part needs a price.</li>
-    <li><strong>Changing the customer's details</strong>: on a saved draft that is being edited, press <strong>Edit</strong> in the Customer box (next to Open lead). Change the name, mobile, e-mail, address, city, state or PIN and press <strong>Save customer</strong>. The lead is changed, also a converted one, and so is the customer in Sales › Customers that the lead was converted into. A mobile that another customer has is refused, and a customer that has a mobile cannot be left without one. The lines being edited stay as they are; save the quotation as usual.</li>
+    <li><strong>Changing the customer's details</strong>: on a saved draft that is being edited, press <strong>Edit</strong> in the Customer box (next to Open lead). Change the name, mobile, e-mail, address, city, state or PIN and press <strong>Save customer</strong>. The lead is changed, also a converted one, and so is its customer in Sales › Customers (an older lead that was not yet in Customers is added now). A mobile that another customer has is refused, and a customer that has a mobile cannot be left without one. The lines being edited stay as they are; save the quotation as usual.</li>
     <li>Save (number QT-0001 per company), <strong>Print</strong> / PDF, mark <strong>Sent</strong>. Editing a sent quotation makes a revision after asking. A new revision (from Revise or from Edit) opens ready to change: there is no need to press Edit again.</li>
     <li>Customer answers: <strong>Mark rejected</strong>, or <strong>Convert to sales order</strong> (see CRM › Converting).</li>
     <li><strong>Changing an accepted quotation before despatch</strong>: when the customer changes the order after it was converted, open the accepted quotation and press <strong>Revise</strong>. This works while the sales order is not billed or despatched (a billed order must first be reopened from the sales order, see Sales Orders). A new draft revision is made; the screen says which sales order it changes. Change the lines, print or send it as usual, then press <strong>Update sales order SO-…</strong>: the sales order gets the new lines, rates, GST mode, delivery address, terms and warranty, and keeps its number, customer, date and payment. The contact number and billing address come from the quotation's customer details (changed with Edit in the Customer box); a detail left empty keeps the order's. The new revision becomes Accepted and the one before it Superseded; the lead's history notes the change. Until you press Update sales order, the sales order is not changed. A change revision can be cancelled (the sales order keeps the accepted one) but not marked rejected.</li>
@@ -807,7 +810,7 @@
   <ol class="steps">
     <li><strong>New Sales Order</strong>: invoice date (required), payment mode, payment due date (not before the invoice date), reference / PO number.</li>
     <li>Customer: select from the customer master or <strong>New Customer</strong> (name required; mobile optional, 10 digits when given; e-mail, alternate phone, GSTIN, address, landmark, city, state, PIN, mapped location). It is added to the customer master. A customer without a mobile is found again by its GSTIN only.</li>
-    <li><strong>Phone</strong> (the contact number of this order): for a customer without a mobile the screen says so; a valid 10-digit number saved here becomes the customer's mobile (also on its lead), unless another customer already has it. A customer that has a mobile keeps it.</li>
+    <li><strong>Phone</strong> (the contact number of this order): for a customer without a mobile the screen says so; a valid 10-digit number saved here becomes the customer's mobile in Sales › Customers (also on a lead without a mobile), also when the customer had another mobile. When another customer already has the number, the order keeps it and the message says the customer master kept its own. The customer's login number is only filled when it had none. The GSTIN and billing address of the order also go to the customer.</li>
     <li>Billing address, city, state and PIN (they also update the customer master), and an optional <strong>Delivery address</strong>: where the goods go when not to the billing address. It stays on this order only (never written to the customer), is printed on the invoice as "Delivery Address", and the despatch starts from it.</li>
     <li><strong>Inter-state supply (IGST)</strong> and <strong>Rates include GST</strong> (default from Sales › Settings). With rates including GST, the taxable value is worked back from the rate.</li>
     <li>Lines: product or <strong>spare part</strong> (the search lists the products and the spare parts together in name order; a spare part shows as "Spare part · number · Stock"), HSN/SAC, quantity (whole number, at least 1), rate (a rate of ₹0 asks "Save it as a free item?"), discount (not more than the line), GST %, warranty months (copied from the product, editable, not negative). A spare part fills in its HSN, GST and sales rate (MRP when there is none) with warranty 0: it is despatched without a serial number and makes no installation unit. Stock is not changed by the sale.</li>
@@ -820,6 +823,7 @@
   <div class="test"><h4>Test</h4><ul>
     <li>Mark as Billed without an invoice PDF: refused with the reason.</li>
     <li>Search the list with the number of a converted quotation (for example QT-0019): its sales order is found and shows QT-0019 under the bill no. Search with another quotation number of the same lead: the same order is found. A number with no order: "No sales orders match the search."</li>
+    <li>Change the phone of a saved order to a number no other customer has and save: Sales › Customers shows the new mobile. Use a number another customer has: the order saves, the message says the customer master kept its own.</li>
     <li>A Billed order cannot be edited until it is reopened; only Reopen for changes, Despatch and printing remain.</li>
     <li>Reopen a billed order: it is Sales Confirmed, it is gone from the Despatch list, it can be edited, and the old invoice shows as "Invoice (replaced)". Mark as Billed is refused until a new invoice PDF is attached.</li>
     <li>A despatched order shows no Reopen for changes button.</li>
@@ -1101,9 +1105,10 @@
 
 <section id="crm-quotation" data-app="CRM">
   <h2>47. Quotations from a lead</h2>
-  <p>The quotation screen is the one described under Sales › Quotations. From a lead it starts with the lead as the customer; saving it links the lead to its customer in the customer master and moves the lead to Quotation. CRM › Quotations lists the quotations with lead / owner, total, status and age.</p>
+  <p>The quotation screen is the one described under Sales › Quotations. From a lead it starts with the lead as the customer; saving it links the lead to its customer in the customer master and moves the lead to Quotation. A Customer GSTIN given on the quotation goes to the customer too, unless another customer has it (the message then says so). CRM › Quotations lists the quotations with lead / owner, total, status and age.</p>
   <div class="test"><h4>Test</h4><ul>
     <li>Save a quotation from a lead: the lead shows it and the customer appears in Sales › Customers.</li>
+    <li>New quotation › New customer with a new mobile: after the customer is saved (before the lines are saved) it is in Sales › Customers. Give a GSTIN on the quotation and save: the customer in Sales › Customers has it.</li>
   </ul></div>
 </section>
 
@@ -1511,6 +1516,9 @@
     <tr><td>2026-12-07</td><td>Quotations: a new revision opens ready to change, without pressing Edit again.</td></tr>
     <tr><td>2026-12-07</td><td>Sales Orders: the search finds an order by its quotation number, and the list shows the quotation under the bill no. Needs script 51.</td></tr>
     <tr><td>2026-12-07</td><td>Sales orders and quotations: the mobile number of a new customer is optional. It can be given later as the phone of the sales order or the contact number of the despatch, which then becomes the customer's mobile. Needs script 47.</td></tr>
+    <tr><td>2026-12-07</td><td>Customer master from quotations and sales orders: a quotation's new customer is added to Customers as soon as it is saved; the quotation's GSTIN and the sales order's phone also change the customer (not when another customer has them); Edit on a quotation whose lead was not yet in Customers adds it. Needs script 52.</td></tr>
+    <tr><td>2026-12-07</td><td>Service Workflow: the minimum completion photos are now checked on every way a job is completed (Tickets and Assign screens too, before only the technician'''s work order) and for office logins as well. Set 0 to turn it off.</td></tr>
+    <tr><td>2026-12-07</td><td>Tickets: the ticket window opened from the Tickets list has Add technician on the Technicians tab, to put another technician (Primary or Supporting) on the job. Complete in the ticket window also needs the minimum completion photos.</td></tr>
   </table>
 </section>
 

@@ -67,21 +67,47 @@ namespace EncryptzBL.Infrastructure.Crm
                     dt = await GetDataTableAsync("crm.sp_Quotation_Save", parameters.ToArray());
                 }
                 var saved = Answer(dt);
-                if (saved.Success) await LinkCustomer(userId, isManager, companyId, dto.LeadId, dto.CustomerGstin);
+                if (saved.Success)
+                {
+                    var customerId = await LinkCustomer(userId, isManager, companyId, dto.LeadId, dto.CustomerGstin);
+                    // a GSTIN given on the quotation goes to the customer master too (not when another customer has it)
+                    if (customerId is > 0 && !string.IsNullOrWhiteSpace(dto.CustomerGstin))
+                    {
+                        var note = await _sales.UpdateCustomerFromSales(customerId.Value, null, dto.CustomerGstin);
+                        if (!string.IsNullOrEmpty(note)) saved.Message = (saved.Message + " " + note).Trim();
+                    }
+                }
                 return ToResponse(saved);
+            });
+
+        /// <summary>
+        /// The new customer of a new quotation: saved as a lead, and at once in the customer master (the customer with
+        /// the same mobile when there is one, else a new one), so the customer is in Customers even before the quotation
+        /// is saved. A failure of the customer master never fails the lead.
+        /// </summary>
+        public Task<ApiResponse<int>> SaveQuotationCustomer(int userId, bool isManager, int companyId, LeadSaveDto dto)
+            => Guard(async () =>
+            {
+                dto.LeadId = 0;
+                // a quotation's new customer may have no mobile yet (47_Mobile_Optional_Sales.sql)
+                var saved = await SaveLead(userId, isManager, companyId, dto, mobileOptional: true);
+                if (saved.Success && saved.Data > 0) await LinkCustomer(userId, isManager, companyId, saved.Data, null);
+                return saved;
             });
 
         /// <summary>
         /// The quotation's customer goes into the customer master now, so it is one reusable party for the sales order,
         /// repeat supplies and Service: the customer with the same mobile or GSTIN when there is one, else a new one.
         /// Linked once per lead (crm.sp_Lead_SetCustomer); a failure here never fails the quotation.
+        /// Returns the lead's customer (already linked or linked now), or null.
         /// </summary>
-        private async Task LinkCustomer(int userId, bool isManager, int companyId, int leadId, string? gstin)
+        private async Task<int?> LinkCustomer(int userId, bool isManager, int companyId, int leadId, string? gstin)
         {
             try
             {
                 var lead = await ReadLeadRow(userId, isManager, companyId, leadId);
-                if (lead == null || lead.CustomerId is > 0) return;
+                if (lead == null) return null;
+                if (lead.CustomerId is > 0) return lead.CustomerId;
 
                 var customerId = (await _sales.CustomerMatches(lead.Mobile, gstin)).FirstOrDefault()?.CustomerId;
                 if (customerId == null)
@@ -94,7 +120,7 @@ namespace EncryptzBL.Infrastructure.Crm
                     if (!made.Success || made.Data == null)
                     {
                         _logger.LogWarning("CRM: the customer of lead {LeadId} could not be saved with its quotation: {Message}", leadId, made.Message);
-                        return;
+                        return null;
                     }
                     customerId = made.Data.CustomerId;
                 }
@@ -104,10 +130,12 @@ namespace EncryptzBL.Infrastructure.Crm
                     In("@CompanyId", companyId), In("@LeadId", leadId), In("@UserId", userId), In("@IsManager", isManager),
                     In("@LocationId", LocationId), In("@CustomerId", customerId)
                 });
+                return customerId;
             }
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, "CRM: the customer of lead {LeadId} could not be linked with its quotation", leadId);
+                return null;
             }
         }
 
@@ -164,19 +192,26 @@ namespace EncryptzBL.Infrastructure.Crm
                 var problem = CrmRules.QuotationCustomerProblem(dto);
                 if (problem != null) return ApiResponse<int>.Fail(problem);
                 // the caller must see the quotation (own or, for a manager, the branch's)
-                if (quotationId <= 0 || await ReadQuotation(userId, isManager, companyId, quotationId) == null)
-                    return ApiResponse<int>.Fail("Quotation not found");
+                var q = quotationId > 0 ? await ReadQuotation(userId, isManager, companyId, quotationId) : null;
+                if (q == null) return ApiResponse<int>.Fail("Quotation not found");
 
                 try
                 {
-                    var dt = await GetDataTableAsync("crm.sp_Quotation_UpdateCustomer", new[]
+                    Task<System.Data.DataTable> Update() => GetDataTableAsync("crm.sp_Quotation_UpdateCustomer", new[]
                     {
                         In("@CompanyId", companyId), In("@QuotationId", quotationId), In("@UserId", userId),
                         In("@LocationId", LocationId), In("@ContactName", dto.ContactName), In("@Mobile", dto.Mobile),
                         In("@Email", dto.Email), In("@Address", dto.Address), In("@City", dto.City),
                         In("@State", dto.State), In("@PinCode", dto.PinCode)
                     });
-                    return ToResponse(Answer(dt));
+                    var answer = Answer(await Update());
+                    // a lead not yet in the customer master (an older quotation): it gets its customer now, from the new
+                    // details, and that customer gets them too
+                    var lead = answer.Success ? await ReadLeadRow(userId, isManager, companyId, q.LeadId) : null;
+                    if (lead != null && lead.CustomerId is not > 0
+                        && await LinkCustomer(userId, isManager, companyId, q.LeadId, q.CustomerGstin) is > 0)
+                        answer = Answer(await Update());
+                    return ToResponse(answer);
                 }
                 catch (SqlException e) when (e.Number == 2812)
                 {

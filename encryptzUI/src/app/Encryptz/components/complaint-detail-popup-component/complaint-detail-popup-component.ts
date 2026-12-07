@@ -30,6 +30,7 @@ import { Router } from '@angular/router';
 import { environment } from '../../../../environments/environment';
 import { DialogService } from '../../Services/dialog-service';
 import { statusText } from '../shared/sales-input-rules';
+import { activeOnly } from '../shared/active-technicians';
 
 declare var L: any;
 
@@ -725,7 +726,62 @@ prevComment() { if (this.commentPage() > 1) this.commentPage.set(this.commentPag
 nextComment() { if (this.commentPage() < this.commentTotalPages()) this.commentPage.set(this.commentPage() + 1); }
 prevImage()   { if (this.imagePage()   > 1) this.imagePage.set(this.imagePage()   - 1); }
 nextImage()   { if (this.imagePage()   < this.imageTotalPages())   this.imagePage.set(this.imagePage()   + 1); }
+  // ═══════════════ ADD ANOTHER TECHNICIAN (in the window) ═══════════════
+  /** The host lets this window add a technician itself (the Tickets list, which opens the ticket read-only). */
+  @Input() allowAddTechnician = false;
+  addingTech = signal(false);
+  addTechSaving = signal(false);
+  addTechList = signal<any[]>([]);
+  addTechForm = { technicianId: null as number | null, role: 'Supporting', scheduledDate: '', notes: '' };
+
+  /** The technicians already working on this ticket (not completed or removed) are not offered again. */
+  addTechChoices = computed(() => {
+    const busy = new Set(this.assignments()
+      .filter(a => !['completed', 'removed'].includes(String(a.Status ?? '').toLowerCase()))
+      .map(a => Number(a.TechnicianId)));
+    return this.addTechList().filter(t => !busy.has(Number(t.technicianId)));
+  });
+
+  canAddTechnician(): boolean { return this.allowAddTechnician && this.jobOpen(); }
+
+  openAddTechnician(): void {
+    const active = this.assignments().some(a => !['completed', 'removed'].includes(String(a.Status ?? '').toLowerCase()));
+    const today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
+    this.addTechForm = { technicianId: null, role: active ? 'Supporting' : 'Primary', scheduledDate: today, notes: '' };
+    this.addingTech.set(true);
+    if (!this.addTechList().length) {
+      this.api.getTechnicians().subscribe({
+        next: (d: any) => this.addTechList.set(activeOnly(d?.items || d?.data?.items || d || [])),
+        error: () => this.showMessage('The technicians could not be loaded', 'error'),
+      });
+    }
+  }
+
+  cancelAddTechnician(): void { this.addingTech.set(false); }
+
+  saveAddTechnician(): void {
+    const c = this.complaintData();
+    const f = this.addTechForm;
+    if (!c || !f.technicianId) { this.showMessage('Choose a technician', 'error'); return; }
+    this.addTechSaving.set(true);
+    this.api.assignTechnician({
+      complaintId: c.ComplaintId, technicianId: Number(f.technicianId), assignmentRole: f.role,
+      priority: c.Priority || undefined, notes: f.notes.trim() || undefined, scheduledDate: f.scheduledDate || undefined,
+    }).subscribe({
+      next: (r: any) => {
+        this.addTechSaving.set(false);
+        if (r?.success === false || r?.Success === false) { this.showMessage(r?.message || r?.Message || 'The technician could not be added', 'error'); return; }
+        this.showMessage(r?.message || 'Technician added', 'success');
+        this.addingTech.set(false);
+        this.loadAllData();
+        this.refreshed.emit();
+      },
+      error: (e: any) => { this.addTechSaving.set(false); this.showMessage(e?.error?.message || 'The technician could not be added', 'error'); },
+    });
+  }
+
   // ═══════════════ TECHNICIAN DELEGATION ═══════════════
+
   requestNewAssign() {
     const c = this.complaintData(); if (!c) return;
     this.assignRequested.emit({
@@ -845,7 +901,8 @@ nextImage()   { if (this.imagePage()   < this.imageTotalPages())   this.imagePag
           this.showMessage(r?.Message || r?.message || 'Failed to mark complete', 'error');
         }
       },
-      error: () => { this.savingComplete.set(false); this.showMessage('Error marking complete', 'error'); }
+      // a refusal (e.g. too few photos, Settings › Service Workflow) comes back as a 400 with its message
+      error: (e: any) => { this.savingComplete.set(false); this.showMessage(e?.error?.message || e?.error?.Message || 'Error marking complete', 'error'); }
     });
   }
 

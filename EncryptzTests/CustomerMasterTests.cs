@@ -88,7 +88,7 @@ namespace EncryptzTests
         public void A_saved_quotation_links_its_customer_and_the_convert_uses_it()
         {
             var quotations = Read("EncryptzBL", "Infrastructure", "Crm", "CrmService.Quotations.cs");
-            Assert.Contains("if (saved.Success) await LinkCustomer(", quotations);
+            Assert.Contains("var customerId = await LinkCustomer(userId, isManager, companyId, dto.LeadId, dto.CustomerGstin);", quotations);
             Assert.Contains("\"crm.sp_Lead_SetCustomer\"", quotations);
             var convert = Read("EncryptzBL", "Infrastructure", "Crm", "CrmService.Convert.cs");
             Assert.Contains("c.CustomerId == lead.CustomerId", convert);

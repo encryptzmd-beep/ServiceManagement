@@ -59,9 +59,9 @@ namespace EncryptzTests
         [Fact]
         public void Completion_rules_return_the_minimum_the_server_enforces()
         {
-            // back office, or the appsettings switch off: the dialog must not block either
+            // the appsettings switch off: the dialog must not block either
             var body = Method(Controller(), "public async Task<IActionResult> GetCompletionRules");
-            Assert.Contains("RequireCompletionPhoto && User.IsTechnicianScoped()", body);
+            Assert.Contains("if (!RequireCompletionPhoto)", body);
             Assert.Contains("rules.MinPhotos = 0", body);
         }
 
@@ -69,10 +69,22 @@ namespace EncryptzTests
         public void Update_status_uses_the_count()
         {
             var body = Method(Controller(), "public async Task<IActionResult> UpdateStatus(");
-            Assert.Contains("RequireCompletionPhoto && User.IsTechnicianScoped()", body);
-            Assert.Contains("CountServiceImages", body);
-            Assert.Contains("PhotoProblem", body);
+            Assert.Contains("await CompletionPhotoProblem(dto.AssignmentId)", body);
             Assert.DoesNotContain("HasServiceImage", body);
+            var check = Method(Controller(), "private async Task<string?> CompletionPhotoProblem(");
+            Assert.Contains("CountServiceImages", check);
+            Assert.Contains("PhotoProblem", check);
+            // every login: the office may not skip the setting either
+            Assert.DoesNotContain("IsTechnicianScoped", check);
+        }
+
+        [Fact]
+        public void Completing_from_tickets_or_assign_also_needs_the_photos()
+        {
+            var body = Method(Controller(), "public async Task<IActionResult> CompleteAssignment(");
+            Assert.Contains("await CompletionPhotoProblem(dto.AssignmentId)", body);
+            Assert.True(body.IndexOf("CompletionPhotoProblem", StringComparison.Ordinal)
+                < body.IndexOf("_service.CompleteAssignment", StringComparison.Ordinal));
         }
     }
 }

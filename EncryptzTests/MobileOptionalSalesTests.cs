@@ -28,7 +28,9 @@ namespace EncryptzTests
                 CrmRules.LeadProblem(new LeadSaveDto { ContactName = "Meera Nair", Mobile = "" }));
 
             var controller = Read("EncryptzAPI", "Controllers", "CrmController.cs");
-            Assert.Contains("SaveLead(Caller(), await Manager(), Company(), dto, mobileOptional: true)", controller);
+            Assert.Contains("_crm.SaveQuotationCustomer(Caller(), await Manager(), Company(), dto)", controller);
+            Assert.Contains("SaveLead(userId, isManager, companyId, dto, mobileOptional: true)",
+                Read("EncryptzBL", "Infrastructure", "Crm", "CrmService.Quotations.cs"));
         }
 
         [Fact]
@@ -54,7 +56,9 @@ namespace EncryptzTests
             Assert.Contains("AND NOT EXISTS (SELECT 1 FROM dbo.Customers o WHERE o.CustomerId <> @CustomerId AND dbo.fn_MobileKey(o.MobileNumber) = @Key);", s);
 
             var service = Read("EncryptzBL", "Infrastructure", "Sales", "Modules", "SalesService.cs");
-            Assert.Contains("await FillCustomerMobile(dto.CustomerId, null, dto.ContactNumber);", service);
+            // a sales order: script 52 changes the mobile too; without it, only an empty mobile is filled
+            Assert.Contains("await UpdateCustomerFromSales(dto.CustomerId, dto.ContactNumber, null);", service);
+            Assert.Contains("await FillCustomerMobile(customerId, null, m);", service);
             Assert.Contains("await FillCustomerMobile(null, dto.SalesOrderId, dto.ContactNumber);", service);
         }
 

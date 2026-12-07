@@ -197,8 +197,8 @@ namespace EncryptzAPI.Controllers
         public async Task<IActionResult> SaveQuotationCustomer([FromBody] LeadSaveDto dto)
         {
             dto.LeadId = 0;
-            // a quotation's new customer may have no mobile yet (47_Mobile_Optional_Sales.sql)
-            return Answer(await _crm.SaveLead(Caller(), await Manager(), Company(), dto, mobileOptional: true));
+            // a new lead (mobile optional, 47) and at once its customer in the customer master
+            return Answer(await _crm.SaveQuotationCustomer(Caller(), await Manager(), Company(), dto));
         }
 
         /// <summary>
