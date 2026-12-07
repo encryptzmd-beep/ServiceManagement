@@ -81,3 +81,5 @@ Thumbs.db
 *.tmp
 *.temp
 ~$*
+# the documented shape of the settings, without secrets
+!appsettings.Example.json

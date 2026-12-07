@@ -154,6 +154,7 @@
     <li><a href="#pc-sections">Platform console: sections</a></li>
     <li><a href="#pc-verification">Platform console: verification</a></li>
     <li><a href="#pc-docs">Platform console: documentation</a></li>
+    <li><a href="#pc-keys">Platform: server keys and passwords</a></li>
     <li><a href="#rules">Rules every feature follows</a></li>
     <li><a href="#changelog">Change log</a></li>
   </ol>
@@ -1432,7 +1433,7 @@
     <tr><td>Audit log</td><td>audit.view</td><td>Everything done in the console.</td></tr>
     <tr><td>Documentation</td><td>any platform user</td><td>This document and the database schema.</td></tr>
   </table>
-  <div class="note">The old Platform Admin (Operations › Settings › Platform Admin, opened with a 4-digit access code) still works while it is switched on (default). It will be switched off once everyone uses the console.</div>
+  <div class="note">The old Platform Admin (Operations › Settings › Platform Admin, opened with a 4-digit access code) still works while it is switched on (default). Once every administrator has signed in to the console, it is switched off on the server with the setting PlatformAdmin:LegacyConsole = false (a company's own administrators keep managing their company there).</div>
   <div class="test"><h4>Test</h4><ul>
     <li>A platform user with only tenants.view sees Tenants but cannot save; Settings is not in the sidebar.</li>
     <li>Clear Released on an application: companies see it as "Coming soon".</li>
@@ -1470,15 +1471,35 @@
   </ul></div>
 </section>
 
+<section id="pc-keys" data-app="Platform console">
+  <h2>69. Platform: server keys and passwords</h2>
+  <p class="where">On the API server, by the person who deploys it. Not a screen.</p>
+  <p>The API needs a few secret values: the database connections, the key that signs company and customer logins (<strong>Jwt:Key</strong>), the key of the platform console logins (<strong>PlatformJwt:Key</strong>) and the key that encrypts the stored database and mail passwords (<strong>Tenant:SecretKey</strong>). They are <strong>never kept in git</strong>. The file <code>EncryptzAPI/appsettings.Example.json</code> lists every setting and what it is for.</p>
+  <ol class="steps">
+    <li><strong>Where the values live</strong>: on a developer's computer in user-secrets or the local <code>appsettings.json</code> (git ignores it); on the server in its own <code>appsettings.json</code> or environment variables (<code>Jwt__Key</code>). If Jwt:Key or Tenant:SecretKey is missing, the API does not start and says which value to set.</li>
+    <li><strong>Changing the keys (rotation)</strong>, for example when a key may have been seen by someone: run <code>node tools/secrets/rotate-keys.js start</code> on the server's settings file, then restart the API. A copy of the old file is kept next to it.</li>
+    <li>After the restart, people who are signed in <strong>stay signed in</strong>: logins made with the old key are accepted until they expire (at most 7 days); new logins use the new key.</li>
+    <li>Within a few minutes the API writes every stored database, database-server and mail password again with the new key. The log shows <em>"Key rotation: … Done"</em>. A password it cannot read is left as it was and named in the log (company or server number), never shown.</li>
+    <li><strong>After 7 days</strong>, and only after the log showed Done, run <code>node tools/secrets/rotate-keys.js finish</code> and restart. <code>rotate-keys.js status</code> shows which keys are set, never the keys.</li>
+    <li>The SQL login passwords and the mail (SMTP) password are changed where they live (SQL Server, Gmail); then enter the new mail password in Platform console › Settings, and the database password in Company databases or Database servers.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>On a copy of the settings: run <code>start</code>, restart, and check that a user who was signed in before can still open their screens without signing in again.</li>
+    <li>The log shows "Key rotation: … Done"; a company still opens its data (its database password was read with the new key); a test mail from Settings still goes out.</li>
+    <li>Run <code>start</code> again before <code>finish</code>: it refuses, so no key is lost.</li>
+    <li>After <code>finish</code> and a restart, everything still works.</li>
+  </ul></div>
+</section>
+
 <!-- ═══════════════════════════════ GENERAL ═══════════════════════════════ -->
 
 <section id="rules" data-app="General">
-  <h2>69. Rules every feature follows</h2>
+  <h2>70. Rules every feature follows</h2>
   <ul>
     <li><strong>Tenancy</strong>: every business row carries CompanyId (and ProjectId / LocationId in the company database). Every query filters on them; a user never sees another company's data.</li>
     <li><strong>Branches</strong>: data entered in a branch belongs to that branch; access to branches is per member.</li>
     <li><strong>Live clients first</strong>: database changes only add (new tables, columns, procedures); new behaviour is off by default; nobody is signed out by a release.</li>
-    <li><strong>Security</strong>: passwords and codes are stored only as hashes; secrets are encrypted; public links carry random codes; sensitive platform actions need a fresh code and are audited.</li>
+    <li><strong>Security</strong>: passwords and codes are stored only as hashes; secrets are encrypted and server keys are never kept in git; public links carry random codes; sensitive platform actions need a fresh code and are audited.</li>
     <li><strong>Phones</strong>: work orders, the customer portal and the quick-complaint page fit a 390px phone.</li>
     <li><strong>Times</strong> are India time.</li>
     <li><strong>Documentation</strong>: every change updates this document and, for database changes, the database schema, in the same commit.</li>
@@ -1486,7 +1507,7 @@
 </section>
 
 <section id="changelog" data-app="General">
-  <h2>70. Change log</h2>
+  <h2>71. Change log</h2>
   <table>
     <tr><th>Date</th><th>Change</th></tr>
     <tr><td>2026-12-05</td><td>First version: every module, the platform console (with the old Platform Admin moved into it) and the rules.</td></tr>
@@ -1519,6 +1540,7 @@
     <tr><td>2026-12-07</td><td>Customer master from quotations and sales orders: a quotation's new customer is added to Customers as soon as it is saved; the quotation's GSTIN and the sales order's phone also change the customer (not when another customer has them); Edit on a quotation whose lead was not yet in Customers adds it. Needs script 52.</td></tr>
     <tr><td>2026-12-07</td><td>Service Workflow: the minimum completion photos are now checked on every way a job is completed (Tickets and Assign screens too, before only the technician'''s work order) and for office logins as well. Set 0 to turn it off.</td></tr>
     <tr><td>2026-12-07</td><td>Tickets: the ticket window opened from the Tickets list has Add technician on the Technicians tab, to put another technician (Primary or Supporting) on the job. Complete in the ticket window also needs the minimum completion photos.</td></tr>
+    <tr><td>2026-12-07</td><td>Platform: server keys and passwords are no longer kept in git (appsettings.Example.json lists them). The keys can be changed with tools/secrets/rotate-keys.js without signing anybody out; the API then writes the stored passwords again with the new key. Needs main script 45.</td></tr>
   </table>
 </section>
 

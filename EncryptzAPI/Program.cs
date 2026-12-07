@@ -1,6 +1,7 @@
 using EncryptzAPI.Hubs;
 using EncryptzAPI.Middleware;
 using EncryptzAPI.SrvInjection;
+using EncryptzBL.Common.Security;
 using EncryptzBL.Infrastructure.Platform;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -132,7 +133,8 @@ builder.Services.AddRateLimiter(options =>
 });
 
 // 🔹 JWT Authentication (Required for [Authorize])
-var jwtKey = builder.Configuration["Jwt:Key"];
+// Stops the start with a clear message when Jwt:Key is missing (it is no longer kept in git).
+var tenantSigningKeys = TenantJwtKeys.ValidationKeys(builder.Configuration);
 var jwtIssuer = builder.Configuration["Jwt:Issuer"];
 var jwtAudience = builder.Configuration["Jwt:Audience"];
 
@@ -158,8 +160,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidAudience = jwtAudience,
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
-            IssuerSigningKey =
-                new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey!))
+            // Jwt:Key plus Jwt:PreviousKeys, so the key can be replaced without signing anybody out.
+            IssuerSigningKeys = tenantSigningKeys
         };
 
         // A browser cannot set a header on a WebSocket: the hub alone takes the token from the

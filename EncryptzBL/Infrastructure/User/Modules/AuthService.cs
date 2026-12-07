@@ -1,5 +1,6 @@
 using EncryptzBL.Common;
 using EncryptzBL.Common.Provisioning;
+using EncryptzBL.Common.Security;
 using EncryptzBL.Common.Tenant;
 using EncryptzBL.Common.Wallet;
 using EncryptzBL.DTO_s;
@@ -1433,11 +1434,7 @@ namespace EncryptzBL.Infrastructure.User.Modules
 
         private string GenerateJwtToken(int userId, string fullName, string role, string email, string mobile)
         {
-            var jwtKey = _config["Jwt:Key"];
-            if (string.IsNullOrEmpty(jwtKey))
-                throw new Exception("JWT Key not configured in appsettings.json");
-
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey!));
+            var key = TenantJwtKeys.SigningKey(_config);
 
             var claims = new[]
             {
@@ -1461,11 +1458,7 @@ namespace EncryptzBL.Infrastructure.User.Modules
 
         private string GenerateJwtTokenWithCompany(int userId, string fullName, string role, string email, string mobile, int companyId, string tenantKey = "", int scopeId = 0, int locationId = 0, string moduleKey = "", int tenantUserId = 0, int technicianId = 0, bool platformAdmin = false)
         {
-            var jwtKey = _config["Jwt:Key"];
-            if (string.IsNullOrEmpty(jwtKey))
-                throw new Exception("JWT Key not configured");
-
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey!));
+            var key = TenantJwtKeys.SigningKey(_config);
 
             var claims = new List<Claim>
             {
@@ -1495,8 +1488,7 @@ namespace EncryptzBL.Infrastructure.User.Modules
 
         private string GenerateCustomerJwtToken(int customerPortalId, string email, string fullName)
         {
-            var jwtKey = _config["Jwt:Key"];
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey!));
+            var key = TenantJwtKeys.SigningKey(_config);
 
             var claims = new[]
             {

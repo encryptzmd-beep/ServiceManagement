@@ -1,6 +1,6 @@
 # SaaS Platform Plan
 
-Status: agreed design, not started · 2026-12-05
+Status: Phase 1 done, Phase 2 in progress · 2026-12-07
 
 This plan turns Platform Admin into the foundation for many products, plans and tenants:
 a separate platform login, product plans with trials, user licenses, sales partners,
@@ -57,7 +57,7 @@ Default for every new subscription: one included user. More users need user lice
 
 **Database**
 - New scripts follow the existing style: numbered, re-runnable, a guard block at the top, `CREATE OR ALTER`, no `USE`.
-- Next numbers: MainDB `42_…`, ProjectDB `42_…`.
+- Script numbers are taken in order when a phase is built (the numbers below were the plan; 42–45 went to Phase 1 and other work). Next: MainDB `46_…`, ProjectDB `53_…`.
 - Business dates (trial end, expiry) are `DATE`. Timestamps follow the current convention (IST via `DATEADD(MINUTE, 330, GETUTCDATE())`).
 - History tables are append-only. Prices and invoices are never edited once used; a new row replaces them.
 - `ROWVERSION` on master rows that two platform users may edit at once (plans, scripts, partners).
@@ -125,13 +125,18 @@ Extras chosen on 2026-12-05 and where they go:
 2. A one-off command creates the first platform admin from configuration (e-mail only) and sends an invite to set a password.
 3. Existing `Admin` users are invited the same way. After everyone has logged in, the old route is switched off by a setting, then removed.
 
+### Status (2026-12-07): done
+- Platform users, permissions, OTP login, step-up, audit log: MainDB 42; old administrators copied in: MainDB 43.
+- The old Platform Admin moved into the console; the old route stays on until `PlatformAdmin:LegacyConsole = false` is set on the server (after every administrator has signed in to the console). Its code is removed in a later release, after that.
+- Secrets: `appsettings.json` is out of git (`appsettings.Example.json` lists the settings; user-secrets in development). Keys rotate without signing anybody out: `Jwt:PreviousKeys`, `Tenant:PreviousSecretKeys`, `TenantSecretRotationWorker` and MainDB 45, driven by `tools/secrets/rotate-keys.js`. The keys that were in git must be rotated on the server, and the SQL and SMTP passwords changed where they live.
+
 **Done when:** a tenant token gets 401 on every `/api/platform/*` endpoint and a platform token gets 401 on every tenant endpoint (automated test); every platform write has an audit row; no secret is left in `appsettings.json`.
 
 ---
 
 ## Phase 2: Catalogue and partners
 
-### Database (MainDB `43_Plans_And_Partners.sql`)
+### Database (MainDB `46_Plans_And_Partners.sql`)
 - Products stay in `dbo.Modules` (commercial applications).
 - `Plans`: PlanId, ModuleId, PlanCode, PlanName, SortOrder (tier), Description, IsFree, IsDefaultTrial, TrialDays, GraceDays, IncludedUsers (default 1), ShowAds, IsPublic, IsActive, RowVersion.
   - Filtered unique index: exactly one active `IsFree` plan per product (needed for the downgrade), and at most one `IsDefaultTrial`.

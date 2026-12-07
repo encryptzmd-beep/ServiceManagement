@@ -404,7 +404,8 @@ namespace EncryptzBL.Infrastructure.Customer.Modules
         private string GenerateJwtToken(Customer_DTO customer)
         {
             var tokenHandler = new JwtSecurityTokenHandler();
-            var key = Encoding.ASCII.GetBytes(_configuration["Jwt:Key"] ?? "your-secret-key-here-min-32-characters-long");
+            // Signed with Jwt:Key only: no built-in fallback key that anyone could read in the source.
+            var signingKey = EncryptzBL.Common.Security.TenantJwtKeys.SigningKey(_configuration);
             var tokenDescriptor = new SecurityTokenDescriptor
             {
                 Subject = new ClaimsIdentity(new[]
@@ -423,7 +424,7 @@ namespace EncryptzBL.Infrastructure.Customer.Modules
                 }),
                 // "Expires" is read as UTC. Hours, not days: the token sits in the browser storage.
                 Expires = DateTime.UtcNow.AddHours(CustomerTokenHours),
-                SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature)
+                SigningCredentials = new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256Signature)
             };
             var token = tokenHandler.CreateToken(tokenDescriptor);
             return tokenHandler.WriteToken(token);

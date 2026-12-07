@@ -50,7 +50,10 @@ namespace EncryptzBL.Infrastructure.Platform
         public PlatformTokenService(IConfiguration config)
         {
             Options = PlatformAuthOptions.From(config);
-            IsConfigured = Options.IsConfigured(config["Jwt:Key"]);
+            // Must differ from Jwt:Key and from every key in Jwt:PreviousKeys.
+            IsConfigured = Options.IsConfigured(config["Jwt:Key"])
+                && !EncryptzBL.Common.Security.ConfigList.Read(config, EncryptzBL.Common.Security.TenantJwtKeys.PreviousKeysPath)
+                    .Contains(Options.Key, StringComparer.Ordinal);
             // Not configured: a random key nobody knows, so no platform token can ever validate.
             var keyText = IsConfigured ? Options.Key : PlatformAuthRules.NewToken(48);
             _key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(keyText));

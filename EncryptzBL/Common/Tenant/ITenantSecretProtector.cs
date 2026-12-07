@@ -12,5 +12,11 @@ namespace EncryptzBL.Common.Tenant
 
         /// <summary>Decrypt a value read from the registry.</summary>
         string Unprotect(string ciphertext);
+
+        /// <summary>
+        /// True when the stored value is already written with the current key and format,
+        /// so the rotation worker leaves it alone.
+        /// </summary>
+        bool IsCurrent(string ciphertext) => true;
     }
 }
