@@ -11,7 +11,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { debounceTime, distinctUntilChanged, Subject } from 'rxjs';
 import { ApiService } from '../../Services/API/api-service';
 import { AutocompleteComponent } from '../autocomplete-component/autocomplete-component';
-import { salesProductOptions } from './sales-product-options';
+import { productAndSpareOptions, spareIdOf } from './sales-product-options';
+import { CrmService } from '../../Services/crm-service';
+import { CrmProductDto } from '../../Models/CrmModels';
 import { chargedRate } from '../shared/product-rates';
 import { QUOTATION_PRICES_KEY, pricesIncludeGstByDefault } from '../shared/quotation-defaults';
 import { TransactionMode, TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
@@ -29,13 +31,15 @@ import { isEmailOrBlank, isPinOrBlank, normalizeMobile, statusText } from '../sh
 import {
   INDIAN_STATES, ProductMasterDTO, SALES_GST_RATES, SALES_PAYMENT_MODES,
   SalesCustomer, SalesCustomerSave, SalesOrderDetail, SalesOrderItemSave, SalesOrderSave,
-  INVOICE_DOCUMENT_TYPE, SALES_ORDER_STEPS, SalesDocument, isOpenSalesOrder, nextSalesOrderStep,
+  INVOICE_DOCUMENT_TYPE, SALES_ORDER_STEPS, SalesDocument, canReopenSalesOrder, isOpenSalesOrder, nextSalesOrderStep,
 } from '../../Models/ApiModels';
 
 /** One bill line on the screen (amounts are recomputed by the API on save). */
 interface BillLine {
   salesOrderItemId: number;
   productMasterId: number | null;
+  /** the spare part the line was picked from (screen only; the line keeps the part by value) */
+  sparePartId?: number | null;
   productName: string;
   brand?: string | null;
   model?: string | null;
@@ -63,6 +67,7 @@ interface BillLine {
 export class SalesOrderEntryComponent implements OnInit {
   readonly statusText = statusText;
   private api = inject(ApiService);
+  private crm = inject(CrmService);
   private auth = inject(AuthService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -119,7 +124,9 @@ export class SalesOrderEntryComponent implements OnInit {
   // ── products ──
   products = signal<ProductMasterDTO[]>([]);
   /** The products as autocomplete choices, each with its rate. */
-  productOptions = computed(() => salesProductOptions(this.products()));
+  /** The spare parts, offered among the products by name (a spare line has no product master link). */
+  spares = signal<CrmProductDto[]>([]);
+  productOptions = computed(() => productAndSpareOptions(this.products(), this.spares()));
   lines = signal<BillLine[]>([]);
 
   // ── despatch info of a saved bill ──
@@ -188,6 +195,11 @@ export class SalesOrderEntryComponent implements OnInit {
     this.api.getProductMasterList(undefined, 500).subscribe({
       next: r => this.products.set((r?.data ?? []).filter(p => p.isActive !== false)),
       error: () => this.products.set([]),
+    });
+    // none when the company has no spare parts yet (scripts 44 and 45) or the user cannot read them
+    this.crm.searchProducts(undefined, undefined, 500, 'spares').subscribe({
+      next: r => this.spares.set(r?.success ? r.data ?? [] : []),
+      error: () => this.spares.set([]),
     });
 
     const id = Number(this.route.snapshot.paramMap.get('id') || 0);
@@ -487,15 +499,16 @@ export class SalesOrderEntryComponent implements OnInit {
   saveCustomer(): void {
     const f = this.customerForm;
     if (!f.customerName?.trim()) { this.customerFormError.set('Customer name is required'); return; }
+    // the mobile is optional: it can be given later as the bill's or the despatch's contact number
     const mobile = normalizeMobile(f.mobileNumber);
-    if (!mobile) { this.customerFormError.set('Enter a valid 10-digit mobile number'); return; }
+    if (!mobile && f.mobileNumber?.trim()) { this.customerFormError.set('Enter a valid 10-digit mobile number'); return; }
     if (!isEmailOrBlank(f.email)) { this.customerFormError.set('Enter a valid e-mail address'); return; }
     if (!isPinOrBlank(f.pinCode)) { this.customerFormError.set('PIN code must be 6 digits'); return; }
     if (f.gstin && f.gstin.trim() && !/^[0-9A-Z]{15}$/i.test(f.gstin.trim())) { this.customerFormError.set('GSTIN must be 15 characters'); return; }
 
     this.savingCustomer.set(true);
     this.customerFormError.set('');
-    this.api.saveSalesCustomer({ ...f, mobileNumber: mobile, gstin: f.gstin?.trim().toUpperCase() || null }).subscribe({
+    this.api.saveSalesCustomer({ ...f, mobileNumber: mobile ?? '', gstin: f.gstin?.trim().toUpperCase() || null }).subscribe({
       next: r => {
         this.savingCustomer.set(false);
         if (!r?.success || !r.data) { this.customerFormError.set(r?.message || 'Could not save the customer'); return; }
@@ -547,8 +560,40 @@ export class SalesOrderEntryComponent implements OnInit {
     this.showToast('success', result.message || 'Product created successfully');
   }
 
+  /**
+   * The autocomplete value of a line: its product, or minus the spare part it was picked from
+   * (a saved spare line is found again by its name).
+   */
+  lineChoice(line: BillLine): number | null {
+    if (line.productMasterId) return line.productMasterId;
+    if (line.sparePartId) return -line.sparePartId;
+    const name = (line.productName ?? '').trim().toLowerCase();
+    const spare = name ? this.spares().find(s => s.productName.trim().toLowerCase() === name) : undefined;
+    return spare?.sparePartId ? -spare.sparePartId : null;
+  }
+
   onProductChange(line: BillLine, value: string): void {
     const id = Number(value || 0);
+    const spareId = spareIdOf(id);
+    line.sparePartId = spareId;
+    if (spareId != null) {
+      const s = this.spares().find(x => x.sparePartId === spareId);
+      // a spare part: a line without a product master link, no warranty (no serial number, no installation unit)
+      line.productMasterId = null;
+      line.productName = s?.productName ?? '';
+      line.brand = null; line.model = null;
+      line.productDescription = null;
+      line.warrantyMonths = 0;
+      if (s) {
+        line.rate = chargedRate(s);
+        line.mrp = s.mrp ? Number(s.mrp) : null;
+        line.hsnSac = s.hsnSac ?? '';
+        const sgst = s.gstPercent == null ? null : Number(s.gstPercent);
+        line.gstPercent = sgst != null && this.gstRates.includes(sgst) ? sgst : 18;
+      }
+      this.touch();
+      return;
+    }
     const p = this.products().find(x => x.productMasterId === id);
     line.productMasterId = p ? p.productMasterId : null;
     line.productName = p ? p.productName : '';
@@ -714,6 +759,31 @@ export class SalesOrderEntryComponent implements OnInit {
         this.load(id);
       },
       error: e => { this.saving.set(false); this.showToast('error', e?.error?.message || 'The status could not be changed'); },
+    });
+  }
+
+  /** A billed order with no despatch can be reopened for changes (back to Sales Confirmed, off the Despatch list). */
+  canReopen = computed(() => !this.isNew()
+    && canReopenSalesOrder(this.status(), (this.detail()?.despatches ?? []).filter(d => d.status !== 'Cancelled').length));
+
+  async reopen(): Promise<void> {
+    const id = this.salesOrderId();
+    if (!id || !this.canReopen() || this.saving()) return;
+    const ok = await this.dialog.confirm({
+      message: `Reopen sales order ${this.orderNo()} for changes? It goes back to Sales Confirmed and leaves the Despatch list. `
+        + 'Its invoice is kept as "Invoice (replaced)": attach the new invoice and mark it billed again when the changes are done.',
+      okText: 'Reopen for changes',
+    });
+    if (!ok) return;
+    this.saving.set(true);
+    this.api.reopenSalesOrder(id).subscribe({
+      next: r => {
+        this.saving.set(false);
+        if (r?.success === false) { this.showToast('error', r.message || 'The sales order could not be reopened'); return; }
+        this.showToast('success', r?.message || `Sales order ${this.orderNo()} reopened`);
+        this.load(id);
+      },
+      error: e => { this.saving.set(false); this.showToast('error', e?.error?.message || 'The sales order could not be reopened'); },
     });
   }
 

@@ -15,9 +15,11 @@ namespace EncryptzAPI.Controllers
     ///   POST   api/Sales/customers                create / update a customer of the master
     ///   GET    api/Sales/orders/next-number
     ///   GET    api/Sales/orders?searchTerm=&status=&pageNumber=&pageSize=
+    ///   GET    api/Sales/orders/pending-invoices   orders with no invoice PDF attached yet
     ///   GET    api/Sales/orders/{id}               bill + lines (+ warranty) + despatch
     ///   POST   api/Sales/orders                    save a sales order (insert / update before Billed)
     ///   POST   api/Sales/orders/{id}/status        Sales Order -> Sales Confirmed -> Billed (needs an Invoice PDF)
+    ///   POST   api/Sales/orders/{id}/reopen        Billed, not despatched -> Sales Confirmed (to change it)
     ///   POST   api/Sales/orders/{id}/cancel
     ///   GET    api/Sales/despatches?searchTerm=&pageNumber=&pageSize=
     ///   GET    api/Sales/despatches/{id}           despatch + units with warranty + complaint
@@ -125,6 +127,13 @@ namespace EncryptzAPI.Controllers
         public async Task<IActionResult> GetOrders([FromQuery] SalesOrderFilterDto filter)
             => Ok(await _svc.GetOrders(filter));
 
+        /// <summary>Sales › Pending Invoices: orders with no invoice PDF attached yet (view on that screen or on Sales Orders).</summary>
+        [MenuRight("/sales/pending-invoices", MenuRightKind.View, OrMenuPath = "/sales/orders")]
+        [AppModule("SALES")]
+        [HttpGet("orders/pending-invoices")]
+        public async Task<IActionResult> GetPendingInvoices([FromQuery] SalesOrderFilterDto filter)
+            => Ok(await _svc.GetPendingInvoices(filter));
+
         // previous / next of the toolbar; id 0 = from a new bill
         [HttpGet("orders/{id:int}/neighbours")]
         public async Task<IActionResult> GetOrderNeighbours(int id)
@@ -153,6 +162,16 @@ namespace EncryptzAPI.Controllers
         public async Task<IActionResult> SetOrderStatus(int id, [FromBody] SalesOrderStatusDto dto)
         {
             var result = await _svc.SetOrderStatus(id, dto?.Status, UserId);
+            return result.Success ? Ok(result) : BadRequest(result);
+        }
+
+        /// <summary>Billed, not despatched → Sales Confirmed, to be changed; the invoice is kept as "Invoice (replaced)".</summary>
+        [MenuRight("/sales/orders", MenuRightKind.Edit)]
+        [AppModule("SALES")]
+        [HttpPost("orders/{id:int}/reopen")]
+        public async Task<IActionResult> ReopenOrder(int id)
+        {
+            var result = await _svc.ReopenOrder(id, UserId);
             return result.Success ? Ok(result) : BadRequest(result);
         }
 

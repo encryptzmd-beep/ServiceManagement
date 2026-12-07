@@ -286,6 +286,16 @@ export interface QuotationDto {
   state: string;
   pinCode: string;
   leadStatus: string;
+  // the sales order of a converted lead and what may change it (script 48; absent before)
+  salesOrderId?: number | null;
+  orderNo?: string | null;
+  orderStatus?: string | null;
+  /** Why the sales order cannot take a change now (billed, despatched…); null when it can. */
+  orderChangeBlock?: string | null;
+  /** A draft or sent revision made after the accepted one: Update sales order puts it on the order. */
+  isOrderChange?: boolean;
+  /** The accepted revision of a converted lead with no open revision after it: Revise changes the order. */
+  canReviseForOrder?: boolean;
   items: QuotationItemDto[];
 }
 
@@ -303,7 +313,15 @@ export interface CrmProductDto {
   gstPercent?: number | null;
   /** The rate a quotation charges; null = the MRP. */
   salesRate?: number | null;
+  /** "Spare" for a spare part (productMasterId 0); absent for a product. */
+  itemType?: string | null;
+  sparePartId?: number | null;
+  /** Stock of a spare part. */
+  stockQuantity?: number | null;
 }
+
+/** The product search: products only (default), products and spare parts, or spare parts only. */
+export type ProductSearchKind = 'all' | 'spares';
 
 /** A lead source or a lost reason. */
 export interface CrmMasterDto { id: number; name: string; sortOrder: number; isActive: boolean; }

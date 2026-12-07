@@ -15,6 +15,19 @@ namespace EncryptzBL.Common.Crm
         public static readonly string[] Priorities = { "Low", "Medium", "High" };
         public static readonly decimal[] GstRates = { 0m, 5m, 12m, 18m, 28m };
 
+        /// <summary>The product search: products only (default), products and spare parts, or spare parts only.</summary>
+        public const string ProductKindAll = "all";
+        public const string ProductKindSpares = "spares";
+
+        /// <summary>
+        /// Products and spare parts as one list by name (a spare part sits among the products, not at
+        /// the end); a product comes before a spare part of the same name.
+        /// </summary>
+        public static List<CrmProductDto> ByName(IEnumerable<CrmProductDto> products, IEnumerable<CrmProductDto> spares)
+            => products.Select(p => (p, spare: 0)).Concat(spares.Select(s => (p: s, spare: 1)))
+                .OrderBy(x => T(x.p.ProductName), StringComparer.OrdinalIgnoreCase).ThenBy(x => x.spare)
+                .Select(x => x.p).ToList();
+
         private const decimal MaxAmount = 1_000_000_000m;
 
         private static readonly Regex Email = new(@"^[^\s@<>""']+@[^\s@<>""']+\.[^\s@<>""'.]{2,}\z", RegexOptions.CultureInvariant);
@@ -36,7 +49,8 @@ namespace EncryptzBL.Common.Crm
             return Mobile.IsMatch(digits) ? digits : s;
         }
 
-        public static string? LeadProblem(LeadSaveDto? l)
+        /// <param name="mobileOptional">true for a quotation's new customer: the mobile may be left empty (a given one must still be valid).</param>
+        public static string? LeadProblem(LeadSaveDto? l, bool mobileOptional = false)
         {
             if (l == null) return "Nothing to save";
 
@@ -55,7 +69,7 @@ namespace EncryptzBL.Common.Crm
 
             if (l.ContactName.Length == 0) return "Enter the contact name";
             if (l.ContactName.Length > 200) return "The name is too long";
-            if (!Mobile.IsMatch(l.Mobile)) return "Enter a valid 10-digit mobile number";
+            if (!(mobileOptional && l.Mobile.Length == 0) && !Mobile.IsMatch(l.Mobile)) return "Enter a valid 10-digit mobile number";
             if (l.Email.Length > 0 && (l.Email.Length > 256 || !Email.IsMatch(l.Email))) return "Enter a valid e-mail address";
             if (l.Address.Length > 500) return "The address is too long";
             if (l.City.Length > 100 || l.State.Length > 100 || l.ProductCategory.Length > 100) return "The city, the state or the product is too long";
@@ -313,18 +327,50 @@ namespace EncryptzBL.Common.Crm
                 Notes = string.IsNullOrWhiteSpace(req.Comment) ? $"From lead {lead.LeadNo}" : $"From lead {lead.LeadNo}\n{T(req.Comment)}",
                 Terms = q.Terms,
                 WarrantyText = q.WarrantyText,
-                Items = q.Items.Select(i => new SalesOrderItemSaveDto
-                {
-                    ProductMasterId = i.ProductMasterId,
-                    ProductName = i.ProductName,
-                    HsnSac = i.HsnSac,
-                    Qty = i.Qty,
-                    Rate = i.Rate,
-                    DiscountAmount = i.DiscountAmount,
-                    GstPercent = i.GstPercent,
-                    WarrantyMonths = i.WarrantyMonths
-                }).ToList()
+                Items = OrderItemsOf(q)
             };
+
+        /// <summary>
+        /// A later revision of an accepted quotation put on its sales order (not billed or despatched): the lines, GST mode,
+        /// delivery address, terms, warranty and GSTIN come from the revision; the order keeps its number, customer, date,
+        /// payment, contact, billing address and notes. The reference names the revision.
+        /// </summary>
+        public static SalesOrderSaveDto BuildOrderChange(SalesOrderHeaderDto order, QuotationDto q)
+            => new()
+            {
+                SalesOrderId = order.SalesOrderId,
+                CustomerId = order.CustomerId,
+                OrderDate = order.OrderDate.Date,
+                PaymentMode = order.PaymentMode,
+                PaymentDueDate = order.PaymentDueDate,
+                ReferenceNo = $"{q.QuotationNo}/R{q.RevisionNo}",
+                ContactNumber = order.ContactNumber,
+                GSTIN = string.IsNullOrWhiteSpace(q.CustomerGstin) ? order.GSTIN : q.CustomerGstin,
+                BillingAddress = order.BillingAddress,
+                City = order.City,
+                State = order.State,
+                PinCode = order.PinCode,
+                DeliveryAddress = q.DeliveryAddress,
+                IsInterState = q.IsInterState,
+                PricesIncludeGst = q.PricesIncludeGst,
+                Notes = order.Notes,
+                Terms = q.Terms,
+                WarrantyText = q.WarrantyText,
+                Items = OrderItemsOf(q)
+            };
+
+        private static List<SalesOrderItemSaveDto> OrderItemsOf(QuotationDto q)
+            => q.Items.Select(i => new SalesOrderItemSaveDto
+            {
+                ProductMasterId = i.ProductMasterId,
+                ProductName = i.ProductName,
+                HsnSac = i.HsnSac,
+                Qty = i.Qty,
+                Rate = i.Rate,
+                DiscountAmount = i.DiscountAmount,
+                GstPercent = i.GstPercent,
+                WarrantyMonths = i.WarrantyMonths
+            }).ToList();
 
         /// <summary>part as a percentage of whole to one decimal; 0 when there is no whole.</summary>
         public static decimal Percent(int part, int whole)

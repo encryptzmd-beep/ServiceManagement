@@ -23,7 +23,8 @@ import { openPendingTab, whatsAppNumber, whatsAppUrl } from '../shared/whatsapp'
 import { quotationWhatsAppFileName, quotationWhatsAppMessage } from './quotation-whatsapp';
 import { CustomerMatchWarningComponent } from '../shared/customer-match/customer-match-warning';
 import { CustomerMatch } from '../../Models/ApiModels';
-import { chargedRate, productRateLabels } from '../shared/product-rates';
+import { chargedRate, isSparePart, itemKey, productRateLabels } from '../shared/product-rates';
+import { orderChangeState } from './quotation-order-change';
 
 export const GST_RATES = [0, 5, 12, 18, 28];
 
@@ -91,10 +92,12 @@ export class CrmQuotationComponent {
   editing = signal(false);
   readonly mode = computed<TransactionMode>(() => !this.quotationId() ? 'new' : this.editing() ? 'edit' : 'view');
   readonly editable = computed(() => this.status() === 'Draft' && this.mode() !== 'view');
-  private readonly open = computed(() => !!this.saved()?.isLatest && ['Draft', 'Sent', 'Rejected'].includes(this.status())
-    && !['Converted', 'Lost'].includes(this.saved()?.leadStatus ?? ''));
-  /** Draft: edit it. Sent or rejected: Edit makes a new revision. */
-  readonly canEditDoc = computed(() => this.open());
+  /** A converted lead's quotation that changes, or may change, its sales order before despatch. */
+  readonly orderChange = computed(() => orderChangeState(this.saved()));
+  private readonly open = computed(() => (!!this.saved()?.isLatest && ['Draft', 'Sent', 'Rejected'].includes(this.status())
+    && !['Converted', 'Lost'].includes(this.saved()?.leadStatus ?? '')) || this.orderChange().isChange);
+  /** Draft: edit it. Sent or rejected, or accepted with an order not billed yet: Edit makes a new revision. */
+  readonly canEditDoc = computed(() => this.open() || (this.orderChange().canRevise && !this.orderChange().block));
   readonly editLabel = computed(() => this.status() === 'Draft' ? 'Edit' : 'Revise');
   readonly canCancelDoc = computed(() => this.open());
   neighbours = signal<{ previousId: number | null; nextId: number | null }>({ previousId: null, nextId: null });
@@ -284,7 +287,8 @@ export class CrmQuotationComponent {
     if (this.custMode() === 'pick') return 'Choose the customer (search a lead) or add a new customer';
     const c = this.newCust();
     if (!c.contactName.trim()) return 'Enter the customer name';
-    if (c.mobile.replace(/\D/g, '').length < 10) return 'Enter a valid 10-digit mobile number';
+    // the mobile is optional (it can be given later on the sales order or the despatch); a given one must have 10 digits
+    if (c.mobile.trim() && c.mobile.replace(/\D/g, '').length < 10) return 'Enter a valid 10-digit mobile number';
     return null;
   }
 
@@ -397,7 +401,36 @@ export class CrmQuotationComponent {
     if (!this.canEditDoc()) return;
     if (this.status() === 'Draft') { this.editing.set(true); return; }
     const q = this.saved();
-    if (await this.dialog.confirm({ message: `Make a new draft revision of ${q?.quotationNo}? This one stays as it was sent.`, okText: 'Revise' })) this.revise();
+    const message = q?.status === 'Accepted'
+      ? `Make a new draft revision of ${q.quotationNo} to change sales order ${this.orderChange().orderNo}? The sales order changes only when you press Update sales order on the new revision.`
+      : `Make a new draft revision of ${q?.quotationNo}? This one stays as it was sent.`;
+    if (await this.dialog.confirm({ message, okText: 'Revise' })) this.revise();
+  }
+
+  /** Puts this revision on the lead's sales order (a draft is saved first, so what goes is what is on the screen). */
+  async onUpdateOrder(): Promise<void> {
+    const change = this.orderChange();
+    if (!change.isChange || change.block || this.busy()) return;
+    const ok = await this.dialog.confirm({
+      message: `Put the lines of this revision on sales order ${change.orderNo}? Its products, rates and totals are replaced; its customer, date and number stay.`,
+      okText: 'Update sales order',
+    });
+    if (!ok) return;
+    this.error.set('');
+    this.notice.set('');
+    const go = () => {
+      this.busy.set(true);
+      this.crm.updateOrderFromQuotation(this.quotationId()).subscribe({
+        next: res => {
+          this.busy.set(false);
+          if (!res.success) { this.error.set(res.message || 'The sales order could not be updated'); return; }
+          this.notice.set(res.message || `Sales order ${change.orderNo} updated`);
+          this.load(this.quotationId());
+        },
+        error: err => { this.busy.set(false); this.fail(err); },
+      });
+    };
+    if (this.editable()) this.save(go); else go();
   }
 
   onDiscard(): void { this.leave(() => this.load(this.quotationId())); }
@@ -540,7 +573,8 @@ export class CrmQuotationComponent {
   search(term: string): void {
     this.term.set(term);
     this.searching.set(true);
-    this.crm.searchProducts(term.trim() || undefined, undefined, 100).subscribe({
+    // products and spare parts
+    this.crm.searchProducts(term.trim() || undefined, undefined, 100, 'all').subscribe({
       next: res => { this.searching.set(false); if (this.term() === term) this.products.set(res.success ? res.data ?? [] : []); },
       error: () => { this.searching.set(false); this.products.set([]); },
     });
@@ -581,12 +615,15 @@ export class CrmQuotationComponent {
 
   /** The search shows the rate a line charges and the MRP under it. */
   readonly rateLabels = productRateLabels;
+  readonly itemKey = itemKey;
+  readonly isSpare = isSparePart;
 
   /** The product goes on the first empty line, or a new one, at its sales rate (MRP when none), warranty, HSN and GST rate. */
   pick(p: CrmProductDto, qty = 1): void {
     const gst = p.gstPercent == null ? null : Number(p.gstPercent);
     const line: Partial<QuotationItemDto> = {
-      productMasterId: p.productMasterId,
+      // a spare part is a line without a product master link (no warranty, no installation unit)
+      productMasterId: isSparePart(p) ? null : p.productMasterId,
       productName: p.productName,
       qty,
       rate: chargedRate(p),

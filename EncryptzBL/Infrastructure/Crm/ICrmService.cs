@@ -14,7 +14,7 @@ namespace EncryptzBL.Infrastructure.Crm
         Task<ApiResponse<PagedResult<LeadListDto>>> GetLeads(int userId, bool isManager, int companyId, LeadFilterDto f);
         Task<ApiResponse<List<LeadStatusCountDto>>> GetLeadStatusCounts(int userId, bool isManager, int companyId, LeadFilterDto f);
         Task<ApiResponse<LeadDetailDto>> GetLead(int userId, bool isManager, int companyId, int leadId);
-        Task<ApiResponse<int>> SaveLead(int userId, bool isManager, int companyId, LeadSaveDto dto);
+        Task<ApiResponse<int>> SaveLead(int userId, bool isManager, int companyId, LeadSaveDto dto, bool mobileOptional = false);
         Task<ApiResponse<LeadDataAccessDto>> GetLeadDataAccess(int userId, bool isManager, int companyId, bool isAdmin);
         Task<ApiResponse<int>> RequestLeadData(int userId, bool isManager, int companyId, LeadDataRequestDto dto);
         Task<ApiResponse<List<LeadDataRequestRowDto>>> GetLeadDataRequests(int userId, bool isManager, int companyId, bool isAdmin);
@@ -32,11 +32,12 @@ namespace EncryptzBL.Infrastructure.Crm
         Task<ApiResponse<NeighboursDto>> GetQuotationNeighbours(int userId, bool isManager, int companyId, int quotationId);
         Task<ApiResponse<int>> ReviseQuotation(int userId, bool isManager, int companyId, int quotationId);
         Task<ApiResponse<int>> SetQuotationStatus(int userId, bool isManager, int companyId, int quotationId, string status);
-        Task<ApiResponse<List<CrmProductDto>>> SearchProducts(int userId, bool isManager, int companyId, string? term, string? category = null, int? top = null);
+        Task<ApiResponse<List<CrmProductDto>>> SearchProducts(int userId, bool isManager, int companyId, string? term, string? category = null, int? top = null, string? kind = null);
         Task<ApiResponse<List<string>>> GetProductCategories(int userId, bool isManager, int companyId);
 
         Task<ApiResponse<ConvertPreviewDto>> PreviewConvert(int userId, bool isManager, int companyId, int leadId, int quotationId);
         Task<ApiResponse<ConvertResultDto>> Convert(int userId, bool isManager, int companyId, int leadId, ConvertRequestDto dto);
+        Task<ApiResponse<int>> UpdateOrderFromQuotation(int userId, bool isManager, int companyId, int quotationId);
         Task<ApiResponse<int>> LinkOrder(int userId, bool isManager, int companyId, int leadId, string orderNo, int? quotationId = null);
         Task<ApiResponse<int>> ManagerCancelConvert(int userId, bool isManager, int companyId, int leadId);
 

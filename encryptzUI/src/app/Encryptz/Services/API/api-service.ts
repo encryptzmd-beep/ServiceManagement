@@ -1159,6 +1159,11 @@ getSalesOrders(filter: M.SalesOrderFilter): Observable<M.PagedResult<M.SalesOrde
   return this.get<M.PagedResult<M.SalesOrderListItem>>('Sales/orders', filter);
 }
 
+/** Sales orders with no invoice PDF attached yet, oldest first. */
+getPendingInvoices(filter: M.SalesOrderFilter): Observable<M.PagedResult<M.PendingInvoice>> {
+  return this.get<M.PagedResult<M.PendingInvoice>>('Sales/orders/pending-invoices', filter);
+}
+
 getSalesOrder(id: number): Observable<M.ApiResponse<M.SalesOrderDetail>> {
   return this.get<M.ApiResponse<M.SalesOrderDetail>>(`Sales/orders/${id}`);
 }
@@ -1175,6 +1180,11 @@ getSalesOrderNeighbours(id: number): Observable<M.ApiResponse<{ previousId: numb
 /** Sales Order → Sales Confirmed → Billed (Billed needs an Invoice PDF attached and sends the order to Despatch). */
 setSalesOrderStatus(id: number, status: 'Sales Confirmed' | 'Billed'): Observable<M.ApiResponse> {
   return this.post<M.ApiResponse>(`Sales/orders/${id}/status`, { status });
+}
+
+/** Billed, not despatched → Sales Confirmed, to be changed; its invoice is kept as "Invoice (replaced)". */
+reopenSalesOrder(id: number): Observable<M.ApiResponse> {
+  return this.post<M.ApiResponse>(`Sales/orders/${id}/reopen`, {});
 }
 
 cancelSalesOrder(id: number): Observable<M.ApiResponse> {

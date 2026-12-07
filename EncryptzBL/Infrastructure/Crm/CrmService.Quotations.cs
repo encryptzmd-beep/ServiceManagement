@@ -1,5 +1,6 @@
 using System.Data;
 using System.Text.Json;
+using Microsoft.Data.SqlClient;
 using EncryptzBL.Common;
 using EncryptzBL.Common.Crm;
 using EncryptzBL.DTO_s;
@@ -168,16 +169,45 @@ namespace EncryptzBL.Infrastructure.Crm
                 return ToResponse(Answer(dt));
             });
 
-        public Task<ApiResponse<List<CrmProductDto>>> SearchProducts(int userId, bool isManager, int companyId, string? term, string? category = null, int? top = null)
+        /// <summary>
+        /// Products of the product master; <paramref name="kind"/> "all" adds the spare parts among them (one list by name),
+        /// "spares" gives the spare parts only (up to 500, for a screen that filters them itself).
+        /// </summary>
+        public Task<ApiResponse<List<CrmProductDto>>> SearchProducts(int userId, bool isManager, int companyId, string? term, string? category = null, int? top = null, string? kind = null)
             => Guard(async () =>
             {
-                var dt = await GetDataTableAsync("crm.sp_Product_Search", new[]
+                var search = string.IsNullOrWhiteSpace(term) ? null : term.Trim();
+                var list = new List<CrmProductDto>();
+                if (kind != CrmRules.ProductKindSpares)
                 {
-                    In("@CompanyId", companyId), In("@Search", string.IsNullOrWhiteSpace(term) ? null : term.Trim()), In("@Top", Math.Clamp(top ?? 20, 1, 100)),
-                    In("@Category", string.IsNullOrWhiteSpace(category) ? null : category.Trim())
-                });
-                return ApiResponse<List<CrmProductDto>>.Ok(dt.ToList<CrmProductDto>());
+                    var dt = await GetDataTableAsync("crm.sp_Product_Search", new[]
+                    {
+                        In("@CompanyId", companyId), In("@Search", search), In("@Top", Math.Clamp(top ?? 20, 1, 100)),
+                        In("@Category", string.IsNullOrWhiteSpace(category) ? null : category.Trim())
+                    });
+                    list.AddRange(dt.ToList<CrmProductDto>());
+                }
+                // a category picks products; spare parts have none
+                if (kind == CrmRules.ProductKindSpares)
+                    list.AddRange(await SparePartsForSale(search, Math.Clamp(top ?? 500, 1, 500)));
+                else if (kind == CrmRules.ProductKindAll && string.IsNullOrWhiteSpace(category))
+                    list = CrmRules.ByName(list, await SparePartsForSale(search, Math.Clamp(top ?? 20, 1, 100)));   // spare parts among the products, by name
+                return ApiResponse<List<CrmProductDto>>.Ok(list);
             });
+
+        /// <summary>Active spare parts as product rows (dbo.sp_SparePart_ForSale); none before 45_Spare_Parts_On_Sales.sql.</summary>
+        private async Task<List<CrmProductDto>> SparePartsForSale(string? search, int top)
+        {
+            try
+            {
+                var dt = await GetDataTableAsync("dbo.sp_SparePart_ForSale", new[] { In("@Search", search), In("@Top", top) });
+                return dt.ToList<CrmProductDto>();
+            }
+            catch (SqlException e) when (e.Number == 2812)
+            {
+                return new List<CrmProductDto>();
+            }
+        }
 
         public Task<ApiResponse<List<string>>> GetProductCategories(int userId, bool isManager, int companyId)
             => Guard(async () =>

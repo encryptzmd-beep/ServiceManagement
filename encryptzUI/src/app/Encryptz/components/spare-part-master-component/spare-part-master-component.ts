@@ -14,6 +14,37 @@ export interface SparePart {
   unitPrice: number;
   isActive: boolean;
   companyId?: number;
+  /** HSN / SAC code, 2 to 8 digits; empty = none. */
+  hsnSac?: string | null;
+  /** GST rate %; null = not set. */
+  gstPercent?: number | null;
+  mrp?: number | null;
+  /** Selling rate; null = sell at the MRP. */
+  salesRate?: number | null;
+}
+
+export const SPARE_GST_RATES = [0, 5, 12, 18, 28];
+
+/** Empty input -> null, else the number (NaN when not a number). */
+function optionalNumber(value: unknown): number | null {
+  return value === '' || value == null ? null : Number(value);
+}
+
+/**
+ * The HSN, GST, MRP and sales rate of a spare part as the API takes them,
+ * or the message to show when one is wrong.
+ */
+export function sparePricing(form: SparePart):
+  { hsnSac: string | null; gstPercent: number | null; mrp: number | null; salesRate: number | null } | string {
+  const hsnSac = (form.hsnSac ?? '').trim() || null;
+  if (hsnSac && !/^\d{2,8}$/.test(hsnSac)) return 'HSN/SAC code must be 2 to 8 digits';
+  const gstPercent = optionalNumber(form.gstPercent);
+  if (gstPercent != null && !SPARE_GST_RATES.includes(gstPercent)) return 'GST rate must be 0, 5, 12, 18 or 28 percent';
+  const mrp = optionalNumber(form.mrp);
+  if (mrp != null && (isNaN(mrp) || mrp < 0)) return 'MRP cannot be negative';
+  const salesRate = optionalNumber(form.salesRate);
+  if (salesRate != null && (isNaN(salesRate) || salesRate < 0)) return 'Sales rate cannot be negative';
+  return { hsnSac, gstPercent, mrp, salesRate };
 }
 
 @Component({
@@ -136,7 +167,10 @@ export interface SparePart {
                     <th>Part Name</th>
                     <th>Part Number</th>
                     <th>Stock Quantity</th>
-                    <th>Unit Price</th>
+                    <th>Unit Cost</th>
+                    <th>HSN / GST</th>
+                    <th>MRP</th>
+                    <th>Sales Rate</th>
                     <th>Status</th>
                     <th class="actions-col">Actions</th>
                   </tr>
@@ -160,6 +194,16 @@ export interface SparePart {
                         </span>
                       </td>
                       <td class="price-cell">{{ item.unitPrice | currency:'INR':'symbol':'1.2-2' }}</td>
+                      <td class="muted-cell">
+                        {{ item.hsnSac || '—' }}@if (item.gstPercent != null) { · {{ item.gstPercent }}% }
+                      </td>
+                      <td class="price-cell">
+                        @if (item.mrp != null) { {{ item.mrp | currency:'INR':'symbol':'1.2-2' }} } @else { — }
+                      </td>
+                      <td class="price-cell">
+                        @if (item.salesRate != null) { {{ item.salesRate | currency:'INR':'symbol':'1.2-2' }} }
+                        @else if (item.mrp != null) { <span class="muted-cell">MRP</span> } @else { — }
+                      </td>
                       <td>
                         <span class="status-badge" [class.active]="item.isActive" [class.inactive]="!item.isActive">
                           <span class="status-dot" [class.dot-active]="item.isActive" [class.dot-inactive]="!item.isActive"></span>
@@ -179,7 +223,7 @@ export interface SparePart {
                     </tr>
                   } @empty {
                     <tr>
-                      <td colspan="8" class="empty-row">
+                      <td colspan="11" class="empty-row">
                         <div class="empty-state">
                           <div class="empty-title">No spare parts found</div>
                           <div class="empty-sub">Try changing the filters or add a new spare part to get started.</div>
@@ -256,12 +300,43 @@ export interface SparePart {
               </div>
 
               <div class="form-row vertical">
-                <label>Unit Price (INR)</label>
+                <label for="sp-cost">Unit Cost (INR)</label>
                 <input
+                  id="sp-cost"
                   type="number"
                   [(ngModel)]="formData.unitPrice"
                   min="0"
                   step="0.01" />
+              </div>
+            </div>
+            <p class="field-note">Unit cost: the purchase price a spare request is approved at.</p>
+
+            <div class="role-form-grid">
+              <div class="form-row vertical">
+                <label for="sp-mrp">MRP (INR)</label>
+                <input id="sp-mrp" type="number" [(ngModel)]="formData.mrp" min="0" step="0.01" placeholder="Not set" />
+              </div>
+
+              <div class="form-row vertical">
+                <label for="sp-sales-rate">Sales Rate (INR)</label>
+                <input id="sp-sales-rate" type="number" [(ngModel)]="formData.salesRate" min="0" step="0.01" placeholder="Same as MRP" />
+              </div>
+            </div>
+            <p class="field-note">The bill shows the MRP and charges the sales rate. Empty: the MRP is charged.</p>
+
+            <div class="role-form-grid">
+              <div class="form-row vertical">
+                <label for="sp-hsn">HSN / SAC Code</label>
+                <input id="sp-hsn" type="text" inputmode="numeric" maxlength="8" autocomplete="off"
+                  [(ngModel)]="formData.hsnSac" placeholder="e.g. 8504" />
+              </div>
+
+              <div class="form-row vertical">
+                <label for="sp-gst">GST Rate (%)</label>
+                <select id="sp-gst" [(ngModel)]="formData.gstPercent">
+                  <option [ngValue]="null">Not set</option>
+                  @for (r of gstRates; track r) { <option [ngValue]="r">{{ r }}%</option> }
+                </select>
               </div>
             </div>
 
@@ -979,14 +1054,23 @@ export interface SparePart {
       font-weight: 500;
     }
 
-    .form-row.vertical input {
+    .form-row.vertical input,
+    .form-row.vertical select {
       padding: 10px 12px;
       border: 1px solid #ddd;
       border-radius: 8px;
       font-size: 14px;
       outline: none;
+      background: #fff;
     }
 
+    .field-note {
+      margin: -8px 0 16px;
+      font-size: 12px;
+      color: #6b7280;
+    }
+
+    .form-row.vertical select:focus,
     .form-row.vertical input:focus {
       border-color: transparent;
       outline: 2px solid #1976d2;
@@ -1209,6 +1293,7 @@ export class SparePartMasterComponent implements OnInit {
     sortOrder: 'DESC'
   };
 
+  readonly gstRates = SPARE_GST_RATES;
   showModal = signal(false);
   isEditing = signal(false);
   confirmVisible = signal(false);
@@ -1219,7 +1304,11 @@ export class SparePartMasterComponent implements OnInit {
     partNumber: '',
     stockQuantity: 0,
     unitPrice: 0,
-    isActive: true
+    isActive: true,
+    hsnSac: '',
+    gstPercent: null,
+    mrp: null,
+    salesRate: null
   };
 
   toastMessage = signal('');
@@ -1290,14 +1379,24 @@ export class SparePartMasterComponent implements OnInit {
       partNumber: '',
       stockQuantity: 0,
       unitPrice: 0,
-      isActive: true
+      isActive: true,
+      hsnSac: '',
+      gstPercent: null,
+      mrp: null,
+      salesRate: null
     };
     this.isEditing.set(false);
     this.showModal.set(true);
   }
 
   openEditModal(item: SparePart) {
-    this.formData = { ...item };
+    this.formData = {
+      ...item,
+      hsnSac: item.hsnSac ?? '',
+      gstPercent: item.gstPercent ?? null,
+      mrp: item.mrp ?? null,
+      salesRate: item.salesRate ?? null
+    };
     this.isEditing.set(true);
     this.showModal.set(true);
   }
@@ -1311,11 +1410,17 @@ export class SparePartMasterComponent implements OnInit {
       this.showToast('Part name is required', 'error');
       return;
     }
+    const pricing = sparePricing(this.formData);
+    if (typeof pricing === 'string') {
+      this.showToast(pricing, 'error');
+      return;
+    }
+    const request = { ...this.formData, ...pricing };
 
     this.saving.set(true);
 
     if (this.isEditing()) {
-      this.api.updateSparePart(this.formData.sparePartId, this.formData).subscribe({
+      this.api.updateSparePart(this.formData.sparePartId, request).subscribe({
         next: (response: any) => {
           this.saving.set(false);
           if (response.success) {
@@ -1332,7 +1437,7 @@ export class SparePartMasterComponent implements OnInit {
         }
       });
     } else {
-      this.api.createSparePart(this.formData).subscribe({
+      this.api.createSparePart(request).subscribe({
         next: (response: any) => {
           this.saving.set(false);
           if (response.success) {

@@ -2,6 +2,7 @@ using EncryptzBL.Common;
 using EncryptzBL.Common.Crm;
 using EncryptzBL.Common.Sales;
 using EncryptzBL.DTO_s;
+using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging;
 
 namespace EncryptzBL.Infrastructure.Crm
@@ -139,6 +140,53 @@ namespace EncryptzBL.Infrastructure.Crm
                     await MarkConvertUnknown(userId, isManager, companyId, leadId);
                     return ApiResponse<ConvertResultDto>.Fail(orderMade);
                 }
+            });
+
+        private const string ChangeNotInstalled = "Changing a sales order from a quotation needs script 48 (48_Change_Before_Despatch.sql) in this company database";
+
+        /// <summary>
+        /// A revision made after the accepted quotation of a converted lead is put on the same sales order, while that order
+        /// is not billed or despatched: crm.sp_Quotation_ChangeCheck says whether it may, the Sales module saves the order
+        /// with the revision's lines (CrmRules.BuildOrderChange), then crm.sp_Quotation_ChangeFinish marks the revision
+        /// Accepted and the one before it Superseded. Saving the order again is harmless, so a failed finish is retried by
+        /// pressing the button again.
+        /// </summary>
+        public Task<ApiResponse<int>> UpdateOrderFromQuotation(int userId, bool isManager, int companyId, int quotationId)
+            => Guard(async () =>
+            {
+                var scope = new[]
+                {
+                    In("@CompanyId", companyId), In("@QuotationId", quotationId), In("@UserId", userId),
+                    In("@IsManager", isManager), In("@LocationId", LocationId)
+                };
+                (bool Success, string Message, int Id) check;
+                try
+                {
+                    check = Answer(await GetDataTableAsync("crm.sp_Quotation_ChangeCheck", scope));
+                }
+                catch (SqlException e) when (e.Number == 2812)
+                {
+                    return ApiResponse<int>.Fail(ChangeNotInstalled);
+                }
+                if (!check.Success) return ApiResponse<int>.Fail(check.Message);
+
+                var q = await ReadQuotation(userId, isManager, companyId, quotationId);
+                if (q == null) return ApiResponse<int>.Fail(QuotationNotFound);
+                var order = await _sales.GetOrder(check.Id);
+                if (!order.Success || order.Data == null) return ApiResponse<int>.Fail(order.Message ?? "The sales order was not found");
+
+                var saved = await _sales.SaveOrder(CrmRules.BuildOrderChange(order.Data.Order, q), userId);
+                if (!saved.Success) return ApiResponse<int>.Fail(saved.Message ?? "The sales order could not be saved");
+
+                var finish = Answer(await GetDataTableAsync("crm.sp_Quotation_ChangeFinish",
+                    scope.Select(p => In(p.ParameterName, p.Value)).Append(In("@SalesOrderId", check.Id)).ToArray()));
+                if (!finish.Success)
+                {
+                    _logger.LogError("CRM: sales order {SalesOrderId} took quotation {QuotationId} but the quotation was not marked accepted: {Message}",
+                        check.Id, quotationId, finish.Message);
+                    return ApiResponse<int>.Fail($"Sales order {order.Data.Order.OrderNo} was updated but the quotation could not be marked accepted. Press Update sales order again");
+                }
+                return ApiResponse<int>.Ok(check.Id, finish.Message);
             });
 
         public Task<ApiResponse<int>> LinkOrder(int userId, bool isManager, int companyId, int leadId, string orderNo, int? quotationId = null)

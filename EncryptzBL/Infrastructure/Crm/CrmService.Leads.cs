@@ -112,10 +112,12 @@ namespace EncryptzBL.Infrastructure.Crm
                 return ToResponse(Answer(dt));
             });
 
-        public Task<ApiResponse<int>> SaveLead(int userId, bool isManager, int companyId, LeadSaveDto dto)
+        private const string MobileOptionalNotInstalled = "A customer without a mobile number needs script 47 (47_Mobile_Optional_Sales.sql) in this company database.";
+
+        public Task<ApiResponse<int>> SaveLead(int userId, bool isManager, int companyId, LeadSaveDto dto, bool mobileOptional = false)
             => Guard(async () =>
             {
-                var problem = CrmRules.LeadProblem(dto);
+                var problem = CrmRules.LeadProblem(dto, mobileOptional);
                 if (problem != null) return ApiResponse<int>.Fail(problem);
                 if (dto.LeadId > 0 && !await LeadVisible(userId, isManager, companyId, dto.LeadId))
                     return ApiResponse<int>.Fail(LeadNotFound);
@@ -123,7 +125,7 @@ namespace EncryptzBL.Infrastructure.Crm
                 // only a manager gives a new lead to someone else; the owner of an existing lead changes through Reassign
                 var owner = isManager && dto.LeadId == 0 ? dto.OwnerUserId : null;
 
-                var dt = await GetDataTableAsync("crm.sp_Lead_Save", new[]
+                var args = new List<Microsoft.Data.SqlClient.SqlParameter>
                 {
                     In("@CompanyId", companyId), In("@LeadId", dto.LeadId), In("@UserId", userId), In("@IsManager", isManager),
                     In("@LocationId", LocationId), In("@LeadDate", dto.LeadDate.Date), In("@ContactName", dto.ContactName),
@@ -133,7 +135,20 @@ namespace EncryptzBL.Infrastructure.Crm
                     In("@ModelRequirement", dto.ModelRequirement), In("@EstimatedQty", dto.EstimatedQty),
                     In("@ExpectedPurchaseDate", dto.ExpectedPurchaseDate?.Date), In("@OwnerUserId", owner),
                     In("@Priority", dto.Priority), In("@Remarks", dto.Remarks), In("@ProductMasterId", dto.ProductMasterId)
-                });
+                };
+                // sent only for a lead without a mobile, so a company database without script 47 saves the others as before
+                var withoutMobile = mobileOptional && string.IsNullOrEmpty(dto.Mobile);
+                if (withoutMobile) args.Add(In("@MobileOptional", true));
+
+                System.Data.DataTable dt;
+                try
+                {
+                    dt = await GetDataTableAsync("crm.sp_Lead_Save", args.ToArray());
+                }
+                catch (Microsoft.Data.SqlClient.SqlException e) when (e.Number == 8144 && withoutMobile)
+                {
+                    return ApiResponse<int>.Fail(MobileOptionalNotInstalled);
+                }
 
                 var answer = Answer(dt);
                 if (answer.Success && dto.LeadId == 0 && owner.HasValue && owner.Value > 0 && owner.Value != userId)

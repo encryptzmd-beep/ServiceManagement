@@ -1,5 +1,5 @@
 import { ProductMasterDTO, ProductMasterRequest } from '../Models/ApiModels';
-import { LeadDataAccessDto, LeadDataRequestRowDto, LeadExportRowDto, LeadImportResultDto, LeadImportRowDto } from '../Models/CrmModels';
+import { LeadDataAccessDto, LeadDataRequestRowDto, LeadExportRowDto, LeadImportResultDto, LeadImportRowDto, ProductSearchKind } from '../Models/CrmModels';
 import { ProductCategory } from '../components/product-categories-component/product-category-options';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
@@ -113,6 +113,11 @@ export class CrmService {
     return this.http.post<ApiResponse<number>>(`${this.base}/quotations/${id}/revise`, {});
   }
 
+  /** Puts a revision made after the accepted one on the lead's sales order (not billed or despatched); data = the order id. */
+  updateOrderFromQuotation(id: number): Observable<ApiResponse<number>> {
+    return this.http.post<ApiResponse<number>>(`${this.base}/quotations/${id}/update-order`, {});
+  }
+
   /** Toolbar previous / next (latest revisions the caller may see; 0 = from a new one). */
   quotationNeighbours(id: number): Observable<ApiResponse<{ previousId: number | null; nextId: number | null }>> {
     return this.http.get<ApiResponse<{ previousId: number | null; nextId: number | null }>>(`${this.base}/quotations/${id}/neighbours`);
@@ -127,8 +132,9 @@ export class CrmService {
     return this.http.get<ApiResponse<string[]>>(`${this.base}/product-categories`);
   }
 
-  searchProducts(term?: string, category?: string, top?: number): Observable<ApiResponse<CrmProductDto[]>> {
-    return this.http.get<ApiResponse<CrmProductDto[]>>(`${this.base}/products`, { params: this.params({ term, category, top }) });
+  /** Products of the product master; kind "all" adds the spare parts, "spares" gives them only. */
+  searchProducts(term?: string, category?: string, top?: number, kind?: ProductSearchKind): Observable<ApiResponse<CrmProductDto[]>> {
+    return this.http.get<ApiResponse<CrmProductDto[]>>(`${this.base}/products`, { params: this.params({ term, category, top, kind }) });
   }
 
   leadDataAccess(): Observable<ApiResponse<LeadDataAccessDto>> {

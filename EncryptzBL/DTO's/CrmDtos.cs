@@ -382,6 +382,16 @@ namespace EncryptzBL.DTO_s
         public string State { get; set; } = string.Empty;
         public string PinCode { get; set; } = string.Empty;
         public string LeadStatus { get; set; } = string.Empty;
+        // the sales order of a converted lead, and what may change it (48_Change_Before_Despatch.sql; empty before)
+        public int? SalesOrderId { get; set; }
+        public string? OrderNo { get; set; }
+        public string? OrderStatus { get; set; }
+        /// <summary>Why the sales order cannot take a change now (billed, despatched…); null when it can.</summary>
+        public string? OrderChangeBlock { get; set; }
+        /// <summary>A draft or sent revision made after the accepted one: "Update sales order" puts it on the order.</summary>
+        public bool IsOrderChange { get; set; }
+        /// <summary>The accepted revision of a converted lead with no open revision after it: Revise changes the order.</summary>
+        public bool CanReviseForOrder { get; set; }
         public List<QuotationItemDto> Items { get; set; } = new();
     }
 
@@ -406,6 +416,12 @@ namespace EncryptzBL.DTO_s
         public decimal? GstPercent { get; set; }
         /// <summary>The rate a quotation charges; null = the MRP.</summary>
         public decimal? SalesRate { get; set; }
+        /// <summary>"Spare" for a spare part (dbo.sp_SparePart_ForSale, ProductMasterId 0); null for a product.</summary>
+        public string? ItemType { get; set; }
+        /// <summary>The spare part of a "Spare" row; null for a product.</summary>
+        public int? SparePartId { get; set; }
+        /// <summary>Stock of a spare part; null for a product.</summary>
+        public int? StockQuantity { get; set; }
     }
 
     /// <summary>A product of a lead, with its quantity.</summary>

@@ -34,8 +34,10 @@ namespace EncryptzBL.Infrastructure.Sales.Modules
         {
             if (dto == null) return ApiResponse<SalesCustomerSaveResultDto>.Fail("No customer data.");
             if (string.IsNullOrWhiteSpace(dto.CustomerName)) return ApiResponse<SalesCustomerSaveResultDto>.Fail("Customer name is required.");
+            // the mobile is optional (47_Mobile_Optional_Sales.sql); a given one must be a valid 10-digit number
             var mobile = EncryptzBL.Common.Sales.SalesInputRules.NormalizeMobile(dto.MobileNumber);
-            if (mobile == null) return ApiResponse<SalesCustomerSaveResultDto>.Fail("Enter a valid 10-digit mobile number.");
+            if (mobile == null && !string.IsNullOrWhiteSpace(dto.MobileNumber))
+                return ApiResponse<SalesCustomerSaveResultDto>.Fail("Enter a valid 10-digit mobile number.");
             if (!EncryptzBL.Common.Sales.SalesInputRules.IsEmailOrBlank(dto.Email)) return ApiResponse<SalesCustomerSaveResultDto>.Fail("Enter a valid e-mail address.");
             if (!EncryptzBL.Common.Sales.SalesInputRules.IsPinOrBlank(dto.PinCode)) return ApiResponse<SalesCustomerSaveResultDto>.Fail("PIN code must be 6 digits.");
             if (!SalesInputRules.IsGstinOrBlank(dto.GSTIN)) return ApiResponse<SalesCustomerSaveResultDto>.Fail("GSTIN must be 15 characters, e.g. 32ABCDE1234F1Z5.");
@@ -313,6 +315,7 @@ namespace EncryptzBL.Infrastructure.Sales.Modules
             if (Convert.ToInt32(row["Success"]) != 1)
                 return ApiResponse<SalesOrderSaveResultDto>.Fail(row["Message"]?.ToString() ?? "Bill could not be saved.");
 
+            await FillCustomerMobile(dto.CustomerId, null, dto.ContactNumber);
             return ApiResponse<SalesOrderSaveResultDto>.Ok(new SalesOrderSaveResultDto
             {
                 SalesOrderId = Convert.ToInt32(row["SalesOrderId"]),
@@ -320,7 +323,31 @@ namespace EncryptzBL.Infrastructure.Sales.Modules
             }, row["Message"]?.ToString() ?? "Saved");
         }
 
-        private const string DeliveryAddressNotInstalled = "A delivery address on a sales order needs script 43 (43_Delivery_Address.sql) in this company database.";
+        /// <summary>
+        /// A customer saved without a mobile gets the contact number of its sales order or despatch, when that is a
+        /// valid 10-digit mobile no other customer uses (dbo.sp_Customer_FillMobile). Never fails the save it follows;
+        /// nothing happens before 47_Mobile_Optional_Sales.sql.
+        /// </summary>
+        private async Task FillCustomerMobile(int? customerId, int? salesOrderId, string? contactNumber)
+        {
+            var mobile = EncryptzBL.Common.Sales.SalesInputRules.NormalizeMobile(contactNumber);
+            if (mobile == null) return;
+            try
+            {
+                await GetDataTableAsync("dbo.sp_Customer_FillMobile", new[]
+                {
+                    SqlParameterHelper.Input("@CustomerId", customerId),
+                    SqlParameterHelper.Input("@SalesOrderId", salesOrderId),
+                    SqlParameterHelper.Input("@Mobile", mobile)
+                });
+            }
+            catch (SqlException ex) when (ex.Number == 2812)
+            {
+                // the company database has no script 47 yet
+            }
+        }
+
+        private const string DeliveryAddressNotInstalled ="A delivery address on a sales order needs script 43 (43_Delivery_Address.sql) in this company database.";
         private const string PricesIncludeGstNotInstalled = "Sales order rates that include GST need script 41 (41_Sales_Order_Prices_Incl_Gst.sql) in this company database.";
 
         public async Task<ApiResponse> SetOrderStatus(int salesOrderId, string? status, int userId)
@@ -352,6 +379,30 @@ namespace EncryptzBL.Infrastructure.Sales.Modules
             return new ApiResponse(Convert.ToInt32(dt.Rows[0]["Success"]) == 1, dt.Rows[0]["Message"]?.ToString() ?? string.Empty);
         }
 
+        /// <summary>
+        /// A billed order that is not despatched goes back to Sales Confirmed, to be changed; its invoice becomes
+        /// "Invoice (replaced)", so a new one is attached before it is billed again (dbo.sp_SalesOrder_Reopen decides).
+        /// </summary>
+        public async Task<ApiResponse> ReopenOrder(int salesOrderId, int userId)
+        {
+            if (salesOrderId <= 0) return new ApiResponse(false, "Sales order not found.");
+            DataTable dt;
+            try
+            {
+                dt = await GetDataTableAsync("sp_SalesOrder_Reopen", new[]
+                {
+                    SqlParameterHelper.Input("@SalesOrderId", salesOrderId),
+                    SqlParameterHelper.Input("@UserId", userId)
+                });
+            }
+            catch (SqlException ex) when (ex.Number == SqlProcedureMissing)
+            {
+                return new ApiResponse(false, "Reopening a billed sales order needs script 48 (48_Change_Before_Despatch.sql) in this company database.");
+            }
+            if (dt == null || dt.Rows.Count == 0) return new ApiResponse(false, "No response from the database.");
+            return new ApiResponse(Convert.ToInt32(dt.Rows[0]["Success"]) == 1, dt.Rows[0]["Message"]?.ToString() ?? string.Empty);
+        }
+
         public async Task<PagedResult<SalesOrderListDto>> GetOrders(SalesOrderFilterDto filter)
         {
             filter ??= new SalesOrderFilterDto();
@@ -366,6 +417,29 @@ namespace EncryptzBL.Infrastructure.Sales.Modules
             };
             var items = await GetListAsync<SalesOrderListDto>("sp_SalesOrder_GetAll", p);
             return Page(items, items.FirstOrDefault()?.TotalCount ?? 0, filter.PageNumber, filter.PageSize);
+        }
+
+        /// <summary>
+        /// Sales orders (not cancelled) with no invoice PDF attached, oldest first (dbo.sp_SalesOrder_PendingInvoices).
+        /// Empty before 49_Pending_Invoices.sql.
+        /// </summary>
+        public async Task<PagedResult<PendingInvoiceDto>> GetPendingInvoices(SalesOrderFilterDto filter)
+        {
+            filter ??= new SalesOrderFilterDto();
+            try
+            {
+                var items = await GetListAsync<PendingInvoiceDto>("sp_SalesOrder_PendingInvoices", new[]
+                {
+                    SqlParameterHelper.Input("@SearchTerm", EncryptzBL.Common.Sales.SalesInputRules.LikeTerm(filter.SearchTerm)),
+                    SqlParameterHelper.Input("@PageNumber", filter.PageNumber),
+                    SqlParameterHelper.Input("@PageSize", filter.PageSize)
+                });
+                return Page(items, items.FirstOrDefault()?.TotalCount ?? 0, filter.PageNumber, filter.PageSize);
+            }
+            catch (SqlException ex) when (ex.Number == SqlProcedureMissing)
+            {
+                return Page(new List<PendingInvoiceDto>(), 0, filter.PageNumber, filter.PageSize);
+            }
         }
 
         public async Task<ApiResponse<NeighboursDto>> GetOrderNeighbours(int salesOrderId)
@@ -465,6 +539,8 @@ namespace EncryptzBL.Infrastructure.Sales.Modules
             var row = dt.Rows[0];
             if (Convert.ToInt32(row["Success"]) != 1)
                 return ApiResponse<DespatchCreateResultDto>.Fail(row["Message"]?.ToString() ?? "Despatch could not be saved.");
+
+            await FillCustomerMobile(null, dto.SalesOrderId, dto.ContactNumber);
 
             return ApiResponse<DespatchCreateResultDto>.Ok(new DespatchCreateResultDto
             {

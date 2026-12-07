@@ -197,7 +197,8 @@ namespace EncryptzAPI.Controllers
         public async Task<IActionResult> SaveQuotationCustomer([FromBody] LeadSaveDto dto)
         {
             dto.LeadId = 0;
-            return Answer(await _crm.SaveLead(Caller(), await Manager(), Company(), dto));
+            // a quotation's new customer may have no mobile yet (47_Mobile_Optional_Sales.sql)
+            return Answer(await _crm.SaveLead(Caller(), await Manager(), Company(), dto, mobileOptional: true));
         }
 
         /// <summary>
@@ -270,6 +271,16 @@ namespace EncryptzAPI.Controllers
         public async Task<IActionResult> ReviseQuotation(int id)
             => Answer(await _crm.ReviseQuotation(Caller(), await SeesAllQuotations(), Company(), id));
 
+        /// <summary>
+        /// A revision made after the accepted quotation is put on the lead's sales order (not billed or despatched yet).
+        /// It changes a sales order, so it needs the edit right on Sales Orders.
+        /// </summary>
+        [MenuRight("/sales/orders", MenuRightKind.Edit)]
+        [AppModule("CRM", "SALES")]
+        [HttpPost("quotations/{id:int}/update-order")]
+        public async Task<IActionResult> UpdateOrderFromQuotation(int id)
+            => Answer(await _crm.UpdateOrderFromQuotation(Caller(), await SeesAllQuotations(), Company(), id));
+
         [MenuRight("/sales/quotations", MenuRightKind.Edit, DeleteWhenStatus = "Cancelled")]
         [AppModule("CRM", "SALES")]
         [HttpPost("quotations/{id:int}/status")]
@@ -278,8 +289,9 @@ namespace EncryptzAPI.Controllers
 
         [AppModule("CRM", "SALES")]
         [HttpGet("products")]
-        public async Task<IActionResult> SearchProducts([FromQuery] string? term, [FromQuery] string? category = null, [FromQuery] int? top = null)
-            => Answer(await _crm.SearchProducts(Caller(), await Manager(), Company(), term, category, top));
+        public async Task<IActionResult> SearchProducts([FromQuery] string? term, [FromQuery] string? category = null, [FromQuery] int? top = null,
+            [FromQuery] string? kind = null)
+            => Answer(await _crm.SearchProducts(Caller(), await Manager(), Company(), term, category, top, kind));
 
         [AppModule("CRM", "SALES")]
         [HttpGet("product-categories")]

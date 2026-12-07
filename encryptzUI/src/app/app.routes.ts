@@ -513,6 +513,14 @@ export const routes: Routes = [
   data: { title: 'Sales Orders', icon: 'receipt_long', menu: 'sales' }
 },
 {
+  // sales orders waiting for their invoice PDF (sidebar entry: MainDB/44_Pending_Invoices_Menu.sql)
+  path: 'sales/pending-invoices',
+  loadComponent: () => import('./Encryptz/components/pending-invoices-component/pending-invoices-component')
+    .then(m => m.PendingInvoicesComponent),
+  canActivate: [roleGuard(['Admin', 'CompanyAdmin', 'ServiceManager', 'Manager'])],
+  data: { title: 'Pending Invoices', icon: 'pending_actions', menu: 'sales' }
+},
+{
   path: 'sales/orders/new',
   loadComponent: () => import('./Encryptz/components/sales-order-entry-component/sales-order-entry-component')
     .then(m => m.SalesOrderEntryComponent),

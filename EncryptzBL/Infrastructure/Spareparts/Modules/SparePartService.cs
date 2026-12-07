@@ -195,6 +195,16 @@ namespace EncryptzBL.Infrastructure.Spareparts.Modules
                 return $"Stock quantity must be between 0 and {MaxStock:N0}";
             if (request.UnitPrice is < 0 or > MaxUnitPrice)
                 return $"Unit price must be between 0 and {MaxUnitPrice:N2}";
+            if (request.MRP is < 0 or > MaxUnitPrice)
+                return $"MRP must be between 0 and {MaxUnitPrice:N2}";
+            if (request.SalesRate is < 0 or > MaxUnitPrice)
+                return $"Sales rate must be between 0 and {MaxUnitPrice:N2}";
+
+            request.HsnSac = string.IsNullOrWhiteSpace(request.HsnSac) ? null : request.HsnSac.Trim();
+            if (request.HsnSac != null && (request.HsnSac.Length < 2 || request.HsnSac.Length > 8 || !request.HsnSac.All(char.IsAsciiDigit)))
+                return "HSN/SAC code must be 2 to 8 digits";
+            if (request.GstPercent.HasValue && !EncryptzBL.Common.Crm.CrmRules.GstRates.Contains(request.GstPercent.Value))
+                return "GST rate must be 0, 5, 12, 18 or 28 percent";
 
             if (request.PartNumber != null)
             {
@@ -212,6 +222,51 @@ namespace EncryptzBL.Infrastructure.Spareparts.Modules
 
             return null;
         }
+
+        /// <summary>
+        /// Runs sp_ManageSpareParts CREATE / UPDATE with the HSN, GST, MRP and sales rate of the part.
+        /// A company database without 44_Spare_Part_Hsn_Mrp.sql does not know them (error 8144):
+        /// a part with none of them is saved as before; one with any asks for the script.
+        /// </summary>
+        private async Task<(DataTable? Table, string? Refusal)> SaveWithPrices(
+            Func<List<SqlParameter>> parameters, SparePartRequest_Model request, bool update)
+        {
+            var withPrices = parameters();
+            withPrices.Add(SqlParameterHelper.Input("@HsnSac", request.HsnSac));
+            withPrices.Add(SqlParameterHelper.Input("@GstPercent", request.GstPercent));
+            withPrices.Add(SqlParameterHelper.Input("@MRP", request.MRP));
+            withPrices.Add(SqlParameterHelper.Input("@SalesRate", request.SalesRate));
+            if (update) withPrices.Add(SqlParameterHelper.Input("@SetPrices", true));
+            try
+            {
+                return (await GetDataTableAsync("sp_ManageSpareParts", withPrices.ToArray()), null);
+            }
+            catch (SqlException e) when (e.Number == 8144)
+            {
+                if (request.HsnSac != null || request.GstPercent.HasValue || request.MRP.HasValue || request.SalesRate.HasValue)
+                    return (null, "HSN code, GST rate, MRP and sales rate need script 44 (44_Spare_Part_Hsn_Mrp.sql) in this company database.");
+                return (await GetDataTableAsync("sp_ManageSpareParts", parameters().ToArray()), null);
+            }
+        }
+
+        private static decimal? DecimalOrNull(DataRow row, string column)
+            => row.Table.Columns.Contains(column) && row[column] != DBNull.Value ? Convert.ToDecimal(row[column]) : null;
+
+        /// <summary>One spare part row; the HSN, GST, MRP and sales rate stay null before 44_Spare_Part_Hsn_Mrp.sql.</summary>
+        private static SparePart_Model ReadSparePart(DataRow row) => new()
+        {
+            SparePartId = Convert.ToInt32(row["SparePartId"]),
+            PartName = row["PartName"].ToString()!,
+            PartNumber = row["PartNumber"]?.ToString()!,
+            StockQuantity = Convert.ToInt32(row["StockQuantity"]),
+            UnitPrice = row["UnitPrice"] != DBNull.Value ? Convert.ToDecimal(row["UnitPrice"]) : (decimal?)null,
+            IsActive = Convert.ToBoolean(row["IsActive"]),
+            CompanyId = row["CompanyId"] != DBNull.Value ? Convert.ToInt32(row["CompanyId"]) : (int?)null,
+            HsnSac = row.Table.Columns.Contains("HsnSac") && row["HsnSac"] != DBNull.Value ? row["HsnSac"].ToString() : null,
+            GstPercent = DecimalOrNull(row, "GstPercent"),
+            MRP = DecimalOrNull(row, "MRP"),
+            SalesRate = DecimalOrNull(row, "SalesRate")
+        };
 
         public async Task<ApiResponse<ProductMaster>> CreateProduct(ProductMasterRequestDto dto)
         {
@@ -505,16 +560,7 @@ namespace EncryptzBL.Infrastructure.Spareparts.Modules
                     }, "No spare parts found");
                 }
 
-                var items = dt.Rows.Cast<DataRow>().Select(row => new SparePart_Model
-                {
-                    SparePartId = Convert.ToInt32(row["SparePartId"]),
-                    PartName = row["PartName"].ToString()!,
-                    PartNumber = row["PartNumber"]?.ToString()!,
-                    StockQuantity = Convert.ToInt32(row["StockQuantity"]),
-                    UnitPrice = row["UnitPrice"] != DBNull.Value ? Convert.ToDecimal(row["UnitPrice"]) : (decimal?)null,
-                    IsActive = Convert.ToBoolean(row["IsActive"]),
-                    CompanyId = row["CompanyId"] != DBNull.Value ? Convert.ToInt32(row["CompanyId"]) : (int?)null
-                }).ToList();
+                var items = dt.Rows.Cast<DataRow>().Select(ReadSparePart).ToList();
 
                 var totalCount = dt.Rows.Count > 0 ? Convert.ToInt32(dt.Rows[0]["TotalCount"]) : 0;
                 var totalPages = dt.Rows.Count > 0 ? Convert.ToInt32(dt.Rows[0]["TotalPages"]) : 1;
@@ -553,17 +599,7 @@ namespace EncryptzBL.Infrastructure.Spareparts.Modules
                     return ApiResponse<SparePart_Model>.Fail("Spare part not found");
                 }
 
-                var row = dt.Rows[0];
-                var sparePart = new SparePart_Model
-                {
-                    SparePartId = Convert.ToInt32(row["SparePartId"]),
-                    PartName = row["PartName"].ToString()!,
-                    PartNumber = row["PartNumber"]?.ToString()!,
-                    StockQuantity = Convert.ToInt32(row["StockQuantity"]),
-                    UnitPrice = row["UnitPrice"] != DBNull.Value ? Convert.ToDecimal(row["UnitPrice"]) : (decimal?)null,
-                    IsActive = Convert.ToBoolean(row["IsActive"]),
-                    CompanyId = row["CompanyId"] != DBNull.Value ? Convert.ToInt32(row["CompanyId"]) : (int?)null
-                };
+                var sparePart = ReadSparePart(dt.Rows[0]);
 
                 return ApiResponse<SparePart_Model>.Ok(sparePart, "Success");
             }
@@ -581,7 +617,7 @@ namespace EncryptzBL.Infrastructure.Spareparts.Modules
 
             try
             {
-                var parameters = new[]
+                List<SqlParameter> parameters() => new()
                 {
                     SqlParameterHelper.Input("@OperationType", "CREATE"),
                     SqlParameterHelper.Input("@PartName", request.PartName),
@@ -592,7 +628,9 @@ namespace EncryptzBL.Infrastructure.Spareparts.Modules
                     SqlParameterHelper.Input("@CompanyId", request.CompanyId)
                 };
 
-                var dt = await GetDataTableAsync("sp_ManageSpareParts", parameters);
+                var (dt, refusal) = await SaveWithPrices(parameters, request, update: false);
+                if (refusal != null)
+                    return ApiResponse<SparePart_Model>.Fail(refusal);
 
                 if (dt != null && dt.Rows.Count > 0)
                 {
@@ -609,7 +647,11 @@ namespace EncryptzBL.Infrastructure.Spareparts.Modules
                             PartNumber = request.PartNumber,
                             StockQuantity = request.StockQuantity ?? 0,
                             UnitPrice = request.UnitPrice,
-                            IsActive = request.IsActive ?? true
+                            IsActive = request.IsActive ?? true,
+                            HsnSac = request.HsnSac,
+                            GstPercent = request.GstPercent,
+                            MRP = request.MRP,
+                            SalesRate = request.SalesRate
                         }, message);
                     }
                     return ApiResponse<SparePart_Model>.Fail(message);
@@ -632,7 +674,7 @@ namespace EncryptzBL.Infrastructure.Spareparts.Modules
 
             try
             {
-                var parameters = new[]
+                List<SqlParameter> parameters() => new()
                 {
                     SqlParameterHelper.Input("@OperationType", "UPDATE"),
                     SqlParameterHelper.Input("@SparePartId", request.SparePartId!.Value),
@@ -644,7 +686,9 @@ namespace EncryptzBL.Infrastructure.Spareparts.Modules
                     SqlParameterHelper.Input("@CompanyId", request.CompanyId)
                 };
 
-                var dt = await GetDataTableAsync("sp_ManageSpareParts", parameters);
+                var (dt, refusal) = await SaveWithPrices(parameters, request, update: true);
+                if (refusal != null)
+                    return ApiResponse<SparePart_Model>.Fail(refusal);
 
                 if (dt != null && dt.Rows.Count > 0)
                 {
@@ -751,7 +795,11 @@ namespace EncryptzBL.Infrastructure.Spareparts.Modules
                     SparePartId = Convert.ToInt32(row["SparePartId"]),
                     PartName = row["PartName"].ToString()!,
                     PartNumber = row["PartNumber"]?.ToString()!,
-                    StockQuantity = Convert.ToInt32(row["StockQuantity"])
+                    StockQuantity = Convert.ToInt32(row["StockQuantity"]),
+                    HsnSac = row.Table.Columns.Contains("HsnSac") && row["HsnSac"] != DBNull.Value ? row["HsnSac"].ToString() : null,
+                    GstPercent = DecimalOrNull(row, "GstPercent"),
+                    MRP = DecimalOrNull(row, "MRP"),
+                    SalesRate = DecimalOrNull(row, "SalesRate")
                 }).ToList();
 
                 return ApiResponse<List<SparePartDropdown_Model>>.Ok(items, "Success");
