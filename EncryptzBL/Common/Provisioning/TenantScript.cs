@@ -3,7 +3,14 @@ using System.Text.RegularExpressions;
 namespace EncryptzBL.Common.Provisioning
 {
     /// <summary>A tenant script added after the base script was generated (10_..., 11_...).</summary>
-    public sealed record TenantFollowUp(string FileName, IReadOnlyList<string> Batches);
+    public sealed record TenantFollowUp(string FileName, IReadOnlyList<string> Batches)
+    {
+        /// <summary>SHA-256 of the file's text (DbScriptRules.Checksum): what the database's SchemaHistory records.</summary>
+        public string Checksum { get; init; } = "";
+
+        /// <summary>The script's key: the file name without .sql.</summary>
+        public string Key => FileName.EndsWith(".sql", StringComparison.OrdinalIgnoreCase) ? FileName[..^4] : FileName;
+    }
 
     /// <summary>
     /// New_Tenant_Database.sql as the API runs it. The script is written for a person:
@@ -59,7 +66,7 @@ namespace EncryptzBL.Common.Provisioning
                 throw new InvalidOperationException(
                     $"The tenant script {fileName} contains a database-level statement (CREATE/ALTER/DROP DATABASE or USE).");
 
-            return new TenantFollowUp(fileName, batches);
+            return new TenantFollowUp(fileName, batches) { Checksum = Platform.DbScriptRules.Checksum(text) };
         }
 
         private TenantScript(IReadOnlyList<string> batches) => Batches = batches;

@@ -259,6 +259,73 @@ export class PlatformConsoleApi {
   saveBillingProfile(body: BillingProfile): Observable<ApiResult<number>> {
     return this.http.post<ApiResult<number>>(`${PLATFORM_API}/billing/profile`, body);
   }
+
+  // ── Company database scripts (Phase 5) ──
+
+  dbScripts(): Observable<ApiResult<DbScriptRow[]>> {
+    return this.http.get<ApiResult<DbScriptRow[]>>(`${PLATFORM_API}/scripts`);
+  }
+
+  dbScriptFiles(): Observable<ApiResult<ShippedDbScript[]>> {
+    return this.http.get<ApiResult<ShippedDbScript[]>>(`${PLATFORM_API}/scripts/files`);
+  }
+
+  dbScriptNextNumber(): Observable<ApiResult<number>> {
+    return this.http.get<ApiResult<number>>(`${PLATFORM_API}/scripts/next-number`);
+  }
+
+  importDbScripts(): Observable<ApiResult<ImportDbScriptsResult>> {
+    return this.http.post<ApiResult<ImportDbScriptsResult>>(`${PLATFORM_API}/scripts/import`, {});
+  }
+
+  dbScript(scriptId: number): Observable<ApiResult<DbScriptDetail>> {
+    return this.http.get<ApiResult<DbScriptDetail>>(`${PLATFORM_API}/scripts/${scriptId}`);
+  }
+
+  saveDbScript(body: SaveDbScript): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/scripts`, body);
+  }
+
+  deleteDbScript(scriptId: number, rowVer: string): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/scripts/${scriptId}/delete`, { rowVer });
+  }
+
+  testDbScript(scriptId: number, companyId: number): Observable<ApiResult<DbScriptRunStarted>> {
+    return this.http.post<ApiResult<DbScriptRunStarted>>(`${PLATFORM_API}/scripts/${scriptId}/test`, { mode: 'Test', companyIds: [companyId], stopOnFailure: true });
+  }
+
+  publishDbScript(scriptId: number, rowVer: string): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/scripts/${scriptId}/publish`, { rowVer });
+  }
+
+  retireDbScript(scriptId: number, reason: string): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/scripts/${scriptId}/retire`, { reason });
+  }
+
+  dbScriptTargets(scriptId: number, query: DbScriptTargetQuery): Observable<ApiResult<DbScriptTarget[]>> {
+    let params = new HttpParams();
+    for (const key of ['partnerId', 'moduleId', 'planId', 'search', 'onlyPending', 'onlyTest'] as const) {
+      const value = query[key];
+      if (value !== null && value !== undefined && value !== '' && value !== false) params = params.set(key, String(value));
+    }
+    return this.http.get<ApiResult<DbScriptTarget[]>>(`${PLATFORM_API}/scripts/${scriptId}/targets`, { params });
+  }
+
+  startDbScriptRun(scriptId: number, body: CreateDbScriptRun): Observable<ApiResult<DbScriptRunStarted>> {
+    return this.http.post<ApiResult<DbScriptRunStarted>>(`${PLATFORM_API}/scripts/${scriptId}/runs`, body);
+  }
+
+  dbScriptRun(runId: number): Observable<ApiResult<DbScriptRunDetail>> {
+    return this.http.get<ApiResult<DbScriptRunDetail>>(`${PLATFORM_API}/scripts/runs/${runId}`);
+  }
+
+  stopDbScriptRun(runId: number): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/scripts/runs/${runId}/stop`, {});
+  }
+
+  setTestDatabase(companyId: number, isTest: boolean): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/scripts/test-databases/${companyId}`, { isTest });
+  }
 }
 
 function filterParams(filter: DashboardFilter): HttpParams {
@@ -517,6 +584,67 @@ export interface SaveFeatureFlag {
 }
 
 /** The message of a failed call: the API's own text when it sent one. */
+// ── Company database scripts (MainDB 49) ─────────────────────────────
+
+export type DbScriptStatus = 'Draft' | 'Published' | 'Retired';
+export type DbScriptRunStatus = 'Queued' | 'Running' | 'Done' | 'Stopped';
+export type DbScriptTargetStatus = 'Queued' | 'Running' | 'Succeeded' | 'Failed' | 'Skipped';
+
+export interface DbScriptRow {
+  scriptId: number; scriptKey: string; title: string; status: DbScriptStatus; source: 'File' | 'Console'; runOrder: number;
+  checksum: string; createdAt: string; updatedAt: string | null; publishedAt: string | null; retiredAt: string | null;
+  appliedCount: number; pendingCount: number; tested: boolean; lastRunAt: string | null; lastRunStatus: DbScriptRunStatus | null;
+}
+
+export interface DbScriptRunRow {
+  runId: number; mode: 'Test' | 'Selected' | 'AllPending'; status: DbScriptRunStatus; checksum: string; stopOnFailure: boolean;
+  requestedAt: string; requestedByName: string | null; startedAt: string | null; finishedAt: string | null;
+  succeeded: number; failed: number; skipped: number; total: number;
+}
+
+export interface DbScriptDetail {
+  scriptId: number; scriptKey: string; title: string; description: string | null; body: string; checksum: string;
+  status: DbScriptStatus; source: 'File' | 'Console'; runOrder: number;
+  createdAt: string; createdByName: string | null; updatedAt: string | null; updatedByName: string | null;
+  publishedAt: string | null; publishedByName: string | null; retiredAt: string | null; retiredByName: string | null;
+  retireReason: string | null; hasRun: boolean; tested: boolean; rowVer: string; fileChanged: boolean; runs: DbScriptRunRow[];
+}
+
+export interface SaveDbScript {
+  scriptId: number; scriptKey: string; title: string; description: string | null; body: string; runOrder: number; rowVer: string | null;
+}
+
+export interface ShippedDbScript {
+  scriptKey: string; number: number; title: string; checksum: string; state: 'New' | 'Imported' | 'Changed'; baseline: boolean; problem: string | null;
+}
+
+export interface ImportDbScriptsResult { imported: number; messages: string[]; }
+
+export interface DbScriptTargetQuery {
+  partnerId?: number | null; moduleId?: number | null; planId?: number | null; search?: string; onlyPending?: boolean; onlyTest?: boolean;
+}
+
+export interface DbScriptTarget {
+  companyId: number; companyName: string; companyCode: string; partnerName: string | null; isTestDatabase: boolean; status: string | null;
+  applied: boolean; appliedAt: string | null; via: string | null; otherVersion: boolean;
+  lastStatus: DbScriptTargetStatus | null; lastMessage: string | null; lastAt: string | null;
+}
+
+export interface CreateDbScriptRun { mode: 'Selected' | 'AllPending'; companyIds: number[] | null; stopOnFailure: boolean; }
+export interface DbScriptRunStarted { runId: number; targets: number; }
+
+export interface DbScriptRunTargetRow {
+  runTargetId: number; companyId: number; companyName: string; companyCode: string; isTestDatabase: boolean;
+  status: DbScriptTargetStatus; startedAt: string | null; finishedAt: string | null; durationMs: number | null; message: string | null;
+}
+
+export interface DbScriptRunDetail {
+  runId: number; scriptId: number; scriptKey: string; title: string; scriptStatus: DbScriptStatus; checksum: string; currentVersion: boolean;
+  mode: 'Test' | 'Selected' | 'AllPending'; status: DbScriptRunStatus; stopOnFailure: boolean; stopRequested: boolean;
+  requestedAt: string; requestedByName: string | null; startedAt: string | null; finishedAt: string | null;
+  total: number; succeeded: number; failed: number; skipped: number; waiting: number; targets: DbScriptRunTargetRow[];
+}
+
 export function apiMessage(err: unknown, fallback: string): string {
   const e = err as { error?: { message?: string }; status?: number };
   if (e?.error?.message) return e.error.message;

@@ -1,6 +1,6 @@
 # SaaS Platform Plan
 
-Status: Phases 1 to 4 built, Phase 5 next · 2026-12-08
+Status: Phases 1 to 5 built, Phase 6 next · 2026-12-08
 
 This plan turns Platform Admin into the foundation for many products, plans and tenants:
 a separate platform login, product plans with trials, user licenses, sales partners,
@@ -292,6 +292,21 @@ A wizard with these steps:
 - Scripts list (status, pending count), editor with a monospace view, Test run, Publish, Run with a company picker (filter by product / plan / partner), and a run screen with per-database results and errors.
 
 **Done when:** a script published on the test database reaches every company database from the screen, a re-run changes nothing, and a new tenant's database matches an older one script for script.
+
+### Status (2026-12-08): built
+- MainDB 49 (re-runnable; run after 48): `Companies.IsTestDatabase`, `DbScripts` (key = file name without .sql, e.g. `54_Schema_History`; the number is `RunOrder`; Source File or Console), `DbScriptRuns` (with `StopOnFailure`, `StopRequested`, `WorkerId`, `HeartbeatAt`), `DbScriptRunTargets`, `CompanyDbScripts` (the main database's copy of which company has which script, for the pending counts), permission `scripts.view`, `fn_DbScript_TargetCompanies` (Ready companies with a database, not Deleting / Deleted).
+- ProjectDB 54: `dbo.SchemaHistory` (ScriptKey, Checksum, AppliedAt, AppliedBy, DurationMs, Source) with Baseline rows (no checksum) for 10 to 53, only on a database that has 53. Run by hand it records itself as Manual; the runner and provisioning record it themselves (`APP_NAME()`).
+- Deviations from the plan above:
+  - The script files stay in git and ship with the API; **Import** brings them into the registry (10 to 53 as Published baseline, 54 and later as Drafts to test). A changed shipped file is shown as Changed, never re-imported.
+  - Baseline is 10 to 53 (01 to 09 are part of `New_Tenant_Database.sql`).
+  - Live progress is read every 2 seconds by the run page (no SignalR).
+  - Test databases are chosen on the Company scripts page (`tenants.database` + code).
+  - Safety checks also refuse `ALTER/CREATE DATABASE`, `OPENDATASOURCE/OPENQUERY`, `sp_configure`, `BACKUP/RESTORE`, logins, server roles, linked servers and `EXEC … AT`; comments and quoted text are not checked.
+- Runner: `DbScriptRunWorker` (hosted, polls every 5 seconds) claims a run (`READPAST`), 4 databases at a time, heartbeat every 30 seconds; a run silent for 2 minutes is taken over by another API process. Per database: checks `DB_NAME()`, reads `SchemaHistory` (skip same checksum or baseline, refuse another version; a test run may re-run a changed draft), runs batch by batch (300 s each), records the history. Unpooled connection named "Encryptz script runner"; the password never appears in a message.
+- Provisioning: a new database runs the shipped files, records them in its history, then runs every published registry script it does not have; the result is mirrored to `CompanyDbScripts`. A published script that fails on a new database fails its build with the script and batch named (Retry in Tenants); when the registry cannot be read, the database is built from the files alone.
+- Console: Databases › Company scripts (`/platform/scripts`), the script (`/platform/scripts/:id`, `/new`), the run (`/platform/scripts/runs/:runId`).
+- Server steps: run MainDB 49; deploy the API; Company scripts › Import; mark a test company; Test run 54, Publish, Run on every company without it.
+- Next script numbers: MainDB 50, ProjectDB 55.
 
 ---
 

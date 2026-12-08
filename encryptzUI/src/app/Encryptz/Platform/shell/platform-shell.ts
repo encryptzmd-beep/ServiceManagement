@@ -58,6 +58,9 @@ export const PLATFORM_NAV: NavItem[] = [
   admin('verification', 'Verification', 'verified', 'Content', 'Certificates, job postings and people waiting to be checked.'),
   admin('loginAds', 'Login ads', 'view_carousel', 'Content', 'The slides of the sign-in and register pages.'),
 
+  { key: '/platform/scripts', path: '/platform/scripts', label: 'Company scripts', icon: 'integration_instructions', permission: 'scripts.view', group: 'Databases',
+    about: 'Changes to the company databases: test on a test database, publish, run on the companies.' },
+
   admin('servers', 'Database servers', 'dns', 'Platform', 'The SQL servers new company databases are created on.'),
   admin('settings', 'Settings', 'tune', 'Platform', 'Mail, links, limits and credits of the whole platform.'),
   { key: '/platform/flags', path: '/platform/flags', label: 'Feature flags', icon: 'flag', permission: 'settings.manage', group: 'Platform',

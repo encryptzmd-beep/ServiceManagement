@@ -1,0 +1,242 @@
+<section class="bl">
+  <p class="bl-muted"><a class="bl-link" routerLink="/platform/scripts">Company scripts</a></p>
+
+  @if (error()) { <p class="bl-error" role="alert">{{ error() }} <button class="bl-link" type="button" (click)="load()">Try again</button></p> }
+
+  @if (loading()) {
+    <p class="bl-muted">Loading…</p>
+  } @else if (isNew() || detail()) {
+    <header class="bl-head">
+      <div>
+        <h1>{{ isNew() ? 'New script' : form().runOrder + ' · ' + detail()!.title }}</h1>
+        @if (detail(); as d) {
+          <p class="sc-key">{{ d.scriptKey }}</p>
+        } @else {
+          <p>Write the change, save it, try it on a test database, then publish it.</p>
+        }
+      </div>
+      @if (detail(); as d) {
+        <div class="bl-head-actions">
+          <span class="bl-badge" [class.ok]="d.status === 'Published'" [class.warn]="d.status === 'Draft'">{{ d.status }}</span>
+          @if (d.status === 'Draft') { <span class="bl-badge" [class.ok]="d.tested">{{ d.tested ? 'Tested' : 'Not tested' }}</span> }
+        </div>
+      }
+    </header>
+
+    @if (detail(); as d) {
+      <p class="sc-meta">
+        <span>{{ d.source === 'File' ? 'Shipped with the API' : 'Written in the console' }}</span>
+        <span>Created {{ time(d.createdAt) }}@if (d.createdByName) { by {{ d.createdByName }} }</span>
+        @if (d.updatedAt) { <span>Changed {{ time(d.updatedAt) }}@if (d.updatedByName) { by {{ d.updatedByName }} }</span> }
+        @if (d.publishedAt) { <span>Published {{ time(d.publishedAt) }}@if (d.publishedByName) { by {{ d.publishedByName }} }</span> }
+        @if (d.retiredAt) { <span>Retired {{ time(d.retiredAt) }}@if (d.retiredByName) { by {{ d.retiredByName }} }: {{ d.retireReason }}</span> }
+      </p>
+      @if (d.fileChanged) {
+        <p class="bl-warn">The file shipped with this version of the API has another text. A published script is never changed: put the fix in a new script with a new number.</p>
+      }
+      @if (d.status === 'Retired') {
+        <p class="bl-info">Retired: it is no longer run on any database, and new company databases do not get it.</p>
+      }
+    }
+
+    @if (editable()) {
+      <form class="bl-card" (ngSubmit)="save()" novalidate>
+        <div class="bl-grid">
+          <div class="bl-field">
+            <label for="sc-no">Number (the order scripts run in)</label>
+            <input id="sc-no" name="runOrder" type="number" min="10" max="9999" [ngModel]="form().runOrder" (ngModelChange)="set({ runOrder: $event })" />
+          </div>
+          <div class="bl-field">
+            <label for="sc-key">Key</label>
+            <input id="sc-key" name="scriptKey" maxlength="100" [ngModel]="form().scriptKey" (ngModelChange)="setKey($event)" />
+          </div>
+          <div class="bl-field wide">
+            <label for="sc-title">Title</label>
+            <input id="sc-title" name="title" maxlength="200" [ngModel]="form().title" (ngModelChange)="set({ title: $event })" placeholder="Add customer notes" />
+          </div>
+          <div class="bl-field wide">
+            <label for="sc-desc">What it changes (optional)</label>
+            <textarea id="sc-desc" name="description" rows="2" maxlength="2000" [ngModel]="form().description" (ngModelChange)="set({ description: $event })"></textarea>
+          </div>
+          <div class="bl-field wide">
+            <label for="sc-body">Script (T-SQL; batches separated by GO; no USE)</label>
+            <textarea id="sc-body" class="sc-code" name="body" spellcheck="false" autocapitalize="off" autocomplete="off"
+                      [ngModel]="form().body" (ngModelChange)="set({ body: $event })"></textarea>
+          </div>
+        </div>
+        <p class="bl-muted">Write it so it is safe to run twice (IF OBJECT_ID … IS NULL, IF COL_LENGTH … IS NULL) and only adds: live companies keep working while it runs.</p>
+        @if (formError()) { <p class="bl-error" role="alert">{{ formError() }}</p> }
+        <div class="bl-head-actions">
+          <button class="bl-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save draft' }}</button>
+          @if (detail(); as d) {
+            @if (!d.hasRun) { <button class="bl-btn bl-red" type="button" (click)="remove()" [disabled]="saving()">Delete draft</button> }
+          }
+        </div>
+      </form>
+    } @else if (detail(); as d) {
+      <div class="bl-card">
+        @if (d.description) { <p class="bl-muted">{{ d.description }}</p> }
+        <pre class="sc-code">{{ d.body }}</pre>
+      </div>
+      @if (formError()) { <p class="bl-error" role="alert">{{ formError() }}</p> }
+    }
+
+    @if (detail(); as d) {
+      @if (d.status === 'Draft' && canEdit()) {
+        <div class="bl-card">
+          <header><h2>1. Test run</h2></header>
+          <p class="bl-muted">Runs the saved script on a test database. It must succeed there before it can be published. A changed draft can be tested again.</p>
+          @if (testDbs().length === 0) {
+            <p class="bl-warn">No test database. Choose one on the Company scripts page first.</p>
+          } @else {
+            <div class="bl-tools">
+              <div class="bl-field grow">
+                <label for="sc-testdb">Test database</label>
+                <select id="sc-testdb" [ngModel]="testDb()" (ngModelChange)="testDb.set($event)">
+                  @for (t of testDbs(); track t.companyId) {
+                    <option [ngValue]="t.companyId">{{ t.companyName }} ({{ t.companyCode }})@if (t.lastStatus) { · last test {{ t.lastStatus }} }</option>
+                  }
+                </select>
+              </div>
+              <button class="bl-btn" type="button" (click)="test()" [disabled]="saving()">Test run</button>
+            </div>
+          }
+          @if (testError()) { <p class="bl-error" role="alert">{{ testError() }}</p> }
+        </div>
+
+        <div class="bl-card">
+          <header><h2>2. Publish</h2></header>
+          @if (!d.tested) {
+            <p class="bl-muted">Publish is open once this version succeeded on a test database.</p>
+          } @else if (!canPublish()) {
+            <p class="bl-muted">Tested. Someone who may publish scripts publishes it.</p>
+          } @else {
+            <p class="bl-muted">After publishing, the script cannot be changed, new company databases get it, and it can be run on the companies.</p>
+            <button class="bl-primary" type="button" (click)="publish()" [disabled]="saving() || unsaved()">Publish</button>
+            @if (unsaved()) { <p class="bl-muted">Save the changes first.</p> }
+          }
+        </div>
+      }
+
+      @if (d.status === 'Published' && canRun()) {
+        <div class="bl-card">
+          <header><h2>Run on the companies</h2></header>
+          <p class="bl-muted">Four databases at a time. A database that has it already is skipped; one where another version ran is refused.</p>
+          <div class="bl-tools">
+            <div class="bl-field grow">
+              <label for="sc-partner">Partner</label>
+              <select id="sc-partner" [ngModel]="query().partnerId" (ngModelChange)="setQuery({ partnerId: $event })">
+                <option [ngValue]="null">All partners</option>
+                @for (p of options()?.partners ?? []; track p.partnerId) { <option [ngValue]="p.partnerId">{{ p.partnerName }}</option> }
+              </select>
+            </div>
+            <div class="bl-field grow">
+              <label for="sc-module">Application</label>
+              <select id="sc-module" [ngModel]="query().moduleId" (ngModelChange)="setQuery({ moduleId: $event })">
+                <option [ngValue]="null">All applications</option>
+                @for (m of options()?.products ?? []; track m.moduleId) { <option [ngValue]="m.moduleId">{{ m.moduleName }}</option> }
+              </select>
+            </div>
+            <div class="bl-field grow">
+              <label for="sc-plan">Plan</label>
+              <select id="sc-plan" [ngModel]="query().planId" (ngModelChange)="setQuery({ planId: $event })">
+                <option [ngValue]="null">All plans</option>
+                @for (p of plans(); track p.planId) { <option [ngValue]="p.planId">{{ p.planName }}</option> }
+              </select>
+            </div>
+          </div>
+          <form class="bl-tools" (ngSubmit)="loadTargets()">
+            <div class="bl-field grow">
+              <label for="sc-search">Company</label>
+              <input id="sc-search" name="search" type="search" maxlength="100" [ngModel]="query().search" (ngModelChange)="setQuery({ search: $event })" placeholder="Name or code" />
+            </div>
+            <label class="sc-check"><input type="checkbox" name="onlyPending" [ngModel]="query().onlyPending" (ngModelChange)="setQuery({ onlyPending: $event })" /> Only those without it</label>
+            <button class="bl-btn" type="submit">Find</button>
+          </form>
+
+          @if (targetsLoading()) {
+            <p class="bl-muted">Loading…</p>
+          } @else if (targets().length === 0) {
+            <p class="bl-muted">No company matches.</p>
+          } @else {
+            <div class="sc-counts">
+              <button class="bl-btn" type="button" (click)="chooseAll(true)">Choose all {{ pickable().length }}</button>
+              <button class="bl-btn" type="button" (click)="chooseAll(false)">Clear</button>
+              <span class="bl-muted">{{ chosen().size }} chosen</span>
+            </div>
+            <div class="sc-pick">
+              @for (t of targets(); track t.companyId) {
+                <label [class.off]="t.applied">
+                  <input type="checkbox" [disabled]="t.applied" [checked]="chosen().has(t.companyId)" (change)="toggle(t.companyId, $any($event.target).checked)" />
+                  <span>
+                    {{ t.companyName }} <span class="sc-key">{{ t.companyCode }}</span>
+                    @if (t.isTestDatabase) { <span class="bl-badge">Test</span> }
+                    <small>
+                      @if (t.applied) { Has it since {{ time(t.appliedAt) }} ({{ t.via }}) }
+                      @else if (t.otherVersion) { Another version ran here }
+                      @else if (t.lastStatus) { Last run: {{ t.lastStatus }}@if (t.lastMessage) { · {{ t.lastMessage }} } }
+                      @else { Waiting }
+                      @if (t.partnerName) { · {{ t.partnerName }} }
+                    </small>
+                  </span>
+                </label>
+              }
+            </div>
+          }
+
+          <label class="sc-check"><input type="checkbox" [ngModel]="stopOnFailure()" (ngModelChange)="stopOnFailure.set($event)" /> Stop after the first failure</label>
+          @if (runError()) { <p class="bl-error" role="alert">{{ runError() }}</p> }
+          <div class="bl-head-actions sc-gap">
+            <button class="bl-primary" type="button" (click)="run('Selected')" [disabled]="saving() || chosen().size === 0">Run on the {{ chosen().size }} chosen</button>
+            <button class="bl-btn" type="button" (click)="run('AllPending')" [disabled]="saving()">Run on every company without it</button>
+          </div>
+        </div>
+      }
+
+      @if (d.status === 'Published' && canPublish()) {
+        <p><button class="bl-link bl-red" type="button" (click)="openRetire()">Retire this script</button></p>
+      }
+
+      <div class="bl-card">
+        <header><h2>Runs</h2></header>
+        @if (d.runs.length === 0) {
+          <p class="bl-muted">Not run yet.</p>
+        } @else {
+          <ul class="bl-rows">
+            @for (r of d.runs; track r.runId) {
+              <li>
+                <div class="bl-who">
+                  <strong><a [routerLink]="['/platform/scripts/runs', r.runId]">{{ mode(r.mode) }} · {{ time(r.requestedAt) }}</a></strong>
+                  <span>@if (r.requestedByName) { {{ r.requestedByName }} · }{{ r.succeeded }} done, {{ r.failed }} failed, {{ r.skipped }} skipped of {{ r.total }}@if (r.checksum !== d.checksum) { · an earlier text }</span>
+                </div>
+                <div class="bl-actions"><span [class]="badge(r.status)">{{ r.status }}</span></div>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    }
+  }
+</section>
+
+@if (retiring() !== null) {
+  <div class="bl-backdrop" (click)="closeRetire()"></div>
+  <aside class="bl-panel" role="dialog" aria-modal="true" aria-labelledby="sc-retire-title" (keydown.escape)="closeRetire()">
+    <header>
+      <h2 id="sc-retire-title">Retire {{ detail()?.scriptKey }}</h2>
+      <button class="bl-icon" type="button" (click)="closeRetire()" aria-label="Close"><span class="material-icons" aria-hidden="true">close</span></button>
+    </header>
+    <p class="bl-muted">It is not run anywhere again and new company databases do not get it. Databases that have it keep it.</p>
+    <form (ngSubmit)="retire()" novalidate>
+      <div class="bl-field">
+        <label for="sc-reason">Reason</label>
+        <textarea id="sc-reason" name="reason" rows="3" maxlength="400" [ngModel]="retiring()" (ngModelChange)="retiring.set($event)"></textarea>
+      </div>
+      @if (retireError()) { <p class="bl-error" role="alert">{{ retireError() }}</p> }
+      <footer>
+        <button class="bl-btn" type="button" (click)="closeRetire()" [disabled]="saving()">Cancel</button>
+        <button class="bl-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Retire' }}</button>
+      </footer>
+    </form>
+  </aside>
+}

@@ -117,6 +117,30 @@ export const PLATFORM_ROUTES: Routes = [
         title: 'Sales partners',
       },
       {
+        path: 'scripts',
+        loadComponent: () => import('./scripts/platform-scripts').then(m => m.PlatformScriptsComponent),
+        canActivate: [platformPermissionGuard('scripts.view')],
+        title: 'Company scripts',
+      },
+      {
+        path: 'scripts/new',
+        loadComponent: () => import('./scripts/platform-script').then(m => m.PlatformScriptComponent),
+        canActivate: [platformPermissionGuard('scripts.view'), platformPermissionGuard('scripts.edit')],
+        title: 'New script',
+      },
+      {
+        path: 'scripts/runs/:runId',
+        loadComponent: () => import('./scripts/platform-script-run').then(m => m.PlatformScriptRunComponent),
+        canActivate: [platformPermissionGuard('scripts.view')],
+        title: 'Script run',
+      },
+      {
+        path: 'scripts/:id',
+        loadComponent: () => import('./scripts/platform-script').then(m => m.PlatformScriptComponent),
+        canActivate: [platformPermissionGuard('scripts.view')],
+        title: 'Company script',
+      },
+      {
         // the system workflow and the database schema (docs/ in git), for every platform user
         path: 'docs',
         loadComponent: () => import('./docs/platform-docs').then(m => m.PlatformDocsComponent),

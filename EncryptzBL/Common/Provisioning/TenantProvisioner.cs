@@ -116,6 +116,13 @@ namespace EncryptzBL.Common.Provisioning
                     new InvalidOperationException("The set-up was given up before it finished."), null);
 
             _logger.LogInformation("Provisioning of company {CompanyId}: database ready", job.CompanyId);
+
+            // which company scripts it has (the console's pending counts); never fails the build
+            try { await _store.RecordScriptsAsync(job.CompanyId, _server.AppliedScripts(job)); }
+            catch (Exception ex)
+            {
+                _logger.LogWarning("Provisioning of company {CompanyId}: its scripts could not be recorded ({ErrorType})", job.CompanyId, ex.GetType().Name);
+            }
             return ProvisionOutcome.Ready;
         }
 

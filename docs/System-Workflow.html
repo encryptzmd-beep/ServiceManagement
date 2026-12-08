@@ -162,6 +162,7 @@
     <li><a href="#pc-dashboard">Platform console: dashboard</a></li>
     <li><a href="#pc-payments">Platform console: payments and GST invoices</a></li>
     <li><a href="#pc-upgrades">Platform console: upgrade requests</a></li>
+    <li><a href="#pc-scripts">Platform console: company scripts</a></li>
     <li><a href="#pc-flags">Platform console: feature flags</a></li>
     <li><a href="#pc-docs">Platform console: documentation</a></li>
     <li><a href="#pc-keys">Platform: server keys and passwords</a></li>
@@ -1484,6 +1485,7 @@
     <tr><td>Billing › Dashboard</td><td>tenants.view</td><td>Tenants that need attention and the money received this month. See "Dashboard".</td></tr>
     <tr><td>Billing › Payments and invoices</td><td>invoices.view; payments.record, settings.manage</td><td>Every payment and its GST invoice; the seller details. See "Payments and GST invoices".</td></tr>
     <tr><td>Billing › Upgrade requests</td><td>tenants.view; subscriptions.change</td><td>Tenants asking for another plan or more users. See "Upgrade requests".</td></tr>
+    <tr><td>Databases › Company scripts</td><td>scripts.view; scripts.edit, scripts.publish, scripts.run, tenants.database</td><td>Changes to the company databases: write, test on a test database, publish, run on the companies. See "Company scripts".</td></tr>
     <tr><td>Feature flags</td><td>settings.manage</td><td>New features turned on tenant by tenant. See "Feature flags".</td></tr>
     <tr><td>Menus</td><td>menus.manage</td><td>The sidebar tree: menu name, parent, path, icon, order, application, active.</td></tr>
     <tr><td>Verification</td><td>verification.review</td><td>See the next section.</td></tr>
@@ -1703,8 +1705,36 @@
   </ul></div>
 </section>
 
+<section id="pc-scripts" data-app="Platform console">
+  <h2>77. Platform console: company scripts</h2>
+  <p class="where">Platform console › Databases › Company scripts (<code>/platform/scripts</code>), permission scripts.view to look; scripts.edit to write and test, scripts.publish to publish and retire, scripts.run to run on the companies, tenants.database to choose test databases</p>
+  <p>Every company has its own database. A change to those databases (a new table, column or procedure) is a <strong>company script</strong>. Instead of running it by hand in each database, it is tried once on a test database, published, and then run on all the companies from this screen. Each company database keeps a list of the scripts it has (its <strong>schema history</strong>), so a script never runs twice on the same database.</p>
+  <ol class="steps">
+    <li><strong>First time on a server</strong>: after the API is deployed, open Company scripts. <strong>Files shipped with this version</strong> lists the scripts that came with the API; press <strong>Import</strong>. Scripts up to 53 come in as Published (every company already has them); 54 (Schema history) and later come in as Drafts.</li>
+    <li><strong>Test databases</strong> (bottom of the page): find a company by name or code and press <strong>Use for tests</strong> (asks for the e-mailed code). Use a company that is a copy of a real one, never a live customer. <strong>Not a test database</strong> removes it.</li>
+    <li><strong>New script</strong>: the number is filled in (one more than the last); type the title and the key follows it. Write the script: it must be safe to run twice (IF OBJECT_ID … IS NULL, IF COL_LENGTH … IS NULL) and only add. <strong>Save draft</strong>. The script is refused if it chooses a database (USE), names another database or the main database, creates or drops a database, or touches the server (logins, settings, xp_cmdshell, linked servers).</li>
+    <li><strong>1. Test run</strong>: choose the test database and press <strong>Test run</strong>. The run page shows the result. If it failed, the message says which batch and why; change the draft, save, and test again.</li>
+    <li><strong>2. Publish</strong> (open once the saved text succeeded on a test database; asks for the code). A published script cannot be changed: a fix is a new script with the next number. From now on every new company database gets it when it is built.</li>
+    <li><strong>Run on the companies</strong> (published scripts): the list shows every company with a database; filter by partner, application, plan or name; <strong>Only those without it</strong> is ticked. Tick companies and <strong>Run on the chosen</strong>, or <strong>Run on every company without it</strong>. <strong>Stop after the first failure</strong> is on by default. Asks for the code.</li>
+    <li><strong>The run page</strong> updates every two seconds: each company with Waiting, Running, Succeeded, Failed (with the error) or Skipped (it had the script already). Four databases run at a time. <strong>Stop</strong> lets the ones already started finish and starts no more.</li>
+    <li>A database where another version of the script ran is refused, never run again. A database without a schema history takes only 54 (Schema history) first.</li>
+    <li><strong>Retire</strong> (published scripts, asks for the code, with a reason): it is not run anywhere again and new company databases do not get it.</li>
+    <li>The list shows each script with its status, how many companies have it and how many are waiting, and its last run. Every save, test, publish, run, stop and test-database change is in the Audit log.</li>
+  </ol>
+  <div class="note">Runs keep going if the API restarts: another start of the API takes a run over after two minutes and goes on with the databases not done. A company whose database is still being built, or is being deleted, is not in the list.</div>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Import on a fresh server: 10 to 53 are Published, 54 is a Draft; Import again imports nothing.</li>
+    <li>Mark a test company, Test run 54 on it: Succeeded; Publish opens. Publish asks for the code.</li>
+    <li>Run 54 on every company without it: each company Succeeded; run it again: nothing to run ("Every company database has this script already").</li>
+    <li>A new script with <code>USE OtherDb</code> or <code>OtherDb.dbo.Customers</code> is refused on Save.</li>
+    <li>A script with an error: the test run is Failed with "Batch 1 of 1: …"; Publish stays closed.</li>
+    <li>Create a new tenant after publishing a script: its database has every published script (its schema history lists them) and the script's "have it" count goes up by one.</li>
+    <li>A platform user without scripts.run sees the list and the scripts but no Run panel.</li>
+  </ul></div>
+</section>
+
 <section id="pc-flags" data-app="Platform console">
-  <h2>77. Platform console: feature flags</h2>
+  <h2>78. Platform console: feature flags</h2>
   <p class="where">Platform console › Platform › Feature flags (<code>/platform/flags</code>), permission settings.manage</p>
   <p>A new feature ships switched off behind a flag. It is turned on for a test tenant, then a few tenants, then everyone.</p>
   <ol class="steps">
@@ -1720,7 +1750,7 @@
 </section>
 
 <section id="pc-docs" data-app="Platform console">
-  <h2>78. Platform console: documentation</h2>
+  <h2>79. Platform console: documentation</h2>
   <p class="where">Platform console › Documentation (<code>/platform/docs</code>), for every platform user</p>
   <ul>
     <li><strong>System workflow</strong> (this document): tabs at the top list the topics of one application (All, General, Operations, Sales, Supply Chain, CRM, Job Consultancy, Job Portal, Wallet, Platform console; the number is how many topics match).</li>
@@ -1736,7 +1766,7 @@
 </section>
 
 <section id="pc-keys" data-app="Platform console">
-  <h2>79. Platform: server keys and passwords</h2>
+  <h2>80. Platform: server keys and passwords</h2>
   <p class="where">On the API server, by the person who deploys it. Not a screen.</p>
   <p>The API needs a few secret values: the database connections, the key that signs company and customer logins (<strong>Jwt:Key</strong>), the key of the platform console logins (<strong>PlatformJwt:Key</strong>) and the key that encrypts the stored database and mail passwords (<strong>Tenant:SecretKey</strong>). They are <strong>never kept in git</strong>. The file <code>EncryptzAPI/appsettings.Example.json</code> lists every setting and what it is for.</p>
   <ol class="steps">
@@ -1758,7 +1788,7 @@
 <!-- ═══════════════════════════════ GENERAL ═══════════════════════════════ -->
 
 <section id="rules" data-app="General">
-  <h2>80. Rules every feature follows</h2>
+  <h2>81. Rules every feature follows</h2>
   <ul>
     <li><strong>Tenancy</strong>: every business row carries CompanyId (and ProjectId / LocationId in the company database). Every query filters on them; a user never sees another company's data.</li>
     <li><strong>Branches</strong>: data entered in a branch belongs to that branch; access to branches is per member.</li>
@@ -1771,7 +1801,7 @@
 </section>
 
 <section id="changelog" data-app="General">
-  <h2>81. Change log</h2>
+  <h2>82. Change log</h2>
   <table>
     <tr><th>Date</th><th>Change</th></tr>
     <tr><td>2026-12-05</td><td>First version: every module, the platform console (with the old Platform Admin moved into it) and the rules.</td></tr>
@@ -1809,6 +1839,7 @@
     <tr><td>2026-12-08</td><td>Subscriptions (needs main script 47): tenants get plans with trial, paid and grace periods, user licenses and branch limits; new console screens Subscriptions (tenant detail with plans, users, billing state, partner, timeline), Create tenant (with the owner's e-mailed invitation) and Feature flags. Companies see Users &amp; Roles › Subscription. A partner's sign-up link is now /register?partner=CODE. Limits stay off until the platform setting SubscriptionEnforcement is set to 1, and then apply only to Managed tenants.</td></tr>
     <tr><td>2026-12-08</td><td>Platform console, billing: Dashboard (tiles with their tenants, by partner, application and plan), Extend a trial or paid period with a reason, Suspend / Reactivate a tenant with a reason its users see, Record payment with a GST invoice (CGST + SGST or IGST, own number series per financial year, printable), seller details, Upgrade requests. Company Subscription tab: Upgrade plan / Add users requests and the company's invoices. Needs main script 48.</td></tr>
     <tr><td>2026-12-08</td><td>Quotations: the list no longer shows superseded revisions (no Superseded tab; they are kept for history). The list and Previous / Next follow the quotation-number order; before, a revised quotation jumped out of order. Needs script 53.</td></tr>
+    <tr><td>2026-12-08</td><td>Platform console, Databases › Company scripts: company database changes are imported or written in the console, tested on a test database, published, and run on chosen companies or on every company without them (four at a time, stop after the first failure, results per company). Each company database keeps a schema history; new company databases get every published script. Needs main script 49 and company script 54.</td></tr>
   </table>
 </section>
 
