@@ -227,6 +227,7 @@ if (!app.Environment.IsDevelopment())
 
 // 🔥 VERY IMPORTANT ORDER (Most people do wrong)
 app.UseCors("CorsPolicy");     // 1️⃣ FIRST CORS
+app.UseMiddleware<ApiErrorMiddleware>();         // unhandled errors and slow requests → ApiErrorLog (MainDB 51), a reference for the caller
 app.UseMiddleware<DatabaseLimitMiddleware>();     // a limit refused by the database (user licenses) → 409 with its message
 app.UseAuthentication();       // 2️⃣ Auth
 app.UseRateLimiter();          // 2️⃣.2 after CORS so a 429 still carries the CORS headers, and after

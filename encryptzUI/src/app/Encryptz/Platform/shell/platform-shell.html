@@ -11,6 +11,13 @@
       </a>
     </div>
 
+    @if (canSeeAlerts()) {
+      <a class="ps-alerts" routerLink="/platform/health" [class.ps-alerts-critical]="alerts().critical > 0"
+         [attr.aria-label]="alerts().unread ? alerts().unread + ' new alerts' : 'Alerts'" title="Errors and alerts">
+        <span class="material-icons" aria-hidden="true">notifications</span>
+        @if (alerts().unread) { <span class="ps-alerts-count">{{ alerts().unread > 99 ? '99+' : alerts().unread }}</span> }
+      </a>
+    }
     <div class="ps-user">
       <span class="ps-avatar" aria-hidden="true">{{ initials() }}</span>
       <span class="ps-user-text">

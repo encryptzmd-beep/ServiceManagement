@@ -101,6 +101,15 @@ namespace EncryptzAPI.SrvInjection
             services.AddScoped<TenantDeleteRunner>();
             services.AddHostedService<TenantDeleteWorker>();
 
+            // errors, slow requests and alerts (SaaS Phase 7, MainDB 51)
+            services.AddSingleton<EncryptzBL.Common.Platform.ApiErrorQueue>();
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.IPlatformHealthService, EncryptzBL.Infrastructure.Platform.PlatformHealthService>();
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.IPlatformMonitorStore, EncryptzBL.Infrastructure.Platform.PlatformMonitorStore>();
+            services.AddSingleton<EncryptzBL.Infrastructure.Platform.IServerProbe, EncryptzBL.Infrastructure.Platform.SqlServerProbe>();
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.PlatformMonitor>();
+            services.AddHostedService<ApiErrorWriter>();
+            services.AddHostedService<PlatformMonitorWorker>();
+
             // On shutdown a running set-up is cancelled and then cleans up: it asks the main
             // database, drops its half-built database (up to about two minutes) and records
             // the failure. The default of 30 seconds would cut that off and leave the database.

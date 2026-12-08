@@ -1,6 +1,6 @@
 # SaaS Platform Plan
 
-Status: Phases 1 to 6 built, Phase 7 next · 2026-12-08
+Status: Phases 1 to 6 built, Phase 7 in progress · 2026-12-08
 
 This plan turns Platform Admin into the foundation for many products, plans and tenants:
 a separate platform login, product plans with trials, user licenses, sales partners,
@@ -400,6 +400,14 @@ If any step fails: stop, set `Status = DeleteFailed`, leave the database in plac
 - The platform side has a ticket queue with filters (tenant, partner, product, status), assignment to a platform user (`support.tickets`, new permission), replies and internal notes.
 - Notifications are in-app on both sides.
 - A ticket can grant support access in one click when the tenant admin raises it.
+
+### Status (2026-12-08): in progress, one commit per part
+- **Error and alert monitoring: built.** MainDB 51 (re-runnable; run after 50): `ApiErrorLog`, `PlatformAlerts` (one open alert per `AlertKey`), `PlatformAlertReads`, settings `ApiErrorRetentionDays` (30) and `AlertErrorSpike` (20 in 15 minutes, 0 = off), permission `health.view` (given to every holder of `settings.manage`).
+  - `ApiErrorMiddleware` (right after CORS) gives every request a correlation id (`X-Correlation-Id`, the caller's when safe), answers an unhandled error with HTTP 500, code `SERVER_ERROR` and the reference, and queues a row for a 500 or a request of 3 s or more (not `/hubs`). The path is kept without the query; ids become `{id}` in the endpoint; passwords, e-mail addresses and phone numbers are masked; no body is kept.
+  - `ApiErrorWriter` writes the queue (bounded at 5,000, drops when full) in batches as JSON; a database failure never reaches a request.
+  - `PlatformMonitorWorker` every 5 minutes: `sp_PlatformAlerts_Scan` (error spike; failed builds, script runs with failures and failed deletes, each raised once; a retried build or delete closes its alert) and a connection to every active database server (`ServerDown`, cleared when it answers). Purges old rows twice a day.
+  - Console: Platform › Errors and alerts (`/platform/health`) and the bell in the console header. Deviation: alerts go to `health.view` (a new, non-sensitive permission) rather than to `settings.manage` itself; the trend per hour/day is returned by the API but not drawn yet.
+- Next script numbers: MainDB 52, ProjectDB 55.
 
 ---
 

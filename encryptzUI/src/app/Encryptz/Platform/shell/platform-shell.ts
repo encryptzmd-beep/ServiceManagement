@@ -1,8 +1,9 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PlatformSessionService } from '../platform-session';
+import { PlatformConsoleApi } from '../platform-api';
 import { PlatformStepUpComponent } from '../step-up/platform-step-up';
 import { PlatformTab } from '../../Services/platform-nav-service';
 import { SECTION_PERMISSION } from '../admin/console-platform-admin';
@@ -72,6 +73,8 @@ export const PLATFORM_NAV: NavItem[] = [
   admin('settings', 'Settings', 'tune', 'Platform', 'Mail, links, limits and credits of the whole platform.'),
   { key: '/platform/flags', path: '/platform/flags', label: 'Feature flags', icon: 'flag', permission: 'settings.manage', group: 'Platform',
     about: 'Turn new features on tenant by tenant.' },
+  { key: '/platform/health', path: '/platform/health', label: 'Errors and alerts', icon: 'monitor_heart', permission: 'health.view', group: 'Platform',
+    about: 'Failing and slow requests by tenant and endpoint, and the alerts that need attention.' },
   { key: '/platform/users', path: '/platform/users', label: 'Platform users', icon: 'manage_accounts', permission: 'platformusers.manage', group: 'Platform',
     about: 'Add platform staff, choose what each one may do, and send invitations.' },
   { key: '/platform/audit', path: '/platform/audit', label: 'Audit log', icon: 'history', permission: 'audit.view', group: 'Platform',
@@ -117,6 +120,10 @@ export class PlatformShellComponent {
 
   menuOpen = signal(false);
   signingOut = signal(false);
+  private api = inject(PlatformConsoleApi);
+  /** Open alerts the user has not seen (health.view only); read on every page and every minute. */
+  readonly alerts = signal<{ unread: number; critical: number }>({ unread: 0, critical: 0 });
+  readonly canSeeAlerts = computed(() => { this.session.me(); return this.session.has('health.view'); });
 
   readonly nav = computed(() => {
     this.session.me();   // re-evaluate when the user changes
@@ -135,7 +142,18 @@ export class PlatformShellComponent {
 
   constructor() {
     this.router.events.pipe(filter(e => e instanceof NavigationEnd), takeUntilDestroyed())
-      .subscribe(() => this.menuOpen.set(false));
+      .subscribe(() => { this.menuOpen.set(false); this.readAlerts(); });
+    const timer = setInterval(() => this.readAlerts(), 60_000);
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+    effect(() => { if (this.canSeeAlerts()) this.readAlerts(); });
+  }
+
+  readAlerts(): void {
+    if (!this.canSeeAlerts()) return;
+    this.api.unreadAlerts().subscribe({
+      next: res => { if (res.success && res.data) this.alerts.set({ unread: res.data.unread, critical: res.data.critical ?? 0 }); },
+      error: () => { /* the badge just stays as it is */ },
+    });
   }
 
   signOut(): void {

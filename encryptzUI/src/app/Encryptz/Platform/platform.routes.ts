@@ -153,6 +153,12 @@ export const PLATFORM_ROUTES: Routes = [
         title: 'Maintenance and backups',
       },
       {
+        path: 'health',
+        loadComponent: () => import('./health/platform-health').then(m => m.PlatformHealthComponent),
+        canActivate: [platformPermissionGuard('health.view')],
+        title: 'Errors and alerts',
+      },
+      {
         path: 'ads',
         loadComponent: () => import('./notices/platform-ads').then(m => m.PlatformAdsComponent),
         canActivate: [platformPermissionGuard('ads.manage')],

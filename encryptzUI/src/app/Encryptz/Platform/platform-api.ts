@@ -392,6 +392,36 @@ export class PlatformConsoleApi {
   saveAds(frameUrl: string): Observable<ApiResult<number>> {
     return this.http.post<ApiResult<number>>(`${PLATFORM_API}/ads`, { frameUrl });
   }
+
+  // ── Errors and alerts (Phase 7) ──
+
+  errorSummary(days: 1 | 7): Observable<ApiResult<ApiErrorSummary>> {
+    return this.http.get<ApiResult<ApiErrorSummary>>(`${PLATFORM_API}/health/errors/summary`, { params: { days } });
+  }
+
+  errors(query: ApiErrorQuery): Observable<ApiResult<ApiErrorRow[]>> {
+    let params = new HttpParams();
+    for (const [key, value] of Object.entries(query)) {
+      if (value !== null && value !== undefined && value !== '') params = params.set(key, String(value));
+    }
+    return this.http.get<ApiResult<ApiErrorRow[]>>(`${PLATFORM_API}/health/errors`, { params });
+  }
+
+  alerts(all: boolean): Observable<ApiResult<PlatformAlert[]>> {
+    return this.http.get<ApiResult<PlatformAlert[]>>(`${PLATFORM_API}/health/alerts`, { params: { all } });
+  }
+
+  unreadAlerts(): Observable<ApiResult<AlertCount>> {
+    return this.http.get<ApiResult<AlertCount>>(`${PLATFORM_API}/health/alerts/unread`);
+  }
+
+  markAlertsRead(alertId: number | null): Observable<ApiResult<AlertCount>> {
+    return this.http.post<ApiResult<AlertCount>>(`${PLATFORM_API}/health/alerts/read`, { alertId });
+  }
+
+  resolveAlert(alertId: number, note: string): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/health/alerts/${alertId}/resolve`, { note });
+  }
 }
 
 function filterParams(filter: DashboardFilter): HttpParams {
@@ -780,3 +810,31 @@ export interface MaintenanceInfo {
 
 export interface AdPlanRow { planId: number; planName: string; moduleName: string; tenants: number; }
 export interface AdsInfo { frameUrl: string; allowedOrigin: string; plans: AdPlanRow[]; }
+
+// ── Phase 7: errors, slow requests and alerts ──
+
+export interface ApiErrorSummary {
+  days: number;
+  totals: { errors: number; slow: number; tenants: number; lastAt: string | null };
+  tenants: { companyId: number | null; companyName: string; companyCode: string | null; errors: number; slow: number; lastAt: string }[];
+  endpoints: { method: string; endpoint: string; errors: number; slow: number; avgMs: number; maxMs: number; lastAt: string }[];
+  buckets: { bucket: string; errors: number; slow: number }[];
+}
+
+export interface ApiErrorRow {
+  errorId: number; at: string; kind: 'Error' | 'Slow'; statusCode: number; method: string; path: string; endpoint: string;
+  companyId: number | null; companyName: string | null; companyCode: string | null; userId: number | null; platformUserId: number | null;
+  correlationId: string; durationMs: number; errorType: string | null; message: string | null;
+}
+
+export interface ApiErrorQuery {
+  days: 1 | 7 | 30; kind?: 'Error' | 'Slow' | ''; companyId?: number | null; endpoint?: string; search?: string; beforeId?: number | null; take?: number;
+}
+
+export interface PlatformAlert {
+  alertId: number; alertKey: string; kind: string; severity: 'Warning' | 'Critical'; title: string; body: string; link: string;
+  companyId: number | null; companyName: string | null; raisedAt: string; lastSeenAt: string; occurrences: number;
+  resolvedAt: string | null; resolveNote: string | null; resolvedByName: string | null; isRead: boolean;
+}
+
+export interface AlertCount { unread: number; critical: number | null; }

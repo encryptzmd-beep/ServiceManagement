@@ -148,7 +148,8 @@ namespace EncryptzTests
                 "PlatformOperationsController", "PlatformBillingController", // the platform console: dashboard, payments, invoices
                 "CompanyBillingController", // the company's own invoices and upgrade requests (any application)
                 "PlatformScriptsController", // the platform console: company database scripts
-                "PlatformTenantDeleteController", "PlatformBroadcastsController", "PlatformMaintenanceController", "PlatformAdsController" // the platform console: delete, broadcasts, maintenance, ads
+                "PlatformTenantDeleteController", "PlatformBroadcastsController", "PlatformMaintenanceController", "PlatformAdsController", // the platform console: delete, broadcasts, maintenance, ads
+                "PlatformHealthController" // the platform console: errors and alerts
             };
 
             var untagged = typeof(AuthController).Assembly.GetTypes()

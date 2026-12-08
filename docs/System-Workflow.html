@@ -168,6 +168,7 @@
     <li><a href="#pc-broadcasts">Platform console: broadcasts</a></li>
     <li><a href="#pc-maintenance">Platform console: maintenance and backups</a></li>
     <li><a href="#pc-ads">Platform console: ads</a></li>
+    <li><a href="#pc-health">Platform console: errors and alerts</a></li>
     <li><a href="#pc-docs">Platform console: documentation</a></li>
     <li><a href="#pc-keys">Platform: server keys and passwords</a></li>
     <li><a href="#rules">Rules every feature follows</a></li>
@@ -1503,6 +1504,7 @@
     <tr><td>Login ads</td><td>ads.manage</td><td>Slides on the sign-in pages: image (up to 2 MB), tag, headline, short text, button text and link (http:// or https://), show from / until, active, order. They show only in the slide area and never block the form.</td></tr>
     <tr><td>Database servers</td><td>dbservers.manage</td><td>SQL Servers on which company databases are created; one is the default for new companies. "Connected. This login can create databases" when the test passes.</td></tr>
     <tr><td>Settings</td><td>settings.manage</td><td>Public URL, mail server (SMTP; for Gmail an app password, stored encrypted and never shown again), companies a user may create, welcome and referral credits, lookup source database (leave empty).</td></tr>
+    <tr><td>Errors and alerts</td><td>health.view</td><td>Alerts that need attention (the bell at the top of the console counts the new ones), and the requests that failed or were slow. See "Errors and alerts".</td></tr>
     <tr><td>Platform users</td><td>platformusers.manage</td><td>Staff of the console and their permissions; old Platform Admin administrators were copied in with the same e-mail and password.</td></tr>
     <tr><td>Audit log</td><td>audit.view</td><td>Everything done in the console.</td></tr>
     <tr><td>Documentation</td><td>any platform user</td><td>This document and the database schema.</td></tr>
@@ -1834,8 +1836,27 @@
   </ul></div>
 </section>
 
+<section id="pc-health" data-app="Platform console">
+  <h2>83. Platform console: errors and alerts</h2>
+  <p class="where">Platform console › Platform › Errors and alerts (<code>/platform/health</code>), permission health.view (given to everyone who had settings.manage)</p>
+  <p>When something goes wrong for a user, the screen shows "Something went wrong on our side … tell support the reference …". That reference finds the request here.</p>
+  <ol class="steps">
+    <li>The <strong>bell</strong> at the top of the console shows how many open alerts you have not seen (red when one is critical). It is read on every page and every minute.</li>
+    <li><strong>Alerts</strong> are raised every 5 minutes for: many errors (20 or more in 15 minutes), a company database build that failed, a script run where some companies failed, a tenant delete that failed, and a database server that does not answer (this one closes by itself when the server answers again). A build or delete that is retried and works closes its alert by itself.</li>
+    <li><strong>Open</strong> goes to the tenant, the script run or the servers. <strong>Close</strong> (with an optional note) once it is dealt with; it is in the Audit log. <strong>Mark all as seen</strong> clears the bell. <strong>All</strong> also shows closed alerts.</li>
+    <li><strong>Errors and slow requests</strong>: the last 24 hours or 7 days. Tiles: errors, slow requests (3 seconds or more), tenants with errors. <strong>By tenant</strong> and <strong>By endpoint</strong>: click one to see only its requests.</li>
+    <li><strong>Requests</strong>: the latest first; search by the reference a user gave, a path or a message; click a row for its reference, endpoint, error and message. Passwords, e-mail addresses and phone numbers are masked; nothing of the request body is kept. Rows older than 30 days are removed.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Stop a database server (or give a wrong password in Database servers): within 5 minutes a critical alert "Database server … cannot be reached" shows and the bell counts it; start it again: the alert closes by itself.</li>
+    <li>A request that fails with a server error shows the user a reference; searching that reference finds the row, with the tenant and the endpoint.</li>
+    <li>A platform user without health.view has no bell and no Errors and alerts in the sidebar.</li>
+    <li>On a 390px phone the tiles show two per row and the tables scroll sideways.</li>
+  </ul></div>
+</section>
+
 <section id="pc-docs" data-app="Platform console">
-  <h2>83. Platform console: documentation</h2>
+  <h2>84. Platform console: documentation</h2>
   <p class="where">Platform console › Documentation (<code>/platform/docs</code>), for every platform user</p>
   <ul>
     <li><strong>System workflow</strong> (this document): tabs at the top list the topics of one application (All, General, Operations, Sales, Supply Chain, CRM, Job Consultancy, Job Portal, Wallet, Platform console; the number is how many topics match).</li>
@@ -1851,7 +1872,7 @@
 </section>
 
 <section id="pc-keys" data-app="Platform console">
-  <h2>84. Platform: server keys and passwords</h2>
+  <h2>85. Platform: server keys and passwords</h2>
   <p class="where">On the API server, by the person who deploys it. Not a screen.</p>
   <p>The API needs a few secret values: the database connections, the key that signs company and customer logins (<strong>Jwt:Key</strong>), the key of the platform console logins (<strong>PlatformJwt:Key</strong>) and the key that encrypts the stored database and mail passwords (<strong>Tenant:SecretKey</strong>). They are <strong>never kept in git</strong>. The file <code>EncryptzAPI/appsettings.Example.json</code> lists every setting and what it is for.</p>
   <ol class="steps">
@@ -1873,7 +1894,7 @@
 <!-- ═══════════════════════════════ GENERAL ═══════════════════════════════ -->
 
 <section id="rules" data-app="General">
-  <h2>85. Rules every feature follows</h2>
+  <h2>86. Rules every feature follows</h2>
   <ul>
     <li><strong>Tenancy</strong>: every business row carries CompanyId (and ProjectId / LocationId in the company database). Every query filters on them; a user never sees another company's data.</li>
     <li><strong>Branches</strong>: data entered in a branch belongs to that branch; access to branches is per member.</li>
@@ -1886,7 +1907,7 @@
 </section>
 
 <section id="changelog" data-app="General">
-  <h2>86. Change log</h2>
+  <h2>87. Change log</h2>
   <table>
     <tr><th>Date</th><th>Change</th></tr>
     <tr><td>2026-12-05</td><td>First version: every module, the platform console (with the old Platform Admin moved into it) and the rules.</td></tr>
@@ -1926,6 +1947,7 @@
     <tr><td>2026-12-08</td><td>Quotations: the list no longer shows superseded revisions (no Superseded tab; they are kept for history). The list and Previous / Next follow the quotation-number order; before, a revised quotation jumped out of order. Needs script 53.</td></tr>
     <tr><td>2026-12-08</td><td>Platform console, Databases › Company scripts: company database changes are imported or written in the console, tested on a test database, published, and run on chosen companies or on every company without them (four at a time, stop after the first failure, results per company). Each company database keeps a schema history; new company databases get every published script. Needs main script 49 and company script 54.</td></tr>
     <tr><td>2026-12-08</td><td>Platform console, Notices: Broadcasts (messages in the bell and as banners on the company pages), read-only Maintenance for every tenant or chosen ones (reading works, saving is paused, nobody is signed out), the backup folder and how long backups are kept, and Ads for free plans with ads (off until the ads address is set). Subscriptions › a tenant: Delete (a checked backup first, then the database is removed; a failure keeps the database). Needs main script 50.</td></tr>
+    <tr><td>2026-12-08</td><td>Platform console, Errors and alerts: every server error and every request slower than 3 seconds is recorded with the tenant and a reference the user sees; alerts for many errors, failed database builds, script runs and deletes, and database servers that do not answer, with a bell at the top of the console. New permission health.view. Needs main script 51.</td></tr>
   </table>
 </section>
 
