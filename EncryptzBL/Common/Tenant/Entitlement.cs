@@ -30,6 +30,8 @@ namespace EncryptzBL.Common.Tenant
             = new Dictionary<string, IReadOnlyDictionary<string, int>>();
         public IReadOnlySet<string> Flags { get; init; } = new HashSet<string>();
         public IReadOnlySet<int> AdminUserIds { get; init; } = new HashSet<int>();
+        /// <summary>Why a platform user suspended the company (MainDB 48); shown to its users.</summary>
+        public string? SuspendReason { get; init; }
 
         /// <summary>Its plans are enforced right now.</summary>
         public bool Limited => Enforced && BillingState == "Managed";
@@ -102,6 +104,7 @@ namespace EncryptzBL.Common.Tenant
                 ShowAds = Convert.ToBoolean(c["ShowAds"]),
                 PurchasedUsers = NInt(c["PurchasedUsers"]) ?? 0,
                 LicensesValidUntil = NDate(c["LicensesValidUntil"]),
+                SuspendReason = c.Table.Columns.Contains("SuspendReason") && c["SuspendReason"] != DBNull.Value ? c["SuspendReason"].ToString() : null,
                 Plans = plans,
                 Features = features,
                 Flags = new HashSet<string>(T(3).AsEnumerable().Where(r => Convert.ToBoolean(r["IsOn"])).Select(r => r["FlagKey"].ToString() ?? ""),
@@ -239,7 +242,7 @@ namespace EncryptzBL.Common.Tenant
             if (s == null || IsAlwaysOpen(path)) return null;
 
             if (s.IsBlockedStatus)
-                return (SuspendedCode, "This company's account is suspended. Please contact Encryptz.");
+                return (SuspendedCode, Platform.BillingRules.SuspendedMessage(s.SuspendReason));
 
             if (s.OverUserLimit && mainUserId > 0 && !s.AdminUserIds.Contains(mainUserId))
                 return (UserLimitCode, $"Your company has more active users ({s.UsedUsers}) than user licenses ({s.LicensedUsers}). "

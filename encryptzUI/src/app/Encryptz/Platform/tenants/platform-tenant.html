@@ -19,6 +19,12 @@
       </div>
     </header>
 
+    @if (d.company.status === 'Suspended') {
+      <p class="td-error" role="status">Suspended@if (ops()?.billing?.suspendReason; as why) { ({{ why }}) }. Nobody of this tenant can work until it is reactivated.</p>
+    }
+    @if (openRequests().length) {
+      <p class="td-note">{{ openRequests().length === 1 ? 'An upgrade request is' : openRequests().length + ' upgrade requests are' }} waiting: see Upgrade requests below.</p>
+    }
     @if (!d.company.enforced) {
       <p class="td-note">Subscriptions are not enforced yet (setting SubscriptionEnforcement is off): plans and users are recorded, nothing is limited and nothing ends.</p>
     } @else if (d.company.billingState === 'Unassigned') {
@@ -53,10 +59,13 @@
                     <small [class.td-soon]="(left(s) ?? 99) <= 7">{{ left(s) }} {{ left(s) === 1 ? 'day' : 'days' }} left</small>
                   } @else { <span class="td-muted">no end date</span> }
                 </div>
-                @if (canChange()) {
+                @if (canChange() || canExtendSub(s)) {
                   <div class="td-sub-actions">
-                    <button class="td-btn" type="button" (click)="openPlan(s)">Change</button>
-                    <button class="td-btn td-danger" type="button" (click)="openCancel(s)">Take away</button>
+                    @if (canExtendSub(s)) { <button class="td-btn" type="button" (click)="openExtend(s)">Extend</button> }
+                    @if (canChange()) {
+                      <button class="td-btn" type="button" (click)="openPlan(s)">Change</button>
+                      <button class="td-btn td-danger" type="button" (click)="openCancel(s)">Take away</button>
+                    }
                   </div>
                 }
               </li>
@@ -113,6 +122,59 @@
           </ul>
         } @else { <p class="td-muted">Never changed.</p> }
       </article>
+
+      <article class="td-card">
+        <header>
+          <h2>Status</h2>
+          @if (canSuspend()) {
+            <button class="td-btn" [class.td-danger]="d.company.status !== 'Suspended'" type="button" (click)="openStatus()">
+              {{ d.company.status === 'Suspended' ? 'Reactivate' : 'Suspend' }}</button>
+          }
+        </header>
+        <p class="td-big">{{ d.company.status }}</p>
+        @if (ops()?.statusHistory?.length) {
+          <ul class="td-hist">
+            @for (h of ops()!.statusHistory; track $index) {
+              <li><strong>{{ h.oldStatus }} → {{ h.newStatus }}</strong>
+                <span>{{ date(h.createdAt) }} · {{ h.byName || '—' }} · {{ h.reason }}</span></li>
+            }
+          </ul>
+        } @else { <p class="td-muted">Never suspended.</p> }
+      </article>
+
+      @if (canInvoices()) {
+        <article class="td-card">
+          <header>
+            <h2>Payments</h2>
+            @if (canPay()) { <a class="td-btn" [routerLink]="['/platform/tenants', companyId(), 'payment']">Record payment</a> }
+          </header>
+          @if (invoices().length === 0) {
+            <p class="td-muted">No payment recorded yet.</p>
+          } @else {
+            <ul class="td-hist">
+              @for (i of invoices(); track i.invoiceId) {
+                <li><strong><a [routerLink]="['/platform/invoice', i.invoiceId]">{{ i.invoiceNo }}</a> · ₹{{ i.total }}</strong>
+                  <span>{{ date(i.paidOn) }} · {{ mode(i.mode) }}@if (i.reference) { · {{ i.reference }} }</span></li>
+              }
+            </ul>
+          }
+        </article>
+      }
+
+      @if (ops()?.upgradeRequests?.length) {
+        <article class="td-card">
+          <header><h2>Upgrade requests</h2><a class="td-btn" routerLink="/platform/upgrade-requests">All requests</a></header>
+          <ul class="td-hist">
+            @for (r of ops()!.upgradeRequests; track r.upgradeRequestId) {
+              <li><strong>{{ wanted(r) }} · {{ r.status }}</strong>
+                <span>{{ date(r.requestedAt) }}@if (r.requestedByName) { · {{ r.requestedByName }} }@if (r.note) { · {{ r.note }} }@if (r.closeNote) { · {{ r.closeNote }} }</span>
+                @if (r.status === 'Open' && canPay()) {
+                  <a class="td-link" [routerLink]="['/platform/tenants', companyId(), 'payment']" [queryParams]="{ request: r.upgradeRequestId }">Record its payment</a>
+                }</li>
+            }
+          </ul>
+        </article>
+      }
 
       @if (d.invites.length) {
         <article class="td-card">
@@ -287,6 +349,57 @@
           <footer><div>
             <button class="td-btn" type="button" (click)="close()" [disabled]="saving()">Cancel</button>
             <button class="td-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Confirm' }}</button>
+          </div></footer>
+        </form>
+      }
+      @case ('extend') {
+        <header>
+          <h2 id="td-form-title">Extend {{ $any(p).sub.moduleName }}</h2>
+          <button class="td-icon" type="button" (click)="close()" aria-label="Close"><span class="material-icons" aria-hidden="true">close</span></button>
+        </header>
+        <form (ngSubmit)="saveExtend()" novalidate>
+          <p class="td-muted">{{ $any(p).sub.planName }} · {{ label($any(p).sub) }}@if (ends($any(p).sub); as e) { until {{ e }} }.
+            @if ($any(p).sub.state === 'Grace') { It goes back to {{ $any(p).sub.periodEndsOn ? 'Active' : 'Trial' }} until the new day. }
+            No payment is recorded: to record one, use Record payment.</p>
+          <div class="td-field">
+            <label for="td-xdate">New end date</label>
+            <input id="td-xdate" name="newEndsOn" type="date" [min]="today" [ngModel]="$any(p).newEndsOn" (ngModelChange)="patch({ newEndsOn: $event })" />
+          </div>
+          <div class="td-sub-actions">
+            <button class="td-btn" type="button" (click)="extendBy(7)">+7 days</button>
+            <button class="td-btn" type="button" (click)="extendBy(15)">+15 days</button>
+            <button class="td-btn" type="button" (click)="extendBy(30)">+30 days</button>
+          </div>
+          <div class="td-field">
+            <label for="td-xreason">Reason</label>
+            <input id="td-xreason" name="reason" maxlength="400" [ngModel]="$any(p).reason" (ngModelChange)="patch({ reason: $event })" placeholder="Payment promised by 20 Dec" />
+          </div>
+          @if (formError()) { <p class="td-error" role="alert">{{ formError() }}</p> }
+          <footer><div>
+            <button class="td-btn" type="button" (click)="close()" [disabled]="saving()">Cancel</button>
+            <button class="td-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Extend' }}</button>
+          </div></footer>
+        </form>
+      }
+      @case ('status') {
+        <header>
+          <h2 id="td-form-title">{{ $any(p).suspend ? 'Suspend the tenant' : 'Reactivate the tenant' }}</h2>
+          <button class="td-icon" type="button" (click)="close()" aria-label="Close"><span class="material-icons" aria-hidden="true">close</span></button>
+        </header>
+        <form (ngSubmit)="saveStatus()" novalidate>
+          @if ($any(p).suspend) {
+            <p class="td-error">Nobody of this tenant can work until it is reactivated: they see the reason below. Its data is kept.</p>
+          } @else {
+            <p class="td-muted">The tenant's users can work again at once.</p>
+          }
+          <div class="td-field">
+            <label for="td-sreason">Reason</label>
+            <input id="td-sreason" name="reason" maxlength="400" [ngModel]="$any(p).reason" (ngModelChange)="patch({ reason: $event })" />
+          </div>
+          @if (formError()) { <p class="td-error" role="alert">{{ formError() }}</p> }
+          <footer><div>
+            <button class="td-btn" type="button" (click)="close()" [disabled]="saving()">Cancel</button>
+            <button class="td-primary" [class.td-red]="$any(p).suspend" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : ($any(p).suspend ? 'Suspend' : 'Reactivate') }}</button>
           </div></footer>
         </form>
       }

@@ -131,3 +131,8 @@
   .td-row2 { grid-template-columns: 1fr; }
   .td-time > li { grid-template-columns: 1fr; gap: 2px; }
 }
+
+// links styled as buttons (Record payment, All requests)
+a.td-btn { text-decoration: none; }
+.td-sub-actions { flex-wrap: wrap; }
+.td-hist a { color: c.$navy; }

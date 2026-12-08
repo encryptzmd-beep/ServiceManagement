@@ -1,0 +1,117 @@
+<section class="bl">
+  <header class="bl-head">
+    <div>
+      <h1>Payments and invoices</h1>
+      <p>Every payment recorded for a tenant, with its GST invoice. Record a payment from the tenant's page.</p>
+    </div>
+    @if (canSettings()) {
+      <div class="bl-head-actions">
+        <button class="bl-btn" type="button" (click)="openProfile()" [disabled]="!profile()">
+          <span class="material-icons" aria-hidden="true">storefront</span> Seller details
+        </button>
+      </div>
+    }
+  </header>
+
+  @if (profileMissing()) {
+    <p class="bl-warn">The seller details (name, GSTIN, address) are not filled in yet: no payment can be recorded until they are.
+      @if (canSettings()) { <button class="bl-link" type="button" (click)="openProfile()">Fill them in</button> }</p>
+  } @else if (profile(); as p) {
+    <p class="bl-muted">Invoices are issued by {{ p.sellerName }} (GSTIN {{ p.sellerGstin }}), SAC {{ p.sacCode }}, numbered {{ p.invoicePrefix }}/yyyy/00001 per financial year.</p>
+  }
+
+  <div class="bl-tools">
+    <div class="bl-field grow">
+      <label for="iv-search">Search</label>
+      <input id="iv-search" type="search" placeholder="Tenant, invoice number or reference" [ngModel]="search()" (ngModelChange)="onSearch($event)" />
+    </div>
+    <div class="bl-field">
+      <label for="iv-from">From</label>
+      <input id="iv-from" type="date" [ngModel]="from()" (ngModelChange)="onDates($event, to())" />
+    </div>
+    <div class="bl-field">
+      <label for="iv-to">To</label>
+      <input id="iv-to" type="date" [ngModel]="to()" (ngModelChange)="onDates(from(), $event)" />
+    </div>
+  </div>
+
+  @if (error()) { <p class="bl-error" role="alert">{{ error() }} <button class="bl-link" type="button" (click)="load()">Try again</button></p> }
+
+  @if (!loading() && rows().length === 0 && !error()) {
+    <p class="bl-muted">No invoice yet.</p>
+  } @else {
+    <div class="bl-table-wrap">
+      <table class="bl-table">
+        <thead>
+          <tr><th>Invoice</th><th>Tenant</th><th>Paid</th><th class="n">Taxable (₹)</th><th class="n">GST (₹)</th><th class="n">Total (₹)</th></tr>
+        </thead>
+        <tbody>
+          @for (r of rows(); track r.invoiceId) {
+            <tr>
+              <td><a [routerLink]="['/platform/invoice', r.invoiceId]">{{ r.invoiceNo }}</a><small>{{ date(r.invoiceDate) }}</small></td>
+              <td><a [routerLink]="['/platform/tenants', r.companyId]">{{ r.companyName }}</a><small>{{ r.companyCode }} · {{ r.partnerName }}</small></td>
+              <td>{{ mode(r.mode) }}<small>{{ date(r.paidOn) }}@if (r.reference) { · {{ r.reference }} }@if (r.recordedByName) { · by {{ r.recordedByName }} }</small></td>
+              <td class="n">{{ r.taxable | number: '1.2-2' }}</td>
+              <td class="n">{{ r.gst | number: '1.2-2' }}</td>
+              <td class="n"><strong>{{ r.total | number: '1.2-2' }}</strong></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  @if (loading()) { <p class="bl-muted">Loading…</p> }
+  @if (more() && !loading()) { <p><button class="bl-btn" type="button" (click)="load(true)">Show more</button></p> }
+</section>
+
+@if (form(); as f) {
+  <div class="bl-backdrop" (click)="close()"></div>
+  <aside class="bl-panel" role="dialog" aria-modal="true" aria-labelledby="iv-form-title" (keydown.escape)="close()">
+    <header>
+      <h2 id="iv-form-title">Seller details</h2>
+      <button class="bl-icon" type="button" (click)="close()" aria-label="Close"><span class="material-icons" aria-hidden="true">close</span></button>
+    </header>
+    <p class="bl-muted">Printed on every new invoice. Invoices already issued keep the details they were issued with.</p>
+    <form (ngSubmit)="saveProfile()" novalidate class="bl-grid">
+      <div class="bl-field wide">
+        <label for="sp-name">Name</label>
+        <input id="sp-name" name="sellerName" maxlength="200" [ngModel]="f.sellerName" (ngModelChange)="patch({ sellerName: $event })" />
+      </div>
+      <div class="bl-field">
+        <label for="sp-gstin">GSTIN</label>
+        <input id="sp-gstin" name="sellerGstin" maxlength="15" autocapitalize="characters" [ngModel]="f.sellerGstin" (ngModelChange)="patch({ sellerGstin: $event })" />
+      </div>
+      <div class="bl-field">
+        <label for="sp-state">State</label>
+        <select id="sp-state" name="sellerStateCode" [ngModel]="f.sellerStateCode" (ngModelChange)="patch({ sellerStateCode: $event })">
+          @for (s of states; track s.code) { <option [ngValue]="s.code">{{ s.code }} {{ s.name }}</option> }
+        </select>
+      </div>
+      <div class="bl-field wide">
+        <label for="sp-address">Address</label>
+        <textarea id="sp-address" name="sellerAddress" rows="3" maxlength="400" [ngModel]="f.sellerAddress" (ngModelChange)="patch({ sellerAddress: $event })"></textarea>
+      </div>
+      <div class="bl-field">
+        <label for="sp-email">E-mail <span class="bl-muted">(optional)</span></label>
+        <input id="sp-email" name="sellerEmail" type="email" maxlength="256" [ngModel]="f.sellerEmail" (ngModelChange)="patch({ sellerEmail: $event })" />
+      </div>
+      <div class="bl-field">
+        <label for="sp-phone">Phone <span class="bl-muted">(optional)</span></label>
+        <input id="sp-phone" name="sellerPhone" maxlength="20" [ngModel]="f.sellerPhone" (ngModelChange)="patch({ sellerPhone: $event })" />
+      </div>
+      <div class="bl-field">
+        <label for="sp-sac">SAC code</label>
+        <input id="sp-sac" name="sacCode" maxlength="8" inputmode="numeric" [ngModel]="f.sacCode" (ngModelChange)="patch({ sacCode: $event })" />
+      </div>
+      <div class="bl-field">
+        <label for="sp-prefix">Invoice prefix</label>
+        <input id="sp-prefix" name="invoicePrefix" maxlength="4" autocapitalize="characters" [ngModel]="f.invoicePrefix" (ngModelChange)="patch({ invoicePrefix: $event })" />
+      </div>
+      @if (formError()) { <p class="bl-error wide" role="alert">{{ formError() }}</p> }
+      <footer class="wide">
+        <button class="bl-btn" type="button" (click)="close()" [disabled]="saving()">Cancel</button>
+        <button class="bl-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+      </footer>
+    </form>
+  </aside>
+}

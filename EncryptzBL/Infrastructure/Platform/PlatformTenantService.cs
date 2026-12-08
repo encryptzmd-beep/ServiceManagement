@@ -83,7 +83,9 @@ namespace EncryptzBL.Infrastructure.Platform
                 Products = T(0).ToList<CatalogueProduct>().Where(p => p.IsActive).ToList(),
                 Plans = T(1).ToList<CataloguePlan>().Where(p => p.IsActive).ToList(),
                 Partners = partners,
-                Servers = servers.Where(s => s.IsActive).ToList()
+                Servers = servers.Where(s => s.IsActive).ToList(),
+                Prices = T(2).ToList<CataloguePrice>(),
+                LicensePrices = await GetListAsync<UserLicensePriceRow>("sp_UserLicensePrice_List")
             });
         }
 

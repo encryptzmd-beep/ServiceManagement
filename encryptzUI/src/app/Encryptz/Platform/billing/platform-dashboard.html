@@ -1,0 +1,86 @@
+<section class="bl">
+  <header class="bl-head">
+    <div>
+      <h1>Dashboard</h1>
+      <p>Tenants that need attention, and the money received this month. Choose a tile to see its tenants.</p>
+    </div>
+    <div class="bl-head-actions">
+      <button class="bl-btn" type="button" (click)="load()" [disabled]="loading()">
+        <span class="material-icons" aria-hidden="true">refresh</span> Refresh
+      </button>
+    </div>
+  </header>
+
+  <div class="bl-tools">
+    <div class="bl-field grow">
+      <label for="db-partner">Partner</label>
+      <select id="db-partner" [ngModel]="filter().partnerId" (ngModelChange)="setFilter({ partnerId: $event })">
+        <option [ngValue]="null">All partners</option>
+        @for (p of options()?.partners ?? []; track p.partnerId) { <option [ngValue]="p.partnerId">{{ p.partnerName }}</option> }
+      </select>
+    </div>
+    <div class="bl-field grow">
+      <label for="db-module">Application</label>
+      <select id="db-module" [ngModel]="filter().moduleId" (ngModelChange)="setFilter({ moduleId: $event })">
+        <option [ngValue]="null">All applications</option>
+        @for (m of options()?.products ?? []; track m.moduleId) { <option [ngValue]="m.moduleId">{{ m.moduleName }}</option> }
+      </select>
+    </div>
+    <div class="bl-field grow">
+      <label for="db-plan">Plan</label>
+      <select id="db-plan" [ngModel]="filter().planId" (ngModelChange)="setFilter({ planId: $event })">
+        <option [ngValue]="null">All plans</option>
+        @for (p of plans(); track p.planId) { <option [ngValue]="p.planId">{{ p.planName }}</option> }
+      </select>
+    </div>
+  </div>
+
+  @if (error()) { <p class="bl-error" role="alert">{{ error() }}</p> }
+
+  @if (counts(); as c) {
+    <p class="bl-received">Received this month (with GST): <strong>₹{{ c.receivedThisMonth | number: '1.2-2' }}</strong>
+      @if (canPay()) { · <a routerLink="/platform/invoices">Invoices</a> }</p>
+  }
+
+  <div class="bl-tiles">
+    @for (t of tiles; track t.key) {
+      <button type="button" class="bl-tile" [class.warn]="t.warn && count(t.key) > 0" [class.on]="tile() === t.key"
+              (click)="openTile(t.key)" [attr.aria-pressed]="tile() === t.key">
+        <strong>{{ loading() && !counts() ? '…' : count(t.key) }}</strong>
+        <span>{{ t.label }}</span>
+        <small>{{ t.help }}</small>
+      </button>
+    }
+  </div>
+
+  @if (tile()) {
+    <article class="bl-card">
+      <header>
+        <h2>{{ tileLabel() }} ({{ rows().length }}{{ rows().length === 500 ? '+' : '' }})</h2>
+        <button class="bl-btn" type="button" (click)="closeTile()">Close</button>
+      </header>
+      @if (listError()) { <p class="bl-error" role="alert">{{ listError() }}</p> }
+      @if (listLoading()) {
+        <p class="bl-muted">Loading…</p>
+      } @else if (rows().length === 0) {
+        <p class="bl-muted">No tenant here.</p>
+      } @else {
+        <ul class="bl-rows">
+          @for (r of rows(); track $index) {
+            <li>
+              <div class="bl-who">
+                <strong><a [routerLink]="['/platform/tenants', r.companyId]">{{ r.companyName }}</a></strong>
+                <span>{{ r.companyCode }} · {{ r.partnerName }}@if (r.moduleName) { · {{ r.moduleName }} }@if (r.planName) { ({{ r.planName }}) }</span>
+                @if (r.detail) { <span>{{ r.detail }}</span> }
+              </div>
+              <div class="bl-actions">
+                <span class="bl-badge">{{ r.state }}</span>
+                @if (r.endsOn) { <span class="bl-muted">until {{ date(r.endsOn) }}</span> }
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </article>
+  }
+</section>

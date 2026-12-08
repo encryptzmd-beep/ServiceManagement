@@ -20,8 +20,13 @@ namespace EncryptzAPI.Controllers
     public class PlatformTenantsController : ControllerBase
     {
         private readonly IPlatformTenantService _tenants;
+        private readonly IPlatformBillingService _billing;
 
-        public PlatformTenantsController(IPlatformTenantService tenants) => _tenants = tenants;
+        public PlatformTenantsController(IPlatformTenantService tenants, IPlatformBillingService billing)
+        {
+            _tenants = tenants;
+            _billing = billing;
+        }
 
         [HttpGet]
         public async Task<IActionResult> List([FromQuery] PlatformTenantQuery query) => Ok(await _tenants.List(query));
@@ -78,6 +83,22 @@ namespace EncryptzAPI.Controllers
         [HttpPost("create")]
         public async Task<IActionResult> Create([FromBody] CreateTenantRequest req)
             => Ok(await _tenants.Create(req, HttpContext.Caller()));
+
+        /// <summary>Status history, buyer details and upgrade requests of the tenant (Phase 4).</summary>
+        [HttpGet("{companyId:int}/operations")]
+        public async Task<IActionResult> Operations(int companyId) => Ok(await _billing.Operations(companyId));
+
+        [PlatformPermission("subscriptions.extend")]
+        [PlatformStepUp]
+        [HttpPost("{companyId:int}/subscriptions/extend")]
+        public async Task<IActionResult> Extend(int companyId, [FromBody] ExtendSubscriptionRequest req)
+            => Ok(await _billing.Extend(companyId, req, HttpContext.Caller()));
+
+        [PlatformPermission("tenants.suspend")]
+        [PlatformStepUp]
+        [HttpPost("{companyId:int}/status")]
+        public async Task<IActionResult> SetStatus(int companyId, [FromBody] SetTenantStatusRequest req)
+            => Ok(await _billing.SetStatus(companyId, req, HttpContext.Caller()));
 
         [PlatformPermission("tenants.create")]
         [HttpPost("{companyId:int}/owner-invite")]

@@ -3,9 +3,10 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import {
-  BILLING_CYCLES, BillingCycle, BillingState, PlatformConsoleApi, SetLicenses, SetSubscription, SubscriptionMode,
-  TenantDetail, TenantOptions, TenantSubscription, apiMessage,
+  BILLING_CYCLES, BillingCycle, BillingState, InvoiceRow, PlatformConsoleApi, SetLicenses, SetSubscription, SubscriptionMode,
+  TenantDetail, TenantOperations, TenantOptions, TenantSubscription, UpgradeRequest, apiMessage,
 } from '../platform-api';
+import { MODE_LABEL, extendProblem } from '../billing/billing-helpers';
 import { PlatformSessionService } from '../platform-session';
 import { PlatformStepUpService } from '../platform-step-up';
 import { ToastService } from '../../Services/toast-service';
@@ -18,7 +19,9 @@ type Panel =
   | { kind: 'cancel'; sub: TenantSubscription; reason: string }
   | (SetLicenses & { kind: 'licenses' })
   | { kind: 'billing'; billingState: BillingState; reason: string }
-  | { kind: 'partner'; partnerId: number; reason: string };
+  | { kind: 'partner'; partnerId: number; reason: string }
+  | { kind: 'extend'; sub: TenantSubscription; newEndsOn: string; reason: string }
+  | { kind: 'status'; suspend: boolean; reason: string };
 
 /**
  * One tenant (tenants.view): its applications and plans with their dates, users used and licensed,
@@ -42,6 +45,8 @@ export class PlatformTenantComponent implements OnInit {
 
   detail = signal<TenantDetail | null>(null);
   options = signal<TenantOptions | null>(null);
+  ops = signal<TenantOperations | null>(null);
+  invoices = signal<InvoiceRow[]>([]);
   loading = signal(true);
   error = signal('');
   panel = signal<Panel | null>(null);
@@ -55,6 +60,11 @@ export class PlatformTenantComponent implements OnInit {
   readonly canChange = computed(() => { this.session.me(); return this.session.has('subscriptions.change'); });
   readonly canEdit = computed(() => { this.session.me(); return this.session.has('tenants.edit'); });
   readonly canInvite = computed(() => { this.session.me(); return this.session.has('tenants.create'); });
+  readonly canExtend = computed(() => { this.session.me(); return this.session.has('subscriptions.extend'); });
+  readonly canSuspend = computed(() => { this.session.me(); return this.session.has('tenants.suspend'); });
+  readonly canInvoices = computed(() => { this.session.me(); return this.session.has('invoices.view'); });
+  readonly canPay = computed(() => this.canInvoices() && this.session.has('payments.record'));
+  readonly openRequests = computed(() => (this.ops()?.upgradeRequests ?? []).filter(r => r.status === 'Open'));
 
   readonly open = computed(() => (this.detail()?.subscriptions ?? []).filter(s => s.state !== 'Cancelled'));
   readonly closed = computed(() => (this.detail()?.subscriptions ?? []).filter(s => s.state === 'Cancelled'));
@@ -84,6 +94,10 @@ export class PlatformTenantComponent implements OnInit {
       },
       error: err => this.error.set(apiMessage(err, 'Could not load the tenant.')),
     });
+    this.api.tenantOperations(this.companyId()).subscribe({ next: res => { if (res.success) this.ops.set(res.data ?? null); } });
+    if (this.canInvoices()) {
+      this.api.invoices({ companyId: this.companyId(), take: 20 }).subscribe({ next: res => { if (res.success) this.invoices.set(res.data ?? []); } });
+    }
   }
 
   // ── display ──────────────────────────────────────────────────────
@@ -96,6 +110,11 @@ export class PlatformTenantComponent implements OnInit {
   over(): boolean { const c = this.detail()?.company; return !!c && c.licensedUsers !== null && c.usedUsers > c.licensedUsers; }
   plansOf(moduleId: number) { return (this.options()?.plans ?? []).filter(p => p.moduleId === moduleId); }
   cycleLabel(key: string): string { return this.cycles.find(c => c.key === key)?.label ?? key; }
+  canExtendSub(s: TenantSubscription): boolean { return this.canExtend() && ['Trial', 'Active', 'Grace'].includes(s.state); }
+  mode(m: string): string { return MODE_LABEL[m] ?? m; }
+  wanted(r: UpgradeRequest): string {
+    return r.kind === 'Users' ? `${r.wantedUsers} more ${r.wantedUsers === 1 ? 'user' : 'users'}` : `${r.moduleName}: ${r.wantedPlanName}`;
+  }
 
   timelineText(t: TenantDetail['timeline'][number]): string {
     if (t.kind === 'License') return `Extra users ${t.oldUsers ?? 0} → ${t.newUsers}` + (t.newEndsOn ? `, valid until ${isoDate(t.newEndsOn)}` : '');
@@ -223,6 +242,39 @@ export class PlatformTenantComponent implements OnInit {
       next: res => { this.toasts.flash(res.message || (res.success ? 'Sent.' : 'Could not send.'), res.success ? 'success' : 'error'); if (res.success) this.load(); },
       error: err => this.toasts.flash(apiMessage(err, 'Could not send.'), 'error'),
     });
+  }
+
+  openExtend(sub: TenantSubscription): void {
+    const current = endsOn(sub);
+    const from = current && current >= this.today ? current : this.today;
+    this.formError.set('');
+    this.panel.set({ kind: 'extend', sub, newEndsOn: addDays(from, sub.state === 'Trial' ? 7 : 30), reason: '' });
+  }
+
+  extendBy(days: number): void {
+    const p = this.panel() as Extract<Panel, { kind: 'extend' }>;
+    const current = endsOn(p.sub);
+    this.patch({ newEndsOn: addDays(current && current >= this.today ? current : this.today, days) });
+  }
+
+  saveExtend(): void {
+    const p = this.panel() as Extract<Panel, { kind: 'extend' }>;
+    const problem = extendProblem({ newEndsOn: p.newEndsOn, reason: p.reason }, endsOn(p.sub), p.sub.state === 'Grace', this.today);
+    if (problem) { this.formError.set(problem); return; }
+    this.send(() => this.api.extendSubscription(this.companyId(), {
+      subscriptionId: p.sub.subscriptionId, newEndsOn: p.newEndsOn, reason: p.reason.trim(), rowVer: p.sub.rowVer,
+    }));
+  }
+
+  openStatus(): void {
+    this.formError.set('');
+    this.panel.set({ kind: 'status', suspend: this.detail()!.company.status !== 'Suspended', reason: '' });
+  }
+
+  saveStatus(): void {
+    const p = this.panel() as Extract<Panel, { kind: 'status' }>;
+    if (!p.reason.trim()) { this.formError.set(p.suspend ? 'Give the reason: the users of the tenant see it.' : 'Give the reason.'); return; }
+    this.send(() => this.api.setTenantStatus(this.companyId(), { suspend: p.suspend, reason: p.reason.trim() }));
   }
 
   close(): void { if (!this.saving()) this.panel.set(null); }

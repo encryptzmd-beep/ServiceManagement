@@ -67,6 +67,14 @@ export const routes: Routes = [
     canActivate: [authGuard, companySelectedGuard],
     data: { title: 'Subscription', tab: 'subscription' },
   },
+  // one invoice of the company, to print (its administrators; the API gives only its own invoices)
+  {
+    path: 'company/invoices/:id',
+    loadComponent: () => import('./Encryptz/components/company-invoice-component/company-invoice-component')
+      .then(m => m.CompanyInvoiceComponent),
+    canActivate: [authGuard, companySelectedGuard],
+    data: { title: 'Invoice' },
+  },
   // the owner's invitation of a company made on the platform: opens signed out too (the page asks to sign in)
   {
     path: 'owner-invite',

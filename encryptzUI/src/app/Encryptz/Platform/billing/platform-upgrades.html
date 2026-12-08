@@ -1,0 +1,75 @@
+<section class="bl">
+  <header class="bl-head">
+    <div>
+      <h1>Upgrade requests</h1>
+      <p>Tenant administrators ask here for another plan or more users. Record the payment to fulfil a request.</p>
+    </div>
+  </header>
+
+  <div class="bl-tools">
+    <div class="bl-field">
+      <label for="ur-status">Show</label>
+      <select id="ur-status" [ngModel]="status()" (ngModelChange)="onStatus($event)">
+        <option value="Open">Open</option>
+        <option value="Done">Done</option>
+        <option value="Declined">Declined</option>
+        <option value="">All</option>
+      </select>
+    </div>
+  </div>
+
+  @if (error()) { <p class="bl-error" role="alert">{{ error() }} <button class="bl-link" type="button" (click)="load()">Try again</button></p> }
+
+  @if (loading()) {
+    <p class="bl-muted">Loading…</p>
+  } @else if (rows().length === 0) {
+    <p class="bl-muted">No request.</p>
+  } @else {
+    <ul class="bl-rows">
+      @for (r of rows(); track r.upgradeRequestId) {
+        <li>
+          <div class="bl-who">
+            <strong><a [routerLink]="['/platform/tenants', r.companyId]">{{ r.companyName }}</a> · {{ wanted(r) }}</strong>
+            <span>{{ r.companyCode }} · {{ r.partnerName }} · asked {{ date(r.requestedAt) }}@if (r.requestedByName) { by {{ r.requestedByName }} }@if (r.requestedByEmail) { ({{ r.requestedByEmail }}) }</span>
+            @if (r.note) { <span>“{{ r.note }}”</span> }
+            @if (r.closeNote) { <span>{{ r.status }} {{ date(r.closedAt) }}: {{ r.closeNote }}</span> }
+          </div>
+          <div class="bl-actions">
+            <span class="bl-badge" [class.ok]="r.status === 'Done'" [class.bad]="r.status === 'Declined'" [class.warn]="r.status === 'Open'">{{ r.status }}</span>
+            @if (r.status === 'Open') {
+              @if (canPay()) {
+                <a class="bl-primary" [routerLink]="['/platform/tenants', r.companyId, 'payment']" [queryParams]="{ request: r.upgradeRequestId }">Record payment</a>
+              }
+              @if (canClose()) {
+                <button class="bl-btn" type="button" (click)="openClose(r, 'Done')">Mark done</button>
+                <button class="bl-btn bl-red" type="button" (click)="openClose(r, 'Declined')">Decline</button>
+              }
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+@if (closing(); as c) {
+  <div class="bl-backdrop" (click)="close()"></div>
+  <aside class="bl-panel" role="dialog" aria-modal="true" aria-labelledby="ur-form-title" (keydown.escape)="close()">
+    <header>
+      <h2 id="ur-form-title">{{ c.status === 'Done' ? 'Mark done' : 'Decline' }}: {{ c.row.companyName }}</h2>
+      <button class="bl-icon" type="button" (click)="close()" aria-label="Close"><span class="material-icons" aria-hidden="true">close</span></button>
+    </header>
+    <p class="bl-muted">{{ wanted(c.row) }}. The note is shown to the tenant's administrators.</p>
+    <form (ngSubmit)="saveClose()" novalidate>
+      <div class="bl-field">
+        <label for="ur-note">Note</label>
+        <textarea id="ur-note" name="note" rows="3" maxlength="400" [ngModel]="c.note" (ngModelChange)="setNote($event)"></textarea>
+      </div>
+      @if (formError()) { <p class="bl-error" role="alert">{{ formError() }}</p> }
+      <footer>
+        <button class="bl-btn" type="button" (click)="close()" [disabled]="saving()">Cancel</button>
+        <button class="bl-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+      </footer>
+    </form>
+  </aside>
+}

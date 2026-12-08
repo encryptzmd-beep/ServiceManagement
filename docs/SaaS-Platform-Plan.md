@@ -1,6 +1,6 @@
 # SaaS Platform Plan
 
-Status: Phases 1, 2 and 3 built, Phase 4 next · 2026-12-08
+Status: Phases 1 to 4 built, Phase 5 next · 2026-12-08
 
 This plan turns Platform Admin into the foundation for many products, plans and tenants:
 a separate platform login, product plans with trials, user licenses, sales partners,
@@ -239,7 +239,7 @@ A wizard with these steps:
 - **Extend**: new end date or + days, reason required (`subscriptions.extend`); writes a `SubscriptionEvent` and an audit row.
 - **Change plan**: upgrade or downgrade per product (`subscriptions.change`).
 - **Suspend / reactivate**: reason required, step-up OTP. A suspension revokes the tenant's sessions and logins show the reason.
-- **Manual payment** (MainDB `45_Platform_Billing.sql`):
+- **Manual payment** (MainDB `48_Platform_Billing.sql`):
   - `PlatformPayments`: CompanyId, PartnerId (snapshot), Amount, Mode, Reference, PaidOn, RecordedBy.
   - `PlatformPaymentLines`: what was bought, either a subscription period or licenses. Recording a payment extends the matching periods in the same transaction.
 - **GST invoice**:
@@ -250,6 +250,17 @@ A wizard with these steps:
 - **Gateway later**: payments go through an `IPaymentProvider` interface so Razorpay can be added without changing the billing tables.
 
 **Done when:** the dashboard opens in under a second with 5,000 tenants of test data, and every extend / payment shows in the tenant timeline and the audit log.
+
+### Status (2026-12-08): built
+- MainDB 48 (re-runnable; run after 47): `Companies` + `SuspendReason`, `SuspendedAt` and the buyer details of the last payment (`BillingName`, `BillingGstin`, `BillingStateCode`, `BillingAddress`); `CompanyStatusEvents`, `PlatformBillingProfile` (one row: seller name, GSTIN, state, address, SAC 997331, prefix EZ), `PlatformInvoiceSeries` (per financial year), `PlatformPayments` (`RequestKey` makes a double save record once), `PlatformPaymentLines`, `PlatformInvoices` and lines (seller and buyer copied at issue), `UpgradeRequests`. `sp_Company_GetEntitlement` also returns the suspend reason.
+- Dashboard: `sp_PlatformDashboard` (tiles, by partner / application / plan, plus received this month) and `sp_PlatformDashboard_List` (up to 500 tenants of a tile). Measured on LocalDB with 5,005 tenants: 233 ms on a cold plan, 32 ms after; each list 0 to 148 ms.
+- Extend (`subscriptions.extend` + code): Trial, Active or Grace only; Grace goes back to Active (Trial if never paid); a trial at most a year. Writes an `Extended` subscription event and `subscription.extend` in the audit log.
+- Suspend / reactivate (`tenants.suspend` + code): `Status` and `IsActive` kept in step, reason required, `CompanyStatusEvents` and `tenant.suspend` / `tenant.reactivate` audit rows. Users get 423 `TENANT_SUSPENDED` with the reason within the 30-second cache. Sessions are **not** revoked (no forced logout, as for every change); the gate refuses every request instead.
+- Payment (`payments.record` + code): `sp_PlatformPayment_Record` in one transaction: invoice number (`EZ/2627/00001`, UPDLOCK on the series), GST per line rounded to the paisa (CGST + SGST within the seller's state, IGST outside), plan lines set the subscription Active until the line's end (event Activated / PlanChanged / Renewed, application switched on), a Users line sets the **total** extra users and their valid-until (license event), the company becomes Managed, an upgrade request is closed as Done, audit `payment.record`. `IPaymentProvider` with `ManualPaymentProvider` is the seam for a gateway.
+- Console: Billing › Dashboard, Payments and invoices (with Seller details, `settings.manage` + code), Upgrade requests; on the tenant: Extend, Status, Payments, Upgrade requests; Record payment (`/platform/tenants/:id/payment`), and the invoice to print (`/platform/invoice/:id`, no sidebar).
+- Company side: Subscription tab › Upgrade plan / Add users (company administrators of Managed companies; one open request per kind and application) and Invoices; `/company/invoices/:id` prints one (own company only, checked in the procedure).
+- Not yet: the in-app notice to platform users for a new upgrade request (it shows on the Dashboard tile and the Upgrade requests list instead); credit notes; PDF download other than the browser's print to PDF.
+- Next script numbers: MainDB 49, ProjectDB 53.
 
 ---
 

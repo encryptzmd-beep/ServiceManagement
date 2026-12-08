@@ -243,6 +243,9 @@ namespace EncryptzBL.DTO_s
         public List<CataloguePlan> Plans { get; set; } = new();
         public List<SalesPartnerDto> Partners { get; set; } = new();
         public List<TenantDbServerOption> Servers { get; set; } = new();
+        /// <summary>Plan prices with their dates (the payment form fills its amounts from them).</summary>
+        public List<CataloguePrice> Prices { get; set; } = new();
+        public List<UserLicensePriceRow> LicensePrices { get; set; } = new();
     }
 
     public class TenantDbServerOption

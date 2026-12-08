@@ -41,6 +41,13 @@ export const PLATFORM_NAV: NavItem[] = [
   { key: '/platform/tenants', path: '/platform/tenants', label: 'Subscriptions', icon: 'card_membership', permission: 'tenants.view', group: 'Tenants',
     about: "Each tenant's plans, users and partner; create a tenant." },
 
+  { key: '/platform/dashboard', path: '/platform/dashboard', label: 'Dashboard', icon: 'insights', permission: 'tenants.view', group: 'Billing',
+    about: 'Trials ending, grace days, suspended and unassigned tenants, upgrade requests and the money received this month.' },
+  { key: '/platform/invoices', path: '/platform/invoices', label: 'Payments and invoices', icon: 'receipt_long', permission: 'invoices.view', group: 'Billing',
+    about: 'Every payment recorded and its GST invoice; the seller details printed on invoices.' },
+  { key: '/platform/upgrade-requests', path: '/platform/upgrade-requests', label: 'Upgrade requests', icon: 'upgrade', permission: 'tenants.view', group: 'Billing',
+    about: 'Tenant administrators asking for another plan or more users.' },
+
   admin('applications', 'Applications', 'widgets', 'Catalogue', 'The catalogue of applications companies can use.'),
   admin('menus', 'Menus', 'menu_book', 'Catalogue', 'The menu tree of the company application.'),
   { key: '/platform/plans', path: '/platform/plans', label: 'Plans and prices', icon: 'sell', permission: 'plans.manage', group: 'Catalogue',

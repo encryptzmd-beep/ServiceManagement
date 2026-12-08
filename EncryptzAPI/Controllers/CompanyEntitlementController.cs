@@ -84,3 +84,57 @@ namespace EncryptzAPI.Controllers
         }
     }
 }
+
+namespace EncryptzAPI.Controllers
+{
+    /// <summary>
+    /// The company's own billing (SaaS plan, Phase 4), for its administrators: its GST invoices,
+    /// its upgrade requests, and "Upgrade" / "Add users" requests to Encryptz or the partner.
+    /// An invoice of another company is not found.
+    /// </summary>
+    [ApiController]
+    [Route("api/company/billing")]
+    [Authorize]
+    public class CompanyBillingController : ControllerBase
+    {
+        private readonly ICompanyBillingService _billing;
+        private readonly IPlatformBillingService _invoices;
+        private readonly IEntitlementService _entitlements;
+        private readonly TenantContext _tenant;
+
+        public CompanyBillingController(ICompanyBillingService billing, IPlatformBillingService invoices,
+            IEntitlementService entitlements, TenantContext tenant)
+        {
+            _billing = billing;
+            _invoices = invoices;
+            _entitlements = entitlements;
+            _tenant = tenant;
+        }
+
+        /// <summary>The selected company and the caller, when the caller is one of its administrators.</summary>
+        private async Task<(int CompanyId, int UserId)?> Admin()
+        {
+            var companyId = _tenant.CompanyId > 0 ? _tenant.CompanyId
+                : int.TryParse(User.FindFirst("CompanyId")?.Value, out var id) ? id : 0;
+            var userId = int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var uid) ? uid : 0;
+            if (companyId <= 0 || userId <= 0) return null;
+            var snapshot = await _entitlements.GetAsync(companyId);
+            return snapshot != null && snapshot.AdminUserIds.Contains(userId) ? (companyId, userId) : null;
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Get()
+            => await Admin() is { } a ? Ok(await _billing.Page(a.CompanyId))
+                : Ok(ApiResponse<CompanyBillingPage>.Fail("Only the company's administrators see its billing."));
+
+        [HttpGet("invoices/{invoiceId:int}")]
+        public async Task<IActionResult> Invoice(int invoiceId)
+            => await Admin() is { } a ? Ok(await _invoices.Invoice(invoiceId, a.CompanyId))
+                : Ok(ApiResponse<PlatformInvoice>.Fail("Only the company's administrators see its invoices."));
+
+        [HttpPost("upgrade-requests")]
+        public async Task<IActionResult> RequestUpgrade([FromBody] UpgradeRequestCreate req)
+            => await Admin() is { } a ? Ok(await _billing.RequestUpgrade(a.CompanyId, a.UserId, req))
+                : Ok(ApiResponse<int>.Fail("Only the company's administrators can ask for this."));
+    }
+}

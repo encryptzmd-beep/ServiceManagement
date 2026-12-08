@@ -159,6 +159,9 @@
     <li><a href="#pc-tenants">Platform console: subscriptions of a tenant</a></li>
     <li><a href="#pc-create-tenant">Platform console: create a tenant</a></li>
     <li><a href="#pc-enforcement">Platform: limits, grace days and reminders</a></li>
+    <li><a href="#pc-dashboard">Platform console: dashboard</a></li>
+    <li><a href="#pc-payments">Platform console: payments and GST invoices</a></li>
+    <li><a href="#pc-upgrades">Platform console: upgrade requests</a></li>
     <li><a href="#pc-flags">Platform console: feature flags</a></li>
     <li><a href="#pc-docs">Platform console: documentation</a></li>
     <li><a href="#pc-keys">Platform: server keys and passwords</a></li>
@@ -378,25 +381,30 @@
 <section id="subscription" data-app="General">
   <h2>10. Your company's subscription</h2>
   <p class="where">Workspace page → Users &amp; Roles → Subscription (<code>/company/subscription</code>), company administrators</p>
-  <p>Shows what your company has bought. It cannot be changed here: plans and extra users are changed by Encryptz or your sales partner.</p>
+  <p>Shows what your company has bought. Plans and extra users are changed by Encryptz or your sales partner; from here an administrator can ask for a change and print the company's invoices.</p>
   <ul>
     <li><strong>Not on a plan yet</strong>: the company uses Encryptz without limits; only the number of users is shown.</li>
     <li><strong>Applications</strong>: each application with its plan and billing cycle, and its state: <strong>Trial until</strong> a date, <strong>Paid until</strong> a date, <strong>Grace days</strong> (the period has ended; after the grace days the application moves to its Free plan), or <strong>Free plan</strong>. A plan ending within a week, or in grace days, is shown in red.</li>
     <li><strong>Users</strong>: active users of the company against the users its plans include plus any extra users bought (with their valid-until date).</li>
     <li>Administrators get a notification 7, 3 and 1 days before a trial or paid period ends; it opens this page.</li>
+    <li><strong>Upgrade</strong> (a company on a plan): <strong>Upgrade plan</strong> asks for another plan of an application (the paid plans on sale are listed); <strong>Add users</strong> asks for more users. Add an optional note and press <strong>Send request</strong>. Encryptz or your sales partner contacts you; the change is made when it is paid. One open request of each kind per application. The requests are listed with their state: Waiting, Done or Declined (with the note of Encryptz).</li>
+    <li><strong>Invoices</strong>: every payment of the company with its GST invoice number, date and amount. Open one to see the tax invoice and <strong>Print</strong> it (or save it as PDF from the print window).</li>
   </ul>
   <h3>When a limit is reached</h3>
   <ul>
     <li><strong>Users</strong>: adding or activating one more user than the plan allows is refused with a message saying how many the plan allows. Changing a user's role, or adding an inactive user, still works.</li>
     <li><strong>Over the limit</strong> (for example after extra users ran out): the page shows a red warning, and only administrators can work until a user is deactivated or more users are bought. Other members see the message on every screen.</li>
     <li><strong>Branches</strong>: making one more branch active than the plan allows is refused.</li>
-    <li><strong>Suspended company</strong>: nobody can work in it; signing in and the company list still work.</li>
+    <li><strong>Suspended company</strong>: nobody can work in it; every screen shows "This company's account is suspended" with the reason Encryptz gave. Signing in and the company list still work.</li>
   </ul>
   <div class="test"><h4>Test</h4><ul>
     <li>A company not on a plan shows "Not on a plan yet" and "N users (no limit)".</li>
     <li>A company on a 14-day trial shows "Trial until" with the days left; at 7 days or fewer it is red.</li>
     <li>With 3 of 3 users, Add User for an active user is refused with the plan's message; a member who is not an administrator is not shown this page.</li>
     <li>The reminder notification opens this page; on a 390px phone the rows stack and nothing is cut.</li>
+    <li>Add users with 3 and Send request: the request shows as Waiting, and in the platform console under Upgrade requests. A second Add users request while the first is open is refused.</li>
+    <li>After Encryptz records a payment, the invoice is listed; it opens, prints on one page and shows only this company's invoices (another company's invoice number gives "not found").</li>
+    <li>A member who is not an administrator cannot open the invoices.</li>
   </ul></div>
 </section>
 
@@ -1470,7 +1478,10 @@
     <tr><td>Applications</td><td>plans.manage</td><td>The applications: name, key, type (Commercial or Personal), family, icon, order, route (a personal app needs one before release), description, <strong>Released</strong> (clear it to show "Coming soon"), <strong>Active</strong> (clear it to hide it from everyone).</td></tr>
     <tr><td>Plans and prices</td><td>plans.manage</td><td>The plans of each application, their features and prices, and the price of an extra user. See "Plans and prices".</td></tr>
     <tr><td>Sales partners</td><td>partners.manage</td><td>Partners who bring companies and their sign-up links. See "Sales partners".</td></tr>
-    <tr><td>Subscriptions</td><td>tenants.view; subscriptions.change, tenants.create, tenants.edit</td><td>Each tenant's plans, users, billing state and partner; Create tenant. See "Subscriptions of a tenant" and "Create a tenant".</td></tr>
+    <tr><td>Subscriptions</td><td>tenants.view; subscriptions.change, subscriptions.extend, tenants.suspend, tenants.create, tenants.edit</td><td>Each tenant's plans, users, billing state, status and partner; extend, suspend, record a payment; Create tenant. See "Subscriptions of a tenant" and "Create a tenant".</td></tr>
+    <tr><td>Billing › Dashboard</td><td>tenants.view</td><td>Tenants that need attention and the money received this month. See "Dashboard".</td></tr>
+    <tr><td>Billing › Payments and invoices</td><td>invoices.view; payments.record, settings.manage</td><td>Every payment and its GST invoice; the seller details. See "Payments and GST invoices".</td></tr>
+    <tr><td>Billing › Upgrade requests</td><td>tenants.view; subscriptions.change</td><td>Tenants asking for another plan or more users. See "Upgrade requests".</td></tr>
     <tr><td>Feature flags</td><td>settings.manage</td><td>New features turned on tenant by tenant. See "Feature flags".</td></tr>
     <tr><td>Menus</td><td>menus.manage</td><td>The sidebar tree: menu name, parent, path, icon, order, application, active.</td></tr>
     <tr><td>Verification</td><td>verification.review</td><td>See the next section.</td></tr>
@@ -1558,8 +1569,12 @@
     <li><strong>Billing</strong>: <strong>Enforce plans</strong> (Unassigned → Managed; needs a plan first) or <strong>Stop limits</strong> (back to Unassigned), with a reason.</li>
     <li><strong>Partner</strong>: <strong>Change</strong> moves the tenant to another partner with a reason (permission tenants.edit); the history is listed.</li>
     <li><strong>Owner invitation</strong> (a tenant made with Create tenant whose owner has not accepted): <strong>Send again</strong> sends a new link valid for 72 hours; the old link stops.</li>
-    <li><strong>Feature flags</strong> set for this tenant, and the <strong>Timeline</strong> of every plan, user and partner change.</li>
-    <li>Plans, users and billing need permission subscriptions.change and the <strong>e-mailed code</strong>. Every change is in the Audit log. If someone else changed the same subscription meanwhile, the save is refused: open the tenant again.</li>
+    <li><strong>Extend</strong> (on a Trial, Paid or Grace application; permission subscriptions.extend): a new end date (or +7, +15, +30 days) and a reason, for example a payment promised. No payment is recorded. A trial can run at most a year; an application in grace days goes back to Paid (or Trial, if it was never paid) until the new date.</li>
+    <li><strong>Status</strong>: <strong>Suspend</strong> (permission tenants.suspend) with a reason: nobody of the tenant can work, and they see the reason. <strong>Reactivate</strong> (with a reason) lets them work again at once. The history of suspensions is listed.</li>
+    <li><strong>Payments</strong> (permission invoices.view): the tenant's invoices; <strong>Record payment</strong> (permission payments.record) opens the payment form (see "Payments and GST invoices").</li>
+    <li><strong>Upgrade requests</strong> of the tenant, with <strong>Record its payment</strong> for an open one. A note at the top says when one is waiting.</li>
+    <li><strong>Feature flags</strong> set for this tenant, and the <strong>Timeline</strong> of every plan, user and partner change, extension and payment.</li>
+    <li>Plans, users, billing, extend and suspend need their permission and the <strong>e-mailed code</strong>. Every change is in the Audit log. If someone else changed the same subscription meanwhile, the save is refused: open the tenant again.</li>
   </ol>
   <div class="test"><h4>Test</h4><ul>
     <li>A platform user with only tenants.view sees the list and the tenant, without Change, Take away or Enforce plans.</li>
@@ -1567,6 +1582,9 @@
     <li>Paid with Monthly from 1 Jan fills Paid until 31 Jan. A trial longer than a year, or an end date of today, is refused.</li>
     <li>Enforce plans on a tenant without a plan is refused. Take away without a reason is refused.</li>
     <li>Extra users 2 with no valid-until date is refused; with a date, the users count rises by 2.</li>
+    <li>Extend a trial ending on the 15th to the 20th with a reason: the end date changes, the Timeline shows "extended" with the reason, and the Audit log has subscription.extend. An earlier date than the current end, or no reason, is refused.</li>
+    <li>Suspend with the reason "Payment pending": a user of the tenant sees "This company's account is suspended: Payment pending. Please contact Encryptz." within about 30 seconds; Reactivate and they can work again.</li>
+    <li>A platform user without tenants.suspend does not see Suspend; without payments.record does not see Record payment.</li>
     <li>On a 390px phone the cards stack and the side panel fills the screen.</li>
   </ul></div>
 </section>
@@ -1603,7 +1621,7 @@
   <ul>
     <li><strong>Users</strong>: one more active user than the plan allows is refused, also when two administrators add users at the same moment. A tenant already over its limit lets only its administrators work ("too many users").</li>
     <li><strong>Branches</strong>: the plan's Branches feature limits the active branches.</li>
-    <li><strong>Suspended</strong> tenant: nobody works in it until it is active again.</li>
+    <li><strong>Suspended</strong> tenant: nobody works in it until it is reactivated; its users see the reason. Suspending works whether the setting is on or off.</li>
     <li>Every hour the server checks the subscriptions: a trial or paid period that has ended goes to <strong>Grace days</strong> (the plan's grace days); when they end the application moves to its <strong>Free plan</strong>. Each step is in the tenant's Timeline.</li>
     <li>The tenant's administrators get a notification 7, 3 and 1 days before a trial or paid period ends (once each).</li>
     <li>A change of plan, users or flags reaches the company within about 30 seconds.</li>
@@ -1615,8 +1633,76 @@
   </ul></div>
 </section>
 
+<section id="pc-dashboard" data-app="Platform console">
+  <h2>74. Platform console: dashboard</h2>
+  <p class="where">Platform console › Billing › Dashboard (<code>/platform/dashboard</code>), permission tenants.view</p>
+  <ol class="steps">
+    <li>Choose <strong>Partner</strong>, <strong>Application</strong> and <strong>Plan</strong> to count only those tenants, or leave them on All.</li>
+    <li>Each tile is a count: <strong>Active tenants</strong>, <strong>Trials ending in 7 days</strong>, <strong>In grace days</strong>, <strong>Dropped to Free this month</strong>, <strong>Due this month</strong> (paid periods ending this month), <strong>Unassigned</strong> (not on a plan), <strong>Suspended</strong>, <strong>Set-up failed</strong> (company database not built) and open <strong>Upgrade requests</strong>. Tiles that need action are red when not 0.</li>
+    <li>Press a tile to list its tenants (up to 500) with partner, application, plan, state and end date. A tenant's name opens it.</li>
+    <li><strong>Received this month</strong> is the total of payments (with GST) recorded this month.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Put a tenant on a trial ending in 5 days: Trials ending in 7 days goes up by 1, and the tile lists it with the end date.</li>
+    <li>Choose a partner: every count shows only that partner's tenants.</li>
+    <li>Suspend a tenant: Suspended goes up; Reactivate and it goes down.</li>
+    <li>The dashboard opens in under a second; on a 390px phone the tiles are two in a row.</li>
+  </ul></div>
+</section>
+
+<section id="pc-payments" data-app="Platform console">
+  <h2>75. Platform console: payments and GST invoices</h2>
+  <p class="where">Platform console › Billing › Payments and invoices (<code>/platform/invoices</code>), permission invoices.view; recording needs payments.record</p>
+  <h3>Seller details (once)</h3>
+  <ol class="steps">
+    <li><strong>Seller details</strong> (permission settings.manage, with the e-mailed code): the seller's name, GSTIN, state, address, e-mail and phone, the <strong>SAC code</strong> (997331 by default) and the <strong>invoice prefix</strong> (EZ by default).</li>
+    <li>The GSTIN is checked (15 characters, the last is a check character) and must belong to the chosen state. No payment can be recorded until the name, GSTIN and address are filled in.</li>
+    <li>A change prints on new invoices only; invoices already issued keep the details they were issued with.</li>
+  </ol>
+  <h3>Recording a payment</h3>
+  <ol class="steps">
+    <li>Open the tenant and press <strong>Record payment</strong> (or <strong>Record payment</strong> on an upgrade request).</li>
+    <li><strong>Payment</strong>: how it was paid (bank transfer, UPI, cash, cheque, card, other), the date (not in the future), the reference (UTR, cheque number) and a note.</li>
+    <li><strong>Bill to</strong>: the name, GSTIN (empty when the tenant is not registered), state and address, filled in from the tenant's last payment. Typing a GSTIN chooses its state. A buyer in the seller's state pays <strong>CGST + SGST</strong>; in another state <strong>IGST</strong>.</li>
+    <li><strong>Lines</strong>: <strong>Plan</strong> lines (application, plan, cycle, number of periods, from and until) and at most one <strong>Extra users</strong> line (the extra users in all: this number replaces the number bought before). The from date continues the current paid period of the same plan, else today; the until date, the description and the amount (from the price list of the day) are filled in and can be changed. "No price on the price list" means the amount must be typed.</li>
+    <li>The totals show the taxable value, the GST and the amount received. Press <strong>Record payment and issue invoice</strong> and give the e-mailed code.</li>
+    <li>At once: the invoice gets the next number of the financial year (EZ/2627/00001, from 1 April a new series), each plan becomes Paid until the end of its line (the application is switched on), the extra users are valid until the end of theirs, the tenant becomes Managed, an upgrade request it was for is closed as Done, and the invoice opens to print.</li>
+    <li>Pressing the button twice, or again after a lost connection, records the payment once ("Already recorded").</li>
+  </ol>
+  <h3>The list and the invoice</h3>
+  <ul>
+    <li>The list shows every invoice, newest first: number and date, tenant and partner, how and when it was paid, the taxable value, the GST and the total. Search by tenant, invoice number or reference, or choose dates; <strong>Show more</strong> loads older ones.</li>
+    <li>An invoice opens on its own page: <strong>Tax invoice</strong> with seller, Bill to, place of supply, the lines with SAC code and CGST + SGST or IGST, the totals, the amount in words and the payment. <strong>Print</strong> prints only the invoice.</li>
+    <li>The tenant's administrators see the same invoice under their Subscription tab.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Record a payment without seller details: refused with "Fill in the seller details under Payments and invoices first".</li>
+    <li>A Kerala seller and a Kerala buyer: 999.99 at 18% gives CGST 90.00 and SGST 90.00, total 1,179.99. A Karnataka buyer of 10,000 at 18% gives IGST 1,800.00.</li>
+    <li>A yearly plan from 8 Dec 2026 runs until 7 Dec 2027; after saving, the tenant shows Paid until 2027-12-07 and the Timeline and Audit log (payment.record) have the payment.</li>
+    <li>Two payments in December are EZ/2627/00001 and EZ/2627/00002; a payment in April 2027 starts EZ/2728/00001.</li>
+    <li>A wrong buyer GSTIN, a GSTIN of another state, a payment date tomorrow or the same application twice are refused.</li>
+    <li>The printed invoice fits one A4 page; on a 390px phone the lines table scrolls sideways.</li>
+  </ul></div>
+</section>
+
+<section id="pc-upgrades" data-app="Platform console">
+  <h2>76. Platform console: upgrade requests</h2>
+  <p class="where">Platform console › Billing › Upgrade requests (<code>/platform/upgrade-requests</code>), permission tenants.view</p>
+  <ol class="steps">
+    <li>Tenant administrators send requests from their Subscription tab: another plan of an application, or more users, with a note.</li>
+    <li>The list shows Open requests (choose Done, Declined or All to see the others) with the tenant, partner, what is asked, who asked and when.</li>
+    <li><strong>Record payment</strong> opens the tenant's payment form with the request filled in (the plan asked for, or the users now plus those asked for); saving closes the request as Done.</li>
+    <li><strong>Mark done</strong> or <strong>Decline</strong> (permission subscriptions.change) with a note; the note is shown to the tenant.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A tenant administrator asks for 3 more users: the request is listed as Open and counted on the Dashboard.</li>
+    <li>Record payment from the request: the Extra users line has the users now plus 3; after saving the request is Done.</li>
+    <li>Decline without a note is refused; with a note the tenant sees Declined and the note.</li>
+  </ul></div>
+</section>
+
 <section id="pc-flags" data-app="Platform console">
-  <h2>74. Platform console: feature flags</h2>
+  <h2>77. Platform console: feature flags</h2>
   <p class="where">Platform console › Platform › Feature flags (<code>/platform/flags</code>), permission settings.manage</p>
   <p>A new feature ships switched off behind a flag. It is turned on for a test tenant, then a few tenants, then everyone.</p>
   <ol class="steps">
@@ -1632,7 +1718,7 @@
 </section>
 
 <section id="pc-docs" data-app="Platform console">
-  <h2>75. Platform console: documentation</h2>
+  <h2>78. Platform console: documentation</h2>
   <p class="where">Platform console › Documentation (<code>/platform/docs</code>), for every platform user</p>
   <ul>
     <li><strong>System workflow</strong> (this document): tabs at the top list the topics of one application (All, General, Operations, Sales, Supply Chain, CRM, Job Consultancy, Job Portal, Wallet, Platform console; the number is how many topics match).</li>
@@ -1648,7 +1734,7 @@
 </section>
 
 <section id="pc-keys" data-app="Platform console">
-  <h2>76. Platform: server keys and passwords</h2>
+  <h2>79. Platform: server keys and passwords</h2>
   <p class="where">On the API server, by the person who deploys it. Not a screen.</p>
   <p>The API needs a few secret values: the database connections, the key that signs company and customer logins (<strong>Jwt:Key</strong>), the key of the platform console logins (<strong>PlatformJwt:Key</strong>) and the key that encrypts the stored database and mail passwords (<strong>Tenant:SecretKey</strong>). They are <strong>never kept in git</strong>. The file <code>EncryptzAPI/appsettings.Example.json</code> lists every setting and what it is for.</p>
   <ol class="steps">
@@ -1670,7 +1756,7 @@
 <!-- ═══════════════════════════════ GENERAL ═══════════════════════════════ -->
 
 <section id="rules" data-app="General">
-  <h2>77. Rules every feature follows</h2>
+  <h2>80. Rules every feature follows</h2>
   <ul>
     <li><strong>Tenancy</strong>: every business row carries CompanyId (and ProjectId / LocationId in the company database). Every query filters on them; a user never sees another company's data.</li>
     <li><strong>Branches</strong>: data entered in a branch belongs to that branch; access to branches is per member.</li>
@@ -1683,7 +1769,7 @@
 </section>
 
 <section id="changelog" data-app="General">
-  <h2>78. Change log</h2>
+  <h2>81. Change log</h2>
   <table>
     <tr><th>Date</th><th>Change</th></tr>
     <tr><td>2026-12-05</td><td>First version: every module, the platform console (with the old Platform Admin moved into it) and the rules.</td></tr>
@@ -1719,6 +1805,7 @@
     <tr><td>2026-12-07</td><td>Platform: server keys and passwords are no longer kept in git (appsettings.Example.json lists them). The keys can be changed with tools/secrets/rotate-keys.js without signing anybody out; the API then writes the stored passwords again with the new key. Needs main script 45.</td></tr>
     <tr><td>2026-12-08</td><td>Platform console: new screens Plans and prices (plans of each application with features and price history, features of an application, the price of an extra user) and Sales partners (partners with their sign-up links; Direct for self sign-ups). Every company gets the partner Direct. Each application starts with a Free plan. Nothing limits or bills a company yet. Needs main script 46.</td></tr>
     <tr><td>2026-12-08</td><td>Subscriptions (needs main script 47): tenants get plans with trial, paid and grace periods, user licenses and branch limits; new console screens Subscriptions (tenant detail with plans, users, billing state, partner, timeline), Create tenant (with the owner's e-mailed invitation) and Feature flags. Companies see Users &amp; Roles › Subscription. A partner's sign-up link is now /register?partner=CODE. Limits stay off until the platform setting SubscriptionEnforcement is set to 1, and then apply only to Managed tenants.</td></tr>
+    <tr><td>2026-12-08</td><td>Platform console, billing: Dashboard (tiles with their tenants, by partner, application and plan), Extend a trial or paid period with a reason, Suspend / Reactivate a tenant with a reason its users see, Record payment with a GST invoice (CGST + SGST or IGST, own number series per financial year, printable), seller details, Upgrade requests. Company Subscription tab: Upgrade plan / Add users requests and the company's invoices. Needs main script 48.</td></tr>
   </table>
 </section>
 

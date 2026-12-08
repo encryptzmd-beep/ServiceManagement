@@ -20,6 +20,17 @@ export const PLATFORM_ROUTES: Routes = [
     title: 'Set password',
   },
   {
+    // one invoice to read or print, without the sidebar; the permission is checked once the session is back
+    path: 'invoice/:id',
+    canActivate: [platformGuard],
+    children: [{
+      path: '',
+      loadComponent: () => import('./billing/platform-invoice-view').then(m => m.PlatformInvoiceViewComponent),
+      canActivate: [platformPermissionGuard('invoices.view')],
+      title: 'Invoice',
+    }],
+  },
+  {
     path: '',
     loadComponent: () => import('./shell/platform-shell').then(m => m.PlatformShellComponent),
     canActivate: [platformGuard],
@@ -56,6 +67,30 @@ export const PLATFORM_ROUTES: Routes = [
         loadComponent: () => import('./tenants/platform-tenant-new').then(m => m.PlatformTenantNewComponent),
         canActivate: [platformPermissionGuard('tenants.create')],
         title: 'Create tenant',
+      },
+      {
+        path: 'dashboard',
+        loadComponent: () => import('./billing/platform-dashboard').then(m => m.PlatformDashboardComponent),
+        canActivate: [platformPermissionGuard('tenants.view')],
+        title: 'Dashboard',
+      },
+      {
+        path: 'invoices',
+        loadComponent: () => import('./billing/platform-invoices').then(m => m.PlatformInvoicesComponent),
+        canActivate: [platformPermissionGuard('invoices.view')],
+        title: 'Payments and invoices',
+      },
+      {
+        path: 'upgrade-requests',
+        loadComponent: () => import('./billing/platform-upgrades').then(m => m.PlatformUpgradesComponent),
+        canActivate: [platformPermissionGuard('tenants.view')],
+        title: 'Upgrade requests',
+      },
+      {
+        path: 'tenants/:id/payment',
+        loadComponent: () => import('./billing/platform-payment').then(m => m.PlatformPaymentComponent),
+        canActivate: [platformPermissionGuard('tenants.view'), platformPermissionGuard('invoices.view'), platformPermissionGuard('payments.record')],
+        title: 'Record a payment',
       },
       {
         path: 'tenants/:id',

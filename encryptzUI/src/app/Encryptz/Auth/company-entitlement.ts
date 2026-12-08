@@ -44,6 +44,28 @@ export interface OwnerInvite {
   inviteState: string;
 }
 
+/** The company's own billing (api/company/billing, administrators only): its invoices, its upgrade requests and the plans it may ask for. */
+export interface CompanyInvoiceRow { invoiceId: number; invoiceNo: string; invoiceDate: string; total: number; paidOn: string; mode: string; reference: string | null; }
+
+export interface CompanyUpgradeRequest {
+  upgradeRequestId: number; kind: 'Plan' | 'Users'; moduleName: string | null; wantedPlanName: string | null; wantedUsers: number | null;
+  note: string | null; requestedAt: string; requestedByName: string | null; status: 'Open' | 'Done' | 'Declined'; closedAt: string | null; closeNote: string | null;
+}
+
+export interface CompanyPlanOption { moduleKey: string; moduleName: string; planId: number; planName: string; includedUsers: number; }
+
+export interface CompanyBilling { invoices: CompanyInvoiceRow[]; upgradeRequests: CompanyUpgradeRequest[]; planOptions: CompanyPlanOption[]; }
+
+export interface UpgradeRequestCreate { kind: 'Plan' | 'Users'; moduleKey: string | null; wantedPlanId: number | null; wantedUsers: number | null; note: string; }
+
+/** The check of the upgrade form, as the API makes it. */
+export function upgradeProblem(r: UpgradeRequestCreate): string | null {
+  if (r.kind === 'Plan' && (!r.moduleKey || !r.wantedPlanId)) return 'Choose the application and the plan.';
+  if (r.kind === 'Users' && !(Number.isInteger(r.wantedUsers) && (r.wantedUsers ?? 0) >= 1 && (r.wantedUsers ?? 0) <= 10000)) return 'Give the number of users you need (1 or more).';
+  if (r.note.trim().length > 400) return 'The note is up to 400 characters.';
+  return null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class CompanyEntitlementApi {
   private http = inject(HttpClient);
@@ -51,6 +73,19 @@ export class CompanyEntitlementApi {
 
   entitlement(): Observable<ApiResponse<CompanyEntitlement>> {
     return this.http.get<ApiResponse<CompanyEntitlement>>(`${this.base}/api/company/entitlement`);
+  }
+
+  billing(): Observable<ApiResponse<CompanyBilling>> {
+    return this.http.get<ApiResponse<CompanyBilling>>(`${this.base}/api/company/billing`);
+  }
+
+  /** One invoice of the selected company (the platform's Invoice shape). */
+  invoice<T>(invoiceId: number): Observable<ApiResponse<T>> {
+    return this.http.get<ApiResponse<T>>(`${this.base}/api/company/billing/invoices/${invoiceId}`);
+  }
+
+  requestUpgrade(body: UpgradeRequestCreate): Observable<ApiResponse<number>> {
+    return this.http.post<ApiResponse<number>>(`${this.base}/api/company/billing/upgrade-requests`, body);
   }
 
   ownerInvite(token: string): Observable<ApiResponse<OwnerInvite>> {

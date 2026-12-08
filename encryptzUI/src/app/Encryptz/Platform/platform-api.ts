@@ -204,6 +204,155 @@ export class PlatformConsoleApi {
   setCompanyFlag(body: { companyId: number; flagKey: string; isOn: boolean | null }): Observable<ApiResult<number>> {
     return this.http.post<ApiResult<number>>(`${PLATFORM_API}/flags/company`, body);
   }
+
+  // ── Operations and billing (Phase 4) ──
+
+  dashboard(filter: DashboardFilter): Observable<ApiResult<DashboardTiles>> {
+    return this.http.get<ApiResult<DashboardTiles>>(`${PLATFORM_API}/operations/dashboard`, { params: filterParams(filter) });
+  }
+
+  dashboardList(tile: DashboardTile, filter: DashboardFilter): Observable<ApiResult<DashboardRow[]>> {
+    return this.http.get<ApiResult<DashboardRow[]>>(`${PLATFORM_API}/operations/dashboard/list`, { params: filterParams(filter).set('tile', tile) });
+  }
+
+  upgradeRequests(status: UpgradeStatus | ''): Observable<ApiResult<UpgradeRequest[]>> {
+    return this.http.get<ApiResult<UpgradeRequest[]>>(`${PLATFORM_API}/operations/upgrade-requests`, { params: { status } });
+  }
+
+  closeUpgradeRequest(id: number, body: { status: 'Done' | 'Declined'; note: string }): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/operations/upgrade-requests/${id}/close`, body);
+  }
+
+  tenantOperations(companyId: number): Observable<ApiResult<TenantOperations>> {
+    return this.http.get<ApiResult<TenantOperations>>(`${PLATFORM_API}/tenants/${companyId}/operations`);
+  }
+
+  extendSubscription(companyId: number, body: ExtendSubscription): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/tenants/${companyId}/subscriptions/extend`, body);
+  }
+
+  setTenantStatus(companyId: number, body: { suspend: boolean; reason: string }): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/tenants/${companyId}/status`, body);
+  }
+
+  invoices(query: InvoiceQuery): Observable<ApiResult<InvoiceRow[]>> {
+    let params = new HttpParams().set('take', String(query.take ?? 50));
+    for (const key of ['companyId', 'partnerId', 'from', 'to', 'search', 'afterId'] as const) {
+      const value = query[key];
+      if (value !== null && value !== undefined && value !== '') params = params.set(key, String(value));
+    }
+    return this.http.get<ApiResult<InvoiceRow[]>>(`${PLATFORM_API}/billing/invoices`, { params });
+  }
+
+  invoice(invoiceId: number): Observable<ApiResult<Invoice>> {
+    return this.http.get<ApiResult<Invoice>>(`${PLATFORM_API}/billing/invoices/${invoiceId}`);
+  }
+
+  recordPayment(body: RecordPayment): Observable<ApiResult<RecordPaymentResult>> {
+    return this.http.post<ApiResult<RecordPaymentResult>>(`${PLATFORM_API}/billing/payments`, body);
+  }
+
+  billingProfile(): Observable<ApiResult<BillingProfile>> {
+    return this.http.get<ApiResult<BillingProfile>>(`${PLATFORM_API}/billing/profile`);
+  }
+
+  saveBillingProfile(body: BillingProfile): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/billing/profile`, body);
+  }
+}
+
+function filterParams(filter: DashboardFilter): HttpParams {
+  let params = new HttpParams();
+  for (const key of ['partnerId', 'moduleId', 'planId'] as const) {
+    if (filter[key]) params = params.set(key, String(filter[key]));
+  }
+  return params;
+}
+
+// ── Operations and billing (MainDB 48) ───────────────────────────────
+
+export type DashboardTile = 'ActiveTenants' | 'TrialsEnding' | 'InGrace' | 'DroppedToFree' | 'DueThisMonth' | 'Unassigned'
+  | 'Suspended' | 'ProvisionFailed' | 'UpgradeRequests';
+
+export interface DashboardFilter { partnerId: number | null; moduleId: number | null; planId: number | null; }
+
+export interface DashboardTiles {
+  activeTenants: number; trialsEnding: number; inGrace: number; droppedToFree: number; dueThisMonth: number;
+  unassigned: number; suspended: number; provisionFailed: number; upgradeRequests: number; receivedThisMonth: number; today: string;
+}
+
+export interface DashboardRow {
+  companyId: number; companyName: string; companyCode: string; partnerName: string; moduleName: string | null; planName: string | null;
+  state: string; endsOn: string | null; detail: string | null;
+}
+
+export type UpgradeStatus = 'Open' | 'Done' | 'Declined';
+
+export interface UpgradeRequest {
+  upgradeRequestId: number; companyId: number; companyName: string; companyCode: string; partnerName: string;
+  kind: 'Plan' | 'Users'; moduleId: number | null; moduleName: string | null; wantedPlanId: number | null; wantedPlanName: string | null;
+  wantedUsers: number | null; note: string | null; requestedAt: string; requestedByName: string | null; requestedByEmail: string | null;
+  status: UpgradeStatus; closedAt: string | null; closeNote: string | null;
+}
+
+export interface TenantOperations {
+  billing: {
+    companyId: number; status: string; isActive: boolean; suspendReason: string | null; suspendedAt: string | null;
+    billingName: string; billingGstin: string | null; billingStateCode: string | null; billingAddress: string | null;
+  };
+  statusHistory: { createdAt: string; oldStatus: string; newStatus: string; reason: string; byName: string | null }[];
+  upgradeRequests: UpgradeRequest[];
+}
+
+export interface ExtendSubscription { subscriptionId: number; newEndsOn: string; reason: string; rowVer: string; }
+
+export type PaymentMode = 'Cash' | 'BankTransfer' | 'UPI' | 'Cheque' | 'Card' | 'Other';
+export const PAYMENT_MODES: { key: PaymentMode; label: string }[] = [
+  { key: 'BankTransfer', label: 'Bank transfer' }, { key: 'UPI', label: 'UPI' }, { key: 'Cash', label: 'Cash' },
+  { key: 'Cheque', label: 'Cheque' }, { key: 'Card', label: 'Card' }, { key: 'Other', label: 'Other' },
+];
+
+export interface PaymentLine {
+  kind: 'Plan' | 'Users'; moduleId: number | null; planId: number | null; users: number | null;
+  billingCycle: BillingCycle; periods: number; fromDate: string; toDate: string; description: string;
+  taxable: number; gstPercent: number;
+}
+
+export interface RecordPayment {
+  requestKey: string; companyId: number; mode: PaymentMode; reference: string; paidOn: string; notes: string;
+  buyerName: string; buyerGstin: string; buyerStateCode: string; buyerAddress: string; upgradeRequestId: number | null;
+  lines: PaymentLine[];
+}
+
+export interface RecordPaymentResult { paymentId: number; invoiceId: number; invoiceNo: string; repeated: boolean; }
+
+export interface InvoiceQuery {
+  companyId?: number | null; partnerId?: number | null; from?: string | null; to?: string | null; search?: string | null;
+  afterId?: number | null; take?: number;
+}
+
+export interface InvoiceRow {
+  invoiceId: number; invoiceNo: string; invoiceDate: string; companyId: number; companyName: string; companyCode: string;
+  partnerName: string; buyerName: string; taxable: number; gst: number; total: number; paymentId: number; mode: PaymentMode;
+  reference: string | null; paidOn: string; recordedByName: string | null;
+}
+
+export interface InvoiceLine {
+  lineNum: number; description: string; sacCode: string; quantity: number; taxable: number; gstPercent: number;
+  cgst: number; sgst: number; igst: number; total: number;
+}
+
+export interface Invoice {
+  invoiceId: number; invoiceNo: string; invoiceDate: string; companyId: number; companyCode: string;
+  sellerName: string; sellerGstin: string; sellerStateCode: string; sellerAddress: string; sellerEmail: string | null; sellerPhone: string | null;
+  buyerName: string; buyerGstin: string | null; buyerStateCode: string; buyerAddress: string | null; isInterState: boolean;
+  taxable: number; cgst: number; sgst: number; igst: number; total: number; mode: PaymentMode; reference: string | null; paidOn: string;
+  lines: InvoiceLine[];
+}
+
+export interface BillingProfile {
+  sellerName: string; sellerGstin: string; sellerStateCode: string; sellerAddress: string; sellerEmail: string | null;
+  sellerPhone: string | null; sacCode: string; invoicePrefix: string; updatedAt?: string | null; rowVer: string;
 }
 
 // ── Plans and prices (MainDB 46) ─────────────────────────────────────
@@ -327,6 +476,9 @@ export interface TenantOptions {
   plans: CataloguePlan[];
   partners: SalesPartner[];
   servers: { dbServerId: number; serverName: string; isDefault: boolean; isActive: boolean }[];
+  /** Plan prices with their dates, and the price of an extra user (the payment form fills its amounts from them). */
+  prices: PriceRow[];
+  licensePrices: PriceRow[];
 }
 
 export interface SetSubscription {
