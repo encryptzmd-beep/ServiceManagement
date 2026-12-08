@@ -85,7 +85,7 @@ export class PlatformAdminComponent implements OnInit {
   canDeleteTenant(): boolean { return this.canOpenTenant() && this.ctx.can('tenants.delete'); }
   /** The tenant page; with action 'delete' it opens its delete box (code typed, backup first). */
   openTenant(company: PlatformCompany, action?: 'delete'): void {
-    this.router.navigate(['/platform/tenants', company.companyId], action ? { queryParams: { action } } : {});
+    this.router.navigate(['/platform/tenants', company.companyId], { queryParams: action ? { from: 'tenants', action } : { from: 'tenants' } });
   }
   /** Active / Inactive, or what the tenant is going through (suspended, being deleted…). */
   companyStatus(c: PlatformCompany): string { return companyStatusLabel(c); }

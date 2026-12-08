@@ -89,10 +89,13 @@ export class PlatformTenantComponent implements OnInit {
 
   /** Opened from Delete in the tenant list. */
   private askDelete = false;
+  /** Opened from the Tenants list: Back goes there. */
+  fromTenants = false;
 
   ngOnInit(): void {
     this.companyId.set(Number(this.route.snapshot.paramMap.get('id')) || 0);
     this.askDelete = this.route.snapshot.queryParamMap.get('action') === 'delete';
+    this.fromTenants = this.route.snapshot.queryParamMap.get('from') === 'tenants';
     this.load();
     this.api.tenantOptions().subscribe({ next: res => { if (res.success) this.options.set(res.data ?? null); } });
   }
@@ -112,7 +115,13 @@ export class PlatformTenantComponent implements OnInit {
       if (!res.success) return;
       this.deletion.set(res.data ?? null);
       // Delete in the tenant list opens this page with ?action=delete: the same box, once
-      if (this.askDelete && res.data && this.canDelete() && !res.data.blocked && !['Deleting', 'Deleted'].includes(res.data.status)) this.openDelete();
+      if (this.askDelete && res.data && this.canDelete()) {
+        if (res.data.blocked) {
+          // say why at once, and show the Delete card (it is low on the page)
+          this.toasts.flash('This tenant cannot be deleted now: ' + res.data.blocked, 'warning', 8000);
+          setTimeout(() => document.getElementById('td-delete')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+        } else if (!['Deleting', 'Deleted'].includes(res.data.status)) this.openDelete();
+      }
       this.askDelete = false;
     } });
     if (this.canInvoices()) {

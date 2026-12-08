@@ -64,8 +64,8 @@ describe('PlatformAdminComponent tenant list', () => {
     expect(buttons(first)).toEqual(expect.arrayContaining(['Open', 'Modules', 'Edit', 'Delete']));
     (first.querySelector('.pa-tenant-link') as HTMLElement).click();
     (Array.from(first.querySelectorAll('button')) as HTMLButtonElement[]).find(b => b.textContent?.trim() === 'Delete')!.click();
-    expect(navigated[0]).toEqual([['/platform/tenants', 7], {}]);
-    expect(navigated[1]).toEqual([['/platform/tenants', 7], { queryParams: { action: 'delete' } }]);
+    expect(navigated[0]).toEqual([['/platform/tenants', 7], { queryParams: { from: 'tenants' } }]);
+    expect(navigated[1]).toEqual([['/platform/tenants', 7], { queryParams: { from: 'tenants', action: 'delete' } }]);
   });
 
   it('offers no Delete without tenants.delete, and nothing of the tenant page outside the console', () => {

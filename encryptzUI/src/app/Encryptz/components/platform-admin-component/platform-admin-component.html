@@ -137,14 +137,14 @@
               </td>
               <td><span class="pa-status" [class.off]="!c.isActive || (c.status && c.status !== 'Active')">{{ companyStatus(c) }}</span></td>
               <td class="pa-actions">
+                @if (canOpenTenant()) {
+                  <button class="fx-action-btn" (click)="openTenant(c)" [attr.aria-label]="'Open ' + c.companyName + ': plans, database, suspend, delete, support access'">Open</button>
+                }
                 @if (isPlatformAdmin() && canRetry(c)) {
                   <button class="fx-action-btn" (click)="retryCompany(c)" [attr.aria-label]="'Retry set-up of ' + c.companyName" [disabled]="retryingCompany() !== null">{{ retryingCompany() === c.companyId ? 'Retrying…' : 'Retry' }}</button>
                 }
                 @if (isPlatformAdmin()) {
                   <button class="fx-action-btn" (click)="openAdministrators(c)" [attr.aria-label]="'Administrators of ' + c.companyName">Administrators</button>
-                }
-                @if (canOpenTenant()) {
-                  <button class="fx-action-btn" (click)="openTenant(c)" [attr.aria-label]="'Open ' + c.companyName + ': plans, database, suspend, delete, support access'">Open</button>
                 }
                 @if (!isGone(c)) {
                   <button class="fx-action-btn" (click)="openModules(c)">Modules</button>

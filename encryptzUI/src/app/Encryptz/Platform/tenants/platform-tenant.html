@@ -1,5 +1,9 @@
 <section class="td">
-  <a class="td-back" routerLink="/platform/tenants"><span class="material-icons" aria-hidden="true">arrow_back</span> Subscriptions</a>
+  @if (fromTenants) {
+    <a class="td-back" routerLink="/platform/admin" [queryParams]="{ section: 'companies' }"><span class="material-icons" aria-hidden="true">arrow_back</span> Tenants</a>
+  } @else {
+    <a class="td-back" routerLink="/platform/tenants"><span class="material-icons" aria-hidden="true">arrow_back</span> Subscriptions</a>
+  }
 
   @if (loading() && !detail()) {
     <p class="td-muted">Loading…</p>
@@ -143,7 +147,7 @@
       </article>
 
       @if (deletion(); as del) {
-        <article class="td-card">
+        <article class="td-card" id="td-delete">
           <header>
             <h2>Delete</h2>
             @if (canDelete() && !del.blocked) {
