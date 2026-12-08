@@ -91,6 +91,16 @@ namespace EncryptzAPI.SrvInjection
             services.AddScoped<DbScriptRunner>();
             services.AddHostedService<DbScriptRunWorker>();
 
+            // tenant delete, broadcasts, maintenance and ads (SaaS plan, Phase 6, MainDB 50)
+            services.AddScoped<ITenantDeleteService, TenantDeleteService>();
+            services.AddScoped<IBroadcastService, BroadcastService>();
+            services.AddScoped<IMaintenanceService, MaintenanceService>();
+            services.AddScoped<ITenantDeleteStore, TenantDeleteStore>();
+            services.AddSingleton<ITenantBackupServer, SqlTenantBackupServer>();
+            services.AddSingleton<IBackupFiles, BackupFiles>();
+            services.AddScoped<TenantDeleteRunner>();
+            services.AddHostedService<TenantDeleteWorker>();
+
             // On shutdown a running set-up is cancelled and then cleans up: it asks the main
             // database, drops its half-built database (up to about two minutes) and records
             // the failure. The default of 30 seconds would cut that off and leave the database.

@@ -147,7 +147,8 @@ namespace EncryptzTests
                 "CompanyEntitlementController", "OwnerInviteController", // the company's plans and flags; an owner's invitation, before a company is chosen
                 "PlatformOperationsController", "PlatformBillingController", // the platform console: dashboard, payments, invoices
                 "CompanyBillingController", // the company's own invoices and upgrade requests (any application)
-                "PlatformScriptsController" // the platform console: company database scripts
+                "PlatformScriptsController", // the platform console: company database scripts
+                "PlatformTenantDeleteController", "PlatformBroadcastsController", "PlatformMaintenanceController", "PlatformAdsController" // the platform console: delete, broadcasts, maintenance, ads
             };
 
             var untagged = typeof(AuthController).Assembly.GetTypes()

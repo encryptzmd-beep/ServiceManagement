@@ -13,10 +13,12 @@ import { CONSULTANCY_MENU } from '../personal-shell-component/consultancy-menu';
 const ALSO_ACTIVE: Record<string, string> = { '/consultancy/candidates': '/consultancy/our-candidates' };
 
 /** The frame of the Job Consultancy pages: the header, footer and side menu of the CRM module. */
+import { PlatformNoticesComponent } from '../platform-notices-component/platform-notices-component';
+
 @Component({
   selector: 'app-consultancy-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, HeaderComponent, FooterComponent],
+  imports: [RouterOutlet, RouterLink, HeaderComponent, FooterComponent, PlatformNoticesComponent],
   templateUrl: './consultancy-shell-component.html',
   styleUrls: ['../crm-shell-component/crm-shell-component.scss', './consultancy-shell-component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

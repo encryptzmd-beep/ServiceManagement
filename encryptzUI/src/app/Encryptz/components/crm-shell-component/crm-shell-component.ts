@@ -13,10 +13,12 @@ import { HeaderComponent } from '../header-component/header-component';
 interface CrmMenuItem { path: string; label: string; icon: string; }
 
 /** The frame of the CRM pages: the main layout's header and footer, and a CRM side menu that looks like theirs. */
+import { PlatformNoticesComponent } from '../platform-notices-component/platform-notices-component';
+
 @Component({
   selector: 'app-crm-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, HeaderComponent, FooterComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, HeaderComponent, FooterComponent, PlatformNoticesComponent],
   templateUrl: './crm-shell-component.html',
   styleUrl: './crm-shell-component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

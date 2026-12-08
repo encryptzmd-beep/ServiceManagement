@@ -141,6 +141,24 @@ export const PLATFORM_ROUTES: Routes = [
         title: 'Company script',
       },
       {
+        path: 'broadcasts',
+        loadComponent: () => import('./notices/platform-broadcasts').then(m => m.PlatformBroadcastsComponent),
+        canActivate: [platformPermissionGuard('broadcasts.send')],
+        title: 'Broadcasts',
+      },
+      {
+        path: 'maintenance',
+        loadComponent: () => import('./notices/platform-maintenance').then(m => m.PlatformMaintenanceComponent),
+        canActivate: [platformPermissionGuard('settings.manage')],
+        title: 'Maintenance and backups',
+      },
+      {
+        path: 'ads',
+        loadComponent: () => import('./notices/platform-ads').then(m => m.PlatformAdsComponent),
+        canActivate: [platformPermissionGuard('ads.manage')],
+        title: 'Ads',
+      },
+      {
         // the system workflow and the database schema (docs/ in git), for every platform user
         path: 'docs',
         loadComponent: () => import('./docs/platform-docs').then(m => m.PlatformDocsComponent),

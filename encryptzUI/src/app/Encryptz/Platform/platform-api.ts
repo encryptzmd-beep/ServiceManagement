@@ -326,6 +326,72 @@ export class PlatformConsoleApi {
   setTestDatabase(companyId: number, isTest: boolean): Observable<ApiResult<number>> {
     return this.http.post<ApiResult<number>>(`${PLATFORM_API}/scripts/test-databases/${companyId}`, { isTest });
   }
+
+  // ── Delete, broadcasts, maintenance and ads (Phase 6) ──
+
+  tenantDelete(companyId: number): Observable<ApiResult<TenantDeleteInfo>> {
+    return this.http.get<ApiResult<TenantDeleteInfo>>(`${PLATFORM_API}/tenants/${companyId}/delete`);
+  }
+
+  requestTenantDelete(companyId: number, body: { confirmCode: string; reason: string }): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/tenants/${companyId}/delete`, body);
+  }
+
+  cancelTenantDelete(companyId: number, reason: string): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/tenants/${companyId}/delete/cancel`, { reason });
+  }
+
+  broadcasts(): Observable<ApiResult<BroadcastRow[]>> {
+    return this.http.get<ApiResult<BroadcastRow[]>>(`${PLATFORM_API}/broadcasts`);
+  }
+
+  broadcast(broadcastId: number): Observable<ApiResult<BroadcastDetail>> {
+    return this.http.get<ApiResult<BroadcastDetail>>(`${PLATFORM_API}/broadcasts/${broadcastId}`);
+  }
+
+  saveBroadcast(body: SaveBroadcast): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/broadcasts`, body);
+  }
+
+  publishBroadcast(broadcastId: number, rowVer: string): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/broadcasts/${broadcastId}/publish`, { rowVer });
+  }
+
+  withdrawBroadcast(broadcastId: number): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/broadcasts/${broadcastId}/withdraw`, {});
+  }
+
+  deleteBroadcast(broadcastId: number): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/broadcasts/${broadcastId}/delete`, {});
+  }
+
+  maintenance(): Observable<ApiResult<MaintenanceInfo>> {
+    return this.http.get<ApiResult<MaintenanceInfo>>(`${PLATFORM_API}/maintenance`);
+  }
+
+  saveMaintenance(body: { mode: MaintenanceMode; scope: MaintenanceScope; message: string }): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/maintenance`, body);
+  }
+
+  setMaintenanceCompany(companyId: number, on: boolean): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/maintenance/companies/${companyId}`, { on });
+  }
+
+  tenantBackups(): Observable<ApiResult<TenantBackupRow[]>> {
+    return this.http.get<ApiResult<TenantBackupRow[]>>(`${PLATFORM_API}/maintenance/backups`);
+  }
+
+  saveBackupSettings(body: { folder: string; retentionDays: number }): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/maintenance/backups`, body);
+  }
+
+  ads(): Observable<ApiResult<AdsInfo>> {
+    return this.http.get<ApiResult<AdsInfo>>(`${PLATFORM_API}/ads`);
+  }
+
+  saveAds(frameUrl: string): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/ads`, { frameUrl });
+  }
 }
 
 function filterParams(filter: DashboardFilter): HttpParams {
@@ -658,3 +724,59 @@ export function needsStepUp(err: unknown): boolean {
   const e = err as { status?: number; error?: { code?: string } };
   return e?.status === 403 && e?.error?.code === 'STEP_UP';
 }
+
+// ── Phase 6: tenant delete, backups, broadcasts, maintenance and ads ──
+
+export interface TenantBackupRow {
+  tenantBackupId: number; companyId: number; companyName: string | null; companyCode: string | null; serverName: string; databaseName: string;
+  filePath: string; sizeBytes: number | null; reason: string; startedAt: string; finishedAt: string; verified: boolean;
+  removedAt: string | null; removeNote: string | null;
+}
+
+export type TenantDeleteStep = 'Queued' | 'Backup' | 'Verify' | 'Drop' | 'Done';
+
+export interface TenantDeleteInfo {
+  companyId: number; companyName: string; companyCode: string; status: string; provisionStatus: string | null; databaseName: string | null;
+  dbServerId: number | null; serverName: string | null; serverActive: boolean; backupFolder: string | null; activeUsers: number; invoices: number;
+  deleteRequestedAt: string | null; deleteRequestedByName: string | null; deleteReason: string | null; deleteStep: TenantDeleteStep | null;
+  deleteError: string | null; deletedAt: string | null; deleteStarted: boolean;
+  /** Why the console cannot delete it; null = it can. */
+  blocked: string | null;
+  backups: TenantBackupRow[];
+}
+
+export type BroadcastSeverity = 'Info' | 'Warning' | 'Critical';
+export type BroadcastTarget = 'All' | 'Companies' | 'Product' | 'Plan' | 'Partner';
+export type BroadcastState = 'Draft' | 'Scheduled' | 'Live' | 'Expired' | 'Withdrawn';
+
+export interface BroadcastRow {
+  broadcastId: number; title: string; severity: BroadcastSeverity; target: BroadcastTarget; targetId: number | null; adminsOnly: boolean;
+  showAsBanner: boolean; startsAt: string; expiresAt: string | null; status: 'Draft' | 'Published' | 'Withdrawn'; state: BroadcastState;
+  createdAt: string; createdByName: string | null; publishedAt: string | null; readCount: number;
+}
+
+export interface BroadcastCompany { companyId: number; companyName: string; companyCode: string; }
+
+export interface BroadcastDetail {
+  broadcastId: number; title: string; body: string; link: string; severity: BroadcastSeverity; target: BroadcastTarget; targetId: number | null;
+  adminsOnly: boolean; showAsBanner: boolean; startsAt: string; expiresAt: string | null; status: 'Draft' | 'Published' | 'Withdrawn';
+  createdAt: string; createdByName: string | null; publishedAt: string | null; publishedByName: string | null;
+  withdrawnAt: string | null; withdrawnByName: string | null; audience: number; readCount: number; rowVer: string;
+  companies: BroadcastCompany[];
+}
+
+export interface SaveBroadcast {
+  broadcastId: number; title: string; body: string; link: string; severity: BroadcastSeverity; target: BroadcastTarget; targetId: number | null;
+  adminsOnly: boolean; showAsBanner: boolean; startsAt: string; expiresAt: string | null; companyIds: number[] | null; rowVer: string | null;
+}
+
+export type MaintenanceMode = 'Off' | 'ReadOnly';
+export type MaintenanceScope = 'All' | 'Selected';
+
+export interface MaintenanceInfo {
+  mode: MaintenanceMode; scope: MaintenanceScope; message: string; backupFolder: string; retentionDays: number; updatedAt: string | null;
+  companies: BroadcastCompany[];
+}
+
+export interface AdPlanRow { planId: number; planName: string; moduleName: string; tenants: number; }
+export interface AdsInfo { frameUrl: string; allowedOrigin: string; plans: AdPlanRow[]; }

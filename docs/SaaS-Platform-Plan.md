@@ -1,6 +1,6 @@
 # SaaS Platform Plan
 
-Status: Phases 1 to 5 built, Phase 6 next · 2026-12-08
+Status: Phases 1 to 6 built, Phase 7 next · 2026-12-08
 
 This plan turns Platform Admin into the foundation for many products, plans and tenants:
 a separate platform login, product plans with trials, user licenses, sales partners,
@@ -341,6 +341,20 @@ If any step fails: stop, set `Status = DeleteFailed`, leave the database in plac
 - AdSense runs in an iframe served from a separate ads subdomain, so its script cannot read the app's pages or tokens. The app CSP allows only that origin in `frame-src`.
 - The slot loads after the page is idle and a failed ad leaves an empty space; it never blocks or slows the page.
 - Shown only when the tenant's plan for the open product has `ShowAds`. Unassigned tenants see none.
+
+### Status (2026-12-08): built
+- MainDB 50 (re-runnable; run after 49): `Companies` + `DeleteRequestedAt/By`, `DeleteReason`, `DeleteStep`, `DeleteError`, `DeleteWorkerId`, `DeleteHeartbeatAt`, `DeletedAt`, `MaintenanceReadOnly`; `DbServers.BackupFolder`; `TenantBackups`, `PlatformBroadcasts`, `PlatformBroadcastCompanies`, `BroadcastReads` (also `DismissedAt`); settings `TenantBackupFolder`, `TenantBackupRetentionDays` (0 = keep), `MaintenanceMode` (Off), `MaintenanceScope` (All / Selected), `MaintenanceMessage`, `AdsFrameUrl` (empty = no ads). `sp_Company_GetEntitlement` adds `ReadOnly`, `MaintenanceMessage`, `AdsFrameUrl` at the end of its first set; `sp_Notification_ListMine` / `MarkRead` merge the broadcasts.
+- Delete: `TenantDeleteWorker` (hosted, every 15 seconds) claims one tenant (`READPAST`, taken over after 15 minutes of silence), runs `BACKUP … WITH CHECKSUM, COPY_ONLY` and `RESTORE VERIFYONLY … WITH CHECKSUM` with the names as parameters, records `TenantBackups`, drops through `DropDatabaseSql`. Before every step the main database confirms the tenant is still this worker's; if not, it stops before the drop. Old backups are removed every 6 hours when the API server can reach the file.
+- Maintenance: the entitlement gate refuses POST / PUT / PATCH / DELETE with 423 `MAINTENANCE` (the UI shows the message as for any 423); `/api/auth`, `/api/company/entitlement` and `/api/notifications` stay open. Settings changes clear the 30-second entitlement cache.
+- Console: on the tenant, the Delete card; Notices › Broadcasts (`/platform/broadcasts`), Maintenance and backups (`/platform/maintenance`), Ads (`/platform/ads`). Company pages: `app-platform-notices` (maintenance strip and banners) above every page of the main, CRM and Consultancy layouts; `app-ad-slot` under the Operations dashboard and the ticket list.
+- Deviations from the plan above:
+  - Sessions are not revoked on delete (no forced logout, as for suspend): `Deleting` makes the gate refuse every request of the tenant at once.
+  - Only a database the platform built (`EZ_TEN_…` on a registered server, Ready) can be deleted from the console; an older company (NNV) is refused: delete it by hand.
+  - The backup folder is a folder of the SQL Server; the platform setting is the fallback for a server without its own.
+  - The "Tenant admins" target is the `AdminsOnly` tick, usable with every target. Broadcasts reach the bell on its next load (no SignalR push).
+  - There is no dashboard side panel in Operations: the dashboard slot sits under the quick actions. The ads page address must start with `https://ads.encryptz.in/`; index.html allows only that origin in `frame-src`.
+- Server steps: run MainDB 50; deploy the API and UI; set the backup folder before the first delete; ads stay off until the ads page is put on ads.encryptz.in and its address is saved.
+- Next script numbers: MainDB 51, ProjectDB 55.
 
 ---
 

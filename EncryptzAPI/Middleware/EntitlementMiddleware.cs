@@ -6,7 +6,8 @@ namespace EncryptzAPI.Middleware
 {
     /// <summary>
     /// Right after TenantResolutionMiddleware: a request of a company that is suspended, or of a
-    /// non-administrator while the company has more active users than licenses, is refused with
+    /// non-administrator while the company has more active users than licenses, or a write while the
+    /// company is read-only for maintenance (MainDB 50), is refused with
     /// HTTP 423 and a message (EntitlementGate). A company that is Unassigned, or every company
     /// while PlatformSettings.SubscriptionEnforcement is off, is never limited.
     /// </summary>
@@ -22,7 +23,7 @@ namespace EncryptzAPI.Middleware
                 && !EntitlementGate.IsAlwaysOpen(context.Request.Path.Value))
             {
                 var snapshot = await entitlements.GetAsync(tenant.CompanyId);
-                if (EntitlementGate.Refusal(snapshot, tenant.MainUserId, context.Request.Path.Value) is { } refusal)
+                if (EntitlementGate.Refusal(snapshot, tenant.MainUserId, context.Request.Path.Value, context.Request.Method) is { } refusal)
                 {
                     context.Response.StatusCode = EntitlementGate.Locked;
                     await context.Response.WriteAsJsonAsync(new { success = false, code = refusal.Code, message = refusal.Message });

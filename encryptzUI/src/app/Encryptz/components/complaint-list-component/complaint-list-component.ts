@@ -14,10 +14,12 @@ import {
 } from '../../Models/ApiModels';
 import { ComplaintDetailPopupComponent, ComplaintPopupTab } from "../complaint-detail-popup-component/complaint-detail-popup-component";
 
+import { AdSlotComponent } from '../ad-slot-component/ad-slot-component';
+
 @Component({
   selector: 'app-complaint-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, ComplaintDetailPopupComponent, AppRightDirective],
+  imports: [CommonModule, FormsModule, RouterModule, ComplaintDetailPopupComponent, AppRightDirective, AdSlotComponent],
   templateUrl: './complaint-list-component.html',
   styleUrls: ['./complaint-list-component.scss'],
 })

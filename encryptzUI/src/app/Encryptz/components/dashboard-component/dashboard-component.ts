@@ -5,10 +5,12 @@ import { RouterModule } from '@angular/router';
 import { ApiService } from '../../Services/API/api-service';
 import { DashboardSummary } from '../../Models/ApiModels';
 
+import { AdSlotComponent } from '../ad-slot-component/ad-slot-component';
+
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule, AdSlotComponent],
   templateUrl: './dashboard-component.html',
   styleUrls: ['./dashboard-component.scss'],
 })

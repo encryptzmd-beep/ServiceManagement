@@ -32,6 +32,13 @@ export interface CompanyEntitlement {
   plans: CompanyPlan[];
   flags: string[];
   isAdmin: boolean;
+  /** Modules whose plan shows ads (MainDB 50); empty when ads are off. */
+  adModules?: string[];
+  /** The ads page the ad slot frames; empty = no ads. */
+  adsFrameUrl?: string;
+  /** Maintenance: reading works, saving is refused. */
+  readOnly?: boolean;
+  maintenanceMessage?: string;
 }
 
 /** The owner's invitation of a company made on the platform, as the link shows it. */

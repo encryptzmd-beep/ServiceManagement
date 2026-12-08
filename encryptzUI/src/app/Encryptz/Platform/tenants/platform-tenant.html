@@ -142,6 +142,45 @@
         } @else { <p class="td-muted">Never suspended.</p> }
       </article>
 
+      @if (deletion(); as del) {
+        <article class="td-card">
+          <header>
+            <h2>Delete</h2>
+            @if (canDelete() && !del.blocked) {
+              <button class="td-btn td-danger" type="button" (click)="openDelete()">{{ del.status === 'DeleteFailed' ? 'Try again' : 'Delete tenant' }}</button>
+            }
+            @if (canDelete() && canCallOff(del)) {
+              <button class="td-btn" type="button" (click)="openUndelete()">Call off</button>
+            }
+          </header>
+          @switch (del.status) {
+            @case ('Deleting') {
+              <p class="td-big">Deleting</p>
+              <p class="td-muted">{{ step(del.deleteStep) }} · asked {{ date(del.deleteRequestedAt) }} by {{ del.deleteRequestedByName || '—' }} · {{ del.deleteReason }}</p>
+            }
+            @case ('Deleted') {
+              <p class="td-big">Deleted</p>
+              <p class="td-muted">On {{ date(del.deletedAt) }}. The backup below is all that is left of its data.</p>
+            }
+            @case ('DeleteFailed') {
+              <p class="td-error" role="status">The delete stopped at "{{ step(del.deleteStep) }}": {{ del.deleteError }}</p>
+            }
+            @default {
+              @if (del.blocked) { <p class="td-muted">{{ del.blocked }}</p> }
+              @else { <p class="td-muted">A backup is taken and checked first; only then is the database removed.</p> }
+            }
+          }
+          @if (del.backups.length) {
+            <ul class="td-hist">
+              @for (b of del.backups; track b.tenantBackupId) {
+                <li><strong>{{ b.filePath }}</strong>
+                  <span>{{ date(b.finishedAt) }}@if (b.sizeBytes) { · {{ size(b.sizeBytes) }} } · {{ b.verified ? 'checked' : 'not checked' }}@if (b.removedAt) { · removed {{ date(b.removedAt) }} }@if (b.removeNote) { · {{ b.removeNote }} }</span></li>
+              }
+            </ul>
+          }
+        </article>
+      }
+
       @if (canInvoices()) {
         <article class="td-card">
           <header>
@@ -400,6 +439,49 @@
           <footer><div>
             <button class="td-btn" type="button" (click)="close()" [disabled]="saving()">Cancel</button>
             <button class="td-primary" [class.td-red]="$any(p).suspend" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : ($any(p).suspend ? 'Suspend' : 'Reactivate') }}</button>
+          </div></footer>
+        </form>
+      }
+      @case ('delete') {
+        <header>
+          <h2 id="td-form-title">Delete the tenant</h2>
+          <button class="td-icon" type="button" (click)="close()" aria-label="Close"><span class="material-icons" aria-hidden="true">close</span></button>
+        </header>
+        <form (ngSubmit)="saveDelete()" novalidate>
+          <p class="td-error">Nobody of this tenant can sign in from now on. A backup of its database is taken and checked, then the database is removed. This cannot be undone from the console.</p>
+          @if (deletion(); as del) {
+            <p class="td-muted">{{ del.databaseName }} on {{ del.serverName }} · backup to {{ del.backupFolder }} · {{ del.activeUsers }} active users · {{ del.invoices }} invoices</p>
+          }
+          <div class="td-field">
+            <label for="td-dcode">Type the company code ({{ detail()?.company?.companyCode }})</label>
+            <input id="td-dcode" name="confirmCode" autocomplete="off" maxlength="40" [ngModel]="$any(p).confirmCode" (ngModelChange)="patch({ confirmCode: $event })" />
+          </div>
+          <div class="td-field">
+            <label for="td-dreason">Reason</label>
+            <input id="td-dreason" name="reason" maxlength="400" [ngModel]="$any(p).reason" (ngModelChange)="patch({ reason: $event })" placeholder="Closed the business; asked in writing" />
+          </div>
+          @if (formError()) { <p class="td-error" role="alert">{{ formError() }}</p> }
+          <footer><div>
+            <button class="td-btn" type="button" (click)="close()" [disabled]="saving()">Cancel</button>
+            <button class="td-primary td-red" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Delete' }}</button>
+          </div></footer>
+        </form>
+      }
+      @case ('undelete') {
+        <header>
+          <h2 id="td-form-title">Call off the delete</h2>
+          <button class="td-icon" type="button" (click)="close()" aria-label="Close"><span class="material-icons" aria-hidden="true">close</span></button>
+        </header>
+        <form (ngSubmit)="saveUndelete()" novalidate>
+          <p class="td-muted">The tenant goes back to Suspended with its database as it is. Reactivate it under Status when its users may work again.</p>
+          <div class="td-field">
+            <label for="td-ureason">Reason</label>
+            <input id="td-ureason" name="reason" maxlength="400" [ngModel]="$any(p).reason" (ngModelChange)="patch({ reason: $event })" />
+          </div>
+          @if (formError()) { <p class="td-error" role="alert">{{ formError() }}</p> }
+          <footer><div>
+            <button class="td-btn" type="button" (click)="close()" [disabled]="saving()">Cancel</button>
+            <button class="td-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Call off' }}</button>
           </div></footer>
         </form>
       }

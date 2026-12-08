@@ -61,6 +61,13 @@ export const PLATFORM_NAV: NavItem[] = [
   { key: '/platform/scripts', path: '/platform/scripts', label: 'Company scripts', icon: 'integration_instructions', permission: 'scripts.view', group: 'Databases',
     about: 'Changes to the company databases: test on a test database, publish, run on the companies.' },
 
+  { key: '/platform/broadcasts', path: '/platform/broadcasts', label: 'Broadcasts', icon: 'campaign', permission: 'broadcasts.send', group: 'Notices',
+    about: 'Messages to many users at once: in their bell, and as a banner on the company pages.' },
+  { key: '/platform/maintenance', path: '/platform/maintenance', label: 'Maintenance and backups', icon: 'engineering', permission: 'settings.manage', group: 'Notices',
+    about: 'Make every tenant, or chosen ones, read-only; the backup folder and backups of deleted tenants.' },
+  { key: '/platform/ads', path: '/platform/ads', label: 'Ads', icon: 'ad_units', permission: 'ads.manage', group: 'Notices',
+    about: 'The ads page shown to tenants on a free plan with ads.' },
+
   admin('servers', 'Database servers', 'dns', 'Platform', 'The SQL servers new company databases are created on.'),
   admin('settings', 'Settings', 'tune', 'Platform', 'Mail, links, limits and credits of the whole platform.'),
   { key: '/platform/flags', path: '/platform/flags', label: 'Feature flags', icon: 'flag', permission: 'settings.manage', group: 'Platform',

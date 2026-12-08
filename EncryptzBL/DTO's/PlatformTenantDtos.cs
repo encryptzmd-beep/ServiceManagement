@@ -322,6 +322,13 @@ namespace EncryptzBL.DTO_s
         public List<string> Flags { get; set; } = new();
         /// <summary>The caller is an administrator of the company (only they see plans and users).</summary>
         public bool IsAdmin { get; set; }
+        /// <summary>The applications whose plan shows ads (MainDB 50); empty = no ads.</summary>
+        public List<string> AdModules { get; set; } = new();
+        /// <summary>The page the ad slot loads in its frame; empty = no ads.</summary>
+        public string AdsFrameUrl { get; set; } = "";
+        /// <summary>Maintenance: saving is refused, reading works.</summary>
+        public bool ReadOnly { get; set; }
+        public string MaintenanceMessage { get; set; } = "";
     }
 
     public class CompanyPlanDto
@@ -333,6 +340,7 @@ namespace EncryptzBL.DTO_s
         public string BillingCycle { get; set; } = "";
         public DateTime? EndsOn { get; set; }
         public int IncludedUsers { get; set; }
+        public bool ShowAds { get; set; }
     }
 
     public class OwnerInviteInfo

@@ -103,6 +103,29 @@ export function newRequestKey(): string {
  * Sends a change that needs the e-mailed code: asks for the code when there is no fresh one, and
  * once more when the server says it ran out meanwhile.
  */
+/** The checks of the delete form: the typed code must be the tenant's code (any case), and a reason. */
+export function deleteProblem(f: { confirmCode: string; reason: string }, companyCode: string): string | null {
+  if (!f.confirmCode.trim()) return 'Type the company code to confirm.';
+  if (f.confirmCode.trim().toUpperCase() !== companyCode.trim().toUpperCase()) return 'The code does not match. Type ' + companyCode + '.';
+  if (!f.reason.trim()) return 'Give the reason.';
+  return null;
+}
+
+const DELETE_STEPS: Record<string, string> = {
+  Queued: 'Waiting to start', Backup: 'Taking the backup', Verify: 'Checking the backup', Drop: 'Removing the database', Done: 'Done',
+};
+
+export function deleteStepLabel(step: string | null): string { return step ? DELETE_STEPS[step] ?? step : ''; }
+
+/** 1536 → '1.5 KB'; null → ''. */
+export function backupSize(bytes: number | null): string {
+  if (bytes === null || bytes === undefined) return '';
+  const units = ['bytes', 'KB', 'MB', 'GB', 'TB'];
+  let v = bytes, i = 0;
+  while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+  return i === 0 ? v + ' bytes' : v.toFixed(1).replace(/\.0$/, '') + ' ' + units[i];
+}
+
 export async function sendWithCode<T>(stepUp: PlatformStepUpService, call: () => Observable<ApiResult<T>>,
                                       on: { ok: (res: ApiResult<T>) => void; fail: (message: string) => void; busy: (b: boolean) => void },
                                       ask = true): Promise<void> {

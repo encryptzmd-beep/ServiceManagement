@@ -32,6 +32,11 @@ namespace EncryptzBL.Common.Tenant
         public IReadOnlySet<int> AdminUserIds { get; init; } = new HashSet<int>();
         /// <summary>Why a platform user suspended the company (MainDB 48); shown to its users.</summary>
         public string? SuspendReason { get; init; }
+        /// <summary>Maintenance is on for the company (MainDB 50): reading works, saving is refused.</summary>
+        public bool ReadOnly { get; init; }
+        public string MaintenanceMessage { get; init; } = "";
+        /// <summary>The page the ads are shown from (MainDB 50, AdsFrameUrl); empty = no ads anywhere.</summary>
+        public string AdsFrameUrl { get; init; } = "";
 
         /// <summary>Its plans are enforced right now.</summary>
         public bool Limited => Enforced && BillingState == "Managed";
@@ -49,6 +54,12 @@ namespace EncryptzBL.Common.Tenant
             LicensedUsers = LicensedUsers,
             UsedUsers = UsedUsers,
             ShowAds = Limited && ShowAds,
+            AdModules = Limited && AdsFrameUrl.Length > 0
+                ? Plans.Where(p => p.ShowAds).Select(p => p.ModuleKey).Distinct(StringComparer.OrdinalIgnoreCase).ToList()
+                : new(),
+            AdsFrameUrl = Limited && ShowAds ? AdsFrameUrl : "",
+            ReadOnly = ReadOnly,
+            MaintenanceMessage = ReadOnly ? MaintenanceMessage : "",
             PurchasedUsers = PurchasedUsers,
             LicensesValidUntil = LicensesValidUntil,
             Plans = Plans.ToList(),
@@ -81,7 +92,8 @@ namespace EncryptzBL.Common.Tenant
                         "Grace" => NDate(r["GraceEndsOn"]),
                         _ => null
                     },
-                    IncludedUsers = Convert.ToInt32(r["IncludedUsers"])
+                    IncludedUsers = Convert.ToInt32(r["IncludedUsers"]),
+                    ShowAds = r.Table.Columns.Contains("ShowAds") && r["ShowAds"] != DBNull.Value && Convert.ToBoolean(r["ShowAds"])
                 };
             }).ToList();
 
@@ -105,6 +117,9 @@ namespace EncryptzBL.Common.Tenant
                 PurchasedUsers = NInt(c["PurchasedUsers"]) ?? 0,
                 LicensesValidUntil = NDate(c["LicensesValidUntil"]),
                 SuspendReason = c.Table.Columns.Contains("SuspendReason") && c["SuspendReason"] != DBNull.Value ? c["SuspendReason"].ToString() : null,
+                ReadOnly = c.Table.Columns.Contains("ReadOnly") && c["ReadOnly"] != DBNull.Value && Convert.ToBoolean(c["ReadOnly"]),
+                MaintenanceMessage = c.Table.Columns.Contains("MaintenanceMessage") ? c["MaintenanceMessage"]?.ToString() ?? "" : "",
+                AdsFrameUrl = c.Table.Columns.Contains("AdsFrameUrl") ? (c["AdsFrameUrl"]?.ToString() ?? "").Trim() : "",
                 Plans = plans,
                 Features = features,
                 Flags = new HashSet<string>(T(3).AsEnumerable().Where(r => Convert.ToBoolean(r["IsOn"])).Select(r => r["FlagKey"].ToString() ?? ""),
@@ -170,6 +185,9 @@ namespace EncryptzBL.Common.Tenant
         }
 
         public void Remove(int companyId) => _items.TryRemove(companyId, out _);
+
+        /// <summary>Every company: after a change of the whole platform (maintenance, ads).</summary>
+        public void Clear() => _items.Clear();
     }
 
     public sealed class EntitlementService : IEntitlementService
@@ -228,21 +246,41 @@ namespace EncryptzBL.Common.Tenant
     public static class EntitlementGate
     {
         public const int Locked = 423;
-        public const string SuspendedCode = "TENANT_SUSPENDED", UserLimitCode = "USER_LIMIT";
+        public const string SuspendedCode = "TENANT_SUSPENDED", UserLimitCode = "USER_LIMIT", MaintenanceCode = "MAINTENANCE";
 
         private static readonly string[] AlwaysOpen = { "/api/auth", "/api/company/entitlement" };
+        /// <summary>Writes that stay open while read-only: they change nothing of the company's data.</summary>
+        private static readonly string[] OpenWhileReadOnly = { "/api/notifications" };
+
+        /// <summary>A request that only reads: GET, HEAD or OPTIONS.</summary>
+        public static bool IsRead(string? method)
+            => string.IsNullOrEmpty(method) || HttpMethods(method) is "GET" or "HEAD" or "OPTIONS";
+
+        private static string HttpMethods(string method) => method.Trim().ToUpperInvariant();
+
+        /// <summary>What a user is told when saving is refused during maintenance.</summary>
+        public static string ReadOnlyMessage(string? message)
+        {
+            var text = (message ?? "").Trim();
+            return "Encryptz is under maintenance: saving is paused for now. You can still look at your data."
+                   + (text.Length > 0 ? " " + text : "");
+        }
 
         public static bool IsAlwaysOpen(string? path)
             => AlwaysOpen.Any(p => (path ?? "").StartsWith(p, StringComparison.OrdinalIgnoreCase));
 
         /// <summary>Null when the request may go on, else the code and message of the refusal.</summary>
         /// <param name="mainUserId">The caller's Users.UserId; 0 for a customer (portal) token, never limited by users.</param>
-        public static (string Code, string Message)? Refusal(EntitlementSnapshot? s, int mainUserId, string? path)
+        /// <param name="method">The HTTP method; while the company is read-only only reads pass.</param>
+        public static (string Code, string Message)? Refusal(EntitlementSnapshot? s, int mainUserId, string? path, string? method = "GET")
         {
             if (s == null || IsAlwaysOpen(path)) return null;
 
             if (s.IsBlockedStatus)
                 return (SuspendedCode, Platform.BillingRules.SuspendedMessage(s.SuspendReason));
+
+            if (s.ReadOnly && !IsRead(method) && !OpenWhileReadOnly.Any(p => (path ?? "").StartsWith(p, StringComparison.OrdinalIgnoreCase)))
+                return (MaintenanceCode, ReadOnlyMessage(s.MaintenanceMessage));
 
             if (s.OverUserLimit && mainUserId > 0 && !s.AdminUserIds.Contains(mainUserId))
                 return (UserLimitCode, $"Your company has more active users ({s.UsedUsers}) than user licenses ({s.LicensedUsers}). "

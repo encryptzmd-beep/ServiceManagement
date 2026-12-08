@@ -4,6 +4,7 @@ import { RouterModule } from '@angular/router';
 import { HeaderComponent } from '../header-component/header-component';
 import { SidebarComponent } from '../sidebar-component/sidebar-component';
 import { FooterComponent } from '../footer-component/footer-component';
+import { PlatformNoticesComponent } from '../platform-notices-component/platform-notices-component';
 import { DashboardStateService } from '../../Services/dashboard-state-service';
 import { LocationMonitorService } from '../../Services/location-monitor-service';
 import { AuthService } from '../../Auth/auth-service';
@@ -11,7 +12,7 @@ import { AuthService } from '../../Auth/auth-service';
 @Component({
   selector: 'app-main-layout',
   standalone: true,
-  imports: [CommonModule, RouterModule, HeaderComponent, SidebarComponent, FooterComponent],
+  imports: [CommonModule, RouterModule, HeaderComponent, SidebarComponent, FooterComponent, PlatformNoticesComponent],
   templateUrl: './main-layout-component.html',
   styleUrls: ['./main-layout-component.scss'],
 })

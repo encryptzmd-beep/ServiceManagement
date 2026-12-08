@@ -4,14 +4,14 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import {
   BILLING_CYCLES, BillingCycle, BillingState, InvoiceRow, PlatformConsoleApi, SetLicenses, SetSubscription, SubscriptionMode,
-  TenantDetail, TenantOperations, TenantOptions, TenantSubscription, UpgradeRequest, apiMessage,
+  TenantDeleteInfo, TenantDetail, TenantOperations, TenantOptions, TenantSubscription, UpgradeRequest, apiMessage,
 } from '../platform-api';
 import { MODE_LABEL, extendProblem } from '../billing/billing-helpers';
 import { PlatformSessionService } from '../platform-session';
 import { PlatformStepUpService } from '../platform-step-up';
 import { ToastService } from '../../Services/toast-service';
 import { indiaToday, isoDate } from '../plans/catalogue-helpers';
-import { addDays, cycleEnd, daysLeft, endsOn, licensesProblem, sendWithCode, stateLabel, subscriptionProblem, usersLabel } from './tenant-helpers';
+import { addDays, backupSize, cycleEnd, daysLeft, deleteProblem, deleteStepLabel, endsOn, licensesProblem, sendWithCode, stateLabel, subscriptionProblem, usersLabel } from './tenant-helpers';
 
 type PlanForm = SetSubscription & { kind: 'plan'; title: string; isNew: boolean };
 type Panel =
@@ -21,7 +21,9 @@ type Panel =
   | { kind: 'billing'; billingState: BillingState; reason: string }
   | { kind: 'partner'; partnerId: number; reason: string }
   | { kind: 'extend'; sub: TenantSubscription; newEndsOn: string; reason: string }
-  | { kind: 'status'; suspend: boolean; reason: string };
+  | { kind: 'status'; suspend: boolean; reason: string }
+  | { kind: 'delete'; confirmCode: string; reason: string }
+  | { kind: 'undelete'; reason: string };
 
 /**
  * One tenant (tenants.view): its applications and plans with their dates, users used and licensed,
@@ -46,6 +48,8 @@ export class PlatformTenantComponent implements OnInit {
   detail = signal<TenantDetail | null>(null);
   options = signal<TenantOptions | null>(null);
   ops = signal<TenantOperations | null>(null);
+  /** The delete check, step, error and backups (MainDB 50). */
+  deletion = signal<TenantDeleteInfo | null>(null);
   invoices = signal<InvoiceRow[]>([]);
   loading = signal(true);
   error = signal('');
@@ -62,6 +66,7 @@ export class PlatformTenantComponent implements OnInit {
   readonly canInvite = computed(() => { this.session.me(); return this.session.has('tenants.create'); });
   readonly canExtend = computed(() => { this.session.me(); return this.session.has('subscriptions.extend'); });
   readonly canSuspend = computed(() => { this.session.me(); return this.session.has('tenants.suspend'); });
+  readonly canDelete = computed(() => { this.session.me(); return this.session.has('tenants.delete'); });
   readonly canInvoices = computed(() => { this.session.me(); return this.session.has('invoices.view'); });
   readonly canPay = computed(() => this.canInvoices() && this.session.has('payments.record'));
   readonly openRequests = computed(() => (this.ops()?.upgradeRequests ?? []).filter(r => r.status === 'Open'));
@@ -95,6 +100,7 @@ export class PlatformTenantComponent implements OnInit {
       error: err => this.error.set(apiMessage(err, 'Could not load the tenant.')),
     });
     this.api.tenantOperations(this.companyId()).subscribe({ next: res => { if (res.success) this.ops.set(res.data ?? null); } });
+    this.api.tenantDelete(this.companyId()).subscribe({ next: res => { if (res.success) this.deletion.set(res.data ?? null); } });
     if (this.canInvoices()) {
       this.api.invoices({ companyId: this.companyId(), take: 20 }).subscribe({ next: res => { if (res.success) this.invoices.set(res.data ?? []); } });
     }
@@ -112,6 +118,10 @@ export class PlatformTenantComponent implements OnInit {
   cycleLabel(key: string): string { return this.cycles.find(c => c.key === key)?.label ?? key; }
   canExtendSub(s: TenantSubscription): boolean { return this.canExtend() && ['Trial', 'Active', 'Grace'].includes(s.state); }
   mode(m: string): string { return MODE_LABEL[m] ?? m; }
+  step(s: string | null): string { return deleteStepLabel(s); }
+  size(bytes: number | null): string { return backupSize(bytes); }
+  /** The delete can be called off: it failed, or the worker has not taken it yet. */
+  canCallOff(i: TenantDeleteInfo): boolean { return i.status === 'DeleteFailed' || (i.status === 'Deleting' && !i.deleteStarted); }
   wanted(r: UpgradeRequest): string {
     return r.kind === 'Users' ? `${r.wantedUsers} more ${r.wantedUsers === 1 ? 'user' : 'users'}` : `${r.moduleName}: ${r.wantedPlanName}`;
   }
@@ -275,6 +285,23 @@ export class PlatformTenantComponent implements OnInit {
     const p = this.panel() as Extract<Panel, { kind: 'status' }>;
     if (!p.reason.trim()) { this.formError.set(p.suspend ? 'Give the reason: the users of the tenant see it.' : 'Give the reason.'); return; }
     this.send(() => this.api.setTenantStatus(this.companyId(), { suspend: p.suspend, reason: p.reason.trim() }));
+  }
+
+  openDelete(): void { this.formError.set(''); this.panel.set({ kind: 'delete', confirmCode: '', reason: '' }); }
+
+  saveDelete(): void {
+    const p = this.panel() as Extract<Panel, { kind: 'delete' }>;
+    const problem = deleteProblem(p, this.detail()?.company.companyCode ?? '');
+    if (problem) { this.formError.set(problem); return; }
+    this.send(() => this.api.requestTenantDelete(this.companyId(), { confirmCode: p.confirmCode.trim(), reason: p.reason.trim() }));
+  }
+
+  openUndelete(): void { this.formError.set(''); this.panel.set({ kind: 'undelete', reason: '' }); }
+
+  saveUndelete(): void {
+    const p = this.panel() as Extract<Panel, { kind: 'undelete' }>;
+    if (!p.reason.trim()) { this.formError.set('Give the reason.'); return; }
+    this.send(() => this.api.cancelTenantDelete(this.companyId(), p.reason.trim()));
   }
 
   close(): void { if (!this.saving()) this.panel.set(null); }

@@ -164,6 +164,10 @@
     <li><a href="#pc-upgrades">Platform console: upgrade requests</a></li>
     <li><a href="#pc-scripts">Platform console: company scripts</a></li>
     <li><a href="#pc-flags">Platform console: feature flags</a></li>
+    <li><a href="#pc-delete">Platform console: deleting a tenant</a></li>
+    <li><a href="#pc-broadcasts">Platform console: broadcasts</a></li>
+    <li><a href="#pc-maintenance">Platform console: maintenance and backups</a></li>
+    <li><a href="#pc-ads">Platform console: ads</a></li>
     <li><a href="#pc-docs">Platform console: documentation</a></li>
     <li><a href="#pc-keys">Platform: server keys and passwords</a></li>
     <li><a href="#rules">Rules every feature follows</a></li>
@@ -415,10 +419,14 @@
     <li><strong>My profile</strong> (<code>/profile</code>): full name, mobile; change password (current, new of at least 6 characters, confirm).</li>
     <li><strong>Change Password</strong> on the workspace page: after a change the person is signed out and signs in again.</li>
     <li><strong>Notification bell</strong> (header): what happened in every application (for example a new applicant, a message, a verified certificate). Click one to open it; <strong>Mark all as read</strong>.</li>
+    <li><strong>Messages from Encryptz</strong>: a broadcast of the platform shows in the bell (marked Platform) and, when it is a banner, as a strip at the top of every company page. Close a banner with ×; a critical one stays until its end time.</li>
+    <li><strong>Maintenance</strong>: while Encryptz works on the system, an amber strip says "Encryptz is under maintenance: saving is paused for now". Lists, reports and tickets can still be opened; Save shows the same message. Nobody is signed out.</li>
   </ul>
   <div class="test"><h4>Test</h4><ul>
     <li>Change the password with a wrong current password: refused.</li>
     <li>A new message for the company shows in the bell with an unread count.</li>
+    <li>A broadcast published for everybody shows in the bell and, as a banner, at the top of the pages; closing the banner keeps it closed on the next page.</li>
+    <li>During read-only maintenance, open a ticket (works) and save it (refused with the maintenance message).</li>
   </ul></div>
 </section>
 
@@ -1481,12 +1489,15 @@
     <tr><td>Applications</td><td>plans.manage</td><td>The applications: name, key, type (Commercial or Personal), family, icon, order, route (a personal app needs one before release), description, <strong>Released</strong> (clear it to show "Coming soon"), <strong>Active</strong> (clear it to hide it from everyone).</td></tr>
     <tr><td>Plans and prices</td><td>plans.manage</td><td>The plans of each application, their features and prices, and the price of an extra user. See "Plans and prices".</td></tr>
     <tr><td>Sales partners</td><td>partners.manage</td><td>Partners who bring companies and their sign-up links. See "Sales partners".</td></tr>
-    <tr><td>Subscriptions</td><td>tenants.view; subscriptions.change, subscriptions.extend, tenants.suspend, tenants.create, tenants.edit</td><td>Each tenant's plans, users, billing state, status and partner; extend, suspend, record a payment; Create tenant. See "Subscriptions of a tenant" and "Create a tenant".</td></tr>
+    <tr><td>Subscriptions</td><td>tenants.view; subscriptions.change, subscriptions.extend, tenants.suspend, tenants.create, tenants.edit, tenants.delete</td><td>Each tenant's plans, users, billing state, status and partner; extend, suspend, record a payment, delete; Create tenant. See "Subscriptions of a tenant", "Create a tenant" and "Deleting a tenant".</td></tr>
     <tr><td>Billing › Dashboard</td><td>tenants.view</td><td>Tenants that need attention and the money received this month. See "Dashboard".</td></tr>
     <tr><td>Billing › Payments and invoices</td><td>invoices.view; payments.record, settings.manage</td><td>Every payment and its GST invoice; the seller details. See "Payments and GST invoices".</td></tr>
     <tr><td>Billing › Upgrade requests</td><td>tenants.view; subscriptions.change</td><td>Tenants asking for another plan or more users. See "Upgrade requests".</td></tr>
     <tr><td>Databases › Company scripts</td><td>scripts.view; scripts.edit, scripts.publish, scripts.run, tenants.database</td><td>Changes to the company databases: write, test on a test database, publish, run on the companies. See "Company scripts".</td></tr>
     <tr><td>Feature flags</td><td>settings.manage</td><td>New features turned on tenant by tenant. See "Feature flags".</td></tr>
+    <tr><td>Notices › Broadcasts</td><td>broadcasts.send</td><td>One message to many users, in their bell and as a banner. See "Broadcasts".</td></tr>
+    <tr><td>Notices › Maintenance and backups</td><td>settings.manage</td><td>Read-only maintenance for every tenant or chosen ones; the backup folder and the backups of deleted tenants. See "Maintenance and backups".</td></tr>
+    <tr><td>Notices › Ads</td><td>ads.manage</td><td>The ads page for tenants on a free plan with ads. See "Ads".</td></tr>
     <tr><td>Menus</td><td>menus.manage</td><td>The sidebar tree: menu name, parent, path, icon, order, application, active.</td></tr>
     <tr><td>Verification</td><td>verification.review</td><td>See the next section.</td></tr>
     <tr><td>Login ads</td><td>ads.manage</td><td>Slides on the sign-in pages: image (up to 2 MB), tag, headline, short text, button text and link (http:// or https://), show from / until, active, order. They show only in the slide area and never block the form.</td></tr>
@@ -1575,6 +1586,7 @@
     <li><strong>Owner invitation</strong> (a tenant made with Create tenant whose owner has not accepted): <strong>Send again</strong> sends a new link valid for 72 hours; the old link stops.</li>
     <li><strong>Extend</strong> (on a Trial, Paid or Grace application; permission subscriptions.extend): a new end date (or +7, +15, +30 days) and a reason, for example a payment promised. No payment is recorded. A trial can run at most a year; an application in grace days goes back to Paid (or Trial, if it was never paid) until the new date.</li>
     <li><strong>Status</strong>: <strong>Suspend</strong> (permission tenants.suspend) with a reason: nobody of the tenant can work, and they see the reason. <strong>Reactivate</strong> (with a reason) lets them work again at once. The history of suspensions is listed.</li>
+    <li><strong>Delete</strong> (permission tenants.delete): see "Deleting a tenant".</li>
     <li><strong>Payments</strong> (permission invoices.view): the tenant's invoices; <strong>Record payment</strong> (permission payments.record) opens the payment form (see "Payments and GST invoices").</li>
     <li><strong>Upgrade requests</strong> of the tenant, with <strong>Record its payment</strong> for an open one. A note at the top says when one is waiting.</li>
     <li><strong>Feature flags</strong> set for this tenant, and the <strong>Timeline</strong> of every plan, user and partner change, extension and payment.</li>
@@ -1749,8 +1761,81 @@
   </ul></div>
 </section>
 
+<section id="pc-delete" data-app="Platform console">
+  <h2>79. Platform console: deleting a tenant</h2>
+  <p class="where">Platform console › Subscriptions › a tenant › <strong>Delete</strong> card (<code>/platform/tenants/:id</code>), permission tenants.delete and the e-mailed code</p>
+  <p>Deleting removes the tenant's company database for good, after a checked backup. Only a database the platform built (Create tenant or sign-up) can be deleted from the console; an older company's database is deleted by hand on its server.</p>
+  <ol class="steps">
+    <li>Set the <strong>backup folder</strong> first (Maintenance and backups, or the database server's own folder). The Delete card says why it cannot delete when something is missing.</li>
+    <li>Press <strong>Delete tenant</strong>, type the company code and a reason, and give the e-mailed code.</li>
+    <li>At once the tenant is <strong>Deleting</strong>: nobody of it can sign in or work. Any company script waiting for it is skipped.</li>
+    <li>The API then works through the steps shown on the card: <strong>Taking the backup</strong> (with a checksum), <strong>Checking the backup</strong> (read back from the file), <strong>Removing the database</strong>. The backup is listed on the card with its file and size.</li>
+    <li>When all is done the tenant is <strong>Deleted</strong>. Its rows in the main database (users, invoices, audit) are kept for history.</li>
+    <li>If any step fails the tenant is <strong>DeleteFailed</strong>, the error is shown and the database is <strong>not</strong> removed. Fix the cause (for example the folder) and press <strong>Try again</strong>, or <strong>Call off</strong> to put it back to Suspended.</li>
+    <li>A delete that has not started yet can also be called off. Every step is in the Audit log (tenant.delete, tenant.deleted, tenant.deletefailed, tenant.deletecancel).</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Without a backup folder the card says "Set the backup folder first" and there is no Delete button.</li>
+    <li>Typing another code is refused; without the e-mailed code nothing happens.</li>
+    <li>Delete a test tenant: its user is refused at once; within a minute the card shows Deleted, a checked backup file is listed, and the file is in the folder on the database server.</li>
+    <li>Set the folder to one that does not exist on the server and delete: DeleteFailed with the server's error, and the database is still there. Call off: the tenant is Suspended.</li>
+    <li>An older company (not built by the platform) shows "Delete it by hand on its server".</li>
+  </ul></div>
+</section>
+
+<section id="pc-broadcasts" data-app="Platform console">
+  <h2>80. Platform console: broadcasts</h2>
+  <p class="where">Platform console › Notices › Broadcasts (<code>/platform/broadcasts</code>), permission broadcasts.send</p>
+  <p>One message from Encryptz to many users. It is stored once and shows in each user's bell; as a banner it also shows at the top of every company page.</p>
+  <ol class="steps">
+    <li><strong>New broadcast</strong>: title, message, optional link (a page of the app, starting with /), how important (Information, Warning, Critical), who gets it (everybody, chosen tenants, the tenants of an application, of a plan or of a partner), <strong>Administrators only</strong>, <strong>Show as a banner</strong>, and from / until (India time; a banner needs an end).</li>
+    <li><strong>Save draft</strong>. A draft can be changed or deleted and nobody sees it.</li>
+    <li><strong>Publish</strong> (after saving) asks for the e-mailed code. Users see it from its start time: Scheduled before, Live during, Expired after.</li>
+    <li>A published broadcast cannot change. Open it to see how many users it reaches and how many have read it; <strong>Withdraw</strong> takes it away from every bell and page at once.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A broadcast to one tenant, administrators only: that tenant's administrator sees it in the bell; another member and another tenant do not.</li>
+    <li>A banner without an end time, or a link to another site, is refused.</li>
+    <li>A critical banner has no close button; an information banner closed by a user stays closed for that user.</li>
+    <li>Withdraw: the bell and the banner no longer show it after the next page load.</li>
+  </ul></div>
+</section>
+
+<section id="pc-maintenance" data-app="Platform console">
+  <h2>81. Platform console: maintenance and backups</h2>
+  <p class="where">Platform console › Notices › Maintenance and backups (<code>/platform/maintenance</code>), permission settings.manage and the e-mailed code for every change</p>
+  <ol class="steps">
+    <li>Warn users first with a broadcast shown as a banner ("Maintenance tonight from 10 to 11 PM").</li>
+    <li><strong>Read-only maintenance</strong>: Mode <strong>Read-only</strong> for <strong>Every tenant</strong> or <strong>The chosen tenants</strong>, an optional message, Save. Within 30 seconds users can look at everything but every save is refused with "Encryptz is under maintenance: saving is paused for now. You can still look at your data." plus the message. Signing in, the bell and the platform console keep working; nobody is signed out.</li>
+    <li><strong>Chosen tenants</strong>: find a tenant and Add, or Remove one. Used only while the scope is the chosen tenants.</li>
+    <li>When the work is done set Mode <strong>Off</strong> and Save: saving works again within 30 seconds.</li>
+    <li><strong>Backups of deleted tenants</strong>: the <strong>backup folder</strong> (a folder on the database server, for example D:\EncryptzBackups; a database server's own folder comes first) and <strong>Keep backups (days)</strong> (0 = for ever). Older backup files are removed by the API every six hours when it can reach the folder; otherwise the list says to remove them by hand. Every backup is listed with its tenant, file, size and state.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Read-only for one chosen tenant: its user can open the tickets list but saving a ticket shows the maintenance message; another tenant saves normally. Mode Off: the first tenant saves again.</li>
+    <li>The platform console still saves during maintenance for every tenant.</li>
+    <li>A folder like "Backups" (not a full path) or with a quote is refused. Keep backups 1 day: the next clean-up removes a day-old backup and the list shows it removed.</li>
+  </ul></div>
+</section>
+
+<section id="pc-ads" data-app="Platform console">
+  <h2>82. Platform console: ads</h2>
+  <p class="where">Platform console › Notices › Ads (<code>/platform/ads</code>), permission ads.manage</p>
+  <p>Ads pay for free plans. They show only to tenants whose plans are managed and whose plan of the open application has <strong>Show ads</strong> ticked (Plans and prices), and only in two fixed places: under the Operations dashboard and under the ticket list. Never in forms, pop-ups, the technician, customer portal or quick-complaint pages, on phones (below 768px) or in print.</p>
+  <ol class="steps">
+    <li>Put the ads page (for example the AdSense code) on the separate ads address, https://ads.encryptz.in/. The app may show pages of that address only.</li>
+    <li>Give its address (for example https://ads.encryptz.in/slot.html) and Save. Empty turns ads off everywhere.</li>
+    <li>The list shows the plans with Show ads and how many tenants are on each.</li>
+    <li>The ad space is kept on the page so nothing jumps; the ad loads after the page has finished. If it cannot load the space stays empty.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>An address on another site is refused.</li>
+    <li>A Managed tenant on a Free plan with Show ads sees the ad under the dashboard on a laptop, not on a 390px phone and not when printing; an Unassigned tenant or a paid plan sees none.</li>
+  </ul></div>
+</section>
+
 <section id="pc-docs" data-app="Platform console">
-  <h2>79. Platform console: documentation</h2>
+  <h2>83. Platform console: documentation</h2>
   <p class="where">Platform console › Documentation (<code>/platform/docs</code>), for every platform user</p>
   <ul>
     <li><strong>System workflow</strong> (this document): tabs at the top list the topics of one application (All, General, Operations, Sales, Supply Chain, CRM, Job Consultancy, Job Portal, Wallet, Platform console; the number is how many topics match).</li>
@@ -1766,7 +1851,7 @@
 </section>
 
 <section id="pc-keys" data-app="Platform console">
-  <h2>80. Platform: server keys and passwords</h2>
+  <h2>84. Platform: server keys and passwords</h2>
   <p class="where">On the API server, by the person who deploys it. Not a screen.</p>
   <p>The API needs a few secret values: the database connections, the key that signs company and customer logins (<strong>Jwt:Key</strong>), the key of the platform console logins (<strong>PlatformJwt:Key</strong>) and the key that encrypts the stored database and mail passwords (<strong>Tenant:SecretKey</strong>). They are <strong>never kept in git</strong>. The file <code>EncryptzAPI/appsettings.Example.json</code> lists every setting and what it is for.</p>
   <ol class="steps">
@@ -1788,7 +1873,7 @@
 <!-- ═══════════════════════════════ GENERAL ═══════════════════════════════ -->
 
 <section id="rules" data-app="General">
-  <h2>81. Rules every feature follows</h2>
+  <h2>85. Rules every feature follows</h2>
   <ul>
     <li><strong>Tenancy</strong>: every business row carries CompanyId (and ProjectId / LocationId in the company database). Every query filters on them; a user never sees another company's data.</li>
     <li><strong>Branches</strong>: data entered in a branch belongs to that branch; access to branches is per member.</li>
@@ -1801,7 +1886,7 @@
 </section>
 
 <section id="changelog" data-app="General">
-  <h2>82. Change log</h2>
+  <h2>86. Change log</h2>
   <table>
     <tr><th>Date</th><th>Change</th></tr>
     <tr><td>2026-12-05</td><td>First version: every module, the platform console (with the old Platform Admin moved into it) and the rules.</td></tr>
@@ -1840,6 +1925,7 @@
     <tr><td>2026-12-08</td><td>Platform console, billing: Dashboard (tiles with their tenants, by partner, application and plan), Extend a trial or paid period with a reason, Suspend / Reactivate a tenant with a reason its users see, Record payment with a GST invoice (CGST + SGST or IGST, own number series per financial year, printable), seller details, Upgrade requests. Company Subscription tab: Upgrade plan / Add users requests and the company's invoices. Needs main script 48.</td></tr>
     <tr><td>2026-12-08</td><td>Quotations: the list no longer shows superseded revisions (no Superseded tab; they are kept for history). The list and Previous / Next follow the quotation-number order; before, a revised quotation jumped out of order. Needs script 53.</td></tr>
     <tr><td>2026-12-08</td><td>Platform console, Databases › Company scripts: company database changes are imported or written in the console, tested on a test database, published, and run on chosen companies or on every company without them (four at a time, stop after the first failure, results per company). Each company database keeps a schema history; new company databases get every published script. Needs main script 49 and company script 54.</td></tr>
+    <tr><td>2026-12-08</td><td>Platform console, Notices: Broadcasts (messages in the bell and as banners on the company pages), read-only Maintenance for every tenant or chosen ones (reading works, saving is paused, nobody is signed out), the backup folder and how long backups are kept, and Ads for free plans with ads (off until the ads address is set). Subscriptions › a tenant: Delete (a checked backup first, then the database is removed; a failure keeps the database). Needs main script 50.</td></tr>
   </table>
 </section>
 

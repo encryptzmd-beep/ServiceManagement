@@ -205,7 +205,7 @@ describe('Console helpers', () => {
 
     const groups = groupNav(PLATFORM_NAV).map(g => g.name);
     expect(new Set(groups).size).toBe(groups.length);   // a heading is never split
-    expect(groups).toEqual(['', 'Tenants', 'Billing', 'Catalogue', 'Content', 'Databases', 'Platform', 'Help', 'Account']);
+    expect(groups).toEqual(['', 'Tenants', 'Billing', 'Catalogue', 'Content', 'Databases', 'Notices', 'Platform', 'Help', 'Account']);
   });
 
   it('asks in the sidebar for the permission the API asks for', () => {
