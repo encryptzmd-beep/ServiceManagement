@@ -60,9 +60,11 @@ export class CompanyAccessComponent implements OnInit {
   readonly permissions = PERMISSIONS;
 
   /** /company/subscription opens on the Subscription tab (the link of the plan-ending reminders). */
-  tab = signal<Tab>(inject(ActivatedRoute).snapshot.data['tab'] === 'subscription' ? 'subscription' : 'users');
+  private startRoute = inject(ActivatedRoute).snapshot;
+  // ?tab=print opens Print Settings (the link of the getting-started checklist)
+  tab = signal<Tab>(this.startRoute.data['tab'] === 'subscription' ? 'subscription' : this.startRoute.queryParamMap.get('tab') === 'print' ? 'print' : 'users');
   /** Stays open once visited, so typed changes survive a look at another tab. */
-  printOpened = signal(false);
+  printOpened = signal(this.tab() === 'print');
   loading = signal(true);
   loadError = signal('');
   data = signal<AccessOverview | null>(null);

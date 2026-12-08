@@ -499,6 +499,13 @@ export class PlatformConsoleApi {
     return this.http.post<ApiResult<number>>(`${PLATFORM_API}/support/${ticketId}`, body);
   }
 
+  // ── Onboarding (Phase 7, MainDB 56) ──
+
+  onboardingTrials(partnerId: number | null): Observable<ApiResult<OnboardingTrialRow[]>> {
+    const params: Record<string, string> = partnerId ? { partnerId: String(partnerId) } : {};
+    return this.http.get<ApiResult<OnboardingTrialRow[]>>(`${PLATFORM_API}/onboarding/trials`, { params });
+  }
+
   // ── Support access (Phase 7, MainDB 55) ──
 
   supportAccess(companyId: number): Observable<ApiResult<SupportAccessView>> {
@@ -1004,3 +1011,21 @@ export interface SupportQueue {
 }
 
 export interface SupportAssignee { platformUserId: number; fullName: string; }
+
+// ── Phase 7: onboarding checklist ──
+export interface OnboardingTrialRow {
+  companyId: number; companyName: string; companyCode: string | null; createdAt: string | null; partnerName: string | null;
+  trialEndsOn: string | null; stepsDone: number; logoAndDetails: boolean; hasBranch: boolean; hasUser: boolean;
+  hasCatalogue: boolean; hasFirstWork: boolean; checkedAt: string | null; readError: string | null; lastActivityAt: string | null;
+}
+
+/** The five steps of a trial's checklist in order, for the dashboard. */
+export function onboardingSteps(r: OnboardingTrialRow): { label: string; done: boolean }[] {
+  return [
+    { label: 'Logo and details', done: r.logoAndDetails },
+    { label: 'First branch', done: r.hasBranch },
+    { label: 'A colleague invited', done: r.hasUser },
+    { label: 'A product or technician', done: r.hasCatalogue },
+    { label: 'First job or sales order', done: r.hasFirstWork },
+  ];
+}

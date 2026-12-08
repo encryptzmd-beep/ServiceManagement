@@ -131,6 +131,12 @@ namespace EncryptzAPI.SrvInjection
             services.AddScoped<EncryptzBL.Infrastructure.Platform.ISupportTicketService, EncryptzBL.Infrastructure.Platform.SupportTicketService>();
             // support access (SaaS Phase 7, MainDB 55)
             services.AddScoped<EncryptzBL.Infrastructure.Platform.ISupportAccessService, EncryptzBL.Infrastructure.Platform.SupportAccessService>();
+            // onboarding checklist (SaaS Phase 7, MainDB 56): read from the company databases every hour and on an administrator's visit
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.IOnboardingStore, EncryptzBL.Infrastructure.Platform.OnboardingStore>();
+            services.AddSingleton<EncryptzBL.Infrastructure.Platform.IOnboardingFactsReader, EncryptzBL.Infrastructure.Platform.SqlOnboardingFactsReader>();
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.OnboardingRunner>();
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.IOnboardingService, EncryptzBL.Infrastructure.Platform.OnboardingService>();
+            services.AddHostedService<OnboardingWorker>();
 
             // On shutdown a running set-up is cancelled and then cleans up: it asks the main
             // database, drops its half-built database (up to about two minutes) and records

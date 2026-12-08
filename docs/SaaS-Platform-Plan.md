@@ -1,6 +1,6 @@
 # SaaS Platform Plan
 
-Status: Phases 1 to 6 built, Phase 7 in progress · 2026-12-08
+Status: Phases 1 to 7 built · 2026-12-08
 
 This plan turns Platform Admin into the foundation for many products, plans and tenants:
 a separate platform login, product plans with trials, user licenses, sales partners,
@@ -401,7 +401,7 @@ If any step fails: stop, set `Status = DeleteFailed`, leave the database in plac
 - Notifications are in-app on both sides.
 - A ticket can grant support access in one click when the tenant admin raises it.
 
-### Status (2026-12-08): in progress, one commit per part
+### Status (2026-12-08): built, one commit per part
 - **Error and alert monitoring: built.** MainDB 51 (re-runnable; run after 50): `ApiErrorLog`, `PlatformAlerts` (one open alert per `AlertKey`), `PlatformAlertReads`, settings `ApiErrorRetentionDays` (30) and `AlertErrorSpike` (20 in 15 minutes, 0 = off), permission `health.view` (given to every holder of `settings.manage`).
   - `ApiErrorMiddleware` (right after CORS) gives every request a correlation id (`X-Correlation-Id`, the caller's when safe), answers an unhandled error with HTTP 500, code `SERVER_ERROR` and the reference, and queues a row for a 500 or a request of 3 s or more (not `/hubs`). The path is kept without the query; ids become `{id}` in the endpoint; passwords, e-mail addresses and phone numbers are masked; no body is kept.
   - `ApiErrorWriter` writes the queue (bounded at 5,000, drops when full) in batches as JSON; a database failure never reaches a request.
@@ -428,7 +428,12 @@ If any step fails: stop, set `Status = DeleteFailed`, leave the database in plac
   - `SupportSessionMiddleware` (after tenant resolution): the access must still be on for the company (checked, kept 10 s; else 401 `SUPPORT_ENDED`), a read-only session's writes get 423 `SUPPORT_READ_ONLY`, and every request is logged. `SupportBoundaryFilter`: only [AppModule] endpoints and a list of company pages (`SupportAccessRules.Outside`); wallet, messages, jobs, own profile and password are refused (403 `SUPPORT_NOT_HERE`). `CompanyActivityMiddleware` does not count support sessions.
   - UI: the support tab keeps its session in the tab only (`tabSession.beginSupport`), so the platform user's own sign-ins in other tabs are untouched.
   - Deviations: support works as the administrator who gave the access rather than as a separate support user (every request is logged with the platform user); Job Consultancy endpoints have no [AppModule] yet, so they do not open in a support session.
-- Next script numbers: MainDB 56, ProjectDB 55.
+- **Onboarding checklist: built.** MainDB 56 (re-runnable; run after 55): `CompanyOnboarding` (one row a company: the six facts, steps done of 5, when read, the read error, completed, hidden), `fn_Onboarding_MainSteps` (details and users from MainDB), `sp_Onboarding_Due/Save/Get/Dismiss/Trials`.
+  - `OnboardingWorker` every hour (first run 5 minutes after start): up to 50 companies due (not complete, not read for 6 hours, made in the last 120 days or on a trial), 4 at a time; each company database is read unpooled, only its own `CompanyId`, with every table and column checked first. A failed read keeps the facts read before.
+  - Company side (`api/company/onboarding`, administrators only, never in a support session): GET re-reads when older than 10 minutes; POST dismiss hides it. The "Getting started" strip in `platform-notices` with a link to each step.
+  - Platform: `api/sa/onboarding/trials` (`tenants.view`, partner filter) and the "Trials: getting started" card on the dashboard.
+  - Deviations: steps are logo and details (one step), first branch, a second user or an invitation, a product or a technician, the first ticket or sales order; companies older than 120 days that are not on a trial are not read.
+- Next script numbers: MainDB 57, ProjectDB 55.
 
 ---
 

@@ -7,6 +7,7 @@ import {
   DashboardFilter, DashboardRow, DashboardTile, DashboardTiles, PlatformConsoleApi, TenantOptions, apiMessage,
 } from '../platform-api';
 import { PlatformSessionService } from '../platform-session';
+import { OnboardingTrialRow, onboardingSteps } from '../platform-api';
 import { isoDate } from '../plans/catalogue-helpers';
 import { TILES } from './billing-helpers';
 
@@ -37,6 +38,9 @@ export class PlatformDashboardComponent implements OnInit {
   rows = signal<DashboardRow[]>([]);
   listLoading = signal(false);
   listError = signal('');
+  /** The trials with their getting-started progress (MainDB 56). */
+  trials = signal<OnboardingTrialRow[]>([]);
+  readonly steps = onboardingSteps;
 
   readonly plans = computed(() => {
     const m = this.filter().moduleId;
@@ -58,6 +62,10 @@ export class PlatformDashboardComponent implements OnInit {
       error: err => this.error.set(apiMessage(err, 'Could not load the dashboard.')),
     });
     if (this.tile()) this.openTile(this.tile()!);
+    this.api.onboardingTrials(this.filter().partnerId).subscribe({
+      next: res => this.trials.set(res.success ? res.data ?? [] : []),
+      error: () => this.trials.set([]),
+    });
   }
 
   setFilter(change: Partial<DashboardFilter>): void {

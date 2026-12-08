@@ -105,3 +105,18 @@ export class CompanySupportAccessApi {
     return this.http.post<ApiResponse<any>>(`${environment.apiUrl}/api/auth/support-session`, { code });
   }
 }
+
+// ── Getting started (MainDB 56) ──
+
+export interface OnboardingStep { key: string; title: string; hint: string; link: string; done: boolean; }
+export interface OnboardingView { steps: OnboardingStep[]; done: number; total: number; completed: boolean; dismissed: boolean; checkedAt: string | null; }
+
+@Injectable({ providedIn: 'root' })
+export class CompanyOnboardingApi {
+  private http = inject(HttpClient);
+  private base = `${environment.apiUrl}/api/company/onboarding`;
+
+  /** The checklist for an administrator; null data for other members. */
+  get(): Observable<ApiResponse<OnboardingView | null>> { return this.http.get<ApiResponse<OnboardingView | null>>(this.base); }
+  dismiss(): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.base}/dismiss`, {}); }
+}

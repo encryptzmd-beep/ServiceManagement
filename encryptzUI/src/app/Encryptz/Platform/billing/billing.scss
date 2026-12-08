@@ -108,3 +108,8 @@
   .bl-tiles { grid-template-columns: 1fr 1fr; }
   .bl-tile strong { font-size: 22px; }
 }
+
+// trials: getting started (MainDB 56)
+.ob-steps { display: inline-flex; align-items: center; gap: 3px; margin-top: 4px;
+  i { width: 18px; height: 6px; border-radius: 3px; background: c.$line; } i.on { background: c.$navy; }
+  .bl-muted { margin: 0 0 0 6px; } }

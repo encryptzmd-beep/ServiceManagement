@@ -83,4 +83,28 @@
       }
     </article>
   }
+
+  <article class="bl-card">
+    <header><h2>Trials: getting started ({{ trials().length }})</h2></header>
+    <p class="bl-muted">The five first steps of each tenant on a trial, read from its own data every hour. The least advanced and the trials ending first are on top: help these.</p>
+    @if (trials().length === 0) {
+      <p class="bl-muted">No tenant is on a trial.</p>
+    } @else {
+      <ul class="bl-rows">
+        @for (r of trials(); track r.companyId) {
+          <li>
+            <div class="bl-who">
+              <strong><a [routerLink]="['/platform/tenants', r.companyId]">{{ r.companyName }}</a></strong>
+              <span>{{ r.companyCode }}@if (r.partnerName) { · {{ r.partnerName }} }@if (r.trialEndsOn) { · trial until {{ date(r.trialEndsOn) }} }</span>
+              <span class="ob-steps">@for (st of steps(r); track st.label) { <i [class.on]="st.done" [attr.title]="st.label + (st.done ? ': done' : ': not yet')"></i> }
+                <span class="bl-muted">{{ r.stepsDone }} of 5@if (r.readError) { · last read failed }@if (!r.checkedAt) { · not read yet }</span></span>
+            </div>
+            <div class="bl-actions">
+              <span class="bl-badge" [class.ok]="r.stepsDone === 5" [class.warn]="r.stepsDone < 2">{{ r.stepsDone === 5 ? 'Done' : r.stepsDone < 2 ? 'Stuck' : 'Going' }}</span>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </article>
 </section>
