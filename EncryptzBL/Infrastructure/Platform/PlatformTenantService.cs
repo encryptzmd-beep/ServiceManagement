@@ -110,6 +110,7 @@ namespace EncryptzBL.Infrastructure.Platform
         {
             if (SubscriptionRules.SubscriptionProblem(req, TimeHelper.IndianNow) is { } problem)
                 return ApiResponse<int>.Fail(problem);
+            if (await TenantClosedAsync(req.CompanyId)) return ApiResponse<int>.Fail(TenantClosedMessage);
 
             var dt = await GetDataTableAsync("sp_Subscription_Set", new[]
             {
@@ -133,6 +134,7 @@ namespace EncryptzBL.Infrastructure.Platform
             if (req == null || req.SubscriptionId <= 0) return ApiResponse<int>.Fail("Nothing to cancel.");
             if (SubscriptionRules.ReasonProblem(req.Reason) is { } problem) return ApiResponse<int>.Fail(problem);
             if (!CatalogueRules.IsRowVer(req.RowVer)) return ApiResponse<int>.Fail("Open the tenant again before saving.");
+            if (await TenantClosedAsync(companyId)) return ApiResponse<int>.Fail(TenantClosedMessage);
 
             var dt = await GetDataTableAsync("sp_Subscription_Cancel", new[]
             {
@@ -149,6 +151,7 @@ namespace EncryptzBL.Infrastructure.Platform
         {
             if (SubscriptionRules.LicensesProblem(req, TimeHelper.IndianNow) is { } problem)
                 return ApiResponse<int>.Fail(problem);
+            if (await TenantClosedAsync(req.CompanyId)) return ApiResponse<int>.Fail(TenantClosedMessage);
 
             var dt = await GetDataTableAsync("sp_CompanyLicense_Set", new[]
             {
@@ -168,6 +171,7 @@ namespace EncryptzBL.Infrastructure.Platform
             if (req == null || req.CompanyId <= 0 || !SubscriptionRules.BillingStates.Contains(req.BillingState ?? ""))
                 return ApiResponse<int>.Fail("Choose Managed or Unassigned.");
             if (SubscriptionRules.ReasonProblem(req.Reason) is { } problem) return ApiResponse<int>.Fail(problem);
+            if (await TenantClosedAsync(req.CompanyId)) return ApiResponse<int>.Fail(TenantClosedMessage);
 
             var dt = await GetDataTableAsync("sp_Company_SetBillingState", new[]
             {
@@ -184,6 +188,7 @@ namespace EncryptzBL.Infrastructure.Platform
         {
             if (req == null || req.CompanyId <= 0 || req.PartnerId <= 0) return ApiResponse<int>.Fail("Choose the partner.");
             if (SubscriptionRules.ReasonProblem(req.Reason) is { } problem) return ApiResponse<int>.Fail(problem);
+            if (await TenantClosedAsync(req.CompanyId)) return ApiResponse<int>.Fail(TenantClosedMessage);
 
             var dt = await GetDataTableAsync("sp_Company_SetPartner", new[]
             {
@@ -347,6 +352,7 @@ namespace EncryptzBL.Infrastructure.Platform
         public async Task<ApiResponse<int>> SetCompanyFlag(SetCompanyFlagRequest req, PlatformCaller caller)
         {
             if (req == null || req.CompanyId <= 0 || string.IsNullOrWhiteSpace(req.FlagKey)) return ApiResponse<int>.Fail("Choose the tenant and the flag.");
+            if (await TenantClosedAsync(req.CompanyId)) return ApiResponse<int>.Fail(TenantClosedMessage);
             var dt = await GetDataTableAsync("sp_CompanyFeatureFlag_Set", new[]
             {
                 SqlParameterHelper.Input("@CompanyId", req.CompanyId),

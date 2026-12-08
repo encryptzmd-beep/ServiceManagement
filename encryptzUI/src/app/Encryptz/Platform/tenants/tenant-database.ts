@@ -43,6 +43,8 @@ export class TenantDatabaseComponent {
   readonly companyCode = input('');
   /** The database set-up state of the company (Ready, Pending, Failed…). */
   readonly provisionStatus = input('');
+  /** The tenant was deleted: shown for history, never edited. */
+  readonly closed = input(false);
   /** Told when the database was saved, so the page can read the tenant again. */
   readonly saved = output<void>();
 
@@ -55,7 +57,7 @@ export class TenantDatabaseComponent {
   testing = signal(false);
   saving = signal(false);
 
-  readonly canEdit = computed(() => this.session.has('tenants.database'));
+  readonly canEdit = computed(() => this.session.has('tenants.database') && !this.closed());
 
   constructor() {
     effect(() => { if (this.companyId() > 0) this.load(); });

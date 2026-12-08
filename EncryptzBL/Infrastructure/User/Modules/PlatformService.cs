@@ -124,6 +124,7 @@ namespace EncryptzBL.Infrastructure.User.Modules
             // a project decides WHICH DATABASE a company's data goes to: platform only
             if (!actor.IsPlatformAdmin)
                 return ApiResponse<int>.Fail("Only a platform administrator can create or change projects");
+            if (await TenantClosedAsync(req.CompanyId)) return ApiResponse<int>.Fail(TenantClosedMessage);
 
             // listed = the company already has a database (a migrated company may have a key without one)
             var listed = await GetDataTableAsync("sp_Platform_GetProjects", new[]
@@ -562,6 +563,7 @@ namespace EncryptzBL.Infrastructure.User.Modules
             // which modules a company has is its subscription: platform only
             if (companyId <= 0 || !ModuleAdminRules.CanSwitchModules(actor))
                 return ApiResponse<bool>.Fail("Only a platform administrator can switch modules");
+            if (await TenantClosedAsync(companyId)) return ApiResponse<bool>.Fail(TenantClosedMessage);
 
             var moduleKey = ModuleAdminRules.NormalizeKey(req?.ModuleKey);
             if (moduleKey == null)

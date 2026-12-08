@@ -67,14 +67,16 @@ export class PlatformTenantComponent implements OnInit {
   readonly cycles = BILLING_CYCLES;
   /** Route parameter :id */
   readonly companyId = signal(0);
-  readonly canChange = computed(() => { this.session.me(); return this.session.has('subscriptions.change'); });
-  readonly canEdit = computed(() => { this.session.me(); return this.session.has('tenants.edit'); });
-  readonly canInvite = computed(() => { this.session.me(); return this.session.has('tenants.create'); });
-  readonly canExtend = computed(() => { this.session.me(); return this.session.has('subscriptions.extend'); });
-  readonly canSuspend = computed(() => { this.session.me(); return this.session.has('tenants.suspend'); });
+  /** Being deleted or deleted: history only, nothing of it is changed (the API refuses it too). */
+  readonly gone = computed(() => ['Deleting', 'Deleted'].includes(this.detail()?.company.status ?? ''));
+  readonly canChange = computed(() => { this.session.me(); return this.session.has('subscriptions.change') && !this.gone(); });
+  readonly canEdit = computed(() => { this.session.me(); return this.session.has('tenants.edit') && !this.gone(); });
+  readonly canInvite = computed(() => { this.session.me(); return this.session.has('tenants.create') && !this.gone(); });
+  readonly canExtend = computed(() => { this.session.me(); return this.session.has('subscriptions.extend') && !this.gone(); });
+  readonly canSuspend = computed(() => { this.session.me(); return this.session.has('tenants.suspend') && !this.gone(); });
   readonly canDelete = computed(() => { this.session.me(); return this.session.has('tenants.delete'); });
   readonly canInvoices = computed(() => { this.session.me(); return this.session.has('invoices.view'); });
-  readonly canPay = computed(() => this.canInvoices() && this.session.has('payments.record'));
+  readonly canPay = computed(() => this.canInvoices() && this.session.has('payments.record') && !this.gone());
   readonly openRequests = computed(() => (this.ops()?.upgradeRequests ?? []).filter(r => r.status === 'Open'));
 
   readonly open = computed(() => (this.detail()?.subscriptions ?? []).filter(s => s.state !== 'Cancelled'));

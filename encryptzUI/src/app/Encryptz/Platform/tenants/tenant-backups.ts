@@ -42,8 +42,10 @@ export class TenantBackupsComponent implements OnDestroy {
   readonly kind = backupKind;
   readonly status = restoreStatus;
   readonly size = backupSize;
-  readonly canBackUp = computed(() => { this.session.me(); return this.session.has('tenants.database'); });
-  readonly canRestore = computed(() => { this.session.me(); return this.session.has('tenants.delete'); });
+  /** The tenant was deleted: its backups are listed, nothing is started. */
+  readonly closed = input(false);
+  readonly canBackUp = computed(() => { this.session.me(); return this.session.has('tenants.database') && !this.closed(); });
+  readonly canRestore = computed(() => { this.session.me(); return this.session.has('tenants.delete') && !this.closed(); });
   readonly open = computed(() => openRestore(this.data()?.restores ?? []));
   readonly shown = computed(() => { const all = this.data()?.backups ?? []; return this.showAll() ? all : all.slice(0, 8); });
   readonly asked = computed(() => !!this.data()?.company.backupRequestedAt || !!this.data()?.company.backingUp);

@@ -23,6 +23,9 @@
       </div>
     </header>
 
+    @if (d.company.status === 'Deleted') {
+      <p class="td-error" role="status">Deleted{{ deletion()?.deletedAt ? ' on ' + date(deletion()!.deletedAt) : '' }}. This page is kept for history: nothing of this tenant can be changed.</p>
+    }
     @if (d.company.status === 'Suspended') {
       <p class="td-error" role="status">Suspended@if (ops()?.billing?.suspendReason; as why) { ({{ why }}) }. Nobody of this tenant can work until it is reactivated.</p>
     }
@@ -255,7 +258,7 @@
       }
 
       <article class="td-card td-wide">
-        <app-tenant-database [companyId]="d.company.companyId" [companyCode]="d.company.companyCode" [provisionStatus]="d.company.provisionStatus" (saved)="load()" />
+        <app-tenant-database [companyId]="d.company.companyId" [companyCode]="d.company.companyCode" [provisionStatus]="d.company.provisionStatus" [closed]="gone()" (saved)="load()" />
       </article>
 
       <article class="td-card td-wide">
@@ -263,7 +266,7 @@
       </article>
 
       <article class="td-card td-wide">
-        <app-tenant-backups [companyId]="d.company.companyId" />
+        <app-tenant-backups [companyId]="d.company.companyId" [closed]="gone()" />
       </article>
 
       <article class="td-card td-wide">

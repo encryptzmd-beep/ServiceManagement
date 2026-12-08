@@ -10,6 +10,7 @@ import { PlatformAdminComponent, companyStatusLabel } from './platform-admin-com
 describe('PlatformAdminComponent tenant list', () => {
   const kerala = { companyId: 7, companyName: 'Kerala Cool Air', companyCode: 'T001007', address: '', city: 'Kochi', phoneNumber: '', isActive: true, status: 'Active' };
   const malabar = { companyId: 8, companyName: 'Malabar Service Centre', companyCode: 'T001008', address: '', city: 'Kozhikode', phoneNumber: '', isActive: false, status: 'Deleting' };
+  const anjali = { companyId: 9, companyName: 'Anjali Electricals', companyCode: 'T001009', address: '', city: 'Thrissur', phoneNumber: '', isActive: false, status: 'Deleted' };
   const crm = { moduleId: 1, moduleKey: 'CRM', moduleName: 'CRM', description: 'd', icon: '', sortOrder: 1, isEnabled: true, userCount: 2 };
   const sales = { moduleId: 2, moduleKey: 'SALES', moduleName: 'Sales', description: 'd', icon: '', sortOrder: 2, isEnabled: false, userCount: 0 };
 
@@ -24,8 +25,8 @@ describe('PlatformAdminComponent tenant list', () => {
       providers: [
         { provide: PlatformService, useValue: {
           isUnlocked: () => of({ success: true, unlocked: true }),
-          getCompanies: () => of({ success: true, message: '', data: [kerala, malabar] }),
-          getProjects: () => of({ success: true, message: '', data: [] }),
+          getCompanies: () => of({ success: true, message: '', data: [kerala, malabar, anjali] }),
+          getProjects: () => of({ success: true, message: '', data: [7, 8, 9].map(id => ({ projectId: id, companyId: id, projectName: 'P', projectKey: 'K' + id, isActive: true })) }),
           getCompanyModules: () => of({ success: true, message: '', data: modules }),
           setCompanyModule: (_c: number, key: string) => { switched.push(key); return of({ success: true, message: 'ok', data: true }); },
           lock: () => {},
@@ -82,6 +83,23 @@ describe('PlatformAdminComponent tenant list', () => {
     expect(buttons(second)).not.toContain('Edit');
     expect(buttons(second)).not.toContain('Modules');
     expect(buttons(second)).toContain('Deleting…');
+  });
+
+  it('keeps a deleted tenant out of the list, the numbers and the company box until Show deleted', () => {
+    const f = create(['tenants.view']);
+    const c = f.componentInstance;
+    expect(rows(f).map(r => r.querySelector('td')!.textContent!.trim())).toEqual(['Kerala Cool Air', 'Malabar Service Centre']);
+    expect(c.liveCompanies().length).toBe(2);
+    expect(c.liveProjects().map(p => p.companyId)).toEqual([7, 8]);
+    expect(c.projectPicks().some(p => p.companyId === 9)).toBe(false);
+    const toggle = (Array.from(f.nativeElement.querySelectorAll('button')) as HTMLButtonElement[]).find(b => b.textContent?.includes('Show deleted'))!;
+    expect(toggle.textContent).toContain('(1)');
+    toggle.click();
+    f.detectChanges();
+    const gone = rows(f)[2];
+    expect(gone.textContent).toContain('Anjali Electricals');
+    expect(gone.textContent).toContain('Not in use');
+    expect(buttons(gone)).toEqual(['Open']);
   });
 
   it('a tenant on plans: the plans decide its applications, the switch is closed', () => {

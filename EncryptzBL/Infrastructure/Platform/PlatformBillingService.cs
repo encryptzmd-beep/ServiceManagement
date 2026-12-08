@@ -89,6 +89,7 @@ namespace EncryptzBL.Infrastructure.Platform
             // the subscription must be of the tenant in the address
             var owner = await Scalar("SELECT CompanyId FROM dbo.CompanySubscriptions WHERE SubscriptionId = @Id", req.SubscriptionId);
             if (owner != companyId) return ApiResponse<int>.Fail("Subscription not found.");
+            if (await TenantClosedAsync(companyId)) return ApiResponse<int>.Fail(TenantClosedMessage);
 
             var dt = await GetDataTableAsync("sp_Subscription_Extend", new[]
             {
@@ -160,6 +161,7 @@ namespace EncryptzBL.Infrastructure.Platform
         public async Task<ApiResponse<RecordPaymentResult>> RecordPayment(RecordPlatformPaymentRequest req, PlatformCaller caller)
         {
             if (BillingRules.PaymentProblem(req, TimeHelper.IndianNow) is { } problem) return ApiResponse<RecordPaymentResult>.Fail(problem);
+            if (await TenantClosedAsync(req.CompanyId)) return ApiResponse<RecordPaymentResult>.Fail(TenantClosedMessage);
             if (await _provider.ConfirmAsync(req) is { } refused) return ApiResponse<RecordPaymentResult>.Fail(refused);
 
             static string Day(DateTime? d) => d!.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);

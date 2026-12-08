@@ -64,12 +64,12 @@
   <div class="fx-stats-row">
     <div class="fx-stat-card">
       <div class="fx-stat-label">Companies</div>
-      <div class="fx-stat-val">{{ companies().length }}</div>
+      <div class="fx-stat-val">{{ liveCompanies().length }}</div>
       <div class="fx-stat-pill pill-green">{{ activeCompanies() }} active</div>
     </div>
     <div class="fx-stat-card">
       <div class="fx-stat-label">Databases</div>
-      <div class="fx-stat-val">{{ projects().length }}</div>
+      <div class="fx-stat-val">{{ liveProjects().length }}</div>
       <div class="fx-stat-pill pill-green">{{ activeProjects() }} active</div>
     </div>
   </div>
@@ -101,9 +101,14 @@
       <div class="fx-table-toolbar">
         <div class="fx-toolbar-left">
           <span class="fx-table-title">Companies</span>
-          <span class="fx-table-count">{{ companies().length }}</span>
+          <span class="fx-table-count">{{ shownCompanies().length }}</span>
         </div>
         <div class="fx-toolbar-right">
+          @if (deletedCount()) {
+            <button type="button" class="fx-action-btn pa-show-deleted" [attr.aria-pressed]="showDeleted()" (click)="showDeleted.set(!showDeleted())">
+              {{ showDeleted() ? 'Hide deleted' : 'Show deleted (' + deletedCount() + ')' }}
+            </button>
+          }
           @if (isPlatformAdmin()) {
             <button class="fx-btn-new" (click)="newCompany()">+ New Company</button>
           }
@@ -118,8 +123,8 @@
           </tr>
         </thead>
         <tbody>
-          @for (c of companies(); track c.companyId) {
-            <tr>
+          @for (c of shownCompanies(); track c.companyId) {
+            <tr [class.pa-gone]="c.status === 'Deleted'">
               <td>
                 @if (canOpenTenant()) {
                   <a class="pa-tenant-link" href="#" (click)="$event.preventDefault(); openTenant(c)" [attr.aria-label]="'Open ' + c.companyName">{{ c.companyName }}</a>
@@ -131,7 +136,9 @@
               <td class="fx-num">{{ c.projectCount }}</td>
               <td class="fx-num">{{ c.userCount }}</td>
               <td>
+                @if (c.status === 'Deleted') { <span class="pa-status off">Not in use</span> } @else {
                 <span class="pa-status" [class.off]="c.provisionStatus !== 'Ready'">{{ companyDatabase(c) }}</span>
+                }
                 @if (isPlatformAdmin() && c.databaseName) { <div class="pa-sub"><code>{{ c.databaseName }}</code></div> }
                 @if (isPlatformAdmin() && c.provisionStatus === 'Failed' && c.provisionError) { <div class="pa-sub pa-warn">{{ c.provisionError }}</div> }
               </td>
@@ -140,10 +147,10 @@
                 @if (canOpenTenant()) {
                   <button class="fx-action-btn" (click)="openTenant(c)" [attr.aria-label]="'Open ' + c.companyName + ': plans, database, suspend, delete, support access'">Open</button>
                 }
-                @if (isPlatformAdmin() && canRetry(c)) {
+                @if (isPlatformAdmin() && canRetry(c) && !isGone(c)) {
                   <button class="fx-action-btn" (click)="retryCompany(c)" [attr.aria-label]="'Retry set-up of ' + c.companyName" [disabled]="retryingCompany() !== null">{{ retryingCompany() === c.companyId ? 'Retrying…' : 'Retry' }}</button>
                 }
-                @if (isPlatformAdmin()) {
+                @if (isPlatformAdmin() && !isGone(c)) {
                   <button class="fx-action-btn" (click)="openAdministrators(c)" [attr.aria-label]="'Administrators of ' + c.companyName">Administrators</button>
                 }
                 @if (!isGone(c)) {

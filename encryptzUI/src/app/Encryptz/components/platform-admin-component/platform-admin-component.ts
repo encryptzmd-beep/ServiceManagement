@@ -217,11 +217,18 @@ export class PlatformAdminComponent implements OnInit {
   /** Company filter of the Projects tab (0 = all). */
   companyFilter = signal<number>(0);
 
-  activeCompanies = computed(() => this.companies().filter(c => c.isActive).length);
+  /** Deleted tenants are history: out of the list, the numbers and the company boxes (Show deleted brings them back to the list). */
+  showDeleted = signal(false);
+  private deletedIds = computed(() => new Set(this.companies().filter(c => c.status === 'Deleted').map(c => c.companyId)));
+  deletedCount = computed(() => this.deletedIds().size);
+  liveCompanies = computed(() => this.companies().filter(c => !this.deletedIds().has(c.companyId)));
+  shownCompanies = computed(() => this.showDeleted() ? this.companies() : this.liveCompanies());
+  liveProjects = computed(() => this.projects().filter(p => !this.deletedIds().has(p.companyId)));
+  activeCompanies = computed(() => this.liveCompanies().filter(c => c.isActive).length);
   /** The companies with a database, for the searchable company box of Branches and the access sections. */
-  projectPicks = computed<TenantPick[]>(() => this.projects().map(p => ({ companyId: p.projectId, companyName: p.companyName ?? p.projectName, companyCode: p.projectKey })));
+  projectPicks = computed<TenantPick[]>(() => this.liveProjects().map(p => ({ companyId: p.projectId, companyName: p.companyName ?? p.projectName, companyCode: p.projectKey })));
   projectPick = computed<TenantPick | null>(() => this.projectPicks().find(p => p.companyId === this.selectedProjectId()) ?? null);
-  activeProjects = computed(() => this.projects().filter(p => p.isActive).length);
+  activeProjects = computed(() => this.liveProjects().filter(p => p.isActive).length);
   topLevelMenus = computed(() => this.menus().filter(m => !m.parentMenuId));
   usersWithAccess = computed(() => this.access().filter(a => a.hasAccess).length);
   activeBranches = computed(() => (this.branchAccess()?.branches ?? []).filter(b => b.isActive));
@@ -390,7 +397,7 @@ export class PlatformAdminComponent implements OnInit {
       if (!this.selectedProjectId()) {
         // a "project" is the company's database: its id is the company id
         const current = this.ctx.selectedCompanyId();
-        const match = this.projects().find(p => p.projectId === current) ?? this.projects()[0];
+        const match = this.liveProjects().find(p => p.projectId === current) ?? this.liveProjects()[0];
         if (match) this.selectedProjectId.set(match.projectId);
       }
       this.loadProjectData();

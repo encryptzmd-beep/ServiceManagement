@@ -407,3 +407,8 @@ code {
 .fx-action-btn.pa-danger:hover { background: #fdf0f0; }
 .pa-link-btn { margin-left: 6px; padding: 0; border: 0; background: none; color: #1b4a7a; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 .pa-plan { display: block; color: #1b4a7a; font-weight: 500; }
+
+/* a deleted tenant, shown only with Show deleted: history, greyed */
+tr.pa-gone td { color: #6b7a8c; }
+tr.pa-gone .pa-tenant-link { color: #6b7a8c; font-weight: 500; }
+.pa-show-deleted { margin-right: 8px; }

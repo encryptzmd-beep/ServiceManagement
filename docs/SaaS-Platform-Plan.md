@@ -433,7 +433,7 @@ If any step fails: stop, set `Status = DeleteFailed`, leave the database in plac
   - Company side (`api/company/onboarding`, administrators only, never in a support session): GET re-reads when older than 10 minutes; POST dismiss hides it. The "Getting started" strip in `platform-notices` with a link to each step.
   - Platform: `api/sa/onboarding/trials` (`tenants.view`, partner filter) and the "Trials: getting started" card on the dashboard.
   - Deviations: steps are logo and details (one step), first branch, a second user or an invitation, a product or a technician, the first ticket or sales order; companies older than 120 days that are not on a trial are not read.
-- Next script numbers: MainDB 59, ProjectDB 55.
+- Next script numbers: MainDB 60, ProjectDB 55.
 
 ---
 
