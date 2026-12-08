@@ -1,6 +1,6 @@
 # SaaS Platform Plan
 
-Status: Phases 1 and 2 done, Phase 3 next · 2026-12-08
+Status: Phases 1, 2 and 3 built, Phase 4 next · 2026-12-08
 
 This plan turns Platform Admin into the foundation for many products, plans and tenants:
 a separate platform login, product plans with trials, user licenses, sales partners,
@@ -156,8 +156,8 @@ Plan names and the number of plans are data. The starting set per product: Free,
 ### Status (2026-12-08): built
 - MainDB 46: plans, prices with history, features, user license price, sales partners (Direct seeded), `Companies.PartnerId` (NOT NULL, default Direct through `fn_SalesPartner_DirectId`, so the existing inserts need no change), `CompanyPartnerHistory`. Every save writes its audit row in its own transaction; plans and partners carry a row version.
 - Seed: a Free plan (1 user, ads, `MaxBranches` 1) and the feature `MaxBranches` for each commercial product.
-- Console: Plans and prices (`/platform/plans`, step-up on every change) and Sales partners (`/platform/partners`, copy referral link `/register?ref=CODE`).
-- Left for Phase 3: changing a company's partner (tenant detail; the history table is ready), reading `?ref=` at sign-up, and the paid plans and prices themselves (entered by the platform team).
+- Console: Plans and prices (`/platform/plans`, step-up on every change) and Sales partners (`/platform/partners`, copy referral link `/register?partner=CODE`).
+- Left for Phase 3: changing a company's partner (tenant detail; the history table is ready), reading the partner code at sign-up, and the paid plans and prices themselves (entered by the platform team). The partner link is `?partner=` because `?ref=` is already the wallet invite of the register page.
 
 **Done when:** each released product has its plans set up, a Free plan exists for each, and partners can be maintained.
 
@@ -165,7 +165,7 @@ Plan names and the number of plans are data. The starting set per product: Free,
 
 ## Phase 3: Subscriptions, licenses, enforcement, tenant creation
 
-### Database (MainDB `44_Subscriptions.sql`)
+### Database (MainDB `47_Subscriptions.sql`)
 - `Companies` + `Status` (Provisioning, Active, Suspended, Deleting, Deleted, DeleteFailed; `IsActive` kept in step), `BillingState` (Unassigned, Managed), `EntitlementVersion INT`.
 - `CompanySubscriptions`: SubscriptionId, CompanyId, ModuleId, PlanId, State (Trial, Active, Grace, Free, Cancelled), BillingCycle, StartDate, TrialEndsOn, PeriodEndsOn, GraceEndsOn, RowVersion. Unique (CompanyId, ModuleId) where State ≠ Cancelled. Indexes on (State, PeriodEndsOn) and (State, TrialEndsOn).
 - `SubscriptionEvents` (append-only): Created, TrialStarted, Activated, Renewed, Extended, PlanChanged, EnteredGrace, DroppedToFree, Cancelled, with old / new plan and dates, reason and actor.
@@ -216,6 +216,18 @@ A wizard with these steps:
 - The license limit holds under two concurrent adds (test).
 - The sweep moves Trial → Grace → Free on the right dates (tests).
 - Unassigned tenants are untouched.
+
+### Status (2026-12-08): built
+- MainDB 47 (re-runnable; run after 45 and 46): `Companies.Status` / `BillingState` / `EntitlementVersion`, `CompanySubscriptions`, `SubscriptionEvents`, `CompanyLicenses`, `LicenseEvents`, `SubscriptionReminders`, `FeatureFlags`, `CompanyFeatureFlags`, `TenantOwnerInvites` (token stored as SHA-256), `TenantCreateRequests` (idempotency key). Every company starts Unassigned and Active.
+- Master switch: `PlatformSettings.SubscriptionEnforcement`, seeded **0**. While 0 nothing is limited, the sweep does nothing and sign-ups are not put on plans; the console screens work, so plans can be set up first. Even at 1 only Managed tenants are limited.
+- Users: trigger `TR_CompanyUsers_LicenseLimit` (one `sp_getapplock` per company, then a count) refuses one active user more than licensed with THROW 51010 (51011 when the lock is not taken); `DatabaseLimitMiddleware` turns them into HTTP 409 with code `LIMIT`. Every insert path is covered without changing the existing procedures. Over the limit: `EntitlementMiddleware` (after tenant resolution) answers 423 `USER_LIMIT` for non-admins; a suspended tenant gets 423 `TENANT_SUSPENDED`. `/api/auth` and `/api/company/entitlement` stay open.
+- Branches: `PlatformService.SaveLocation` checks `fn_Company_FeatureValue(CompanyId, 'MaxBranches')` when a branch is made active.
+- Snapshot: `EntitlementService`, in-process cache of 30 seconds, dropped at once on every console change and by the sweep.
+- Sweep: `SubscriptionSweepWorker` runs `sp_Subscription_Sweep` every hour (first run two minutes after start): Trial / Active past end → Grace, Grace past end → Free; reminders 7, 3 and 1 days before, once each, linking to `/company/subscription`.
+- Console: Subscriptions (`/platform/tenants`, tenant detail), Create tenant (`/platform/tenants/new`, seven steps, owner invite e-mail valid 72 hours, resend), Feature flags (`/platform/flags`). Plans, users, billing state, create and flags ask for the e-mailed code.
+- Company side: Users & Roles › Subscription (`/company/subscription`, read-only), the owner invite page (`/owner-invite?token=`), the partner code of `/register?partner=` kept 30 days in the browser and sent once with Create Company, and a toast for 423 / 409 `LIMIT`.
+- Not yet: a UI directive that hides features by flag (the flags are already in `api/company/entitlement`); the company-side invitation and technician-user procedures show their own general message instead of the license message when the limit refuses them.
+- Next script numbers: MainDB 48, ProjectDB 53.
 
 ---
 

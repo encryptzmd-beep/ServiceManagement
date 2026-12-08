@@ -7,6 +7,12 @@ describe('the page to come back to after signing in', () => {
     expect(safeNextUrl(applyUrl(42))).toBe('/apps/jobs/job/42?apply=1');
   });
 
+  it("takes the owner's invitation of a new company", () => {
+    expect(safeNextUrl('/owner-invite?token=abc')).toBe('/owner-invite?token=abc');
+    expect(safeNextUrl('/owner-invite-evil')).toBeNull();
+    expect(safeNextUrl('/owner-invitex?token=1')).toBeNull();
+  });
+
   it('drops anything that could send someone elsewhere', () => {
     for (const bad of ['https://evil.example/apps/jobs', '//evil.example', '/\\evil.example', '/settings/platform',
       'javascript:alert(1)', '/apps/jobs\u0000', '', null, undefined]) {

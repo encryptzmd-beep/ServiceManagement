@@ -1,4 +1,5 @@
 using EncryptzBL.Common;
+using EncryptzBL.Common.Platform;
 using EncryptzBL.Common.Provisioning;
 using EncryptzBL.Common.Tenant;
 using EncryptzBL.DTO_s;
@@ -283,6 +284,21 @@ namespace EncryptzBL.Infrastructure.User.Modules
             try
             {
                 var projectDb = await OpenProjectDb(project.Value.ProjectKey);
+
+                // the plan's MaxBranches (MainDB 47): only for a Managed company while enforcement is on
+                if (dto.IsActive)
+                {
+                    var branches = await projectDb.ExecuteDataTableAsync("sp_Location_GetAll", new[]
+                    {
+                        SqlParameterHelper.Input("@CompanyId", project.Value.CompanyId),
+                        SqlParameterHelper.Input("@ProjectId", project.Value.ScopeId)
+                    });
+                    var activeOthers = branches.ToList<PlatformLocationDto>().Count(l => l.IsActive && l.LocationId != dto.LocationId);
+                    var wasActive = branches.ToList<PlatformLocationDto>().Any(l => l.IsActive && l.LocationId == dto.LocationId);
+                    if (!wasActive && SubscriptionRules.BranchLimitProblem(await BranchLimit(project.Value.CompanyId), activeOthers) is { } limit)
+                        return ApiResponse<int>.Fail(limit);
+                }
+
                 var dt = await projectDb.ExecuteDataTableAsync("sp_Location_Save", new[]
                 {
                     SqlParameterHelper.Input("@CompanyId", project.Value.CompanyId),
@@ -307,6 +323,21 @@ namespace EncryptzBL.Infrastructure.User.Modules
             {
                 _logger.LogError(ex, "Company database access failed for company {CompanyId}", project.Value.CompanyId);
                 return ApiResponse<int>.Fail("Could not save to the company database");
+            }
+        }
+
+        /// <summary>The MaxBranches of the company's plans; null = not limited (or MainDB 47 not run).</summary>
+        private async Task<int?> BranchLimit(int companyId)
+        {
+            try
+            {
+                var dt = await GetDataTableByQueryAsync("SELECT dbo.fn_Company_FeatureValue(@CompanyId, N'MaxBranches') AS V",
+                    new[] { SqlParameterHelper.Input("@CompanyId", companyId) });
+                return dt.Rows.Count == 0 || dt.Rows[0]["V"] == DBNull.Value ? null : Convert.ToInt32(dt.Rows[0]["V"]);
+            }
+            catch (SqlException ex) when (ex.Number is 4121 or 208 or 2812)
+            {
+                return null;
             }
         }
 

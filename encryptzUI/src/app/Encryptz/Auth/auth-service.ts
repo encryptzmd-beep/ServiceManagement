@@ -9,6 +9,7 @@ import { LocationMonitorService } from '../Services/location-monitor-service';
 import { legacyModuleKey, ScopeState } from './scope-flow';
 import { tabSession } from './tab-session';
 import { CompanyCreationState, NewCompanyForm } from './company-creation';
+import { forgetPartnerCode, partnerCode } from './partner-referral';
 
 export interface Company {
   companyId: number;
@@ -558,6 +559,7 @@ private setSessionWithCompanies(data: ExtendedLoginResponse): void {
   /** Who creates it comes from the token: nothing about the user is sent. */
   createCompany(form: NewCompanyForm): Observable<ApiResponse<{ companyId: number; provisionStatus: string }>> {
     const text = (value: string) => (value ?? '').trim();
+    const referralCode = partnerCode();
     return this.http.post<ApiResponse<{ companyId: number; provisionStatus: string }>>(`${this.apiUrl}/create-company`, {
       companyName: text(form.companyName),
       companyCode: text(form.companyCode).toUpperCase(),
@@ -565,7 +567,9 @@ private setSessionWithCompanies(data: ExtendedLoginResponse): void {
       address: text(form.address),
       city: text(form.city),
       phoneNumber: text(form.phoneNumber),
-    });
+      // the sales partner of the sign-up link, if any (the server ignores an unknown code)
+      ...(referralCode ? { referralCode } : {}),
+    }).pipe(tap(res => { if (res?.success) forgetPartnerCode(); }));
   }
 
   retryProvision(companyId: number): Observable<ApiResponse<boolean>> {

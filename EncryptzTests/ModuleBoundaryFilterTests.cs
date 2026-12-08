@@ -142,7 +142,9 @@ namespace EncryptzTests
                 "WalletController", // credits and invites of a person: the main database, no company
                 "PlatformAuthController", "PlatformUsersController", // the platform console: own scheme, no company
                 "PlatformConsoleAdminController", "PlatformConsoleVerificationController", "PlatformDocsController",
-                "PlatformCatalogueController", "PlatformPartnersController"
+                "PlatformCatalogueController", "PlatformPartnersController",
+                "PlatformTenantsController", "PlatformFlagsController", // the platform console: tenants, plans, flags
+                "CompanyEntitlementController", "OwnerInviteController" // the company's plans and flags; an owner's invitation, before a company is chosen
             };
 
             var untagged = typeof(AuthController).Assembly.GetTypes()

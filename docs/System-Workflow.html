@@ -74,6 +74,7 @@
     <li><a href="#users-roles">Users, roles and branches</a></li>
     <li><a href="#print-settings">Print settings</a></li>
     <li><a href="#customer-links">Customer links</a></li>
+    <li><a href="#subscription">Your company's subscription</a></li>
     <li><a href="#my-profile">My profile, password, notifications</a></li>
   </ol>
   <h4>Operations</h4>
@@ -155,6 +156,10 @@
     <li><a href="#pc-verification">Platform console: verification</a></li>
     <li><a href="#pc-plans">Platform console: plans and prices</a></li>
     <li><a href="#pc-partners">Platform console: sales partners</a></li>
+    <li><a href="#pc-tenants">Platform console: subscriptions of a tenant</a></li>
+    <li><a href="#pc-create-tenant">Platform console: create a tenant</a></li>
+    <li><a href="#pc-enforcement">Platform: limits, grace days and reminders</a></li>
+    <li><a href="#pc-flags">Platform console: feature flags</a></li>
     <li><a href="#pc-docs">Platform console: documentation</a></li>
     <li><a href="#pc-keys">Platform: server keys and passwords</a></li>
     <li><a href="#rules">Rules every feature follows</a></li>
@@ -261,6 +266,8 @@
     <li>The company is saved with status <strong>Queued</strong> and its database is built on the default database server (all company scripts). The page says "Your company is still being set up" until it is ready.</li>
     <li>Status <strong>Ready</strong>: the creator is the company administrator and can open it. The new company gets the default applications.</li>
     <li>If the build fails the status is <strong>Failed</strong> with the reason. The creator (or platform staff, in Companies) presses <strong>Retry</strong>. "The earlier set-up is still being cleaned up" means wait a few minutes.</li>
+    <li><strong>Sales partner's link</strong>: a person who first opened a partner's sign-up link (<code>/register?partner=CODE</code>) has the code kept in their browser for 30 days. The company they create gets that partner (an unknown or inactive code is ignored, and the company stays with Direct). The code is used once.</li>
+    <li>While subscriptions are enforced on the platform (see "Limits, grace days and reminders"), a company created this way starts each of its applications on the application's trial plan, or on its Free plan when there is no trial. While they are not enforced, nothing changes for the new company.</li>
   </ol>
   <div class="note">A person may create only a limited number of companies (platform setting MaxCompaniesPerUser): "You can create 1 company. You have reached the limit." Nobody can create a company until an active default database server exists.</div>
   <div class="test"><h4>Test</h4><ul>
@@ -268,6 +275,7 @@
     <li>A company code already used is refused ("This company code is already in use").</li>
     <li>Creating more than the limit is refused with a clear message.</li>
     <li>A failed build shows the reason; Retry finishes it.</li>
+    <li>Open <code>/register?partner=</code> with a partner's code, register, sign in and create a company: the platform console shows the company under that partner. Create a second company: it goes to Direct (the code was used once).</li>
   </ul></div>
 </section>
 
@@ -285,11 +293,20 @@
     <li>The request appears for the administrator, who approves (with a role) or rejects (optional reason). The person can cancel a pending request.</li>
     <li><strong>Share my details with admin</strong> sends the person's details by e-mail, WhatsApp, Telegram or SMS, or copies them.</li>
   </ol>
+  <h3>Owner of a company made by Encryptz</h3>
+  <p>When Encryptz or a partner creates the company for you (platform console, Create tenant), you get an e-mail "Your company is ready" with a link valid for 72 hours.</p>
+  <ol class="steps">
+    <li>Open the link (<code>/owner-invite?token=...</code>). It shows the company and your e-mail address, partly hidden.</li>
+    <li>Not signed in: <strong>Sign in</strong>, or <strong>Create your account</strong> first, with the invited e-mail address. You come back to the same page.</li>
+    <li><strong>Accept the invitation</strong>: you become the company's administrator and the company opens in your workspace.</li>
+    <li>Signed in with another e-mail address, accepting is refused. A link that was used, has expired or was replaced by a newer one says so; ask for it to be sent again.</li>
+  </ol>
   <h3>Branches of a new member</h3>
   <p>A new member gets every active branch once. After that only an administrator changes them; a branch made later is given to nobody automatically.</p>
   <div class="test"><h4>Test</h4><ul>
     <li>Invite a person: they accept, and the company appears; cancelling the invitation first removes it from their page.</li>
     <li>A join request appears for the administrator; approving adds the member with the chosen role.</li>
+    <li>Owner invitation: open the link signed out, register with the invited e-mail, sign in: the page comes back; Accept makes you administrator. Open the link again: "already been accepted". Accept signed in as another person: refused.</li>
   </ul></div>
 </section>
 
@@ -358,8 +375,33 @@
   </ul></div>
 </section>
 
+<section id="subscription" data-app="General">
+  <h2>10. Your company's subscription</h2>
+  <p class="where">Workspace page → Users &amp; Roles → Subscription (<code>/company/subscription</code>), company administrators</p>
+  <p>Shows what your company has bought. It cannot be changed here: plans and extra users are changed by Encryptz or your sales partner.</p>
+  <ul>
+    <li><strong>Not on a plan yet</strong>: the company uses Encryptz without limits; only the number of users is shown.</li>
+    <li><strong>Applications</strong>: each application with its plan and billing cycle, and its state: <strong>Trial until</strong> a date, <strong>Paid until</strong> a date, <strong>Grace days</strong> (the period has ended; after the grace days the application moves to its Free plan), or <strong>Free plan</strong>. A plan ending within a week, or in grace days, is shown in red.</li>
+    <li><strong>Users</strong>: active users of the company against the users its plans include plus any extra users bought (with their valid-until date).</li>
+    <li>Administrators get a notification 7, 3 and 1 days before a trial or paid period ends; it opens this page.</li>
+  </ul>
+  <h3>When a limit is reached</h3>
+  <ul>
+    <li><strong>Users</strong>: adding or activating one more user than the plan allows is refused with a message saying how many the plan allows. Changing a user's role, or adding an inactive user, still works.</li>
+    <li><strong>Over the limit</strong> (for example after extra users ran out): the page shows a red warning, and only administrators can work until a user is deactivated or more users are bought. Other members see the message on every screen.</li>
+    <li><strong>Branches</strong>: making one more branch active than the plan allows is refused.</li>
+    <li><strong>Suspended company</strong>: nobody can work in it; signing in and the company list still work.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A company not on a plan shows "Not on a plan yet" and "N users (no limit)".</li>
+    <li>A company on a 14-day trial shows "Trial until" with the days left; at 7 days or fewer it is red.</li>
+    <li>With 3 of 3 users, Add User for an active user is refused with the plan's message; a member who is not an administrator is not shown this page.</li>
+    <li>The reminder notification opens this page; on a 390px phone the rows stack and nothing is cut.</li>
+  </ul></div>
+</section>
+
 <section id="my-profile" data-app="General">
-  <h2>10. My profile, password, notifications</h2>
+  <h2>11. My profile, password, notifications</h2>
   <ul>
     <li><strong>My profile</strong> (<code>/profile</code>): full name, mobile; change password (current, new of at least 6 characters, confirm).</li>
     <li><strong>Change Password</strong> on the workspace page: after a change the person is signed out and signs in again.</li>
@@ -374,7 +416,7 @@
 <!-- ══════════════════════════════ OPERATIONS ══════════════════════════════ -->
 
 <section id="ops-dashboard" data-app="Operations">
-  <h2>11. Tickets › Dashboard</h2>
+  <h2>12. Tickets › Dashboard</h2>
   <p class="where">Operations › Tickets › Dashboard (<code>/complaints/dashboard</code>)</p>
   <h3>What it shows</h3>
   <ul>
@@ -396,7 +438,7 @@
 </section>
 
 <section id="ops-tickets" data-app="Operations">
-  <h2>12. Tickets › All Tickets</h2>
+  <h2>13. Tickets › All Tickets</h2>
   <p class="where">Operations › Tickets › All Tickets (<code>/complaints/list</code>)</p>
   <ul>
     <li>Tabs: <strong>Installation</strong> (jobs raised by a despatch), <strong>Service</strong> (everything else), <strong>All</strong>, each with its count.</li>
@@ -410,7 +452,7 @@
 </section>
 
 <section id="ops-register" data-app="Operations">
-  <h2>13. Registering a ticket</h2>
+  <h2>14. Registering a ticket</h2>
   <h3>Where a ticket comes from</h3>
   <table>
     <tr><th>Source</th><th>How</th></tr>
@@ -435,7 +477,7 @@
 </section>
 
 <section id="ops-ticket-detail" data-app="Operations">
-  <h2>14. The ticket window</h2>
+  <h2>15. The ticket window</h2>
   <p>Opened from any ticket list. Tabs:</p>
   <table>
     <tr><th>Tab</th><th>What it holds and what can be done</th></tr>
@@ -462,7 +504,7 @@
 </section>
 
 <section id="ops-statuses" data-app="Operations">
-  <h2>15. Ticket statuses</h2>
+  <h2>16. Ticket statuses</h2>
   <div class="flow"><span>New</span><b>→</b><span>Assigned</span><b>→</b><span>InProgress</span><b>→</b><span>WorkCompleted</span><b>→</b><span>Closed</span></div>
   <table>
     <tr><th>Status</th><th>Meaning</th><th>Set by</th></tr>
@@ -482,7 +524,7 @@
 </section>
 
 <section id="ops-assign" data-app="Operations">
-  <h2>16. Jobs › Assign Technician</h2>
+  <h2>17. Jobs › Assign Technician</h2>
   <p class="where">Operations › Jobs › Assign Technician (<code>/complaints/assign</code>)</p>
   <ol class="steps">
     <li>Choose the <strong>ticket</strong> (search). A completed, closed or missing ticket cannot take a technician.</li>
@@ -500,7 +542,7 @@
 </section>
 
 <section id="ops-technicians" data-app="Operations">
-  <h2>17. Jobs › Technicians</h2>
+  <h2>18. Jobs › Technicians</h2>
   <p class="where">Operations › Jobs › Technicians (<code>/technicians/list</code>)</p>
   <ul>
     <li>List with search, status filter (Available, On Job, On Leave, Inactive) and sort (name, rating, jobs).</li>
@@ -518,7 +560,7 @@
 </section>
 
 <section id="ops-workorders" data-app="Operations">
-  <h2>18. Jobs › Work Orders (technician)</h2>
+  <h2>19. Jobs › Work Orders (technician)</h2>
   <p class="where">Operations › Jobs › Work Orders (<code>/technicians/work-orders</code>), made for a 390px phone</p>
   <h3>Before starting</h3>
   <ul>
@@ -551,7 +593,7 @@
 </section>
 
 <section id="ops-payments" data-app="Operations">
-  <h2>19. Collecting payment</h2>
+  <h2>20. Collecting payment</h2>
   <p>From the work order (<strong>Record New Payment</strong>) or the ticket window (Payments).</p>
   <ol class="steps">
     <li>Payment type: <strong>Advance</strong> or <strong>Final</strong> (or Service Charge / Spare Parts / Both in the ticket window).</li>
@@ -568,7 +610,7 @@
 </section>
 
 <section id="ops-schedule" data-app="Operations">
-  <h2>20. Schedule</h2>
+  <h2>21. Schedule</h2>
   <h3>Daily Schedule</h3>
   <p class="where">Operations › Schedule › Daily Schedule (<code>/schedule/daily</code>)</p>
   <p>The visits of a day per technician, filter by status (Scheduled, In Progress, Completed). Every assignment with a visit date appears here.</p>
@@ -582,7 +624,7 @@
 </section>
 
 <section id="ops-spares" data-app="Operations">
-  <h2>21. Parts › Spare Requests</h2>
+  <h2>22. Parts › Spare Requests</h2>
   <p class="where">Operations › Parts › Spare Requests (<code>/technicians/spare-requests</code>)</p>
   <div class="flow"><span>Pending</span><b>→</b><span>Approved</span><b>→</b><span>Dispatched</span><b>→</b><span>Used</span></div>
   <p class="muted">Or Pending → Rejected (with the reason).</p>
@@ -601,7 +643,7 @@
 </section>
 
 <section id="ops-repairs" data-app="Operations">
-  <h2>22. Parts › Repair Parts</h2>
+  <h2>23. Parts › Repair Parts</h2>
   <p class="where">Operations › Parts › Repair Parts (<code>/technicians/repair-parts</code>)</p>
   <div class="flow"><span>Requested</span><b>→</b><span>Received at HQ</span><b>→</b><span>Under Repair</span><b>→</b><span>Repaired</span><b>→</b><span>Dispatched</span><b>→</b><span>Delivered</span><b>→</b><span>Resolved</span></div>
   <ul>
@@ -617,7 +659,7 @@
 </section>
 
 <section id="ops-warranty" data-app="Operations">
-  <h2>23. Warranty</h2>
+  <h2>24. Warranty</h2>
   <h3>Warranty Lookup</h3>
   <p class="where">Operations › Warranty › Warranty Lookup (<code>/sales/warranty</code>)</p>
   <p>Every unit despatched is an <strong>installed product</strong> of the customer with its serial number(s). Warranty ends at the despatch date + the warranty months of the bill line. Search by serial, customer or bill; filter All / In warranty / Expired. Columns: serial, product, customer (with <strong>Delivered to</strong>: the address the unit was delivered to, when it went to a delivery address), bill / despatch, warranty period, status, tickets, last ticket; open the bill or the despatch. The search also finds a unit by its delivery address.</p>
@@ -635,7 +677,7 @@
 </section>
 
 <section id="ops-tracking" data-app="Operations">
-  <h2>24. Tracking</h2>
+  <h2>25. Tracking</h2>
   <table>
     <tr><th>Menu</th><th>What it does</th></tr>
     <tr><td>Attendance (<code>/tracking/attendance</code>)</td><td>Check in, check out and <strong>Record Site Arrival</strong> for a ticket, with the GPS location. Attendance records: technician, date, check-in time and place, check-out time and place, total hours.</td></tr>
@@ -649,7 +691,7 @@
 </section>
 
 <section id="ops-reports" data-app="Operations">
-  <h2>25. Reports</h2>
+  <h2>26. Reports</h2>
   <table>
     <tr><th>Report</th><th>Filters</th><th>Shows</th></tr>
     <tr><td>Ticket Report (<code>/reports/complaints</code>)</td><td>Dates, status, priority</td><td>Ticket, subject, customer, priority, status, SLA, date.</td></tr>
@@ -666,7 +708,7 @@
 </section>
 
 <section id="ops-payment-report" data-app="Operations">
-  <h2>26. Reports › Payment Reports</h2>
+  <h2>27. Reports › Payment Reports</h2>
   <p class="where">Operations › Reports › Payment Reports</p>
   <ul>
     <li>Filters: date range, technician, payment mode (Cash, UPI), company received status (Received, Pending, Partially Received), accounting status (Verified, Pending Entry). <strong>Apply Filter</strong>, <strong>Reset</strong>, <strong>Print</strong>.</li>
@@ -681,7 +723,7 @@
 </section>
 
 <section id="ops-settings" data-app="Operations">
-  <h2>27. Settings</h2>
+  <h2>28. Settings</h2>
   <table>
     <tr><th>Menu</th><th>What it does</th></tr>
     <tr><td>User Roles (<code>/settings/roles</code>)</td><td>Roles and menu access (view, create, edit, delete per menu). The newer screen is Users &amp; Roles on the workspace page.</td></tr>
@@ -707,7 +749,7 @@
 </section>
 
 <section id="customer-portal" data-app="Operations">
-  <h2>28. Customer portal</h2>
+  <h2>29. Customer portal</h2>
   <p class="where"><code>/customer/login?c=&lt;code&gt;</code> and <code>/customer/register?c=&lt;code&gt;</code> (links from Customer links), made for a 390px phone</p>
   <h3>Register and sign in</h3>
   <ol class="steps">
@@ -733,7 +775,7 @@
 </section>
 
 <section id="quick-complaint" data-app="Operations">
-  <h2>29. Quick complaint (no sign-in)</h2>
+  <h2>30. Quick complaint (no sign-in)</h2>
   <p class="where"><code>/customer/public-complaint?c=&lt;code&gt;</code>, made for a 390px phone</p>
   <ol class="steps">
     <li>The page shows the company's name and logo ("Quick Complaint · company").</li>
@@ -750,7 +792,7 @@
 <!-- ═════════════════════════════════ SALES ═════════════════════════════════ -->
 
 <section id="sales-customers" data-app="Sales">
-  <h2>30. Customers</h2>
+  <h2>31. Customers</h2>
   <p class="where">Sales › Customers (<code>/sales/customers</code>)</p>
   <p>One record per party, shared by CRM quotations, sales orders and service tickets.</p>
   <ul>
@@ -768,7 +810,7 @@
 </section>
 
 <section id="sales-quotations" data-app="Sales">
-  <h2>31. Quotations</h2>
+  <h2>32. Quotations</h2>
   <p class="where">Sales › Quotations (<code>/sales/quotations</code>); the same screen as CRM quotations</p>
   <div class="flow"><span>Draft</span><b>→</b><span>Sent</span><b>→</b><span>Accepted / Rejected</span></div>
   <p class="muted">Revise makes a new draft revision (R2, R3…); the old one becomes Superseded. An accepted quotation can be revised until its sales order is billed, and the revision put on that order. Cancel voids a Draft, Sent or Rejected quotation.</p>
@@ -803,7 +845,7 @@
 </section>
 
 <section id="sales-orders" data-app="Sales">
-  <h2>32. Sales Orders</h2>
+  <h2>33. Sales Orders</h2>
   <p class="where">Sales › Sales Orders (<code>/sales/orders</code>)</p>
   <div class="flow"><span>Sales Order</span><b>→</b><span>Sales Confirmed</span><b>→</b><span>Billed</span><b>→</b><span>Despatched</span></div>
   <p class="muted">Cancelled is possible at any step before Despatched. A billed order that is not despatched can be reopened for changes (back to Sales Confirmed).</p>
@@ -844,7 +886,7 @@
 </section>
 
 <section id="sales-pending-invoices" data-app="Sales">
-  <h2>33. Pending Invoices</h2>
+  <h2>34. Pending Invoices</h2>
   <p class="where">Sales › Pending Invoices (<code>/sales/pending-invoices</code>). Seen by everyone who can see Sales Orders.</p>
   <p>Every sales order that has no invoice PDF attached yet, the oldest first. As soon as the invoice is attached the order leaves the list. Cancelled orders are not listed.</p>
   <p>The orders saved before this screen was switched on (before company script 49 first ran) are taken as invoiced and are not listed, even when they have no invoice PDF. Only an older order that is reopened for changes comes back, because it needs a new invoice. The point where the list starts is shown read-only in Settings › General Settings › Sales ("Pending Invoices lists orders after this id").</p>
@@ -874,7 +916,7 @@
 </section>
 
 <section id="sales-documents" data-app="Sales">
-  <h2>34. Print, PDF, e-mail and documents</h2>
+  <h2>35. Print, PDF, e-mail and documents</h2>
   <ul>
     <li><strong>Print</strong> uses the company's template (Classic or Blue) and print settings. Save the changes first: "Save the bill before printing".</li>
     <li><strong>PDF</strong>: the file is named after the number and the customer, for example <code>SO-0001_CUSTOMER-NAME.pdf</code> or <code>QT-0008-R2_CUSTOMER.pdf</code>.</li>
@@ -888,7 +930,7 @@
 </section>
 
 <section id="sales-reports" data-app="Sales">
-  <h2>35. Reports</h2>
+  <h2>36. Reports</h2>
   <table>
     <tr><th>Report</th><th>Shows</th></tr>
     <tr><td>Sales Register</td><td>By bill date: bill, date, customer, city, payment, status, taxable, GST, total, despatch no. Totals leave out cancelled bills.</td></tr>
@@ -904,7 +946,7 @@
 </section>
 
 <section id="sales-settings" data-app="Sales">
-  <h2>36. Settings</h2>
+  <h2>37. Settings</h2>
   <p class="where">Sales › Settings (<code>/sales/settings</code>)</p>
   <ul>
     <li><strong>Validity</strong>: valid until = quotation date + this period (none, 7, 14, 15, 30 days, 1, 2, 3 months).</li>
@@ -919,7 +961,7 @@
 <!-- ═════════════════════════════ SUPPLY CHAIN ═════════════════════════════ -->
 
 <section id="sc-despatch" data-app="Supply Chain">
-  <h2>37. Despatch › All Despatches</h2>
+  <h2>38. Despatch › All Despatches</h2>
   <p class="where">Supply Chain › Despatch › All Despatches (<code>/sales/despatch</code>)</p>
   <p>One despatch screen for sales bills and for service parts.</p>
   <ul>
@@ -947,7 +989,7 @@
 </section>
 
 <section id="sc-sales-despatch" data-app="Supply Chain">
-  <h2>38. Despatching a sales order</h2>
+  <h2>39. Despatching a sales order</h2>
   <ol class="steps">
     <li>Open a billed order (Waiting, or Despatch on the sales order). Only a Billed order can be despatched.</li>
     <li>Despatch date (required, not before the bill date), contact person and number, <strong>mode</strong> and its reference (required), reference date, transporter, vehicle, driver, driver phone, delivery address, remarks. The <strong>delivery address</strong> starts as the sales order's delivery address when it has one, otherwise the billing address; it can be changed for this despatch. Left empty, the order's delivery address (or the billing address) is used. The <strong>contact number</strong> starts as the order's phone or the customer's mobile; when the customer has no mobile, a valid 10-digit number saved here becomes its mobile (unless another customer has it).</li>
@@ -969,7 +1011,7 @@
 </section>
 
 <section id="sc-service-despatch" data-app="Supply Chain">
-  <h2>39. Despatching spares and repaired parts</h2>
+  <h2>40. Despatching spares and repaired parts</h2>
   <ol class="steps">
     <li>Under Waiting, the service list shows each approved spare request and each repaired part: part, job, customer, product, technician, quantity, ready since.</li>
     <li><strong>Despatch</strong>: despatch date (not in the future), mode, reference, reference date, vehicle, driver, driver phone, remarks.</li>
@@ -982,7 +1024,7 @@
 </section>
 
 <section id="sc-transporters" data-app="Supply Chain">
-  <h2>40. Transporters</h2>
+  <h2>41. Transporters</h2>
   <p class="where">Despatch screen → Transporters</p>
   <p>Transporter name (required), mobile (10 digits), GSTIN (15 characters), active. Chosen on a despatch; a despatch keeps the name as text, so old despatches stay as they were.</p>
   <div class="test"><h4>Test</h4><ul>
@@ -991,7 +1033,7 @@
 </section>
 
 <section id="sc-products" data-app="Supply Chain">
-  <h2>41. Items › Products and categories</h2>
+  <h2>42. Items › Products and categories</h2>
   <p class="where">Supply Chain › Items › Products (<code>/products</code>), Categories (<code>/products/categories</code>)</p>
   <h3>Products</h3>
   <ul>
@@ -1010,7 +1052,7 @@
 </section>
 
 <section id="sc-spare-parts" data-app="Supply Chain">
-  <h2>42. Items › Spare Parts</h2>
+  <h2>43. Items › Spare Parts</h2>
   <p class="where">Supply Chain › Items › Spare Parts (<code>/spare-parts</code>)</p>
   <p>Part name (required), part number, stock quantity, unit cost, status. Search by name, number or HSN code, filter by status, sort. Add, edit, delete one or several (asked first).</p>
   <p>Like a product, a part also has (all optional):</p>
@@ -1033,7 +1075,7 @@
 </section>
 
 <section id="sc-reports" data-app="Supply Chain">
-  <h2>43. Reports and Pending Despatch</h2>
+  <h2>44. Reports and Pending Despatch</h2>
   <table>
     <tr><th>Report</th><th>Shows</th></tr>
     <tr><td>Pending Despatch (Despatch menu)</td><td>Bills, approved spares and repaired parts not despatched yet, oldest first: type, bill / job no, item, date, customer, mobile, city, quantity, total, days waiting.</td></tr>
@@ -1049,7 +1091,7 @@
 <!-- ══════════════════════════════════ CRM ══════════════════════════════════ -->
 
 <section id="crm-dashboard" data-app="CRM">
-  <h2>44. CRM Dashboard (board)</h2>
+  <h2>45. CRM Dashboard (board)</h2>
   <p class="where">CRM › CRM Dashboard (<code>/crm/dashboard</code>)</p>
   <div class="flow"><span>New</span><b>→</b><span>Contacted</span><b>→</b><span>Qualified</span><b>→</b><span>Quotation</span><b>→</b><span>Negotiation</span><b>→</b><span>Converted</span></div>
   <p class="muted">Lost at any open stage (with a reason); a lost lead can be reopened.</p>
@@ -1065,7 +1107,7 @@
 </section>
 
 <section id="crm-leads" data-app="CRM">
-  <h2>45. Leads list, import and export</h2>
+  <h2>46. Leads list, import and export</h2>
   <p class="where">CRM › Leads (<code>/crm/leads</code>)</p>
   <ul>
     <li>Status tabs with counts; filters: source, owner (Everyone), follow-up (any, due today, overdue, pending), search. Columns: lead, contact, interest, owner, next follow-up, priority, status.</li>
@@ -1087,7 +1129,7 @@
 </section>
 
 <section id="crm-lead" data-app="CRM">
-  <h2>46. A lead: form, follow-ups, status</h2>
+  <h2>47. A lead: form, follow-ups, status</h2>
   <h3>New lead</h3>
   <p class="where">CRM › Leads › New (<code>/crm/leads/new</code>)</p>
   <p>Contact: name and mobile (10 digits) required, e-mail, address, city, state, PIN, landmark. Requirement: lead date, source, products of interest with quantity, estimated quantity, expected purchase, priority (Low, Medium, High), owner (Me or another member), model / requirement, remarks. The lead gets a number LD-0001 per company.</p>
@@ -1107,7 +1149,7 @@
 </section>
 
 <section id="crm-quotation" data-app="CRM">
-  <h2>47. Quotations from a lead</h2>
+  <h2>48. Quotations from a lead</h2>
   <p>The quotation screen is the one described under Sales › Quotations. From a lead it starts with the lead as the customer; saving it links the lead to its customer in the customer master and moves the lead to Quotation. A Customer GSTIN given on the quotation goes to the customer too, unless another customer has it (the message then says so). CRM › Quotations lists the quotations with lead / owner, total, status and age.</p>
   <div class="test"><h4>Test</h4><ul>
     <li>Save a quotation from a lead: the lead shows it and the customer appears in Sales › Customers.</li>
@@ -1116,7 +1158,7 @@
 </section>
 
 <section id="crm-convert" data-app="CRM">
-  <h2>48. Converting a lead to a sales order</h2>
+  <h2>49. Converting a lead to a sales order</h2>
   <ol class="steps">
     <li>Only a lead in <strong>Quotation</strong> or <strong>Negotiation</strong> can be converted, and its quotation must be marked <strong>Sent</strong>.</li>
     <li><strong>Convert to sales order</strong>: pick the quotation (revision), order date, payment mode, comments / delivery instructions; lines can be checked.</li>
@@ -1134,7 +1176,7 @@
 </section>
 
 <section id="crm-reports" data-app="CRM">
-  <h2>49. CRM Reports</h2>
+  <h2>50. CRM Reports</h2>
   <table>
     <tr><th>Report</th><th>Shows</th></tr>
     <tr><td>Leads &amp; follow-ups</td><td>Follow-ups of the period: date, lead, type, notes, next action.</td></tr>
@@ -1153,7 +1195,7 @@
 </section>
 
 <section id="crm-settings" data-app="CRM">
-  <h2>50. CRM Settings</h2>
+  <h2>51. CRM Settings</h2>
   <p class="where">CRM › CRM Settings (<code>/crm/settings</code>)</p>
   <ul>
     <li><strong>Team</strong>: add a person of the company to the sales team; tick <strong>Manager</strong> for a CRM manager (sees the whole team); active.</li>
@@ -1168,7 +1210,7 @@
 <!-- ═══════════════════════════ JOB CONSULTANCY ═══════════════════════════ -->
 
 <section id="jc-dashboard" data-app="Job Consultancy">
-  <h2>51. Consultancy Dashboard</h2>
+  <h2>52. Consultancy Dashboard</h2>
   <p class="where">Job Consultancy › Consultancy Dashboard (<code>/consultancy/dashboard</code>)</p>
   <ul>
     <li><strong>Needs your attention</strong>: jobs returned by Encryptz, open jobs past the closing date, overdue fees, guarantees ending soon, interviews today or tomorrow, applicants waiting for a decision, jobs closing soon, jobs with no applicants, unread messages.</li>
@@ -1180,7 +1222,7 @@
 </section>
 
 <section id="jc-postings" data-app="Job Consultancy">
-  <h2>52. Job Postings and applicants</h2>
+  <h2>53. Job Postings and applicants</h2>
   <p class="where">Job Consultancy › Job Postings (<code>/consultancy/postings</code>)</p>
   <div class="flow"><span>Draft</span><b>→</b><span>InReview</span><b>→</b><span>Open</span><b>→</b><span>Closed</span></div>
   <h3>A job</h3>
@@ -1209,7 +1251,7 @@
 </section>
 
 <section id="jc-candidates" data-app="Job Consultancy">
-  <h2>53. Candidates</h2>
+  <h2>54. Candidates</h2>
   <p class="where">Job Consultancy › Candidates (<code>/consultancy/candidates</code>)</p>
   <ul>
     <li><strong>Search all</strong>: Job Portal people who let employers find them, and the company's own candidates (marked "Your candidate"). Words: all words or any word. Filters: skills (any or all), Verified by Encryptz, has a resume, city, experience.</li>
@@ -1225,7 +1267,7 @@
 </section>
 
 <section id="jc-own" data-app="Job Consultancy">
-  <h2>54. Our Candidates</h2>
+  <h2>55. Our Candidates</h2>
   <p class="where">Job Consultancy › Our Candidates (<code>/consultancy/our-candidates</code>)</p>
   <p>People the company met outside Job Portal (walk-ins, referrals, CVs by e-mail). Only this company sees them; they are never on Job Portal.</p>
   <ul>
@@ -1240,7 +1282,7 @@
 </section>
 
 <section id="jc-messages" data-app="Job Consultancy">
-  <h2>55. Messages</h2>
+  <h2>56. Messages</h2>
   <p class="where">Job Consultancy › Messages (<code>/consultancy/messages</code>)</p>
   <ul>
     <li>One conversation per person. The company can start one with a person who lets employers find them or who applied to its jobs.</li>
@@ -1256,7 +1298,7 @@
 </section>
 
 <section id="jc-clients" data-app="Job Consultancy">
-  <h2>56. Clients</h2>
+  <h2>57. Clients</h2>
   <p class="where">Job Consultancy › Clients (<code>/consultancy/clients</code>)</p>
   <p>The companies the consultancy recruits for: name (required), contact person, industry, phone, e-mail, city, notes, active. Search; <strong>Show inactive</strong>. Remove a client: its jobs stay, without the client. A job's client is never shown to candidates.</p>
   <div class="test"><h4>Test</h4><ul>
@@ -1266,7 +1308,7 @@
 </section>
 
 <section id="jc-placements" data-app="Job Consultancy">
-  <h2>57. Placements</h2>
+  <h2>58. Placements</h2>
   <p class="where">Job Consultancy › Placements (<code>/consultancy/placements</code>)</p>
   <ul>
     <li><strong>New placement</strong>: candidate (linked to the Job Portal profile), client, job posting, job title and joining date (required), CTC per year, fee, fee status (<strong>Pending</strong>, <strong>Invoiced</strong>, <strong>Paid</strong>), replacement guarantee until (not before the joining date), notes.</li>
@@ -1279,7 +1321,7 @@
 </section>
 
 <section id="jc-reports" data-app="Job Consultancy">
-  <h2>58. Consultancy Reports</h2>
+  <h2>59. Consultancy Reports</h2>
   <table>
     <tr><th>Report</th><th>Shows</th></tr>
     <tr><td>Job performance</td><td>Every job: applicants, waiting, shortlisted, hired, rejected, hire rate, suitable, days open.</td></tr>
@@ -1298,7 +1340,7 @@
 <!-- ═══════════════════════════════ JOB PORTAL ═══════════════════════════════ -->
 
 <section id="jp-dashboard" data-app="Job Portal">
-  <h2>59. Job Portal dashboard</h2>
+  <h2>60. Job Portal dashboard</h2>
   <p class="where">Workspace page → Personal → Job Portal (<code>/apps/jobs</code>)</p>
   <ul>
     <li><strong>Profile strength</strong>: what is still missing (name and headline, at least 3 skills, date of birth (needed to apply), work experience) and whether employers can find the person.</li>
@@ -1310,7 +1352,7 @@
 </section>
 
 <section id="jp-profile" data-app="Job Portal">
-  <h2>60. Profile and resume</h2>
+  <h2>61. Profile and resume</h2>
   <p class="where">Job Portal › Profile (<code>/apps/jobs/profile</code>)</p>
   <ul>
     <li>Photo (JPG or PNG), full name, headline, about you, city, <strong>date of birth</strong> (at least 14 years; shows the age, never on the shared link), contact e-mail and phone.</li>
@@ -1331,7 +1373,7 @@
 </section>
 
 <section id="jp-jobs" data-app="Job Portal">
-  <h2>61. Finding and applying for jobs</h2>
+  <h2>62. Finding and applying for jobs</h2>
   <p class="where">Job Portal › Jobs, Saved, Applications; a job page <code>/apps/jobs/job/&lt;id&gt;</code></p>
   <div class="flow"><span>Applied</span><b>→</b><span>Shortlisted</span><b>→</b><span>Hired</span></div>
   <p class="muted">Or Rejected (with the company's reason), or Withdrawn by the person.</p>
@@ -1349,7 +1391,7 @@
 </section>
 
 <section id="jp-messages" data-app="Job Portal">
-  <h2>62. Messages and notifications</h2>
+  <h2>63. Messages and notifications</h2>
   <ul>
     <li><strong>Messages</strong> (<code>/apps/jobs/messages</code>): one conversation per company; up to 2,000 characters; <strong>Block</strong> a company (it cannot write until the person writes again). A person starts at most 20 conversations a day and sends at most 60 messages an hour.</li>
     <li><strong>Notifications</strong> (<code>/apps/jobs/notifications</code>): shortlisted, rejected, hired, interview set or called off, job closed, certificate verified or not, verified tick. They name the company and the job, never who in the company did it.</li>
@@ -1361,7 +1403,7 @@
 </section>
 
 <section id="jp-public" data-app="Job Portal">
-  <h2>63. Public job pages and profile link</h2>
+  <h2>64. Public job pages and profile link</h2>
   <ul>
     <li><strong>Public jobs</strong> (<code>/jobs</code>): anyone can search open jobs by skill, title and city, see the details and apply (signing in or registering first).</li>
     <li><strong>Public job page</strong>: a closed job says it is no longer open and offers the open jobs.</li>
@@ -1386,7 +1428,7 @@
 <!-- ═════════════════════════════════ WALLET ═════════════════════════════════ -->
 
 <section id="wallet" data-app="Wallet">
-  <h2>64. Wallet: credits and invites</h2>
+  <h2>65. Wallet: credits and invites</h2>
   <p class="where">Workspace page → Personal → Wallet (<code>/apps/wallet</code>); the balance also shows as a chip in the header</p>
   <ul>
     <li><strong>Invite a friend</strong>: a personal invite link (<code>/register?inv=…</code>) to copy or share, or an e-mail invite (<strong>Send</strong>; <strong>Resend</strong> if the mail failed). One invite per e-mail.</li>
@@ -1402,7 +1444,7 @@
 <!-- ═══════════════════════════ PLATFORM CONSOLE ═══════════════════════════ -->
 
 <section id="pc-signin" data-app="Platform console">
-  <h2>65. Platform console: sign in and security</h2>
+  <h2>66. Platform console: sign in and security</h2>
   <ol class="steps">
     <li><strong>Sign in</strong> at <code>/platform</code>: e-mail and password, then a 6-digit code e-mailed to the user. Company logins cannot open the console, and a console login cannot open a company.</li>
     <li>New staff get an invite link; <strong>Set or reset password</strong> e-mails a single-use link.</li>
@@ -1419,7 +1461,7 @@
 </section>
 
 <section id="pc-sections" data-app="Platform console">
-  <h2>66. Platform console: sections</h2>
+  <h2>67. Platform console: sections</h2>
   <table>
     <tr><th>Section</th><th>Permission</th><th>What it does</th></tr>
     <tr><td>Tenants (companies)</td><td>tenants.view / create / edit / suspend</td><td>Every company, its database set-up and whether it is active. Create, edit, suspend (users cannot sign in), <strong>Retry</strong> a failed database build. <strong>Administrators</strong>: add a registered person (by e-mail or Individual ID) with a role, make or unmake administrator (one always stays). <strong>Modules</strong>: switch applications on or off for the company.</td></tr>
@@ -1428,6 +1470,8 @@
     <tr><td>Applications</td><td>plans.manage</td><td>The applications: name, key, type (Commercial or Personal), family, icon, order, route (a personal app needs one before release), description, <strong>Released</strong> (clear it to show "Coming soon"), <strong>Active</strong> (clear it to hide it from everyone).</td></tr>
     <tr><td>Plans and prices</td><td>plans.manage</td><td>The plans of each application, their features and prices, and the price of an extra user. See "Plans and prices".</td></tr>
     <tr><td>Sales partners</td><td>partners.manage</td><td>Partners who bring companies and their sign-up links. See "Sales partners".</td></tr>
+    <tr><td>Subscriptions</td><td>tenants.view; subscriptions.change, tenants.create, tenants.edit</td><td>Each tenant's plans, users, billing state and partner; Create tenant. See "Subscriptions of a tenant" and "Create a tenant".</td></tr>
+    <tr><td>Feature flags</td><td>settings.manage</td><td>New features turned on tenant by tenant. See "Feature flags".</td></tr>
     <tr><td>Menus</td><td>menus.manage</td><td>The sidebar tree: menu name, parent, path, icon, order, application, active.</td></tr>
     <tr><td>Verification</td><td>verification.review</td><td>See the next section.</td></tr>
     <tr><td>Login ads</td><td>ads.manage</td><td>Slides on the sign-in pages: image (up to 2 MB), tag, headline, short text, button text and link (http:// or https://), show from / until, active, order. They show only in the slide area and never block the form.</td></tr>
@@ -1446,7 +1490,7 @@
 </section>
 
 <section id="pc-verification" data-app="Platform console">
-  <h2>67. Platform console: verification</h2>
+  <h2>68. Platform console: verification</h2>
   <ul>
     <li><strong>Certificates</strong>: open the file; <strong>Verified</strong>, or <strong>Not verified</strong> with the reason (up to 500 characters), for example "The name on the file is another person". The person is told.</li>
     <li><strong>Job postings</strong>: approve (the job opens with the Verified tick) or return it to the company with the reason to correct.</li>
@@ -1460,7 +1504,7 @@
 </section>
 
 <section id="pc-plans" data-app="Platform console">
-  <h2>68. Platform console: plans and prices</h2>
+  <h2>69. Platform console: plans and prices</h2>
   <p class="where">Platform console › Catalogue › Plans and prices (<code>/platform/plans</code>), permission plans.manage</p>
   <p>Sets up what will be sold: the plans of each application, what each plan includes and what it costs. <strong>Nothing here changes a company yet</strong>: companies are put on plans in a later step.</p>
   <ol class="steps">
@@ -1485,7 +1529,7 @@
 </section>
 
 <section id="pc-partners" data-app="Platform console">
-  <h2>69. Platform console: sales partners</h2>
+  <h2>70. Platform console: sales partners</h2>
   <p class="where">Platform console › Catalogue › Sales partners (<code>/platform/partners</code>), permission partners.manage</p>
   <ol class="steps">
     <li>The list shows each partner with code, contact, number of companies, and its <strong>sign-up link</strong>. <strong>Copy link</strong> copies it to send to the partner.</li>
@@ -1496,14 +1540,99 @@
   </ol>
   <div class="test"><h4>Test</h4><ul>
     <li>Direct is listed first with "Self sign-up"; its Active box is not shown and its code cannot be changed.</li>
-    <li>Add a partner: the list shows it with a sign-up link ending in /register?ref= and a random code; Copy link copies it.</li>
+    <li>Add a partner: the list shows it with a sign-up link ending in /register?partner= and a random code; Copy link copies it.</li>
     <li>A second partner with the same code is refused; a GSTIN of the wrong length is refused.</li>
     <li>Make a partner inactive: it disappears from the list and comes back with Show inactive.</li>
   </ul></div>
 </section>
 
+<section id="pc-tenants" data-app="Platform console">
+  <h2>71. Platform console: subscriptions of a tenant</h2>
+  <p class="where">Platform console › Tenants › Subscriptions (<code>/platform/tenants</code>), permission tenants.view to read</p>
+  <ol class="steps">
+    <li>The list shows every tenant with its partner, billing state, plans and users (used of licensed). Search by name, code, city or tenant key; filter <strong>Billing</strong>: All, Managed, Unassigned. <strong>Show more</strong> loads the next tenants.</li>
+    <li><strong>Unassigned</strong> (every company that existed before, and every self sign-up while subscriptions are not enforced): nothing is limited. <strong>Managed</strong>: the tenant's plans and user limit apply.</li>
+    <li>Open a tenant. <strong>Applications and plans</strong>: each application with its plan, state and end date. <strong>Add application</strong> or <strong>Change</strong> opens the plan form: application, plan, <strong>Trial</strong> (until a date, up to a year), <strong>Paid</strong> (billing cycle and paid-until date, filled in from the cycle) or the Free plan, and an optional reason or payment reference. Saving puts the tenant on Managed and switches the application on for it.</li>
+    <li><strong>Take away</strong> (reason needed) ends the application's subscription and switches the application off for the tenant.</li>
+    <li><strong>Users</strong>: used against licensed. <strong>Change</strong>: extra users bought and their valid-until date; they count on top of the users the plans include (the plan with the most users counts). 0 removes them.</li>
+    <li><strong>Billing</strong>: <strong>Enforce plans</strong> (Unassigned → Managed; needs a plan first) or <strong>Stop limits</strong> (back to Unassigned), with a reason.</li>
+    <li><strong>Partner</strong>: <strong>Change</strong> moves the tenant to another partner with a reason (permission tenants.edit); the history is listed.</li>
+    <li><strong>Owner invitation</strong> (a tenant made with Create tenant whose owner has not accepted): <strong>Send again</strong> sends a new link valid for 72 hours; the old link stops.</li>
+    <li><strong>Feature flags</strong> set for this tenant, and the <strong>Timeline</strong> of every plan, user and partner change.</li>
+    <li>Plans, users and billing need permission subscriptions.change and the <strong>e-mailed code</strong>. Every change is in the Audit log. If someone else changed the same subscription meanwhile, the save is refused: open the tenant again.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A platform user with only tenants.view sees the list and the tenant, without Change, Take away or Enforce plans.</li>
+    <li>Put an Unassigned tenant on a 14-day trial: it becomes Managed, the list shows the trial with its end date, and the Timeline has the row.</li>
+    <li>Paid with Monthly from 1 Jan fills Paid until 31 Jan. A trial longer than a year, or an end date of today, is refused.</li>
+    <li>Enforce plans on a tenant without a plan is refused. Take away without a reason is refused.</li>
+    <li>Extra users 2 with no valid-until date is refused; with a date, the users count rises by 2.</li>
+    <li>On a 390px phone the cards stack and the side panel fills the screen.</li>
+  </ul></div>
+</section>
+
+<section id="pc-create-tenant" data-app="Platform console">
+  <h2>72. Platform console: create a tenant</h2>
+  <p class="where">Platform console › Subscriptions › <strong>Create tenant</strong> (<code>/platform/tenants/new</code>), permission tenants.create</p>
+  <p>For a company sold by Encryptz or a partner: the company, its plans and its owner in one go. The steps are listed at the top (a strip to scroll on a phone); <strong>Back</strong> and the step names move between them, and <strong>Next</strong> checks the step first.</p>
+  <ol class="steps">
+    <li><strong>Company</strong>: name, company code (letters, digits, - or _), phone, address, city.</li>
+    <li><strong>Partner</strong>: the partner who brought the company (Direct when none).</li>
+    <li><strong>Owner</strong>: the owner's e-mail (needed), name and mobile.</li>
+    <li><strong>Applications</strong>: tick each application, then its plan, Trial / Paid / Free, the billing cycle of a paid plan and the end date. Each plan includes its users; the plan with the most counts.</li>
+    <li><strong>Users</strong>: extra users and their valid-until date (optional).</li>
+    <li><strong>Branch and server</strong>: the first branch's name and the database server (the default when not chosen).</li>
+    <li><strong>Check</strong>: everything on one page; <strong>Create tenant</strong> asks for the e-mailed code.</li>
+  </ol>
+  <ul>
+    <li>The tenant is Managed from the start, and its database is built as for any new company (Queued, then Ready; Retry in Tenants if it fails).</li>
+    <li>The owner already registered with that e-mail becomes the administrator at once. Otherwise they get the e-mail "Your company is ready" with a link valid for 72 hours (see "Joining a company").</li>
+    <li>Pressing Create twice, or again after a lost connection, makes one tenant: the second answer says "This tenant was already created".</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Next on Company with no name stays on the step with "Give the company name"; an owner e-mail without @ stays on Owner.</li>
+    <li>Create a tenant for a new e-mail address: the result says the invitation was sent; the e-mail arrives; the tenant shows Owner invitation with Send again.</li>
+    <li>Create a tenant for a registered person: they are administrator at once and see the company in their workspace.</li>
+    <li>A company code already in use is refused on Create.</li>
+  </ul></div>
+</section>
+
+<section id="pc-enforcement" data-app="Platform console">
+  <h2>73. Platform: limits, grace days and reminders</h2>
+  <p>The platform setting <strong>SubscriptionEnforcement</strong> switches the limits on for the whole platform. It is <strong>off (0)</strong> after the update: no company is limited, nobody is signed out, and the screens above can be used to set plans up first. Set it to 1 on the server when the plans are ready. Even then only <strong>Managed</strong> tenants are limited.</p>
+  <ul>
+    <li><strong>Users</strong>: one more active user than the plan allows is refused, also when two administrators add users at the same moment. A tenant already over its limit lets only its administrators work ("too many users").</li>
+    <li><strong>Branches</strong>: the plan's Branches feature limits the active branches.</li>
+    <li><strong>Suspended</strong> tenant: nobody works in it until it is active again.</li>
+    <li>Every hour the server checks the subscriptions: a trial or paid period that has ended goes to <strong>Grace days</strong> (the plan's grace days); when they end the application moves to its <strong>Free plan</strong>. Each step is in the tenant's Timeline.</li>
+    <li>The tenant's administrators get a notification 7, 3 and 1 days before a trial or paid period ends (once each).</li>
+    <li>A change of plan, users or flags reaches the company within about 30 seconds.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>With the setting at 0, a Managed tenant at its user limit can still add users.</li>
+    <li>With the setting at 1: adding a user over the limit is refused; a trial whose end date is yesterday shows Grace days after the hourly check, and Free after the grace days.</li>
+    <li>A trial ending in 7 days sends one notification to each administrator, not one every hour.</li>
+  </ul></div>
+</section>
+
+<section id="pc-flags" data-app="Platform console">
+  <h2>74. Platform console: feature flags</h2>
+  <p class="where">Platform console › Platform › Feature flags (<code>/platform/flags</code>), permission settings.manage</p>
+  <p>A new feature ships switched off behind a flag. It is turned on for a test tenant, then a few tenants, then everyone.</p>
+  <ol class="steps">
+    <li>The list shows each flag with its key, name, default and how many tenants have it on or off of their own.</li>
+    <li><strong>Add flag</strong> / <strong>Edit</strong>: key (letters, digits, . or _; it cannot change later), name, description, <strong>On by default</strong> (for every tenant without a setting of its own), <strong>In use</strong> (a flag not in use is off everywhere).</li>
+    <li><strong>Set for a tenant</strong>: find the tenant by name or code (needs tenants.view too), choose On or Off, Save. <strong>Follow the default</strong> removes the tenant's own setting.</li>
+    <li>Every save asks for the e-mailed code and is in the Audit log.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Add a flag off by default, set it On for one tenant: only that tenant has it (its tenant page lists it).</li>
+    <li>Follow the default for that tenant: it is off again. A key with spaces is refused.</li>
+  </ul></div>
+</section>
+
 <section id="pc-docs" data-app="Platform console">
-  <h2>70. Platform console: documentation</h2>
+  <h2>75. Platform console: documentation</h2>
   <p class="where">Platform console › Documentation (<code>/platform/docs</code>), for every platform user</p>
   <ul>
     <li><strong>System workflow</strong> (this document): tabs at the top list the topics of one application (All, General, Operations, Sales, Supply Chain, CRM, Job Consultancy, Job Portal, Wallet, Platform console; the number is how many topics match).</li>
@@ -1519,7 +1648,7 @@
 </section>
 
 <section id="pc-keys" data-app="Platform console">
-  <h2>71. Platform: server keys and passwords</h2>
+  <h2>76. Platform: server keys and passwords</h2>
   <p class="where">On the API server, by the person who deploys it. Not a screen.</p>
   <p>The API needs a few secret values: the database connections, the key that signs company and customer logins (<strong>Jwt:Key</strong>), the key of the platform console logins (<strong>PlatformJwt:Key</strong>) and the key that encrypts the stored database and mail passwords (<strong>Tenant:SecretKey</strong>). They are <strong>never kept in git</strong>. The file <code>EncryptzAPI/appsettings.Example.json</code> lists every setting and what it is for.</p>
   <ol class="steps">
@@ -1541,7 +1670,7 @@
 <!-- ═══════════════════════════════ GENERAL ═══════════════════════════════ -->
 
 <section id="rules" data-app="General">
-  <h2>72. Rules every feature follows</h2>
+  <h2>77. Rules every feature follows</h2>
   <ul>
     <li><strong>Tenancy</strong>: every business row carries CompanyId (and ProjectId / LocationId in the company database). Every query filters on them; a user never sees another company's data.</li>
     <li><strong>Branches</strong>: data entered in a branch belongs to that branch; access to branches is per member.</li>
@@ -1554,7 +1683,7 @@
 </section>
 
 <section id="changelog" data-app="General">
-  <h2>73. Change log</h2>
+  <h2>78. Change log</h2>
   <table>
     <tr><th>Date</th><th>Change</th></tr>
     <tr><td>2026-12-05</td><td>First version: every module, the platform console (with the old Platform Admin moved into it) and the rules.</td></tr>
@@ -1589,6 +1718,7 @@
     <tr><td>2026-12-07</td><td>Tickets: the ticket window opened from the Tickets list has Add technician on the Technicians tab, to put another technician (Primary or Supporting) on the job. Complete in the ticket window also needs the minimum completion photos.</td></tr>
     <tr><td>2026-12-07</td><td>Platform: server keys and passwords are no longer kept in git (appsettings.Example.json lists them). The keys can be changed with tools/secrets/rotate-keys.js without signing anybody out; the API then writes the stored passwords again with the new key. Needs main script 45.</td></tr>
     <tr><td>2026-12-08</td><td>Platform console: new screens Plans and prices (plans of each application with features and price history, features of an application, the price of an extra user) and Sales partners (partners with their sign-up links; Direct for self sign-ups). Every company gets the partner Direct. Each application starts with a Free plan. Nothing limits or bills a company yet. Needs main script 46.</td></tr>
+    <tr><td>2026-12-08</td><td>Subscriptions (needs main script 47): tenants get plans with trial, paid and grace periods, user licenses and branch limits; new console screens Subscriptions (tenant detail with plans, users, billing state, partner, timeline), Create tenant (with the owner's e-mailed invitation) and Feature flags. Companies see Users &amp; Roles › Subscription. A partner's sign-up link is now /register?partner=CODE. Limits stay off until the platform setting SubscriptionEnforcement is set to 1, and then apply only to Managed tenants.</td></tr>
   </table>
 </section>
 

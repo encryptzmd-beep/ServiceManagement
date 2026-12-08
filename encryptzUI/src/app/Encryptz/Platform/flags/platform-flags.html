@@ -1,0 +1,124 @@
+<section class="fl">
+  <header class="fl-head">
+    <div>
+      <h1>Feature flags</h1>
+      <p>Turn a new feature on tenant by tenant: a test tenant first, then a few, then everyone with On by default.</p>
+    </div>
+    <button class="fl-add" type="button" (click)="add()"><span class="material-icons" aria-hidden="true">flag</span> Add flag</button>
+  </header>
+
+  @if (loading() && !page()) {
+    <p class="fl-muted">Loading…</p>
+  } @else if (error()) {
+    <p class="fl-error" role="alert">{{ error() }} <button class="fl-link" type="button" (click)="load()">Try again</button></p>
+  } @else if (flags().length === 0) {
+    <p class="fl-muted">No flag yet. A feature that is built behind a flag is listed here with its key.</p>
+  } @else {
+    <ul class="fl-list">
+      @for (f of flags(); track f.flagKey) {
+        <li [class.fl-off]="!f.isActive">
+          <div class="fl-top">
+            <div class="fl-who">
+              <strong>{{ f.name }} <span class="fl-code">{{ f.flagKey }}</span></strong>
+              @if (f.description) { <span>{{ f.description }}</span> }
+            </div>
+            <div class="fl-badges">
+              <span class="fl-badge" [class.fl-on]="f.defaultOn">Default {{ f.defaultOn ? 'on' : 'off' }}</span>
+              @if (!f.isActive) { <span class="fl-badge fl-bad">Not in use</span> }
+              <span class="fl-badge">{{ f.companiesOn }} on · {{ f.companiesOff }} off</span>
+            </div>
+            <div class="fl-actions">
+              <button class="fl-btn" type="button" (click)="openCompany(f)">Set for a tenant</button>
+              <button class="fl-btn" type="button" (click)="edit(f)">Edit</button>
+            </div>
+          </div>
+          @if (companiesOf(f.flagKey).length) {
+            <ul class="fl-companies">
+              @for (c of companiesOf(f.flagKey); track c.companyId) {
+                <li>
+                  <span>{{ c.companyName }}: <strong>{{ c.isOn ? 'On' : 'Off' }}</strong></span>
+                  <button class="fl-link" type="button" (click)="clear(f.flagKey, c.companyId)" [disabled]="saving()">Follow the default</button>
+                </li>
+              }
+            </ul>
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+@if (form(); as f) {
+  <div class="fl-backdrop" (click)="close()"></div>
+  <aside class="fl-panel" role="dialog" aria-modal="true" aria-labelledby="fl-title" (keydown.escape)="close()">
+    <header>
+      <h2 id="fl-title">{{ f.isNew ? 'Add flag' : 'Edit flag' }}</h2>
+      <button class="fl-icon" type="button" (click)="close()" aria-label="Close"><span class="material-icons" aria-hidden="true">close</span></button>
+    </header>
+    <form (ngSubmit)="save()" novalidate>
+      <div class="fl-field">
+        <label for="fl-key">Key</label>
+        <input id="fl-key" name="flagKey" maxlength="60" placeholder="Crm.NewBoard" [disabled]="!f.isNew" [ngModel]="f.flagKey" (ngModelChange)="patch({ flagKey: $event })" />
+        <span class="hint">The name the code checks. It cannot change later.</span>
+      </div>
+      <div class="fl-field">
+        <label for="fl-name">Name</label>
+        <input id="fl-name" name="name" maxlength="100" [ngModel]="f.name" (ngModelChange)="patch({ name: $event })" />
+      </div>
+      <div class="fl-field">
+        <label for="fl-desc">Description <span class="fl-opt">(optional)</span></label>
+        <textarea id="fl-desc" name="description" rows="2" maxlength="400" [ngModel]="f.description" (ngModelChange)="patch({ description: $event })"></textarea>
+      </div>
+      <label class="fl-check">
+        <input type="checkbox" name="defaultOn" [ngModel]="f.defaultOn" (ngModelChange)="patch({ defaultOn: $event })" />
+        <span><strong>On by default</strong> On for every tenant that has no setting of its own.</span>
+      </label>
+      <label class="fl-check">
+        <input type="checkbox" name="isActive" [ngModel]="f.isActive" (ngModelChange)="patch({ isActive: $event })" />
+        <span><strong>In use</strong> A flag not in use is off everywhere.</span>
+      </label>
+      @if (formError()) { <p class="fl-error" role="alert">{{ formError() }}</p> }
+      <footer><div>
+        <button class="fl-btn" type="button" (click)="close()" [disabled]="saving()">Cancel</button>
+        <button class="fl-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+      </div></footer>
+    </form>
+  </aside>
+}
+
+@if (company(); as c) {
+  <div class="fl-backdrop" (click)="close()"></div>
+  <aside class="fl-panel" role="dialog" aria-modal="true" aria-labelledby="fl-ctitle" (keydown.escape)="close()">
+    <header>
+      <h2 id="fl-ctitle">{{ c.flag.name }} for a tenant</h2>
+      <button class="fl-icon" type="button" (click)="close()" aria-label="Close"><span class="material-icons" aria-hidden="true">close</span></button>
+    </header>
+    <form (ngSubmit)="saveCompany()" novalidate>
+      <div class="fl-field">
+        <label for="fl-find">Tenant</label>
+        <div class="fl-find">
+          <input id="fl-find" name="search" placeholder="Name, code or city" [ngModel]="c.search" (ngModelChange)="patchCompany({ search: $event })" (keydown.enter)="$event.preventDefault(); findCompany()" />
+          <button class="fl-btn" type="button" (click)="findCompany()">Find</button>
+        </div>
+      </div>
+      @if (c.found.length) {
+        <div class="fl-field">
+          <label for="fl-company">Choose</label>
+          <select id="fl-company" name="companyId" [ngModel]="c.companyId" (ngModelChange)="patchCompany({ companyId: $event })">
+            @for (t of c.found; track t.companyId) { <option [ngValue]="t.companyId">{{ t.companyName }} ({{ t.companyCode }})</option> }
+          </select>
+        </div>
+      }
+      <fieldset class="fl-choice">
+        <legend>For this tenant</legend>
+        <label><input type="radio" name="isOn" [value]="true" [ngModel]="c.isOn" (ngModelChange)="patchCompany({ isOn: $event })" /> On</label>
+        <label><input type="radio" name="isOn" [value]="false" [ngModel]="c.isOn" (ngModelChange)="patchCompany({ isOn: $event })" /> Off</label>
+      </fieldset>
+      @if (formError()) { <p class="fl-error" role="alert">{{ formError() }}</p> }
+      <footer><div>
+        <button class="fl-btn" type="button" (click)="close()" [disabled]="saving()">Cancel</button>
+        <button class="fl-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+      </div></footer>
+    </form>
+  </aside>
+}

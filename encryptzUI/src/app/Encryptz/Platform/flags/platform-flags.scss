@@ -1,0 +1,63 @@
+@use '../console' as c;
+
+:host { display: block; }
+
+.fl { max-width: 1100px; color: c.$ink; }
+.fl-head { @include c.page-head; }
+.fl-add { @include c.accent; }
+
+.fl-list { list-style: none; margin: 0; padding: 0; @include c.card; overflow: hidden; }
+.fl-list > li { padding: 12px 16px; border-bottom: 1px solid c.$line; &:last-child { border-bottom: 0; } &.fl-off .fl-who { opacity: 0.6; } }
+
+.fl-top { display: grid; grid-template-columns: minmax(0, 2fr) auto auto; align-items: center; gap: 12px; }
+.fl-who { display: flex; flex-direction: column; min-width: 0; strong { font-size: 14px; } > span { font-size: 13px; color: c.$muted; } }
+.fl-code { margin-left: 6px; font-size: 12px; font-weight: 500; color: c.$faint; }
+.fl-badges { display: flex; gap: 6px; flex-wrap: wrap; }
+.fl-badge { @include c.badge; background: c.$bg; color: c.$muted; border: 1px solid c.$line; }
+.fl-on { background: c.$green-tint; color: c.$green; border-color: c.$green-line; }
+.fl-bad { background: c.$red-tint; color: c.$red; border-color: c.$red-line; }
+.fl-actions { display: flex; gap: 6px; justify-content: flex-end; }
+
+.fl-companies {
+  list-style: none; margin: 10px 0 0; padding: 8px 12px; background: c.$bg; border-radius: 8px;
+  li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; font-size: 13px; }
+}
+
+.fl-btn { @include c.button; min-height: 34px; padding: 6px 12px; font-size: 13px; }
+.fl-primary { @include c.primary; }
+.fl-muted { margin: 0; font-size: 13.5px; color: c.$muted; }
+.fl-error { @include c.notice('red'); margin: 0; }
+.fl-link { border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: c.$navy; cursor: pointer; text-decoration: underline; }
+
+.fl-backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(15, 27, 61, 0.4); }
+.fl-panel {
+  position: fixed; inset: 0 0 0 auto; z-index: 41; width: min(480px, 100vw);
+  display: flex; flex-direction: column; background: #fff; border-left: 1px solid c.$line; box-shadow: -10px 0 30px rgba(15, 40, 90, 0.14);
+
+  > header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid c.$line; h2 { margin: 0; font-size: 17px; font-weight: 600; } }
+  form { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 18px 20px 0; overflow-y: auto; }
+  footer { position: sticky; bottom: 0; display: flex; margin: auto -20px 0; padding: 12px 20px; background: #fff; border-top: 1px solid c.$line; > div { display: flex; gap: 8px; margin-left: auto; } }
+}
+.fl-icon { width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: c.$muted; cursor: pointer; &:hover { background: c.$bg; color: c.$ink; } }
+.fl-field { @include c.field; }
+.fl-opt { font-weight: 400; color: c.$muted; }
+.fl-find { display: flex; gap: 6px; input { flex: 1; } }
+.fl-check {
+  display: flex; align-items: flex-start; gap: 8px; font-size: 13.5px; color: c.$muted; cursor: pointer;
+  input { width: 16px; height: 16px; margin-top: 3px; accent-color: c.$navy; flex: none; }
+  strong { display: block; color: c.$ink; font-size: 14px; }
+}
+.fl-choice {
+  display: flex; gap: 18px; margin: 0; padding: 0; border: 0; font-size: 14px;
+  legend { margin-bottom: 6px; font-size: 13px; font-weight: 600; color: c.$label; }
+  label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  input { accent-color: c.$navy; }
+}
+
+@media (max-width: 760px) {
+  .fl-top { grid-template-columns: 1fr; }
+  .fl-actions { justify-content: flex-start; }
+}
+@media (max-width: 480px) {
+  .fl-head .fl-add { width: 100%; }
+}

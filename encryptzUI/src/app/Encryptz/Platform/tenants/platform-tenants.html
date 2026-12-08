@@ -1,0 +1,68 @@
+<section class="tn">
+  <header class="tn-head">
+    <div>
+      <h1>Subscriptions</h1>
+      <p>Every tenant with its partner, plans and users. An Unassigned tenant is not limited until it is given a plan.</p>
+    </div>
+    @if (canCreate()) {
+      <a class="tn-add" routerLink="/platform/tenants/new">
+        <span class="material-icons" aria-hidden="true">add_business</span> Create tenant
+      </a>
+    }
+  </header>
+
+  <div class="tn-tools">
+    <label class="tn-search">
+      <span class="material-icons" aria-hidden="true">search</span>
+      <input type="search" placeholder="Search name, code, city or tenant key" aria-label="Search tenants"
+             [ngModel]="search()" (ngModelChange)="onSearch($event)" />
+    </label>
+    <label class="tn-select">
+      <span>Billing</span>
+      <select [ngModel]="billingState()" (ngModelChange)="onState($event)" aria-label="Billing state">
+        <option value="">All</option>
+        <option value="Managed">Managed</option>
+        <option value="Unassigned">Unassigned</option>
+      </select>
+    </label>
+  </div>
+
+  @if (error()) {
+    <p class="tn-error" role="alert">{{ error() }} <button class="tn-link" type="button" (click)="load()">Try again</button></p>
+  } @else if (!loading() && rows().length === 0) {
+    <p class="tn-muted">No tenant matches.</p>
+  } @else {
+    <ul class="tn-list">
+      @for (r of rows(); track r.companyId) {
+        <li>
+          <a class="tn-row" [routerLink]="['/platform/tenants', r.companyId]" [class.tn-off]="!r.isActive">
+            <div class="tn-who">
+              <strong>{{ r.companyName }} <span class="tn-code">{{ r.companyCode }}</span></strong>
+              <span>{{ r.city || '—' }} · {{ r.partnerName }}</span>
+            </div>
+            <div class="tn-plans">
+              @if (r.plans) { {{ r.plans }} } @else { <span class="tn-muted">No plan</span> }
+            </div>
+            <div class="tn-badges">
+              <span class="tn-badge" [class.tn-managed]="r.billingState === 'Managed'">{{ r.billingState }}</span>
+              @if (r.status !== 'Active') { <span class="tn-badge tn-bad">{{ r.status }}</span> }
+              @if (r.provisionStatus !== 'Ready') { <span class="tn-badge tn-warn">{{ r.provisionStatus }}</span> }
+            </div>
+            <div class="tn-nums">
+              <span [class.tn-over]="over(r)" title="Active users of licensed users">
+                <span class="material-icons" aria-hidden="true">group</span>{{ users(r) }}
+              </span>
+              @if (r.nextEndsOn) {
+                <span [class.tn-soon]="soon(r)" title="Next end date">
+                  <span class="material-icons" aria-hidden="true">event</span>{{ ends(r) }}
+                </span>
+              }
+            </div>
+          </a>
+        </li>
+      }
+    </ul>
+    @if (loading()) { <p class="tn-muted">Loading…</p> }
+    @else if (more()) { <button class="tn-btn tn-more" type="button" (click)="load(true)">Show more</button> }
+  }
+</section>

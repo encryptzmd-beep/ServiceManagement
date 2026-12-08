@@ -149,7 +149,7 @@ namespace EncryptzBL.DTO_s
         public string Address { get; set; } = "";
         public string City { get; set; } = "";
         public string State { get; set; } = "";
-        /// <summary>Random code of the partner's sign-up link (/register?ref=CODE).</summary>
+        /// <summary>Random code of the partner's sign-up link (/register?partner=CODE).</summary>
         public string ReferralCode { get; set; } = "";
         /// <summary>Direct: the partner of self sign-ups; always active, code fixed.</summary>
         public bool IsSystem { get; set; }

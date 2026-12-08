@@ -1,0 +1,349 @@
+namespace EncryptzBL.DTO_s
+{
+    // ── Subscriptions, licenses and tenant creation (MainDB 47_Subscriptions.sql) ──────────────
+
+    /// <summary>One line of the platform's tenant list (sp_PlatformTenants_List).</summary>
+    public class PlatformTenantRow
+    {
+        public int CompanyId { get; set; }
+        public string CompanyName { get; set; } = "";
+        public string CompanyCode { get; set; } = "";
+        public string City { get; set; } = "";
+        public bool IsActive { get; set; }
+        public string ProvisionStatus { get; set; } = "";
+        public string Status { get; set; } = "";
+        /// <summary>Unassigned (nothing is limited) or Managed (its plans are enforced).</summary>
+        public string BillingState { get; set; } = "";
+        public DateTime CreatedAt { get; set; }
+        public int PartnerId { get; set; }
+        public string PartnerName { get; set; } = "";
+        public int UsedUsers { get; set; }
+        /// <summary>Null: no limit (Unassigned).</summary>
+        public int? LicensedUsers { get; set; }
+        /// <summary>"Operations: Professional (Trial) · Sales: Free (Free)".</summary>
+        public string Plans { get; set; } = "";
+        public DateTime? NextEndsOn { get; set; }
+    }
+
+    public class PlatformTenantQuery
+    {
+        public string? Search { get; set; }
+        public string? BillingState { get; set; }
+        public int? PartnerId { get; set; }
+        /// <summary>The smallest CompanyId of the page before (keyset paging, newest first).</summary>
+        public int? AfterId { get; set; }
+        public int Take { get; set; } = 50;
+    }
+
+    /// <summary>Everything the tenant detail shows (sp_PlatformTenant_Get).</summary>
+    public class PlatformTenantDetail
+    {
+        public PlatformTenantSummary Company { get; set; } = new();
+        public List<TenantSubscriptionRow> Subscriptions { get; set; } = new();
+        public List<TenantPartnerChange> PartnerHistory { get; set; } = new();
+        public List<TenantTimelineRow> Timeline { get; set; } = new();
+        public List<TenantFlagRow> Flags { get; set; } = new();
+        public List<TenantOwnerInviteRow> Invites { get; set; } = new();
+    }
+
+    public class PlatformTenantSummary
+    {
+        public int CompanyId { get; set; }
+        public string CompanyName { get; set; } = "";
+        public string CompanyCode { get; set; } = "";
+        public string TenantKey { get; set; } = "";
+        public string City { get; set; } = "";
+        public string PhoneNumber { get; set; } = "";
+        public bool IsActive { get; set; }
+        public string ProvisionStatus { get; set; } = "";
+        public string ProvisionError { get; set; } = "";
+        public string Status { get; set; } = "";
+        public string BillingState { get; set; } = "";
+        public int EntitlementVersion { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public int PartnerId { get; set; }
+        public string PartnerName { get; set; } = "";
+        public string PartnerCode { get; set; } = "";
+        public int UsedUsers { get; set; }
+        public int? LicensedUsers { get; set; }
+        public int PurchasedUsers { get; set; }
+        public DateTime? LicensesValidUntil { get; set; }
+        public string LicenseRowVer { get; set; } = "";
+        /// <summary>PlatformSettings.SubscriptionEnforcement is on.</summary>
+        public bool Enforced { get; set; }
+    }
+
+    public class TenantSubscriptionRow
+    {
+        public int SubscriptionId { get; set; }
+        public int ModuleId { get; set; }
+        public string ModuleName { get; set; } = "";
+        public int PlanId { get; set; }
+        public string PlanName { get; set; } = "";
+        public string PlanCode { get; set; } = "";
+        public bool IsFree { get; set; }
+        public int IncludedUsers { get; set; }
+        /// <summary>Trial, Active, Grace, Free or Cancelled.</summary>
+        public string State { get; set; } = "";
+        public string BillingCycle { get; set; } = "";
+        public DateTime StartDate { get; set; }
+        public DateTime? TrialEndsOn { get; set; }
+        public DateTime? PeriodEndsOn { get; set; }
+        public DateTime? GraceEndsOn { get; set; }
+        public string RowVer { get; set; } = "";
+    }
+
+    public class TenantPartnerChange
+    {
+        public DateTime ChangedAt { get; set; }
+        public int? OldPartnerId { get; set; }
+        public string OldPartnerName { get; set; } = "";
+        public int NewPartnerId { get; set; }
+        public string NewPartnerName { get; set; } = "";
+        public string Reason { get; set; } = "";
+        public string ChangedByName { get; set; } = "";
+    }
+
+    public class TenantTimelineRow
+    {
+        public DateTime At { get; set; }
+        /// <summary>Subscription or License.</summary>
+        public string Kind { get; set; } = "";
+        public string ModuleName { get; set; } = "";
+        public string EventType { get; set; } = "";
+        public string OldPlanName { get; set; } = "";
+        public string NewPlanName { get; set; } = "";
+        public string OldState { get; set; } = "";
+        public string NewState { get; set; } = "";
+        public DateTime? OldEndsOn { get; set; }
+        public DateTime? NewEndsOn { get; set; }
+        public int? OldUsers { get; set; }
+        public int? NewUsers { get; set; }
+        public string Reason { get; set; } = "";
+        public string ByName { get; set; } = "";
+    }
+
+    public class TenantFlagRow
+    {
+        public string FlagKey { get; set; } = "";
+        public string Name { get; set; } = "";
+        public bool IsOn { get; set; }
+        public bool DefaultOn { get; set; }
+        public DateTime SetAt { get; set; }
+    }
+
+    public class TenantOwnerInviteRow
+    {
+        public int InviteId { get; set; }
+        public string Email { get; set; } = "";
+        public string FullName { get; set; } = "";
+        public DateTime CreatedAt { get; set; }
+        public DateTime ExpiresAt { get; set; }
+        public DateTime? UsedAt { get; set; }
+        /// <summary>Waiting, Accepted, Expired or Replaced.</summary>
+        public string InviteState { get; set; } = "";
+    }
+
+    /// <summary>The plan of one application of a tenant.</summary>
+    public class SetSubscriptionRequest
+    {
+        public int CompanyId { get; set; }
+        public int ModuleId { get; set; }
+        public int PlanId { get; set; }
+        /// <summary>Trial, Paid or Free.</summary>
+        public string Mode { get; set; } = "";
+        public string? BillingCycle { get; set; }
+        public DateTime? StartDate { get; set; }
+        /// <summary>End of the trial or of the paid period; none for Free.</summary>
+        public DateTime? EndsOn { get; set; }
+        public string? Reason { get; set; }
+        /// <summary>Of the open subscription being changed; empty for a new one.</summary>
+        public string? RowVer { get; set; }
+    }
+
+    public class CancelSubscriptionRequest
+    {
+        public int SubscriptionId { get; set; }
+        public string Reason { get; set; } = "";
+        public string RowVer { get; set; } = "";
+    }
+
+    public class SetLicensesRequest
+    {
+        public int CompanyId { get; set; }
+        public int PurchasedUsers { get; set; }
+        public DateTime? ValidUntil { get; set; }
+        public string? Reason { get; set; }
+        public string? RowVer { get; set; }
+    }
+
+    public class SetBillingStateRequest
+    {
+        public int CompanyId { get; set; }
+        /// <summary>Managed or Unassigned.</summary>
+        public string BillingState { get; set; } = "";
+        public string Reason { get; set; } = "";
+    }
+
+    public class SetTenantPartnerRequest
+    {
+        public int CompanyId { get; set; }
+        public int PartnerId { get; set; }
+        public string Reason { get; set; } = "";
+    }
+
+    /// <summary>The Create Tenant wizard.</summary>
+    public class CreateTenantRequest
+    {
+        /// <summary>Made by the screen when the wizard opens: the same key twice creates one tenant.</summary>
+        public Guid RequestKey { get; set; }
+        public string CompanyName { get; set; } = "";
+        public string CompanyCode { get; set; } = "";
+        public string? Address { get; set; }
+        public string? City { get; set; }
+        public string? PhoneNumber { get; set; }
+        public string? FirstBranchName { get; set; }
+        public int PartnerId { get; set; }
+        public string OwnerEmail { get; set; } = "";
+        public string? OwnerMobile { get; set; }
+        public string? OwnerName { get; set; }
+        public List<CreateTenantProduct> Products { get; set; } = new();
+        public int PurchasedUsers { get; set; }
+        public DateTime? LicenseValidUntil { get; set; }
+        /// <summary>Null: the default database server.</summary>
+        public int? DbServerId { get; set; }
+    }
+
+    public class CreateTenantProduct
+    {
+        public int ModuleId { get; set; }
+        public int PlanId { get; set; }
+        /// <summary>Trial, Paid or Free.</summary>
+        public string Mode { get; set; } = "";
+        public string? BillingCycle { get; set; }
+        public DateTime? EndsOn { get; set; }
+    }
+
+    public class CreateTenantResult
+    {
+        public int CompanyId { get; set; }
+        /// <summary>The same request had already created this tenant.</summary>
+        public bool Repeated { get; set; }
+        /// <summary>The owner already had an account and is the administrator.</summary>
+        public bool OwnerIsAdmin { get; set; }
+        public bool InviteSent { get; set; }
+        /// <summary>Set when the invitation could not be e-mailed.</summary>
+        public string InviteProblem { get; set; } = "";
+    }
+
+    /// <summary>What the tenant screens choose from: applications and their plans, partners, database servers.</summary>
+    public class TenantOptions
+    {
+        public List<CatalogueProduct> Products { get; set; } = new();
+        public List<CataloguePlan> Plans { get; set; } = new();
+        public List<SalesPartnerDto> Partners { get; set; } = new();
+        public List<TenantDbServerOption> Servers { get; set; } = new();
+    }
+
+    public class TenantDbServerOption
+    {
+        public int DbServerId { get; set; }
+        public string ServerName { get; set; } = "";
+        public bool IsDefault { get; set; }
+        public bool IsActive { get; set; }
+    }
+
+    // ── Feature flags ──────────────
+
+    public class FeatureFlagRow
+    {
+        public string FlagKey { get; set; } = "";
+        public string Name { get; set; } = "";
+        public string Description { get; set; } = "";
+        public bool DefaultOn { get; set; }
+        public bool IsActive { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public int CompaniesOn { get; set; }
+        public int CompaniesOff { get; set; }
+        public string RowVer { get; set; } = "";
+    }
+
+    public class FeatureFlagCompanyRow
+    {
+        public string FlagKey { get; set; } = "";
+        public int CompanyId { get; set; }
+        public string CompanyName { get; set; } = "";
+        public bool IsOn { get; set; }
+        public DateTime SetAt { get; set; }
+    }
+
+    public class FeatureFlagsPage
+    {
+        public List<FeatureFlagRow> Flags { get; set; } = new();
+        public List<FeatureFlagCompanyRow> Companies { get; set; } = new();
+    }
+
+    public class SaveFeatureFlagRequest
+    {
+        public string FlagKey { get; set; } = "";
+        public string Name { get; set; } = "";
+        public string? Description { get; set; }
+        public bool DefaultOn { get; set; }
+        public bool IsActive { get; set; } = true;
+        public bool IsNew { get; set; }
+        public string? RowVer { get; set; }
+    }
+
+    public class SetCompanyFlagRequest
+    {
+        public int CompanyId { get; set; }
+        public string FlagKey { get; set; } = "";
+        /// <summary>Null: follow the flag's default again.</summary>
+        public bool? IsOn { get; set; }
+    }
+
+    // ── Tenant side ──────────────
+
+    /// <summary>What a company may use (sp_Company_GetEntitlement), as the tenant's screens see it.</summary>
+    public class CompanyEntitlementDto
+    {
+        public string BillingState { get; set; } = "";
+        public bool Enforced { get; set; }
+        public int? LicensedUsers { get; set; }
+        public int UsedUsers { get; set; }
+        public bool ShowAds { get; set; }
+        public int PurchasedUsers { get; set; }
+        public DateTime? LicensesValidUntil { get; set; }
+        public List<CompanyPlanDto> Plans { get; set; } = new();
+        /// <summary>The feature flags that are on for the company.</summary>
+        public List<string> Flags { get; set; } = new();
+        /// <summary>The caller is an administrator of the company (only they see plans and users).</summary>
+        public bool IsAdmin { get; set; }
+    }
+
+    public class CompanyPlanDto
+    {
+        public string ModuleKey { get; set; } = "";
+        public string ModuleName { get; set; } = "";
+        public string PlanName { get; set; } = "";
+        public string State { get; set; } = "";
+        public string BillingCycle { get; set; } = "";
+        public DateTime? EndsOn { get; set; }
+        public int IncludedUsers { get; set; }
+    }
+
+    public class OwnerInviteInfo
+    {
+        public string CompanyName { get; set; } = "";
+        public string FullName { get; set; } = "";
+        public string EmailMasked { get; set; } = "";
+        public DateTime ExpiresAt { get; set; }
+        /// <summary>Waiting, Accepted, Expired or Replaced.</summary>
+        public string InviteState { get; set; } = "";
+    }
+
+    public class OwnerInviteAcceptRequest
+    {
+        public string Token { get; set; } = "";
+    }
+}

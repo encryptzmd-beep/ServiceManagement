@@ -30,6 +30,9 @@
         <button type="button" [class.on]="tab() === 'links'" (click)="tab.set('links')">
           <span class="material-icons" aria-hidden="true">link</span>Customer Links
         </button>
+        <button type="button" [class.on]="tab() === 'subscription'" (click)="tab.set('subscription')">
+          <span class="material-icons" aria-hidden="true">card_membership</span>Subscription
+        </button>
       </nav>
     </aside>
 
@@ -71,6 +74,8 @@
         }
 
         @if (tab() === 'links') { <app-company-customer-links /> }
+
+        @if (tab() === 'subscription') { <app-company-subscription /> }
 
         <!-- USERS -->
         @if (tab() === 'users') {

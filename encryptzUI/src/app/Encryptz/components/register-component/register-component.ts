@@ -6,6 +6,7 @@ import { ActivatedRoute, RouterModule, Router } from '@angular/router';
 import { AuthService } from '../../Auth/auth-service';
 import { ROLES } from '../../Models/ApiModels';
 import { LoginBrandPanelComponent } from '../login-brand-panel/login-brand-panel';
+import { rememberPartnerCode } from '../../Auth/partner-referral';
 
 @Component({
   selector: 'app-register',
@@ -22,6 +23,11 @@ export class RegisterComponent {
   private referralToken = this.route.snapshot.queryParamMap.get('ref') ?? '';
   /** From a shared invite link (?inv=key); the server ignores a key that is not one. */
   private inviterKey = this.route.snapshot.queryParamMap.get('inv') ?? '';
+
+  constructor() {
+    // a sales partner's sign-up link (?partner=CODE): kept until the person creates their company
+    rememberPartnerCode(this.route.snapshot.queryParamMap.get('partner'));
+  }
 
   loading = signal(false);
   error = signal('');

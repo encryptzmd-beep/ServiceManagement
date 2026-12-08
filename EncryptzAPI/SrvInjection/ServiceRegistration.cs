@@ -74,6 +74,14 @@ namespace EncryptzAPI.SrvInjection
             services.AddScoped<ITenantSecretStore, TenantSecretStore>();
             services.AddHostedService<TenantSecretRotationWorker>();
 
+            // subscriptions (SaaS plan, Phase 3): what a company may use, cached half a minute per company;
+            // the hourly sweep moves ended trials and periods to grace and then to the Free plan
+            services.AddSingleton<EntitlementCache>();
+            services.AddScoped<IEntitlementStore, EntitlementStore>();
+            services.AddScoped<IEntitlementService, EntitlementService>();
+            services.AddScoped<ISubscriptionSweepStore, SubscriptionSweepStore>();
+            services.AddHostedService<SubscriptionSweepWorker>();
+
             // On shutdown a running set-up is cancelled and then cleans up: it asks the main
             // database, drops its half-built database (up to about two minutes) and records
             // the failure. The default of 30 seconds would cut that off and leave the database.
@@ -91,6 +99,8 @@ namespace EncryptzAPI.SrvInjection
             services.AddScoped<IPlatformUserService, PlatformUserService>();        // platform users, permissions and the audit log
             services.AddScoped<IPlatformAuditService, PlatformAuditService>();      // audit rows of the platform console
             services.AddScoped<IPlatformCatalogueService, PlatformCatalogueService>(); // plans, prices, features, license price, sales partners
+            services.AddScoped<IPlatformTenantService, PlatformTenantService>();    // tenants: plans, licenses, partner, flags, Create Tenant
+            services.AddScoped<IOwnerInviteService, OwnerInviteService>();          // the owner's invitation of a tenant made on the platform
             services.AddScoped<IWalletService, WalletService>();                    // credits and invites of an individual (MainDB)
             services.AddScoped<ILoginAdService, LoginAdService>();                  // login page advertisements (MainDB)
             services.AddScoped<IComplaintService, ComplaintService>();

@@ -22,3 +22,30 @@ describe('customerCompanyHeaders', () => {
     expect(isPublicComplaintPage('/customer/login')).toBe(false);
   });
 });
+
+import { HttpErrorResponse } from '@angular/common/http';
+import { planRefusalMessage, shouldShowRefusal } from './auth-interceptor';
+
+describe("a refusal of the company's plan", () => {
+  const err = (status: number, error: unknown) => new HttpErrorResponse({ status, error });
+
+  it("shows the server's message of a 423 and of a 409 LIMIT", () => {
+    expect(planRefusalMessage(err(423, { code: 'TENANT_SUSPENDED', message: 'Suspended.' }))).toBe('Suspended.');
+    expect(planRefusalMessage(err(409, { code: 'LIMIT', message: 'The plan allows 5 users.' }))).toBe('The plan allows 5 users.');
+    expect(planRefusalMessage(err(423, null))).toContain('subscription');
+  });
+
+  it('leaves every other error to its page', () => {
+    expect(planRefusalMessage(err(409, { message: 'Changed by someone else.' }))).toBeNull();
+    expect(planRefusalMessage(err(400, { code: 'LIMIT' }))).toBeNull();
+    expect(planRefusalMessage(err(500, null))).toBeNull();
+  });
+
+  it('is shown once for a burst of refused calls', () => {
+    const t = 1_000_000_000;
+    expect(shouldShowRefusal('Over the limit', t)).toBe(true);
+    expect(shouldShowRefusal('Over the limit', t + 1000)).toBe(false);
+    expect(shouldShowRefusal('Suspended', t + 1000)).toBe(true);
+    expect(shouldShowRefusal('Suspended', t + 7000)).toBe(true);
+  });
+});

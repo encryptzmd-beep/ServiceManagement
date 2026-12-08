@@ -101,7 +101,31 @@ namespace EncryptzBL.Infrastructure.Provisioning
 
             _queue.Enqueue(companyId);
 
+            await ApplySignupPlans(companyId, userId, req?.ReferralCode);
+
             return ApiResponse<CompanyCreatedDto>.Ok(new CompanyCreatedDto { CompanyId = companyId }, message);
+        }
+
+        /// <summary>
+        /// The partner of the referral link, and (while subscriptions are enforced) each application
+        /// on its default trial plan, otherwise its Free plan (MainDB 47). Never fails the creation:
+        /// a main database without script 47 simply leaves the company Unassigned with Direct.
+        /// </summary>
+        private async Task ApplySignupPlans(int companyId, int userId, string? referralCode)
+        {
+            try
+            {
+                await ExecuteAsync("sp_Company_ApplySignupPlans", new[]
+                {
+                    SqlParameterHelper.Input("@CompanyId", companyId),
+                    SqlParameterHelper.Input("@ReferralCode", EncryptzBL.Common.Platform.SubscriptionRules.CleanReferral(referralCode)),
+                    SqlParameterHelper.Input("@UserId", userId)
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning("The sign-up plans of company {CompanyId} were not applied ({ExceptionType})", companyId, ex.GetType().Name);
+            }
         }
 
         public Task<ApiResponse<bool>> RetryProvision(int companyId, int userId, bool isPlatformAdmin)

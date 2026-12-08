@@ -79,5 +79,5 @@ export function partnerProblem(f: SaveSalesPartner): string | null {
 
 /** The sign-up link that sets this partner on a new company (read by self sign-up, Phase 3). */
 export function referralLink(origin: string, partner: Pick<SalesPartner, 'referralCode'>): string {
-  return `${origin.replace(/\/+$/, '')}/register?ref=${encodeURIComponent(partner.referralCode)}`;
+  return `${origin.replace(/\/+$/, '')}/register?partner=${encodeURIComponent(partner.referralCode)}`;
 }

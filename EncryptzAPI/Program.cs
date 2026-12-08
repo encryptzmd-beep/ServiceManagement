@@ -227,10 +227,12 @@ if (!app.Environment.IsDevelopment())
 
 // 🔥 VERY IMPORTANT ORDER (Most people do wrong)
 app.UseCors("CorsPolicy");     // 1️⃣ FIRST CORS
+app.UseMiddleware<DatabaseLimitMiddleware>();     // a limit refused by the database (user licenses) → 409 with its message
 app.UseAuthentication();       // 2️⃣ Auth
 app.UseRateLimiter();          // 2️⃣.2 after CORS so a 429 still carries the CORS headers, and after
                                //       authentication so a policy can limit per logged-in user
 app.UseMiddleware<TenantResolutionMiddleware>();  // 2️⃣.5 Resolve tenant/ServiceDB from JWT claims
+app.UseMiddleware<EntitlementMiddleware>();       // 2️⃣.6 suspended company / users over the licenses → 423 (off unless enforced)
 app.UseAuthorization();        // 3️⃣ Authorization
 
 app.MapControllers();

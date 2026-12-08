@@ -1,0 +1,245 @@
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
+import {
+  BILLING_CYCLES, BillingCycle, BillingState, PlatformConsoleApi, SetLicenses, SetSubscription, SubscriptionMode,
+  TenantDetail, TenantOptions, TenantSubscription, apiMessage,
+} from '../platform-api';
+import { PlatformSessionService } from '../platform-session';
+import { PlatformStepUpService } from '../platform-step-up';
+import { ToastService } from '../../Services/toast-service';
+import { indiaToday, isoDate } from '../plans/catalogue-helpers';
+import { addDays, cycleEnd, daysLeft, endsOn, licensesProblem, sendWithCode, stateLabel, subscriptionProblem, usersLabel } from './tenant-helpers';
+
+type PlanForm = SetSubscription & { kind: 'plan'; title: string; isNew: boolean };
+type Panel =
+  | PlanForm
+  | { kind: 'cancel'; sub: TenantSubscription; reason: string }
+  | (SetLicenses & { kind: 'licenses' })
+  | { kind: 'billing'; billingState: BillingState; reason: string }
+  | { kind: 'partner'; partnerId: number; reason: string };
+
+/**
+ * One tenant (tenants.view): its applications and plans with their dates, users used and licensed,
+ * billing state, partner with history, the owner's invitation and the timeline of every change.
+ * Plans, users and the billing state need subscriptions.change and the e-mailed code; the partner
+ * needs tenants.edit.
+ */
+@Component({
+  selector: 'app-platform-tenant',
+  standalone: true,
+  imports: [FormsModule, RouterLink],
+  templateUrl: './platform-tenant.html',
+  styleUrl: './platform-tenant.scss',
+})
+export class PlatformTenantComponent implements OnInit {
+  private route = inject(ActivatedRoute);
+  private api = inject(PlatformConsoleApi);
+  private stepUp = inject(PlatformStepUpService);
+  private toasts = inject(ToastService);
+  readonly session = inject(PlatformSessionService);
+
+  detail = signal<TenantDetail | null>(null);
+  options = signal<TenantOptions | null>(null);
+  loading = signal(true);
+  error = signal('');
+  panel = signal<Panel | null>(null);
+  saving = signal(false);
+  formError = signal('');
+
+  readonly today = indiaToday();
+  readonly cycles = BILLING_CYCLES;
+  /** Route parameter :id */
+  readonly companyId = signal(0);
+  readonly canChange = computed(() => { this.session.me(); return this.session.has('subscriptions.change'); });
+  readonly canEdit = computed(() => { this.session.me(); return this.session.has('tenants.edit'); });
+  readonly canInvite = computed(() => { this.session.me(); return this.session.has('tenants.create'); });
+
+  readonly open = computed(() => (this.detail()?.subscriptions ?? []).filter(s => s.state !== 'Cancelled'));
+  readonly closed = computed(() => (this.detail()?.subscriptions ?? []).filter(s => s.state === 'Cancelled'));
+  /** Applications the tenant does not have yet. */
+  readonly addable = computed(() => {
+    const has = new Set(this.open().map(s => s.moduleId));
+    return (this.options()?.products ?? []).filter(p => !has.has(p.moduleId));
+  });
+  readonly inviteWaiting = computed(() => {
+    const i = this.detail()?.invites ?? [];
+    return i.length > 0 && !i.some(x => x.inviteState === 'Accepted');
+  });
+
+  ngOnInit(): void {
+    this.companyId.set(Number(this.route.snapshot.paramMap.get('id')) || 0);
+    this.load();
+    this.api.tenantOptions().subscribe({ next: res => { if (res.success) this.options.set(res.data ?? null); } });
+  }
+
+  load(): void {
+    this.loading.set(true);
+    this.error.set('');
+    this.api.tenant(this.companyId()).pipe(finalize(() => this.loading.set(false))).subscribe({
+      next: res => {
+        if (!res.success) { this.error.set(res.message || 'Could not load the tenant.'); return; }
+        this.detail.set(res.data ?? null);
+      },
+      error: err => this.error.set(apiMessage(err, 'Could not load the tenant.')),
+    });
+  }
+
+  // ── display ──────────────────────────────────────────────────────
+
+  ends(s: TenantSubscription): string | null { return endsOn(s); }
+  left(s: TenantSubscription): number | null { return daysLeft(endsOn(s), this.today); }
+  label(s: TenantSubscription): string { return stateLabel(s.state); }
+  date(v: string | null | undefined): string { return isoDate(v); }
+  users(): string { const c = this.detail()?.company; return c ? usersLabel(c.usedUsers, c.licensedUsers) : ''; }
+  over(): boolean { const c = this.detail()?.company; return !!c && c.licensedUsers !== null && c.usedUsers > c.licensedUsers; }
+  plansOf(moduleId: number) { return (this.options()?.plans ?? []).filter(p => p.moduleId === moduleId); }
+  cycleLabel(key: string): string { return this.cycles.find(c => c.key === key)?.label ?? key; }
+
+  timelineText(t: TenantDetail['timeline'][number]): string {
+    if (t.kind === 'License') return `Extra users ${t.oldUsers ?? 0} → ${t.newUsers}` + (t.newEndsOn ? `, valid until ${isoDate(t.newEndsOn)}` : '');
+    const plan = t.oldPlanName && t.newPlanName && t.oldPlanName !== t.newPlanName ? `${t.oldPlanName} → ${t.newPlanName}` : (t.newPlanName || t.oldPlanName);
+    const until = t.newEndsOn ? `, until ${isoDate(t.newEndsOn)}` : '';
+    return `${t.moduleName}: ${t.eventType.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()} · ${plan}${until}`;
+  }
+
+  // ── panels ───────────────────────────────────────────────────────
+
+  openPlan(s: TenantSubscription | null, moduleId = 0): void {
+    const module = s?.moduleId ?? moduleId ?? this.addable()[0]?.moduleId ?? 0;
+    const plans = this.plansOf(module);
+    const plan = s ? plans.find(p => p.planId === s.planId) ?? plans[0] : plans.find(p => p.isDefaultTrial) ?? plans.find(p => !p.isFree) ?? plans[0];
+    const mode: SubscriptionMode = plan?.isFree ? 'Free' : s?.state === 'Active' ? 'Paid' : 'Trial';
+    this.formError.set('');
+    this.panel.set({
+      kind: 'plan', isNew: !s, title: s ? `Plan of ${s.moduleName}` : 'Add an application',
+      moduleId: module, planId: plan?.planId ?? 0, mode,
+      billingCycle: (s?.billingCycle as BillingCycle) || 'Yearly',
+      endsOn: mode === 'Free' ? null : (endsOn(s ?? { state: 'Free', trialEndsOn: null, periodEndsOn: null, graceEndsOn: null }) ?? addDays(this.today, plan?.trialDays || 14)),
+      reason: '', rowVer: s?.rowVer ?? null,
+    });
+  }
+
+  patch(change: Partial<Record<string, unknown>>): void {
+    const p = this.panel();
+    if (p) this.panel.set({ ...p, ...change } as Panel);
+  }
+
+  onPlanModule(moduleId: number): void {
+    const plans = this.plansOf(Number(moduleId));
+    const plan = plans.find(p => p.isDefaultTrial) ?? plans.find(p => !p.isFree) ?? plans[0];
+    this.patch({ moduleId: Number(moduleId), planId: plan?.planId ?? 0, mode: plan?.isFree ? 'Free' : 'Trial' });
+  }
+
+  onPlanChoice(planId: number): void {
+    const plan = (this.options()?.plans ?? []).find(p => p.planId === Number(planId));
+    const p = this.panel() as PlanForm;
+    const mode: SubscriptionMode = plan?.isFree ? 'Free' : p.mode === 'Free' ? 'Trial' : p.mode;
+    this.patch({ planId: Number(planId), mode, endsOn: mode === 'Free' ? null : p.endsOn ?? addDays(this.today, plan?.trialDays || 14) });
+  }
+
+  onMode(mode: SubscriptionMode): void {
+    const p = this.panel() as PlanForm;
+    const plan = (this.options()?.plans ?? []).find(x => x.planId === p.planId);
+    const endsOn = mode === 'Free' ? null
+      : mode === 'Paid' ? cycleEnd(this.today, p.billingCycle ?? 'Yearly')
+      : addDays(this.today, plan?.trialDays || 14);
+    this.patch({ mode, endsOn });
+  }
+
+  onCycle(cycle: BillingCycle): void { this.patch({ billingCycle: cycle, endsOn: cycleEnd(this.today, cycle) }); }
+
+  isFreePlan(planId: number): boolean { return !!(this.options()?.plans ?? []).find(p => p.planId === Number(planId))?.isFree; }
+
+  savePlan(): void {
+    const p = this.panel() as PlanForm;
+    const body: SetSubscription = {
+      moduleId: Number(p.moduleId), planId: Number(p.planId), mode: p.mode,
+      billingCycle: p.mode === 'Paid' ? p.billingCycle : null, endsOn: p.mode === 'Free' ? null : p.endsOn,
+      reason: p.reason.trim(), rowVer: p.rowVer,
+    };
+    const problem = subscriptionProblem(body, this.today);
+    if (problem) { this.formError.set(problem); return; }
+    this.send(() => this.api.setSubscription(this.companyId(), body));
+  }
+
+  openCancel(sub: TenantSubscription): void { this.formError.set(''); this.panel.set({ kind: 'cancel', sub, reason: '' }); }
+
+  saveCancel(): void {
+    const p = this.panel() as Extract<Panel, { kind: 'cancel' }>;
+    if (!p.reason.trim()) { this.formError.set('Give the reason.'); return; }
+    this.send(() => this.api.cancelSubscription(this.companyId(), { subscriptionId: p.sub.subscriptionId, reason: p.reason.trim(), rowVer: p.sub.rowVer }));
+  }
+
+  openLicenses(): void {
+    const c = this.detail()!.company;
+    this.formError.set('');
+    this.panel.set({ kind: 'licenses', purchasedUsers: c.purchasedUsers, validUntil: isoDate(c.licensesValidUntil) || null, reason: '', rowVer: c.licenseRowVer || null });
+  }
+
+  saveLicenses(): void {
+    const p = this.panel() as Extract<Panel, { kind: 'licenses' }>;
+    const body: SetLicenses = { purchasedUsers: Number(p.purchasedUsers), validUntil: p.validUntil || null, reason: p.reason.trim(), rowVer: p.rowVer };
+    const problem = licensesProblem(body, this.today);
+    if (problem) { this.formError.set(problem); return; }
+    this.send(() => this.api.setLicenses(this.companyId(), body));
+  }
+
+  openBilling(): void {
+    const c = this.detail()!.company;
+    this.formError.set('');
+    this.panel.set({ kind: 'billing', billingState: c.billingState === 'Managed' ? 'Unassigned' : 'Managed', reason: '' });
+  }
+
+  saveBilling(): void {
+    const p = this.panel() as Extract<Panel, { kind: 'billing' }>;
+    if (!p.reason.trim()) { this.formError.set('Give the reason.'); return; }
+    this.send(() => this.api.setBillingState(this.companyId(), { billingState: p.billingState, reason: p.reason.trim() }));
+  }
+
+  openPartner(): void {
+    this.formError.set('');
+    this.panel.set({ kind: 'partner', partnerId: this.detail()!.company.partnerId, reason: '' });
+  }
+
+  savePartner(): void {
+    const p = this.panel() as Extract<Panel, { kind: 'partner' }>;
+    if (!p.reason.trim()) { this.formError.set('Give the reason for the change.'); return; }
+    if (this.saving()) return;
+    this.saving.set(true);
+    this.api.setTenantPartner(this.companyId(), { partnerId: Number(p.partnerId), reason: p.reason.trim() })
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe({
+        next: res => res.success ? this.done(res.message) : this.formError.set(res.message || 'Could not save.'),
+        error: err => this.formError.set(apiMessage(err, 'Could not save.')),
+      });
+  }
+
+  resendInvite(): void {
+    if (this.saving()) return;
+    this.saving.set(true);
+    this.api.renewOwnerInvite(this.companyId()).pipe(finalize(() => this.saving.set(false))).subscribe({
+      next: res => { this.toasts.flash(res.message || (res.success ? 'Sent.' : 'Could not send.'), res.success ? 'success' : 'error'); if (res.success) this.load(); },
+      error: err => this.toasts.flash(apiMessage(err, 'Could not send.'), 'error'),
+    });
+  }
+
+  close(): void { if (!this.saving()) this.panel.set(null); }
+
+  private send(call: () => ReturnType<PlatformConsoleApi['setLicenses']>): void {
+    if (this.saving()) return;
+    this.formError.set('');
+    void sendWithCode(this.stepUp, call, {
+      ok: res => this.done(res.message),
+      fail: message => this.formError.set(message),
+      busy: b => this.saving.set(b),
+    });
+  }
+
+  private done(message: string | undefined): void {
+    this.toasts.flash(message || 'Saved.');
+    this.panel.set(null);
+    this.load();
+  }
+}

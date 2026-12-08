@@ -46,6 +46,30 @@ export const PLATFORM_ROUTES: Routes = [
         title: 'Platform administration',
       },
       {
+        path: 'tenants',
+        loadComponent: () => import('./tenants/platform-tenants').then(m => m.PlatformTenantsComponent),
+        canActivate: [platformPermissionGuard('tenants.view')],
+        title: 'Subscriptions',
+      },
+      {
+        path: 'tenants/new',
+        loadComponent: () => import('./tenants/platform-tenant-new').then(m => m.PlatformTenantNewComponent),
+        canActivate: [platformPermissionGuard('tenants.create')],
+        title: 'Create tenant',
+      },
+      {
+        path: 'tenants/:id',
+        loadComponent: () => import('./tenants/platform-tenant').then(m => m.PlatformTenantComponent),
+        canActivate: [platformPermissionGuard('tenants.view')],
+        title: 'Tenant',
+      },
+      {
+        path: 'flags',
+        loadComponent: () => import('./flags/platform-flags').then(m => m.PlatformFlagsComponent),
+        canActivate: [platformPermissionGuard('settings.manage')],
+        title: 'Feature flags',
+      },
+      {
         path: 'plans',
         loadComponent: () => import('./plans/platform-plans').then(m => m.PlatformPlansComponent),
         canActivate: [platformPermissionGuard('plans.manage')],

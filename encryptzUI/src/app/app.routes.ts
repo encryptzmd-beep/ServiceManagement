@@ -59,6 +59,20 @@ export const routes: Routes = [
     canActivate: [authGuard, companySelectedGuard],
     data: { title: 'Users & Roles' },
   },
+  // the same settings page on its Subscription tab: the link of the plan-ending reminders
+  {
+    path: 'company/subscription',
+    loadComponent: () => import('./Encryptz/components/company-access-component/company-access-component')
+      .then(m => m.CompanyAccessComponent),
+    canActivate: [authGuard, companySelectedGuard],
+    data: { title: 'Subscription', tab: 'subscription' },
+  },
+  // the owner's invitation of a company made on the platform: opens signed out too (the page asks to sign in)
+  {
+    path: 'owner-invite',
+    loadComponent: () => import('./Encryptz/components/owner-invite-component/owner-invite-component')
+      .then(m => m.OwnerInviteComponent),
+  },
   // Personal applications: a login is enough, no company, no layout of a company
   {
     path: 'apps/jobs',

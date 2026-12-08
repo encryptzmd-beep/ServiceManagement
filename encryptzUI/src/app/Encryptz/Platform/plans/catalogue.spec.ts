@@ -79,7 +79,7 @@ describe('Plans and prices, sales partners', () => {
 
   it('builds the sign-up link of a partner', () => {
     expect(referralLink('https://serviceapp.encryptz.in/', { referralCode: '43B7JG6AR4' }))
-      .toBe('https://serviceapp.encryptz.in/register?ref=43B7JG6AR4');
+      .toBe('https://serviceapp.encryptz.in/register?partner=43B7JG6AR4');
   });
 
   it('lists the two screens in the console under Catalogue, each behind its permission', () => {

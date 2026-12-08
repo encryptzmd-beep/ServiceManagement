@@ -38,6 +38,8 @@ export const PLATFORM_NAV: NavItem[] = [
   admin('locations', 'Branches', 'store', 'Tenants', 'The branches of a company.'),
   admin('branchAccess', 'Branch access', 'lock_person', 'Tenants', 'Which branches each member of a company may work in.'),
   admin('access', 'Module access', 'apps', 'Tenants', 'The applications a company has, and who may open each one.'),
+  { key: '/platform/tenants', path: '/platform/tenants', label: 'Subscriptions', icon: 'card_membership', permission: 'tenants.view', group: 'Tenants',
+    about: "Each tenant's plans, users and partner; create a tenant." },
 
   admin('applications', 'Applications', 'widgets', 'Catalogue', 'The catalogue of applications companies can use.'),
   admin('menus', 'Menus', 'menu_book', 'Catalogue', 'The menu tree of the company application.'),
@@ -51,6 +53,8 @@ export const PLATFORM_NAV: NavItem[] = [
 
   admin('servers', 'Database servers', 'dns', 'Platform', 'The SQL servers new company databases are created on.'),
   admin('settings', 'Settings', 'tune', 'Platform', 'Mail, links, limits and credits of the whole platform.'),
+  { key: '/platform/flags', path: '/platform/flags', label: 'Feature flags', icon: 'flag', permission: 'settings.manage', group: 'Platform',
+    about: 'Turn new features on tenant by tenant.' },
   { key: '/platform/users', path: '/platform/users', label: 'Platform users', icon: 'manage_accounts', permission: 'platformusers.manage', group: 'Platform',
     about: 'Add platform staff, choose what each one may do, and send invitations.' },
   { key: '/platform/audit', path: '/platform/audit', label: 'Audit log', icon: 'history', permission: 'audit.view', group: 'Platform',
