@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiResult, PLATFORM_API } from './platform-session';
 import type { SupportAccessView, SupportTicketDetail } from '../Services/company-support-service';
+import type { ConnectionTestResult, PlatformProject } from '../Services/platform-service';
 
 export interface PlatformUser {
   platformUserId: number;
@@ -504,6 +505,21 @@ export class PlatformConsoleApi {
   onboardingTrials(partnerId: number | null): Observable<ApiResult<OnboardingTrialRow[]>> {
     const params: Record<string, string> = partnerId ? { partnerId: String(partnerId) } : {};
     return this.http.get<ApiResult<OnboardingTrialRow[]>>(`${PLATFORM_API}/onboarding/trials`, { params });
+  }
+
+  // ── The tenant's database (tenant page) ──
+
+  tenantDatabases(companyId: number): Observable<ApiResult<PlatformProject[]>> {
+    return this.http.get<ApiResult<PlatformProject[]>>(`${PLATFORM_API}/admin/projects`, { params: { companyId: String(companyId) } });
+  }
+
+  testTenantDatabase(form: PlatformProject): Observable<ApiResult<ConnectionTestResult>> {
+    return this.http.post<ApiResult<ConnectionTestResult>>(`${PLATFORM_API}/admin/projects/test-connection`, form);
+  }
+
+  /** tenants.database and the e-mailed code. */
+  saveTenantDatabase(form: PlatformProject): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/admin/projects/save`, form);
   }
 
   // ── Support access (Phase 7, MainDB 55) ──

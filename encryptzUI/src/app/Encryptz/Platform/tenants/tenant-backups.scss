@@ -38,3 +38,9 @@ header { display: flex; align-items: center; justify-content: space-between; gap
 .tsa-log { width: 100%; border-collapse: collapse; font-size: 12.5px;
   th, td { padding: 5px 8px; border-bottom: 1px solid c.$line; text-align: left; white-space: nowrap; }
   th { color: c.$muted; font-weight: 600; } }
+
+// tenant database form
+.tdb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px;
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; font-weight: 600; color: c.$muted; }
+  .tdb-wide { grid-column: 1 / -1; }
+  .tdb-check { flex-direction: row; align-items: center; gap: 6px; align-self: end; min-height: 36px; } }

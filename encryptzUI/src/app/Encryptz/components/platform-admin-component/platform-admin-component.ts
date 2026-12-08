@@ -24,6 +24,7 @@ import {
 } from '../../Services/platform-service';
 import { provisionLabel, requestErrorMessage } from '../../Auth/company-creation';
 import { PlatformNavService, PlatformTab } from '../../Services/platform-nav-service';
+import { TenantPickerComponent, TenantPick } from '../../Platform/tenants/tenant-picker';
 import { Router } from '@angular/router';
 import { VerificationPanelComponent } from '../verification-panel-component/verification-panel-component';
 import { PlatformAdminsPanelComponent } from '../platform-admins-panel-component/platform-admins-panel-component';
@@ -58,7 +59,7 @@ const SECTION_TABS: Tab[] = ['companies', 'applications', 'verification', 'proje
  */
 @Component({
   selector: 'app-platform-admin-component',
-  imports: [AppToastComponent, CommonModule, FormsModule, VerificationPanelComponent, PlatformAdminsPanelComponent, LoginAdsPanelComponent, ScrollIntoViewOn, EscapeClose],
+  imports: [TenantPickerComponent, AppToastComponent, CommonModule, FormsModule, VerificationPanelComponent, PlatformAdminsPanelComponent, LoginAdsPanelComponent, ScrollIntoViewOn, EscapeClose],
   templateUrl: './platform-admin-component.html',
   styleUrl: './platform-admin-component.scss',
 })
@@ -198,6 +199,9 @@ export class PlatformAdminComponent implements OnInit {
   companyFilter = signal<number>(0);
 
   activeCompanies = computed(() => this.companies().filter(c => c.isActive).length);
+  /** The companies with a database, for the searchable company box of Branches and the access sections. */
+  projectPicks = computed<TenantPick[]>(() => this.projects().map(p => ({ companyId: p.projectId, companyName: p.companyName ?? p.projectName, companyCode: p.projectKey })));
+  projectPick = computed<TenantPick | null>(() => this.projectPicks().find(p => p.companyId === this.selectedProjectId()) ?? null);
   activeProjects = computed(() => this.projects().filter(p => p.isActive).length);
   topLevelMenus = computed(() => this.menus().filter(m => !m.parentMenuId));
   usersWithAccess = computed(() => this.access().filter(a => a.hasAccess).length);
@@ -205,7 +209,6 @@ export class PlatformAdminComponent implements OnInit {
 
   // ── edit forms (null = dialog closed) ─────────────────────────────────────
   companyForm: PlatformCompany | null = null;
-  projectForm: PlatformProject | null = null;
   locationForm: PlatformLocation | null = null;
   menuForm: PlatformMenu | null = null;
 
@@ -347,6 +350,8 @@ export class PlatformAdminComponent implements OnInit {
   }
 
   setTab(tab: Tab): void {
+    // the database of each company is now on the tenant's page: the old Company databases address opens Tenants
+    if (tab === 'projects') tab = 'companies';
     if ((tab === 'servers' || tab === 'settings' || tab === 'applications' || tab === 'verification' || tab === 'loginAds' || tab === 'admins') && !this.isPlatformAdmin()) return;
     if (!this.ctx.canOpen(tab)) return;
     if (tab !== this.tab()) { this.closeForms(); this.cancelServersLoad(); this.cancelSettingsLoad(); this.cancelApplicationsLoad(); }
@@ -753,81 +758,7 @@ export class PlatformAdminComponent implements OnInit {
     if (box) box.checked = checked;
   }
 
-  // ── projects + database ───────────────────────────────────────────────────
-
-  newProject(): void {
-    this.formError.set('');
-    this.saveToken++;
-    this.resetTest();
-    const company = this.companies().find(c => c.companyId === this.companyFilter()) ?? this.companies()[0];
-    this.projectForm = {
-      projectId: 0,
-      companyId: company?.companyId ?? 0,
-      projectName: '',
-      projectKey: company ? `${company.companyCode}-P${String((company.projectCount ?? 0) + 1).padStart(3, '0')}` : '',
-      isActive: true,
-      serverName: '', databaseName: '', dbUser: '', dbPassword: '',
-      extraOptions: '',
-    };
-  }
-
-  editProject(project: PlatformProject): void {
-    this.formError.set('');
-    this.saveToken++;
-    this.resetTest();
-    this.projectForm = { ...project, dbPassword: '' };
-  }
-
-  private projectFormError(form: PlatformProject): string {
-    if (!form.companyId) return 'Select the company';
-    if (!form.projectName.trim() || !form.projectKey.trim()) return 'Name and key are required';
-    if (!form.serverName.trim() || !form.databaseName.trim() || !form.dbUser.trim())
-      return 'Server, database and database user are required';
-    if (!form.projectId && !form.dbPassword) return 'Database password is required';
-    return '';
-  }
-
-  testProjectConnection(): void {
-    const form = this.projectForm;
-    if (!form) return;
-
-    this.formError.set('');
-    this.testResult.set(null);
-    this.testing.set(true);
-    const token = ++this.testToken;
-    this.api.testConnection(form).subscribe({
-      next: res => {
-        if (token !== this.testToken) return;
-        this.testing.set(false);
-        if (res.success && res.data) this.testResult.set(res.data);
-        else this.formError.set(res.message);
-      },
-      error: err => { if (this.isLocked(err) || token !== this.testToken) return; this.testing.set(false); this.formError.set(this.message(err, 'Connection test failed')); },
-    });
-  }
-
-  saveProject(): void {
-    const form = this.projectForm;
-    if (!form) return;
-
-    const invalid = this.projectFormError(form);
-    if (invalid) { this.formError.set(invalid); return; }
-
-    this.saving.set(true);
-    const token = this.saveToken;
-    this.api.saveProject(form).subscribe({
-      next: res => {
-        const current = token === this.saveToken;
-        if (current) this.saving.set(false);
-        if (!res.success) { if (current) this.formError.set(res.message); return; }
-        if (current) this.projectForm = null;
-        this.notify(res.message, true);
-        this.loadProjects();
-        this.loadCompanies();
-      },
-      error: err => this.failForm(err, token),
-    });
-  }
+  // ── projects (the database of each company is edited on the tenant's page) ──
 
   // ── locations ─────────────────────────────────────────────────────────────
 
@@ -1261,7 +1192,7 @@ export class PlatformAdminComponent implements OnInit {
   closeForms(): void {
     this.closeModules();
     this.closeAdministrators();
-    this.companyForm = this.projectForm = this.locationForm = this.menuForm = null;
+    this.companyForm = this.locationForm = this.menuForm = null;
     this.serverForm = null;
     this.applicationForm = null;
     this.formError.set('');

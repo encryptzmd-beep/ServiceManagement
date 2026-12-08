@@ -1554,8 +1554,7 @@
   <table>
     <tr><th>Section</th><th>Permission</th><th>What it does</th></tr>
     <tr><td>Tenants (companies)</td><td>tenants.view / create / edit / suspend</td><td>Every company, its database set-up and whether it is active. Create, edit, suspend (users cannot sign in), <strong>Retry</strong> a failed database build. <strong>Administrators</strong>: add a registered person (by e-mail or Individual ID) with a role, make or unmake administrator (one always stays). <strong>Modules</strong>: switch applications on or off for the company.</td></tr>
-    <tr><td>Company databases</td><td>tenants.database</td><td>Where each company's database is (server, database, login, options); test the connection.</td></tr>
-    <tr><td>Branches, Branch access, Module access</td><td>tenants.edit</td><td>Branches of a company; which members may use each branch (administrators always have all); which members may open which application.</td></tr>
+    <tr><td>Branches, Branch access, Module access</td><td>tenants.edit</td><td>Branches of a company; which members may use each branch (administrators always have all); which members may open which application. Type part of the company's name or code in the company box and pick it.</td></tr>
     <tr><td>Applications</td><td>plans.manage</td><td>The applications: name, key, type (Commercial or Personal), family, icon, order, route (a personal app needs one before release), description, <strong>Released</strong> (clear it to show "Coming soon"), <strong>Active</strong> (clear it to hide it from everyone).</td></tr>
     <tr><td>Plans and prices</td><td>plans.manage</td><td>The plans of each application, their features and prices, and the price of an extra user. See "Plans and prices".</td></tr>
     <tr><td>Sales partners</td><td>partners.manage</td><td>Partners who bring companies and their sign-up links. See "Sales partners".</td></tr>
@@ -1663,6 +1662,7 @@
     <li><strong>Delete</strong> (permission tenants.delete): see "Deleting a tenant".</li>
     <li><strong>Payments</strong> (permission invoices.view): the tenant's invoices; <strong>Record payment</strong> (permission payments.record) opens the payment form (see "Payments and GST invoices").</li>
     <li><strong>Upgrade requests</strong> of the tenant, with <strong>Record its payment</strong> for an open one. A note at the top says when one is waiting.</li>
+    <li><strong>Database</strong>: the tenant's one company database: server, database name, login, whether the password is stored, the key, options and the number of users. <strong>Edit</strong> (permission tenants.database) changes them; <strong>Test connection</strong> checks them before saving; Save asks for the e-mailed code. A tenant without a database shows <strong>Attach database</strong>. (There is no separate Company databases page any more: each tenant has one database, shown on its page.)</li>
     <li><strong>Feature flags</strong> set for this tenant, and the <strong>Timeline</strong> of every plan, user and partner change, extension and payment.</li>
     <li>Plans, users, billing, extend and suspend need their permission and the <strong>e-mailed code</strong>. Every change is in the Audit log. If someone else changed the same subscription meanwhile, the save is refused: open the tenant again.</li>
   </ol>
@@ -1675,6 +1675,8 @@
     <li>Extend a trial ending on the 15th to the 20th with a reason: the end date changes, the Timeline shows "extended" with the reason, and the Audit log has subscription.extend. An earlier date than the current end, or no reason, is refused.</li>
     <li>Suspend with the reason "Payment pending": a user of the tenant sees "This company's account is suspended: Payment pending. Please contact Encryptz." within about 30 seconds; Reactivate and they can work again.</li>
     <li>A platform user without tenants.suspend does not see Suspend; without payments.record does not see Record payment.</li>
+    <li>The Database card shows the tenant's server and database; a platform user without tenants.database sees no Edit. Edit, Test connection with a wrong password: the test says it could not connect and nothing is saved.</li>
+    <li>The old address of Company databases opens Tenants; the sidebar has no Company databases item.</li>
     <li>On a 390px phone the cards stack and the side panel fills the screen.</li>
   </ul></div>
 </section>
@@ -1799,9 +1801,9 @@
   <p>Every company has its own database. A change to those databases (a new table, column or procedure) is a <strong>company script</strong>. Instead of running it by hand in each database, it is tried once on a test database, published, and then run on all the companies from this screen. Each company database keeps a list of the scripts it has (its <strong>schema history</strong>), so a script never runs twice on the same database.</p>
   <ol class="steps">
     <li><strong>First time on a server</strong>: after the API is deployed, open Company scripts. <strong>Files shipped with this version</strong> lists the scripts that came with the API; press <strong>Import</strong>. Scripts up to 53 come in as Published (every company already has them); 54 (Schema history) and later come in as Drafts.</li>
-    <li><strong>Test databases</strong> (bottom of the page): find a company by name or code and press <strong>Use for tests</strong> (asks for the e-mailed code). Use a company that is a copy of a real one, never a live customer. <strong>Not a test database</strong> removes it.</li>
+    <li><strong>Test databases</strong> (bottom of the page): type part of a company's name or code and pick it (only companies with a database are listed; asks for the e-mailed code). Use a company that is a copy of a real one, never a live customer. <strong>Not a test database</strong> removes it.</li>
     <li><strong>New script</strong>: the number is filled in (one more than the last); type the title and the key follows it. Write the script: it must be safe to run twice (IF OBJECT_ID … IS NULL, IF COL_LENGTH … IS NULL) and only add. <strong>Save draft</strong>. The script is refused if it chooses a database (USE), names another database or the main database, creates or drops a database, or touches the server (logins, settings, xp_cmdshell, linked servers).</li>
-    <li><strong>1. Test run</strong>: choose the test database and press <strong>Test run</strong>. The run page shows the result. If it failed, the message says which batch and why; change the draft, save, and test again.</li>
+    <li><strong>1. Test run</strong>: pick the test database (type part of its name) and press <strong>Test run</strong>. The run page shows the result. If it failed, the message says which batch and why; change the draft, save, and test again.</li>
     <li><strong>2. Publish</strong> (open once the saved text succeeded on a test database; asks for the code). A published script cannot be changed: a fix is a new script with the next number. From now on every new company database gets it when it is built.</li>
     <li><strong>Run on the companies</strong> (published scripts): the list shows every company with a database; filter by partner, application, plan or name; <strong>Only those without it</strong> is ticked. Tick companies and <strong>Run on the chosen</strong>, or <strong>Run on every company without it</strong>. <strong>Stop after the first failure</strong> is on by default. Asks for the code.</li>
     <li><strong>The run page</strong> updates every two seconds: each company with Waiting, Running, Succeeded, Failed (with the error) or Skipped (it had the script already). Four databases run at a time. <strong>Stop</strong> lets the ones already started finish and starts no more.</li>
@@ -1828,7 +1830,7 @@
   <ol class="steps">
     <li>The list shows each flag with its key, name, default and how many tenants have it on or off of their own.</li>
     <li><strong>Add flag</strong> / <strong>Edit</strong>: key (letters, digits, . or _; it cannot change later), name, description, <strong>On by default</strong> (for every tenant without a setting of its own), <strong>In use</strong> (a flag not in use is off everywhere).</li>
-    <li><strong>Set for a tenant</strong>: find the tenant by name or code (needs tenants.view too), choose On or Off, Save. <strong>Follow the default</strong> removes the tenant's own setting.</li>
+    <li><strong>Set for a tenant</strong>: type part of the tenant's name, code or city and pick it from the list (needs tenants.view too), choose On or Off, Save. <strong>Follow the default</strong> removes the tenant's own setting.</li>
     <li>Every save asks for the e-mailed code and is in the Audit log.</li>
   </ol>
   <div class="test"><h4>Test</h4><ul>
@@ -1864,7 +1866,7 @@
   <p class="where">Platform console › Notices › Broadcasts (<code>/platform/broadcasts</code>), permission broadcasts.send</p>
   <p>One message from Encryptz to many users. It is stored once and shows in each user's bell; as a banner it also shows at the top of every company page.</p>
   <ol class="steps">
-    <li><strong>New broadcast</strong>: title, message, optional link (a page of the app, starting with /), how important (Information, Warning, Critical), who gets it (everybody, chosen tenants, the tenants of an application, of a plan or of a partner), <strong>Administrators only</strong>, <strong>Show as a banner</strong>, and from / until (India time; a banner needs an end).</li>
+    <li><strong>New broadcast</strong>: title, message, optional link (a page of the app, starting with /), how important (Information, Warning, Critical), who gets it (everybody, chosen tenants: type part of a tenant's name, code or city and pick each one, the tenants of an application, of a plan or of a partner), <strong>Administrators only</strong>, <strong>Show as a banner</strong>, and from / until (India time; a banner needs an end).</li>
     <li><strong>Save draft</strong>. A draft can be changed or deleted and nobody sees it.</li>
     <li><strong>Publish</strong> (after saving) asks for the e-mailed code. Users see it from its start time: Scheduled before, Live during, Expired after.</li>
     <li>A published broadcast cannot change. Open it to see how many users it reaches and how many have read it; <strong>Withdraw</strong> takes it away from every bell and page at once.</li>
@@ -1883,7 +1885,7 @@
   <ol class="steps">
     <li>Warn users first with a broadcast shown as a banner ("Maintenance tonight from 10 to 11 PM").</li>
     <li><strong>Read-only maintenance</strong>: Mode <strong>Read-only</strong> for <strong>Every tenant</strong> or <strong>The chosen tenants</strong>, an optional message, Save. Within 30 seconds users can look at everything but every save is refused with "Encryptz is under maintenance: saving is paused for now. You can still look at your data." plus the message. Signing in, the bell and the platform console keep working; nobody is signed out.</li>
-    <li><strong>Chosen tenants</strong>: find a tenant and Add, or Remove one. Used only while the scope is the chosen tenants.</li>
+    <li><strong>Chosen tenants</strong>: type part of a tenant's name, code or city and pick it to add it (asks for the code), or Remove one. Used only while the scope is the chosen tenants.</li>
     <li>When the work is done set Mode <strong>Off</strong> and Save: saving works again within 30 seconds.</li>
     <li><strong>Backups of deleted tenants</strong>: the <strong>backup folder</strong> (a folder on the database server, for example D:\EncryptzBackups; a database server's own folder comes first) and <strong>Keep backups (days)</strong> (0 = for ever). Older backup files are removed by the API every six hours when it can reach the folder; otherwise the list says to remove them by hand. The backups taken when a tenant was deleted are listed with their tenant, file, size and state. Daily backups are set in <strong>Scheduled backups</strong> on the same page (see "Scheduled backups and restore").</li>
   </ol>
@@ -2047,7 +2049,7 @@
     <li>After the restart, people who are signed in <strong>stay signed in</strong>: logins made with the old key are accepted until they expire (at most 7 days); new logins use the new key.</li>
     <li>Within a few minutes the API writes every stored database, database-server and mail password again with the new key. The log shows <em>"Key rotation: … Done"</em>. A password it cannot read is left as it was and named in the log (company or server number), never shown.</li>
     <li><strong>After 7 days</strong>, and only after the log showed Done, run <code>node tools/secrets/rotate-keys.js finish</code> and restart. <code>rotate-keys.js status</code> shows which keys are set, never the keys.</li>
-    <li>The SQL login passwords and the mail (SMTP) password are changed where they live (SQL Server, Gmail); then enter the new mail password in Platform console › Settings, and the database password in Company databases or Database servers.</li>
+    <li>The SQL login passwords and the mail (SMTP) password are changed where they live (SQL Server, Gmail); then enter the new mail password in Platform console › Settings, and the database password on the tenant's page (Database card) or in Database servers.</li>
   </ol>
   <div class="test"><h4>Test</h4><ul>
     <li>On a copy of the settings: run <code>start</code>, restart, and check that a user who was signed in before can still open their screens without signing in again.</li>
@@ -2119,6 +2121,7 @@
     <tr><td>2026-12-08</td><td>Help and support tickets: a Help (?) button in the header of every application to ask the Encryptz team, with the product, subject, description and up to 3 screenshots; replies in the bell; Mark as solved. In the platform console, Support tickets: the queue with status tabs, Mine / Nobody's and search, replies and internal notes, status, priority and assignment, and an unread count in the top bar. Needs main script 54.</td></tr>
     <tr><td>2026-12-08</td><td>Support access: a company administrator lets Encryptz support open the company for 1 to 24 hours, read-only or full, from Help (also from a request), sees a strip while it is on, every step support takes, and can end it at once. In the platform console, Open the company (tenants.support and the e-mailed code) opens a separate support tab working as that administrator; read-only saves nothing; personal pages never open; every request is logged and opening is audited. Needs main script 55.</td></tr>
     <tr><td>2026-12-08</td><td>Getting started checklist: administrators of a new or trial company see their progress in five steps (logo and details, first branch, invite a user, products or technicians, first job), worked out from their own data, with a link to each step and Hide. The platform dashboard lists the trials with their progress. Needs main script 56.</td></tr>
+    <tr><td>2026-12-08</td><td>Platform console: the Company databases page is gone; each tenant's database (server, database, login, Edit, Test connection) is the Database card on the tenant's page. Every place that chooses a tenant (Branches and access, Feature flags, Broadcasts, Maintenance, the test database of a company script) is now a search box: type part of the name, code or city and pick.</td></tr>
   </table>
 </section>
 

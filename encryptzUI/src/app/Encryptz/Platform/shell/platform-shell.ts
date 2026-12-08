@@ -35,7 +35,6 @@ export const PLATFORM_NAV: NavItem[] = [
   { key: '/platform', path: '/platform', label: 'Overview', icon: 'space_dashboard', permission: null, group: '', exact: true },
 
   admin('companies', 'Tenants', 'apartment', 'Tenants', 'Every company on the platform and its database set-up.'),
-  admin('projects', 'Company databases', 'storage', 'Tenants', 'Where each company is stored, and the connection to it.'),
   admin('locations', 'Branches', 'store', 'Tenants', 'The branches of a company.'),
   admin('branchAccess', 'Branch access', 'lock_person', 'Tenants', 'Which branches each member of a company may work in.'),
   admin('access', 'Module access', 'apps', 'Tenants', 'The applications a company has, and who may open each one.'),

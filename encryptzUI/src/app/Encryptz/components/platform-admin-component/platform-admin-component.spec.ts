@@ -908,22 +908,6 @@ describe('PlatformAdminComponent servers, settings and database state', () => {
     expect(c.formError()).toBe('');
   });
 
-  it('does not show the answer of a company-database test in a server dialog opened meanwhile', () => {
-    const late = new Subject<any>();
-    api.testConnection = () => late;
-    const fixture = create();
-    const c = fixture.componentInstance;
-    c.editProject({ projectId: 2, companyId: 2, projectName: 'P', projectKey: 'K', isActive: true, serverName: 's', databaseName: 'd', dbUser: 'u', extraOptions: '' } as any);
-    c.testProjectConnection();
-
-    c.newServer();
-    late.next({ success: true, message: 'Connected', data: { connected: true, schemaReady: true, locationCount: 0, message: 'Connected' } });
-
-    expect(c.testResult()).toBeNull();
-    expect(c.testing()).toBe(false);
-    expect(c.formError()).toBe('');
-  });
-
   it('shows a company administrator the status text only, without database name, reason or Retry', () => {
     api.getCompanies = () => of({ success: true, message: '', data: [companyRow(4, { provisionStatus: 'Failed', provisionError: 'Script 12 failed', databaseName: 'SecretDb' })] });
     const fixture = create(false);

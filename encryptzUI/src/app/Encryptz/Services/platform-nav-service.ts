@@ -18,7 +18,6 @@ export const PLATFORM_SECTIONS: PlatformSection[] = [
   { tab: 'companies', label: 'Companies', icon: 'apartment' },
   { tab: 'applications', label: 'Applications', icon: 'widgets' },
   { tab: 'verification', label: 'Verification', icon: 'verified' },
-  { tab: 'projects', label: 'Company Databases', icon: 'storage' },
   { tab: 'access', label: 'Module Access', icon: 'apps' },
   { tab: 'servers', label: 'Database Servers', icon: 'dns' },
   { tab: 'admins', label: 'Platform Admins', icon: 'admin_panel_settings' },

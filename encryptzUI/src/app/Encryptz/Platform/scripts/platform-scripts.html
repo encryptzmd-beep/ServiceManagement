@@ -94,27 +94,11 @@
       </ul>
     }
     @if (canMarkTest()) {
-      <form class="bl-tools sc-gap" (ngSubmit)="findCompanies()">
-        <div class="bl-field grow">
-          <label for="sc-find">Find a company to use for tests</label>
-          <input id="sc-find" name="find" type="search" maxlength="100" [ngModel]="search()" (ngModelChange)="search.set($event)" placeholder="Name or code" />
-        </div>
-        <button class="bl-btn" type="submit">Find</button>
-      </form>
-      @if (found(); as list) {
-        @if (list.length === 0) { <p class="bl-muted">No company with a database matches.</p> }
-        <ul class="bl-rows">
-          @for (c of list; track c.companyId) {
-            <li>
-              <div class="bl-who"><strong>{{ c.companyName }}</strong><span>{{ c.companyCode }}@if (c.partnerName) { · {{ c.partnerName }} }</span></div>
-              <div class="bl-actions">
-                @if (c.isTestDatabase) { <span class="bl-badge ok">Test database</span> }
-                @else { <button class="bl-btn" type="button" (click)="setTest(c, true)" [disabled]="testBusy()">Use for tests</button> }
-              </div>
-            </li>
-          }
-        </ul>
-      }
+      <div class="bl-field sc-gap">
+        <label for="sc-find">Use a company for tests (type its name or code and pick it)</label>
+        <app-tenant-picker inputId="sc-find" placeholder="Name or code of a company with a database" [source]="testSource" [resetAfterPick]="true"
+                           [disabled]="testBusy()" (picked)="$event && pickTest($event)" />
+      </div>
     }
     @if (testError()) { <p class="bl-error" role="alert">{{ testError() }}</p> }
   </div>

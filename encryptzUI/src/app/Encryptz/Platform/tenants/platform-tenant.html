@@ -244,6 +244,10 @@
       }
 
       <article class="td-card td-wide">
+        <app-tenant-database [companyId]="d.company.companyId" [companyCode]="d.company.companyCode" [provisionStatus]="d.company.provisionStatus" (saved)="load()" />
+      </article>
+
+      <article class="td-card td-wide">
         <app-tenant-usage [companyId]="d.company.companyId" />
       </article>
 

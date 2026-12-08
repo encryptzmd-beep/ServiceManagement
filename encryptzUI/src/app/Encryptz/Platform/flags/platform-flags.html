@@ -96,19 +96,8 @@
     <form (ngSubmit)="saveCompany()" novalidate>
       <div class="fl-field">
         <label for="fl-find">Tenant</label>
-        <div class="fl-find">
-          <input id="fl-find" name="search" placeholder="Name, code or city" [ngModel]="c.search" (ngModelChange)="patchCompany({ search: $event })" (keydown.enter)="$event.preventDefault(); findCompany()" />
-          <button class="fl-btn" type="button" (click)="findCompany()">Find</button>
-        </div>
+        <app-tenant-picker inputId="fl-find" [selected]="c.pick" (picked)="patchCompany({ pick: $event, companyId: $event?.companyId ?? 0 })" />
       </div>
-      @if (c.found.length) {
-        <div class="fl-field">
-          <label for="fl-company">Choose</label>
-          <select id="fl-company" name="companyId" [ngModel]="c.companyId" (ngModelChange)="patchCompany({ companyId: $event })">
-            @for (t of c.found; track t.companyId) { <option [ngValue]="t.companyId">{{ t.companyName }} ({{ t.companyCode }})</option> }
-          </select>
-        </div>
-      }
       <fieldset class="fl-choice">
         <legend>For this tenant</legend>
         <label><input type="radio" name="isOn" [value]="true" [ngModel]="c.isOn" (ngModelChange)="patchCompany({ isOn: $event })" /> On</label>

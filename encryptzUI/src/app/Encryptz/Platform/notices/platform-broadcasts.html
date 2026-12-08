@@ -80,17 +80,7 @@
       @if (e.target === 'Companies') {
         <div class="nt-field">
           <label for="nt-bfind">Tenants</label>
-          <div class="nt-find">
-            <input id="nt-bfind" name="search" placeholder="Name, code or city" [ngModel]="e.search" (ngModelChange)="patch({ search: $event })" (keydown.enter)="$event.preventDefault(); find()" />
-            <button class="nt-btn" type="button" (click)="find()">Find</button>
-          </div>
-          @if (e.found.length) {
-            <ul class="nt-found">
-              @for (t of e.found; track t.companyId) {
-                <li><span>{{ t.companyName }} ({{ t.companyCode }})</span><button class="nt-link" type="button" (click)="addCompany(t)">Add</button></li>
-              }
-            </ul>
-          }
+          <app-tenant-picker inputId="nt-bfind" placeholder="Type a tenant name, code or city to add it" [resetAfterPick]="true" (picked)="$event && addCompany($event)" />
           @if (e.companies.length) {
             <ul class="nt-chips">
               @for (c of e.companies; track c.companyId) {

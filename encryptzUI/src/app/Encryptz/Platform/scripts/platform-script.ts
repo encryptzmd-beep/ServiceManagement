@@ -9,6 +9,7 @@ import { PlatformSessionService } from '../platform-session';
 import { PlatformStepUpService } from '../platform-step-up';
 import { ToastService } from '../../Services/toast-service';
 import { sendWithCode } from '../tenants/tenant-helpers';
+import { TenantPickerComponent, TenantPick } from '../tenants/tenant-picker';
 import { draftProblem, makeKey, modeLabel, targetClass, when } from './script-helpers';
 
 /**
@@ -19,7 +20,7 @@ import { draftProblem, makeKey, modeLabel, targetClass, when } from './script-he
 @Component({
   selector: 'app-platform-script',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, TenantPickerComponent],
   templateUrl: './platform-script.html',
   styleUrls: ['../billing/billing.scss', './scripts.scss'],
 })
@@ -41,6 +42,10 @@ export class PlatformScriptComponent implements OnInit {
   formError = signal('');
 
   testDbs = signal<DbScriptTarget[]>([]);
+  /** The test databases for the searchable box, with their last test. */
+  testPicks = computed<TenantPick[]>(() => this.testDbs().map(t => ({ companyId: t.companyId, companyName: t.companyName, companyCode: t.companyCode,
+    note: t.lastStatus ? 'last test ' + t.lastStatus : undefined })));
+  testPick = computed<TenantPick | null>(() => this.testPicks().find(p => p.companyId === this.testDb()) ?? null);
   testDb = signal<number | null>(null);
   testError = signal('');
 

@@ -92,11 +92,8 @@
             <div class="bl-tools">
               <div class="bl-field grow">
                 <label for="sc-testdb">Test database</label>
-                <select id="sc-testdb" [ngModel]="testDb()" (ngModelChange)="testDb.set($event)">
-                  @for (t of testDbs(); track t.companyId) {
-                    <option [ngValue]="t.companyId">{{ t.companyName }} ({{ t.companyCode }})@if (t.lastStatus) { · last test {{ t.lastStatus }} }</option>
-                  }
-                </select>
+                <app-tenant-picker inputId="sc-testdb" placeholder="Type a test database's company" [options]="testPicks()" [selected]="testPick()"
+                                   (picked)="$event && testDb.set($event.companyId)" />
               </div>
               <button class="bl-btn" type="button" (click)="test()" [disabled]="saving()">Test run</button>
             </div>

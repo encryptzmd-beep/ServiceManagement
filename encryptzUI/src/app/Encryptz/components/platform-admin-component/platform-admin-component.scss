@@ -395,3 +395,7 @@ code {
   .material-icons { font-size: 18px; }
   a { font-weight: 600; text-decoration: underline; }
 }
+
+// searchable company box of Branches and the access sections
+.pa-tenant-picker { width: 300px; max-width: 100%; }
+@media (max-width: 600px) { .pa-tenant-picker { width: 100%; } }

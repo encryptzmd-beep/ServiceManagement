@@ -1,12 +1,13 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { finalize, map } from 'rxjs';
 import { DbScriptRow, DbScriptTarget, PlatformConsoleApi, ShippedDbScript, apiMessage } from '../platform-api';
 import { PlatformSessionService } from '../platform-session';
 import { PlatformStepUpService } from '../platform-step-up';
 import { ToastService } from '../../Services/toast-service';
 import { sendWithCode } from '../tenants/tenant-helpers';
+import { TenantPickerComponent, TenantPick } from '../tenants/tenant-picker';
 import { targetClass, when } from './script-helpers';
 
 /**
@@ -17,7 +18,7 @@ import { targetClass, when } from './script-helpers';
 @Component({
   selector: 'app-platform-scripts',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, TenantPickerComponent],
   templateUrl: './platform-scripts.html',
   styleUrls: ['../billing/billing.scss', './scripts.scss'],
 })
@@ -35,8 +36,6 @@ export class PlatformScriptsComponent implements OnInit {
   importMessages = signal<string[]>([]);
 
   testDbs = signal<DbScriptTarget[]>([]);
-  search = signal('');
-  found = signal<DbScriptTarget[] | null>(null);
   testBusy = signal(false);
   testError = signal('');
 
@@ -77,14 +76,14 @@ export class PlatformScriptsComponent implements OnInit {
     });
   }
 
-  findCompanies(): void {
-    const q = this.search().trim();
-    if (q.length < 2) { this.testError.set('Type at least two letters of the company name or code.'); return; }
-    this.testError.set('');
-    this.api.dbScriptTargets(0, { search: q }).subscribe({
-      next: res => res.success ? this.found.set((res.data ?? []).slice(0, 20)) : this.testError.set(res.message || 'Could not search.'),
-      error: err => this.testError.set(apiMessage(err, 'Could not search.')),
-    });
+  /** The companies with a database, for the test-database box (a test database already says so). */
+  readonly testSource = (text: string) => this.api.dbScriptTargets(0, { search: text }).pipe(
+    map(res => (res.data ?? []).map(c => ({ companyId: c.companyId, companyName: c.companyName, companyCode: c.companyCode,
+      note: c.isTestDatabase ? 'already a test database' : (c.partnerName || undefined) }))));
+
+  pickTest(p: TenantPick): void {
+    if (this.testDbs().some(t => t.companyId === p.companyId)) { this.testError.set(p.companyName + ' is a test database already.'); return; }
+    this.setTest({ companyId: p.companyId } as DbScriptTarget, true);
   }
 
   setTest(c: DbScriptTarget, isTest: boolean): void {
@@ -93,8 +92,6 @@ export class PlatformScriptsComponent implements OnInit {
     void sendWithCode(this.stepUp, () => this.api.setTestDatabase(c.companyId, isTest), {
       ok: res => {
         this.toasts.flash(res.message || 'Saved.');
-        this.found.set(null);
-        this.search.set('');
         this.loadTestDbs();
       },
       fail: message => this.testError.set(message),

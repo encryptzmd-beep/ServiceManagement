@@ -151,64 +151,6 @@
     </div>
   }
 
-  <!-- ═══════════ PROJECTS ═══════════ -->
-  @if (tab() === 'projects') {
-    <div class="fx-table-wrap">
-      <div class="fx-table-toolbar">
-        <div class="fx-toolbar-left">
-          <span class="fx-table-title">Company databases</span>
-          <span class="fx-table-count">{{ projects().length }}</span>
-        </div>
-        <div class="fx-toolbar-right">
-          @if (isPlatformAdmin()) {
-            <select class="fx-filter-select" [ngModel]="companyFilter()" (ngModelChange)="onCompanyFilter($event)">
-              <option [ngValue]="0">All companies</option>
-              @for (c of companies(); track c.companyId) {
-                <option [ngValue]="c.companyId">{{ c.companyName }}</option>
-              }
-            </select>
-            <button class="fx-btn-new" (click)="newProject()" [disabled]="!companies().length">+ Attach Database</button>
-          }
-        </div>
-      </div>
-
-      <table class="fx-table">
-        <thead>
-          <tr>
-            <th>Name</th><th>Key</th><th>Company</th>
-            @if (isPlatformAdmin()) { <th>Server</th><th>Database</th> }
-            <th class="fx-num">Users</th><th>Status</th><th></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (p of projects(); track p.projectId) {
-            <tr>
-              <td><strong>{{ p.projectName }}</strong></td>
-              <td><code>{{ p.projectKey }}</code></td>
-              <td>{{ p.companyName }}</td>
-              @if (isPlatformAdmin()) {
-                <td>{{ p.serverName || '—' }}</td>
-                <td>
-                  {{ p.databaseName || '—' }}
-                  @if (!p.hasPassword) { <span class="pa-warn" title="No database password stored">password missing</span> }
-                </td>
-              }
-              <td class="fx-num">{{ p.userCount }}</td>
-              <td><span class="pa-status" [class.off]="!p.isActive">{{ p.isActive ? 'Active' : 'Inactive' }}</span></td>
-              <td class="pa-actions">
-                @if (isPlatformAdmin()) {
-                  <button class="fx-action-btn" (click)="editProject(p)">Edit</button>
-                }
-              </td>
-            </tr>
-          } @empty {
-            <tr class="fx-empty-row"><td [attr.colspan]="isPlatformAdmin() ? 8 : 6">No company databases yet</td></tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  }
-
   <!-- ═══════════ LOCATIONS / ACCESS share the project picker ═══════════ -->
   @if (tab() === 'locations' || tab() === 'branchAccess' || tab() === 'access') {
     <div class="fx-table-wrap">
@@ -222,12 +164,8 @@
           </span>
         </div>
         <div class="fx-toolbar-right">
-          <select class="fx-filter-select" [ngModel]="selectedProjectId()" (ngModelChange)="onProjectPicked($event)">
-            <option [ngValue]="null" disabled>Select company</option>
-            @for (p of projects(); track p.projectId) {
-              <option [ngValue]="p.projectId">{{ p.companyName }}</option>
-            }
-          </select>
+          <app-tenant-picker class="pa-tenant-picker" label="Company" placeholder="Type a company name or code"
+                             [options]="projectPicks()" [selected]="projectPick()" (picked)="$event && onProjectPicked($event.companyId)" />
           @if (tab() === 'access' && accessModules().length) {
             <select class="fx-filter-select pa-module-picker" [ngModel]="accessModuleKey()" (ngModelChange)="onAccessModulePicked($event)">
               @for (m of accessModules(); track m.moduleKey) {
@@ -734,84 +672,6 @@
       <div class="modal-footer">
         <button class="btn-secondary" (click)="closeForms()">Cancel</button>
         <button class="fx-btn-navy" (click)="saveCompany()" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
-      </div>
-    </div>
-  </div>
-}
-
-<!-- ═══════════ PROJECT DIALOG ═══════════ -->
-@if (projectForm; as f) {
-  <div class="modal-overlay" (escapeClose)="closeForms()">
-    <div class="modal-content wide" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <h2>{{ f.projectId ? 'Edit Company Database' : 'Attach Company Database' }}</h2>
-        <button class="modal-close" (click)="closeForms()">✕</button>
-      </div>
-      <div class="modal-body">
-        <div class="form-grid">
-          <div class="form-group">
-            <label>Company *</label>
-            <select class="form-input" [(ngModel)]="f.companyId" [disabled]="!!f.projectId">
-              @for (c of companies(); track c.companyId) {
-                <option [ngValue]="c.companyId">{{ c.companyName }}</option>
-              }
-            </select>
-          </div>
-          <div class="form-group">
-            <label>Name *</label>
-            <input class="form-input" [(ngModel)]="f.projectName" placeholder="Service Management" />
-          </div>
-          <div class="form-group">
-            <label>Key *</label>
-            <input class="form-input" [(ngModel)]="f.projectKey" placeholder="C002-P001" />
-          </div>
-          <div class="form-group">
-            <label class="pa-check pa-check-top"><input type="checkbox" [(ngModel)]="f.isActive" /> Active</label>
-          </div>
-        </div>
-
-        <div class="pa-section">Database of this company</div>
-        <div class="form-grid">
-          <div class="form-group">
-            <label>Server *</label>
-            <input class="form-input" [(ngModel)]="f.serverName" placeholder="server name or IP" />
-          </div>
-          <div class="form-group">
-            <label>Database *</label>
-            <input class="form-input" [(ngModel)]="f.databaseName" placeholder="FelixProject_C002" />
-          </div>
-          <div class="form-group">
-            <label>Database User *</label>
-            <input class="form-input" [(ngModel)]="f.dbUser" autocomplete="off" />
-          </div>
-          <div class="form-group">
-            <label>Password {{ f.projectId ? '' : '*' }}</label>
-            <input class="form-input" type="password" [(ngModel)]="f.dbPassword" autocomplete="new-password"
-                   [placeholder]="f.projectId && f.hasPassword ? 'leave empty to keep the current one' : ''" />
-          </div>
-          <div class="form-group full-width">
-            <label>Extra connection options</label>
-            <input class="form-input" [(ngModel)]="f.extraOptions" placeholder="optional, e.g. Encrypt=True" />
-          </div>
-        </div>
-
-        @if (f.projectId && f.projectKey) {
-          <div class="form-note">Changing the key or the database moves where this company's users work. People who are logged in must log in again.</div>
-        }
-
-        @if (testResult(); as t) {
-          <div class="pa-test" [class.ok]="t.connected && t.schemaReady" [class.warn]="t.connected && !t.schemaReady" [class.bad]="!t.connected">
-            {{ t.message }}
-          </div>
-        }
-        @if (formError()) { <div class="pa-error" [scrollIntoViewOn]="formError()">{{ formError() }}</div> }
-      </div>
-      <div class="modal-footer">
-        <button class="btn-secondary pa-left" (click)="testProjectConnection()" [disabled]="testing()">
-          {{ testing() ? 'Testing…' : 'Test connection' }}
-        </button>
-        <button class="btn-secondary" (click)="closeForms()">Cancel</button>
-        <button class="fx-btn-navy" (click)="saveProject()" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
       </div>
     </div>
   </div>

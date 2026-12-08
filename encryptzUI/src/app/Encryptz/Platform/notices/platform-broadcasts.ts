@@ -8,6 +8,7 @@ import { ApiResult } from '../platform-session';
 import { PlatformStepUpService } from '../platform-step-up';
 import { ToastService } from '../../Services/toast-service';
 import { sendWithCode } from '../tenants/tenant-helpers';
+import { TenantPickerComponent, TenantPick } from '../tenants/tenant-picker';
 import { SEVERITIES, TARGETS, addHours, broadcastProblem, indiaNowLocal, when } from './notice-helpers';
 
 type Editor = SaveBroadcast & { companies: BroadcastCompany[]; search: string; found: TenantRow[]; dirty: boolean };
@@ -20,7 +21,7 @@ type Editor = SaveBroadcast & { companies: BroadcastCompany[]; search: string; f
 @Component({
   selector: 'app-platform-broadcasts',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, TenantPickerComponent],
   templateUrl: './platform-broadcasts.html',
   styleUrl: './notices.scss',
 })
@@ -110,18 +111,10 @@ export class PlatformBroadcastsComponent implements OnInit {
 
   onTarget(target: SaveBroadcast['target']): void { this.patch({ target, targetId: null }); }
 
-  find(): void {
-    const e = this.editor();
-    if (!e || e.search.trim().length < 2) return;
-    this.api.tenants({ search: e.search.trim(), take: 20 }).subscribe({
-      next: res => { const cur = this.editor(); if (cur) this.editor.set({ ...cur, found: res.data ?? [] }); },
-    });
-  }
-
-  addCompany(t: TenantRow): void {
+  addCompany(t: TenantPick): void {
     const e = this.editor();
     if (!e || e.companies.some(c => c.companyId === t.companyId)) return;
-    this.patch({ companies: [...e.companies, { companyId: t.companyId, companyName: t.companyName, companyCode: t.companyCode }] });
+    this.patch({ companies: [...e.companies, { companyId: t.companyId, companyName: t.companyName, companyCode: t.companyCode ?? '' }] });
   }
 
   removeCompany(id: number): void {

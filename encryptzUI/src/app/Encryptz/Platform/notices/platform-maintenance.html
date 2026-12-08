@@ -49,20 +49,9 @@
       }
       <div class="nt-field">
         <label for="nt-mfind">Add a tenant</label>
-        <div class="nt-find">
-          <input id="nt-mfind" name="search" placeholder="Name, code or city" [ngModel]="search()" (ngModelChange)="search.set($event)" (keydown.enter)="$event.preventDefault(); find()" />
-          <button class="nt-btn" type="button" (click)="find()">Find</button>
-        </div>
+        <app-tenant-picker inputId="nt-mfind" placeholder="Type a tenant name, code or city to add it" [resetAfterPick]="true" [disabled]="saving()"
+                           (picked)="$event && !isChosen($event.companyId) && setCompany($event.companyId, true)" />
       </div>
-      @if (found().length) {
-        <ul class="nt-found">
-          @for (t of found(); track t.companyId) {
-            <li><span>{{ t.companyName }} ({{ t.companyCode }})</span>
-              @if (!isChosen(t.companyId)) { <button class="nt-link" type="button" (click)="setCompany(t.companyId, true)" [disabled]="saving()">Add</button> }
-              @else { <span class="nt-muted">chosen</span> }</li>
-          }
-        </ul>
-      }
     </article>
 
     <article class="nt-card">

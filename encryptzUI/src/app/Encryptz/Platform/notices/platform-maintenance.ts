@@ -2,13 +2,14 @@ import { Component, OnInit, WritableSignal, inject, signal } from '@angular/core
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Observable, finalize } from 'rxjs';
-import { BackupSchedule, MaintenanceInfo, MaintenanceMode, MaintenanceScope, PlatformConsoleApi, TenantBackupRow, TenantRow, apiMessage } from '../platform-api';
+import { BackupSchedule, MaintenanceInfo, MaintenanceMode, MaintenanceScope, PlatformConsoleApi, TenantBackupRow, apiMessage } from '../platform-api';
 import { ApiResult } from '../platform-session';
 import { PlatformStepUpService } from '../platform-step-up';
 import { ToastService } from '../../Services/toast-service';
 import { backupSize, sendWithCode } from '../tenants/tenant-helpers';
 import { folderProblem, retentionProblem, when } from './notice-helpers';
 import { scheduleProblem } from '../tenants/backup-helpers';
+import { TenantPickerComponent } from '../tenants/tenant-picker';
 
 /**
  * Maintenance and backups (settings.manage). Read-only maintenance: users of every tenant, or of the
@@ -18,7 +19,7 @@ import { scheduleProblem } from '../tenants/backup-helpers';
 @Component({
   selector: 'app-platform-maintenance',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, TenantPickerComponent],
   templateUrl: './platform-maintenance.html',
   styleUrl: './notices.scss',
 })
@@ -38,8 +39,6 @@ export class PlatformMaintenanceComponent implements OnInit {
   message = signal('');
   modeError = signal('');
 
-  search = signal('');
-  found = signal<TenantRow[]>([]);
 
   folder = signal('');
   retention = signal(0);
@@ -115,11 +114,6 @@ export class PlatformMaintenanceComponent implements OnInit {
     this.send(() => this.api.saveMaintenance({ mode: this.mode(), scope: this.scope(), message: this.message().trim() }), this.modeError);
   }
 
-  find(): void {
-    if (this.search().trim().length < 2) return;
-    this.api.tenants({ search: this.search().trim(), take: 20 }).subscribe({ next: res => this.found.set(res.data ?? []) });
-  }
-
   setCompany(companyId: number, on: boolean): void {
     this.send(() => this.api.setMaintenanceCompany(companyId, on), this.modeError);
   }
@@ -138,7 +132,7 @@ export class PlatformMaintenanceComponent implements OnInit {
     if (this.saving()) return;
     errorTo.set('');
     void sendWithCode(this.stepUp, call, {
-      ok: res => { this.toasts.flash(res.message || 'Saved.'); this.found.set([]); this.load(); },
+      ok: res => { this.toasts.flash(res.message || 'Saved.'); this.load(); },
       fail: message => errorTo.set(message),
       busy: b => this.saving.set(b),
     });

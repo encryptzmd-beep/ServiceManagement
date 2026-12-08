@@ -1,12 +1,13 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
-import { FeatureFlag, FeatureFlagsPage, PlatformConsoleApi, SaveFeatureFlag, TenantRow, apiMessage } from '../platform-api';
+import { FeatureFlag, FeatureFlagsPage, PlatformConsoleApi, SaveFeatureFlag, apiMessage } from '../platform-api';
 import { PlatformStepUpService } from '../platform-step-up';
 import { ToastService } from '../../Services/toast-service';
 import { flagProblem, sendWithCode } from '../tenants/tenant-helpers';
+import { TenantPickerComponent, TenantPick } from '../tenants/tenant-picker';
 
-type CompanyForm = { flag: FeatureFlag; search: string; found: TenantRow[]; companyId: number; isOn: boolean | null };
+type CompanyForm = { flag: FeatureFlag; pick: TenantPick | null; companyId: number; isOn: boolean | null };
 
 /**
  * Feature flags (settings.manage): a new feature ships with its flag off, is turned on for a test
@@ -16,7 +17,7 @@ type CompanyForm = { flag: FeatureFlag; search: string; found: TenantRow[]; comp
 @Component({
   selector: 'app-platform-flags',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, TenantPickerComponent],
   templateUrl: './platform-flags.html',
   styleUrl: './platform-flags.scss',
 })
@@ -71,23 +72,15 @@ export class PlatformFlagsComponent implements OnInit {
 
   openCompany(flag: FeatureFlag): void {
     this.formError.set('');
-    this.company.set({ flag, search: '', found: [], companyId: 0, isOn: true });
+    this.company.set({ flag, pick: null, companyId: 0, isOn: true });
   }
 
   patchCompany(change: Partial<CompanyForm>): void { const c = this.company(); if (c) this.company.set({ ...c, ...change }); }
 
-  findCompany(): void {
-    const c = this.company();
-    if (!c || c.search.trim().length < 2) return;
-    this.api.tenants({ search: c.search.trim(), take: 20 }).subscribe({
-      next: res => this.patchCompany({ found: res.data ?? [], companyId: res.data?.[0]?.companyId ?? 0 }),
-    });
-  }
-
   saveCompany(): void {
     const c = this.company();
     if (!c || this.saving()) return;
-    if (!c.companyId) { this.formError.set('Find and choose the tenant.'); return; }
+    if (!c.companyId) { this.formError.set('Type and choose the tenant.'); return; }
     this.send(() => this.api.setCompanyFlag({ companyId: Number(c.companyId), flagKey: c.flag.flagKey, isOn: c.isOn }));
   }
 
