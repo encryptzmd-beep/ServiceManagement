@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ATTENTION_KEYS, attentionItems, kpiCards } from './attention';
+import { ATTENTION_KEYS, SPLIT_KEYS, attentionItems, jobSplit, kpiCards } from './attention';
 
 const card = (key: string, value: number) => ({ key, label: key.toUpperCase(), value });
 const all = (v: Record<string, number>) =>
@@ -27,5 +27,15 @@ describe('dashboard attention', () => {
   it('the KPI tiles are the other cards, in their order', () => {
     expect(kpiCards(all({})).map(c => c.key)).toEqual(['total', 'inprogress', 'workcompleted', 'closed', 'warranty', 'assignments']);
     expect(ATTENTION_KEYS).toEqual(['sla', 'new', 'hold', 'spare', 'schedules']);
+  });
+
+  it('splits New and In Progress into service and installation tickets', () => {
+    expect(SPLIT_KEYS).toEqual(['new', 'inprogress']);
+    expect(jobSplit({ installationCount: 2, serviceCount: 4 })).toEqual({ service: 4, installation: 2 });
+    expect(jobSplit({ installationCount: 0, serviceCount: 0 })).toEqual({ service: 0, installation: 0 });
+    // a company database without script 34 sends no counts: no split line
+    expect(jobSplit({ installationCount: null, serviceCount: null })).toBeUndefined();
+    expect(jobSplit({})).toBeUndefined();
+    expect(jobSplit(null)).toBeUndefined();
   });
 });

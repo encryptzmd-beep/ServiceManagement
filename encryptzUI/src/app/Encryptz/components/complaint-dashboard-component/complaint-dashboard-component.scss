@@ -47,6 +47,16 @@
 @keyframes slideDown { from{opacity:0;transform:translateY(-10px);} to{opacity:1;transform:translateY(0);} }
 .tcs-header { display:flex; justify-content:space-between; align-items:center; padding:14px 20px; background:linear-gradient(135deg,#f8faff,#f0f0ff); border-bottom:1px solid #e5e7eb; }
 .tcs-title { display:flex; align-items:center; gap:10px; h2{font-size:15px;font-weight:700;color:#1a1a2e;margin:0;} .material-icons{color:#1B4A7A;font-size:19px;} }
+.tcs-header { flex-wrap: wrap; gap: 10px; }
+.tcs-jobs {
+  display: inline-flex; border: 1px solid #d5dde8; border-radius: 8px; overflow: hidden; margin-left: auto;
+  button { padding: 6px 12px; border: 0; border-left: 1px solid #d5dde8; background: #fff; color: #475569; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; font-variant-numeric: tabular-nums; }
+  button:first-child { border-left: 0; }
+  button:hover { background: #f1f5f9; }
+  button.on { background: #1b4a7a; color: #fff; }
+  button:focus-visible { outline: 2px solid #1b4a7a; outline-offset: -2px; }
+}
+.job-split { display: block; font-size: 11.5px; font-weight: 500; color: #64748b; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tcs-badge { font-size:11px; font-weight:600; padding:3px 10px; background:#e8eef5; color:#1B4A7A; border-radius:12px; }
 .tcs-close { display:flex; align-items:center; gap:5px; padding:6px 12px; border:1.5px solid #e5e7eb; border-radius:8px; background:#fff; color:#6b7280; font-size:12px; font-weight:600; cursor:pointer; transition:all .2s; .material-icons{font-size:15px;} &:hover{border-color:#ef4444;color:#ef4444;} }
 .tile-loading { display:flex; align-items:center; justify-content:center; gap:10px; padding:36px; color:#6b7280; font-size:13px; }
