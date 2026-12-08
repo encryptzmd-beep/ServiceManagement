@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import {
   BILLING_CYCLES, BillingCycle, BillingState, InvoiceRow, PlatformConsoleApi, SetLicenses, SetSubscription, SubscriptionMode,
@@ -45,6 +45,7 @@ type Panel =
 })
 export class PlatformTenantComponent implements OnInit {
   private route = inject(ActivatedRoute);
+  private router = inject(Router);
   private api = inject(PlatformConsoleApi);
   private stepUp = inject(PlatformStepUpService);
   private toasts = inject(ToastService);
@@ -318,7 +319,7 @@ export class PlatformTenantComponent implements OnInit {
     const p = this.panel() as Extract<Panel, { kind: 'delete' }>;
     const problem = deleteProblem(p, this.detail()?.company.companyCode ?? '');
     if (problem) { this.formError.set(problem); return; }
-    this.send(() => this.api.requestTenantDelete(this.companyId(), { confirmCode: p.confirmCode.trim(), reason: p.reason.trim() }));
+    this.send(() => this.api.requestTenantDelete(this.companyId(), { confirmCode: p.confirmCode.trim(), reason: p.reason.trim() }), true);
   }
 
   openRemove(): void { this.formError.set(''); this.panel.set({ kind: 'remove', confirmCode: '', reason: '' }); }
@@ -327,7 +328,7 @@ export class PlatformTenantComponent implements OnInit {
     const p = this.panel() as Extract<Panel, { kind: 'remove' }>;
     const problem = deleteProblem(p, this.detail()?.company.companyCode ?? this.deletion()?.companyCode ?? '');
     if (problem) { this.formError.set(problem); return; }
-    this.send(() => this.api.removeTenant(this.companyId(), { confirmCode: p.confirmCode.trim(), reason: p.reason.trim() }));
+    this.send(() => this.api.removeTenant(this.companyId(), { confirmCode: p.confirmCode.trim(), reason: p.reason.trim() }), true);
   }
 
   openUndelete(): void { this.formError.set(''); this.panel.set({ kind: 'undelete', reason: '' }); }
@@ -340,14 +341,24 @@ export class PlatformTenantComponent implements OnInit {
 
   close(): void { if (!this.saving()) this.panel.set(null); }
 
-  private send(call: () => ReturnType<PlatformConsoleApi['setLicenses']>): void {
+  /** leave: after a delete or a remove, back to the list the tenant was opened from (its status shows there). */
+  private send(call: () => ReturnType<PlatformConsoleApi['setLicenses']>, leave = false): void {
     if (this.saving()) return;
     this.formError.set('');
     void sendWithCode(this.stepUp, call, {
-      ok: res => this.done(res.message),
+      ok: res => leave ? this.leave(res.message) : this.done(res.message),
       fail: message => this.formError.set(message),
       busy: b => this.saving.set(b),
     });
+  }
+
+  /** Back to Tenants (or Subscriptions) with the message. */
+  private leave(message: string | undefined): void {
+    this.toasts.flash(message || 'Saved.');
+    this.panel.set(null);
+    void (this.fromTenants
+      ? this.router.navigate(['/platform/admin'], { queryParams: { section: 'companies' } })
+      : this.router.navigate(['/platform/tenants']));
   }
 
   private done(message: string | undefined): void {

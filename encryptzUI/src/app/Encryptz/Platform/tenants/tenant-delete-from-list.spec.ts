@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { PlatformConsoleApi } from '../platform-api';
 import { PlatformSessionService } from '../platform-session';
@@ -15,6 +15,7 @@ describe('tenant page opened from the Tenants list', () => {
     // every read answers "nothing" except the delete check; the tenant itself is not needed here
     const api = new Proxy({}, { get: (_t, name) => name === 'tenantDelete'
       ? () => of({ success: true, message: '', data: deletion })
+      : name === 'removeTenant' ? () => of({ success: true, message: 'Removed.', data: 0 })
       : () => of({ success: false, message: 'not in this test', data: null }) });
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
@@ -24,7 +25,7 @@ describe('tenant page opened from the Tenants list', () => {
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '8' }), queryParamMap: convertToParamMap(query) } } },
         { provide: PlatformConsoleApi, useValue: api },
         { provide: PlatformSessionService, useValue: { me: signal(null), has: (p: string) => perms.includes(p) } },
-        { provide: PlatformStepUpService, useValue: {} },
+        { provide: PlatformStepUpService, useValue: { ensure: () => Promise.resolve(true), expired: () => {} } },
       ],
     });
     const f = TestBed.createComponent(PlatformTenantComponent);
@@ -51,6 +52,17 @@ describe('tenant page opened from the Tenants list', () => {
     f.detectChanges();
     expect(f.nativeElement.textContent).toContain('Remove the tenant');
     expect(f.nativeElement.textContent).toContain('Nothing is dropped');
+  });
+
+  it('goes back to the Tenants list once removed', async () => {
+    const f = open({ action: 'delete', from: 'tenants' }, 'use Remove instead.', undefined, true);
+    const went: any[][] = [];
+    (TestBed.inject(Router) as any).navigate = (...a: any[]) => { went.push(a); return Promise.resolve(true); };
+    (f.componentInstance as any).panel.set({ kind: 'remove', confirmCode: 'T001008', reason: 'Test company; database dropped' });
+    f.componentInstance.saveRemove();
+    await new Promise(r => setTimeout(r, 0));
+    expect(went).toEqual([[['/platform/admin'], { queryParams: { section: 'companies' } }]]);
+    expect(toasts()).toContain('Removed.');
   });
 
   it('opens no delete box without tenants.delete, or without the action', () => {
