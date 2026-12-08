@@ -108,6 +108,114 @@ export class PlatformConsoleApi {
     if (query.to) params = params.set('to', query.to);
     return this.http.get<ApiResult<PlatformAuditRow[]>>(`${PLATFORM_API}/audit`, { params });
   }
+
+  // ── Plans and prices, sales partners (Phase 2) ────────────────────
+
+  catalogue(): Observable<ApiResult<CataloguePage>> {
+    return this.http.get<ApiResult<CataloguePage>>(`${PLATFORM_API}/catalogue`);
+  }
+
+  /** Needs the step-up code, like every plan and price change. */
+  savePlan(plan: SavePlan): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/catalogue/plans/save`, plan);
+  }
+
+  setPlanPrice(price: SetPrice): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/catalogue/plans/price`, price);
+  }
+
+  saveFeature(feature: SaveFeature): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/catalogue/features/save`, feature);
+  }
+
+  licensePrices(): Observable<ApiResult<PriceRow[]>> {
+    return this.http.get<ApiResult<PriceRow[]>>(`${PLATFORM_API}/catalogue/license-prices`);
+  }
+
+  setLicensePrice(price: SetPrice): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/catalogue/license-prices/set`, price);
+  }
+
+  partners(search: string, includeInactive: boolean): Observable<ApiResult<SalesPartner[]>> {
+    let params = new HttpParams().set('includeInactive', String(includeInactive));
+    if (search.trim()) params = params.set('search', search.trim());
+    return this.http.get<ApiResult<SalesPartner[]>>(`${PLATFORM_API}/partners`, { params });
+  }
+
+  savePartner(partner: SaveSalesPartner): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/partners/save`, partner);
+  }
+}
+
+// ── Plans and prices (MainDB 46) ─────────────────────────────────────
+
+export type BillingCycle = 'Monthly' | 'Quarterly' | 'HalfYearly' | 'Yearly';
+export const BILLING_CYCLES: { key: BillingCycle; label: string }[] = [
+  { key: 'Monthly', label: 'Monthly' },
+  { key: 'Quarterly', label: 'Quarterly' },
+  { key: 'HalfYearly', label: 'Half-yearly' },
+  { key: 'Yearly', label: 'Yearly' },
+];
+
+export interface CatalogueProduct {
+  moduleId: number; moduleKey: string; moduleName: string; icon: string;
+  isReleased: boolean; isActive: boolean; sortOrder: number;
+}
+
+export interface CataloguePlan {
+  planId: number; moduleId: number; planCode: string; planName: string; sortOrder: number; description: string;
+  isFree: boolean; isDefaultTrial: boolean; trialDays: number; graceDays: number; includedUsers: number;
+  showAds: boolean; isPublic: boolean; isActive: boolean; rowVer: string;
+}
+
+/** A plan price or a user license price, with its dates (history included). */
+export interface PriceRow {
+  planPriceId?: number; userLicensePriceId?: number; planId?: number;
+  billingCycle: BillingCycle; price: number; gstPercent: number;
+  effectiveFrom: string; effectiveTo: string | null; isCurrent: boolean;
+}
+
+export interface CatalogueFeature {
+  moduleId: number; featureKey: string; name: string; valueType: 'Flag' | 'Limit';
+  description: string; sortOrder: number; isActive: boolean;
+}
+
+export interface CataloguePage {
+  products: CatalogueProduct[];
+  plans: CataloguePlan[];
+  prices: PriceRow[];
+  features: CatalogueFeature[];
+  planFeatures: { planId: number; featureKey: string; value: number }[];
+}
+
+export interface SavePlan {
+  planId: number; moduleId: number; planCode: string; planName: string; sortOrder: number; description: string;
+  isFree: boolean; isDefaultTrial: boolean; trialDays: number; graceDays: number; includedUsers: number;
+  showAds: boolean; isPublic: boolean; isActive: boolean; rowVer: string | null;
+  features: { featureKey: string; value: number }[];
+}
+
+/** price null ends the cycle's price from effectiveFrom. planId 0 for the user license price. */
+export interface SetPrice {
+  planId: number; billingCycle: BillingCycle; price: number | null; gstPercent: number; effectiveFrom: string;
+}
+
+export interface SaveFeature {
+  moduleId: number; featureKey: string; name: string; valueType: 'Flag' | 'Limit';
+  description: string; sortOrder: number; isActive: boolean;
+}
+
+// ── Sales partners ───────────────────────────────────────────────────
+
+export interface SalesPartner {
+  partnerId: number; partnerCode: string; partnerName: string; contactPerson: string; mobile: string; email: string;
+  gstin: string; address: string; city: string; state: string; referralCode: string;
+  isSystem: boolean; isActive: boolean; companyCount: number; rowVer: string;
+}
+
+export interface SaveSalesPartner {
+  partnerId: number; partnerCode: string; partnerName: string; contactPerson: string; mobile: string; email: string;
+  gstin: string; address: string; city: string; state: string; isActive: boolean; rowVer: string | null;
 }
 
 /** The message of a failed call: the API's own text when it sent one. */

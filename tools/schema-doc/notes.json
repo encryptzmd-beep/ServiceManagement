@@ -1,7 +1,7 @@
 {
   "_readme": "Descriptions for docs/Database-Schema.xlsx. \"_\" is what the table holds; any other key is a column. A note here wins over the comment in the SQL script. Add a line whenever a table or column is created or changes meaning, then run node tools/schema-doc/build-schema-doc.js.",
   "MainDB": {
-    "Companies": { "_": "Every company (tenant) on the platform: name, code, contact, status and where its company database is (server, database name, provisioning state)." },
+    "Companies": { "_": "Every company (tenant) on the platform: name, code, contact, status and where its company database is (server, database name, provisioning state).", "PartnerId": "The sales partner who brought the company (SalesPartners). Every company has one; Direct for self sign-ups and for companies older than the partner list." },
     "Users": { "_": "Every login of the company side: staff, company administrators and the old platform administrators (global Admin role). Personal (Job Portal) accounts also sign in here." },
     "Roles": { "_": "Global roles. RoleName 'Admin' = the old Platform Admin; other roles are company-level defaults." },
     "UserSessions": { "_": "Signed-in sessions of company users: refresh tokens, the selected company and location, expiry." },
@@ -28,6 +28,13 @@
     "WalletLedger": { "_": "Every credit and debit of a user's wallet (referral credits and their use)." },
     "WalletInviteKeys": { "_": "The personal invite key of each user, used in the referral link." },
     "PlatformAdminGrants": { "_": "Old Platform Admin: who was made an administrator, by whom, and the role they had before (so it can be given back)." },
+    "Plans": { "_": "The plans of each product (a commercial application in Modules): Free, trial, paid. A company drops to the product's one active Free plan when its trial or paid period ends.", "PlanCode": "Short code, unique within the product (FREE, PRO).", "IsFree": "The plan a company drops to; no price. One active per product.", "IsDefaultTrial": "A new company starts on this plan for TrialDays. At most one active per product.", "GraceDays": "Days after a trial or paid period ends before the company drops to Free.", "IncludedUsers": "Users the plan includes; more users need user licenses.", "ShowAds": "Ads are shown in fixed places to companies on this plan.", "IsPublic": "Offered to everyone; cleared for a plan the platform team gives by hand.", "RowVer": "Row version: a save made on an older copy is refused." },
+    "PlanPrices": { "_": "Price of a plan per billing cycle, with history. A price that has started is never changed; a new row from a later date ends it.", "BillingCycle": "Monthly, Quarterly, HalfYearly or Yearly.", "EffectiveTo": "Last day of the price; empty = open (at most one open price per plan and cycle)." },
+    "ModuleFeatures": { "_": "What the plans of a product can switch on (Flag) or limit (Limit), for example MaxBranches.", "ValueType": "Flag (on / off) or Limit (a number)." },
+    "PlanFeatures": { "_": "The value of each feature in a plan. No row = off / 0.", "Value": "Flag: 0 or 1. Limit: the number, -1 = no limit." },
+    "UserLicensePrices": { "_": "Platform-wide price of one extra user per billing cycle, with history (same rules as PlanPrices)." },
+    "SalesPartners": { "_": "Partners who bring companies to the platform. The system partner Direct (self sign-up) always stays active.", "ReferralCode": "Random code of the partner's sign-up link (/register?ref=CODE).", "IsSystem": "Direct: cannot be switched off or recoded.", "RowVer": "Row version: a save made on an older copy is refused." },
+    "CompanyPartnerHistory": { "_": "Each change of a company's sales partner: old, new, who and why." },
     "PlatformUsers": { "_": "Encryptz staff who sign in to the platform console. Separate from Users: a company login can never open the console." },
     "PlatformPermissions": { "_": "What a non-administrator platform user can be given (tenants.view, settings.manage, ...). Sensitive ones ask for the e-mail code again." },
     "PlatformUserPermissions": { "_": "The permissions of each non-administrator platform user." },

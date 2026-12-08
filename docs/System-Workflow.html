@@ -153,6 +153,8 @@
     <li><a href="#pc-signin">Platform console: sign in and security</a></li>
     <li><a href="#pc-sections">Platform console: sections</a></li>
     <li><a href="#pc-verification">Platform console: verification</a></li>
+    <li><a href="#pc-plans">Platform console: plans and prices</a></li>
+    <li><a href="#pc-partners">Platform console: sales partners</a></li>
     <li><a href="#pc-docs">Platform console: documentation</a></li>
     <li><a href="#pc-keys">Platform: server keys and passwords</a></li>
     <li><a href="#rules">Rules every feature follows</a></li>
@@ -1424,6 +1426,8 @@
     <tr><td>Company databases</td><td>tenants.database</td><td>Where each company's database is (server, database, login, options); test the connection.</td></tr>
     <tr><td>Branches, Branch access, Module access</td><td>tenants.edit</td><td>Branches of a company; which members may use each branch (administrators always have all); which members may open which application.</td></tr>
     <tr><td>Applications</td><td>plans.manage</td><td>The applications: name, key, type (Commercial or Personal), family, icon, order, route (a personal app needs one before release), description, <strong>Released</strong> (clear it to show "Coming soon"), <strong>Active</strong> (clear it to hide it from everyone).</td></tr>
+    <tr><td>Plans and prices</td><td>plans.manage</td><td>The plans of each application, their features and prices, and the price of an extra user. See "Plans and prices".</td></tr>
+    <tr><td>Sales partners</td><td>partners.manage</td><td>Partners who bring companies and their sign-up links. See "Sales partners".</td></tr>
     <tr><td>Menus</td><td>menus.manage</td><td>The sidebar tree: menu name, parent, path, icon, order, application, active.</td></tr>
     <tr><td>Verification</td><td>verification.review</td><td>See the next section.</td></tr>
     <tr><td>Login ads</td><td>ads.manage</td><td>Slides on the sign-in pages: image (up to 2 MB), tag, headline, short text, button text and link (http:// or https://), show from / until, active, order. They show only in the slide area and never block the form.</td></tr>
@@ -1455,8 +1459,51 @@
   </ul></div>
 </section>
 
+<section id="pc-plans" data-app="Platform console">
+  <h2>68. Platform console: plans and prices</h2>
+  <p class="where">Platform console › Catalogue › Plans and prices (<code>/platform/plans</code>), permission plans.manage</p>
+  <p>Sets up what will be sold: the plans of each application, what each plan includes and what it costs. <strong>Nothing here changes a company yet</strong>: companies are put on plans in a later step.</p>
+  <ol class="steps">
+    <li><strong>Choose the application</strong> at the top. Its plans show as cards: name and code, Free / Trial / Ads / Hidden / Inactive badges, users included, grace days, the value of each feature, and today's price of each billing cycle (with a coming price and its start date in brown).</li>
+    <li>Every application starts with a <strong>Free</strong> plan (1 user, ads, 1 branch). A company drops to it when its trial or paid period ends. It always stays free and active; there is one per application.</li>
+    <li><strong>Add plan</strong> / <strong>Edit</strong>: name, code (letters, digits, - or _), description, users included, grace days (after a period ends, before Free), order, and the switches Free plan, Default trial (with trial days; one per application), Show ads, Offered to everyone, Active. Under <strong>Features</strong> each switch is ticked on or off, and each limit gets a number or <strong>No limit</strong>.</li>
+    <li><strong>Prices</strong> (paid plans): choose the billing cycle (monthly, quarterly, half-yearly, yearly), enter the price in ₹, GST % (18 by default) and the day it starts (today or later), then <strong>Save price</strong>. The table below lists every price of that cycle with its dates; today's price is in bold.</li>
+    <li>A price that has started is <strong>never changed</strong>. A new price ends it the day before the new one starts. A price set for a later day can be replaced until that day. <strong>Stop from this date</strong> ends the cycle's price (the cycle is no longer sold).</li>
+    <li><strong>Features of the application</strong> (below the cards): <strong>Add feature</strong> with a name, a key used by the system (for example CustomerPortal; it cannot change later), and its kind: On / off or A number (limit). A feature that plans already use cannot change its kind.</li>
+    <li><strong>User license price</strong> tab: one price per billing cycle for each user more than the plan includes; <strong>Change</strong> opens the same price form.</li>
+    <li>Every save asks for the <strong>e-mailed code</strong> and is written to the Audit log (before and after). If someone else saved the same plan meanwhile, the save is refused: open it again.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Each application shows a Free plan; clearing Free or Active on it is refused with a message.</li>
+    <li>Add a plan "Professional" (code PRO, 3 users, default trial 14 days, Branches 5, Customer portal on): the card shows these values. A second default trial plan in the same application is refused.</li>
+    <li>Set a monthly price from today, then try another price from today: refused. Set one from a later date: the card shows it as the coming price, and the history table ends today's price the day before.</li>
+    <li>A Free plan has no Prices button, and a price for it is refused.</li>
+    <li>Two people edit the same plan: the second save says someone else changed it.</li>
+    <li>Saving asks for the e-mail code; the Audit log shows plan.create, plan.price.set and feature.create rows.</li>
+    <li>On a 390px phone the cards stack and the form fits the screen.</li>
+  </ul></div>
+</section>
+
+<section id="pc-partners" data-app="Platform console">
+  <h2>69. Platform console: sales partners</h2>
+  <p class="where">Platform console › Catalogue › Sales partners (<code>/platform/partners</code>), permission partners.manage</p>
+  <ol class="steps">
+    <li>The list shows each partner with code, contact, number of companies, and its <strong>sign-up link</strong>. <strong>Copy link</strong> copies it to send to the partner.</li>
+    <li><strong>Direct</strong> is the partner of every company that signs up without a partner's link, and of every company that existed before partners. It always stays active and keeps its code.</li>
+    <li><strong>Add partner</strong> / <strong>Edit</strong>: name, code (letters, digits, - or _), contact person, mobile, e-mail, GSTIN (15 letters and digits), address, city, state, Active. The sign-up link is made once, at random, when the partner is added.</li>
+    <li>An inactive partner keeps its companies; tick <strong>Show inactive</strong> to see it. Search finds a partner by name, code, mobile, e-mail, city or contact.</li>
+    <li>Every save is written to the Audit log. No commission is kept.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Direct is listed first with "Self sign-up"; its Active box is not shown and its code cannot be changed.</li>
+    <li>Add a partner: the list shows it with a sign-up link ending in /register?ref= and a random code; Copy link copies it.</li>
+    <li>A second partner with the same code is refused; a GSTIN of the wrong length is refused.</li>
+    <li>Make a partner inactive: it disappears from the list and comes back with Show inactive.</li>
+  </ul></div>
+</section>
+
 <section id="pc-docs" data-app="Platform console">
-  <h2>68. Platform console: documentation</h2>
+  <h2>70. Platform console: documentation</h2>
   <p class="where">Platform console › Documentation (<code>/platform/docs</code>), for every platform user</p>
   <ul>
     <li><strong>System workflow</strong> (this document): tabs at the top list the topics of one application (All, General, Operations, Sales, Supply Chain, CRM, Job Consultancy, Job Portal, Wallet, Platform console; the number is how many topics match).</li>
@@ -1472,7 +1519,7 @@
 </section>
 
 <section id="pc-keys" data-app="Platform console">
-  <h2>69. Platform: server keys and passwords</h2>
+  <h2>71. Platform: server keys and passwords</h2>
   <p class="where">On the API server, by the person who deploys it. Not a screen.</p>
   <p>The API needs a few secret values: the database connections, the key that signs company and customer logins (<strong>Jwt:Key</strong>), the key of the platform console logins (<strong>PlatformJwt:Key</strong>) and the key that encrypts the stored database and mail passwords (<strong>Tenant:SecretKey</strong>). They are <strong>never kept in git</strong>. The file <code>EncryptzAPI/appsettings.Example.json</code> lists every setting and what it is for.</p>
   <ol class="steps">
@@ -1494,7 +1541,7 @@
 <!-- ═══════════════════════════════ GENERAL ═══════════════════════════════ -->
 
 <section id="rules" data-app="General">
-  <h2>70. Rules every feature follows</h2>
+  <h2>72. Rules every feature follows</h2>
   <ul>
     <li><strong>Tenancy</strong>: every business row carries CompanyId (and ProjectId / LocationId in the company database). Every query filters on them; a user never sees another company's data.</li>
     <li><strong>Branches</strong>: data entered in a branch belongs to that branch; access to branches is per member.</li>
@@ -1507,7 +1554,7 @@
 </section>
 
 <section id="changelog" data-app="General">
-  <h2>71. Change log</h2>
+  <h2>73. Change log</h2>
   <table>
     <tr><th>Date</th><th>Change</th></tr>
     <tr><td>2026-12-05</td><td>First version: every module, the platform console (with the old Platform Admin moved into it) and the rules.</td></tr>
@@ -1541,6 +1588,7 @@
     <tr><td>2026-12-07</td><td>Service Workflow: the minimum completion photos are now checked on every way a job is completed (Tickets and Assign screens too, before only the technician'''s work order) and for office logins as well. Set 0 to turn it off.</td></tr>
     <tr><td>2026-12-07</td><td>Tickets: the ticket window opened from the Tickets list has Add technician on the Technicians tab, to put another technician (Primary or Supporting) on the job. Complete in the ticket window also needs the minimum completion photos.</td></tr>
     <tr><td>2026-12-07</td><td>Platform: server keys and passwords are no longer kept in git (appsettings.Example.json lists them). The keys can be changed with tools/secrets/rotate-keys.js without signing anybody out; the API then writes the stored passwords again with the new key. Needs main script 45.</td></tr>
+    <tr><td>2026-12-08</td><td>Platform console: new screens Plans and prices (plans of each application with features and price history, features of an application, the price of an extra user) and Sales partners (partners with their sign-up links; Direct for self sign-ups). Every company gets the partner Direct. Each application starts with a Free plan. Nothing limits or bills a company yet. Needs main script 46.</td></tr>
   </table>
 </section>
 

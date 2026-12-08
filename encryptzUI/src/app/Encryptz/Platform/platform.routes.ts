@@ -46,6 +46,18 @@ export const PLATFORM_ROUTES: Routes = [
         title: 'Platform administration',
       },
       {
+        path: 'plans',
+        loadComponent: () => import('./plans/platform-plans').then(m => m.PlatformPlansComponent),
+        canActivate: [platformPermissionGuard('plans.manage')],
+        title: 'Plans and prices',
+      },
+      {
+        path: 'partners',
+        loadComponent: () => import('./partners/platform-partners').then(m => m.PlatformPartnersComponent),
+        canActivate: [platformPermissionGuard('partners.manage')],
+        title: 'Sales partners',
+      },
+      {
         // the system workflow and the database schema (docs/ in git), for every platform user
         path: 'docs',
         loadComponent: () => import('./docs/platform-docs').then(m => m.PlatformDocsComponent),

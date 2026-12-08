@@ -29,7 +29,7 @@ const admin = (section: PlatformTab, label: string, icon: string, group: string,
   permission: SECTION_PERMISSION[section], group, about,
 });
 
-/** Sections of the console, in the order of the sidebar. Later phases add plans, partners and the rest here. */
+/** Sections of the console, in the order of the sidebar. Later phases add the rest here. */
 export const PLATFORM_NAV: NavItem[] = [
   { key: '/platform', path: '/platform', label: 'Overview', icon: 'space_dashboard', permission: null, group: '', exact: true },
 
@@ -41,6 +41,10 @@ export const PLATFORM_NAV: NavItem[] = [
 
   admin('applications', 'Applications', 'widgets', 'Catalogue', 'The catalogue of applications companies can use.'),
   admin('menus', 'Menus', 'menu_book', 'Catalogue', 'The menu tree of the company application.'),
+  { key: '/platform/plans', path: '/platform/plans', label: 'Plans and prices', icon: 'sell', permission: 'plans.manage', group: 'Catalogue',
+    about: 'The plans of each application, their features and prices, and the price of an extra user.' },
+  { key: '/platform/partners', path: '/platform/partners', label: 'Sales partners', icon: 'handshake', permission: 'partners.manage', group: 'Catalogue',
+    about: 'Partners who bring companies, and their sign-up links.' },
 
   admin('verification', 'Verification', 'verified', 'Content', 'Certificates, job postings and people waiting to be checked.'),
   admin('loginAds', 'Login ads', 'view_carousel', 'Content', 'The slides of the sign-in and register pages.'),

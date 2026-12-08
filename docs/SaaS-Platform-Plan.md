@@ -1,6 +1,6 @@
 # SaaS Platform Plan
 
-Status: Phase 1 done, Phase 2 in progress · 2026-12-07
+Status: Phases 1 and 2 done, Phase 3 next · 2026-12-08
 
 This plan turns Platform Admin into the foundation for many products, plans and tenants:
 a separate platform login, product plans with trials, user licenses, sales partners,
@@ -57,7 +57,7 @@ Default for every new subscription: one included user. More users need user lice
 
 **Database**
 - New scripts follow the existing style: numbered, re-runnable, a guard block at the top, `CREATE OR ALTER`, no `USE`.
-- Script numbers are taken in order when a phase is built (the numbers below were the plan; 42–45 went to Phase 1 and other work). Next: MainDB `46_…`, ProjectDB `53_…`.
+- Script numbers are taken in order when a phase is built (the numbers below were the plan; 42–45 went to Phase 1 and other work). Next: MainDB `47_…`, ProjectDB `53_…`.
 - Business dates (trial end, expiry) are `DATE`. Timestamps follow the current convention (IST via `DATEADD(MINUTE, 330, GETUTCDATE())`).
 - History tables are append-only. Prices and invoices are never edited once used; a new row replaces them.
 - `ROWVERSION` on master rows that two platform users may edit at once (plans, scripts, partners).
@@ -152,6 +152,12 @@ Plan names and the number of plans are data. The starting set per product: Free,
 ### API and UI
 - Products → Plans editor (features, prices with history), User License Price, Sales Partners master (list, add, edit, deactivate, copy referral link).
 - Permissions: `plans.manage`, `partners.manage`.
+
+### Status (2026-12-08): built
+- MainDB 46: plans, prices with history, features, user license price, sales partners (Direct seeded), `Companies.PartnerId` (NOT NULL, default Direct through `fn_SalesPartner_DirectId`, so the existing inserts need no change), `CompanyPartnerHistory`. Every save writes its audit row in its own transaction; plans and partners carry a row version.
+- Seed: a Free plan (1 user, ads, `MaxBranches` 1) and the feature `MaxBranches` for each commercial product.
+- Console: Plans and prices (`/platform/plans`, step-up on every change) and Sales partners (`/platform/partners`, copy referral link `/register?ref=CODE`).
+- Left for Phase 3: changing a company's partner (tenant detail; the history table is ready), reading `?ref=` at sign-up, and the paid plans and prices themselves (entered by the platform team).
 
 **Done when:** each released product has its plans set up, a Free plan exists for each, and partners can be maintained.
 
