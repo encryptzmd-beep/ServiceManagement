@@ -35,6 +35,8 @@ export interface PlatformCompany {
   provisionStatus?: string;
   provisionError?: string;
   databaseName?: string;
+  /** Active, Suspended, Deleting, Deleted, DeleteFailed (MainDB 57; missing before it). */
+  status?: string;
 }
 
 export interface PlatformProject {
@@ -97,6 +99,11 @@ export interface CompanyModule {
   /** false = "Coming soon": cannot be switched on. Missing on an API without the flag. */
   isReleased?: boolean;
   family?: string;
+  /** Unassigned (the switch decides) or Managed (the plans decide). Missing before MainDB 57. */
+  billingState?: string;
+  /** The plan the application is on ('' = none). */
+  planName?: string;
+  planState?: string;
 }
 
 /** An active member of a company, as the platform administrator sees them. */

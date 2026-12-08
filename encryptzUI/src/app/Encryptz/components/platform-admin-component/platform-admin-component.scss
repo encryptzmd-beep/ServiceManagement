@@ -399,3 +399,11 @@ code {
 // searchable company box of Branches and the access sections
 .pa-tenant-picker { width: 300px; max-width: 100%; }
 @media (max-width: 600px) { .pa-tenant-picker { width: 100%; } }
+
+/* the tenant list: the name opens the tenant page (plans, database, suspend, delete…) */
+.pa-tenant-link { font-weight: 600; color: #1b4a7a; text-decoration: none; }
+.pa-tenant-link:hover, .pa-tenant-link:focus-visible { text-decoration: underline; }
+.fx-action-btn.pa-danger { color: #d42b2b; border-color: #f0c4c4; }
+.fx-action-btn.pa-danger:hover { background: #fdf0f0; }
+.pa-link-btn { margin-left: 6px; padding: 0; border: 0; background: none; color: #1b4a7a; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.pa-plan { display: block; color: #1b4a7a; font-weight: 500; }

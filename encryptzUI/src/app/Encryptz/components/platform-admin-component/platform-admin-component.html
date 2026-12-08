@@ -120,7 +120,11 @@
         <tbody>
           @for (c of companies(); track c.companyId) {
             <tr>
-              <td><strong>{{ c.companyName }}</strong></td>
+              <td>
+                @if (canOpenTenant()) {
+                  <a class="pa-tenant-link" href="#" (click)="$event.preventDefault(); openTenant(c)" [attr.aria-label]="'Open ' + c.companyName">{{ c.companyName }}</a>
+                } @else { <strong>{{ c.companyName }}</strong> }
+              </td>
               <td>{{ c.companyCode }}</td>
               <td>{{ c.city || '—' }}</td>
               <td>{{ c.phoneNumber || '—' }}</td>
@@ -131,7 +135,7 @@
                 @if (isPlatformAdmin() && c.databaseName) { <div class="pa-sub"><code>{{ c.databaseName }}</code></div> }
                 @if (isPlatformAdmin() && c.provisionStatus === 'Failed' && c.provisionError) { <div class="pa-sub pa-warn">{{ c.provisionError }}</div> }
               </td>
-              <td><span class="pa-status" [class.off]="!c.isActive">{{ c.isActive ? 'Active' : 'Inactive' }}</span></td>
+              <td><span class="pa-status" [class.off]="!c.isActive || (c.status && c.status !== 'Active')">{{ companyStatus(c) }}</span></td>
               <td class="pa-actions">
                 @if (isPlatformAdmin() && canRetry(c)) {
                   <button class="fx-action-btn" (click)="retryCompany(c)" [attr.aria-label]="'Retry set-up of ' + c.companyName" [disabled]="retryingCompany() !== null">{{ retryingCompany() === c.companyId ? 'Retrying…' : 'Retry' }}</button>
@@ -139,8 +143,16 @@
                 @if (isPlatformAdmin()) {
                   <button class="fx-action-btn" (click)="openAdministrators(c)" [attr.aria-label]="'Administrators of ' + c.companyName">Administrators</button>
                 }
-                <button class="fx-action-btn" (click)="openModules(c)">Modules</button>
-                <button class="fx-action-btn" (click)="editCompany(c)">Edit</button>
+                @if (canOpenTenant()) {
+                  <button class="fx-action-btn" (click)="openTenant(c)" [attr.aria-label]="'Open ' + c.companyName + ': plans, database, suspend, delete, support access'">Open</button>
+                }
+                @if (!isGone(c)) {
+                  <button class="fx-action-btn" (click)="openModules(c)">Modules</button>
+                  <button class="fx-action-btn" (click)="editCompany(c)">Edit</button>
+                }
+                @if (canDeleteTenant() && c.status !== 'Deleted') {
+                  <button class="fx-action-btn pa-danger" (click)="openTenant(c, 'delete')" [attr.aria-label]="'Delete ' + c.companyName">{{ c.status === 'Deleting' ? 'Deleting…' : 'Delete' }}</button>
+                }
               </td>
             </tr>
           } @empty {
@@ -532,15 +544,25 @@
       <div class="modal-body">
         @if (!isPlatformAdmin()) {
           <div class="form-note">Modules are part of the company's subscription. Contact the platform administrator to change them.</div>
+        } @else if (plansDecide()) {
+          <div class="form-note">This tenant is on plans: an application is added or taken away with its plan, on the tenant page.
+            @if (canOpenTenant()) { <button type="button" class="pa-link-btn" (click)="openTenant(mc)">Open {{ mc.companyName }}</button> }
+          </div>
+        } @else if (companyModules().length && canOpenTenant()) {
+          <div class="form-note">This tenant has no plans yet: an application switched on here is not billed.
+            <button type="button" class="pa-link-btn" (click)="openTenant(mc)">Give it plans</button>
+          </div>
         }
         @for (m of companyModules(); track m.moduleKey) {
           <label class="pa-module-row">
             <input type="checkbox" [checked]="m.isEnabled"
-                   [disabled]="!isPlatformAdmin() || switching().has(m.moduleKey) || (m.isReleased === false && !m.isEnabled)"
+                   [disabled]="!isPlatformAdmin() || plansDecide() || switching().has(m.moduleKey) || (m.isReleased === false && !m.isEnabled)"
                    (change)="toggleCompanyModule(m, $event)" />
             <span class="pa-module-text">
               <strong>{{ m.moduleName }} @if (m.isReleased === false) { <span class="soon-badge">Coming soon</span> }</strong>
               <small>{{ m.description }}</small>
+              @if (m.planName) { <small class="pa-plan">Plan: {{ m.planName }}@if (m.planState) { · {{ m.planState }} }</small> }
+              @else if (plansDecide()) { <small class="pa-plan">No plan</small> }
             </span>
             <span class="pa-status" [class.off]="!m.isEnabled">{{ m.isEnabled ? 'On · ' + m.userCount + (m.userCount === 1 ? ' user' : ' users') : 'Off' }}</span>
           </label>

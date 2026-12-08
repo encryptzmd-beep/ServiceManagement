@@ -34,6 +34,12 @@ import { EscapeClose } from '../shared/escape-close';
 
 type Tab = PlatformTab;
 
+const STATUS_LABEL: Record<string, string> = { Suspended: 'Suspended', Deleting: 'Being deleted', Deleted: 'Deleted', DeleteFailed: 'Delete failed' };
+/** The status shown in the tenant list: what the tenant is going through, else Active or Inactive. */
+export function companyStatusLabel(c: { isActive: boolean; status?: string }): string {
+  return (c.status && STATUS_LABEL[c.status]) || (c.isActive ? 'Active' : 'Inactive');
+}
+
 /** What each section is, as the platform console shows it above the section. */
 const SECTION_TEXT: Partial<Record<Tab, { title: string; help: string }>> = {
   companies: { title: 'Tenants', help: 'Every company on the platform, its database set-up and whether it is active.' },
@@ -74,6 +80,19 @@ export class PlatformAdminComponent implements OnInit {
   private router = inject(Router);
 
   isPlatformAdmin = computed(() => this.ctx.isPlatformAdmin());
+  /** The console's own tenant page (plans, database, suspend, delete, support access…) can be opened. */
+  canOpenTenant(): boolean { return this.console && this.ctx.can('tenants.view'); }
+  canDeleteTenant(): boolean { return this.canOpenTenant() && this.ctx.can('tenants.delete'); }
+  /** The tenant page; with action 'delete' it opens its delete box (code typed, backup first). */
+  openTenant(company: PlatformCompany, action?: 'delete'): void {
+    this.router.navigate(['/platform/tenants', company.companyId], action ? { queryParams: { action } } : {});
+  }
+  /** Active / Inactive, or what the tenant is going through (suspended, being deleted…). */
+  companyStatus(c: PlatformCompany): string { return companyStatusLabel(c); }
+  /** Being deleted or deleted: nothing of it can be changed here. */
+  isGone(c: PlatformCompany): boolean { return c.status === 'Deleting' || c.status === 'Deleted'; }
+  /** A tenant on plans: its plans decide its applications (the tenant page), not the switch. */
+  readonly plansDecide = computed(() => this.companyModules().some(m => m.billingState === 'Managed'));
 
   /** Title and line under it of the open section, in the platform console (one section per menu item). */
   sectionTitle = computed(() => SECTION_TEXT[this.tab()]?.title ?? 'Platform Admin');
@@ -712,7 +731,7 @@ export class PlatformAdminComponent implements OnInit {
   /** Which modules a company has is a platform decision: others see the list read-only. */
   toggleCompanyModule(module: CompanyModule, event?: Event): void {
     const company = this.modulesCompany();
-    if (!company || !this.isPlatformAdmin()) { this.redraw(event, module.isEnabled); return; }
+    if (!company || !this.isPlatformAdmin() || this.plansDecide()) { this.redraw(event, module.isEnabled); return; }
 
     if (this.switching().has(module.moduleKey)) { this.redraw(event, module.isEnabled); return; }
 

@@ -87,8 +87,12 @@ export class PlatformTenantComponent implements OnInit {
     return i.length > 0 && !i.some(x => x.inviteState === 'Accepted');
   });
 
+  /** Opened from Delete in the tenant list. */
+  private askDelete = false;
+
   ngOnInit(): void {
     this.companyId.set(Number(this.route.snapshot.paramMap.get('id')) || 0);
+    this.askDelete = this.route.snapshot.queryParamMap.get('action') === 'delete';
     this.load();
     this.api.tenantOptions().subscribe({ next: res => { if (res.success) this.options.set(res.data ?? null); } });
   }
@@ -104,7 +108,13 @@ export class PlatformTenantComponent implements OnInit {
       error: err => this.error.set(apiMessage(err, 'Could not load the tenant.')),
     });
     this.api.tenantOperations(this.companyId()).subscribe({ next: res => { if (res.success) this.ops.set(res.data ?? null); } });
-    this.api.tenantDelete(this.companyId()).subscribe({ next: res => { if (res.success) this.deletion.set(res.data ?? null); } });
+    this.api.tenantDelete(this.companyId()).subscribe({ next: res => {
+      if (!res.success) return;
+      this.deletion.set(res.data ?? null);
+      // Delete in the tenant list opens this page with ?action=delete: the same box, once
+      if (this.askDelete && res.data && this.canDelete() && !res.data.blocked && !['Deleting', 'Deleted'].includes(res.data.status)) this.openDelete();
+      this.askDelete = false;
+    } });
     if (this.canInvoices()) {
       this.api.invoices({ companyId: this.companyId(), take: 20 }).subscribe({ next: res => { if (res.success) this.invoices.set(res.data ?? []); } });
     }
