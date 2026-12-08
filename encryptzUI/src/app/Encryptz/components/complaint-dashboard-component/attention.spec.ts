@@ -29,8 +29,8 @@ describe('dashboard attention', () => {
     expect(ATTENTION_KEYS).toEqual(['sla', 'new', 'hold', 'spare', 'schedules']);
   });
 
-  it('splits New and In Progress into service and installation tickets', () => {
-    expect(SPLIT_KEYS).toEqual(['new', 'inprogress']);
+  it('splits Total, New, In Progress and Work Completed into service and installation tickets', () => {
+    expect(SPLIT_KEYS).toEqual(['total', 'new', 'inprogress', 'workcompleted']);
     expect(jobSplit({ installationCount: 2, serviceCount: 4 })).toEqual({ service: 4, installation: 2 });
     expect(jobSplit({ installationCount: 0, serviceCount: 0 })).toEqual({ service: 0, installation: 0 });
     // a company database without script 34 sends no counts: no split line

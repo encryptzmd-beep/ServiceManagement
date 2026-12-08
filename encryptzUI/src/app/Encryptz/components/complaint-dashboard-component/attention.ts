@@ -41,7 +41,7 @@ export function jobSplit(page: { installationCount?: number | null; serviceCount
 }
 
 /** The tiles whose number is split into service and installation. */
-export const SPLIT_KEYS = ['new', 'inprogress'];
+export const SPLIT_KEYS = ['total', 'new', 'inprogress', 'workcompleted'];
 
 /** The KPI tiles: every card that is not an attention item, in its own order. */
 export function kpiCards<C extends DashboardCard>(cards: C[]): C[] {

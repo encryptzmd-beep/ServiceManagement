@@ -22,7 +22,7 @@ import { activeOnly } from '../shared/active-technicians';
 interface TileConfig {
   key: string; label: string; statusId?: number; isSpare?: boolean;
   isSLA?: boolean; isWarranty?: boolean; isScheduled?: boolean; isActiveAssign?: boolean;
-  /** Only service or only installation tickets of the tile (New and In Progress) */
+  /** Only service or only installation tickets of the tile (Total, New, In Progress, Work Completed) */
   jobType?: TicketJobType;
 }
 
@@ -147,7 +147,7 @@ private _scrollTileTop(): void {
   });
 
   realCounts = signal<Record<string, number>>({});
-  /** New and In Progress split into service and installation tickets. */
+  /** Total, New, In Progress and Work Completed split into service and installation tickets. */
   realSplit = signal<Record<string, JobSplit>>({});
 
   // Status tile -> status NAME in the tenant database. The ids are looked up at load
@@ -483,7 +483,7 @@ get pagedItems(): any[] {
   /** The service / installation split shown under a tile, if it has one. */
   splitOf(card: { key: string }): JobSplit | undefined { return this.realSplit()[card.key]; }
 
-  /** The service / installation split of the open tile, when it has one (New, In Progress). */
+  /** The service / installation split of the open tile, when it has one (Total, New, In Progress, Work Completed). */
   tileSplit = computed(() => { const t = this.activeTile(); return t ? this.realSplit()[t.key] : undefined; });
 
   /** Shows only service or only installation tickets in the open list; null shows both. */
