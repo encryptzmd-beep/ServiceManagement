@@ -26,12 +26,23 @@ describe('support tab (MainDB 55)', () => {
     expect(localStorage.getItem('encryptz_token')).toBe('own-token');
   });
 
-  it('ends without a trace and the tab is an ordinary one again', () => {
+  it('ends without a trace and stays apart, so a late refusal never signs the other tabs out', () => {
+    localStorage.setItem('encryptz_token', 'own-token');
+    localStorage.setItem('encryptz_user', JSON.stringify({ userId: 4 }));
     tabSession.beginSupport();
     tabSession.setItem('encryptz_token', 'support-token');
     tabSession.endSupport();
-    expect(tabSession.isSupport()).toBe(false);
     expect(sessionStorage.getItem('encryptz_token')).toBeNull();
-    expect(localStorage.getItem('encryptz_token')).toBeNull();
+
+    // a second request of the ended tab answered 401: the sign-out still stays in this tab
+    expect(tabSession.isSupport()).toBe(true);
+    tabSession.removeItem('encryptz_token');
+    tabSession.removeItem('encryptz_user');
+    expect(localStorage.getItem('encryptz_token')).toBe('own-token');
+    tabSession.start();
+    expect(tabSession.getItem('encryptz_token')).toBeNull();            // it does not take the shared session either
+
+    tabSession.beginSupport();                                          // a new code in the same tab works again
+    expect(tabSession.isSupport()).toBe(true);
   });
 });

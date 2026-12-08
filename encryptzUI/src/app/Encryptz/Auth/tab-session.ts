@@ -8,7 +8,9 @@ const isTabKey = (key: string) => TAB_KEYS.includes(key);
 
 /** Marks a support tab (MainDB 55): its session lives in this tab only and never reaches the others. */
 const SUPPORT_FLAG = 'encryptz_support';
-const inSupportTab = () => sessionStorage.getItem(SUPPORT_FLAG) === '1';
+// '1' while it works, 'ended' after: an ended support tab stays apart, so a late answer of one of its
+// requests can never sign the other tabs out (it ends at the 'Support session ended' page)
+const inSupportTab = () => { const v = sessionStorage.getItem(SUPPORT_FLAG); return v === '1' || v === 'ended'; };
 
 const userIdOf = (json: string | null): unknown => {
   try { return json ? JSON.parse(json)?.userId ?? null : null; } catch { return null; }
@@ -62,11 +64,11 @@ export const tabSession = {
     sessionStorage.setItem(SUPPORT_FLAG, '1');
   },
 
-  /** Ends the support tab: its session is gone; the shared session of the other tabs was never touched. */
+  /** Ends the support tab: its session is gone, the tab stays apart (closing it ends it); the other tabs were never touched. */
   endSupport(): void {
     this.forgetTab();
     sessionStorage.removeItem('temp_login');
-    sessionStorage.removeItem(SUPPORT_FLAG);
+    sessionStorage.setItem(SUPPORT_FLAG, 'ended');
   },
 
   userIdOf,
