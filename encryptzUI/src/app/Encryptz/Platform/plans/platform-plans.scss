@@ -1,0 +1,327 @@
+@use '../console' as c;
+
+:host { display: block; }
+
+.pp { max-width: 1200px; color: c.$ink; }
+.pp-head { @include c.page-head; }
+
+.pp-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid c.$line;
+
+  button {
+    padding: 10px 14px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    color: c.$muted;
+    cursor: pointer;
+
+    &.on { color: c.$navy; border-bottom-color: c.$navy; font-weight: 600; }
+    &:focus-visible { outline: 2px solid c.$navy; outline-offset: -2px; }
+  }
+}
+
+.pp-products {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.pp-product-select { min-width: 260px; }
+
+.pp-field { @include c.field; }
+.pp-field > span:first-child { font-size: 13px; font-weight: 600; color: c.$label; }
+.pp-opt { font-weight: 400; color: c.$muted; }
+
+.pp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.pp-card {
+  @include c.card;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+
+  > header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    flex-wrap: wrap;
+
+    h2 { margin: 0; font-size: 16px; font-weight: 600; }
+  }
+
+  > footer { display: flex; gap: 6px; margin-top: auto; padding-top: 4px; }
+  &.pp-off { opacity: 0.7; }
+}
+
+.pp-code { font-size: 12px; color: c.$faint; letter-spacing: 0.03em; }
+.pp-desc { margin: 0; font-size: 13px; color: c.$muted; line-height: 1.45; }
+
+.pp-badges { display: flex; gap: 4px; flex-wrap: wrap; }
+.pp-badge { @include c.badge; background: c.$bg; color: c.$muted; border: 1px solid c.$line; }
+.pp-free { background: c.$green-tint; color: c.$green; border-color: c.$green-line; }
+.pp-trial { background: c.$tint; color: c.$navy; border-color: #cddcec; }
+.pp-inactive { background: c.$red-tint; color: c.$red; border-color: c.$red-line; }
+
+.pp-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 12px;
+  margin: 0;
+
+  div { display: flex; flex-direction: column; min-width: 0; }
+  dt { font-size: 11.5px; color: c.$faint; }
+  dd { margin: 0; font-size: 13.5px; font-weight: 600; }
+}
+
+.pp-prices {
+  list-style: none;
+  margin: 0;
+  padding: 8px 0 0;
+  border-top: 1px solid c.$line;
+
+  li {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 4px 0;
+    font-size: 13.5px;
+
+    > span:first-child { min-width: 86px; color: c.$muted; }
+    strong { font-weight: 600; }
+    small { font-weight: 400; color: c.$faint; }
+    em { font-style: normal; font-weight: 400; color: c.$faint; }
+  }
+}
+
+.pp-next { font-size: 12px; color: c.$amber; }
+
+.pp-features {
+  @include c.card;
+  padding: 16px;
+
+  > header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+
+    h2 { margin: 0; font-size: 15px; font-weight: 600; }
+    p { margin: 2px 0 0; font-size: 12.5px; color: c.$muted; }
+  }
+}
+
+.pp-feature-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 8px 0;
+    border-top: 1px solid c.$line;
+
+    &.pp-off { opacity: 0.65; }
+    .pp-btn { margin-left: auto; }
+  }
+}
+
+.pp-feature-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+
+  strong { font-size: 14px; }
+  code { font-size: 12px; color: c.$faint; }
+}
+
+.pp-license { @include c.card; padding: 16px; max-width: 720px; }
+.pp-license-prices li { padding: 8px 0; border-top: 1px solid c.$line; .pp-btn { margin-left: auto; } }
+.pp-license-prices li:first-child { border-top: 0; }
+
+.pp-note { @include c.notice('navy'); margin: 0 0 12px; }
+
+.pp-btn { @include c.button; min-height: 34px; padding: 6px 12px; font-size: 13px; }
+.pp-primary { @include c.primary; }
+.pp-add { @include c.accent; }
+.pp-danger { color: c.$red; }
+.pp-muted { margin: 0; font-size: 13.5px; color: c.$muted; }
+.pp-error { @include c.notice('red'); margin: 0; }
+
+.pp-link {
+  margin-left: 6px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: c.$navy;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+// ── side panels ──────────────────────────────────────────────
+
+.pp-backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(15, 27, 61, 0.4); }
+
+.pp-panel {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 41;
+  width: min(520px, 100vw);
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-left: 1px solid c.$line;
+  box-shadow: -10px 0 30px rgba(15, 40, 90, 0.14);
+
+  > header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 16px 20px;
+    border-bottom: 1px solid c.$line;
+
+    h2 { margin: 0; font-size: 17px; font-weight: 600; }
+  }
+
+  form {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px 20px 0;
+    overflow-y: auto;
+  }
+
+  footer {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: auto -20px 0;
+    padding: 12px 20px;
+    background: #fff;
+    border-top: 1px solid c.$line;
+
+    > div { display: flex; gap: 8px; margin-left: auto; }
+  }
+}
+
+.pp-icon {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: c.$muted;
+  cursor: pointer;
+
+  &:hover { background: c.$bg; color: c.$ink; }
+}
+
+.pp-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: end; }
+.pp-row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+
+.pp-checks { display: flex; flex-direction: column; gap: 10px; }
+
+.pp-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  color: c.$muted;
+  cursor: pointer;
+
+  input { margin-top: 3px; width: 16px; height: 16px; accent-color: c.$navy; flex: none; }
+  strong { display: block; color: c.$ink; font-size: 14px; }
+}
+
+.pp-check-inline { align-items: center; min-height: 40px; input { margin-top: 0; } }
+.pp-indent { margin-left: 26px; max-width: 160px; }
+
+.pp-feature-values {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid c.$line;
+  border-radius: 10px;
+  background: #fcfdfe;
+
+  legend { padding: 0 4px; font-size: 13px; font-weight: 600; color: c.$label; }
+}
+
+.pp-limit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  > label { font-size: 13px; color: c.$muted; strong { color: c.$ink; font-size: 14px; } }
+  > div { display: flex; align-items: center; gap: 12px; }
+
+  input[type='number'] {
+    width: 120px;
+    min-height: 38px;
+    padding: 6px 10px;
+    border: 1px solid c.$field-line;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 14px;
+
+    &:disabled { background: c.$bg; }
+  }
+}
+
+.pp-nolimit { display: flex; align-items: center; gap: 6px; font-size: 13px; color: c.$muted; input { accent-color: c.$navy; } }
+
+.pp-history {
+  h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: c.$label; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-weight: 600; color: c.$faint; padding: 6px 4px; border-bottom: 1px solid c.$line; }
+  td { padding: 6px 4px; border-bottom: 1px solid c.$line; }
+  tr.pp-current td { font-weight: 600; color: c.$navy; }
+}
+
+@media (max-width: 760px) {
+  .pp-products { align-items: stretch; }
+  .pp-product-select { min-width: 0; flex: 1 1 100%; }
+  .pp-add { width: 100%; }
+  .pp-grid { grid-template-columns: 1fr; }
+  .pp-row3 { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 420px) {
+  .pp-row2, .pp-row3 { grid-template-columns: 1fr; }
+}

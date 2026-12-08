@@ -2,6 +2,8 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiResult, PLATFORM_API } from './platform-session';
+import type { SupportAccessView, SupportTicketDetail } from '../Services/company-support-service';
+import type { ConnectionTestResult, PlatformProject } from '../Services/platform-service';
 
 export interface PlatformUser {
   platformUserId: number;
@@ -108,9 +110,756 @@ export class PlatformConsoleApi {
     if (query.to) params = params.set('to', query.to);
     return this.http.get<ApiResult<PlatformAuditRow[]>>(`${PLATFORM_API}/audit`, { params });
   }
+
+  // ── Plans and prices, sales partners (Phase 2) ────────────────────
+
+  catalogue(): Observable<ApiResult<CataloguePage>> {
+    return this.http.get<ApiResult<CataloguePage>>(`${PLATFORM_API}/catalogue`);
+  }
+
+  /** Needs the step-up code, like every plan and price change. */
+  savePlan(plan: SavePlan): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/catalogue/plans/save`, plan);
+  }
+
+  setPlanPrice(price: SetPrice): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/catalogue/plans/price`, price);
+  }
+
+  saveFeature(feature: SaveFeature): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/catalogue/features/save`, feature);
+  }
+
+  licensePrices(): Observable<ApiResult<PriceRow[]>> {
+    return this.http.get<ApiResult<PriceRow[]>>(`${PLATFORM_API}/catalogue/license-prices`);
+  }
+
+  setLicensePrice(price: SetPrice): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/catalogue/license-prices/set`, price);
+  }
+
+  partners(search: string, includeInactive: boolean): Observable<ApiResult<SalesPartner[]>> {
+    let params = new HttpParams().set('includeInactive', String(includeInactive));
+    if (search.trim()) params = params.set('search', search.trim());
+    return this.http.get<ApiResult<SalesPartner[]>>(`${PLATFORM_API}/partners`, { params });
+  }
+
+  savePartner(partner: SaveSalesPartner): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/partners/save`, partner);
+  }
+
+  // ── Tenants: plans, licenses, partner, Create Tenant; feature flags (Phase 3) ──
+
+  tenants(query: TenantQuery): Observable<ApiResult<TenantRow[]>> {
+    let params = new HttpParams().set('take', String(query.take ?? 50));
+    if (query.search) params = params.set('search', query.search);
+    if (query.billingState) params = params.set('billingState', query.billingState);
+    if (query.partnerId) params = params.set('partnerId', String(query.partnerId));
+    if (query.afterId) params = params.set('afterId', String(query.afterId));
+    return this.http.get<ApiResult<TenantRow[]>>(`${PLATFORM_API}/tenants`, { params });
+  }
+
+  tenantOptions(): Observable<ApiResult<TenantOptions>> {
+    return this.http.get<ApiResult<TenantOptions>>(`${PLATFORM_API}/tenants/options`);
+  }
+
+  tenant(companyId: number): Observable<ApiResult<TenantDetail>> {
+    return this.http.get<ApiResult<TenantDetail>>(`${PLATFORM_API}/tenants/${companyId}`);
+  }
+
+  setSubscription(companyId: number, body: SetSubscription): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/tenants/${companyId}/subscriptions/set`, body);
+  }
+
+  cancelSubscription(companyId: number, body: { subscriptionId: number; reason: string; rowVer: string }): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/tenants/${companyId}/subscriptions/cancel`, body);
+  }
+
+  setLicenses(companyId: number, body: SetLicenses): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/tenants/${companyId}/licenses/set`, body);
+  }
+
+  setBillingState(companyId: number, body: { billingState: BillingState; reason: string }): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/tenants/${companyId}/billing-state`, body);
+  }
+
+  setTenantPartner(companyId: number, body: { partnerId: number; reason: string }): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/tenants/${companyId}/partner`, body);
+  }
+
+  createTenant(body: CreateTenant): Observable<ApiResult<CreateTenantResult>> {
+    return this.http.post<ApiResult<CreateTenantResult>>(`${PLATFORM_API}/tenants/create`, body);
+  }
+
+  renewOwnerInvite(companyId: number): Observable<ApiResult<string>> {
+    return this.http.post<ApiResult<string>>(`${PLATFORM_API}/tenants/${companyId}/owner-invite`, {});
+  }
+
+  flags(): Observable<ApiResult<FeatureFlagsPage>> {
+    return this.http.get<ApiResult<FeatureFlagsPage>>(`${PLATFORM_API}/flags`);
+  }
+
+  saveFlag(body: SaveFeatureFlag): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/flags/save`, body);
+  }
+
+  setCompanyFlag(body: { companyId: number; flagKey: string; isOn: boolean | null }): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/flags/company`, body);
+  }
+
+  // ── Operations and billing (Phase 4) ──
+
+  dashboard(filter: DashboardFilter): Observable<ApiResult<DashboardTiles>> {
+    return this.http.get<ApiResult<DashboardTiles>>(`${PLATFORM_API}/operations/dashboard`, { params: filterParams(filter) });
+  }
+
+  dashboardList(tile: DashboardTile, filter: DashboardFilter): Observable<ApiResult<DashboardRow[]>> {
+    return this.http.get<ApiResult<DashboardRow[]>>(`${PLATFORM_API}/operations/dashboard/list`, { params: filterParams(filter).set('tile', tile) });
+  }
+
+  upgradeRequests(status: UpgradeStatus | ''): Observable<ApiResult<UpgradeRequest[]>> {
+    return this.http.get<ApiResult<UpgradeRequest[]>>(`${PLATFORM_API}/operations/upgrade-requests`, { params: { status } });
+  }
+
+  closeUpgradeRequest(id: number, body: { status: 'Done' | 'Declined'; note: string }): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/operations/upgrade-requests/${id}/close`, body);
+  }
+
+  tenantOperations(companyId: number): Observable<ApiResult<TenantOperations>> {
+    return this.http.get<ApiResult<TenantOperations>>(`${PLATFORM_API}/tenants/${companyId}/operations`);
+  }
+
+  extendSubscription(companyId: number, body: ExtendSubscription): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/tenants/${companyId}/subscriptions/extend`, body);
+  }
+
+  setTenantStatus(companyId: number, body: { suspend: boolean; reason: string }): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/tenants/${companyId}/status`, body);
+  }
+
+  invoices(query: InvoiceQuery): Observable<ApiResult<InvoiceRow[]>> {
+    let params = new HttpParams().set('take', String(query.take ?? 50));
+    for (const key of ['companyId', 'partnerId', 'from', 'to', 'search', 'afterId'] as const) {
+      const value = query[key];
+      if (value !== null && value !== undefined && value !== '') params = params.set(key, String(value));
+    }
+    return this.http.get<ApiResult<InvoiceRow[]>>(`${PLATFORM_API}/billing/invoices`, { params });
+  }
+
+  invoice(invoiceId: number): Observable<ApiResult<Invoice>> {
+    return this.http.get<ApiResult<Invoice>>(`${PLATFORM_API}/billing/invoices/${invoiceId}`);
+  }
+
+  recordPayment(body: RecordPayment): Observable<ApiResult<RecordPaymentResult>> {
+    return this.http.post<ApiResult<RecordPaymentResult>>(`${PLATFORM_API}/billing/payments`, body);
+  }
+
+  billingProfile(): Observable<ApiResult<BillingProfile>> {
+    return this.http.get<ApiResult<BillingProfile>>(`${PLATFORM_API}/billing/profile`);
+  }
+
+  saveBillingProfile(body: BillingProfile): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/billing/profile`, body);
+  }
+
+  // ── Company database scripts (Phase 5) ──
+
+  dbScripts(): Observable<ApiResult<DbScriptRow[]>> {
+    return this.http.get<ApiResult<DbScriptRow[]>>(`${PLATFORM_API}/scripts`);
+  }
+
+  dbScriptFiles(): Observable<ApiResult<ShippedDbScript[]>> {
+    return this.http.get<ApiResult<ShippedDbScript[]>>(`${PLATFORM_API}/scripts/files`);
+  }
+
+  dbScriptNextNumber(): Observable<ApiResult<number>> {
+    return this.http.get<ApiResult<number>>(`${PLATFORM_API}/scripts/next-number`);
+  }
+
+  importDbScripts(): Observable<ApiResult<ImportDbScriptsResult>> {
+    return this.http.post<ApiResult<ImportDbScriptsResult>>(`${PLATFORM_API}/scripts/import`, {});
+  }
+
+  dbScript(scriptId: number): Observable<ApiResult<DbScriptDetail>> {
+    return this.http.get<ApiResult<DbScriptDetail>>(`${PLATFORM_API}/scripts/${scriptId}`);
+  }
+
+  saveDbScript(body: SaveDbScript): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/scripts`, body);
+  }
+
+  deleteDbScript(scriptId: number, rowVer: string): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/scripts/${scriptId}/delete`, { rowVer });
+  }
+
+  testDbScript(scriptId: number, companyId: number): Observable<ApiResult<DbScriptRunStarted>> {
+    return this.http.post<ApiResult<DbScriptRunStarted>>(`${PLATFORM_API}/scripts/${scriptId}/test`, { mode: 'Test', companyIds: [companyId], stopOnFailure: true });
+  }
+
+  publishDbScript(scriptId: number, rowVer: string): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/scripts/${scriptId}/publish`, { rowVer });
+  }
+
+  retireDbScript(scriptId: number, reason: string): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/scripts/${scriptId}/retire`, { reason });
+  }
+
+  dbScriptTargets(scriptId: number, query: DbScriptTargetQuery): Observable<ApiResult<DbScriptTarget[]>> {
+    let params = new HttpParams();
+    for (const key of ['partnerId', 'moduleId', 'planId', 'search', 'onlyPending', 'onlyTest'] as const) {
+      const value = query[key];
+      if (value !== null && value !== undefined && value !== '' && value !== false) params = params.set(key, String(value));
+    }
+    return this.http.get<ApiResult<DbScriptTarget[]>>(`${PLATFORM_API}/scripts/${scriptId}/targets`, { params });
+  }
+
+  startDbScriptRun(scriptId: number, body: CreateDbScriptRun): Observable<ApiResult<DbScriptRunStarted>> {
+    return this.http.post<ApiResult<DbScriptRunStarted>>(`${PLATFORM_API}/scripts/${scriptId}/runs`, body);
+  }
+
+  dbScriptRun(runId: number): Observable<ApiResult<DbScriptRunDetail>> {
+    return this.http.get<ApiResult<DbScriptRunDetail>>(`${PLATFORM_API}/scripts/runs/${runId}`);
+  }
+
+  stopDbScriptRun(runId: number): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/scripts/runs/${runId}/stop`, {});
+  }
+
+  setTestDatabase(companyId: number, isTest: boolean): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/scripts/test-databases/${companyId}`, { isTest });
+  }
+
+  // ── Delete, broadcasts, maintenance and ads (Phase 6) ──
+
+  tenantDelete(companyId: number): Observable<ApiResult<TenantDeleteInfo>> {
+    return this.http.get<ApiResult<TenantDeleteInfo>>(`${PLATFORM_API}/tenants/${companyId}/delete`);
+  }
+
+  requestTenantDelete(companyId: number, body: { confirmCode: string; reason: string }): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/tenants/${companyId}/delete`, body);
+  }
+
+  /** A tenant whose database is not on its server: Deleted at once, nothing dropped (MainDB 58). */
+  removeTenant(companyId: number, body: { confirmCode: string; reason: string }): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/tenants/${companyId}/remove`, body);
+  }
+
+  cancelTenantDelete(companyId: number, reason: string): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/tenants/${companyId}/delete/cancel`, { reason });
+  }
+
+  broadcasts(): Observable<ApiResult<BroadcastRow[]>> {
+    return this.http.get<ApiResult<BroadcastRow[]>>(`${PLATFORM_API}/broadcasts`);
+  }
+
+  broadcast(broadcastId: number): Observable<ApiResult<BroadcastDetail>> {
+    return this.http.get<ApiResult<BroadcastDetail>>(`${PLATFORM_API}/broadcasts/${broadcastId}`);
+  }
+
+  saveBroadcast(body: SaveBroadcast): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/broadcasts`, body);
+  }
+
+  publishBroadcast(broadcastId: number, rowVer: string): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/broadcasts/${broadcastId}/publish`, { rowVer });
+  }
+
+  withdrawBroadcast(broadcastId: number): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/broadcasts/${broadcastId}/withdraw`, {});
+  }
+
+  deleteBroadcast(broadcastId: number): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/broadcasts/${broadcastId}/delete`, {});
+  }
+
+  maintenance(): Observable<ApiResult<MaintenanceInfo>> {
+    return this.http.get<ApiResult<MaintenanceInfo>>(`${PLATFORM_API}/maintenance`);
+  }
+
+  saveMaintenance(body: { mode: MaintenanceMode; scope: MaintenanceScope; message: string }): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/maintenance`, body);
+  }
+
+  setMaintenanceCompany(companyId: number, on: boolean): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/maintenance/companies/${companyId}`, { on });
+  }
+
+  tenantBackups(): Observable<ApiResult<TenantBackupRow[]>> {
+    return this.http.get<ApiResult<TenantBackupRow[]>>(`${PLATFORM_API}/maintenance/backups`);
+  }
+
+  saveBackupSettings(body: { folder: string; retentionDays: number }): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/maintenance/backups`, body);
+  }
+
+  ads(): Observable<ApiResult<AdsInfo>> {
+    return this.http.get<ApiResult<AdsInfo>>(`${PLATFORM_API}/ads`);
+  }
+
+  saveAds(frameUrl: string): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/ads`, { frameUrl });
+  }
+
+  // ── Errors and alerts (Phase 7) ──
+
+  errorSummary(days: 1 | 7): Observable<ApiResult<ApiErrorSummary>> {
+    return this.http.get<ApiResult<ApiErrorSummary>>(`${PLATFORM_API}/health/errors/summary`, { params: { days } });
+  }
+
+  errors(query: ApiErrorQuery): Observable<ApiResult<ApiErrorRow[]>> {
+    let params = new HttpParams();
+    for (const [key, value] of Object.entries(query)) {
+      if (value !== null && value !== undefined && value !== '') params = params.set(key, String(value));
+    }
+    return this.http.get<ApiResult<ApiErrorRow[]>>(`${PLATFORM_API}/health/errors`, { params });
+  }
+
+  alerts(all: boolean): Observable<ApiResult<PlatformAlert[]>> {
+    return this.http.get<ApiResult<PlatformAlert[]>>(`${PLATFORM_API}/health/alerts`, { params: { all } });
+  }
+
+  unreadAlerts(): Observable<ApiResult<AlertCount>> {
+    return this.http.get<ApiResult<AlertCount>>(`${PLATFORM_API}/health/alerts/unread`);
+  }
+
+  markAlertsRead(alertId: number | null): Observable<ApiResult<AlertCount>> {
+    return this.http.post<ApiResult<AlertCount>>(`${PLATFORM_API}/health/alerts/read`, { alertId });
+  }
+
+  resolveAlert(alertId: number, note: string): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/health/alerts/${alertId}/resolve`, { note });
+  }
+
+  // ── Tenant health and usage (Phase 7, MainDB 52) ──
+
+  tenantHealth(filter: 'All' | 'AtRisk', search: string): Observable<ApiResult<TenantHealthRow[]>> {
+    let params = new HttpParams().set('filter', filter);
+    if (search.trim()) params = params.set('search', search.trim());
+    return this.http.get<ApiResult<TenantHealthRow[]>>(`${PLATFORM_API}/tenant-health`, { params });
+  }
+
+  tenantUsage(companyId: number): Observable<ApiResult<TenantUsageDetail>> {
+    return this.http.get<ApiResult<TenantUsageDetail>>(`${PLATFORM_API}/tenant-health/${companyId}`);
+  }
+
+  // ── Scheduled backups and restore (Phase 7, MainDB 53) ──
+
+  backupSchedule(): Observable<ApiResult<BackupSchedule>> {
+    return this.http.get<ApiResult<BackupSchedule>>(`${PLATFORM_API}/backups/schedule`);
+  }
+
+  saveBackupSchedule(body: SaveBackupSchedule): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/backups/schedule`, body);
+  }
+
+  companyBackups(companyId: number): Observable<ApiResult<CompanyBackups>> {
+    return this.http.get<ApiResult<CompanyBackups>>(`${PLATFORM_API}/backups/companies/${companyId}`);
+  }
+
+  backUpNow(companyId: number): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/backups/companies/${companyId}/now`, {});
+  }
+
+  restoreBackup(companyId: number, tenantBackupId: number): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/backups/companies/${companyId}/restore`, { tenantBackupId });
+  }
+
+  swapRestore(restoreId: number, confirmCode: string): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/backups/restores/${restoreId}/swap`, { confirmCode });
+  }
+
+  discardRestore(restoreId: number): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/backups/restores/${restoreId}/discard`, {});
+  }
+
+  // ── Support tickets (Phase 7, MainDB 54; support.tickets) ──
+
+  supportQueue(q: { status: string; assigned: string; search: string; companyId?: number | null }): Observable<ApiResult<SupportQueue>> {
+    const params: Record<string, string> = { status: q.status, assigned: q.assigned, search: q.search };
+    if (q.companyId) params['companyId'] = String(q.companyId);
+    return this.http.get<ApiResult<SupportQueue>>(`${PLATFORM_API}/support`, { params });
+  }
+
+  supportUnread(): Observable<ApiResult<{ unread: number }>> {
+    return this.http.get<ApiResult<{ unread: number }>>(`${PLATFORM_API}/support/unread`);
+  }
+
+  supportAssignees(): Observable<ApiResult<SupportAssignee[]>> {
+    return this.http.get<ApiResult<SupportAssignee[]>>(`${PLATFORM_API}/support/assignees`);
+  }
+
+  supportTicket(ticketId: number): Observable<ApiResult<SupportTicketDetail>> {
+    return this.http.get<ApiResult<SupportTicketDetail>>(`${PLATFORM_API}/support/${ticketId}`);
+  }
+
+  supportReply(ticketId: number, body: string, isInternal: boolean, status: string, files: File[]): Observable<ApiResult<number>> {
+    const form = new FormData();
+    form.append('body', body);
+    form.append('isInternal', String(isInternal));
+    form.append('status', status);
+    files.forEach(x => form.append('files', x, x.name));
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/support/${ticketId}/reply`, form);
+  }
+
+  supportUpdate(ticketId: number, body: { status: string; priority: string; assignedTo: number | null }): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/support/${ticketId}`, body);
+  }
+
+  // ── Onboarding (Phase 7, MainDB 56) ──
+
+  onboardingTrials(partnerId: number | null): Observable<ApiResult<OnboardingTrialRow[]>> {
+    const params: Record<string, string> = partnerId ? { partnerId: String(partnerId) } : {};
+    return this.http.get<ApiResult<OnboardingTrialRow[]>>(`${PLATFORM_API}/onboarding/trials`, { params });
+  }
+
+  // ── The tenant's database (tenant page) ──
+
+  tenantDatabases(companyId: number): Observable<ApiResult<PlatformProject[]>> {
+    return this.http.get<ApiResult<PlatformProject[]>>(`${PLATFORM_API}/admin/projects`, { params: { companyId: String(companyId) } });
+  }
+
+  testTenantDatabase(form: PlatformProject): Observable<ApiResult<ConnectionTestResult>> {
+    return this.http.post<ApiResult<ConnectionTestResult>>(`${PLATFORM_API}/admin/projects/test-connection`, form);
+  }
+
+  /** tenants.database and the e-mailed code. */
+  saveTenantDatabase(form: PlatformProject): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/admin/projects/save`, form);
+  }
+
+  // ── Support access (Phase 7, MainDB 55) ──
+
+  supportAccess(companyId: number): Observable<ApiResult<SupportAccessView>> {
+    return this.http.get<ApiResult<SupportAccessView>>(`${PLATFORM_API}/support-access/${companyId}`);
+  }
+
+  /** A one-time code for a support tab (tenants.support and the e-mailed code). */
+  openSupportAccess(companyId: number): Observable<ApiResult<string>> {
+    return this.http.post<ApiResult<string>>(`${PLATFORM_API}/support-access/${companyId}/open`, {});
+  }
+
+  supportFile(fileId: number): Observable<Blob> {
+    return this.http.get(`${PLATFORM_API}/support/files/${fileId}`, { responseType: 'blob' });
+  }
+}
+
+function filterParams(filter: DashboardFilter): HttpParams {
+  let params = new HttpParams();
+  for (const key of ['partnerId', 'moduleId', 'planId'] as const) {
+    if (filter[key]) params = params.set(key, String(filter[key]));
+  }
+  return params;
+}
+
+// ── Operations and billing (MainDB 48) ───────────────────────────────
+
+export type DashboardTile = 'ActiveTenants' | 'TrialsEnding' | 'InGrace' | 'DroppedToFree' | 'DueThisMonth' | 'Unassigned'
+  | 'Suspended' | 'ProvisionFailed' | 'UpgradeRequests';
+
+export interface DashboardFilter { partnerId: number | null; moduleId: number | null; planId: number | null; }
+
+export interface DashboardTiles {
+  activeTenants: number; trialsEnding: number; inGrace: number; droppedToFree: number; dueThisMonth: number;
+  unassigned: number; suspended: number; provisionFailed: number; upgradeRequests: number; receivedThisMonth: number; today: string;
+}
+
+export interface DashboardRow {
+  companyId: number; companyName: string; companyCode: string; partnerName: string; moduleName: string | null; planName: string | null;
+  state: string; endsOn: string | null; detail: string | null;
+}
+
+export type UpgradeStatus = 'Open' | 'Done' | 'Declined';
+
+export interface UpgradeRequest {
+  upgradeRequestId: number; companyId: number; companyName: string; companyCode: string; partnerName: string;
+  kind: 'Plan' | 'Users'; moduleId: number | null; moduleName: string | null; wantedPlanId: number | null; wantedPlanName: string | null;
+  wantedUsers: number | null; note: string | null; requestedAt: string; requestedByName: string | null; requestedByEmail: string | null;
+  status: UpgradeStatus; closedAt: string | null; closeNote: string | null;
+}
+
+export interface TenantOperations {
+  billing: {
+    companyId: number; status: string; isActive: boolean; suspendReason: string | null; suspendedAt: string | null;
+    billingName: string; billingGstin: string | null; billingStateCode: string | null; billingAddress: string | null;
+  };
+  statusHistory: { createdAt: string; oldStatus: string; newStatus: string; reason: string; byName: string | null }[];
+  upgradeRequests: UpgradeRequest[];
+}
+
+export interface ExtendSubscription { subscriptionId: number; newEndsOn: string; reason: string; rowVer: string; }
+
+export type PaymentMode = 'Cash' | 'BankTransfer' | 'UPI' | 'Cheque' | 'Card' | 'Other';
+export const PAYMENT_MODES: { key: PaymentMode; label: string }[] = [
+  { key: 'BankTransfer', label: 'Bank transfer' }, { key: 'UPI', label: 'UPI' }, { key: 'Cash', label: 'Cash' },
+  { key: 'Cheque', label: 'Cheque' }, { key: 'Card', label: 'Card' }, { key: 'Other', label: 'Other' },
+];
+
+export interface PaymentLine {
+  kind: 'Plan' | 'Users'; moduleId: number | null; planId: number | null; users: number | null;
+  billingCycle: BillingCycle; periods: number; fromDate: string; toDate: string; description: string;
+  taxable: number; gstPercent: number;
+}
+
+export interface RecordPayment {
+  requestKey: string; companyId: number; mode: PaymentMode; reference: string; paidOn: string; notes: string;
+  buyerName: string; buyerGstin: string; buyerStateCode: string; buyerAddress: string; upgradeRequestId: number | null;
+  lines: PaymentLine[];
+}
+
+export interface RecordPaymentResult { paymentId: number; invoiceId: number; invoiceNo: string; repeated: boolean; }
+
+export interface InvoiceQuery {
+  companyId?: number | null; partnerId?: number | null; from?: string | null; to?: string | null; search?: string | null;
+  afterId?: number | null; take?: number;
+}
+
+export interface InvoiceRow {
+  invoiceId: number; invoiceNo: string; invoiceDate: string; companyId: number; companyName: string; companyCode: string;
+  partnerName: string; buyerName: string; taxable: number; gst: number; total: number; paymentId: number; mode: PaymentMode;
+  reference: string | null; paidOn: string; recordedByName: string | null;
+}
+
+export interface InvoiceLine {
+  lineNum: number; description: string; sacCode: string; quantity: number; taxable: number; gstPercent: number;
+  cgst: number; sgst: number; igst: number; total: number;
+}
+
+export interface Invoice {
+  invoiceId: number; invoiceNo: string; invoiceDate: string; companyId: number; companyCode: string;
+  sellerName: string; sellerGstin: string; sellerStateCode: string; sellerAddress: string; sellerEmail: string | null; sellerPhone: string | null;
+  buyerName: string; buyerGstin: string | null; buyerStateCode: string; buyerAddress: string | null; isInterState: boolean;
+  taxable: number; cgst: number; sgst: number; igst: number; total: number; mode: PaymentMode; reference: string | null; paidOn: string;
+  lines: InvoiceLine[];
+}
+
+export interface BillingProfile {
+  sellerName: string; sellerGstin: string; sellerStateCode: string; sellerAddress: string; sellerEmail: string | null;
+  sellerPhone: string | null; sacCode: string; invoicePrefix: string; updatedAt?: string | null; rowVer: string;
+}
+
+// ── Plans and prices (MainDB 46) ─────────────────────────────────────
+
+export type BillingCycle = 'Monthly' | 'Quarterly' | 'HalfYearly' | 'Yearly';
+export const BILLING_CYCLES: { key: BillingCycle; label: string }[] = [
+  { key: 'Monthly', label: 'Monthly' },
+  { key: 'Quarterly', label: 'Quarterly' },
+  { key: 'HalfYearly', label: 'Half-yearly' },
+  { key: 'Yearly', label: 'Yearly' },
+];
+
+export interface CatalogueProduct {
+  moduleId: number; moduleKey: string; moduleName: string; icon: string;
+  isReleased: boolean; isActive: boolean; sortOrder: number;
+}
+
+export interface CataloguePlan {
+  planId: number; moduleId: number; planCode: string; planName: string; sortOrder: number; description: string;
+  isFree: boolean; isDefaultTrial: boolean; trialDays: number; graceDays: number; includedUsers: number;
+  showAds: boolean; isPublic: boolean; isActive: boolean; rowVer: string;
+}
+
+/** A plan price or a user license price, with its dates (history included). */
+export interface PriceRow {
+  planPriceId?: number; userLicensePriceId?: number; planId?: number;
+  billingCycle: BillingCycle; price: number; gstPercent: number;
+  effectiveFrom: string; effectiveTo: string | null; isCurrent: boolean;
+}
+
+export interface CatalogueFeature {
+  moduleId: number; featureKey: string; name: string; valueType: 'Flag' | 'Limit';
+  description: string; sortOrder: number; isActive: boolean;
+}
+
+export interface CataloguePage {
+  products: CatalogueProduct[];
+  plans: CataloguePlan[];
+  prices: PriceRow[];
+  features: CatalogueFeature[];
+  planFeatures: { planId: number; featureKey: string; value: number }[];
+}
+
+export interface SavePlan {
+  planId: number; moduleId: number; planCode: string; planName: string; sortOrder: number; description: string;
+  isFree: boolean; isDefaultTrial: boolean; trialDays: number; graceDays: number; includedUsers: number;
+  showAds: boolean; isPublic: boolean; isActive: boolean; rowVer: string | null;
+  features: { featureKey: string; value: number }[];
+}
+
+/** price null ends the cycle's price from effectiveFrom. planId 0 for the user license price. */
+export interface SetPrice {
+  planId: number; billingCycle: BillingCycle; price: number | null; gstPercent: number; effectiveFrom: string;
+}
+
+export interface SaveFeature {
+  moduleId: number; featureKey: string; name: string; valueType: 'Flag' | 'Limit';
+  description: string; sortOrder: number; isActive: boolean;
+}
+
+// ── Sales partners ───────────────────────────────────────────────────
+
+export interface SalesPartner {
+  partnerId: number; partnerCode: string; partnerName: string; contactPerson: string; mobile: string; email: string;
+  gstin: string; address: string; city: string; state: string; referralCode: string;
+  isSystem: boolean; isActive: boolean; companyCount: number; rowVer: string;
+}
+
+export interface SaveSalesPartner {
+  partnerId: number; partnerCode: string; partnerName: string; contactPerson: string; mobile: string; email: string;
+  gstin: string; address: string; city: string; state: string; isActive: boolean; rowVer: string | null;
+}
+
+// ── Tenants and subscriptions (MainDB 47) ────────────────────────────
+
+export type BillingState = 'Unassigned' | 'Managed';
+export type SubscriptionState = 'Trial' | 'Active' | 'Grace' | 'Free' | 'Cancelled';
+export type SubscriptionMode = 'Trial' | 'Paid' | 'Free';
+
+export interface TenantQuery {
+  search?: string; billingState?: BillingState | ''; partnerId?: number | null; afterId?: number | null; take?: number;
+}
+
+export interface TenantRow {
+  companyId: number; companyName: string; companyCode: string; city: string; isActive: boolean; provisionStatus: string;
+  status: string; billingState: BillingState; createdAt: string; partnerId: number; partnerName: string;
+  usedUsers: number; licensedUsers: number | null; plans: string; nextEndsOn: string | null;
+}
+
+export interface TenantSummary {
+  companyId: number; companyName: string; companyCode: string; tenantKey: string; city: string; phoneNumber: string;
+  isActive: boolean; provisionStatus: string; provisionError: string; status: string; billingState: BillingState;
+  entitlementVersion: number; createdAt: string; partnerId: number; partnerName: string; partnerCode: string;
+  usedUsers: number; licensedUsers: number | null; purchasedUsers: number; licensesValidUntil: string | null;
+  licenseRowVer: string; enforced: boolean;
+}
+
+export interface TenantSubscription {
+  subscriptionId: number; moduleId: number; moduleName: string; planId: number; planName: string; planCode: string;
+  isFree: boolean; includedUsers: number; state: SubscriptionState; billingCycle: string; startDate: string;
+  trialEndsOn: string | null; periodEndsOn: string | null; graceEndsOn: string | null; rowVer: string;
+}
+
+export interface TenantTimelineRow {
+  at: string; kind: 'Subscription' | 'License'; moduleName: string; eventType: string; oldPlanName: string; newPlanName: string;
+  oldState: string; newState: string; oldEndsOn: string | null; newEndsOn: string | null; oldUsers: number | null;
+  newUsers: number | null; reason: string; byName: string;
+}
+
+export interface TenantDetail {
+  company: TenantSummary;
+  subscriptions: TenantSubscription[];
+  partnerHistory: { changedAt: string; oldPartnerName: string; newPartnerName: string; reason: string; changedByName: string }[];
+  timeline: TenantTimelineRow[];
+  flags: { flagKey: string; name: string; isOn: boolean; defaultOn: boolean; setAt: string }[];
+  invites: { inviteId: number; email: string; fullName: string; createdAt: string; expiresAt: string; usedAt: string | null; inviteState: string }[];
+}
+
+export interface TenantOptions {
+  products: CatalogueProduct[];
+  plans: CataloguePlan[];
+  partners: SalesPartner[];
+  servers: { dbServerId: number; serverName: string; isDefault: boolean; isActive: boolean }[];
+  /** Plan prices with their dates, and the price of an extra user (the payment form fills its amounts from them). */
+  prices: PriceRow[];
+  licensePrices: PriceRow[];
+}
+
+export interface SetSubscription {
+  moduleId: number; planId: number; mode: SubscriptionMode; billingCycle: BillingCycle | null;
+  endsOn: string | null; reason: string; rowVer: string | null;
+}
+
+export interface SetLicenses { purchasedUsers: number; validUntil: string | null; reason: string; rowVer: string | null; }
+
+export interface CreateTenantProduct {
+  moduleId: number; planId: number; mode: SubscriptionMode; billingCycle: BillingCycle | null; endsOn: string | null;
+}
+
+export interface CreateTenant {
+  requestKey: string; companyName: string; companyCode: string; address: string; city: string; phoneNumber: string;
+  firstBranchName: string; partnerId: number; ownerEmail: string; ownerMobile: string; ownerName: string;
+  products: CreateTenantProduct[]; purchasedUsers: number; licenseValidUntil: string | null; dbServerId: number | null;
+}
+
+export interface CreateTenantResult {
+  companyId: number; repeated: boolean; ownerIsAdmin: boolean; inviteSent: boolean; inviteProblem: string;
+}
+
+export interface FeatureFlag {
+  flagKey: string; name: string; description: string; defaultOn: boolean; isActive: boolean; createdAt: string;
+  companiesOn: number; companiesOff: number; rowVer: string;
+}
+
+export interface FeatureFlagsPage {
+  flags: FeatureFlag[];
+  companies: { flagKey: string; companyId: number; companyName: string; isOn: boolean; setAt: string }[];
+}
+
+export interface SaveFeatureFlag {
+  flagKey: string; name: string; description: string; defaultOn: boolean; isActive: boolean; isNew: boolean; rowVer: string | null;
 }
 
 /** The message of a failed call: the API's own text when it sent one. */
+// ── Company database scripts (MainDB 49) ─────────────────────────────
+
+export type DbScriptStatus = 'Draft' | 'Published' | 'Retired';
+export type DbScriptRunStatus = 'Queued' | 'Running' | 'Done' | 'Stopped';
+export type DbScriptTargetStatus = 'Queued' | 'Running' | 'Succeeded' | 'Failed' | 'Skipped';
+
+export interface DbScriptRow {
+  scriptId: number; scriptKey: string; title: string; status: DbScriptStatus; source: 'File' | 'Console'; runOrder: number;
+  checksum: string; createdAt: string; updatedAt: string | null; publishedAt: string | null; retiredAt: string | null;
+  appliedCount: number; pendingCount: number; tested: boolean; lastRunAt: string | null; lastRunStatus: DbScriptRunStatus | null;
+}
+
+export interface DbScriptRunRow {
+  runId: number; mode: 'Test' | 'Selected' | 'AllPending'; status: DbScriptRunStatus; checksum: string; stopOnFailure: boolean;
+  requestedAt: string; requestedByName: string | null; startedAt: string | null; finishedAt: string | null;
+  succeeded: number; failed: number; skipped: number; total: number;
+}
+
+export interface DbScriptDetail {
+  scriptId: number; scriptKey: string; title: string; description: string | null; body: string; checksum: string;
+  status: DbScriptStatus; source: 'File' | 'Console'; runOrder: number;
+  createdAt: string; createdByName: string | null; updatedAt: string | null; updatedByName: string | null;
+  publishedAt: string | null; publishedByName: string | null; retiredAt: string | null; retiredByName: string | null;
+  retireReason: string | null; hasRun: boolean; tested: boolean; rowVer: string; fileChanged: boolean; runs: DbScriptRunRow[];
+}
+
+export interface SaveDbScript {
+  scriptId: number; scriptKey: string; title: string; description: string | null; body: string; runOrder: number; rowVer: string | null;
+}
+
+export interface ShippedDbScript {
+  scriptKey: string; number: number; title: string; checksum: string; state: 'New' | 'Imported' | 'Changed'; baseline: boolean; problem: string | null;
+}
+
+export interface ImportDbScriptsResult { imported: number; messages: string[]; }
+
+export interface DbScriptTargetQuery {
+  partnerId?: number | null; moduleId?: number | null; planId?: number | null; search?: string; onlyPending?: boolean; onlyTest?: boolean;
+}
+
+export interface DbScriptTarget {
+  companyId: number; companyName: string; companyCode: string; partnerName: string | null; isTestDatabase: boolean; status: string | null;
+  applied: boolean; appliedAt: string | null; via: string | null; otherVersion: boolean;
+  lastStatus: DbScriptTargetStatus | null; lastMessage: string | null; lastAt: string | null;
+}
+
+export interface CreateDbScriptRun { mode: 'Selected' | 'AllPending'; companyIds: number[] | null; stopOnFailure: boolean; }
+export interface DbScriptRunStarted { runId: number; targets: number; }
+
+export interface DbScriptRunTargetRow {
+  runTargetId: number; companyId: number; companyName: string; companyCode: string; isTestDatabase: boolean;
+  status: DbScriptTargetStatus; startedAt: string | null; finishedAt: string | null; durationMs: number | null; message: string | null;
+}
+
+export interface DbScriptRunDetail {
+  runId: number; scriptId: number; scriptKey: string; title: string; scriptStatus: DbScriptStatus; checksum: string; currentVersion: boolean;
+  mode: 'Test' | 'Selected' | 'AllPending'; status: DbScriptRunStatus; stopOnFailure: boolean; stopRequested: boolean;
+  requestedAt: string; requestedByName: string | null; startedAt: string | null; finishedAt: string | null;
+  total: number; succeeded: number; failed: number; skipped: number; waiting: number; targets: DbScriptRunTargetRow[];
+}
+
 export function apiMessage(err: unknown, fallback: string): string {
   const e = err as { error?: { message?: string }; status?: number };
   if (e?.error?.message) return e.error.message;
@@ -123,4 +872,185 @@ export function apiMessage(err: unknown, fallback: string): string {
 export function needsStepUp(err: unknown): boolean {
   const e = err as { status?: number; error?: { code?: string } };
   return e?.status === 403 && e?.error?.code === 'STEP_UP';
+}
+
+// ── Phase 6: tenant delete, backups, broadcasts, maintenance and ads ──
+
+export interface TenantBackupRow {
+  tenantBackupId: number; companyId: number; companyName: string | null; companyCode: string | null; serverName: string; databaseName: string;
+  filePath: string; sizeBytes: number | null; reason: string; startedAt: string; finishedAt: string; verified: boolean;
+  removedAt: string | null; removeNote: string | null;
+}
+
+export type TenantDeleteStep = 'Queued' | 'Backup' | 'Verify' | 'Drop' | 'Done';
+
+export interface TenantDeleteInfo {
+  companyId: number; companyName: string; companyCode: string; status: string; provisionStatus: string | null; databaseName: string | null;
+  dbServerId: number | null; serverName: string | null; serverActive: boolean; backupFolder: string | null; activeUsers: number; invoices: number;
+  deleteRequestedAt: string | null; deleteRequestedByName: string | null; deleteReason: string | null; deleteStep: TenantDeleteStep | null;
+  deleteError: string | null; deletedAt: string | null; deleteStarted: boolean;
+  /** Why the console cannot delete it; null = it can. */
+  blocked: string | null;
+  /** Whether its database is on its server, as the server answered (null = could not ask). Missing before MainDB 58. */
+  databaseOnServer?: boolean | null;
+  /** Its database is surely not on its server: Remove (no backup, nothing dropped) instead of Delete. */
+  canRemove?: boolean;
+  backups: TenantBackupRow[];
+}
+
+export type BroadcastSeverity = 'Info' | 'Warning' | 'Critical';
+export type BroadcastTarget = 'All' | 'Companies' | 'Product' | 'Plan' | 'Partner';
+export type BroadcastState = 'Draft' | 'Scheduled' | 'Live' | 'Expired' | 'Withdrawn';
+
+export interface BroadcastRow {
+  broadcastId: number; title: string; severity: BroadcastSeverity; target: BroadcastTarget; targetId: number | null; adminsOnly: boolean;
+  showAsBanner: boolean; startsAt: string; expiresAt: string | null; status: 'Draft' | 'Published' | 'Withdrawn'; state: BroadcastState;
+  createdAt: string; createdByName: string | null; publishedAt: string | null; readCount: number;
+}
+
+export interface BroadcastCompany { companyId: number; companyName: string; companyCode: string; }
+
+export interface BroadcastDetail {
+  broadcastId: number; title: string; body: string; link: string; severity: BroadcastSeverity; target: BroadcastTarget; targetId: number | null;
+  adminsOnly: boolean; showAsBanner: boolean; startsAt: string; expiresAt: string | null; status: 'Draft' | 'Published' | 'Withdrawn';
+  createdAt: string; createdByName: string | null; publishedAt: string | null; publishedByName: string | null;
+  withdrawnAt: string | null; withdrawnByName: string | null; audience: number; readCount: number; rowVer: string;
+  companies: BroadcastCompany[];
+}
+
+export interface SaveBroadcast {
+  broadcastId: number; title: string; body: string; link: string; severity: BroadcastSeverity; target: BroadcastTarget; targetId: number | null;
+  adminsOnly: boolean; showAsBanner: boolean; startsAt: string; expiresAt: string | null; companyIds: number[] | null; rowVer: string | null;
+}
+
+export type MaintenanceMode = 'Off' | 'ReadOnly';
+export type MaintenanceScope = 'All' | 'Selected';
+
+export interface MaintenanceInfo {
+  mode: MaintenanceMode; scope: MaintenanceScope; message: string; backupFolder: string; retentionDays: number; updatedAt: string | null;
+  companies: BroadcastCompany[];
+}
+
+export interface AdPlanRow { planId: number; planName: string; moduleName: string; tenants: number; }
+export interface AdsInfo { frameUrl: string; allowedOrigin: string; plans: AdPlanRow[]; }
+
+// ── Phase 7: errors, slow requests and alerts ──
+
+export interface ApiErrorSummary {
+  days: number;
+  totals: { errors: number; slow: number; tenants: number; lastAt: string | null };
+  tenants: { companyId: number | null; companyName: string; companyCode: string | null; errors: number; slow: number; lastAt: string }[];
+  endpoints: { method: string; endpoint: string; errors: number; slow: number; avgMs: number; maxMs: number; lastAt: string }[];
+  buckets: { bucket: string; errors: number; slow: number }[];
+}
+
+export interface ApiErrorRow {
+  errorId: number; at: string; kind: 'Error' | 'Slow'; statusCode: number; method: string; path: string; endpoint: string;
+  companyId: number | null; companyName: string | null; companyCode: string | null; userId: number | null; platformUserId: number | null;
+  correlationId: string; durationMs: number; errorType: string | null; message: string | null;
+}
+
+export interface ApiErrorQuery {
+  days: 1 | 7 | 30; kind?: 'Error' | 'Slow' | ''; companyId?: number | null; endpoint?: string; search?: string; beforeId?: number | null; take?: number;
+}
+
+export interface PlatformAlert {
+  alertId: number; alertKey: string; kind: string; severity: 'Warning' | 'Critical'; title: string; body: string; link: string;
+  companyId: number | null; companyName: string | null; raisedAt: string; lastSeenAt: string; occurrences: number;
+  resolvedAt: string | null; resolveNote: string | null; resolvedByName: string | null; isRead: boolean;
+}
+
+export interface AlertCount { unread: number; critical: number | null; }
+
+// ── Tenant health and usage (MainDB 52) ──────────────────────────────
+
+export type TenantRisk = 'NoActivity' | 'Falling';
+
+export interface TenantHealthRow {
+  companyId: number; companyName: string; companyCode: string | null; city: string | null; status: string | null;
+  billingState: string | null; createdAt: string | null; lastActivityAt: string | null; partnerName: string | null;
+  activeUsers7: number; sessions7: number; sessionsBefore7: number; newRecords30: number; dbSizeMb: number | null;
+  trialEndsOn: string | null; risk: TenantRisk | null;
+}
+
+export interface TenantUsageDay {
+  usageDate: string; activeUsers: number; sessions: number; requests: number;
+  newComplaints: number | null; newSalesOrders: number | null; newLeads: number | null; dbSizeMb: number | null;
+  /** False for today and a night not collected yet: the counts are not known. */
+  collected: boolean;
+}
+
+export interface TenantUsageUser { userId: number; fullName: string | null; sessions: number; requests: number; lastAt: string; }
+
+export interface TenantUsageDetail {
+  companyId: number; companyName: string; companyCode: string | null; lastActivityAt: string | null;
+  days: TenantUsageDay[]; users: TenantUsageUser[];
+}
+
+// ── Scheduled backups and restore (MainDB 53) ────────────────────────
+
+export interface BackupMissingRow {
+  companyId: number; companyName: string; companyCode: string | null; databaseName: string | null; lastGoodAt: string | null; lastError: string | null;
+}
+
+export interface SaveBackupSchedule { isOn: boolean; hour: number; copyFolder: string; keepDaily: number; keepWeekly: number; keepMonthly: number; }
+
+export interface BackupSchedule extends SaveBackupSchedule {
+  databases: number; backedUp26h: number; lastRunAt: string | null; missing: BackupMissingRow[];
+}
+
+export interface CompanyBackupRow {
+  tenantBackupId: number; reason: string; tier: 'Daily' | 'Weekly' | 'Monthly' | null; databaseName: string; filePath: string;
+  sizeBytes: number | null; startedAt: string; finishedAt: string; verified: boolean; error: string | null;
+  copyPath: string | null; copyError: string | null; removedAt: string | null; canRestore: boolean;
+}
+
+export type RestoreStatus = 'Queued' | 'Running' | 'Restored' | 'Failed' | 'Swapped' | 'Discarding' | 'Discarded';
+
+export interface TenantRestoreRow {
+  restoreId: number; tenantBackupId: number; backupAt: string; newDatabaseName: string; status: RestoreStatus; error: string | null;
+  requestedAt: string; requestedByName: string | null; finishedAt: string | null; swappedAt: string | null; oldDatabaseName: string | null;
+  closedAt: string | null;
+}
+
+export interface CompanyBackups {
+  company: { companyId: number; companyCode: string | null; databaseName: string | null; backupRequestedAt: string | null;
+             backingUp: boolean; hasDatabase: boolean; backupFolder: string };
+  backups: CompanyBackupRow[];
+  restores: TenantRestoreRow[];
+}
+
+// ── Phase 7: support tickets ──
+export type { SupportTicketDetail, SupportMessage, SupportFileInfo } from '../Services/company-support-service';
+
+export interface SupportQueueRow {
+  ticketId: number; ticketNo: string; subject: string; status: 'Open' | 'WaitingOnCustomer' | 'Resolved' | 'Closed';
+  priority: 'Normal' | 'High' | 'Urgent'; moduleName: string | null; companyId: number; companyName: string | null; companyCode: string | null;
+  raisedByName: string | null; assignedTo: number | null; assignedToName: string | null; createdAt: string; updatedAt: string;
+  platformUnread: boolean; lastCustomerAt: string | null;
+}
+
+export interface SupportQueue {
+  rows: SupportQueueRow[];
+  counts: { open: number; waitingOnCustomer: number; resolved: number; unassigned: number; mine: number };
+}
+
+export interface SupportAssignee { platformUserId: number; fullName: string; }
+
+// ── Phase 7: onboarding checklist ──
+export interface OnboardingTrialRow {
+  companyId: number; companyName: string; companyCode: string | null; createdAt: string | null; partnerName: string | null;
+  trialEndsOn: string | null; stepsDone: number; logoAndDetails: boolean; hasBranch: boolean; hasUser: boolean;
+  hasCatalogue: boolean; hasFirstWork: boolean; checkedAt: string | null; readError: string | null; lastActivityAt: string | null;
+}
+
+/** The five steps of a trial's checklist in order, for the dashboard. */
+export function onboardingSteps(r: OnboardingTrialRow): { label: string; done: boolean }[] {
+  return [
+    { label: 'Logo and details', done: r.logoAndDetails },
+    { label: 'First branch', done: r.hasBranch },
+    { label: 'A colleague invited', done: r.hasUser },
+    { label: 'A product or technician', done: r.hasCatalogue },
+    { label: 'First job or sales order', done: r.hasFirstWork },
+  ];
 }

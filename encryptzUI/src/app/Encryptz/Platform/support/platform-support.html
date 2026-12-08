@@ -1,0 +1,56 @@
+<section class="nt">
+  <header class="nt-head">
+    <div>
+      <h1>Support tickets</h1>
+      <p>Requests the companies send from Help. A reply goes to the customer's bell; a note stays inside the team.</p>
+    </div>
+  </header>
+
+  <div class="nt-tabs" role="tablist">
+    @for (t of tabs; track t.key) {
+      <button type="button" role="tab" [attr.aria-selected]="status() === t.key" [class.on]="status() === t.key" (click)="show(t.key)">
+        {{ t.text }} @if (count(t.key)) { <span class="nt-count">{{ count(t.key) }}</span> }</button>
+    }
+  </div>
+
+  <div class="nt-bar">
+    <fieldset class="nt-choice">
+      <legend class="nt-sr">Assigned to</legend>
+      <label><input type="radio" name="assigned" value="All" [ngModel]="assigned()" (ngModelChange)="setAssigned($event)" /> Everyone's</label>
+      <label><input type="radio" name="assigned" value="Me" [ngModel]="assigned()" (ngModelChange)="setAssigned($event)" /> Mine ({{ queue()?.counts?.mine ?? 0 }})</label>
+      <label><input type="radio" name="assigned" value="None" [ngModel]="assigned()" (ngModelChange)="setAssigned($event)" /> Nobody's ({{ queue()?.counts?.unassigned ?? 0 }})</label>
+    </fieldset>
+    <div class="nt-find">
+      <input type="search" name="search" maxlength="100" aria-label="Search tickets" placeholder="Subject, company or SUP- number"
+             [ngModel]="search()" (ngModelChange)="search.set($event)" (keydown.enter)="load()" />
+      <button class="nt-btn" type="button" (click)="load()" [disabled]="loading()">Search</button>
+    </div>
+  </div>
+
+  @if (error()) {
+    <p class="nt-error" role="alert">{{ error() }} <button class="nt-link" type="button" (click)="load()">Try again</button></p>
+  } @else if (loading() && !queue()) {
+    <p class="nt-muted">Loading…</p>
+  } @else if (!queue()?.rows?.length) {
+    <p class="nt-ok" role="status">No ticket here.</p>
+  } @else {
+    <ul class="nt-list">
+      @for (r of queue()!.rows; track r.ticketId) {
+        <li [class.nt-unread]="r.platformUnread">
+          <a class="nt-row nt-plain" [routerLink]="['/platform/support', r.ticketId]">
+            <span class="nt-who">
+              <strong>{{ r.subject }}</strong>
+              <span>{{ r.ticketNo }} · {{ r.companyName }} ({{ r.companyCode }}) · {{ r.raisedByName }}@if (r.moduleName) { · {{ r.moduleName }} } · updated {{ since(r.updatedAt) }}</span>
+            </span>
+            <span class="nt-badges">
+              @if (r.platformUnread) { <span class="nt-badge su-new">New</span> }
+              @if (r.priority !== 'Normal') { <span class="nt-badge su-prio" [attr.data-p]="r.priority">{{ r.priority }}</span> }
+              <span class="nt-badge su-status" [attr.data-s]="r.status">{{ label(r.status) }}</span>
+              <span class="nt-badge">{{ r.assignedToName || 'Unassigned' }}</span>
+            </span>
+          </a>
+        </li>
+      }
+    </ul>
+  }
+</section>

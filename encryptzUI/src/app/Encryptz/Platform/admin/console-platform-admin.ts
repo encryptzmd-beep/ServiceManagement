@@ -74,6 +74,7 @@ function consoleContext(): PlatformAdminContext {
       const key = SECTION_PERMISSION[tab];
       return key !== null && session.has(key);
     },
+    can: permission => session.has(permission),
     retryProvision: companyId => api.retryProvision(companyId),
   };
 }

@@ -1,5 +1,6 @@
 using EncryptzBL.Common;
 using EncryptzBL.Common.Provisioning;
+using EncryptzBL.Common.Security;
 using EncryptzBL.Common.Tenant;
 using EncryptzBL.Common.Wallet;
 using EncryptzBL.DTO_s;
@@ -686,7 +687,7 @@ namespace EncryptzBL.Infrastructure.User.Modules
             return ApiResponse<List<CompanyResponseDto>>.Ok(companies, "Success");
         }
 
-        public async Task<ApiResponse<LoginResponseDto>> SelectCompany(int userId, int companyId)
+        public async Task<ApiResponse<LoginResponseDto>> SelectCompany(int userId, int companyId, EncryptzBL.Common.Platform.SupportSession? support = null)
         {
             var parameters = new[]
             {
@@ -713,8 +714,11 @@ namespace EncryptzBL.Infrastructure.User.Modules
             var token = GenerateJwtTokenWithCompany(
                 userId, userInfo.FullName, role, userInfo.Email, userInfo.Mobile,
                 companyId,
-                platformAdmin: userInfo.Role == PlatformAdminRole);
+                platformAdmin: userInfo.Role == PlatformAdminRole,
+                support: support);
 
+            if (support == null)
+            {
             var sessionParams = new[]
             {
         SqlParameterHelper.Input("@UserId", userId),
@@ -725,6 +729,7 @@ namespace EncryptzBL.Infrastructure.User.Modules
     };
 
             await ExecuteAsync("sp_User_UpdateSession", sessionParams);
+            }
 
             // Load menus for selected company + role
             var menuParams = new[]
@@ -754,6 +759,7 @@ namespace EncryptzBL.Infrastructure.User.Modules
                 ProjectId = 0,
                 LocationId = 0
             };
+            WithSupport(response, support);
 
             return ApiResponse<LoginResponseDto>.Ok(response, "Company selected successfully");
         }
@@ -977,7 +983,7 @@ namespace EncryptzBL.Infrastructure.User.Modules
             return ApiResponse<List<LocationDto>>.Ok(locations, "Success");
         }
 
-        public async Task<ApiResponse<LoginResponseDto>> SetScope(int userId, int companyId, string moduleKey, int locationId)
+        public async Task<ApiResponse<LoginResponseDto>> SetScope(int userId, int companyId, string moduleKey, int locationId, EncryptzBL.Common.Platform.SupportSession? support = null)
         {
             _logger.LogInformation("SetScope started for user {UserId}, company {CompanyId}, module {ModuleKey}, location {LocationId}",
                 userId, companyId, moduleKey, locationId);
@@ -1028,16 +1034,18 @@ namespace EncryptzBL.Infrastructure.User.Modules
                 userId, userInfo.FullName, scope.Role, userInfo.Email, userInfo.Mobile,
                 companyId, scope.TenantKey, scope.ScopeId, locationId, moduleKey,
                 me.TenantUserId, me.TechnicianId,
-                platformAdmin: userInfo.Role == PlatformAdminRole);
+                platformAdmin: userInfo.Role == PlatformAdminRole,
+                support: support);
 
-            await ExecuteAsync("sp_User_UpdateSession", new[]
-            {
-                SqlParameterHelper.Input("@UserId", userId),
-                SqlParameterHelper.Input("@CompanyId", companyId),
-                SqlParameterHelper.Input("@AuthToken", token),
-                SqlParameterHelper.Input("@ProjectId", (object)DBNull.Value),
-                SqlParameterHelper.Input("@LocationId", locationId)
-            });
+            if (support == null)
+                await ExecuteAsync("sp_User_UpdateSession", new[]
+                {
+                    SqlParameterHelper.Input("@UserId", userId),
+                    SqlParameterHelper.Input("@CompanyId", companyId),
+                    SqlParameterHelper.Input("@AuthToken", token),
+                    SqlParameterHelper.Input("@ProjectId", (object)DBNull.Value),
+                    SqlParameterHelper.Input("@LocationId", locationId)
+                });
 
             var menuTable = await GetDataTableAsync("sp_User_GetMenusForCompany", new[]
             {
@@ -1066,9 +1074,25 @@ namespace EncryptzBL.Infrastructure.User.Modules
                 ModuleKey = moduleKey,
                 LocationId = locationId
             };
+            WithSupport(response, support);
 
             _logger.LogInformation("SetScope completed for user {UserId}, company {CompanyId}", userId, companyId);
             return ApiResponse<LoginResponseDto>.Ok(response, "Scope updated successfully");
+        }
+
+        /// <summary>A support session shows who works and until when; it is never a platform administrator of the company app.</summary>
+        private static void WithSupport(LoginResponseDto response, EncryptzBL.Common.Platform.SupportSession? support)
+        {
+            if (support == null) return;
+            response.IsPlatformAdmin = false;
+            response.Support = new SupportSessionInfo
+            {
+                Mode = support.Mode,
+                EndsAt = support.EndsAt,
+                PlatformUserName = support.PlatformUserName,
+                ActingAs = response.FullName
+            };
+            response.FullName = "Encryptz support (" + support.PlatformUserName + ")";
         }
 
         private async Task<string> GetCompanyName(int companyId)
@@ -1433,11 +1457,7 @@ namespace EncryptzBL.Infrastructure.User.Modules
 
         private string GenerateJwtToken(int userId, string fullName, string role, string email, string mobile)
         {
-            var jwtKey = _config["Jwt:Key"];
-            if (string.IsNullOrEmpty(jwtKey))
-                throw new Exception("JWT Key not configured in appsettings.json");
-
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey!));
+            var key = TenantJwtKeys.SigningKey(_config);
 
             var claims = new[]
             {
@@ -1459,13 +1479,9 @@ namespace EncryptzBL.Infrastructure.User.Modules
             return new JwtSecurityTokenHandler().WriteToken(token);
         }
 
-        private string GenerateJwtTokenWithCompany(int userId, string fullName, string role, string email, string mobile, int companyId, string tenantKey = "", int scopeId = 0, int locationId = 0, string moduleKey = "", int tenantUserId = 0, int technicianId = 0, bool platformAdmin = false)
+        private string GenerateJwtTokenWithCompany(int userId, string fullName, string role, string email, string mobile, int companyId, string tenantKey = "", int scopeId = 0, int locationId = 0, string moduleKey = "", int tenantUserId = 0, int technicianId = 0, bool platformAdmin = false, EncryptzBL.Common.Platform.SupportSession? support = null)
         {
-            var jwtKey = _config["Jwt:Key"];
-            if (string.IsNullOrEmpty(jwtKey))
-                throw new Exception("JWT Key not configured");
-
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey!));
+            var key = TenantJwtKeys.SigningKey(_config);
 
             var claims = new List<Claim>
             {
@@ -1474,19 +1490,25 @@ namespace EncryptzBL.Infrastructure.User.Modules
                 new Claim(ClaimTypes.Email, email ?? ""),
                 new Claim(ClaimTypes.Role, role),
                 // Global role Admin = platform administrator (manages every company in MainDB)
-                new Claim("PlatformAdmin", platformAdmin ? "true" : "false")
+                // a support session never carries the platform administrator role of the old Platform Admin
+                new Claim("PlatformAdmin", platformAdmin && support == null ? "true" : "false")
             };
 
             // Routing claims consumed by TenantResolutionMiddleware. NameIdentifier stays
             // the MainDB UserId; TenantUserId / TechnicianId are the ids in the company DB.
             claims.AddRange(TenantClaims.BuildScopeClaims(
                 companyId, tenantKey, scopeId, locationId, moduleKey, tenantUserId, technicianId));
+            if (support != null) claims.AddRange(support.Claims());
+
+            // a support token ends with its access (both in India time, as the other tokens); it is also checked on every request
+            var expires = TimeHelper.IndianNow.AddHours(24);
+            if (support != null && support.EndsAt < expires) expires = support.EndsAt;
 
             var token = new JwtSecurityToken(
                 issuer: _config["Jwt:Issuer"],
                 audience: _config["Jwt:Audience"],
                 claims: claims,
-                expires: TimeHelper.IndianNow.AddHours(24),
+                expires: expires,
                 signingCredentials: new SigningCredentials(key, SecurityAlgorithms.HmacSha256)
             );
 
@@ -1495,8 +1517,7 @@ namespace EncryptzBL.Infrastructure.User.Modules
 
         private string GenerateCustomerJwtToken(int customerPortalId, string email, string fullName)
         {
-            var jwtKey = _config["Jwt:Key"];
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey!));
+            var key = TenantJwtKeys.SigningKey(_config);
 
             var claims = new[]
             {

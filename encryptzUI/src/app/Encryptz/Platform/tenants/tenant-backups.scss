@@ -1,0 +1,46 @@
+@use '../console' as c;
+
+:host { display: block; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px;
+  h2 { margin: 0; font-size: 15px; font-weight: 600; } }
+
+.tb-btn { @include c.button; min-height: 34px; padding: 6px 12px; font-size: 13px; }
+.tb-primary { @include c.primary; min-height: 34px; padding: 6px 12px; font-size: 13px; }
+.tb-danger { @include c.button; min-height: 34px; padding: 6px 12px; font-size: 13px; background: c.$brand-red; border-color: c.$brand-red; color: #fff;
+  &:hover:not(:disabled) { background: c.$brand-red-dark; } }
+.tb-link { border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: c.$navy; cursor: pointer; text-decoration: underline; }
+.tb-muted { margin: 0; font-size: 13.5px; color: c.$muted; }
+.tb-error { @include c.notice('red'); margin: 8px 0; }
+.tb-bad { color: c.$red; overflow-wrap: anywhere; }
+.tb-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+
+.tb-restore { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; margin-bottom: 12px; border-radius: 8px;
+  border: 1px solid #cddcec; background: c.$tint; font-size: 13.5px;
+  &[data-status='Failed'] { border-color: c.$red-line; background: c.$red-tint; }
+  &[data-status='Restored'] { border-color: c.$green-line; background: c.$green-tint; }
+  span { overflow-wrap: anywhere; } }
+.tb-confirm { @include c.field;
+  & { gap: 8px; padding: 12px 14px; margin-bottom: 12px; border: 1px solid c.$line; border-radius: 8px; background: #fff; }
+  p { margin: 0; font-size: 13.5px; } }
+
+.tb-list { list-style: none; margin: 0 0 8px; padding: 0;
+  > li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid c.$line;
+    &:last-child { border-bottom: 0; } } }
+.tb-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 13px;
+  strong { font-size: 13.5px; } > span { color: c.$muted; overflow-wrap: anywhere; } }
+.tb-kind { @include c.badge; margin-left: 6px; background: c.$bg; color: c.$muted; border: 1px solid c.$line; }
+
+@media (max-width: 480px) { .tb-list > li { flex-direction: column; align-items: flex-start; } }
+
+// support access (shares this card's look)
+.tsa-list { margin: 8px 0; padding-left: 18px; font-size: 13px; li + li { margin-top: 4px; } }
+.tsa-scroll { overflow-x: auto; }
+.tsa-log { width: 100%; border-collapse: collapse; font-size: 12.5px;
+  th, td { padding: 5px 8px; border-bottom: 1px solid c.$line; text-align: left; white-space: nowrap; }
+  th { color: c.$muted; font-weight: 600; } }
+
+// tenant database form
+.tdb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px;
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; font-weight: 600; color: c.$muted; }
+  .tdb-wide { grid-column: 1 / -1; }
+  .tdb-check { flex-direction: row; align-items: center; gap: 6px; align-self: end; min-height: 36px; } }

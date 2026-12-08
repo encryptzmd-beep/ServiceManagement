@@ -142,6 +142,37 @@ namespace EncryptzBL.Infrastructure.Complients.Modules
             return dt.ToList<ComplaintStatusDto>();
         }
 
+        /// <summary>The statuses a ticket may be closed from: the work is done (by name, the ids differ between databases).</summary>
+        public static readonly string[] ClosableStatuses = { "WorkCompleted", "PendingConfirmation" };
+
+        /// <summary>Why the ticket cannot be closed from this status, or null when it can.</summary>
+        public static string? CloseProblem(string? currentStatus)
+        {
+            var s = (currentStatus ?? "").Trim();
+            if (ClosableStatuses.Any(c => string.Equals(c, s, StringComparison.OrdinalIgnoreCase))) return null;
+            if (string.Equals(s, "Closed", StringComparison.OrdinalIgnoreCase)) return "This ticket is already closed.";
+            return $"Only a ticket with the work completed can be closed (this one is {(s.Length == 0 ? "without a status" : s)}).";
+        }
+
+        /// <summary>Closes a ticket whose work is completed (the Close button of the Tickets list).</summary>
+        public async Task<ApiResponse> CloseTicket(int id, int userId, string? remarks)
+        {
+            var dt = await GetDataTableByQueryAsync(
+                "SELECT cs.StatusName FROM dbo.Complaints c JOIN dbo.ComplaintStatuses cs ON cs.StatusId = c.StatusId WHERE c.ComplaintId = @ComplaintId",
+                new[] { SqlParameterHelper.Input("@ComplaintId", id) });
+            if (dt.Rows.Count == 0)
+                return new ApiResponse(false, "Ticket not found");
+
+            var problem = CloseProblem(dt.Rows[0]["StatusName"]?.ToString());
+            if (problem != null)
+                return new ApiResponse(false, problem);
+
+            remarks = string.IsNullOrWhiteSpace(remarks) ? "Closed from the Tickets list" : remarks.Trim();
+            if (remarks.Length > 500) remarks = remarks[..500];
+            var result = await UpdateStatusByName(id, userId, "Closed", remarks);
+            return result.Success ? new ApiResponse(true, "Ticket closed") : result;
+        }
+
         public async Task<ApiResponse> UpdateStatusByName(int id, int userId, string statusName, string? remarks)
         {
             var status = (await GetStatuses())

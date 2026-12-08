@@ -1,0 +1,190 @@
+<section class="tw">
+  <a class="tw-back" routerLink="/platform/tenants"><span class="material-icons" aria-hidden="true">arrow_back</span> Subscriptions</a>
+  <header class="tw-head">
+    <div>
+      <h1>Create tenant</h1>
+      <p>A company with its owner, partner, applications and plans. Its database is set up in the background.</p>
+    </div>
+  </header>
+
+  @if (result(); as r) {
+    <article class="tw-card tw-done">
+      <span class="material-icons" aria-hidden="true">task_alt</span>
+      <h2>{{ r.repeated ? 'This tenant was already created' : 'Tenant created' }}</h2>
+      @if (r.ownerIsAdmin) {
+        <p>The owner already had an account and is its administrator. The company appears in their list once its database is ready.</p>
+      } @else if (r.inviteSent) {
+        <p>The owner was e-mailed an invitation, valid for 72 hours. They sign in or create an account with that e-mail and become the administrator.</p>
+      } @else if (r.inviteProblem) {
+        <p class="tw-error">{{ r.inviteProblem }}</p>
+      }
+      <a class="tw-primary" [routerLink]="['/platform/tenants', r.companyId]">Open the tenant</a>
+    </article>
+  } @else if (loadError()) {
+    <p class="tw-error" role="alert">{{ loadError() }}</p>
+  } @else if (!options()) {
+    <p class="tw-muted">Loading…</p>
+  } @else {
+    <div class="tw-layout">
+      <ol class="tw-steps" aria-label="Steps">
+        @for (s of steps; track s; let i = $index) {
+          <li>
+            <button type="button" [class.tw-on]="i === step()" [class.tw-past]="i < step()" (click)="goTo(i)" [attr.aria-current]="i === step() ? 'step' : null">
+              <span class="tw-num">{{ i + 1 }}</span>{{ s }}
+            </button>
+          </li>
+        }
+      </ol>
+
+      <form class="tw-card" (ngSubmit)="step() === steps.length - 1 ? create() : next()" novalidate>
+        <h2>{{ step() + 1 }}. {{ steps[step()] }}</h2>
+        @switch (step()) {
+          @case (0) {
+            <div class="tw-field">
+              <label for="tw-name">Company name</label>
+              <input id="tw-name" name="companyName" maxlength="200" [ngModel]="form().companyName" (ngModelChange)="patch({ companyName: $event })" />
+            </div>
+            <div class="tw-row2">
+              <div class="tw-field">
+                <label for="tw-code">Company code</label>
+                <input id="tw-code" name="companyCode" maxlength="50" placeholder="KM-01" [ngModel]="form().companyCode" (ngModelChange)="patch({ companyCode: $event })" />
+              </div>
+              <div class="tw-field">
+                <label for="tw-phone">Phone <span class="tw-opt">(optional)</span></label>
+                <input id="tw-phone" name="phoneNumber" type="tel" maxlength="30" [ngModel]="form().phoneNumber" (ngModelChange)="patch({ phoneNumber: $event })" />
+              </div>
+            </div>
+            <div class="tw-field">
+              <label for="tw-address">Address <span class="tw-opt">(optional)</span></label>
+              <input id="tw-address" name="address" maxlength="400" [ngModel]="form().address" (ngModelChange)="patch({ address: $event })" />
+            </div>
+            <div class="tw-field">
+              <label for="tw-city">City <span class="tw-opt">(optional)</span></label>
+              <input id="tw-city" name="city" maxlength="100" [ngModel]="form().city" (ngModelChange)="patch({ city: $event })" />
+            </div>
+          }
+          @case (1) {
+            <div class="tw-field">
+              <label for="tw-partner">Partner who brought the company</label>
+              <select id="tw-partner" name="partnerId" [ngModel]="form().partnerId" (ngModelChange)="patch({ partnerId: $event })">
+                @for (p of options()!.partners; track p.partnerId) { <option [ngValue]="p.partnerId">{{ p.partnerName }} ({{ p.partnerCode }})</option> }
+              </select>
+              <span class="hint">Direct when no partner brought it.</span>
+            </div>
+          }
+          @case (2) {
+            <div class="tw-field">
+              <label for="tw-email">Owner's e-mail</label>
+              <input id="tw-email" name="ownerEmail" type="email" maxlength="256" [ngModel]="form().ownerEmail" (ngModelChange)="patch({ ownerEmail: $event })" />
+              <span class="hint">An existing account with this e-mail becomes the administrator at once. Otherwise an invitation is e-mailed.</span>
+            </div>
+            <div class="tw-row2">
+              <div class="tw-field">
+                <label for="tw-oname">Owner's name <span class="tw-opt">(optional)</span></label>
+                <input id="tw-oname" name="ownerName" maxlength="200" [ngModel]="form().ownerName" (ngModelChange)="patch({ ownerName: $event })" />
+              </div>
+              <div class="tw-field">
+                <label for="tw-omobile">Mobile <span class="tw-opt">(optional)</span></label>
+                <input id="tw-omobile" name="ownerMobile" type="tel" maxlength="20" [ngModel]="form().ownerMobile" (ngModelChange)="patch({ ownerMobile: $event })" />
+              </div>
+            </div>
+          }
+          @case (3) {
+            <ul class="tw-apps">
+              @for (m of products(); track m.moduleId) {
+                <li [class.tw-chosen]="!!chosen(m.moduleId)">
+                  <label class="tw-check">
+                    <input type="checkbox" [name]="'app' + m.moduleId" [ngModel]="!!chosen(m.moduleId)" (ngModelChange)="toggleProduct(m.moduleId, $event)" />
+                    <strong>{{ m.moduleName }}</strong>
+                  </label>
+                  @if (chosen(m.moduleId); as c) {
+                    <div class="tw-app-form">
+                      <div class="tw-field">
+                        <label [for]="'tw-plan' + m.moduleId">Plan</label>
+                        <select [id]="'tw-plan' + m.moduleId" [name]="'plan' + m.moduleId" [ngModel]="c.planId" (ngModelChange)="setProduct(m.moduleId, { planId: $event })">
+                          @for (pl of plansOf(m.moduleId); track pl.planId) { <option [ngValue]="pl.planId">{{ pl.planName }} ({{ pl.includedUsers }} {{ pl.includedUsers === 1 ? 'user' : 'users' }})</option> }
+                        </select>
+                      </div>
+                      @if (!isFree(c.planId)) {
+                        <div class="tw-field">
+                          <label [for]="'tw-mode' + m.moduleId">As</label>
+                          <select [id]="'tw-mode' + m.moduleId" [name]="'mode' + m.moduleId" [ngModel]="c.mode" (ngModelChange)="setProduct(m.moduleId, { mode: $event })">
+                            <option value="Trial">Trial</option>
+                            <option value="Paid">Paid</option>
+                          </select>
+                        </div>
+                        @if (c.mode === 'Paid') {
+                          <div class="tw-field">
+                            <label [for]="'tw-cycle' + m.moduleId">Cycle</label>
+                            <select [id]="'tw-cycle' + m.moduleId" [name]="'cycle' + m.moduleId" [ngModel]="c.billingCycle" (ngModelChange)="setProduct(m.moduleId, { billingCycle: $event })">
+                              @for (cy of cycles; track cy.key) { <option [ngValue]="cy.key">{{ cy.label }}</option> }
+                            </select>
+                          </div>
+                        }
+                        <div class="tw-field">
+                          <label [for]="'tw-ends' + m.moduleId">Until</label>
+                          <input [id]="'tw-ends' + m.moduleId" [name]="'ends' + m.moduleId" type="date" [min]="today" [ngModel]="c.endsOn" (ngModelChange)="setProduct(m.moduleId, { endsOn: $event })" />
+                        </div>
+                      }
+                    </div>
+                  }
+                </li>
+              }
+            </ul>
+          }
+          @case (4) {
+            <p class="tw-muted">Each plan includes its users; the plan with the most counts. Extra users are added on top.</p>
+            <div class="tw-row2">
+              <div class="tw-field">
+                <label for="tw-users">Extra users</label>
+                <input id="tw-users" name="purchasedUsers" type="number" min="0" step="1" [ngModel]="form().purchasedUsers" (ngModelChange)="patch({ purchasedUsers: $event })" />
+              </div>
+              @if (form().purchasedUsers > 0) {
+                <div class="tw-field">
+                  <label for="tw-luntil">Valid until</label>
+                  <input id="tw-luntil" name="licenseValidUntil" type="date" [min]="today" [ngModel]="form().licenseValidUntil" (ngModelChange)="patch({ licenseValidUntil: $event })" />
+                </div>
+              }
+            </div>
+          }
+          @case (5) {
+            <div class="tw-field">
+              <label for="tw-branch">First branch</label>
+              <input id="tw-branch" name="firstBranchName" maxlength="200" [ngModel]="form().firstBranchName" (ngModelChange)="patch({ firstBranchName: $event })" />
+            </div>
+            <div class="tw-field">
+              <label for="tw-server">Database server</label>
+              <select id="tw-server" name="dbServerId" [ngModel]="form().dbServerId" (ngModelChange)="patch({ dbServerId: $event })">
+                @for (s of options()!.servers; track s.dbServerId) { <option [ngValue]="s.dbServerId">{{ s.serverName }}{{ s.isDefault ? ' (default)' : '' }}</option> }
+              </select>
+            </div>
+          }
+          @case (6) {
+            <dl class="tw-check-list">
+              <dt>Company</dt><dd>{{ form().companyName }} ({{ form().companyCode.toUpperCase() }}){{ form().city ? ', ' + form().city : '' }}</dd>
+              <dt>Partner</dt><dd>{{ partnerName() }}</dd>
+              <dt>Owner</dt><dd>{{ form().ownerEmail }}{{ form().ownerName ? ' · ' + form().ownerName : '' }}</dd>
+              <dt>Applications</dt>
+              <dd>
+                @for (p of form().products; track p.moduleId) {
+                  <span class="tw-line">{{ productName(p.moduleId) }}: {{ planName(p.planId) }}, {{ p.mode === 'Paid' ? 'paid' : p.mode === 'Trial' ? 'trial' : 'free' }}{{ p.endsOn ? ' until ' + p.endsOn : '' }}</span>
+                }
+              </dd>
+              <dt>Extra users</dt><dd>{{ form().purchasedUsers || 0 }}{{ form().purchasedUsers > 0 ? ' until ' + form().licenseValidUntil : '' }}</dd>
+              <dt>First branch</dt><dd>{{ form().firstBranchName || 'Head Office' }}</dd>
+              <dt>Database server</dt><dd>{{ serverName() }}</dd>
+            </dl>
+            <p class="tw-muted">Creating asks for the e-mailed code.</p>
+          }
+        }
+        @if (error()) { <p class="tw-error" role="alert">{{ error() }}</p> }
+        <footer>
+          @if (step() > 0) { <button class="tw-btn" type="button" (click)="back()" [disabled]="saving()">Back</button> }
+          <button class="tw-primary" type="submit" [disabled]="saving()">
+            {{ step() === steps.length - 1 ? (saving() ? 'Creating…' : 'Create tenant') : 'Next' }}
+          </button>
+        </footer>
+      </form>
+    </div>
+  }
+</section>

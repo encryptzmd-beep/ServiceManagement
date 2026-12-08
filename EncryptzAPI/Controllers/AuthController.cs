@@ -1,3 +1,4 @@
+using EncryptzBL.Common.Platform;
 using EncryptzBL.Common.Tenant;
 using EncryptzAPI.Middleware;
 using EncryptzBL.DTO_s;
@@ -202,8 +203,29 @@ namespace EncryptzAPI.Controllers
         {
             // The user is the one who logged in (token), never a userId sent by the client
             var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0");
-            var result = await _authService.SelectCompany(userId, dto.CompanyId);
+            // a support session stays in its company
+            var support = SupportSession.From(User);
+            if (support != null && dto.CompanyId != support.CompanyId)
+                return Ok(ApiResponse<LoginResponseDto>.Fail("A support session works only in the company that gave the access."));
+            var result = await _authService.SelectCompany(userId, dto.CompanyId, support);
             return Ok(result);
+        }
+
+        /// <summary>
+        /// Support access (MainDB 55): the one-time code of the support tab, made by the platform console,
+        /// for a company token that works as the administrator who gave the access. Used once, within 2 minutes.
+        /// </summary>
+        [HttpPost("support-session")]
+        [AllowAnonymous]
+        [EnableRateLimiting(RateLimitPolicies.PlatformAuth)]
+        public async Task<IActionResult> SupportSessionStart([FromBody] SupportSessionCodeRequest dto,
+            [FromServices] EncryptzBL.Infrastructure.Platform.ISupportAccessService access)
+        {
+            var redeemed = await access.Redeem(dto?.Code ?? "");
+            if (redeemed == null)
+                return Ok(ApiResponse<LoginResponseDto>.Fail("This support link has been used or has expired. Open the company again from the platform console."));
+            var session = new SupportSession(redeemed.GrantId, redeemed.CompanyId, redeemed.Mode, redeemed.PlatformUserId, redeemed.PlatformUserName, redeemed.EndsAt);
+            return Ok(await _authService.SelectCompany(redeemed.GrantedBy, redeemed.CompanyId, session));
         }
 
         /// <summary>Personal applications: listed before a company is picked.</summary>
@@ -263,7 +285,7 @@ namespace EncryptzAPI.Controllers
             if (error != null)
                 return Ok(ApiResponse<LoginResponseDto>.Fail(error));
 
-            var result = await _authService.SetScope(userId, companyId, ModuleOrService(dto.ModuleKey), dto.LocationId);
+            var result = await _authService.SetScope(userId, companyId, ModuleOrService(dto.ModuleKey), dto.LocationId, SupportSession.From(User));
             return Ok(result);
         }
 
@@ -273,6 +295,9 @@ namespace EncryptzAPI.Controllers
         {
             var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0");
             var result = await _authService.GetUserCompanies(userId);
+            // a support session sees only the company that gave the access
+            if (SupportSession.From(User) is { } support && result.Data != null)
+                result.Data = result.Data.Where(c => c.CompanyId == support.CompanyId).ToList();
             return Ok(result);
         }
 

@@ -161,12 +161,61 @@ namespace EncryptzBL.Common.Provisioning
                     }
                 }
 
+                await HistoryAndRegistryAsync(conn, job, script, ct);
+
                 await VerifyAsync(conn, ct);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 throw Wrapped(ex, connectionString, job, ct);
             }
+        }
+
+        /// <summary>
+        /// After the shipped files (MainDB 49, ProjectDB 54): records each of them in the new database's
+        /// dbo.SchemaHistory, then runs every published script of the console's registry that the
+        /// database does not have yet, in order, and records it too. A new database so has the same
+        /// scripts as an older one that got them from the runner. A database without a history (the
+        /// API ships no 54) is left as it was built.
+        /// </summary>
+        private static async Task HistoryAndRegistryAsync(SqlConnection conn, ProvisionJob job, TenantScript script, CancellationToken ct)
+        {
+            await using (var off = new SqlCommand("SET NOEXEC OFF;", conn)) await off.ExecuteNonQueryAsync(ct);
+            await using (var exists = new SqlCommand("SELECT CASE WHEN OBJECT_ID('dbo.SchemaHistory') IS NULL THEN 0 ELSE 1 END;", conn))
+                if (Convert.ToInt32(await exists.ExecuteScalarAsync(ct)) == 0) return;
+
+            foreach (var followUp in script.FollowUps)
+                await SqlDbScriptExecutor.RecordAsync(conn, followUp.Key, followUp.Checksum, "New company database", 0, "Provision", ct);
+
+            foreach (var registry in job.RegistryScripts)
+            {
+                var (_, hasRow, _, _) = await SqlDbScriptExecutor.ReadHistoryAsync(conn, registry.Key, ct);
+                if (hasRow) continue;
+
+                var batches = SqlBatchSplitter.Split(registry.Body);
+                var part = 0;
+                foreach (var batch in batches)
+                {
+                    part++;
+                    ct.ThrowIfCancellationRequested();
+                    try { await RunBatchAsync(conn, batch, ct); }
+                    catch (SqlException ex)
+                    {
+                        if (ct.IsCancellationRequested) throw new OperationCanceledException(ct);
+                        throw new InvalidOperationException($"Company script {registry.Key} batch {part} of {batches.Count} failed: {ex.Message}");
+                    }
+                }
+                await using (var off = new SqlCommand("SET NOEXEC OFF;", conn)) await off.ExecuteNonQueryAsync(ct);
+                await SqlDbScriptExecutor.RecordAsync(conn, registry.Key, registry.Checksum, "New company database", 0, "Provision", ct);
+            }
+        }
+
+        public IReadOnlyList<AppliedScript> AppliedScripts(ProvisionJob job)
+        {
+            var files = _script.Value.FollowUps.Select(f => new AppliedScript(f.Key, f.Checksum)).ToList();
+            var known = files.Select(f => f.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            files.AddRange(job.RegistryScripts.Where(r => !known.Contains(r.Key)).Select(r => new AppliedScript(r.Key, r.Checksum)));
+            return files;
         }
 
         /// <summary>SQL Server error "Invalid object name".</summary>
@@ -196,7 +245,7 @@ namespace EncryptzBL.Common.Provisioning
                 : null;
         }
 
-        private static async Task RunBatchAsync(SqlConnection conn, string batch, CancellationToken ct)
+        internal static async Task RunBatchAsync(SqlConnection conn, string batch, CancellationToken ct)
         {
             try
             {

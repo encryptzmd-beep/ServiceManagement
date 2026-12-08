@@ -95,7 +95,8 @@ namespace EncryptzTests
             var build = source.Substring(source.IndexOf("public async Task BuildTenantAsync", StringComparison.Ordinal));
             build = build.Substring(0, build.IndexOf("private const int InvalidObjectName", StringComparison.Ordinal));
 
-            Assert.Equal(2, build.Split("await RunBatchAsync(conn, batch, ct);").Length - 1);
+            // the base script, the follow-up files, and the published scripts of the console's registry (Phase 5)
+            Assert.Equal(3, build.Split("await RunBatchAsync(conn, batch, ct);").Length - 1);
             Assert.DoesNotContain("new SqlCommand(batch, conn)", build);
         }
     }

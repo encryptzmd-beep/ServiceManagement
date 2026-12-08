@@ -11,6 +11,20 @@
       </a>
     </div>
 
+    @if (canSeeSupport()) {
+      <a class="ps-alerts" routerLink="/platform/support"
+         [attr.aria-label]="supportUnread() ? supportUnread() + ' support tickets with new messages' : 'Support tickets'" title="Support tickets">
+        <span class="material-icons" aria-hidden="true">support_agent</span>
+        @if (supportUnread()) { <span class="ps-alerts-count">{{ supportUnread() > 99 ? '99+' : supportUnread() }}</span> }
+      </a>
+    }
+    @if (canSeeAlerts()) {
+      <a class="ps-alerts" routerLink="/platform/health" [class.ps-alerts-critical]="alerts().critical > 0"
+         [attr.aria-label]="alerts().unread ? alerts().unread + ' new alerts' : 'Alerts'" title="Errors and alerts">
+        <span class="material-icons" aria-hidden="true">notifications</span>
+        @if (alerts().unread) { <span class="ps-alerts-count">{{ alerts().unread > 99 ? '99+' : alerts().unread }}</span> }
+      </a>
+    }
     <div class="ps-user">
       <span class="ps-avatar" aria-hidden="true">{{ initials() }}</span>
       <span class="ps-user-text">
@@ -32,7 +46,7 @@
           @for (item of g.items; track item.key) {
             <li>
               <a [routerLink]="item.path" [queryParams]="item.section ? { section: item.section } : null"
-                 routerLinkActive="active" [routerLinkActiveOptions]="activeOptions(item)">
+                 [class.active]="isOn(item)" [attr.aria-current]="isOn(item) ? 'page' : null">
                 <span class="material-icons ps-nav-icon" aria-hidden="true">{{ item.icon }}</span>
                 <span class="ps-nav-label">{{ item.label }}</span>
                 <span class="ps-nav-dot" aria-hidden="true"></span>

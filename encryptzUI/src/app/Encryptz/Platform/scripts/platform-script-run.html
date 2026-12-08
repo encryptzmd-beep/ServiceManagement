@@ -1,0 +1,60 @@
+<section class="bl">
+  <p class="bl-muted">
+    <a class="bl-link" routerLink="/platform/scripts">Company scripts</a>
+    @if (run(); as r) { · <a class="bl-link" [routerLink]="['/platform/scripts', r.scriptId]">{{ r.scriptKey }}</a> }
+  </p>
+
+  @if (error()) { <p class="bl-error" role="alert">{{ error() }} <button class="bl-link" type="button" (click)="load()">Try again</button></p> }
+
+  @if (loading()) {
+    <p class="bl-muted">Loading…</p>
+  } @else if (run(); as r) {
+    <header class="bl-head">
+      <div>
+        <h1>{{ mode(r.mode) }}: {{ r.title }}</h1>
+        <p>Asked {{ time(r.requestedAt) }}@if (r.requestedByName) { by {{ r.requestedByName }} }@if (r.finishedAt) { · finished {{ time(r.finishedAt) }} }</p>
+      </div>
+      <div class="bl-head-actions">
+        <span [class]="badge(r.status)">{{ r.status }}{{ r.stopRequested && active() ? ' (stopping)' : '' }}</span>
+        @if (active() && canStop() && !r.stopRequested) {
+          <button class="bl-btn bl-red" type="button" (click)="stop()" [disabled]="stopping()">Stop</button>
+        }
+      </div>
+    </header>
+
+    @if (!r.currentVersion) { <p class="bl-warn">The script was changed after this run: it ran an earlier text.</p> }
+    @if (r.mode === 'Test' && r.status === 'Done' && r.succeeded > 0 && r.currentVersion && r.scriptStatus === 'Draft') {
+      <p class="bl-ok">The test succeeded. The script can be published now. <a class="bl-link" [routerLink]="['/platform/scripts', r.scriptId]">Open the script</a></p>
+    }
+    @if (active()) { <p class="bl-info">Running: this page updates by itself.</p> }
+
+    <div class="sc-counts">
+      <span class="bl-badge ok">{{ r.succeeded }} done</span>
+      <span class="bl-badge" [class.bad]="r.failed > 0">{{ r.failed }} failed</span>
+      <span class="bl-badge">{{ r.skipped }} skipped</span>
+      <span class="bl-badge" [class.warn]="r.waiting > 0">{{ r.waiting }} waiting</span>
+      <span class="bl-muted">of {{ r.total }}@if (r.stopOnFailure) { · stops after the first failure }</span>
+    </div>
+
+    <div class="bl-table-wrap">
+      <table class="bl-table">
+        <thead><tr><th>Company</th><th>Result</th><th class="n">Took</th></tr></thead>
+        <tbody>
+          @for (t of r.targets; track t.runTargetId) {
+            <tr>
+              <td>
+                {{ t.companyName }} @if (t.isTestDatabase) { <span class="bl-badge">Test</span> }
+                <small class="sc-key">{{ t.companyCode }}</small>
+              </td>
+              <td>
+                <span [class]="badge(t.status)">{{ t.status }}</span>
+                @if (t.message) { <small [class.sc-msg]="t.status === 'Failed'">{{ t.message }}</small> }
+              </td>
+              <td class="n">{{ took(t.durationMs) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

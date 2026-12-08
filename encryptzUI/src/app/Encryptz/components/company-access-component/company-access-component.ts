@@ -2,19 +2,20 @@ import { AppToastComponent } from '../app-toast-component/app-toast-component';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../Auth/auth-service';
 import { CompanyLogoService } from '../../Services/company-logo-service';
 import { apiErrorMessage } from '../../Auth/api-error';
 import { NotificationBellComponent } from '../notification-bell-component/notification-bell-component';
 import { CompanyPrintSettingsComponent } from './company-print-settings';
 import { CompanyCustomerLinksComponent } from './company-customer-links';
+import { CompanySubscriptionComponent } from './company-subscription';
 import {
   ACCESS_LEVELS, AccessModule, AccessOverview, AccessUser, CompanyAccessApi, CompanyRole, PERMISSIONS,
   PermissionKey, Permissions, RoleMenu, hasAnyPermission, noPermissions, withPermission,
 } from './company-access';
 
-type Tab = 'users' | 'roles' | 'access' | 'print' | 'links';
+type Tab = 'users' | 'roles' | 'access' | 'print' | 'links' | 'subscription';
 
 interface UserDraft {
   userId: number;
@@ -43,7 +44,7 @@ interface RoleDraft {
 @Component({
   selector: 'app-company-access',
   standalone: true,
-  imports: [AppToastComponent, CommonModule, NotificationBellComponent, CompanyPrintSettingsComponent, CompanyCustomerLinksComponent],
+  imports: [AppToastComponent, CommonModule, NotificationBellComponent, CompanyPrintSettingsComponent, CompanyCustomerLinksComponent, CompanySubscriptionComponent],
   templateUrl: './company-access-component.html',
   styleUrl: './company-access-component.scss',
 })
@@ -58,9 +59,12 @@ export class CompanyAccessComponent implements OnInit {
   readonly accessLevels = ACCESS_LEVELS;
   readonly permissions = PERMISSIONS;
 
-  tab = signal<Tab>('users');
+  /** /company/subscription opens on the Subscription tab (the link of the plan-ending reminders). */
+  private startRoute = inject(ActivatedRoute).snapshot;
+  // ?tab=print opens Print Settings (the link of the getting-started checklist)
+  tab = signal<Tab>(this.startRoute.data['tab'] === 'subscription' ? 'subscription' : this.startRoute.queryParamMap.get('tab') === 'print' ? 'print' : 'users');
   /** Stays open once visited, so typed changes survive a look at another tab. */
-  printOpened = signal(false);
+  printOpened = signal(this.tab() === 'print');
   loading = signal(true);
   loadError = signal('');
   data = signal<AccessOverview | null>(null);
@@ -133,8 +137,9 @@ export class CompanyAccessComponent implements OnInit {
 
   openPrint(): void { this.printOpened.set(true); this.tab.set('print'); }
 
-  readonly pageTitle = computed(() => this.tab() === 'links' ? 'Customer Links' : this.tab() === 'print' ? 'Print Settings' : this.tab() === 'users' ? 'Users' : this.tab() === 'roles' ? 'Roles' : 'Admin Access');
-  readonly pageSub = computed(() => this.tab() === 'links' ? 'The quick complaint and customer portal links of this company'
+  readonly pageTitle = computed(() => this.tab() === 'subscription' ? 'Subscription' : this.tab() === 'links' ? 'Customer Links' : this.tab() === 'print' ? 'Print Settings' : this.tab() === 'users' ? 'Users' : this.tab() === 'roles' ? 'Roles' : 'Admin Access');
+  readonly pageSub = computed(() => this.tab() === 'subscription' ? 'Your plans, until when they run, and your users'
+    : this.tab() === 'links' ? 'The quick complaint and customer portal links of this company'
     : this.tab() === 'print' ? 'Logo, seal, bank and other details printed on quotations' : this.tab() === 'users'
     ? 'Roles decide which apps and menus each person can use'
     : this.tab() === 'roles' ? 'Choose modules, then what each role can do'

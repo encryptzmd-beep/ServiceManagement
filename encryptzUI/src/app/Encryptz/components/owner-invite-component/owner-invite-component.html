@@ -1,0 +1,61 @@
+<div class="auth-page">
+  <div class="left-panel">
+    <app-login-brand-panel></app-login-brand-panel>
+  </div>
+
+  <div class="right-panel">
+    <div class="card">
+      <div class="brand brand-dark">
+        <img class="logo-mark" src="logo.png" alt="Encryptz" />
+        <div class="brand-text">
+          <span class="brand-name">ENCRYPTZ</span>
+          <span class="brand-tag">ONE PLATFORM. EVERY OPPORTUNITY.</span>
+        </div>
+      </div>
+
+      <div class="heading">
+        <h1>Your company is ready</h1>
+        <p>Accept the invitation to become its administrator.</p>
+      </div>
+
+      @if (loading()) {
+        <p class="oi-muted" role="status">Reading the invitation…</p>
+      } @else {
+        @if (invite(); as inv) {
+          <div class="oi-company">
+            <span class="material-icons" aria-hidden="true">apartment</span>
+            <span class="oi-company-text">
+              <strong>{{ inv.companyName }}</strong>
+              <small>For {{ inv.fullName || 'the owner' }} · {{ inv.emailMasked }}</small>
+              @if (!closed()) { <small>Valid until {{ inv.expiresAt | date:'medium' }}</small> }
+            </span>
+          </div>
+        }
+
+        @if (done()) {
+          <div class="success-msg" role="status"><span class="material-icons" aria-hidden="true">check_circle</span>{{ done() }}</div>
+        } @else {
+          @if (error()) {
+            <div class="error-msg" role="alert"><span class="material-icons" aria-hidden="true">error_outline</span>{{ error() }}</div>
+          }
+          @if (closed(); as msg) {
+            <div class="error-msg" role="alert"><span class="material-icons" aria-hidden="true">info</span>{{ msg }}</div>
+            <a class="btn-primary oi-link" routerLink="/login">Sign in</a>
+          } @else if (invite()) {
+            @if (auth.isLoggedIn()) {
+              <p class="oi-muted">Signed in as {{ auth.userName() }}. You must be signed in with the invited e-mail address.</p>
+              <button type="button" class="btn-primary" (click)="accept()" [disabled]="busy()">
+                @if (busy()) { <span class="spinner"></span> Accepting… }
+                @else { Accept the invitation <span class="material-icons" aria-hidden="true">east</span> }
+              </button>
+            } @else {
+              <p class="oi-muted">Sign in with the invited e-mail address, or create your account with it first.</p>
+              <a class="btn-primary oi-link" routerLink="/login" [queryParams]="back">Sign in</a>
+              <p class="signup">New to Encryptz? <a routerLink="/register" [queryParams]="back">Create your account</a></p>
+            }
+          }
+        }
+      }
+    </div>
+  </div>
+</div>

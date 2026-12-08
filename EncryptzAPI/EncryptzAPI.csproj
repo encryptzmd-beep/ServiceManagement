@@ -4,6 +4,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Development secrets: dotnet user-secrets set "Jwt:Key" "..." (see appsettings.Example.json) -->
+    <UserSecretsId>encryptz-api-7f3c2a9e-5d41-4b8e-9a6f-2c1e8b0d4f17</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
@@ -70,6 +72,13 @@
     <Content Include="Database\ProjectDB\50_Quotation_Customer_Edit.sql" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="Database\ProjectDB\51_Sales_Order_Search_Quotation.sql" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="Database\ProjectDB\52_Customer_Master_From_Sales.sql" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="Database\ProjectDB\53_Quotation_List_Chronological.sql" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="Database\ProjectDB\54_Schema_History.sql" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- documentation of the settings only; never deployed -->
+    <Content Update="appsettings.Example.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
   </ItemGroup>
 
 </Project>

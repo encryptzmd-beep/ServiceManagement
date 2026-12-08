@@ -21,7 +21,15 @@ namespace EncryptzBL.Common.Provisioning
         public string ExtraOptions { get; init; } = "";
         /// <summary>Database to copy lookup rows from; empty = the script's defaults.</summary>
         public string LookupSourceDb { get; init; } = "";
+        /// <summary>The published company scripts of the console (MainDB 49), in order: run after the shipped files when the database does not have them.</summary>
+        public IReadOnlyList<RegistryScript> RegistryScripts { get; init; } = Array.Empty<RegistryScript>();
     }
+
+    /// <summary>A published company script of the console's registry (its key, checksum and text).</summary>
+    public sealed record RegistryScript(string Key, string Checksum, string Body);
+
+    /// <summary>A company script a new database was built with: its key and checksum.</summary>
+    public sealed record AppliedScript(string Key, string Checksum);
 
     public enum ProvisionOutcome
     {
@@ -75,6 +83,9 @@ namespace EncryptzBL.Common.Provisioning
 
         /// <summary>Jobs that are queued in the database but in nobody's memory (after a restart).</summary>
         Task<IReadOnlyList<int>> GetQueuedAsync();
+
+        /// <summary>Records which company scripts the new database of the company has (MainDB 49, CompanyDbScripts). Never throws.</summary>
+        Task RecordScriptsAsync(int companyId, IReadOnlyList<AppliedScript> scripts) => Task.CompletedTask;
     }
 
     /// <summary>The SQL server a company database is created on.</summary>
@@ -99,6 +110,9 @@ namespace EncryptzBL.Common.Provisioning
         /// it may (the attempt owns the job and no company names this database).
         /// </summary>
         Task DropDatabaseAsync(ProvisionJob job, string databaseName);
+
+        /// <summary>The company scripts a database built for the job has: the shipped files, then the job's published registry scripts.</summary>
+        IReadOnlyList<AppliedScript> AppliedScripts(ProvisionJob job) => Array.Empty<AppliedScript>();
     }
 
     /// <summary>Hands a company to the background worker.</summary>

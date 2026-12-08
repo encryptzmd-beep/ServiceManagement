@@ -1,0 +1,54 @@
+<section class="nt">
+  <header class="nt-head">
+    <div>
+      <h1>Tenant health</h1>
+      <p>Who uses the platform and who has stopped. Counted from the users' work every minute and from the company databases each night.</p>
+    </div>
+  </header>
+
+  <div class="nt-bar">
+    <fieldset class="nt-choice">
+      <legend class="nt-sr">Show</legend>
+      <label><input type="radio" name="filter" value="AtRisk" [ngModel]="filter()" (ngModelChange)="setFilter($event)" /> At risk</label>
+      <label><input type="radio" name="filter" value="All" [ngModel]="filter()" (ngModelChange)="setFilter($event)" /> All tenants</label>
+    </fieldset>
+    <div class="nt-find">
+      <input type="search" name="search" maxlength="100" aria-label="Search tenants" placeholder="Name, code or city"
+             [ngModel]="search()" (ngModelChange)="search.set($event)" (keydown.enter)="load()" />
+      <button class="nt-btn" type="button" (click)="load()" [disabled]="loading()">Search</button>
+    </div>
+  </div>
+
+  @if (error()) {
+    <p class="nt-error" role="alert">{{ error() }} <button class="nt-link" type="button" (click)="load()">Try again</button></p>
+  } @else if (loading() && rows().length === 0) {
+    <p class="nt-muted">Loading…</p>
+  } @else if (rows().length === 0) {
+    @if (filter() === 'AtRisk') {
+      <p class="nt-ok" role="status">No tenant at risk: everyone worked in the last 14 days and no trial is ending with falling use.</p>
+    } @else {
+      <p class="nt-muted">No tenant matches.</p>
+    }
+  } @else {
+    <ul class="nt-list">
+      @for (r of rows(); track r.companyId) {
+        <li>
+          <a class="nt-row nt-plain" [routerLink]="['/platform/tenants', r.companyId]">
+            <span class="nt-who">
+              <strong>{{ r.companyName }} <span class="nt-meta">{{ r.companyCode }}</span></strong>
+              <span>Last activity {{ ago(r.lastActivityAt) }} · {{ r.activeUsers7 }} users and {{ r.sessions7 }} sessions this week
+                @if (trend(r); as t) { ({{ t }} on the week before) } · {{ r.newRecords30 }} new records in 30 days
+                @if (r.dbSizeMb !== null) { · {{ r.dbSizeMb }} MB }</span>
+              <span>{{ r.partnerName || 'Direct' }}@if (r.city) { · {{ r.city }} }@if (r.trialEndsOn) { · trial ends {{ r.trialEndsOn.slice(0, 10) }} }</span>
+            </span>
+            <span class="nt-badges">
+              @if (r.risk) { <span class="nt-badge" [attr.data-sev]="r.risk === 'NoActivity' ? 'Critical' : 'Warning'">{{ risk(r.risk) }}</span> }
+              @if (r.status && r.status !== 'Active') { <span class="nt-badge">{{ r.status }}</span> }
+            </span>
+          </a>
+        </li>
+      }
+    </ul>
+    @if (rows().length >= 500) { <p class="nt-muted">The first 500 are shown: search to find others.</p> }
+  }
+</section>

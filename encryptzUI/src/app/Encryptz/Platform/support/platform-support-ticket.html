@@ -1,0 +1,107 @@
+<section class="nt">
+  <a class="su-back" routerLink="/platform/support"><span class="material-icons" aria-hidden="true">chevron_left</span> Support tickets</a>
+
+  @if (loading() && !ticket()) { <p class="nt-muted">Loading…</p> }
+  @if (error()) { <p class="nt-error" role="alert">{{ error() }}</p> }
+  @if (ok()) { <p class="nt-ok" role="status">{{ ok() }}</p> }
+
+  @if (ticket(); as t) {
+    <header class="nt-head">
+      <div>
+        <h1>{{ t.subject }}</h1>
+        <p>{{ t.ticketNo }} · <a [routerLink]="['/platform/tenants', t.companyId]">{{ t.companyName }} ({{ t.companyCode }})</a>
+          · {{ t.raisedByName }} @if (t.raisedByEmail) { &lt;{{ t.raisedByEmail }}&gt; }@if (t.moduleName) { · {{ t.moduleName }} }</p>
+      </div>
+    </header>
+
+    <div class="su-grid">
+      <div>
+        <ol class="su-thread">
+          @for (m of t.messages; track m.messageId) {
+            <li class="su-msg" [class.su-team]="m.authorKind === 'Platform' && !m.isInternal" [class.su-note]="m.isInternal">
+              <div class="su-msg-head">
+                <strong>{{ m.authorName }}@if (m.isInternal) { · internal note }</strong>
+                <span>{{ m.createdAt | date: 'd MMM y, h:mm a' }}</span>
+              </div>
+              <p class="su-msg-body">{{ m.body }}</p>
+              @if (filesOf(m.messageId).length) {
+                <div class="su-pics">
+                  @for (f of filesOf(m.messageId); track f.fileId) {
+                    @if (pictures()[f.fileId]; as url) {
+                      <a [href]="url" target="_blank" rel="noopener"><img [src]="url" [alt]="f.fileName" /></a>
+                    } @else { <span class="su-chip">{{ f.fileName }}</span> }
+                  }
+                </div>
+              }
+            </li>
+          }
+        </ol>
+
+        <form class="nt-card" style="margin-top: 16px" (ngSubmit)="send()">
+          <fieldset class="nt-choice">
+            <legend class="nt-sr">Kind</legend>
+            <label><input type="radio" name="kind" value="reply" [(ngModel)]="kind" [disabled]="t.status === 'Closed'" /> Reply to the customer</label>
+            <label><input type="radio" name="kind" value="note" [(ngModel)]="kind" /> Internal note</label>
+          </fieldset>
+          <label class="nt-field">{{ kind === 'note' ? 'Note (only the team sees it)' : 'Reply' }}
+            <textarea name="body" rows="5" maxlength="4000" [(ngModel)]="body"></textarea>
+          </label>
+          <div class="su-files">
+            @for (f of files(); track $index) {
+              <span class="su-chip">{{ f.name }} <button type="button" (click)="unpick($index)" [attr.aria-label]="'Remove ' + f.name">×</button></span>
+            }
+            @if (files().length < 3) {
+              <label class="nt-btn"><span class="material-icons" aria-hidden="true">attach_file</span> Screenshot
+                <input type="file" accept="image/png,image/jpeg" multiple hidden (change)="pick($event)" />
+              </label>
+            }
+          </div>
+          <div class="nt-actions">
+            @if (kind === 'reply') {
+              <label class="nt-check"><input type="checkbox" name="resolve" [ngModel]="after === 'Resolved'"
+                     (ngModelChange)="after = $event ? 'Resolved' : 'WaitingOnCustomer'" /> Mark as resolved</label>
+            }
+            <button type="submit" class="nt-btn nt-primary" [disabled]="busy() || !body.trim() || (kind === 'reply' && t.status === 'Closed')">
+              {{ kind === 'note' ? 'Add note' : 'Send reply' }}</button>
+          </div>
+          @if (t.status === 'Closed') { <p class="nt-muted">The ticket is closed: the customer raises a new one. A note can still be added.</p> }
+        </form>
+      </div>
+
+      <aside class="nt-card">
+        <h2 style="margin: 0 0 8px; font-size: 15px">Ticket</h2>
+        <label class="nt-field">Status
+          <select name="status" [(ngModel)]="status">
+            @for (s of statuses; track s) { <option [value]="s">{{ label(s) }}</option> }
+          </select>
+        </label>
+        <label class="nt-field">Priority
+          <select name="priority" [(ngModel)]="priority">
+            @for (p of priorities; track p) { <option [value]="p">{{ p }}</option> }
+          </select>
+        </label>
+        <label class="nt-field">Assigned to
+          <select name="assignedTo" [(ngModel)]="assignedTo">
+            <option [ngValue]="null">Nobody</option>
+            @for (a of assignees(); track a.platformUserId) { <option [ngValue]="a.platformUserId">{{ a.fullName }}</option> }
+          </select>
+        </label>
+        <div class="nt-actions">
+          @if (t.assignedTo !== session.me()?.platformUserId) {
+            <button type="button" class="nt-btn" (click)="takeIt()" [disabled]="busy()">Take it</button>
+          }
+          <button type="button" class="nt-btn nt-primary" (click)="save()" [disabled]="busy()">Save</button>
+        </div>
+        @if (session.has('tenants.view')) {
+          <div class="su-access"><app-tenant-support-access [companyId]="t.companyId" [compact]="true" /></div>
+        }
+        <dl class="nt-facts" style="margin-top: 12px">
+          <dt>Raised</dt><dd>{{ t.createdAt | date: 'd MMM y, h:mm a' }}</dd>
+          <dt>Updated</dt><dd>{{ t.updatedAt | date: 'd MMM y, h:mm a' }}</dd>
+          @if (t.resolvedAt) { <dt>Resolved</dt><dd>{{ t.resolvedAt | date: 'd MMM y' }}</dd> }
+          @if (t.closedAt) { <dt>Closed</dt><dd>{{ t.closedAt | date: 'd MMM y' }}</dd> }
+        </dl>
+      </aside>
+    </div>
+  }
+</section>

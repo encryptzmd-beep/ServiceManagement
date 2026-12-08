@@ -1,0 +1,60 @@
+<header>
+  <h2>Database</h2>
+  @if (canEdit() && !form() && loaded() && !rows().length && !error()) {
+    <button type="button" class="tb-primary" (click)="attach()">Attach database</button>
+  }
+</header>
+@if (error()) { <p class="tb-error" role="alert">{{ error() }}</p> }
+
+@if (!form()) {
+  @if (!loaded()) {
+    <p class="tb-muted">Loading…</p>
+  } @else if (!rows().length && !error()) {
+    <p class="tb-muted">No database is attached to this tenant@if (provisionStatus() && provisionStatus() !== 'Ready') { (set-up: {{ provisionStatus() }}) }.</p>
+  }
+  <ul class="tb-list">
+    @for (r of rows(); track r.projectId) {
+      <li>
+        <div class="tb-main">
+          <strong>{{ r.databaseName || '—' }} <span class="tb-kind">{{ r.isActive ? 'Active' : 'Inactive' }}</span>
+            @if (provisionStatus() && provisionStatus() !== 'Ready') { <span class="tb-kind">Set-up: {{ provisionStatus() }}</span> }</strong>
+          <span>Server {{ r.serverName || '—' }} · login {{ r.dbUser || '—' }}
+            @if (!r.hasPassword) { · <span class="tb-bad">password missing</span> }</span>
+          <span>Key {{ r.projectKey }} · {{ r.userCount ?? 0 }} {{ r.userCount === 1 ? 'user' : 'users' }}@if (r.extraOptions) { · options: {{ r.extraOptions }} }</span>
+        </div>
+        @if (canEdit()) { <button type="button" class="tb-btn" (click)="edit(r)">Edit</button> }
+      </li>
+    }
+  </ul>
+  @if (rows().length > 1) {
+    <p class="tb-muted">This tenant has more than one database attached. Each tenant should have one.</p>
+  }
+} @else {
+  <form class="tb-confirm tdb-form" (ngSubmit)="save()">
+    <p><strong>{{ form()!.projectId ? 'Edit the database' : 'Attach a database' }}</strong></p>
+    <div class="tdb-grid">
+      <label>Server <input name="server" [(ngModel)]="form()!.serverName" placeholder="server name or IP" autocomplete="off" /></label>
+      <label>Database <input name="db" [(ngModel)]="form()!.databaseName" autocomplete="off" /></label>
+      <label>Database login <input name="user" [(ngModel)]="form()!.dbUser" autocomplete="off" /></label>
+      <label>Password
+        <input name="pw" type="password" [(ngModel)]="form()!.dbPassword" autocomplete="new-password"
+               [placeholder]="form()!.projectId && form()!.hasPassword ? 'leave empty to keep the current one' : ''" /></label>
+      <label class="tdb-wide">Extra connection options <input name="extra" [(ngModel)]="form()!.extraOptions" placeholder="optional, e.g. Encrypt=True" /></label>
+      <label>Name <input name="name" [(ngModel)]="form()!.projectName" /></label>
+      <label>Key <input name="key" [(ngModel)]="form()!.projectKey" /></label>
+      <label class="tdb-check"><input name="active" type="checkbox" [(ngModel)]="form()!.isActive" /> Active</label>
+    </div>
+    @if (form()!.projectId) {
+      <p class="tb-muted">Changing the key or the database moves where this company's users work: people who are signed in must sign in again.</p>
+    }
+    @if (test(); as t) {
+      <p class="tb-restore" [attr.data-status]="t.connected && t.schemaReady ? 'Restored' : 'Failed'">{{ t.message }}</p>
+    }
+    @if (formError()) { <p class="tb-error" role="alert">{{ formError() }}</p> }
+    <div class="tb-actions">
+      <button type="button" class="tb-btn" (click)="testConnection()" [disabled]="testing()">{{ testing() ? 'Testing…' : 'Test connection' }}</button>
+      <button type="button" class="tb-btn" (click)="cancel()">Cancel</button>
+      <button type="submit" class="tb-primary" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+    </div>
+  </form>
+}

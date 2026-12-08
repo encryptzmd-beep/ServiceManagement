@@ -31,6 +31,25 @@ export function attentionItems<C extends DashboardCard>(cards: C[]): AttentionIt
   return out;
 }
 
+/** Service and installation tickets of one count; missing when the company database cannot tell them apart. */
+export interface JobSplit { service: number; installation: number; }
+
+/** The split from a tickets page (the list returns both counts under the same filters, company script 34). */
+export function jobSplit(page: { installationCount?: number | null; serviceCount?: number | null } | null | undefined): JobSplit | undefined {
+  if (!page || page.installationCount == null || page.serviceCount == null) return undefined;
+  return { service: Number(page.serviceCount) || 0, installation: Number(page.installationCount) || 0 };
+}
+
+/** The tiles whose number is split into service and installation. */
+export const SPLIT_KEYS = ['total', 'new', 'inprogress', 'workcompleted', 'closed'];
+
+/** The split of a list whose rows carry their job type (the active assignments); missing when a row does not say. */
+export function listSplit(rows: { jobType?: string | null }[]): JobSplit | undefined {
+  if (rows.some(r => r.jobType !== 'Service' && r.jobType !== 'Installation')) return undefined;
+  const installation = rows.filter(r => r.jobType === 'Installation').length;
+  return { service: rows.length - installation, installation };
+}
+
 /** The KPI tiles: every card that is not an attention item, in its own order. */
 export function kpiCards<C extends DashboardCard>(cards: C[]): C[] {
   return cards.filter(c => !ATTENTION_KEYS.includes(c.key));

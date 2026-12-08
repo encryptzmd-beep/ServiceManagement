@@ -1,0 +1,185 @@
+<section class="nt">
+  <header class="nt-head">
+    <div>
+      <h1>Errors and alerts</h1>
+      <p>What needs attention on the platform, and the requests that failed or were slow.</p>
+    </div>
+  </header>
+
+  <div class="nt-tabs" role="tablist">
+    <button type="button" role="tab" [attr.aria-selected]="tab() === 'alerts'" [class.on]="tab() === 'alerts'" (click)="show('alerts')">
+      Alerts @if (openCount()) { <span class="nt-count">{{ openCount() }}</span> }</button>
+    <button type="button" role="tab" [attr.aria-selected]="tab() === 'errors'" [class.on]="tab() === 'errors'" (click)="show('errors')">Errors and slow requests</button>
+  </div>
+
+  @if (tab() === 'alerts') {
+    <div class="nt-bar">
+      <fieldset class="nt-choice">
+        <legend class="nt-sr">Show</legend>
+        <label><input type="radio" name="all" [value]="false" [ngModel]="allAlerts()" (ngModelChange)="toggleAll($event)" /> Open</label>
+        <label><input type="radio" name="all" [value]="true" [ngModel]="allAlerts()" (ngModelChange)="toggleAll($event)" /> All</label>
+      </fieldset>
+      <button class="nt-btn" type="button" (click)="seeAll()">Mark all as seen</button>
+    </div>
+
+    @if (alertsLoading() && alerts().length === 0) {
+      <p class="nt-muted">Loading…</p>
+    } @else if (alertsError()) {
+      <p class="nt-error" role="alert">{{ alertsError() }} <button class="nt-link" type="button" (click)="loadAlerts()">Try again</button></p>
+    } @else if (sorted().length === 0) {
+      <p class="nt-ok" role="status">No open alert. Every database server answers and nothing failed.</p>
+    } @else {
+      <ul class="nt-list">
+        @for (a of sorted(); track a.alertId) {
+          <li class="nt-alert" [class.nt-unread]="!a.isRead && !a.resolvedAt">
+            <div class="nt-alert-main">
+              <span class="nt-badges">
+                <span class="nt-badge" [attr.data-sev]="a.resolvedAt ? null : a.severity">{{ a.resolvedAt ? 'Closed' : a.severity }}</span>
+                <span class="nt-badge">{{ kind(a.kind) }}</span>
+              </span>
+              <strong>{{ a.title }}</strong>
+              @if (a.body) { <span class="nt-text">{{ a.body }}</span> }
+              <span class="nt-meta">
+                @if (a.companyName) { {{ a.companyName }} · }
+                first {{ at(a.raisedAt) }}@if (a.occurrences > 1) { · last {{ at(a.lastSeenAt) }} · {{ a.occurrences }} times }
+                @if (a.resolvedAt) { · closed {{ at(a.resolvedAt) }} by {{ a.resolvedByName || 'itself' }}@if (a.resolveNote) { · {{ a.resolveNote }} } }
+              </span>
+            </div>
+            <div class="nt-actions">
+              @if (link(a.link)) { <button class="nt-btn" type="button" (click)="go(a)">Open</button> }
+              @if (!a.resolvedAt) { <button class="nt-btn" type="button" (click)="askClose(a)">Close</button> }
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  } @else {
+    <div class="nt-bar">
+      <fieldset class="nt-choice">
+        <legend class="nt-sr">Period</legend>
+        <label><input type="radio" name="days" [value]="1" [ngModel]="days()" (ngModelChange)="setDays($event)" /> Last 24 hours</label>
+        <label><input type="radio" name="days" [value]="7" [ngModel]="days()" (ngModelChange)="setDays($event)" /> Last 7 days</label>
+      </fieldset>
+      <button class="nt-btn" type="button" (click)="loadErrors()" [disabled]="errorsLoading()">Refresh</button>
+    </div>
+
+    @if (errorsError()) { <p class="nt-error" role="alert">{{ errorsError() }}</p> }
+
+    @if (summary(); as s) {
+      <div class="nt-tiles">
+        <div class="nt-tile"><span>Errors</span><strong [class.nt-bad]="s.totals.errors > 0">{{ s.totals.errors }}</strong></div>
+        <div class="nt-tile"><span>Slow requests (3 s or more)</span><strong>{{ s.totals.slow }}</strong></div>
+        <div class="nt-tile"><span>Tenants with errors</span><strong>{{ s.totals.tenants }}</strong></div>
+        <div class="nt-tile"><span>Last one</span><strong class="nt-small">{{ at(s.totals.lastAt) || '—' }}</strong></div>
+      </div>
+
+      @if (s.tenants.length || s.endpoints.length) {
+        <div class="nt-cols">
+          <article class="nt-card">
+            <header><h2>By tenant</h2></header>
+            <div class="nt-scroll">
+              <table class="nt-table">
+                <thead><tr><th>Tenant</th><th>Errors</th><th>Slow</th></tr></thead>
+                <tbody>
+                  @for (t of s.tenants; track $index) {
+                    <tr><td><button class="nt-link" type="button" (click)="byTenant(t.companyId, t.companyName)">{{ t.companyName }}</button></td>
+                      <td>{{ t.errors }}</td><td>{{ t.slow }}</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </article>
+          <article class="nt-card">
+            <header><h2>By endpoint</h2></header>
+            <div class="nt-scroll">
+              <table class="nt-table">
+                <thead><tr><th>Endpoint</th><th>Errors</th><th>Slow</th><th>Average</th></tr></thead>
+                <tbody>
+                  @for (e of s.endpoints; track $index) {
+                    <tr><td><button class="nt-link nt-code" type="button" (click)="byEndpoint(e.endpoint)">{{ e.method }} {{ e.endpoint }}</button></td>
+                      <td>{{ e.errors }}</td><td>{{ e.slow }}</td><td>{{ duration(e.avgMs) }}</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+      }
+    }
+
+    <article class="nt-card">
+      <header>
+        <h2>Requests</h2>
+        @if (hasFilter()) { <button class="nt-link" type="button" (click)="clearFilter()">Show all</button> }
+      </header>
+      <div class="nt-filters">
+        <div class="nt-field">
+          <label for="nt-ekind">Kind</label>
+          <select id="nt-ekind" name="kind" [ngModel]="filter().kind" (ngModelChange)="patchFilter({ kind: $event })">
+            <option value="">Errors and slow</option><option value="Error">Errors</option><option value="Slow">Slow</option>
+          </select>
+        </div>
+        <div class="nt-field">
+          <label for="nt-esearch">Reference, path or message</label>
+          <input id="nt-esearch" name="search" maxlength="100" [ngModel]="filter().search" (ngModelChange)="filter.set({ ...filter(), search: $event })"
+                 (keydown.enter)="$event.preventDefault(); loadRows(false)" placeholder="A reference a user gave" />
+        </div>
+      </div>
+      @if (filter().companyName || filter().endpoint) {
+        <p class="nt-muted">Only {{ filter().companyName || filter().endpoint }}</p>
+      }
+      @if (rows().length === 0 && !errorsLoading()) {
+        <p class="nt-muted">Nothing in this period.</p>
+      } @else {
+        <ul class="nt-rows">
+          @for (r of rows(); track r.errorId) {
+            <li>
+              <button class="nt-row" type="button" (click)="toggle(r.errorId)" [attr.aria-expanded]="open() === r.errorId">
+                <span class="nt-who">
+                  <strong class="nt-code">{{ r.method }} {{ r.path }}</strong>
+                  <span>{{ at(r.at) }} · {{ r.companyName || 'no company' }} · {{ duration(r.durationMs) }}</span>
+                </span>
+                <span class="nt-badges">
+                  <span class="nt-badge" [attr.data-sev]="r.kind === 'Error' ? 'Critical' : 'Warning'">{{ r.kind === 'Error' ? r.statusCode : 'Slow' }}</span>
+                </span>
+              </button>
+              @if (open() === r.errorId) {
+                <dl class="nt-facts nt-detail">
+                  <dt>Reference</dt><dd class="nt-code">{{ r.correlationId }}</dd>
+                  <dt>Endpoint</dt><dd class="nt-code">{{ r.endpoint }}</dd>
+                  @if (r.errorType) { <dt>Error</dt><dd>{{ r.errorType }}</dd> }
+                  @if (r.message) { <dt>Message</dt><dd>{{ r.message }}</dd> }
+                  @if (r.userId) { <dt>User</dt><dd>#{{ r.userId }}</dd> }
+                  @if (r.platformUserId) { <dt>Platform user</dt><dd>#{{ r.platformUserId }}</dd> }
+                </dl>
+              }
+            </li>
+          }
+        </ul>
+        @if (more()) { <button class="nt-btn" type="button" (click)="loadRows(true)" [disabled]="errorsLoading()">Show more</button> }
+      }
+    </article>
+  }
+</section>
+
+@if (closing(); as a) {
+  <div class="nt-backdrop" (click)="cancelClose()"></div>
+  <aside class="nt-panel" role="dialog" aria-modal="true" aria-labelledby="nt-ctitle" (keydown.escape)="cancelClose()">
+    <header>
+      <h2 id="nt-ctitle">Close the alert</h2>
+      <button class="nt-icon" type="button" (click)="cancelClose()" aria-label="Close"><span class="material-icons" aria-hidden="true">close</span></button>
+    </header>
+    <form (ngSubmit)="close()" novalidate>
+      <p class="nt-muted">{{ a.title }}. If it happens again a new alert is raised.</p>
+      <div class="nt-field">
+        <label for="nt-cnote">Note <span class="nt-opt">(optional)</span></label>
+        <input id="nt-cnote" name="note" maxlength="400" [ngModel]="closeNote()" (ngModelChange)="closeNote.set($event)" placeholder="Fixed the backup folder" />
+      </div>
+      @if (formError()) { <p class="nt-error" role="alert">{{ formError() }}</p> }
+      <footer><div>
+        <button class="nt-btn" type="button" (click)="cancelClose()" [disabled]="saving()">Cancel</button>
+        <button class="nt-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Close alert' }}</button>
+      </div></footer>
+    </form>
+  </aside>
+}

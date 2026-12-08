@@ -26,7 +26,7 @@ export class CrmQuotationsComponent {
 
   readonly base = quotationBase(this.router.url);
   readonly forbidden = FORBIDDEN;
-  readonly statuses = ['Draft', 'Sent', 'Accepted', 'Rejected', 'Superseded', 'Cancelled'];
+  readonly statuses = ['Draft', 'Sent', 'Accepted', 'Rejected', 'Cancelled'];
   readonly pill = pill;
   readonly rupees = rupees;
   readonly showDate = showDate;

@@ -1,0 +1,30 @@
+/* Owner invitation: the layout of the login page (auth-shared), with what this page adds. */
+@use '../auth-shared/auth-page';
+
+.card { max-width: 420px; }
+.card > .btn-primary, .card > .error-msg, .card > .success-msg { margin-top: 14px; }
+
+.oi-company {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--field);
+
+  > .material-icons { font-size: 26px; color: #1b4a7a; }
+}
+
+.oi-company-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  strong { font-size: 15px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+  small { font-size: 12px; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
+}
+
+.oi-muted { margin: 14px 0 0; font-size: 13px; color: var(--muted); }
+.oi-link { text-decoration: none; justify-content: center; }

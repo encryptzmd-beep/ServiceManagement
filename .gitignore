@@ -87,3 +87,10 @@ ScaffoldingReadMe.txt
 
 # DotNetTool
 .dotnet_tool/
+
+# API settings hold secrets: never in git. Shape and names: EncryptzAPI/appsettings.Example.json
+EncryptzAPI/appsettings.json
+EncryptzAPI/appsettings.*.json
+!EncryptzAPI/appsettings.Example.json
+# copies written by tools/secrets/rotate-keys.js
+*.json.bak-*

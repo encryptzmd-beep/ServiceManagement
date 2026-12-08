@@ -9,19 +9,21 @@ import { RouterModule } from '@angular/router';
 import { debounceTime, forkJoin, Subject } from 'rxjs';
 import {
   ActiveAssignment, AuditLog, ComplaintFilter, ComplaintListItem,
-  ComplaintLookup, DashboardChartData, DashboardResponse, Technician, statusIdByName,
+  ComplaintLookup, DashboardChartData, DashboardResponse, Technician, TicketJobType, statusIdByName,
 } from '../../Models/ApiModels';
 import { ApiService } from '../../Services/API/api-service';
 import { DashboardStateService } from '../../Services/dashboard-state-service';
 import { ComplaintDetailPopupComponent } from "../complaint-detail-popup-component/complaint-detail-popup-component";
 import { Router } from '@angular/router';
-import { attentionItems, kpiCards } from './attention';
+import { JobSplit, SPLIT_KEYS, attentionItems, jobSplit, kpiCards, listSplit } from './attention';
 import { QuickAddedTechnician, TechnicianQuickAddComponent } from '../shared/technician-quick-add/technician-quick-add';
 import { activeOnly } from '../shared/active-technicians';
 
 interface TileConfig {
   key: string; label: string; statusId?: number; isSpare?: boolean;
   isSLA?: boolean; isWarranty?: boolean; isScheduled?: boolean; isActiveAssign?: boolean;
+  /** Only service or only installation tickets of the tile (Total, New, In Progress, Work Completed, Closed, Active Assignments) */
+  jobType?: TicketJobType;
 }
 
 @Component({
@@ -145,6 +147,8 @@ private _scrollTileTop(): void {
   });
 
   realCounts = signal<Record<string, number>>({});
+  /** Total, New, In Progress, Work Completed and Closed split into service and installation tickets. */
+  realSplit = signal<Record<string, JobSplit>>({});
 
   // Status tile -> status NAME in the tenant database. The ids are looked up at load
   // time; the tiles used fixed ids (3, 5, 7, 9) that belong to another numbering, so
@@ -267,6 +271,7 @@ private _scrollTileTop(): void {
 
   loadData(): void {
     this.realCounts.set({});
+    this.realSplit.set({});
     this.loadSpareSummary();
     this.loadStatusesThenCounts();
     this.loading.set(true);
@@ -314,13 +319,17 @@ private _scrollTileTop(): void {
       .subscribe({
         next: results => {
           const counts: Record<string, number> = {};
+          const split: Record<string, JobSplit> = {};
           statusKeys.forEach(key => counts[key] = 0);
           queries.forEach((q, i) => {
             const r = results[i];
             const fromItem = r.items?.[0]?.totalCount;
             counts[q.key] = fromItem ?? r.totalCount ?? 0;
+            const js = SPLIT_KEYS.includes(q.key) ? jobSplit(r) : undefined;
+            if (js) split[q.key] = js;
           });
           this.realCounts.set(counts);
+          this.realSplit.set(split);
         },
         error: () => {},
       });
@@ -365,6 +374,10 @@ private _getTotalForTile(tile: TileConfig): number | null {
   const s = this.dashboardData()?.stats;
   const rc = this.realCounts();
   if (!s) return null;
+  if (tile.jobType) {
+    const js = this.splitOf(tile);
+    return js ? (tile.jobType === 'Installation' ? js.installation : js.service) : null;
+  }
 
   switch (tile.key) {
     case 'total':         return rc['total']         ?? s.totalComplaints      ?? null;
@@ -400,7 +413,7 @@ loadTile(): void {
 
   // ── Active Assignments tile (client-side, full list) ──
   if (tile.isActiveAssign) {
-    const items = this.activeAssignments() as any[];
+    const items = this.activeAssignments().filter(a => !tile.jobType || a.jobType === tile.jobType) as any[];
     this.tileItems.set(items);
     const total = totalFromTile ?? items.length;
     this.tileTotalPages.set(Math.max(1, Math.ceil(total / this.PAGE_SIZE)));
@@ -411,6 +424,7 @@ loadTile(): void {
   // ── Server-side paginated tiles ──
   const f: ComplaintFilter = { pageNumber: this.tilePage, pageSize: this.PAGE_SIZE };
   if (tile.statusId) f.statusId = tile.statusId;
+  if (tile.jobType) f.jobType = tile.jobType;
 
   this.api.getComplaints(f).subscribe({
     next: r => {
@@ -465,6 +479,25 @@ get pagedItems(): any[] {
 
 
   clearTile(): void { this.activeTile.set(null); this.tileItems.set([]); }
+
+  /** The service / installation split shown under a tile, if it has one. */
+  splitOf(card: { key: string }): JobSplit | undefined {
+    return card.key === 'assignments' ? this.assignSplit() : this.realSplit()[card.key];
+  }
+  /** The active assignments by the job type of their ticket. */
+  assignSplit = computed(() => listSplit(this.activeAssignments()));
+
+  /** The service / installation split of the open tile, when it has one (Total, New, In Progress, Work Completed, Closed, Active Assignments). */
+  tileSplit = computed(() => { const t = this.activeTile(); return t ? this.splitOf(t) : undefined; });
+
+  /** Shows only service or only installation tickets in the open list; null shows both. */
+  setTileJobType(jobType: TicketJobType | null): void {
+    const t = this.activeTile();
+    if (!t || (t.jobType ?? null) === jobType) return;
+    this.activeTile.set({ ...t, jobType: jobType ?? undefined });
+    this.tilePage = 1;
+    this.loadTile();
+  }
   isSLATile(): boolean { return !!this.activeTile()?.isSLA; }
   isAssignTile(): boolean { return !!this.activeTile()?.isActiveAssign; }
 

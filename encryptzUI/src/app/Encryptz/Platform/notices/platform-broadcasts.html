@@ -1,0 +1,150 @@
+<section class="nt">
+  <header class="nt-head">
+    <div>
+      <h1>Broadcasts</h1>
+      <p>One message to many users: in their bell, and as a banner at the top of the company pages when you choose.</p>
+    </div>
+    <button class="nt-add" type="button" (click)="add()"><span class="material-icons" aria-hidden="true">campaign</span> New broadcast</button>
+  </header>
+
+  @if (loading() && rows().length === 0) {
+    <p class="nt-muted">Loading…</p>
+  } @else if (error()) {
+    <p class="nt-error" role="alert">{{ error() }} <button class="nt-link" type="button" (click)="load()">Try again</button></p>
+  } @else if (rows().length === 0) {
+    <p class="nt-muted">No broadcast yet. Write one to tell users about maintenance, a new feature or a change.</p>
+  } @else {
+    <ul class="nt-list">
+      @for (r of rows(); track r.broadcastId) {
+        <li>
+          <button class="nt-row" type="button" (click)="open(r)">
+            <span class="nt-who">
+              <strong>{{ r.title }}</strong>
+              <span>{{ audience(r) }} · {{ when(r.startsAt) }}@if (r.expiresAt) { to {{ when(r.expiresAt) }} }</span>
+            </span>
+            <span class="nt-badges">
+              <span class="nt-badge" [attr.data-sev]="r.severity">{{ r.severity }}</span>
+              @if (r.showAsBanner) { <span class="nt-badge">Banner</span> }
+              <span class="nt-badge" [attr.data-state]="r.state">{{ r.state }}</span>
+              @if (r.status !== 'Draft') { <span class="nt-badge">{{ r.readCount }} read</span> }
+            </span>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+@if (editor(); as e) {
+  <div class="nt-backdrop" (click)="close()"></div>
+  <aside class="nt-panel" role="dialog" aria-modal="true" aria-labelledby="nt-title" (keydown.escape)="close()">
+    <header>
+      <h2 id="nt-title">{{ e.broadcastId ? 'Draft broadcast' : 'New broadcast' }}</h2>
+      <button class="nt-icon" type="button" (click)="close()" aria-label="Close"><span class="material-icons" aria-hidden="true">close</span></button>
+    </header>
+    <form (ngSubmit)="save()" novalidate>
+      <div class="nt-field">
+        <label for="nt-btitle">Title</label>
+        <input id="nt-btitle" name="title" maxlength="200" [ngModel]="e.title" (ngModelChange)="patch({ title: $event })" placeholder="Maintenance tonight from 10 to 11 PM" />
+      </div>
+      <div class="nt-field">
+        <label for="nt-bbody">Message <span class="nt-opt">(optional)</span></label>
+        <textarea id="nt-bbody" name="body" rows="3" maxlength="1000" [ngModel]="e.body" (ngModelChange)="patch({ body: $event })"></textarea>
+      </div>
+      <div class="nt-field">
+        <label for="nt-blink">Link <span class="nt-opt">(optional)</span></label>
+        <input id="nt-blink" name="link" maxlength="300" [ngModel]="e.link" (ngModelChange)="patch({ link: $event })" placeholder="/settings/subscription" />
+        <span class="hint">A page of the app, starting with /.</span>
+      </div>
+      <div class="nt-field">
+        <label for="nt-bsev">How important</label>
+        <select id="nt-bsev" name="severity" [ngModel]="e.severity" (ngModelChange)="patch({ severity: $event })">
+          @for (s of severities; track s.key) { <option [ngValue]="s.key">{{ s.label }}</option> }
+        </select>
+      </div>
+      <div class="nt-field">
+        <label for="nt-btarget">Who gets it</label>
+        <select id="nt-btarget" name="target" [ngModel]="e.target" (ngModelChange)="onTarget($event)">
+          @for (t of targets; track t.key) { <option [ngValue]="t.key">{{ t.label }}</option> }
+        </select>
+      </div>
+      @if (choices().length) {
+        <div class="nt-field">
+          <label for="nt-bid">Which one</label>
+          <select id="nt-bid" name="targetId" [ngModel]="e.targetId" (ngModelChange)="patch({ targetId: $event })">
+            <option [ngValue]="null">Choose…</option>
+            @for (c of choices(); track c.id) { <option [ngValue]="c.id">{{ c.label }}</option> }
+          </select>
+        </div>
+      }
+      @if (e.target === 'Companies') {
+        <div class="nt-field">
+          <label for="nt-bfind">Tenants</label>
+          <app-tenant-picker inputId="nt-bfind" placeholder="Type a tenant name, code or city to add it" [resetAfterPick]="true" (picked)="$event && addCompany($event)" />
+          @if (e.companies.length) {
+            <ul class="nt-chips">
+              @for (c of e.companies; track c.companyId) {
+                <li>{{ c.companyName }} <button type="button" (click)="removeCompany(c.companyId)" [attr.aria-label]="'Remove ' + c.companyName"><span class="material-icons" aria-hidden="true">close</span></button></li>
+              }
+            </ul>
+          }
+        </div>
+      }
+      <label class="nt-check">
+        <input type="checkbox" name="adminsOnly" [ngModel]="e.adminsOnly" (ngModelChange)="patch({ adminsOnly: $event })" />
+        <span><strong>Administrators only</strong> Only the administrators of the tenants get it.</span>
+      </label>
+      <label class="nt-check">
+        <input type="checkbox" name="showAsBanner" [ngModel]="e.showAsBanner" (ngModelChange)="patch({ showAsBanner: $event })" />
+        <span><strong>Show as a banner</strong> At the top of every company page until the end time. Users can close it, except a critical one.</span>
+      </label>
+      <div class="nt-two">
+        <div class="nt-field">
+          <label for="nt-bstart">From (India time)</label>
+          <input id="nt-bstart" name="startsAt" type="datetime-local" [ngModel]="e.startsAt" (ngModelChange)="patch({ startsAt: $event })" />
+        </div>
+        <div class="nt-field">
+          <label for="nt-bend">Until @if (!e.showAsBanner) { <span class="nt-opt">(optional)</span> }</label>
+          <input id="nt-bend" name="expiresAt" type="datetime-local" [ngModel]="e.expiresAt" (ngModelChange)="patch({ expiresAt: $event || null })" />
+        </div>
+      </div>
+      @if (formError()) { <p class="nt-error" role="alert">{{ formError() }}</p> }
+      <footer><div>
+        @if (e.broadcastId) { <button class="nt-btn nt-danger" type="button" (click)="remove()" [disabled]="saving()">Delete</button> }
+        <button class="nt-btn" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save draft' }}</button>
+        @if (e.broadcastId) { <button class="nt-primary" type="button" (click)="publish()" [disabled]="saving() || e.dirty">Publish</button> }
+      </div></footer>
+    </form>
+  </aside>
+}
+
+@if (viewing(); as v) {
+  <div class="nt-backdrop" (click)="close()"></div>
+  <aside class="nt-panel" role="dialog" aria-modal="true" aria-labelledby="nt-vtitle" (keydown.escape)="close()">
+    <header>
+      <h2 id="nt-vtitle">{{ v.title }}</h2>
+      <button class="nt-icon" type="button" (click)="close()" aria-label="Close"><span class="material-icons" aria-hidden="true">close</span></button>
+    </header>
+    <div class="nt-body">
+      @if (v.body) { <p>{{ v.body }}</p> }
+      <dl class="nt-facts">
+        <dt>Status</dt><dd>{{ v.status }}</dd>
+        <dt>Who gets it</dt><dd>{{ audience(v) }} · {{ v.audience }} users</dd>
+        <dt>Read by</dt><dd>{{ v.readCount }}</dd>
+        <dt>When</dt><dd>{{ when(v.startsAt) }}@if (v.expiresAt) { to {{ when(v.expiresAt) }} }</dd>
+        <dt>How important</dt><dd>{{ v.severity }}@if (v.showAsBanner) { · banner }</dd>
+        @if (v.link) { <dt>Link</dt><dd>{{ v.link }}</dd> }
+        <dt>Published</dt><dd>{{ when(v.publishedAt) }} · {{ v.publishedByName || '—' }}</dd>
+        @if (v.withdrawnAt) { <dt>Withdrawn</dt><dd>{{ when(v.withdrawnAt) }} · {{ v.withdrawnByName || '—' }}</dd> }
+      </dl>
+      @if (v.companies.length) {
+        <ul class="nt-chips">@for (c of v.companies; track c.companyId) { <li>{{ c.companyName }}</li> }</ul>
+      }
+      @if (formError()) { <p class="nt-error" role="alert">{{ formError() }}</p> }
+    </div>
+    <footer class="nt-foot"><div>
+      <button class="nt-btn" type="button" (click)="close()" [disabled]="saving()">Close</button>
+      @if (v.status === 'Published') { <button class="nt-btn nt-danger" type="button" (click)="withdraw()" [disabled]="saving()">Withdraw</button> }
+    </div></footer>
+  </aside>
+}

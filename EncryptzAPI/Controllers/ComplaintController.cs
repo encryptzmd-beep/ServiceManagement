@@ -111,6 +111,15 @@ namespace EncryptzAPI.Controllers
             return Ok(result);
         }
 
+        // 🔹 CLOSE (Tickets list): only a ticket whose work is completed; back office only
+        [MenuRight("/complaints/list", MenuRightKind.Edit)]
+        [HttpPost("{id}/close")]
+        public async Task<IActionResult> Close(int id, [FromBody] CloseTicketDto? dto)
+        {
+            var result = await _svc.CloseTicket(id, GetUserId(), dto?.Reason);
+            return Ok(result);
+        }
+
         // 🔹 SET HOLD STATUS
         [MenuRight("/complaints/list", MenuRightKind.Edit, AllowTechnician = true)]
         [HttpPost("{id}/hold")]

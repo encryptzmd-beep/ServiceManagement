@@ -1,6 +1,7 @@
 using EncryptzAPI.Hubs;
 using EncryptzAPI.Middleware;
 using EncryptzAPI.SrvInjection;
+using EncryptzBL.Common.Security;
 using EncryptzBL.Infrastructure.Platform;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -30,6 +31,7 @@ builder.Services.AddControllers(options =>
     options.Filters.Add<PagingGuardFilter>();   // page / size validation + max page size on every list endpoint
     options.Filters.Add<CustomerBoundaryFilter>();   // customer tokens only reach customer-portal endpoints
     options.Filters.Add<TenantScopeExceptionFilter>();   // no scope selected -> 403, not 500
+    options.Filters.Add<SupportBoundaryFilter>();  // a support session reaches the applications and a few company pages, nothing personal
     options.Filters.Add<ModuleBoundaryFilter>();   // a token is issued for one module
     options.Filters.Add<MenuRightFilter>();   // add / edit / delete rights of the caller on the menu
 });
@@ -132,7 +134,8 @@ builder.Services.AddRateLimiter(options =>
 });
 
 // 🔹 JWT Authentication (Required for [Authorize])
-var jwtKey = builder.Configuration["Jwt:Key"];
+// Stops the start with a clear message when Jwt:Key is missing (it is no longer kept in git).
+var tenantSigningKeys = TenantJwtKeys.ValidationKeys(builder.Configuration);
 var jwtIssuer = builder.Configuration["Jwt:Issuer"];
 var jwtAudience = builder.Configuration["Jwt:Audience"];
 
@@ -158,8 +161,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidAudience = jwtAudience,
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
-            IssuerSigningKey =
-                new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey!))
+            // Jwt:Key plus Jwt:PreviousKeys, so the key can be replaced without signing anybody out.
+            IssuerSigningKeys = tenantSigningKeys
         };
 
         // A browser cannot set a header on a WebSocket: the hub alone takes the token from the
@@ -225,10 +228,15 @@ if (!app.Environment.IsDevelopment())
 
 // 🔥 VERY IMPORTANT ORDER (Most people do wrong)
 app.UseCors("CorsPolicy");     // 1️⃣ FIRST CORS
+app.UseMiddleware<ApiErrorMiddleware>();         // unhandled errors and slow requests → ApiErrorLog (MainDB 51), a reference for the caller
+app.UseMiddleware<DatabaseLimitMiddleware>();     // a limit refused by the database (user licenses) → 409 with its message
 app.UseAuthentication();       // 2️⃣ Auth
 app.UseRateLimiter();          // 2️⃣.2 after CORS so a 429 still carries the CORS headers, and after
                                //       authentication so a policy can limit per logged-in user
 app.UseMiddleware<TenantResolutionMiddleware>();  // 2️⃣.5 Resolve tenant/ServiceDB from JWT claims
+app.UseMiddleware<SupportSessionMiddleware>();    // 2️⃣.55 a support session (MainDB 55): still given? read-only? every request logged
+app.UseMiddleware<EntitlementMiddleware>();       // 2️⃣.6 suspended company / users over the licenses → 423 (off unless enforced)
+app.UseMiddleware<CompanyActivityMiddleware>();    // 2️⃣.7 counts the requests of company users that got through, for tenant usage (MainDB 52)
 app.UseAuthorization();        // 3️⃣ Authorization
 
 app.MapControllers();

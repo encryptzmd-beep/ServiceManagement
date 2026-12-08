@@ -141,7 +141,20 @@ namespace EncryptzTests
                 "OwnCandidatesController", // Job Consultancy: HiringAccess on every call, as ConsultancyController
                 "WalletController", // credits and invites of a person: the main database, no company
                 "PlatformAuthController", "PlatformUsersController", // the platform console: own scheme, no company
-                "PlatformConsoleAdminController", "PlatformConsoleVerificationController", "PlatformDocsController"
+                "PlatformConsoleAdminController", "PlatformConsoleVerificationController", "PlatformDocsController",
+                "PlatformCatalogueController", "PlatformPartnersController",
+                "PlatformTenantsController", "PlatformFlagsController", // the platform console: tenants, plans, flags
+                "CompanyEntitlementController", "OwnerInviteController", // the company's plans and flags; an owner's invitation, before a company is chosen
+                "PlatformOperationsController", "PlatformBillingController", // the platform console: dashboard, payments, invoices
+                "CompanyBillingController", // the company's own invoices and upgrade requests (any application)
+                "PlatformScriptsController", // the platform console: company database scripts
+                "PlatformTenantDeleteController", "PlatformBroadcastsController", "PlatformMaintenanceController", "PlatformAdsController", // the platform console: delete, broadcasts, maintenance, ads
+                "PlatformHealthController", // the platform console: errors and alerts
+                "PlatformTenantHealthController", // the platform console: tenant health and usage
+                "PlatformBackupsController", // the platform console: scheduled backups and restore
+                "CompanySupportController", "PlatformSupportController", // Help of every application, and its platform queue
+                "CompanySupportAccessController", "PlatformSupportAccessController", // support access: given by the company, opened from the console
+                "CompanyOnboardingController", "PlatformOnboardingController" // the getting-started checklist of every application
             };
 
             var untagged = typeof(AuthController).Assembly.GetTypes()

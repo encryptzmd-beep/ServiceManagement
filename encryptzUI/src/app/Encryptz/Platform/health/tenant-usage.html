@@ -1,0 +1,77 @@
+<header>
+  <h2>Usage</h2>
+  <button class="tu-link" type="button" (click)="asTable.set(!asTable())" [attr.aria-pressed]="asTable()">{{ asTable() ? 'Show the chart' : 'Show as table' }}</button>
+</header>
+
+@if (loading() && !usage()) {
+  <p class="tu-muted">Loading…</p>
+} @else if (error()) {
+  <p class="tu-error" role="alert">{{ error() }} <button class="tu-link" type="button" (click)="load()">Try again</button></p>
+} @else if (usage(); as u) {
+  <dl class="tu-tiles">
+    <div><dt>Last activity</dt><dd>{{ lastSeen() }}</dd></div>
+    <div><dt>Users this week</dt><dd>{{ week().users }}</dd></div>
+    <div><dt>Sessions this week</dt><dd>{{ week().sessions }}</dd></div>
+    <div><dt>New records, 30 days</dt><dd>{{ week().records }}</dd></div>
+    <div><dt>Database size</dt><dd>{{ week().size === null ? '—' : week().size + ' MB' }}</dd></div>
+  </dl>
+
+  @if (!asTable()) {
+    <p class="tu-title" id="tu-chart-title-{{ u.companyId }}">Sessions per day, last 30 days</p>
+    <div class="tu-chart" (mouseleave)="hover.set(null)">
+      <svg [attr.viewBox]="'0 0 ' + chart.width + ' ' + chart.height" role="img" tabindex="0"
+           [attr.aria-labelledby]="'tu-chart-title-' + u.companyId"
+           aria-describedby="tu-keys" (keydown)="key($event)" (blur)="hover.set(null)">
+        <line class="tu-grid" [attr.x1]="chart.left" [attr.x2]="chart.width - chart.right" [attr.y1]="chart.top" [attr.y2]="chart.top" />
+        <line class="tu-grid" [attr.x1]="chart.left" [attr.x2]="chart.width - chart.right" [attr.y1]="midY" [attr.y2]="midY" />
+        <line class="tu-base" [attr.x1]="chart.left" [attr.x2]="chart.width - chart.right" [attr.y1]="baseline" [attr.y2]="baseline" />
+        <text class="tu-axis" [attr.x]="chart.left - 6" [attr.y]="chart.top + 4" text-anchor="end">{{ top() }}</text>
+        <text class="tu-axis" [attr.x]="chart.left - 6" [attr.y]="midY + 4" text-anchor="end">{{ top() / 2 }}</text>
+        <text class="tu-axis" [attr.x]="chart.left - 6" [attr.y]="baseline + 4" text-anchor="end">0</text>
+        @for (b of bars(); track $index) {
+          @if (b.path) { <path class="tu-bar" [class.tu-on]="hover() === $index" [class.tu-today]="isToday(days()[$index].usageDate)" [attr.d]="b.path" /> }
+          <rect class="tu-hit" [attr.x]="b.hitX" [attr.y]="chart.top" [attr.width]="b.hitW" [attr.height]="baseline - chart.top" (mouseenter)="hover.set($index)" />
+        }
+        @if (days().length) {
+          <text class="tu-axis" [attr.x]="bars()[0].x" [attr.y]="chart.height - 6">{{ label(days()[0].usageDate) }}</text>
+          <text class="tu-axis" [attr.x]="bars()[bars().length - 1].x + bars()[bars().length - 1].w" [attr.y]="chart.height - 6" text-anchor="end">Today</text>
+        }
+      </svg>
+      @if (picked(); as d) {
+        <div class="tu-tip" [style.left.%]="tipLeft()" role="status">
+          <strong>{{ label(d.usageDate) }}{{ isToday(d.usageDate) ? ', so far' : '' }}</strong>
+          <span>{{ d.sessions }} sessions · {{ d.activeUsers }} users</span>
+          <span>{{ records(d) === null ? 'New records counted at night' : records(d) + ' new records' }}</span>
+        </div>
+      }
+    </div>
+    <p class="tu-muted tu-small" id="tu-keys">A session is work after half an hour or more of quiet. Today's column (lighter) is still growing. Arrow keys move along the days.</p>
+  } @else {
+    <div class="tu-scroll">
+      <table class="tu-table">
+        <caption class="tu-sr">Use per day, last 30 days</caption>
+        <thead><tr><th>Day</th><th>Users</th><th>Sessions</th><th>Requests</th><th>Tickets</th><th>Sales orders</th><th>Leads</th></tr></thead>
+        <tbody>
+          @for (d of days().slice().reverse(); track d.usageDate) {
+            <tr>
+              <td>{{ label(d.usageDate) }}{{ isToday(d.usageDate) ? ' (today)' : '' }}</td>
+              <td>{{ d.activeUsers }}</td><td>{{ d.sessions }}</td><td>{{ d.requests }}</td>
+              <td>{{ d.newComplaints ?? '—' }}</td><td>{{ d.newSalesOrders ?? '—' }}</td><td>{{ d.newLeads ?? '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <h3 class="tu-sub">Who worked this week</h3>
+  @if (u.users.length === 0) {
+    <p class="tu-muted">Nobody signed in this week.</p>
+  } @else {
+    <ul class="tu-users">
+      @for (p of u.users; track p.userId) {
+        <li><strong>{{ p.fullName || 'User #' + p.userId }}</strong><span>{{ p.sessions }} sessions · last {{ at(p.lastAt) }}</span></li>
+      }
+    </ul>
+  }
+}

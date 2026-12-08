@@ -43,7 +43,9 @@
             [class.active]="activeTile()?.key === a.card.key" (click)="onTileClick(a.card)">
             <span class="material-icons att-icon" aria-hidden="true">{{ a.icon }}</span>
             <span class="att-value">{{ a.card.value }}</span>
-            <span class="att-hint">{{ a.hint }}</span>
+            <span class="att-hint">{{ a.hint }}
+              @if (splitOf(a.card); as js) { <small class="job-split">Service {{ js.service }} · Installation {{ js.installation }}</small> }
+            </span>
             <span class="material-icons att-go" aria-hidden="true">chevron_right</span>
           </button>
         }
@@ -60,6 +62,7 @@
         [attr.aria-pressed]="activeTile()?.key === card.key" (click)="onTileClick(card)">
         <span class="kpi-label">{{ card.label }}</span>
         <span class="kpi-value">{{ card.value | number }}</span>
+        @if (splitOf(card); as js) { <span class="job-split">Service {{ js.service }} · Installation {{ js.installation }}</span> }
         <span class="kpi-action">{{ activeTile()?.key === card.key ? 'Hide list' : 'View list' }}</span>
       </button>
     }
@@ -92,6 +95,13 @@
         <h2>{{ activeTile()!.label }}</h2>
        <span class="tcs-badge">{{ tileTotalCount() }} records</span>
       </div>
+      @if (tileSplit(); as js) {
+        <div class="tcs-jobs" role="group" aria-label="Job type">
+          <button type="button" [class.on]="!activeTile()!.jobType" [attr.aria-pressed]="!activeTile()!.jobType" (click)="setTileJobType(null)">All {{ js.service + js.installation }}</button>
+          <button type="button" [class.on]="activeTile()!.jobType === 'Service'" [attr.aria-pressed]="activeTile()!.jobType === 'Service'" (click)="setTileJobType('Service')">Service {{ js.service }}</button>
+          <button type="button" [class.on]="activeTile()!.jobType === 'Installation'" [attr.aria-pressed]="activeTile()!.jobType === 'Installation'" (click)="setTileJobType('Installation')">Installation {{ js.installation }}</button>
+        </div>
+      }
       <button class="tcs-close" (click)="clearTile()">
         <span class="material-icons">close</span> Clear
       </button>

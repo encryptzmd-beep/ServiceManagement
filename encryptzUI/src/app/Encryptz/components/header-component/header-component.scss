@@ -380,3 +380,12 @@
 @media (max-width: 640px) {
   .links-backdrop { padding: 60px 8px 8px; }
 }
+
+/* Help (SaaS Phase 7): beside the bell, the same size */
+.help-btn {
+  display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; flex: none;
+  border: 1px solid #e6eaf0; border-radius: 10px; background: #fff; color: #374151; text-decoration: none;
+  .material-icons { font-size: 19px; }
+  &:hover { background: #eef4fb; border-color: #cfdcec; color: #2f6fb3; }
+  &:focus-visible { outline: 2px solid #2f6fb3; outline-offset: 2px; }
+}

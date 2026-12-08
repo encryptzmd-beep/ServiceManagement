@@ -1,0 +1,362 @@
+<section class="pp">
+  <header class="pp-head">
+    <div>
+      <h1>Plans and prices</h1>
+      <p>The plans of each application, their features and prices, and the price of an extra user. Nothing here changes a company yet.</p>
+    </div>
+  </header>
+
+  <div class="pp-tabs" role="tablist">
+    <button type="button" role="tab" [class.on]="tab() === 'plans'" [attr.aria-selected]="tab() === 'plans'" (click)="tab.set('plans')">Plans</button>
+    <button type="button" role="tab" [class.on]="tab() === 'licenses'" [attr.aria-selected]="tab() === 'licenses'" (click)="tab.set('licenses')">User license price</button>
+  </div>
+
+  @if (loading() && !page()) {
+    <p class="pp-muted">Loading…</p>
+  } @else if (error()) {
+    <p class="pp-error" role="alert">{{ error() }} <button class="pp-link" type="button" (click)="load()">Try again</button></p>
+  } @else if (tab() === 'plans') {
+
+    <div class="pp-products">
+      <label class="pp-field pp-product-select">
+        <span>Application</span>
+        <select [ngModel]="moduleId()" (ngModelChange)="moduleId.set(+$event)" aria-label="Application">
+          @for (p of products(); track p.moduleId) {
+            <option [ngValue]="p.moduleId">{{ p.moduleName }}{{ p.isReleased ? '' : ' (coming soon)' }}</option>
+          }
+        </select>
+      </label>
+      <button class="pp-add" type="button" (click)="addPlan()" [disabled]="!product()">
+        <span class="material-icons" aria-hidden="true">add</span> Add plan
+      </button>
+    </div>
+
+    @if (plans().length === 0) {
+      <p class="pp-muted">No plan yet for this application.</p>
+    }
+
+    <div class="pp-grid">
+      @for (p of plans(); track p.planId) {
+        <article class="pp-card" [class.pp-off]="!p.isActive">
+          <header>
+            <div>
+              <h2>{{ p.planName }}</h2>
+              <span class="pp-code">{{ p.planCode }}</span>
+            </div>
+            <div class="pp-badges">
+              @if (p.isFree) { <span class="pp-badge pp-free">Free</span> }
+              @if (p.isDefaultTrial) { <span class="pp-badge pp-trial">Trial {{ p.trialDays }} days</span> }
+              @if (p.showAds) { <span class="pp-badge">Ads</span> }
+              @if (!p.isPublic) { <span class="pp-badge">Hidden</span> }
+              @if (!p.isActive) { <span class="pp-badge pp-inactive">Inactive</span> }
+            </div>
+          </header>
+
+          @if (p.description) { <p class="pp-desc">{{ p.description }}</p> }
+
+          <dl class="pp-facts">
+            <div><dt>Users included</dt><dd>{{ p.includedUsers }}</dd></div>
+            <div><dt>Grace days</dt><dd>{{ p.graceDays }}</dd></div>
+            @for (f of activeFeatures(); track f.featureKey) {
+              <div><dt>{{ f.name }}</dt><dd>{{ featureValueLabel(f, valueOf(p.planId, f.featureKey)) }}</dd></div>
+            }
+          </dl>
+
+          @if (!p.isFree) {
+            <ul class="pp-prices">
+              @for (c of cycles; track c.key) {
+                @let now = priceNow(pricesOf(p.planId), c.key);
+                @let next = priceNext(pricesOf(p.planId), c.key);
+                @if (now || next) {
+                  <li>
+                    <span>{{ c.label }}</span>
+                    <strong>
+                      @if (now) { {{ rupees(now.price) }} <small>+ {{ now.gstPercent }}% GST</small> } @else { <em>Not sold</em> }
+                    </strong>
+                    @if (next) { <span class="pp-next">{{ rupees(next.price) }} from {{ isoDate(next.effectiveFrom) }}</span> }
+                  </li>
+                }
+              }
+            </ul>
+            @if (!pricesOf(p.planId).length) { <p class="pp-muted">No price yet.</p> }
+          }
+
+          <footer>
+            <button class="pp-btn" type="button" (click)="editPlan(p)">Edit</button>
+            @if (!p.isFree) { <button class="pp-btn" type="button" (click)="openPrice(p.planId)">Prices</button> }
+          </footer>
+        </article>
+      }
+    </div>
+
+    <section class="pp-features" aria-labelledby="pp-features-title">
+      <header>
+        <div>
+          <h2 id="pp-features-title">Features of {{ product()?.moduleName }}</h2>
+          <p>What a plan of this application can switch on, or limit. A plan without a value has the feature off (or 0).</p>
+        </div>
+        <button class="pp-btn" type="button" (click)="addFeature()" [disabled]="!product()">
+          <span class="material-icons" aria-hidden="true">add</span> Add feature
+        </button>
+      </header>
+      @if (features().length === 0) {
+        <p class="pp-muted">No feature yet.</p>
+      } @else {
+        <ul class="pp-feature-list">
+          @for (f of features(); track f.featureKey) {
+            <li [class.pp-off]="!f.isActive">
+              <span class="pp-feature-name"><strong>{{ f.name }}</strong><code>{{ f.featureKey }}</code></span>
+              <span class="pp-badge">{{ f.valueType === 'Flag' ? 'On / off' : 'Number' }}</span>
+              @if (!f.isActive) { <span class="pp-badge pp-inactive">Inactive</span> }
+              <button class="pp-btn" type="button" (click)="editFeature(f)">Edit</button>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+  } @else {
+
+    <section class="pp-license">
+      <p class="pp-note">One price for the whole platform. A company's plan includes some users; each user more needs a license. One license opens every application the company has.</p>
+      <ul class="pp-prices pp-license-prices">
+        @for (c of cycles; track c.key) {
+          @let now = priceNow(licensePrices(), c.key);
+          @let next = priceNext(licensePrices(), c.key);
+          <li>
+            <span>{{ c.label }}</span>
+            <strong>
+              @if (now) { {{ rupees(now.price) }} <small>per user + {{ now.gstPercent }}% GST</small> } @else { <em>Not sold</em> }
+            </strong>
+            @if (next) { <span class="pp-next">{{ rupees(next.price) }} from {{ isoDate(next.effectiveFrom) }}</span> }
+            <button class="pp-btn" type="button" (click)="openPrice(0, c.key)">Change</button>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+</section>
+
+<!-- ── plan form ─────────────────────────────────────────────── -->
+@if (planForm(); as f) {
+  <div class="pp-backdrop" (click)="closeForms()"></div>
+  <aside class="pp-panel" role="dialog" aria-modal="true" aria-labelledby="pp-plan-title" (keydown.escape)="closeForms()">
+    <header>
+      <h2 id="pp-plan-title">{{ f.planId ? 'Edit plan' : 'Add plan' }} · {{ product()?.moduleName }}</h2>
+      <button class="pp-icon" type="button" (click)="closeForms()" aria-label="Close"><span class="material-icons" aria-hidden="true">close</span></button>
+    </header>
+    <form (ngSubmit)="savePlan()" novalidate>
+      <div class="pp-row2">
+        <div class="pp-field">
+          <label for="pp-name">Name</label>
+          <input id="pp-name" name="planName" maxlength="100" [ngModel]="f.planName" (ngModelChange)="patchPlan({ planName: $event })" />
+        </div>
+        <div class="pp-field">
+          <label for="pp-code">Code</label>
+          <input id="pp-code" name="planCode" maxlength="40" [ngModel]="f.planCode" (ngModelChange)="patchPlan({ planCode: $event })" placeholder="PRO" />
+        </div>
+      </div>
+      <div class="pp-field">
+        <label for="pp-desc">Description <span class="pp-opt">(optional)</span></label>
+        <textarea id="pp-desc" name="description" rows="2" maxlength="400" [ngModel]="f.description" (ngModelChange)="patchPlan({ description: $event })"></textarea>
+      </div>
+      <div class="pp-row3">
+        <div class="pp-field">
+          <label for="pp-users">Users included</label>
+          <input id="pp-users" name="includedUsers" type="number" min="1" [ngModel]="f.includedUsers" (ngModelChange)="patchPlan({ includedUsers: $event })" />
+        </div>
+        <div class="pp-field">
+          <label for="pp-grace">Grace days</label>
+          <input id="pp-grace" name="graceDays" type="number" min="0" max="90" [ngModel]="f.graceDays" (ngModelChange)="patchPlan({ graceDays: $event })" />
+          <span class="hint">After the period ends, before Free.</span>
+        </div>
+        <div class="pp-field">
+          <label for="pp-order">Order</label>
+          <input id="pp-order" name="sortOrder" type="number" [ngModel]="f.sortOrder" (ngModelChange)="patchPlan({ sortOrder: $event })" />
+        </div>
+      </div>
+
+      <div class="pp-checks">
+        <label class="pp-check">
+          <input type="checkbox" name="isFree" [ngModel]="f.isFree" (ngModelChange)="patchPlan({ isFree: $event })" />
+          <span><strong>Free plan</strong> No price. A company drops to it when its trial or paid period ends (one per application).</span>
+        </label>
+        @if (!f.isFree) {
+          <label class="pp-check">
+            <input type="checkbox" name="isDefaultTrial" [ngModel]="f.isDefaultTrial" (ngModelChange)="patchPlan({ isDefaultTrial: $event })" />
+            <span><strong>Default trial</strong> A new company starts on this plan for the trial days.</span>
+          </label>
+          @if (f.isDefaultTrial) {
+            <div class="pp-field pp-indent">
+              <label for="pp-trial">Trial days</label>
+              <input id="pp-trial" name="trialDays" type="number" min="1" max="365" [ngModel]="f.trialDays" (ngModelChange)="patchPlan({ trialDays: $event })" />
+            </div>
+          }
+        }
+        <label class="pp-check">
+          <input type="checkbox" name="showAds" [ngModel]="f.showAds" (ngModelChange)="patchPlan({ showAds: $event })" />
+          <span><strong>Show ads</strong> Ads in fixed places, never over a form or in print.</span>
+        </label>
+        <label class="pp-check">
+          <input type="checkbox" name="isPublic" [ngModel]="f.isPublic" (ngModelChange)="patchPlan({ isPublic: $event })" />
+          <span><strong>Offered to everyone</strong> Clear it for a plan given only by the platform team.</span>
+        </label>
+        <label class="pp-check">
+          <input type="checkbox" name="isActive" [ngModel]="f.isActive" (ngModelChange)="patchPlan({ isActive: $event })" />
+          <span><strong>Active</strong> An inactive plan is not given to new companies.</span>
+        </label>
+      </div>
+
+      @if (activeFeatures().length) {
+        <fieldset class="pp-feature-values">
+          <legend>Features</legend>
+          @for (feat of activeFeatures(); track feat.featureKey) {
+            @if (feat.valueType === 'Flag') {
+              <label class="pp-check">
+                <input type="checkbox" [checked]="formValue(feat.featureKey) === 1"
+                       (change)="setFeature(feat.featureKey, $any($event.target).checked ? 1 : null)" />
+                <span><strong>{{ feat.name }}</strong> {{ feat.description }}</span>
+              </label>
+            } @else {
+              <div class="pp-limit">
+                <label [for]="'pp-f-' + feat.featureKey"><strong>{{ feat.name }}</strong> <span>{{ feat.description }}</span></label>
+                <div>
+                  <input [id]="'pp-f-' + feat.featureKey" type="number" min="0" [disabled]="formValue(feat.featureKey) === -1"
+                         [ngModel]="formValue(feat.featureKey) === -1 ? null : (formValue(feat.featureKey) ?? 0)" [ngModelOptions]="{ standalone: true }"
+                         (ngModelChange)="setFeature(feat.featureKey, $event === null || $event === '' ? null : +$event)" />
+                  <label class="pp-nolimit">
+                    <input type="checkbox" [checked]="formValue(feat.featureKey) === -1"
+                           (change)="setFeature(feat.featureKey, $any($event.target).checked ? -1 : 0)" /> No limit
+                  </label>
+                </div>
+              </div>
+            }
+          }
+        </fieldset>
+      }
+
+      @if (formError()) { <p class="pp-error" role="alert">{{ formError() }}</p> }
+      <footer>
+        <p class="pp-muted">Saving asks for a code sent to your e-mail.</p>
+        <div>
+          <button class="pp-btn" type="button" (click)="closeForms()" [disabled]="saving()">Cancel</button>
+          <button class="pp-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+        </div>
+      </footer>
+    </form>
+  </aside>
+}
+
+<!-- ── price form ────────────────────────────────────────────── -->
+@if (priceForm(); as f) {
+  <div class="pp-backdrop" (click)="closeForms()"></div>
+  <aside class="pp-panel" role="dialog" aria-modal="true" aria-labelledby="pp-price-title" (keydown.escape)="closeForms()">
+    <header>
+      <h2 id="pp-price-title">{{ f.title }}</h2>
+      <button class="pp-icon" type="button" (click)="closeForms()" aria-label="Close"><span class="material-icons" aria-hidden="true">close</span></button>
+    </header>
+    <form (ngSubmit)="savePrice(false)" novalidate>
+      <p class="pp-note">A price that has started is never changed. A new price ends it the day before the new one starts; a price set for a later day can still be replaced.</p>
+      <div class="pp-field">
+        <label for="pp-cycle">Billing cycle</label>
+        <select id="pp-cycle" name="billingCycle" [ngModel]="f.billingCycle" (ngModelChange)="patchPrice({ billingCycle: $event })">
+          @for (c of cycles; track c.key) { <option [ngValue]="c.key">{{ c.label }}</option> }
+        </select>
+      </div>
+      <div class="pp-row3">
+        <div class="pp-field">
+          <label for="pp-price">Price (₹)</label>
+          <input id="pp-price" name="price" type="number" min="0" step="0.01" [ngModel]="f.price" (ngModelChange)="patchPrice({ price: $event })" />
+        </div>
+        <div class="pp-field">
+          <label for="pp-gst">GST %</label>
+          <input id="pp-gst" name="gstPercent" type="number" min="0" max="28" [ngModel]="f.gstPercent" (ngModelChange)="patchPrice({ gstPercent: $event })" />
+        </div>
+        <div class="pp-field">
+          <label for="pp-from">From</label>
+          <input id="pp-from" name="effectiveFrom" type="date" [min]="today()" [ngModel]="f.effectiveFrom" (ngModelChange)="patchPrice({ effectiveFrom: $event })" />
+        </div>
+      </div>
+
+      <div class="pp-history">
+        <h3>{{ f.billingCycle === 'HalfYearly' ? 'Half-yearly' : f.billingCycle }} prices</h3>
+        @if (priceHistory().length === 0) {
+          <p class="pp-muted">No price yet.</p>
+        } @else {
+          <table>
+            <thead><tr><th>Price</th><th>GST</th><th>From</th><th>Until</th></tr></thead>
+            <tbody>
+              @for (r of priceHistory(); track r.effectiveFrom) {
+                <tr [class.pp-current]="r.isCurrent">
+                  <td>{{ rupees(r.price) }}</td><td>{{ r.gstPercent }}%</td>
+                  <td>{{ isoDate(r.effectiveFrom) }}</td><td>{{ r.effectiveTo ? isoDate(r.effectiveTo) : '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </div>
+
+      @if (formError()) { <p class="pp-error" role="alert">{{ formError() }}</p> }
+      <footer>
+        <button class="pp-btn pp-danger" type="button" (click)="savePrice(true)" [disabled]="saving() || priceHistory().length === 0"
+                title="Stop selling this cycle from the date">Stop from this date</button>
+        <div>
+          <button class="pp-btn" type="button" (click)="closeForms()" [disabled]="saving()">Cancel</button>
+          <button class="pp-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save price' }}</button>
+        </div>
+      </footer>
+    </form>
+  </aside>
+}
+
+<!-- ── feature form ──────────────────────────────────────────── -->
+@if (featureForm(); as f) {
+  <div class="pp-backdrop" (click)="closeForms()"></div>
+  <aside class="pp-panel" role="dialog" aria-modal="true" aria-labelledby="pp-feature-title" (keydown.escape)="closeForms()">
+    <header>
+      <h2 id="pp-feature-title">{{ f.isNew ? 'Add feature' : 'Edit feature' }} · {{ product()?.moduleName }}</h2>
+      <button class="pp-icon" type="button" (click)="closeForms()" aria-label="Close"><span class="material-icons" aria-hidden="true">close</span></button>
+    </header>
+    <form (ngSubmit)="saveFeature()" novalidate>
+      <div class="pp-field">
+        <label for="pp-fname">Name</label>
+        <input id="pp-fname" name="name" maxlength="100" [ngModel]="f.name" (ngModelChange)="patchFeature({ name: $event })" placeholder="Customer portal" />
+      </div>
+      <div class="pp-field">
+        <label for="pp-fkey">Key</label>
+        <input id="pp-fkey" name="featureKey" maxlength="50" [disabled]="!f.isNew" [ngModel]="f.featureKey" (ngModelChange)="patchFeature({ featureKey: $event })" placeholder="CustomerPortal" />
+        <span class="hint">Used by the system to check the feature; it cannot change later.</span>
+      </div>
+      <div class="pp-field">
+        <label for="pp-ftype">Kind</label>
+        <select id="pp-ftype" name="valueType" [ngModel]="f.valueType" (ngModelChange)="patchFeature({ valueType: $event })">
+          <option value="Flag">On / off</option>
+          <option value="Limit">A number (limit)</option>
+        </select>
+      </div>
+      <div class="pp-field">
+        <label for="pp-fdesc">Description <span class="pp-opt">(optional)</span></label>
+        <textarea id="pp-fdesc" name="description" rows="2" maxlength="400" [ngModel]="f.description" (ngModelChange)="patchFeature({ description: $event })"></textarea>
+      </div>
+      <div class="pp-row2">
+        <div class="pp-field">
+          <label for="pp-forder">Order</label>
+          <input id="pp-forder" name="sortOrder" type="number" [ngModel]="f.sortOrder" (ngModelChange)="patchFeature({ sortOrder: $event })" />
+        </div>
+        <label class="pp-check pp-check-inline">
+          <input type="checkbox" name="isActive" [ngModel]="f.isActive" (ngModelChange)="patchFeature({ isActive: $event })" />
+          <span><strong>Active</strong></span>
+        </label>
+      </div>
+      @if (formError()) { <p class="pp-error" role="alert">{{ formError() }}</p> }
+      <footer>
+        <p class="pp-muted">Saving asks for a code sent to your e-mail.</p>
+        <div>
+          <button class="pp-btn" type="button" (click)="closeForms()" [disabled]="saving()">Cancel</button>
+          <button class="pp-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+        </div>
+      </footer>
+    </form>
+  </aside>
+}

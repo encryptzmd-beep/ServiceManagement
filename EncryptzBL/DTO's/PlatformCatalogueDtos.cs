@@ -1,0 +1,176 @@
+namespace EncryptzBL.DTO_s
+{
+    // ── Plans and prices (MainDB 46_Plans_And_Partners.sql) ──────────────
+
+    /// <summary>Everything the Plans and prices screen shows, in one call (sp_Catalogue_Get).</summary>
+    public class CataloguePage
+    {
+        public List<CatalogueProduct> Products { get; set; } = new();
+        public List<CataloguePlan> Plans { get; set; } = new();
+        public List<CataloguePrice> Prices { get; set; } = new();
+        public List<CatalogueFeature> Features { get; set; } = new();
+        public List<CataloguePlanFeature> PlanFeatures { get; set; } = new();
+    }
+
+    /// <summary>A commercial application (dbo.Modules).</summary>
+    public class CatalogueProduct
+    {
+        public int ModuleId { get; set; }
+        public string ModuleKey { get; set; } = "";
+        public string ModuleName { get; set; } = "";
+        public string Icon { get; set; } = "";
+        public bool IsReleased { get; set; }
+        public bool IsActive { get; set; }
+        public int SortOrder { get; set; }
+    }
+
+    public class CataloguePlan
+    {
+        public int PlanId { get; set; }
+        public int ModuleId { get; set; }
+        public string PlanCode { get; set; } = "";
+        public string PlanName { get; set; } = "";
+        public int SortOrder { get; set; }
+        public string Description { get; set; } = "";
+        public bool IsFree { get; set; }
+        public bool IsDefaultTrial { get; set; }
+        public int TrialDays { get; set; }
+        public int GraceDays { get; set; }
+        public int IncludedUsers { get; set; }
+        public bool ShowAds { get; set; }
+        public bool IsPublic { get; set; }
+        public bool IsActive { get; set; }
+        /// <summary>The row version as text (0x…); sent back on save so two people cannot overwrite each other.</summary>
+        public string RowVer { get; set; } = "";
+    }
+
+    public class CataloguePrice
+    {
+        public int PlanPriceId { get; set; }
+        public int PlanId { get; set; }
+        public string BillingCycle { get; set; } = "";
+        public decimal Price { get; set; }
+        public decimal GstPercent { get; set; }
+        public DateTime EffectiveFrom { get; set; }
+        public DateTime? EffectiveTo { get; set; }
+        public bool IsCurrent { get; set; }
+    }
+
+    public class CatalogueFeature
+    {
+        public int ModuleId { get; set; }
+        public string FeatureKey { get; set; } = "";
+        public string Name { get; set; } = "";
+        /// <summary>Flag (on / off) or Limit (a number, -1 = no limit).</summary>
+        public string ValueType { get; set; } = "";
+        public string Description { get; set; } = "";
+        public int SortOrder { get; set; }
+        public bool IsActive { get; set; }
+    }
+
+    public class CataloguePlanFeature
+    {
+        public int PlanId { get; set; }
+        public string FeatureKey { get; set; } = "";
+        public int Value { get; set; }
+    }
+
+    public class SavePlanRequest
+    {
+        public int PlanId { get; set; }
+        public int ModuleId { get; set; }
+        public string PlanCode { get; set; } = "";
+        public string PlanName { get; set; } = "";
+        public int SortOrder { get; set; }
+        public string? Description { get; set; }
+        public bool IsFree { get; set; }
+        public bool IsDefaultTrial { get; set; }
+        public int TrialDays { get; set; }
+        public int GraceDays { get; set; } = 7;
+        public int IncludedUsers { get; set; } = 1;
+        public bool ShowAds { get; set; }
+        public bool IsPublic { get; set; } = true;
+        public bool IsActive { get; set; } = true;
+        public string? RowVer { get; set; }
+        /// <summary>The feature values of the plan; a feature left out is off / 0.</summary>
+        public List<CataloguePlanFeatureValue> Features { get; set; } = new();
+    }
+
+    public class CataloguePlanFeatureValue
+    {
+        public string FeatureKey { get; set; } = "";
+        public int Value { get; set; }
+    }
+
+    /// <summary>A price from a date. Price null ends the cycle's price from that date.</summary>
+    public class SetPriceRequest
+    {
+        /// <summary>The plan (0 for the user license price).</summary>
+        public int PlanId { get; set; }
+        public string BillingCycle { get; set; } = "";
+        public decimal? Price { get; set; }
+        public decimal GstPercent { get; set; } = 18;
+        public DateTime EffectiveFrom { get; set; }
+    }
+
+    public class SaveFeatureRequest
+    {
+        public int ModuleId { get; set; }
+        public string FeatureKey { get; set; } = "";
+        public string Name { get; set; } = "";
+        public string ValueType { get; set; } = "Flag";
+        public string? Description { get; set; }
+        public int SortOrder { get; set; }
+        public bool IsActive { get; set; } = true;
+    }
+
+    public class UserLicensePriceRow
+    {
+        public int UserLicensePriceId { get; set; }
+        public string BillingCycle { get; set; } = "";
+        public decimal Price { get; set; }
+        public decimal GstPercent { get; set; }
+        public DateTime EffectiveFrom { get; set; }
+        public DateTime? EffectiveTo { get; set; }
+        public bool IsCurrent { get; set; }
+    }
+
+    // ── Sales partners ───────────────────────────────────────────────────
+
+    public class SalesPartnerDto
+    {
+        public int PartnerId { get; set; }
+        public string PartnerCode { get; set; } = "";
+        public string PartnerName { get; set; } = "";
+        public string ContactPerson { get; set; } = "";
+        public string Mobile { get; set; } = "";
+        public string Email { get; set; } = "";
+        public string GSTIN { get; set; } = "";
+        public string Address { get; set; } = "";
+        public string City { get; set; } = "";
+        public string State { get; set; } = "";
+        /// <summary>Random code of the partner's sign-up link (/register?partner=CODE).</summary>
+        public string ReferralCode { get; set; } = "";
+        /// <summary>Direct: the partner of self sign-ups; always active, code fixed.</summary>
+        public bool IsSystem { get; set; }
+        public bool IsActive { get; set; }
+        public int CompanyCount { get; set; }
+        public string RowVer { get; set; } = "";
+    }
+
+    public class SaveSalesPartnerRequest
+    {
+        public int PartnerId { get; set; }
+        public string PartnerCode { get; set; } = "";
+        public string PartnerName { get; set; } = "";
+        public string? ContactPerson { get; set; }
+        public string? Mobile { get; set; }
+        public string? Email { get; set; }
+        public string? GSTIN { get; set; }
+        public string? Address { get; set; }
+        public string? City { get; set; }
+        public string? State { get; set; }
+        public bool IsActive { get; set; } = true;
+        public string? RowVer { get; set; }
+    }
+}

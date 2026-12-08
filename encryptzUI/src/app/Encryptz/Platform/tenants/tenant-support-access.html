@@ -1,0 +1,40 @@
+<header><h2>Support access</h2></header>
+@if (error()) { <p class="tb-error" role="alert">{{ error() }}</p> }
+@if (view(); as v) {
+  @if (v.current; as c) {
+    <div class="tb-restore" data-status="Restored">
+      <span><strong>{{ mode(c.mode) === 'full' ? 'Full' : 'Read-only' }} access until {{ c.endsAt | date: 'd MMM, h:mm a' }}</strong>,
+        given by {{ c.grantedByName }}@if (c.ticketNo) { for {{ c.ticketNo }} }.</span>
+      <span class="tb-muted">The session works as {{ c.grantedByName }}, with their rights. Every request is recorded for the company.
+        @if (c.lastOpenedAt) { Last opened by {{ c.lastOpenedByName }} at {{ c.lastOpenedAt | date: 'h:mm a' }}. }</span>
+      @if (session.has('tenants.support')) {
+        <div class="tb-actions"><button type="button" class="tb-primary" (click)="open()" [disabled]="busy()">{{ busy() ? 'Opening…' : 'Open the company' }}</button></div>
+      } @else {
+        <span class="tb-muted">Opening needs the permission "Open a tenant with support access".</span>
+      }
+    </div>
+  } @else {
+    <p class="tb-muted">The company has not given support access. An administrator of the company gives it from Help (?), for 1 to 24 hours, read-only or full.</p>
+  }
+  @if (!compact() && v.grants.length) {
+    <details>
+      <summary class="tb-link">History and every request ({{ v.log.length }} in 30 days)</summary>
+      <ul class="tsa-list">
+        @for (g of v.grants; track g.grantId) {
+          <li>{{ g.createdAt | date: 'd MMM y, h:mm a' }}: {{ mode(g.mode) }} for {{ g.hours }} h by {{ g.grantedByName }}@if (g.ticketNo) { ({{ g.ticketNo }}) },
+            opened {{ g.openCount }} times@if (g.endedAt) { · {{ g.endReason === 'Replaced' ? 'replaced' : 'ended by ' + g.endedByName }} at {{ g.endedAt | date: 'h:mm a' }} }</li>
+        }
+      </ul>
+      @if (v.log.length) {
+        <div class="tsa-scroll">
+          <table class="tsa-log">
+            <tr><th>When</th><th>Who</th><th>Request</th><th>Status</th></tr>
+            @for (l of v.log; track l.logId) {
+              <tr><td>{{ l.at | date: 'd MMM, h:mm:ss a' }}</td><td>{{ l.platformUserName }}</td><td><code>{{ l.method }} {{ l.path }}</code></td><td>{{ l.statusCode }}</td></tr>
+            }
+          </table>
+        </div>
+      }
+    </details>
+  }
+}

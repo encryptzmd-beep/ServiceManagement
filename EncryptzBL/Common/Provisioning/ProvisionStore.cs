@@ -47,8 +47,47 @@ namespace EncryptzBL.Common.Provisioning
                 AdminUser = row["AdminUser"]?.ToString() ?? "",
                 AdminPassword = password ?? "",
                 ExtraOptions = row["ExtraOptions"]?.ToString() ?? "",
-                LookupSourceDb = row["LookupSourceDb"]?.ToString() ?? ""
+                LookupSourceDb = row["LookupSourceDb"]?.ToString() ?? "",
+                RegistryScripts = await RegistryScriptsAsync()
             };
+        }
+
+        /// <summary>
+        /// The published company scripts of the console (MainDB 49), in order. Empty before script 49:
+        /// the database is then built from the shipped files only, and the runner brings what is
+        /// missing later (the company shows as pending for those scripts).
+        /// </summary>
+        private async Task<IReadOnlyList<RegistryScript>> RegistryScriptsAsync()
+        {
+            try
+            {
+                var dt = await GetDataTableAsync("sp_DbScripts_ForProvision");
+                return dt.Rows.Cast<DataRow>()
+                    .Select(r => new RegistryScript(r["ScriptKey"].ToString()!, r["Checksum"].ToString()!.Trim(), r["Body"].ToString()!))
+                    .ToList();
+            }
+            catch
+            {
+                return Array.Empty<RegistryScript>();
+            }
+        }
+
+        public async Task RecordScriptsAsync(int companyId, IReadOnlyList<AppliedScript> scripts)
+        {
+            if (scripts.Count == 0) return;
+            try
+            {
+                var json = System.Text.Json.JsonSerializer.Serialize(scripts.Select(s => new { key = s.Key, checksum = s.Checksum }));
+                await ExecuteAsync("sp_CompanyDbScripts_Record", new[]
+                {
+                    SqlParameterHelper.Input("@CompanyId", companyId),
+                    SqlParameterHelper.Input("@ScriptsJson", json)
+                });
+            }
+            catch
+            {
+                // before MainDB 49, or a lost answer: the company shows as pending and a run skips what it has
+            }
         }
 
         /// <summary>

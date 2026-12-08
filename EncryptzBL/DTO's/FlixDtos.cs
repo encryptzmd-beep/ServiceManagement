@@ -53,6 +53,18 @@ namespace EncryptzBL.DTO_s
         /// <summary>The user's lifelong ID as it is shown: EZ-XXXX-XXXX-XXXX ('' when the database has none).</summary>
         public string IndividualId { get; set; } = "";
         public int LocationId { get; set; }
+        /// <summary>Set in a support session (MainDB 55): the UI shows it in a strip and keeps the tab apart.</summary>
+        public SupportSessionInfo? Support { get; set; }
+    }
+
+    public class SupportSessionInfo
+    {
+        /// <summary>ReadOnly or Full.</summary>
+        public string Mode { get; set; } = "";
+        public DateTime EndsAt { get; set; }
+        public string PlatformUserName { get; set; } = "";
+        /// <summary>The administrator who gave the access: the session works with their rights.</summary>
+        public string ActingAs { get; set; } = "";
     }
 
     public class ProjectDto
@@ -339,6 +351,12 @@ namespace EncryptzBL.DTO_s
     }
 
     public class SetHoldDto
+    {
+        public string? Reason { get; set; }
+    }
+
+    /// <summary>Close from the Tickets list: an optional remark for the timeline.</summary>
+    public class CloseTicketDto
     {
         public string? Reason { get; set; }
     }
@@ -1639,6 +1657,8 @@ namespace EncryptzBL.DTO_s
         public string? EndTime { get; set; }
         public string? Notes { get; set; }
         public string? Priority { get; set; }
+        /// <summary>Service or Installation, from the ticket's nature of job; null when not known.</summary>
+        public string? JobType { get; set; }
     }
 
     public class ProductMasterDto

@@ -19,6 +19,8 @@ export interface PlatformAdminContext {
   selectedCompanyId(): number | null;
   /** May open this section. The old place leaves it to isPlatformAdmin and the API. */
   canOpen(tab: PlatformTab): boolean;
+  /** Holds this platform permission (tenants.view, tenants.delete…). Always false outside the console. */
+  can(permission: string): boolean;
   /** Queues the database set-up of a company again. */
   retryProvision(companyId: number): Observable<ApiResponse<boolean>>;
 }
@@ -32,6 +34,7 @@ export const PLATFORM_ADMIN_CONTEXT = new InjectionToken<PlatformAdminContext>('
       isPlatformAdmin: () => !!auth.currentUser()?.isPlatformAdmin,
       selectedCompanyId: () => auth.selectedCompanyId(),
       canOpen: () => true,
+      can: () => false,
       retryProvision: companyId => auth.retryProvision(companyId),
     };
   },

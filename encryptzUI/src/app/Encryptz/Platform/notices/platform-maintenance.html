@@ -1,0 +1,145 @@
+<section class="nt">
+  <header class="nt-head">
+    <div>
+      <h1>Maintenance and backups</h1>
+      <p>Pause saving while the system is being worked on, and choose where backups of deleted tenants go.</p>
+    </div>
+  </header>
+
+  @if (loading() && !info()) {
+    <p class="nt-muted">Loading…</p>
+  } @else if (error()) {
+    <p class="nt-error" role="alert">{{ error() }} <button class="nt-link" type="button" (click)="load()">Try again</button></p>
+  } @else if (info(); as i) {
+    @if (i.mode === 'ReadOnly') { <p class="nt-warn" role="status">{{ state() }} Users can look at their data but cannot save.</p> }
+
+    <article class="nt-card">
+      <header><h2>Read-only maintenance</h2></header>
+      <form (ngSubmit)="saveMode()" novalidate>
+        <p class="nt-muted">{{ state() }} The platform console always works. To warn users before, write a <a routerLink="/platform/broadcasts">broadcast</a> shown as a banner.</p>
+        <fieldset class="nt-choice">
+          <legend>Mode</legend>
+          <label><input type="radio" name="mode" value="Off" [ngModel]="mode()" (ngModelChange)="mode.set($event)" /> Off</label>
+          <label><input type="radio" name="mode" value="ReadOnly" [ngModel]="mode()" (ngModelChange)="mode.set($event)" /> Read-only</label>
+        </fieldset>
+        <fieldset class="nt-choice">
+          <legend>For</legend>
+          <label><input type="radio" name="scope" value="All" [ngModel]="scope()" (ngModelChange)="scope.set($event)" /> Every tenant</label>
+          <label><input type="radio" name="scope" value="Selected" [ngModel]="scope()" (ngModelChange)="scope.set($event)" /> The chosen tenants below</label>
+        </fieldset>
+        <div class="nt-field">
+          <label for="nt-mmsg">Message to users <span class="nt-opt">(optional)</span></label>
+          <input id="nt-mmsg" name="message" maxlength="400" [ngModel]="message()" (ngModelChange)="message.set($event)" placeholder="Back by 11 PM." />
+          <span class="hint">Shown after "Encryptz is under maintenance: saving is paused for now."</span>
+        </div>
+        @if (modeError()) { <p class="nt-error" role="alert">{{ modeError() }}</p> }
+        <div class="nt-actions"><button class="nt-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button></div>
+      </form>
+    </article>
+
+    <article class="nt-card">
+      <header><h2>Chosen tenants</h2></header>
+      <p class="nt-muted">Used when the mode is Read-only for the chosen tenants. Each change takes effect within 30 seconds.</p>
+      @if (i.companies.length) {
+        <ul class="nt-found">
+          @for (c of i.companies; track c.companyId) {
+            <li><span>{{ c.companyName }} ({{ c.companyCode }})</span><button class="nt-link" type="button" (click)="setCompany(c.companyId, false)" [disabled]="saving()">Remove</button></li>
+          }
+        </ul>
+      }
+      <div class="nt-field">
+        <label for="nt-mfind">Add a tenant</label>
+        <app-tenant-picker inputId="nt-mfind" placeholder="Type a tenant name, code or city to add it" [resetAfterPick]="true" [disabled]="saving()"
+                           (picked)="$event && !isChosen($event.companyId) && setCompany($event.companyId, true)" />
+      </div>
+    </article>
+
+    <article class="nt-card">
+      <header><h2>Scheduled backups</h2></header>
+      @if (schedule(); as s) {
+        @if (s.isOn) {
+          <p [class]="s.missing.length ? 'nt-warn' : 'nt-ok'" role="status">
+            {{ s.backedUp26h }} of {{ s.databases }} company databases have a good backup from the last 26 hours.@if (s.lastRunAt) { Last scheduled backup {{ when(s.lastRunAt) }}. }</p>
+          @if (s.missing.length) {
+            <ul class="nt-found">
+              @for (m of s.missing; track m.companyId) {
+                <li><a [routerLink]="['/platform/tenants', m.companyId]">{{ m.companyName }} ({{ m.companyCode }})</a>
+                  <span class="nt-muted">{{ m.lastGoodAt ? 'last good ' + when(m.lastGoodAt) : 'never backed up' }}@if (m.lastError) { · {{ m.lastError }} }</span></li>
+              }
+            </ul>
+          }
+        } @else {
+          <p class="nt-muted">Off: no company database is backed up by the platform. Turn it on once the backup folder below is set.</p>
+        }
+      }
+      <form (ngSubmit)="saveSchedule()" novalidate>
+        <label class="nt-check"><input type="checkbox" name="on" [ngModel]="scheduleOn()" (ngModelChange)="scheduleOn.set($event)" />
+          <span><strong>Back up every company database each day</strong>Checked with RESTORE VERIFYONLY; copy-only, so the server's own backups are not affected.</span></label>
+        <div class="nt-two">
+          <div class="nt-field">
+            <label for="nt-shour">From (hour, India time)</label>
+            <input id="nt-shour" name="hour" type="number" min="0" max="23" [ngModel]="hour()" (ngModelChange)="hour.set($event)" />
+            <span class="hint">2 = from 02:00. A failed backup is tried twice more, an hour apart.</span>
+          </div>
+          <div class="nt-field">
+            <label for="nt-scopy">Copy to <span class="nt-opt">(optional)</span></label>
+            <input id="nt-scopy" name="copy" maxlength="300" [ngModel]="copyFolder()" (ngModelChange)="copyFolder.set($event)" placeholder="\\nas01\EncryptzBackups" />
+            <span class="hint">A folder off the database server (a share), reachable from the API server, as is the backup folder.</span>
+          </div>
+        </div>
+        <div class="nt-three">
+          <div class="nt-field"><label for="nt-kd">Keep daily</label>
+            <input id="nt-kd" name="kd" type="number" min="1" max="60" [ngModel]="keepDaily()" (ngModelChange)="keepDaily.set($event)" /></div>
+          <div class="nt-field"><label for="nt-kw">Keep weekly</label>
+            <input id="nt-kw" name="kw" type="number" min="0" max="52" [ngModel]="keepWeekly()" (ngModelChange)="keepWeekly.set($event)" /></div>
+          <div class="nt-field"><label for="nt-km">Keep monthly</label>
+            <input id="nt-km" name="km" type="number" min="0" max="36" [ngModel]="keepMonthly()" (ngModelChange)="keepMonthly.set($event)" /></div>
+        </div>
+        <span class="nt-muted">The first backup of a month is kept as monthly, the first of a week (Monday) as weekly, the rest as daily. Restore a backup from the tenant's page.</span>
+        @if (scheduleError()) { <p class="nt-error" role="alert">{{ scheduleError() }}</p> }
+        <div class="nt-actions"><button class="nt-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button></div>
+      </form>
+    </article>
+
+    <article class="nt-card">
+      <header><h2>Backup folder and backups of deleted tenants</h2></header>
+      <form (ngSubmit)="saveBackups()" novalidate>
+        <div class="nt-two">
+          <div class="nt-field">
+            <label for="nt-bfolder">Backup folder</label>
+            <input id="nt-bfolder" name="folder" maxlength="300" [ngModel]="folder()" (ngModelChange)="folder.set($event)" placeholder="D:\EncryptzBackups" />
+            <span class="hint">A folder on the database server. A server's own folder (Database servers) comes first.</span>
+          </div>
+          <div class="nt-field">
+            <label for="nt-bdays">Keep backups (days)</label>
+            <input id="nt-bdays" name="retention" type="number" min="0" max="3650" [ngModel]="retention()" (ngModelChange)="retention.set($event)" />
+            <span class="hint">0 keeps them for ever.</span>
+          </div>
+        </div>
+        @if (backupError()) { <p class="nt-error" role="alert">{{ backupError() }}</p> }
+        <div class="nt-actions"><button class="nt-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button></div>
+      </form>
+      @if (deleted().length === 0) {
+        <p class="nt-muted">No backup yet. One is taken each time a tenant is deleted.</p>
+      } @else {
+        <div class="nt-scroll">
+          <table class="nt-table">
+            <thead><tr><th>Tenant</th><th>File</th><th>Size</th><th>Taken</th><th>State</th></tr></thead>
+            <tbody>
+              @for (b of deleted(); track b.tenantBackupId) {
+                <tr>
+                  <td>{{ b.companyName }} ({{ b.companyCode }})</td>
+                  <td>{{ b.filePath }}<br /><span class="nt-muted">{{ b.serverName }} · {{ b.databaseName }}</span></td>
+                  <td>{{ size(b.sizeBytes) }}</td>
+                  <td>{{ when(b.finishedAt) }}</td>
+                  <td>@if (b.removedAt) { Removed {{ when(b.removedAt) }} } @else { {{ b.verified ? 'Checked' : 'Not checked' }} }
+                    @if (b.removeNote) { <br /><span class="nt-muted">{{ b.removeNote }}</span> }</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </article>
+  }
+</section>

@@ -74,7 +74,10 @@
     <li><a href="#users-roles">Users, roles and branches</a></li>
     <li><a href="#print-settings">Print settings</a></li>
     <li><a href="#customer-links">Customer links</a></li>
+    <li><a href="#subscription">Your company's subscription</a></li>
     <li><a href="#my-profile">My profile, password, notifications</a></li>
+    <li><a href="#help">Help: ask the Encryptz team</a></li>
+    <li><a href="#getting-started">Getting started checklist</a></li>
   </ol>
   <h4>Operations</h4>
   <ol>
@@ -153,7 +156,27 @@
     <li><a href="#pc-signin">Platform console: sign in and security</a></li>
     <li><a href="#pc-sections">Platform console: sections</a></li>
     <li><a href="#pc-verification">Platform console: verification</a></li>
+    <li><a href="#pc-plans">Platform console: plans and prices</a></li>
+    <li><a href="#pc-partners">Platform console: sales partners</a></li>
+    <li><a href="#pc-tenants">Platform console: subscriptions of a tenant</a></li>
+    <li><a href="#pc-create-tenant">Platform console: create a tenant</a></li>
+    <li><a href="#pc-enforcement">Platform: limits, grace days and reminders</a></li>
+    <li><a href="#pc-dashboard">Platform console: dashboard</a></li>
+    <li><a href="#pc-payments">Platform console: payments and GST invoices</a></li>
+    <li><a href="#pc-upgrades">Platform console: upgrade requests</a></li>
+    <li><a href="#pc-scripts">Platform console: company scripts</a></li>
+    <li><a href="#pc-flags">Platform console: feature flags</a></li>
+    <li><a href="#pc-delete">Platform console: deleting a tenant</a></li>
+    <li><a href="#pc-broadcasts">Platform console: broadcasts</a></li>
+    <li><a href="#pc-maintenance">Platform console: maintenance and backups</a></li>
+    <li><a href="#pc-backups">Platform console: scheduled backups and restore</a></li>
+    <li><a href="#pc-ads">Platform console: ads</a></li>
+    <li><a href="#pc-health">Platform console: errors and alerts</a></li>
+    <li><a href="#pc-tenant-health">Platform console: tenant health and usage</a></li>
+    <li><a href="#pc-support">Platform console: support tickets</a></li>
+    <li><a href="#pc-support-access">Platform console: support access (open a tenant)</a></li>
     <li><a href="#pc-docs">Platform console: documentation</a></li>
+    <li><a href="#pc-keys">Platform: server keys and passwords</a></li>
     <li><a href="#rules">Rules every feature follows</a></li>
     <li><a href="#changelog">Change log</a></li>
   </ol>
@@ -258,6 +281,8 @@
     <li>The company is saved with status <strong>Queued</strong> and its database is built on the default database server (all company scripts). The page says "Your company is still being set up" until it is ready.</li>
     <li>Status <strong>Ready</strong>: the creator is the company administrator and can open it. The new company gets the default applications.</li>
     <li>If the build fails the status is <strong>Failed</strong> with the reason. The creator (or platform staff, in Companies) presses <strong>Retry</strong>. "The earlier set-up is still being cleaned up" means wait a few minutes.</li>
+    <li><strong>Sales partner's link</strong>: a person who first opened a partner's sign-up link (<code>/register?partner=CODE</code>) has the code kept in their browser for 30 days. The company they create gets that partner (an unknown or inactive code is ignored, and the company stays with Direct). The code is used once.</li>
+    <li>While subscriptions are enforced on the platform (see "Limits, grace days and reminders"), a company created this way starts each of its applications on the application's trial plan, or on its Free plan when there is no trial. While they are not enforced, nothing changes for the new company.</li>
   </ol>
   <div class="note">A person may create only a limited number of companies (platform setting MaxCompaniesPerUser): "You can create 1 company. You have reached the limit." Nobody can create a company until an active default database server exists.</div>
   <div class="test"><h4>Test</h4><ul>
@@ -265,6 +290,7 @@
     <li>A company code already used is refused ("This company code is already in use").</li>
     <li>Creating more than the limit is refused with a clear message.</li>
     <li>A failed build shows the reason; Retry finishes it.</li>
+    <li>Open <code>/register?partner=</code> with a partner's code, register, sign in and create a company: the platform console shows the company under that partner. Create a second company: it goes to Direct (the code was used once).</li>
   </ul></div>
 </section>
 
@@ -282,11 +308,20 @@
     <li>The request appears for the administrator, who approves (with a role) or rejects (optional reason). The person can cancel a pending request.</li>
     <li><strong>Share my details with admin</strong> sends the person's details by e-mail, WhatsApp, Telegram or SMS, or copies them.</li>
   </ol>
+  <h3>Owner of a company made by Encryptz</h3>
+  <p>When Encryptz or a partner creates the company for you (platform console, Create tenant), you get an e-mail "Your company is ready" with a link valid for 72 hours.</p>
+  <ol class="steps">
+    <li>Open the link (<code>/owner-invite?token=...</code>). It shows the company and your e-mail address, partly hidden.</li>
+    <li>Not signed in: <strong>Sign in</strong>, or <strong>Create your account</strong> first, with the invited e-mail address. You come back to the same page.</li>
+    <li><strong>Accept the invitation</strong>: you become the company's administrator and the company opens in your workspace.</li>
+    <li>Signed in with another e-mail address, accepting is refused. A link that was used, has expired or was replaced by a newer one says so; ask for it to be sent again.</li>
+  </ol>
   <h3>Branches of a new member</h3>
   <p>A new member gets every active branch once. After that only an administrator changes them; a branch made later is given to nobody automatically.</p>
   <div class="test"><h4>Test</h4><ul>
     <li>Invite a person: they accept, and the company appears; cancelling the invitation first removes it from their page.</li>
     <li>A join request appears for the administrator; approving adds the member with the chosen role.</li>
+    <li>Owner invitation: open the link signed out, register with the invited e-mail, sign in: the page comes back; Accept makes you administrator. Open the link again: "already been accepted". Accept signed in as another person: refused.</li>
   </ul></div>
 </section>
 
@@ -355,27 +390,125 @@
   </ul></div>
 </section>
 
+<section id="subscription" data-app="General">
+  <h2>10. Your company's subscription</h2>
+  <p class="where">Workspace page → Users &amp; Roles → Subscription (<code>/company/subscription</code>), company administrators</p>
+  <p>Shows what your company has bought. Plans and extra users are changed by Encryptz or your sales partner; from here an administrator can ask for a change and print the company's invoices.</p>
+  <ul>
+    <li><strong>Not on a plan yet</strong>: the company uses Encryptz without limits; only the number of users is shown.</li>
+    <li><strong>Applications</strong>: each application with its plan and billing cycle, and its state: <strong>Trial until</strong> a date, <strong>Paid until</strong> a date, <strong>Grace days</strong> (the period has ended; after the grace days the application moves to its Free plan), or <strong>Free plan</strong>. A plan ending within a week, or in grace days, is shown in red.</li>
+    <li><strong>Users</strong>: active users of the company against the users its plans include plus any extra users bought (with their valid-until date).</li>
+    <li>Administrators get a notification 7, 3 and 1 days before a trial or paid period ends; it opens this page.</li>
+    <li><strong>Upgrade</strong> (a company on a plan): <strong>Upgrade plan</strong> asks for another plan of an application (the paid plans on sale are listed); <strong>Add users</strong> asks for more users. Add an optional note and press <strong>Send request</strong>. Encryptz or your sales partner contacts you; the change is made when it is paid. One open request of each kind per application. The requests are listed with their state: Waiting, Done or Declined (with the note of Encryptz).</li>
+    <li><strong>Invoices</strong>: every payment of the company with its GST invoice number, date and amount. Open one to see the tax invoice and <strong>Print</strong> it (or save it as PDF from the print window).</li>
+  </ul>
+  <h3>When a limit is reached</h3>
+  <ul>
+    <li><strong>Users</strong>: adding or activating one more user than the plan allows is refused with a message saying how many the plan allows. Changing a user's role, or adding an inactive user, still works.</li>
+    <li><strong>Over the limit</strong> (for example after extra users ran out): the page shows a red warning, and only administrators can work until a user is deactivated or more users are bought. Other members see the message on every screen.</li>
+    <li><strong>Branches</strong>: making one more branch active than the plan allows is refused.</li>
+    <li><strong>Suspended company</strong>: nobody can work in it; every screen shows "This company's account is suspended" with the reason Encryptz gave. Signing in and the company list still work.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A company not on a plan shows "Not on a plan yet" and "N users (no limit)".</li>
+    <li>A company on a 14-day trial shows "Trial until" with the days left; at 7 days or fewer it is red.</li>
+    <li>With 3 of 3 users, Add User for an active user is refused with the plan's message; a member who is not an administrator is not shown this page.</li>
+    <li>The reminder notification opens this page; on a 390px phone the rows stack and nothing is cut.</li>
+    <li>Add users with 3 and Send request: the request shows as Waiting, and in the platform console under Upgrade requests. A second Add users request while the first is open is refused.</li>
+    <li>After Encryptz records a payment, the invoice is listed; it opens, prints on one page and shows only this company's invoices (another company's invoice number gives "not found").</li>
+    <li>A member who is not an administrator cannot open the invoices.</li>
+  </ul></div>
+</section>
+
 <section id="my-profile" data-app="General">
-  <h2>10. My profile, password, notifications</h2>
+  <h2>11. My profile, password, notifications</h2>
   <ul>
     <li><strong>My profile</strong> (<code>/profile</code>): full name, mobile; change password (current, new of at least 6 characters, confirm).</li>
     <li><strong>Change Password</strong> on the workspace page: after a change the person is signed out and signs in again.</li>
     <li><strong>Notification bell</strong> (header): what happened in every application (for example a new applicant, a message, a verified certificate). Click one to open it; <strong>Mark all as read</strong>.</li>
+    <li><strong>Messages from Encryptz</strong>: a broadcast of the platform shows in the bell (marked Platform) and, when it is a banner, as a strip at the top of every company page. Close a banner with ×; a critical one stays until its end time.</li>
+    <li><strong>Maintenance</strong>: while Encryptz works on the system, an amber strip says "Encryptz is under maintenance: saving is paused for now". Lists, reports and tickets can still be opened; Save shows the same message. Nobody is signed out.</li>
   </ul>
   <div class="test"><h4>Test</h4><ul>
     <li>Change the password with a wrong current password: refused.</li>
     <li>A new message for the company shows in the bell with an unread count.</li>
+    <li>A broadcast published for everybody shows in the bell and, as a banner, at the top of the pages; closing the banner keeps it closed on the next page.</li>
+    <li>During read-only maintenance, open a ticket (works) and save it (refused with the maintenance message).</li>
+  </ul></div>
+</section>
+
+<section id="help" data-app="General">
+  <h2>12. Help: ask the Encryptz team</h2>
+  <p class="where">The <strong>?</strong> button in the header, beside the bell (<code>/company/support</code>); every member of the selected company</p>
+  <p>A member of a company asks Encryptz for help and follows the answer in one place. Nothing is sent anywhere else: the team answers on this page and the answer also shows in the bell.</p>
+  <ol class="steps">
+    <li>Press <strong>?</strong> in the header. The page lists your requests, newest change first. A company administrator sees every request of the company (with who raised it); other members see only their own.</li>
+    <li><strong>New request</strong>: choose the <strong>product</strong> (or "Not sure / general"), write a short <strong>subject</strong> and <strong>what happened</strong> (what you did, what you expected, what you saw, and the document number if there is one). Add up to <strong>3 screenshots</strong> (PNG or JPEG pictures, up to 2 MB each). Press <strong>Send</strong>. The request gets a number like <strong>SUP-000012</strong>.</li>
+    <li>When the team replies, the bell shows "Support replied" and the request is marked <strong>Waiting on you</strong>, with "new reply" in the list. Open it to read the conversation (the team signs as "Encryptz support" and the person's first name).</li>
+    <li>Write a <strong>reply</strong> (with screenshots if needed): the request becomes <strong>Open</strong> again for the team.</li>
+    <li>When it is fixed, press <strong>Mark as solved</strong>: the request is <strong>Closed</strong>. When the team marks it <strong>Resolved</strong> and nobody writes for 7 days, it closes by itself. A closed request takes no more replies: raise a new one.</li>
+  </ol>
+  <ul>
+    <li>A company can raise up to 20 requests a day.</li>
+    <li>Only pictures are taken; a PDF or another file is refused, also when it is renamed to .png.</li>
+    <li>Customers of the customer portal cannot raise requests here; only members of the company.</li>
+  </ul>
+  <h3>Let Encryptz support look at your company (support access)</h3>
+  <p>When the team needs to see the problem on your screens, a <strong>company administrator</strong> can let Encryptz support open the company for a short time. Nobody at Encryptz can open your company without it.</p>
+  <ol class="steps">
+    <li>On the Help page open <strong>Support access</strong> (or, inside a request, <strong>Let Encryptz support look at our company</strong>). Choose <strong>Read-only</strong> (they can look but cannot save anything) or <strong>Full</strong> (they can also change and save), and for how long: <strong>1, 2, 4, 8 or 24 hours</strong>. Press <strong>Give access</strong>. Given from a request, the request says so and goes back to the team.</li>
+    <li>While the access is on, every member sees a dark strip at the top of the pages: "Encryptz support can open this company … until …". Support works <strong>as the administrator who gave the access</strong>, with that person's rights, in the company's applications only: never in their wallet, messages, job profile or password.</li>
+    <li>When a support person opens the company, the administrator gets a bell message. Every step they take is listed under <strong>History and every step</strong> (when, who, what, and whether it was refused) for 30 days.</li>
+    <li><strong>End access now</strong> stops it at once (an open support session stops at its next step). Giving access again replaces the old one. It also ends by itself at the time chosen.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>As a member, press ? and send a request with one PNG screenshot: it shows in the list as Open with its SUP- number, and in the platform console under Support tickets.</li>
+    <li>A second member who is not an administrator does not see it; an administrator of the company does, with the name of who raised it.</li>
+    <li>Try a 3 MB picture, four pictures, and a PDF renamed .png: each is refused with a message.</li>
+    <li>After the team replies, the bell shows the reply and opens the request; the request shows Waiting on you. An internal note of the team is never shown.</li>
+    <li>Reply: the request is Open again. Mark as solved: it is Closed and the reply box is gone.</li>
+    <li>On a 390px phone the list, the form and the conversation fit the width; the buttons are full width.</li>
+    <li>As an administrator, give read-only access for 1 hour: the strip shows for every member; a member who is not an administrator sees the strip but no Give access or End access buttons.</li>
+    <li>Give access from a request: the request shows "I gave Encryptz support read-only access…" and is Open for the team.</li>
+    <li>End access now: the strip goes away; a support tab that is open shows "Support session ended" at its next step.</li>
+  </ul></div>
+</section>
+
+<section id="getting-started" data-app="General">
+  <h2>13. Getting started checklist</h2>
+  <p class="where">A strip at the top of the company pages, for the company's administrators only</p>
+  <p>A new company (made in the last 120 days) or a company on a trial sees "Getting started: X of 5 done" until every step is done. Nobody ticks the steps: they are worked out from the company's own data, every hour and when an administrator opens the app.</p>
+  <ol class="steps">
+    <li><strong>Logo and company details</strong>: a logo in Print Settings, and the company's address, city and phone filled in.</li>
+    <li><strong>First branch</strong>: a branch or location added.</li>
+    <li><strong>Invite a user</strong>: a second active member, or an invitation sent and waiting.</li>
+    <li><strong>Products or technicians</strong>: at least one product or one technician.</li>
+    <li><strong>First job</strong>: the first ticket or sales order.</li>
+  </ol>
+  <ul>
+    <li>Press the strip to open the list; each step not done has a link to the page where it is done.</li>
+    <li><strong>Hide</strong> removes the strip for the company (the platform team still sees the progress). When all five steps are done the strip goes by itself.</li>
+    <li>Other members, customers and support sessions never see it. Older companies that are not on a trial never see it.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Sign in as the administrator of a new company: the strip shows 0 of 5 (or the steps already done).</li>
+    <li>Add a technician, then open the app again after 10 minutes: Products or technicians is ticked.</li>
+    <li>Invite a user: Invite a user is ticked without waiting for them to join.</li>
+    <li>Sign in as a member who is not an administrator: no strip.</li>
+    <li>Press Hide: the strip goes and stays gone after signing in again; the platform dashboard still shows the progress.</li>
+    <li>On a 390px phone the strip and its list fit the width.</li>
   </ul></div>
 </section>
 
 <!-- ══════════════════════════════ OPERATIONS ══════════════════════════════ -->
 
 <section id="ops-dashboard" data-app="Operations">
-  <h2>11. Tickets › Dashboard</h2>
+  <h2>14. Tickets › Dashboard</h2>
   <p class="where">Operations › Tickets › Dashboard (<code>/complaints/dashboard</code>)</p>
   <h3>What it shows</h3>
   <ul>
     <li><strong>Needs attention now</strong>: tickets new and not yet assigned, spare requests waiting, visits scheduled today, work orders on hold. Click a tile to open the list behind it.</li>
+    <li><strong>Total</strong>, <strong>New</strong> (waiting for a technician), <strong>In Progress</strong>, <strong>Work Completed</strong>, <strong>Closed</strong> and <strong>Active Assignments</strong> show under their number how many are <strong>Service</strong> and how many <strong>Installation</strong> tickets (installation = nature of job Installation; every other ticket is service; an assignment counts by its ticket). The list opened from them has <strong>All / Service / Installation</strong> buttons with the same numbers, to show only one kind. A company database without company script 34 shows no split.</li>
     <li><strong>Tickets received</strong> for the last 7, 15, 30 or 90 days, the <strong>status breakdown</strong>, and <strong>Latest tickets</strong> (ticket, subject, customer, product, job / warranty, priority, status, SLA, technician, created).</li>
     <li><strong>Technician Management</strong>: technicians with All / Available / Busy, to assign from here.</li>
     <li><strong>Spare Part Requests</strong>: filter by status (Pending, Approved, Dispatched, Rejected, Used) and urgency (Normal, Urgent, Critical).</li>
@@ -387,27 +520,37 @@
   </ol>
   <div class="test"><h4>Test</h4><ul>
     <li>A new ticket appears under "New, not yet assigned" and in Latest tickets.</li>
+    <li>With 4 service and 2 installation tickets In Progress, the In Progress tile shows 6 and "Service 4 · Installation 2". Open it and press Installation: the list shows only the 2 installation tickets and says 2 records; All shows the 6 again. The same for Total, New, Work Completed, Closed and Active Assignments (an assignment of an installation ticket counts under Installation).</li>
+    <li>On a 390px phone the split line and the All / Service / Installation buttons fit without overflowing.</li>
     <li>Reject a spare request without a reason: refused.</li>
     <li>Select a Pending and a Dispatched request and press Dispatch: only the approved ones move; the message says why the others did not.</li>
   </ul></div>
 </section>
 
 <section id="ops-tickets" data-app="Operations">
-  <h2>12. Tickets › All Tickets</h2>
+  <h2>15. Tickets › All Tickets</h2>
   <p class="where">Operations › Tickets › All Tickets (<code>/complaints/list</code>)</p>
   <ul>
     <li>Tabs: <strong>Installation</strong> (jobs raised by a despatch), <strong>Service</strong> (everything else), <strong>All</strong>, each with its count.</li>
     <li>Filters: status, priority, search, dates. Paged list: ticket number, subject, customer, product, job / warranty, priority, status, SLA, created.</li>
-    <li>Row actions: <strong>View</strong> (opens the ticket window), <strong>Assign</strong>, <strong>Assignment</strong>.</li>
+    <li>Row actions: <strong>View</strong> (opens the ticket window), <strong>Assign</strong>, <strong>Assignment</strong>, and <strong>Close</strong> (green tick) on a ticket whose work is completed.</li>
+    <li><strong>Close</strong>: a box shows the ticket, its subject and customer, and an optional remark (for example "Customer confirmed by phone"); <strong>Close ticket</strong> makes it Closed, the remark goes in its timeline (or "Closed from the Tickets list"), and the list is read again. Only a <strong>Work Completed</strong> (or Pending Confirmation) ticket can be closed this way, and only by someone with the edit right of the Tickets list; technicians cannot. Any other ticket is refused with its status.</li>
+    <li>The <strong>ticket window</strong> opened from the list (View) can change the ticket, as from the dashboard, for someone with the edit right of Tickets: edit the ticket, customer, product and location, add technicians, photos, spares and payments. <strong>Assign</strong> and <strong>Reassign</strong> in it open the Assign screen with the ticket chosen; <strong>Unassign</strong> asks for an optional reason, takes the technician off and puts the work order on hold. With only the view right of Tickets the window is read-only.</li>
   </ul>
   <div class="test"><h4>Test</h4><ul>
     <li>A despatch creates a ticket that is listed under Installation, not Service.</li>
     <li>Tickets of another branch are not listed.</li>
+    <li>A Work Completed ticket shows the green Close; a New, In Progress or Closed ticket does not. Close it with a remark: it becomes Closed, the remark is in its timeline, and it no longer has Close.</li>
+    <li>Close, then Cancel: nothing changes. A user without the edit right of Tickets sees Close greyed with "You do not have permission for this".</li>
+    <li>Closing through the API a ticket that is In Progress is refused: "Only a ticket with the work completed can be closed (this one is InProgress)".</li>
+    <li>A user with view and edit rights of Tickets opens a ticket from the list: Edit, Add technician, photos and payments are there, as from the dashboard. A user with only the view right sees the same window without them, and the API refuses a change.</li>
+    <li>In the window from the list, Unassign a technician with the reason "Technician on leave": the technician is off, the ticket is On Hold, the list shows it, and the reason is in the timeline.</li>
+    <li>On a 390px phone the Close box fits the screen.</li>
   </ul></div>
 </section>
 
 <section id="ops-register" data-app="Operations">
-  <h2>13. Registering a ticket</h2>
+  <h2>16. Registering a ticket</h2>
   <h3>Where a ticket comes from</h3>
   <table>
     <tr><th>Source</th><th>How</th></tr>
@@ -432,7 +575,7 @@
 </section>
 
 <section id="ops-ticket-detail" data-app="Operations">
-  <h2>14. The ticket window</h2>
+  <h2>17. The ticket window</h2>
   <p>Opened from any ticket list. Tabs:</p>
   <table>
     <tr><th>Tab</th><th>What it holds and what can be done</th></tr>
@@ -459,7 +602,7 @@
 </section>
 
 <section id="ops-statuses" data-app="Operations">
-  <h2>15. Ticket statuses</h2>
+  <h2>18. Ticket statuses</h2>
   <div class="flow"><span>New</span><b>→</b><span>Assigned</span><b>→</b><span>InProgress</span><b>→</b><span>WorkCompleted</span><b>→</b><span>Closed</span></div>
   <table>
     <tr><th>Status</th><th>Meaning</th><th>Set by</th></tr>
@@ -479,7 +622,7 @@
 </section>
 
 <section id="ops-assign" data-app="Operations">
-  <h2>16. Jobs › Assign Technician</h2>
+  <h2>19. Jobs › Assign Technician</h2>
   <p class="where">Operations › Jobs › Assign Technician (<code>/complaints/assign</code>)</p>
   <ol class="steps">
     <li>Choose the <strong>ticket</strong> (search). A completed, closed or missing ticket cannot take a technician.</li>
@@ -497,7 +640,7 @@
 </section>
 
 <section id="ops-technicians" data-app="Operations">
-  <h2>17. Jobs › Technicians</h2>
+  <h2>20. Jobs › Technicians</h2>
   <p class="where">Operations › Jobs › Technicians (<code>/technicians/list</code>)</p>
   <ul>
     <li>List with search, status filter (Available, On Job, On Leave, Inactive) and sort (name, rating, jobs).</li>
@@ -515,7 +658,7 @@
 </section>
 
 <section id="ops-workorders" data-app="Operations">
-  <h2>18. Jobs › Work Orders (technician)</h2>
+  <h2>21. Jobs › Work Orders (technician)</h2>
   <p class="where">Operations › Jobs › Work Orders (<code>/technicians/work-orders</code>), made for a 390px phone</p>
   <h3>Before starting</h3>
   <ul>
@@ -548,7 +691,7 @@
 </section>
 
 <section id="ops-payments" data-app="Operations">
-  <h2>19. Collecting payment</h2>
+  <h2>22. Collecting payment</h2>
   <p>From the work order (<strong>Record New Payment</strong>) or the ticket window (Payments).</p>
   <ol class="steps">
     <li>Payment type: <strong>Advance</strong> or <strong>Final</strong> (or Service Charge / Spare Parts / Both in the ticket window).</li>
@@ -565,7 +708,7 @@
 </section>
 
 <section id="ops-schedule" data-app="Operations">
-  <h2>20. Schedule</h2>
+  <h2>23. Schedule</h2>
   <h3>Daily Schedule</h3>
   <p class="where">Operations › Schedule › Daily Schedule (<code>/schedule/daily</code>)</p>
   <p>The visits of a day per technician, filter by status (Scheduled, In Progress, Completed). Every assignment with a visit date appears here.</p>
@@ -579,7 +722,7 @@
 </section>
 
 <section id="ops-spares" data-app="Operations">
-  <h2>21. Parts › Spare Requests</h2>
+  <h2>24. Parts › Spare Requests</h2>
   <p class="where">Operations › Parts › Spare Requests (<code>/technicians/spare-requests</code>)</p>
   <div class="flow"><span>Pending</span><b>→</b><span>Approved</span><b>→</b><span>Dispatched</span><b>→</b><span>Used</span></div>
   <p class="muted">Or Pending → Rejected (with the reason).</p>
@@ -598,7 +741,7 @@
 </section>
 
 <section id="ops-repairs" data-app="Operations">
-  <h2>22. Parts › Repair Parts</h2>
+  <h2>25. Parts › Repair Parts</h2>
   <p class="where">Operations › Parts › Repair Parts (<code>/technicians/repair-parts</code>)</p>
   <div class="flow"><span>Requested</span><b>→</b><span>Received at HQ</span><b>→</b><span>Under Repair</span><b>→</b><span>Repaired</span><b>→</b><span>Dispatched</span><b>→</b><span>Delivered</span><b>→</b><span>Resolved</span></div>
   <ul>
@@ -614,7 +757,7 @@
 </section>
 
 <section id="ops-warranty" data-app="Operations">
-  <h2>23. Warranty</h2>
+  <h2>26. Warranty</h2>
   <h3>Warranty Lookup</h3>
   <p class="where">Operations › Warranty › Warranty Lookup (<code>/sales/warranty</code>)</p>
   <p>Every unit despatched is an <strong>installed product</strong> of the customer with its serial number(s). Warranty ends at the despatch date + the warranty months of the bill line. Search by serial, customer or bill; filter All / In warranty / Expired. Columns: serial, product, customer (with <strong>Delivered to</strong>: the address the unit was delivered to, when it went to a delivery address), bill / despatch, warranty period, status, tickets, last ticket; open the bill or the despatch. The search also finds a unit by its delivery address.</p>
@@ -632,7 +775,7 @@
 </section>
 
 <section id="ops-tracking" data-app="Operations">
-  <h2>24. Tracking</h2>
+  <h2>27. Tracking</h2>
   <table>
     <tr><th>Menu</th><th>What it does</th></tr>
     <tr><td>Attendance (<code>/tracking/attendance</code>)</td><td>Check in, check out and <strong>Record Site Arrival</strong> for a ticket, with the GPS location. Attendance records: technician, date, check-in time and place, check-out time and place, total hours.</td></tr>
@@ -646,7 +789,7 @@
 </section>
 
 <section id="ops-reports" data-app="Operations">
-  <h2>25. Reports</h2>
+  <h2>28. Reports</h2>
   <table>
     <tr><th>Report</th><th>Filters</th><th>Shows</th></tr>
     <tr><td>Ticket Report (<code>/reports/complaints</code>)</td><td>Dates, status, priority</td><td>Ticket, subject, customer, priority, status, SLA, date.</td></tr>
@@ -663,7 +806,7 @@
 </section>
 
 <section id="ops-payment-report" data-app="Operations">
-  <h2>26. Reports › Payment Reports</h2>
+  <h2>29. Reports › Payment Reports</h2>
   <p class="where">Operations › Reports › Payment Reports</p>
   <ul>
     <li>Filters: date range, technician, payment mode (Cash, UPI), company received status (Received, Pending, Partially Received), accounting status (Verified, Pending Entry). <strong>Apply Filter</strong>, <strong>Reset</strong>, <strong>Print</strong>.</li>
@@ -678,7 +821,7 @@
 </section>
 
 <section id="ops-settings" data-app="Operations">
-  <h2>27. Settings</h2>
+  <h2>30. Settings</h2>
   <table>
     <tr><th>Menu</th><th>What it does</th></tr>
     <tr><td>User Roles (<code>/settings/roles</code>)</td><td>Roles and menu access (view, create, edit, delete per menu). The newer screen is Users &amp; Roles on the workspace page.</td></tr>
@@ -704,7 +847,7 @@
 </section>
 
 <section id="customer-portal" data-app="Operations">
-  <h2>28. Customer portal</h2>
+  <h2>31. Customer portal</h2>
   <p class="where"><code>/customer/login?c=&lt;code&gt;</code> and <code>/customer/register?c=&lt;code&gt;</code> (links from Customer links), made for a 390px phone</p>
   <h3>Register and sign in</h3>
   <ol class="steps">
@@ -730,7 +873,7 @@
 </section>
 
 <section id="quick-complaint" data-app="Operations">
-  <h2>29. Quick complaint (no sign-in)</h2>
+  <h2>32. Quick complaint (no sign-in)</h2>
   <p class="where"><code>/customer/public-complaint?c=&lt;code&gt;</code>, made for a 390px phone</p>
   <ol class="steps">
     <li>The page shows the company's name and logo ("Quick Complaint · company").</li>
@@ -747,7 +890,7 @@
 <!-- ═════════════════════════════════ SALES ═════════════════════════════════ -->
 
 <section id="sales-customers" data-app="Sales">
-  <h2>30. Customers</h2>
+  <h2>33. Customers</h2>
   <p class="where">Sales › Customers (<code>/sales/customers</code>)</p>
   <p>One record per party, shared by CRM quotations, sales orders and service tickets.</p>
   <ul>
@@ -765,10 +908,10 @@
 </section>
 
 <section id="sales-quotations" data-app="Sales">
-  <h2>31. Quotations</h2>
+  <h2>34. Quotations</h2>
   <p class="where">Sales › Quotations (<code>/sales/quotations</code>); the same screen as CRM quotations</p>
   <div class="flow"><span>Draft</span><b>→</b><span>Sent</span><b>→</b><span>Accepted / Rejected</span></div>
-  <p class="muted">Revise makes a new draft revision (R2, R3…); the old one becomes Superseded. An accepted quotation can be revised until its sales order is billed, and the revision put on that order. Cancel voids a Draft, Sent or Rejected quotation.</p>
+  <p class="muted">Revise makes a new draft revision (R2, R3…); the old one becomes Superseded. Superseded revisions are kept for history but are not shown in the quotation list (there is no Superseded tab). An accepted quotation can be revised until its sales order is billed, and the revision put on that order. Cancel voids a Draft, Sent or Rejected quotation.</p>
   <ol class="steps">
     <li><strong>New quotation</strong>: choose the customer by searching a lead, or <strong>New customer</strong> (name required; the mobile is optional and, when given, must be 10 digits. Without one, it can be given later as the contact number of the sales order or the despatch). The new customer is added to Sales › Customers as soon as it is saved, even before the quotation is saved; when a customer with the same mobile is already there, that customer is used.</li>
     <li>Header: quotation date, valid until (from the default validity; not before the quotation date), reference, payment due date (not before the quotation date), customer GSTIN, supply within the state (CGST + SGST) or another state (IGST), and an optional <strong>Delivery address</strong>: where the goods go when that is not the customer's own address (for example a site or another branch). Leave it empty to deliver to the customer's address. It is kept apart from the customer's address, printed on the quotation as "Delivery Address", copied to a revision and to the sales order on convert.</li>
@@ -779,9 +922,11 @@
     <li>Customer answers: <strong>Mark rejected</strong>, or <strong>Convert to sales order</strong> (see CRM › Converting).</li>
     <li><strong>Changing an accepted quotation before despatch</strong>: when the customer changes the order after it was converted, open the accepted quotation and press <strong>Revise</strong>. This works while the sales order is not billed or despatched (a billed order must first be reopened from the sales order, see Sales Orders). A new draft revision is made; the screen says which sales order it changes. Change the lines, print or send it as usual, then press <strong>Update sales order SO-…</strong>: the sales order gets the new lines, rates, GST mode, delivery address, terms and warranty, and keeps its number, customer, date and payment. The contact number and billing address come from the quotation's customer details (changed with Edit in the Customer box); a detail left empty keeps the order's. The new revision becomes Accepted and the one before it Superseded; the lead's history notes the change. Until you press Update sales order, the sales order is not changed. A change revision can be cancelled (the sales order keeps the accepted one) but not marked rejected.</li>
   </ol>
-  <p>The toolbar has New, Edit, Save, Print, Cancel, Previous, Next and <strong>Find</strong> (list the quotations and open one).</p>
+  <p>The toolbar has New, Edit, Save, Print, Cancel, Previous, Next and <strong>Find</strong> (list the quotations and open one). The list and Previous / Next go in quotation-number order (the order the quotations were made, newest first in the list), also after a quotation was revised; Previous / Next open the latest revision of each quotation.</p>
   <div class="test"><h4>Test</h4><ul>
     <li>Valid until before the quotation date: refused.</li>
+    <li>Revise QT-0003, then open QT-0010 and press Previous again and again: it goes QT-0009, QT-0008 … QT-0003 (its latest revision), QT-0002, with no jumps. Next goes back the same way.</li>
+    <li>The quotation list has no Superseded tab, and the superseded revisions of a revised quotation are not listed; the quotation stays in its number's place. All counts only the rows shown.</li>
     <li>Revise a sent quotation: R2 is a draft; R1 shows Superseded and is unchanged. R2 opens in editing (Save is active, the fields can be typed in) without pressing Edit.</li>
     <li>Cancel a quotation: it can no longer be sent or converted.</li>
     <li>Save a quotation with a delivery address: the print shows the customer's address under the name and the delivery address under "Delivery Address"; the lead's and customer's address do not change.</li>
@@ -800,7 +945,7 @@
 </section>
 
 <section id="sales-orders" data-app="Sales">
-  <h2>32. Sales Orders</h2>
+  <h2>35. Sales Orders</h2>
   <p class="where">Sales › Sales Orders (<code>/sales/orders</code>)</p>
   <div class="flow"><span>Sales Order</span><b>→</b><span>Sales Confirmed</span><b>→</b><span>Billed</span><b>→</b><span>Despatched</span></div>
   <p class="muted">Cancelled is possible at any step before Despatched. A billed order that is not despatched can be reopened for changes (back to Sales Confirmed).</p>
@@ -841,7 +986,7 @@
 </section>
 
 <section id="sales-pending-invoices" data-app="Sales">
-  <h2>33. Pending Invoices</h2>
+  <h2>36. Pending Invoices</h2>
   <p class="where">Sales › Pending Invoices (<code>/sales/pending-invoices</code>). Seen by everyone who can see Sales Orders.</p>
   <p>Every sales order that has no invoice PDF attached yet, the oldest first. As soon as the invoice is attached the order leaves the list. Cancelled orders are not listed.</p>
   <p>The orders saved before this screen was switched on (before company script 49 first ran) are taken as invoiced and are not listed, even when they have no invoice PDF. Only an older order that is reopened for changes comes back, because it needs a new invoice. The point where the list starts is shown read-only in Settings › General Settings › Sales ("Pending Invoices lists orders after this id").</p>
@@ -871,21 +1016,23 @@
 </section>
 
 <section id="sales-documents" data-app="Sales">
-  <h2>34. Print, PDF, e-mail and documents</h2>
+  <h2>37. Print, PDF, e-mail and documents</h2>
   <ul>
     <li><strong>Print</strong> uses the company's template (Classic or Blue) and print settings. Save the changes first: "Save the bill before printing".</li>
     <li><strong>PDF</strong>: the file is named after the number and the customer, for example <code>SO-0001_CUSTOMER-NAME.pdf</code> or <code>QT-0008-R2_CUSTOMER.pdf</code>.</li>
     <li><strong>E-mail / share</strong>: a ready text ("Please find attached our sales order … for Rs. …, payment due by …") with the PDF.</li>
     <li><strong>Documents</strong> of a bill: PDF files such as the invoice and the e-way bill, added from the sales order or the despatch screen and seen on both. A removed document is only hidden; the last invoice of a billed order cannot be removed.</li>
+    <li>Click a document's name to <strong>open</strong> it in a new tab (for reading or printing). To keep a copy, press the <strong>Download</strong> button (arrow) beside it: the file is saved under the name it was attached with, for example <code>INV-2026-0147 Rahul Traders.pdf</code>. (Saving from the opened tab gives a random name: the browser's viewer cannot know the real one.)</li>
   </ul>
   <div class="test"><h4>Test</h4><ul>
     <li>The printed amount in words matches the total.</li>
     <li>Remove the only invoice of a billed order: refused.</li>
+    <li>Attach "INV-2026-0147 Rahul Traders.pdf", then press Download beside it: the saved file has exactly that name. The same on the despatch screen and in Pending Invoices.</li>
   </ul></div>
 </section>
 
 <section id="sales-reports" data-app="Sales">
-  <h2>35. Reports</h2>
+  <h2>38. Reports</h2>
   <table>
     <tr><th>Report</th><th>Shows</th></tr>
     <tr><td>Sales Register</td><td>By bill date: bill, date, customer, city, payment, status, taxable, GST, total, despatch no. Totals leave out cancelled bills.</td></tr>
@@ -901,7 +1048,7 @@
 </section>
 
 <section id="sales-settings" data-app="Sales">
-  <h2>36. Settings</h2>
+  <h2>39. Settings</h2>
   <p class="where">Sales › Settings (<code>/sales/settings</code>)</p>
   <ul>
     <li><strong>Validity</strong>: valid until = quotation date + this period (none, 7, 14, 15, 30 days, 1, 2, 3 months).</li>
@@ -916,7 +1063,7 @@
 <!-- ═════════════════════════════ SUPPLY CHAIN ═════════════════════════════ -->
 
 <section id="sc-despatch" data-app="Supply Chain">
-  <h2>37. Despatch › All Despatches</h2>
+  <h2>40. Despatch › All Despatches</h2>
   <p class="where">Supply Chain › Despatch › All Despatches (<code>/sales/despatch</code>)</p>
   <p>One despatch screen for sales bills and for service parts.</p>
   <ul>
@@ -944,7 +1091,7 @@
 </section>
 
 <section id="sc-sales-despatch" data-app="Supply Chain">
-  <h2>38. Despatching a sales order</h2>
+  <h2>41. Despatching a sales order</h2>
   <ol class="steps">
     <li>Open a billed order (Waiting, or Despatch on the sales order). Only a Billed order can be despatched.</li>
     <li>Despatch date (required, not before the bill date), contact person and number, <strong>mode</strong> and its reference (required), reference date, transporter, vehicle, driver, driver phone, delivery address, remarks. The <strong>delivery address</strong> starts as the sales order's delivery address when it has one, otherwise the billing address; it can be changed for this despatch. Left empty, the order's delivery address (or the billing address) is used. The <strong>contact number</strong> starts as the order's phone or the customer's mobile; when the customer has no mobile, a valid 10-digit number saved here becomes its mobile (unless another customer has it).</li>
@@ -966,7 +1113,7 @@
 </section>
 
 <section id="sc-service-despatch" data-app="Supply Chain">
-  <h2>39. Despatching spares and repaired parts</h2>
+  <h2>42. Despatching spares and repaired parts</h2>
   <ol class="steps">
     <li>Under Waiting, the service list shows each approved spare request and each repaired part: part, job, customer, product, technician, quantity, ready since.</li>
     <li><strong>Despatch</strong>: despatch date (not in the future), mode, reference, reference date, vehicle, driver, driver phone, remarks.</li>
@@ -979,7 +1126,7 @@
 </section>
 
 <section id="sc-transporters" data-app="Supply Chain">
-  <h2>40. Transporters</h2>
+  <h2>43. Transporters</h2>
   <p class="where">Despatch screen → Transporters</p>
   <p>Transporter name (required), mobile (10 digits), GSTIN (15 characters), active. Chosen on a despatch; a despatch keeps the name as text, so old despatches stay as they were.</p>
   <div class="test"><h4>Test</h4><ul>
@@ -988,7 +1135,7 @@
 </section>
 
 <section id="sc-products" data-app="Supply Chain">
-  <h2>41. Items › Products and categories</h2>
+  <h2>44. Items › Products and categories</h2>
   <p class="where">Supply Chain › Items › Products (<code>/products</code>), Categories (<code>/products/categories</code>)</p>
   <h3>Products</h3>
   <ul>
@@ -1007,7 +1154,7 @@
 </section>
 
 <section id="sc-spare-parts" data-app="Supply Chain">
-  <h2>42. Items › Spare Parts</h2>
+  <h2>45. Items › Spare Parts</h2>
   <p class="where">Supply Chain › Items › Spare Parts (<code>/spare-parts</code>)</p>
   <p>Part name (required), part number, stock quantity, unit cost, status. Search by name, number or HSN code, filter by status, sort. Add, edit, delete one or several (asked first).</p>
   <p>Like a product, a part also has (all optional):</p>
@@ -1030,7 +1177,7 @@
 </section>
 
 <section id="sc-reports" data-app="Supply Chain">
-  <h2>43. Reports and Pending Despatch</h2>
+  <h2>46. Reports and Pending Despatch</h2>
   <table>
     <tr><th>Report</th><th>Shows</th></tr>
     <tr><td>Pending Despatch (Despatch menu)</td><td>Bills, approved spares and repaired parts not despatched yet, oldest first: type, bill / job no, item, date, customer, mobile, city, quantity, total, days waiting.</td></tr>
@@ -1046,7 +1193,7 @@
 <!-- ══════════════════════════════════ CRM ══════════════════════════════════ -->
 
 <section id="crm-dashboard" data-app="CRM">
-  <h2>44. CRM Dashboard (board)</h2>
+  <h2>47. CRM Dashboard (board)</h2>
   <p class="where">CRM › CRM Dashboard (<code>/crm/dashboard</code>)</p>
   <div class="flow"><span>New</span><b>→</b><span>Contacted</span><b>→</b><span>Qualified</span><b>→</b><span>Quotation</span><b>→</b><span>Negotiation</span><b>→</b><span>Converted</span></div>
   <p class="muted">Lost at any open stage (with a reason); a lost lead can be reopened.</p>
@@ -1062,7 +1209,7 @@
 </section>
 
 <section id="crm-leads" data-app="CRM">
-  <h2>45. Leads list, import and export</h2>
+  <h2>48. Leads list, import and export</h2>
   <p class="where">CRM › Leads (<code>/crm/leads</code>)</p>
   <ul>
     <li>Status tabs with counts; filters: source, owner (Everyone), follow-up (any, due today, overdue, pending), search. Columns: lead, contact, interest, owner, next follow-up, priority, status.</li>
@@ -1084,7 +1231,7 @@
 </section>
 
 <section id="crm-lead" data-app="CRM">
-  <h2>46. A lead: form, follow-ups, status</h2>
+  <h2>49. A lead: form, follow-ups, status</h2>
   <h3>New lead</h3>
   <p class="where">CRM › Leads › New (<code>/crm/leads/new</code>)</p>
   <p>Contact: name and mobile (10 digits) required, e-mail, address, city, state, PIN, landmark. Requirement: lead date, source, products of interest with quantity, estimated quantity, expected purchase, priority (Low, Medium, High), owner (Me or another member), model / requirement, remarks. The lead gets a number LD-0001 per company.</p>
@@ -1104,7 +1251,7 @@
 </section>
 
 <section id="crm-quotation" data-app="CRM">
-  <h2>47. Quotations from a lead</h2>
+  <h2>50. Quotations from a lead</h2>
   <p>The quotation screen is the one described under Sales › Quotations. From a lead it starts with the lead as the customer; saving it links the lead to its customer in the customer master and moves the lead to Quotation. A Customer GSTIN given on the quotation goes to the customer too, unless another customer has it (the message then says so). CRM › Quotations lists the quotations with lead / owner, total, status and age.</p>
   <div class="test"><h4>Test</h4><ul>
     <li>Save a quotation from a lead: the lead shows it and the customer appears in Sales › Customers.</li>
@@ -1113,7 +1260,7 @@
 </section>
 
 <section id="crm-convert" data-app="CRM">
-  <h2>48. Converting a lead to a sales order</h2>
+  <h2>51. Converting a lead to a sales order</h2>
   <ol class="steps">
     <li>Only a lead in <strong>Quotation</strong> or <strong>Negotiation</strong> can be converted, and its quotation must be marked <strong>Sent</strong>.</li>
     <li><strong>Convert to sales order</strong>: pick the quotation (revision), order date, payment mode, comments / delivery instructions; lines can be checked.</li>
@@ -1131,7 +1278,7 @@
 </section>
 
 <section id="crm-reports" data-app="CRM">
-  <h2>49. CRM Reports</h2>
+  <h2>52. CRM Reports</h2>
   <table>
     <tr><th>Report</th><th>Shows</th></tr>
     <tr><td>Leads &amp; follow-ups</td><td>Follow-ups of the period: date, lead, type, notes, next action.</td></tr>
@@ -1150,7 +1297,7 @@
 </section>
 
 <section id="crm-settings" data-app="CRM">
-  <h2>50. CRM Settings</h2>
+  <h2>53. CRM Settings</h2>
   <p class="where">CRM › CRM Settings (<code>/crm/settings</code>)</p>
   <ul>
     <li><strong>Team</strong>: add a person of the company to the sales team; tick <strong>Manager</strong> for a CRM manager (sees the whole team); active.</li>
@@ -1165,7 +1312,7 @@
 <!-- ═══════════════════════════ JOB CONSULTANCY ═══════════════════════════ -->
 
 <section id="jc-dashboard" data-app="Job Consultancy">
-  <h2>51. Consultancy Dashboard</h2>
+  <h2>54. Consultancy Dashboard</h2>
   <p class="where">Job Consultancy › Consultancy Dashboard (<code>/consultancy/dashboard</code>)</p>
   <ul>
     <li><strong>Needs your attention</strong>: jobs returned by Encryptz, open jobs past the closing date, overdue fees, guarantees ending soon, interviews today or tomorrow, applicants waiting for a decision, jobs closing soon, jobs with no applicants, unread messages.</li>
@@ -1177,7 +1324,7 @@
 </section>
 
 <section id="jc-postings" data-app="Job Consultancy">
-  <h2>52. Job Postings and applicants</h2>
+  <h2>55. Job Postings and applicants</h2>
   <p class="where">Job Consultancy › Job Postings (<code>/consultancy/postings</code>)</p>
   <div class="flow"><span>Draft</span><b>→</b><span>InReview</span><b>→</b><span>Open</span><b>→</b><span>Closed</span></div>
   <h3>A job</h3>
@@ -1206,7 +1353,7 @@
 </section>
 
 <section id="jc-candidates" data-app="Job Consultancy">
-  <h2>53. Candidates</h2>
+  <h2>56. Candidates</h2>
   <p class="where">Job Consultancy › Candidates (<code>/consultancy/candidates</code>)</p>
   <ul>
     <li><strong>Search all</strong>: Job Portal people who let employers find them, and the company's own candidates (marked "Your candidate"). Words: all words or any word. Filters: skills (any or all), Verified by Encryptz, has a resume, city, experience.</li>
@@ -1222,7 +1369,7 @@
 </section>
 
 <section id="jc-own" data-app="Job Consultancy">
-  <h2>54. Our Candidates</h2>
+  <h2>57. Our Candidates</h2>
   <p class="where">Job Consultancy › Our Candidates (<code>/consultancy/our-candidates</code>)</p>
   <p>People the company met outside Job Portal (walk-ins, referrals, CVs by e-mail). Only this company sees them; they are never on Job Portal.</p>
   <ul>
@@ -1237,7 +1384,7 @@
 </section>
 
 <section id="jc-messages" data-app="Job Consultancy">
-  <h2>55. Messages</h2>
+  <h2>58. Messages</h2>
   <p class="where">Job Consultancy › Messages (<code>/consultancy/messages</code>)</p>
   <ul>
     <li>One conversation per person. The company can start one with a person who lets employers find them or who applied to its jobs.</li>
@@ -1253,7 +1400,7 @@
 </section>
 
 <section id="jc-clients" data-app="Job Consultancy">
-  <h2>56. Clients</h2>
+  <h2>59. Clients</h2>
   <p class="where">Job Consultancy › Clients (<code>/consultancy/clients</code>)</p>
   <p>The companies the consultancy recruits for: name (required), contact person, industry, phone, e-mail, city, notes, active. Search; <strong>Show inactive</strong>. Remove a client: its jobs stay, without the client. A job's client is never shown to candidates.</p>
   <div class="test"><h4>Test</h4><ul>
@@ -1263,7 +1410,7 @@
 </section>
 
 <section id="jc-placements" data-app="Job Consultancy">
-  <h2>57. Placements</h2>
+  <h2>60. Placements</h2>
   <p class="where">Job Consultancy › Placements (<code>/consultancy/placements</code>)</p>
   <ul>
     <li><strong>New placement</strong>: candidate (linked to the Job Portal profile), client, job posting, job title and joining date (required), CTC per year, fee, fee status (<strong>Pending</strong>, <strong>Invoiced</strong>, <strong>Paid</strong>), replacement guarantee until (not before the joining date), notes.</li>
@@ -1276,7 +1423,7 @@
 </section>
 
 <section id="jc-reports" data-app="Job Consultancy">
-  <h2>58. Consultancy Reports</h2>
+  <h2>61. Consultancy Reports</h2>
   <table>
     <tr><th>Report</th><th>Shows</th></tr>
     <tr><td>Job performance</td><td>Every job: applicants, waiting, shortlisted, hired, rejected, hire rate, suitable, days open.</td></tr>
@@ -1295,7 +1442,7 @@
 <!-- ═══════════════════════════════ JOB PORTAL ═══════════════════════════════ -->
 
 <section id="jp-dashboard" data-app="Job Portal">
-  <h2>59. Job Portal dashboard</h2>
+  <h2>62. Job Portal dashboard</h2>
   <p class="where">Workspace page → Personal → Job Portal (<code>/apps/jobs</code>)</p>
   <ul>
     <li><strong>Profile strength</strong>: what is still missing (name and headline, at least 3 skills, date of birth (needed to apply), work experience) and whether employers can find the person.</li>
@@ -1307,7 +1454,7 @@
 </section>
 
 <section id="jp-profile" data-app="Job Portal">
-  <h2>60. Profile and resume</h2>
+  <h2>63. Profile and resume</h2>
   <p class="where">Job Portal › Profile (<code>/apps/jobs/profile</code>)</p>
   <ul>
     <li>Photo (JPG or PNG), full name, headline, about you, city, <strong>date of birth</strong> (at least 14 years; shows the age, never on the shared link), contact e-mail and phone.</li>
@@ -1328,7 +1475,7 @@
 </section>
 
 <section id="jp-jobs" data-app="Job Portal">
-  <h2>61. Finding and applying for jobs</h2>
+  <h2>64. Finding and applying for jobs</h2>
   <p class="where">Job Portal › Jobs, Saved, Applications; a job page <code>/apps/jobs/job/&lt;id&gt;</code></p>
   <div class="flow"><span>Applied</span><b>→</b><span>Shortlisted</span><b>→</b><span>Hired</span></div>
   <p class="muted">Or Rejected (with the company's reason), or Withdrawn by the person.</p>
@@ -1346,7 +1493,7 @@
 </section>
 
 <section id="jp-messages" data-app="Job Portal">
-  <h2>62. Messages and notifications</h2>
+  <h2>65. Messages and notifications</h2>
   <ul>
     <li><strong>Messages</strong> (<code>/apps/jobs/messages</code>): one conversation per company; up to 2,000 characters; <strong>Block</strong> a company (it cannot write until the person writes again). A person starts at most 20 conversations a day and sends at most 60 messages an hour.</li>
     <li><strong>Notifications</strong> (<code>/apps/jobs/notifications</code>): shortlisted, rejected, hired, interview set or called off, job closed, certificate verified or not, verified tick. They name the company and the job, never who in the company did it.</li>
@@ -1358,7 +1505,7 @@
 </section>
 
 <section id="jp-public" data-app="Job Portal">
-  <h2>63. Public job pages and profile link</h2>
+  <h2>66. Public job pages and profile link</h2>
   <ul>
     <li><strong>Public jobs</strong> (<code>/jobs</code>): anyone can search open jobs by skill, title and city, see the details and apply (signing in or registering first).</li>
     <li><strong>Public job page</strong>: a closed job says it is no longer open and offers the open jobs.</li>
@@ -1383,7 +1530,7 @@
 <!-- ═════════════════════════════════ WALLET ═════════════════════════════════ -->
 
 <section id="wallet" data-app="Wallet">
-  <h2>64. Wallet: credits and invites</h2>
+  <h2>67. Wallet: credits and invites</h2>
   <p class="where">Workspace page → Personal → Wallet (<code>/apps/wallet</code>); the balance also shows as a chip in the header</p>
   <ul>
     <li><strong>Invite a friend</strong>: a personal invite link (<code>/register?inv=…</code>) to copy or share, or an e-mail invite (<strong>Send</strong>; <strong>Resend</strong> if the mail failed). One invite per e-mail.</li>
@@ -1399,7 +1546,7 @@
 <!-- ═══════════════════════════ PLATFORM CONSOLE ═══════════════════════════ -->
 
 <section id="pc-signin" data-app="Platform console">
-  <h2>65. Platform console: sign in and security</h2>
+  <h2>68. Platform console: sign in and security</h2>
   <ol class="steps">
     <li><strong>Sign in</strong> at <code>/platform</code>: e-mail and password, then a 6-digit code e-mailed to the user. Company logins cannot open the console, and a console login cannot open a company.</li>
     <li>New staff get an invite link; <strong>Set or reset password</strong> e-mails a single-use link.</li>
@@ -1416,23 +1563,37 @@
 </section>
 
 <section id="pc-sections" data-app="Platform console">
-  <h2>66. Platform console: sections</h2>
+  <h2>69. Platform console: sections</h2>
   <table>
     <tr><th>Section</th><th>Permission</th><th>What it does</th></tr>
-    <tr><td>Tenants (companies)</td><td>tenants.view / create / edit / suspend</td><td>Every company, its database set-up and whether it is active. Create, edit, suspend (users cannot sign in), <strong>Retry</strong> a failed database build. <strong>Administrators</strong>: add a registered person (by e-mail or Individual ID) with a role, make or unmake administrator (one always stays). <strong>Modules</strong>: switch applications on or off for the company.</td></tr>
-    <tr><td>Company databases</td><td>tenants.database</td><td>Where each company's database is (server, database, login, options); test the connection.</td></tr>
-    <tr><td>Branches, Branch access, Module access</td><td>tenants.edit</td><td>Branches of a company; which members may use each branch (administrators always have all); which members may open which application.</td></tr>
+    <tr><td>Tenants (companies)</td><td>tenants.view / create / edit / suspend</td><td>Every company, its database set-up and its status (Active, Inactive, Suspended, Being deleted, Delete failed). A <strong>deleted</strong> tenant is history: it is left out of the list, the Companies and Databases numbers and the company boxes of Branches and the access sections. <strong>Show deleted (n)</strong> lists them again, greyed, with only Open (their page is read-only). The company name and <strong>Open</strong> (tenants.view) open the tenant page: plans, users, database, suspend, delete, support access, usage and backups. <strong>Delete</strong> (tenants.delete) opens the tenant page with its delete box (the company code typed, a reason, the e-mailed code; a backup is taken first). When the tenant cannot be deleted now (for example no backup folder is set, or its database was not built by the platform), a message says why and the page shows its Delete card instead. <strong>Back</strong> on a tenant opened from Tenants returns to Tenants. Create, edit, <strong>Retry</strong> a failed database build. A tenant being deleted or deleted cannot be edited, and has no Modules or Edit. <strong>Administrators</strong>: add a registered person (by e-mail or Individual ID) with a role, make or unmake administrator (one always stays). <strong>Modules</strong>: the applications of the company, each with its plan. A tenant <strong>on plans</strong> (Managed) gets or loses an application only with its plan, on the tenant page (Add application, Take away): the switches are closed and a link opens the tenant. A tenant with <strong>no plans yet</strong> (Unassigned, every older company) keeps the switches; the box says an application switched on there is not billed.</td></tr>
+    <tr><td>Branches, Branch access, Module access</td><td>tenants.edit</td><td>Branches of a company; which members may use each branch (administrators always have all); which members may open which application. Type part of the company's name or code in the company box and pick it.</td></tr>
     <tr><td>Applications</td><td>plans.manage</td><td>The applications: name, key, type (Commercial or Personal), family, icon, order, route (a personal app needs one before release), description, <strong>Released</strong> (clear it to show "Coming soon"), <strong>Active</strong> (clear it to hide it from everyone).</td></tr>
+    <tr><td>Plans and prices</td><td>plans.manage</td><td>The plans of each application, their features and prices, and the price of an extra user. See "Plans and prices".</td></tr>
+    <tr><td>Sales partners</td><td>partners.manage</td><td>Partners who bring companies and their sign-up links. See "Sales partners".</td></tr>
+    <tr><td>Subscriptions</td><td>tenants.view; subscriptions.change, subscriptions.extend, tenants.suspend, tenants.create, tenants.edit, tenants.delete</td><td>Each tenant's plans, users, billing state, status and partner; extend, suspend, record a payment, delete; Create tenant. See "Subscriptions of a tenant", "Create a tenant" and "Deleting a tenant".</td></tr>
+    <tr><td>Billing › Dashboard</td><td>tenants.view</td><td>Tenants that need attention and the money received this month. See "Dashboard".</td></tr>
+    <tr><td>Billing › Payments and invoices</td><td>invoices.view; payments.record, settings.manage</td><td>Every payment and its GST invoice; the seller details. See "Payments and GST invoices".</td></tr>
+    <tr><td>Billing › Upgrade requests</td><td>tenants.view; subscriptions.change</td><td>Tenants asking for another plan or more users. See "Upgrade requests".</td></tr>
+    <tr><td>Databases › Company scripts</td><td>scripts.view; scripts.edit, scripts.publish, scripts.run, tenants.database</td><td>Changes to the company databases: write, test on a test database, publish, run on the companies. See "Company scripts".</td></tr>
+    <tr><td>Feature flags</td><td>settings.manage</td><td>New features turned on tenant by tenant. See "Feature flags".</td></tr>
+    <tr><td>Notices › Broadcasts</td><td>broadcasts.send</td><td>One message to many users, in their bell and as a banner. See "Broadcasts".</td></tr>
+    <tr><td>Notices › Maintenance and backups</td><td>settings.manage</td><td>Read-only maintenance for every tenant or chosen ones; scheduled backups; the backup folder and the backups of deleted tenants. See "Maintenance and backups" and "Scheduled backups and restore".</td></tr>
+    <tr><td>Notices › Ads</td><td>ads.manage</td><td>The ads page for tenants on a free plan with ads. See "Ads".</td></tr>
     <tr><td>Menus</td><td>menus.manage</td><td>The sidebar tree: menu name, parent, path, icon, order, application, active.</td></tr>
     <tr><td>Verification</td><td>verification.review</td><td>See the next section.</td></tr>
     <tr><td>Login ads</td><td>ads.manage</td><td>Slides on the sign-in pages: image (up to 2 MB), tag, headline, short text, button text and link (http:// or https://), show from / until, active, order. They show only in the slide area and never block the form.</td></tr>
     <tr><td>Database servers</td><td>dbservers.manage</td><td>SQL Servers on which company databases are created; one is the default for new companies. "Connected. This login can create databases" when the test passes.</td></tr>
     <tr><td>Settings</td><td>settings.manage</td><td>Public URL, mail server (SMTP; for Gmail an app password, stored encrypted and never shown again), companies a user may create, welcome and referral credits, lookup source database (leave empty).</td></tr>
+    <tr><td>Errors and alerts</td><td>health.view</td><td>Alerts that need attention (the bell at the top of the console counts the new ones), and the requests that failed or were slow. See "Errors and alerts".</td></tr>
+    <tr><td>Tenant health</td><td>tenants.view</td><td>Last activity and use of every tenant, the tenants at risk, and on a tenant's page its last 30 days. See "Tenant health and usage".</td></tr>
+    <tr><td>Support tickets</td><td>support.tickets</td><td>The companies' Help requests: reply, internal notes, status, priority and who has each one. See "Support tickets".</td></tr>
+    <tr><td>Support access</td><td>tenants.view (see) / tenants.support (open)</td><td>Open a company that gave support access, in a new tab, working as its administrator; read-only access saves nothing. See "Support access".</td></tr>
     <tr><td>Platform users</td><td>platformusers.manage</td><td>Staff of the console and their permissions; old Platform Admin administrators were copied in with the same e-mail and password.</td></tr>
     <tr><td>Audit log</td><td>audit.view</td><td>Everything done in the console.</td></tr>
     <tr><td>Documentation</td><td>any platform user</td><td>This document and the database schema.</td></tr>
   </table>
-  <div class="note">The old Platform Admin (Operations › Settings › Platform Admin, opened with a 4-digit access code) still works while it is switched on (default). It will be switched off once everyone uses the console.</div>
+  <div class="note">The old Platform Admin (Operations › Settings › Platform Admin, opened with a 4-digit access code) still works while it is switched on (default). Once every administrator has signed in to the console, it is switched off on the server with the setting PlatformAdmin:LegacyConsole = false (a company's own administrators keep managing their company there).</div>
   <div class="test"><h4>Test</h4><ul>
     <li>A platform user with only tenants.view sees Tenants but cannot save; Settings is not in the sidebar.</li>
     <li>Clear Released on an application: companies see it as "Coming soon".</li>
@@ -1441,7 +1602,7 @@
 </section>
 
 <section id="pc-verification" data-app="Platform console">
-  <h2>67. Platform console: verification</h2>
+  <h2>70. Platform console: verification</h2>
   <ul>
     <li><strong>Certificates</strong>: open the file; <strong>Verified</strong>, or <strong>Not verified</strong> with the reason (up to 500 characters), for example "The name on the file is another person". The person is told.</li>
     <li><strong>Job postings</strong>: approve (the job opens with the Verified tick) or return it to the company with the reason to correct.</li>
@@ -1454,8 +1615,442 @@
   </ul></div>
 </section>
 
+<section id="pc-plans" data-app="Platform console">
+  <h2>71. Platform console: plans and prices</h2>
+  <p class="where">Platform console › Catalogue › Plans and prices (<code>/platform/plans</code>), permission plans.manage</p>
+  <p>Sets up what will be sold: the plans of each application, what each plan includes and what it costs. <strong>Nothing here changes a company yet</strong>: companies are put on plans in a later step.</p>
+  <ol class="steps">
+    <li><strong>Choose the application</strong> at the top. Its plans show as cards: name and code, Free / Trial / Ads / Hidden / Inactive badges, users included, grace days, the value of each feature, and today's price of each billing cycle (with a coming price and its start date in brown).</li>
+    <li>Every application starts with a <strong>Free</strong> plan (1 user, ads, 1 branch). A company drops to it when its trial or paid period ends. It always stays free and active; there is one per application.</li>
+    <li><strong>Add plan</strong> / <strong>Edit</strong>: name, code (letters, digits, - or _), description, users included, grace days (after a period ends, before Free), order, and the switches Free plan, Default trial (with trial days; one per application), Show ads, Offered to everyone, Active. Under <strong>Features</strong> each switch is ticked on or off, and each limit gets a number or <strong>No limit</strong>.</li>
+    <li><strong>Prices</strong> (paid plans): choose the billing cycle (monthly, quarterly, half-yearly, yearly), enter the price in ₹, GST % (18 by default) and the day it starts (today or later), then <strong>Save price</strong>. The table below lists every price of that cycle with its dates; today's price is in bold.</li>
+    <li>A price that has started is <strong>never changed</strong>. A new price ends it the day before the new one starts. A price set for a later day can be replaced until that day. <strong>Stop from this date</strong> ends the cycle's price (the cycle is no longer sold).</li>
+    <li><strong>Features of the application</strong> (below the cards): <strong>Add feature</strong> with a name, a key used by the system (for example CustomerPortal; it cannot change later), and its kind: On / off or A number (limit). A feature that plans already use cannot change its kind.</li>
+    <li><strong>User license price</strong> tab: one price per billing cycle for each user more than the plan includes; <strong>Change</strong> opens the same price form.</li>
+    <li>Every save asks for the <strong>e-mailed code</strong> and is written to the Audit log (before and after). If someone else saved the same plan meanwhile, the save is refused: open it again.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Each application shows a Free plan; clearing Free or Active on it is refused with a message.</li>
+    <li>Add a plan "Professional" (code PRO, 3 users, default trial 14 days, Branches 5, Customer portal on): the card shows these values. A second default trial plan in the same application is refused.</li>
+    <li>Set a monthly price from today, then try another price from today: refused. Set one from a later date: the card shows it as the coming price, and the history table ends today's price the day before.</li>
+    <li>A Free plan has no Prices button, and a price for it is refused.</li>
+    <li>Two people edit the same plan: the second save says someone else changed it.</li>
+    <li>Saving asks for the e-mail code; the Audit log shows plan.create, plan.price.set and feature.create rows.</li>
+    <li>On a 390px phone the cards stack and the form fits the screen.</li>
+  </ul></div>
+</section>
+
+<section id="pc-partners" data-app="Platform console">
+  <h2>72. Platform console: sales partners</h2>
+  <p class="where">Platform console › Catalogue › Sales partners (<code>/platform/partners</code>), permission partners.manage</p>
+  <ol class="steps">
+    <li>The list shows each partner with code, contact, number of companies, and its <strong>sign-up link</strong>. <strong>Copy link</strong> copies it to send to the partner.</li>
+    <li><strong>Direct</strong> is the partner of every company that signs up without a partner's link, and of every company that existed before partners. It always stays active and keeps its code.</li>
+    <li><strong>Add partner</strong> / <strong>Edit</strong>: name, code (letters, digits, - or _), contact person, mobile, e-mail, GSTIN (15 letters and digits), address, city, state, Active. The sign-up link is made once, at random, when the partner is added.</li>
+    <li>An inactive partner keeps its companies; tick <strong>Show inactive</strong> to see it. Search finds a partner by name, code, mobile, e-mail, city or contact.</li>
+    <li>Every save is written to the Audit log. No commission is kept.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Direct is listed first with "Self sign-up"; its Active box is not shown and its code cannot be changed.</li>
+    <li>Add a partner: the list shows it with a sign-up link ending in /register?partner= and a random code; Copy link copies it.</li>
+    <li>A second partner with the same code is refused; a GSTIN of the wrong length is refused.</li>
+    <li>Make a partner inactive: it disappears from the list and comes back with Show inactive.</li>
+  </ul></div>
+</section>
+
+<section id="pc-tenants" data-app="Platform console">
+  <h2>73. Platform console: subscriptions of a tenant</h2>
+  <p class="where">Platform console › Tenants › Subscriptions (<code>/platform/tenants</code>), permission tenants.view to read</p>
+  <ol class="steps">
+    <li>The list shows every tenant with its partner, billing state, plans and users (used of licensed). Search by name, code, city or tenant key; filter <strong>Billing</strong>: All, Managed, Unassigned. <strong>Show more</strong> loads the next tenants.</li>
+    <li><strong>Unassigned</strong> (every company that existed before, and every self sign-up while subscriptions are not enforced): nothing is limited. <strong>Managed</strong>: the tenant's plans and user limit apply.</li>
+    <li>Open a tenant. The page reads from the top: the <strong>header</strong> (the company's initials, name, code, tenant key, city, since when, and pills for its status (green Active, amber Suspended, red Being deleted or Deleted), billing state and database); the notes that need attention (suspended, more users than licenses, an upgrade request waiting, subscriptions not enforced); a row of four <strong>figures</strong>: Users, Billing, Partner and Applications, each with its own button; then the main cards on the left (Applications and plans, Database, Usage, Backups, Support access, Timeline) and the side cards on the right (Payments, Upgrade requests, Owner invitation, Feature flags, Partner history, Status history). <strong>Suspend</strong> and <strong>Delete</strong> are together in the red <strong>Danger zone</strong> at the bottom (for a deleted tenant it is called Deletion and only tells what happened). A tenant opened from Tenants keeps Tenants marked in the sidebar.</li>
+    <li><strong>Applications and plans</strong>: each application with its plan, state and end date. <strong>Add application</strong> or <strong>Change</strong> opens the plan form: application, plan, <strong>Trial</strong> (until a date, up to a year), <strong>Paid</strong> (billing cycle and paid-until date, filled in from the cycle) or the Free plan, and an optional reason or payment reference. Saving puts the tenant on Managed and switches the application on for it.</li>
+    <li><strong>Take away</strong> (reason needed) ends the application's subscription and switches the application off for the tenant.</li>
+    <li><strong>Users</strong>: used against licensed. <strong>Change</strong>: extra users bought and their valid-until date; they count on top of the users the plans include (the plan with the most users counts). 0 removes them.</li>
+    <li><strong>Billing</strong>: <strong>Enforce plans</strong> (Unassigned → Managed; needs a plan first) or <strong>Stop limits</strong> (back to Unassigned), with a reason.</li>
+    <li><strong>Partner</strong>: <strong>Change</strong> moves the tenant to another partner with a reason (permission tenants.edit); the history is listed.</li>
+    <li><strong>Owner invitation</strong> (a tenant made with Create tenant whose owner has not accepted): <strong>Send again</strong> sends a new link valid for 72 hours; the old link stops.</li>
+    <li><strong>Extend</strong> (on a Trial, Paid or Grace application; permission subscriptions.extend): a new end date (or +7, +15, +30 days) and a reason, for example a payment promised. No payment is recorded. A trial can run at most a year; an application in grace days goes back to Paid (or Trial, if it was never paid) until the new date.</li>
+    <li><strong>Danger zone › Suspend the tenant</strong>: <strong>Suspend</strong> (permission tenants.suspend) with a reason: nobody of the tenant can work, and they see the reason. <strong>Reactivate</strong> (with a reason) lets them work again at once. The history of suspensions is in the Status history card.</li>
+    <li><strong>Danger zone › Delete the tenant</strong> (permission tenants.delete): see "Deleting a tenant".</li>
+    <li><strong>Payments</strong> (permission invoices.view): the tenant's invoices; <strong>Record payment</strong> (permission payments.record) opens the payment form (see "Payments and GST invoices").</li>
+    <li><strong>Upgrade requests</strong> of the tenant, with <strong>Record its payment</strong> for an open one. A note at the top says when one is waiting.</li>
+    <li><strong>Database</strong>: the tenant's one company database: server, database name, login, whether the password is stored, the key, options and the number of users. <strong>Edit</strong> (permission tenants.database) changes them; <strong>Test connection</strong> checks them before saving; Save asks for the e-mailed code. A tenant without a database shows <strong>Attach database</strong>. (There is no separate Company databases page any more: each tenant has one database, shown on its page.)</li>
+    <li><strong>Feature flags</strong> set for this tenant, and the <strong>Timeline</strong> of every plan, user and partner change, extension and payment.</li>
+    <li>Plans, users, billing, extend and suspend need their permission and the <strong>e-mailed code</strong>. Every change is in the Audit log. If someone else changed the same subscription meanwhile, the save is refused: open the tenant again.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A platform user with only tenants.view sees the list and the tenant, without Change, Take away or Enforce plans.</li>
+    <li>Put an Unassigned tenant on a 14-day trial: it becomes Managed, the list shows the trial with its end date, and the Timeline has the row.</li>
+    <li>Paid with Monthly from 1 Jan fills Paid until 31 Jan. A trial longer than a year, or an end date of today, is refused.</li>
+    <li>Enforce plans on a tenant without a plan is refused. Take away without a reason is refused.</li>
+    <li>Extra users 2 with no valid-until date is refused; with a date, the users count rises by 2.</li>
+    <li>Extend a trial ending on the 15th to the 20th with a reason: the end date changes, the Timeline shows "extended" with the reason, and the Audit log has subscription.extend. An earlier date than the current end, or no reason, is refused.</li>
+    <li>Suspend with the reason "Payment pending": a user of the tenant sees "This company's account is suspended: Payment pending. Please contact Encryptz." within about 30 seconds; Reactivate and they can work again.</li>
+    <li>A platform user without tenants.suspend does not see Suspend; without payments.record does not see Record payment.</li>
+    <li>The Database card shows the tenant's server and database; a platform user without tenants.database sees no Edit. Edit, Test connection with a wrong password: the test says it could not connect and nothing is saved.</li>
+    <li>The old address of Company databases opens Tenants; the sidebar has no Company databases item.</li>
+    <li>With no backup folder set, Delete in Tenants shows "This tenant cannot be deleted now: Set the backup folder first…" and opens no box. Back returns to Tenants.</li>
+    <li>In Tenants, click a company name or Open: its tenant page opens. A platform user without tenants.delete sees no Delete; with it, Delete opens the tenant page with the delete box already open (nothing is deleted until the code is typed and the e-mailed code given).</li>
+    <li>Modules of a tenant on plans: each application shows "Plan: … · state" or "No plan", the switches cannot be ticked, and the API refuses a switch with "… needs a plan: open the tenant and use Add application". Modules of an Unassigned tenant: the switches work as before.</li>
+    <li>After a tenant is deleted or removed it is no longer in Tenants, Subscriptions, any tenant search box or the dashboard numbers; Show deleted lists it, greyed, with only Open. Its page says Deleted and offers no change (no plans, users, suspend, database edit or backup), and the API refuses such a change with "This tenant was deleted".</li>
+    <li>A tenant being deleted shows "Being deleted" in Tenants, has no Edit or Modules, and saving it through the API is refused.</li>
+    <li>The tenant page shows the header with its pills, the four figures (Users, Billing, Partner, Applications), the main and side cards, and Suspend and Delete only in the Danger zone at the bottom. Opened from Tenants, the sidebar marks Tenants (not Subscriptions); opened from Subscriptions, it marks Subscriptions.</li>
+    <li>On a 390px phone the cards stack and the side panel fills the screen.</li>
+  </ul></div>
+</section>
+
+<section id="pc-create-tenant" data-app="Platform console">
+  <h2>74. Platform console: create a tenant</h2>
+  <p class="where">Platform console › Subscriptions › <strong>Create tenant</strong> (<code>/platform/tenants/new</code>), permission tenants.create</p>
+  <p>For a company sold by Encryptz or a partner: the company, its plans and its owner in one go. The steps are listed at the top (a strip to scroll on a phone); <strong>Back</strong> and the step names move between them, and <strong>Next</strong> checks the step first.</p>
+  <ol class="steps">
+    <li><strong>Company</strong>: name, company code (letters, digits, - or _), phone, address, city.</li>
+    <li><strong>Partner</strong>: the partner who brought the company (Direct when none).</li>
+    <li><strong>Owner</strong>: the owner's e-mail (needed), name and mobile.</li>
+    <li><strong>Applications</strong>: tick each application, then its plan, Trial / Paid / Free, the billing cycle of a paid plan and the end date. Each plan includes its users; the plan with the most counts.</li>
+    <li><strong>Users</strong>: extra users and their valid-until date (optional).</li>
+    <li><strong>Branch and server</strong>: the first branch's name and the database server (the default when not chosen).</li>
+    <li><strong>Check</strong>: everything on one page; <strong>Create tenant</strong> asks for the e-mailed code.</li>
+  </ol>
+  <ul>
+    <li>The tenant is Managed from the start, and its database is built as for any new company (Queued, then Ready; Retry in Tenants if it fails).</li>
+    <li>The owner already registered with that e-mail becomes the administrator at once. Otherwise they get the e-mail "Your company is ready" with a link valid for 72 hours (see "Joining a company").</li>
+    <li>Pressing Create twice, or again after a lost connection, makes one tenant: the second answer says "This tenant was already created".</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Next on Company with no name stays on the step with "Give the company name"; an owner e-mail without @ stays on Owner.</li>
+    <li>Create a tenant for a new e-mail address: the result says the invitation was sent; the e-mail arrives; the tenant shows Owner invitation with Send again.</li>
+    <li>Create a tenant for a registered person: they are administrator at once and see the company in their workspace.</li>
+    <li>A company code already in use is refused on Create.</li>
+  </ul></div>
+</section>
+
+<section id="pc-enforcement" data-app="Platform console">
+  <h2>75. Platform: limits, grace days and reminders</h2>
+  <p>The platform setting <strong>SubscriptionEnforcement</strong> switches the limits on for the whole platform. It is <strong>off (0)</strong> after the update: no company is limited, nobody is signed out, and the screens above can be used to set plans up first. Set it to 1 on the server when the plans are ready. Even then only <strong>Managed</strong> tenants are limited.</p>
+  <ul>
+    <li><strong>Users</strong>: one more active user than the plan allows is refused, also when two administrators add users at the same moment. A tenant already over its limit lets only its administrators work ("too many users").</li>
+    <li><strong>Branches</strong>: the plan's Branches feature limits the active branches.</li>
+    <li><strong>Suspended</strong> tenant: nobody works in it until it is reactivated; its users see the reason. Suspending works whether the setting is on or off.</li>
+    <li>Every hour the server checks the subscriptions: a trial or paid period that has ended goes to <strong>Grace days</strong> (the plan's grace days); when they end the application moves to its <strong>Free plan</strong>. Each step is in the tenant's Timeline.</li>
+    <li>The tenant's administrators get a notification 7, 3 and 1 days before a trial or paid period ends (once each).</li>
+    <li>A change of plan, users or flags reaches the company within about 30 seconds.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>With the setting at 0, a Managed tenant at its user limit can still add users.</li>
+    <li>With the setting at 1: adding a user over the limit is refused; a trial whose end date is yesterday shows Grace days after the hourly check, and Free after the grace days.</li>
+    <li>A trial ending in 7 days sends one notification to each administrator, not one every hour.</li>
+  </ul></div>
+</section>
+
+<section id="pc-dashboard" data-app="Platform console">
+  <h2>76. Platform console: dashboard</h2>
+  <p class="where">Platform console › Billing › Dashboard (<code>/platform/dashboard</code>), permission tenants.view</p>
+  <ol class="steps">
+    <li>Choose <strong>Partner</strong>, <strong>Application</strong> and <strong>Plan</strong> to count only those tenants, or leave them on All.</li>
+    <li>Each tile is a count: <strong>Active tenants</strong>, <strong>Trials ending in 7 days</strong>, <strong>In grace days</strong>, <strong>Dropped to Free this month</strong>, <strong>Due this month</strong> (paid periods ending this month), <strong>Unassigned</strong> (not on a plan), <strong>Suspended</strong>, <strong>Set-up failed</strong> (company database not built) and open <strong>Upgrade requests</strong>. Tiles that need action are red when not 0.</li>
+    <li>Press a tile to list its tenants (up to 500) with partner, application, plan, state and end date. A tenant's name opens it.</li>
+    <li><strong>Received this month</strong> is the total of payments (with GST) recorded this month.</li>
+    <li><strong>Trials: getting started</strong> lists the tenants on a trial with their getting-started progress (X of 5 and which steps are done), the least advanced and the trials ending first on top, so a partner can help a tenant that is stuck. It follows the Partner choice.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Put a tenant on a trial ending in 5 days: Trials ending in 7 days goes up by 1, and the tile lists it with the end date.</li>
+    <li>Choose a partner: every count shows only that partner's tenants.</li>
+    <li>Suspend a tenant: Suspended goes up; Reactivate and it goes down.</li>
+    <li>Trials: getting started lists a trial tenant with 0 of 5; after it adds a branch and the hourly read runs, it shows 1 of 5 and moves down the list.</li>
+    <li>The dashboard opens in under a second; on a 390px phone the tiles are two in a row.</li>
+  </ul></div>
+</section>
+
+<section id="pc-payments" data-app="Platform console">
+  <h2>77. Platform console: payments and GST invoices</h2>
+  <p class="where">Platform console › Billing › Payments and invoices (<code>/platform/invoices</code>), permission invoices.view; recording needs payments.record</p>
+  <h3>Seller details (once)</h3>
+  <ol class="steps">
+    <li><strong>Seller details</strong> (permission settings.manage, with the e-mailed code): the seller's name, GSTIN, state, address, e-mail and phone, the <strong>SAC code</strong> (997331 by default) and the <strong>invoice prefix</strong> (EZ by default).</li>
+    <li>The GSTIN is checked (15 characters, the last is a check character) and must belong to the chosen state. No payment can be recorded until the name, GSTIN and address are filled in.</li>
+    <li>A change prints on new invoices only; invoices already issued keep the details they were issued with.</li>
+  </ol>
+  <h3>Recording a payment</h3>
+  <ol class="steps">
+    <li>Open the tenant and press <strong>Record payment</strong> (or <strong>Record payment</strong> on an upgrade request).</li>
+    <li><strong>Payment</strong>: how it was paid (bank transfer, UPI, cash, cheque, card, other), the date (not in the future), the reference (UTR, cheque number) and a note.</li>
+    <li><strong>Bill to</strong>: the name, GSTIN (empty when the tenant is not registered), state and address, filled in from the tenant's last payment. Typing a GSTIN chooses its state. A buyer in the seller's state pays <strong>CGST + SGST</strong>; in another state <strong>IGST</strong>.</li>
+    <li><strong>Lines</strong>: <strong>Plan</strong> lines (application, plan, cycle, number of periods, from and until) and at most one <strong>Extra users</strong> line (the extra users in all: this number replaces the number bought before). The from date continues the current paid period of the same plan, else today; the until date, the description and the amount (from the price list of the day) are filled in and can be changed. "No price on the price list" means the amount must be typed.</li>
+    <li>The totals show the taxable value, the GST and the amount received. Press <strong>Record payment and issue invoice</strong> and give the e-mailed code.</li>
+    <li>At once: the invoice gets the next number of the financial year (EZ/2627/00001, from 1 April a new series), each plan becomes Paid until the end of its line (the application is switched on), the extra users are valid until the end of theirs, the tenant becomes Managed, an upgrade request it was for is closed as Done, and the invoice opens to print.</li>
+    <li>Pressing the button twice, or again after a lost connection, records the payment once ("Already recorded").</li>
+  </ol>
+  <h3>The list and the invoice</h3>
+  <ul>
+    <li>The list shows every invoice, newest first: number and date, tenant and partner, how and when it was paid, the taxable value, the GST and the total. Search by tenant, invoice number or reference, or choose dates; <strong>Show more</strong> loads older ones.</li>
+    <li>An invoice opens on its own page: <strong>Tax invoice</strong> with seller, Bill to, place of supply, the lines with SAC code and CGST + SGST or IGST, the totals, the amount in words and the payment. <strong>Print</strong> prints only the invoice.</li>
+    <li>The tenant's administrators see the same invoice under their Subscription tab.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Record a payment without seller details: refused with "Fill in the seller details under Payments and invoices first".</li>
+    <li>A Kerala seller and a Kerala buyer: 999.99 at 18% gives CGST 90.00 and SGST 90.00, total 1,179.99. A Karnataka buyer of 10,000 at 18% gives IGST 1,800.00.</li>
+    <li>A yearly plan from 8 Dec 2026 runs until 7 Dec 2027; after saving, the tenant shows Paid until 2027-12-07 and the Timeline and Audit log (payment.record) have the payment.</li>
+    <li>Two payments in December are EZ/2627/00001 and EZ/2627/00002; a payment in April 2027 starts EZ/2728/00001.</li>
+    <li>A wrong buyer GSTIN, a GSTIN of another state, a payment date tomorrow or the same application twice are refused.</li>
+    <li>The printed invoice fits one A4 page; on a 390px phone the lines table scrolls sideways.</li>
+  </ul></div>
+</section>
+
+<section id="pc-upgrades" data-app="Platform console">
+  <h2>78. Platform console: upgrade requests</h2>
+  <p class="where">Platform console › Billing › Upgrade requests (<code>/platform/upgrade-requests</code>), permission tenants.view</p>
+  <ol class="steps">
+    <li>Tenant administrators send requests from their Subscription tab: another plan of an application, or more users, with a note.</li>
+    <li>The list shows Open requests (choose Done, Declined or All to see the others) with the tenant, partner, what is asked, who asked and when.</li>
+    <li><strong>Record payment</strong> opens the tenant's payment form with the request filled in (the plan asked for, or the users now plus those asked for); saving closes the request as Done.</li>
+    <li><strong>Mark done</strong> or <strong>Decline</strong> (permission subscriptions.change) with a note; the note is shown to the tenant.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A tenant administrator asks for 3 more users: the request is listed as Open and counted on the Dashboard.</li>
+    <li>Record payment from the request: the Extra users line has the users now plus 3; after saving the request is Done.</li>
+    <li>Decline without a note is refused; with a note the tenant sees Declined and the note.</li>
+  </ul></div>
+</section>
+
+<section id="pc-scripts" data-app="Platform console">
+  <h2>79. Platform console: company scripts</h2>
+  <p class="where">Platform console › Databases › Company scripts (<code>/platform/scripts</code>), permission scripts.view to look; scripts.edit to write and test, scripts.publish to publish and retire, scripts.run to run on the companies, tenants.database to choose test databases</p>
+  <p>Every company has its own database. A change to those databases (a new table, column or procedure) is a <strong>company script</strong>. Instead of running it by hand in each database, it is tried once on a test database, published, and then run on all the companies from this screen. Each company database keeps a list of the scripts it has (its <strong>schema history</strong>), so a script never runs twice on the same database.</p>
+  <ol class="steps">
+    <li><strong>First time on a server</strong>: after the API is deployed, open Company scripts. <strong>Files shipped with this version</strong> lists the scripts that came with the API; press <strong>Import</strong>. Scripts up to 53 come in as Published (every company already has them); 54 (Schema history) and later come in as Drafts.</li>
+    <li><strong>Test databases</strong> (bottom of the page): type part of a company's name or code and pick it (only companies with a database are listed; asks for the e-mailed code). Use a company that is a copy of a real one, never a live customer. <strong>Not a test database</strong> removes it.</li>
+    <li><strong>New script</strong>: the number is filled in (one more than the last); type the title and the key follows it. Write the script: it must be safe to run twice (IF OBJECT_ID … IS NULL, IF COL_LENGTH … IS NULL) and only add. <strong>Save draft</strong>. The script is refused if it chooses a database (USE), names another database or the main database, creates or drops a database, or touches the server (logins, settings, xp_cmdshell, linked servers).</li>
+    <li><strong>1. Test run</strong>: pick the test database (type part of its name) and press <strong>Test run</strong>. The run page shows the result. If it failed, the message says which batch and why; change the draft, save, and test again.</li>
+    <li><strong>2. Publish</strong> (open once the saved text succeeded on a test database; asks for the code). A published script cannot be changed: a fix is a new script with the next number. From now on every new company database gets it when it is built.</li>
+    <li><strong>Run on the companies</strong> (published scripts): the list shows every company with a database; filter by partner, application, plan or name; <strong>Only those without it</strong> is ticked. Tick companies and <strong>Run on the chosen</strong>, or <strong>Run on every company without it</strong>. <strong>Stop after the first failure</strong> is on by default. Asks for the code.</li>
+    <li><strong>The run page</strong> updates every two seconds: each company with Waiting, Running, Succeeded, Failed (with the error) or Skipped (it had the script already). Four databases run at a time. <strong>Stop</strong> lets the ones already started finish and starts no more.</li>
+    <li>A database where another version of the script ran is refused, never run again. A database without a schema history takes only 54 (Schema history) first.</li>
+    <li><strong>Retire</strong> (published scripts, asks for the code, with a reason): it is not run anywhere again and new company databases do not get it.</li>
+    <li>The list shows each script with its status, how many companies have it and how many are waiting, and its last run. Every save, test, publish, run, stop and test-database change is in the Audit log.</li>
+  </ol>
+  <div class="note">Runs keep going if the API restarts: another start of the API takes a run over after two minutes and goes on with the databases not done. A company whose database is still being built, or is being deleted, is not in the list.</div>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Import on a fresh server: 10 to 53 are Published, 54 is a Draft; Import again imports nothing.</li>
+    <li>Mark a test company, Test run 54 on it: Succeeded; Publish opens. Publish asks for the code.</li>
+    <li>Run 54 on every company without it: each company Succeeded; run it again: nothing to run ("Every company database has this script already").</li>
+    <li>A new script with <code>USE OtherDb</code> or <code>OtherDb.dbo.Customers</code> is refused on Save.</li>
+    <li>A script with an error: the test run is Failed with "Batch 1 of 1: …"; Publish stays closed.</li>
+    <li>Create a new tenant after publishing a script: its database has every published script (its schema history lists them) and the script's "have it" count goes up by one.</li>
+    <li>A platform user without scripts.run sees the list and the scripts but no Run panel.</li>
+  </ul></div>
+</section>
+
+<section id="pc-flags" data-app="Platform console">
+  <h2>80. Platform console: feature flags</h2>
+  <p class="where">Platform console › Platform › Feature flags (<code>/platform/flags</code>), permission settings.manage</p>
+  <p>A new feature ships switched off behind a flag. It is turned on for a test tenant, then a few tenants, then everyone.</p>
+  <ol class="steps">
+    <li>The list shows each flag with its key, name, default and how many tenants have it on or off of their own.</li>
+    <li><strong>Add flag</strong> / <strong>Edit</strong>: key (letters, digits, . or _; it cannot change later), name, description, <strong>On by default</strong> (for every tenant without a setting of its own), <strong>In use</strong> (a flag not in use is off everywhere).</li>
+    <li><strong>Set for a tenant</strong>: type part of the tenant's name, code or city and pick it from the list (needs tenants.view too), choose On or Off, Save. <strong>Follow the default</strong> removes the tenant's own setting.</li>
+    <li>Every save asks for the e-mailed code and is in the Audit log.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Add a flag off by default, set it On for one tenant: only that tenant has it (its tenant page lists it).</li>
+    <li>Follow the default for that tenant: it is off again. A key with spaces is refused.</li>
+  </ul></div>
+</section>
+
+<section id="pc-delete" data-app="Platform console">
+  <h2>81. Platform console: deleting a tenant</h2>
+  <p class="where">Platform console › Tenants (or Subscriptions) › a tenant › <strong>Danger zone</strong> › Delete the tenant, called the Delete card below (<code>/platform/tenants/:id</code>), permission tenants.delete and the e-mailed code</p>
+  <p>Deleting removes the tenant's company database for good, after a checked backup. Only a database the platform built (Create tenant or sign-up) can be deleted from the console; an older company's database is deleted by hand on its server.</p>
+  <ol class="steps">
+    <li>Set the <strong>backup folder</strong> first (Maintenance and backups, or the database server's own folder). The Delete card says why it cannot delete when something is missing.</li>
+    <li>Press <strong>Delete tenant</strong>, type the company code and a reason, and give the e-mailed code.</li>
+    <li>At once the tenant is <strong>Deleting</strong>: nobody of it can sign in or work. Any company script waiting for it is skipped.</li>
+    <li>The API then works through the steps shown on the card: <strong>Taking the backup</strong> (with a checksum), <strong>Checking the backup</strong> (read back from the file), <strong>Removing the database</strong>. The backup is listed on the card with its file and size.</li>
+    <li>When all is done the tenant is <strong>Deleted</strong>. Its rows in the main database (users, invoices, audit) are kept for history.</li>
+    <li>If any step fails the tenant is <strong>DeleteFailed</strong>, the error is shown and the database is <strong>not</strong> removed. Fix the cause (for example the folder) and press <strong>Try again</strong>, or <strong>Call off</strong> to put it back to Suspended.</li>
+    <li>A delete that has not started yet can also be called off. Every step is in the Audit log (tenant.delete, tenant.deleted, tenant.deletefailed, tenant.deletecancel).</li>
+    <li><strong>Remove</strong>: when the tenant's database is not on its server any more (dropped by hand, or never built), there is nothing to back up and Delete cannot work. The console asks the server itself; only when the server answers that the database is not there does the card offer <strong>Remove tenant</strong> (type the company code, a reason, the e-mailed code). The tenant becomes <strong>Deleted</strong> at once: nobody of it can sign in, its waiting company scripts are skipped. Nothing is dropped and its rows stay for history (Audit log: tenant.remove). After a Delete or a Remove the console goes back to the list the tenant was opened from (Tenants or Subscriptions), where its new status shows. When the server cannot be reached or refuses the login, Remove is not offered: fix the connection on the Database card first.</li>
+    <li>The <strong>backup folder</strong> is a folder on the database server. The script <code>tools/ops/Set_Tenant_Backup_Folder.sql</code> creates it there and stores it (on Linux, for example /var/opt/mssql/backup/tenants).</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Without a backup folder the card says "Set the backup folder first" and there is no Delete button.</li>
+    <li>Typing another code is refused; without the e-mailed code nothing happens.</li>
+    <li>Delete a test tenant: its user is refused at once; within a minute the card shows Deleted, a checked backup file is listed, and the file is in the folder on the database server.</li>
+    <li>Set the folder to one that does not exist on the server and delete: DeleteFailed with the server's error, and the database is still there. Call off: the tenant is Suspended.</li>
+    <li>An older company (not built by the platform) shows "Delete it by hand on its server".</li>
+    <li>A tenant whose database was dropped by hand: Delete in Tenants opens the Remove box. Typing another code is refused. After Remove with the e-mailed code: the console returns to Tenants and it shows Deleted, Edit and Modules are gone, its user cannot sign in, the card says nothing was backed up or dropped, and the Audit log has tenant.remove.</li>
+    <li>A tenant whose database is on its server never shows Remove; asking the API to remove it anyway is refused ("use Delete").</li>
+  </ul></div>
+</section>
+
+<section id="pc-broadcasts" data-app="Platform console">
+  <h2>82. Platform console: broadcasts</h2>
+  <p class="where">Platform console › Notices › Broadcasts (<code>/platform/broadcasts</code>), permission broadcasts.send</p>
+  <p>One message from Encryptz to many users. It is stored once and shows in each user's bell; as a banner it also shows at the top of every company page.</p>
+  <ol class="steps">
+    <li><strong>New broadcast</strong>: title, message, optional link (a page of the app, starting with /), how important (Information, Warning, Critical), who gets it (everybody, chosen tenants: type part of a tenant's name, code or city and pick each one, the tenants of an application, of a plan or of a partner), <strong>Administrators only</strong>, <strong>Show as a banner</strong>, and from / until (India time; a banner needs an end).</li>
+    <li><strong>Save draft</strong>. A draft can be changed or deleted and nobody sees it.</li>
+    <li><strong>Publish</strong> (after saving) asks for the e-mailed code. Users see it from its start time: Scheduled before, Live during, Expired after.</li>
+    <li>A published broadcast cannot change. Open it to see how many users it reaches and how many have read it; <strong>Withdraw</strong> takes it away from every bell and page at once.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A broadcast to one tenant, administrators only: that tenant's administrator sees it in the bell; another member and another tenant do not.</li>
+    <li>A banner without an end time, or a link to another site, is refused.</li>
+    <li>A critical banner has no close button; an information banner closed by a user stays closed for that user.</li>
+    <li>Withdraw: the bell and the banner no longer show it after the next page load.</li>
+  </ul></div>
+</section>
+
+<section id="pc-maintenance" data-app="Platform console">
+  <h2>83. Platform console: maintenance and backups</h2>
+  <p class="where">Platform console › Notices › Maintenance and backups (<code>/platform/maintenance</code>), permission settings.manage and the e-mailed code for every change</p>
+  <ol class="steps">
+    <li>Warn users first with a broadcast shown as a banner ("Maintenance tonight from 10 to 11 PM").</li>
+    <li><strong>Read-only maintenance</strong>: Mode <strong>Read-only</strong> for <strong>Every tenant</strong> or <strong>The chosen tenants</strong>, an optional message, Save. Within 30 seconds users can look at everything but every save is refused with "Encryptz is under maintenance: saving is paused for now. You can still look at your data." plus the message. Signing in, the bell and the platform console keep working; nobody is signed out.</li>
+    <li><strong>Chosen tenants</strong>: type part of a tenant's name, code or city and pick it to add it (asks for the code), or Remove one. Used only while the scope is the chosen tenants.</li>
+    <li>When the work is done set Mode <strong>Off</strong> and Save: saving works again within 30 seconds.</li>
+    <li><strong>Backups of deleted tenants</strong>: the <strong>backup folder</strong> (a folder on the database server, for example D:\EncryptzBackups; a database server's own folder comes first) and <strong>Keep backups (days)</strong> (0 = for ever). Older backup files are removed by the API every six hours when it can reach the folder; otherwise the list says to remove them by hand. The backups taken when a tenant was deleted are listed with their tenant, file, size and state. Daily backups are set in <strong>Scheduled backups</strong> on the same page (see "Scheduled backups and restore").</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Read-only for one chosen tenant: its user can open the tickets list but saving a ticket shows the maintenance message; another tenant saves normally. Mode Off: the first tenant saves again.</li>
+    <li>The platform console still saves during maintenance for every tenant.</li>
+    <li>A folder like "Backups" (not a full path) or with a quote is refused. Keep backups 1 day: the next clean-up removes a day-old backup and the list shows it removed.</li>
+  </ul></div>
+</section>
+
+<section id="pc-backups" data-app="Platform console">
+  <h2>84. Platform console: scheduled backups and restore</h2>
+  <p class="where">Platform console › Notices › Maintenance and backups › Scheduled backups (settings.manage and the e-mailed code); the Backups card on a tenant's page (tenants.view; Back up now needs tenants.database; Restore and Use the restored database need tenants.delete and the e-mailed code)</p>
+  <p>Every company database can be backed up each night, checked, copied off the database server and kept for weeks, and any good backup can be restored without touching the live database. Off until it is turned on.</p>
+  <ol class="steps">
+    <li>Set the <strong>backup folder</strong> first (same page, below), then tick <strong>Back up every company database each day</strong>, the hour to start from (India time, 2 = 02:00), an optional <strong>Copy to</strong> folder off the database server (a share), and how many to keep: <strong>daily</strong> (7), <strong>weekly</strong> (4) and <strong>monthly</strong> (3). Save and give the e-mailed code.</li>
+    <li>From that hour the platform backs up one database after another. Each backup is <strong>checked</strong> (it is read back with its checksums) and, if a copy folder is set, <strong>copied</strong> into a folder per company code. A backup that fails is tried twice more, an hour apart. The backups do not affect the server's own backup plan.</li>
+    <li>The first good backup of a month is kept as <strong>monthly</strong>, the first of a week (Monday) as <strong>weekly</strong>, the rest as <strong>daily</strong>. Older ones beyond the numbers to keep are removed every hour, with their copies.</li>
+    <li>The card shows how many company databases have a good backup from the last 26 hours and lists the ones that do not, with their last error. While any is missing, a <strong>critical alert</strong> is in Errors and alerts; it closes by itself when all have one again.</li>
+    <li>On a tenant's page the <strong>Backups</strong> card lists its backups (date, Daily / Weekly / Monthly / Manual / Before delete, checked or failed with the reason, copied or not). <strong>Back up now</strong> takes one within a minute or two.</li>
+    <li><strong>Restore</strong> on a backup restores it into a <strong>new database</strong> next to the live one (its name ends with _R and the date and time). The company keeps working on its own database meanwhile. The card shows Waiting, Restoring, then <strong>Restored, not in use yet</strong> (or Failed with the reason). Only one restore at a time.</li>
+    <li>To move the company onto the restored database: set the tenant <strong>read-only</strong> in Maintenance first, then <strong>Use the restored database</strong>, type the company code and give the e-mailed code. Everything saved after the backup is not in it. The old database stays on the server (remove it by hand later). <strong>Discard</strong> drops a restored database that was not used.</li>
+    <li>Every request, restore, move and discard is in the Audit log.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>With scheduled backups off nothing is backed up; Back up now on a tenant still works and shows "Manual", Checked, with its size.</li>
+    <li>Turn it on with the hour set to the current hour: within minutes every company database has a backup marked Monthly (the first of the month); the card says all have a good backup.</li>
+    <li>Set a copy folder: the next backup shows "copied off the server" and the file is in the folder under the company code. A wrong share shows "not copied" with the reason; the backup is still kept.</li>
+    <li>Break the backup folder (a folder the server cannot write): the backup shows Failed with the reason; after 26 hours without a good one the critical alert appears.</li>
+    <li>Restore a backup: a new database appears on the server; the tenant still works on its own data. Use the restored database with a wrong company code: refused. With the right code: the tenant now sees the data of the backup time.</li>
+    <li>Discard a restore that was not used: the restored database is dropped; the live one is never dropped.</li>
+    <li>A platform user without tenants.delete sees no Restore button; without tenants.database no Back up now.</li>
+  </ul></div>
+</section>
+
+<section id="pc-ads" data-app="Platform console">
+  <h2>85. Platform console: ads</h2>
+  <p class="where">Platform console › Notices › Ads (<code>/platform/ads</code>), permission ads.manage</p>
+  <p>Ads pay for free plans. They show only to tenants whose plans are managed and whose plan of the open application has <strong>Show ads</strong> ticked (Plans and prices), and only in two fixed places: under the Operations dashboard and under the ticket list. Never in forms, pop-ups, the technician, customer portal or quick-complaint pages, on phones (below 768px) or in print.</p>
+  <ol class="steps">
+    <li>Put the ads page (for example the AdSense code) on the separate ads address, https://ads.encryptz.in/. The app may show pages of that address only.</li>
+    <li>Give its address (for example https://ads.encryptz.in/slot.html) and Save. Empty turns ads off everywhere.</li>
+    <li>The list shows the plans with Show ads and how many tenants are on each.</li>
+    <li>The ad space is kept on the page so nothing jumps; the ad loads after the page has finished. If it cannot load the space stays empty.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>An address on another site is refused.</li>
+    <li>A Managed tenant on a Free plan with Show ads sees the ad under the dashboard on a laptop, not on a 390px phone and not when printing; an Unassigned tenant or a paid plan sees none.</li>
+  </ul></div>
+</section>
+
+<section id="pc-health" data-app="Platform console">
+  <h2>86. Platform console: errors and alerts</h2>
+  <p class="where">Platform console › Platform › Errors and alerts (<code>/platform/health</code>), permission health.view (given to everyone who had settings.manage)</p>
+  <p>When something goes wrong for a user, the screen shows "Something went wrong on our side … tell support the reference …". That reference finds the request here.</p>
+  <ol class="steps">
+    <li>The <strong>bell</strong> at the top of the console shows how many open alerts you have not seen (red when one is critical). It is read on every page and every minute.</li>
+    <li><strong>Alerts</strong> are raised every 5 minutes for: many errors (20 or more in 15 minutes), a company database build that failed, a script run where some companies failed, a tenant delete that failed, and a database server that does not answer (this one closes by itself when the server answers again). A build or delete that is retried and works closes its alert by itself.</li>
+    <li><strong>Open</strong> goes to the tenant, the script run or the servers. <strong>Close</strong> (with an optional note) once it is dealt with; it is in the Audit log. <strong>Mark all as seen</strong> clears the bell. <strong>All</strong> also shows closed alerts.</li>
+    <li><strong>Errors and slow requests</strong>: the last 24 hours or 7 days. Tiles: errors, slow requests (3 seconds or more), tenants with errors. <strong>By tenant</strong> and <strong>By endpoint</strong>: click one to see only its requests.</li>
+    <li><strong>Requests</strong>: the latest first; search by the reference a user gave, a path or a message; click a row for its reference, endpoint, error and message. Passwords, e-mail addresses and phone numbers are masked; nothing of the request body is kept. Rows older than 30 days are removed.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Stop a database server (or give a wrong password in Database servers): within 5 minutes a critical alert "Database server … cannot be reached" shows and the bell counts it; start it again: the alert closes by itself.</li>
+    <li>A request that fails with a server error shows the user a reference; searching that reference finds the row, with the tenant and the endpoint.</li>
+    <li>A platform user without health.view has no bell and no Errors and alerts in the sidebar.</li>
+    <li>On a 390px phone the tiles show two per row and the tables scroll sideways.</li>
+  </ul></div>
+</section>
+
+<section id="pc-tenant-health" data-app="Platform console">
+  <h2>87. Platform console: tenant health and usage</h2>
+  <p class="where">Platform console › Tenants › Tenant health (<code>/platform/tenant-health</code>), and the Usage card on a tenant's page; permission tenants.view</p>
+  <p>Shows who is using the platform and who has stopped, so sales and support can call a tenant before it leaves. Nothing changes for the tenant: its users are only counted, and its database is only read at night.</p>
+  <ol class="steps">
+    <li>Every request of a signed-in company user is counted. Work after <strong>half an hour or more of quiet</strong> counts as a new <strong>session</strong> (there is no separate login history per company). The counts are saved every minute; requests refused because the company is suspended are not counted.</li>
+    <li>Each night after <strong>01:30</strong> (India time) the platform collects the day before for every company: users, sessions and requests, and from the company database the new tickets, sales orders and CRM leads of that day and the database size. A night that was missed is caught up for up to 3 days. A database that cannot be read is saved with the reason and no counts.</li>
+    <li><strong>Tenant health</strong> opens on <strong>At risk</strong>: tenants where nobody worked for <strong>14 days</strong> (red), and tenants whose <strong>trial ends within 7 days</strong> while their sessions this week are <strong>half or less</strong> of the week before (amber). A suspended tenant is never at risk. <strong>All tenants</strong> lists everyone; search by name, code or city.</li>
+    <li>Each row shows the last activity (today, yesterday, 5 days ago, never), users and sessions this week with the change against the week before, new records in 30 days, the database size, the partner and the trial end. Click a row to open the tenant.</li>
+    <li>On the tenant's page the <strong>Usage</strong> card shows the last activity, the week's users and sessions, new records in 30 days, the database size, a chart of <strong>sessions per day</strong> for 30 days (point at a day, or use the arrow keys, for its numbers; today's column is lighter and still growing), <strong>Show as table</strong> for the same days, and who worked this week.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Sign in as a company user and open a few pages: within a minute the tenant's Usage card shows today with 1 session and the user under "Who worked this week"; Last activity says today.</li>
+    <li>Wait 30 minutes, open a page again: today shows 2 sessions.</li>
+    <li>The next morning (after 01:30) yesterday shows its new tickets, sales orders and leads, and the database size; a tenant whose database is down shows "—" for that day and is tried no more.</li>
+    <li>A tenant nobody used for 14 days is in At risk as "No activity for 14 days"; suspend it: it leaves the list.</li>
+    <li>A platform user without tenants.view has no Tenant health in the sidebar.</li>
+    <li>On a 390px phone the tiles show two per row, the chart fits the width and the table scrolls sideways.</li>
+  </ul></div>
+</section>
+
+<section id="pc-support" data-app="Platform console">
+  <h2>88. Platform console: support tickets</h2>
+  <p class="where">Platform console › Tenants › Support tickets (<code>/platform/support</code>), and the headset button in the top bar; permission support.tickets</p>
+  <p>The companies' Help requests come here. The team replies to the customer, keeps internal notes, sets the priority, and decides who has each ticket.</p>
+  <ol class="steps">
+    <li>The headset button in the top bar shows how many tickets have a customer message nobody has read (a ticket assigned to someone counts only for that person). It is read every minute.</li>
+    <li>The list opens on <strong>Active</strong> (Open and Waiting on customer): urgent first, then high, then normal; open before waiting; latest change first. Tabs for each status with counts; <strong>Everyone's / Mine / Nobody's</strong>; search by subject, company name or code, or the exact SUP- number. A ticket with an unread customer message is marked <strong>New</strong>.</li>
+    <li>Open a ticket: the conversation with the screenshots (click one to see it full size), the company (opens the tenant), the person with their e-mail and the product.</li>
+    <li><strong>Reply to the customer</strong>: write, add up to 3 screenshots, tick <strong>Mark as resolved</strong> if this fixes it, and press <strong>Send reply</strong>. The ticket becomes <strong>Waiting on customer</strong> (or <strong>Resolved</strong>), the person gets it in their bell, and a ticket nobody had is given to you.</li>
+    <li><strong>Internal note</strong>: only the team sees it (yellow, dashed). The customer is not told and the status does not change. A note can be added to a closed ticket.</li>
+    <li>On the right: <strong>Status</strong>, <strong>Priority</strong> and <strong>Assigned to</strong> (people with support.tickets, and administrators), then <strong>Save</strong>; <strong>Take it</strong> gives it to you. Setting Resolved or Closed tells the customer in their bell. Every change is in the audit log as support.update.</li>
+    <li>A customer reply opens the ticket again. Resolved tickets close by themselves after 7 days; a closed ticket takes no customer reply.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Raise a request from a company: within a minute the headset shows 1 and the ticket is in Active and Nobody's, marked New.</li>
+    <li>Open it: New goes away and the headset count drops. Reply: the status is Waiting on customer, the ticket is yours, and the customer's bell shows the reply.</li>
+    <li>Add an internal note: the customer's page does not show it.</li>
+    <li>Set the priority to Urgent: it moves to the top of Active. Assign it to a colleague: it leaves Mine.</li>
+    <li>Tick Mark as resolved on a reply: the customer sees Resolved. Reply as the customer: the ticket is Open again and New.</li>
+    <li>A platform user without support.tickets has no Support tickets in the sidebar, no headset button, and the page is refused.</li>
+  </ul></div>
+</section>
+
+<section id="pc-support-access" data-app="Platform console">
+  <h2>89. Platform console: support access (open a tenant)</h2>
+  <p class="where">Platform console › a tenant's page › Support access card, and beside a support ticket; seeing it needs tenants.view, opening needs tenants.support and the e-mailed code</p>
+  <p>Lets the team see a company's problem on its own screens, only when an administrator of that company has given access from Help, and only until the time they chose.</p>
+  <ol class="steps">
+    <li>The card shows whether the company has given access now: <strong>Read-only</strong> or <strong>Full</strong>, until when, who gave it and from which ticket. Without access it says so; there is no way around it.</li>
+    <li>Press <strong>Open the company</strong> and type the e-mailed code. A <strong>new tab</strong> opens the company as the administrator who gave the access: choose the application and the branch as they would. The tab has a dark strip: "Support session: you work as … until …" and <strong>End session</strong>.</li>
+    <li>The support tab is kept apart: it does not sign you in or out anywhere else in the browser, and closing it ends nothing for the company. Its link works once, within 2 minutes.</li>
+    <li>In a <strong>read-only</strong> session every Save is refused with "This support session is read-only". Outside the applications only the company's settings pages open; the administrator's own wallet, messages, job profile, profile and password never open. Support sessions are not counted in Tenant health.</li>
+    <li>When the access ends (by the company, or its time runs out), the next step of the tab shows "Support session ended".</li>
+    <li>Every request is recorded: on the card under <strong>History and every request</strong>, on the company's Help page, and opening is in the platform audit log as <strong>tenant.support.open</strong>. The administrator who gave the access gets a bell message when it is opened.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>With a support tab open, the company administrator presses End access now: the support tab shows "Support session ended" at its next step, and the administrator's own tabs stay signed in.</li>
+    <li>In a support tab the bell and the wallet stay empty without a message; a page that is not allowed says "Not available in a support session".</li>
+    <li>A tenant that gave no access: the card says so and there is no Open button.</li>
+    <li>Give read-only access as the company's administrator; Open the company with the code: a new tab opens the company with the dark strip; the administrator's bell shows "Encryptz support opened your company".</li>
+    <li>In the support tab, open a ticket (works) and save a change (refused: read-only). Open Wallet or the profile: refused.</li>
+    <li>The tenant's log lists the requests with your name; the refused save shows as 423.</li>
+    <li>End the access in the company: the support tab shows "Support session ended" at its next click. Opening again says there is no access.</li>
+    <li>Your own company sign-in in another tab of the same browser stays signed in throughout.</li>
+    <li>A platform user without tenants.support sees the card but not the Open button.</li>
+  </ul></div>
+</section>
+
 <section id="pc-docs" data-app="Platform console">
-  <h2>68. Platform console: documentation</h2>
+  <h2>90. Platform console: documentation</h2>
   <p class="where">Platform console › Documentation (<code>/platform/docs</code>), for every platform user</p>
   <ul>
     <li><strong>System workflow</strong> (this document): tabs at the top list the topics of one application (All, General, Operations, Sales, Supply Chain, CRM, Job Consultancy, Job Portal, Wallet, Platform console; the number is how many topics match).</li>
@@ -1470,15 +2065,35 @@
   </ul></div>
 </section>
 
+<section id="pc-keys" data-app="Platform console">
+  <h2>91. Platform: server keys and passwords</h2>
+  <p class="where">On the API server, by the person who deploys it. Not a screen.</p>
+  <p>The API needs a few secret values: the database connections, the key that signs company and customer logins (<strong>Jwt:Key</strong>), the key of the platform console logins (<strong>PlatformJwt:Key</strong>) and the key that encrypts the stored database and mail passwords (<strong>Tenant:SecretKey</strong>). They are <strong>never kept in git</strong>. The file <code>EncryptzAPI/appsettings.Example.json</code> lists every setting and what it is for.</p>
+  <ol class="steps">
+    <li><strong>Where the values live</strong>: on a developer's computer in user-secrets or the local <code>appsettings.json</code> (git ignores it); on the server in its own <code>appsettings.json</code> or environment variables (<code>Jwt__Key</code>). If Jwt:Key or Tenant:SecretKey is missing, the API does not start and says which value to set.</li>
+    <li><strong>Changing the keys (rotation)</strong>, for example when a key may have been seen by someone: run <code>node tools/secrets/rotate-keys.js start</code> on the server's settings file, then restart the API. A copy of the old file is kept next to it.</li>
+    <li>After the restart, people who are signed in <strong>stay signed in</strong>: logins made with the old key are accepted until they expire (at most 7 days); new logins use the new key.</li>
+    <li>Within a few minutes the API writes every stored database, database-server and mail password again with the new key. The log shows <em>"Key rotation: … Done"</em>. A password it cannot read is left as it was and named in the log (company or server number), never shown.</li>
+    <li><strong>After 7 days</strong>, and only after the log showed Done, run <code>node tools/secrets/rotate-keys.js finish</code> and restart. <code>rotate-keys.js status</code> shows which keys are set, never the keys.</li>
+    <li>The SQL login passwords and the mail (SMTP) password are changed where they live (SQL Server, Gmail); then enter the new mail password in Platform console › Settings, and the database password on the tenant's page (Database card) or in Database servers.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>On a copy of the settings: run <code>start</code>, restart, and check that a user who was signed in before can still open their screens without signing in again.</li>
+    <li>The log shows "Key rotation: … Done"; a company still opens its data (its database password was read with the new key); a test mail from Settings still goes out.</li>
+    <li>Run <code>start</code> again before <code>finish</code>: it refuses, so no key is lost.</li>
+    <li>After <code>finish</code> and a restart, everything still works.</li>
+  </ul></div>
+</section>
+
 <!-- ═══════════════════════════════ GENERAL ═══════════════════════════════ -->
 
 <section id="rules" data-app="General">
-  <h2>69. Rules every feature follows</h2>
+  <h2>92. Rules every feature follows</h2>
   <ul>
     <li><strong>Tenancy</strong>: every business row carries CompanyId (and ProjectId / LocationId in the company database). Every query filters on them; a user never sees another company's data.</li>
     <li><strong>Branches</strong>: data entered in a branch belongs to that branch; access to branches is per member.</li>
     <li><strong>Live clients first</strong>: database changes only add (new tables, columns, procedures); new behaviour is off by default; nobody is signed out by a release.</li>
-    <li><strong>Security</strong>: passwords and codes are stored only as hashes; secrets are encrypted; public links carry random codes; sensitive platform actions need a fresh code and are audited.</li>
+    <li><strong>Security</strong>: passwords and codes are stored only as hashes; secrets are encrypted and server keys are never kept in git; public links carry random codes; sensitive platform actions need a fresh code and are audited.</li>
     <li><strong>Phones</strong>: work orders, the customer portal and the quick-complaint page fit a 390px phone.</li>
     <li><strong>Times</strong> are India time.</li>
     <li><strong>Documentation</strong>: every change updates this document and, for database changes, the database schema, in the same commit.</li>
@@ -1486,7 +2101,7 @@
 </section>
 
 <section id="changelog" data-app="General">
-  <h2>70. Change log</h2>
+  <h2>93. Change log</h2>
   <table>
     <tr><th>Date</th><th>Change</th></tr>
     <tr><td>2026-12-05</td><td>First version: every module, the platform console (with the old Platform Admin moved into it) and the rules.</td></tr>
@@ -1519,6 +2134,29 @@
     <tr><td>2026-12-07</td><td>Customer master from quotations and sales orders: a quotation's new customer is added to Customers as soon as it is saved; the quotation's GSTIN and the sales order's phone also change the customer (not when another customer has them); Edit on a quotation whose lead was not yet in Customers adds it. Needs script 52.</td></tr>
     <tr><td>2026-12-07</td><td>Service Workflow: the minimum completion photos are now checked on every way a job is completed (Tickets and Assign screens too, before only the technician'''s work order) and for office logins as well. Set 0 to turn it off.</td></tr>
     <tr><td>2026-12-07</td><td>Tickets: the ticket window opened from the Tickets list has Add technician on the Technicians tab, to put another technician (Primary or Supporting) on the job. Complete in the ticket window also needs the minimum completion photos.</td></tr>
+    <tr><td>2026-12-07</td><td>Platform: server keys and passwords are no longer kept in git (appsettings.Example.json lists them). The keys can be changed with tools/secrets/rotate-keys.js without signing anybody out; the API then writes the stored passwords again with the new key. Needs main script 45.</td></tr>
+    <tr><td>2026-12-08</td><td>Platform console: new screens Plans and prices (plans of each application with features and price history, features of an application, the price of an extra user) and Sales partners (partners with their sign-up links; Direct for self sign-ups). Every company gets the partner Direct. Each application starts with a Free plan. Nothing limits or bills a company yet. Needs main script 46.</td></tr>
+    <tr><td>2026-12-08</td><td>Subscriptions (needs main script 47): tenants get plans with trial, paid and grace periods, user licenses and branch limits; new console screens Subscriptions (tenant detail with plans, users, billing state, partner, timeline), Create tenant (with the owner's e-mailed invitation) and Feature flags. Companies see Users &amp; Roles › Subscription. A partner's sign-up link is now /register?partner=CODE. Limits stay off until the platform setting SubscriptionEnforcement is set to 1, and then apply only to Managed tenants.</td></tr>
+    <tr><td>2026-12-08</td><td>Platform console, billing: Dashboard (tiles with their tenants, by partner, application and plan), Extend a trial or paid period with a reason, Suspend / Reactivate a tenant with a reason its users see, Record payment with a GST invoice (CGST + SGST or IGST, own number series per financial year, printable), seller details, Upgrade requests. Company Subscription tab: Upgrade plan / Add users requests and the company's invoices. Needs main script 48.</td></tr>
+    <tr><td>2026-12-08</td><td>Quotations: the list no longer shows superseded revisions (no Superseded tab; they are kept for history). The list and Previous / Next follow the quotation-number order; before, a revised quotation jumped out of order. Needs script 53.</td></tr>
+    <tr><td>2026-12-08</td><td>Platform console, Databases › Company scripts: company database changes are imported or written in the console, tested on a test database, published, and run on chosen companies or on every company without them (four at a time, stop after the first failure, results per company). Each company database keeps a schema history; new company databases get every published script. Needs main script 49 and company script 54.</td></tr>
+    <tr><td>2026-12-08</td><td>Platform console, Notices: Broadcasts (messages in the bell and as banners on the company pages), read-only Maintenance for every tenant or chosen ones (reading works, saving is paused, nobody is signed out), the backup folder and how long backups are kept, and Ads for free plans with ads (off until the ads address is set). Subscriptions › a tenant: Delete (a checked backup first, then the database is removed; a failure keeps the database). Needs main script 50.</td></tr>
+    <tr><td>2026-12-08</td><td>Platform console, Errors and alerts: every server error and every request slower than 3 seconds is recorded with the tenant and a reference the user sees; alerts for many errors, failed database builds, script runs and deletes, and database servers that do not answer, with a bell at the top of the console. New permission health.view. Needs main script 51.</td></tr>
+    <tr><td>2026-12-08</td><td>Platform console, Tenant health: the last activity and use of every tenant (sessions, users, new records, database size), the tenants at risk (no activity for 14 days, or use falling while the trial ends), and a Usage card with the last 30 days on each tenant's page. Needs main script 52.</td></tr>
+    <tr><td>2026-12-08</td><td>Scheduled backups and restore: daily checked backups of every company database (off until turned on), copied off the server, 7 daily, 4 weekly and 3 monthly kept, an alert for a database without a good backup in 26 hours, Back up now, and restore into a new database with a separate confirmed step to use it. Needs main script 53.</td></tr>
+    <tr><td>2026-12-08</td><td>Help and support tickets: a Help (?) button in the header of every application to ask the Encryptz team, with the product, subject, description and up to 3 screenshots; replies in the bell; Mark as solved. In the platform console, Support tickets: the queue with status tabs, Mine / Nobody's and search, replies and internal notes, status, priority and assignment, and an unread count in the top bar. Needs main script 54.</td></tr>
+    <tr><td>2026-12-08</td><td>Support access: a company administrator lets Encryptz support open the company for 1 to 24 hours, read-only or full, from Help (also from a request), sees a strip while it is on, every step support takes, and can end it at once. In the platform console, Open the company (tenants.support and the e-mailed code) opens a separate support tab working as that administrator; read-only saves nothing; personal pages never open; every request is logged and opening is audited. Needs main script 55.</td></tr>
+    <tr><td>2026-12-08</td><td>Getting started checklist: administrators of a new or trial company see their progress in five steps (logo and details, first branch, invite a user, products or technicians, first job), worked out from their own data, with a link to each step and Hide. The platform dashboard lists the trials with their progress. Needs main script 56.</td></tr>
+    <tr><td>2026-12-08</td><td>Platform console: the Company databases page is gone; each tenant's database (server, database, login, Edit, Test connection) is the Database card on the tenant's page. Every place that chooses a tenant (Branches and access, Feature flags, Broadcasts, Maintenance, the test database of a company script) is now a search box: type part of the name, code or city and pick.</td></tr>
+    <tr><td>2026-12-08</td><td>Deleted tenants are history: out of Tenants (Show deleted brings them back), Subscriptions, tenant search boxes, the company boxes and the dashboard numbers; their page is read-only and the API refuses any change (MainDB 59).</td></tr>
+    <tr><td>2026-12-08</td><td>After a Delete or a Remove the console goes back to the tenant list.</td></tr>
+    <tr><td>2026-12-08</td><td>Tenant page redesigned: a header with the status, billing and database pills, a row of figures (Users, Billing, Partner, Applications), main cards on the left and side cards on the right, and Suspend and Delete together in a Danger zone at the bottom. A tenant opened from Tenants keeps Tenants marked in the sidebar.</td></tr>
+    <tr><td>2026-12-08</td><td>Tickets › Dashboard: Total, New, In Progress, Work Completed, Closed and Active Assignments show how many are service and how many installation tickets, and their list can show only one kind (All / Service / Installation).</td></tr>
+    <tr><td>2026-12-08</td><td>Tickets › All Tickets: Close a work-completed ticket from the list itself, with an optional remark (edit right of Tickets; not for technicians).</td></tr>
+    <tr><td>2026-12-09</td><td>Tickets › All Tickets: the ticket window opened from the list can change the ticket (as from the dashboard) for users with the edit right of Tickets; Assign, Reassign and Unassign work from it. Documents of a bill: a Download button saves the file under the name it was attached with.</td></tr>
+    <tr><td>2026-12-08</td><td>Remove a tenant whose database is not on its server (it becomes Deleted, nothing dropped; MainDB 58). Delete in Tenants says why a tenant cannot be deleted now, Open comes first, and Back returns to Tenants. Script tools/ops/Set_Tenant_Backup_Folder.sql sets the backup folder.</td></tr>
+    <tr><td>2026-12-08</td><td>Tenants list: the company name and Open lead to the tenant page (plans, database, suspend, delete, support access), Delete opens its delete box, and the status shows Suspended, Being deleted, Deleted or Delete failed. Modules follow the plans for a tenant on plans (switch closed; Add application or Take away on the tenant page); a tenant being deleted can no longer be edited (MainDB 57).</td></tr>
+    <tr><td>2026-12-08</td><td>Support access: ending the access no longer signs the company administrator out of their own tabs (the support tab now always ends at "Support session ended"); a support tab no longer shows "Not available in a support session" for the bell and the wallet it may not read. The tenant search list is no longer cut off inside a card.</td></tr>
   </table>
 </section>
 

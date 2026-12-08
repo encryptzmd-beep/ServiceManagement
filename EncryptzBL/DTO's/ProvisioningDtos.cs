@@ -10,6 +10,8 @@ namespace EncryptzBL.DTO_s
         public string? PhoneNumber { get; set; }
         /// <summary>Name of the first branch; "Head Office" when empty.</summary>
         public string? FirstBranchName { get; set; }
+        /// <summary>The referral code of a partner's sign-up link (/register?partner=…); none = Direct.</summary>
+        public string? ReferralCode { get; set; }
     }
 
     public class CompanyCreatedDto

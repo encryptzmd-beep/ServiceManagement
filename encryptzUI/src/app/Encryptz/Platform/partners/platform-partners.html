@@ -1,0 +1,128 @@
+<section class="sp">
+  <header class="sp-head">
+    <div>
+      <h1>Sales partners</h1>
+      <p>Who brings companies to the platform. A company that signs up with a partner's link gets that partner; everyone else gets Direct.</p>
+    </div>
+    <button class="sp-add" type="button" (click)="add()">
+      <span class="material-icons" aria-hidden="true">add_business</span> Add partner
+    </button>
+  </header>
+
+  <div class="sp-tools">
+    <label class="sp-search">
+      <span class="material-icons" aria-hidden="true">search</span>
+      <input type="search" placeholder="Search name, code, mobile, e-mail or city" aria-label="Search partners"
+             [ngModel]="search()" (ngModelChange)="onSearch($event)" />
+    </label>
+    <label class="sp-check">
+      <input type="checkbox" [ngModel]="includeInactive()" (ngModelChange)="onInactive($event)" /> Show inactive
+    </label>
+  </div>
+
+  @if (loading() && partners().length === 0) {
+    <p class="sp-muted">Loading…</p>
+  } @else if (error()) {
+    <p class="sp-error" role="alert">{{ error() }} <button class="sp-link" type="button" (click)="load()">Try again</button></p>
+  } @else if (partners().length === 0) {
+    <p class="sp-muted">No partner matches.</p>
+  } @else {
+    <ul class="sp-list">
+      @for (p of partners(); track p.partnerId) {
+        <li class="sp-row" [class.sp-off]="!p.isActive">
+          <div class="sp-who">
+            <strong>{{ p.partnerName }} <span class="sp-code">{{ p.partnerCode }}</span></strong>
+            <span>
+              @if (p.contactPerson) { {{ p.contactPerson }} · }
+              @if (p.mobile) { {{ p.mobile }} · }
+              {{ p.city || p.email || '—' }}
+            </span>
+          </div>
+          <div class="sp-badges">
+            @if (p.isSystem) { <span class="sp-badge sp-system">Self sign-up</span> }
+            @if (!p.isActive) { <span class="sp-badge sp-inactive">Inactive</span> }
+            <span class="sp-badge">{{ p.companyCount }} {{ p.companyCount === 1 ? 'company' : 'companies' }}</span>
+          </div>
+          <div class="sp-ref">
+            <input readonly [value]="link(p)" aria-label="Sign-up link" (focus)="$any($event.target).select()" />
+            <button class="sp-btn" type="button" (click)="copyLink(p)" title="Copy the sign-up link">
+              <span class="material-icons" aria-hidden="true">content_copy</span><span class="sp-hide-sm">Copy link</span>
+            </button>
+          </div>
+          <div class="sp-actions">
+            <button class="sp-btn" type="button" (click)="edit(p)">Edit</button>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+@if (form(); as f) {
+  <div class="sp-backdrop" (click)="close()"></div>
+  <aside class="sp-panel" role="dialog" aria-modal="true" aria-labelledby="sp-form-title" (keydown.escape)="close()">
+    <header>
+      <h2 id="sp-form-title">{{ f.partnerId ? 'Edit partner' : 'Add partner' }}</h2>
+      <button class="sp-icon" type="button" (click)="close()" aria-label="Close"><span class="material-icons" aria-hidden="true">close</span></button>
+    </header>
+    <form (ngSubmit)="save()" novalidate>
+      <div class="sp-row2">
+        <div class="sp-field">
+          <label for="sp-name">Name</label>
+          <input id="sp-name" name="partnerName" maxlength="200" [ngModel]="f.partnerName" (ngModelChange)="patch({ partnerName: $event })" />
+        </div>
+        <div class="sp-field">
+          <label for="sp-code">Code</label>
+          <input id="sp-code" name="partnerCode" maxlength="30" [disabled]="f.isSystem" [ngModel]="f.partnerCode" (ngModelChange)="patch({ partnerCode: $event })" placeholder="TCR-01" />
+        </div>
+      </div>
+      <div class="sp-field">
+        <label for="sp-contact">Contact person <span class="sp-opt">(optional)</span></label>
+        <input id="sp-contact" name="contactPerson" maxlength="150" [ngModel]="f.contactPerson" (ngModelChange)="patch({ contactPerson: $event })" />
+      </div>
+      <div class="sp-row2">
+        <div class="sp-field">
+          <label for="sp-mobile">Mobile <span class="sp-opt">(optional)</span></label>
+          <input id="sp-mobile" name="mobile" type="tel" maxlength="20" [ngModel]="f.mobile" (ngModelChange)="patch({ mobile: $event })" />
+        </div>
+        <div class="sp-field">
+          <label for="sp-email">E-mail <span class="sp-opt">(optional)</span></label>
+          <input id="sp-email" name="email" type="email" maxlength="256" [ngModel]="f.email" (ngModelChange)="patch({ email: $event })" />
+        </div>
+      </div>
+      <div class="sp-field">
+        <label for="sp-gstin">GSTIN <span class="sp-opt">(optional)</span></label>
+        <input id="sp-gstin" name="gstin" maxlength="15" [ngModel]="f.gstin" (ngModelChange)="patch({ gstin: $event })" />
+      </div>
+      <div class="sp-field">
+        <label for="sp-address">Address <span class="sp-opt">(optional)</span></label>
+        <textarea id="sp-address" name="address" rows="2" maxlength="400" [ngModel]="f.address" (ngModelChange)="patch({ address: $event })"></textarea>
+      </div>
+      <div class="sp-row2">
+        <div class="sp-field">
+          <label for="sp-city">City</label>
+          <input id="sp-city" name="city" maxlength="100" [ngModel]="f.city" (ngModelChange)="patch({ city: $event })" />
+        </div>
+        <div class="sp-field">
+          <label for="sp-state">State</label>
+          <input id="sp-state" name="state" maxlength="100" [ngModel]="f.state" (ngModelChange)="patch({ state: $event })" />
+        </div>
+      </div>
+      @if (f.isSystem) {
+        <p class="sp-muted">Direct is the partner of every company that signs up without a partner's link. It stays active and keeps its code.</p>
+      } @else {
+        <label class="sp-check sp-check-block">
+          <input type="checkbox" name="isActive" [ngModel]="f.isActive" (ngModelChange)="patch({ isActive: $event })" />
+          <span><strong>Active</strong> An inactive partner keeps its companies; it is not offered for new ones.</span>
+        </label>
+      }
+      @if (formError()) { <p class="sp-error" role="alert">{{ formError() }}</p> }
+      <footer>
+        <div>
+          <button class="sp-btn" type="button" (click)="close()" [disabled]="saving()">Cancel</button>
+          <button class="sp-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+        </div>
+      </footer>
+    </form>
+  </aside>
+}

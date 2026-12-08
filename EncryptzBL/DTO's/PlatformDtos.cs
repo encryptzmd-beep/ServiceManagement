@@ -64,6 +64,8 @@ namespace EncryptzBL.DTO_s
         public string ProvisionError { get; set; } = "";
         /// <summary>Platform administrators only.</summary>
         public string DatabaseName { get; set; } = "";
+        /// <summary>Active, Suspended, Deleting, Deleted, DeleteFailed (MainDB 57).</summary>
+        public string Status { get; set; } = "Active";
 
         /// <summary>
         /// Why a set-up failed and where the database is: platform administrators only
@@ -168,6 +170,12 @@ namespace EncryptzBL.DTO_s
         /// <summary>False = "Coming soon": cannot be switched on. True when the database has no such column.</summary>
         public bool IsReleased { get; set; } = true;
         public string Family { get; set; } = "";
+        /// <summary>Unassigned (the switch decides) or Managed (the plans decide, MainDB 57).</summary>
+        public string BillingState { get; set; } = "Unassigned";
+        /// <summary>The plan the application is on ("" = none).</summary>
+        public string PlanName { get; set; } = "";
+        /// <summary>Trial, Active, Grace, Free, Expired ("" = no plan).</summary>
+        public string PlanState { get; set; } = "";
     }
 
     public class SetCompanyModuleRequest

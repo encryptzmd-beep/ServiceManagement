@@ -1,0 +1,204 @@
+<div class="sp">
+  <header class="sp-top">
+    <button type="button" class="sp-btn" (click)="back()"><span class="material-icons" aria-hidden="true">arrow_back</span><span class="sp-hide-sm">Back</span></button>
+    <h1 class="sp-title"><span class="material-icons" aria-hidden="true">support_agent</span> Help</h1>
+    <span class="sp-grow"></span>
+    @if (view() !== 'new') {
+      <a class="sp-btn sp-primary" [routerLink]="[]" [queryParams]="{ new: 1 }"><span class="material-icons" aria-hidden="true">add</span> New request</a>
+    }
+  </header>
+
+  <main class="sp-body">
+    @if (error()) { <p class="sp-alert" role="alert">{{ error() }}</p> }
+
+    @switch (view()) {
+      @case ('list') {
+        <p class="sp-lead">Ask the Encryptz team for help. We answer here and in your bell.</p>
+        @if (access(); as a) {
+          @if (a.current || a.canManage) {
+            <details class="sp-card sp-access" [open]="accessOpen() || !!a.current" (toggle)="accessOpen.set($any($event.target).open)">
+              <summary>
+                <span class="material-icons" aria-hidden="true">support_agent</span>
+                @if (a.current; as c) {
+                  <span><strong>Encryptz support can open your company</strong> ({{ modeText(c.mode) }}) until {{ c.endsAt | date: 'd MMM, h:mm a' }}</span>
+                } @else {
+                  <span>Support access: <strong>off</strong></span>
+                }
+              </summary>
+              <ng-container *ngTemplateOutlet="accessBody; context: { $implicit: a, ticketId: null }" />
+            </details>
+          }
+        }
+        @if (loading()) { <p class="sp-muted">Loading...</p> }
+        @else if (rows().length === 0) {
+          <div class="sp-empty">
+            <span class="material-icons" aria-hidden="true">forum</span>
+            <p>No requests yet.</p>
+            <a class="sp-btn sp-primary" [routerLink]="[]" [queryParams]="{ new: 1 }">Ask for help</a>
+          </div>
+        } @else {
+          <ul class="sp-list">
+            @for (r of rows(); track r.ticketId) {
+              <li>
+                <a class="sp-row" [routerLink]="[]" [queryParams]="{ ticket: r.ticketId }" [class.sp-unread]="r.customerUnread">
+                  <span class="sp-row-main">
+                    <span class="sp-row-subject">{{ r.subject }}</span>
+                    <span class="sp-row-meta">{{ r.ticketNo }}@if (r.moduleName) { · {{ r.moduleName }} }@if (!r.isMine && r.raisedByName) { · {{ r.raisedByName }} } · {{ r.updatedAt | date: 'd MMM, h:mm a' }}</span>
+                  </span>
+                  <span class="sp-status" [attr.data-s]="r.status">{{ statusText(r.status) }}</span>
+                </a>
+              </li>
+            }
+          </ul>
+        }
+      }
+
+      @case ('new') {
+        <form class="sp-card" (ngSubmit)="send()">
+          <h2>New request</h2>
+          <label class="sp-field">Product
+            <select name="moduleId" [(ngModel)]="moduleId">
+              <option [ngValue]="null">Not sure / general</option>
+              @for (p of products(); track p.moduleId) { <option [ngValue]="p.moduleId">{{ p.moduleName }}</option> }
+            </select>
+          </label>
+          <label class="sp-field">Subject
+            <input name="subject" [(ngModel)]="subject" maxlength="200" required placeholder="For example: invoice print is blank" />
+          </label>
+          <label class="sp-field">What happened?
+            <textarea name="body" [(ngModel)]="body" maxlength="4000" rows="6" required
+                      placeholder="What you did, what you expected and what you saw. Add the document number if there is one."></textarea>
+          </label>
+          <div class="sp-files">
+            @for (f of files(); track $index) {
+              <span class="sp-chip">{{ f.name }} <button type="button" (click)="unpick($index, 'new')" aria-label="Remove {{ f.name }}">×</button></span>
+            }
+            @if (files().length < 3) {
+              <label class="sp-btn sp-attach"><span class="material-icons" aria-hidden="true">attach_file</span> Screenshot
+                <input type="file" accept="image/png,image/jpeg" multiple (change)="pick($event, 'new')" hidden />
+              </label>
+            }
+            <span class="sp-muted sp-small">Up to 3 PNG or JPEG pictures, 2 MB each.</span>
+          </div>
+          <div class="sp-actions">
+            <a class="sp-btn" [routerLink]="[]" [queryParams]="{}">Cancel</a>
+            <button type="submit" class="sp-btn sp-primary" [disabled]="busy()">{{ busy() ? 'Sending...' : 'Send' }}</button>
+          </div>
+        </form>
+      }
+
+      @case ('ticket') {
+        <a class="sp-link" [routerLink]="[]" [queryParams]="{}"><span class="material-icons" aria-hidden="true">chevron_left</span> All requests</a>
+        @if (loading() && !ticket()) { <p class="sp-muted">Loading...</p> }
+        @if (ticket(); as t) {
+          <section class="sp-card">
+            <div class="sp-head">
+              <div>
+                <h2>{{ t.subject }}</h2>
+                <p class="sp-muted sp-small">{{ t.ticketNo }}@if (t.moduleName) { · {{ t.moduleName }} } · raised by {{ t.raisedByName }} on {{ t.createdAt | date: 'd MMM y' }}</p>
+              </div>
+              <span class="sp-status" [attr.data-s]="t.status">{{ statusText(t.status) }}</span>
+            </div>
+            @if (message()) { <p class="sp-ok" role="status">{{ message() }}</p> }
+
+            <ol class="sp-thread">
+              @for (m of t.messages; track m.messageId) {
+                <li class="sp-msg" [class.sp-team]="m.authorKind === 'Platform'">
+                  <div class="sp-msg-head"><strong>{{ m.authorName }}</strong><span>{{ m.createdAt | date: 'd MMM, h:mm a' }}</span></div>
+                  <p class="sp-msg-body">{{ m.body }}</p>
+                  @if (filesOf(m.messageId).length) {
+                    <div class="sp-pics">
+                      @for (f of filesOf(m.messageId); track f.fileId) {
+                        @if (pictures()[f.fileId]; as url) {
+                          <a [href]="url" target="_blank" rel="noopener"><img [src]="url" [alt]="f.fileName" /></a>
+                        } @else { <span class="sp-chip">{{ f.fileName }}</span> }
+                      }
+                    </div>
+                  }
+                </li>
+              }
+            </ol>
+
+            @if (access()?.canManage && !access()?.current && canReply()) {
+              <details class="sp-access-ask">
+                <summary>Let Encryptz support look at our company</summary>
+                <ng-container *ngTemplateOutlet="accessBody; context: { $implicit: access(), ticketId: t.ticketId }" />
+              </details>
+            }
+
+            @if (canReply()) {
+              <form class="sp-reply" (ngSubmit)="sendReply()">
+                <label class="sp-field">Your reply
+                  <textarea name="reply" [(ngModel)]="reply" maxlength="4000" rows="3"></textarea>
+                </label>
+                <div class="sp-files">
+                  @for (f of replyFiles(); track $index) {
+                    <span class="sp-chip">{{ f.name }} <button type="button" (click)="unpick($index, 'reply')" aria-label="Remove {{ f.name }}">×</button></span>
+                  }
+                  @if (replyFiles().length < 3) {
+                    <label class="sp-btn sp-attach"><span class="material-icons" aria-hidden="true">attach_file</span> Screenshot
+                      <input type="file" accept="image/png,image/jpeg" multiple (change)="pick($event, 'reply')" hidden />
+                    </label>
+                  }
+                </div>
+                <div class="sp-actions">
+                  <button type="button" class="sp-btn" (click)="solved()" [disabled]="busy()">Mark as solved</button>
+                  <button type="submit" class="sp-btn sp-primary" [disabled]="busy() || !reply.trim()">Send reply</button>
+                </div>
+              </form>
+            } @else {
+              <p class="sp-muted">This request is closed. If the problem comes back, raise a new request.</p>
+            }
+          </section>
+        }
+      }
+    }
+  </main>
+</div>
+
+<ng-template #accessBody let-a let-ticketId="ticketId">
+  <div class="sp-access-body">
+    @if (accessMessage()) { <p class="sp-ok" role="status">{{ accessMessage() }}</p> }
+    @if (a.current; as c) {
+      <p>Given by {{ c.grantedByName }} on {{ c.createdAt | date: 'd MMM, h:mm a' }}@if (c.ticketNo) { for {{ c.ticketNo }} }.
+        @if (c.lastOpenedAt) { Last opened by {{ c.lastOpenedByName }} at {{ c.lastOpenedAt | date: 'd MMM, h:mm a' }}. } @else { Not opened yet. }</p>
+      @if (a.canManage) {
+        <div class="sp-actions"><button type="button" class="sp-btn sp-danger" (click)="endAccess()" [disabled]="accessBusy()">End access now</button></div>
+      }
+    } @else if (a.canManage) {
+      <p class="sp-muted">Encryptz support works in your company as you, with your rights, only until the time you choose. Read-only cannot save anything. Every step is listed below.</p>
+      <fieldset class="sp-choice">
+        <legend>Access</legend>
+        <label><input type="radio" name="mode{{ ticketId }}" value="ReadOnly" [(ngModel)]="accessMode" /> Read-only (look, cannot save)</label>
+        <label><input type="radio" name="mode{{ ticketId }}" value="Full" [(ngModel)]="accessMode" /> Full (can also change and save)</label>
+      </fieldset>
+      <label class="sp-field sp-hours">For
+        <select name="hours{{ ticketId }}" [(ngModel)]="accessHours">
+          @for (h of hourChoices; track h) { <option [ngValue]="h">{{ h }} {{ h === 1 ? 'hour' : 'hours' }}</option> }
+        </select>
+      </label>
+      <div class="sp-actions"><button type="button" class="sp-btn sp-primary" (click)="giveAccess(ticketId)" [disabled]="accessBusy()">Give access</button></div>
+    }
+    @if (a.canManage && a.grants.length) {
+      <details class="sp-history">
+        <summary>History and every step ({{ a.log.length }})</summary>
+        <ul class="sp-hist">
+          @for (g of a.grants; track g.grantId) {
+            <li>{{ g.createdAt | date: 'd MMM y, h:mm a' }}: {{ modeText(g.mode) }} for {{ g.hours }} h by {{ g.grantedByName }}@if (g.ticketNo) { ({{ g.ticketNo }}) }.
+              Opened {{ g.openCount }} times.@if (g.endedAt) { {{ g.endReason === 'Replaced' ? 'Replaced' : 'Ended by ' + g.endedByName }} at {{ g.endedAt | date: 'h:mm a' }}. }</li>
+          }
+        </ul>
+        @if (a.log.length) {
+          <div class="sp-scroll">
+            <table class="sp-log">
+              <tr><th>When</th><th>Who</th><th>What</th><th>Result</th></tr>
+              @for (l of a.log; track l.logId) {
+                <tr><td>{{ l.at | date: 'd MMM, h:mm:ss a' }}</td><td>{{ l.platformUserName }}</td><td><code>{{ l.method }} {{ l.path }}</code></td><td>{{ l.statusCode < 400 ? 'OK' : 'Refused (' + l.statusCode + ')' }}</td></tr>
+              }
+            </table>
+          </div>
+        }
+      </details>
+    }
+  </div>
+</ng-template>

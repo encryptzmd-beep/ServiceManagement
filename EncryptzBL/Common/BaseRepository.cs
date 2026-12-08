@@ -88,6 +88,22 @@ namespace EncryptzBL.Common
             return await _db.ExecuteQueryDataTableAsync(query, parameters);
         }
 
+        /// <summary>The answer to any change of a tenant that is being deleted or was deleted.</summary>
+        public const string TenantClosedMessage = "This tenant was deleted (or is being deleted): nothing of it can be changed.";
+
+        /// <summary>
+        /// Main database only: true when the company is being deleted or was deleted, so that no plan,
+        /// user, setting or database of it is changed any more (MainDB 50, 58).
+        /// </summary>
+        protected async Task<bool> TenantClosedAsync(int companyId)
+        {
+            if (companyId <= 0) return false;
+            var dt = await _db.ExecuteQueryDataTableAsync(
+                "SELECT 1 FROM dbo.Companies WHERE CompanyId = @CompanyId AND Status IN (N'Deleting', N'Deleted')",
+                new[] { SqlParameterHelper.Input("@CompanyId", companyId) });
+            return dt.Rows.Count > 0;
+        }
+
     }
 
 

@@ -1,4 +1,5 @@
 using EncryptzBL.Common;
+using EncryptzBL.Common.Security;
 using EncryptzBL.DTO_s;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -169,7 +170,7 @@ namespace EncryptzBL.Infrastructure.User.Modules
                     ValidateLifetime = true,
                     ClockSkew = TimeSpan.FromSeconds(30),
                     ValidateIssuerSigningKey = true,
-                    IssuerSigningKey = SigningKey()
+                    IssuerSigningKeys = TenantJwtKeys.ValidationKeys(_config)
                 }, out _);
 
                 return principal.FindFirst("purpose")?.Value == Purpose
@@ -198,14 +199,7 @@ namespace EncryptzBL.Infrastructure.User.Modules
             return new JwtSecurityTokenHandler().WriteToken(token);
         }
 
-        private SymmetricSecurityKey SigningKey()
-        {
-            var jwtKey = _config["Jwt:Key"];
-            if (string.IsNullOrEmpty(jwtKey))
-                throw new Exception("JWT Key not configured");
-
-            return new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey));
-        }
+        private SymmetricSecurityKey SigningKey() => TenantJwtKeys.SigningKey(_config);
 
         /// <summary>jo*******4@gmail.com — enough to recognise the mailbox, not to harvest it.</summary>
         private static string MaskEmail(string email)

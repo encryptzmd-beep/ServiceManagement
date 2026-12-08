@@ -1,0 +1,189 @@
+@use '../console' as c;
+
+:host { display: block; }
+
+.sp { max-width: 1200px; color: c.$ink; }
+.sp-head { @include c.page-head; }
+
+.sp-tools { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
+
+.sp-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 320px;
+  max-width: 420px;
+  padding: 0 10px;
+  min-height: 40px;
+  border: 1px solid c.$line;
+  border-radius: 10px;
+  background: #fff;
+
+  .material-icons { font-size: 20px; color: #94a3b8; }
+  input { flex: 1; min-width: 0; padding: 9px 0; border: 0; outline: none; font: inherit; font-size: 14px; background: transparent; }
+  &:focus-within { border-color: c.$navy; box-shadow: 0 0 0 3px rgba(27, 74, 122, 0.1); }
+}
+
+.sp-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: c.$muted;
+  cursor: pointer;
+
+  input { width: 16px; height: 16px; accent-color: c.$navy; flex: none; }
+}
+
+.sp-check-block {
+  align-items: flex-start;
+  input { margin-top: 3px; }
+  strong { display: block; color: c.$ink; font-size: 14px; }
+}
+
+.sp-list { list-style: none; margin: 0; padding: 0; @include c.card; overflow: hidden; }
+
+.sp-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 2fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid c.$line;
+
+  &:last-child { border-bottom: 0; }
+  &:hover { background: #fafbfd; }
+  &.sp-off .sp-who { opacity: 0.6; }
+}
+
+.sp-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  strong { font-size: 14px; }
+  > span { font-size: 13px; color: c.$muted; overflow-wrap: anywhere; }
+}
+
+.sp-code { margin-left: 6px; font-size: 12px; font-weight: 500; color: c.$faint; }
+
+.sp-badges { display: flex; gap: 6px; flex-wrap: wrap; }
+.sp-badge { @include c.badge; background: c.$bg; color: c.$muted; border: 1px solid c.$line; }
+.sp-system { background: c.$tint; color: c.$navy; border-color: #cddcec; }
+.sp-inactive { background: c.$red-tint; color: c.$red; border-color: c.$red-line; }
+
+.sp-ref {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+
+  input {
+    flex: 1;
+    min-width: 0;
+    min-height: 34px;
+    padding: 4px 8px;
+    border: 1px solid c.$field-line;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 12.5px;
+    color: c.$muted;
+    background: c.$bg;
+  }
+}
+
+.sp-actions { display: flex; justify-content: flex-end; }
+
+.sp-btn { @include c.button; min-height: 34px; padding: 6px 12px; font-size: 13px; }
+.sp-primary { @include c.primary; }
+.sp-add { @include c.accent; }
+.sp-muted { margin: 0; font-size: 13.5px; color: c.$muted; }
+.sp-error { @include c.notice('red'); margin: 0; }
+
+.sp-link {
+  margin-left: 6px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: c.$navy;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.sp-backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(15, 27, 61, 0.4); }
+
+.sp-panel {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 41;
+  width: min(500px, 100vw);
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-left: 1px solid c.$line;
+  box-shadow: -10px 0 30px rgba(15, 40, 90, 0.14);
+
+  > header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid c.$line;
+
+    h2 { margin: 0; font-size: 17px; font-weight: 600; }
+  }
+
+  form {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px 20px 0;
+    overflow-y: auto;
+  }
+
+  footer {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    margin: auto -20px 0;
+    padding: 12px 20px;
+    background: #fff;
+    border-top: 1px solid c.$line;
+
+    > div { display: flex; gap: 8px; margin-left: auto; }
+  }
+}
+
+.sp-icon {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: c.$muted;
+  cursor: pointer;
+
+  &:hover { background: c.$bg; color: c.$ink; }
+}
+
+.sp-field { @include c.field; }
+.sp-opt { font-weight: 400; color: c.$muted; }
+.sp-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+@media (max-width: 900px) {
+  .sp-row { grid-template-columns: 1fr auto; }
+  .sp-ref { grid-column: 1 / -1; }
+  .sp-actions { grid-column: 2; grid-row: 1; }
+  .sp-badges { grid-column: 1 / -1; grid-row: 2; }
+}
+
+@media (max-width: 480px) {
+  .sp-row2 { grid-template-columns: 1fr; }
+  .sp-hide-sm { display: none; }
+  .sp-head .sp-add { width: 100%; }
+  .sp-search { max-width: none; }
+}

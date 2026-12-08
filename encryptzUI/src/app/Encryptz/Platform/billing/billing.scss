@@ -1,0 +1,115 @@
+// The billing screens of the console (dashboard, invoices, upgrade requests, payment). One sheet
+// for all of them, on the console palette: plain white cards, navy and brand red, no gradients.
+@use '../console' as c;
+
+:host { display: block; }
+
+.bl { max-width: 1200px; color: c.$ink; }
+.bl-head { @include c.page-head; }
+.bl-head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.bl-btn { @include c.button; text-decoration: none; }
+.bl-primary { @include c.primary; text-decoration: none; }
+.bl-accent { @include c.accent; text-decoration: none; }
+.bl-red { color: c.$red; }
+.bl-link { border: 0; padding: 0; background: none; font: inherit; font-weight: 600; color: c.$navy; cursor: pointer; text-decoration: underline; }
+
+.bl-error { @include c.notice('red'); margin: 0 0 12px; }
+.bl-ok { @include c.notice('green'); margin: 0 0 12px; }
+.bl-warn { @include c.notice('amber'); margin: 0 0 12px; }
+.bl-info { @include c.notice('navy'); margin: 0 0 12px; }
+.bl-muted { margin: 8px 0; font-size: 13px; color: c.$muted; }
+
+.bl-card { @include c.card; padding: 16px 18px; margin-bottom: 14px;
+  > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  h2 { margin: 0; font-size: 15px; font-weight: 700; }
+}
+
+.bl-tools { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.bl-field { @include c.field; min-width: 0; }
+.bl-field.grow { flex: 1 1 220px; }
+.bl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+.bl-grid .wide { grid-column: 1 / -1; }
+
+.bl-badge { @include c.badge; background: c.$bg; color: c.$muted; border: 1px solid c.$line; }
+.bl-badge.ok { background: c.$green-tint; color: c.$green; border-color: c.$green-line; }
+.bl-badge.bad { background: c.$red-tint; color: c.$red; border-color: c.$red-line; }
+.bl-badge.warn { background: c.$amber-tint; color: c.$amber; border-color: c.$amber-line; }
+
+// tiles of the dashboard
+.bl-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.bl-tile {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 14px;
+  @include c.card; font: inherit; text-align: left; cursor: pointer; color: c.$ink;
+  strong { font-size: 26px; line-height: 1.1; font-weight: 700; color: c.$navy; }
+  span { font-size: 13px; font-weight: 600; }
+  small { font-size: 11.5px; color: c.$faint; }
+  &.warn strong { color: c.$brand-red; }
+  &.on { border-color: c.$navy; box-shadow: 0 0 0 2px rgba(27, 74, 122, 0.15); }
+  &:focus-visible { outline: 2px solid c.$navy; outline-offset: 2px; }
+}
+.bl-received { margin: 0 0 14px; font-size: 13.5px; color: c.$muted; strong { color: c.$ink; } }
+
+// lists
+.bl-table-wrap { @include c.card; overflow-x: auto; }
+.bl-table { width: 100%; border-collapse: collapse; font-size: 13.5px;
+  th { padding: 9px 12px; background: c.$bg; color: c.$muted; font-size: 12px; font-weight: 600; text-align: left; white-space: nowrap; }
+  td { padding: 10px 12px; border-top: 1px solid c.$line; vertical-align: top; }
+  .n { text-align: right; white-space: nowrap; }
+  a { color: c.$navy; font-weight: 600; text-decoration: none; &:hover { text-decoration: underline; } }
+  small { display: block; color: c.$faint; font-size: 12px; }
+}
+
+// a list that stacks on a phone
+.bl-rows { list-style: none; margin: 0; padding: 0; @include c.card; overflow: hidden;
+  > li { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 16px;
+         border-bottom: 1px solid c.$line; &:last-child { border-bottom: 0; } }
+}
+.bl-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 260px;
+  strong { font-size: 14px; overflow-wrap: anywhere; }
+  span { font-size: 13px; color: c.$muted; overflow-wrap: anywhere; }
+  a { color: inherit; text-decoration: none; &:hover { text-decoration: underline; } }
+}
+.bl-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+// the payment form
+.bl-line { @include c.card; padding: 12px 14px; margin-bottom: 10px; display: grid; gap: 10px 12px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  .span2 { grid-column: span 2; } .span3 { grid-column: span 3; } .span6 { grid-column: 1 / -1; }
+  > header { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+             strong { font-size: 13.5px; } }
+}
+.bl-sum { display: grid; grid-template-columns: auto auto; justify-content: end; gap: 4px 18px; margin: 10px 0 16px; font-size: 14px;
+  dt { color: c.$muted; } dd { margin: 0; text-align: right; font-weight: 600; }
+  .total { font-size: 16px; color: c.$ink; border-top: 1px solid c.$line; padding-top: 4px; }
+}
+
+// side panel
+.bl-backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(15, 45, 74, 0.35); }
+.bl-panel { position: fixed; top: 0; right: 0; bottom: 0; z-index: 41; width: min(460px, 100vw); overflow-y: auto; padding: 18px 20px;
+  background: #fff; border-left: 1px solid c.$line; display: flex; flex-direction: column; gap: 12px;
+  > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; h2 { margin: 0; font-size: 17px; } }
+  footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+}
+.bl-icon { border: 0; background: none; cursor: pointer; padding: 4px; color: c.$muted; .material-icons { font-size: 22px; } }
+.bl-choice { display: flex; gap: 16px; flex-wrap: wrap; border: 0; margin: 0; padding: 0;
+  legend { font-size: 13px; font-weight: 600; color: c.$label; margin-bottom: 6px; }
+  label { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; }
+}
+
+@media (max-width: 760px) {
+  .bl-grid { grid-template-columns: minmax(0, 1fr); }
+  .bl-line { grid-template-columns: repeat(2, minmax(0, 1fr));
+    .span2, .span3 { grid-column: span 1; } .span6 { grid-column: 1 / -1; } }
+  .bl-head-actions, .bl-head-actions > * { width: 100%; }
+}
+@media (max-width: 420px) {
+  .bl-line { grid-template-columns: minmax(0, 1fr); .span2, .span3 { grid-column: 1 / -1; } }
+  .bl-tiles { grid-template-columns: 1fr 1fr; }
+  .bl-tile strong { font-size: 22px; }
+}
+
+// trials: getting started (MainDB 56)
+.ob-steps { display: inline-flex; align-items: center; gap: 3px; margin-top: 4px;
+  i { width: 18px; height: 6px; border-radius: 3px; background: c.$line; } i.on { background: c.$navy; }
+  .bl-muted { margin: 0 0 0 6px; } }

@@ -59,6 +59,43 @@ export const routes: Routes = [
     canActivate: [authGuard, companySelectedGuard],
     data: { title: 'Users & Roles' },
   },
+  // the same settings page on its Subscription tab: the link of the plan-ending reminders
+  {
+    path: 'company/subscription',
+    loadComponent: () => import('./Encryptz/components/company-access-component/company-access-component')
+      .then(m => m.CompanyAccessComponent),
+    canActivate: [authGuard, companySelectedGuard],
+    data: { title: 'Subscription', tab: 'subscription' },
+  },
+  // support access (MainDB 55): the tab the platform console opens with a one-time code; no guard (it signs the tab in)
+  {
+    path: 'support-session',
+    loadComponent: () => import('./Encryptz/components/support-session-component/support-session-component')
+      .then(m => m.SupportSessionComponent),
+    data: { title: 'Support session' },
+  },
+  // Help: the company's requests to the Encryptz team (SaaS Phase 7, MainDB 54); ?ticket=<id> opens one
+  {
+    path: 'company/support',
+    loadComponent: () => import('./Encryptz/components/company-support-component/company-support-component')
+      .then(m => m.CompanySupportComponent),
+    canActivate: [authGuard, companySelectedGuard],
+    data: { title: 'Help' },
+  },
+  // one invoice of the company, to print (its administrators; the API gives only its own invoices)
+  {
+    path: 'company/invoices/:id',
+    loadComponent: () => import('./Encryptz/components/company-invoice-component/company-invoice-component')
+      .then(m => m.CompanyInvoiceComponent),
+    canActivate: [authGuard, companySelectedGuard],
+    data: { title: 'Invoice' },
+  },
+  // the owner's invitation of a company made on the platform: opens signed out too (the page asks to sign in)
+  {
+    path: 'owner-invite',
+    loadComponent: () => import('./Encryptz/components/owner-invite-component/owner-invite-component')
+      .then(m => m.OwnerInviteComponent),
+  },
   // Personal applications: a login is enough, no company, no layout of a company
   {
     path: 'apps/jobs',

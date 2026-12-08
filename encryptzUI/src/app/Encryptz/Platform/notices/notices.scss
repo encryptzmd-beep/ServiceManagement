@@ -1,0 +1,136 @@
+@use '../console' as c;
+
+// Broadcasts, maintenance and backups, ads (Phase 6): one look for the three pages.
+
+:host { display: block; }
+
+.nt { max-width: 1100px; color: c.$ink; }
+.nt-head { @include c.page-head; }
+.nt-add { @include c.accent; }
+
+.nt-list { list-style: none; margin: 0; padding: 0; @include c.card; overflow: hidden; }
+.nt-list > li { border-bottom: 1px solid c.$line; &:last-child { border-bottom: 0; } }
+.nt-row {
+  width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  padding: 12px 16px; border: 0; background: none; font: inherit; text-align: left; color: inherit; cursor: pointer;
+  &:hover { background: c.$bg; }
+  &:focus-visible { outline: 2px solid c.$navy; outline-offset: -2px; }
+}
+.nt-who { display: flex; flex-direction: column; min-width: 0; strong { font-size: 14px; overflow-wrap: anywhere; } > span { font-size: 13px; color: c.$muted; } }
+.nt-badges { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.nt-badge {
+  @include c.badge; background: c.$bg; color: c.$muted; border: 1px solid c.$line;
+  &[data-sev='Warning'] { background: c.$amber-tint; color: c.$amber; border-color: c.$amber-line; }
+  &[data-sev='Critical'] { background: c.$red-tint; color: c.$red; border-color: c.$red-line; }
+  &[data-state='Live'] { background: c.$green-tint; color: c.$green; border-color: c.$green-line; }
+  &[data-state='Scheduled'] { background: c.$tint; color: c.$navy; border-color: #cddcec; }
+}
+
+.nt-card { @include c.card; padding: 16px; margin-bottom: 16px; min-width: 0;
+  > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; h2 { margin: 0; font-size: 15px; font-weight: 600; } }
+  form { display: flex; flex-direction: column; gap: 14px; }
+}
+.nt-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+
+.nt-btn { @include c.button; min-height: 34px; padding: 6px 12px; font-size: 13px; }
+.nt-primary { @include c.primary; }
+.nt-danger { color: c.$red; }
+.nt-muted { margin: 0; font-size: 13.5px; color: c.$muted; }
+.nt-error { @include c.notice('red'); margin: 0; }
+.nt-warn { @include c.notice('amber'); margin: 0 0 16px; }
+.nt-ok { @include c.notice('green'); margin: 0 0 16px; }
+.nt-link { border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: c.$navy; cursor: pointer; text-decoration: underline; }
+
+.nt-field { @include c.field; }
+.nt-opt { font-weight: 400; color: c.$muted; }
+.nt-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.nt-find { display: flex; gap: 6px; input { flex: 1; } }
+.nt-found { list-style: none; margin: 0; padding: 6px 10px; background: c.$bg; border-radius: 8px;
+  li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; font-size: 13px; } }
+.nt-chips { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0;
+  li { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; border: 1px solid c.$line; border-radius: 999px; font-size: 12.5px; background: #fff; }
+  button { display: grid; place-items: center; width: 22px; height: 22px; border: 0; border-radius: 50%; background: none; color: c.$muted; cursor: pointer;
+    .material-icons { font-size: 15px; } &:hover { background: c.$bg; color: c.$ink; } }
+}
+.nt-check {
+  display: flex; align-items: flex-start; gap: 8px; font-size: 13.5px; color: c.$muted; cursor: pointer;
+  input { width: 16px; height: 16px; margin-top: 3px; accent-color: c.$navy; flex: none; }
+  strong { display: block; color: c.$ink; font-size: 14px; }
+}
+.nt-choice {
+  display: flex; flex-wrap: wrap; gap: 18px; margin: 0; padding: 0; border: 0; font-size: 14px;
+  legend { margin-bottom: 6px; font-size: 13px; font-weight: 600; color: c.$label; }
+  label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  input { accent-color: c.$navy; }
+}
+
+.nt-table { width: 100%; border-collapse: collapse; font-size: 13px;
+  th { text-align: left; font-weight: 600; color: c.$label; padding: 6px 8px; border-bottom: 1px solid c.$line; }
+  td { padding: 6px 8px; border-bottom: 1px solid c.$line; vertical-align: top; overflow-wrap: anywhere; }
+  tr:last-child td { border-bottom: 0; }
+}
+.nt-scroll { overflow-x: auto; }
+
+.nt-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 12px; margin: 0; font-size: 13.5px;
+  dt { color: c.$muted; } dd { margin: 0; overflow-wrap: anywhere; } }
+
+.nt-backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(15, 27, 61, 0.4); }
+.nt-panel {
+  position: fixed; inset: 0 0 0 auto; z-index: 41; width: min(520px, 100vw);
+  display: flex; flex-direction: column; background: #fff; border-left: 1px solid c.$line; box-shadow: -10px 0 30px rgba(15, 40, 90, 0.14);
+
+  > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 16px 20px; border-bottom: 1px solid c.$line;
+    h2 { margin: 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; } }
+  form, .nt-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 18px 20px 0; overflow-y: auto; }
+  .nt-body > p { margin: 0; font-size: 14px; white-space: pre-line; }
+  form > footer, .nt-foot { position: sticky; bottom: 0; display: flex; margin: auto -20px 0; padding: 12px 20px; background: #fff; border-top: 1px solid c.$line;
+    > div { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; } }
+  .nt-foot { margin: 0; }
+}
+.nt-icon { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: c.$muted; cursor: pointer; &:hover { background: c.$bg; color: c.$ink; } }
+
+// errors and alerts (Phase 7)
+.nt-tabs { display: flex; gap: 4px; margin-bottom: 14px; border-bottom: 1px solid c.$line; overflow-x: auto;
+  button { display: inline-flex; align-items: center; gap: 6px; padding: 10px 14px; border: 0; border-bottom: 2px solid transparent; background: none;
+    font: inherit; font-size: 14px; font-weight: 500; color: c.$muted; cursor: pointer; white-space: nowrap; margin-bottom: -1px;
+    &.on { color: c.$navy; border-bottom-color: c.$navy; font-weight: 600; } &:focus-visible { outline: 2px solid c.$navy; } } }
+.nt-count { min-width: 20px; padding: 0 6px; border-radius: 10px; background: c.$brand-red; color: #fff; font-size: 11.5px; line-height: 20px; text-align: center; }
+.nt-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.nt-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.nt-alert { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 12px 16px; }
+.nt-unread { box-shadow: inset 3px 0 0 c.$navy; }
+.nt-alert-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; strong { font-size: 14px; overflow-wrap: anywhere; } .nt-badges { justify-content: flex-start; } }
+.nt-text { font-size: 13px; color: c.$ink; overflow-wrap: anywhere; white-space: pre-line; }
+.nt-meta { font-size: 12.5px; color: c.$muted; overflow-wrap: anywhere; }
+.nt-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.nt-tile { @include c.card; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; min-width: 0;
+  span { font-size: 12.5px; color: c.$muted; } strong { font-size: 22px; font-weight: 600; } }
+.nt-bad { color: c.$red; }
+.nt-small { font-size: 15px !important; }
+.nt-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.nt-code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 12.5px; overflow-wrap: anywhere; text-align: left; }
+.nt-filters { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 12px; margin-bottom: 10px; }
+.nt-rows { list-style: none; margin: 0 0 10px; padding: 0; > li { border-bottom: 1px solid c.$line; &:last-child { border-bottom: 0; } } .nt-row { padding: 8px 4px; } }
+.nt-detail { padding: 4px 8px 12px; }
+
+@media (max-width: 900px) {
+  .nt-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nt-cols { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .nt-row { grid-template-columns: 1fr; }
+  .nt-alert { flex-direction: column; }
+  .nt-filters { grid-template-columns: 1fr; }
+  .nt-badges { justify-content: flex-start; }
+}
+@media (max-width: 480px) {
+  .nt-head .nt-add { width: 100%; }
+  .nt-two { grid-template-columns: 1fr; }
+}
+
+// tenant health (Phase 7)
+a.nt-plain { text-decoration: none; }
+
+// scheduled backups (Phase 7)
+.nt-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 480px) { .nt-three { grid-template-columns: 1fr; } }

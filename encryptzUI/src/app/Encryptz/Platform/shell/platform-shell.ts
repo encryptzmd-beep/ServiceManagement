@@ -1,8 +1,9 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PlatformSessionService } from '../platform-session';
+import { PlatformConsoleApi } from '../platform-api';
 import { PlatformStepUpComponent } from '../step-up/platform-step-up';
 import { PlatformTab } from '../../Services/platform-nav-service';
 import { SECTION_PERMISSION } from '../admin/console-platform-admin';
@@ -29,24 +30,54 @@ const admin = (section: PlatformTab, label: string, icon: string, group: string,
   permission: SECTION_PERMISSION[section], group, about,
 });
 
-/** Sections of the console, in the order of the sidebar. Later phases add plans, partners and the rest here. */
+/** Sections of the console, in the order of the sidebar. Later phases add the rest here. */
 export const PLATFORM_NAV: NavItem[] = [
   { key: '/platform', path: '/platform', label: 'Overview', icon: 'space_dashboard', permission: null, group: '', exact: true },
 
   admin('companies', 'Tenants', 'apartment', 'Tenants', 'Every company on the platform and its database set-up.'),
-  admin('projects', 'Company databases', 'storage', 'Tenants', 'Where each company is stored, and the connection to it.'),
   admin('locations', 'Branches', 'store', 'Tenants', 'The branches of a company.'),
   admin('branchAccess', 'Branch access', 'lock_person', 'Tenants', 'Which branches each member of a company may work in.'),
   admin('access', 'Module access', 'apps', 'Tenants', 'The applications a company has, and who may open each one.'),
+  { key: '/platform/tenants', path: '/platform/tenants', label: 'Subscriptions', icon: 'card_membership', permission: 'tenants.view', group: 'Tenants',
+    about: "Each tenant's plans, users and partner; create a tenant." },
+  { key: '/platform/tenant-health', path: '/platform/tenant-health', label: 'Tenant health', icon: 'health_and_safety', permission: 'tenants.view', group: 'Tenants',
+    about: 'Last activity and use of each tenant, and the tenants at risk of leaving.' },
+  { key: '/platform/support', path: '/platform/support', label: 'Support tickets', icon: 'support_agent', permission: 'support.tickets', group: 'Tenants',
+    about: 'Help requests of the companies: reply, add notes, assign and resolve.' },
+
+  { key: '/platform/dashboard', path: '/platform/dashboard', label: 'Dashboard', icon: 'insights', permission: 'tenants.view', group: 'Billing',
+    about: 'Trials ending, grace days, suspended and unassigned tenants, upgrade requests and the money received this month.' },
+  { key: '/platform/invoices', path: '/platform/invoices', label: 'Payments and invoices', icon: 'receipt_long', permission: 'invoices.view', group: 'Billing',
+    about: 'Every payment recorded and its GST invoice; the seller details printed on invoices.' },
+  { key: '/platform/upgrade-requests', path: '/platform/upgrade-requests', label: 'Upgrade requests', icon: 'upgrade', permission: 'tenants.view', group: 'Billing',
+    about: 'Tenant administrators asking for another plan or more users.' },
 
   admin('applications', 'Applications', 'widgets', 'Catalogue', 'The catalogue of applications companies can use.'),
   admin('menus', 'Menus', 'menu_book', 'Catalogue', 'The menu tree of the company application.'),
+  { key: '/platform/plans', path: '/platform/plans', label: 'Plans and prices', icon: 'sell', permission: 'plans.manage', group: 'Catalogue',
+    about: 'The plans of each application, their features and prices, and the price of an extra user.' },
+  { key: '/platform/partners', path: '/platform/partners', label: 'Sales partners', icon: 'handshake', permission: 'partners.manage', group: 'Catalogue',
+    about: 'Partners who bring companies, and their sign-up links.' },
 
   admin('verification', 'Verification', 'verified', 'Content', 'Certificates, job postings and people waiting to be checked.'),
   admin('loginAds', 'Login ads', 'view_carousel', 'Content', 'The slides of the sign-in and register pages.'),
 
+  { key: '/platform/scripts', path: '/platform/scripts', label: 'Company scripts', icon: 'integration_instructions', permission: 'scripts.view', group: 'Databases',
+    about: 'Changes to the company databases: test on a test database, publish, run on the companies.' },
+
+  { key: '/platform/broadcasts', path: '/platform/broadcasts', label: 'Broadcasts', icon: 'campaign', permission: 'broadcasts.send', group: 'Notices',
+    about: 'Messages to many users at once: in their bell, and as a banner on the company pages.' },
+  { key: '/platform/maintenance', path: '/platform/maintenance', label: 'Maintenance and backups', icon: 'engineering', permission: 'settings.manage', group: 'Notices',
+    about: 'Make every tenant, or chosen ones, read-only; the backup folder and backups of deleted tenants.' },
+  { key: '/platform/ads', path: '/platform/ads', label: 'Ads', icon: 'ad_units', permission: 'ads.manage', group: 'Notices',
+    about: 'The ads page shown to tenants on a free plan with ads.' },
+
   admin('servers', 'Database servers', 'dns', 'Platform', 'The SQL servers new company databases are created on.'),
   admin('settings', 'Settings', 'tune', 'Platform', 'Mail, links, limits and credits of the whole platform.'),
+  { key: '/platform/flags', path: '/platform/flags', label: 'Feature flags', icon: 'flag', permission: 'settings.manage', group: 'Platform',
+    about: 'Turn new features on tenant by tenant.' },
+  { key: '/platform/health', path: '/platform/health', label: 'Errors and alerts', icon: 'monitor_heart', permission: 'health.view', group: 'Platform',
+    about: 'Failing and slow requests by tenant and endpoint, and the alerts that need attention.' },
   { key: '/platform/users', path: '/platform/users', label: 'Platform users', icon: 'manage_accounts', permission: 'platformusers.manage', group: 'Platform',
     about: 'Add platform staff, choose what each one may do, and send invitations.' },
   { key: '/platform/audit', path: '/platform/audit', label: 'Audit log', icon: 'history', permission: 'audit.view', group: 'Platform',
@@ -70,6 +101,11 @@ export function groupNav(items: NavItem[]): { name: string; items: NavItem[] }[]
   return out;
 }
 
+/** A tenant's page opened from the Tenants list (/platform/tenants/5?from=tenants): it belongs to Tenants. */
+export function openedFromTenants(url: string): boolean {
+  return /^\/platform\/tenants\/\d+(\/|\?|$)/.test(url) && /[?&]from=tenants(&|#|$)/.test(url);
+}
+
 /** Exact match for a section link (its ?section= counts); a plain page also matches its sub-pages. */
 const SECTION_ACTIVE = { paths: 'exact', queryParams: 'exact', matrixParams: 'ignored', fragment: 'ignored' } as const;
 const PAGE_ACTIVE = { paths: 'subset', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' } as const;
@@ -82,7 +118,7 @@ const PAGE_EXACT = { paths: 'exact', queryParams: 'ignored', matrixParams: 'igno
 @Component({
   selector: 'app-platform-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, PlatformStepUpComponent],
+  imports: [RouterOutlet, RouterLink, PlatformStepUpComponent],
   templateUrl: './platform-shell.html',
   styleUrl: './platform-shell.scss',
 })
@@ -92,6 +128,13 @@ export class PlatformShellComponent {
 
   menuOpen = signal(false);
   signingOut = signal(false);
+  private api = inject(PlatformConsoleApi);
+  /** Open alerts the user has not seen (health.view only); read on every page and every minute. */
+  readonly alerts = signal<{ unread: number; critical: number }>({ unread: 0, critical: 0 });
+  readonly canSeeAlerts = computed(() => { this.session.me(); return this.session.has('health.view'); });
+  /** Support tickets with a customer message nobody has read (support.tickets only); read with the alerts. */
+  readonly supportUnread = signal(0);
+  readonly canSeeSupport = computed(() => { this.session.me(); return this.session.has('support.tickets'); });
 
   readonly nav = computed(() => {
     this.session.me();   // re-evaluate when the user changes
@@ -105,12 +148,43 @@ export class PlatformShellComponent {
     return item.section ? SECTION_ACTIVE : item.exact ? PAGE_EXACT : PAGE_ACTIVE;
   }
 
+  /** The page shown now; read on every navigation so the highlighted item follows it. */
+  readonly url = signal(this.router.url);
+
+  /**
+   * Whether the item is the page shown now. A tenant opened from the Tenants list
+   * (/platform/tenants/5?from=tenants) belongs to Tenants, not to Subscriptions.
+   */
+  isOn(item: NavItem): boolean {
+    const url = this.url();
+    if (openedFromTenants(url)) return item.section === 'companies';
+    const tree = this.router.createUrlTree([item.path], item.section ? { queryParams: { section: item.section } } : {});
+    return this.router.isActive(tree, this.activeOptions(item));
+  }
+
   readonly initials = computed(() => (this.session.me()?.fullName ?? '')
     .split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]!.toUpperCase()).join(''));
 
   constructor() {
     this.router.events.pipe(filter(e => e instanceof NavigationEnd), takeUntilDestroyed())
-      .subscribe(() => this.menuOpen.set(false));
+      .subscribe(() => { this.url.set(this.router.url); this.menuOpen.set(false); this.readAlerts(); });
+    const timer = setInterval(() => this.readAlerts(), 60_000);
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+    effect(() => { if (this.canSeeAlerts() || this.canSeeSupport()) this.readAlerts(); });
+  }
+
+  readAlerts(): void {
+    if (this.canSeeSupport()) {
+      this.api.supportUnread().subscribe({
+        next: res => { if (res.success && res.data) this.supportUnread.set(res.data.unread); },
+        error: () => { /* the badge just stays as it is */ },
+      });
+    }
+    if (!this.canSeeAlerts()) return;
+    this.api.unreadAlerts().subscribe({
+      next: res => { if (res.success && res.data) this.alerts.set({ unread: res.data.unread, critical: res.data.critical ?? 0 }); },
+      error: () => { /* the badge just stays as it is */ },
+    });
   }
 
   signOut(): void {

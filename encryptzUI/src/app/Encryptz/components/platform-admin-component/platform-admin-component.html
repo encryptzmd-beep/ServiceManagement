@@ -64,12 +64,12 @@
   <div class="fx-stats-row">
     <div class="fx-stat-card">
       <div class="fx-stat-label">Companies</div>
-      <div class="fx-stat-val">{{ companies().length }}</div>
+      <div class="fx-stat-val">{{ liveCompanies().length }}</div>
       <div class="fx-stat-pill pill-green">{{ activeCompanies() }} active</div>
     </div>
     <div class="fx-stat-card">
       <div class="fx-stat-label">Databases</div>
-      <div class="fx-stat-val">{{ projects().length }}</div>
+      <div class="fx-stat-val">{{ liveProjects().length }}</div>
       <div class="fx-stat-pill pill-green">{{ activeProjects() }} active</div>
     </div>
   </div>
@@ -101,9 +101,14 @@
       <div class="fx-table-toolbar">
         <div class="fx-toolbar-left">
           <span class="fx-table-title">Companies</span>
-          <span class="fx-table-count">{{ companies().length }}</span>
+          <span class="fx-table-count">{{ shownCompanies().length }}</span>
         </div>
         <div class="fx-toolbar-right">
+          @if (deletedCount()) {
+            <button type="button" class="fx-action-btn pa-show-deleted" [attr.aria-pressed]="showDeleted()" (click)="showDeleted.set(!showDeleted())">
+              {{ showDeleted() ? 'Hide deleted' : 'Show deleted (' + deletedCount() + ')' }}
+            </button>
+          }
           @if (isPlatformAdmin()) {
             <button class="fx-btn-new" (click)="newCompany()">+ New Company</button>
           }
@@ -118,91 +123,47 @@
           </tr>
         </thead>
         <tbody>
-          @for (c of companies(); track c.companyId) {
-            <tr>
-              <td><strong>{{ c.companyName }}</strong></td>
+          @for (c of shownCompanies(); track c.companyId) {
+            <tr [class.pa-gone]="c.status === 'Deleted'">
+              <td>
+                @if (canOpenTenant()) {
+                  <a class="pa-tenant-link" href="#" (click)="$event.preventDefault(); openTenant(c)" [attr.aria-label]="'Open ' + c.companyName">{{ c.companyName }}</a>
+                } @else { <strong>{{ c.companyName }}</strong> }
+              </td>
               <td>{{ c.companyCode }}</td>
               <td>{{ c.city || '—' }}</td>
               <td>{{ c.phoneNumber || '—' }}</td>
               <td class="fx-num">{{ c.projectCount }}</td>
               <td class="fx-num">{{ c.userCount }}</td>
               <td>
+                @if (c.status === 'Deleted') { <span class="pa-status off">Not in use</span> } @else {
                 <span class="pa-status" [class.off]="c.provisionStatus !== 'Ready'">{{ companyDatabase(c) }}</span>
+                }
                 @if (isPlatformAdmin() && c.databaseName) { <div class="pa-sub"><code>{{ c.databaseName }}</code></div> }
                 @if (isPlatformAdmin() && c.provisionStatus === 'Failed' && c.provisionError) { <div class="pa-sub pa-warn">{{ c.provisionError }}</div> }
               </td>
-              <td><span class="pa-status" [class.off]="!c.isActive">{{ c.isActive ? 'Active' : 'Inactive' }}</span></td>
+              <td><span class="pa-status" [class.off]="!c.isActive || (c.status && c.status !== 'Active')">{{ companyStatus(c) }}</span></td>
               <td class="pa-actions">
-                @if (isPlatformAdmin() && canRetry(c)) {
+                @if (canOpenTenant()) {
+                  <button class="fx-action-btn" (click)="openTenant(c)" [attr.aria-label]="'Open ' + c.companyName + ': plans, database, suspend, delete, support access'">Open</button>
+                }
+                @if (isPlatformAdmin() && canRetry(c) && !isGone(c)) {
                   <button class="fx-action-btn" (click)="retryCompany(c)" [attr.aria-label]="'Retry set-up of ' + c.companyName" [disabled]="retryingCompany() !== null">{{ retryingCompany() === c.companyId ? 'Retrying…' : 'Retry' }}</button>
                 }
-                @if (isPlatformAdmin()) {
+                @if (isPlatformAdmin() && !isGone(c)) {
                   <button class="fx-action-btn" (click)="openAdministrators(c)" [attr.aria-label]="'Administrators of ' + c.companyName">Administrators</button>
                 }
-                <button class="fx-action-btn" (click)="openModules(c)">Modules</button>
-                <button class="fx-action-btn" (click)="editCompany(c)">Edit</button>
+                @if (!isGone(c)) {
+                  <button class="fx-action-btn" (click)="openModules(c)">Modules</button>
+                  <button class="fx-action-btn" (click)="editCompany(c)">Edit</button>
+                }
+                @if (canDeleteTenant() && c.status !== 'Deleted') {
+                  <button class="fx-action-btn pa-danger" (click)="openTenant(c, 'delete')" [attr.aria-label]="'Delete ' + c.companyName">{{ c.status === 'Deleting' ? 'Deleting…' : 'Delete' }}</button>
+                }
               </td>
             </tr>
           } @empty {
             <tr class="fx-empty-row"><td colspan="9">{{ loading() ? 'Loading…' : 'No companies yet' }}</td></tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  }
-
-  <!-- ═══════════ PROJECTS ═══════════ -->
-  @if (tab() === 'projects') {
-    <div class="fx-table-wrap">
-      <div class="fx-table-toolbar">
-        <div class="fx-toolbar-left">
-          <span class="fx-table-title">Company databases</span>
-          <span class="fx-table-count">{{ projects().length }}</span>
-        </div>
-        <div class="fx-toolbar-right">
-          @if (isPlatformAdmin()) {
-            <select class="fx-filter-select" [ngModel]="companyFilter()" (ngModelChange)="onCompanyFilter($event)">
-              <option [ngValue]="0">All companies</option>
-              @for (c of companies(); track c.companyId) {
-                <option [ngValue]="c.companyId">{{ c.companyName }}</option>
-              }
-            </select>
-            <button class="fx-btn-new" (click)="newProject()" [disabled]="!companies().length">+ Attach Database</button>
-          }
-        </div>
-      </div>
-
-      <table class="fx-table">
-        <thead>
-          <tr>
-            <th>Name</th><th>Key</th><th>Company</th>
-            @if (isPlatformAdmin()) { <th>Server</th><th>Database</th> }
-            <th class="fx-num">Users</th><th>Status</th><th></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (p of projects(); track p.projectId) {
-            <tr>
-              <td><strong>{{ p.projectName }}</strong></td>
-              <td><code>{{ p.projectKey }}</code></td>
-              <td>{{ p.companyName }}</td>
-              @if (isPlatformAdmin()) {
-                <td>{{ p.serverName || '—' }}</td>
-                <td>
-                  {{ p.databaseName || '—' }}
-                  @if (!p.hasPassword) { <span class="pa-warn" title="No database password stored">password missing</span> }
-                </td>
-              }
-              <td class="fx-num">{{ p.userCount }}</td>
-              <td><span class="pa-status" [class.off]="!p.isActive">{{ p.isActive ? 'Active' : 'Inactive' }}</span></td>
-              <td class="pa-actions">
-                @if (isPlatformAdmin()) {
-                  <button class="fx-action-btn" (click)="editProject(p)">Edit</button>
-                }
-              </td>
-            </tr>
-          } @empty {
-            <tr class="fx-empty-row"><td [attr.colspan]="isPlatformAdmin() ? 8 : 6">No company databases yet</td></tr>
           }
         </tbody>
       </table>
@@ -222,12 +183,8 @@
           </span>
         </div>
         <div class="fx-toolbar-right">
-          <select class="fx-filter-select" [ngModel]="selectedProjectId()" (ngModelChange)="onProjectPicked($event)">
-            <option [ngValue]="null" disabled>Select company</option>
-            @for (p of projects(); track p.projectId) {
-              <option [ngValue]="p.projectId">{{ p.companyName }}</option>
-            }
-          </select>
+          <app-tenant-picker class="pa-tenant-picker" label="Company" placeholder="Type a company name or code"
+                             [options]="projectPicks()" [selected]="projectPick()" (picked)="$event && onProjectPicked($event.companyId)" />
           @if (tab() === 'access' && accessModules().length) {
             <select class="fx-filter-select pa-module-picker" [ngModel]="accessModuleKey()" (ngModelChange)="onAccessModulePicked($event)">
               @for (m of accessModules(); track m.moduleKey) {
@@ -594,15 +551,25 @@
       <div class="modal-body">
         @if (!isPlatformAdmin()) {
           <div class="form-note">Modules are part of the company's subscription. Contact the platform administrator to change them.</div>
+        } @else if (plansDecide()) {
+          <div class="form-note">This tenant is on plans: an application is added or taken away with its plan, on the tenant page.
+            @if (canOpenTenant()) { <button type="button" class="pa-link-btn" (click)="openTenant(mc)">Open {{ mc.companyName }}</button> }
+          </div>
+        } @else if (companyModules().length && canOpenTenant()) {
+          <div class="form-note">This tenant has no plans yet: an application switched on here is not billed.
+            <button type="button" class="pa-link-btn" (click)="openTenant(mc)">Give it plans</button>
+          </div>
         }
         @for (m of companyModules(); track m.moduleKey) {
           <label class="pa-module-row">
             <input type="checkbox" [checked]="m.isEnabled"
-                   [disabled]="!isPlatformAdmin() || switching().has(m.moduleKey) || (m.isReleased === false && !m.isEnabled)"
+                   [disabled]="!isPlatformAdmin() || plansDecide() || switching().has(m.moduleKey) || (m.isReleased === false && !m.isEnabled)"
                    (change)="toggleCompanyModule(m, $event)" />
             <span class="pa-module-text">
               <strong>{{ m.moduleName }} @if (m.isReleased === false) { <span class="soon-badge">Coming soon</span> }</strong>
               <small>{{ m.description }}</small>
+              @if (m.planName) { <small class="pa-plan">Plan: {{ m.planName }}@if (m.planState) { · {{ m.planState }} }</small> }
+              @else if (plansDecide()) { <small class="pa-plan">No plan</small> }
             </span>
             <span class="pa-status" [class.off]="!m.isEnabled">{{ m.isEnabled ? 'On · ' + m.userCount + (m.userCount === 1 ? ' user' : ' users') : 'Off' }}</span>
           </label>
@@ -734,84 +701,6 @@
       <div class="modal-footer">
         <button class="btn-secondary" (click)="closeForms()">Cancel</button>
         <button class="fx-btn-navy" (click)="saveCompany()" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
-      </div>
-    </div>
-  </div>
-}
-
-<!-- ═══════════ PROJECT DIALOG ═══════════ -->
-@if (projectForm; as f) {
-  <div class="modal-overlay" (escapeClose)="closeForms()">
-    <div class="modal-content wide" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <h2>{{ f.projectId ? 'Edit Company Database' : 'Attach Company Database' }}</h2>
-        <button class="modal-close" (click)="closeForms()">✕</button>
-      </div>
-      <div class="modal-body">
-        <div class="form-grid">
-          <div class="form-group">
-            <label>Company *</label>
-            <select class="form-input" [(ngModel)]="f.companyId" [disabled]="!!f.projectId">
-              @for (c of companies(); track c.companyId) {
-                <option [ngValue]="c.companyId">{{ c.companyName }}</option>
-              }
-            </select>
-          </div>
-          <div class="form-group">
-            <label>Name *</label>
-            <input class="form-input" [(ngModel)]="f.projectName" placeholder="Service Management" />
-          </div>
-          <div class="form-group">
-            <label>Key *</label>
-            <input class="form-input" [(ngModel)]="f.projectKey" placeholder="C002-P001" />
-          </div>
-          <div class="form-group">
-            <label class="pa-check pa-check-top"><input type="checkbox" [(ngModel)]="f.isActive" /> Active</label>
-          </div>
-        </div>
-
-        <div class="pa-section">Database of this company</div>
-        <div class="form-grid">
-          <div class="form-group">
-            <label>Server *</label>
-            <input class="form-input" [(ngModel)]="f.serverName" placeholder="server name or IP" />
-          </div>
-          <div class="form-group">
-            <label>Database *</label>
-            <input class="form-input" [(ngModel)]="f.databaseName" placeholder="FelixProject_C002" />
-          </div>
-          <div class="form-group">
-            <label>Database User *</label>
-            <input class="form-input" [(ngModel)]="f.dbUser" autocomplete="off" />
-          </div>
-          <div class="form-group">
-            <label>Password {{ f.projectId ? '' : '*' }}</label>
-            <input class="form-input" type="password" [(ngModel)]="f.dbPassword" autocomplete="new-password"
-                   [placeholder]="f.projectId && f.hasPassword ? 'leave empty to keep the current one' : ''" />
-          </div>
-          <div class="form-group full-width">
-            <label>Extra connection options</label>
-            <input class="form-input" [(ngModel)]="f.extraOptions" placeholder="optional, e.g. Encrypt=True" />
-          </div>
-        </div>
-
-        @if (f.projectId && f.projectKey) {
-          <div class="form-note">Changing the key or the database moves where this company's users work. People who are logged in must log in again.</div>
-        }
-
-        @if (testResult(); as t) {
-          <div class="pa-test" [class.ok]="t.connected && t.schemaReady" [class.warn]="t.connected && !t.schemaReady" [class.bad]="!t.connected">
-            {{ t.message }}
-          </div>
-        }
-        @if (formError()) { <div class="pa-error" [scrollIntoViewOn]="formError()">{{ formError() }}</div> }
-      </div>
-      <div class="modal-footer">
-        <button class="btn-secondary pa-left" (click)="testProjectConnection()" [disabled]="testing()">
-          {{ testing() ? 'Testing…' : 'Test connection' }}
-        </button>
-        <button class="btn-secondary" (click)="closeForms()">Cancel</button>
-        <button class="fx-btn-navy" (click)="saveProject()" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
       </div>
     </div>
   </div>

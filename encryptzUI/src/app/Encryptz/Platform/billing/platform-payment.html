@@ -1,0 +1,166 @@
+<section class="bl">
+  <a class="bl-link" [routerLink]="['/platform/tenants', companyId]">← Back to the tenant</a>
+
+  @if (loading()) {
+    <p class="bl-muted">Loading…</p>
+  } @else if (error()) {
+    <p class="bl-error" role="alert">{{ error() }}</p>
+  } @else if (detail(); as d) {
+    <header class="bl-head">
+      <div>
+        <h1>Record a payment</h1>
+        <p>{{ d.company.companyName }} ({{ d.company.companyCode }}). Saving issues the GST invoice and extends the plans and users of its lines.</p>
+      </div>
+    </header>
+
+    @if (sellerMissing()) {
+      <p class="bl-warn">The seller details are not filled in yet. <a routerLink="/platform/invoices">Fill them in under Payments and invoices</a> first.</p>
+    }
+    @if (request(); as r) {
+      <p class="bl-info">For the request of {{ r.requestedAt.slice(0, 10) }}: {{ r.kind === 'Users' ? r.wantedUsers + ' more users' : (r.moduleName + ': ' + r.wantedPlanName) }}. Saving marks it done.</p>
+    }
+
+    <form (ngSubmit)="save()" novalidate>
+      <article class="bl-card">
+        <header><h2>Payment</h2></header>
+        <div class="bl-grid">
+          <div class="bl-field">
+            <label for="pm-mode">Paid by</label>
+            <select id="pm-mode" name="mode" [ngModel]="form().mode" (ngModelChange)="patch({ mode: $event })">
+              @for (m of modes; track m.key) { <option [ngValue]="m.key">{{ m.label }}</option> }
+            </select>
+          </div>
+          <div class="bl-field">
+            <label for="pm-paid">Paid on</label>
+            <input id="pm-paid" name="paidOn" type="date" [max]="today" [ngModel]="form().paidOn" (ngModelChange)="patch({ paidOn: $event })" />
+          </div>
+          <div class="bl-field">
+            <label for="pm-ref">Reference <span class="bl-muted">(UTR, cheque no.)</span></label>
+            <input id="pm-ref" name="reference" maxlength="100" [ngModel]="form().reference" (ngModelChange)="patch({ reference: $event })" />
+          </div>
+          <div class="bl-field">
+            <label for="pm-notes">Note <span class="bl-muted">(optional)</span></label>
+            <input id="pm-notes" name="notes" maxlength="400" [ngModel]="form().notes" (ngModelChange)="patch({ notes: $event })" />
+          </div>
+        </div>
+      </article>
+
+      <article class="bl-card">
+        <header><h2>Bill to</h2></header>
+        <div class="bl-grid">
+          <div class="bl-field wide">
+            <label for="pm-buyer">Name</label>
+            <input id="pm-buyer" name="buyerName" maxlength="200" [ngModel]="form().buyerName" (ngModelChange)="patch({ buyerName: $event })" />
+          </div>
+          <div class="bl-field">
+            <label for="pm-gstin">GSTIN <span class="bl-muted">(empty if unregistered)</span></label>
+            <input id="pm-gstin" name="buyerGstin" maxlength="15" autocapitalize="characters" [ngModel]="form().buyerGstin" (ngModelChange)="onGstin($event)" />
+          </div>
+          <div class="bl-field">
+            <label for="pm-state">State (place of supply)</label>
+            <select id="pm-state" name="buyerStateCode" [ngModel]="form().buyerStateCode" (ngModelChange)="patch({ buyerStateCode: $event })">
+              <option value="">Choose…</option>
+              @for (s of states; track s.code) { <option [ngValue]="s.code">{{ s.code }} {{ s.name }}</option> }
+            </select>
+          </div>
+          <div class="bl-field wide">
+            <label for="pm-address">Address <span class="bl-muted">(optional)</span></label>
+            <textarea id="pm-address" name="buyerAddress" rows="2" maxlength="400" [ngModel]="form().buyerAddress" (ngModelChange)="patch({ buyerAddress: $event })"></textarea>
+          </div>
+        </div>
+        @if (form().buyerStateCode) {
+          <p class="bl-muted">{{ interState() ? 'Another state than the seller: IGST.' : 'Same state as the seller: CGST + SGST.' }}</p>
+        }
+      </article>
+
+      <article class="bl-card">
+        <header>
+          <h2>Lines</h2>
+          <div class="bl-actions">
+            @if (canAddPlan()) { <button class="bl-btn" type="button" (click)="addPlan()"><span class="material-icons" aria-hidden="true">add</span> Plan</button> }
+            @if (!hasUsersLine()) { <button class="bl-btn" type="button" (click)="addUsers()"><span class="material-icons" aria-hidden="true">add</span> Extra users</button> }
+          </div>
+        </header>
+
+        @for (l of lines(); track l.key; let i = $index) {
+          <div class="bl-line">
+            <header>
+              <strong>{{ i + 1 }}. {{ l.kind === 'Plan' ? 'Plan' : 'Extra users' }}</strong>
+              <button class="bl-icon" type="button" (click)="removeLine(l)" aria-label="Remove the line"><span class="material-icons" aria-hidden="true">delete</span></button>
+            </header>
+            @if (l.kind === 'Plan') {
+              <div class="bl-field span3">
+                <label [for]="'pl-m' + l.key">Application</label>
+                <select [id]="'pl-m' + l.key" [name]="'m' + l.key" [ngModel]="l.moduleId" (ngModelChange)="change(l, { moduleId: $event })">
+                  @for (m of freeModules(l); track m.moduleId) { <option [ngValue]="m.moduleId">{{ m.moduleName }}</option> }
+                </select>
+              </div>
+              <div class="bl-field span3">
+                <label [for]="'pl-p' + l.key">Plan</label>
+                <select [id]="'pl-p' + l.key" [name]="'p' + l.key" [ngModel]="l.planId" (ngModelChange)="change(l, { planId: $event })">
+                  @for (p of plansOf(l.moduleId); track p.planId) { <option [ngValue]="p.planId">{{ p.planName }} ({{ p.includedUsers }} users)</option> }
+                </select>
+              </div>
+            } @else {
+              <div class="bl-field span6">
+                <label [for]="'pl-u' + l.key">Extra users in all</label>
+                <input [id]="'pl-u' + l.key" [name]="'u' + l.key" type="number" min="1" step="1" [ngModel]="l.users" (ngModelChange)="change(l, { users: $event })" />
+                <small class="bl-muted">Now {{ d.company.purchasedUsers }}. This number replaces it until the end of the line.</small>
+              </div>
+            }
+            <div class="bl-field span2">
+              <label [for]="'pl-c' + l.key">Cycle</label>
+              <select [id]="'pl-c' + l.key" [name]="'c' + l.key" [ngModel]="l.billingCycle" (ngModelChange)="change(l, { billingCycle: $event })">
+                @for (c of cycles; track c.key) { <option [ngValue]="c.key">{{ c.label }}</option> }
+              </select>
+            </div>
+            <div class="bl-field">
+              <label [for]="'pl-n' + l.key">Periods</label>
+              <input [id]="'pl-n' + l.key" [name]="'n' + l.key" type="number" min="1" max="36" step="1" [ngModel]="l.periods" (ngModelChange)="change(l, { periods: $event })" />
+            </div>
+            <div class="bl-field">
+              <label [for]="'pl-f' + l.key">From</label>
+              <input [id]="'pl-f' + l.key" [name]="'f' + l.key" type="date" [ngModel]="l.fromDate" (ngModelChange)="change(l, { fromDate: $event })" />
+            </div>
+            <div class="bl-field span2">
+              <label [for]="'pl-t' + l.key">Until</label>
+              <input [id]="'pl-t' + l.key" [name]="'t' + l.key" type="date" [min]="l.fromDate" [ngModel]="l.toDate" (ngModelChange)="change(l, { toDate: $event })" />
+            </div>
+            <div class="bl-field span6">
+              <label [for]="'pl-d' + l.key">Description on the invoice</label>
+              <input [id]="'pl-d' + l.key" [name]="'d' + l.key" maxlength="300" [ngModel]="l.description" (ngModelChange)="change(l, { description: $event })" />
+            </div>
+            <div class="bl-field span2">
+              <label [for]="'pl-a' + l.key">Amount before GST (₹)</label>
+              <input [id]="'pl-a' + l.key" [name]="'a' + l.key" type="number" min="0" step="0.01" [ngModel]="l.taxable" (ngModelChange)="change(l, { taxable: $event })" />
+              @if (noPrice(l)) { <small class="bl-red">No price on the price list for this day: type the amount.</small> }
+            </div>
+            <div class="bl-field">
+              <label [for]="'pl-g' + l.key">GST %</label>
+              <input [id]="'pl-g' + l.key" [name]="'g' + l.key" type="number" min="0" max="28" step="0.01" [ngModel]="l.gstPercent" (ngModelChange)="change(l, { gstPercent: $event })" />
+            </div>
+            <div class="bl-field span3">
+              <label>With GST</label>
+              <strong>₹{{ lineTotal(l) | number: '1.2-2' }}</strong>
+            </div>
+          </div>
+        } @empty {
+          <p class="bl-muted">Add a plan or extra users.</p>
+        }
+
+        <dl class="bl-sum">
+          <dt>Taxable value</dt><dd>₹{{ totals().taxable | number: '1.2-2' }}</dd>
+          @if (interState()) { <dt>IGST</dt><dd>₹{{ totals().igst | number: '1.2-2' }}</dd> }
+          @else { <dt>CGST</dt><dd>₹{{ totals().cgst | number: '1.2-2' }}</dd><dt>SGST</dt><dd>₹{{ totals().sgst | number: '1.2-2' }}</dd> }
+          <dt class="total">Received</dt><dd class="total">₹{{ totals().total | number: '1.2-2' }}</dd>
+        </dl>
+      </article>
+
+      @if (formError()) { <p class="bl-error" role="alert">{{ formError() }}</p> }
+      <div class="bl-head-actions" style="justify-content: flex-end">
+        <a class="bl-btn" [routerLink]="['/platform/tenants', companyId]">Cancel</a>
+        <button class="bl-primary" type="submit" [disabled]="saving() || sellerMissing()">{{ saving() ? 'Saving…' : 'Record payment and issue invoice' }}</button>
+      </div>
+    </form>
+  }
+</section>

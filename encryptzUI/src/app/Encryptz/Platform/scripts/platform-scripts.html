@@ -1,0 +1,105 @@
+<section class="bl">
+  <header class="bl-head">
+    <div>
+      <h1>Company scripts</h1>
+      <p>Changes to the company databases. A script is tried on a test database, published, then run on the companies.</p>
+    </div>
+    @if (canEdit()) {
+      <div class="bl-head-actions">
+        <a class="bl-primary" routerLink="/platform/scripts/new">New script</a>
+      </div>
+    }
+  </header>
+
+  @if (error()) { <p class="bl-error" role="alert">{{ error() }} <button class="bl-link" type="button" (click)="load()">Try again</button></p> }
+
+  @if (waiting().length > 0) {
+    <div class="bl-card">
+      <header>
+        <h2>Files shipped with this version</h2>
+        @if (canEdit() && newFiles() > 0) {
+          <button class="bl-primary" type="button" (click)="importFiles()" [disabled]="importing()">{{ importing() ? 'Importing…' : 'Import ' + newFiles() + ' new' }}</button>
+        }
+      </header>
+      <p class="bl-muted">Scripts that came with the API and are not in the list yet. Scripts up to 53 come in as published (every company database already has them); later ones come in as drafts to test.</p>
+      <ul class="bl-rows">
+        @for (f of waiting(); track f.scriptKey) {
+          <li>
+            <div class="bl-who">
+              <strong>{{ f.number }} · {{ f.title }}</strong>
+              <span class="sc-key">{{ f.scriptKey }}</span>
+              @if (f.problem) { <span class="sc-msg">{{ f.problem }}</span> }
+              @if (f.state === 'Changed') { <span>The file differs from the script in the list. A changed script is a new script with a new number.</span> }
+            </div>
+            <div class="bl-actions">
+              <span class="bl-badge" [class.warn]="f.state === 'New'" [class.bad]="f.state === 'Changed' || !!f.problem">{{ f.problem ? 'Refused' : f.state }}</span>
+              @if (f.baseline) { <span class="bl-badge">Baseline</span> }
+            </div>
+          </li>
+        }
+      </ul>
+      @for (m of importMessages(); track $index) { <p class="bl-muted">{{ m }}</p> }
+    </div>
+  }
+
+  @if (loading()) {
+    <p class="bl-muted">Loading…</p>
+  } @else if (rows().length === 0) {
+    <p class="bl-muted">No script yet. Import the shipped files first.</p>
+  } @else {
+    <div class="bl-table-wrap">
+      <table class="bl-table">
+        <thead>
+          <tr><th class="n">No.</th><th>Script</th><th>Status</th><th class="n">Have it</th><th class="n">Waiting</th><th>Last run</th></tr>
+        </thead>
+        <tbody>
+          @for (r of rows(); track r.scriptId) {
+            <tr>
+              <td class="n">{{ r.runOrder }}</td>
+              <td>
+                <a [routerLink]="['/platform/scripts', r.scriptId]">{{ r.title }}</a>
+                <small class="sc-key">{{ r.scriptKey }}</small>
+              </td>
+              <td>
+                <span class="bl-badge" [class.ok]="r.status === 'Published'" [class.warn]="r.status === 'Draft'">{{ r.status }}</span>
+                @if (r.status === 'Draft' && r.tested) { <small>Tested</small> }
+              </td>
+              <td class="n">{{ r.appliedCount }}</td>
+              <td class="n">{{ r.status === 'Published' ? r.pendingCount : '' }}</td>
+              <td>
+                @if (r.lastRunAt) { <span [class]="'bl-badge ' + badge(r.lastRunStatus)">{{ r.lastRunStatus }}</span> <small>{{ time(r.lastRunAt) }}</small> }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <div class="bl-card sc-gap">
+    <header><h2>Test databases</h2></header>
+    <p class="bl-muted">A script is tried on one of these before it is published. Use a company that is a copy of a real one, never a live customer.</p>
+    @if (testDbs().length === 0) {
+      <p class="bl-muted">No test database yet.</p>
+    } @else {
+      <ul class="bl-rows">
+        @for (t of testDbs(); track t.companyId) {
+          <li>
+            <div class="bl-who"><strong>{{ t.companyName }}</strong><span>{{ t.companyCode }}@if (t.partnerName) { · {{ t.partnerName }} }</span></div>
+            @if (canMarkTest()) {
+              <div class="bl-actions"><button class="bl-btn bl-red" type="button" (click)="setTest(t, false)" [disabled]="testBusy()">Not a test database</button></div>
+            }
+          </li>
+        }
+      </ul>
+    }
+    @if (canMarkTest()) {
+      <div class="bl-field sc-gap">
+        <label for="sc-find">Use a company for tests (type its name or code and pick it)</label>
+        <app-tenant-picker inputId="sc-find" placeholder="Name or code of a company with a database" [source]="testSource" [resetAfterPick]="true"
+                           [disabled]="testBusy()" (picked)="$event && pickTest($event)" />
+      </div>
+    }
+    @if (testError()) { <p class="bl-error" role="alert">{{ testError() }}</p> }
+  </div>
+</section>

@@ -32,7 +32,8 @@ namespace EncryptzBL.Infrastructure.User.Modules
         Task<ApiResponse<string>> SaveMenuAccessBulk(SaveMenuAccessBulkRequest req);
         Task<ApiResponse<ExtendedLoginResponseDto>> SelfRegister(SelfRegisterDto dto);
         Task<ApiResponse<ExtendedLoginResponseDto>> LoginWithCompanies(string email, string password);
-        Task<ApiResponse<LoginResponseDto>> SelectCompany(int userId, int companyId);
+        /// <param name="support">A support session (MainDB 55): its claims go into the token, which ends with the access; the user's own session row is left alone.</param>
+        Task<ApiResponse<LoginResponseDto>> SelectCompany(int userId, int companyId, EncryptzBL.Common.Platform.SupportSession? support = null);
         Task<ApiResponse<List<CompanyResponseDto>>> GetUserCompanies(int userId);
         /// <summary>The user ids of the active members of a company (never shown, only used to leave them out).</summary>
         Task<List<int>> GetCompanyMemberUserIds(int companyId);
@@ -48,7 +49,7 @@ namespace EncryptzBL.Infrastructure.User.Modules
         /// <summary>For the deployed UI: the Service module shown as the company's one "project".</summary>
         Task<ApiResponse<List<ProjectDto>>> GetProjects(int userId, int companyId);
         Task<ApiResponse<List<LocationDto>>> GetLocations(int userId, int companyId, string moduleKey);
-        Task<ApiResponse<LoginResponseDto>> SetScope(int userId, int companyId, string moduleKey, int locationId);
+        Task<ApiResponse<LoginResponseDto>> SetScope(int userId, int companyId, string moduleKey, int locationId, EncryptzBL.Common.Platform.SupportSession? support = null);
         Task<ApiResponse<InvitationResponseDto>> InviteUser(int companyId, string email, string roleInCompany, int invitedBy, string? remarks = null);
         Task<ApiResponse<SelectCompanyResponseDto>> AcceptInvitation(Guid token, int userId);
         Task<ApiResponse<bool>> RejectInvitation(int invitationId, int userId);

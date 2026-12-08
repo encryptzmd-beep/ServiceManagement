@@ -5,6 +5,8 @@ import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { AuthService } from './auth-service';
 import { isPlatformConsoleUrl } from '../Platform/platform-session';
+import { ToastService } from '../Services/toast-service';
+import { tabSession } from './tab-session';
 
 const PROJECT_KEY_STORAGE = 'customer_project_key';
 
@@ -27,6 +29,39 @@ export function customerCompanyHeaders(pathname: string, search: string, storedK
   return storedKey ? { 'X-Project-Key': storedKey } : {};
 }
 
+/**
+ * The message of a refusal of the company's plan, meant for the user as it is: 423 (the company is
+ * suspended, or over its user limit for a non-admin) or 409 with code LIMIT (one more user or branch
+ * than the plan allows). Null for any other error.
+ */
+export function planRefusalMessage(error: HttpErrorResponse): string | null {
+  const body = error?.error;
+  const message = typeof body?.message === 'string' ? body.message.trim() : '';
+  if (error?.status === 423) return message || "Your company's subscription does not allow this now. Contact your administrator.";
+  if (error?.status === 409 && body?.code === 'LIMIT') return message || "Your company's plan does not allow more.";
+  if (error?.status === 403 && body?.code === 'SUPPORT_NOT_HERE') return message || 'Not available in a support session.';
+  return null;
+}
+
+/**
+ * Reads the shell makes by itself for the person's own things (the bell, the wallet, personal apps): a
+ * support session is refused them on purpose, so that refusal is not worth a toast.
+ */
+const PERSONAL_BACKGROUND = ['/api/notifications', '/api/wallet', '/api/auth/personal-apps', '/api/auth/company-creation'];
+export function quietRefusal(error: HttpErrorResponse, method: string, url: string): boolean {
+  if (error?.status !== 403 || (error.error as { code?: string } | null)?.code !== 'SUPPORT_NOT_HERE' || method !== 'GET') return false;
+  const path = url.replace(/^https?:\/\/[^/]+/, '').split('?')[0];
+  return PERSONAL_BACKGROUND.some(p => path === p || path.startsWith(p + '/'));
+}
+
+/** One toast for a burst of refused calls (a page loads several at once). */
+let lastRefusal = { text: '', at: 0 };
+export function shouldShowRefusal(text: string, now = Date.now()): boolean {
+  if (text === lastRefusal.text && now - lastRefusal.at < 5000) return false;
+  lastRefusal = { text, at: now };
+  return true;
+}
+
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   // the server renders only the public job pages: no login, no storage, no window there
   if (!isPlatformBrowser(inject(PLATFORM_ID))) return next(req);
@@ -36,6 +71,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   const auth = inject(AuthService);
   const router = inject(Router);
+  const toasts = inject(ToastService);
   const url = req.url.toLowerCase();
   const isTenantResolverRequest = url.includes('/api/auth/customer/resolve-tenant') || url.includes('/api/auth/customer/resolve-link');
   const publicComplaint = isPublicComplaintPage(window.location.pathname);
@@ -69,12 +105,17 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
+      const refusal = planRefusalMessage(error);
+      if (refusal && !quietRefusal(error, req.method, req.url) && shouldShowRefusal(refusal)) toasts.flash(refusal, 'warning', 6000);
+
       if (error.status === 401) {
         if (isCustomerRequest) {
           localStorage.removeItem('customer_token');
           localStorage.removeItem('customer_data');
           localStorage.removeItem('customer_menus');
           router.navigate(['/customer/login']);
+        } else if (tabSession.isSupport()) {
+          auth.logout();   // the support access ended: the tab says so (no sign-in page)
         } else {
           auth.logout();
           router.navigate(['/login']);

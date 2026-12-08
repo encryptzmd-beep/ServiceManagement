@@ -9,6 +9,7 @@ import { LocationMonitorService } from '../Services/location-monitor-service';
 import { legacyModuleKey, ScopeState } from './scope-flow';
 import { tabSession } from './tab-session';
 import { CompanyCreationState, NewCompanyForm } from './company-creation';
+import { forgetPartnerCode, partnerCode } from './partner-referral';
 
 export interface Company {
   companyId: number;
@@ -129,7 +130,7 @@ export class AuthService {
     // each tab keeps its own module and branch; only the end of the login reaches the other tabs
     const onStorage = (event: StorageEvent) => {
       // a tab without a session (the login page) has nothing to end; a customer page uses other keys
-      if (!this.isLoggedIn() || this.currentPath().startsWith('/customer')) return;
+      if (!this.isLoggedIn() || this.currentPath().startsWith('/customer') || tabSession.isSupport()) return;
       const loggedOut = event.key === null || (event.key === 'encryptz_token' && !event.newValue);
       const otherUser = event.key === 'encryptz_user' && !!event.newValue
         && tabSession.userIdOf(event.newValue) !== tabSession.userIdOf(tabSession.getItem('encryptz_user'));
@@ -214,6 +215,13 @@ export class AuthService {
     return this.http.post(`${this.apiUrl}/menu-access/save-bulk`, { roleId, items });
   }
  logout(): void {
+    // a support tab ends there: it never signs anyone in, and the other tabs keep their session
+    if (tabSession.isSupport()) {
+      this.clearSession();
+      tabSession.endSupport();
+      this.router.navigate(['/support-session'], { queryParams: { ended: 1 } });
+      return;
+    }
     this.clearSession();
     this.router.navigate(['/login']);
   }
@@ -558,6 +566,7 @@ private setSessionWithCompanies(data: ExtendedLoginResponse): void {
   /** Who creates it comes from the token: nothing about the user is sent. */
   createCompany(form: NewCompanyForm): Observable<ApiResponse<{ companyId: number; provisionStatus: string }>> {
     const text = (value: string) => (value ?? '').trim();
+    const referralCode = partnerCode();
     return this.http.post<ApiResponse<{ companyId: number; provisionStatus: string }>>(`${this.apiUrl}/create-company`, {
       companyName: text(form.companyName),
       companyCode: text(form.companyCode).toUpperCase(),
@@ -565,7 +574,9 @@ private setSessionWithCompanies(data: ExtendedLoginResponse): void {
       address: text(form.address),
       city: text(form.city),
       phoneNumber: text(form.phoneNumber),
-    });
+      // the sales partner of the sign-up link, if any (the server ignores an unknown code)
+      ...(referralCode ? { referralCode } : {}),
+    }).pipe(tap(res => { if (res?.success) forgetPartnerCode(); }));
   }
 
   retryProvision(companyId: number): Observable<ApiResponse<boolean>> {

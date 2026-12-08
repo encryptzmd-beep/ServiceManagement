@@ -11,6 +11,7 @@ import { safePlatformReturnUrl } from './platform-guards';
 import { groupPermissions, platformUserProblem } from './users/platform-users';
 import { passwordProblem } from './set-password/platform-set-password';
 import { prettyJson } from './audit/platform-audit';
+import { openedFromTenants } from './shell/platform-shell';
 
 const me = { platformUserId: 1, fullName: 'Anita Menon', email: 'anita@example.com', mobileNumber: '', isAdmin: false, permissions: ['audit.view'] };
 const session = (token = 'access-1') => ({ success: true, message: '', data: { accessToken: token, expiresInSeconds: 900, me } });
@@ -195,6 +196,14 @@ describe('Platform console', () => {
       ]);
       expect(groups.map(g => g.name)).toEqual(['Tenants', 'Platform']);
       expect(groups[0].items.map(p => p.permissionKey)).toEqual(['a', 'c']);
+    });
+
+    it('lists a tenant opened from the Tenants list under Tenants, not Subscriptions', () => {
+      expect(openedFromTenants('/platform/tenants/5?from=tenants')).toBe(true);
+      expect(openedFromTenants('/platform/tenants/5?from=tenants&action=delete')).toBe(true);
+      expect(openedFromTenants('/platform/tenants/5')).toBe(false);
+      expect(openedFromTenants('/platform/tenants?from=tenants')).toBe(false);
+      expect(openedFromTenants('/platform/tenants/5/payment?from=tenantsX')).toBe(false);
     });
 
     it('shows audit values as readable JSON', () => {

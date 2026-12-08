@@ -69,6 +69,76 @@ namespace EncryptzAPI.SrvInjection
             services.AddHttpClient(JobIndexingWorker.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(30));
             services.AddHostedService<JobIndexingWorker>();
 
+            // after Tenant:SecretKey is replaced, the stored passwords are written again with the
+            // new key; idle unless Tenant:PreviousSecretKeys is set
+            services.AddScoped<ITenantSecretStore, TenantSecretStore>();
+            services.AddHostedService<TenantSecretRotationWorker>();
+
+            // subscriptions (SaaS plan, Phase 3): what a company may use, cached half a minute per company;
+            // the hourly sweep moves ended trials and periods to grace and then to the Free plan
+            services.AddSingleton<EntitlementCache>();
+            services.AddScoped<IEntitlementStore, EntitlementStore>();
+            services.AddScoped<IEntitlementService, EntitlementService>();
+            services.AddScoped<ISubscriptionSweepStore, SubscriptionSweepStore>();
+            services.AddHostedService<SubscriptionSweepWorker>();
+
+            // company database scripts (SaaS plan, Phase 5): the registry in the console, and the runner
+            // that works through the runs started there (idle until a run is started)
+            services.AddSingleton<IShippedScripts>(new ShippedScriptsFolder());
+            services.AddScoped<IPlatformScriptService, PlatformScriptService>();
+            services.AddScoped<IDbScriptRunStore, DbScriptRunStore>();
+            services.AddSingleton<IDbScriptExecutor, SqlDbScriptExecutor>();
+            services.AddScoped<DbScriptRunner>();
+            services.AddHostedService<DbScriptRunWorker>();
+
+            // tenant delete, broadcasts, maintenance and ads (SaaS plan, Phase 6, MainDB 50)
+            services.AddScoped<ITenantDatabaseProbe, TenantDatabaseProbe>();
+            services.AddScoped<ITenantDeleteService, TenantDeleteService>();
+            services.AddScoped<IBroadcastService, BroadcastService>();
+            services.AddScoped<IMaintenanceService, MaintenanceService>();
+            services.AddScoped<ITenantDeleteStore, TenantDeleteStore>();
+            services.AddSingleton<ITenantBackupServer, SqlTenantBackupServer>();
+            services.AddSingleton<IBackupFiles, BackupFiles>();
+            services.AddScoped<TenantDeleteRunner>();
+            services.AddHostedService<TenantDeleteWorker>();
+
+            // errors, slow requests and alerts (SaaS Phase 7, MainDB 51)
+            services.AddSingleton<EncryptzBL.Common.Platform.ApiErrorQueue>();
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.IPlatformHealthService, EncryptzBL.Infrastructure.Platform.PlatformHealthService>();
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.IPlatformMonitorStore, EncryptzBL.Infrastructure.Platform.PlatformMonitorStore>();
+            services.AddSingleton<EncryptzBL.Infrastructure.Platform.IServerProbe, EncryptzBL.Infrastructure.Platform.SqlServerProbe>();
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.PlatformMonitor>();
+            services.AddHostedService<ApiErrorWriter>();
+            services.AddHostedService<PlatformMonitorWorker>();
+
+            // tenant activity, daily usage and health (SaaS Phase 7, MainDB 52)
+            services.AddSingleton<EncryptzBL.Common.Platform.CompanyActivityTracker>();
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.ITenantHealthService, EncryptzBL.Infrastructure.Platform.TenantHealthService>();
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.ITenantUsageStore, EncryptzBL.Infrastructure.Platform.TenantUsageStore>();
+            services.AddSingleton<EncryptzBL.Infrastructure.Platform.ICompanyUsageReader, EncryptzBL.Infrastructure.Platform.SqlCompanyUsageReader>();
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.TenantUsageCollector>();
+            services.AddHostedService<CompanyActivityWriter>();
+            services.AddHostedService<TenantUsageWorker>();
+
+            // scheduled backups and restore (SaaS Phase 7, MainDB 53)
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.ITenantBackupService, EncryptzBL.Infrastructure.Platform.TenantBackupService>();
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.IScheduledBackupStore, EncryptzBL.Infrastructure.Platform.ScheduledBackupStore>();
+            services.AddSingleton<EncryptzBL.Infrastructure.Platform.IBackupSqlServer, EncryptzBL.Infrastructure.Platform.SqlBackupServer>();
+            services.AddSingleton<EncryptzBL.Infrastructure.Platform.IBackupCopier, EncryptzBL.Infrastructure.Platform.FileBackupCopier>();
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.ScheduledBackupRunner>();
+            services.AddHostedService<ScheduledBackupWorker>();
+
+            // support tickets (SaaS Phase 7, MainDB 54)
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.ISupportTicketService, EncryptzBL.Infrastructure.Platform.SupportTicketService>();
+            // support access (SaaS Phase 7, MainDB 55)
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.ISupportAccessService, EncryptzBL.Infrastructure.Platform.SupportAccessService>();
+            // onboarding checklist (SaaS Phase 7, MainDB 56): read from the company databases every hour and on an administrator's visit
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.IOnboardingStore, EncryptzBL.Infrastructure.Platform.OnboardingStore>();
+            services.AddSingleton<EncryptzBL.Infrastructure.Platform.IOnboardingFactsReader, EncryptzBL.Infrastructure.Platform.SqlOnboardingFactsReader>();
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.OnboardingRunner>();
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.IOnboardingService, EncryptzBL.Infrastructure.Platform.OnboardingService>();
+            services.AddHostedService<OnboardingWorker>();
+
             // On shutdown a running set-up is cancelled and then cleans up: it asks the main
             // database, drops its half-built database (up to about two minutes) and records
             // the failure. The default of 30 seconds would cut that off and leave the database.
@@ -85,6 +155,12 @@ namespace EncryptzAPI.SrvInjection
             services.AddScoped<IPlatformAuthService, PlatformAuthService>();        // platform console sign-in (own users, own tokens)
             services.AddScoped<IPlatformUserService, PlatformUserService>();        // platform users, permissions and the audit log
             services.AddScoped<IPlatformAuditService, PlatformAuditService>();      // audit rows of the platform console
+            services.AddScoped<IPlatformCatalogueService, PlatformCatalogueService>(); // plans, prices, features, license price, sales partners
+            services.AddScoped<IPlatformTenantService, PlatformTenantService>();    // tenants: plans, licenses, partner, flags, Create Tenant
+            services.AddScoped<IOwnerInviteService, OwnerInviteService>();          // the owner's invitation of a tenant made on the platform
+            services.AddSingleton<IPaymentProvider, ManualPaymentProvider>();       // payments recorded by hand; a gateway is another provider
+            services.AddScoped<IPlatformBillingService, PlatformBillingService>();  // dashboard, extend, suspend, payments, GST invoices
+            services.AddScoped<ICompanyBillingService, CompanyBillingService>();    // the tenant's own invoices and upgrade requests
             services.AddScoped<IWalletService, WalletService>();                    // credits and invites of an individual (MainDB)
             services.AddScoped<ILoginAdService, LoginAdService>();                  // login page advertisements (MainDB)
             services.AddScoped<IComplaintService, ComplaintService>();

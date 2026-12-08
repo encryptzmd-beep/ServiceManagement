@@ -1,5 +1,6 @@
 using EncryptzBL.Common;
 using EncryptzBL.Infrastructure.Notifications;
+using EncryptzBL.Infrastructure.Platform;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -29,5 +30,14 @@ namespace EncryptzAPI.Controllers
         [HttpPost("read")]
         public async Task<IActionResult> MarkRead([FromBody] MarkReadRequest? req)
             => Ok(await _notices.MarkRead(Caller(), req?.NotificationId));
+
+        /// <summary>The platform's banners for this user (MainDB 50): maintenance notices and the like.</summary>
+        [HttpGet("banners")]
+        public async Task<IActionResult> Banners([FromServices] IBroadcastService broadcasts)
+            => Ok(await broadcasts.Banners(Caller()));
+
+        [HttpPost("banners/{broadcastId:int}/dismiss")]
+        public async Task<IActionResult> Dismiss(int broadcastId, [FromServices] IBroadcastService broadcasts)
+            => Ok(await broadcasts.Dismiss(Caller(), broadcastId));
     }
 }

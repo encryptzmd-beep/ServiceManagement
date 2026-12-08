@@ -30,6 +30,9 @@
             <strong>{{ d.fileName }}</strong>
             <small>{{ d.documentType }} · {{ size(d.fileSize) }} · {{ d.uploadedAt | date:'dd MMM yyyy' }}@if (d.uploadedByName) { · {{ d.uploadedByName }} }@if (d.despatchNo) { · from despatch {{ d.despatchNo }} }</small>
           </button>
+          <button type="button" class="sd-download" (click)="download(d)" [attr.aria-label]="'Download ' + d.fileName" [title]="'Download ' + d.fileName">
+            <span class="material-icons" aria-hidden="true">download</span>
+          </button>
           @if (removeAllowed()) {
             <button type="button" class="sd-remove" (click)="remove(d)" [attr.aria-label]="'Remove ' + d.fileName" title="Remove">
               <span class="material-icons" aria-hidden="true">delete_outline</span>

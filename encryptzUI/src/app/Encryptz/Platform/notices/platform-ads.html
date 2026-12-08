@@ -1,0 +1,47 @@
+<section class="nt">
+  <header class="nt-head">
+    <div>
+      <h1>Ads</h1>
+      <p>Ads for tenants on a free plan: only in fixed places, never in forms, on phones, in the technician or customer pages, or in print.</p>
+    </div>
+  </header>
+
+  @if (loading() && !info()) {
+    <p class="nt-muted">Loading…</p>
+  } @else if (error()) {
+    <p class="nt-error" role="alert">{{ error() }} <button class="nt-link" type="button" (click)="load()">Try again</button></p>
+  } @else if (info(); as i) {
+    @if (i.frameUrl) { <p class="nt-ok" role="status">Ads are on for the plans below.</p> }
+    @else { <p class="nt-warn" role="status">Ads are off: no address is set.</p> }
+
+    <article class="nt-card">
+      <header><h2>Ads page</h2></header>
+      <form (ngSubmit)="save()" novalidate>
+        <div class="nt-field">
+          <label for="nt-aurl">Address of the ads page</label>
+          <input id="nt-aurl" name="frameUrl" maxlength="300" inputmode="url" [ngModel]="frameUrl()" (ngModelChange)="frameUrl.set($event)" [placeholder]="origin + '/slot.html'" />
+          <span class="hint">Must start with {{ origin }}/ — the app may show only pages of that address. Leave empty to turn ads off.</span>
+        </div>
+        @if (formError()) { <p class="nt-error" role="alert">{{ formError() }}</p> }
+        <div class="nt-actions"><button class="nt-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button></div>
+      </form>
+    </article>
+
+    <article class="nt-card">
+      <header><h2>Plans that show ads</h2><a class="nt-btn" routerLink="/platform/plans">Plans and prices</a></header>
+      @if (i.plans.length === 0) {
+        <p class="nt-muted">No plan has "Show ads" ticked. Tick it on a free plan under Plans and prices.</p>
+      } @else {
+        <div class="nt-scroll">
+          <table class="nt-table">
+            <thead><tr><th>Application</th><th>Plan</th><th>Tenants</th></tr></thead>
+            <tbody>
+              @for (p of i.plans; track p.planId) { <tr><td>{{ p.moduleName }}</td><td>{{ p.planName }}</td><td>{{ p.tenants }}</td></tr> }
+            </tbody>
+          </table>
+        </div>
+        <p class="nt-muted">Only tenants whose plans are managed (not Unassigned) see ads.</p>
+      }
+    </article>
+  }
+</section>
