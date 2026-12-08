@@ -150,7 +150,8 @@ namespace EncryptzTests
                 "PlatformScriptsController", // the platform console: company database scripts
                 "PlatformTenantDeleteController", "PlatformBroadcastsController", "PlatformMaintenanceController", "PlatformAdsController", // the platform console: delete, broadcasts, maintenance, ads
                 "PlatformHealthController", // the platform console: errors and alerts
-                "PlatformTenantHealthController" // the platform console: tenant health and usage
+                "PlatformTenantHealthController", // the platform console: tenant health and usage
+                "PlatformBackupsController" // the platform console: scheduled backups and restore
             };
 
             var untagged = typeof(AuthController).Assembly.GetTypes()

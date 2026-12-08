@@ -248,6 +248,10 @@
       </article>
 
       <article class="td-card td-wide">
+        <app-tenant-backups [companyId]="d.company.companyId" />
+      </article>
+
+      <article class="td-card td-wide">
         <header><h2>Timeline</h2></header>
         @if (d.timeline.length === 0) {
           <p class="td-muted">No change yet.</p>

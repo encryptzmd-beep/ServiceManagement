@@ -167,6 +167,7 @@
     <li><a href="#pc-delete">Platform console: deleting a tenant</a></li>
     <li><a href="#pc-broadcasts">Platform console: broadcasts</a></li>
     <li><a href="#pc-maintenance">Platform console: maintenance and backups</a></li>
+    <li><a href="#pc-backups">Platform console: scheduled backups and restore</a></li>
     <li><a href="#pc-ads">Platform console: ads</a></li>
     <li><a href="#pc-health">Platform console: errors and alerts</a></li>
     <li><a href="#pc-tenant-health">Platform console: tenant health and usage</a></li>
@@ -1498,7 +1499,7 @@
     <tr><td>Databases › Company scripts</td><td>scripts.view; scripts.edit, scripts.publish, scripts.run, tenants.database</td><td>Changes to the company databases: write, test on a test database, publish, run on the companies. See "Company scripts".</td></tr>
     <tr><td>Feature flags</td><td>settings.manage</td><td>New features turned on tenant by tenant. See "Feature flags".</td></tr>
     <tr><td>Notices › Broadcasts</td><td>broadcasts.send</td><td>One message to many users, in their bell and as a banner. See "Broadcasts".</td></tr>
-    <tr><td>Notices › Maintenance and backups</td><td>settings.manage</td><td>Read-only maintenance for every tenant or chosen ones; the backup folder and the backups of deleted tenants. See "Maintenance and backups".</td></tr>
+    <tr><td>Notices › Maintenance and backups</td><td>settings.manage</td><td>Read-only maintenance for every tenant or chosen ones; scheduled backups; the backup folder and the backups of deleted tenants. See "Maintenance and backups" and "Scheduled backups and restore".</td></tr>
     <tr><td>Notices › Ads</td><td>ads.manage</td><td>The ads page for tenants on a free plan with ads. See "Ads".</td></tr>
     <tr><td>Menus</td><td>menus.manage</td><td>The sidebar tree: menu name, parent, path, icon, order, application, active.</td></tr>
     <tr><td>Verification</td><td>verification.review</td><td>See the next section.</td></tr>
@@ -1813,7 +1814,7 @@
     <li><strong>Read-only maintenance</strong>: Mode <strong>Read-only</strong> for <strong>Every tenant</strong> or <strong>The chosen tenants</strong>, an optional message, Save. Within 30 seconds users can look at everything but every save is refused with "Encryptz is under maintenance: saving is paused for now. You can still look at your data." plus the message. Signing in, the bell and the platform console keep working; nobody is signed out.</li>
     <li><strong>Chosen tenants</strong>: find a tenant and Add, or Remove one. Used only while the scope is the chosen tenants.</li>
     <li>When the work is done set Mode <strong>Off</strong> and Save: saving works again within 30 seconds.</li>
-    <li><strong>Backups of deleted tenants</strong>: the <strong>backup folder</strong> (a folder on the database server, for example D:\EncryptzBackups; a database server's own folder comes first) and <strong>Keep backups (days)</strong> (0 = for ever). Older backup files are removed by the API every six hours when it can reach the folder; otherwise the list says to remove them by hand. Every backup is listed with its tenant, file, size and state.</li>
+    <li><strong>Backups of deleted tenants</strong>: the <strong>backup folder</strong> (a folder on the database server, for example D:\EncryptzBackups; a database server's own folder comes first) and <strong>Keep backups (days)</strong> (0 = for ever). Older backup files are removed by the API every six hours when it can reach the folder; otherwise the list says to remove them by hand. The backups taken when a tenant was deleted are listed with their tenant, file, size and state. Daily backups are set in <strong>Scheduled backups</strong> on the same page (see "Scheduled backups and restore").</li>
   </ol>
   <div class="test"><h4>Test</h4><ul>
     <li>Read-only for one chosen tenant: its user can open the tickets list but saving a ticket shows the maintenance message; another tenant saves normally. Mode Off: the first tenant saves again.</li>
@@ -1822,8 +1823,33 @@
   </ul></div>
 </section>
 
+<section id="pc-backups" data-app="Platform console">
+  <h2>82. Platform console: scheduled backups and restore</h2>
+  <p class="where">Platform console › Notices › Maintenance and backups › Scheduled backups (settings.manage and the e-mailed code); the Backups card on a tenant's page (tenants.view; Back up now needs tenants.database; Restore and Use the restored database need tenants.delete and the e-mailed code)</p>
+  <p>Every company database can be backed up each night, checked, copied off the database server and kept for weeks, and any good backup can be restored without touching the live database. Off until it is turned on.</p>
+  <ol class="steps">
+    <li>Set the <strong>backup folder</strong> first (same page, below), then tick <strong>Back up every company database each day</strong>, the hour to start from (India time, 2 = 02:00), an optional <strong>Copy to</strong> folder off the database server (a share), and how many to keep: <strong>daily</strong> (7), <strong>weekly</strong> (4) and <strong>monthly</strong> (3). Save and give the e-mailed code.</li>
+    <li>From that hour the platform backs up one database after another. Each backup is <strong>checked</strong> (it is read back with its checksums) and, if a copy folder is set, <strong>copied</strong> into a folder per company code. A backup that fails is tried twice more, an hour apart. The backups do not affect the server's own backup plan.</li>
+    <li>The first good backup of a month is kept as <strong>monthly</strong>, the first of a week (Monday) as <strong>weekly</strong>, the rest as <strong>daily</strong>. Older ones beyond the numbers to keep are removed every hour, with their copies.</li>
+    <li>The card shows how many company databases have a good backup from the last 26 hours and lists the ones that do not, with their last error. While any is missing, a <strong>critical alert</strong> is in Errors and alerts; it closes by itself when all have one again.</li>
+    <li>On a tenant's page the <strong>Backups</strong> card lists its backups (date, Daily / Weekly / Monthly / Manual / Before delete, checked or failed with the reason, copied or not). <strong>Back up now</strong> takes one within a minute or two.</li>
+    <li><strong>Restore</strong> on a backup restores it into a <strong>new database</strong> next to the live one (its name ends with _R and the date and time). The company keeps working on its own database meanwhile. The card shows Waiting, Restoring, then <strong>Restored, not in use yet</strong> (or Failed with the reason). Only one restore at a time.</li>
+    <li>To move the company onto the restored database: set the tenant <strong>read-only</strong> in Maintenance first, then <strong>Use the restored database</strong>, type the company code and give the e-mailed code. Everything saved after the backup is not in it. The old database stays on the server (remove it by hand later). <strong>Discard</strong> drops a restored database that was not used.</li>
+    <li>Every request, restore, move and discard is in the Audit log.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>With scheduled backups off nothing is backed up; Back up now on a tenant still works and shows "Manual", Checked, with its size.</li>
+    <li>Turn it on with the hour set to the current hour: within minutes every company database has a backup marked Monthly (the first of the month); the card says all have a good backup.</li>
+    <li>Set a copy folder: the next backup shows "copied off the server" and the file is in the folder under the company code. A wrong share shows "not copied" with the reason; the backup is still kept.</li>
+    <li>Break the backup folder (a folder the server cannot write): the backup shows Failed with the reason; after 26 hours without a good one the critical alert appears.</li>
+    <li>Restore a backup: a new database appears on the server; the tenant still works on its own data. Use the restored database with a wrong company code: refused. With the right code: the tenant now sees the data of the backup time.</li>
+    <li>Discard a restore that was not used: the restored database is dropped; the live one is never dropped.</li>
+    <li>A platform user without tenants.delete sees no Restore button; without tenants.database no Back up now.</li>
+  </ul></div>
+</section>
+
 <section id="pc-ads" data-app="Platform console">
-  <h2>82. Platform console: ads</h2>
+  <h2>83. Platform console: ads</h2>
   <p class="where">Platform console › Notices › Ads (<code>/platform/ads</code>), permission ads.manage</p>
   <p>Ads pay for free plans. They show only to tenants whose plans are managed and whose plan of the open application has <strong>Show ads</strong> ticked (Plans and prices), and only in two fixed places: under the Operations dashboard and under the ticket list. Never in forms, pop-ups, the technician, customer portal or quick-complaint pages, on phones (below 768px) or in print.</p>
   <ol class="steps">
@@ -1839,7 +1865,7 @@
 </section>
 
 <section id="pc-health" data-app="Platform console">
-  <h2>83. Platform console: errors and alerts</h2>
+  <h2>84. Platform console: errors and alerts</h2>
   <p class="where">Platform console › Platform › Errors and alerts (<code>/platform/health</code>), permission health.view (given to everyone who had settings.manage)</p>
   <p>When something goes wrong for a user, the screen shows "Something went wrong on our side … tell support the reference …". That reference finds the request here.</p>
   <ol class="steps">
@@ -1858,7 +1884,7 @@
 </section>
 
 <section id="pc-tenant-health" data-app="Platform console">
-  <h2>84. Platform console: tenant health and usage</h2>
+  <h2>85. Platform console: tenant health and usage</h2>
   <p class="where">Platform console › Tenants › Tenant health (<code>/platform/tenant-health</code>), and the Usage card on a tenant's page; permission tenants.view</p>
   <p>Shows who is using the platform and who has stopped, so sales and support can call a tenant before it leaves. Nothing changes for the tenant: its users are only counted, and its database is only read at night.</p>
   <ol class="steps">
@@ -1879,7 +1905,7 @@
 </section>
 
 <section id="pc-docs" data-app="Platform console">
-  <h2>85. Platform console: documentation</h2>
+  <h2>86. Platform console: documentation</h2>
   <p class="where">Platform console › Documentation (<code>/platform/docs</code>), for every platform user</p>
   <ul>
     <li><strong>System workflow</strong> (this document): tabs at the top list the topics of one application (All, General, Operations, Sales, Supply Chain, CRM, Job Consultancy, Job Portal, Wallet, Platform console; the number is how many topics match).</li>
@@ -1895,7 +1921,7 @@
 </section>
 
 <section id="pc-keys" data-app="Platform console">
-  <h2>86. Platform: server keys and passwords</h2>
+  <h2>87. Platform: server keys and passwords</h2>
   <p class="where">On the API server, by the person who deploys it. Not a screen.</p>
   <p>The API needs a few secret values: the database connections, the key that signs company and customer logins (<strong>Jwt:Key</strong>), the key of the platform console logins (<strong>PlatformJwt:Key</strong>) and the key that encrypts the stored database and mail passwords (<strong>Tenant:SecretKey</strong>). They are <strong>never kept in git</strong>. The file <code>EncryptzAPI/appsettings.Example.json</code> lists every setting and what it is for.</p>
   <ol class="steps">
@@ -1917,7 +1943,7 @@
 <!-- ═══════════════════════════════ GENERAL ═══════════════════════════════ -->
 
 <section id="rules" data-app="General">
-  <h2>87. Rules every feature follows</h2>
+  <h2>88. Rules every feature follows</h2>
   <ul>
     <li><strong>Tenancy</strong>: every business row carries CompanyId (and ProjectId / LocationId in the company database). Every query filters on them; a user never sees another company's data.</li>
     <li><strong>Branches</strong>: data entered in a branch belongs to that branch; access to branches is per member.</li>
@@ -1930,7 +1956,7 @@
 </section>
 
 <section id="changelog" data-app="General">
-  <h2>88. Change log</h2>
+  <h2>89. Change log</h2>
   <table>
     <tr><th>Date</th><th>Change</th></tr>
     <tr><td>2026-12-05</td><td>First version: every module, the platform console (with the old Platform Admin moved into it) and the rules.</td></tr>
@@ -1972,6 +1998,7 @@
     <tr><td>2026-12-08</td><td>Platform console, Notices: Broadcasts (messages in the bell and as banners on the company pages), read-only Maintenance for every tenant or chosen ones (reading works, saving is paused, nobody is signed out), the backup folder and how long backups are kept, and Ads for free plans with ads (off until the ads address is set). Subscriptions › a tenant: Delete (a checked backup first, then the database is removed; a failure keeps the database). Needs main script 50.</td></tr>
     <tr><td>2026-12-08</td><td>Platform console, Errors and alerts: every server error and every request slower than 3 seconds is recorded with the tenant and a reference the user sees; alerts for many errors, failed database builds, script runs and deletes, and database servers that do not answer, with a bell at the top of the console. New permission health.view. Needs main script 51.</td></tr>
     <tr><td>2026-12-08</td><td>Platform console, Tenant health: the last activity and use of every tenant (sessions, users, new records, database size), the tenants at risk (no activity for 14 days, or use falling while the trial ends), and a Usage card with the last 30 days on each tenant's page. Needs main script 52.</td></tr>
+    <tr><td>2026-12-08</td><td>Scheduled backups and restore: daily checked backups of every company database (off until turned on), copied off the server, 7 daily, 4 weekly and 3 monthly kept, an alert for a database without a good backup in 26 hours, Back up now, and restore into a new database with a separate confirmed step to use it. Needs main script 53.</td></tr>
   </table>
 </section>
 

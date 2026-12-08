@@ -1,0 +1,73 @@
+<header>
+  <h2>Backups</h2>
+  @if (canBackUp() && data()?.company?.hasDatabase) {
+    <button class="tb-btn" type="button" (click)="backUpNow()" [disabled]="saving() || asked()">{{ asked() ? 'Backing up…' : 'Back up now' }}</button>
+  }
+</header>
+
+@if (error()) {
+  <p class="tb-error" role="alert">{{ error() }} <button class="tb-link" type="button" (click)="load()">Try again</button></p>
+} @else if (data(); as d) {
+  @if (open(); as r) {
+    <div class="tb-restore" [attr.data-status]="r.status" role="status">
+      <strong>Restore of the backup of {{ at(r.backupAt) }}: {{ status(r.status) }}</strong>
+      <span>Into the new database {{ r.newDatabaseName }}. The company keeps working on {{ d.company.databaseName }} until the restored one is used.</span>
+      @if (r.error) { <span class="tb-bad">{{ r.error }}</span> }
+      @if (canRestore() && !swapping()) {
+        <div class="tb-actions">
+          @if (r.status === 'Restored') { <button class="tb-primary" type="button" (click)="askSwap()" [disabled]="saving()">Use the restored database</button> }
+          @if (r.status === 'Restored' || r.status === 'Failed' || r.status === 'Queued') { <button class="tb-btn" type="button" (click)="discard()" [disabled]="saving()">Discard</button> }
+        </div>
+      }
+      @if (swapping()) {
+        <form class="tb-confirm" (ngSubmit)="swap()" novalidate>
+          <p>The company will work on {{ r.newDatabaseName }}: everything saved after the backup ({{ at(r.backupAt) }}) is not in it.
+            Set the tenant read-only (Maintenance) first so nobody saves meanwhile. The old database stays on the server.</p>
+          <label for="tb-code">Type the company code {{ d.company.companyCode }} to confirm</label>
+          <input id="tb-code" name="code" maxlength="50" autocomplete="off" [ngModel]="confirmCode()" (ngModelChange)="confirmCode.set($event)" />
+          <div class="tb-actions">
+            <button class="tb-btn" type="button" (click)="cancel()" [disabled]="saving()">Cancel</button>
+            <button class="tb-danger" type="submit" [disabled]="saving()">{{ saving() ? 'Moving…' : 'Use it' }}</button>
+          </div>
+        </form>
+      }
+    </div>
+  }
+
+  @if (restoring(); as b) {
+    <div class="tb-confirm" role="dialog" aria-label="Restore a backup">
+      <p>Restore the backup of {{ at(b.startedAt) }} into a <strong>new</strong> database next to the live one. Nothing changes for the company
+        until you choose "Use the restored database".</p>
+      <div class="tb-actions">
+        <button class="tb-btn" type="button" (click)="cancel()" [disabled]="saving()">Cancel</button>
+        <button class="tb-primary" type="button" (click)="restore()" [disabled]="saving()">{{ saving() ? 'Asking…' : 'Restore' }}</button>
+      </div>
+    </div>
+  }
+  @if (formError()) { <p class="tb-error" role="alert">{{ formError() }}</p> }
+
+  @if (d.backups.length === 0) {
+    <p class="tb-muted">No backup yet.@if (!d.company.backupFolder) { Set the backup folder in Maintenance and backups first. }</p>
+  } @else {
+    <ul class="tb-list">
+      @for (b of shown(); track b.tenantBackupId) {
+        <li>
+          <div class="tb-main">
+            <strong>{{ at(b.startedAt) }} <span class="tb-kind">{{ kind(b) }}</span></strong>
+            <span>
+              @if (b.removedAt) { Removed {{ at(b.removedAt) }} }
+              @else if (b.verified) { Checked · {{ size(b.sizeBytes) }} · {{ b.copyPath ? 'copied off the server' : b.copyError ? 'not copied: ' + b.copyError : 'on the server only' }} }
+              @else { <span class="tb-bad">Failed: {{ b.error }}</span> }
+            </span>
+          </div>
+          @if (b.canRestore && canRestore() && !open() && !restoring()) {
+            <button class="tb-btn" type="button" (click)="askRestore(b)">Restore</button>
+          }
+        </li>
+      }
+    </ul>
+    @if (d.backups.length > 8) {
+      <button class="tb-link" type="button" (click)="showAll.set(!showAll())">{{ showAll() ? 'Show fewer' : 'Show all ' + d.backups.length }}</button>
+    }
+  }
+}

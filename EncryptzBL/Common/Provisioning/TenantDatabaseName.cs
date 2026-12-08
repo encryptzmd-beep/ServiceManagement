@@ -17,7 +17,8 @@ namespace EncryptzBL.Common.Provisioning
 
         // the same alphabet as CompanyCreateRules.Code
         private static readonly Regex Code = new(@"^[A-Z0-9][A-Z0-9_-]{1,19}\z", RegexOptions.CultureInvariant);
-        private static readonly Regex Generated = new(@"^EZ_TEN_[A-Z0-9][A-Z0-9_-]{1,19}\z", RegexOptions.CultureInvariant);
+        // a restore of it (MainDB 53) is the same name with _R and the time: EZ_TEN_ACME_R202612081530
+        private static readonly Regex Generated = new(@"^EZ_TEN_[A-Z0-9][A-Z0-9_-]{1,19}(?:_R[0-9]{12})?\z", RegexOptions.CultureInvariant);
 
         /// <summary>The database name for a company code, or null when the code cannot be one.</summary>
         public static string? TryFor(string? companyCode)

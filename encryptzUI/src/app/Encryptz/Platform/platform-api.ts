@@ -434,6 +434,36 @@ export class PlatformConsoleApi {
   tenantUsage(companyId: number): Observable<ApiResult<TenantUsageDetail>> {
     return this.http.get<ApiResult<TenantUsageDetail>>(`${PLATFORM_API}/tenant-health/${companyId}`);
   }
+
+  // ── Scheduled backups and restore (Phase 7, MainDB 53) ──
+
+  backupSchedule(): Observable<ApiResult<BackupSchedule>> {
+    return this.http.get<ApiResult<BackupSchedule>>(`${PLATFORM_API}/backups/schedule`);
+  }
+
+  saveBackupSchedule(body: SaveBackupSchedule): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/backups/schedule`, body);
+  }
+
+  companyBackups(companyId: number): Observable<ApiResult<CompanyBackups>> {
+    return this.http.get<ApiResult<CompanyBackups>>(`${PLATFORM_API}/backups/companies/${companyId}`);
+  }
+
+  backUpNow(companyId: number): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/backups/companies/${companyId}/now`, {});
+  }
+
+  restoreBackup(companyId: number, tenantBackupId: number): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/backups/companies/${companyId}/restore`, { tenantBackupId });
+  }
+
+  swapRestore(restoreId: number, confirmCode: string): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/backups/restores/${restoreId}/swap`, { confirmCode });
+  }
+
+  discardRestore(restoreId: number): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/backups/restores/${restoreId}/discard`, {});
+  }
 }
 
 function filterParams(filter: DashboardFilter): HttpParams {
@@ -874,4 +904,37 @@ export interface TenantUsageUser { userId: number; fullName: string | null; sess
 export interface TenantUsageDetail {
   companyId: number; companyName: string; companyCode: string | null; lastActivityAt: string | null;
   days: TenantUsageDay[]; users: TenantUsageUser[];
+}
+
+// ── Scheduled backups and restore (MainDB 53) ────────────────────────
+
+export interface BackupMissingRow {
+  companyId: number; companyName: string; companyCode: string | null; databaseName: string | null; lastGoodAt: string | null; lastError: string | null;
+}
+
+export interface SaveBackupSchedule { isOn: boolean; hour: number; copyFolder: string; keepDaily: number; keepWeekly: number; keepMonthly: number; }
+
+export interface BackupSchedule extends SaveBackupSchedule {
+  databases: number; backedUp26h: number; lastRunAt: string | null; missing: BackupMissingRow[];
+}
+
+export interface CompanyBackupRow {
+  tenantBackupId: number; reason: string; tier: 'Daily' | 'Weekly' | 'Monthly' | null; databaseName: string; filePath: string;
+  sizeBytes: number | null; startedAt: string; finishedAt: string; verified: boolean; error: string | null;
+  copyPath: string | null; copyError: string | null; removedAt: string | null; canRestore: boolean;
+}
+
+export type RestoreStatus = 'Queued' | 'Running' | 'Restored' | 'Failed' | 'Swapped' | 'Discarding' | 'Discarded';
+
+export interface TenantRestoreRow {
+  restoreId: number; tenantBackupId: number; backupAt: string; newDatabaseName: string; status: RestoreStatus; error: string | null;
+  requestedAt: string; requestedByName: string | null; finishedAt: string | null; swappedAt: string | null; oldDatabaseName: string | null;
+  closedAt: string | null;
+}
+
+export interface CompanyBackups {
+  company: { companyId: number; companyCode: string | null; databaseName: string | null; backupRequestedAt: string | null;
+             backingUp: boolean; hasDatabase: boolean; backupFolder: string };
+  backups: CompanyBackupRow[];
+  restores: TenantRestoreRow[];
 }

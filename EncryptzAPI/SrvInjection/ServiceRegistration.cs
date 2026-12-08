@@ -119,6 +119,14 @@ namespace EncryptzAPI.SrvInjection
             services.AddHostedService<CompanyActivityWriter>();
             services.AddHostedService<TenantUsageWorker>();
 
+            // scheduled backups and restore (SaaS Phase 7, MainDB 53)
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.ITenantBackupService, EncryptzBL.Infrastructure.Platform.TenantBackupService>();
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.IScheduledBackupStore, EncryptzBL.Infrastructure.Platform.ScheduledBackupStore>();
+            services.AddSingleton<EncryptzBL.Infrastructure.Platform.IBackupSqlServer, EncryptzBL.Infrastructure.Platform.SqlBackupServer>();
+            services.AddSingleton<EncryptzBL.Infrastructure.Platform.IBackupCopier, EncryptzBL.Infrastructure.Platform.FileBackupCopier>();
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.ScheduledBackupRunner>();
+            services.AddHostedService<ScheduledBackupWorker>();
+
             // On shutdown a running set-up is cancelled and then cleans up: it asks the main
             // database, drops its half-built database (up to about two minutes) and records
             // the failure. The default of 30 seconds would cut that off and leave the database.

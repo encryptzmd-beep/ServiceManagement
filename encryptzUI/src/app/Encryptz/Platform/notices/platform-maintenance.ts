@@ -2,12 +2,13 @@ import { Component, OnInit, WritableSignal, inject, signal } from '@angular/core
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Observable, finalize } from 'rxjs';
-import { MaintenanceInfo, MaintenanceMode, MaintenanceScope, PlatformConsoleApi, TenantBackupRow, TenantRow, apiMessage } from '../platform-api';
+import { BackupSchedule, MaintenanceInfo, MaintenanceMode, MaintenanceScope, PlatformConsoleApi, TenantBackupRow, TenantRow, apiMessage } from '../platform-api';
 import { ApiResult } from '../platform-session';
 import { PlatformStepUpService } from '../platform-step-up';
 import { ToastService } from '../../Services/toast-service';
 import { backupSize, sendWithCode } from '../tenants/tenant-helpers';
 import { folderProblem, retentionProblem, when } from './notice-helpers';
+import { scheduleProblem } from '../tenants/backup-helpers';
 
 /**
  * Maintenance and backups (settings.manage). Read-only maintenance: users of every tenant, or of the
@@ -44,8 +45,19 @@ export class PlatformMaintenanceComponent implements OnInit {
   retention = signal(0);
   backupError = signal('');
 
+  schedule = signal<BackupSchedule | null>(null);
+  scheduleOn = signal(false);
+  hour = signal(2);
+  copyFolder = signal('');
+  keepDaily = signal(7);
+  keepWeekly = signal(4);
+  keepMonthly = signal(3);
+  scheduleError = signal('');
+
   readonly when = when;
   readonly size = backupSize;
+  /** The list of this card: backups taken when a tenant was deleted (scheduled ones are on each tenant's page). */
+  deleted(): TenantBackupRow[] { return this.backups().filter(b => b.reason === 'Delete'); }
 
   ngOnInit(): void { this.load(); }
 
@@ -66,6 +78,29 @@ export class PlatformMaintenanceComponent implements OnInit {
       error: err => this.error.set(apiMessage(err, 'Could not load the settings.')),
     });
     this.api.tenantBackups().subscribe({ next: res => { if (res.success) this.backups.set(res.data ?? []); } });
+    this.api.backupSchedule().subscribe({
+      next: res => {
+        const s = res.data;
+        if (!res.success || !s) return;
+        this.schedule.set(s);
+        this.scheduleOn.set(s.isOn);
+        this.hour.set(s.hour);
+        this.copyFolder.set(s.copyFolder);
+        this.keepDaily.set(s.keepDaily);
+        this.keepWeekly.set(s.keepWeekly);
+        this.keepMonthly.set(s.keepMonthly);
+      },
+    });
+  }
+
+  saveSchedule(): void {
+    const body = { isOn: this.scheduleOn(), hour: Number(this.hour()), copyFolder: this.copyFolder().trim(),
+                   keepDaily: Number(this.keepDaily()), keepWeekly: Number(this.keepWeekly()), keepMonthly: Number(this.keepMonthly()) };
+    const problem = scheduleProblem(body.hour, body.keepDaily, body.keepWeekly, body.keepMonthly)
+      ?? (body.copyFolder ? folderProblem(body.copyFolder)?.replace('backup folder', 'copy folder') ?? null : null)
+      ?? (body.isOn && !this.info()?.backupFolder.trim() ? 'Save the backup folder below first: the backups are written there.' : null);
+    if (problem) { this.scheduleError.set(problem); return; }
+    this.send(() => this.api.saveBackupSchedule(body), this.scheduleError);
   }
 
   /** What the saved settings do right now, in one line. */

@@ -130,3 +130,7 @@
 
 // tenant health (Phase 7)
 a.nt-plain { text-decoration: none; }
+
+// scheduled backups (Phase 7)
+.nt-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 480px) { .nt-three { grid-template-columns: 1fr; } }
