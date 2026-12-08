@@ -46,7 +46,7 @@
           @for (item of g.items; track item.key) {
             <li>
               <a [routerLink]="item.path" [queryParams]="item.section ? { section: item.section } : null"
-                 routerLinkActive="active" [routerLinkActiveOptions]="activeOptions(item)">
+                 [class.active]="isOn(item)" [attr.aria-current]="isOn(item) ? 'page' : null">
                 <span class="material-icons ps-nav-icon" aria-hidden="true">{{ item.icon }}</span>
                 <span class="ps-nav-label">{{ item.label }}</span>
                 <span class="ps-nav-dot" aria-hidden="true"></span>

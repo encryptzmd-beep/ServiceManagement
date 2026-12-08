@@ -140,6 +140,11 @@ export class PlatformTenantComponent implements OnInit {
   left(s: TenantSubscription): number | null { return daysLeft(endsOn(s), this.today); }
   label(s: TenantSubscription): string { return stateLabel(s.state); }
   date(v: string | null | undefined): string { return isoDate(v); }
+  /** Two letters for the badge in the page header. */
+  readonly initials = computed(() => (this.detail()?.company.companyName ?? '')
+    .split(/\s+/).filter(w => /[A-Za-z0-9]/.test(w)).slice(0, 2).map(w => w.replace(/[^A-Za-z0-9]/g, '')[0]?.toUpperCase() ?? '').join('') || '?');
+  /** Colour of the status pill: ok (Active), warn (Suspended), bad (being deleted, deleted, delete stopped). */
+  statusTone(status: string): 'ok' | 'warn' | 'bad' { return status === 'Active' ? 'ok' : status === 'Suspended' ? 'warn' : 'bad'; }
   users(): string { const c = this.detail()?.company; return c ? usersLabel(c.usedUsers, c.licensedUsers) : ''; }
   over(): boolean { const c = this.detail()?.company; return !!c && c.licensedUsers !== null && c.usedUsers > c.licensedUsers; }
   plansOf(moduleId: number) { return (this.options()?.plans ?? []).filter(p => p.moduleId === moduleId); }

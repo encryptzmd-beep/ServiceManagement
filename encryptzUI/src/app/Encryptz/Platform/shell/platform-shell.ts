@@ -1,5 +1,5 @@
 import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PlatformSessionService } from '../platform-session';
@@ -101,6 +101,11 @@ export function groupNav(items: NavItem[]): { name: string; items: NavItem[] }[]
   return out;
 }
 
+/** A tenant's page opened from the Tenants list (/platform/tenants/5?from=tenants): it belongs to Tenants. */
+export function openedFromTenants(url: string): boolean {
+  return /^\/platform\/tenants\/\d+(\/|\?|$)/.test(url) && /[?&]from=tenants(&|#|$)/.test(url);
+}
+
 /** Exact match for a section link (its ?section= counts); a plain page also matches its sub-pages. */
 const SECTION_ACTIVE = { paths: 'exact', queryParams: 'exact', matrixParams: 'ignored', fragment: 'ignored' } as const;
 const PAGE_ACTIVE = { paths: 'subset', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' } as const;
@@ -113,7 +118,7 @@ const PAGE_EXACT = { paths: 'exact', queryParams: 'ignored', matrixParams: 'igno
 @Component({
   selector: 'app-platform-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, PlatformStepUpComponent],
+  imports: [RouterOutlet, RouterLink, PlatformStepUpComponent],
   templateUrl: './platform-shell.html',
   styleUrl: './platform-shell.scss',
 })
@@ -143,12 +148,26 @@ export class PlatformShellComponent {
     return item.section ? SECTION_ACTIVE : item.exact ? PAGE_EXACT : PAGE_ACTIVE;
   }
 
+  /** The page shown now; read on every navigation so the highlighted item follows it. */
+  readonly url = signal(this.router.url);
+
+  /**
+   * Whether the item is the page shown now. A tenant opened from the Tenants list
+   * (/platform/tenants/5?from=tenants) belongs to Tenants, not to Subscriptions.
+   */
+  isOn(item: NavItem): boolean {
+    const url = this.url();
+    if (openedFromTenants(url)) return item.section === 'companies';
+    const tree = this.router.createUrlTree([item.path], item.section ? { queryParams: { section: item.section } } : {});
+    return this.router.isActive(tree, this.activeOptions(item));
+  }
+
   readonly initials = computed(() => (this.session.me()?.fullName ?? '')
     .split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]!.toUpperCase()).join(''));
 
   constructor() {
     this.router.events.pipe(filter(e => e instanceof NavigationEnd), takeUntilDestroyed())
-      .subscribe(() => { this.menuOpen.set(false); this.readAlerts(); });
+      .subscribe(() => { this.url.set(this.router.url); this.menuOpen.set(false); this.readAlerts(); });
     const timer = setInterval(() => this.readAlerts(), 60_000);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
     effect(() => { if (this.canSeeAlerts() || this.canSeeSupport()) this.readAlerts(); });

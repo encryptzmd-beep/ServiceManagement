@@ -10,101 +10,70 @@
   } @else if (error()) {
     <p class="td-error" role="alert">{{ error() }} <button class="td-link" type="button" (click)="load()">Try again</button></p>
   } @else if (detail(); as d) {
-    <header class="td-head">
-      <div>
+    <header class="td-hero" [class.td-hero-gone]="gone()">
+      <span class="td-avatar" aria-hidden="true">{{ initials() }}</span>
+      <div class="td-id">
         <h1>{{ d.company.companyName }}</h1>
-        <p>{{ d.company.companyCode }} · {{ d.company.tenantKey || 'no key yet' }} · {{ d.company.city || '—' }} · since {{ date(d.company.createdAt) }}</p>
+        <ul class="td-meta">
+          <li><span class="material-icons" aria-hidden="true">tag</span>{{ d.company.companyCode }}</li>
+          <li><span class="material-icons" aria-hidden="true">key</span>{{ d.company.tenantKey || 'no key yet' }}</li>
+          <li><span class="material-icons" aria-hidden="true">place</span>{{ d.company.city || '—' }}</li>
+          <li><span class="material-icons" aria-hidden="true">event</span>since {{ date(d.company.createdAt) }}</li>
+        </ul>
       </div>
       <div class="td-badges">
-        <span class="td-badge" [class.td-managed]="d.company.billingState === 'Managed'">{{ d.company.billingState }}</span>
-        @if (d.company.status !== 'Active') { <span class="td-badge td-bad">{{ d.company.status }}</span> }
-        @if (d.company.provisionStatus !== 'Ready') { <span class="td-badge td-warn">Database: {{ d.company.provisionStatus }}</span> }
-        @if (!d.company.isActive) { <span class="td-badge td-bad">Inactive</span> }
+        <span class="td-pill" [attr.data-tone]="statusTone(d.company.status)"><i aria-hidden="true"></i>{{ d.company.status }}</span>
+        <span class="td-pill" [attr.data-tone]="d.company.billingState === 'Managed' ? 'navy' : 'plain'">{{ d.company.billingState }}</span>
+        @if (d.company.provisionStatus === 'Ready') {
+          <span class="td-pill" data-tone="plain">Database ready</span>
+        } @else {
+          <span class="td-pill" data-tone="warn">Database: {{ d.company.provisionStatus }}</span>
+        }
+        @if (!d.company.isActive) { <span class="td-pill" data-tone="bad">Inactive</span> }
       </div>
     </header>
 
-    @if (d.company.status === 'Deleted') {
-      <p class="td-error" role="status">Deleted{{ deletion()?.deletedAt ? ' on ' + date(deletion()!.deletedAt) : '' }}. This page is kept for history: nothing of this tenant can be changed.</p>
-    }
-    @if (d.company.status === 'Suspended') {
-      <p class="td-error" role="status">Suspended@if (ops()?.billing?.suspendReason; as why) { ({{ why }}) }. Nobody of this tenant can work until it is reactivated.</p>
-    }
-    @if (openRequests().length) {
-      <p class="td-note">{{ openRequests().length === 1 ? 'An upgrade request is' : openRequests().length + ' upgrade requests are' }} waiting: see Upgrade requests below.</p>
-    }
-    @if (!d.company.enforced) {
-      <p class="td-note">Subscriptions are not enforced yet (setting SubscriptionEnforcement is off): plans and users are recorded, nothing is limited and nothing ends.</p>
-    } @else if (d.company.billingState === 'Unassigned') {
-      <p class="td-note">This tenant is Unassigned: nothing is limited until it is given a plan.</p>
-    }
+    <div class="td-alerts">
+      @if (d.company.status === 'Deleted') {
+        <p class="td-error" role="status"><span class="material-icons" aria-hidden="true">delete_forever</span>
+          <span>Deleted{{ deletion()?.deletedAt ? ' on ' + date(deletion()!.deletedAt) : '' }}. This page is kept for history: nothing of this tenant can be changed.</span></p>
+      }
+      @if (d.company.status === 'Suspended') {
+        <p class="td-error" role="status"><span class="material-icons" aria-hidden="true">block</span>
+          <span>Suspended@if (ops()?.billing?.suspendReason; as why) { ({{ why }}) }. Nobody of this tenant can work until it is reactivated.</span></p>
+      }
+      @if (over()) {
+        <p class="td-error"><span class="material-icons" aria-hidden="true">group_off</span>
+          <span>More active users than licenses: only the company administrators can work until users are deactivated or more are bought.</span></p>
+      }
+      @if (openRequests().length) {
+        <p class="td-note"><span class="material-icons" aria-hidden="true">upgrade</span>
+          <span>{{ openRequests().length === 1 ? 'An upgrade request is' : openRequests().length + ' upgrade requests are' }} waiting: see Upgrade requests.</span></p>
+      }
+      @if (!d.company.enforced) {
+        <p class="td-info"><span class="material-icons" aria-hidden="true">info</span>
+          <span>Subscriptions are not enforced yet (setting SubscriptionEnforcement is off): plans and users are recorded, nothing is limited and nothing ends.</span></p>
+      } @else if (d.company.billingState === 'Unassigned') {
+        <p class="td-note"><span class="material-icons" aria-hidden="true">info</span>
+          <span>This tenant is Unassigned: nothing is limited until it is given a plan.</span></p>
+      }
+    </div>
 
-    <div class="td-grid">
-      <article class="td-card td-wide">
+    <div class="td-kpis">
+      <article class="td-kpi">
         <header>
-          <h2>Applications and plans</h2>
-          @if (canChange() && addable().length) {
-            <button class="td-btn" type="button" (click)="openPlan(null, addable()[0].moduleId)">
-              <span class="material-icons" aria-hidden="true">add</span> Add application
-            </button>
-          }
-        </header>
-        @if (open().length === 0) {
-          <p class="td-muted">No plan yet.</p>
-        } @else {
-          <ul class="td-subs">
-            @for (s of open(); track s.subscriptionId) {
-              <li>
-                <div class="td-sub-main">
-                  <strong>{{ s.moduleName }}</strong>
-                  <span>{{ s.planName }} · {{ s.includedUsers }} {{ s.includedUsers === 1 ? 'user' : 'users' }} included
-                    @if (s.billingCycle) { · {{ cycleLabel(s.billingCycle) }} }</span>
-                </div>
-                <span class="td-state" [attr.data-state]="s.state">{{ label(s) }}</span>
-                <div class="td-sub-end">
-                  @if (ends(s); as e) {
-                    <span>until {{ e }}</span>
-                    <small [class.td-soon]="(left(s) ?? 99) <= 7">{{ left(s) }} {{ left(s) === 1 ? 'day' : 'days' }} left</small>
-                  } @else { <span class="td-muted">no end date</span> }
-                </div>
-                @if (canChange() || canExtendSub(s)) {
-                  <div class="td-sub-actions">
-                    @if (canExtendSub(s)) { <button class="td-btn" type="button" (click)="openExtend(s)">Extend</button> }
-                    @if (canChange()) {
-                      <button class="td-btn" type="button" (click)="openPlan(s)">Change</button>
-                      <button class="td-btn td-danger" type="button" (click)="openCancel(s)">Take away</button>
-                    }
-                  </div>
-                }
-              </li>
-            }
-          </ul>
-        }
-        @if (closed().length) {
-          <p class="td-muted td-small">Taken away: @for (s of closed(); track s.subscriptionId) { {{ s.moduleName }} ({{ s.planName }}){{ $last ? '' : ', ' }} }</p>
-        }
-      </article>
-
-      <article class="td-card">
-        <header>
-          <h2>Users</h2>
-          @if (canChange()) { <button class="td-btn" type="button" (click)="openLicenses()">Change</button> }
+          <h2><span class="material-icons" aria-hidden="true">group</span> Users</h2>
+          @if (canChange()) { <button class="td-btn td-sm" type="button" (click)="openLicenses()">Change</button> }
         </header>
         <p class="td-big" [class.td-over]="over()">{{ users() }}</p>
-        <p class="td-muted">Active users of licensed users. The plan with the most users included, plus extra users bought.</p>
-        <dl class="td-dl">
-          <dt>Extra users bought</dt><dd>{{ d.company.purchasedUsers }}</dd>
-          <dt>Valid until</dt><dd>{{ date(d.company.licensesValidUntil) || '—' }}</dd>
-        </dl>
-        @if (over()) {
-          <p class="td-error">More active users than licenses: only the company administrators can work until users are deactivated or more are bought.</p>
-        }
+        <p class="td-muted">active of licensed · {{ d.company.purchasedUsers }} extra bought@if (d.company.licensesValidUntil) { until {{ date(d.company.licensesValidUntil) }} }</p>
       </article>
 
-      <article class="td-card">
+      <article class="td-kpi">
         <header>
-          <h2>Billing</h2>
+          <h2><span class="material-icons" aria-hidden="true">receipt_long</span> Billing</h2>
           @if (canChange()) {
-            <button class="td-btn" type="button" (click)="openBilling()">{{ d.company.billingState === 'Managed' ? 'Stop limits' : 'Enforce plans' }}</button>
+            <button class="td-btn td-sm" type="button" (click)="openBilling()">{{ d.company.billingState === 'Managed' ? 'Stop limits' : 'Enforce plans' }}</button>
           }
         </header>
         <p class="td-big">{{ d.company.billingState }}</p>
@@ -114,182 +83,263 @@
         </p>
       </article>
 
-      <article class="td-card">
+      <article class="td-kpi">
         <header>
-          <h2>Partner</h2>
-          @if (canEdit()) { <button class="td-btn" type="button" (click)="openPartner()">Change</button> }
+          <h2><span class="material-icons" aria-hidden="true">handshake</span> Partner</h2>
+          @if (canEdit()) { <button class="td-btn td-sm" type="button" (click)="openPartner()">Change</button> }
         </header>
-        <p class="td-big">{{ d.company.partnerName }} <span class="td-code">{{ d.company.partnerCode }}</span></p>
-        @if (d.partnerHistory.length) {
-          <ul class="td-hist">
-            @for (h of d.partnerHistory; track $index) {
-              <li><strong>{{ h.oldPartnerName || '—' }} → {{ h.newPartnerName }}</strong>
-                <span>{{ date(h.changedAt) }} · {{ h.changedByName || 'Sign-up link' }} · {{ h.reason }}</span></li>
-            }
-          </ul>
-        } @else { <p class="td-muted">Never changed.</p> }
+        <p class="td-big td-ellipsis" [title]="d.company.partnerName">{{ d.company.partnerName }}</p>
+        <p class="td-muted">{{ d.company.partnerCode }} · {{ d.partnerHistory.length ? 'changed ' + d.partnerHistory.length + (d.partnerHistory.length === 1 ? ' time' : ' times') : 'never changed' }}</p>
       </article>
 
-      <article class="td-card">
-        <header>
-          <h2>Status</h2>
-          @if (canSuspend()) {
-            <button class="td-btn" [class.td-danger]="d.company.status !== 'Suspended'" type="button" (click)="openStatus()">
-              {{ d.company.status === 'Suspended' ? 'Reactivate' : 'Suspend' }}</button>
-          }
-        </header>
-        <p class="td-big">{{ d.company.status }}</p>
-        @if (ops()?.statusHistory?.length) {
-          <ul class="td-hist">
-            @for (h of ops()!.statusHistory; track $index) {
-              <li><strong>{{ h.oldStatus }} → {{ h.newStatus }}</strong>
-                <span>{{ date(h.createdAt) }} · {{ h.byName || '—' }} · {{ h.reason }}</span></li>
-            }
-          </ul>
-        } @else { <p class="td-muted">Never suspended.</p> }
-      </article>
-
-      @if (deletion(); as del) {
-        <article class="td-card" id="td-delete">
-          <header>
-            <h2>Delete</h2>
-            @if (canDelete() && !del.blocked) {
-              <button class="td-btn td-danger" type="button" (click)="openDelete()">{{ del.status === 'DeleteFailed' ? 'Try again' : 'Delete tenant' }}</button>
-            }
-            @if (canDelete() && del.canRemove) {
-              <button class="td-btn td-danger" type="button" (click)="openRemove()">Remove tenant</button>
-            }
-            @if (canDelete() && canCallOff(del)) {
-              <button class="td-btn" type="button" (click)="openUndelete()">Call off</button>
-            }
-          </header>
-          @switch (del.status) {
-            @case ('Deleting') {
-              <p class="td-big">Deleting</p>
-              <p class="td-muted">{{ step(del.deleteStep) }} · asked {{ date(del.deleteRequestedAt) }} by {{ del.deleteRequestedByName || '—' }} · {{ del.deleteReason }}</p>
-            }
-            @case ('Deleted') {
-              <p class="td-big">Deleted</p>
-              @if (del.backups.length) {
-                <p class="td-muted">On {{ date(del.deletedAt) }}. The backup below is all that is left of its data.</p>
-              } @else {
-                <p class="td-muted">On {{ date(del.deletedAt) }} by {{ del.deleteRequestedByName || '—' }}: {{ del.deleteReason }}. Its database was not on its server, so nothing was backed up or dropped.</p>
-              }
-            }
-            @case ('DeleteFailed') {
-              <p class="td-error" role="status">The delete stopped at "{{ step(del.deleteStep) }}": {{ del.deleteError }}</p>
-            }
-            @default {
-              @if (del.blocked) { <p class="td-muted">{{ del.blocked }}</p> }
-              @else { <p class="td-muted">A backup is taken and checked first; only then is the database removed.</p> }
-            }
-          }
-          @if (del.backups.length) {
-            <ul class="td-hist">
-              @for (b of del.backups; track b.tenantBackupId) {
-                <li><strong>{{ b.filePath }}</strong>
-                  <span>{{ date(b.finishedAt) }}@if (b.sizeBytes) { · {{ size(b.sizeBytes) }} } · {{ b.verified ? 'checked' : 'not checked' }}@if (b.removedAt) { · removed {{ date(b.removedAt) }} }@if (b.removeNote) { · {{ b.removeNote }} }</span></li>
-              }
-            </ul>
-          }
-        </article>
-      }
-
-      @if (canInvoices()) {
-        <article class="td-card">
-          <header>
-            <h2>Payments</h2>
-            @if (canPay()) { <a class="td-btn" [routerLink]="['/platform/tenants', companyId(), 'payment']">Record payment</a> }
-          </header>
-          @if (invoices().length === 0) {
-            <p class="td-muted">No payment recorded yet.</p>
-          } @else {
-            <ul class="td-hist">
-              @for (i of invoices(); track i.invoiceId) {
-                <li><strong><a [routerLink]="['/platform/invoice', i.invoiceId]">{{ i.invoiceNo }}</a> · ₹{{ i.total }}</strong>
-                  <span>{{ date(i.paidOn) }} · {{ mode(i.mode) }}@if (i.reference) { · {{ i.reference }} }</span></li>
-              }
-            </ul>
-          }
-        </article>
-      }
-
-      @if (ops()?.upgradeRequests?.length) {
-        <article class="td-card">
-          <header><h2>Upgrade requests</h2><a class="td-btn" routerLink="/platform/upgrade-requests">All requests</a></header>
-          <ul class="td-hist">
-            @for (r of ops()!.upgradeRequests; track r.upgradeRequestId) {
-              <li><strong>{{ wanted(r) }} · {{ r.status }}</strong>
-                <span>{{ date(r.requestedAt) }}@if (r.requestedByName) { · {{ r.requestedByName }} }@if (r.note) { · {{ r.note }} }@if (r.closeNote) { · {{ r.closeNote }} }</span>
-                @if (r.status === 'Open' && canPay()) {
-                  <a class="td-link" [routerLink]="['/platform/tenants', companyId(), 'payment']" [queryParams]="{ request: r.upgradeRequestId }">Record its payment</a>
-                }</li>
-            }
-          </ul>
-        </article>
-      }
-
-      @if (d.invites.length) {
-        <article class="td-card">
-          <header>
-            <h2>Owner invitation</h2>
-            @if (canInvite() && inviteWaiting()) {
-              <button class="td-btn" type="button" (click)="resendInvite()" [disabled]="saving()">Send again</button>
-            }
-          </header>
-          <ul class="td-hist">
-            @for (i of d.invites; track i.inviteId) {
-              <li><strong>{{ i.email }} · {{ i.inviteState }}</strong>
-                <span>sent {{ date(i.createdAt) }} · valid until {{ i.expiresAt.slice(0, 16).replace('T', ' ') }}</span></li>
-            }
-          </ul>
-        </article>
-      }
-
-      @if (d.flags.length) {
-        <article class="td-card">
-          <header><h2>Feature flags</h2></header>
-          <ul class="td-hist">
-            @for (f of d.flags; track f.flagKey) {
-              <li><strong>{{ f.name }}: {{ f.isOn ? 'On' : 'Off' }}</strong><span>{{ f.flagKey }} · default {{ f.defaultOn ? 'on' : 'off' }}</span></li>
-            }
-          </ul>
-        </article>
-      }
-
-      <article class="td-card td-wide">
-        <app-tenant-database [companyId]="d.company.companyId" [companyCode]="d.company.companyCode" [provisionStatus]="d.company.provisionStatus" [closed]="gone()" (saved)="load()" />
-      </article>
-
-      <article class="td-card td-wide">
-        <app-tenant-usage [companyId]="d.company.companyId" />
-      </article>
-
-      <article class="td-card td-wide">
-        <app-tenant-backups [companyId]="d.company.companyId" [closed]="gone()" />
-      </article>
-
-      <article class="td-card td-wide">
-        <app-tenant-support-access [companyId]="d.company.companyId" />
-      </article>
-
-      <article class="td-card td-wide">
-        <header><h2>Timeline</h2></header>
-        @if (d.timeline.length === 0) {
-          <p class="td-muted">No change yet.</p>
-        } @else {
-          <ol class="td-time">
-            @for (t of d.timeline; track $index) {
-              <li>
-                <time>{{ t.at.slice(0, 16).replace('T', ' ') }}</time>
-                <div><strong>{{ timelineText(t) }}</strong>
-                  <span>{{ t.byName }}@if (t.reason) { · {{ t.reason }} }</span></div>
-              </li>
-            }
-          </ol>
-        }
+      <article class="td-kpi">
+        <header><h2><span class="material-icons" aria-hidden="true">widgets</span> Applications</h2></header>
+        <p class="td-big">{{ open().length }}</p>
+        <p class="td-muted">{{ open().length === 1 ? 'application' : 'applications' }} with a plan@if (closed().length) { · {{ closed().length }} taken away }</p>
       </article>
     </div>
+
+    <div class="td-layout">
+      <div class="td-col">
+        <article class="td-card">
+          <header>
+            <h2>Applications and plans</h2>
+            @if (canChange() && addable().length) {
+              <button class="td-btn" type="button" (click)="openPlan(null, addable()[0].moduleId)">
+                <span class="material-icons" aria-hidden="true">add</span> Add application
+              </button>
+            }
+          </header>
+          @if (open().length === 0) {
+            <p class="td-empty"><span class="material-icons" aria-hidden="true">widgets</span>No plan yet.</p>
+          } @else {
+            <ul class="td-subs">
+              @for (s of open(); track s.subscriptionId) {
+                <li>
+                  <div class="td-sub-main">
+                    <strong>{{ s.moduleName }}</strong>
+                    <span>{{ s.planName }} · {{ s.includedUsers }} {{ s.includedUsers === 1 ? 'user' : 'users' }} included
+                      @if (s.billingCycle) { · {{ cycleLabel(s.billingCycle) }} }</span>
+                  </div>
+                  <span class="td-state" [attr.data-state]="s.state">{{ label(s) }}</span>
+                  <div class="td-sub-end">
+                    @if (ends(s); as e) {
+                      <span>until {{ e }}</span>
+                      <small [class.td-soon]="(left(s) ?? 99) <= 7">{{ left(s) }} {{ left(s) === 1 ? 'day' : 'days' }} left</small>
+                    } @else { <span class="td-muted">no end date</span> }
+                  </div>
+                  @if (canChange() || canExtendSub(s)) {
+                    <div class="td-sub-actions">
+                      @if (canExtendSub(s)) { <button class="td-btn td-sm" type="button" (click)="openExtend(s)">Extend</button> }
+                      @if (canChange()) {
+                        <button class="td-btn td-sm" type="button" (click)="openPlan(s)">Change</button>
+                        <button class="td-btn td-sm td-danger" type="button" (click)="openCancel(s)">Take away</button>
+                      }
+                    </div>
+                  }
+                </li>
+              }
+            </ul>
+          }
+          @if (closed().length) {
+            <p class="td-muted td-small">Taken away: @for (s of closed(); track s.subscriptionId) { {{ s.moduleName }} ({{ s.planName }}){{ $last ? '' : ', ' }} }</p>
+          }
+        </article>
+
+        <article class="td-card">
+          <app-tenant-database [companyId]="d.company.companyId" [companyCode]="d.company.companyCode" [provisionStatus]="d.company.provisionStatus" [closed]="gone()" (saved)="load()" />
+        </article>
+
+        <article class="td-card">
+          <app-tenant-usage [companyId]="d.company.companyId" />
+        </article>
+
+        <article class="td-card">
+          <app-tenant-backups [companyId]="d.company.companyId" [closed]="gone()" />
+        </article>
+
+        <article class="td-card">
+          <app-tenant-support-access [companyId]="d.company.companyId" />
+        </article>
+
+        <article class="td-card">
+          <header><h2>Timeline</h2></header>
+          @if (d.timeline.length === 0) {
+            <p class="td-empty"><span class="material-icons" aria-hidden="true">history</span>No change yet.</p>
+          } @else {
+            <ol class="td-time">
+              @for (t of d.timeline; track $index) {
+                <li>
+                  <time>{{ t.at.slice(0, 16).replace('T', ' ') }}</time>
+                  <div><strong>{{ timelineText(t) }}</strong>
+                    <span>{{ t.byName }}@if (t.reason) { · {{ t.reason }} }</span></div>
+                </li>
+              }
+            </ol>
+          }
+        </article>
+      </div>
+
+      <aside class="td-col" aria-label="More about the tenant">
+        @if (canInvoices()) {
+          <article class="td-card">
+            <header>
+              <h2>Payments</h2>
+              @if (canPay()) { <a class="td-btn td-sm" [routerLink]="['/platform/tenants', companyId(), 'payment']">Record payment</a> }
+            </header>
+            @if (invoices().length === 0) {
+              <p class="td-empty"><span class="material-icons" aria-hidden="true">payments</span>No payment recorded yet.</p>
+            } @else {
+              <ul class="td-hist">
+                @for (i of invoices(); track i.invoiceId) {
+                  <li><strong><a [routerLink]="['/platform/invoice', i.invoiceId]">{{ i.invoiceNo }}</a> · ₹{{ i.total }}</strong>
+                    <span>{{ date(i.paidOn) }} · {{ mode(i.mode) }}@if (i.reference) { · {{ i.reference }} }</span></li>
+                }
+              </ul>
+            }
+          </article>
+        }
+
+        @if (ops()?.upgradeRequests?.length) {
+          <article class="td-card">
+            <header><h2>Upgrade requests</h2><a class="td-btn td-sm" routerLink="/platform/upgrade-requests">All requests</a></header>
+            <ul class="td-hist">
+              @for (r of ops()!.upgradeRequests; track r.upgradeRequestId) {
+                <li><strong>{{ wanted(r) }} · {{ r.status }}</strong>
+                  <span>{{ date(r.requestedAt) }}@if (r.requestedByName) { · {{ r.requestedByName }} }@if (r.note) { · {{ r.note }} }@if (r.closeNote) { · {{ r.closeNote }} }</span>
+                  @if (r.status === 'Open' && canPay()) {
+                    <a class="td-link" [routerLink]="['/platform/tenants', companyId(), 'payment']" [queryParams]="{ request: r.upgradeRequestId }">Record its payment</a>
+                  }</li>
+              }
+            </ul>
+          </article>
+        }
+
+        @if (d.invites.length) {
+          <article class="td-card">
+            <header>
+              <h2>Owner invitation</h2>
+              @if (canInvite() && inviteWaiting()) {
+                <button class="td-btn td-sm" type="button" (click)="resendInvite()" [disabled]="saving()">Send again</button>
+              }
+            </header>
+            <ul class="td-hist">
+              @for (i of d.invites; track i.inviteId) {
+                <li><strong>{{ i.email }} · {{ i.inviteState }}</strong>
+                  <span>sent {{ date(i.createdAt) }} · valid until {{ i.expiresAt.slice(0, 16).replace('T', ' ') }}</span></li>
+              }
+            </ul>
+          </article>
+        }
+
+        @if (d.flags.length) {
+          <article class="td-card">
+            <header><h2>Feature flags</h2></header>
+            <ul class="td-flags">
+              @for (f of d.flags; track f.flagKey) {
+                <li><div><strong>{{ f.name }}</strong><span>{{ f.flagKey }} · default {{ f.defaultOn ? 'on' : 'off' }}</span></div>
+                  <span class="td-pill" [attr.data-tone]="f.isOn ? 'ok' : 'plain'">{{ f.isOn ? 'On' : 'Off' }}</span></li>
+              }
+            </ul>
+          </article>
+        }
+
+        <article class="td-card">
+          <header><h2>Partner history</h2></header>
+          @if (d.partnerHistory.length) {
+            <ul class="td-hist">
+              @for (h of d.partnerHistory; track $index) {
+                <li><strong>{{ h.oldPartnerName || '—' }} → {{ h.newPartnerName }}</strong>
+                  <span>{{ date(h.changedAt) }} · {{ h.changedByName || 'Sign-up link' }} · {{ h.reason }}</span></li>
+              }
+            </ul>
+          } @else { <p class="td-muted">Never changed.</p> }
+        </article>
+
+        <article class="td-card">
+          <header><h2>Status history</h2></header>
+          @if (ops()?.statusHistory?.length) {
+            <ul class="td-hist">
+              @for (h of ops()!.statusHistory; track $index) {
+                <li><strong>{{ h.oldStatus }} → {{ h.newStatus }}</strong>
+                  <span>{{ date(h.createdAt) }} · {{ h.byName || '—' }} · {{ h.reason }}</span></li>
+              }
+            </ul>
+          } @else { <p class="td-muted">Never suspended.</p> }
+        </article>
+      </aside>
+    </div>
+
+    @if (canSuspend() || deletion()) {
+      <section class="td-zone" aria-labelledby="td-zone-title">
+        <h2 id="td-zone-title"><span class="material-icons" aria-hidden="true">{{ gone() ? 'history' : 'warning' }}</span>{{ gone() ? 'Deletion' : 'Danger zone' }}</h2>
+
+        @if (canSuspend()) {
+          <div class="td-zone-row">
+            <div>
+              <h3>{{ d.company.status === 'Suspended' ? 'Reactivate the tenant' : 'Suspend the tenant' }}</h3>
+              <p class="td-muted">
+                @if (d.company.status === 'Suspended') { Its users can work again at once. }
+                @else { Nobody of this tenant can work until it is reactivated. Its data is kept. }
+              </p>
+            </div>
+            <button class="td-btn" [class.td-danger]="d.company.status !== 'Suspended'" type="button" (click)="openStatus()">
+              {{ d.company.status === 'Suspended' ? 'Reactivate' : 'Suspend' }}</button>
+          </div>
+        }
+
+        @if (deletion(); as del) {
+          <div class="td-zone-row" id="td-delete">
+            <div>
+              @switch (del.status) {
+                @case ('Deleting') {
+                  <h3>Deleting</h3>
+                  <p class="td-muted">{{ step(del.deleteStep) }} · asked {{ date(del.deleteRequestedAt) }} by {{ del.deleteRequestedByName || '—' }} · {{ del.deleteReason }}</p>
+                }
+                @case ('Deleted') {
+                  <h3>Deleted</h3>
+                  @if (del.backups.length) {
+                    <p class="td-muted">On {{ date(del.deletedAt) }}. The backup below is all that is left of its data.</p>
+                  } @else {
+                    <p class="td-muted">On {{ date(del.deletedAt) }} by {{ del.deleteRequestedByName || '—' }}: {{ del.deleteReason }}. Its database was not on its server, so nothing was backed up or dropped.</p>
+                  }
+                }
+                @case ('DeleteFailed') {
+                  <h3>Delete stopped</h3>
+                  <p class="td-error" role="status">The delete stopped at "{{ step(del.deleteStep) }}": {{ del.deleteError }}</p>
+                }
+                @default {
+                  <h3>Delete the tenant</h3>
+                  @if (del.blocked) { <p class="td-muted">{{ del.blocked }}</p> }
+                  @else { <p class="td-muted">A backup is taken and checked first; only then is the database removed.</p> }
+                }
+              }
+              @if (del.backups.length) {
+                <ul class="td-hist td-backups">
+                  @for (b of del.backups; track b.tenantBackupId) {
+                    <li><strong>{{ b.filePath }}</strong>
+                      <span>{{ date(b.finishedAt) }}@if (b.sizeBytes) { · {{ size(b.sizeBytes) }} } · {{ b.verified ? 'checked' : 'not checked' }}@if (b.removedAt) { · removed {{ date(b.removedAt) }} }@if (b.removeNote) { · {{ b.removeNote }} }</span></li>
+                  }
+                </ul>
+              }
+            </div>
+            @if (canDelete() && (!del.blocked || del.canRemove || canCallOff(del))) {
+              <div class="td-zone-actions">
+                @if (canDelete() && !del.blocked) {
+                  <button class="td-btn td-danger" type="button" (click)="openDelete()">{{ del.status === 'DeleteFailed' ? 'Try again' : 'Delete tenant' }}</button>
+                }
+                @if (canDelete() && del.canRemove) {
+                  <button class="td-btn td-danger" type="button" (click)="openRemove()">Remove tenant</button>
+                }
+                @if (canDelete() && canCallOff(del)) {
+                  <button class="td-btn" type="button" (click)="openUndelete()">Call off</button>
+                }
+              </div>
+            }
+          </div>
+        }
+      </section>
+    }
   }
 </section>
 
