@@ -422,6 +422,18 @@ export class PlatformConsoleApi {
   resolveAlert(alertId: number, note: string): Observable<ApiResult<number>> {
     return this.http.post<ApiResult<number>>(`${PLATFORM_API}/health/alerts/${alertId}/resolve`, { note });
   }
+
+  // ── Tenant health and usage (Phase 7, MainDB 52) ──
+
+  tenantHealth(filter: 'All' | 'AtRisk', search: string): Observable<ApiResult<TenantHealthRow[]>> {
+    let params = new HttpParams().set('filter', filter);
+    if (search.trim()) params = params.set('search', search.trim());
+    return this.http.get<ApiResult<TenantHealthRow[]>>(`${PLATFORM_API}/tenant-health`, { params });
+  }
+
+  tenantUsage(companyId: number): Observable<ApiResult<TenantUsageDetail>> {
+    return this.http.get<ApiResult<TenantUsageDetail>>(`${PLATFORM_API}/tenant-health/${companyId}`);
+  }
 }
 
 function filterParams(filter: DashboardFilter): HttpParams {
@@ -838,3 +850,28 @@ export interface PlatformAlert {
 }
 
 export interface AlertCount { unread: number; critical: number | null; }
+
+// ── Tenant health and usage (MainDB 52) ──────────────────────────────
+
+export type TenantRisk = 'NoActivity' | 'Falling';
+
+export interface TenantHealthRow {
+  companyId: number; companyName: string; companyCode: string | null; city: string | null; status: string | null;
+  billingState: string | null; createdAt: string | null; lastActivityAt: string | null; partnerName: string | null;
+  activeUsers7: number; sessions7: number; sessionsBefore7: number; newRecords30: number; dbSizeMb: number | null;
+  trialEndsOn: string | null; risk: TenantRisk | null;
+}
+
+export interface TenantUsageDay {
+  usageDate: string; activeUsers: number; sessions: number; requests: number;
+  newComplaints: number | null; newSalesOrders: number | null; newLeads: number | null; dbSizeMb: number | null;
+  /** False for today and a night not collected yet: the counts are not known. */
+  collected: boolean;
+}
+
+export interface TenantUsageUser { userId: number; fullName: string | null; sessions: number; requests: number; lastAt: string; }
+
+export interface TenantUsageDetail {
+  companyId: number; companyName: string; companyCode: string | null; lastActivityAt: string | null;
+  days: TenantUsageDay[]; users: TenantUsageUser[];
+}

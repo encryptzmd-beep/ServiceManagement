@@ -41,6 +41,8 @@ export const PLATFORM_NAV: NavItem[] = [
   admin('access', 'Module access', 'apps', 'Tenants', 'The applications a company has, and who may open each one.'),
   { key: '/platform/tenants', path: '/platform/tenants', label: 'Subscriptions', icon: 'card_membership', permission: 'tenants.view', group: 'Tenants',
     about: "Each tenant's plans, users and partner; create a tenant." },
+  { key: '/platform/tenant-health', path: '/platform/tenant-health', label: 'Tenant health', icon: 'health_and_safety', permission: 'tenants.view', group: 'Tenants',
+    about: 'Last activity and use of each tenant, and the tenants at risk of leaving.' },
 
   { key: '/platform/dashboard', path: '/platform/dashboard', label: 'Dashboard', icon: 'insights', permission: 'tenants.view', group: 'Billing',
     about: 'Trials ending, grace days, suspended and unassigned tenants, upgrade requests and the money received this month.' },

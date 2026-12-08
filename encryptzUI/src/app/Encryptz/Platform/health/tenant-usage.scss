@@ -1,0 +1,48 @@
+@use '../console' as c;
+
+// The usage card of a tenant (MainDB 52). One series: navy columns, recessive grid, the today column lighter.
+
+:host { display: block; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px;
+  h2 { margin: 0; font-size: 15px; font-weight: 600; } }
+
+.tu-link { border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: c.$navy; cursor: pointer; text-decoration: underline; }
+.tu-muted { margin: 0; font-size: 13.5px; color: c.$muted; }
+.tu-small { font-size: 12.5px; margin-top: 4px; }
+.tu-error { @include c.notice('red'); margin: 0; }
+.tu-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+.tu-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 0 0 14px;
+  > div { padding: 10px 12px; border: 1px solid c.$line; border-radius: 8px; min-width: 0; }
+  dt { font-size: 12.5px; color: c.$muted; }
+  dd { margin: 2px 0 0; font-size: 18px; font-weight: 600; overflow-wrap: anywhere; } }
+
+.tu-title { margin: 0 0 4px; font-size: 13px; font-weight: 600; color: c.$label; }
+.tu-chart { position: relative;
+  svg { display: block; width: 100%; height: auto; overflow: visible; border-radius: 4px;
+    &:focus-visible { outline: 2px solid c.$navy; outline-offset: 2px; } } }
+.tu-grid { stroke: c.$line; stroke-width: 1; stroke-dasharray: 2 3; }
+.tu-base { stroke: c.$field-line; stroke-width: 1; }
+.tu-axis { font-size: 10px; fill: c.$faint; font-variant-numeric: tabular-nums; }
+.tu-bar { fill: c.$navy; &.tu-today { fill: c.$navy-mid; } &.tu-on { fill: c.$navy-dark; } }
+.tu-hit { fill: transparent; cursor: default; }
+.tu-tip { position: absolute; top: 0; width: 22%; min-width: 150px; padding: 8px 10px; pointer-events: none;
+  display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; color: c.$ink;
+  background: #fff; border: 1px solid c.$line; border-radius: 8px; box-shadow: 0 4px 14px rgba(15, 40, 90, 0.12);
+  strong { font-size: 13px; } span { color: c.$muted; } }
+
+.tu-scroll { overflow-x: auto; }
+.tu-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums;
+  th { text-align: left; font-weight: 600; color: c.$label; padding: 6px 8px; border-bottom: 1px solid c.$line; white-space: nowrap; }
+  td { padding: 5px 8px; border-bottom: 1px solid c.$line; white-space: nowrap; } }
+
+.tu-sub { margin: 16px 0 6px; font-size: 13.5px; font-weight: 600; }
+.tu-users { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px;
+  li { display: flex; flex-direction: column; padding: 4px 0; min-width: 0; font-size: 13px; }
+  strong { overflow-wrap: anywhere; } span { color: c.$muted; font-size: 12.5px; } }
+
+@media (max-width: 900px) { .tu-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 520px) {
+  .tu-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tu-users { grid-template-columns: 1fr; }
+}

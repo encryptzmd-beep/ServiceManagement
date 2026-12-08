@@ -63,6 +63,12 @@ export const PLATFORM_ROUTES: Routes = [
         title: 'Subscriptions',
       },
       {
+        path: 'tenant-health',
+        loadComponent: () => import('./health/tenant-health').then(m => m.TenantHealthComponent),
+        canActivate: [platformPermissionGuard('tenants.view')],
+        title: 'Tenant health',
+      },
+      {
         path: 'tenants/new',
         loadComponent: () => import('./tenants/platform-tenant-new').then(m => m.PlatformTenantNewComponent),
         canActivate: [platformPermissionGuard('tenants.create')],

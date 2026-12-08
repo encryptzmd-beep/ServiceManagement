@@ -234,6 +234,7 @@ app.UseRateLimiter();          // 2️⃣.2 after CORS so a 429 still carries th
                                //       authentication so a policy can limit per logged-in user
 app.UseMiddleware<TenantResolutionMiddleware>();  // 2️⃣.5 Resolve tenant/ServiceDB from JWT claims
 app.UseMiddleware<EntitlementMiddleware>();       // 2️⃣.6 suspended company / users over the licenses → 423 (off unless enforced)
+app.UseMiddleware<CompanyActivityMiddleware>();    // 2️⃣.7 counts the requests of company users that got through, for tenant usage (MainDB 52)
 app.UseAuthorization();        // 3️⃣ Authorization
 
 app.MapControllers();

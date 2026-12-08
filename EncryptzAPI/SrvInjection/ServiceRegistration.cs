@@ -110,6 +110,15 @@ namespace EncryptzAPI.SrvInjection
             services.AddHostedService<ApiErrorWriter>();
             services.AddHostedService<PlatformMonitorWorker>();
 
+            // tenant activity, daily usage and health (SaaS Phase 7, MainDB 52)
+            services.AddSingleton<EncryptzBL.Common.Platform.CompanyActivityTracker>();
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.ITenantHealthService, EncryptzBL.Infrastructure.Platform.TenantHealthService>();
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.ITenantUsageStore, EncryptzBL.Infrastructure.Platform.TenantUsageStore>();
+            services.AddSingleton<EncryptzBL.Infrastructure.Platform.ICompanyUsageReader, EncryptzBL.Infrastructure.Platform.SqlCompanyUsageReader>();
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.TenantUsageCollector>();
+            services.AddHostedService<CompanyActivityWriter>();
+            services.AddHostedService<TenantUsageWorker>();
+
             // On shutdown a running set-up is cancelled and then cleans up: it asks the main
             // database, drops its half-built database (up to about two minutes) and records
             // the failure. The default of 30 seconds would cut that off and leave the database.

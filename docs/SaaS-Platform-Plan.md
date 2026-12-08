@@ -407,7 +407,12 @@ If any step fails: stop, set `Status = DeleteFailed`, leave the database in plac
   - `ApiErrorWriter` writes the queue (bounded at 5,000, drops when full) in batches as JSON; a database failure never reaches a request.
   - `PlatformMonitorWorker` every 5 minutes: `sp_PlatformAlerts_Scan` (error spike; failed builds, script runs with failures and failed deletes, each raised once; a retried build or delete closes its alert) and a connection to every active database server (`ServerDown`, cleared when it answers). Purges old rows twice a day.
   - Console: Platform › Errors and alerts (`/platform/health`) and the bell in the console header. Deviation: alerts go to `health.view` (a new, non-sensitive permission) rather than to `settings.manage` itself; the trend per hour/day is returned by the API but not drawn yet.
-- Next script numbers: MainDB 52, ProjectDB 55.
+- **Tenant health and usage: built.** MainDB 52 (re-runnable; run after 51): `Companies.LastActivityAt`, `CompanyUserActivity` (company, India day, user: first and last request, requests, sessions; kept 120 days), `TenantUsageDaily` (company, day: users, sessions, requests, new tickets, sales orders and leads, database size, the reason when the database could not be read).
+  - `CompanyActivityMiddleware` (after the entitlement gate, so refused requests are not counted) counts each `/api` request of a company user in memory (`CompanyActivityTracker`); `CompanyActivityWriter` writes them every minute as JSON and keeps them for the next minute when the database fails.
+  - `TenantUsageWorker` every 30 minutes after 01:30 India time collects the last 3 days not collected yet: reads each company database unpooled, 4 at a time, only its own `CompanyId` (tickets by UTC, sales orders and leads by India time, size from `sys.database_files`). Purges activity once a night.
+  - Console: Tenants › Tenant health (`/platform/tenant-health`, `tenants.view`; opens on At risk) and the Usage card on the tenant page (30-day sessions chart with keyboard and table view, the week's users).
+  - Deviations: "logins" are counted as **sessions** (work after 30 minutes of quiet), because there is no login history per company; at risk is "no activity for 14 days" or "a trial ends within 7 days and this week's sessions are half or less of the week before". The dashboard tiles were not changed: Tenant health is its own page.
+- Next script numbers: MainDB 53, ProjectDB 55.
 
 ---
 

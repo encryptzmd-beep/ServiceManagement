@@ -12,6 +12,7 @@ import { PlatformStepUpService } from '../platform-step-up';
 import { ToastService } from '../../Services/toast-service';
 import { indiaToday, isoDate } from '../plans/catalogue-helpers';
 import { addDays, backupSize, cycleEnd, daysLeft, deleteProblem, deleteStepLabel, endsOn, licensesProblem, sendWithCode, stateLabel, subscriptionProblem, usersLabel } from './tenant-helpers';
+import { TenantUsageComponent } from '../health/tenant-usage';
 
 type PlanForm = SetSubscription & { kind: 'plan'; title: string; isNew: boolean };
 type Panel =
@@ -34,7 +35,7 @@ type Panel =
 @Component({
   selector: 'app-platform-tenant',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, TenantUsageComponent],
   templateUrl: './platform-tenant.html',
   styleUrl: './platform-tenant.scss',
 })

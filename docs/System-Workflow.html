@@ -169,6 +169,7 @@
     <li><a href="#pc-maintenance">Platform console: maintenance and backups</a></li>
     <li><a href="#pc-ads">Platform console: ads</a></li>
     <li><a href="#pc-health">Platform console: errors and alerts</a></li>
+    <li><a href="#pc-tenant-health">Platform console: tenant health and usage</a></li>
     <li><a href="#pc-docs">Platform console: documentation</a></li>
     <li><a href="#pc-keys">Platform: server keys and passwords</a></li>
     <li><a href="#rules">Rules every feature follows</a></li>
@@ -1505,6 +1506,7 @@
     <tr><td>Database servers</td><td>dbservers.manage</td><td>SQL Servers on which company databases are created; one is the default for new companies. "Connected. This login can create databases" when the test passes.</td></tr>
     <tr><td>Settings</td><td>settings.manage</td><td>Public URL, mail server (SMTP; for Gmail an app password, stored encrypted and never shown again), companies a user may create, welcome and referral credits, lookup source database (leave empty).</td></tr>
     <tr><td>Errors and alerts</td><td>health.view</td><td>Alerts that need attention (the bell at the top of the console counts the new ones), and the requests that failed or were slow. See "Errors and alerts".</td></tr>
+    <tr><td>Tenant health</td><td>tenants.view</td><td>Last activity and use of every tenant, the tenants at risk, and on a tenant's page its last 30 days. See "Tenant health and usage".</td></tr>
     <tr><td>Platform users</td><td>platformusers.manage</td><td>Staff of the console and their permissions; old Platform Admin administrators were copied in with the same e-mail and password.</td></tr>
     <tr><td>Audit log</td><td>audit.view</td><td>Everything done in the console.</td></tr>
     <tr><td>Documentation</td><td>any platform user</td><td>This document and the database schema.</td></tr>
@@ -1855,8 +1857,29 @@
   </ul></div>
 </section>
 
+<section id="pc-tenant-health" data-app="Platform console">
+  <h2>84. Platform console: tenant health and usage</h2>
+  <p class="where">Platform console › Tenants › Tenant health (<code>/platform/tenant-health</code>), and the Usage card on a tenant's page; permission tenants.view</p>
+  <p>Shows who is using the platform and who has stopped, so sales and support can call a tenant before it leaves. Nothing changes for the tenant: its users are only counted, and its database is only read at night.</p>
+  <ol class="steps">
+    <li>Every request of a signed-in company user is counted. Work after <strong>half an hour or more of quiet</strong> counts as a new <strong>session</strong> (there is no separate login history per company). The counts are saved every minute; requests refused because the company is suspended are not counted.</li>
+    <li>Each night after <strong>01:30</strong> (India time) the platform collects the day before for every company: users, sessions and requests, and from the company database the new tickets, sales orders and CRM leads of that day and the database size. A night that was missed is caught up for up to 3 days. A database that cannot be read is saved with the reason and no counts.</li>
+    <li><strong>Tenant health</strong> opens on <strong>At risk</strong>: tenants where nobody worked for <strong>14 days</strong> (red), and tenants whose <strong>trial ends within 7 days</strong> while their sessions this week are <strong>half or less</strong> of the week before (amber). A suspended tenant is never at risk. <strong>All tenants</strong> lists everyone; search by name, code or city.</li>
+    <li>Each row shows the last activity (today, yesterday, 5 days ago, never), users and sessions this week with the change against the week before, new records in 30 days, the database size, the partner and the trial end. Click a row to open the tenant.</li>
+    <li>On the tenant's page the <strong>Usage</strong> card shows the last activity, the week's users and sessions, new records in 30 days, the database size, a chart of <strong>sessions per day</strong> for 30 days (point at a day, or use the arrow keys, for its numbers; today's column is lighter and still growing), <strong>Show as table</strong> for the same days, and who worked this week.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Sign in as a company user and open a few pages: within a minute the tenant's Usage card shows today with 1 session and the user under "Who worked this week"; Last activity says today.</li>
+    <li>Wait 30 minutes, open a page again: today shows 2 sessions.</li>
+    <li>The next morning (after 01:30) yesterday shows its new tickets, sales orders and leads, and the database size; a tenant whose database is down shows "—" for that day and is tried no more.</li>
+    <li>A tenant nobody used for 14 days is in At risk as "No activity for 14 days"; suspend it: it leaves the list.</li>
+    <li>A platform user without tenants.view has no Tenant health in the sidebar.</li>
+    <li>On a 390px phone the tiles show two per row, the chart fits the width and the table scrolls sideways.</li>
+  </ul></div>
+</section>
+
 <section id="pc-docs" data-app="Platform console">
-  <h2>84. Platform console: documentation</h2>
+  <h2>85. Platform console: documentation</h2>
   <p class="where">Platform console › Documentation (<code>/platform/docs</code>), for every platform user</p>
   <ul>
     <li><strong>System workflow</strong> (this document): tabs at the top list the topics of one application (All, General, Operations, Sales, Supply Chain, CRM, Job Consultancy, Job Portal, Wallet, Platform console; the number is how many topics match).</li>
@@ -1872,7 +1895,7 @@
 </section>
 
 <section id="pc-keys" data-app="Platform console">
-  <h2>85. Platform: server keys and passwords</h2>
+  <h2>86. Platform: server keys and passwords</h2>
   <p class="where">On the API server, by the person who deploys it. Not a screen.</p>
   <p>The API needs a few secret values: the database connections, the key that signs company and customer logins (<strong>Jwt:Key</strong>), the key of the platform console logins (<strong>PlatformJwt:Key</strong>) and the key that encrypts the stored database and mail passwords (<strong>Tenant:SecretKey</strong>). They are <strong>never kept in git</strong>. The file <code>EncryptzAPI/appsettings.Example.json</code> lists every setting and what it is for.</p>
   <ol class="steps">
@@ -1894,7 +1917,7 @@
 <!-- ═══════════════════════════════ GENERAL ═══════════════════════════════ -->
 
 <section id="rules" data-app="General">
-  <h2>86. Rules every feature follows</h2>
+  <h2>87. Rules every feature follows</h2>
   <ul>
     <li><strong>Tenancy</strong>: every business row carries CompanyId (and ProjectId / LocationId in the company database). Every query filters on them; a user never sees another company's data.</li>
     <li><strong>Branches</strong>: data entered in a branch belongs to that branch; access to branches is per member.</li>
@@ -1907,7 +1930,7 @@
 </section>
 
 <section id="changelog" data-app="General">
-  <h2>87. Change log</h2>
+  <h2>88. Change log</h2>
   <table>
     <tr><th>Date</th><th>Change</th></tr>
     <tr><td>2026-12-05</td><td>First version: every module, the platform console (with the old Platform Admin moved into it) and the rules.</td></tr>
@@ -1948,6 +1971,7 @@
     <tr><td>2026-12-08</td><td>Platform console, Databases › Company scripts: company database changes are imported or written in the console, tested on a test database, published, and run on chosen companies or on every company without them (four at a time, stop after the first failure, results per company). Each company database keeps a schema history; new company databases get every published script. Needs main script 49 and company script 54.</td></tr>
     <tr><td>2026-12-08</td><td>Platform console, Notices: Broadcasts (messages in the bell and as banners on the company pages), read-only Maintenance for every tenant or chosen ones (reading works, saving is paused, nobody is signed out), the backup folder and how long backups are kept, and Ads for free plans with ads (off until the ads address is set). Subscriptions › a tenant: Delete (a checked backup first, then the database is removed; a failure keeps the database). Needs main script 50.</td></tr>
     <tr><td>2026-12-08</td><td>Platform console, Errors and alerts: every server error and every request slower than 3 seconds is recorded with the tenant and a reference the user sees; alerts for many errors, failed database builds, script runs and deletes, and database servers that do not answer, with a bell at the top of the console. New permission health.view. Needs main script 51.</td></tr>
+    <tr><td>2026-12-08</td><td>Platform console, Tenant health: the last activity and use of every tenant (sessions, users, new records, database size), the tenants at risk (no activity for 14 days, or use falling while the trial ends), and a Usage card with the last 30 days on each tenant's page. Needs main script 52.</td></tr>
   </table>
 </section>
 
