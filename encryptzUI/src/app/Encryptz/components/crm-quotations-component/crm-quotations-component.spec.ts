@@ -57,6 +57,11 @@ describe('CrmQuotationsComponent', () => {
     expect(el.querySelector('.crm-stab.on')!.textContent).toContain('Accepted');
   });
 
+  it('has no Superseded tab (older revisions are not listed)', () => {
+    const tabs = Array.from(el.querySelectorAll('.crm-stab')).map(t => t.textContent!);
+    expect(tabs.some(t => t.includes('Superseded'))).toBe(false);
+  });
+
   it('row links to the quotation', () => {
     const a = el.querySelector('tbody a') as HTMLAnchorElement;
     expect(a.getAttribute('href')).toBe('/crm/quotations/1');
