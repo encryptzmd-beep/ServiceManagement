@@ -37,7 +37,8 @@ let nextId = 0;
         </button>
       }
       @if (open()) {
-        <ul class="tp-list" role="listbox" [id]="listId">
+        <ul class="tp-list" role="listbox" [id]="listId" [style.top.px]="pos().top" [style.bottom.px]="pos().bottom" [style.left.px]="pos().left" [style.width.px]="pos().width"
+            [style.max-height.px]="pos().maxHeight">
           @if (loading() && !items().length) { <li class="tp-note">Searching…</li> }
           @for (o of items(); track o.companyId; let i = $index) {
             <li role="option" [id]="listId + '-' + i" [attr.aria-selected]="i === active()" [class.tp-active]="i === active()"
@@ -63,7 +64,8 @@ let nextId = 0;
     .tp-clear { position: absolute; right: 4px; display: flex; padding: 4px; border: 0; background: none; color: #6b7a8c; cursor: pointer; border-radius: 4px;
       .material-icons { font-size: 18px; } }
     .tp-clear:hover { background: #eef3f8; color: #1b4a7a; }
-    .tp-list { position: absolute; z-index: 50; top: calc(100% + 4px); left: 0; right: 0; max-height: 300px; overflow-y: auto; margin: 0; padding: 4px 0;
+    /* fixed, so a card or table that hides its overflow never cuts the list */
+    .tp-list { position: fixed; z-index: 1000; overflow-y: auto; margin: 0; padding: 4px 0;
       list-style: none; background: #fff; border: 1px solid #d5dde6; border-radius: 6px; box-shadow: 0 6px 16px rgba(15, 45, 74, .12); }
     .tp-list li { display: flex; flex-direction: column; gap: 1px; padding: 7px 12px; cursor: pointer; font-size: 13.5px; color: #1f2d3d; }
     .tp-list li span { font-size: 12px; color: #6b7a8c; overflow-wrap: anywhere; }
@@ -98,22 +100,52 @@ export class TenantPickerComponent {
   readonly loading = signal(false);
   readonly items = signal<TenantPick[]>([]);
   readonly active = signal(-1);
+  /** Where the list is drawn (fixed, under the box; above it when there is no room below). */
+  readonly pos = signal<{ top: number | null; bottom: number | null; left: number; width: number; maxHeight: number }>({ top: 0, bottom: null, left: 0, width: 0, maxHeight: 300 });
+  private readonly place = () => this.measure();
   private timer: ReturnType<typeof setTimeout> | null = null;
   private blurTimer: ReturnType<typeof setTimeout> | null = null;
   private ask = 0;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => { this.stop(); if (this.blurTimer) clearTimeout(this.blurTimer); });
+    inject(DestroyRef).onDestroy(() => { this.stop(); if (this.blurTimer) clearTimeout(this.blurTimer); this.unlisten(); });
+  }
+
+  private measure(): void {
+    const box = this.host.nativeElement.querySelector('input') as HTMLInputElement | null;
+    if (!box) return;
+    const r = box.getBoundingClientRect();
+    const below = window.innerHeight - r.bottom - 12;
+    const above = r.top - 12;
+    const up = below < 160 && above > below;
+    const maxHeight = Math.max(120, Math.min(300, up ? above : below));
+    this.pos.set({ top: up ? null : r.bottom + 4, bottom: up ? window.innerHeight - r.top + 4 : null, left: r.left, width: r.width, maxHeight });
+  }
+
+  private listen(): void {
+    window.addEventListener('scroll', this.place, true);
+    window.addEventListener('resize', this.place);
+  }
+
+  private unlisten(): void {
+    window.removeEventListener('scroll', this.place, true);
+    window.removeEventListener('resize', this.place);
+  }
+
+  private show(): void {
+    if (!this.open()) this.listen();
+    this.measure();
+    this.open.set(true);
   }
 
   opened(): void {
-    this.open.set(true);
+    this.show();
     this.search(this.typedText() ?? '', 0);
   }
 
   typed(value: string): void {
     this.typedText.set(value);
-    this.open.set(true);
+    this.show();
     this.search(value, this.options() ? 0 : 250);
   }
 
@@ -171,6 +203,7 @@ export class TenantPickerComponent {
     this.stop();
     this.ask++;
     this.loading.set(false);
+    if (this.open()) this.unlisten();
     this.open.set(false);
     this.active.set(-1);
     // typing without choosing goes back to the tenant chosen before
