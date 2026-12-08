@@ -6,6 +6,7 @@ namespace EncryptzAPI.Middleware
     /// <summary>
     /// Counts each request of a signed-in company user (company and user known from the token) for
     /// tenant usage (MainDB 52). Only a counter in memory: CompanyActivityWriter writes it every minute.
+    /// Support sessions are not counted.
     /// </summary>
     public sealed class CompanyActivityMiddleware
     {
@@ -22,7 +23,9 @@ namespace EncryptzAPI.Middleware
         {
             try
             {
-                if (!HttpMethods.IsOptions(context.Request.Method) && context.Request.Path.StartsWithSegments("/api"))
+                // a support session (MainDB 55) is Encryptz at work, not the company: never counted
+                if (!HttpMethods.IsOptions(context.Request.Method) && context.Request.Path.StartsWithSegments("/api")
+                    && !SupportSession.IsSupport(context.User))
                 {
                     var tenant = context.RequestServices.GetService<TenantContext>();
                     if (tenant is { CompanyId: > 0, MainUserId: > 0 })

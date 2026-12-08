@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiResult, PLATFORM_API } from './platform-session';
-import type { SupportTicketDetail } from '../Services/company-support-service';
+import type { SupportAccessView, SupportTicketDetail } from '../Services/company-support-service';
 
 export interface PlatformUser {
   platformUserId: number;
@@ -497,6 +497,17 @@ export class PlatformConsoleApi {
 
   supportUpdate(ticketId: number, body: { status: string; priority: string; assignedTo: number | null }): Observable<ApiResult<number>> {
     return this.http.post<ApiResult<number>>(`${PLATFORM_API}/support/${ticketId}`, body);
+  }
+
+  // ── Support access (Phase 7, MainDB 55) ──
+
+  supportAccess(companyId: number): Observable<ApiResult<SupportAccessView>> {
+    return this.http.get<ApiResult<SupportAccessView>>(`${PLATFORM_API}/support-access/${companyId}`);
+  }
+
+  /** A one-time code for a support tab (tenants.support and the e-mailed code). */
+  openSupportAccess(companyId: number): Observable<ApiResult<string>> {
+    return this.http.post<ApiResult<string>>(`${PLATFORM_API}/support-access/${companyId}/open`, {});
   }
 
   supportFile(fileId: number): Observable<Blob> {

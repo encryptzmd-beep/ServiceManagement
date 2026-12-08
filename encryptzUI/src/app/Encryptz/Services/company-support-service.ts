@@ -72,3 +72,36 @@ export class CompanySupportApi {
   close(id: number): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.base}/${id}/close`, {}); }
   file(fileId: number): Observable<Blob> { return this.http.get(`${this.base}/files/${fileId}`, { responseType: 'blob' }); }
 }
+
+// ── Support access (MainDB 55) ──
+
+export interface SupportAccessGrant {
+  grantId: number; mode: 'ReadOnly' | 'Full'; hours: number; ticketId: number | null; ticketNo: string | null; note: string | null;
+  createdAt: string; endsAt: string; endedAt: string | null; endReason: 'Ended' | 'Replaced' | null;
+  grantedByName: string | null; endedByName: string | null; openCount: number; lastOpenedAt: string | null; lastOpenedByName: string | null;
+  isActive: boolean;
+}
+
+export interface SupportAccessLogRow { logId: number; grantId: number; at: string; method: string; path: string; statusCode: number; platformUserName: string | null; }
+
+/** The access of a company: the current one, and for its administrators (canManage) the history and the log. */
+export interface SupportAccessView { current: SupportAccessGrant | null; canManage: boolean; grants: SupportAccessGrant[]; log: SupportAccessLogRow[]; }
+
+/** "read-only" or "full". */
+export function supportModeText(mode: string): string { return mode === 'Full' ? 'full' : 'read-only'; }
+
+@Injectable({ providedIn: 'root' })
+export class CompanySupportAccessApi {
+  private http = inject(HttpClient);
+  private base = `${environment.apiUrl}/api/company/support-access`;
+
+  get(): Observable<ApiResponse<SupportAccessView>> { return this.http.get<ApiResponse<SupportAccessView>>(this.base); }
+  grant(body: { mode: string; hours: number; ticketId?: number | null; note?: string }): Observable<ApiResponse<number>> {
+    return this.http.post<ApiResponse<number>>(this.base, body);
+  }
+  end(): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.base}/end`, {}); }
+  /** The one-time code of a support tab, from the address the console opened. */
+  startSession(code: string): Observable<ApiResponse<any>> {
+    return this.http.post<ApiResponse<any>>(`${environment.apiUrl}/api/auth/support-session`, { code });
+  }
+}

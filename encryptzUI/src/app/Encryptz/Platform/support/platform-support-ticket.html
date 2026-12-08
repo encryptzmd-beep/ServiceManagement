@@ -92,6 +92,9 @@
           }
           <button type="button" class="nt-btn nt-primary" (click)="save()" [disabled]="busy()">Save</button>
         </div>
+        @if (session.has('tenants.view')) {
+          <div class="su-access"><app-tenant-support-access [companyId]="t.companyId" [compact]="true" /></div>
+        }
         <dl class="nt-facts" style="margin-top: 12px">
           <dt>Raised</dt><dd>{{ t.createdAt | date: 'd MMM y, h:mm a' }}</dd>
           <dt>Updated</dt><dd>{{ t.updatedAt | date: 'd MMM y, h:mm a' }}</dd>

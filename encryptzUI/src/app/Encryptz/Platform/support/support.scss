@@ -22,4 +22,6 @@
   button { border: 0; background: none; cursor: pointer; font-size: 15px; line-height: 1; color: c.$muted; } }
 .su-back { display: inline-flex; align-items: center; gap: 2px; margin-bottom: 8px; color: c.$navy; font-weight: 600; font-size: 13.5px; text-decoration: none; }
 
+.su-access { margin-top: 14px; padding-top: 12px; border-top: 1px solid c.$line; }
+
 @media (max-width: 900px) { .su-grid { grid-template-columns: 1fr; } }

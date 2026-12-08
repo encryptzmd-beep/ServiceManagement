@@ -130,7 +130,7 @@ export class AuthService {
     // each tab keeps its own module and branch; only the end of the login reaches the other tabs
     const onStorage = (event: StorageEvent) => {
       // a tab without a session (the login page) has nothing to end; a customer page uses other keys
-      if (!this.isLoggedIn() || this.currentPath().startsWith('/customer')) return;
+      if (!this.isLoggedIn() || this.currentPath().startsWith('/customer') || tabSession.isSupport()) return;
       const loggedOut = event.key === null || (event.key === 'encryptz_token' && !event.newValue);
       const otherUser = event.key === 'encryptz_user' && !!event.newValue
         && tabSession.userIdOf(event.newValue) !== tabSession.userIdOf(tabSession.getItem('encryptz_user'));
@@ -215,6 +215,13 @@ export class AuthService {
     return this.http.post(`${this.apiUrl}/menu-access/save-bulk`, { roleId, items });
   }
  logout(): void {
+    // a support tab ends there: it never signs anyone in, and the other tabs keep their session
+    if (tabSession.isSupport()) {
+      this.clearSession();
+      tabSession.endSupport();
+      this.router.navigate(['/support-session'], { queryParams: { ended: 1 } });
+      return;
+    }
     this.clearSession();
     this.router.navigate(['/login']);
   }

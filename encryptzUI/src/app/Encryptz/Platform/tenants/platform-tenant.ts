@@ -14,6 +14,7 @@ import { indiaToday, isoDate } from '../plans/catalogue-helpers';
 import { addDays, backupSize, cycleEnd, daysLeft, deleteProblem, deleteStepLabel, endsOn, licensesProblem, sendWithCode, stateLabel, subscriptionProblem, usersLabel } from './tenant-helpers';
 import { TenantUsageComponent } from '../health/tenant-usage';
 import { TenantBackupsComponent } from './tenant-backups';
+import { TenantSupportAccessComponent } from './tenant-support-access';
 
 type PlanForm = SetSubscription & { kind: 'plan'; title: string; isNew: boolean };
 type Panel =
@@ -36,7 +37,7 @@ type Panel =
 @Component({
   selector: 'app-platform-tenant',
   standalone: true,
-  imports: [FormsModule, RouterLink, TenantUsageComponent, TenantBackupsComponent],
+  imports: [FormsModule, RouterLink, TenantUsageComponent, TenantBackupsComponent, TenantSupportAccessComponent],
   templateUrl: './platform-tenant.html',
   styleUrl: './platform-tenant.scss',
 })

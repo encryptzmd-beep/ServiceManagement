@@ -14,6 +14,21 @@
     @switch (view()) {
       @case ('list') {
         <p class="sp-lead">Ask the Encryptz team for help. We answer here and in your bell.</p>
+        @if (access(); as a) {
+          @if (a.current || a.canManage) {
+            <details class="sp-card sp-access" [open]="accessOpen() || !!a.current" (toggle)="accessOpen.set($any($event.target).open)">
+              <summary>
+                <span class="material-icons" aria-hidden="true">support_agent</span>
+                @if (a.current; as c) {
+                  <span><strong>Encryptz support can open your company</strong> ({{ modeText(c.mode) }}) until {{ c.endsAt | date: 'd MMM, h:mm a' }}</span>
+                } @else {
+                  <span>Support access: <strong>off</strong></span>
+                }
+              </summary>
+              <ng-container *ngTemplateOutlet="accessBody; context: { $implicit: a, ticketId: null }" />
+            </details>
+          }
+        }
         @if (loading()) { <p class="sp-muted">Loading...</p> }
         @else if (rows().length === 0) {
           <div class="sp-empty">
@@ -104,6 +119,13 @@
               }
             </ol>
 
+            @if (access()?.canManage && !access()?.current && canReply()) {
+              <details class="sp-access-ask">
+                <summary>Let Encryptz support look at our company</summary>
+                <ng-container *ngTemplateOutlet="accessBody; context: { $implicit: access(), ticketId: t.ticketId }" />
+              </details>
+            }
+
             @if (canReply()) {
               <form class="sp-reply" (ngSubmit)="sendReply()">
                 <label class="sp-field">Your reply
@@ -133,3 +155,50 @@
     }
   </main>
 </div>
+
+<ng-template #accessBody let-a let-ticketId="ticketId">
+  <div class="sp-access-body">
+    @if (accessMessage()) { <p class="sp-ok" role="status">{{ accessMessage() }}</p> }
+    @if (a.current; as c) {
+      <p>Given by {{ c.grantedByName }} on {{ c.createdAt | date: 'd MMM, h:mm a' }}@if (c.ticketNo) { for {{ c.ticketNo }} }.
+        @if (c.lastOpenedAt) { Last opened by {{ c.lastOpenedByName }} at {{ c.lastOpenedAt | date: 'd MMM, h:mm a' }}. } @else { Not opened yet. }</p>
+      @if (a.canManage) {
+        <div class="sp-actions"><button type="button" class="sp-btn sp-danger" (click)="endAccess()" [disabled]="accessBusy()">End access now</button></div>
+      }
+    } @else if (a.canManage) {
+      <p class="sp-muted">Encryptz support works in your company as you, with your rights, only until the time you choose. Read-only cannot save anything. Every step is listed below.</p>
+      <fieldset class="sp-choice">
+        <legend>Access</legend>
+        <label><input type="radio" name="mode{{ ticketId }}" value="ReadOnly" [(ngModel)]="accessMode" /> Read-only (look, cannot save)</label>
+        <label><input type="radio" name="mode{{ ticketId }}" value="Full" [(ngModel)]="accessMode" /> Full (can also change and save)</label>
+      </fieldset>
+      <label class="sp-field sp-hours">For
+        <select name="hours{{ ticketId }}" [(ngModel)]="accessHours">
+          @for (h of hourChoices; track h) { <option [ngValue]="h">{{ h }} {{ h === 1 ? 'hour' : 'hours' }}</option> }
+        </select>
+      </label>
+      <div class="sp-actions"><button type="button" class="sp-btn sp-primary" (click)="giveAccess(ticketId)" [disabled]="accessBusy()">Give access</button></div>
+    }
+    @if (a.canManage && a.grants.length) {
+      <details class="sp-history">
+        <summary>History and every step ({{ a.log.length }})</summary>
+        <ul class="sp-hist">
+          @for (g of a.grants; track g.grantId) {
+            <li>{{ g.createdAt | date: 'd MMM y, h:mm a' }}: {{ modeText(g.mode) }} for {{ g.hours }} h by {{ g.grantedByName }}@if (g.ticketNo) { ({{ g.ticketNo }}) }.
+              Opened {{ g.openCount }} times.@if (g.endedAt) { {{ g.endReason === 'Replaced' ? 'Replaced' : 'Ended by ' + g.endedByName }} at {{ g.endedAt | date: 'h:mm a' }}. }</li>
+          }
+        </ul>
+        @if (a.log.length) {
+          <div class="sp-scroll">
+            <table class="sp-log">
+              <tr><th>When</th><th>Who</th><th>What</th><th>Result</th></tr>
+              @for (l of a.log; track l.logId) {
+                <tr><td>{{ l.at | date: 'd MMM, h:mm:ss a' }}</td><td>{{ l.platformUserName }}</td><td><code>{{ l.method }} {{ l.path }}</code></td><td>{{ l.statusCode < 400 ? 'OK' : 'Refused (' + l.statusCode + ')' }}</td></tr>
+              }
+            </table>
+          </div>
+        }
+      </details>
+    }
+  </div>
+</ng-template>

@@ -67,6 +67,13 @@ export const routes: Routes = [
     canActivate: [authGuard, companySelectedGuard],
     data: { title: 'Subscription', tab: 'subscription' },
   },
+  // support access (MainDB 55): the tab the platform console opens with a one-time code; no guard (it signs the tab in)
+  {
+    path: 'support-session',
+    loadComponent: () => import('./Encryptz/components/support-session-component/support-session-component')
+      .then(m => m.SupportSessionComponent),
+    data: { title: 'Support session' },
+  },
   // Help: the company's requests to the Encryptz team (SaaS Phase 7, MainDB 54); ?ticket=<id> opens one
   {
     path: 'company/support',

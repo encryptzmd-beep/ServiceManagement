@@ -6,6 +6,10 @@ const TAB_KEYS = [
 ];
 const isTabKey = (key: string) => TAB_KEYS.includes(key);
 
+/** Marks a support tab (MainDB 55): its session lives in this tab only and never reaches the others. */
+const SUPPORT_FLAG = 'encryptz_support';
+const inSupportTab = () => sessionStorage.getItem(SUPPORT_FLAG) === '1';
+
 const userIdOf = (json: string | null): unknown => {
   try { return json ? JSON.parse(json)?.userId ?? null : null; } catch { return null; }
 };
@@ -18,6 +22,7 @@ const userIdOf = (json: string | null): unknown => {
 export const tabSession = {
   /** On start: a tab with no copy takes the shared session; a copy of a session that ended is dropped. */
   start(): void {
+    if (inSupportTab()) return;
     const shared = localStorage.getItem('encryptz_token');
     const own = sessionStorage.getItem('encryptz_token');
     const sameUser = userIdOf(localStorage.getItem('encryptz_user')) === userIdOf(sessionStorage.getItem('encryptz_user'));
@@ -34,17 +39,34 @@ export const tabSession = {
   },
 
   getItem(key: string): string | null {
-    return isTabKey(key) ? sessionStorage.getItem(key) : localStorage.getItem(key);
+    return isTabKey(key) || inSupportTab() ? sessionStorage.getItem(key) : localStorage.getItem(key);
   },
 
   setItem(key: string, value: string): void {
-    if (isTabKey(key)) sessionStorage.setItem(key, value);
-    localStorage.setItem(key, value);
+    if (isTabKey(key) || inSupportTab()) sessionStorage.setItem(key, value);
+    if (!inSupportTab()) localStorage.setItem(key, value);
   },
 
   removeItem(key: string): void {
-    if (isTabKey(key)) sessionStorage.removeItem(key);
-    localStorage.removeItem(key);
+    if (isTabKey(key) || inSupportTab()) sessionStorage.removeItem(key);
+    if (!inSupportTab()) localStorage.removeItem(key);
+  },
+
+  /** A support tab: Encryptz support working in a company that gave access; kept apart from the other tabs. */
+  isSupport(): boolean { return inSupportTab(); },
+
+  /** Makes this tab a support tab: whatever session it copied is dropped, nothing is written to the shared session. */
+  beginSupport(): void {
+    this.forgetTab();
+    sessionStorage.removeItem('temp_login');
+    sessionStorage.setItem(SUPPORT_FLAG, '1');
+  },
+
+  /** Ends the support tab: its session is gone; the shared session of the other tabs was never touched. */
+  endSupport(): void {
+    this.forgetTab();
+    sessionStorage.removeItem('temp_login');
+    sessionStorage.removeItem(SUPPORT_FLAG);
   },
 
   userIdOf,

@@ -173,6 +173,7 @@
     <li><a href="#pc-health">Platform console: errors and alerts</a></li>
     <li><a href="#pc-tenant-health">Platform console: tenant health and usage</a></li>
     <li><a href="#pc-support">Platform console: support tickets</a></li>
+    <li><a href="#pc-support-access">Platform console: support access (open a tenant)</a></li>
     <li><a href="#pc-docs">Platform console: documentation</a></li>
     <li><a href="#pc-keys">Platform: server keys and passwords</a></li>
     <li><a href="#rules">Rules every feature follows</a></li>
@@ -451,6 +452,14 @@
     <li>Only pictures are taken; a PDF or another file is refused, also when it is renamed to .png.</li>
     <li>Customers of the customer portal cannot raise requests here; only members of the company.</li>
   </ul>
+  <h3>Let Encryptz support look at your company (support access)</h3>
+  <p>When the team needs to see the problem on your screens, a <strong>company administrator</strong> can let Encryptz support open the company for a short time. Nobody at Encryptz can open your company without it.</p>
+  <ol class="steps">
+    <li>On the Help page open <strong>Support access</strong> (or, inside a request, <strong>Let Encryptz support look at our company</strong>). Choose <strong>Read-only</strong> (they can look but cannot save anything) or <strong>Full</strong> (they can also change and save), and for how long: <strong>1, 2, 4, 8 or 24 hours</strong>. Press <strong>Give access</strong>. Given from a request, the request says so and goes back to the team.</li>
+    <li>While the access is on, every member sees a dark strip at the top of the pages: "Encryptz support can open this company … until …". Support works <strong>as the administrator who gave the access</strong>, with that person's rights, in the company's applications only: never in their wallet, messages, job profile or password.</li>
+    <li>When a support person opens the company, the administrator gets a bell message. Every step they take is listed under <strong>History and every step</strong> (when, who, what, and whether it was refused) for 30 days.</li>
+    <li><strong>End access now</strong> stops it at once (an open support session stops at its next step). Giving access again replaces the old one. It also ends by itself at the time chosen.</li>
+  </ol>
   <div class="test"><h4>Test</h4><ul>
     <li>As a member, press ? and send a request with one PNG screenshot: it shows in the list as Open with its SUP- number, and in the platform console under Support tickets.</li>
     <li>A second member who is not an administrator does not see it; an administrator of the company does, with the name of who raised it.</li>
@@ -458,6 +467,9 @@
     <li>After the team replies, the bell shows the reply and opens the request; the request shows Waiting on you. An internal note of the team is never shown.</li>
     <li>Reply: the request is Open again. Mark as solved: it is Closed and the reply box is gone.</li>
     <li>On a 390px phone the list, the form and the conversation fit the width; the buttons are full width.</li>
+    <li>As an administrator, give read-only access for 1 hour: the strip shows for every member; a member who is not an administrator sees the strip but no Give access or End access buttons.</li>
+    <li>Give access from a request: the request shows "I gave Encryptz support read-only access…" and is Open for the team.</li>
+    <li>End access now: the strip goes away; a support tab that is open shows "Support session ended" at its next step.</li>
   </ul></div>
 </section>
 
@@ -1537,6 +1549,7 @@
     <tr><td>Errors and alerts</td><td>health.view</td><td>Alerts that need attention (the bell at the top of the console counts the new ones), and the requests that failed or were slow. See "Errors and alerts".</td></tr>
     <tr><td>Tenant health</td><td>tenants.view</td><td>Last activity and use of every tenant, the tenants at risk, and on a tenant's page its last 30 days. See "Tenant health and usage".</td></tr>
     <tr><td>Support tickets</td><td>support.tickets</td><td>The companies' Help requests: reply, internal notes, status, priority and who has each one. See "Support tickets".</td></tr>
+    <tr><td>Support access</td><td>tenants.view (see) / tenants.support (open)</td><td>Open a company that gave support access, in a new tab, working as its administrator; read-only access saves nothing. See "Support access".</td></tr>
     <tr><td>Platform users</td><td>platformusers.manage</td><td>Staff of the console and their permissions; old Platform Admin administrators were copied in with the same e-mail and password.</td></tr>
     <tr><td>Audit log</td><td>audit.view</td><td>Everything done in the console.</td></tr>
     <tr><td>Documentation</td><td>any platform user</td><td>This document and the database schema.</td></tr>
@@ -1956,8 +1969,31 @@
   </ul></div>
 </section>
 
+<section id="pc-support-access" data-app="Platform console">
+  <h2>88. Platform console: support access (open a tenant)</h2>
+  <p class="where">Platform console › a tenant's page › Support access card, and beside a support ticket; seeing it needs tenants.view, opening needs tenants.support and the e-mailed code</p>
+  <p>Lets the team see a company's problem on its own screens, only when an administrator of that company has given access from Help, and only until the time they chose.</p>
+  <ol class="steps">
+    <li>The card shows whether the company has given access now: <strong>Read-only</strong> or <strong>Full</strong>, until when, who gave it and from which ticket. Without access it says so; there is no way around it.</li>
+    <li>Press <strong>Open the company</strong> and type the e-mailed code. A <strong>new tab</strong> opens the company as the administrator who gave the access: choose the application and the branch as they would. The tab has a dark strip: "Support session: you work as … until …" and <strong>End session</strong>.</li>
+    <li>The support tab is kept apart: it does not sign you in or out anywhere else in the browser, and closing it ends nothing for the company. Its link works once, within 2 minutes.</li>
+    <li>In a <strong>read-only</strong> session every Save is refused with "This support session is read-only". Outside the applications only the company's settings pages open; the administrator's own wallet, messages, job profile, profile and password never open. Support sessions are not counted in Tenant health.</li>
+    <li>When the access ends (by the company, or its time runs out), the next step of the tab shows "Support session ended".</li>
+    <li>Every request is recorded: on the card under <strong>History and every request</strong>, on the company's Help page, and opening is in the platform audit log as <strong>tenant.support.open</strong>. The administrator who gave the access gets a bell message when it is opened.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>A tenant that gave no access: the card says so and there is no Open button.</li>
+    <li>Give read-only access as the company's administrator; Open the company with the code: a new tab opens the company with the dark strip; the administrator's bell shows "Encryptz support opened your company".</li>
+    <li>In the support tab, open a ticket (works) and save a change (refused: read-only). Open Wallet or the profile: refused.</li>
+    <li>The tenant's log lists the requests with your name; the refused save shows as 423.</li>
+    <li>End the access in the company: the support tab shows "Support session ended" at its next click. Opening again says there is no access.</li>
+    <li>Your own company sign-in in another tab of the same browser stays signed in throughout.</li>
+    <li>A platform user without tenants.support sees the card but not the Open button.</li>
+  </ul></div>
+</section>
+
 <section id="pc-docs" data-app="Platform console">
-  <h2>88. Platform console: documentation</h2>
+  <h2>89. Platform console: documentation</h2>
   <p class="where">Platform console › Documentation (<code>/platform/docs</code>), for every platform user</p>
   <ul>
     <li><strong>System workflow</strong> (this document): tabs at the top list the topics of one application (All, General, Operations, Sales, Supply Chain, CRM, Job Consultancy, Job Portal, Wallet, Platform console; the number is how many topics match).</li>
@@ -1973,7 +2009,7 @@
 </section>
 
 <section id="pc-keys" data-app="Platform console">
-  <h2>89. Platform: server keys and passwords</h2>
+  <h2>90. Platform: server keys and passwords</h2>
   <p class="where">On the API server, by the person who deploys it. Not a screen.</p>
   <p>The API needs a few secret values: the database connections, the key that signs company and customer logins (<strong>Jwt:Key</strong>), the key of the platform console logins (<strong>PlatformJwt:Key</strong>) and the key that encrypts the stored database and mail passwords (<strong>Tenant:SecretKey</strong>). They are <strong>never kept in git</strong>. The file <code>EncryptzAPI/appsettings.Example.json</code> lists every setting and what it is for.</p>
   <ol class="steps">
@@ -1995,7 +2031,7 @@
 <!-- ═══════════════════════════════ GENERAL ═══════════════════════════════ -->
 
 <section id="rules" data-app="General">
-  <h2>90. Rules every feature follows</h2>
+  <h2>91. Rules every feature follows</h2>
   <ul>
     <li><strong>Tenancy</strong>: every business row carries CompanyId (and ProjectId / LocationId in the company database). Every query filters on them; a user never sees another company's data.</li>
     <li><strong>Branches</strong>: data entered in a branch belongs to that branch; access to branches is per member.</li>
@@ -2008,7 +2044,7 @@
 </section>
 
 <section id="changelog" data-app="General">
-  <h2>91. Change log</h2>
+  <h2>92. Change log</h2>
   <table>
     <tr><th>Date</th><th>Change</th></tr>
     <tr><td>2026-12-05</td><td>First version: every module, the platform console (with the old Platform Admin moved into it) and the rules.</td></tr>
@@ -2052,6 +2088,7 @@
     <tr><td>2026-12-08</td><td>Platform console, Tenant health: the last activity and use of every tenant (sessions, users, new records, database size), the tenants at risk (no activity for 14 days, or use falling while the trial ends), and a Usage card with the last 30 days on each tenant's page. Needs main script 52.</td></tr>
     <tr><td>2026-12-08</td><td>Scheduled backups and restore: daily checked backups of every company database (off until turned on), copied off the server, 7 daily, 4 weekly and 3 monthly kept, an alert for a database without a good backup in 26 hours, Back up now, and restore into a new database with a separate confirmed step to use it. Needs main script 53.</td></tr>
     <tr><td>2026-12-08</td><td>Help and support tickets: a Help (?) button in the header of every application to ask the Encryptz team, with the product, subject, description and up to 3 screenshots; replies in the bell; Mark as solved. In the platform console, Support tickets: the queue with status tabs, Mine / Nobody's and search, replies and internal notes, status, priority and assignment, and an unread count in the top bar. Needs main script 54.</td></tr>
+    <tr><td>2026-12-08</td><td>Support access: a company administrator lets Encryptz support open the company for 1 to 24 hours, read-only or full, from Help (also from a request), sees a strip while it is on, every step support takes, and can end it at once. In the platform console, Open the company (tenants.support and the e-mailed code) opens a separate support tab working as that administrator; read-only saves nothing; personal pages never open; every request is logged and opening is audited. Needs main script 55.</td></tr>
   </table>
 </section>
 

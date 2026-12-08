@@ -91,6 +91,18 @@ export interface LoginResponse {
   isPlatformAdmin?: boolean;
   // The user's lifelong ID as it is shown: EZ-XXXX-XXXX-XXXX ('' or missing when there is none)
   individualId?: string;
+  /** Set in a support session (MainDB 55). */
+  support?: SupportSessionInfo | null;
+}
+
+/** A support session: Encryptz support working in a company that gave access. */
+export interface SupportSessionInfo {
+  /** ReadOnly or Full. */
+  mode: string;
+  endsAt: string;
+  platformUserName: string;
+  /** The administrator who gave the access: the session works with their rights. */
+  actingAs: string;
 }
 
 // --- Multi-tenant scoping (Company -> Projects -> Locations) ---

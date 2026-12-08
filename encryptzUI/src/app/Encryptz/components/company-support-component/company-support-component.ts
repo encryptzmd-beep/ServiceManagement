@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { apiErrorMessage } from '../../Auth/api-error';
 import {
-  CompanySupportApi, SupportProduct, SupportTicketDetail, SupportTicketRow,
-  supportFilesProblem, supportStatusText,
+  CompanySupportAccessApi, CompanySupportApi, SupportAccessView, SupportProduct, SupportTicketDetail, SupportTicketRow,
+  supportFilesProblem, supportModeText, supportStatusText,
 } from '../../Services/company-support-service';
+import { CompanyNoticeService } from '../../Services/company-notice-service';
 
 /**
  * Help (/company/support): a member of the selected company asks the Encryptz team for help and
@@ -16,7 +17,7 @@ import {
 @Component({
   selector: 'app-company-support',
   standalone: true,
-  imports: [FormsModule, DatePipe, RouterLink],
+  imports: [FormsModule, DatePipe, RouterLink, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './company-support-component.html',
   styleUrl: './company-support-component.scss',
@@ -26,8 +27,20 @@ export class CompanySupportComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
+  private accessApi = inject(CompanySupportAccessApi);
+  private notices = inject(CompanyNoticeService);
 
   readonly statusText = supportStatusText;
+  readonly modeText = supportModeText;
+
+  // support access (MainDB 55): every member sees it; the administrators give and end it
+  access = signal<SupportAccessView | null>(null);
+  accessOpen = signal(false);
+  accessBusy = signal(false);
+  accessMessage = signal('');
+  accessMode: 'ReadOnly' | 'Full' = 'ReadOnly';
+  accessHours = 2;
+  readonly hourChoices = [1, 2, 4, 8, 24];
 
   view = signal<'list' | 'new' | 'ticket'>('list');
   rows = signal<SupportTicketRow[]>([]);
@@ -58,7 +71,9 @@ export class CompanySupportComponent implements OnInit {
 
   ngOnInit(): void {
     this.api.products().subscribe({ next: r => this.products.set(r.success ? r.data ?? [] : []) });
+    this.readAccess();
     this.route.queryParamMap.subscribe(q => {
+      if (q.get('access') === '1') this.accessOpen.set(true);
       const id = Number(q.get('ticket')) || 0;
       if (id > 0) this.open(id);
       else if (q.get('new') === '1') { this.view.set('new'); this.message.set(''); this.error.set(''); }
@@ -160,6 +175,44 @@ export class CompanySupportComponent implements OnInit {
     this.api.close(t.ticketId).subscribe({
       next: r => { this.busy.set(false); if (r.success) this.open(t.ticketId); else this.error.set(r.message || 'Could not close it'); },
       error: e => { this.busy.set(false); this.error.set(apiErrorMessage(e, 'Could not close it')); },
+    });
+  }
+
+  readAccess(): void {
+    this.accessApi.get().subscribe({ next: r => this.access.set(r.success ? r.data ?? null : null), error: () => this.access.set(null) });
+  }
+
+  /** Gives Encryptz support access; from a ticket, the ticket says so. */
+  giveAccess(ticketId: number | null = null): void {
+    if (this.accessBusy()) return;
+    this.accessBusy.set(true);
+    this.accessMessage.set('');
+    this.error.set('');
+    this.accessApi.grant({ mode: this.accessMode, hours: this.accessHours, ticketId }).subscribe({
+      next: r => {
+        this.accessBusy.set(false);
+        if (!r.success) { this.error.set(r.message || 'Access could not be given'); return; }
+        this.accessMessage.set(r.message || 'Access given.');
+        this.readAccess();
+        this.notices.readSupportAccess();
+        if (ticketId) this.open(ticketId);
+      },
+      error: e => { this.accessBusy.set(false); this.error.set(apiErrorMessage(e, 'Access could not be given')); },
+    });
+  }
+
+  endAccess(): void {
+    if (this.accessBusy()) return;
+    this.accessBusy.set(true);
+    this.accessApi.end().subscribe({
+      next: r => {
+        this.accessBusy.set(false);
+        if (!r.success) { this.error.set(r.message || 'Could not end it'); return; }
+        this.accessMessage.set(r.message || 'Access ended.');
+        this.readAccess();
+        this.notices.readSupportAccess();
+      },
+      error: e => { this.accessBusy.set(false); this.error.set(apiErrorMessage(e, 'Could not end it')); },
     });
   }
 

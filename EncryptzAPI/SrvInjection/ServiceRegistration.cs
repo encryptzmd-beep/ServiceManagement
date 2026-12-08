@@ -129,6 +129,8 @@ namespace EncryptzAPI.SrvInjection
 
             // support tickets (SaaS Phase 7, MainDB 54)
             services.AddScoped<EncryptzBL.Infrastructure.Platform.ISupportTicketService, EncryptzBL.Infrastructure.Platform.SupportTicketService>();
+            // support access (SaaS Phase 7, MainDB 55)
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.ISupportAccessService, EncryptzBL.Infrastructure.Platform.SupportAccessService>();
 
             // On shutdown a running set-up is cancelled and then cleans up: it asks the main
             // database, drops its half-built database (up to about two minutes) and records

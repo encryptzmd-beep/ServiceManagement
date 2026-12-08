@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { PlatformConsoleApi, SupportAssignee, SupportTicketDetail, apiMessage } from '../platform-api';
 import { PlatformSessionService } from '../platform-session';
+import { TenantSupportAccessComponent } from '../tenants/tenant-support-access';
 import { SUPPORT_PRIORITIES, SUPPORT_STATUSES, supportFilesProblem, supportStatusLabel } from './support-helpers';
 
 /**
@@ -14,7 +15,7 @@ import { SUPPORT_PRIORITIES, SUPPORT_STATUSES, supportFilesProblem, supportStatu
 @Component({
   selector: 'app-platform-support-ticket',
   standalone: true,
-  imports: [FormsModule, RouterLink, DatePipe],
+  imports: [FormsModule, RouterLink, DatePipe, TenantSupportAccessComponent],
   templateUrl: './platform-support-ticket.html',
   styleUrls: ['../notices/notices.scss', './support.scss'],
 })

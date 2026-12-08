@@ -5,6 +5,8 @@ import { AuthService } from '../Auth/auth-service';
 import { CompanyEntitlement, CompanyEntitlementApi } from '../Auth/company-entitlement';
 import { ApiResponse } from '../Models/ApiModels';
 import { safeLink } from './notification-service';
+import { CompanySupportAccessApi, SupportAccessGrant } from './company-support-service';
+import { tabSession } from '../Auth/tab-session';
 
 /** A banner of the platform at the top of the company pages (MainDB 50: a broadcast shown as a banner). */
 export interface PlatformBanner {
@@ -49,6 +51,9 @@ export class CompanyNoticeService {
 
   readonly entitlement = signal<CompanyEntitlement | null>(null);
   readonly banners = signal<PlatformBanner[]>([]);
+  /** Encryptz support's access to the company now (MainDB 55), shown to every member; null when none. */
+  readonly supportAccess = signal<SupportAccessGrant | null>(null);
+  private supportApi = inject(CompanySupportAccessApi);
   readonly readOnly = computed(() => !!this.entitlement()?.readOnly);
   readonly maintenanceMessage = computed(() => this.entitlement()?.maintenanceMessage ?? '');
 
@@ -58,7 +63,7 @@ export class CompanyNoticeService {
   constructor() {
     effect(() => {
       const id = this.auth.selectedCompanyId();
-      if (id !== this.companyId) { this.companyId = id; this.entitlement.set(null); this.banners.set([]); this.readAt = 0; }
+      if (id !== this.companyId) { this.companyId = id; this.entitlement.set(null); this.banners.set([]); this.supportAccess.set(null); this.readAt = 0; }
       if (id) this.load();
     });
   }
@@ -72,9 +77,19 @@ export class CompanyNoticeService {
       next: res => this.entitlement.set(res.success ? res.data ?? null : null),
       error: () => { /* nothing shown; the pages work as usual */ },
     });
+    this.readSupportAccess();
     this.http.get<ApiResponse<PlatformBanner[]>>(this.api).subscribe({
       next: res => this.banners.set(res.success ? (res.data ?? []).map(b => ({ ...b, link: safeLink(b.link) })) : []),
       error: () => this.banners.set([]),
+    });
+  }
+
+  /** The support strip of the company's members (a support tab shows its own strip instead). */
+  readSupportAccess(): void {
+    if (!this.companyId || tabSession.isSupport()) { this.supportAccess.set(null); return; }
+    this.supportApi.get().subscribe({
+      next: res => this.supportAccess.set(res.success ? res.data?.current ?? null : null),
+      error: () => this.supportAccess.set(null),
     });
   }
 

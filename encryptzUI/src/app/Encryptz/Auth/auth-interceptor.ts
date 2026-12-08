@@ -6,6 +6,7 @@ import { catchError, throwError } from 'rxjs';
 import { AuthService } from './auth-service';
 import { isPlatformConsoleUrl } from '../Platform/platform-session';
 import { ToastService } from '../Services/toast-service';
+import { tabSession } from './tab-session';
 
 const PROJECT_KEY_STORAGE = 'customer_project_key';
 
@@ -38,6 +39,7 @@ export function planRefusalMessage(error: HttpErrorResponse): string | null {
   const message = typeof body?.message === 'string' ? body.message.trim() : '';
   if (error?.status === 423) return message || "Your company's subscription does not allow this now. Contact your administrator.";
   if (error?.status === 409 && body?.code === 'LIMIT') return message || "Your company's plan does not allow more.";
+  if (error?.status === 403 && body?.code === 'SUPPORT_NOT_HERE') return message || 'Not available in a support session.';
   return null;
 }
 
@@ -101,6 +103,8 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
           localStorage.removeItem('customer_data');
           localStorage.removeItem('customer_menus');
           router.navigate(['/customer/login']);
+        } else if (tabSession.isSupport()) {
+          auth.logout();   // the support access ended: the tab says so (no sign-in page)
         } else {
           auth.logout();
           router.navigate(['/login']);

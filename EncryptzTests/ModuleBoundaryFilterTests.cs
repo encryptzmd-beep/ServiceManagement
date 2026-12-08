@@ -152,7 +152,8 @@ namespace EncryptzTests
                 "PlatformHealthController", // the platform console: errors and alerts
                 "PlatformTenantHealthController", // the platform console: tenant health and usage
                 "PlatformBackupsController", // the platform console: scheduled backups and restore
-                "CompanySupportController", "PlatformSupportController" // Help of every application, and its platform queue
+                "CompanySupportController", "PlatformSupportController", // Help of every application, and its platform queue
+                "CompanySupportAccessController", "PlatformSupportAccessController" // support access: given by the company, opened from the console
             };
 
             var untagged = typeof(AuthController).Assembly.GetTypes()
