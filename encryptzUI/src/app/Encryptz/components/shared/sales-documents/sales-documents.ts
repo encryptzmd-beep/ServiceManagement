@@ -10,6 +10,13 @@ import { RightsService } from '../../../Services/rights-service';
 const MAX_BYTES = 10 * 1024 * 1024;
 
 /** The PDFs of a bill: the same list on the Sales Order and the Despatch screen. */
+/** The name to save a document under: its own name, without characters a file name cannot hold, ending in .pdf. */
+export function downloadName(fileName: string | null | undefined): string {
+  let name = String(fileName ?? '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').trim();
+  if (!name) name = 'document';
+  return /\.pdf$/i.test(name) ? name : name + '.pdf';
+}
+
 @Component({
   selector: 'app-sales-documents',
   standalone: true,
@@ -98,6 +105,26 @@ export class SalesDocumentsComponent {
         setTimeout(() => URL.revokeObjectURL(url), 60_000);
       },
       error: () => { tab?.close(); this.error.set('The file could not be opened'); },
+    });
+  }
+
+  /**
+   * Saves the file under the name it was attached with. (Saving from the opened tab gives the random
+   * name of the browser's temporary address: the PDF viewer cannot know the real name.)
+   */
+  download(doc: SalesDocument): void {
+    this.api.downloadSalesDocument(doc.documentId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: blob => {
+        const url = URL.createObjectURL(new Blob([blob], { type: blob.type || 'application/pdf' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = downloadName(doc.fileName);
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      },
+      error: () => this.error.set('The file could not be downloaded'),
     });
   }
 

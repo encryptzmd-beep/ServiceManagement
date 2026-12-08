@@ -535,6 +535,7 @@
     <li>Filters: status, priority, search, dates. Paged list: ticket number, subject, customer, product, job / warranty, priority, status, SLA, created.</li>
     <li>Row actions: <strong>View</strong> (opens the ticket window), <strong>Assign</strong>, <strong>Assignment</strong>, and <strong>Close</strong> (green tick) on a ticket whose work is completed.</li>
     <li><strong>Close</strong>: a box shows the ticket, its subject and customer, and an optional remark (for example "Customer confirmed by phone"); <strong>Close ticket</strong> makes it Closed, the remark goes in its timeline (or "Closed from the Tickets list"), and the list is read again. Only a <strong>Work Completed</strong> (or Pending Confirmation) ticket can be closed this way, and only by someone with the edit right of the Tickets list; technicians cannot. Any other ticket is refused with its status.</li>
+    <li>The <strong>ticket window</strong> opened from the list (View) can change the ticket, as from the dashboard, for someone with the edit right of Tickets: edit the ticket, customer, product and location, add technicians, photos, spares and payments. <strong>Assign</strong> and <strong>Reassign</strong> in it open the Assign screen with the ticket chosen; <strong>Unassign</strong> asks for an optional reason, takes the technician off and puts the work order on hold. With only the view right of Tickets the window is read-only.</li>
   </ul>
   <div class="test"><h4>Test</h4><ul>
     <li>A despatch creates a ticket that is listed under Installation, not Service.</li>
@@ -542,6 +543,8 @@
     <li>A Work Completed ticket shows the green Close; a New, In Progress or Closed ticket does not. Close it with a remark: it becomes Closed, the remark is in its timeline, and it no longer has Close.</li>
     <li>Close, then Cancel: nothing changes. A user without the edit right of Tickets sees Close greyed with "You do not have permission for this".</li>
     <li>Closing through the API a ticket that is In Progress is refused: "Only a ticket with the work completed can be closed (this one is InProgress)".</li>
+    <li>A user with view and edit rights of Tickets opens a ticket from the list: Edit, Add technician, photos and payments are there, as from the dashboard. A user with only the view right sees the same window without them, and the API refuses a change.</li>
+    <li>In the window from the list, Unassign a technician with the reason "Technician on leave": the technician is off, the ticket is On Hold, the list shows it, and the reason is in the timeline.</li>
     <li>On a 390px phone the Close box fits the screen.</li>
   </ul></div>
 </section>
@@ -1019,10 +1022,12 @@
     <li><strong>PDF</strong>: the file is named after the number and the customer, for example <code>SO-0001_CUSTOMER-NAME.pdf</code> or <code>QT-0008-R2_CUSTOMER.pdf</code>.</li>
     <li><strong>E-mail / share</strong>: a ready text ("Please find attached our sales order … for Rs. …, payment due by …") with the PDF.</li>
     <li><strong>Documents</strong> of a bill: PDF files such as the invoice and the e-way bill, added from the sales order or the despatch screen and seen on both. A removed document is only hidden; the last invoice of a billed order cannot be removed.</li>
+    <li>Click a document's name to <strong>open</strong> it in a new tab (for reading or printing). To keep a copy, press the <strong>Download</strong> button (arrow) beside it: the file is saved under the name it was attached with, for example <code>INV-2026-0147 Rahul Traders.pdf</code>. (Saving from the opened tab gives a random name: the browser's viewer cannot know the real one.)</li>
   </ul>
   <div class="test"><h4>Test</h4><ul>
     <li>The printed amount in words matches the total.</li>
     <li>Remove the only invoice of a billed order: refused.</li>
+    <li>Attach "INV-2026-0147 Rahul Traders.pdf", then press Download beside it: the saved file has exactly that name. The same on the despatch screen and in Pending Invoices.</li>
   </ul></div>
 </section>
 
@@ -2148,6 +2153,7 @@
     <tr><td>2026-12-08</td><td>Tenant page redesigned: a header with the status, billing and database pills, a row of figures (Users, Billing, Partner, Applications), main cards on the left and side cards on the right, and Suspend and Delete together in a Danger zone at the bottom. A tenant opened from Tenants keeps Tenants marked in the sidebar.</td></tr>
     <tr><td>2026-12-08</td><td>Tickets › Dashboard: Total, New, In Progress, Work Completed, Closed and Active Assignments show how many are service and how many installation tickets, and their list can show only one kind (All / Service / Installation).</td></tr>
     <tr><td>2026-12-08</td><td>Tickets › All Tickets: Close a work-completed ticket from the list itself, with an optional remark (edit right of Tickets; not for technicians).</td></tr>
+    <tr><td>2026-12-09</td><td>Tickets › All Tickets: the ticket window opened from the list can change the ticket (as from the dashboard) for users with the edit right of Tickets; Assign, Reassign and Unassign work from it. Documents of a bill: a Download button saves the file under the name it was attached with.</td></tr>
     <tr><td>2026-12-08</td><td>Remove a tenant whose database is not on its server (it becomes Deleted, nothing dropped; MainDB 58). Delete in Tenants says why a tenant cannot be deleted now, Open comes first, and Back returns to Tenants. Script tools/ops/Set_Tenant_Backup_Folder.sql sets the backup folder.</td></tr>
     <tr><td>2026-12-08</td><td>Tenants list: the company name and Open lead to the tenant page (plans, database, suspend, delete, support access), Delete opens its delete box, and the status shows Suspended, Being deleted, Deleted or Delete failed. Modules follow the plans for a tenant on plans (switch closed; Add application or Take away on the tenant page); a tenant being deleted can no longer be edited (MainDB 57).</td></tr>
     <tr><td>2026-12-08</td><td>Support access: ending the access no longer signs the company administrator out of their own tabs (the support tab now always ends at "Support session ended"); a support tab no longer shows "Not available in a support session" for the bell and the wallet it may not read. The tenant search list is no longer cut off inside a card.</td></tr>

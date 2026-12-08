@@ -210,13 +210,32 @@
   </div>
 }
 
+@if (unassigning(); as u) {
+  <div class="close-overlay" (click)="cancelUnassign()" (escapeClose)="cancelUnassign()">
+    <div class="close-box" role="dialog" aria-modal="true" aria-labelledby="unassign-title" (click)="$event.stopPropagation()">
+      <h2 id="unassign-title">Take {{ u.technicianName }} off {{ u.complaintNumber }}?</h2>
+      <p class="close-note">The work order is put on hold until a technician is assigned again.</p>
+      <label for="unassign-reason">Reason <span class="muted">(optional)</span></label>
+      <textarea id="unassign-reason" rows="3" maxlength="500" [(ngModel)]="u.reason" placeholder="Technician on leave"></textarea>
+      @if (unassignError()) { <p class="close-error" role="alert">{{ unassignError() }}</p> }
+      <div class="close-actions">
+        <button type="button" class="close-cancel" (click)="cancelUnassign()" [disabled]="unassignSaving()">Cancel</button>
+        <button type="button" class="fx-btn-navy unassign-ok" (click)="confirmUnassign()" [disabled]="unassignSaving()">{{ unassignSaving() ? 'Saving…' : 'Take off' }}</button>
+      </div>
+    </div>
+  </div>
+}
+
 @if (showDetailPopup() && selectedComplaintId()) {
   <app-complaint-detail-popup
     [complaintId]="selectedComplaintId()!"
     [initialTab]="popupTab()"
-    [viewOnly]="true"
+    [viewOnly]="!canEditTickets()"
     [allowAddTechnician]="true"
     (closed)="closeDetailPopup()"
-    (refreshed)="handleRefresh()">
+    (refreshed)="handleRefresh()"
+    (assignRequested)="assignFromPopup($event)"
+    (reassignRequested)="assignFromPopup($event)"
+    (unassignRequested)="askUnassign($event)">
   </app-complaint-detail-popup>
 }

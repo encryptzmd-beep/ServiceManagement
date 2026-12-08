@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { ApiService } from '../../Services/API/api-service';
 import { ComplaintListComponent, canCloseTicket } from './complaint-list-component';
@@ -11,6 +11,9 @@ describe('ComplaintListComponent (Tickets)', () => {
   let closeTicket: any;
   let closed: any[];
   let canEdit: boolean;
+  let unassign: any;
+  let unassigned: any[];
+  let held: any[];
 
   const create = () => {
     TestBed.resetTestingModule();
@@ -18,7 +21,7 @@ describe('ComplaintListComponent (Tickets)', () => {
       imports: [ComplaintListComponent],
       providers: [
         provideRouter([]),
-        { provide: ApiService, useValue: { getComplaintStatuses: () => of([]), getComplaints, closeTicket: (id: number, reason?: string) => closeTicket(id, reason) } },
+        { provide: ApiService, useValue: { getComplaintStatuses: () => of([]), getComplaints, closeTicket: (id: number, reason?: string) => closeTicket(id, reason), unAssignTechnician: (p: any) => unassign(p), setComplaintHold: (id: number, r?: string) => { held.push({ id, r }); return of({ success: true }); } } },
         { provide: RightsService, useValue: { can: () => canEdit } },
       ],
     });
@@ -30,6 +33,9 @@ describe('ComplaintListComponent (Tickets)', () => {
 
   beforeEach(() => {
     closed = [];
+    unassigned = [];
+    held = [];
+    unassign = (p: any) => { unassigned.push(p); return of({ success: true, message: 'Unassigned' }); };
     canEdit = true;
     closeTicket = (id: number, reason?: string) => { closed.push({ id, reason }); return of({ success: true, message: 'Ticket closed' }); };
     asked = [];
@@ -124,6 +130,54 @@ describe('ComplaintListComponent (Tickets)', () => {
       closeButtons(f)[0].click();
       f.detectChanges();
       expect((f.nativeElement as HTMLElement).querySelector('.close-box')).toBeNull();
+    });
+  });
+
+  describe('the ticket window from the list', () => {
+    it('can change the ticket with the edit right of Tickets, and is view-only without it', () => {
+      expect(create().componentInstance.canEditTickets()).toBe(true);
+      canEdit = false;
+      expect(create().componentInstance.canEditTickets()).toBe(false);
+    });
+
+    it('Assign or Reassign in the window opens the Assign screen with the ticket chosen', async () => {
+      const f = create();
+      const router = TestBed.inject(Router);
+      const went: any[] = [];
+      (router as any).navigate = (cmds: any[], extras: any) => { went.push({ cmds, extras }); return Promise.resolve(true); };
+      f.componentInstance.openComplaintDetails(7);
+      f.componentInstance.assignFromPopup({ complaintId: 7, complaintNumber: 'TKT-007' });
+      expect(went[0]).toEqual({ cmds: ['/complaints/assign'], extras: { queryParams: { complaintId: 7, complaintNumber: 'TKT-007' } } });
+      expect(f.componentInstance.showDetailPopup()).toBe(false);
+    });
+
+    it('Unassign asks for a reason, takes the technician off, puts the ticket on hold and reads the list again', () => {
+      const f = create();
+      f.componentInstance.selectedComplaintId.set(7);   // the ticket whose window asked
+      f.componentInstance.askUnassign({ AssignmentId: 31, TechnicianName: 'Anil Kumar', complaintNumber: 'TKT-007' });
+      f.detectChanges();
+      const el = f.nativeElement as HTMLElement;
+      expect(el.querySelector('#unassign-title')!.textContent).toContain('Anil Kumar');
+      expect(unassigned).toEqual([]);
+      f.componentInstance.unassigning()!.reason = 'Technician on leave';
+      const reads = asked.length;
+      (el.querySelector('.unassign-ok') as HTMLButtonElement).click();
+      f.detectChanges();
+      expect(unassigned).toEqual([{ assignmentId: 31, reason: 'Technician on leave' }]);
+      expect(held).toEqual([{ id: 7, r: 'Technician on leave' }]);
+      expect(asked.length).toBe(reads + 1);
+      expect(el.querySelector('#unassign-title')).toBeNull();
+    });
+
+    it('a refused unassign keeps the box open with the reason', () => {
+      unassign = () => of({ success: false, message: 'The assignment is already completed' });
+      const f = create();
+      f.componentInstance.askUnassign({ assignmentId: 31, technicianName: 'Anil Kumar' });
+      f.detectChanges();
+      ((f.nativeElement as HTMLElement).querySelector('.unassign-ok') as HTMLButtonElement).click();
+      f.detectChanges();
+      expect((f.nativeElement as HTMLElement).querySelector('.close-error')!.textContent).toContain('already completed');
+      expect(held).toEqual([]);
     });
   });
 });

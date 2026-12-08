@@ -17,6 +17,7 @@ import { ComplaintDetailPopupComponent, ComplaintPopupTab } from "../complaint-d
 import { AdSlotComponent } from '../ad-slot-component/ad-slot-component';
 import { EscapeClose } from '../shared/escape-close';
 import { ToastService } from '../../Services/toast-service';
+import { RightsService } from '../../Services/rights-service';
 
 /** A ticket can be closed from the list once its work is completed (the same rule as the server). */
 export function canCloseTicket(statusName: string | null | undefined): boolean {
@@ -118,6 +119,59 @@ confirmClose(): void {
     error: err => {
       this.closeSaving.set(false);
       this.closeError.set(err?.error?.message || 'The ticket could not be closed. Please try again.');
+    },
+  });
+}
+
+// ── The ticket window: changes allowed with the edit right of Tickets, as on the dashboard ──
+private rights = inject(RightsService);
+readonly canEditTickets = computed(() => this.rights.can('edit', '/complaints/list'));
+
+/** Assign or Reassign in the ticket window: the Assign screen with this ticket chosen. */
+assignFromPopup(ctx: { complaintId?: number; complaintNumber?: string }): void {
+  this.closeDetailPopup();
+  if (!ctx?.complaintId) return;
+  this.router.navigate(['/complaints/assign'], { queryParams: { complaintId: ctx.complaintId, complaintNumber: ctx.complaintNumber } });
+}
+
+/** Unassign in the ticket window: asks for a reason, then takes the technician off and puts the ticket on hold. */
+unassigning = signal<{ assignmentId: number; complaintId: number | null; technicianName: string; complaintNumber: string; reason: string } | null>(null);
+unassignSaving = signal(false);
+unassignError = signal('');
+
+askUnassign(ctx: any): void {
+  const assignmentId = Number(ctx?.AssignmentId ?? ctx?.assignmentId ?? 0);
+  if (!assignmentId) return;
+  this.unassignError.set('');
+  this.unassigning.set({
+    assignmentId,
+    complaintId: this.selectedComplaintId(),
+    technicianName: ctx?.TechnicianName ?? ctx?.technicianName ?? 'the technician',
+    complaintNumber: ctx?.complaintNumber ?? '',
+    reason: '',
+  });
+}
+
+cancelUnassign(): void { if (!this.unassignSaving()) this.unassigning.set(null); }
+
+confirmUnassign(): void {
+  const u = this.unassigning();
+  if (!u || this.unassignSaving()) return;
+  this.unassignSaving.set(true);
+  this.unassignError.set('');
+  this.api.unAssignTechnician({ assignmentId: u.assignmentId, reason: u.reason.trim() }).subscribe({
+    next: r => {
+      this.unassignSaving.set(false);
+      if (!r?.success) { this.unassignError.set(r?.message || 'The technician could not be taken off.'); return; }
+      // as on the dashboard: the work order waits on hold until a technician is assigned again
+      if (u.complaintId) this.api.setComplaintHold(u.complaintId, u.reason.trim() || undefined).subscribe({ next: () => this.load(), error: () => this.load() });
+      else this.load();
+      this.unassigning.set(null);
+      this.toasts.flash(u.technicianName + ' taken off ' + u.complaintNumber);
+    },
+    error: e => {
+      this.unassignSaving.set(false);
+      this.unassignError.set(e?.error?.message || 'The technician could not be taken off. Please try again.');
     },
   });
 }
