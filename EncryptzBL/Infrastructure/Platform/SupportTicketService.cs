@@ -1,0 +1,189 @@
+using System.Data;
+using EncryptzBL.Common;
+using EncryptzBL.Common.Platform;
+using EncryptzBL.DTO_s;
+using Microsoft.Data.SqlClient;
+
+namespace EncryptzBL.Infrastructure.Platform
+{
+    /// <summary>Support tickets (MainDB 54): the company side (Help) and the platform queue (support.tickets).</summary>
+    public interface ISupportTicketService
+    {
+        Task<ApiResponse<List<SupportProduct>>> Products();
+        Task<ApiResponse<int>> Create(SupportCaller caller, int? moduleId, string? subject, string? body, IReadOnlyList<SupportUpload> files);
+        Task<ApiResponse<List<SupportTicketRow>>> Mine(SupportCaller caller);
+        Task<ApiResponse<SupportTicketDetail>> GetForCompany(SupportCaller caller, int ticketId);
+        Task<ApiResponse<int>> CustomerReply(SupportCaller caller, int ticketId, string? body, IReadOnlyList<SupportUpload> files);
+        Task<ApiResponse<int>> CustomerClose(SupportCaller caller, int ticketId);
+        Task<SupportFileContent?> FileForCompany(SupportCaller caller, int fileId);
+
+        Task<ApiResponse<SupportQueue>> Queue(int platformUserId, SupportQueueQuery query);
+        Task<ApiResponse<SupportTicketDetail>> GetForPlatform(int platformUserId, int ticketId);
+        Task<ApiResponse<int>> PlatformReply(int ticketId, SupportReplyRequest req, IReadOnlyList<SupportUpload> files, PlatformCaller caller);
+        Task<ApiResponse<int>> Update(int ticketId, SupportUpdateRequest req, PlatformCaller caller);
+        Task<SupportFileContent?> FileForPlatform(int fileId);
+        Task<ApiResponse<SupportUnread>> Unread(int platformUserId);
+        Task<ApiResponse<List<SupportAssignee>>> Assignees();
+    }
+
+    public sealed class SupportTicketService : BaseRepository, ISupportTicketService
+    {
+        public SupportTicketService(MainDbHelper db) : base(db) { }
+
+        private static SqlParameter[] Who(SupportCaller c) => new[]
+        {
+            SqlParameterHelper.Input("@CompanyId", c.CompanyId),
+            SqlParameterHelper.Input("@UserId", c.UserId),
+            SqlParameterHelper.Input("@IsAdmin", c.IsAdmin)
+        };
+
+        public async Task<ApiResponse<List<SupportProduct>>> Products()
+            => ApiResponse<List<SupportProduct>>.Ok(await GetListAsync<SupportProduct>("sp_SupportTicket_Options"));
+
+        public async Task<ApiResponse<int>> Create(SupportCaller caller, int? moduleId, string? subject, string? body, IReadOnlyList<SupportUpload> files)
+        {
+            if ((SupportRules.MessageProblem(subject, body, true) ?? SupportRules.FilesProblem(files)) is { } problem) return ApiResponse<int>.Fail(problem);
+            var dt = await GetDataTableAsync("sp_SupportTicket_Create", new[]
+            {
+                SqlParameterHelper.Input("@CompanyId", caller.CompanyId),
+                SqlParameterHelper.Input("@UserId", caller.UserId),
+                SqlParameterHelper.Input("@ModuleId", moduleId is > 0 ? moduleId : null),
+                SqlParameterHelper.Input("@Subject", subject!.Trim()),
+                SqlParameterHelper.Input("@Body", body!.Trim())
+            });
+            var result = TenantDeleteService.Result(dt, "TicketId");
+            if (result.Success) await AddFiles(result.Data, Convert.ToInt32(dt.Rows[0]["MessageId"]), files);
+            return result;
+        }
+
+        private async Task AddFiles(int ticketId, int messageId, IReadOnlyList<SupportUpload> files)
+        {
+            foreach (var f in files)
+            {
+                var type = SupportRules.ImageType(f.Content)!;
+                await ExecuteAsync("sp_SupportTicket_AddFile", new[]
+                {
+                    SqlParameterHelper.Input("@TicketId", ticketId),
+                    SqlParameterHelper.Input("@MessageId", messageId),
+                    SqlParameterHelper.Input("@FileName", SupportRules.FileName(f.FileName, type)),
+                    SqlParameterHelper.Input("@ContentType", type),
+                    new SqlParameter("@Content", SqlDbType.VarBinary, -1) { Value = f.Content }
+                });
+            }
+        }
+
+        public async Task<ApiResponse<List<SupportTicketRow>>> Mine(SupportCaller caller)
+            => ApiResponse<List<SupportTicketRow>>.Ok(await GetListAsync<SupportTicketRow>("sp_SupportTickets_Mine", Who(caller)));
+
+        public async Task<ApiResponse<SupportTicketDetail>> GetForCompany(SupportCaller caller, int ticketId)
+            => Detail(await GetDataSetAsync("sp_SupportTicket_GetForCompany", Who(caller).Prepend(SqlParameterHelper.Input("@TicketId", ticketId)).ToArray()), "Request not found.");
+
+        private static ApiResponse<SupportTicketDetail> Detail(DataSet ds, string notFound)
+        {
+            var head = ds.Tables.Count > 0 ? ds.Tables[0].ToList<SupportTicketDetail>().FirstOrDefault() : null;
+            if (head == null) return ApiResponse<SupportTicketDetail>.Fail(notFound);
+            if (ds.Tables.Count > 1) head.Messages = ds.Tables[1].ToList<SupportMessage>();
+            if (ds.Tables.Count > 2) head.Files = ds.Tables[2].ToList<SupportFileInfo>();
+            return ApiResponse<SupportTicketDetail>.Ok(head);
+        }
+
+        public async Task<ApiResponse<int>> CustomerReply(SupportCaller caller, int ticketId, string? body, IReadOnlyList<SupportUpload> files)
+        {
+            if ((SupportRules.MessageProblem(null, body, false) ?? SupportRules.FilesProblem(files)) is { } problem) return ApiResponse<int>.Fail(problem);
+            var dt = await GetDataTableAsync("sp_SupportTicket_CustomerReply",
+                Who(caller).Prepend(SqlParameterHelper.Input("@TicketId", ticketId)).Append(SqlParameterHelper.Input("@Body", body!.Trim())).ToArray());
+            var result = TenantDeleteService.Result(dt, "MessageId");
+            if (result.Success) await AddFiles(ticketId, result.Data, files);
+            return result;
+        }
+
+        public async Task<ApiResponse<int>> CustomerClose(SupportCaller caller, int ticketId)
+            => TenantDeleteService.Result(await GetDataTableAsync("sp_SupportTicket_CustomerClose",
+                Who(caller).Prepend(SqlParameterHelper.Input("@TicketId", ticketId)).ToArray()));
+
+        public async Task<SupportFileContent?> FileForCompany(SupportCaller caller, int fileId)
+            => File(await GetDataTableAsync("sp_SupportFile_GetForCompany", Who(caller).Prepend(SqlParameterHelper.Input("@FileId", fileId)).ToArray()));
+
+        private static SupportFileContent? File(DataTable dt)
+        {
+            if (dt.Rows.Count == 0 || dt.Rows[0]["Content"] is not byte[] content) return null;
+            return new SupportFileContent { FileName = dt.Rows[0]["FileName"].ToString() ?? "screenshot", ContentType = dt.Rows[0]["ContentType"].ToString() ?? "image/png", Content = content };
+        }
+
+        // ── platform ─────────────────────────────────────────────────────
+
+        public async Task<ApiResponse<SupportQueue>> Queue(int platformUserId, SupportQueueQuery q)
+        {
+            q ??= new();
+            var status = q.Status is "Active" or "All" || SupportRules.Statuses.Contains(q.Status) ? q.Status : "Active";
+            var assigned = q.Assigned is "Me" or "None" ? q.Assigned : "All";
+            var search = (q.Search ?? "").Trim();
+            if (search.Length > 100) search = search[..100];
+            var ds = await GetDataSetAsync("sp_SupportTickets_Queue", new[]
+            {
+                SqlParameterHelper.Input("@PlatformUserId", platformUserId),
+                SqlParameterHelper.Input("@Status", status),
+                SqlParameterHelper.Input("@Assigned", assigned),
+                SqlParameterHelper.Input("@Search", search.Length == 0 ? null : search),
+                SqlParameterHelper.Input("@CompanyId", q.CompanyId is > 0 ? q.CompanyId : null)
+            });
+            return ApiResponse<SupportQueue>.Ok(new SupportQueue
+            {
+                Rows = ds.Tables.Count > 0 ? ds.Tables[0].ToList<SupportQueueRow>() : new(),
+                Counts = ds.Tables.Count > 1 ? ds.Tables[1].ToList<SupportQueueCounts>().FirstOrDefault() ?? new() : new()
+            });
+        }
+
+        public async Task<ApiResponse<SupportTicketDetail>> GetForPlatform(int platformUserId, int ticketId)
+            => Detail(await GetDataSetAsync("sp_SupportTicket_GetForPlatform", new[]
+            {
+                SqlParameterHelper.Input("@TicketId", ticketId),
+                SqlParameterHelper.Input("@PlatformUserId", platformUserId)
+            }), "Ticket not found.");
+
+        public async Task<ApiResponse<int>> PlatformReply(int ticketId, SupportReplyRequest req, IReadOnlyList<SupportUpload> files, PlatformCaller caller)
+        {
+            req ??= new();
+            if ((SupportRules.MessageProblem(null, req.Body, false) ?? SupportRules.FilesProblem(files)) is { } problem) return ApiResponse<int>.Fail(problem);
+            var dt = await GetDataTableAsync("sp_SupportTicket_PlatformReply", new[]
+            {
+                SqlParameterHelper.Input("@TicketId", ticketId),
+                SqlParameterHelper.Input("@PlatformUserId", caller.PlatformUserId),
+                SqlParameterHelper.Input("@Body", req.Body.Trim()),
+                SqlParameterHelper.Input("@IsInternal", req.IsInternal),
+                SqlParameterHelper.Input("@Status", req.Status is "Resolved" or "Open" ? req.Status : "WaitingOnCustomer"),
+                SqlParameterHelper.Input("@Ip", caller.Ip)
+            });
+            var result = TenantDeleteService.Result(dt, "MessageId");
+            if (result.Success) await AddFiles(ticketId, result.Data, files);
+            return result;
+        }
+
+        public async Task<ApiResponse<int>> Update(int ticketId, SupportUpdateRequest req, PlatformCaller caller)
+        {
+            if (req == null || !SupportRules.Statuses.Contains(req.Status) || !SupportRules.Priorities.Contains(req.Priority))
+                return ApiResponse<int>.Fail("Choose a status and a priority.");
+            return TenantDeleteService.Result(await GetDataTableAsync("sp_SupportTicket_Update", new[]
+            {
+                SqlParameterHelper.Input("@TicketId", ticketId),
+                SqlParameterHelper.Input("@Status", req.Status),
+                SqlParameterHelper.Input("@Priority", req.Priority),
+                SqlParameterHelper.Input("@AssignedTo", req.AssignedTo is > 0 ? req.AssignedTo : null),
+                SqlParameterHelper.Input("@PlatformUserId", caller.PlatformUserId),
+                SqlParameterHelper.Input("@Ip", caller.Ip)
+            }));
+        }
+
+        public async Task<SupportFileContent?> FileForPlatform(int fileId)
+            => File(await GetDataTableAsync("sp_SupportFile_GetForPlatform", new[] { SqlParameterHelper.Input("@FileId", fileId) }));
+
+        public async Task<ApiResponse<SupportUnread>> Unread(int platformUserId)
+        {
+            var dt = await GetDataTableAsync("sp_SupportTickets_Unread", new[] { SqlParameterHelper.Input("@PlatformUserId", platformUserId) });
+            return ApiResponse<SupportUnread>.Ok(dt.ToList<SupportUnread>().FirstOrDefault() ?? new());
+        }
+
+        public async Task<ApiResponse<List<SupportAssignee>>> Assignees()
+            => ApiResponse<List<SupportAssignee>>.Ok(await GetListAsync<SupportAssignee>("sp_SupportTicket_Assignees"));
+    }
+}

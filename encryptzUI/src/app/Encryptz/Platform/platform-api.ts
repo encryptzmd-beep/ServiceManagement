@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiResult, PLATFORM_API } from './platform-session';
+import type { SupportTicketDetail } from '../Services/company-support-service';
 
 export interface PlatformUser {
   platformUserId: number;
@@ -463,6 +464,43 @@ export class PlatformConsoleApi {
 
   discardRestore(restoreId: number): Observable<ApiResult<number>> {
     return this.http.post<ApiResult<number>>(`${PLATFORM_API}/backups/restores/${restoreId}/discard`, {});
+  }
+
+  // ── Support tickets (Phase 7, MainDB 54; support.tickets) ──
+
+  supportQueue(q: { status: string; assigned: string; search: string; companyId?: number | null }): Observable<ApiResult<SupportQueue>> {
+    const params: Record<string, string> = { status: q.status, assigned: q.assigned, search: q.search };
+    if (q.companyId) params['companyId'] = String(q.companyId);
+    return this.http.get<ApiResult<SupportQueue>>(`${PLATFORM_API}/support`, { params });
+  }
+
+  supportUnread(): Observable<ApiResult<{ unread: number }>> {
+    return this.http.get<ApiResult<{ unread: number }>>(`${PLATFORM_API}/support/unread`);
+  }
+
+  supportAssignees(): Observable<ApiResult<SupportAssignee[]>> {
+    return this.http.get<ApiResult<SupportAssignee[]>>(`${PLATFORM_API}/support/assignees`);
+  }
+
+  supportTicket(ticketId: number): Observable<ApiResult<SupportTicketDetail>> {
+    return this.http.get<ApiResult<SupportTicketDetail>>(`${PLATFORM_API}/support/${ticketId}`);
+  }
+
+  supportReply(ticketId: number, body: string, isInternal: boolean, status: string, files: File[]): Observable<ApiResult<number>> {
+    const form = new FormData();
+    form.append('body', body);
+    form.append('isInternal', String(isInternal));
+    form.append('status', status);
+    files.forEach(x => form.append('files', x, x.name));
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/support/${ticketId}/reply`, form);
+  }
+
+  supportUpdate(ticketId: number, body: { status: string; priority: string; assignedTo: number | null }): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/support/${ticketId}`, body);
+  }
+
+  supportFile(fileId: number): Observable<Blob> {
+    return this.http.get(`${PLATFORM_API}/support/files/${fileId}`, { responseType: 'blob' });
   }
 }
 
@@ -938,3 +976,20 @@ export interface CompanyBackups {
   backups: CompanyBackupRow[];
   restores: TenantRestoreRow[];
 }
+
+// ── Phase 7: support tickets ──
+export type { SupportTicketDetail, SupportMessage, SupportFileInfo } from '../Services/company-support-service';
+
+export interface SupportQueueRow {
+  ticketId: number; ticketNo: string; subject: string; status: 'Open' | 'WaitingOnCustomer' | 'Resolved' | 'Closed';
+  priority: 'Normal' | 'High' | 'Urgent'; moduleName: string | null; companyId: number; companyName: string | null; companyCode: string | null;
+  raisedByName: string | null; assignedTo: number | null; assignedToName: string | null; createdAt: string; updatedAt: string;
+  platformUnread: boolean; lastCustomerAt: string | null;
+}
+
+export interface SupportQueue {
+  rows: SupportQueueRow[];
+  counts: { open: number; waitingOnCustomer: number; resolved: number; unassigned: number; mine: number };
+}
+
+export interface SupportAssignee { platformUserId: number; fullName: string; }

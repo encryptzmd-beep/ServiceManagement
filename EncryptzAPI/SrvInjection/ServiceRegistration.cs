@@ -127,6 +127,9 @@ namespace EncryptzAPI.SrvInjection
             services.AddScoped<EncryptzBL.Infrastructure.Platform.ScheduledBackupRunner>();
             services.AddHostedService<ScheduledBackupWorker>();
 
+            // support tickets (SaaS Phase 7, MainDB 54)
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.ISupportTicketService, EncryptzBL.Infrastructure.Platform.SupportTicketService>();
+
             // On shutdown a running set-up is cancelled and then cleans up: it asks the main
             // database, drops its half-built database (up to about two minutes) and records
             // the failure. The default of 30 seconds would cut that off and leave the database.

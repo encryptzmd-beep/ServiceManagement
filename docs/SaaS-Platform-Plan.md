@@ -417,7 +417,12 @@ If any step fails: stop, set `Status = DeleteFailed`, leave the database in plac
   - Restore (`tenants.delete` + code): always into a new database `<live>_R<yyyyMMddHHmm>` on the company's server (`RESTORE … WITH CHECKSUM, MOVE`, every name a parameter; refused if the name exists). Use the restored database (`tenants.delete` + code + the company code typed) changes `Companies.DatabaseName`, keeps the old one, audits `tenant.restore.swap`, and evicts the cached route of this API process. Discard drops only a restored database that is not the live one.
   - Console: Maintenance and backups › Scheduled backups; the tenant page's Backups card (Back up now with `tenants.database`).
   - Deviations: the copy is made by the API server, so the backup folder must be reachable from it (a share, or the same machine); "backup before a script run" is not built (optional in the plan: use Back up now first); another API process keeps its cached route to the old database until it restarts.
-- Next script numbers: MainDB 54, ProjectDB 55.
+- **Support tickets: built.** MainDB 54 (re-runnable; run after 53): `SupportTickets` (number `SUP-` + 6 digits, status, priority, assignee, unread flags for each side), `SupportTicketMessages` (customer messages, team replies, internal notes), `SupportTicketFiles` (PNG or JPEG, sniffed from the bytes, 2 MB, 3 per message, stored in MainDB). Nothing changes for a company until a user presses Help.
+  - Company side (`api/company/support`, any member of the selected company; customer-portal tokens refused): Help (?) in the shared header, `/company/support` (list, new request, conversation, reply, Mark as solved). A member sees their own tickets; the company's administrators see all of them. Up to 20 new tickets a company a day.
+  - Platform side (`api/sa/support`, `support.tickets`): Tenants › Support tickets (`/platform/support`) with status tabs and counts, Mine / Nobody's, search; a ticket page with replies, internal notes, status, priority, assignment (`support.update` audited); the unread count in the console top bar, read every minute.
+  - Notifications: a public reply, Resolved and Closed go to the bell of the person who raised it, opening the ticket. A customer reply sets the ticket unread for the team. Resolved closes by itself after 7 days (run when a list is read).
+  - Deviations: the queue filters by status, assignee, company and search (not by partner or product yet); screenshots are kept in MainDB rather than on the file system; the one-click support access from a ticket comes with support access.
+- Next script numbers: MainDB 55, ProjectDB 55.
 
 ---
 

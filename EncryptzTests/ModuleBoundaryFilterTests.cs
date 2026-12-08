@@ -151,7 +151,8 @@ namespace EncryptzTests
                 "PlatformTenantDeleteController", "PlatformBroadcastsController", "PlatformMaintenanceController", "PlatformAdsController", // the platform console: delete, broadcasts, maintenance, ads
                 "PlatformHealthController", // the platform console: errors and alerts
                 "PlatformTenantHealthController", // the platform console: tenant health and usage
-                "PlatformBackupsController" // the platform console: scheduled backups and restore
+                "PlatformBackupsController", // the platform console: scheduled backups and restore
+                "CompanySupportController", "PlatformSupportController" // Help of every application, and its platform queue
             };
 
             var untagged = typeof(AuthController).Assembly.GetTypes()

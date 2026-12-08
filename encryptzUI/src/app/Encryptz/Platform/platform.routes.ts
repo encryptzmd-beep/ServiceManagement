@@ -69,6 +69,18 @@ export const PLATFORM_ROUTES: Routes = [
         title: 'Tenant health',
       },
       {
+        path: 'support',
+        loadComponent: () => import('./support/platform-support').then(m => m.PlatformSupportComponent),
+        canActivate: [platformPermissionGuard('support.tickets')],
+        title: 'Support tickets',
+      },
+      {
+        path: 'support/:id',
+        loadComponent: () => import('./support/platform-support-ticket').then(m => m.PlatformSupportTicketComponent),
+        canActivate: [platformPermissionGuard('support.tickets')],
+        title: 'Support ticket',
+      },
+      {
         path: 'tenants/new',
         loadComponent: () => import('./tenants/platform-tenant-new').then(m => m.PlatformTenantNewComponent),
         canActivate: [platformPermissionGuard('tenants.create')],

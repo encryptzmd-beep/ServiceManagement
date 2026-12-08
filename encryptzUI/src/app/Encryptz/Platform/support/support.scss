@@ -1,0 +1,25 @@
+@use '../console' as c;
+
+// Support tickets (Phase 7): status and priority badges, the conversation.
+.su-status[data-s='Open'] { background: #e8f0f9; color: c.$navy; border-color: #cfdcec; }
+.su-status[data-s='WaitingOnCustomer'] { background: #fff4e0; color: #8a5300; border-color: #f2dcb3; }
+.su-status[data-s='Resolved'] { background: #ecf7ef; color: #1e6b3a; border-color: #cbe8d3; }
+.su-prio[data-p='High'] { background: #fff4e0; color: #8a5300; border-color: #f2dcb3; }
+.su-prio[data-p='Urgent'] { background: c.$brand-red; color: #fff; border-color: c.$brand-red; }
+.su-new { background: c.$navy; color: #fff; border-color: c.$navy; }
+
+.su-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+.su-thread { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.su-msg { padding: 10px 12px; border: 1px solid c.$line; border-radius: 10px; background: #fff; }
+.su-team { background: #eef4fb; border-color: #d3e1f1; }
+.su-note { background: #fff8e6; border: 1px dashed #e3c77d; }
+.su-msg-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; font-size: 12.5px; color: c.$muted; strong { color: c.$ink; font-size: 13.5px; } }
+.su-msg-body { margin: 6px 0 0; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.su-pics { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px;
+  img { display: block; width: 140px; height: 100px; object-fit: cover; border: 1px solid c.$line; border-radius: 6px; } }
+.su-files { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.su-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 12px; background: c.$bg; font-size: 12px;
+  button { border: 0; background: none; cursor: pointer; font-size: 15px; line-height: 1; color: c.$muted; } }
+.su-back { display: inline-flex; align-items: center; gap: 2px; margin-bottom: 8px; color: c.$navy; font-weight: 600; font-size: 13.5px; text-decoration: none; }
+
+@media (max-width: 900px) { .su-grid { grid-template-columns: 1fr; } }

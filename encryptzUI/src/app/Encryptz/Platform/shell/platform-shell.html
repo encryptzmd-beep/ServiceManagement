@@ -11,6 +11,13 @@
       </a>
     </div>
 
+    @if (canSeeSupport()) {
+      <a class="ps-alerts" routerLink="/platform/support"
+         [attr.aria-label]="supportUnread() ? supportUnread() + ' support tickets with new messages' : 'Support tickets'" title="Support tickets">
+        <span class="material-icons" aria-hidden="true">support_agent</span>
+        @if (supportUnread()) { <span class="ps-alerts-count">{{ supportUnread() > 99 ? '99+' : supportUnread() }}</span> }
+      </a>
+    }
     @if (canSeeAlerts()) {
       <a class="ps-alerts" routerLink="/platform/health" [class.ps-alerts-critical]="alerts().critical > 0"
          [attr.aria-label]="alerts().unread ? alerts().unread + ' new alerts' : 'Alerts'" title="Errors and alerts">

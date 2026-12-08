@@ -67,6 +67,14 @@ export const routes: Routes = [
     canActivate: [authGuard, companySelectedGuard],
     data: { title: 'Subscription', tab: 'subscription' },
   },
+  // Help: the company's requests to the Encryptz team (SaaS Phase 7, MainDB 54); ?ticket=<id> opens one
+  {
+    path: 'company/support',
+    loadComponent: () => import('./Encryptz/components/company-support-component/company-support-component')
+      .then(m => m.CompanySupportComponent),
+    canActivate: [authGuard, companySelectedGuard],
+    data: { title: 'Help' },
+  },
   // one invoice of the company, to print (its administrators; the API gives only its own invoices)
   {
     path: 'company/invoices/:id',

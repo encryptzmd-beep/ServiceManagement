@@ -80,6 +80,7 @@ $side: 230px;
   background: c.$navy; color: #fff; font-size: 11px; font-weight: 600; line-height: 18px; text-align: center;
 }
 .ps-alerts-critical .ps-alerts-count { background: c.$brand-red; }
+.ps-alerts + .ps-alerts { margin-left: 0; }   // support tickets, then alerts, side by side
 
 .ps-avatar {
   flex: none;

@@ -1,0 +1,74 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { ApiResponse } from '../Models/ApiModels';
+
+/** Help of the selected company (api/company/support, MainDB 54): requests to the Encryptz team. */
+export interface SupportProduct { moduleId: number; moduleKey: string; moduleName: string; }
+
+export type SupportStatus = 'Open' | 'WaitingOnCustomer' | 'Resolved' | 'Closed';
+
+export interface SupportTicketRow {
+  ticketId: number; ticketNo: string; subject: string; status: SupportStatus; moduleName: string | null;
+  createdAt: string; updatedAt: string; customerUnread: boolean; raisedByName: string | null; isMine: boolean;
+}
+
+export interface SupportMessage {
+  messageId: number; authorKind: 'Customer' | 'Platform'; isInternal: boolean; createdAt: string; body: string; authorName: string | null;
+}
+
+export interface SupportFileInfo { fileId: number; messageId: number; fileName: string; contentType: string; sizeBytes: number; }
+
+export interface SupportTicketDetail {
+  ticketId: number; ticketNo: string; subject: string; status: SupportStatus; priority: string | null;
+  moduleId: number | null; moduleName: string | null; companyId: number; companyName: string | null; companyCode: string | null;
+  raisedByName: string | null; raisedByEmail: string | null; assignedTo: number | null; assignedToName: string | null;
+  createdAt: string; updatedAt: string; resolvedAt: string | null; closedAt: string | null;
+  messages: SupportMessage[]; files: SupportFileInfo[];
+}
+
+/** The words of a status, for people. */
+export function supportStatusText(status: string): string {
+  return status === 'WaitingOnCustomer' ? 'Waiting on you' : status;
+}
+
+/** The screenshots a person picked, checked like the API checks them (count, size, PNG or JPEG). */
+export function supportFilesProblem(files: File[]): string {
+  if (files.length > 3) return 'Attach up to 3 screenshots.';
+  for (const f of files) {
+    if (f.size <= 0) return 'A screenshot is empty.';
+    if (f.size > 2 * 1024 * 1024) return 'A screenshot is larger than 2 MB.';
+    if (f.type !== 'image/png' && f.type !== 'image/jpeg') return 'Screenshots must be PNG or JPEG pictures.';
+  }
+  return '';
+}
+
+@Injectable({ providedIn: 'root' })
+export class CompanySupportApi {
+  private http = inject(HttpClient);
+  private base = `${environment.apiUrl}/api/company/support`;
+
+  products(): Observable<ApiResponse<SupportProduct[]>> { return this.http.get<ApiResponse<SupportProduct[]>>(`${this.base}/products`); }
+  mine(): Observable<ApiResponse<SupportTicketRow[]>> { return this.http.get<ApiResponse<SupportTicketRow[]>>(this.base); }
+  get(id: number): Observable<ApiResponse<SupportTicketDetail>> { return this.http.get<ApiResponse<SupportTicketDetail>>(`${this.base}/${id}`); }
+
+  create(moduleId: number | null, subject: string, body: string, files: File[]): Observable<ApiResponse<number>> {
+    const form = new FormData();
+    if (moduleId) form.append('moduleId', String(moduleId));
+    form.append('subject', subject);
+    form.append('body', body);
+    files.forEach(f => form.append('files', f, f.name));
+    return this.http.post<ApiResponse<number>>(this.base, form);
+  }
+
+  reply(id: number, body: string, files: File[]): Observable<ApiResponse<number>> {
+    const form = new FormData();
+    form.append('body', body);
+    files.forEach(f => form.append('files', f, f.name));
+    return this.http.post<ApiResponse<number>>(`${this.base}/${id}/reply`, form);
+  }
+
+  close(id: number): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.base}/${id}/close`, {}); }
+  file(fileId: number): Observable<Blob> { return this.http.get(`${this.base}/files/${fileId}`, { responseType: 'blob' }); }
+}

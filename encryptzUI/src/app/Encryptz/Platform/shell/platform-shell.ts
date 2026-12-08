@@ -43,6 +43,8 @@ export const PLATFORM_NAV: NavItem[] = [
     about: "Each tenant's plans, users and partner; create a tenant." },
   { key: '/platform/tenant-health', path: '/platform/tenant-health', label: 'Tenant health', icon: 'health_and_safety', permission: 'tenants.view', group: 'Tenants',
     about: 'Last activity and use of each tenant, and the tenants at risk of leaving.' },
+  { key: '/platform/support', path: '/platform/support', label: 'Support tickets', icon: 'support_agent', permission: 'support.tickets', group: 'Tenants',
+    about: 'Help requests of the companies: reply, add notes, assign and resolve.' },
 
   { key: '/platform/dashboard', path: '/platform/dashboard', label: 'Dashboard', icon: 'insights', permission: 'tenants.view', group: 'Billing',
     about: 'Trials ending, grace days, suspended and unassigned tenants, upgrade requests and the money received this month.' },
@@ -126,6 +128,9 @@ export class PlatformShellComponent {
   /** Open alerts the user has not seen (health.view only); read on every page and every minute. */
   readonly alerts = signal<{ unread: number; critical: number }>({ unread: 0, critical: 0 });
   readonly canSeeAlerts = computed(() => { this.session.me(); return this.session.has('health.view'); });
+  /** Support tickets with a customer message nobody has read (support.tickets only); read with the alerts. */
+  readonly supportUnread = signal(0);
+  readonly canSeeSupport = computed(() => { this.session.me(); return this.session.has('support.tickets'); });
 
   readonly nav = computed(() => {
     this.session.me();   // re-evaluate when the user changes
@@ -147,10 +152,16 @@ export class PlatformShellComponent {
       .subscribe(() => { this.menuOpen.set(false); this.readAlerts(); });
     const timer = setInterval(() => this.readAlerts(), 60_000);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
-    effect(() => { if (this.canSeeAlerts()) this.readAlerts(); });
+    effect(() => { if (this.canSeeAlerts() || this.canSeeSupport()) this.readAlerts(); });
   }
 
   readAlerts(): void {
+    if (this.canSeeSupport()) {
+      this.api.supportUnread().subscribe({
+        next: res => { if (res.success && res.data) this.supportUnread.set(res.data.unread); },
+        error: () => { /* the badge just stays as it is */ },
+      });
+    }
     if (!this.canSeeAlerts()) return;
     this.api.unreadAlerts().subscribe({
       next: res => { if (res.success && res.data) this.alerts.set({ unread: res.data.unread, critical: res.data.critical ?? 0 }); },

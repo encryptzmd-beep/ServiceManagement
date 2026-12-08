@@ -1,0 +1,170 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { apiErrorMessage } from '../../Auth/api-error';
+import {
+  CompanySupportApi, SupportProduct, SupportTicketDetail, SupportTicketRow,
+  supportFilesProblem, supportStatusText,
+} from '../../Services/company-support-service';
+
+/**
+ * Help (/company/support): a member of the selected company asks the Encryptz team for help and
+ * follows the answers. ?ticket=<id> opens one request (the link of the bell), ?new=1 the form.
+ * A member sees the requests they raised; the company's administrators see all of them.
+ */
+@Component({
+  selector: 'app-company-support',
+  standalone: true,
+  imports: [FormsModule, DatePipe, RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './company-support-component.html',
+  styleUrl: './company-support-component.scss',
+})
+export class CompanySupportComponent implements OnInit {
+  private api = inject(CompanySupportApi);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  private destroyRef = inject(DestroyRef);
+
+  readonly statusText = supportStatusText;
+
+  view = signal<'list' | 'new' | 'ticket'>('list');
+  rows = signal<SupportTicketRow[]>([]);
+  products = signal<SupportProduct[]>([]);
+  ticket = signal<SupportTicketDetail | null>(null);
+  loading = signal(true);
+  error = signal('');
+  busy = signal(false);
+  message = signal('');
+  /** fileId → object URL of the screenshot. */
+  pictures = signal<Record<number, string>>({});
+
+  // the new request
+  moduleId: number | null = null;
+  subject = '';
+  body = '';
+  files = signal<File[]>([]);
+
+  // the reply
+  reply = '';
+  replyFiles = signal<File[]>([]);
+
+  readonly canReply = computed(() => this.ticket()?.status !== 'Closed');
+
+  constructor() {
+    this.destroyRef.onDestroy(() => this.dropPictures());
+  }
+
+  ngOnInit(): void {
+    this.api.products().subscribe({ next: r => this.products.set(r.success ? r.data ?? [] : []) });
+    this.route.queryParamMap.subscribe(q => {
+      const id = Number(q.get('ticket')) || 0;
+      if (id > 0) this.open(id);
+      else if (q.get('new') === '1') { this.view.set('new'); this.message.set(''); this.error.set(''); }
+      else this.list();
+    });
+  }
+
+  go(params: Record<string, string | number | null>): void {
+    this.router.navigate([], { relativeTo: this.route, queryParams: params });
+  }
+
+  back(): void {
+    if (window.history.length > 1) window.history.back();
+    else this.router.navigateByUrl('/select-company');
+  }
+
+  list(): void {
+    this.view.set('list');
+    this.ticket.set(null);
+    this.dropPictures();
+    this.loading.set(true);
+    this.api.mine().subscribe({
+      next: r => { this.loading.set(false); this.error.set(r.success ? '' : r.message || 'The requests could not be read'); this.rows.set(r.data ?? []); },
+      error: e => { this.loading.set(false); this.error.set(apiErrorMessage(e, 'The requests could not be read')); },
+    });
+  }
+
+  open(id: number): void {
+    this.view.set('ticket');
+    this.loading.set(true);
+    this.error.set('');
+    this.api.get(id).subscribe({
+      next: r => {
+        this.loading.set(false);
+        if (!r.success || !r.data) { this.ticket.set(null); this.error.set(r.message || 'Request not found.'); return; }
+        this.dropPictures();
+        this.ticket.set(r.data);
+        r.data.files.forEach(f => this.api.file(f.fileId).subscribe({
+          next: blob => this.pictures.update(p => ({ ...p, [f.fileId]: URL.createObjectURL(blob) })),
+        }));
+      },
+      error: e => { this.loading.set(false); this.error.set(apiErrorMessage(e, 'The request could not be read')); },
+    });
+  }
+
+  filesOf(messageId: number) { return (this.ticket()?.files ?? []).filter(f => f.messageId === messageId); }
+
+  pick(event: Event, target: 'new' | 'reply'): void {
+    const input = event.target as HTMLInputElement;
+    const list = target === 'new' ? this.files : this.replyFiles;
+    const all = [...list(), ...Array.from(input.files ?? [])].slice(0, 3);
+    input.value = '';
+    const problem = supportFilesProblem(all);
+    this.error.set(problem);
+    if (!problem) list.set(all);
+  }
+
+  unpick(index: number, target: 'new' | 'reply'): void {
+    (target === 'new' ? this.files : this.replyFiles).update(l => l.filter((_, i) => i !== index));
+  }
+
+  send(): void {
+    if (this.busy()) return;
+    if (this.subject.trim().length < 3 || this.body.trim().length < 3) { this.error.set('Write a short subject and what happened.'); return; }
+    this.busy.set(true);
+    this.error.set('');
+    this.api.create(this.moduleId, this.subject.trim(), this.body.trim(), this.files()).subscribe({
+      next: r => {
+        this.busy.set(false);
+        if (!r.success) { this.error.set(r.message || 'The request could not be sent'); return; }
+        this.subject = ''; this.body = ''; this.moduleId = null; this.files.set([]);
+        this.message.set(r.message || 'Sent.');
+        this.go({ ticket: r.data ?? null });
+      },
+      error: e => { this.busy.set(false); this.error.set(apiErrorMessage(e, 'The request could not be sent')); },
+    });
+  }
+
+  sendReply(): void {
+    const t = this.ticket();
+    if (!t || this.busy() || !this.reply.trim()) return;
+    this.busy.set(true);
+    this.error.set('');
+    this.api.reply(t.ticketId, this.reply.trim(), this.replyFiles()).subscribe({
+      next: r => {
+        this.busy.set(false);
+        if (!r.success) { this.error.set(r.message || 'The reply could not be sent'); return; }
+        this.reply = ''; this.replyFiles.set([]);
+        this.open(t.ticketId);
+      },
+      error: e => { this.busy.set(false); this.error.set(apiErrorMessage(e, 'The reply could not be sent')); },
+    });
+  }
+
+  solved(): void {
+    const t = this.ticket();
+    if (!t || this.busy()) return;
+    this.busy.set(true);
+    this.api.close(t.ticketId).subscribe({
+      next: r => { this.busy.set(false); if (r.success) this.open(t.ticketId); else this.error.set(r.message || 'Could not close it'); },
+      error: e => { this.busy.set(false); this.error.set(apiErrorMessage(e, 'Could not close it')); },
+    });
+  }
+
+  private dropPictures(): void {
+    Object.values(this.pictures()).forEach(u => URL.revokeObjectURL(u));
+    this.pictures.set({});
+  }
+}

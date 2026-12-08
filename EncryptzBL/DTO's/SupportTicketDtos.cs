@@ -1,0 +1,147 @@
+namespace EncryptzBL.DTO_s
+{
+    // Support tickets (SaaS plan, Phase 7, MainDB 54). Names follow the procedures.
+
+    public class SupportProduct
+    {
+        public int ModuleId { get; set; }
+        public string ModuleKey { get; set; } = "";
+        public string ModuleName { get; set; } = "";
+    }
+
+    public class SupportTicketRow
+    {
+        public int TicketId { get; set; }
+        public string TicketNo { get; set; } = "";
+        public string Subject { get; set; } = "";
+        public string Status { get; set; } = "";
+        public string? ModuleName { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public DateTime UpdatedAt { get; set; }
+        public bool CustomerUnread { get; set; }
+        public string? RaisedByName { get; set; }
+        public bool IsMine { get; set; }
+    }
+
+    public class SupportMessage
+    {
+        public int MessageId { get; set; }
+        public string AuthorKind { get; set; } = "";
+        public bool IsInternal { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public string Body { get; set; } = "";
+        public string? AuthorName { get; set; }
+    }
+
+    public class SupportFileInfo
+    {
+        public int FileId { get; set; }
+        public int MessageId { get; set; }
+        public string FileName { get; set; } = "";
+        public string ContentType { get; set; } = "";
+        public int SizeBytes { get; set; }
+    }
+
+    public class SupportFileContent
+    {
+        public string FileName { get; set; } = "";
+        public string ContentType { get; set; } = "";
+        public byte[] Content { get; set; } = Array.Empty<byte>();
+    }
+
+    public class SupportTicketDetail
+    {
+        public int TicketId { get; set; }
+        public string TicketNo { get; set; } = "";
+        public string Subject { get; set; } = "";
+        public string Status { get; set; } = "";
+        public string? Priority { get; set; }
+        public int? ModuleId { get; set; }
+        public string? ModuleName { get; set; }
+        public int CompanyId { get; set; }
+        public string? CompanyName { get; set; }
+        public string? CompanyCode { get; set; }
+        public string? RaisedByName { get; set; }
+        public string? RaisedByEmail { get; set; }
+        public int? AssignedTo { get; set; }
+        public string? AssignedToName { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public DateTime UpdatedAt { get; set; }
+        public DateTime? ResolvedAt { get; set; }
+        public DateTime? ClosedAt { get; set; }
+        public List<SupportMessage> Messages { get; set; } = new();
+        public List<SupportFileInfo> Files { get; set; } = new();
+    }
+
+    public class SupportQueueRow
+    {
+        public int TicketId { get; set; }
+        public string TicketNo { get; set; } = "";
+        public string Subject { get; set; } = "";
+        public string Status { get; set; } = "";
+        public string Priority { get; set; } = "";
+        public string? ModuleName { get; set; }
+        public int CompanyId { get; set; }
+        public string? CompanyName { get; set; }
+        public string? CompanyCode { get; set; }
+        public string? RaisedByName { get; set; }
+        public int? AssignedTo { get; set; }
+        public string? AssignedToName { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public DateTime UpdatedAt { get; set; }
+        public bool PlatformUnread { get; set; }
+        public DateTime? LastCustomerAt { get; set; }
+    }
+
+    public class SupportQueueCounts
+    {
+        public int Open { get; set; }
+        public int WaitingOnCustomer { get; set; }
+        public int Resolved { get; set; }
+        public int Unassigned { get; set; }
+        public int Mine { get; set; }
+    }
+
+    public class SupportQueue
+    {
+        public List<SupportQueueRow> Rows { get; set; } = new();
+        public SupportQueueCounts Counts { get; set; } = new();
+    }
+
+    public class SupportQueueQuery
+    {
+        public string? Status { get; set; }
+        public string? Assigned { get; set; }
+        public string? Search { get; set; }
+        public int? CompanyId { get; set; }
+    }
+
+    public class SupportAssignee
+    {
+        public int PlatformUserId { get; set; }
+        public string FullName { get; set; } = "";
+    }
+
+    public class SupportUnread
+    {
+        public int Unread { get; set; }
+    }
+
+    public class SupportReplyRequest
+    {
+        public string Body { get; set; } = "";
+        public bool IsInternal { get; set; }
+        /// <summary>WaitingOnCustomer (default), Resolved or Open.</summary>
+        public string? Status { get; set; }
+    }
+
+    public class SupportUpdateRequest
+    {
+        public string Status { get; set; } = "";
+        public string Priority { get; set; } = "";
+        public int? AssignedTo { get; set; }
+    }
+
+    /// <summary>The caller of the company side.</summary>
+    public sealed record SupportCaller(int CompanyId, int UserId, bool IsAdmin);
+}
