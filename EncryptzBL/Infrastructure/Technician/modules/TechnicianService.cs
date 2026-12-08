@@ -323,8 +323,46 @@ namespace EncryptzBL.Infrastructure.Technician.Modules
 
         public async Task<List<ActiveAssignmentDto>> GetActiveAssignments()
         {
-            return await GetListAsync<ActiveAssignmentDto>("sp_Assignment_GetActive");
+            var list = await GetListAsync<ActiveAssignmentDto>("sp_Assignment_GetActive");
+            await FillJobTypes(list);
+            return list;
         }
+
+        /// <summary>
+        /// Service or Installation for each assignment, from its ticket's nature of job (the same rule as
+        /// the tickets list: Installation, every other ticket is Service). Read in chunks of 500 tickets;
+        /// if it cannot be read the job type stays empty and the dashboard shows no split.
+        /// </summary>
+        private async Task FillJobTypes(List<ActiveAssignmentDto> list)
+        {
+            var ids = list.Select(a => a.ComplaintId).Where(id => id > 0).Distinct().ToList();
+            if (ids.Count == 0) return;
+            var nature = new Dictionary<int, string>();
+            try
+            {
+                foreach (var chunk in ids.Chunk(500))
+                {
+                    var names = chunk.Select((_, i) => "@c" + i).ToArray();
+                    var dt = await GetDataTableByQueryAsync(
+                        $"SELECT ComplaintId, LTRIM(RTRIM(ISNULL(NatureOfJob, N''))) AS NatureOfJob FROM dbo.Complaints WHERE ComplaintId IN ({string.Join(",", names)})",
+                        chunk.Select((id, i) => SqlParameterHelper.Input(names[i], id)).ToArray());
+                    foreach (DataRow r in dt.Rows)
+                        nature[Convert.ToInt32(r["ComplaintId"])] = r["NatureOfJob"]?.ToString() ?? "";
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not read the job type of the active assignments");
+                return;
+            }
+            foreach (var a in list)
+                if (nature.TryGetValue(a.ComplaintId, out var n))
+                    a.JobType = JobTypeOf(n);
+        }
+
+        /// <summary>Installation when the nature of job is Installation; every other ticket is Service.</summary>
+        public static string JobTypeOf(string? natureOfJob)
+            => string.Equals(natureOfJob?.Trim(), "Installation", StringComparison.OrdinalIgnoreCase) ? "Installation" : "Service";
 
 
         public async Task<UnAssignTechnicianResponse> UnAssignTechnicianAsync(

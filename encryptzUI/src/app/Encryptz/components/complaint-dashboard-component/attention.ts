@@ -41,7 +41,14 @@ export function jobSplit(page: { installationCount?: number | null; serviceCount
 }
 
 /** The tiles whose number is split into service and installation. */
-export const SPLIT_KEYS = ['total', 'new', 'inprogress', 'workcompleted'];
+export const SPLIT_KEYS = ['total', 'new', 'inprogress', 'workcompleted', 'closed'];
+
+/** The split of a list whose rows carry their job type (the active assignments); missing when a row does not say. */
+export function listSplit(rows: { jobType?: string | null }[]): JobSplit | undefined {
+  if (rows.some(r => r.jobType !== 'Service' && r.jobType !== 'Installation')) return undefined;
+  const installation = rows.filter(r => r.jobType === 'Installation').length;
+  return { service: rows.length - installation, installation };
+}
 
 /** The KPI tiles: every card that is not an attention item, in its own order. */
 export function kpiCards<C extends DashboardCard>(cards: C[]): C[] {

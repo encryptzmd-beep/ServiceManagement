@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ATTENTION_KEYS, SPLIT_KEYS, attentionItems, jobSplit, kpiCards } from './attention';
+import { ATTENTION_KEYS, SPLIT_KEYS, attentionItems, jobSplit, kpiCards, listSplit } from './attention';
 
 const card = (key: string, value: number) => ({ key, label: key.toUpperCase(), value });
 const all = (v: Record<string, number>) =>
@@ -29,8 +29,15 @@ describe('dashboard attention', () => {
     expect(ATTENTION_KEYS).toEqual(['sla', 'new', 'hold', 'spare', 'schedules']);
   });
 
-  it('splits Total, New, In Progress and Work Completed into service and installation tickets', () => {
-    expect(SPLIT_KEYS).toEqual(['total', 'new', 'inprogress', 'workcompleted']);
+  it('splits the active assignments by the job type of their ticket', () => {
+    expect(listSplit([{ jobType: 'Service' }, { jobType: 'Installation' }, { jobType: 'Service' }])).toEqual({ service: 2, installation: 1 });
+    expect(listSplit([])).toEqual({ service: 0, installation: 0 });
+    // an API that does not send the job type yet: no split line
+    expect(listSplit([{ jobType: 'Service' }, {}])).toBeUndefined();
+  });
+
+  it('splits Total, New, In Progress, Work Completed and Closed into service and installation tickets', () => {
+    expect(SPLIT_KEYS).toEqual(['total', 'new', 'inprogress', 'workcompleted', 'closed']);
     expect(jobSplit({ installationCount: 2, serviceCount: 4 })).toEqual({ service: 4, installation: 2 });
     expect(jobSplit({ installationCount: 0, serviceCount: 0 })).toEqual({ service: 0, installation: 0 });
     // a company database without script 34 sends no counts: no split line

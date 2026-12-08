@@ -388,6 +388,8 @@ export interface ActiveAssignment {
   endTime?: string;
   notes?: string;
   priority?: string;
+  /** Service or Installation, from the ticket's nature of job; missing when not known */
+  jobType?: TicketJobType | null;
 }
 
 export interface AuditLog {

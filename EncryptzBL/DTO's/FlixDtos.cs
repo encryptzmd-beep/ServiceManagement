@@ -1651,6 +1651,8 @@ namespace EncryptzBL.DTO_s
         public string? EndTime { get; set; }
         public string? Notes { get; set; }
         public string? Priority { get; set; }
+        /// <summary>Service or Installation, from the ticket's nature of job; null when not known.</summary>
+        public string? JobType { get; set; }
     }
 
     public class ProductMasterDto

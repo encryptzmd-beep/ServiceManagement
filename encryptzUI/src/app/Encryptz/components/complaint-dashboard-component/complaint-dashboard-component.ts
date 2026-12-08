@@ -15,14 +15,14 @@ import { ApiService } from '../../Services/API/api-service';
 import { DashboardStateService } from '../../Services/dashboard-state-service';
 import { ComplaintDetailPopupComponent } from "../complaint-detail-popup-component/complaint-detail-popup-component";
 import { Router } from '@angular/router';
-import { JobSplit, SPLIT_KEYS, attentionItems, jobSplit, kpiCards } from './attention';
+import { JobSplit, SPLIT_KEYS, attentionItems, jobSplit, kpiCards, listSplit } from './attention';
 import { QuickAddedTechnician, TechnicianQuickAddComponent } from '../shared/technician-quick-add/technician-quick-add';
 import { activeOnly } from '../shared/active-technicians';
 
 interface TileConfig {
   key: string; label: string; statusId?: number; isSpare?: boolean;
   isSLA?: boolean; isWarranty?: boolean; isScheduled?: boolean; isActiveAssign?: boolean;
-  /** Only service or only installation tickets of the tile (Total, New, In Progress, Work Completed) */
+  /** Only service or only installation tickets of the tile (Total, New, In Progress, Work Completed, Closed, Active Assignments) */
   jobType?: TicketJobType;
 }
 
@@ -147,7 +147,7 @@ private _scrollTileTop(): void {
   });
 
   realCounts = signal<Record<string, number>>({});
-  /** Total, New, In Progress and Work Completed split into service and installation tickets. */
+  /** Total, New, In Progress, Work Completed and Closed split into service and installation tickets. */
   realSplit = signal<Record<string, JobSplit>>({});
 
   // Status tile -> status NAME in the tenant database. The ids are looked up at load
@@ -375,7 +375,7 @@ private _getTotalForTile(tile: TileConfig): number | null {
   const rc = this.realCounts();
   if (!s) return null;
   if (tile.jobType) {
-    const js = this.realSplit()[tile.key];
+    const js = this.splitOf(tile);
     return js ? (tile.jobType === 'Installation' ? js.installation : js.service) : null;
   }
 
@@ -413,7 +413,7 @@ loadTile(): void {
 
   // ── Active Assignments tile (client-side, full list) ──
   if (tile.isActiveAssign) {
-    const items = this.activeAssignments() as any[];
+    const items = this.activeAssignments().filter(a => !tile.jobType || a.jobType === tile.jobType) as any[];
     this.tileItems.set(items);
     const total = totalFromTile ?? items.length;
     this.tileTotalPages.set(Math.max(1, Math.ceil(total / this.PAGE_SIZE)));
@@ -481,10 +481,14 @@ get pagedItems(): any[] {
   clearTile(): void { this.activeTile.set(null); this.tileItems.set([]); }
 
   /** The service / installation split shown under a tile, if it has one. */
-  splitOf(card: { key: string }): JobSplit | undefined { return this.realSplit()[card.key]; }
+  splitOf(card: { key: string }): JobSplit | undefined {
+    return card.key === 'assignments' ? this.assignSplit() : this.realSplit()[card.key];
+  }
+  /** The active assignments by the job type of their ticket. */
+  assignSplit = computed(() => listSplit(this.activeAssignments()));
 
-  /** The service / installation split of the open tile, when it has one (Total, New, In Progress, Work Completed). */
-  tileSplit = computed(() => { const t = this.activeTile(); return t ? this.realSplit()[t.key] : undefined; });
+  /** The service / installation split of the open tile, when it has one (Total, New, In Progress, Work Completed, Closed, Active Assignments). */
+  tileSplit = computed(() => { const t = this.activeTile(); return t ? this.splitOf(t) : undefined; });
 
   /** Shows only service or only installation tickets in the open list; null shows both. */
   setTileJobType(jobType: TicketJobType | null): void {
