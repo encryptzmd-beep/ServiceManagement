@@ -153,6 +153,12 @@
                       <span class="material-icons">person_add</span>
                     </button>
                   }
+                  @if (canClose(c)) {
+                    <button appRight="edit" appRightMenu="/complaints/list" class="fx-action-btn close-btn" (click)="askClose(c, $event)"
+                      title="Close ticket" [attr.aria-label]="'Close ticket ' + c.complaintNumber">
+                      <span class="material-icons">task_alt</span>
+                    </button>
+                  }
                   <button class="fx-action-btn" (click)="openComplaintDetails(c.complaintId, $event, 'assignments')"
                     title="Job card: download or share" [attr.aria-label]="'Job cards of ' + c.complaintNumber">
                     <span class="material-icons">assignment_ind</span>
@@ -186,6 +192,23 @@
   <!-- an ad only for a free plan with ads (Phase 6); hidden on phones and in print -->
   <app-ad-slot place="list" moduleKey="SERVICE" />
 </div>
+
+@if (closing(); as box) {
+  <div class="close-overlay" (click)="cancelClose()" (escapeClose)="cancelClose()">
+    <div class="close-box" role="dialog" aria-modal="true" aria-labelledby="close-title" (click)="$event.stopPropagation()">
+      <h2 id="close-title">Close ticket {{ box.ticket.complaintNumber }}?</h2>
+      <p class="close-what">{{ box.ticket.subject }} · {{ box.ticket.customerName }}</p>
+      <p class="close-note">The work is completed. Closing finishes the ticket: no more work or technicians can be added.</p>
+      <label for="close-remark">Remark <span class="muted">(optional)</span></label>
+      <textarea id="close-remark" rows="3" maxlength="500" [(ngModel)]="box.remark" placeholder="Customer confirmed by phone"></textarea>
+      @if (closeError()) { <p class="close-error" role="alert">{{ closeError() }}</p> }
+      <div class="close-actions">
+        <button type="button" class="close-cancel" (click)="cancelClose()" [disabled]="closeSaving()">Cancel</button>
+        <button type="button" class="fx-btn-navy" (click)="confirmClose()" [disabled]="closeSaving()">{{ closeSaving() ? 'Closing…' : 'Close ticket' }}</button>
+      </div>
+    </div>
+  </div>
+}
 
 @if (showDetailPopup() && selectedComplaintId()) {
   <app-complaint-detail-popup

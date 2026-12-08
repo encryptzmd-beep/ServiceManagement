@@ -15,6 +15,7 @@ namespace EncryptzBL.Infrastructure.Complients.Modules
         Task<List<ComplaintStatusDto>> GetStatuses();
         /// <summary>Sets the status by its NAME (e.g. "OnHold"): the id is looked up in the tenant database.</summary>
         Task<ApiResponse> UpdateStatusByName(int id, int userId, string statusName, string? remarks);
+        Task<ApiResponse> CloseTicket(int id, int userId, string? remarks);
         Task<ApiResponse> ConfirmClosure(int complaintId, int customerId);
         Task<List<ComplaintDto>> GetByCustomer(int customerId);
     }

@@ -15,11 +15,18 @@ import {
 import { ComplaintDetailPopupComponent, ComplaintPopupTab } from "../complaint-detail-popup-component/complaint-detail-popup-component";
 
 import { AdSlotComponent } from '../ad-slot-component/ad-slot-component';
+import { EscapeClose } from '../shared/escape-close';
+import { ToastService } from '../../Services/toast-service';
+
+/** A ticket can be closed from the list once its work is completed (the same rule as the server). */
+export function canCloseTicket(statusName: string | null | undefined): boolean {
+  return ['workcompleted', 'pendingconfirmation'].includes(String(statusName ?? '').trim().toLowerCase());
+}
 
 @Component({
   selector: 'app-complaint-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, ComplaintDetailPopupComponent, AppRightDirective, AdSlotComponent],
+  imports: [CommonModule, FormsModule, RouterModule, ComplaintDetailPopupComponent, AppRightDirective, AdSlotComponent, EscapeClose],
   templateUrl: './complaint-list-component.html',
   styleUrls: ['./complaint-list-component.scss'],
 })
@@ -77,6 +84,42 @@ isOpen(c: ComplaintListItem): boolean {
 assignTechnician(c: ComplaintListItem, event?: Event): void {
   event?.stopPropagation();
   this.router.navigate(['/complaints/assign'], { queryParams: { complaintId: c.complaintId, complaintNumber: c.complaintNumber } });
+}
+
+// ── Close a ticket from the list ──
+private toasts = inject(ToastService);
+readonly canClose = (c: ComplaintListItem) => canCloseTicket(c.statusName);
+/** The ticket being closed, with the optional remark; null when the box is shut. */
+closing = signal<{ ticket: ComplaintListItem; remark: string } | null>(null);
+closeSaving = signal(false);
+closeError = signal('');
+
+askClose(c: ComplaintListItem, event?: Event): void {
+  event?.stopPropagation();
+  this.closeError.set('');
+  this.closing.set({ ticket: c, remark: '' });
+}
+
+cancelClose(): void { if (!this.closeSaving()) this.closing.set(null); }
+
+confirmClose(): void {
+  const box = this.closing();
+  if (!box || this.closeSaving()) return;
+  this.closeSaving.set(true);
+  this.closeError.set('');
+  this.api.closeTicket(box.ticket.complaintId, box.remark).subscribe({
+    next: res => {
+      this.closeSaving.set(false);
+      if (!res?.success) { this.closeError.set(res?.message || 'The ticket could not be closed.'); return; }
+      this.closing.set(null);
+      this.toasts.flash(box.ticket.complaintNumber + ' closed');
+      this.load();
+    },
+    error: err => {
+      this.closeSaving.set(false);
+      this.closeError.set(err?.error?.message || 'The ticket could not be closed. Please try again.');
+    },
+  });
 }
 
 closeDetailPopup(): void {

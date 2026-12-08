@@ -355,6 +355,12 @@ namespace EncryptzBL.DTO_s
         public string? Reason { get; set; }
     }
 
+    /// <summary>Close from the Tickets list: an optional remark for the timeline.</summary>
+    public class CloseTicketDto
+    {
+        public string? Reason { get; set; }
+    }
+
     public class ComplaintImageDto
     {
         public int ImageId { get; set; }

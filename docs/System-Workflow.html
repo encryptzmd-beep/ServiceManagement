@@ -533,11 +533,16 @@
   <ul>
     <li>Tabs: <strong>Installation</strong> (jobs raised by a despatch), <strong>Service</strong> (everything else), <strong>All</strong>, each with its count.</li>
     <li>Filters: status, priority, search, dates. Paged list: ticket number, subject, customer, product, job / warranty, priority, status, SLA, created.</li>
-    <li>Row actions: <strong>View</strong> (opens the ticket window), <strong>Assign</strong>, <strong>Assignment</strong>.</li>
+    <li>Row actions: <strong>View</strong> (opens the ticket window), <strong>Assign</strong>, <strong>Assignment</strong>, and <strong>Close</strong> (green tick) on a ticket whose work is completed.</li>
+    <li><strong>Close</strong>: a box shows the ticket, its subject and customer, and an optional remark (for example "Customer confirmed by phone"); <strong>Close ticket</strong> makes it Closed, the remark goes in its timeline (or "Closed from the Tickets list"), and the list is read again. Only a <strong>Work Completed</strong> (or Pending Confirmation) ticket can be closed this way, and only by someone with the edit right of the Tickets list; technicians cannot. Any other ticket is refused with its status.</li>
   </ul>
   <div class="test"><h4>Test</h4><ul>
     <li>A despatch creates a ticket that is listed under Installation, not Service.</li>
     <li>Tickets of another branch are not listed.</li>
+    <li>A Work Completed ticket shows the green Close; a New, In Progress or Closed ticket does not. Close it with a remark: it becomes Closed, the remark is in its timeline, and it no longer has Close.</li>
+    <li>Close, then Cancel: nothing changes. A user without the edit right of Tickets sees Close greyed with "You do not have permission for this".</li>
+    <li>Closing through the API a ticket that is In Progress is refused: "Only a ticket with the work completed can be closed (this one is InProgress)".</li>
+    <li>On a 390px phone the Close box fits the screen.</li>
   </ul></div>
 </section>
 
@@ -2142,6 +2147,7 @@
     <tr><td>2026-12-08</td><td>After a Delete or a Remove the console goes back to the tenant list.</td></tr>
     <tr><td>2026-12-08</td><td>Tenant page redesigned: a header with the status, billing and database pills, a row of figures (Users, Billing, Partner, Applications), main cards on the left and side cards on the right, and Suspend and Delete together in a Danger zone at the bottom. A tenant opened from Tenants keeps Tenants marked in the sidebar.</td></tr>
     <tr><td>2026-12-08</td><td>Tickets › Dashboard: Total, New, In Progress, Work Completed, Closed and Active Assignments show how many are service and how many installation tickets, and their list can show only one kind (All / Service / Installation).</td></tr>
+    <tr><td>2026-12-08</td><td>Tickets › All Tickets: Close a work-completed ticket from the list itself, with an optional remark (edit right of Tickets; not for technicians).</td></tr>
     <tr><td>2026-12-08</td><td>Remove a tenant whose database is not on its server (it becomes Deleted, nothing dropped; MainDB 58). Delete in Tenants says why a tenant cannot be deleted now, Open comes first, and Back returns to Tenants. Script tools/ops/Set_Tenant_Backup_Folder.sql sets the backup folder.</td></tr>
     <tr><td>2026-12-08</td><td>Tenants list: the company name and Open lead to the tenant page (plans, database, suspend, delete, support access), Delete opens its delete box, and the status shows Suspended, Being deleted, Deleted or Delete failed. Modules follow the plans for a tenant on plans (switch closed; Add application or Take away on the tenant page); a tenant being deleted can no longer be edited (MainDB 57).</td></tr>
     <tr><td>2026-12-08</td><td>Support access: ending the access no longer signs the company administrator out of their own tabs (the support tab now always ends at "Support session ended"); a support tab no longer shows "Not available in a support session" for the bell and the wallet it may not read. The tenant search list is no longer cut off inside a card.</td></tr>

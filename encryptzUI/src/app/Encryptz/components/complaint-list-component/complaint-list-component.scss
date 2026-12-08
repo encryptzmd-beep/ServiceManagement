@@ -120,3 +120,20 @@
 .muted { color: #94a3b8; }
 
 .row-actions { display: flex; gap: 6px; }
+
+/* Close a ticket from the list */
+.close-btn .material-icons { color: #067647; }
+.close-overlay { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px; background: rgba(15, 27, 61, .45); }
+.close-box {
+  width: min(440px, 100%); background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 12px 32px rgba(15, 40, 90, .18);
+  display: flex; flex-direction: column; gap: 8px;
+  h2 { margin: 0; font-size: 17px; font-weight: 600; color: #1a2332; }
+  label { margin-top: 6px; font-size: 13px; font-weight: 600; color: #33415c; }
+  textarea { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #dce3ec; border-radius: 9px; font: inherit; font-size: 13.5px; resize: vertical; }
+  textarea:focus { outline: none; border-color: #4a7ab5; }
+}
+.close-what { margin: 0; font-size: 13px; color: #5a6a7e; overflow-wrap: anywhere; }
+.close-note { margin: 4px 0 0; padding: 8px 10px; border-radius: 8px; background: #e8eef5; color: #1b4a7a; font-size: 12.5px; line-height: 1.4; }
+.close-error { margin: 0; padding: 8px 10px; border-radius: 8px; background: #fdecec; color: #b42318; font-size: 13px; }
+.close-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.close-cancel { padding: 8px 16px; border: 1px solid #e2e8f0; border-radius: 9px; background: #fff; color: #33415c; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; &:hover:not(:disabled) { background: #f5f7fa; } }

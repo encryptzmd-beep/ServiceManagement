@@ -1108,6 +1108,11 @@ getRepairPartsByComplaint(complaintId: number): Observable<any> {
   return this.get<any>(`RepairPart/by-complaint/${complaintId}`);
 }
 
+/** Closes a ticket whose work is completed (the server refuses any other status). */
+closeTicket(complaintId: number, reason?: string): Observable<M.ApiResponse> {
+  return this.http.post<M.ApiResponse>(`${this.api}/complaint/${complaintId}/close`, { reason: reason?.trim() || null });
+}
+
 setComplaintHold(complaintId: number, reason?: string): Observable<any> {
   return this.http.post(`${this.api}/complaint/${complaintId}/hold`, { reason: reason || null });
 }
