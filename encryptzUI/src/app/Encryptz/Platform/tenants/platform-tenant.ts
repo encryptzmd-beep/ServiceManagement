@@ -27,6 +27,7 @@ type Panel =
   | { kind: 'extend'; sub: TenantSubscription; newEndsOn: string; reason: string }
   | { kind: 'status'; suspend: boolean; reason: string }
   | { kind: 'delete'; confirmCode: string; reason: string }
+  | { kind: 'remove'; confirmCode: string; reason: string }
   | { kind: 'undelete'; reason: string };
 
 /**
@@ -116,7 +117,8 @@ export class PlatformTenantComponent implements OnInit {
       this.deletion.set(res.data ?? null);
       // Delete in the tenant list opens this page with ?action=delete: the same box, once
       if (this.askDelete && res.data && this.canDelete()) {
-        if (res.data.blocked) {
+        if (res.data.canRemove) this.openRemove();
+        else if (res.data.blocked) {
           // say why at once, and show the Delete card (it is low on the page)
           this.toasts.flash('This tenant cannot be deleted now: ' + res.data.blocked, 'warning', 8000);
           setTimeout(() => document.getElementById('td-delete')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
@@ -317,6 +319,15 @@ export class PlatformTenantComponent implements OnInit {
     const problem = deleteProblem(p, this.detail()?.company.companyCode ?? '');
     if (problem) { this.formError.set(problem); return; }
     this.send(() => this.api.requestTenantDelete(this.companyId(), { confirmCode: p.confirmCode.trim(), reason: p.reason.trim() }));
+  }
+
+  openRemove(): void { this.formError.set(''); this.panel.set({ kind: 'remove', confirmCode: '', reason: '' }); }
+
+  saveRemove(): void {
+    const p = this.panel() as Extract<Panel, { kind: 'remove' }>;
+    const problem = deleteProblem(p, this.detail()?.company.companyCode ?? this.deletion()?.companyCode ?? '');
+    if (problem) { this.formError.set(problem); return; }
+    this.send(() => this.api.removeTenant(this.companyId(), { confirmCode: p.confirmCode.trim(), reason: p.reason.trim() }));
   }
 
   openUndelete(): void { this.formError.set(''); this.panel.set({ kind: 'undelete', reason: '' }); }

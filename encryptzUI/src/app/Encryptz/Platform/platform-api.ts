@@ -339,6 +339,11 @@ export class PlatformConsoleApi {
     return this.http.post<ApiResult<number>>(`${PLATFORM_API}/tenants/${companyId}/delete`, body);
   }
 
+  /** A tenant whose database is not on its server: Deleted at once, nothing dropped (MainDB 58). */
+  removeTenant(companyId: number, body: { confirmCode: string; reason: string }): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/tenants/${companyId}/remove`, body);
+  }
+
   cancelTenantDelete(companyId: number, reason: string): Observable<ApiResult<number>> {
     return this.http.post<ApiResult<number>>(`${PLATFORM_API}/tenants/${companyId}/delete/cancel`, { reason });
   }
@@ -886,6 +891,10 @@ export interface TenantDeleteInfo {
   deleteError: string | null; deletedAt: string | null; deleteStarted: boolean;
   /** Why the console cannot delete it; null = it can. */
   blocked: string | null;
+  /** Whether its database is on its server, as the server answered (null = could not ask). Missing before MainDB 58. */
+  databaseOnServer?: boolean | null;
+  /** Its database is surely not on its server: Remove (no backup, nothing dropped) instead of Delete. */
+  canRemove?: boolean;
   backups: TenantBackupRow[];
 }
 

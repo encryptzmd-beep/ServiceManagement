@@ -18,14 +18,34 @@ namespace EncryptzBL.Infrastructure.Platform
         Task<ApiResponse<TenantDeleteInfo>> Check(int companyId);
         Task<ApiResponse<int>> Request(int companyId, TenantDeleteRequest req, PlatformCaller caller);
         Task<ApiResponse<int>> Cancel(int companyId, ReasonRequest req, PlatformCaller caller);
+        /// <summary>A tenant whose database is not on its server: Deleted at once, nothing dropped (MainDB 58).</summary>
+        Task<ApiResponse<int>> Remove(int companyId, TenantDeleteRequest req, PlatformCaller caller);
         Task<ApiResponse<List<TenantBackupRow>>> Backups(int? companyId);
     }
 
     public sealed class TenantDeleteService : BaseRepository, ITenantDeleteService
     {
         private readonly IEntitlementService _entitlements;
+        private readonly ITenantDatabaseProbe? _probe;
 
-        public TenantDeleteService(MainDbHelper db, IEntitlementService entitlements) : base(db) => _entitlements = entitlements;
+        public TenantDeleteService(MainDbHelper db, IEntitlementService entitlements, ITenantDatabaseProbe? probe = null) : base(db)
+        {
+            _entitlements = entitlements;
+            _probe = probe;
+        }
+
+        public const string RemoveInstead = "Its database is not on its server, so there is nothing to back up: use Remove instead.";
+
+        /// <summary>Statuses a delete or a remove may start from.</summary>
+        public static bool MayClose(string? status) => status is "Active" or "Suspended" or "DeleteFailed";
+
+        /// <summary>The check after the server was asked: a database that is surely gone can only be removed.</summary>
+        public static void ApplyProbe(TenantDeleteInfo info, bool? onServer)
+        {
+            info.DatabaseOnServer = onServer;
+            info.CanRemove = MayClose(info.Status) && onServer == false;
+            if (info.CanRemove) info.Blocked = RemoveInstead;
+        }
 
         public async Task<ApiResponse<TenantDeleteInfo>> Check(int companyId)
         {
@@ -34,6 +54,7 @@ namespace EncryptzBL.Infrastructure.Platform
             if (info == null) return ApiResponse<TenantDeleteInfo>.Fail("Tenant not found.");
             info.Backups = ds.Tables.Count > 1 ? ds.Tables[1].ToList<TenantBackupRow>() : new();
             info.Blocked = Blocked(info);
+            if (_probe != null && MayClose(info.Status)) ApplyProbe(info, await _probe.ExistsAsync(companyId));
             return ApiResponse<TenantDeleteInfo>.Ok(info);
         }
 
@@ -59,6 +80,28 @@ namespace EncryptzBL.Infrastructure.Platform
             if (check.Data!.Blocked is { } blocked) return ApiResponse<int>.Fail(blocked);
 
             var result = Result(await GetDataTableAsync("sp_TenantDelete_Request", new[]
+            {
+                SqlParameterHelper.Input("@CompanyId", companyId),
+                SqlParameterHelper.Input("@ConfirmCode", req.ConfirmCode.Trim()),
+                SqlParameterHelper.Input("@Reason", req.Reason.Trim()),
+                SqlParameterHelper.Input("@SavedBy", caller.PlatformUserId),
+                SqlParameterHelper.Input("@Ip", caller.Ip)
+            }));
+            if (result.Success) _entitlements.Invalidate(companyId);
+            return result;
+        }
+
+        public async Task<ApiResponse<int>> Remove(int companyId, TenantDeleteRequest req, PlatformCaller caller)
+        {
+            if (TenantDeleteRules.RequestProblem(req) is { } problem) return ApiResponse<int>.Fail(problem);
+            // asked again now: only a database the server says is not there is removed without a backup
+            var onServer = _probe == null ? null : await _probe.ExistsAsync(companyId);
+            if (onServer != false)
+                return ApiResponse<int>.Fail(onServer == true
+                    ? "Its database is on its server: use Delete, which backs it up first."
+                    : "Could not ask its server whether the database is there. Check the Database card (Test connection) and try again.");
+
+            var result = Result(await GetDataTableAsync("sp_TenantRemove_Request", new[]
             {
                 SqlParameterHelper.Input("@CompanyId", companyId),
                 SqlParameterHelper.Input("@ConfirmCode", req.ConfirmCode.Trim()),

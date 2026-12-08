@@ -153,6 +153,9 @@
             @if (canDelete() && !del.blocked) {
               <button class="td-btn td-danger" type="button" (click)="openDelete()">{{ del.status === 'DeleteFailed' ? 'Try again' : 'Delete tenant' }}</button>
             }
+            @if (canDelete() && del.canRemove) {
+              <button class="td-btn td-danger" type="button" (click)="openRemove()">Remove tenant</button>
+            }
             @if (canDelete() && canCallOff(del)) {
               <button class="td-btn" type="button" (click)="openUndelete()">Call off</button>
             }
@@ -164,7 +167,11 @@
             }
             @case ('Deleted') {
               <p class="td-big">Deleted</p>
-              <p class="td-muted">On {{ date(del.deletedAt) }}. The backup below is all that is left of its data.</p>
+              @if (del.backups.length) {
+                <p class="td-muted">On {{ date(del.deletedAt) }}. The backup below is all that is left of its data.</p>
+              } @else {
+                <p class="td-muted">On {{ date(del.deletedAt) }} by {{ del.deleteRequestedByName || '—' }}: {{ del.deleteReason }}. Its database was not on its server, so nothing was backed up or dropped.</p>
+              }
             }
             @case ('DeleteFailed') {
               <p class="td-error" role="status">The delete stopped at "{{ step(del.deleteStep) }}": {{ del.deleteError }}</p>
@@ -484,6 +491,31 @@
           <footer><div>
             <button class="td-btn" type="button" (click)="close()" [disabled]="saving()">Cancel</button>
             <button class="td-primary td-red" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Delete' }}</button>
+          </div></footer>
+        </form>
+      }
+      @case ('remove') {
+        <header>
+          <h2 id="td-form-title">Remove the tenant</h2>
+          <button class="td-icon" type="button" (click)="close()" aria-label="Close"><span class="material-icons" aria-hidden="true">close</span></button>
+        </header>
+        <form (ngSubmit)="saveRemove()" novalidate>
+          <p class="td-error">Its database {{ deletion()?.databaseName || '' }} is not on its server, so there is nothing to back up. Removing makes the tenant Deleted now: nobody of it can sign in again. Nothing is dropped and its records stay for history. This cannot be undone from the console.</p>
+          @if (deletion(); as del) {
+            <p class="td-muted">{{ del.activeUsers }} active users · {{ del.invoices }} invoices</p>
+          }
+          <div class="td-field">
+            <label for="td-rcode">Type the company code ({{ deletion()?.companyCode }})</label>
+            <input id="td-rcode" name="confirmCode" autocomplete="off" maxlength="40" [ngModel]="$any(p).confirmCode" (ngModelChange)="patch({ confirmCode: $event })" />
+          </div>
+          <div class="td-field">
+            <label for="td-rreason">Reason</label>
+            <input id="td-rreason" name="reason" maxlength="400" [ngModel]="$any(p).reason" (ngModelChange)="patch({ reason: $event })" placeholder="Test company; its database was dropped" />
+          </div>
+          @if (formError()) { <p class="td-error" role="alert">{{ formError() }}</p> }
+          <footer><div>
+            <button class="td-btn" type="button" (click)="close()" [disabled]="saving()">Cancel</button>
+            <button class="td-primary td-red" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Remove' }}</button>
           </div></footer>
         </form>
       }

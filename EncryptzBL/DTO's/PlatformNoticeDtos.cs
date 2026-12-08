@@ -27,6 +27,10 @@ namespace EncryptzBL.DTO_s
         public bool DeleteStarted { get; set; }
         /// <summary>Why the console cannot delete it (filled by the API); null = it can.</summary>
         public string? Blocked { get; set; }
+        /// <summary>Whether its database is on its server, as the server answered (null = could not ask). MainDB 58.</summary>
+        public bool? DatabaseOnServer { get; set; }
+        /// <summary>Its database is surely not on its server: it can be removed (no backup, nothing dropped).</summary>
+        public bool CanRemove { get; set; }
         public List<TenantBackupRow> Backups { get; set; } = new();
     }
 

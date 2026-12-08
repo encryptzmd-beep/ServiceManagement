@@ -92,6 +92,7 @@ namespace EncryptzAPI.SrvInjection
             services.AddHostedService<DbScriptRunWorker>();
 
             // tenant delete, broadcasts, maintenance and ads (SaaS plan, Phase 6, MainDB 50)
+            services.AddScoped<ITenantDatabaseProbe, TenantDatabaseProbe>();
             services.AddScoped<ITenantDeleteService, TenantDeleteService>();
             services.AddScoped<IBroadcastService, BroadcastService>();
             services.AddScoped<IMaintenanceService, MaintenanceService>();

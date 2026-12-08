@@ -10,8 +10,8 @@ import { PlatformTenantComponent } from './platform-tenant';
 
 /** Delete in the Tenants list opens the tenant page with ?action=delete (and ?from=tenants). */
 describe('tenant page opened from the Tenants list', () => {
-  function open(query: Record<string, string>, blocked: string | null, perms = ['tenants.view', 'tenants.delete']) {
-    const deletion = { companyId: 8, companyName: 'Malabar Service Centre', companyCode: 'T001008', status: 'Active', blocked, backups: [] };
+  function open(query: Record<string, string>, blocked: string | null, perms = ['tenants.view', 'tenants.delete'], canRemove = false) {
+    const deletion = { companyId: 8, companyName: 'Malabar Service Centre', companyCode: 'T001008', status: 'Active', blocked, canRemove, databaseName: 'EZ_TEN_MALABAR', backups: [] };
     // every read answers "nothing" except the delete check; the tenant itself is not needed here
     const api = new Proxy({}, { get: (_t, name) => name === 'tenantDelete'
       ? () => of({ success: true, message: '', data: deletion })
@@ -43,6 +43,14 @@ describe('tenant page opened from the Tenants list', () => {
     const f = open({ action: 'delete' }, 'Set the backup folder first (Maintenance and backups, or the database server).');
     expect((f.componentInstance as any).panel()).toBeNull();
     expect(toasts()).toContain('cannot be deleted now: Set the backup folder first');
+  });
+
+  it('opens the remove box when its database is not on its server', () => {
+    const f = open({ action: 'delete' }, 'Its database is not on its server, so there is nothing to back up: use Remove instead.', undefined, true);
+    expect((f.componentInstance as any).panel()?.kind).toBe('remove');
+    f.detectChanges();
+    expect(f.nativeElement.textContent).toContain('Remove the tenant');
+    expect(f.nativeElement.textContent).toContain('Nothing is dropped');
   });
 
   it('opens no delete box without tenants.delete, or without the action', () => {

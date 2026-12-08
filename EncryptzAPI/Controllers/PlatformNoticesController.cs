@@ -31,6 +31,13 @@ namespace EncryptzAPI.Controllers
         public async Task<IActionResult> Delete(int companyId, [FromBody] TenantDeleteRequest req)
             => Ok(await _deletes.Request(companyId, req, HttpContext.Caller()));
 
+        /// <summary>A tenant whose database is not on its server (MainDB 58): Deleted at once, nothing dropped.</summary>
+        [PlatformPermission("tenants.delete")]
+        [PlatformStepUp]
+        [HttpPost("{companyId:int}/remove")]
+        public async Task<IActionResult> Remove(int companyId, [FromBody] TenantDeleteRequest req)
+            => Ok(await _deletes.Remove(companyId, req, HttpContext.Caller()));
+
         [PlatformPermission("tenants.delete")]
         [PlatformStepUp]
         [HttpPost("{companyId:int}/delete/cancel")]
