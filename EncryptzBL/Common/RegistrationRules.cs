@@ -44,5 +44,22 @@ namespace EncryptzBL.Common
             var digits = mobile.Count(char.IsDigit);
             return digits >= 10 && digits <= 15;
         }
+
+        /// <summary>
+        /// The number in E.164 form (+919876543210) for SMS, or null. A plain 10-digit number, or one
+        /// with a leading 0, is an Indian mobile (+91); a number with its country code is kept as it is.
+        /// </summary>
+        public static string? ToE164(string? mobile)
+        {
+            if (!IsMobile(mobile)) return null;
+            var trimmed = mobile!.Trim();
+            var digits = new string(trimmed.Where(char.IsDigit).ToArray());
+
+            if (trimmed.StartsWith('+')) return "+" + digits;
+            if (digits.Length == 10) return "+91" + digits;
+            if (digits.Length == 11 && digits[0] == '0') return "+91" + digits[1..];
+            if (digits.Length == 12 && digits.StartsWith("91")) return "+" + digits;
+            return null;
+        }
     }
 }

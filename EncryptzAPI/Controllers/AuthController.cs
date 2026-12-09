@@ -42,6 +42,26 @@ namespace EncryptzAPI.Controllers
         public async Task<IActionResult> VerifyRegistrationEmailOtp([FromBody] EmailOtpVerificationRequestDto dto)
             => Ok(await _authService.VerifyRegistrationEmailOtp(dto.Email, dto.Code));
 
+        /// <summary>What the account-creation pages must ask for: whether the mobile number needs an SMS code.</summary>
+        [AllowAnonymous]
+        [HttpGet("registration-options")]
+        public async Task<IActionResult> RegistrationOptions()
+            => Ok(await _authService.GetRegistrationOptions());
+
+        /// <summary>Sends a six-digit SMS code to the mobile number of a new account (only when switched on).</summary>
+        [AllowAnonymous]
+        [EnableRateLimiting(RateLimitPolicies.PublicLookup)]
+        [HttpPost("send-registration-mobile-otp")]
+        public async Task<IActionResult> SendRegistrationMobileOtp([FromBody] MobileOtpRequestDto dto)
+            => Ok(await _authService.SendRegistrationMobileOtp(dto.MobileNumber, dto.CustomerPortal));
+
+        /// <summary>Checks a registration SMS code without consuming it.</summary>
+        [AllowAnonymous]
+        [EnableRateLimiting(RateLimitPolicies.PublicLookup)]
+        [HttpPost("verify-registration-mobile-otp")]
+        public async Task<IActionResult> VerifyRegistrationMobileOtp([FromBody] MobileOtpVerificationRequestDto dto)
+            => Ok(await _authService.VerifyRegistrationMobileOtp(dto.MobileNumber, dto.Code));
+
         [HttpPost("verify-otp")]
         public async Task<IActionResult> VerifyOtp([FromBody] OtpValidateDto dto)
             => Ok(await _authService.ValidateOtp(dto.MobileNumber, dto.OtpCode));

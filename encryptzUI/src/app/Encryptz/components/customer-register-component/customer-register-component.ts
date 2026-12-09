@@ -173,6 +173,7 @@ import { AuthIllustrationComponent } from '../shared/auth-illustration/auth-illu
                   id="mobileNumber"
                   name="mobileNumber"
                   [(ngModel)]="mobileNumber"
+                  (ngModelChange)="mobileChanged()"
                   required
                   pattern="^[0-9]{10}$"
                   #mobileField="ngModel"
@@ -184,8 +185,31 @@ import { AuthIllustrationComponent } from '../shared/auth-illustration/auth-illu
               @if (mobileField.invalid && mobileField.touched) {
                 <div class="error-hint">Enter a valid 10-digit number</div>
               }
+              @if (mobileOtpRequired()) {
+                <button type="button" class="btn-cancel otp-btn" (click)="requestMobileOtp()" [disabled]="isLoading()">
+                  {{ mobileOtpSent() ? 'Resend SMS code' : 'Send SMS code' }}
+                </button>
+              }
             </div>
           </div>
+
+          @if (mobileOtpRequired() && mobileOtpSent()) {
+            <div class="field">
+              <label for="mobileOtpCode">SMS verification code</label>
+              <input
+                type="text"
+                id="mobileOtpCode"
+                name="mobileOtpCode"
+                [ngModel]="mobileOtpCode"
+                (ngModelChange)="mobileOtpCode = digits($event)"
+                required
+                inputmode="numeric"
+                maxlength="10"
+                autocomplete="one-time-code"
+                placeholder="Enter the six-digit SMS code"
+              />
+            </div>
+          }
 
           @if (otpSent()) {
             <div class="field">
@@ -194,10 +218,11 @@ import { AuthIllustrationComponent } from '../shared/auth-illustration/auth-illu
                 type="text"
                 id="emailOtpCode"
                 name="emailOtpCode"
-                [(ngModel)]="emailOtpCode"
+                [ngModel]="emailOtpCode"
+                (ngModelChange)="emailOtpCode = digits($event)"
                 required
                 inputmode="numeric"
-                maxlength="6"
+                maxlength="10"
                 autocomplete="one-time-code"
                 placeholder="Enter the six-digit code"
               />
@@ -290,7 +315,7 @@ import { AuthIllustrationComponent } from '../shared/auth-illustration/auth-illu
           <button
             type="submit"
             class="register-btn"
-            [disabled]="registerForm.invalid || password !== confirmPassword || !otpSent() || emailOtpCode.length !== 6 || isLoading()"
+            [disabled]="registerForm.invalid || password !== confirmPassword || !codeReady() || isLoading()"
           >
             @if (isLoading()) {
               <span class="spinner"></span>
@@ -364,6 +389,11 @@ export class CustomerRegisterComponent implements OnInit {
   otpSent = signal(false);
   private otpSentFor = '';
   mobileNumber = '';
+  /** Mobile verification by SMS (only when Platform Admin › Settings › RegistrationMobileOtp is true). */
+  mobileOtpRequired = signal(false);
+  mobileOtpSent = signal(false);
+  mobileOtpCode = '';
+  private mobileOtpSentFor = '';
   password = '';
   confirmPassword = '';
   address = '';
@@ -399,6 +429,10 @@ export class CustomerRegisterComponent implements OnInit {
 
   ngOnInit() {
     this.resetForm();
+    this.authService.getRegistrationOptions().subscribe({
+      next: res => this.mobileOtpRequired.set(!!res?.success && !!res.data?.mobileOtp),
+      error: () => this.mobileOtpRequired.set(false)
+    });
     const linkCode = new URLSearchParams(window.location.search).get('c')?.trim();
     const companyCode = this.route.snapshot.paramMap.get('companyCode');
     if (linkCode || companyCode) {
@@ -466,9 +500,27 @@ export class CustomerRegisterComponent implements OnInit {
     return customerEntryUrl('login', this.route.snapshot.paramMap.get('companyCode'));
   }
 
+  /** A full e-mail code for the e-mail as typed. */
+  emailCodeReady(): boolean {
+    return this.otpSent() && this.email.trim().toLowerCase() === this.otpSentFor && /^\d{6}$/.test(this.emailOtpCode.trim());
+  }
+
+  /** A full SMS code for the mobile as typed (only while SMS verification is on). */
+  mobileCodeReady(): boolean {
+    return this.mobileOtpRequired() && this.mobileOtpSent()
+      && this.digits(this.mobileNumber) === this.mobileOtpSentFor && /^\d{6}$/.test(this.mobileOtpCode);
+  }
+
+  /** The e-mail code, or with SMS on the SMS code instead: one of the two is enough. */
+  codeReady(): boolean {
+    return this.emailCodeReady() || this.mobileCodeReady();
+  }
+
   onSubmit() {
-    if (!this.otpSent() || this.email.trim().toLowerCase() !== this.otpSentFor || !/^\d{6}$/.test(this.emailOtpCode.trim())) {
-      this.errorMessage.set('Send a verification code to this e-mail address and enter the six-digit code');
+    if (!this.codeReady()) {
+      this.errorMessage.set(this.mobileOtpRequired()
+        ? 'Enter the six-digit code sent to your e-mail or mobile number'
+        : 'Send a verification code to this e-mail address and enter the six-digit code');
       return;
     }
 
@@ -485,7 +537,8 @@ export class CustomerRegisterComponent implements OnInit {
     const payload = {
       FullName: this.fullName,
       Email: this.email,
-      EmailOtpCode: this.emailOtpCode.trim(),
+      ...(this.emailCodeReady() ? { EmailOtpCode: this.emailOtpCode.trim() } : {}),
+      ...(this.mobileCodeReady() ? { MobileOtpCode: this.mobileOtpCode } : {}),
       MobileNumber: this.mobileNumber,
       PasswordHash: this.password,
       Address: this.address,
@@ -526,6 +579,47 @@ export class CustomerRegisterComponent implements OnInit {
       this.emailOtpCode = '';
     }
     this.errorMessage.set(null);
+  }
+
+  /** The digits of a typed, pasted or auto-filled code. */
+  digits(value: string | null | undefined): string {
+    return (value ?? '').replace(/\D/g, '').slice(0, 15);
+  }
+
+  mobileChanged(): void {
+    if (this.digits(this.mobileNumber) !== this.mobileOtpSentFor) {
+      this.mobileOtpSent.set(false);
+      this.mobileOtpSentFor = '';
+      this.mobileOtpCode = '';
+    }
+  }
+
+  requestMobileOtp(): void {
+    const mobile = this.mobileNumber.trim();
+    if (!/^[0-9]{10}$/.test(mobile)) {
+      this.errorMessage.set('Enter a valid 10-digit mobile number first');
+      return;
+    }
+    this.isLoading.set(true);
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
+    this.authService.sendRegistrationMobileOtp(mobile).subscribe({
+      next: response => {
+        this.isLoading.set(false);
+        if (!response.success) {
+          this.errorMessage.set(response.message || 'Could not send the SMS code');
+          return;
+        }
+        this.mobileOtpSentFor = this.digits(mobile);
+        this.mobileOtpSent.set(true);
+        this.mobileOtpCode = '';
+        this.successMessage.set(response.message || 'Verification code sent by SMS.');
+      },
+      error: err => {
+        this.isLoading.set(false);
+        this.errorMessage.set(err.error?.message || 'Could not send the SMS code');
+      }
+    });
   }
 
   requestRegistrationOtp(): void {
@@ -644,6 +738,9 @@ export class CustomerRegisterComponent implements OnInit {
     this.otpSent.set(false);
     this.otpSentFor = '';
     this.mobileNumber = '';
+    this.mobileOtpSent.set(false);
+    this.mobileOtpSentFor = '';
+    this.mobileOtpCode = '';
     this.password = '';
     this.confirmPassword = '';
     this.address = '';

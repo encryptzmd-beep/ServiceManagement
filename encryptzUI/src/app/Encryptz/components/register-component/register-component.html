@@ -28,6 +28,17 @@
         <span class="tab active">Create Account</span>
       </div>
 
+      <!-- only once a code has gone out: where each code was sent -->
+      @if (otpSent() || mobileOtpSent()) {
+        <div class="otp-notice" role="status">
+          <span class="material-icons" aria-hidden="true">verified_user</span>
+          <span>
+            @if (otpSent()) { <span class="otp-notice-line">6-digit code sent by <strong>e-mail</strong> to {{ emailSentTo() }}</span> }
+            @if (mobileOtpSent()) { <span class="otp-notice-line">6-digit code sent by <strong>SMS</strong> to {{ mobileSentTo() }}</span> }
+          </span>
+        </div>
+      }
+
       <form (ngSubmit)="register()" class="form" novalidate>
         <!-- every field is checked at once; its message sits under it and goes when the field changes -->
         <div class="form-grid">
@@ -58,8 +69,8 @@
               <div class="field-wrap">
                 <label class="field" [class.invalid]="fieldErrors()['emailOtpCode']">
                   <span class="material-icons field-icon" aria-hidden="true">mark_email_read</span>
-                  <input type="text" inputmode="numeric" maxlength="6" [(ngModel)]="emailOtpCode"
-                         (ngModelChange)="emailOtpCodeChanged()" name="emailOtpCode" required
+                  <input type="text" inputmode="numeric" maxlength="10" [ngModel]="emailOtpCode"
+                         (ngModelChange)="emailOtpCodeChanged($event)" name="emailOtpCode" required
                          placeholder="6-digit e-mail code *" aria-label="Six-digit e-mail verification code" autocomplete="one-time-code" [disabled]="loading() || otpVerified()" />
                 </label>
                 @if (fieldErrors()['emailOtpCode']) { <span class="field-error" role="alert">{{ fieldErrors()['emailOtpCode'] }}</span> }
@@ -72,14 +83,41 @@
             </div>
           }
 
-          <div class="field-wrap">
+          <div class="field-wrap" [class.action-field-wrap]="mobileOtpRequired()">
             <label class="field" [class.invalid]="fieldErrors()['mobileNumber']">
               <span class="material-icons field-icon" aria-hidden="true">phone_iphone</span>
-              <input type="tel" [(ngModel)]="mobileNumber" (ngModelChange)="clearError('mobileNumber')" name="mobile" required
+              <input type="tel" [(ngModel)]="mobileNumber" (ngModelChange)="mobileChanged()" name="mobile" required
                      placeholder="Mobile *" aria-label="Mobile number" autocomplete="tel" [disabled]="loading()" />
             </label>
             @if (fieldErrors()['mobileNumber']) { <span class="field-error" role="alert">{{ fieldErrors()['mobileNumber'] }}</span> }
+            @if (mobileOtpRequired()) {
+              <button type="button" class="otp-send-button" (click)="requestMobileOtp()" [disabled]="loading() || mobileOtpVerified()">
+                <span class="material-icons" aria-hidden="true">{{ mobileOtpSent() ? 'refresh' : 'sms' }}</span>
+                {{ mobileOtpSent() ? 'Resend SMS code' : 'Send SMS code' }}
+              </button>
+            }
           </div>
+
+          @if (mobileOtpRequired() && mobileOtpSent()) {
+            <div class="otp-code-wrap">
+              <div class="field-wrap">
+                <label class="field" [class.invalid]="fieldErrors()['mobileOtpCode']">
+                  <span class="material-icons field-icon" aria-hidden="true">sms</span>
+                  <input type="text" inputmode="numeric" maxlength="10" [ngModel]="mobileOtpCode"
+                         (ngModelChange)="mobileOtpCodeChanged($event)" name="mobileOtpCode" required
+                         placeholder="6-digit SMS code *" aria-label="Six-digit SMS verification code" autocomplete="one-time-code" [disabled]="loading() || mobileOtpVerified()" />
+                </label>
+                @if (fieldErrors()['mobileOtpCode']) { <span class="field-error" role="alert">{{ fieldErrors()['mobileOtpCode'] }}</span> }
+              </div>
+              <button type="button" class="otp-send-button otp-verify-button" (click)="verifyMobileOtp()"
+                      [disabled]="loading() || mobileOtpVerified() || mobileOtpCode.trim().length !== 6">
+                <span class="material-icons" aria-hidden="true">{{ mobileOtpVerified() ? 'check_circle' : 'verified_user' }}</span>
+                {{ mobileOtpVerified() ? 'Verified' : 'Verify code' }}
+              </button>
+            </div>
+          } @else if (fieldErrors()['mobileOtpCode']) {
+            <span class="field-error" role="alert">{{ fieldErrors()['mobileOtpCode'] }}</span>
+          }
 
           <div class="field-wrap">
             <label class="field" [class.invalid]="fieldErrors()['aadhaarNumber']">
@@ -128,7 +166,12 @@
           </div>
         }
 
-        <button type="submit" class="btn-primary" [disabled]="loading()">
+        @if (!contactVerified()) {
+          <p class="verify-hint" role="note">
+            {{ mobileOtpRequired() ? 'Verify your e-mail or mobile number to create the account.' : 'Verify your e-mail address to create the account.' }}
+          </p>
+        }
+        <button type="submit" class="btn-primary" [disabled]="loading() || !contactVerified()">
           @if (loading()) {
             <span class="spinner"></span>
           }

@@ -50,11 +50,25 @@ const SECTION_TEXT: Partial<Record<Tab, { title: string; help: string }>> = {
   applications: { title: 'Applications', help: 'The catalogue of applications companies can use.' },
   verification: { title: 'Verification', help: 'Certificates, job postings and people waiting to be checked.' },
   servers: { title: 'Database servers', help: 'The SQL servers new company databases are created on.' },
-  settings: { title: 'Platform settings', help: 'Mail, links, limits and credits of the whole platform.' },
+  settings: { title: 'Platform settings', help: 'Mail, SMS, links, limits and credits of the whole platform.' },
   loginAds: { title: 'Login ads', help: 'The slides of the sign-in and register pages.' },
   menus: { title: 'Menus', help: 'The menu tree of the company application.' },
 };
-const SECTION_TABS: Tab[] = ['companies', 'applications', 'verification', 'projects', 'locations', 'branchAccess', 'access', 'menus', 'servers', 'settings', 'loginAds', 'admins'];
+/** The cards of Platform settings, in this order; within a card the keys keep this order. */
+const SETTING_GROUPS: { id: string; title: string; help: string; keys: string[] }[] = [
+  { id: 'general', title: 'Platform', help: 'The address of the platform and how many companies a person may create.',
+    keys: ['PublicUrl', 'MaxCompaniesPerUser', 'TenantLookupSourceDb'] },
+  { id: 'mail', title: 'Mail server', help: 'Sends verification codes, invites and notices by e-mail.',
+    keys: ['SmtpHost', 'SmtpPort', 'SmtpEnableSsl', 'SmtpUserName', 'SmtpPassword', 'SmtpFromEmail', 'SmtpFromName'] },
+  { id: 'sms', title: 'SMS and mobile verification', help: 'Sends the six-digit code that verifies the mobile number of a new account (StartMessaging).',
+    keys: ['RegistrationMobileOtp', 'SmsApiKey', 'SmsTemplateId'] },
+  { id: 'wallet', title: 'Wallet and credits', help: 'Credits for new people and for inviting friends.',
+    keys: ['WelcomeCredits', 'ReferralCredits', 'WalletStartedAt'] },
+  { id: 'backups', title: 'Backups and subscriptions', help: 'Kept by the system; shown for reference.',
+    keys: ['ScheduledBackups', 'TenantBackupFolder', 'TenantBackupRetentionDays', 'SubscriptionEnforcement'] },
+];
+
+const SECTION_TABS: Tab[] =['companies', 'applications', 'verification', 'projects', 'locations', 'branchAccess', 'access', 'menus', 'servers', 'settings', 'loginAds', 'admins'];
 
 /**
  * Administration of the main database: companies and their modules, the database each
@@ -112,6 +126,25 @@ export class PlatformAdminComponent implements OnInit {
   menus = signal<PlatformMenu[]>([]);
   servers = signal<DbServer[]>([]);
   settings = signal<PlatformSetting[]>([]);
+  /** What is typed in the settings search box. */
+  settingSearch = signal('');
+  /** The settings as cards, one per group, in SETTING_GROUPS order; a key no group names goes to Other. Empty groups are left out. */
+  settingGroups = computed(() => {
+    const term = this.settingSearch().trim().toLowerCase();
+    const matches = (s: PlatformSetting) => !term
+      || s.settingKey.toLowerCase().includes(term)
+      || (this.settingHelp[s.settingKey]?.label ?? '').toLowerCase().includes(term)
+      || (this.settingHelp[s.settingKey]?.help ?? '').toLowerCase().includes(term);
+    const all = this.settings().filter(matches);
+    const placed = new Set(SETTING_GROUPS.flatMap(g => g.keys));
+    const groups = SETTING_GROUPS.map(g => ({
+      ...g,
+      items: g.keys.map(k => all.find(s => s.settingKey === k)).filter((s): s is PlatformSetting => !!s),
+    }));
+    groups.push({ id: 'other', title: 'Other', help: 'Settings kept by the system.', keys: [],
+      items: all.filter(s => !placed.has(s.settingKey)) });
+    return groups.filter(g => g.items.length);
+  });
   applications = signal<PlatformApplication[]>([]);
   /** Application dialog (null = closed). */
   applicationForm: PlatformApplication | null = null;
@@ -169,11 +202,20 @@ export class PlatformAdminComponent implements OnInit {
     },
     SmtpFromEmail: { label: 'Mails sent from', help: 'Required. The sender address.' },
     SmtpFromName: { label: 'Sender name', help: 'Optional; empty uses Service Management.' },
+    RegistrationMobileOtp: {
+      label: 'Verify mobile by SMS',
+      help: 'true = a new account (sign-up and customer portal) must also enter a code sent to its mobile number. Set the SMS API key first.',
+    },
+    SmsApiKey: {
+      label: 'SMS API key',
+      help: 'The StartMessaging API key (sm_live_...). Stored encrypted and never shown again; empty clears it.',
+    },
+    SmsTemplateId: { label: 'SMS template id', help: 'Optional DLT template id; leave empty for the standard OTP template.' },
   };
 
   /** A setting the server stores encrypted: shown only as set or not, typed again to change. */
   isSecretSetting(key: string): boolean {
-    return key === 'SmtpPassword';
+    return key === 'SmtpPassword' || key === 'SmsApiKey';
   }
 
   /** Company whose Modules dialog is open (null = closed). */

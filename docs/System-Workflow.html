@@ -233,10 +233,14 @@
   <h2>3. Register, sign in, forgot password</h2>
   <p class="where"><code>/register</code>, <code>/login</code></p>
   <h3>Register</h3>
+  <p>Once a code has been sent, a note at the top of Create Account says where it went: "6-digit code sent by e-mail to …" and "6-digit code sent by SMS to …". Nothing is shown before a code is sent.</p>
   <ol class="steps">
-    <li>Enter full name and e-mail, then <strong>Send verification code</strong>. Type the six-digit code from the e-mail; the account cannot be created until the e-mail is verified.</li>
+    <li>Enter full name and e-mail, then <strong>Send verification code</strong>. Type the six-digit code from the e-mail; the box shows <strong>Verified</strong>.</li>
     <li>Enter mobile (10 digits), the Aadhaar number if asked (12 digits), a password (at least 6 characters) and the same password again.</li>
-    <li><strong>Create Account</strong>: the page says "Registration successful" and goes to sign-in.</li>
+    <li>When the platform has <strong>Verify mobile by SMS</strong> switched on, a <strong>Send SMS code</strong> button shows under the mobile number. Press it; a six-digit code comes by SMS. Type it (or tap the code the phone keyboard suggests) and it is checked at once; the box shows <strong>Verified</strong>. Changing the mobile number afterwards asks for a new code. A number that already has an account gets no SMS: the page says "This mobile number is already registered. Sign in, or use another number."</li>
+    <li>Both code boxes fill themselves from the phone: the keyboard offers the code from the SMS or mail, and a pasted code with spaces is cleaned. A full six-digit code is checked without pressing <strong>Verify code</strong>.</li>
+    <li><strong>Create Account</strong> stays greyed out, with the line "Verify your e-mail or mobile number to create the account", until one of the two is verified. With Verify mobile by SMS on, a verified e-mail <em>or</em> a verified mobile is enough; with it off, the e-mail must be verified. Press it: the page says "Registration successful" and goes to sign-in.</li>
+    <li>An account made with the mobile code only has an e-mail address that was not checked; the person still signs in with that e-mail, so it must be typed correctly.</li>
     <li>A person who opened a friend's invite link (<code>/register?inv=…</code>) becomes that friend's referral (see Wallet).</li>
   </ol>
   <h3>Sign in</h3>
@@ -247,8 +251,12 @@
     <li>Enter the code and a new password → <strong>Reset Password</strong>. Then sign in with the new password.</li>
   </ol>
   <div class="test"><h4>Test</h4><ul>
-    <li>Register without verifying the e-mail code: refused with "Verify the e-mail code before continuing".</li>
+    <li>With Verify mobile by SMS off: Create Account stays greyed out and registering without verifying the e-mail code is refused with "Verify the e-mail code before continuing".</li>
     <li>Passwords that do not match, or shorter than 6 characters: refused.</li>
+    <li>With Verify mobile by SMS off (the default): no SMS button shows and an account is made with the e-mail code only.</li>
+    <li>With it on: Create Account stays greyed out until the e-mail or the mobile is verified. Verify only the mobile (no e-mail code): the account is made. Verify only the e-mail: the account is made. Send an SMS code but do not verify it, with no e-mail code: refused with "Verify the SMS code before continuing". A wrong code is refused. A second Send SMS code within one minute is refused; a code is valid for five minutes and five tries.</li>
+    <li>Send SMS code for a mobile number that already has an account (also typed as +91 or with spaces): refused with "already registered" and no SMS arrives. In the customer portal the same number still gets a code (an existing customer may join another company).</li>
+    <li>On a phone, the SMS code is offered by the keyboard and is checked as soon as it is filled in; pasting "123 456" gives 123456.</li>
     <li>On a computer the Login and Create Account cards are the same width, and the Create Account card is wide enough that every placeholder (Full name, E-mail, Mobile, Aadhaar, Password, Confirm) is read in full; on a phone the fields are one below the other.</li>
     <li>Wrong password: "Login failed"; the slides never cover the form on a phone.</li>
     <li>Forgot password with a wrong OTP is refused; the right one resets and the new password works.</li>
@@ -853,7 +861,7 @@
   <p class="where"><code>/customer/login?c=&lt;code&gt;</code> and <code>/customer/register?c=&lt;code&gt;</code> (links from Customer links), made for a 390px phone</p>
   <h3>Register and sign in</h3>
   <ol class="steps">
-    <li>Register: full name, e-mail (with a six-digit verification code), mobile (10 digits), password (at least 6) and confirm. A company with several projects asks the customer to pick one.</li>
+    <li>Register: full name, e-mail (with a six-digit verification code), mobile (10 digits), password (at least 6) and confirm. When the platform has Verify mobile by SMS on, <strong>Send SMS code</strong> under the mobile sends a six-digit code; then the e-mail code <em>or</em> the SMS code is enough and Register stays off until one of them is typed (the phone keyboard offers it); with it off the e-mail code is needed. A company with several projects asks the customer to pick one.</li>
     <li>Sign in with e-mail and password. <strong>Reset customer password</strong>: an e-mailed code and a new password.</li>
     <li>Without a link, the customer enters the company code.</li>
   </ol>
@@ -1586,7 +1594,7 @@
     <tr><td>Verification</td><td>verification.review</td><td>See the next section.</td></tr>
     <tr><td>Login ads</td><td>ads.manage</td><td>Slides on the sign-in pages: image (up to 2 MB), tag, headline, short text, button text and link (http:// or https://), show from / until, active, order. They show only in the slide area and never block the form.</td></tr>
     <tr><td>Database servers</td><td>dbservers.manage</td><td>SQL Servers on which company databases are created; one is the default for new companies. "Connected. This login can create databases" when the test passes.</td></tr>
-    <tr><td>Settings</td><td>settings.manage</td><td>Public URL, mail server (SMTP; for Gmail an app password, stored encrypted and never shown again), companies a user may create, welcome and referral credits, lookup source database (leave empty).</td></tr>
+    <tr><td>Settings</td><td>settings.manage</td><td>One card per group (Platform, Mail server, SMS and mobile verification, Wallet and credits, Backups and subscriptions, Other) with a search box on top that narrows the cards to the matching settings. Public URL, mail server (SMTP; for Gmail an app password, stored encrypted and never shown again), SMS for new accounts (<strong>SMS API key</strong> of StartMessaging, stored encrypted and never shown again; optional <strong>SMS template id</strong>; <strong>Verify mobile by SMS</strong> true/false, off until set, needs MainDB script 60), companies a user may create, welcome and referral credits, lookup source database (leave empty).</td></tr>
     <tr><td>Errors and alerts</td><td>health.view</td><td>Alerts that need attention (the bell at the top of the console counts the new ones), and the requests that failed or were slow. See "Errors and alerts".</td></tr>
     <tr><td>Tenant health</td><td>tenants.view</td><td>Last activity and use of every tenant, the tenants at risk, and on a tenant's page its last 30 days. See "Tenant health and usage".</td></tr>
     <tr><td>Support tickets</td><td>support.tickets</td><td>The companies' Help requests: reply, internal notes, status, priority and who has each one. See "Support tickets".</td></tr>
@@ -2160,6 +2168,11 @@
     <tr><td>2026-12-08</td><td>Tenants list: the company name and Open lead to the tenant page (plans, database, suspend, delete, support access), Delete opens its delete box, and the status shows Suspended, Being deleted, Deleted or Delete failed. Modules follow the plans for a tenant on plans (switch closed; Add application or Take away on the tenant page); a tenant being deleted can no longer be edited (MainDB 57).</td></tr>
     <tr><td>2026-12-08</td><td>Support access: ending the access no longer signs the company administrator out of their own tabs (the support tab now always ends at "Support session ended"); a support tab no longer shows "Not available in a support session" for the bell and the wallet it may not read. The tenant search list is no longer cut off inside a card.</td></tr>
     <tr><td>2026-12-09</td><td>Settings › General Settings: number settings (Service Workflow minimum completion photos, running numbers, padding) can be saved again (typing 0 used to fail the whole save; emptying the box stored a blank that still meant 1 photo). A blank or wrong number is now refused, an empty box shows the default the system uses, and a refused save is no longer shown as saved.</td></tr>
+    <tr><td>2026-12-09</td><td>Create Account and the customer portal: the mobile number can be verified with a six-digit SMS code (StartMessaging), switched on in Platform console › Settings (Verify mobile by SMS, SMS API key; off by default; MainDB 60). The e-mail and SMS code boxes fill from the phone keyboard and a full code is checked at once.</td></tr>
+    <tr><td>2026-12-09</td><td>Platform console › Settings: the settings are shown as one card per group with a search box, so mail, SMS and credit settings are found at once.</td></tr>
+    <tr><td>2026-12-09</td><td>Create Account: a mobile number that already has an account is refused before any SMS is sent (no SMS cost); the customer portal still sends it. Mobile verification by SMS is now required for new accounts.</td></tr>
+    <tr><td>2026-12-09</td><td>Create Account: after a code is sent, a note at the top says where it went (the e-mail address, and the mobile for the SMS code).</td></tr>
+    <tr><td>2026-12-09</td><td>Create Account and the customer portal: with Verify mobile by SMS on, a verified e-mail or a verified mobile is enough; Create Account stays greyed out until one is verified (MainDB 60 updated; re-run it).</td></tr>
   </table>
 </section>
 

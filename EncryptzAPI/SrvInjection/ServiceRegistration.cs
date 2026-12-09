@@ -180,6 +180,8 @@ namespace EncryptzAPI.SrvInjection
             services.AddScoped<PlatformSettingsReader>();                           // platform settings for mail, links and credits (MainDB)
             services.AddScoped<IEmailService, EmailService>();
             services.AddScoped<IAccountEmailOtpService, AccountEmailOtpService>();
+            services.AddHttpClient<ISmsSender, StartMessagingSmsSender>(c => c.Timeout = TimeSpan.FromSeconds(15)); // SMS codes (StartMessaging)
+            services.AddScoped<IAccountMobileOtpService, AccountMobileOtpService>();
             services.AddScoped<IPaymentService, PaymentService>();
             services.AddScoped<ISalesService, SalesService>();                      // sales order -> despatch -> warranty
             services.AddScoped<ICrmService, CrmService>();                          // CRM lead management (company database, schema crm)

@@ -412,3 +412,38 @@ code {
 tr.pa-gone td { color: #6b7a8c; }
 tr.pa-gone .pa-tenant-link { color: #6b7a8c; font-weight: 500; }
 .pa-show-deleted { margin-right: 8px; }
+
+/* ── Platform settings: a search box and one card per group ── */
+.pa-settings-search {
+  position: relative;
+  max-width: 420px;
+  margin-bottom: 16px;
+
+  .material-icons { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 20px; color: #6b7a90; pointer-events: none; }
+  input { width: 100%; padding-left: 38px; }
+}
+
+.pa-settings-card {
+  .fx-table-toolbar { border-bottom: 1px solid var(--fx-border); }
+  .fx-toolbar-left { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+  .fx-table-title { color: #1b4a7a; }
+}
+
+.pa-settings-table {
+  table-layout: fixed;
+  width: 100%;
+
+  td:nth-child(1) { width: auto; }
+  td:nth-child(2) { width: 260px; }
+  td:nth-child(3) { width: 90px; }
+  td .form-input { width: 100%; }
+}
+
+@media (max-width: 640px) {
+  .pa-settings-table,
+  .pa-settings-table tbody,
+  .pa-settings-table tr,
+  .pa-settings-table td { display: block; width: 100% !important; }
+  .pa-settings-table tr { padding: 8px 0; border-bottom: 1px solid var(--fx-border); }
+  .pa-settings-table td { border: 0; padding: 4px 12px; }
+}

@@ -20,11 +20,14 @@ namespace EncryptzBL.Infrastructure.Customer.Modules
         private readonly IEmailService _emailService;
         private readonly IAccountEmailOtpService _accountEmailOtp;
 
-        public CustomerService(DbHelper db, IConfiguration configuration, IEmailService emailService, IAccountEmailOtpService accountEmailOtp) : base(db)
+        private readonly IAccountMobileOtpService _accountMobileOtp;
+
+        public CustomerService(DbHelper db, IConfiguration configuration, IEmailService emailService, IAccountEmailOtpService accountEmailOtp, IAccountMobileOtpService accountMobileOtp) : base(db)
         {
             _configuration = configuration;
             _emailService = emailService;
             _accountEmailOtp = accountEmailOtp;
+            _accountMobileOtp = accountMobileOtp;
         }
 
         public async Task<string?> GetPortalLogo()
@@ -333,12 +336,16 @@ namespace EncryptzBL.Infrastructure.Customer.Modules
 
             if (existingUser == null || existingUser.Rows.Count == 0)
             {
-                var verifiedOtp = await _accountEmailOtp.VerifyRegistrationCode(dto.Email, dto.EmailOtpCode);
-                if (!verifiedOtp.Success)
-                    return ApiResponse<RegisterResponse_Dto>.Fail(verifiedOtp.Message);
+                // the e-mail code; with SMS verification on, the e-mail OR the mobile code is enough
+                var codes = await RegistrationVerification.Check(_accountEmailOtp, _accountMobileOtp,
+                    dto.Email, dto.EmailOtpCode, dto.MobileNumber, dto.MobileOtpCode);
+                if (codes.Error != null)
+                    return ApiResponse<RegisterResponse_Dto>.Fail(codes.Error);
 
-                if (!await _accountEmailOtp.ConsumeRegistrationCode(verifiedOtp.Data, dto.Email))
+                if (codes.EmailOtpId != null && !await _accountEmailOtp.ConsumeRegistrationCode(codes.EmailOtpId.Value, dto.Email))
                     return ApiResponse<RegisterResponse_Dto>.Fail("The verification code is invalid, expired, or already used");
+                if (codes.MobileOtpId != null && !await _accountMobileOtp.ConsumeRegistrationCode(codes.MobileOtpId.Value, codes.MobileE164!))
+                    return ApiResponse<RegisterResponse_Dto>.Fail("The mobile verification code is invalid, expired, or already used");
             }
 
             var parameters = new[]

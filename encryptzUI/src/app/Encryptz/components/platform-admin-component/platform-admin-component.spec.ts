@@ -704,6 +704,32 @@ describe('PlatformAdminComponent servers, settings and database state', () => {
     expect(calls).toContainEqual(['saveSetting', 'MaxCompaniesPerUser', '3']);
   });
 
+  it('shows the settings as one card per group, and the search narrows them', () => {
+    api.getSettings = () => of({ success: true, message: '', data: [
+      { settingKey: 'SmtpHost', settingValue: 'smtp.gmail.com', updatedByName: '' },
+      { settingKey: 'SmsApiKey', settingValue: '', updatedByName: '' },
+      { settingKey: 'RegistrationMobileOtp', settingValue: 'false', updatedByName: '' },
+      { settingKey: 'PublicUrl', settingValue: 'https://erp.encryptz.in', updatedByName: '' },
+      { settingKey: 'SomethingNew', settingValue: 'x', updatedByName: '' },
+    ] });
+    const fixture = create();
+    const c = fixture.componentInstance;
+    c.setTab('settings' as any);
+    fixture.detectChanges();
+
+    expect(c.settingGroups().map(g => g.title)).toEqual(['Platform', 'Mail server', 'SMS and mobile verification', 'Other']);
+    expect(c.settingGroups()[2].items.map(s => s.settingKey)).toEqual(['RegistrationMobileOtp', 'SmsApiKey']);
+    expect(fixture.nativeElement.querySelectorAll('.pa-settings-card').length).toBe(4);
+
+    c.settingSearch.set('sms');
+    fixture.detectChanges();
+    expect(c.settingGroups().map(g => g.title)).toEqual(['SMS and mobile verification']);
+
+    c.settingSearch.set('nothing like this');
+    fixture.detectChanges();
+    expect(text(fixture)).toContain('No setting matches the search');
+  });
+
   it('shows a refused setting next to its row and keeps what was typed', () => {
     api.saveSetting = () => of({ success: false, message: 'Enter a number from 0 to 100', data: false });
     const fixture = create();

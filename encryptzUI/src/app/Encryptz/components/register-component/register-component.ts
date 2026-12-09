@@ -27,6 +27,11 @@ export class RegisterComponent {
   constructor() {
     // a sales partner's sign-up link (?partner=CODE): kept until the person creates their company
     rememberPartnerCode(this.route.snapshot.queryParamMap.get('partner'));
+    // the mobile number needs an SMS code only when Platform Admin has switched it on
+    this.auth.getRegistrationOptions().subscribe({
+      next: res => this.mobileOtpRequired.set(!!res?.success && !!res.data?.mobileOtp),
+      error: () => this.mobileOtpRequired.set(false)
+    });
   }
 
   loading = signal(false);
@@ -37,6 +42,12 @@ export class RegisterComponent {
   showPassword = signal(false);
   otpSent = signal(false);
   otpVerified = signal(false);
+  /** Mobile verification by SMS (only when Platform Admin › Settings › RegistrationMobileOtp is true). */
+  mobileOtpRequired = signal(false);
+  mobileOtpSent = signal(false);
+  mobileOtpVerified = signal(false);
+  mobileOtpCode = '';
+  private mobileOtpSentFor = '';
 
   fullName = '';
   email = this.route.snapshot.queryParamMap.get('email') ?? '';
@@ -46,6 +57,16 @@ export class RegisterComponent {
   password = '';
   confirmPassword = '';
   aadhaarNumber = '';
+
+  /** Where the e-mail code went (shown in the note once it is sent). */
+  emailSentTo(): string {
+    return this.otpSentFor;
+  }
+
+  /** Where the SMS code went: the digits of the number it was sent to. */
+  mobileSentTo(): string {
+    return this.mobileOtpSentFor;
+  }
 
   clearError(field: string): void {
     if (this.fieldErrors()[field]) {
@@ -65,10 +86,94 @@ export class RegisterComponent {
     }
   }
 
-  emailOtpCodeChanged(): void {
+  /** Digits only; a full six-digit code (typed, pasted or filled in from the keyboard suggestion) is checked at once. */
+  emailOtpCodeChanged(value: string): void {
+    this.emailOtpCode = onlyDigits(value).slice(0, 6);
     this.clearError('emailOtpCode');
     this.otpVerified.set(false);
     this.success.set('');
+    if (this.emailOtpCode.length === 6 && !this.loading()) this.verifyOtp();
+  }
+
+  mobileChanged(): void {
+    this.clearError('mobileNumber');
+    if (onlyDigits(this.mobileNumber) !== this.mobileOtpSentFor) {
+      this.mobileOtpSent.set(false);
+      this.mobileOtpVerified.set(false);
+      this.mobileOtpSentFor = '';
+      this.mobileOtpCode = '';
+    }
+  }
+
+  mobileOtpCodeChanged(value: string): void {
+    this.mobileOtpCode = onlyDigits(value).slice(0, 6);
+    this.clearError('mobileOtpCode');
+    this.mobileOtpVerified.set(false);
+    this.success.set('');
+    if (this.mobileOtpCode.length === 6 && !this.loading()) this.verifyMobileOtp();
+  }
+
+  requestMobileOtp(): void {
+    const mobile = this.mobileNumber.trim();
+    if (!validMobile(mobile)) {
+      this.fieldErrors.set({ ...this.fieldErrors(), mobileNumber: 'Enter a valid mobile number (10 digits)' });
+      return;
+    }
+    this.loading.set(true);
+    this.error.set('');
+    this.success.set('');
+    this.auth.sendRegistrationMobileOtp(mobile).subscribe({
+      next: res => {
+        this.loading.set(false);
+        if (!res.success) {
+          this.fieldErrors.set({ ...this.fieldErrors(), mobileNumber: res.message || 'Could not send the SMS code' });
+          return;
+        }
+        this.mobileOtpSentFor = onlyDigits(mobile);
+        this.mobileOtpSent.set(true);
+        this.mobileOtpVerified.set(false);
+        this.mobileOtpCode = '';
+        this.success.set(res.message || 'Verification code sent by SMS.');
+      },
+      error: err => {
+        this.loading.set(false);
+        this.fieldErrors.set({ ...this.fieldErrors(), mobileNumber: err.error?.message || 'Could not send the SMS code' });
+      }
+    });
+  }
+
+  verifyMobileOtp(): void {
+    const mobile = this.mobileNumber.trim();
+    const code = this.mobileOtpCode.trim();
+    if (!this.mobileOtpSent() || onlyDigits(mobile) !== this.mobileOtpSentFor) {
+      this.fieldErrors.set({ ...this.fieldErrors(), mobileOtpCode: 'Send a code to this mobile number first' });
+      return;
+    }
+    if (!/^\d{6}$/.test(code)) {
+      this.fieldErrors.set({ ...this.fieldErrors(), mobileOtpCode: 'Enter the six-digit SMS code' });
+      return;
+    }
+    this.loading.set(true);
+    this.error.set('');
+    this.success.set('');
+    this.auth.verifyRegistrationMobileOtp(mobile, code).subscribe({
+      next: res => {
+        this.loading.set(false);
+        if (!res.success) {
+          this.mobileOtpVerified.set(false);
+          this.fieldErrors.set({ ...this.fieldErrors(), mobileOtpCode: res.message || 'The SMS code is invalid or expired' });
+          return;
+        }
+        this.mobileOtpVerified.set(true);
+        this.clearError('mobileOtpCode');
+        this.success.set(res.message || 'Mobile number verified.');
+      },
+      error: err => {
+        this.loading.set(false);
+        this.mobileOtpVerified.set(false);
+        this.fieldErrors.set({ ...this.fieldErrors(), mobileOtpCode: err.error?.message || 'Could not verify the SMS code' });
+      }
+    });
   }
 
   requestOtp(): void {
@@ -139,29 +244,48 @@ export class RegisterComponent {
     });
   }
 
+  /**
+   * Create Account is enabled once the person is verified: the e-mail code, or (with SMS
+   * verification switched on) the SMS code instead. Changing the e-mail or mobile clears it.
+   */
+  contactVerified(): boolean {
+    return this.otpVerified() || (this.mobileOtpRequired() && this.mobileOtpVerified());
+  }
+
   /** The same rules as the server (RegistrationRules), all fields at once. */
   private validate(): Record<string, string> {
     const e: Record<string, string> = {};
     const email = this.email.trim();
     const mobile = this.mobileNumber.trim();
-    const mobileDigits = mobile.replace(/\D/g, '').length;
 
     if (!this.fullName.trim()) e['fullName'] = 'Enter your full name';
     if (!email) e['email'] = 'Enter your e-mail address';
     else if (!/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"'.]{2,}$/.test(email)) e['email'] = 'Enter a valid e-mail address';
     if (!mobile) e['mobileNumber'] = 'Enter your mobile number';
-    else if (!/^\+?[0-9 ()\-]+$/.test(mobile) || mobileDigits < 10 || mobileDigits > 15) e['mobileNumber'] = 'Enter a valid mobile number (10 digits)';
+    else if (!validMobile(mobile)) e['mobileNumber'] = 'Enter a valid mobile number (10 digits)';
     if (this.aadhaarNumber.trim() && !/^\d{12}$/.test(this.aadhaarNumber.trim())) e['aadhaarNumber'] = 'The Aadhaar number must be 12 digits';
     if (!this.password) e['password'] = 'Enter a password';
     else if (this.password.length < 6) e['password'] = 'At least 6 characters';
     if (!this.confirmPassword) e['confirmPassword'] = 'Enter the password again';
     else if (this.password !== this.confirmPassword) e['confirmPassword'] = 'The passwords do not match';
-    if (!this.otpSent() || email.toLowerCase() !== this.otpSentFor)
-      e['emailOtpCode'] = 'Send a verification code to this e-mail address first';
-    else if (!/^\d{6}$/.test(this.emailOtpCode.trim()))
-      e['emailOtpCode'] = 'Enter the six-digit verification code';
-    else if (!this.otpVerified())
-      e['emailOtpCode'] = 'Verify the e-mail code before continuing';
+    if (this.contactVerified()) return e;
+    // with SMS on, either code is enough: point at the one the person started, else at both
+    const emailStarted = this.otpSent() && email.toLowerCase() === this.otpSentFor;
+    const mobileStarted = this.mobileOtpRequired() && this.mobileOtpSent() && onlyDigits(mobile) === this.mobileOtpSentFor;
+    if (this.mobileOtpRequired() && !emailStarted && !mobileStarted) {
+      e['emailOtpCode'] = 'Verify your e-mail or mobile number before continuing';
+      return e;
+    }
+    if (!this.mobileOtpRequired() || emailStarted) {
+      if (!emailStarted)
+        e['emailOtpCode'] = 'Send a verification code to this e-mail address first';
+      else if (!/^\d{6}$/.test(this.emailOtpCode.trim()))
+        e['emailOtpCode'] = 'Enter the six-digit verification code';
+      else
+        e['emailOtpCode'] = 'Verify the e-mail code before continuing';
+    }
+    if (mobileStarted && !e['mobileNumber'])
+      e['mobileOtpCode'] = 'Verify the SMS code before continuing';
     return e;
   }
 
@@ -183,7 +307,9 @@ export class RegisterComponent {
       mobileNumber: this.mobileNumber.trim(),
       password: this.password,
       aadhaarNumber: this.aadhaarNumber.trim(),
-      emailOtpCode: this.emailOtpCode.trim(),
+      // only the codes that were verified: with SMS on, one of the two is enough
+      ...(this.otpVerified() || !this.mobileOtpRequired() ? { emailOtpCode: this.emailOtpCode.trim() } : {}),
+      ...(this.mobileOtpRequired() && this.mobileOtpVerified() ? { mobileOtpCode: this.mobileOtpCode.trim() } : {}),
       ...(this.referralToken ? { referralToken: this.referralToken } : {}),
       ...(this.inviterKey ? { inviterKey: this.inviterKey } : {})
     }).subscribe({
@@ -203,4 +329,15 @@ export class RegisterComponent {
       }
     });
   }
+}
+
+/** The digits of a typed or pasted code or number. */
+function onlyDigits(value: string | null | undefined): string {
+  return (value ?? '').replace(/\D/g, '');
+}
+
+/** The same rule as the server (RegistrationRules.IsMobile): 10 to 15 digits. */
+function validMobile(mobile: string): boolean {
+  const digits = onlyDigits(mobile).length;
+  return /^\+?[0-9 ()\-]+$/.test(mobile) && digits >= 10 && digits <= 15;
 }

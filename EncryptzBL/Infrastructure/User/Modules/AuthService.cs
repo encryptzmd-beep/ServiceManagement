@@ -33,11 +33,14 @@ namespace EncryptzBL.Infrastructure.User.Modules
         // project DB is selected). Users, Roles, Menus, Companies and Projects live in MainDB.
         // The resolver lets us reach a project's OWN DB to read/validate its locations.
         // The user sync mirrors MainDB users (and their technician rows) into that project DB.
-        public AuthService(MainDbHelper db, IConfiguration config, IEmailService emailService, IAccountEmailOtpService accountEmailOtp, IConnectionResolver connectionResolver, ITenantUserSyncService userSync, ILogger<AuthService> logger) : base(db)
+        private readonly IAccountMobileOtpService _accountMobileOtp;
+
+        public AuthService(MainDbHelper db, IConfiguration config, IEmailService emailService, IAccountEmailOtpService accountEmailOtp, IAccountMobileOtpService accountMobileOtp, IConnectionResolver connectionResolver, ITenantUserSyncService userSync, ILogger<AuthService> logger) : base(db)
         {
             _config = config;
             _emailService = emailService;
             _accountEmailOtp = accountEmailOtp;
+            _accountMobileOtp = accountMobileOtp;
             _connectionResolver = connectionResolver;
             _userSync = userSync;
             _logger = logger;
@@ -172,6 +175,37 @@ namespace EncryptzBL.Infrastructure.User.Modules
             return result.Success
                 ? ApiResponse<string>.Ok(null, "E-mail verified. Continue creating your account.")
                 : ApiResponse<string>.Fail(result.Message);
+        }
+
+        public async Task<ApiResponse<RegistrationOptionsDto>> GetRegistrationOptions()
+            => ApiResponse<RegistrationOptionsDto>.Ok(new RegistrationOptionsDto { MobileOtp = await _accountMobileOtp.IsRequired() });
+
+        public Task<ApiResponse<string>> SendRegistrationMobileOtp(string mobile, bool customerPortal = false)
+            => _accountMobileOtp.SendRegistrationCode(mobile, customerPortal);
+
+        public async Task<ApiResponse<string>> VerifyRegistrationMobileOtp(string mobile, string code)
+        {
+            var result = await _accountMobileOtp.VerifyRegistrationCode(mobile, code);
+            return result.Success
+                ? ApiResponse<string>.Ok(null, "Mobile number verified.")
+                : ApiResponse<string>.Fail(result.Message);
+        }
+
+        /// <summary>The codes to consume with the new account: e-mail or mobile (see RegistrationVerification).</summary>
+        private Task<RegistrationVerification.Result> CheckRegistrationCodes(string email, string? emailCode, string mobile, string? mobileCode)
+            => RegistrationVerification.Check(_accountEmailOtp, _accountMobileOtp, email, emailCode, mobile, mobileCode);
+
+        /// <summary>@EmailOtpId and, when verified, @MobileOtpId/@MobileE164 (script 60) for the register procedures.</summary>
+        private static SqlParameter[] WithRegistrationCodes(SqlParameter[] parameters, RegistrationVerification.Result codes)
+        {
+            var list = parameters.ToList();
+            list.Add(SqlParameterHelper.Input("@EmailOtpId", (object?)codes.EmailOtpId ?? DBNull.Value));
+            if (codes.MobileOtpId != null)
+            {
+                list.Add(SqlParameterHelper.Input("@MobileOtpId", codes.MobileOtpId.Value));
+                list.Add(SqlParameterHelper.Input("@MobileE164", codes.MobileE164!));
+            }
+            return list.ToArray();
         }
 
         public async Task<ApiResponse<string>> ForgotPasswordAsync(ForgotPasswordRequestDto dto)
@@ -588,9 +622,9 @@ namespace EncryptzBL.Infrastructure.User.Modules
             if (problem != null)
                 return ApiResponse<ExtendedLoginResponseDto>.Fail(problem);
 
-            var verifiedOtp = await _accountEmailOtp.VerifyRegistrationCode(dto.Email, dto.EmailOtpCode);
-            if (!verifiedOtp.Success)
-                return ApiResponse<ExtendedLoginResponseDto>.Fail(verifiedOtp.Message);
+            var codes = await CheckRegistrationCodes(dto.Email, dto.EmailOtpCode, dto.MobileNumber, dto.MobileOtpCode);
+            if (codes.Error != null)
+                return ApiResponse<ExtendedLoginResponseDto>.Fail(codes.Error);
 
             var parameters = new[]
             {
@@ -600,9 +634,9 @@ namespace EncryptzBL.Infrastructure.User.Modules
                 SqlParameterHelper.Input("@PasswordHash", BCrypt.Net.BCrypt.HashPassword(dto.Password)),
                 SqlParameterHelper.Input("@AadhaarNumber", (object?)dto.AadhaarNumber ?? DBNull.Value),
                 SqlParameterHelper.Input("@ReferralToken", Guid.TryParse(dto.ReferralToken, out var referral) ? (object)referral : DBNull.Value),
-                SqlParameterHelper.Input("@InviterKey", (object?)WalletRules.NormalizeInviteKey(dto.InviterKey) ?? DBNull.Value),
-                SqlParameterHelper.Input("@EmailOtpId", verifiedOtp.Data)
+                SqlParameterHelper.Input("@InviterKey", (object?)WalletRules.NormalizeInviteKey(dto.InviterKey) ?? DBNull.Value)
             };
+            parameters = WithRegistrationCodes(parameters, codes);
 
             var ds = await GetDataSetAsync("sp_User_SelfRegister", parameters);
 
@@ -1332,9 +1366,9 @@ namespace EncryptzBL.Infrastructure.User.Modules
             if (!RegistrationRules.IsEmail(dto.Email))
                 return ApiResponse<CustomerLoginResponseDto>.Fail("Enter a valid e-mail address");
 
-            var verifiedOtp = await _accountEmailOtp.VerifyRegistrationCode(dto.Email, dto.EmailOtpCode);
-            if (!verifiedOtp.Success)
-                return ApiResponse<CustomerLoginResponseDto>.Fail(verifiedOtp.Message);
+            var codes = await CheckRegistrationCodes(dto.Email, dto.EmailOtpCode, dto.MobileNumber, dto.MobileOtpCode);
+            if (codes.Error != null)
+                return ApiResponse<CustomerLoginResponseDto>.Fail(codes.Error);
 
             var parameters = new[]
             {
@@ -1343,9 +1377,9 @@ namespace EncryptzBL.Infrastructure.User.Modules
                 SqlParameterHelper.Input("@MobileNumber", dto.MobileNumber),
                 SqlParameterHelper.Input("@PasswordHash", BCrypt.Net.BCrypt.HashPassword(dto.Password)),
                 SqlParameterHelper.Input("@Address", (object?)dto.Address ?? DBNull.Value),
-                SqlParameterHelper.Input("@City", (object?)dto.City ?? DBNull.Value),
-                SqlParameterHelper.Input("@EmailOtpId", verifiedOtp.Data)
+                SqlParameterHelper.Input("@City", (object?)dto.City ?? DBNull.Value)
             };
+            parameters = WithRegistrationCodes(parameters, codes);
 
             var ds = await GetDataSetAsync("sp_CustomerPortal_Register", parameters);
 
