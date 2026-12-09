@@ -167,6 +167,19 @@ namespace EncryptzBL.DTO_s
     /// <summary>Checks a registration e-mail verification code.</summary>
     public sealed record EmailOtpVerificationRequestDto(string Email, string Code);
 
+    /// <summary>Asks for a registration SMS code to a mobile number.</summary>
+    public sealed record MobileOtpRequestDto(string MobileNumber, bool CustomerPortal = false);
+
+    /// <summary>Checks a registration SMS code.</summary>
+    public sealed record MobileOtpVerificationRequestDto(string MobileNumber, string Code);
+
+    /// <summary>What the account-creation pages must ask for (read before the form is filled).</summary>
+    public class RegistrationOptionsDto
+    {
+        /// <summary>true = the mobile number must be verified by SMS (Platform Admin setting RegistrationMobileOtp).</summary>
+        public bool MobileOtp { get; set; }
+    }
+
     // --- MENU ---
     public class MenuDto
     {
@@ -1780,6 +1793,8 @@ namespace EncryptzBL.DTO_s
             public string Password { get; set; } = null!;
             public string AadhaarNumber { get; set; } = null!;
             public string EmailOtpCode { get; set; } = string.Empty;
+            /// <summary>The SMS code, read only while SMS verification is on; then it may stand in for the e-mail code.</summary>
+            public string? MobileOtpCode { get; set; }
             public string? ReferralToken { get; set; }
             public string? InviterKey { get; set; }
         }
@@ -1900,6 +1915,8 @@ namespace EncryptzBL.DTO_s
             public string Address { get; set; } = null!;
             public string City { get; set; } = null!;
             public string EmailOtpCode { get; set; } = string.Empty;
+            /// <summary>The SMS code, read only while SMS verification is on; then it may stand in for the e-mail code.</summary>
+            public string? MobileOtpCode { get; set; }
         }
     public class CustomerLoginRequestDto
     {
@@ -2067,6 +2084,8 @@ namespace EncryptzBL.DTO_s
             public string MobileNumber { get; set; } = null!;
             public string PasswordHash { get; set; } = null!;
             public string EmailOtpCode { get; set; } = string.Empty;
+            /// <summary>The SMS code, read only while SMS verification is on; then it may stand in for the e-mail code.</summary>
+            public string? MobileOtpCode { get; set; }
             public string Address { get; set; } = null!;
             public string City { get; set; } = null!;
             public string State { get; set; } = null!;

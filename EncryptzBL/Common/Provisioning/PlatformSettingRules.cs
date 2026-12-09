@@ -38,11 +38,21 @@ namespace EncryptzBL.Common.Provisioning
         public const string SmtpFromEmail = "SmtpFromEmail";
         public const string SmtpFromName = "SmtpFromName";
 
+        // SMS (StartMessaging) for the mobile verification code of a new account.
+        /// <summary>true = a new account must verify its mobile number by SMS (off by default).</summary>
+        public const string RegistrationMobileOtp = "RegistrationMobileOtp";
+        /// <summary>The StartMessaging API key (sm_live_...). Stored encrypted; never shown again, only replaced.</summary>
+        public const string SmsApiKey = "SmsApiKey";
+        /// <summary>Optional DLT template id sent with every OTP.</summary>
+        public const string SmsTemplateId = "SmsTemplateId";
+
         /// <summary>What the settings list shows instead of a stored secret.</summary>
         public const string SecretMask = "********";
 
         /// <summary>A setting that is stored encrypted and never shown.</summary>
-        public static bool IsSecret(string? key) => key == SmtpPassword;
+        public static bool IsSecret(string? key) => key == SmtpPassword || key == SmsApiKey;
+
+        private static readonly Regex TemplateId = new(@"^[A-Za-z0-9_\-]*\z", RegexOptions.CultureInvariant);
 
         private static readonly Regex HostName = new(@"^[A-Za-z0-9]([A-Za-z0-9\-\.]{0,251}[A-Za-z0-9])?\z", RegexOptions.CultureInvariant);
 
@@ -126,6 +136,23 @@ namespace EncryptzBL.Common.Provisioning
                     return text.Length <= 100 && !text.Any(char.IsControl)
                         ? (text, null)
                         : (null, "Enter a name of at most 100 characters, or leave it empty");
+
+                case RegistrationMobileOtp:
+                    if (text.Length == 0) return ("false", null);
+                    return bool.TryParse(text, out var mobileOtp)
+                        ? (mobileOtp ? "true" : "false", null)
+                        : (null, "Enter true or false");
+
+                case SmsApiKey:
+                    if ((value ?? "") == SecretMask) return (null, "Type the new key, or leave it empty to clear it");
+                    return text.Length <= 200 && !text.Any(c => char.IsWhiteSpace(c) || char.IsControl(c))
+                        ? (text, null)
+                        : (null, "Enter the SMS API key without spaces, or leave it empty");
+
+                case SmsTemplateId:
+                    return text.Length <= 100 && TemplateId.IsMatch(text)
+                        ? (text, null)
+                        : (null, "Enter the template id (letters, digits, - and _), or leave it empty");
 
                 default:
                     return (null, "Unknown setting");

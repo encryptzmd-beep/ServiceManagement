@@ -348,40 +348,51 @@
 
   <!-- ═══════════ SETTINGS ═══════════ -->
   @if (tab() === 'settings' && isPlatformAdmin()) {
-    <div class="fx-table-wrap">
-      <div class="fx-table-toolbar">
-        <div class="fx-toolbar-left"><span class="fx-table-title">Platform settings</span></div>
-      </div>
-      <table class="fx-table">
-        <thead><tr><th>Setting</th><th>Value</th><th></th></tr></thead>
-        <tbody>
-          @for (s of settings(); track s.settingKey) {
-            <tr>
-              <td>
-                <strong>{{ settingHelp[s.settingKey]?.label || s.settingKey }}</strong>
-                <div class="pa-sub">{{ settingHelp[s.settingKey]?.help }}</div>
-                @if (settingError()[s.settingKey]) { <div class="pa-error">{{ settingError()[s.settingKey] }}</div> }
-              </td>
-              <td>
-                @if (isSecretSetting(s.settingKey)) {
-                  <input class="form-input" type="password" autocomplete="new-password" [(ngModel)]="settingDraft[s.settingKey]" (ngModelChange)="markSettingEdited(s.settingKey)"
-                         [placeholder]="s.settingValue ? 'Saved - type a new one to change it' : 'Not set - appsettings.json is used'" [attr.aria-label]="settingHelp[s.settingKey].label" />
-                } @else if (settingHelp[s.settingKey]) {
-                  <input class="form-input" [(ngModel)]="settingDraft[s.settingKey]" (ngModelChange)="markSettingEdited(s.settingKey)" [attr.aria-label]="settingHelp[s.settingKey].label" />
-                } @else {
-                  {{ s.settingValue }}
-                }
-              </td>
-              <td class="pa-actions">
-                @if (settingHelp[s.settingKey]) { <button class="fx-action-btn" (click)="saveSetting(s.settingKey)" [disabled]="savingSettings().has(s.settingKey)">{{ savingSettings().has(s.settingKey) ? 'Saving…' : 'Save' }}</button> }
-              </td>
-            </tr>
-          } @empty {
-            <tr class="fx-empty-row"><td colspan="3">No settings</td></tr>
-          }
-        </tbody>
-      </table>
+    <div class="pa-settings-search">
+      <span class="material-icons" aria-hidden="true">search</span>
+      <input class="form-input" type="search" placeholder="Find a setting (mail, SMS, credits…)" aria-label="Find a setting"
+             [ngModel]="settingSearch()" (ngModelChange)="settingSearch.set($event)" />
     </div>
+    @for (g of settingGroups(); track g.id) {
+      <section class="fx-table-wrap pa-settings-card" [attr.id]="'settings-' + g.id">
+        <div class="fx-table-toolbar">
+          <div class="fx-toolbar-left">
+            <span class="fx-table-title">{{ g.title }}</span>
+            <span class="pa-sub">{{ g.help }}</span>
+          </div>
+        </div>
+        <table class="fx-table pa-settings-table">
+          <tbody>
+            @for (s of g.items; track s.settingKey) {
+              <tr>
+                <td>
+                  <strong>{{ settingHelp[s.settingKey]?.label || s.settingKey }}</strong>
+                  <div class="pa-sub">{{ settingHelp[s.settingKey]?.help }}</div>
+                  @if (settingError()[s.settingKey]) { <div class="pa-error">{{ settingError()[s.settingKey] }}</div> }
+                </td>
+                <td>
+                  @if (isSecretSetting(s.settingKey)) {
+                    <input class="form-input" type="password" autocomplete="new-password" [(ngModel)]="settingDraft[s.settingKey]" (ngModelChange)="markSettingEdited(s.settingKey)"
+                           [placeholder]="s.settingValue ? 'Saved - type a new one to change it' : 'Not set'" [attr.aria-label]="settingHelp[s.settingKey].label" />
+                  } @else if (settingHelp[s.settingKey]) {
+                    <input class="form-input" [(ngModel)]="settingDraft[s.settingKey]" (ngModelChange)="markSettingEdited(s.settingKey)" [attr.aria-label]="settingHelp[s.settingKey].label" />
+                  } @else {
+                    {{ s.settingValue }}
+                  }
+                </td>
+                <td class="pa-actions">
+                  @if (settingHelp[s.settingKey]) { <button class="fx-action-btn" (click)="saveSetting(s.settingKey)" [disabled]="savingSettings().has(s.settingKey)">{{ savingSettings().has(s.settingKey) ? 'Saving…' : 'Save' }}</button> }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    } @empty {
+      <div class="fx-table-wrap"><table class="fx-table"><tbody>
+        <tr class="fx-empty-row"><td>{{ settingSearch().trim() ? 'No setting matches the search' : 'No settings' }}</td></tr>
+      </tbody></table></div>
+    }
   }
 
   <!-- ═══════════ PLATFORM ADMINS (users whose global role is Admin) ═══════════ -->

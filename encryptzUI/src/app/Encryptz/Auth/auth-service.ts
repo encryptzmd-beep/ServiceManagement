@@ -304,7 +304,8 @@ setSession(data: any): void {
     mobileNumber: string;
     password: string;
     aadhaarNumber: string;
-    emailOtpCode: string;
+    emailOtpCode?: string;
+    mobileOtpCode?: string;
     referralToken?: string;
     inviterKey?: string;
   }): Observable<ApiResponse<{ userId: number }>> {
@@ -317,6 +318,19 @@ setSession(data: any): void {
 
   verifyRegistrationEmailOtp(email: string, code: string): Observable<ApiResponse<string>> {
     return this.http.post<ApiResponse<string>>(`${this.apiUrl}/verify-registration-email-otp`, { email, code });
+  }
+
+  /** Whether a new account must also verify its mobile number by SMS (Platform Admin setting). */
+  getRegistrationOptions(): Observable<ApiResponse<{ mobileOtp: boolean }>> {
+    return this.http.get<ApiResponse<{ mobileOtp: boolean }>>(`${this.apiUrl}/registration-options`);
+  }
+
+  sendRegistrationMobileOtp(mobileNumber: string): Observable<ApiResponse<string>> {
+    return this.http.post<ApiResponse<string>>(`${this.apiUrl}/send-registration-mobile-otp`, { mobileNumber });
+  }
+
+  verifyRegistrationMobileOtp(mobileNumber: string, code: string): Observable<ApiResponse<string>> {
+    return this.http.post<ApiResponse<string>>(`${this.apiUrl}/verify-registration-mobile-otp`, { mobileNumber, code });
   }
 
 loginWithCompanies(email: string, password: string): Observable<ApiResponse<ExtendedLoginResponse>> {

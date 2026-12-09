@@ -144,6 +144,15 @@ export class CustomerAuthService {
     return this.http.post<RegisterResponse>(`${this.apiUrl}/register`, registrationData);
   }
 
+  /** Whether a new account must also verify its mobile number by SMS (Platform Admin setting). */
+  getRegistrationOptions(): Observable<ApiResponse<{ mobileOtp: boolean }>> {
+    return this.http.get<ApiResponse<{ mobileOtp: boolean }>>(`${environment.apiUrl}/api/Auth/registration-options`);
+  }
+
+  sendRegistrationMobileOtp(mobileNumber: string): Observable<ApiResponse<string>> {
+    return this.http.post<ApiResponse<string>>(`${environment.apiUrl}/api/Auth/send-registration-mobile-otp`, { mobileNumber, customerPortal: true });
+  }
+
   sendRegistrationEmailOtp(email: string): Observable<ApiResponse<string>> {
     return this.http.post<ApiResponse<string>>(`${environment.apiUrl}/api/Auth/send-registration-email-otp`, { email, customerPortal: true });
   }
