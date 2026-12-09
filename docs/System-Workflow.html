@@ -834,13 +834,15 @@
     <tr><th>Tab</th><th>Settings</th></tr>
     <tr><td>Complaint</td><td>Ticket number prefix (CMP), number padding (4), include the date.</td></tr>
     <tr><td>Sales</td><td>Sales order number prefix (SO; the setting Sales.InvoicePrefix, INV before script 46), padding, include the date, next number; despatch prefix (DSP), next number; inter-state (IGST) by default.</td></tr>
-    <tr><td>Service Workflow</td><td><strong>Minimum completion photos</strong> (default 1; 0 = none). It holds for every way a job is completed: the technician's work order, and Complete on the Tickets and Assign screens, also for administrators and managers and the <strong>photo types</strong> offered (Before, After, Part, Signature, Other).</td></tr>
+    <tr><td>Service Workflow</td><td><strong>Minimum completion photos</strong> (default 1; 0 = none). It holds for every way a job is completed: the technician's work order, and Complete on the Tickets and Assign screens, also for administrators and managers and the <strong>photo types</strong> offered (Before, After, Part, Signature, Other). An empty box shows the value the system uses ("Default: 1", "Default: Before,After,..."). A number setting (minimum photos, running numbers, padding) must be a whole number of 0 or more: a blank or wrong number is refused with "... must be a whole number of 0 or more" and nothing is saved.</td></tr>
     <tr><td>Payments</td><td><strong>Default service charge</strong> (zero or more; the minimum a technician may charge) and <strong>UPI configurations</strong>: add a UPI ID (name@bank) with a display name, set one as default (its QR is shown to collect), remove.</td></tr>
   </table>
   <p class="muted">Print settings are not here: they are the company's, under the gear on the workspace page.</p>
   <div class="test"><h4>Test</h4><ul>
     <li>Set minimum completion photos to 2: a technician cannot complete with 1 photo.</li>
     <li>With minimum 1 and no photo on the job, press Complete on the Tickets screen (or Assign) as an administrator: refused with "Upload at least one service photo before completing the work order". Upload a photo in the ticket's Photos tab and complete again: done.</li>
+    <li>Service Workflow: type 0 in Min Completion Photos and Save All Changes: "Settings saved successfully"; open the tab again: 0 is shown. Complete a job with no photo: allowed.</li>
+    <li>Empty the Min Completion Photos box and save: refused with "Min Completion Photos must be a whole number of 0 or more"; the old value stays.</li>
     <li>Add a UPI ID without @: "Enter a valid UPI ID in the form name@bank".</li>
     <li>A negative default service charge is refused.</li>
   </ul></div>
@@ -2157,6 +2159,7 @@
     <tr><td>2026-12-08</td><td>Remove a tenant whose database is not on its server (it becomes Deleted, nothing dropped; MainDB 58). Delete in Tenants says why a tenant cannot be deleted now, Open comes first, and Back returns to Tenants. Script tools/ops/Set_Tenant_Backup_Folder.sql sets the backup folder.</td></tr>
     <tr><td>2026-12-08</td><td>Tenants list: the company name and Open lead to the tenant page (plans, database, suspend, delete, support access), Delete opens its delete box, and the status shows Suspended, Being deleted, Deleted or Delete failed. Modules follow the plans for a tenant on plans (switch closed; Add application or Take away on the tenant page); a tenant being deleted can no longer be edited (MainDB 57).</td></tr>
     <tr><td>2026-12-08</td><td>Support access: ending the access no longer signs the company administrator out of their own tabs (the support tab now always ends at "Support session ended"); a support tab no longer shows "Not available in a support session" for the bell and the wallet it may not read. The tenant search list is no longer cut off inside a card.</td></tr>
+    <tr><td>2026-12-09</td><td>Settings › General Settings: number settings (Service Workflow minimum completion photos, running numbers, padding) can be saved again (typing 0 used to fail the whole save; emptying the box stored a blank that still meant 1 photo). A blank or wrong number is now refused, an empty box shows the default the system uses, and a refused save is no longer shown as saved.</td></tr>
   </table>
 </section>
 
