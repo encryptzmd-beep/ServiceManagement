@@ -63,6 +63,29 @@ export class SettingsComponent {
   hasChanges(): boolean { return this.changedIds.size > 0; }
   markChanged(s: SystemSetting) { this.changedIds.add(s.settingId); }
 
+  /** What the system uses when a setting is left blank (shown in the empty box). */
+  static readonly DEFAULTS: Record<string, string> = {
+    'Service.MinCompletionPhotos': '1',
+    'Service.PhotoCategories': 'Before,After,Part,Signature,Other',
+  };
+  placeholderOf(s: SystemSetting): string {
+    const d = SettingsComponent.DEFAULTS[s.settingKey];
+    return d ? `Default: ${d}` : '';
+  }
+
+  /** A number box gives a number (or null when emptied); the API stores text, so keep text. */
+  onIntChange(s: SystemSetting, v: number | string | null) {
+    s.settingValue = v === null || v === undefined ? '' : String(v);
+    this.markChanged(s);
+  }
+
+  /** The first changed number setting that is not a whole number of 0 or more, else null. */
+  intProblem(): string | null {
+    const bad = this.settings().find(s => this.changedIds.has(s.settingId) && this.controlType(s) === 'int'
+      && !/^\d+$/.test(String(s.settingValue ?? '').trim()));
+    return bad ? `${this.formatKey(bad.settingKey)} must be a whole number of 0 or more` : null;
+  }
+
   onToggle(s: SystemSetting, e: Event) {
     s.settingValue = (e.target as HTMLInputElement).checked ? 'true' : 'false';
     this.markChanged(s);
@@ -82,10 +105,18 @@ export class SettingsComponent {
       return;
     }
 
-    const updates: SettingUpdateDto[] = this.settings().filter(s => this.changedIds.has(s.settingId)).map(s => ({ settingId: s.settingId, settingValue: s.settingValue }));
+    const problem = this.intProblem();
+    if (problem) { this.showError(problem); return; }
+    const updates: SettingUpdateDto[] = this.settings().filter(s => this.changedIds.has(s.settingId))
+      .map(s => ({ settingId: s.settingId, settingValue: String(s.settingValue ?? '').trim() }));
     if (updates.length === 0) { this.showSuccess(); return; }
     this.svc.bulkUpdate(updates).subscribe({
-      next: () => { this.changedIds.clear(); this.showSuccess(); },
+      next: (res: any) => {
+        // the API answers 200 with success:false when it refuses a value: that is not "saved"
+        if (res?.success === false) { this.showError(res.message || 'The settings could not be saved. Please try again.'); return; }
+        this.changedIds.clear();
+        this.showSuccess();
+      },
       // the changes stay marked, so "Save" can be pressed again
       error: () => this.showError('The settings could not be saved. Please try again.')
     });

@@ -40,8 +40,11 @@
           <input
             *ngSwitchCase="'int'"
             type="number"
-            [(ngModel)]="s.settingValue"
-            (ngModelChange)="markChanged(s)"
+            min="0"
+            step="1"
+            [ngModel]="s.settingValue"
+            (ngModelChange)="onIntChange(s, $event)"
+            [placeholder]="placeholderOf(s)"
             [disabled]="!s.isEditable"
             class="fi num"
           />
@@ -90,6 +93,7 @@
             type="text"
             [(ngModel)]="s.settingValue"
             (ngModelChange)="markChanged(s)"
+            [placeholder]="placeholderOf(s)"
             [disabled]="!s.isEditable"
             class="fi"
           />
