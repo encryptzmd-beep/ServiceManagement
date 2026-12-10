@@ -1,5 +1,5 @@
 // Encryptz/components/login-component/login-component.ts
-import { Component, inject, signal } from '@angular/core';
+import { Component, ElementRef, effect, inject, signal, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterModule, Router } from '@angular/router';
@@ -7,6 +7,7 @@ import { AuthService } from '../../Auth/auth-service';
 import { safeNextUrl } from '../../Auth/return-url';
 import { apiErrorMessage } from '../../Auth/api-error';
 import { LoginBrandPanelComponent } from '../login-brand-panel/login-brand-panel';
+import { GoogleSignInService } from '../../Auth/google-sign-in';
 
 @Component({
   selector: 'app-login',
@@ -18,6 +19,12 @@ import { LoginBrandPanelComponent } from '../login-brand-panel/login-brand-panel
 export class LoginComponent {
   private auth = inject(AuthService);
   private router = inject(Router);
+  private google = inject(GoogleSignInService);
+
+  /** "Continue with Google" (Platform console › Settings › GoogleClientId); empty = no button. */
+  googleClientId = signal('');
+  googleUnavailable = signal(false);
+  private googleButtonHost = viewChild<ElementRef<HTMLElement>>('googleButton');
 
   /** A Job Portal page to come back to (the public job pages send people here to apply). */
   readonly next = safeNextUrl(inject(ActivatedRoute).snapshot.queryParamMap.get('next'));
@@ -61,6 +68,48 @@ export class LoginComponent {
     }
 
     this.email = this.readRemembered();
+
+    this.auth.getRegistrationOptions().subscribe({
+      next: res => this.googleClientId.set(res?.success ? (res.data?.googleClientId ?? '').trim() : ''),
+      error: () => this.googleClientId.set('')
+    });
+    effect(() => {
+      const host = this.googleButtonHost()?.nativeElement;
+      const clientId = this.googleClientId();
+      if (!host || !clientId) return;
+      this.google.renderButton(host, clientId, credential => this.loginGoogle(credential), 'signin_with')
+        .then(ok => this.googleUnavailable.set(!ok));
+    });
+  }
+
+  /**
+   * The Google button gave a credential: a Google account with an account here is signed in;
+   * one without goes to Create Account with its name and e-mail filled in.
+   */
+  loginGoogle(credential: string): void {
+    if (this.loading()) return;
+    this.loading.set(true);
+    this.error.set('');
+    this.auth.googleSignIn(credential).subscribe({
+      next: res => {
+        this.loading.set(false);
+        if (!res.success || !res.data) { this.error.set(res.message || 'Google sign-in failed'); return; }
+        if (res.data.login) {
+          if (res.data.login.isPlatformAdmin) this.router.navigate(['/settings/platform']);
+          else this.goOn();
+          return;
+        }
+        if (res.data.signUp)
+          this.router.navigate(['/register'], {
+            queryParamsHandling: 'preserve',
+            state: { googleCredential: credential, googleSignUp: res.data.signUp }
+          });
+      },
+      error: err => {
+        this.loading.set(false);
+        this.error.set(apiErrorMessage(err, 'Google sign-in failed. Please try again.'));
+      }
+    });
   }
 
   /** Remember me keeps only the sign-in name on this browser, never the password. */

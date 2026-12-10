@@ -19,6 +19,8 @@ namespace EncryptzBL.Common
         /// with the same number.
         /// </summary>
         Task<ApiResponse<string>> SendRegistrationCode(string mobile, bool customerPortal = false);
+        /// <summary>Sends the SMS code to a signed-in person's own number (no "already registered" check).</summary>
+        Task<ApiResponse<string>> SendOwnNumberCode(string mobile);
         /// <summary>The OtpId of a valid code (not consumed), with the number in E.164 form.</summary>
         Task<ApiResponse<(int OtpId, string E164)>> VerifyRegistrationCode(string mobile, string code);
         /// <summary>Marks a verified code used; false when it is no longer valid.</summary>
@@ -45,7 +47,12 @@ namespace EncryptzBL.Common
 
         public const string AlreadyRegistered = "This mobile number is already registered. Sign in, or use another number.";
 
-        public async Task<ApiResponse<string>> SendRegistrationCode(string mobile, bool customerPortal = false)
+        public Task<ApiResponse<string>> SendRegistrationCode(string mobile, bool customerPortal = false)
+            => SendCode(mobile, checkTaken: !customerPortal);
+
+        public Task<ApiResponse<string>> SendOwnNumberCode(string mobile) => SendCode(mobile, checkTaken: false);
+
+        private async Task<ApiResponse<string>> SendCode(string mobile, bool checkTaken)
         {
             if (!await IsRequired())
                 return ApiResponse<string>.Fail("Mobile verification is not switched on");
@@ -54,7 +61,7 @@ namespace EncryptzBL.Common
             if (e164 == null)
                 return ApiResponse<string>.Fail("Enter a valid mobile number (10 digits)");
 
-            if (!customerPortal)
+            if (checkTaken)
             {
                 var exists = await GetDataTableAsync("sp_AccountMobileOtp_UserExists", new[]
                 {

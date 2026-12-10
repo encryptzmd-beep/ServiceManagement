@@ -117,6 +117,14 @@
 .pl-card > .pl-link { display: block; margin-left: auto; margin-right: auto; }
 .pl-row { display: flex; justify-content: space-between; gap: 12px; }
 
+/* Continue with Google (MainDB 64): Google's own button under the password form */
+.pl-or {
+  display: flex; align-items: center; gap: 10px; margin: 16px 0 12px;
+  font-size: 11px; letter-spacing: 0.06em; color: #5A6578;
+  &::before, &::after { content: ""; flex: 1; height: 1px; background: #E2E8F0; }
+}
+.pl-google { display: flex; justify-content: center; min-height: 44px; }
+
 @media (max-width: 420px) {
   .pl-side { align-items: flex-start; padding: 28px 12px; }
   .pl-card { padding: 22px 18px 20px; }

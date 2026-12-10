@@ -233,15 +233,29 @@
   <h2>3. Register, sign in, forgot password</h2>
   <p class="where"><code>/register</code>, <code>/login</code></p>
   <h3>Register</h3>
-  <p>Once a code has been sent, a note at the top of Create Account says where it went: "6-digit code sent by e-mail to …" and "6-digit code sent by SMS to …". Nothing is shown before a code is sent.</p>
+  <p>Create Account is a wizard of three steps. The bar at the top shows where you are: <strong>Details</strong>, <strong>Verify</strong>, <strong>Done</strong>. Each step slides in (forward from the right, back from the left).</p>
   <ol class="steps">
-    <li>Enter full name and e-mail, then <strong>Send verification code</strong>. Type the six-digit code from the e-mail; the box shows <strong>Verified</strong>.</li>
-    <li>Enter mobile (10 digits), the Aadhaar number if asked (12 digits), a password (at least 6 characters) and the same password again.</li>
-    <li>When the platform has <strong>Verify mobile by SMS</strong> switched on, a <strong>Send SMS code</strong> button shows under the mobile number. Press it; a six-digit code comes by SMS. Type it (or tap the code the phone keyboard suggests) and it is checked at once; the box shows <strong>Verified</strong>. Changing the mobile number afterwards asks for a new code. A number that already has an account gets no SMS: the page says "This mobile number is already registered. Sign in, or use another number."</li>
-    <li>Both code boxes fill themselves from the phone: the keyboard offers the code from the SMS or mail, and a pasted code with spaces is cleaned. A full six-digit code is checked without pressing <strong>Verify code</strong>.</li>
-    <li><strong>Create Account</strong> stays greyed out, with the line "Verify your e-mail or mobile number to create the account", until one of the two is verified. With Verify mobile by SMS on, a verified e-mail <em>or</em> a verified mobile is enough; with it off, the e-mail must be verified. Press it: the page says "Registration successful" and goes to sign-in.</li>
+    <li><strong>Step 1, Details</strong>: full name, e-mail, mobile (10 digits), a password (at least 6 characters) and the same password again, one field per line. The Aadhaar number is not asked here. Press <strong>Create Account</strong> (the account itself is made only after the code is verified on step 2). Every field is checked at once; a wrong field shows its message under it and you stay on this step.</li>
+    <li><strong>No duplicate accounts</strong>: before any code is sent, the e-mail and the mobile are checked. An e-mail or a mobile number that already has an account stops on step 1 with "This e-mail is already registered. Sign in, or use another e-mail." or "This mobile number is already registered. Sign in, or use another number." under the field. The mobile is matched however it is typed (spaces, dashes, +91 or a leading 0). The server checks again when the account is made, one registration at a time, so two people (or two tabs) can never make two accounts with the same e-mail or mobile.</li>
+    <li><strong>Step 2, Verify</strong>: a six-digit code is sent at once: by SMS to the mobile when the platform has <strong>Verify mobile by SMS</strong> switched on, otherwise to the e-mail. The page says where it went ("We sent a 6-digit code to …"). Type the code in the six boxes (or paste it, or tap the code the phone keyboard suggests; spaces are removed). A full code is checked straight away; there is also <strong>Verify &amp; Continue</strong>. A wrong code makes the boxes shake and shows the reason.</li>
+    <li>With <strong>Verify mobile by SMS</strong> on, the mobile is verified first. If the SMS does not arrive, <strong>Verify by e-mail instead?</strong> sends the code to the e-mail; <strong>Verify your mobile instead?</strong> goes back to the SMS code. Either one verified is enough. A number that already has an account gets no SMS: the page says "This mobile number is already registered. Sign in, or use another number."</li>
+    <li><strong>Resend code</strong> can be pressed after a short wait shown next to it (30 seconds for e-mail, 60 seconds for SMS).</li>
+    <li>The back arrow returns to step 1 with everything still filled in. A contact already verified shows a green tick in its field. Coming back to step 2 does not send another code, unless the e-mail or mobile was changed (then a new code is needed).</li>
+    <li>As soon as the code is verified the account is made. If the server refuses it (for example the e-mail is already registered), the reason shows on step 2; go back and change it.</li>
+    <li><strong>Step 3, Done</strong>: a green tick, "Account created", and the e-mail and mobile with <strong>Verified</strong>; an e-mail not verified yet shows <strong>Verify later</strong>, a mobile not verified shows <strong>Not verified</strong>. The text says "Sign in with your e-mail and the password you set." <strong>Continue to Sign in</strong> opens sign-in (a person who came from a job page goes back to it after signing in).</li>
     <li>An account made with the mobile code only has an e-mail address that was not checked; the person still signs in with that e-mail, so it must be typed correctly.</li>
     <li>A person who opened a friend's invite link (<code>/register?inv=…</code>) becomes that friend's referral (see Wallet).</li>
+  </ol>
+  <h3>Continue with Google</h3>
+  <p>Shown on Create Account (above the form) and on Sign in (under the form) only when platform staff have entered the <strong>Google client ID</strong> in Platform console › Settings (needs MainDB script 61). Without it, or when the browser blocks Google, the pages look as before.</p>
+  <ol class="steps">
+    <li>Press <strong>Continue with Google</strong> and pick a Google account in Google's window.</li>
+    <li>A Google account that already has an account here (the same e-mail, or linked before) is signed in at once and goes to the company list, like a normal sign-in. The first time, the Google account is linked to that account.</li>
+    <li>A Google account with no account here: Create Account shows "Continuing with Google as …" with the name and e-mail filled in from Google. The e-mail cannot be changed and needs no code (Google has verified it), and no password is asked. Type the mobile number and press <strong>Create Account</strong>.</li>
+    <li>With Verify mobile by SMS on, step 2 sends an SMS code to the mobile (no e-mail choice). When the code is right, the account is made and the person is <strong>signed in</strong>; step 3 shows the e-mail and the mobile Verified and <strong>Continue</strong> goes to the company list. With SMS off, the account is made as soon as Create Account is pressed.</li>
+    <li><strong>Skip, verify later</strong> (only when Platform console › Settings › <strong>Google sign-up: allow verify later</strong> is true, needs MainDB script 63): under the SMS code a second button makes the account at once without the code, for example when the SMS does not arrive. The person is signed in; step 3 shows the mobile as "Verify later". The mobile number is still checked: one already on another account is refused.</li>
+    <li><strong>Use another e-mail</strong> goes back to the ordinary form with a password.</li>
+    <li>An account made with Google has no password; the person signs in with Google, or sets a password with Forgot password.</li>
   </ol>
   <h3>Sign in</h3>
   <p>E-mail and password, with <strong>Remember me</strong>. The left side of the page shows the login slides (login ads) managed by platform staff; they stay in that area and never block the form.</p>
@@ -251,13 +265,29 @@
     <li>Enter the code and a new password → <strong>Reset Password</strong>. Then sign in with the new password.</li>
   </ol>
   <div class="test"><h4>Test</h4><ul>
-    <li>With Verify mobile by SMS off: Create Account stays greyed out and registering without verifying the e-mail code is refused with "Verify the e-mail code before continuing".</li>
+    <li>Step 1 with a missing or wrong field (for example passwords that do not match): Create Account stays on step 1 and shows the message under the field; no code is sent.</li>
+    <li>Step 1 filled in correctly: Create Account moves to step 2, the code arrives (by SMS when Verify mobile by SMS is on, else by e-mail), and the page names where it went.</li>
+    <li>Step 1 with an e-mail that already has an account (also in capitals): stays on step 1 with "already registered" under the e-mail; no code or SMS is sent.</li>
+    <li>Step 1 with a mobile that already has an account, typed another way (98765 43210, 9876543210, +91 98765 43210, 09876543210): stays on step 1 with "already registered" under the mobile; no SMS is sent.</li>
+    <li>Two Create Account presses for the same new mobile at the same moment (two tabs): only one account is made; the other is told "Mobile number already registered".</li>
+    <li>With Verify mobile by SMS off: no SMS choice shows on step 2 and the account is made only after the e-mail code is verified.</li>
+    <li>A wrong code: the boxes shake and the message shows; no account is made. The right code: step 3 shows "Account created" with the e-mail Verified and the mobile Not verified.</li>
+    <li>Resend code is greyed out with a countdown; when it reaches zero, Resend sends a new code.</li>
+    <li>Back arrow on step 2: step 1 keeps all fields. Create Account again: no second code is sent. Change the e-mail and press Create Account: a new code is sent to the new address.</li>
+    <li>Register with an e-mail that already has an account: the reason shows on step 2 and no account is made.</li>
     <li>Passwords that do not match, or shorter than 6 characters: refused.</li>
     <li>With Verify mobile by SMS off (the default): no SMS button shows and an account is made with the e-mail code only.</li>
-    <li>With it on: Create Account stays greyed out until the e-mail or the mobile is verified. Verify only the mobile (no e-mail code): the account is made. Verify only the e-mail: the account is made. Send an SMS code but do not verify it, with no e-mail code: refused with "Verify the SMS code before continuing". A wrong code is refused. A second Send SMS code within one minute is refused; a code is valid for five minutes and five tries.</li>
+    <li>With it on: step 2 opens on the SMS code; it arrives and the account is made with it alone (step 3 shows the mobile Verified and the e-mail Verify later). Press "Verify by e-mail instead?": the e-mail code arrives instead. Verify only the e-mail: the account is made. A wrong code is refused. A second SMS within one minute is refused; a code is valid for five minutes and five tries.</li>
     <li>Send SMS code for a mobile number that already has an account (also typed as +91 or with spaces): refused with "already registered" and no SMS arrives. In the customer portal the same number still gets a code (an existing customer may join another company).</li>
     <li>On a phone, the SMS code is offered by the keyboard and is checked as soon as it is filled in; pasting "123 456" gives 123456.</li>
-    <li>On a computer the Login and Create Account cards are the same width, and the Create Account card is wide enough that every placeholder (Full name, E-mail, Mobile, Aadhaar, Password, Confirm) is read in full; on a phone the fields are one below the other.</li>
+    <li>On a computer the Login and Create Account cards are the same width, and on Create Account the fields (Full name, E-mail, Mobile, Password, Confirm) are one per line and read in full, with no Aadhaar field; on a phone (390px) the six code boxes fit on one line.</li>
+    <li>A phone or computer set to reduce motion: the steps change without sliding, shaking or the tick animation.</li>
+    <li>Google client ID empty: no Google button on Sign in or Create Account. Enter it in Platform console › Settings: the button shows on both pages (a wrong value such as a client secret is refused).</li>
+    <li>Continue with Google with a Google account whose e-mail already has an account: signed in at once, company list shown. Sign out and continue with Google again: signed in again.</li>
+    <li>Continue with Google with a new Google account: name and e-mail filled in, e-mail cannot be changed, no password fields. Type a mobile; with SMS on the code arrives by SMS; after the code step 3 shows both Verified and Continue opens the company list without signing in again.</li>
+    <li>Continue with Google with a new account and a mobile that already has an account: refused ("already registered"), no account made.</li>
+    <li>On Sign in, Continue with Google with a new Google account: Create Account opens with the name and e-mail filled in.</li>
+    <li>Google sign-up: allow verify later false: the SMS step shows no Skip button. Set it true: <strong>Skip, verify later</strong> shows under the code; pressing it makes the account, signs in and step 3 shows the mobile "Verify later". The manual form never shows Skip.</li>
     <li>Wrong password: "Login failed"; the slides never cover the form on a phone.</li>
     <li>Forgot password with a wrong OTP is refused; the right one resets and the new password works.</li>
   </ul></div>
@@ -435,6 +465,7 @@
     <li><strong>Change Password</strong> on the workspace page: after a change the person is signed out and signs in again.</li>
     <li><strong>Notification bell</strong> (header): what happened in every application (for example a new applicant, a message, a verified certificate). Click one to open it; <strong>Mark all as read</strong>.</li>
     <li><strong>Messages from Encryptz</strong>: a broadcast of the platform shows in the bell (marked Platform) and, when it is a banner, as a strip at the top of every company page. Close a banner with ×; a critical one stays until its end time.</li>
+    <li><strong>Mobile not verified yet</strong>: an account made with Google and "Skip, verify later" sees an amber strip at the top of the company list and of every company page: "Your mobile … is not verified yet. Verify now". Nothing is blocked. <strong>Verify now</strong> sends an SMS code and opens a small window; the right code verifies the mobile and the strip goes. × hides the strip until the next visit. My profile shows the mobile as "Not verified" with a <strong>Verify</strong> button that opens the same window.</li>
     <li><strong>Maintenance</strong>: while Encryptz works on the system, an amber strip says "Encryptz is under maintenance: saving is paused for now". Lists, reports and tickets can still be opened; Save shows the same message. Nobody is signed out.</li>
   </ul>
   <div class="test"><h4>Test</h4><ul>
@@ -442,6 +473,7 @@
     <li>A new message for the company shows in the bell with an unread count.</li>
     <li>A broadcast published for everybody shows in the bell and, as a banner, at the top of the pages; closing the banner keeps it closed on the next page.</li>
     <li>During read-only maintenance, open a ticket (works) and save it (refused with the maintenance message).</li>
+    <li>Sign in with an account made with "Skip, verify later": the mobile strip shows on the company list; × hides it, it is back after a reload. Verify now: an SMS code arrives; a wrong code is refused; the right code makes the strip go and My profile no longer says Not verified. An ordinary account never sees the strip.</li>
   </ul></div>
 </section>
 
@@ -974,6 +1006,7 @@
     <li>Attach the invoice PDF under Documents (type Invoice), then <strong>Mark as Billed</strong>: the order is locked and goes to Despatch. Until an invoice is attached, the order is also listed in Sales › Pending Invoices, where the invoice can be attached without opening the order.</li>
     <li><strong>Reopen for changes</strong> (a billed order that is not despatched yet; the button is at the top right, next to Send via WhatsApp): asked first, then the order goes back to Sales Confirmed and leaves the Despatch list, so it can be edited. Its invoice PDF stays under Documents as "Invoice (replaced)". After the changes, attach the new invoice and press Mark as Billed again. Once despatched, an order cannot be reopened. When the order came from a quotation, the quotation can also be revised and put on the order (see Quotations).</li>
     <li><strong>Despatch</strong> opens Supply Chain › despatch of this bill. <strong>Despatch Warranty</strong> shows each unit's serial and warranty end.</li>
+    <li>A billed or despatched order is shown read-only with an extra <strong>Serial / Warranty till</strong> column. Every value of a line (HSN/SAC, quantity, rate, discount, GST %, warranty) stays readable in full; when the screen is too narrow the lines table scrolls sideways instead of squeezing the boxes.</li>
   </ol>
   <div class="test"><h4>Test</h4><ul>
     <li>Mark as Billed without an invoice PDF: refused with the reason.</li>
@@ -982,6 +1015,7 @@
     <li>A Billed order cannot be edited until it is reopened; only Reopen for changes, Despatch and printing remain.</li>
     <li>Reopen a billed order: it is Sales Confirmed, it is gone from the Despatch list, it can be edited, and the old invoice shows as "Invoice (replaced)". Mark as Billed is refused until a new invoice PDF is attached.</li>
     <li>A despatched order shows no Reopen for changes button.</li>
+    <li>Open a despatched order: the quantity (for example 1), the full HSN/SAC (for example 84151010), the GST % and the warranty months show in full next to the Serial / Warranty till column; on a narrower window the lines scroll sideways and nothing is cut.</li>
     <li>With rates including GST, a ₹1,180 line at 18% shows taxable ₹1,000 and GST ₹180.</li>
     <li>Save an order with a delivery address: open it again and the address is there; the customer's address in Customers is still the billing address; the print shows both.</li>
     <li>Clear the delivery address and save: the order has none and the despatch starts from the billing address.</li>
@@ -1559,6 +1593,7 @@
   <h2>68. Platform console: sign in and security</h2>
   <ol class="steps">
     <li><strong>Sign in</strong> at <code>/platform</code>: e-mail and password, then a 6-digit code e-mailed to the user. Company logins cannot open the console, and a console login cannot open a company.</li>
+    <li><strong>Continue with Google</strong> (only when Platform console › Settings › <strong>Platform console: Continue with Google</strong> is true and the Google client ID is set; needs MainDB script 64): under the password form, "OR" and Google's button. It replaces the password only: after picking the Google account, the same 6-digit code is e-mailed to the platform user and must be typed. Only a Google account with the e-mail of an active platform user gets in; it is linked to that platform user the first time. Any other Google account sees "This Google account cannot sign in to the platform console." After Google, <strong>Send a new code</strong> asks to continue with Google again.</li>
     <li>New staff get an invite link; <strong>Set or reset password</strong> e-mails a single-use link.</li>
     <li>The sidebar shows only the sections the user's <strong>permissions</strong> allow (an administrator has all).</li>
     <li>Sensitive actions (database connections, database servers, settings, suspending a company, platform users) ask for a <strong>fresh e-mail code</strong> (step-up) before they run.</li>
@@ -1567,6 +1602,9 @@
   </ol>
   <div class="test"><h4>Test</h4><ul>
     <li>A wrong e-mail code does not sign in.</li>
+    <li>Platform console: Continue with Google false: no Google button on the console sign-in. Set it true: "OR" and Continue with Google show under the password form, also at phone width.</li>
+    <li>Continue with Google with the Google account of a platform user: the code step opens and the code arrives by e-mail; the right code signs in. Sign out and continue with Google again: the code step again.</li>
+    <li>Continue with Google with a Google account that is not a platform user: refused with "This Google account cannot sign in to the platform console", no code sent.</li>
     <li>Saving a setting asks for the e-mail code; cancelling the code does not save.</li>
     <li>Every save appears in the Audit log with the user's name.</li>
   </ul></div>
@@ -1594,7 +1632,7 @@
     <tr><td>Verification</td><td>verification.review</td><td>See the next section.</td></tr>
     <tr><td>Login ads</td><td>ads.manage</td><td>Slides on the sign-in pages: image (up to 2 MB), tag, headline, short text, button text and link (http:// or https://), show from / until, active, order. They show only in the slide area and never block the form.</td></tr>
     <tr><td>Database servers</td><td>dbservers.manage</td><td>SQL Servers on which company databases are created; one is the default for new companies. "Connected. This login can create databases" when the test passes.</td></tr>
-    <tr><td>Settings</td><td>settings.manage</td><td>One card per group (Platform, Mail server, SMS and mobile verification, Wallet and credits, Backups and subscriptions, Other) with a search box on top that narrows the cards to the matching settings. Public URL, mail server (SMTP; for Gmail an app password, stored encrypted and never shown again), SMS for new accounts (<strong>SMS API key</strong> of StartMessaging, stored encrypted and never shown again; optional <strong>SMS template id</strong>; <strong>Verify mobile by SMS</strong> true/false, off until set, needs MainDB script 60), companies a user may create, welcome and referral credits, lookup source database (leave empty).</td></tr>
+    <tr><td>Settings</td><td>settings.manage</td><td>One card per group (Platform, Mail server, SMS and mobile verification, Sign in with Google, Wallet and credits, Backups and subscriptions, Other) with a search box on top that narrows the cards to the matching settings. Public URL, mail server (SMTP; for Gmail an app password, stored encrypted and never shown again), SMS for new accounts (<strong>SMS API key</strong> of StartMessaging, stored encrypted and never shown again; optional <strong>SMS template id</strong>; <strong>Verify mobile by SMS</strong> true/false, off until set, needs MainDB script 60), Sign in with Google (<strong>Google client ID</strong> from Google Cloud, ending with .apps.googleusercontent.com; empty = no Google button; the site address must be listed under Authorized JavaScript origins in Google Cloud; needs MainDB script 61; <strong>Google sign-up: allow verify later</strong> true/false, off until set, needs MainDB script 63; <strong>Platform console: Continue with Google</strong> true/false, off until set, needs MainDB script 64), companies a user may create, welcome and referral credits, lookup source database (leave empty).</td></tr>
     <tr><td>Errors and alerts</td><td>health.view</td><td>Alerts that need attention (the bell at the top of the console counts the new ones), and the requests that failed or were slow. See "Errors and alerts".</td></tr>
     <tr><td>Tenant health</td><td>tenants.view</td><td>Last activity and use of every tenant, the tenants at risk, and on a tenant's page its last 30 days. See "Tenant health and usage".</td></tr>
     <tr><td>Support tickets</td><td>support.tickets</td><td>The companies' Help requests: reply, internal notes, status, priority and who has each one. See "Support tickets".</td></tr>
@@ -2173,6 +2211,13 @@
     <tr><td>2026-12-09</td><td>Create Account: a mobile number that already has an account is refused before any SMS is sent (no SMS cost); the customer portal still sends it. Mobile verification by SMS is now required for new accounts.</td></tr>
     <tr><td>2026-12-09</td><td>Create Account: after a code is sent, a note at the top says where it went (the e-mail address, and the mobile for the SMS code).</td></tr>
     <tr><td>2026-12-09</td><td>Create Account and the customer portal: with Verify mobile by SMS on, a verified e-mail or a verified mobile is enough; Create Account stays greyed out until one is verified (MainDB 60 updated; re-run it).</td></tr>
+    <tr><td>2026-12-10</td><td>Create Account is now a three-step wizard (Details, Verify, Done) with a step bar and animations: the code is sent when Create Account is pressed on the first step, entered in six boxes, Resend has a countdown, SMS can be chosen on the Verify step when switched on, and the last step shows what was verified before going to sign-in. The Aadhaar field is gone from Create Account and each field has its own line.</td></tr>
+    <tr><td>2026-12-10</td><td>Create Account: no duplicate accounts. The e-mail and mobile are checked on step 1 before any code is sent; the mobile is matched however it is typed; the server makes one registration at a time (MainDB 62). With Verify mobile by SMS on, step 2 starts with the SMS code (e-mail as a fallback); the last step shows an unverified e-mail as "Verify later".</td></tr>
+    <tr><td>2026-12-10</td><td>Sales Orders: on a billed or despatched order (with the Serial / Warranty till column) the quantity was hidden and HSN, GST % and warranty were cut; the line boxes now keep a minimum width and the table scrolls sideways instead.</td></tr>
+    <tr><td>2026-12-10</td><td>Create Account, step 2: while a code is being checked, the typed digits no longer show as a faint shadow over the first code box.</td></tr>
+    <tr><td>2026-12-10</td><td>Platform console sign-in: Continue with Google under the password form (MainDB 64; off until Platform console › Settings › Platform console: Continue with Google is true). Google replaces the password only; the e-mailed code is still asked. Only active platform users get in.</td></tr>
+    <tr><td>2026-12-10</td><td>Continue with Google: a new Google account may press "Skip, verify later" on the SMS code step when Platform console › Settings › Google sign-up: allow verify later is true (MainDB 63; off by default). The app then shows a "Verify now" strip and My profile a Verify button until the mobile is verified by SMS.</td></tr>
+    <tr><td>2026-12-10</td><td>Continue with Google on Sign in and Create Account (MainDB 61; off until the Google client ID is set in Platform console › Settings). A known Google account signs in; a new one gets name and e-mail from Google, adds the mobile (SMS code when on) and is signed in.</td></tr>
   </table>
 </section>
 

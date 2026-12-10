@@ -26,7 +26,12 @@
             <div><dt>Individual ID</dt><dd><span class="mp-code">{{ p.individualId }}</span></dd></div>
           }
           <div><dt>Email (login)</dt><dd>{{ p.email }}</dd></div>
-          <div><dt>Mobile</dt><dd>{{ p.mobileNumber || '—' }}</dd></div>
+          <div><dt>Mobile</dt><dd>{{ p.mobileNumber || '—' }}
+            @if (mv.pendingMobile()) {
+              <span class="mp-unverified">Not verified</span>
+              <button type="button" class="mp-verify" (click)="mv.open()">Verify</button>
+            }
+          </dd></div>
           @if (p.companyName) {
             <div><dt>Company</dt><dd>{{ p.companyName }} <span class="mp-code">{{ p.companyCode }}</span></dd></div>
           }

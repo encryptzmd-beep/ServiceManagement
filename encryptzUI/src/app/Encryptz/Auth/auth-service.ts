@@ -43,6 +43,34 @@ export interface MyProfile {
   memberSince?: string;
 }
 
+/** What the account pages must offer (GET auth/registration-options). */
+export interface RegistrationOptions {
+  /** The mobile number must be verified by SMS. */
+  mobileOtp: boolean;
+  /** The Google OAuth client id; empty = no "Continue with Google". */
+  googleClientId?: string;
+  /** A new Google account may skip the SMS code and verify the mobile later. */
+  googleVerifyLater?: boolean;
+}
+
+/** GET auth/me/mobile-status: the signed-in person's mobile; needsVerify = skipped at Google sign-up, not proved yet. */
+export interface MobileStatus {
+  mobileNumber: string;
+  needsVerify: boolean;
+}
+
+/** POST auth/registration-check: already on an account? (the mobile in any spelling) */
+export interface RegistrationCheck {
+  emailTaken: boolean;
+  mobileTaken: boolean;
+}
+
+/** POST auth/google: signed in (login), or the details of a new person (signUp). */
+export interface GoogleSignInResult {
+  login?: ExtendedLoginResponse | null;
+  signUp?: { fullName: string; email: string } | null;
+}
+
 export interface ExtendedLoginResponse extends LoginResponse {
   companies: Company[];
 }
@@ -320,9 +348,43 @@ setSession(data: any): void {
     return this.http.post<ApiResponse<string>>(`${this.apiUrl}/verify-registration-email-otp`, { email, code });
   }
 
-  /** Whether a new account must also verify its mobile number by SMS (Platform Admin setting). */
-  getRegistrationOptions(): Observable<ApiResponse<{ mobileOtp: boolean }>> {
-    return this.http.get<ApiResponse<{ mobileOtp: boolean }>>(`${this.apiUrl}/registration-options`);
+  /**
+   * Whether a new account must also verify its mobile number by SMS, and the Google client id
+   * ("" = no Continue with Google) (Platform console › Settings).
+   */
+  getRegistrationOptions(): Observable<ApiResponse<RegistrationOptions>> {
+    return this.http.get<ApiResponse<RegistrationOptions>>(`${this.apiUrl}/registration-options`);
+  }
+
+  /** Create Account, before any code is sent: is the e-mail or mobile number already registered? */
+  checkRegistration(email: string, mobileNumber: string): Observable<ApiResponse<RegistrationCheck>> {
+    return this.http.post<ApiResponse<RegistrationCheck>>(`${this.apiUrl}/registration-check`, { email, mobileNumber });
+  }
+
+  /**
+   * "Continue with Google": a Google account that has an account here is signed in (like login-v2);
+   * a new one gets its name and e-mail back (signUp) to create the account.
+   */
+  googleSignIn(credential: string): Observable<ApiResponse<GoogleSignInResult>> {
+    return this.http.post<ApiResponse<GoogleSignInResult>>(`${this.apiUrl}/google`, { credential }).pipe(
+      tap(res => { if (res.success && res.data?.login) this.setTempSession(res.data.login); })
+    );
+  }
+
+  /** Creates the account of a Google account (mobile and its SMS code) and signs it in. */
+  googleRegister(data: {
+    credential: string;
+    fullName: string;
+    mobileNumber: string;
+    mobileOtpCode?: string;
+    /** "Skip, verify later": no SMS code (only when the options allow it). */
+    verifyLater?: boolean;
+    referralToken?: string;
+    inviterKey?: string;
+  }): Observable<ApiResponse<ExtendedLoginResponse>> {
+    return this.http.post<ApiResponse<ExtendedLoginResponse>>(`${this.apiUrl}/google-register`, data).pipe(
+      tap(res => { if (res.success && res.data) this.setTempSession(res.data); })
+    );
   }
 
   sendRegistrationMobileOtp(mobileNumber: string): Observable<ApiResponse<string>> {
@@ -771,6 +833,21 @@ resetPassword(data: { email: string; otpCode: string; newPassword: string }): Ob
 // ============================================
 // MY PROFILE (the logged-in user, main database)
 // ============================================
+
+/** The signed-in person's mobile and whether it still has to be verified. */
+getMyMobileStatus(): Observable<ApiResponse<MobileStatus>> {
+  return this.http.get<ApiResponse<MobileStatus>>(`${this.apiUrl}/me/mobile-status`);
+}
+
+/** Sends the SMS code to the signed-in person's own mobile. */
+sendMyMobileCode(): Observable<ApiResponse<string>> {
+  return this.http.post<ApiResponse<string>>(`${this.apiUrl}/me/mobile/send-code`, {});
+}
+
+/** Checks the SMS code; the answer is the new status. */
+verifyMyMobile(code: string): Observable<ApiResponse<MobileStatus>> {
+  return this.http.post<ApiResponse<MobileStatus>>(`${this.apiUrl}/me/mobile/verify`, { code });
+}
 
 getMyProfile(): Observable<ApiResponse<MyProfile>> {
   return this.http.get<ApiResponse<MyProfile>>(`${this.apiUrl}/me`);

@@ -48,6 +48,13 @@ namespace EncryptzAPI.Controllers
         public async Task<IActionResult> RegistrationOptions()
             => Ok(await _authService.GetRegistrationOptions());
 
+        /// <summary>Create Account, before any code is sent: is the e-mail or mobile number already on an account?</summary>
+        [AllowAnonymous]
+        [EnableRateLimiting(RateLimitPolicies.PublicLookup)]
+        [HttpPost("registration-check")]
+        public async Task<IActionResult> RegistrationCheck([FromBody] RegistrationCheckDto dto)
+            => Ok(await _authService.CheckRegistration(dto));
+
         /// <summary>Sends a six-digit SMS code to the mobile number of a new account (only when switched on).</summary>
         [AllowAnonymous]
         [EnableRateLimiting(RateLimitPolicies.PublicLookup)]
@@ -108,6 +115,26 @@ namespace EncryptzAPI.Controllers
             var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0");
             return Ok(await _authService.GetMyProfile(userId, GetCurrentCompanyId()));
         }
+
+        /// <summary>The signed-in person's mobile and whether it still has to be verified (Google "verify later").</summary>
+        [HttpGet("me/mobile-status")]
+        [Authorize]
+        public async Task<IActionResult> GetMyMobileStatus()
+            => Ok(await _authService.GetMyMobileStatus(int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0")));
+
+        /// <summary>Sends the SMS code to the signed-in person's own mobile.</summary>
+        [HttpPost("me/mobile/send-code")]
+        [Authorize]
+        [EnableRateLimiting(RateLimitPolicies.PublicLookup)]
+        public async Task<IActionResult> SendMyMobileCode()
+            => Ok(await _authService.SendMyMobileCode(int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0")));
+
+        /// <summary>Checks the SMS code and records the mobile as verified.</summary>
+        [HttpPost("me/mobile/verify")]
+        [Authorize]
+        [EnableRateLimiting(RateLimitPolicies.PublicLookup)]
+        public async Task<IActionResult> VerifyMyMobile([FromBody] MyMobileCodeDto dto)
+            => Ok(await _authService.VerifyMyMobile(int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0"), dto?.Code ?? ""));
 
         [HttpPut("me")]
         [Authorize]
@@ -209,6 +236,20 @@ namespace EncryptzAPI.Controllers
             var result = await _authService.SelfRegister(dto);
             return Ok(result);
         }
+
+        /// <summary>"Continue with Google": a known Google account signs in; a new one gets the name and e-mail to create an account.</summary>
+        [AllowAnonymous]
+        [EnableRateLimiting(RateLimitPolicies.PublicLookup)]
+        [HttpPost("google")]
+        public async Task<IActionResult> GoogleSignIn([FromBody] GoogleSignInDto dto)
+            => Ok(await _authService.GoogleSignIn(dto?.Credential ?? ""));
+
+        /// <summary>Creates an account from a Google account (mobile and its SMS code) and signs it in.</summary>
+        [AllowAnonymous]
+        [EnableRateLimiting(RateLimitPolicies.PublicLookup)]
+        [HttpPost("google-register")]
+        public async Task<IActionResult> GoogleRegister([FromBody] GoogleRegisterDto dto)
+            => Ok(await _authService.GoogleRegister(dto));
 
         [HttpPost("login-v2")]
         public async Task<IActionResult> LoginWithCompanies([FromBody] LoginRequestDto dto)

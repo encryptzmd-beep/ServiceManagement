@@ -6,7 +6,7 @@
     <app-login-brand-panel></app-login-brand-panel>
   </div>
 
-  <!-- ── RIGHT: REGISTER CARD ── -->
+  <!-- ── RIGHT: the Create Account wizard ── -->
   <div class="right-panel">
     <div class="card">
 
@@ -18,171 +18,245 @@
         </div>
       </div>
 
-      <div class="heading">
-        <h1>Create Account</h1>
-        <p>Join ENCRYPTZ and start your journey in one platform.</p>
-      </div>
+      <!-- where the person is: Details › Verify › Done -->
+      <ol class="stepper" aria-label="Create account steps">
+        @for (s of [1, 2, 3]; track s) {
+          <li class="stepper-item" [class.done]="step() > s" [class.current]="step() === s"
+              [attr.aria-current]="step() === s ? 'step' : null">
+            <span class="stepper-dot">
+              @if (step() > s) { <span class="material-icons" aria-hidden="true">check</span> } @else { {{ s }} }
+            </span>
+            <span class="stepper-label">{{ s === 1 ? 'Details' : s === 2 ? 'Verify' : 'Done' }}</span>
+          </li>
+        }
+        <span class="stepper-track" aria-hidden="true"><span class="stepper-fill" [style.width.%]="(step() - 1) * 50"></span></span>
+      </ol>
 
-      <div class="tabs">
-        <a class="tab" routerLink="/login" queryParamsHandling="preserve">Login</a>
-        <span class="tab active">Create Account</span>
-      </div>
+      @switch (step()) {
 
-      <!-- only once a code has gone out: where each code was sent -->
-      @if (otpSent() || mobileOtpSent()) {
-        <div class="otp-notice" role="status">
-          <span class="material-icons" aria-hidden="true">verified_user</span>
-          <span>
-            @if (otpSent()) { <span class="otp-notice-line">6-digit code sent by <strong>e-mail</strong> to {{ emailSentTo() }}</span> }
-            @if (mobileOtpSent()) { <span class="otp-notice-line">6-digit code sent by <strong>SMS</strong> to {{ mobileSentTo() }}</span> }
-          </span>
-        </div>
-      }
-
-      <form (ngSubmit)="register()" class="form" novalidate>
-        <!-- every field is checked at once; its message sits under it and goes when the field changes -->
-        <div class="form-grid">
-          <div class="field-wrap full-name-field">
-            <label class="field" [class.invalid]="fieldErrors()['fullName']">
-              <span class="material-icons field-icon" aria-hidden="true">person_outline</span>
-              <input type="text" [(ngModel)]="fullName" (ngModelChange)="clearError('fullName')" name="fullName" required
-                     placeholder="Full name *" aria-label="Full name" autocomplete="name" [disabled]="loading()" />
-            </label>
-            @if (fieldErrors()['fullName']) { <span class="field-error" role="alert">{{ fieldErrors()['fullName'] }}</span> }
-          </div>
-
-          <div class="field-wrap email-field-wrap">
-            <label class="field" [class.invalid]="fieldErrors()['email']">
-              <span class="material-icons field-icon" aria-hidden="true">mail_outline</span>
-              <input type="email" [(ngModel)]="email" (ngModelChange)="emailChanged()" name="email" required
-                     placeholder="E-mail *" aria-label="E-mail address" autocomplete="email" [disabled]="loading()" />
-            </label>
-            @if (fieldErrors()['email']) { <span class="field-error" role="alert">{{ fieldErrors()['email'] }}</span> }
-            <button type="button" class="otp-send-button" (click)="requestOtp()" [disabled]="loading()">
-              <span class="material-icons" aria-hidden="true">{{ otpSent() ? 'refresh' : 'mark_email_read' }}</span>
-              {{ otpSent() ? 'Resend verification code' : 'Send verification code' }}
-            </button>
-          </div>
-
-          @if (otpSent()) {
-            <div class="otp-code-wrap">
-              <div class="field-wrap">
-                <label class="field" [class.invalid]="fieldErrors()['emailOtpCode']">
-                  <span class="material-icons field-icon" aria-hidden="true">mark_email_read</span>
-                  <input type="text" inputmode="numeric" maxlength="10" [ngModel]="emailOtpCode"
-                         (ngModelChange)="emailOtpCodeChanged($event)" name="emailOtpCode" required
-                         placeholder="6-digit e-mail code *" aria-label="Six-digit e-mail verification code" autocomplete="one-time-code" [disabled]="loading() || otpVerified()" />
-                </label>
-                @if (fieldErrors()['emailOtpCode']) { <span class="field-error" role="alert">{{ fieldErrors()['emailOtpCode'] }}</span> }
-              </div>
-              <button type="button" class="otp-send-button otp-verify-button" (click)="verifyOtp()"
-                      [disabled]="loading() || otpVerified() || emailOtpCode.trim().length !== 6">
-                <span class="material-icons" aria-hidden="true">{{ otpVerified() ? 'check_circle' : 'verified_user' }}</span>
-                {{ otpVerified() ? 'Verified' : 'Verify code' }}
-              </button>
+        <!-- ── STEP 1: details ── -->
+        @case (1) {
+          <div class="step-pane step-details" [class.back]="goingBack()">
+            <div class="heading">
+              <h1>Create Account</h1>
+              <p>Join ENCRYPTZ and start your journey in one platform.</p>
             </div>
-          }
 
-          <div class="field-wrap" [class.action-field-wrap]="mobileOtpRequired()">
-            <label class="field" [class.invalid]="fieldErrors()['mobileNumber']">
-              <span class="material-icons field-icon" aria-hidden="true">phone_iphone</span>
-              <input type="tel" [(ngModel)]="mobileNumber" (ngModelChange)="mobileChanged()" name="mobile" required
-                     placeholder="Mobile *" aria-label="Mobile number" autocomplete="tel" [disabled]="loading()" />
-            </label>
-            @if (fieldErrors()['mobileNumber']) { <span class="field-error" role="alert">{{ fieldErrors()['mobileNumber'] }}</span> }
-            @if (mobileOtpRequired()) {
-              <button type="button" class="otp-send-button" (click)="requestMobileOtp()" [disabled]="loading() || mobileOtpVerified()">
-                <span class="material-icons" aria-hidden="true">{{ mobileOtpSent() ? 'refresh' : 'sms' }}</span>
-                {{ mobileOtpSent() ? 'Resend SMS code' : 'Send SMS code' }}
+            <div class="tabs">
+              <a class="tab" routerLink="/login" queryParamsHandling="preserve">Login</a>
+              <span class="tab active">Create Account</span>
+            </div>
+
+            @if (googleMode()) {
+              <!-- a Google account with no account here: name and e-mail from Google, no password -->
+              <div class="google-note" role="status">
+                <span class="material-icons" aria-hidden="true">verified_user</span>
+                <span>Continuing with Google as <strong>{{ email }}</strong>. Add your mobile number to finish.</span>
+                <button type="button" class="link-btn" (click)="cancelGoogle()" [disabled]="loading()">Use another e-mail</button>
+              </div>
+            } @else if (googleClientId() && !googleUnavailable()) {
+              <div class="google-area">
+                <div class="google-button" #googleButton aria-label="Continue with Google"></div>
+                <div class="or-line"><span>or</span></div>
+              </div>
+            }
+            @if (error() && step() === 1) {
+              <div class="error-msg">
+                <span class="material-icons" aria-hidden="true">error_outline</span>
+                {{ error() }}
+              </div>
+            }
+
+            <form (ngSubmit)="continueToVerify()" class="form" novalidate>
+              <!-- one field per line; every field is checked at once, its message sits under it and goes when the field changes -->
+              <div class="form-grid">
+                <div class="field-wrap">
+                  <label class="field" [class.invalid]="fieldErrors()['fullName']">
+                    <span class="material-icons field-icon" aria-hidden="true">person_outline</span>
+                    <input type="text" [(ngModel)]="fullName" (ngModelChange)="clearError('fullName')" name="fullName" required
+                           placeholder="Full name *" aria-label="Full name" autocomplete="name" [disabled]="loading()" />
+                  </label>
+                  @if (fieldErrors()['fullName']) { <span class="field-error" role="alert">{{ fieldErrors()['fullName'] }}</span> }
+                </div>
+
+                <div class="field-wrap">
+                  <label class="field" [class.invalid]="fieldErrors()['email']">
+                    <span class="material-icons field-icon" aria-hidden="true">mail_outline</span>
+                    <input type="email" [(ngModel)]="email" (ngModelChange)="emailChanged()" name="email" required
+                           placeholder="E-mail *" aria-label="E-mail address" autocomplete="email" [disabled]="loading()"
+                           [readonly]="googleMode()" [class.locked]="googleMode()" />
+                    @if (emailVerified()) { <span class="verified-tag" title="Verified"><span class="material-icons" aria-hidden="true">check_circle</span></span> }
+                  </label>
+                  @if (fieldErrors()['email']) { <span class="field-error" role="alert">{{ fieldErrors()['email'] }}</span> }
+                </div>
+
+                <div class="field-wrap">
+                  <label class="field" [class.invalid]="fieldErrors()['mobileNumber']">
+                    <span class="material-icons field-icon" aria-hidden="true">phone_iphone</span>
+                    <input type="tel" [(ngModel)]="mobileNumber" (ngModelChange)="mobileChanged()" name="mobile" required
+                           placeholder="Mobile *" aria-label="Mobile number" autocomplete="tel" [disabled]="loading()" />
+                    @if (mobileOtpVerified()) { <span class="verified-tag" title="Verified"><span class="material-icons" aria-hidden="true">check_circle</span></span> }
+                  </label>
+                  @if (fieldErrors()['mobileNumber']) { <span class="field-error" role="alert">{{ fieldErrors()['mobileNumber'] }}</span> }
+                </div>
+
+                @if (!googleMode()) {
+                  <div class="field-wrap">
+                    <label class="field" [class.invalid]="fieldErrors()['password']">
+                      <span class="material-icons field-icon" aria-hidden="true">lock_outline</span>
+                      <input [type]="showPassword() ? 'text' : 'password'" [(ngModel)]="password" (ngModelChange)="clearError('password')" name="password" required
+                             placeholder="Password *" aria-label="Password" autocomplete="new-password" [disabled]="loading()" />
+                      <button type="button" class="eye" (click)="showPassword.set(!showPassword())"
+                              [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'">
+                        <span class="material-icons" aria-hidden="true">{{ showPassword() ? 'visibility_off' : 'visibility' }}</span>
+                      </button>
+                    </label>
+                    @if (fieldErrors()['password']) { <span class="field-error" role="alert">{{ fieldErrors()['password'] }}</span> }
+                  </div>
+  
+                  <div class="field-wrap">
+                    <label class="field" [class.invalid]="fieldErrors()['confirmPassword']">
+                      <span class="material-icons field-icon" aria-hidden="true">lock_outline</span>
+                      <input [type]="showPassword() ? 'text' : 'password'" [(ngModel)]="confirmPassword" (ngModelChange)="clearError('confirmPassword')" name="confirmPassword" required
+                             placeholder="Confirm *" aria-label="Confirm password" autocomplete="new-password" [disabled]="loading()" />
+                    </label>
+                    @if (fieldErrors()['confirmPassword']) { <span class="field-error" role="alert">{{ fieldErrors()['confirmPassword'] }}</span> }
+                  </div>
+                }
+              </div>
+
+              <div class="hint">{{ googleMode() ? '* required. You sign in with Google; no password is needed.' : '* required. Password: at least 6 characters.' }}</div>
+
+              <button type="submit" class="btn-primary btn-continue" [disabled]="loading()">
+                @if (loading()) { <span class="spinner"></span> }
+                Create Account
+                <span class="material-icons arrow" aria-hidden="true">east</span>
+              </button>
+            </form>
+
+            <div class="signup">
+              Already have an account? <a routerLink="/login" queryParamsHandling="preserve">Login</a>
+            </div>
+          </div>
+        }
+
+        <!-- ── STEP 2: verify the e-mail (or the mobile, when SMS is switched on) ── -->
+        @case (2) {
+          <div class="step-pane step-verify" [class.back]="goingBack()">
+            <button type="button" class="back-btn" (click)="backToDetails()" [disabled]="loading()" aria-label="Back to your details">
+              <span class="material-icons" aria-hidden="true">arrow_back</span>
+            </button>
+
+            <div class="verify-icon" [class.sms]="channel() === 'sms'" aria-hidden="true">
+              <span class="material-icons">{{ channel() === 'sms' ? 'sms' : 'mark_email_unread' }}</span>
+            </div>
+
+            <div class="heading">
+              <h1>{{ channel() === 'sms' ? 'Verify your mobile' : 'Verify your e-mail' }}</h1>
+              <p class="sent-to">
+                {{ channel() === 'sms' ? (mobileOtpSent() ? 'We sent a 6-digit code by SMS to' : 'A 6-digit code goes by SMS to')
+                                       : (otpSent() ? 'We sent a 6-digit code to' : 'A 6-digit code goes to') }}
+                <strong>{{ codeSentTo() }}</strong>
+              </p>
+            </div>
+
+            <form (ngSubmit)="verifyAndContinue()" class="form" novalidate>
+              <!-- one real input over six boxes: typing, pasting and the phone keyboard's code suggestion all work -->
+              <div class="code-boxes" [class.shake]="currentCodeError()" [class.ok]="currentCodeVerified()">
+                <input type="text" inputmode="numeric" maxlength="10" class="code-input"
+                       [ngModel]="currentCode()" (ngModelChange)="codeChanged($event)"
+                       [name]="channel() === 'sms' ? 'mobileOtpCode' : 'emailOtpCode'"
+                       [attr.aria-label]="channel() === 'sms' ? 'Six-digit SMS verification code' : 'Six-digit e-mail verification code'"
+                       autocomplete="one-time-code" [disabled]="loading() || currentCodeVerified()" />
+                @for (i of codeSlots; track i) {
+                  <span class="code-box" aria-hidden="true"
+                        [class.filled]="currentCode().length > i"
+                        [class.active]="currentCode().length === i || (i === 5 && currentCode().length === 6)">{{ currentCode().charAt(i) }}</span>
+                }
+              </div>
+              @if (currentCodeError()) { <span class="field-error center" role="alert">{{ currentCodeError() }}</span> }
+
+              @if (error()) {
+                <div class="error-msg">
+                  <span class="material-icons" aria-hidden="true">error_outline</span>
+                  {{ error() }}
+                </div>
+              }
+
+              <button type="submit" class="btn-primary btn-continue"
+                      [disabled]="loading() || (!contactVerified() && currentCode().length !== 6)">
+                @if (loading()) { <span class="spinner"></span> }
+                {{ contactVerified() ? 'Create Account' : 'Verify & Continue' }}
+                <span class="material-icons arrow" aria-hidden="true">east</span>
+              </button>
+
+              <p class="resend">
+                Didn't receive the code?
+                <button type="button" class="link-btn" (click)="resendCode()" [disabled]="loading() || resendIn() > 0 || contactVerified()">
+                  Resend code @if (resendIn() > 0) { <span class="count">({{ resendIn() }}s)</span> }
+                </button>
+              </p>
+            </form>
+
+            @if (googleMode() && googleVerifyLater() && mobileOtpRequired() && !contactVerified()) {
+              <button type="button" class="btn-skip" (click)="skipMobileVerification()" [disabled]="loading()">Skip, verify later</button>
+              <p class="skip-note">Your account is made now. Verify the mobile any time from your profile.</p>
+            }
+
+            @if (mobileOtpRequired() && !contactVerified() && !googleMode()) {
+              <button type="button" class="channel-switch" (click)="switchChannel()" [disabled]="loading()">
+                <span class="material-icons" aria-hidden="true">{{ channel() === 'sms' ? 'mail_outline' : 'phone_iphone' }}</span>
+                <span>
+                  <strong>{{ channel() === 'sms' ? 'Verify by e-mail instead?' : 'Verify your mobile instead?' }}</strong>
+                  <small>{{ channel() === 'sms' ? 'We will send the code to ' + email.trim() : 'We will send an SMS code to ' + mobileNumber.trim() }}</small>
+                </span>
+                <span class="material-icons chevron" aria-hidden="true">chevron_right</span>
               </button>
             }
           </div>
+        }
 
-          @if (mobileOtpRequired() && mobileOtpSent()) {
-            <div class="otp-code-wrap">
-              <div class="field-wrap">
-                <label class="field" [class.invalid]="fieldErrors()['mobileOtpCode']">
-                  <span class="material-icons field-icon" aria-hidden="true">sms</span>
-                  <input type="text" inputmode="numeric" maxlength="10" [ngModel]="mobileOtpCode"
-                         (ngModelChange)="mobileOtpCodeChanged($event)" name="mobileOtpCode" required
-                         placeholder="6-digit SMS code *" aria-label="Six-digit SMS verification code" autocomplete="one-time-code" [disabled]="loading() || mobileOtpVerified()" />
-                </label>
-                @if (fieldErrors()['mobileOtpCode']) { <span class="field-error" role="alert">{{ fieldErrors()['mobileOtpCode'] }}</span> }
-              </div>
-              <button type="button" class="otp-send-button otp-verify-button" (click)="verifyMobileOtp()"
-                      [disabled]="loading() || mobileOtpVerified() || mobileOtpCode.trim().length !== 6">
-                <span class="material-icons" aria-hidden="true">{{ mobileOtpVerified() ? 'check_circle' : 'verified_user' }}</span>
-                {{ mobileOtpVerified() ? 'Verified' : 'Verify code' }}
-              </button>
+        <!-- ── STEP 3: account created ── -->
+        @case (3) {
+          <div class="step-pane step-done">
+            <div class="success-mark" aria-hidden="true">
+              @for (r of [0, 1, 2, 3, 4, 5, 6, 7]; track r) {
+                <span class="spark" [style.--r]="r * 45 + 'deg'"></span>
+              }
+              <svg viewBox="0 0 52 52">
+                <circle class="mark-circle" cx="26" cy="26" r="24" />
+                <path class="mark-check" d="M15 27 l7 7 l15 -16" />
+              </svg>
             </div>
-          } @else if (fieldErrors()['mobileOtpCode']) {
-            <span class="field-error" role="alert">{{ fieldErrors()['mobileOtpCode'] }}</span>
-          }
 
-          <div class="field-wrap">
-            <label class="field" [class.invalid]="fieldErrors()['aadhaarNumber']">
-              <span class="material-icons field-icon" aria-hidden="true">badge</span>
-              <input type="text" inputmode="numeric" [(ngModel)]="aadhaarNumber" (ngModelChange)="clearError('aadhaarNumber')" name="aadhaar" maxlength="12"
-                     placeholder="Aadhaar" aria-label="Aadhaar number (optional)" [disabled]="loading()" />
-            </label>
-            @if (fieldErrors()['aadhaarNumber']) { <span class="field-error" role="alert">{{ fieldErrors()['aadhaarNumber'] }}</span> }
-          </div>
+            <div class="heading">
+              <h1>Account created</h1>
+              <p>{{ signedIn() ? 'Your ENCRYPTZ account is ready and you are signed in.' : 'Sign in with your e-mail and the password you set.' }}</p>
+            </div>
 
-          <div class="field-wrap">
-            <label class="field" [class.invalid]="fieldErrors()['password']">
-              <span class="material-icons field-icon" aria-hidden="true">lock_outline</span>
-              <input [type]="showPassword() ? 'text' : 'password'" [(ngModel)]="password" (ngModelChange)="clearError('password')" name="password" required
-                     placeholder="Password *" aria-label="Password" autocomplete="new-password" [disabled]="loading()" />
-              <button type="button" class="eye" (click)="showPassword.set(!showPassword())"
-                      [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'">
-                <span class="material-icons" aria-hidden="true">{{ showPassword() ? 'visibility_off' : 'visibility' }}</span>
-              </button>
-            </label>
-            @if (fieldErrors()['password']) { <span class="field-error" role="alert">{{ fieldErrors()['password'] }}</span> }
-          </div>
+            <ul class="contact-list">
+              <li>
+                <span class="material-icons" aria-hidden="true">mail_outline</span>
+                <span class="contact-text"><strong>E-mail</strong><small>{{ email.trim() }}</small></span>
+                @if (emailVerified()) { <span class="badge ok"><span class="material-icons" aria-hidden="true">check</span>Verified</span> }
+                @else { <span class="badge wait">Verify later</span> }
+              </li>
+              <li>
+                <span class="material-icons" aria-hidden="true">phone_iphone</span>
+                <span class="contact-text"><strong>Mobile</strong><small>{{ mobileNumber.trim() }}</small></span>
+                @if (mobileOtpVerified()) { <span class="badge ok"><span class="material-icons" aria-hidden="true">check</span>Verified</span> }
+                @else if (skippedMobile()) { <span class="badge wait">Verify later</span> }
+                @else { <span class="badge wait">Not verified</span> }
+              </li>
+            </ul>
 
-          <div class="field-wrap">
-            <label class="field" [class.invalid]="fieldErrors()['confirmPassword']">
-              <span class="material-icons field-icon" aria-hidden="true">lock_outline</span>
-              <input [type]="showPassword() ? 'text' : 'password'" [(ngModel)]="confirmPassword" (ngModelChange)="clearError('confirmPassword')" name="confirmPassword" required
-                     placeholder="Confirm *" aria-label="Confirm password" autocomplete="new-password" [disabled]="loading()" />
-            </label>
-            @if (fieldErrors()['confirmPassword']) { <span class="field-error" role="alert">{{ fieldErrors()['confirmPassword'] }}</span> }
-          </div>
-        </div>
-
-        <div class="hint">* required. Password: at least 6 characters. Aadhaar is optional.</div>
-
-        @if (error()) {
-          <div class="error-msg">
-            <span class="material-icons" aria-hidden="true">error_outline</span>
-            {{ error() }}
+            <button type="button" class="btn-primary btn-continue" (click)="goToLogin()">
+              {{ signedIn() ? 'Continue' : 'Continue to Sign in' }}
+              <span class="material-icons arrow" aria-hidden="true">east</span>
+            </button>
           </div>
         }
-        @if (success()) {
-          <div class="success-msg">
-            <span class="material-icons">check_circle</span>
-            {{ success() }}
-          </div>
-        }
-
-        @if (!contactVerified()) {
-          <p class="verify-hint" role="note">
-            {{ mobileOtpRequired() ? 'Verify your e-mail or mobile number to create the account.' : 'Verify your e-mail address to create the account.' }}
-          </p>
-        }
-        <button type="submit" class="btn-primary" [disabled]="loading() || !contactVerified()">
-          @if (loading()) {
-            <span class="spinner"></span>
-          }
-          Create Account
-          <span class="material-icons">east</span>
-        </button>
-      </form>
-
-      <div class="signup">
-        Already have an account? <a routerLink="/login" queryParamsHandling="preserve">Login</a>
-      </div>
+      }
     </div>
   </div>
 </div>

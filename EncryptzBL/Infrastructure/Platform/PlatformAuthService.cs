@@ -16,6 +16,10 @@ namespace EncryptzBL.Infrastructure.Platform
     {
         bool IsConfigured { get; }
         Task<ApiResponse<PlatformLoginChallenge>> Login(PlatformLoginRequest req, PlatformCaller caller);
+        /// <summary>What the login page offers (the Google button).</summary>
+        Task<PlatformLoginOptions> LoginOptions();
+        /// <summary>Continue with Google: replaces the password; the e-mailed code is still asked.</summary>
+        Task<ApiResponse<PlatformLoginChallenge>> GoogleLogin(PlatformGoogleRequest req, PlatformCaller caller);
         Task<ApiResponse<PlatformIssuedSession>> Verify(PlatformVerifyRequest req, PlatformCaller caller);
         Task<ApiResponse<PlatformIssuedSession>> Refresh(string? refreshToken, PlatformCaller caller);
         Task Logout(string? refreshToken, PlatformCaller caller);
@@ -32,20 +36,26 @@ namespace EncryptzBL.Infrastructure.Platform
     {
         public const string WrongLogin = "The e-mail or the password is wrong.";
         public const string NotConfigured = "The platform login is not set up on this server yet.";
+        public const string GoogleNotAllowed = "This Google account cannot sign in to the platform console.";
         public const string ForgotAnswer = "If the e-mail belongs to an active platform user, a link is on its way. It is valid for a short time.";
 
         private readonly IPlatformTokenService _tokens;
         private readonly IEmailService _email;
         private readonly PlatformSettingsReader _settings;
         private readonly ILogger<PlatformAuthService> _logger;
+        private readonly GoogleSignInSettings _googleSettings;
+        private readonly IGoogleIdTokenValidator _google;
 
         public PlatformAuthService(MainDbHelper db, IPlatformTokenService tokens, IEmailService email,
-            PlatformSettingsReader settings, ILogger<PlatformAuthService> logger) : base(db)
+            PlatformSettingsReader settings, ILogger<PlatformAuthService> logger,
+            GoogleSignInSettings googleSettings, IGoogleIdTokenValidator google) : base(db)
         {
             _tokens = tokens;
             _email = email;
             _settings = settings;
             _logger = logger;
+            _googleSettings = googleSettings;
+            _google = google;
         }
 
         public bool IsConfigured => _tokens.IsConfigured;
@@ -99,14 +109,66 @@ namespace EncryptzBL.Infrastructure.Platform
                 return ApiResponse<PlatformLoginChallenge>.Fail(WrongLogin);
             }
 
+            return await SendLoginCode(userId, row["Email"].ToString()!, row["FullName"].ToString()!, caller);
+        }
+
+        public async Task<PlatformLoginOptions> LoginOptions()
+            => new() { GoogleClientId = IsConfigured ? await _googleSettings.PlatformClientId() : "" };
+
+        public async Task<ApiResponse<PlatformLoginChallenge>> GoogleLogin(PlatformGoogleRequest req, PlatformCaller caller)
+        {
+            if (!IsConfigured)
+                return ApiResponse<PlatformLoginChallenge>.Fail(NotConfigured);
+
+            var clientId = await _googleSettings.PlatformClientId();
+            if (clientId.Length == 0)
+                return ApiResponse<PlatformLoginChallenge>.Fail("Google sign-in is not switched on for the platform console.");
+
+            var who = await _google.Validate(req?.Credential ?? "", clientId);
+            if (who == null)
+                return ApiResponse<PlatformLoginChallenge>.Fail("Google sign-in failed. Try again, or use your e-mail and password.");
+
+            var dt = await GetDataTableAsync("sp_PlatformUser_FindForGoogle", new[]
+            {
+                SqlParameterHelper.Input("@GoogleSubject", who.Subject),
+                SqlParameterHelper.Input("@Email", who.Email)
+            });
+            var row = dt.Rows.Count > 0 ? dt.Rows[0] : null;
+            if (row == null || !Convert.ToBoolean(row["IsActive"]))
+                return ApiResponse<PlatformLoginChallenge>.Fail(GoogleNotAllowed);
+
+            var userId = Convert.ToInt32(row["PlatformUserId"]);
+            var lockedSeconds = Convert.ToInt32(row["LockedSeconds"]);
+            if (lockedSeconds > 0)
+                return ApiResponse<PlatformLoginChallenge>.Fail(
+                    $"Too many failed attempts. Try again in {Math.Max(1, (int)Math.Ceiling(lockedSeconds / 60.0))} minute(s).");
+
+            // the first time: this Google account becomes the person's (never taken from another platform user)
+            if (row["GoogleSubject"] == DBNull.Value)
+            {
+                var linked = await GetDataTableAsync("sp_PlatformUser_LinkGoogle", new[]
+                {
+                    SqlParameterHelper.Input("@PlatformUserId", userId),
+                    SqlParameterHelper.Input("@GoogleSubject", who.Subject)
+                });
+                if (linked.Rows.Count == 0 || Convert.ToInt32(linked.Rows[0]["Linked"]) != 1)
+                    return ApiResponse<PlatformLoginChallenge>.Fail(GoogleNotAllowed);
+            }
+
+            // Google replaces the password only: the code still goes to the platform user's own e-mail
+            return await SendLoginCode(userId, row["Email"].ToString()!, row["FullName"].ToString()!, caller);
+        }
+
+        /// <summary>The second step of every sign-in: a code e-mailed to the platform user, and its challenge.</summary>
+        private async Task<ApiResponse<PlatformLoginChallenge>> SendLoginCode(int userId, string to, string fullName, PlatformCaller caller)
+        {
             var challenge = PlatformAuthRules.NewToken();
             var code = PlatformAuthRules.NewCode();
             var created = await CreateOtp(userId, "Login", PlatformAuthRules.Hash(challenge), code, caller);
             if (created != null)
                 return ApiResponse<PlatformLoginChallenge>.Fail(created);
 
-            var to = row["Email"].ToString()!;
-            var sent = await SendCode(to, row["FullName"].ToString()!, code, "sign in to the Encryptz platform console");
+            var sent = await SendCode(to, fullName, code, "sign in to the Encryptz platform console");
             if (sent != null)
                 return ApiResponse<PlatformLoginChallenge>.Fail(sent);
 

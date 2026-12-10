@@ -8,6 +8,18 @@ namespace EncryptzBL.DTO_s
         public string Password { get; set; } = "";
     }
 
+    /// <summary>What the console login offers: the Google client id, empty = no Google button (MainDB 64).</summary>
+    public class PlatformLoginOptions
+    {
+        public string GoogleClientId { get; set; } = "";
+    }
+
+    /// <summary>"Continue with Google" on the console login: the Google ID token.</summary>
+    public class PlatformGoogleRequest
+    {
+        public string Credential { get; set; } = "";
+    }
+
     /// <summary>The password was right: a code went to the e-mail. Send the challenge back with the code.</summary>
     public class PlatformLoginChallenge
     {
