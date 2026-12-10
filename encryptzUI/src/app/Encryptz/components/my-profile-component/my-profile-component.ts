@@ -1,4 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { MobileVerifyService } from '../../Services/mobile-verify-service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService, MyProfile } from '../../Auth/auth-service';
@@ -12,6 +13,8 @@ import { AuthService, MyProfile } from '../../Auth/auth-service';
 })
 export class MyProfileComponent implements OnInit {
   private auth = inject(AuthService);
+  /** The mobile still to verify (Google "Skip, verify later"); the window lives in the app shell. */
+  readonly mv = inject(MobileVerifyService);
 
   profile = signal<MyProfile | null>(null);
   loading = signal(true);
@@ -82,7 +85,7 @@ export class MyProfileComponent implements OnInit {
     this.auth.updateMyProfile({ fullName: this.fullName.trim(), mobileNumber: this.mobileNumber.trim() }).subscribe({
       next: res => {
         this.saving.set(false);
-        if (res.success && res.data) this.show(res.data);
+        if (res.success && res.data) { this.show(res.data); this.mv.load(true); }
         this.detailsMessage.set({ text: res.message || (res.success ? 'Profile updated' : 'Update failed'), ok: res.success });
       },
       error: err => {

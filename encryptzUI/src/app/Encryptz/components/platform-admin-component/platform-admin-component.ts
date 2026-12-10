@@ -62,8 +62,8 @@ const SETTING_GROUPS: { id: string; title: string; help: string; keys: string[] 
     keys: ['SmtpHost', 'SmtpPort', 'SmtpEnableSsl', 'SmtpUserName', 'SmtpPassword', 'SmtpFromEmail', 'SmtpFromName'] },
   { id: 'sms', title: 'SMS and mobile verification', help: 'Sends the six-digit code that verifies the mobile number of a new account (StartMessaging).',
     keys: ['RegistrationMobileOtp', 'SmsApiKey', 'SmsTemplateId'] },
-  { id: 'google', title: 'Sign in with Google', help: 'Shows "Continue with Google" on Sign in and Create Account.',
-    keys: ['GoogleClientId'] },
+  { id: 'google', title: 'Sign in with Google', help: 'Shows "Continue with Google" on Sign in and Create Account, and (when switched on) on the platform console login.',
+    keys: ['GoogleClientId', 'GoogleSignUpVerifyLater', 'PlatformGoogleSignIn'] },
   { id: 'wallet', title: 'Wallet and credits', help: 'Credits for new people and for inviting friends.',
     keys: ['WelcomeCredits', 'ReferralCredits', 'WalletStartedAt'] },
   { id: 'backups', title: 'Backups and subscriptions', help: 'Kept by the system; shown for reference.',
@@ -213,6 +213,14 @@ export class PlatformAdminComponent implements OnInit {
       help: 'The StartMessaging API key (sm_live_...). Stored encrypted and never shown again; empty clears it.',
     },
     SmsTemplateId: { label: 'SMS template id', help: 'Optional DLT template id; leave empty for the standard OTP template.' },
+    GoogleSignUpVerifyLater: {
+      label: 'Google sign-up: allow verify later',
+      help: 'true = a new Google account may tap "Skip, verify later" on the SMS code step; the app reminds the person until the mobile is verified. false = the SMS code is required (when Verify mobile by SMS is true).',
+    },
+    PlatformGoogleSignIn: {
+      label: 'Platform console: Continue with Google',
+      help: 'true = the platform console login shows "Continue with Google" (needs the Google client ID). Google replaces the password only: the 6-digit code e-mailed to the platform user is still asked. Only Google accounts with the e-mail of an active platform user get in.',
+    },
     GoogleClientId: {
       label: 'Google client ID',
       help: 'The OAuth client ID from Google Cloud (ends with .apps.googleusercontent.com). Empty = no Google button. The site address must be listed under Authorized JavaScript origins in Google Cloud.',

@@ -36,6 +36,11 @@
             <button class="pl-primary" type="submit" [disabled]="busy()">{{ busy() ? 'Checking…' : 'Continue' }}</button>
           </form>
 
+          @if (googleClientId() && !googleUnavailable()) {
+            <div class="pl-or"><span>OR</span></div>
+            <div class="pl-google" #googleButton aria-label="Continue with Google"></div>
+          }
+
           <button class="pl-link" type="button" (click)="showForgot()">Set or reset password</button>
         }
 

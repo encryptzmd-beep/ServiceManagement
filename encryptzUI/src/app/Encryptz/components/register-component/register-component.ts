@@ -49,6 +49,7 @@ export class RegisterComponent {
       next: res => {
         this.mobileOtpRequired.set(!!res?.success && !!res.data?.mobileOtp);
         this.googleClientId.set(res?.success ? (res.data?.googleClientId ?? '').trim() : '');
+        this.googleVerifyLater.set(!!res?.success && !!res.data?.googleVerifyLater);
       },
       error: () => this.mobileOtpRequired.set(false)
     });
@@ -74,6 +75,10 @@ export class RegisterComponent {
   googleClientId = signal('');
   /** Google's script could not be loaded (blocked or offline). */
   googleUnavailable = signal(false);
+  /** A new Google account may skip the SMS code (Platform console › Settings › GoogleSignUpVerifyLater). */
+  googleVerifyLater = signal(false);
+  /** The Google account was made with "Skip, verify later": the mobile is not verified yet. */
+  skippedMobile = signal(false);
   /** Creating the account of a Google account: e-mail from Google, no password. */
   googleMode = signal(false);
   /** Signed in already (a Google account): step 3 goes on instead of to sign-in. */
@@ -548,9 +553,15 @@ export class RegisterComponent {
     this.error.set('');
   }
 
-  private registerWithGoogle(): void {
+  /** Google sign-up, SMS step: make the account now and verify the mobile later (when allowed). */
+  skipMobileVerification(): void {
+    if (this.loading() || !this.googleMode() || !this.googleVerifyLater() || this.contactVerified()) return;
+    this.registerWithGoogle(true);
+  }
+
+  private registerWithGoogle(verifyLater = false): void {
     const problems = this.validateDetails();
-    if (!this.contactVerified()) problems['mobileOtpCode'] = 'Verify your mobile number before continuing';
+    if (!this.contactVerified() && !verifyLater) problems['mobileOtpCode'] = 'Verify your mobile number before continuing';
     this.fieldErrors.set(problems);
     if (Object.keys(problems).length) return;
 
@@ -562,6 +573,7 @@ export class RegisterComponent {
       fullName: this.fullName.trim(),
       mobileNumber: this.mobileNumber.trim(),
       ...(this.mobileOtpRequired() && this.mobileOtpVerified() ? { mobileOtpCode: this.mobileOtpCode.trim() } : {}),
+      ...(verifyLater ? { verifyLater: true } : {}),
       ...(this.referralToken ? { referralToken: this.referralToken } : {}),
       ...(this.inviterKey ? { inviterKey: this.inviterKey } : {})
     }).subscribe({
@@ -569,6 +581,7 @@ export class RegisterComponent {
         this.loading.set(false);
         if (!res.success) { this.error.set(res.message || 'Registration failed'); return; }
         this.signedIn.set(true);
+        this.skippedMobile.set(verifyLater);
         this.stopResendTimer();
         this.goingBack.set(false);
         this.step.set(3);

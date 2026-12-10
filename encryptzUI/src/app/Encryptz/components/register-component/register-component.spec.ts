@@ -10,12 +10,12 @@ describe('RegisterComponent invite link', () => {
   /** What auth/registration-check answers: by default nothing is taken. */
   let checkAnswer: any = { success: true, message: '', data: { emailTaken: false, mobileTaken: false } };
   beforeEach(() => { checkAnswer = { success: true, message: '', data: { emailTaken: false, mobileTaken: false } }; });
-  const create = (query: Record<string, string>, mobileOtp = false, googleClientId = '', googleAnswer: any = null) => {
+  const create = (query: Record<string, string>, mobileOtp = false, googleClientId = '', googleAnswer: any = null, googleVerifyLater = false) => {
     googleClick = null;
     const selfRegister = vi.fn(() => of({ success: true, message: 'ok', data: { userId: 1 } }));
     const sendRegistrationEmailOtp = vi.fn(() => of({ success: true, message: 'sent' }));
     const verifyRegistrationEmailOtp = vi.fn(() => of({ success: true, message: 'verified' }));
-    const getRegistrationOptions = vi.fn(() => of({ success: true, message: '', data: { mobileOtp, googleClientId } }));
+    const getRegistrationOptions = vi.fn(() => of({ success: true, message: '', data: { mobileOtp, googleClientId, googleVerifyLater } }));
     const googleSignIn = vi.fn(() => of(googleAnswer));
     const googleRegister = vi.fn(() => of({ success: true, message: 'Login successful', data: { userId: 9 } }));
     const renderButton = vi.fn((_host: HTMLElement, _clientId: string, onCredential: (c: string) => void) => {
@@ -455,6 +455,49 @@ describe('RegisterComponent invite link', () => {
     expect(sendRegistrationMobileOtp).not.toHaveBeenCalled();
     expect((googleRegister.mock.calls[0] as any)[0].mobileOtpCode).toBeUndefined();
     expect(c.step()).toBe(3);
+  });
+
+  it('offers no Skip while verify later is off', () => {
+    const { fixture } = create({}, true, clientId, newPerson);
+    fixture.detectChanges();
+    googleClick!('google-id-token');
+    const c = fixture.componentInstance;
+    c.mobileNumber = '9876543210';
+    c.continueToVerify();
+    fixture.detectChanges();
+    expect(c.step()).toBe(2);
+    expect(pane(fixture).querySelector('.btn-skip')).toBeNull();
+  });
+
+  it('Skip, verify later makes the Google account without the SMS code and shows Verify later', () => {
+    const { fixture, googleRegister } = create({}, true, clientId, newPerson, true);
+    fixture.detectChanges();
+    googleClick!('google-id-token');
+    const c = fixture.componentInstance;
+    c.mobileNumber = '9876543210';
+    c.continueToVerify();
+    fixture.detectChanges();
+    const skip = pane(fixture).querySelector('.btn-skip') as HTMLButtonElement;
+    expect(skip?.textContent).toContain('Skip, verify later');
+    skip.click();
+    const sent = (googleRegister.mock.calls[0] as any)[0];
+    expect(sent.verifyLater).toBe(true);
+    expect(sent.mobileOtpCode).toBeUndefined();
+    expect(c.step()).toBe(3);
+    fixture.detectChanges();
+    expect(pane(fixture).querySelector('.contact-list')?.textContent).toContain('Verify later');
+  });
+
+  it('the manual form never offers Skip', () => {
+    const { fixture } = create({}, true, clientId, null, true);
+    const c = fixture.componentInstance;
+    c.fullName = 'Rahul Nair'; c.email = 'rahul@example.invalid'; c.mobileNumber = '9876543210';
+    c.password = 'secret1'; c.confirmPassword = 'secret1';
+    c.continueToVerify();
+    fixture.detectChanges();
+    expect(c.step()).toBe(2);
+    expect(pane(fixture).querySelector('.btn-skip')).toBeNull();
+    expect(pane(fixture).querySelector('.channel-switch')).not.toBeNull();
   });
 
   it('Use another e-mail goes back to the ordinary form', () => {

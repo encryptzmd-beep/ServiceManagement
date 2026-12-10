@@ -253,6 +253,7 @@
     <li>A Google account that already has an account here (the same e-mail, or linked before) is signed in at once and goes to the company list, like a normal sign-in. The first time, the Google account is linked to that account.</li>
     <li>A Google account with no account here: Create Account shows "Continuing with Google as …" with the name and e-mail filled in from Google. The e-mail cannot be changed and needs no code (Google has verified it), and no password is asked. Type the mobile number and press <strong>Create Account</strong>.</li>
     <li>With Verify mobile by SMS on, step 2 sends an SMS code to the mobile (no e-mail choice). When the code is right, the account is made and the person is <strong>signed in</strong>; step 3 shows the e-mail and the mobile Verified and <strong>Continue</strong> goes to the company list. With SMS off, the account is made as soon as Create Account is pressed.</li>
+    <li><strong>Skip, verify later</strong> (only when Platform console › Settings › <strong>Google sign-up: allow verify later</strong> is true, needs MainDB script 63): under the SMS code a second button makes the account at once without the code, for example when the SMS does not arrive. The person is signed in; step 3 shows the mobile as "Verify later". The mobile number is still checked: one already on another account is refused.</li>
     <li><strong>Use another e-mail</strong> goes back to the ordinary form with a password.</li>
     <li>An account made with Google has no password; the person signs in with Google, or sets a password with Forgot password.</li>
   </ol>
@@ -286,6 +287,7 @@
     <li>Continue with Google with a new Google account: name and e-mail filled in, e-mail cannot be changed, no password fields. Type a mobile; with SMS on the code arrives by SMS; after the code step 3 shows both Verified and Continue opens the company list without signing in again.</li>
     <li>Continue with Google with a new account and a mobile that already has an account: refused ("already registered"), no account made.</li>
     <li>On Sign in, Continue with Google with a new Google account: Create Account opens with the name and e-mail filled in.</li>
+    <li>Google sign-up: allow verify later false: the SMS step shows no Skip button. Set it true: <strong>Skip, verify later</strong> shows under the code; pressing it makes the account, signs in and step 3 shows the mobile "Verify later". The manual form never shows Skip.</li>
     <li>Wrong password: "Login failed"; the slides never cover the form on a phone.</li>
     <li>Forgot password with a wrong OTP is refused; the right one resets and the new password works.</li>
   </ul></div>
@@ -463,6 +465,7 @@
     <li><strong>Change Password</strong> on the workspace page: after a change the person is signed out and signs in again.</li>
     <li><strong>Notification bell</strong> (header): what happened in every application (for example a new applicant, a message, a verified certificate). Click one to open it; <strong>Mark all as read</strong>.</li>
     <li><strong>Messages from Encryptz</strong>: a broadcast of the platform shows in the bell (marked Platform) and, when it is a banner, as a strip at the top of every company page. Close a banner with ×; a critical one stays until its end time.</li>
+    <li><strong>Mobile not verified yet</strong>: an account made with Google and "Skip, verify later" sees an amber strip at the top of the company list and of every company page: "Your mobile … is not verified yet. Verify now". Nothing is blocked. <strong>Verify now</strong> sends an SMS code and opens a small window; the right code verifies the mobile and the strip goes. × hides the strip until the next visit. My profile shows the mobile as "Not verified" with a <strong>Verify</strong> button that opens the same window.</li>
     <li><strong>Maintenance</strong>: while Encryptz works on the system, an amber strip says "Encryptz is under maintenance: saving is paused for now". Lists, reports and tickets can still be opened; Save shows the same message. Nobody is signed out.</li>
   </ul>
   <div class="test"><h4>Test</h4><ul>
@@ -470,6 +473,7 @@
     <li>A new message for the company shows in the bell with an unread count.</li>
     <li>A broadcast published for everybody shows in the bell and, as a banner, at the top of the pages; closing the banner keeps it closed on the next page.</li>
     <li>During read-only maintenance, open a ticket (works) and save it (refused with the maintenance message).</li>
+    <li>Sign in with an account made with "Skip, verify later": the mobile strip shows on the company list; × hides it, it is back after a reload. Verify now: an SMS code arrives; a wrong code is refused; the right code makes the strip go and My profile no longer says Not verified. An ordinary account never sees the strip.</li>
   </ul></div>
 </section>
 
@@ -1589,6 +1593,7 @@
   <h2>68. Platform console: sign in and security</h2>
   <ol class="steps">
     <li><strong>Sign in</strong> at <code>/platform</code>: e-mail and password, then a 6-digit code e-mailed to the user. Company logins cannot open the console, and a console login cannot open a company.</li>
+    <li><strong>Continue with Google</strong> (only when Platform console › Settings › <strong>Platform console: Continue with Google</strong> is true and the Google client ID is set; needs MainDB script 64): under the password form, "OR" and Google's button. It replaces the password only: after picking the Google account, the same 6-digit code is e-mailed to the platform user and must be typed. Only a Google account with the e-mail of an active platform user gets in; it is linked to that platform user the first time. Any other Google account sees "This Google account cannot sign in to the platform console." After Google, <strong>Send a new code</strong> asks to continue with Google again.</li>
     <li>New staff get an invite link; <strong>Set or reset password</strong> e-mails a single-use link.</li>
     <li>The sidebar shows only the sections the user's <strong>permissions</strong> allow (an administrator has all).</li>
     <li>Sensitive actions (database connections, database servers, settings, suspending a company, platform users) ask for a <strong>fresh e-mail code</strong> (step-up) before they run.</li>
@@ -1597,6 +1602,9 @@
   </ol>
   <div class="test"><h4>Test</h4><ul>
     <li>A wrong e-mail code does not sign in.</li>
+    <li>Platform console: Continue with Google false: no Google button on the console sign-in. Set it true: "OR" and Continue with Google show under the password form, also at phone width.</li>
+    <li>Continue with Google with the Google account of a platform user: the code step opens and the code arrives by e-mail; the right code signs in. Sign out and continue with Google again: the code step again.</li>
+    <li>Continue with Google with a Google account that is not a platform user: refused with "This Google account cannot sign in to the platform console", no code sent.</li>
     <li>Saving a setting asks for the e-mail code; cancelling the code does not save.</li>
     <li>Every save appears in the Audit log with the user's name.</li>
   </ul></div>
@@ -1624,7 +1632,7 @@
     <tr><td>Verification</td><td>verification.review</td><td>See the next section.</td></tr>
     <tr><td>Login ads</td><td>ads.manage</td><td>Slides on the sign-in pages: image (up to 2 MB), tag, headline, short text, button text and link (http:// or https://), show from / until, active, order. They show only in the slide area and never block the form.</td></tr>
     <tr><td>Database servers</td><td>dbservers.manage</td><td>SQL Servers on which company databases are created; one is the default for new companies. "Connected. This login can create databases" when the test passes.</td></tr>
-    <tr><td>Settings</td><td>settings.manage</td><td>One card per group (Platform, Mail server, SMS and mobile verification, Sign in with Google, Wallet and credits, Backups and subscriptions, Other) with a search box on top that narrows the cards to the matching settings. Public URL, mail server (SMTP; for Gmail an app password, stored encrypted and never shown again), SMS for new accounts (<strong>SMS API key</strong> of StartMessaging, stored encrypted and never shown again; optional <strong>SMS template id</strong>; <strong>Verify mobile by SMS</strong> true/false, off until set, needs MainDB script 60), Sign in with Google (<strong>Google client ID</strong> from Google Cloud, ending with .apps.googleusercontent.com; empty = no Google button; the site address must be listed under Authorized JavaScript origins in Google Cloud; needs MainDB script 61), companies a user may create, welcome and referral credits, lookup source database (leave empty).</td></tr>
+    <tr><td>Settings</td><td>settings.manage</td><td>One card per group (Platform, Mail server, SMS and mobile verification, Sign in with Google, Wallet and credits, Backups and subscriptions, Other) with a search box on top that narrows the cards to the matching settings. Public URL, mail server (SMTP; for Gmail an app password, stored encrypted and never shown again), SMS for new accounts (<strong>SMS API key</strong> of StartMessaging, stored encrypted and never shown again; optional <strong>SMS template id</strong>; <strong>Verify mobile by SMS</strong> true/false, off until set, needs MainDB script 60), Sign in with Google (<strong>Google client ID</strong> from Google Cloud, ending with .apps.googleusercontent.com; empty = no Google button; the site address must be listed under Authorized JavaScript origins in Google Cloud; needs MainDB script 61; <strong>Google sign-up: allow verify later</strong> true/false, off until set, needs MainDB script 63; <strong>Platform console: Continue with Google</strong> true/false, off until set, needs MainDB script 64), companies a user may create, welcome and referral credits, lookup source database (leave empty).</td></tr>
     <tr><td>Errors and alerts</td><td>health.view</td><td>Alerts that need attention (the bell at the top of the console counts the new ones), and the requests that failed or were slow. See "Errors and alerts".</td></tr>
     <tr><td>Tenant health</td><td>tenants.view</td><td>Last activity and use of every tenant, the tenants at risk, and on a tenant's page its last 30 days. See "Tenant health and usage".</td></tr>
     <tr><td>Support tickets</td><td>support.tickets</td><td>The companies' Help requests: reply, internal notes, status, priority and who has each one. See "Support tickets".</td></tr>
@@ -2207,6 +2215,8 @@
     <tr><td>2026-12-10</td><td>Create Account: no duplicate accounts. The e-mail and mobile are checked on step 1 before any code is sent; the mobile is matched however it is typed; the server makes one registration at a time (MainDB 62). With Verify mobile by SMS on, step 2 starts with the SMS code (e-mail as a fallback); the last step shows an unverified e-mail as "Verify later".</td></tr>
     <tr><td>2026-12-10</td><td>Sales Orders: on a billed or despatched order (with the Serial / Warranty till column) the quantity was hidden and HSN, GST % and warranty were cut; the line boxes now keep a minimum width and the table scrolls sideways instead.</td></tr>
     <tr><td>2026-12-10</td><td>Create Account, step 2: while a code is being checked, the typed digits no longer show as a faint shadow over the first code box.</td></tr>
+    <tr><td>2026-12-10</td><td>Platform console sign-in: Continue with Google under the password form (MainDB 64; off until Platform console › Settings › Platform console: Continue with Google is true). Google replaces the password only; the e-mailed code is still asked. Only active platform users get in.</td></tr>
+    <tr><td>2026-12-10</td><td>Continue with Google: a new Google account may press "Skip, verify later" on the SMS code step when Platform console › Settings › Google sign-up: allow verify later is true (MainDB 63; off by default). The app then shows a "Verify now" strip and My profile a Verify button until the mobile is verified by SMS.</td></tr>
     <tr><td>2026-12-10</td><td>Continue with Google on Sign in and Create Account (MainDB 61; off until the Google client ID is set in Platform console › Settings). A known Google account signs in; a new one gets name and e-mail from Google, adds the mobile (SMS code when on) and is signed in.</td></tr>
   </table>
 </section>

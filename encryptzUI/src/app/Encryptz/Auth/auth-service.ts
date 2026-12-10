@@ -49,6 +49,14 @@ export interface RegistrationOptions {
   mobileOtp: boolean;
   /** The Google OAuth client id; empty = no "Continue with Google". */
   googleClientId?: string;
+  /** A new Google account may skip the SMS code and verify the mobile later. */
+  googleVerifyLater?: boolean;
+}
+
+/** GET auth/me/mobile-status: the signed-in person's mobile; needsVerify = skipped at Google sign-up, not proved yet. */
+export interface MobileStatus {
+  mobileNumber: string;
+  needsVerify: boolean;
 }
 
 /** POST auth/registration-check: already on an account? (the mobile in any spelling) */
@@ -369,6 +377,8 @@ setSession(data: any): void {
     fullName: string;
     mobileNumber: string;
     mobileOtpCode?: string;
+    /** "Skip, verify later": no SMS code (only when the options allow it). */
+    verifyLater?: boolean;
     referralToken?: string;
     inviterKey?: string;
   }): Observable<ApiResponse<ExtendedLoginResponse>> {
@@ -823,6 +833,21 @@ resetPassword(data: { email: string; otpCode: string; newPassword: string }): Ob
 // ============================================
 // MY PROFILE (the logged-in user, main database)
 // ============================================
+
+/** The signed-in person's mobile and whether it still has to be verified. */
+getMyMobileStatus(): Observable<ApiResponse<MobileStatus>> {
+  return this.http.get<ApiResponse<MobileStatus>>(`${this.apiUrl}/me/mobile-status`);
+}
+
+/** Sends the SMS code to the signed-in person's own mobile. */
+sendMyMobileCode(): Observable<ApiResponse<string>> {
+  return this.http.post<ApiResponse<string>>(`${this.apiUrl}/me/mobile/send-code`, {});
+}
+
+/** Checks the SMS code; the answer is the new status. */
+verifyMyMobile(code: string): Observable<ApiResponse<MobileStatus>> {
+  return this.http.post<ApiResponse<MobileStatus>>(`${this.apiUrl}/me/mobile/verify`, { code });
+}
 
 getMyProfile(): Observable<ApiResponse<MyProfile>> {
   return this.http.get<ApiResponse<MyProfile>>(`${this.apiUrl}/me`);

@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs';
@@ -6,6 +6,7 @@ import { PlatformSessionService } from '../platform-session';
 import { apiMessage } from '../platform-api';
 import { safePlatformReturnUrl } from '../platform-guards';
 import { PlatformAuthArtComponent } from '../auth-art/platform-auth-art';
+import { GoogleSignInService } from '../../Auth/google-sign-in';
 
 type Step = 'password' | 'code' | 'forgot' | 'forgot-sent';
 
@@ -25,6 +26,26 @@ export class PlatformLoginComponent implements OnInit {
   private session = inject(PlatformSessionService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+  private google = inject(GoogleSignInService);
+
+  /** The Google client id; empty = no "Continue with Google" (Platform console › Settings › PlatformGoogleSignIn). */
+  googleClientId = signal('');
+  /** Google's script could not be loaded (blocked or offline): the button is left out. */
+  googleUnavailable = signal(false);
+  /** The last code came from Google: "Send a new code" asks Google again instead of the password. */
+  private viaGoogle = false;
+  private googleButtonHost = viewChild<ElementRef<HTMLElement>>('googleButton');
+
+  constructor() {
+    // Google's button is drawn whenever the password step shows its place
+    effect(() => {
+      const host = this.googleButtonHost()?.nativeElement;
+      const clientId = this.googleClientId();
+      if (!host || !clientId) return;
+      this.google.renderButton(host, clientId, credential => this.signInWithGoogle(credential))
+        .then(ok => this.googleUnavailable.set(!ok));
+    });
+  }
 
   step = signal<Step>('password');
   busy = signal(false);
@@ -43,6 +64,11 @@ export class PlatformLoginComponent implements OnInit {
     if (notice === 'password-changed') this.info.set('Your password was changed. Sign in with the new one.');
     if (notice === 'password-set') this.info.set('Your password is set. Sign in with it now.');
 
+    this.session.loginOptions().subscribe({
+      next: res => this.googleClientId.set(res?.success ? (res.data?.googleClientId ?? '').trim() : ''),
+      error: () => this.googleClientId.set(''),
+    });
+
     // already signed in (refresh cookie): go straight on
     this.session.ensure().pipe(finalize(() => this.checking.set(false))).subscribe(ok => {
       if (ok) this.goOn();
@@ -55,16 +81,37 @@ export class PlatformLoginComponent implements OnInit {
     if (!this.email.trim() || !this.password) { this.error.set('Enter your e-mail and password.'); return; }
 
     this.busy.set(true);
+    this.viaGoogle = false;
     this.session.login(this.email.trim(), this.password).pipe(finalize(() => this.busy.set(false))).subscribe({
       next: res => {
         if (!res.success) { this.error.set(res.message || 'Could not sign in.'); return; }
-        this.challenge = res.data.challenge;
-        this.maskedEmail.set(res.data.maskedEmail);
-        this.code = '';
-        this.step.set('code');
+        this.toCodeStep(res.data.challenge, res.data.maskedEmail);
       },
       error: err => this.error.set(apiMessage(err, 'Could not sign in.')),
     });
+  }
+
+  /** Continue with Google: in place of the password; the e-mailed code follows. */
+  signInWithGoogle(credential: string): void {
+    if (this.busy()) return;
+    this.error.set('');
+    this.info.set('');
+    this.busy.set(true);
+    this.session.googleLogin(credential).pipe(finalize(() => this.busy.set(false))).subscribe({
+      next: res => {
+        if (!res.success) { this.error.set(res.message || 'Could not sign in with Google.'); return; }
+        this.viaGoogle = true;
+        this.toCodeStep(res.data.challenge, res.data.maskedEmail);
+      },
+      error: err => this.error.set(apiMessage(err, 'Could not sign in with Google.')),
+    });
+  }
+
+  private toCodeStep(challenge: string, maskedEmail: string): void {
+    this.challenge = challenge;
+    this.maskedEmail.set(maskedEmail);
+    this.code = '';
+    this.step.set('code');
   }
 
   verify(): void {
@@ -83,8 +130,9 @@ export class PlatformLoginComponent implements OnInit {
     });
   }
 
-  /** A new code needs the password step again (the server allows one code a minute). */
+  /** A new code needs the password step again (the server allows one code a minute); after Google, Google again. */
   resend(): void {
+    if (this.viaGoogle) { this.back(); this.info.set('Continue with Google again for a new code.'); return; }
     this.signIn();
   }
 

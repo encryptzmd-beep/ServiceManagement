@@ -49,6 +49,10 @@ namespace EncryptzBL.Common.Provisioning
         // Google sign-in (MainDB 61).
         /// <summary>The Google OAuth web client id; empty = no "Continue with Google" (off by default).</summary>
         public const string GoogleClientId = "GoogleClientId";
+        /// <summary>true = a new Google account may skip the SMS code and verify the mobile later (MainDB 63; off by default).</summary>
+        public const string GoogleSignUpVerifyLater = "GoogleSignUpVerifyLater";
+        /// <summary>true = "Continue with Google" on the platform console login (MainDB 64; off by default).</summary>
+        public const string PlatformGoogleSignIn = "PlatformGoogleSignIn";
 
         /// <summary>What the settings list shows instead of a stored secret.</summary>
         public const string SecretMask = "********";
@@ -144,6 +148,8 @@ namespace EncryptzBL.Common.Provisioning
                         : (null, "Enter a name of at most 100 characters, or leave it empty");
 
                 case RegistrationMobileOtp:
+                case GoogleSignUpVerifyLater:
+                case PlatformGoogleSignIn:
                     if (text.Length == 0) return ("false", null);
                     return bool.TryParse(text, out var mobileOtp)
                         ? (mobileOtp ? "true" : "false", null)

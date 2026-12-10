@@ -28,6 +28,19 @@ namespace EncryptzAPI.Controllers
         public async Task<IActionResult> Login([FromBody] PlatformLoginRequest req)
             => Ok(await _auth.Login(req, HttpContext.Caller()));
 
+        /// <summary>What the login page offers: the Google client id, empty = no Google button.</summary>
+        [AllowAnonymous]
+        [HttpGet("options")]
+        public async Task<IActionResult> Options()
+            => Ok(ApiResponse<PlatformLoginOptions>.Ok(await _auth.LoginOptions()));
+
+        /// <summary>Continue with Google: in place of the password; the e-mailed code follows as after a password.</summary>
+        [AllowAnonymous]
+        [EnableRateLimiting(RateLimitPolicies.PlatformAuth)]
+        [HttpPost("google")]
+        public async Task<IActionResult> Google([FromBody] PlatformGoogleRequest req)
+            => Ok(await _auth.GoogleLogin(req, HttpContext.Caller()));
+
         [AllowAnonymous]
         [EnableRateLimiting(RateLimitPolicies.PlatformAuth)]
         [HttpPost("verify")]

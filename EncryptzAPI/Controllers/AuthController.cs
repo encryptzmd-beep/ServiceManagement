@@ -116,6 +116,26 @@ namespace EncryptzAPI.Controllers
             return Ok(await _authService.GetMyProfile(userId, GetCurrentCompanyId()));
         }
 
+        /// <summary>The signed-in person's mobile and whether it still has to be verified (Google "verify later").</summary>
+        [HttpGet("me/mobile-status")]
+        [Authorize]
+        public async Task<IActionResult> GetMyMobileStatus()
+            => Ok(await _authService.GetMyMobileStatus(int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0")));
+
+        /// <summary>Sends the SMS code to the signed-in person's own mobile.</summary>
+        [HttpPost("me/mobile/send-code")]
+        [Authorize]
+        [EnableRateLimiting(RateLimitPolicies.PublicLookup)]
+        public async Task<IActionResult> SendMyMobileCode()
+            => Ok(await _authService.SendMyMobileCode(int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0")));
+
+        /// <summary>Checks the SMS code and records the mobile as verified.</summary>
+        [HttpPost("me/mobile/verify")]
+        [Authorize]
+        [EnableRateLimiting(RateLimitPolicies.PublicLookup)]
+        public async Task<IActionResult> VerifyMyMobile([FromBody] MyMobileCodeDto dto)
+            => Ok(await _authService.VerifyMyMobile(int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0"), dto?.Code ?? ""));
+
         [HttpPut("me")]
         [Authorize]
         public async Task<IActionResult> UpdateMyProfile([FromBody] UpdateMyProfileDto dto)

@@ -25,6 +25,12 @@ namespace EncryptzBL.Infrastructure.User.Modules
         Task<List<MenuDto>> GetMenusByRole(int roleId);
         // management
         Task<ApiResponse<MyProfileDto>> GetMyProfile(int userId, int companyId);
+        /// <summary>The signed-in person's mobile and whether it still has to be verified (MainDB 63).</summary>
+        Task<ApiResponse<MobileStatusDto>> GetMyMobileStatus(int userId);
+        /// <summary>Sends the SMS code to the signed-in person's own mobile.</summary>
+        Task<ApiResponse<string>> SendMyMobileCode(int userId);
+        /// <summary>Checks the SMS code and records the person's mobile as verified.</summary>
+        Task<ApiResponse<MobileStatusDto>> VerifyMyMobile(int userId, string code);
         Task<ApiResponse<MyProfileDto>> UpdateMyProfile(int userId, int companyId, UpdateMyProfileDto dto);
         Task<ApiResponse<string>> ChangeMyPassword(int userId, ChangeMyPasswordDto dto);
         Task<ApiResponse<List<UserDto>>> GetUsers(int companyId);

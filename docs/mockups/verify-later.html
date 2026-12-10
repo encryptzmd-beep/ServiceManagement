@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Verify later (Google) and e-mail instead of SMS (manual)</title>
+<style>
+  :root { --navy:#0F1B3D; --accent:#1b4a7a; --red:#d42b2b; --muted:#5A6578; --line:#E2E8F0; --border:#DCE3EC; --field:#F7F9FC; --ok:#1E8E4E; --link:#1D4ED8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI", Arial, sans-serif; background:#EEF2F7; color:var(--navy); }
+  header.doc { background:#0f2d4a; color:#fff; padding:16px 28px; }
+  header.doc h1 { margin:0; font-size:19px; }
+  header.doc p { margin:5px 0 0; font-size:13px; opacity:.85; }
+  h3.sec { margin:0; padding:22px 28px 0; font-size:16px; color:#0f2d4a; }
+  h3.sec small { display:block; font-weight:400; font-size:13px; color:var(--muted); margin-top:3px; }
+  .row { display:flex; flex-wrap:wrap; gap:22px; padding:14px 28px 10px; align-items:flex-start; }
+  .frame { display:flex; flex-direction:column; gap:6px; }
+  .label { font-size:13px; font-weight:700; color:#0f2d4a; max-width:400px; }
+  .label small { display:block; font-weight:400; color:var(--muted); }
+  .desk { width:400px; padding:18px; background:#F3F6FB; border:1px solid #D5DDE8; border-radius:6px; }
+  .phone { width:390px; padding:12px; background:#F3F6FB; border:6px solid #1c2433; border-radius:28px; }
+  .card { background:#fff; border-radius:16px; box-shadow:0 14px 40px rgba(15,40,90,.10); padding:20px 22px; }
+  .brand { display:flex; justify-content:center; align-items:center; gap:8px; }
+  .logo { width:24px; height:24px; border-radius:6px; background:var(--red); }
+  .brand b { font-size:17px; letter-spacing:.02em; }
+  .brand span { display:block; font-size:7.5px; letter-spacing:.12em; color:var(--muted); }
+  h2 { margin:12px 0 0; text-align:center; font-size:20px; }
+  .sub { margin:5px 0 0; text-align:center; font-size:12.5px; color:var(--muted); }
+  .tabs { display:grid; grid-template-columns:1fr 1fr; max-width:280px; margin:14px auto 0; border-bottom:1px solid var(--line); }
+  .tabs span { text-align:center; font-size:13.5px; padding-bottom:7px; color:#44516A; }
+  .tabs .on { color:var(--red); font-weight:600; border-bottom:2px solid var(--red); margin-bottom:-1px; }
+  .gbtn { margin-top:14px; height:44px; border:1px solid #DADCE0; border-radius:6px; display:flex; align-items:center; justify-content:center; gap:10px; font-size:14.5px; font-weight:600; color:#3c4043; background:#fff; }
+  .gbtn.big { height:48px; font-size:15px; box-shadow:0 2px 6px rgba(0,0,0,.06); }
+  .g { width:18px; height:18px; border-radius:50%; background:conic-gradient(#EA4335 0 25%, #FBBC05 0 50%, #34A853 0 75%, #4285F4 0); }
+  .fast { margin-top:6px; text-align:center; font-size:11.5px; color:var(--ok); font-weight:600; }
+  .or { display:flex; align-items:center; gap:10px; margin:12px 0 0; font-size:11px; letter-spacing:.06em; color:var(--muted); }
+  .or::before, .or::after { content:""; flex:1; height:1px; background:var(--line); }
+  .field { position:relative; margin-top:10px; height:40px; border:1px solid var(--border); border-radius:8px; background:var(--field); display:flex; align-items:center; padding:0 12px 0 38px; font-size:13.5px; color:#5F6B80; }
+  .field.filled { color:var(--navy); background:#fff; }
+  .field.locked { background:#EEF2F7; color:var(--muted); }
+  .field i { position:absolute; left:12px; width:15px; height:15px; border:2px solid #4B5568; border-radius:4px; }
+  .field .eye { position:absolute; right:12px; width:17px; height:10px; border:2px solid #4B5568; border-radius:50%; }
+  .field .ok { position:absolute; right:10px; width:18px; height:18px; border-radius:50%; background:var(--ok); color:#fff; font-size:12px; display:flex; align-items:center; justify-content:center; }
+  .opts { display:flex; justify-content:space-between; margin-top:10px; font-size:12.5px; color:#44516A; }
+  .opts u { color:var(--link); }
+  .box { width:13px; height:13px; background:var(--red); border-radius:3px; display:inline-block; vertical-align:-2px; margin-right:6px; }
+  .btn { margin-top:14px; height:42px; border-radius:8px; background:var(--red); color:#fff; font-weight:600; font-size:14.5px; display:flex; align-items:center; justify-content:center; gap:8px; }
+  .btn.off { opacity:.7; }
+  .btn2 { margin-top:8px; height:40px; border-radius:8px; border:1px solid var(--border); color:var(--navy); font-weight:600; font-size:13.5px; display:flex; align-items:center; justify-content:center; }
+  .foot { margin-top:14px; text-align:center; font-size:12.5px; color:#44516A; }
+  .foot u { color:var(--link); font-weight:600; }
+  .hint { margin-top:8px; font-size:12px; color:var(--muted); }
+  .note { margin-top:12px; padding:9px 11px; border:1px solid #CFE0F2; border-left:3px solid var(--accent); background:#F2F7FC; border-radius:8px; font-size:12.5px; }
+  .note u { color:var(--link); }
+  .stepper { display:flex; justify-content:space-between; position:relative; max-width:300px; margin:14px auto 0; }
+  .stepper::before { content:""; position:absolute; left:14px; right:14px; top:13px; height:2px; background:var(--line); }
+  .st { position:relative; z-index:1; display:flex; flex-direction:column; align-items:center; gap:3px; font-size:10.5px; font-weight:600; color:#8A94A6; }
+  .st b { width:27px; height:27px; border-radius:50%; background:#fff; border:2px solid var(--line); display:flex; align-items:center; justify-content:center; font-size:12px; }
+  .st.cur { color:var(--accent); } .st.cur b { border-color:var(--accent); color:var(--accent); box-shadow:0 0 0 4px rgba(27,74,122,.12); }
+  .st.done { color:var(--accent); } .st.done b { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .back { width:32px; height:32px; border:1px solid var(--line); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:15px; }
+  .icon { margin:6px auto 0; width:56px; height:56px; border-radius:16px; background:#EAF1F8; display:flex; align-items:center; justify-content:center; color:var(--accent); font-size:24px; font-weight:700; }
+  .codes { display:flex; justify-content:center; gap:7px; margin-top:14px; }
+  .codes span { width:44px; height:50px; border:1.5px solid var(--border); border-radius:10px; background:var(--field); display:flex; align-items:center; justify-content:center; font-size:21px; font-weight:700; }
+  .codes span.f { background:#fff; border-color:#9FB3CB; }
+  .codes span.a { border-color:var(--accent); box-shadow:0 0 0 3px rgba(27,74,122,.14); background:#fff; }
+  .resend { margin-top:10px; text-align:center; font-size:12.5px; color:var(--muted); }
+  .tick { margin:12px auto 0; width:70px; height:70px; border-radius:50%; background:var(--ok); color:#fff; font-size:36px; display:flex; align-items:center; justify-content:center; }
+  .list { margin-top:14px; border:1px solid var(--line); border-radius:12px; font-size:12.5px; }
+  .list div { display:flex; align-items:center; gap:10px; padding:10px 12px; }
+  .list div + div { border-top:1px solid var(--line); }
+  .list span.t { flex:1; } .list span.t b { display:block; font-size:12.5px; } .list span.t small { color:var(--muted); }
+  .badge { padding:3px 9px; border-radius:999px; font-size:11px; font-weight:600; }
+  .badge.ok { background:#E3F4EA; color:var(--ok); } .badge.wait { background:#FFF4E0; color:#8A5A00; }
+  .gpop { border:1px solid #DADCE0; border-radius:8px; background:#fff; padding:16px; font-size:13px; color:#3c4043; }
+  .gpop h4 { margin:4px 0 10px; font-size:15px; font-weight:500; text-align:center; }
+  .acct { display:flex; align-items:center; gap:10px; padding:9px 6px; border-top:1px solid #eee; }
+  .av { width:30px; height:30px; border-radius:50%; background:#7E57C2; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:600; }
+  .acct small { display:block; color:#5f6368; }
+  .app { display:flex; gap:0; border:1px solid #D5DDE8; border-radius:6px; overflow:hidden; width:400px; height:300px; background:#fff; }
+  .side { width:84px; background:#0f2d4a; }
+  .main { flex:1; padding:12px; background:#F5F7FA; font-size:12.5px; }
+  .banner { padding:9px 10px; border:1px solid #F3D48A; background:#FFF6E0; color:#7A5300; border-radius:8px; }
+  .banner u { color:var(--link); font-weight:600; }
+  .tile { margin-top:10px; height:60px; background:#fff; border:1px solid var(--line); border-radius:8px; }
+  .verdict { margin:6px 28px 0; padding:10px 14px; background:#fff; border:1px solid #D5DDE8; border-radius:8px; font-size:13px; max-width:1300px; }
+  .verdict b { color:#0f2d4a; }
+  .skip { margin-top:8px; height:40px; border-radius:8px; border:1px solid var(--border); color:var(--navy); font-weight:600; font-size:13.5px; display:flex; align-items:center; justify-content:center; background:#fff; }
+  .skipnote { margin-top:6px; text-align:center; font-size:11.5px; color:var(--muted); }
+  .switch { margin-top:12px; display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:#F7F9FC; font-size:12.5px; }
+  .switch span.t { flex:1; } .switch b { display:block; font-size:13px; } .switch small { color:var(--muted); }
+  .err { margin-top:10px; padding:9px 11px; border:1px solid #F5C2C0; background:#FDECEC; color:#B42318; border-radius:8px; font-size:12.5px; }
+  .prof { width:400px; background:#fff; border:1px solid #D5DDE8; border-radius:6px; padding:14px; font-size:12.5px; }
+  .prof h4 { margin:0 0 10px; font-size:14px; }
+  .prow { display:flex; align-items:center; gap:10px; padding:9px 0; border-top:1px solid var(--line); }
+  .prow span.t { flex:1; } .prow small { display:block; color:var(--muted); }
+  .mini { padding:5px 11px; border-radius:7px; background:var(--accent); color:#fff; font-weight:600; font-size:12px; }
+</style>
+</head>
+<body>
+<header class="doc">
+  <h1>Mock: Verify later (Google) and e-mail instead of SMS (manual), for approval</h1>
+  <p>Only the changed screens. The rest of Create Account stays as approved. Example data only. Both changes are off until switched on in Platform console › Settings.</p>
+</header>
+
+<h3 class="sec">1. Continue with Google: skip the SMS code<small>A new Google user types the mobile; if the SMS does not come, "Skip, verify later" makes the account at once. The mobile is saved as not verified.</small></h3>
+<div class="row">
+  <div class="frame">
+    <div class="label">G1. SMS code, with Skip</div>
+    <div class="desk"><div class="card">
+      <div class="back">←</div>
+      <div class="stepper"><div class="st done"><b>✓</b>Mobile</div><div class="st cur"><b>2</b>Verify</div><div class="st"><b>3</b>Done</div></div>
+      <div class="icon">✉</div>
+      <h2>Verify your mobile</h2>
+      <p class="sub">We sent a 6-digit code by SMS to <b>9876543210</b></p>
+      <div class="codes"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="btn off">Verify &amp; Continue →</div>
+      <div class="resend">Didn't receive the code? <u style="color:#1D4ED8">Resend code</u></div>
+      <div class="skip">Skip, verify later</div>
+      <div class="skipnote">Your account is made now. Verify the mobile any time from your profile.</div>
+    </div></div>
+  </div>
+
+  <div class="frame">
+    <div class="label">G2. Done (skipped)</div>
+    <div class="desk"><div class="card">
+      <div class="stepper"><div class="st done"><b>✓</b>Mobile</div><div class="st done"><b>✓</b>Verify</div><div class="st done"><b>✓</b>Done</div></div>
+      <div class="tick">✓</div>
+      <h2>Welcome, Anjali!</h2>
+      <div class="list">
+        <div><span class="t"><b>E-mail</b><small>anjali.menon@example.invalid</small></span><span class="badge ok">✓ Verified</span></div>
+        <div><span class="t"><b>Mobile</b><small>9876543210</small></span><span class="badge wait">Verify later</span></div>
+      </div>
+      <div class="btn">Continue →</div>
+    </div></div>
+  </div>
+
+  <div class="frame">
+    <div class="label">G3. Banner after sign-in<small>Shown on every page until the mobile is verified. Nothing is blocked. × hides it for this visit.</small></div>
+    <div class="app">
+      <div class="side"></div>
+      <div class="main">
+        <div class="banner">📱 Your mobile 9876543210 is not verified yet. <u>Verify now</u> <span style="float:right">×</span></div>
+        <div class="tile"></div><div class="tile"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="frame">
+    <div class="label">G4. My Profile<small>"Verify now" in the banner opens the same window.</small></div>
+    <div class="prof">
+      <h4>My Profile</h4>
+      <div class="prow"><span class="t"><b>E-mail</b><small>anjali.menon@example.invalid</small></span><span class="badge ok">✓ Verified</span></div>
+      <div class="prow"><span class="t"><b>Mobile</b><small>9876543210</small></span><span class="badge wait">Not verified</span><span class="mini">Verify</span></div>
+    </div>
+  </div>
+
+  <div class="frame">
+    <div class="label">G5. Verify window (from banner or profile)</div>
+    <div class="desk"><div class="card">
+      <div class="icon">📱</div>
+      <h2>Verify your mobile</h2>
+      <p class="sub">We sent a 6-digit code by SMS to <b>9876543210</b></p>
+      <div class="codes"><span class="f">4</span><span class="f">8</span><span class="a"></span><span></span><span></span><span></span></div>
+      <div class="btn off">Verify →</div>
+      <div class="resend">Didn't receive the code? <u style="color:#1D4ED8">Resend code</u></div>
+      <div class="btn2">Not now</div>
+    </div></div>
+  </div>
+
+  <div class="frame">
+    <div class="label">G1 on a phone (390px)</div>
+    <div class="phone"><div class="card">
+      <div class="back">←</div>
+      <div class="stepper"><div class="st done"><b>✓</b>Mobile</div><div class="st cur"><b>2</b>Verify</div><div class="st"><b>3</b>Done</div></div>
+      <h2>Verify your mobile</h2>
+      <p class="sub">We sent a 6-digit code by SMS to <b>9876543210</b></p>
+      <div class="codes"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="btn off">Verify &amp; Continue →</div>
+      <div class="resend">Didn't receive the code? <u style="color:#1D4ED8">Resend code</u></div>
+      <div class="skip">Skip, verify later</div>
+    </div></div>
+  </div>
+</div>
+
+<h3 class="sec">2. Manual Create Account with no e-mail: verify by e-mail instead<small>The person gave only the mobile on step 1 and the SMS does not come. Step 2 offers an e-mail; the code goes there and the e-mail is saved on the account. (With an e-mail given on step 1 the link already works as today.)</small></h3>
+<div class="row">
+  <div class="frame">
+    <div class="label">M1. SMS code, no e-mail given</div>
+    <div class="desk"><div class="card">
+      <div class="back">←</div>
+      <div class="stepper"><div class="st done"><b>✓</b>Details</div><div class="st cur"><b>2</b>Verify</div><div class="st"><b>3</b>Done</div></div>
+      <div class="icon">✉</div>
+      <h2>Verify your mobile</h2>
+      <p class="sub">We sent a 6-digit code by SMS to <b>9876543210</b></p>
+      <div class="codes"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="btn off">Verify &amp; Continue →</div>
+      <div class="resend">Didn't receive the code? <u style="color:#1D4ED8">Resend code</u></div>
+      <div class="switch"><span>✉</span><span class="t"><b>Verify by e-mail instead?</b><small>Add an e-mail and we send the code there</small></span><span>›</span></div>
+    </div></div>
+  </div>
+
+  <div class="frame">
+    <div class="label">M2. Add the e-mail</div>
+    <div class="desk"><div class="card">
+      <div class="back">←</div>
+      <div class="stepper"><div class="st done"><b>✓</b>Details</div><div class="st cur"><b>2</b>Verify</div><div class="st"><b>3</b>Done</div></div>
+      <div class="icon">✉</div>
+      <h2>Verify by e-mail</h2>
+      <p class="sub">Type your e-mail. It is saved on your account.</p>
+      <div class="field filled"><i></i>rahul.nair@example.invalid</div>
+      <div class="btn">Send code →</div>
+      <div class="switch"><span>📱</span><span class="t"><b>Verify your mobile instead?</b><small>We will send an SMS code to 9876543210</small></span><span>›</span></div>
+    </div></div>
+  </div>
+
+  <div class="frame">
+    <div class="label">M2 refused (e-mail already registered)</div>
+    <div class="desk"><div class="card">
+      <h2>Verify by e-mail</h2>
+      <p class="sub">Type your e-mail. It is saved on your account.</p>
+      <div class="field filled" style="border-color:#D92D20"><i></i>anjali.menon@example.invalid</div>
+      <div class="err">This e-mail is already registered. Sign in, or use another e-mail.</div>
+      <div class="btn">Send code →</div>
+    </div></div>
+  </div>
+
+  <div class="frame">
+    <div class="label">M3. E-mail code (as today)</div>
+    <div class="desk"><div class="card">
+      <div class="back">←</div>
+      <div class="stepper"><div class="st done"><b>✓</b>Details</div><div class="st cur"><b>2</b>Verify</div><div class="st"><b>3</b>Done</div></div>
+      <div class="icon">✉</div>
+      <h2>Verify your e-mail</h2>
+      <p class="sub">We sent a 6-digit code to <b>rahul.nair@example.invalid</b></p>
+      <div class="codes"><span class="f">7</span><span class="f">2</span><span class="a"></span><span></span><span></span><span></span></div>
+      <div class="btn off">Verify &amp; Continue →</div>
+      <div class="resend">Didn't receive the code? <u style="color:#1D4ED8">Resend code</u></div>
+    </div></div>
+  </div>
+
+  <div class="frame">
+    <div class="label">M2 on a phone (390px)</div>
+    <div class="phone"><div class="card">
+      <div class="back">←</div>
+      <div class="stepper"><div class="st done"><b>✓</b>Details</div><div class="st cur"><b>2</b>Verify</div><div class="st"><b>3</b>Done</div></div>
+      <h2>Verify by e-mail</h2>
+      <p class="sub">Type your e-mail. It is saved on your account.</p>
+      <div class="field filled"><i></i>rahul.nair@example.invalid</div>
+      <div class="btn">Send code →</div>
+      <div class="switch"><span>📱</span><span class="t"><b>Verify your mobile instead?</b><small>SMS code to 9876543210</small></span><span>›</span></div>
+    </div></div>
+  </div>
+</div>
+<div class="verdict"><b>Rules:</b> manual accounts still need one verified contact (SMS or e-mail code). A Google account may skip the SMS code; its mobile is marked not verified until verified from the banner or the profile. New setting "Google sign-up: allow verify later" (default off).</div>
+</body>
+</html>

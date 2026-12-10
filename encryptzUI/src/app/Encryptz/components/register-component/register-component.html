@@ -198,6 +198,11 @@
               </p>
             </form>
 
+            @if (googleMode() && googleVerifyLater() && mobileOtpRequired() && !contactVerified()) {
+              <button type="button" class="btn-skip" (click)="skipMobileVerification()" [disabled]="loading()">Skip, verify later</button>
+              <p class="skip-note">Your account is made now. Verify the mobile any time from your profile.</p>
+            }
+
             @if (mobileOtpRequired() && !contactVerified() && !googleMode()) {
               <button type="button" class="channel-switch" (click)="switchChannel()" [disabled]="loading()">
                 <span class="material-icons" aria-hidden="true">{{ channel() === 'sms' ? 'mail_outline' : 'phone_iphone' }}</span>
@@ -240,6 +245,7 @@
                 <span class="material-icons" aria-hidden="true">phone_iphone</span>
                 <span class="contact-text"><strong>Mobile</strong><small>{{ mobileNumber.trim() }}</small></span>
                 @if (mobileOtpVerified()) { <span class="badge ok"><span class="material-icons" aria-hidden="true">check</span>Verified</span> }
+                @else if (skippedMobile()) { <span class="badge wait">Verify later</span> }
                 @else { <span class="badge wait">Not verified</span> }
               </li>
             </ul>

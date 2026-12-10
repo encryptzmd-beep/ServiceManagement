@@ -30,5 +30,21 @@ namespace EncryptzBL.Common
                 ? (v ?? "").Trim()
                 : "";
         }
+
+        /// <summary>The client id for the platform console login, or "" while PlatformGoogleSignIn is off (MainDB 64).</summary>
+        public async Task<string> PlatformClientId()
+        {
+            var all = await _settings.ReadAll();
+            var on = all.TryGetValue(PlatformSettingRules.PlatformGoogleSignIn, out var v) && bool.TryParse(v, out var b) && b;
+            return on ? await ClientId() : "";
+        }
+
+        /// <summary>true = a new Google account may skip the SMS code (GoogleSignUpVerifyLater, MainDB 63).</summary>
+        public async Task<bool> VerifyLater()
+        {
+            var all = await _settings.ReadAll();
+            return all.TryGetValue(PlatformSettingRules.GoogleSignUpVerifyLater, out var v)
+                && bool.TryParse(v, out var on) && on;
+        }
     }
 }

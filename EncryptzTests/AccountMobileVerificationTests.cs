@@ -63,7 +63,8 @@ namespace EncryptzTests
             var check = src.IndexOf("sp_AccountMobileOtp_UserExists", StringComparison.Ordinal);
             var send = src.IndexOf("_sms.SendOtpAsync", StringComparison.Ordinal);
             Assert.True(check > 0 && send > check, "the number must be checked before the SMS is sent");
-            Assert.Contains("if (!customerPortal)", src);
+            Assert.Contains("=> SendCode(mobile, checkTaken: !customerPortal);", src);
+            Assert.Contains("if (checkTaken)", src);
         }
 
         [Fact]
@@ -97,6 +98,7 @@ namespace EncryptzTests
             public int Verified;
             public Task<bool> IsRequired() => Task.FromResult(on);
             public Task<ApiResponse<string>> SendRegistrationCode(string mobile, bool customerPortal = false) => throw new NotSupportedException();
+            public Task<ApiResponse<string>> SendOwnNumberCode(string mobile) => throw new NotSupportedException();
             public Task<ApiResponse<(int OtpId, string E164)>> VerifyRegistrationCode(string mobile, string code)
             {
                 Verified++;

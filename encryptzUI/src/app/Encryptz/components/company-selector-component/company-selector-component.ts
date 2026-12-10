@@ -10,6 +10,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { LocationDto, ModuleDto, PersonalApp } from '../../Models/ApiModels';
 import { branchDecision, branchToEnter, moduleCaption } from '../../Auth/scope-flow';
+import { MobileVerifyComponent } from '../mobile-verify/mobile-verify';
 import {
   anyProvisioning, canEnter, CompanyCreationState, emptyCompanyForm, NewCompanyForm, POLL_LIMIT_MS, POLL_MS,
   provisionLabel, requestErrorMessage, suggestCompanyCode, validateNewCompany
@@ -44,7 +45,7 @@ const SEARCH_ABOVE = 6;
 
 @Component({
   selector: 'app-company-selector-component',
-  imports: [UppercaseInputDirective, CommonModule, FormsModule, RouterModule, NotificationBellComponent],
+  imports: [UppercaseInputDirective, CommonModule, FormsModule, RouterModule, NotificationBellComponent, MobileVerifyComponent],
   templateUrl: './company-selector-component.html',
   styleUrl: './company-selector-component.scss',
 })

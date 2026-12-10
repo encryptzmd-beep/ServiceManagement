@@ -40,7 +40,7 @@ export const isPlatformConsoleUrl = (url: string) => url.toLowerCase().includes(
 export const isPlatformAuthUrl = (url: string) => url.toLowerCase().includes('/api/sa/auth/');
 
 /** Endpoints a signed-in token is never sent to (and whose 401 is not retried). */
-const OPEN_AUTH = ['/auth/login', '/auth/verify', '/auth/refresh', '/auth/logout', '/auth/password/forgot', '/auth/password/set'];
+const OPEN_AUTH = ['/auth/login', '/auth/options', '/auth/google', '/auth/verify', '/auth/refresh', '/auth/logout', '/auth/password/forgot', '/auth/password/set'];
 export const isOpenPlatformAuthUrl = (url: string) => OPEN_AUTH.some(p => url.toLowerCase().includes('/api/sa' + p));
 
 /**
@@ -72,6 +72,16 @@ export class PlatformSessionService {
 
   login(email: string, password: string): Observable<ApiResult<PlatformLoginChallenge>> {
     return this.http.post<ApiResult<PlatformLoginChallenge>>(`${PLATFORM_API}/auth/login`, { email, password });
+  }
+
+  /** What the login page offers: googleClientId empty = no Google button (MainDB 64). */
+  loginOptions(): Observable<ApiResult<{ googleClientId: string }>> {
+    return this.http.get<ApiResult<{ googleClientId: string }>>(`${PLATFORM_API}/auth/options`);
+  }
+
+  /** Continue with Google in place of the password: the e-mailed code follows, as after a password. */
+  googleLogin(credential: string): Observable<ApiResult<PlatformLoginChallenge>> {
+    return this.http.post<ApiResult<PlatformLoginChallenge>>(`${PLATFORM_API}/auth/google`, { credential });
   }
 
   verify(challenge: string, code: string): Observable<ApiResult<PlatformSessionData>> {

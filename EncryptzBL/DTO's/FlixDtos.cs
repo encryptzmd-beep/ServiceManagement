@@ -180,7 +180,19 @@ namespace EncryptzBL.DTO_s
         public bool MobileOtp { get; set; }
         /// <summary>The Google OAuth client id for "Continue with Google"; empty = Google sign-in is off (MainDB 61).</summary>
         public string GoogleClientId { get; set; } = string.Empty;
+        /// <summary>true = a new Google account may skip the SMS code and verify the mobile later (MainDB 63).</summary>
+        public bool GoogleVerifyLater { get; set; }
     }
+
+    /// <summary>The mobile of the signed-in person: NeedsVerify = made with "Skip, verify later" and not proved yet.</summary>
+    public class MobileStatusDto
+    {
+        public string MobileNumber { get; set; } = string.Empty;
+        public bool NeedsVerify { get; set; }
+    }
+
+    /// <summary>The SMS code that proves the signed-in person's own mobile number.</summary>
+    public sealed record MyMobileCodeDto(string Code);
 
     /// <summary>Asked by the Create Account page before a code is sent: e-mail and mobile to check.</summary>
     public class RegistrationCheckDto
@@ -1842,6 +1854,8 @@ namespace EncryptzBL.DTO_s
             public string FullName { get; set; } = string.Empty;
             public string MobileNumber { get; set; } = string.Empty;
             public string? MobileOtpCode { get; set; }
+            /// <summary>true = "Skip, verify later": no SMS code (only while GoogleSignUpVerifyLater is on).</summary>
+            public bool VerifyLater { get; set; }
             public string? ReferralToken { get; set; }
             public string? InviterKey { get; set; }
         }

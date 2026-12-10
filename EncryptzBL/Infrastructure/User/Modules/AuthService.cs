@@ -189,7 +189,8 @@ namespace EncryptzBL.Infrastructure.User.Modules
             => ApiResponse<RegistrationOptionsDto>.Ok(new RegistrationOptionsDto
             {
                 MobileOtp = await _accountMobileOtp.IsRequired(),
-                GoogleClientId = await _googleSettings.ClientId()
+                GoogleClientId = await _googleSettings.ClientId(),
+                GoogleVerifyLater = await _googleSettings.VerifyLater()
             });
 
         public async Task<ApiResponse<RegistrationCheckResultDto>> CheckRegistration(RegistrationCheckDto dto)
@@ -280,17 +281,24 @@ namespace EncryptzBL.Infrastructure.User.Modules
             if (fullName.Length > 100) return ApiResponse<ExtendedLoginResponseDto>.Fail("The name is longer than 100 characters");
             if (!RegistrationRules.IsMobile(mobile)) return ApiResponse<ExtendedLoginResponseDto>.Fail("Enter a valid mobile number (10 digits)");
 
-            // the e-mail is verified by Google; the mobile by SMS whenever SMS verification is on
+            // the e-mail is verified by Google; the mobile by SMS whenever SMS verification is on,
+            // unless "Skip, verify later" is allowed (GoogleSignUpVerifyLater) and was chosen
             int? mobileOtpId = null;
             string? e164 = null;
+            var verifyLater = false;
             if (await _accountMobileOtp.IsRequired())
             {
-                if (string.IsNullOrWhiteSpace(dto.MobileOtpCode))
-                    return ApiResponse<ExtendedLoginResponseDto>.Fail("Verify your mobile number before continuing");
-                var verified = await _accountMobileOtp.VerifyRegistrationCode(mobile, dto.MobileOtpCode);
-                if (!verified.Success) return ApiResponse<ExtendedLoginResponseDto>.Fail(verified.Message);
-                mobileOtpId = verified.Data.OtpId;
-                e164 = verified.Data.E164;
+                if (string.IsNullOrWhiteSpace(dto.MobileOtpCode) && dto.VerifyLater && await _googleSettings.VerifyLater())
+                    verifyLater = true;
+                else
+                {
+                    if (string.IsNullOrWhiteSpace(dto.MobileOtpCode))
+                        return ApiResponse<ExtendedLoginResponseDto>.Fail("Verify your mobile number before continuing");
+                    var verified = await _accountMobileOtp.VerifyRegistrationCode(mobile, dto.MobileOtpCode);
+                    if (!verified.Success) return ApiResponse<ExtendedLoginResponseDto>.Fail(verified.Message);
+                    mobileOtpId = verified.Data.OtpId;
+                    e164 = verified.Data.E164;
+                }
             }
 
             // no password: a random one nobody knows (Forgot password sets a real one)
@@ -305,7 +313,8 @@ namespace EncryptzBL.Infrastructure.User.Modules
                 SqlParameterHelper.Input("@ReferralToken", Guid.TryParse(dto.ReferralToken, out var referral) ? (object)referral : DBNull.Value),
                 SqlParameterHelper.Input("@InviterKey", (object?)WalletRules.NormalizeInviteKey(dto.InviterKey) ?? DBNull.Value),
                 SqlParameterHelper.Input("@MobileOtpId", (object?)mobileOtpId ?? DBNull.Value),
-                SqlParameterHelper.Input("@MobileE164", (object?)e164 ?? DBNull.Value)
+                SqlParameterHelper.Input("@MobileE164", (object?)e164 ?? DBNull.Value),
+                SqlParameterHelper.Input("@VerifyLater", verifyLater)
             });
 
             if (ds == null || ds.Tables.Count == 0 || ds.Tables[0].Rows.Count == 0)
@@ -314,7 +323,7 @@ namespace EncryptzBL.Infrastructure.User.Modules
             if (Convert.ToInt32(result["Success"]) != 1)
                 return ApiResponse<ExtendedLoginResponseDto>.Fail(result["Message"]?.ToString());
 
-            // signed in at once: the person proved both their Google account and their mobile
+            // signed in at once: the person proved their Google account (and the mobile, unless skipped)
             return await LoginWithCompanies(who.Email, null, passwordChecked: true);
         }
 
@@ -497,6 +506,55 @@ namespace EncryptzBL.Infrastructure.User.Modules
             return profile == null
                 ? ApiResponse<MyProfileDto>.Fail("User not found")
                 : ApiResponse<MyProfileDto>.Ok(profile);
+        }
+
+        // ── the mobile of a Google account made with "Skip, verify later" (MainDB 63) ──
+
+        public async Task<ApiResponse<MobileStatusDto>> GetMyMobileStatus(int userId)
+        {
+            var dt = await GetDataTableAsync("sp_User_MobileStatus", new[] { SqlParameterHelper.Input("@UserId", userId) });
+            if (dt == null || dt.Rows.Count == 0) return ApiResponse<MobileStatusDto>.Fail("User not found");
+            var row = dt.Rows[0];
+            var mobile = row["MobileNumber"]?.ToString() ?? "";
+            var proved = row["MobileVerifiedE164"] == DBNull.Value ? null : row["MobileVerifiedE164"]?.ToString();
+            var later = row["MobileVerifyLater"] != DBNull.Value && Convert.ToBoolean(row["MobileVerifyLater"]);
+            var e164 = RegistrationRules.ToE164(mobile);
+            return ApiResponse<MobileStatusDto>.Ok(new MobileStatusDto
+            {
+                MobileNumber = mobile,
+                // only an account that skipped, with a number that can get an SMS, while SMS is on
+                NeedsVerify = later && e164 != null && e164 != proved && await _accountMobileOtp.IsRequired()
+            });
+        }
+
+        public async Task<ApiResponse<string>> SendMyMobileCode(int userId)
+        {
+            var status = await GetMyMobileStatus(userId);
+            if (!status.Success) return ApiResponse<string>.Fail(status.Message);
+            if (!status.Data.NeedsVerify) return ApiResponse<string>.Fail("Your mobile number is already verified");
+            return await _accountMobileOtp.SendOwnNumberCode(status.Data.MobileNumber);
+        }
+
+        public async Task<ApiResponse<MobileStatusDto>> VerifyMyMobile(int userId, string code)
+        {
+            var status = await GetMyMobileStatus(userId);
+            if (!status.Success) return status;
+            if (!status.Data.NeedsVerify) return ApiResponse<MobileStatusDto>.Fail("Your mobile number is already verified");
+            var checkedCode = await _accountMobileOtp.VerifyRegistrationCode(status.Data.MobileNumber, code);
+            if (!checkedCode.Success) return ApiResponse<MobileStatusDto>.Fail(checkedCode.Message);
+
+            var dt = await GetDataTableAsync("sp_User_ConfirmMobile", new[]
+            {
+                SqlParameterHelper.Input("@UserId", userId),
+                SqlParameterHelper.Input("@MobileOtpId", checkedCode.Data.OtpId),
+                SqlParameterHelper.Input("@MobileE164", checkedCode.Data.E164)
+            });
+            if (dt == null || dt.Rows.Count == 0) return ApiResponse<MobileStatusDto>.Fail("The mobile number could not be verified");
+            if (Convert.ToInt32(dt.Rows[0]["Success"]) != 1) return ApiResponse<MobileStatusDto>.Fail(dt.Rows[0]["Message"]?.ToString());
+
+            var after = await GetMyMobileStatus(userId);
+            if (after.Success) after.Message = "Mobile number verified.";
+            return after;
         }
 
         public async Task<ApiResponse<MyProfileDto>> UpdateMyProfile(int userId, int companyId, UpdateMyProfileDto dto)
