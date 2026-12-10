@@ -178,6 +178,18 @@ table.lines {
     &:disabled { background: #f8fafc; color: var(--text-2); }
   }
   td input[type="number"] { text-align: right; }
+  // the boxes never get narrower than their value: with the Serial column of a despatched order the
+  // table scrolls sideways instead of squeezing Qty / HSN / GST / Warranty until the value is hidden
+  td.c-hsn input { min-width: 90px; }
+  td.c-qty input { min-width: 64px; }
+  td.c-rate input { min-width: 100px; }
+  td.c-disc input { min-width: 80px; }
+  td.c-gst select { min-width: 76px; }
+  td.c-warranty input { min-width: 60px; }
+  // a read-only number shows no up/down arrows, so the arrows take no room from the value
+  td input[type="number"]:disabled { -moz-appearance: textfield; appearance: textfield; }
+  td input[type="number"]:disabled::-webkit-inner-spin-button,
+  td input[type="number"]:disabled::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
   .warranty-in { display: flex; align-items: center; gap: 6px; span { font-size: 12px; color: var(--muted); } }
   .amount { text-align: right; font-weight: 600; white-space: nowrap; }
   .empty { text-align: center; color: var(--muted); padding: 26px; }

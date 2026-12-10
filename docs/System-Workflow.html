@@ -1002,6 +1002,7 @@
     <li>Attach the invoice PDF under Documents (type Invoice), then <strong>Mark as Billed</strong>: the order is locked and goes to Despatch. Until an invoice is attached, the order is also listed in Sales › Pending Invoices, where the invoice can be attached without opening the order.</li>
     <li><strong>Reopen for changes</strong> (a billed order that is not despatched yet; the button is at the top right, next to Send via WhatsApp): asked first, then the order goes back to Sales Confirmed and leaves the Despatch list, so it can be edited. Its invoice PDF stays under Documents as "Invoice (replaced)". After the changes, attach the new invoice and press Mark as Billed again. Once despatched, an order cannot be reopened. When the order came from a quotation, the quotation can also be revised and put on the order (see Quotations).</li>
     <li><strong>Despatch</strong> opens Supply Chain › despatch of this bill. <strong>Despatch Warranty</strong> shows each unit's serial and warranty end.</li>
+    <li>A billed or despatched order is shown read-only with an extra <strong>Serial / Warranty till</strong> column. Every value of a line (HSN/SAC, quantity, rate, discount, GST %, warranty) stays readable in full; when the screen is too narrow the lines table scrolls sideways instead of squeezing the boxes.</li>
   </ol>
   <div class="test"><h4>Test</h4><ul>
     <li>Mark as Billed without an invoice PDF: refused with the reason.</li>
@@ -1010,6 +1011,7 @@
     <li>A Billed order cannot be edited until it is reopened; only Reopen for changes, Despatch and printing remain.</li>
     <li>Reopen a billed order: it is Sales Confirmed, it is gone from the Despatch list, it can be edited, and the old invoice shows as "Invoice (replaced)". Mark as Billed is refused until a new invoice PDF is attached.</li>
     <li>A despatched order shows no Reopen for changes button.</li>
+    <li>Open a despatched order: the quantity (for example 1), the full HSN/SAC (for example 84151010), the GST % and the warranty months show in full next to the Serial / Warranty till column; on a narrower window the lines scroll sideways and nothing is cut.</li>
     <li>With rates including GST, a ₹1,180 line at 18% shows taxable ₹1,000 and GST ₹180.</li>
     <li>Save an order with a delivery address: open it again and the address is there; the customer's address in Customers is still the billing address; the print shows both.</li>
     <li>Clear the delivery address and save: the order has none and the despatch starts from the billing address.</li>
@@ -2203,6 +2205,8 @@
     <tr><td>2026-12-09</td><td>Create Account and the customer portal: with Verify mobile by SMS on, a verified e-mail or a verified mobile is enough; Create Account stays greyed out until one is verified (MainDB 60 updated; re-run it).</td></tr>
     <tr><td>2026-12-10</td><td>Create Account is now a three-step wizard (Details, Verify, Done) with a step bar and animations: the code is sent when Create Account is pressed on the first step, entered in six boxes, Resend has a countdown, SMS can be chosen on the Verify step when switched on, and the last step shows what was verified before going to sign-in. The Aadhaar field is gone from Create Account and each field has its own line.</td></tr>
     <tr><td>2026-12-10</td><td>Create Account: no duplicate accounts. The e-mail and mobile are checked on step 1 before any code is sent; the mobile is matched however it is typed; the server makes one registration at a time (MainDB 62). With Verify mobile by SMS on, step 2 starts with the SMS code (e-mail as a fallback); the last step shows an unverified e-mail as "Verify later".</td></tr>
+    <tr><td>2026-12-10</td><td>Sales Orders: on a billed or despatched order (with the Serial / Warranty till column) the quantity was hidden and HSN, GST % and warranty were cut; the line boxes now keep a minimum width and the table scrolls sideways instead.</td></tr>
+    <tr><td>2026-12-10</td><td>Create Account, step 2: while a code is being checked, the typed digits no longer show as a faint shadow over the first code box.</td></tr>
     <tr><td>2026-12-10</td><td>Continue with Google on Sign in and Create Account (MainDB 61; off until the Google client ID is set in Platform console › Settings). A known Google account signs in; a new one gets name and e-mail from Google, adds the mobile (SMS code when on) and is signed in.</td></tr>
   </table>
 </section>

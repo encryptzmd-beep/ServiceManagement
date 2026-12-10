@@ -275,16 +275,16 @@
                     </div>
                   }
                 </td>
-                <td><input type="text" [(ngModel)]="l.hsnSac" placeholder="8415" [disabled]="!isEditable()" /></td>
-                <td><input type="number" min="1" step="1" [(ngModel)]="l.qty" (ngModelChange)="touch()" [disabled]="!isEditable()" /></td>
-                <td><input type="number" min="0" step="0.01" [(ngModel)]="l.rate" (ngModelChange)="touch()" [disabled]="!isEditable()" /></td>
-                <td><input type="number" min="0" step="0.01" [(ngModel)]="l.discountAmount" (ngModelChange)="touch()" [disabled]="!isEditable()" /></td>
-                <td>
+                <td class="c-hsn"><input type="text" [(ngModel)]="l.hsnSac" placeholder="8415" [disabled]="!isEditable()" /></td>
+                <td class="c-qty"><input type="number" min="1" step="1" [(ngModel)]="l.qty" (ngModelChange)="touch()" [disabled]="!isEditable()" /></td>
+                <td class="c-rate"><input type="number" min="0" step="0.01" [(ngModel)]="l.rate" (ngModelChange)="touch()" [disabled]="!isEditable()" /></td>
+                <td class="c-disc"><input type="number" min="0" step="0.01" [(ngModel)]="l.discountAmount" (ngModelChange)="touch()" [disabled]="!isEditable()" /></td>
+                <td class="c-gst">
                   <select [(ngModel)]="l.gstPercent" (ngModelChange)="touch()" [disabled]="!isEditable()">
                     @for (g of gstRates; track g) { <option [ngValue]="g">{{ g }}</option> }
                   </select>
                 </td>
-                <td>
+                <td class="c-warranty">
                   <div class="warranty-in">
                     <input type="number" min="0" step="1" [(ngModel)]="l.warrantyMonths" (ngModelChange)="touch()" [disabled]="!isEditable()" />
                     <span>mo</span>
