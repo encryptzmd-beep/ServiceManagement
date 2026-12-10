@@ -182,6 +182,8 @@ namespace EncryptzAPI.SrvInjection
             services.AddScoped<IAccountEmailOtpService, AccountEmailOtpService>();
             services.AddHttpClient<ISmsSender, StartMessagingSmsSender>(c => c.Timeout = TimeSpan.FromSeconds(15)); // SMS codes (StartMessaging)
             services.AddScoped<IAccountMobileOtpService, AccountMobileOtpService>();
+            services.AddScoped<GoogleSignInSettings>();                             // Google sign-in (MainDB 61): the client id setting
+            services.AddSingleton<IGoogleIdTokenValidator, EncryptzAPI.Middleware.GoogleIdTokenValidator>(); // Google's keys, cached
             services.AddScoped<IPaymentService, PaymentService>();
             services.AddScoped<ISalesService, SalesService>();                      // sales order -> despatch -> warranty
             services.AddScoped<ICrmService, CrmService>();                          // CRM lead management (company database, schema crm)

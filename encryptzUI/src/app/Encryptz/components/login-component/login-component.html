@@ -101,6 +101,13 @@
         }
       </form>
 
+      @if (googleClientId() && !googleUnavailable()) {
+        <div class="google-area">
+          <div class="or-line"><span>or</span></div>
+          <div class="google-button" #googleButton aria-label="Sign in with Google"></div>
+        </div>
+      }
+
       <div class="signup">
         New to ENCRYPTZ? <a routerLink="/register" queryParamsHandling="preserve">Create an account</a>
       </div>

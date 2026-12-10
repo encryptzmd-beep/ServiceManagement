@@ -62,6 +62,8 @@ const SETTING_GROUPS: { id: string; title: string; help: string; keys: string[] 
     keys: ['SmtpHost', 'SmtpPort', 'SmtpEnableSsl', 'SmtpUserName', 'SmtpPassword', 'SmtpFromEmail', 'SmtpFromName'] },
   { id: 'sms', title: 'SMS and mobile verification', help: 'Sends the six-digit code that verifies the mobile number of a new account (StartMessaging).',
     keys: ['RegistrationMobileOtp', 'SmsApiKey', 'SmsTemplateId'] },
+  { id: 'google', title: 'Sign in with Google', help: 'Shows "Continue with Google" on Sign in and Create Account.',
+    keys: ['GoogleClientId'] },
   { id: 'wallet', title: 'Wallet and credits', help: 'Credits for new people and for inviting friends.',
     keys: ['WelcomeCredits', 'ReferralCredits', 'WalletStartedAt'] },
   { id: 'backups', title: 'Backups and subscriptions', help: 'Kept by the system; shown for reference.',
@@ -211,6 +213,10 @@ export class PlatformAdminComponent implements OnInit {
       help: 'The StartMessaging API key (sm_live_...). Stored encrypted and never shown again; empty clears it.',
     },
     SmsTemplateId: { label: 'SMS template id', help: 'Optional DLT template id; leave empty for the standard OTP template.' },
+    GoogleClientId: {
+      label: 'Google client ID',
+      help: 'The OAuth client ID from Google Cloud (ends with .apps.googleusercontent.com). Empty = no Google button. The site address must be listed under Authorized JavaScript origins in Google Cloud.',
+    },
   };
 
   /** A setting the server stores encrypted: shown only as set or not, typed again to change. */

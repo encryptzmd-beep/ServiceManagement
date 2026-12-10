@@ -46,11 +46,17 @@ namespace EncryptzBL.Common.Provisioning
         /// <summary>Optional DLT template id sent with every OTP.</summary>
         public const string SmsTemplateId = "SmsTemplateId";
 
+        // Google sign-in (MainDB 61).
+        /// <summary>The Google OAuth web client id; empty = no "Continue with Google" (off by default).</summary>
+        public const string GoogleClientId = "GoogleClientId";
+
         /// <summary>What the settings list shows instead of a stored secret.</summary>
         public const string SecretMask = "********";
 
         /// <summary>A setting that is stored encrypted and never shown.</summary>
         public static bool IsSecret(string? key) => key == SmtpPassword || key == SmsApiKey;
+
+        private static readonly Regex GoogleClient = new(@"^[0-9]{6,30}-[a-z0-9]{10,64}\.apps\.googleusercontent\.com\z", RegexOptions.CultureInvariant);
 
         private static readonly Regex TemplateId = new(@"^[A-Za-z0-9_\-]*\z", RegexOptions.CultureInvariant);
 
@@ -153,6 +159,11 @@ namespace EncryptzBL.Common.Provisioning
                     return text.Length <= 100 && TemplateId.IsMatch(text)
                         ? (text, null)
                         : (null, "Enter the template id (letters, digits, - and _), or leave it empty");
+
+                case GoogleClientId:
+                    return text.Length == 0 || GoogleClient.IsMatch(text)
+                        ? (text, null)
+                        : (null, "Enter the OAuth client id from Google Cloud (ends with .apps.googleusercontent.com), or leave it empty");
 
                 default:
                     return (null, "Unknown setting");

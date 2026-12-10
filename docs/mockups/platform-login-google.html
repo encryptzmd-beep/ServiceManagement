@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Platform console sign in with Google</title>
+<style>
+  :root { --navy:#0F1B3D; --side:#0f2d4a; --accent:#1b4a7a; --red:#d42b2b; --muted:#5A6578; --line:#E2E8F0; --border:#DCE3EC; --link:#1D4ED8; --ok:#1E8E4E; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI", Arial, sans-serif; background:#EEF2F7; color:var(--navy); }
+  header.doc { background:var(--side); color:#fff; padding:16px 28px; }
+  header.doc h1 { margin:0; font-size:19px; }
+  header.doc p { margin:5px 0 0; font-size:13px; opacity:.85; }
+  .row { display:flex; flex-wrap:wrap; gap:22px; padding:18px 28px 10px; align-items:flex-start; }
+  .frame { display:flex; flex-direction:column; gap:6px; }
+  .label { font-size:13px; font-weight:700; color:var(--side); max-width:400px; }
+  .label small { display:block; font-weight:400; color:var(--muted); }
+  .desk { width:420px; padding:22px; background:#F3F6FB; border:1px solid #D5DDE8; border-radius:6px; }
+  .card { background:#fff; border-radius:16px; box-shadow:0 14px 40px rgba(15,40,90,.10); padding:26px 28px; }
+  .brand { display:flex; justify-content:center; align-items:center; gap:10px; }
+  .logo { width:34px; height:34px; border-radius:8px; background:var(--red); }
+  .brand b { display:block; font-size:21px; letter-spacing:.02em; }
+  .brand span { display:block; font-size:8.5px; letter-spacing:.14em; color:var(--red); font-weight:600; }
+  h2 { margin:18px 0 0; text-align:center; font-size:21px; }
+  .muted { margin:6px 0 0; text-align:center; font-size:12.5px; color:var(--muted); }
+  .muted u { color:var(--link); text-decoration:none; }
+  .lbl { margin-top:14px; font-size:12.5px; font-weight:600; }
+  .input { margin-top:5px; height:40px; border:1px solid var(--border); border-radius:8px; background:#EEF3FA; display:flex; align-items:center; padding:0 12px; font-size:13.5px; }
+  .btn { margin-top:16px; height:42px; border-radius:8px; background:var(--red); color:#fff; font-weight:600; font-size:14.5px; display:flex; align-items:center; justify-content:center; }
+  .or { display:flex; align-items:center; gap:10px; margin:14px 0 0; font-size:11px; letter-spacing:.06em; color:var(--muted); }
+  .or::before, .or::after { content:""; flex:1; height:1px; background:var(--line); }
+  .gbtn { margin-top:12px; height:44px; border:1px solid #DADCE0; border-radius:6px; display:flex; align-items:center; justify-content:center; gap:10px; font-size:14px; font-weight:600; color:#3c4043; background:#fff; }
+  .g { width:18px; height:18px; border-radius:50%; background:conic-gradient(#EA4335 0 25%, #FBBC05 0 50%, #34A853 0 75%, #4285F4 0); }
+  .link { margin-top:14px; text-align:center; font-size:12.5px; color:var(--link); }
+  .links { margin-top:14px; display:flex; justify-content:space-between; font-size:12.5px; color:var(--link); }
+  .err { margin-top:12px; padding:9px 11px; border:1px solid #F3C5C5; background:#FDECEC; color:#A61B1B; border-radius:8px; font-size:12.5px; }
+  .note { margin-top:12px; padding:9px 11px; border:1px solid #CFE0F2; border-left:3px solid var(--accent); background:#F2F7FC; border-radius:8px; font-size:12.5px; }
+  .verdict { margin:6px 28px 24px; padding:10px 14px; background:#fff; border:1px solid #D5DDE8; border-radius:8px; font-size:13px; max-width:1360px; }
+</style>
+</head>
+<body>
+<header class="doc">
+  <h1>Mock: Platform console, sign in with Google (for approval)</h1>
+  <p>The left art panel stays as it is; only the sign-in card changes. Google replaces the password; the e-mailed 6-digit code is still asked. Example data only.</p>
+</header>
+
+<div class="row">
+  <div class="frame">
+    <div class="label">P1. Sign in<small>"Continue with Google" under the password form, only when switched on.</small></div>
+    <div class="desk"><div class="card">
+      <div class="brand"><div class="logo"></div><div><b>ENCRYPTZ</b><span>PLATFORM CONSOLE</span></div></div>
+      <h2>Sign in</h2>
+      <p class="muted">For Encryptz platform staff. Company users sign in at <u>the company login</u>.</p>
+      <div class="lbl">E-mail</div><div class="input"></div>
+      <div class="lbl">Password</div><div class="input"></div>
+      <div class="btn">Continue</div>
+      <div class="or">OR</div>
+      <div class="gbtn"><span class="g"></span>Continue with Google</div>
+      <div class="link">Set or reset password</div>
+    </div></div>
+  </div>
+
+  <div class="frame">
+    <div class="label">P2. The code (same step as today)<small>After Google, the code goes to the platform user's e-mail.</small></div>
+    <div class="desk"><div class="card">
+      <div class="brand"><div class="logo"></div><div><b>ENCRYPTZ</b><span>PLATFORM CONSOLE</span></div></div>
+      <h2>Enter the code</h2>
+      <p class="muted">We sent a 6-digit code to <b>an***@example.invalid</b>. It is valid for a few minutes.</p>
+      <div class="lbl">Code</div><div class="input" style="letter-spacing:6px;font-weight:700">4 8 2</div>
+      <div class="btn">Sign in</div>
+      <div class="links"><span>Back</span><span>Send a new code</span></div>
+    </div></div>
+  </div>
+
+  <div class="frame">
+    <div class="label">P3. Refused<small>A Google account whose e-mail is not an active platform user (or a disabled / locked one). The same text for every case.</small></div>
+    <div class="desk"><div class="card">
+      <div class="brand"><div class="logo"></div><div><b>ENCRYPTZ</b><span>PLATFORM CONSOLE</span></div></div>
+      <h2>Sign in</h2>
+      <p class="muted">For Encryptz platform staff. Company users sign in at <u>the company login</u>.</p>
+      <div class="lbl">E-mail</div><div class="input"></div>
+      <div class="lbl">Password</div><div class="input"></div>
+      <div class="btn">Continue</div>
+      <div class="or">OR</div>
+      <div class="gbtn"><span class="g"></span>Continue with Google</div>
+      <div class="err">This Google account cannot sign in to the platform console.</div>
+      <div class="link">Set or reset password</div>
+    </div></div>
+  </div>
+</div>
+<div class="verdict"><b>Rule:</b> Google proves who the person is instead of the password; the platform user must already exist with the same e-mail, and the e-mailed code is still needed, so the console keeps two steps. The first Google sign-in links that Google account to the platform user; after that only the same Google account is accepted.</div>
+</body>
+</html>

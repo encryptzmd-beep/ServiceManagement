@@ -34,9 +34,13 @@ namespace EncryptzBL.Infrastructure.User.Modules
         // The resolver lets us reach a project's OWN DB to read/validate its locations.
         // The user sync mirrors MainDB users (and their technician rows) into that project DB.
         private readonly IAccountMobileOtpService _accountMobileOtp;
+        private readonly IGoogleIdTokenValidator _google;
+        private readonly GoogleSignInSettings _googleSettings;
 
-        public AuthService(MainDbHelper db, IConfiguration config, IEmailService emailService, IAccountEmailOtpService accountEmailOtp, IAccountMobileOtpService accountMobileOtp, IConnectionResolver connectionResolver, ITenantUserSyncService userSync, ILogger<AuthService> logger) : base(db)
+        public AuthService(MainDbHelper db, IConfiguration config, IEmailService emailService, IAccountEmailOtpService accountEmailOtp, IAccountMobileOtpService accountMobileOtp, IConnectionResolver connectionResolver, ITenantUserSyncService userSync, ILogger<AuthService> logger, IGoogleIdTokenValidator google, GoogleSignInSettings googleSettings) : base(db)
         {
+            _google = google;
+            _googleSettings = googleSettings;
             _config = config;
             _emailService = emailService;
             _accountEmailOtp = accountEmailOtp;
@@ -107,7 +111,11 @@ namespace EncryptzBL.Infrastructure.User.Modules
             return ApiResponse<LoginResponseDto>.Ok(response, "Login successful");
         }
 
-        public async Task<ApiResponse<LoginResponseDto>> Login(string email, string password)
+        public Task<ApiResponse<LoginResponseDto>> Login(string email, string password)
+            => Login(email, password, passwordChecked: false);
+
+        /// <summary>passwordChecked true: the person is already proved (Google), no password is read.</summary>
+        private async Task<ApiResponse<LoginResponseDto>> Login(string email, string? password, bool passwordChecked)
         {
             var parameters = new[]
             {
@@ -124,7 +132,7 @@ namespace EncryptzBL.Infrastructure.User.Modules
             var row = ds.Tables[0].Rows[0];
             var passwordHash = row["PasswordHash"]?.ToString() ?? string.Empty;
 
-            if (string.IsNullOrEmpty(passwordHash) || !BCrypt.Net.BCrypt.Verify(password, passwordHash))
+            if (!passwordChecked && (string.IsNullOrEmpty(passwordHash) || !BCrypt.Net.BCrypt.Verify(password ?? "", passwordHash)))
             {
                 return ApiResponse<LoginResponseDto>.Fail("Invalid credentials");
             }
@@ -178,7 +186,137 @@ namespace EncryptzBL.Infrastructure.User.Modules
         }
 
         public async Task<ApiResponse<RegistrationOptionsDto>> GetRegistrationOptions()
-            => ApiResponse<RegistrationOptionsDto>.Ok(new RegistrationOptionsDto { MobileOtp = await _accountMobileOtp.IsRequired() });
+            => ApiResponse<RegistrationOptionsDto>.Ok(new RegistrationOptionsDto
+            {
+                MobileOtp = await _accountMobileOtp.IsRequired(),
+                GoogleClientId = await _googleSettings.ClientId()
+            });
+
+        public async Task<ApiResponse<RegistrationCheckResultDto>> CheckRegistration(RegistrationCheckDto dto)
+        {
+            var email = (dto?.Email ?? string.Empty).Trim();
+            var mobile = (dto?.MobileNumber ?? string.Empty).Trim();
+            if (email.Length == 0 && mobile.Length == 0)
+                return ApiResponse<RegistrationCheckResultDto>.Fail("Enter an e-mail address or a mobile number");
+            if (email.Length > 256 || mobile.Length > 40)
+                return ApiResponse<RegistrationCheckResultDto>.Fail("The e-mail address or mobile number is too long");
+
+            var dt = await GetDataTableAsync("sp_User_RegistrationCheck", new[]
+            {
+                SqlParameterHelper.Input("@Email", email.Length == 0 ? DBNull.Value : (object)email),
+                SqlParameterHelper.Input("@MobileNumber", mobile.Length == 0 ? DBNull.Value : (object)mobile)
+            });
+            if (dt == null || dt.Rows.Count == 0)
+                return ApiResponse<RegistrationCheckResultDto>.Fail("Could not check the details. Try again.");
+
+            return ApiResponse<RegistrationCheckResultDto>.Ok(new RegistrationCheckResultDto
+            {
+                EmailTaken = Convert.ToBoolean(dt.Rows[0]["EmailTaken"]),
+                MobileTaken = Convert.ToBoolean(dt.Rows[0]["MobileTaken"])
+            });
+        }
+
+        // ============================================
+        // GOOGLE SIGN-IN (MainDB 61)
+        // ============================================
+
+        private const string GoogleOff = "Sign in with Google is not switched on";
+        private const string GoogleRefused = "Google sign-in failed. Try again, or use your e-mail and password.";
+
+        /// <summary>The Google account of a credential, or the reason it is refused.</summary>
+        private async Task<(GoogleIdentity? Who, string? Error)> CheckGoogle(string credential)
+        {
+            var clientId = await _googleSettings.ClientId();
+            if (clientId.Length == 0) return (null, GoogleOff);
+            var who = await _google.Validate(credential ?? "", clientId);
+            return who == null ? (null, GoogleRefused) : (who, null);
+        }
+
+        public async Task<ApiResponse<GoogleSignInResultDto>> GoogleSignIn(string credential)
+        {
+            var (who, error) = await CheckGoogle(credential);
+            if (who == null) return ApiResponse<GoogleSignInResultDto>.Fail(error);
+
+            var found = await GetDataTableAsync("sp_User_FindForGoogle", new[]
+            {
+                SqlParameterHelper.Input("@GoogleSubject", who.Subject),
+                SqlParameterHelper.Input("@Email", who.Email)
+            });
+
+            if (found == null || found.Rows.Count == 0)
+                return ApiResponse<GoogleSignInResultDto>.Ok(new GoogleSignInResultDto
+                {
+                    SignUp = new GoogleSignUpDto { FullName = who.Name, Email = who.Email }
+                }, "Create your account");
+
+            var row = found.Rows[0];
+            if (!Convert.ToBoolean(row["IsActive"]))
+                return ApiResponse<GoogleSignInResultDto>.Fail("This account is not active. Contact your administrator.");
+
+            var userId = Convert.ToInt32(row["UserId"]);
+            if (row["GoogleSubject"] == DBNull.Value)
+                await ExecuteAsync("sp_User_LinkGoogle", new[]
+                {
+                    SqlParameterHelper.Input("@UserId", userId),
+                    SqlParameterHelper.Input("@GoogleSubject", who.Subject)
+                });
+
+            var login = await LoginWithCompanies(row["Email"]?.ToString() ?? who.Email, null, passwordChecked: true);
+            return login.Success && login.Data != null
+                ? ApiResponse<GoogleSignInResultDto>.Ok(new GoogleSignInResultDto { Login = login.Data }, "Login successful")
+                : ApiResponse<GoogleSignInResultDto>.Fail(login.Message);
+        }
+
+        public async Task<ApiResponse<ExtendedLoginResponseDto>> GoogleRegister(GoogleRegisterDto dto)
+        {
+            if (dto == null) return ApiResponse<ExtendedLoginResponseDto>.Fail("Fill in the form");
+            var (who, error) = await CheckGoogle(dto.Credential);
+            if (who == null) return ApiResponse<ExtendedLoginResponseDto>.Fail(error);
+
+            var fullName = (dto.FullName ?? "").Trim();
+            if (fullName.Length == 0) fullName = who.Name;
+            var mobile = (dto.MobileNumber ?? "").Trim();
+            if (fullName.Length == 0) return ApiResponse<ExtendedLoginResponseDto>.Fail("Enter your full name");
+            if (fullName.Length > 100) return ApiResponse<ExtendedLoginResponseDto>.Fail("The name is longer than 100 characters");
+            if (!RegistrationRules.IsMobile(mobile)) return ApiResponse<ExtendedLoginResponseDto>.Fail("Enter a valid mobile number (10 digits)");
+
+            // the e-mail is verified by Google; the mobile by SMS whenever SMS verification is on
+            int? mobileOtpId = null;
+            string? e164 = null;
+            if (await _accountMobileOtp.IsRequired())
+            {
+                if (string.IsNullOrWhiteSpace(dto.MobileOtpCode))
+                    return ApiResponse<ExtendedLoginResponseDto>.Fail("Verify your mobile number before continuing");
+                var verified = await _accountMobileOtp.VerifyRegistrationCode(mobile, dto.MobileOtpCode);
+                if (!verified.Success) return ApiResponse<ExtendedLoginResponseDto>.Fail(verified.Message);
+                mobileOtpId = verified.Data.OtpId;
+                e164 = verified.Data.E164;
+            }
+
+            // no password: a random one nobody knows (Forgot password sets a real one)
+            var unusable = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+            var ds = await GetDataSetAsync("sp_User_SelfRegisterGoogle", new[]
+            {
+                SqlParameterHelper.Input("@FullName", fullName),
+                SqlParameterHelper.Input("@Email", who.Email),
+                SqlParameterHelper.Input("@MobileNumber", mobile),
+                SqlParameterHelper.Input("@PasswordHash", BCrypt.Net.BCrypt.HashPassword(unusable)),
+                SqlParameterHelper.Input("@GoogleSubject", who.Subject),
+                SqlParameterHelper.Input("@ReferralToken", Guid.TryParse(dto.ReferralToken, out var referral) ? (object)referral : DBNull.Value),
+                SqlParameterHelper.Input("@InviterKey", (object?)WalletRules.NormalizeInviteKey(dto.InviterKey) ?? DBNull.Value),
+                SqlParameterHelper.Input("@MobileOtpId", (object?)mobileOtpId ?? DBNull.Value),
+                SqlParameterHelper.Input("@MobileE164", (object?)e164 ?? DBNull.Value)
+            });
+
+            if (ds == null || ds.Tables.Count == 0 || ds.Tables[0].Rows.Count == 0)
+                return ApiResponse<ExtendedLoginResponseDto>.Fail("Registration failed");
+            var result = ds.Tables[0].Rows[0];
+            if (Convert.ToInt32(result["Success"]) != 1)
+                return ApiResponse<ExtendedLoginResponseDto>.Fail(result["Message"]?.ToString());
+
+            // signed in at once: the person proved both their Google account and their mobile
+            return await LoginWithCompanies(who.Email, null, passwordChecked: true);
+        }
 
         public Task<ApiResponse<string>> SendRegistrationMobileOtp(string mobile, bool customerPortal = false)
             => _accountMobileOtp.SendRegistrationCode(mobile, customerPortal);
@@ -656,9 +794,12 @@ namespace EncryptzBL.Infrastructure.User.Modules
             return ApiResponse<ExtendedLoginResponseDto>.Ok(null, row["Message"]?.ToString());
         }
 
-        public async Task<ApiResponse<ExtendedLoginResponseDto>> LoginWithCompanies(string email, string password)
+        public Task<ApiResponse<ExtendedLoginResponseDto>> LoginWithCompanies(string email, string password)
+            => LoginWithCompanies(email, password, passwordChecked: false);
+
+        private async Task<ApiResponse<ExtendedLoginResponseDto>> LoginWithCompanies(string email, string? password, bool passwordChecked)
         {
-            var loginResult = await Login(email, password);
+            var loginResult = await Login(email, password, passwordChecked);
 
             if (!loginResult.Success || loginResult.Data == null)
             {

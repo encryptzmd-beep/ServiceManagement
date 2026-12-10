@@ -178,6 +178,22 @@ namespace EncryptzBL.DTO_s
     {
         /// <summary>true = the mobile number must be verified by SMS (Platform Admin setting RegistrationMobileOtp).</summary>
         public bool MobileOtp { get; set; }
+        /// <summary>The Google OAuth client id for "Continue with Google"; empty = Google sign-in is off (MainDB 61).</summary>
+        public string GoogleClientId { get; set; } = string.Empty;
+    }
+
+    /// <summary>Asked by the Create Account page before a code is sent: e-mail and mobile to check.</summary>
+    public class RegistrationCheckDto
+    {
+        public string? Email { get; set; }
+        public string? MobileNumber { get; set; }
+    }
+
+    /// <summary>true = already on an account (the mobile in any spelling), MainDB 62.</summary>
+    public class RegistrationCheckResultDto
+    {
+        public bool EmailTaken { get; set; }
+        public bool MobileTaken { get; set; }
     }
 
     // --- MENU ---
@@ -1794,6 +1810,37 @@ namespace EncryptzBL.DTO_s
             public string AadhaarNumber { get; set; } = null!;
             public string EmailOtpCode { get; set; } = string.Empty;
             /// <summary>The SMS code, read only while SMS verification is on; then it may stand in for the e-mail code.</summary>
+            public string? MobileOtpCode { get; set; }
+            public string? ReferralToken { get; set; }
+            public string? InviterKey { get; set; }
+        }
+
+        /// <summary>"Continue with Google": the Google ID token (credential) from the Google button.</summary>
+        public class GoogleSignInDto
+        {
+            public string Credential { get; set; } = string.Empty;
+        }
+
+        /// <summary>A Google account with an account here signs in (Login); one without gets what to fill in (SignUp).</summary>
+        public class GoogleSignInResultDto
+        {
+            public ExtendedLoginResponseDto? Login { get; set; }
+            public GoogleSignUpDto? SignUp { get; set; }
+        }
+
+        /// <summary>What Google tells about a new person: shown on Create Account, the e-mail already verified.</summary>
+        public class GoogleSignUpDto
+        {
+            public string FullName { get; set; } = string.Empty;
+            public string Email { get; set; } = string.Empty;
+        }
+
+        /// <summary>A new account from Google: the credential again, the name (may be edited), the mobile and its SMS code.</summary>
+        public class GoogleRegisterDto
+        {
+            public string Credential { get; set; } = string.Empty;
+            public string FullName { get; set; } = string.Empty;
+            public string MobileNumber { get; set; } = string.Empty;
             public string? MobileOtpCode { get; set; }
             public string? ReferralToken { get; set; }
             public string? InviterKey { get; set; }

@@ -46,3 +46,22 @@
 
   &:hover { color: var(--text); }
 }
+
+/* ── Continue with Google ── */
+.google-area { margin-top: 14px; }
+
+.or-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+
+  &::before, &::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+}
+
+/* Google draws its own button inside; this keeps its place so the card does not jump */
+.google-button { min-height: 44px; display: flex; justify-content: center; }

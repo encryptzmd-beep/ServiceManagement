@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Sign in and Forgot password</title>
+<style>
+  :root { --navy:#0F1B3D; --accent:#1b4a7a; --red:#d42b2b; --muted:#5A6578; --line:#E2E8F0; --border:#DCE3EC; --field:#F7F9FC; --ok:#1E8E4E; --link:#1D4ED8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI", Arial, sans-serif; background:#EEF2F7; color:var(--navy); }
+  header.doc { background:#0f2d4a; color:#fff; padding:18px 32px; }
+  header.doc h1 { margin:0; font-size:20px; }
+  header.doc p { margin:6px 0 0; font-size:13px; opacity:.85; }
+  .row { display:flex; flex-wrap:wrap; gap:32px; padding:28px 32px; align-items:flex-start; }
+  .frame { display:flex; flex-direction:column; gap:8px; }
+  .label { font-size:13px; font-weight:700; color:#0f2d4a; }
+  .label small { display:block; font-weight:400; color:var(--muted); max-width:500px; }
+  .desk { width:560px; padding:30px; background:#F3F6FB; border:1px solid #D5DDE8; border-radius:6px; }
+  .phone { width:390px; padding:16px; background:#F3F6FB; border:6px solid #1c2433; border-radius:28px; }
+  .card { background:#fff; border-radius:16px; box-shadow:0 14px 40px rgba(15,40,90,.10); padding:24px 26px; }
+  .phone .card { padding:22px 18px; }
+  .brand { display:flex; justify-content:center; align-items:center; gap:8px; }
+  .logo { width:26px; height:26px; border-radius:6px; background:var(--red); }
+  .brand b { font-size:19px; letter-spacing:.02em; }
+  .brand span { display:block; font-size:8px; letter-spacing:.12em; color:var(--muted); }
+  h2 { margin:14px 0 0; text-align:center; font-size:21px; }
+  .sub { margin:6px 0 0; text-align:center; font-size:12.5px; color:var(--muted); }
+  .tabs { display:grid; grid-template-columns:1fr 1fr; max-width:300px; margin:16px auto 0; border-bottom:1px solid var(--line); }
+  .tabs span { text-align:center; font-size:14px; padding-bottom:8px; color:#44516A; }
+  .tabs .on { color:var(--red); font-weight:600; border-bottom:2px solid var(--red); margin-bottom:-1px; }
+  .gbtn { margin-top:16px; height:42px; border:1px solid #DADCE0; border-radius:4px; display:flex; align-items:center; justify-content:center; gap:10px; font-size:14px; font-weight:500; color:#3c4043; background:#fff; }
+  .g { width:18px; height:18px; border-radius:50%; background:conic-gradient(#EA4335 0 25%, #FBBC05 0 50%, #34A853 0 75%, #4285F4 0); }
+  .or { display:flex; align-items:center; gap:10px; margin:14px 0 2px; font-size:11px; letter-spacing:.06em; color:var(--muted); }
+  .or::before, .or::after { content:""; flex:1; height:1px; background:var(--line); }
+  .field { position:relative; margin-top:12px; height:42px; border:1px solid var(--border); border-radius:8px; background:var(--field); display:flex; align-items:center; padding:0 12px 0 40px; font-size:14px; color:#5F6B80; }
+  .field.filled { color:var(--navy); background:#fff; }
+  .field.bad { border-color:#D92D20; background:#FFF8F7; }
+  .field i { position:absolute; left:13px; width:16px; height:16px; border:2px solid #4B5568; border-radius:4px; }
+  .field .eye { position:absolute; right:12px; width:18px; height:10px; border:2px solid #4B5568; border-radius:50%; }
+  .ferr { font-size:12px; color:#B42318; margin-top:4px; }
+  .opts { display:flex; justify-content:space-between; align-items:center; margin-top:12px; font-size:13px; color:#44516A; }
+  .opts u { color:var(--link); }
+  .box { width:14px; height:14px; border:1.5px solid var(--red); background:var(--red); border-radius:3px; display:inline-block; vertical-align:-2px; margin-right:6px; }
+  .btn { margin-top:16px; height:42px; border-radius:8px; background:var(--red); color:#fff; font-weight:600; font-size:15px; display:flex; align-items:center; justify-content:center; gap:8px; }
+  .btn.off { opacity:.75; }
+  .foot { margin-top:16px; text-align:center; font-size:13px; color:#44516A; }
+  .foot u { color:var(--link); font-weight:600; }
+  .err { margin-top:12px; padding:10px 12px; border:1px solid #F5C2C2; background:#FDECEC; color:#B42318; border-radius:10px; font-size:13px; }
+  .note { margin-top:14px; padding:10px 12px; border:1px solid #CFE0F2; border-left:3px solid var(--accent); background:#F2F7FC; border-radius:8px; font-size:13px; }
+  .stepper { display:flex; justify-content:space-between; position:relative; max-width:320px; margin:16px auto 0; }
+  .stepper::before { content:""; position:absolute; left:14px; right:14px; top:13px; height:2px; background:var(--line); }
+  .st { position:relative; z-index:1; display:flex; flex-direction:column; align-items:center; gap:4px; font-size:11px; font-weight:600; color:#8A94A6; }
+  .st b { width:28px; height:28px; border-radius:50%; background:#fff; border:2px solid var(--line); display:flex; align-items:center; justify-content:center; font-size:12px; }
+  .st.cur { color:var(--accent); } .st.cur b { border-color:var(--accent); color:var(--accent); box-shadow:0 0 0 4px rgba(27,74,122,.12); }
+  .st.done { color:var(--accent); } .st.done b { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .back { width:34px; height:34px; border:1px solid var(--line); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:16px; }
+  .icon { margin:8px auto 0; width:60px; height:60px; border-radius:18px; background:#EAF1F8; display:flex; align-items:center; justify-content:center; color:var(--accent); font-size:28px; font-weight:700; }
+  .codes { display:flex; justify-content:center; gap:9px; margin-top:16px; }
+  .codes span { width:48px; height:54px; border:1.5px solid var(--border); border-radius:10px; background:var(--field); display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:700; }
+  .codes span.f { background:#fff; border-color:#9FB3CB; }
+  .codes span.a { border-color:var(--accent); box-shadow:0 0 0 3px rgba(27,74,122,.14); background:#fff; }
+  .phone .codes { gap:6px; } .phone .codes span { width:44px; height:50px; }
+  .resend { margin-top:12px; text-align:center; font-size:13px; color:var(--muted); }
+  .switch { margin-top:12px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:#F7F9FC; font-size:13px; }
+  .switch small { display:block; color:var(--muted); font-size:12px; }
+  .tick { margin:14px auto 0; width:76px; height:76px; border-radius:50%; background:var(--ok); color:#fff; font-size:40px; display:flex; align-items:center; justify-content:center; }
+  .hint { margin-top:8px; font-size:12.5px; color:var(--muted); }
+  .flow { padding:0 32px 32px; font-size:13px; color:#33415C; }
+  .flow code { background:#fff; padding:1px 5px; border-radius:4px; }
+</style>
+</head>
+<body>
+<header class="doc">
+  <h1>Mock: Sign in and Forgot password (for approval)</h1>
+  <p>The left brand panel / login slides stay as they are. Only the card on the right changes. Names and numbers are examples.</p>
+</header>
+
+<!-- ───────────── SIGN IN ───────────── -->
+<div class="row">
+  <div class="frame">
+    <div class="label">A. Sign in (desktop)<small>Google first, as on Create Account. One field takes the e-mail or the mobile number.</small></div>
+    <div class="desk"><div class="card">
+      <div class="brand"><div class="logo"></div><div><b>ENCRYPTZ</b><span>ONE PLATFORM. EVERY OPPORTUNITY.</span></div></div>
+      <h2>Welcome Back</h2>
+      <p class="sub">Login to your ENCRYPTZ account and continue your journey.</p>
+      <div class="tabs"><span class="on">Login</span><span>Create Account</span></div>
+      <div class="gbtn"><span class="g"></span>Sign in with Google</div>
+      <div class="or">OR</div>
+      <div class="field"><i></i>E-mail or mobile number</div>
+      <div class="field"><i></i>Password<span class="eye"></span></div>
+      <div class="opts"><span><span class="box"></span>Remember me</span><u>Forgot password?</u></div>
+      <div class="btn">Login →</div>
+      <div class="foot">New to ENCRYPTZ? <u>Create an account</u></div>
+    </div></div>
+  </div>
+
+  <div class="frame">
+    <div class="label">B. Sign in refused<small>One message for a wrong e-mail/mobile or a wrong password (it never says which one exists). After 5 tries in 15 minutes: "Too many attempts. Try again in a few minutes."</small></div>
+    <div class="desk"><div class="card">
+      <div class="brand"><div class="logo"></div><div><b>ENCRYPTZ</b><span>ONE PLATFORM. EVERY OPPORTUNITY.</span></div></div>
+      <h2>Welcome Back</h2>
+      <div class="tabs"><span class="on">Login</span><span>Create Account</span></div>
+      <div class="gbtn"><span class="g"></span>Sign in with Google</div>
+      <div class="or">OR</div>
+      <div class="field filled"><i></i>98765 43210</div>
+      <div class="field filled"><i></i>••••••••<span class="eye"></span></div>
+      <div class="err">The e-mail, mobile number or password is not right.</div>
+      <div class="btn">Login →</div>
+    </div></div>
+  </div>
+
+  <div class="frame">
+    <div class="label">C. Sign in (phone, 390px)<small>Slides are hidden on a phone; the card fills the width.</small></div>
+    <div class="phone"><div class="card">
+      <div class="brand"><div class="logo"></div><div><b>ENCRYPTZ</b><span>ONE PLATFORM. EVERY OPPORTUNITY.</span></div></div>
+      <h2>Welcome Back</h2>
+      <div class="tabs"><span class="on">Login</span><span>Create Account</span></div>
+      <div class="gbtn"><span class="g"></span>Sign in with Google</div>
+      <div class="or">OR</div>
+      <div class="field"><i></i>E-mail or mobile number</div>
+      <div class="field"><i></i>Password<span class="eye"></span></div>
+      <div class="opts"><span><span class="box"></span>Remember me</span><u>Forgot password?</u></div>
+      <div class="btn">Login →</div>
+      <div class="foot">New to ENCRYPTZ? <u>Create an account</u></div>
+    </div></div>
+  </div>
+</div>
+
+<!-- ───────────── FORGOT PASSWORD (in the card, replaces the pop-up) ───────────── -->
+<div class="row">
+  <div class="frame">
+    <div class="label">D. Forgot password · step 1 Find account<small>Opens in the same card (no pop-up). E-mail or mobile.</small></div>
+    <div class="desk"><div class="card">
+      <div class="back">←</div>
+      <h2>Reset your password</h2>
+      <div class="stepper"><div class="st cur"><b>1</b>Account</div><div class="st"><b>2</b>Code</div><div class="st"><b>3</b>New password</div></div>
+      <p class="sub">Enter the e-mail or mobile number of your account.</p>
+      <div class="field filled"><i></i>anjali@example.invalid</div>
+      <div class="btn">Send code →</div>
+      <div class="foot"><u>Back to Login</u></div>
+    </div></div>
+  </div>
+
+  <div class="frame">
+    <div class="label">E. Forgot password · step 2 Code<small>"If an account exists, a code was sent" (never says whether it exists). SMS when a mobile was typed (SMS switched on); e-mail otherwise. Six boxes, checked when full; Resend after 30 s (e-mail) / 60 s (SMS).</small></div>
+    <div class="desk"><div class="card">
+      <div class="back">←</div>
+      <div class="stepper"><div class="st done"><b>✓</b>Account</div><div class="st cur"><b>2</b>Code</div><div class="st"><b>3</b>New password</div></div>
+      <div class="icon">@</div>
+      <h2>Enter the code</h2>
+      <p class="sub">If an account exists for <b>anjali@example.invalid</b>, we sent it a 6-digit code.</p>
+      <div class="codes"><span class="f">4</span><span class="f">8</span><span class="f">2</span><span class="a"></span><span></span><span></span></div>
+      <div class="btn off">Continue →</div>
+      <div class="resend">Didn't receive the code? <u style="color:#8A94A6">Resend code (24s)</u></div>
+    </div></div>
+  </div>
+
+  <div class="frame">
+    <div class="label">F. Forgot password · step 3 New password<small>New password twice (at least 6 characters).</small></div>
+    <div class="desk"><div class="card">
+      <div class="back">←</div>
+      <div class="stepper"><div class="st done"><b>✓</b>Account</div><div class="st done"><b>✓</b>Code</div><div class="st cur"><b>3</b>New password</div></div>
+      <h2>Choose a new password</h2>
+      <div class="field filled"><i></i>••••••••<span class="eye"></span></div>
+      <div class="field filled bad"><i></i>•••••••</div>
+      <div class="ferr">The passwords do not match</div>
+      <div class="hint">At least 6 characters.</div>
+      <div class="btn">Reset password →</div>
+    </div></div>
+  </div>
+
+  <div class="frame">
+    <div class="label">G. Forgot password · done<small>Then back to Sign in with the e-mail/mobile filled in.</small></div>
+    <div class="desk"><div class="card">
+      <div class="stepper"><div class="st done"><b>✓</b>Account</div><div class="st done"><b>✓</b>Code</div><div class="st done"><b>✓</b>New password</div></div>
+      <div class="tick">✓</div>
+      <h2>Password changed</h2>
+      <p class="sub">Sign in with your new password.</p>
+      <div class="btn">Back to Login →</div>
+    </div></div>
+  </div>
+
+  <div class="frame">
+    <div class="label">H. Forgot password · code (phone, 390px)<small>SMS case.</small></div>
+    <div class="phone"><div class="card">
+      <div class="back">←</div>
+      <div class="stepper"><div class="st done"><b>✓</b>Account</div><div class="st cur"><b>2</b>Code</div><div class="st"><b>3</b>New password</div></div>
+      <div class="icon">✉</div>
+      <h2>Enter the code</h2>
+      <p class="sub">If an account exists for <b>98765 43210</b>, we sent it a 6-digit code by SMS.</p>
+      <div class="codes"><span class="a"></span><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="btn off">Continue →</div>
+      <div class="resend">Didn't receive the code? <u style="color:#8A94A6">Resend code (52s)</u></div>
+    </div></div>
+  </div>
+</div>
+
+<div class="flow">
+  <b>Animations</b> (as on Create Account): steps slide in, the step bar fills, code boxes pop, a wrong code shakes the boxes, the tick draws itself; none when the device asks for reduced motion.
+</div>
+</body>
+</html>

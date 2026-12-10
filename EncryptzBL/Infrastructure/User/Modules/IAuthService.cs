@@ -14,6 +14,8 @@ namespace EncryptzBL.Infrastructure.User.Modules
         Task<ApiResponse<string>> SendRegistrationEmailOtp(string email, bool customerPortal = false);
         Task<ApiResponse<string>> VerifyRegistrationEmailOtp(string email, string code);
         Task<ApiResponse<RegistrationOptionsDto>> GetRegistrationOptions();
+        /// <summary>Is the e-mail or the mobile number already on an account? (before any code is sent)</summary>
+        Task<ApiResponse<RegistrationCheckResultDto>> CheckRegistration(RegistrationCheckDto dto);
         Task<ApiResponse<string>> SendRegistrationMobileOtp(string mobile, bool customerPortal = false);
         Task<ApiResponse<string>> VerifyRegistrationMobileOtp(string mobile, string code);
         Task<ApiResponse> Register(RegisterDto dto);
@@ -35,6 +37,10 @@ namespace EncryptzBL.Infrastructure.User.Modules
         Task<ApiResponse<string>> SaveMenuAccessBulk(SaveMenuAccessBulkRequest req);
         Task<ApiResponse<ExtendedLoginResponseDto>> SelfRegister(SelfRegisterDto dto);
         Task<ApiResponse<ExtendedLoginResponseDto>> LoginWithCompanies(string email, string password);
+        /// <summary>"Continue with Google": signs in a known Google account, else says what to fill in to create one.</summary>
+        Task<ApiResponse<GoogleSignInResultDto>> GoogleSignIn(string credential);
+        /// <summary>Creates an account from a Google account (mobile required, SMS code when on) and signs it in.</summary>
+        Task<ApiResponse<ExtendedLoginResponseDto>> GoogleRegister(GoogleRegisterDto dto);
         /// <param name="support">A support session (MainDB 55): its claims go into the token, which ends with the access; the user's own session row is left alone.</param>
         Task<ApiResponse<LoginResponseDto>> SelectCompany(int userId, int companyId, EncryptzBL.Common.Platform.SupportSession? support = null);
         Task<ApiResponse<List<CompanyResponseDto>>> GetUserCompanies(int userId);
