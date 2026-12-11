@@ -10,6 +10,23 @@ namespace EncryptzBL.DTO_s
         public List<CataloguePrice> Prices { get; set; } = new();
         public List<CatalogueFeature> Features { get; set; } = new();
         public List<CataloguePlanFeature> PlanFeatures { get; set; } = new();
+        public List<PlanTierRow> Tiers { get; set; } = new();
+        public List<BranchLicensePriceRow> BranchPrices { get; set; } = new();
+    }
+
+    /// <summary>The four plan tiers: 1 Basic, 2 Standard, 3 Professional, 4 Enterprise.</summary>
+    public class PlanTierRow
+    {
+        public int TierId { get; set; }
+        public string TierKey { get; set; } = "";
+        public string TierName { get; set; } = "";
+        public int SortOrder { get; set; }
+    }
+
+    /// <summary>How many companies a give-to-existing action reaches (preview) or reached (grant).</summary>
+    public class GrantCount
+    {
+        public int Companies { get; set; }
     }
 
     /// <summary>A commercial application (dbo.Modules).</summary>
@@ -42,6 +59,10 @@ namespace EncryptzBL.DTO_s
         public bool IsActive { get; set; }
         /// <summary>The row version as text (0x…); sent back on save so two people cannot overwrite each other.</summary>
         public string RowVer { get; set; } = "";
+        /// <summary>1 Basic, 2 Standard, 3 Professional, 4 Enterprise.</summary>
+        public int TierId { get; set; } = 4;
+        /// <summary>A company has used this plan: removing it only switches it off.</summary>
+        public bool InUse { get; set; }
     }
 
     public class CataloguePrice
@@ -87,11 +108,14 @@ namespace EncryptzBL.DTO_s
         public bool IsDefaultTrial { get; set; }
         public int TrialDays { get; set; }
         public int GraceDays { get; set; } = 7;
+        /// <summary>Ignored by the server: users are licensed per company.</summary>
         public int IncludedUsers { get; set; } = 1;
         public bool ShowAds { get; set; }
         public bool IsPublic { get; set; } = true;
         public bool IsActive { get; set; } = true;
         public string? RowVer { get; set; }
+        /// <summary>1 Basic to 4 Enterprise. Null keeps the plan's tier (a new plan is Enterprise).</summary>
+        public int? TierId { get; set; }
         /// <summary>The feature values of the plan; a feature left out is off / 0.</summary>
         public List<CataloguePlanFeatureValue> Features { get; set; } = new();
     }
@@ -127,6 +151,17 @@ namespace EncryptzBL.DTO_s
     public class UserLicensePriceRow
     {
         public int UserLicensePriceId { get; set; }
+        public string BillingCycle { get; set; } = "";
+        public decimal Price { get; set; }
+        public decimal GstPercent { get; set; }
+        public DateTime EffectiveFrom { get; set; }
+        public DateTime? EffectiveTo { get; set; }
+        public bool IsCurrent { get; set; }
+    }
+
+    public class BranchLicensePriceRow
+    {
+        public int BranchLicensePriceId { get; set; }
         public string BillingCycle { get; set; } = "";
         public decimal Price { get; set; }
         public decimal GstPercent { get; set; }

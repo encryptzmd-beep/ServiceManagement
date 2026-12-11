@@ -30,7 +30,7 @@ namespace EncryptzBL.Common.Platform
             if (name.Length is 0 or > 100) return "Give the plan a name (up to 100 characters).";
             if ((r.Description ?? "").Trim().Length > 400) return "The description is up to 400 characters.";
             if (r.TrialDays is < 0 or > 365 || r.GraceDays is < 0 or > 90) return "Trial days are 0 to 365 and grace days 0 to 90.";
-            if (r.IncludedUsers is < 1 or > 100000) return "A plan includes at least 1 user.";
+            if (r.TierId is < 1 or > 4) return "Choose a tier from Basic to Enterprise.";
             if (r.IsDefaultTrial && r.IsFree) return "A Free plan cannot be the default trial.";
             if (r.IsDefaultTrial && r.TrialDays < 1) return "The default trial plan needs at least 1 trial day.";
             if (r.IsDefaultTrial && !r.IsActive) return "An inactive plan cannot be the default trial.";

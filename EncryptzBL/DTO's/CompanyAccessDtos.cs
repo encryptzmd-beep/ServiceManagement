@@ -21,6 +21,8 @@ namespace EncryptzBL.DTO_s
         public int MenuId { get; set; }
         public string MenuName { get; set; } = "";
         public string GroupName { get; set; } = "";
+        /// <summary>False: the screen is outside the company's plan (MainDB 66); its rights cannot be granted.</summary>
+        public bool InPlan { get; set; } = true;
     }
 
     public class CompanyAccessModuleDto
@@ -83,6 +85,8 @@ namespace EncryptzBL.DTO_s
         public List<CompanyRoleDto> Roles { get; set; } = new();
         public List<CompanyAccessUserDto> Users { get; set; } = new();
         public List<CompanyAccessBranchDto> Branches { get; set; } = new();
+        /// <summary>Active branches of the company; null when they could not be read.</summary>
+        public int? UsedBranches { get; set; }
     }
 
     public class SaveCompanyRoleRequest

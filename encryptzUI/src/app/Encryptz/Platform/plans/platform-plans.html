@@ -2,13 +2,14 @@
   <header class="pp-head">
     <div>
       <h1>Plans and prices</h1>
-      <p>The plans of each application, their features and prices, and the price of an extra user. Nothing here changes a company yet.</p>
+      <p>The plans of each application, with their tier, features and prices, and the price of an extra user and of an extra branch.</p>
     </div>
   </header>
 
   <div class="pp-tabs" role="tablist">
     <button type="button" role="tab" [class.on]="tab() === 'plans'" [attr.aria-selected]="tab() === 'plans'" (click)="tab.set('plans')">Plans</button>
     <button type="button" role="tab" [class.on]="tab() === 'licenses'" [attr.aria-selected]="tab() === 'licenses'" (click)="tab.set('licenses')">User license price</button>
+    <button type="button" role="tab" [class.on]="tab() === 'branches'" [attr.aria-selected]="tab() === 'branches'" (click)="tab.set('branches')">Branch license price</button>
   </div>
 
   @if (loading() && !page()) {
@@ -44,6 +45,7 @@
               <span class="pp-code">{{ p.planCode }}</span>
             </div>
             <div class="pp-badges">
+              <span class="pp-badge pp-tier">{{ tierName(p.tierId) }}</span>
               @if (p.isFree) { <span class="pp-badge pp-free">Free</span> }
               @if (p.isDefaultTrial) { <span class="pp-badge pp-trial">Trial {{ p.trialDays }} days</span> }
               @if (p.showAds) { <span class="pp-badge">Ads</span> }
@@ -55,7 +57,6 @@
           @if (p.description) { <p class="pp-desc">{{ p.description }}</p> }
 
           <dl class="pp-facts">
-            <div><dt>Users included</dt><dd>{{ p.includedUsers }}</dd></div>
             <div><dt>Grace days</dt><dd>{{ p.graceDays }}</dd></div>
             @for (f of activeFeatures(); track f.featureKey) {
               <div><dt>{{ f.name }}</dt><dd>{{ featureValueLabel(f, valueOf(p.planId, f.featureKey)) }}</dd></div>
@@ -115,10 +116,30 @@
       }
     </section>
 
+  } @else if (tab() === 'branches') {
+
+    <section class="pp-license">
+      <p class="pp-note">One price for the whole platform. Every company has one branch; each branch more needs a license. One license opens every application the company has.</p>
+      <ul class="pp-prices pp-license-prices">
+        @for (c of cycles; track c.key) {
+          @let now = priceNow(branchPrices(), c.key);
+          @let next = priceNext(branchPrices(), c.key);
+          <li>
+            <span>{{ c.label }}</span>
+            <strong>
+              @if (now) { {{ rupees(now.price) }} <small>per branch + {{ now.gstPercent }}% GST</small> } @else { <em>Not sold</em> }
+            </strong>
+            @if (next) { <span class="pp-next">{{ rupees(next.price) }} from {{ isoDate(next.effectiveFrom) }}</span> }
+            <button class="pp-btn" type="button" (click)="openPrice(-1, c.key)">Change</button>
+          </li>
+        }
+      </ul>
+    </section>
+
   } @else {
 
     <section class="pp-license">
-      <p class="pp-note">One price for the whole platform. A company's plan includes some users; each user more needs a license. One license opens every application the company has.</p>
+      <p class="pp-note">One price for the whole platform. Each user needs a license. One license opens every application the company has.</p>
       <ul class="pp-prices pp-license-prices">
         @for (c of cycles; track c.key) {
           @let now = priceNow(licensePrices(), c.key);
@@ -162,8 +183,11 @@
       </div>
       <div class="pp-row3">
         <div class="pp-field">
-          <label for="pp-users">Users included</label>
-          <input id="pp-users" name="includedUsers" type="number" min="1" [ngModel]="f.includedUsers" (ngModelChange)="patchPlan({ includedUsers: $event })" />
+          <label for="pp-tier">Tier</label>
+          <select id="pp-tier" name="tierId" [ngModel]="f.tierId" (ngModelChange)="patchPlan({ tierId: +$event })">
+            @for (t of tiers(); track t.tierId) { <option [ngValue]="t.tierId">{{ t.tierName }}</option> }
+          </select>
+          <span class="hint">The screens of this tier and below open on this plan.</span>
         </div>
         <div class="pp-field">
           <label for="pp-grace">Grace days</label>
@@ -244,6 +268,32 @@
         </div>
       </footer>
     </form>
+  </aside>
+}
+
+<!-- ── give a raised feature value ───────────────────────────── -->
+@if (giveOffer(); as g) {
+  <div class="pp-backdrop" (click)="closeGive()"></div>
+  <aside class="pp-panel pp-give" role="dialog" aria-modal="true" aria-labelledby="pp-give-title" (keydown.escape)="closeGive()">
+    <header>
+      <h2 id="pp-give-title">Give to existing subscribers · {{ g.planName }}</h2>
+      <button class="pp-icon" type="button" (click)="closeGive()" aria-label="Close"><span class="material-icons" aria-hidden="true">close</span></button>
+    </header>
+    <p class="pp-note">The plan is saved. Companies already on {{ g.planName }} keep the value they were given; give them the new one.</p>
+    <ul class="pp-give-list">
+      @for (i of g.items; track i.key) {
+        <li><strong>{{ i.name }}</strong>
+          <button class="pp-btn" type="button" (click)="giveStart(i.key)" [disabled]="g.busy">Give to existing subscribers…</button></li>
+      }
+    </ul>
+    @if (g.preview; as pv) {
+      <p class="pp-note pp-give-count">{{ pv.companies }} companies on {{ g.planName }} will get {{ pv.name }}.</p>
+      <p class="pp-muted">Giving asks for a code sent to your e-mail.</p>
+      <div><button class="pp-primary" type="button" (click)="giveConfirm()" [disabled]="g.busy">{{ g.busy ? 'Giving…' : 'Give' }}</button></div>
+    }
+    @if (g.message) { <p class="pp-note pp-give-done" role="status">{{ g.message }}</p> }
+    @if (g.error) { <p class="pp-error" role="alert">{{ g.error }}</p> }
+    <footer><div><button class="pp-btn" type="button" (click)="closeGive()">Close</button></div></footer>
   </aside>
 }
 

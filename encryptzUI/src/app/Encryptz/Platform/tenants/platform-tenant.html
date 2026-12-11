@@ -67,6 +67,7 @@
         </header>
         <p class="td-big" [class.td-over]="over()">{{ users() }}</p>
         <p class="td-muted">active of licensed · {{ d.company.purchasedUsers }} extra bought@if (d.company.licensesValidUntil) { until {{ date(d.company.licensesValidUntil) }} }</p>
+        <p class="td-muted td-branches">Branches: {{ d.company.purchasedBranches ?? 0 }} extra bought (1 branch is included)</p>
       </article>
 
       <article class="td-kpi">
@@ -118,7 +119,7 @@
                 <li>
                   <div class="td-sub-main">
                     <strong>{{ s.moduleName }}</strong>
-                    <span>{{ s.planName }} · {{ s.includedUsers }} {{ s.includedUsers === 1 ? 'user' : 'users' }} included
+                    <span>{{ s.planName }}
                       @if (s.billingCycle) { · {{ cycleLabel(s.billingCycle) }} }</span>
                   </div>
                   <span class="td-state" [attr.data-state]="s.state">{{ label(s) }}</span>
@@ -365,7 +366,7 @@
             <label for="td-plan">Plan</label>
             <select id="td-plan" name="planId" [ngModel]="$any(p).planId" (ngModelChange)="onPlanChoice($event)">
               @for (pl of plansOf($any(p).moduleId); track pl.planId) {
-                <option [ngValue]="pl.planId">{{ pl.planName }} ({{ pl.includedUsers }} {{ pl.includedUsers === 1 ? 'user' : 'users' }}{{ pl.isFree ? ', free' : '' }})</option>
+                <option [ngValue]="pl.planId">{{ pl.planName }} · {{ tierLabel(pl.tierId) }}{{ pl.isFree ? ', free' : '' }}</option>
               }
             </select>
           </div>
@@ -424,7 +425,7 @@
       }
       @case ('licenses') {
         <header>
-          <h2 id="td-form-title">Extra users</h2>
+          <h2 id="td-form-title">Extra users and branches</h2>
           <button class="td-icon" type="button" (click)="close()" aria-label="Close"><span class="material-icons" aria-hidden="true">close</span></button>
         </header>
         <form (ngSubmit)="saveLicenses()" novalidate>
@@ -438,7 +439,13 @@
               <input id="td-until" name="validUntil" type="date" [min]="today" [ngModel]="$any(p).validUntil" (ngModelChange)="patch({ validUntil: $event })" />
             </div>
           </div>
-          <p class="td-muted">They count on top of the users the plans include, until the day. 0 removes them.</p>
+          <div class="td-row2">
+            <div class="td-field">
+              <label for="td-branches">Extra branches bought</label>
+              <input id="td-branches" name="purchasedBranches" type="number" min="0" step="1" [ngModel]="$any(p).purchasedBranches" (ngModelChange)="patch({ purchasedBranches: $event })" />
+            </div>
+          </div>
+          <p class="td-muted">They count on top of the one branch every company has, until the day. 0 removes them.</p>
           <div class="td-field">
             <label for="td-lreason">Reason or payment reference <span class="td-opt">(optional)</span></label>
             <input id="td-lreason" name="reason" maxlength="400" [ngModel]="$any(p).reason" (ngModelChange)="patch({ reason: $event })" />

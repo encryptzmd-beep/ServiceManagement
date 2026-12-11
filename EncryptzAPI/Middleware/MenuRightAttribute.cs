@@ -57,13 +57,33 @@ namespace EncryptzAPI.Middleware
             }
 
             var companyId = int.TryParse(user.FindFirst("CompanyId")?.Value, out var id) ? id : 0;
-            var rights = await _rights.GetRights(MainIdentity.UserId(user), companyId,
-                MenuRightRules.ModuleOf(need.MenuPath), user.FindFirst("PlatformAdmin")?.Value == "true");
+            var userId = MainIdentity.UserId(user);
+            var platformAdmin = user.FindFirst("PlatformAdmin")?.Value == "true";
+            var module = MenuRightRules.ModuleOf(need.MenuPath);
+            var rights = await _rights.GetRights(userId, companyId, module, platformAdmin);
 
-            if (rights.FullAccess || Allowed(rights, need.MenuPath, need, context) ||
-                (need.OrMenuPath != null && Allowed(rights, need.OrMenuPath, need, context)))
+            // each path is judged by its own module: usable = in the plan and the right is granted
+            var paths = new List<(string Path, UserMenuRights Rights)> { (need.MenuPath, rights) };
+            if (need.OrMenuPath != null)
+            {
+                var orModule = MenuRightRules.ModuleOf(need.OrMenuPath);
+                var orRights = orModule == module ? rights : await _rights.GetRights(userId, companyId, orModule, platformAdmin);
+                paths.Add((need.OrMenuPath, orRights));
+            }
+
+            var outside = paths.Select(x => x.Rights.OutsidePlan.Contains(MenuRightRules.NormalizePath(x.Path))).ToList();
+            if (paths.Where((x, i) => !outside[i]).Any(x => x.Rights.FullAccess || Allowed(x.Rights, x.Path, need, context)))
             {
                 await next();
+                return;
+            }
+
+            if (outside.All(o => o))
+            {
+                context.Result = new ObjectResult(new { success = false, message = "This screen is not in your plan. Ask your administrator to upgrade." })
+                {
+                    StatusCode = StatusCodes.Status403Forbidden
+                };
                 return;
             }
 

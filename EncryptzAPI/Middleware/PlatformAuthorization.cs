@@ -15,6 +15,8 @@ namespace EncryptzAPI.Middleware
         /// <summary>The refresh token: httpOnly, SameSite=Strict, sent only to the auth endpoints.</summary>
         public const string RefreshCookie = "ez_pf_rt";
         public const string RefreshCookiePath = "/api/sa/auth";
+        /// <summary>A trusted browser (MainDB 65): httpOnly, SameSite=Strict, same path; lets the sign-in skip the e-mailed code.</summary>
+        public const string TrustCookie = "ez_pf_tb";
         /// <summary>Sent with a sensitive call, after the step-up code.</summary>
         public const string StepUpHeader = "X-Platform-StepUp";
         public const string PrincipalItem = "PlatformPrincipal";
@@ -30,7 +32,8 @@ namespace EncryptzAPI.Middleware
         {
             PlatformUserId = http.Principal()?.PlatformUserId ?? 0,
             Ip = http.Connection.RemoteIpAddress?.ToString() ?? "",
-            UserAgent = http.Request.Headers.UserAgent.ToString()
+            UserAgent = http.Request.Headers.UserAgent.ToString(),
+            TrustToken = http.Request.Cookies.TryGetValue(TrustCookie, out var trust) ? trust : null
         };
 
         /// <summary>Clears the cached principal, after the user's admin flag, permissions or password changed.</summary>

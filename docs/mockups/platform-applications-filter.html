@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Platform console, Applications: search and status filter</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI", Arial, sans-serif; background:#F4F6FA; color:#0F1B3D; }
+  header.doc { background:#0f2d4a; color:#fff; padding:14px 28px; }
+  header.doc h1 { margin:0; font-size:18px; }
+  header.doc p { margin:4px 0 0; font-size:13px; opacity:.85; }
+  .page { padding:22px 28px; max-width:1300px; }
+  h2 { margin:0; font-size:24px; font-weight:600; }
+  .help { margin:4px 0 18px; font-size:13px; color:#5A6578; }
+  .wrap { background:#fff; border:1px solid #E2E8F0; border-radius:12px; }
+  .toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 20px; border-bottom:1px solid #E2E8F0; flex-wrap:wrap; }
+  .left, .right { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .title { font-size:16px; font-weight:600; }
+  .count { background:#E8EEF6; color:#1b4a7a; border-radius:10px; padding:2px 9px; font-size:12px; font-weight:600; }
+  .search { display:flex; align-items:center; gap:8px; border:1px solid #1b4a7a; border-radius:9px; padding:7px 12px; width:260px; font-size:13px; background:#fff; }
+  .search span { color:#0F1B3D; }
+  .search i { color:#8A94A6; font-style:normal; }
+  .select { border:1px solid #DCE3EC; border-radius:9px; padding:8px 14px; font-size:13px; color:#3B4A63; background:#fff; min-width:150px; }
+  .new { background:#d42b2b; color:#fff; border:0; border-radius:8px; padding:9px 16px; font-size:14px; font-weight:600; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th { text-align:left; font-size:11px; letter-spacing:.06em; color:#5A6578; padding:12px 18px; border-bottom:1px solid #E2E8F0; font-weight:600; }
+  td { padding:12px 18px; border-bottom:1px solid #EEF1F5; vertical-align:middle; }
+  td small { display:block; color:#5A6578; font-size:13px; }
+  code { background:#F1F4F8; padding:2px 6px; border-radius:4px; font-size:12px; }
+  .rel { background:#E3F4EA; color:#1E7A45; border-radius:10px; padding:2px 9px; font-size:12px; font-weight:600; }
+  .soon { background:#F5A623; color:#3B2600; border-radius:10px; padding:2px 9px; font-size:12px; font-weight:600; }
+  .on { background:#E3F4EA; color:#1E7A45; border-radius:10px; padding:2px 9px; font-size:12px; font-weight:600; }
+  .edit { border:1px solid #DCE3EC; background:#fff; border-radius:6px; padding:5px 10px; font-size:13px; }
+  .num { text-align:right; }
+  .clear { color:#1D4ED8; font-size:13px; }
+  .note { font-size:13px; color:#5A6578; margin:10px 0 26px; }
+  .empty td { text-align:center; color:#5A6578; padding:26px; }
+  .opts { display:inline-block; border:1px solid #DCE3EC; border-radius:8px; background:#fff; font-size:13px; margin-left:8px; vertical-align:top; }
+  .opts div { padding:6px 14px; }
+  .opts .sel { background:#E8EEF6; color:#1b4a7a; font-weight:600; }
+</style>
+</head>
+<body>
+<header class="doc">
+  <h1>Platform console › Applications: search and status filter</h1>
+  <p>Desktop only (the platform console is not a phone page). Filtering is on this page; nothing changes on the server.</p>
+</header>
+
+<div class="page">
+  <h2>Applications</h2>
+  <p class="help">The catalogue of applications companies can use.</p>
+
+  <div class="wrap">
+    <div class="toolbar">
+      <div class="left">
+        <span class="title">Applications</span>
+        <span class="count">3 of 13</span>
+      </div>
+      <div class="right">
+        <div class="search"><b>&#9906;</b><span>sales</span></div>
+        <div class="select">Status: All &#9662;</div>
+        <a class="clear">Clear</a>
+        <button class="new">+ New Application</button>
+      </div>
+    </div>
+    <table>
+      <thead><tr><th>APPLICATION</th><th>KEY</th><th>FAMILY</th><th>TYPE</th><th>STATUS</th><th class="num">COMPANIES</th><th>ACTIVE</th><th></th></tr></thead>
+      <tbody>
+        <tr><td><b>CRM</b><small>Leads, customers and relationship management.</small></td><td><code>CRM</code></td><td>Sales</td><td>Commercial</td><td><span class="rel">Released</span></td><td class="num">3</td><td><span class="on">Active</span></td><td><button class="edit">Edit</button></td></tr>
+        <tr><td><b>Sales</b><small>Quotations, sales orders and billing.</small></td><td><code>SALES</code></td><td>—</td><td>Commercial</td><td><span class="rel">Released</span></td><td class="num">10</td><td><span class="on">Active</span></td><td><button class="edit">Edit</button></td></tr>
+        <tr><td><b>Supply Chain</b><small>Despatch, products and spare parts (sales returns).</small></td><td><code>SUPPLYCHAIN</code></td><td>—</td><td>Commercial</td><td><span class="rel">Released</span></td><td class="num">10</td><td><span class="on">Active</span></td><td><button class="edit">Edit</button></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">Search looks in the name, key, description and family. "3 of 13" shows how many rows match. Clear appears only while a search or filter is set.</p>
+
+  <div style="display:flex; gap:30px; align-items:flex-start;">
+    <div>
+      <b style="font-size:14px;">Status list</b><br>
+      <div class="opts" style="margin:8px 0 0;">
+        <div class="sel">All</div>
+        <div>Active</div>
+        <div>Inactive</div>
+        <div>Coming soon</div>
+      </div>
+    </div>
+    <div style="flex:1;">
+      <b style="font-size:14px;">Nothing matches</b>
+      <div class="wrap" style="margin-top:8px;">
+        <table><tbody><tr class="empty"><td>No application matches the search or filter. <a class="clear">Clear</a></td></tr></tbody></table>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

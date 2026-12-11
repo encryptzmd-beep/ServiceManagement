@@ -22,9 +22,28 @@ export interface PlatformLoginChallenge {
   challenge: string;
   maskedEmail: string;
   validMinutes: number;
+  /** A trusted browser (MainDB 65): already signed in, no code was sent. */
+  session?: PlatformSessionData | null;
 }
 
-interface PlatformSessionData {
+/** What the login page offers (MainDB 64, 65). */
+export interface PlatformLoginOptions {
+  googleClientId: string;
+  /** Days a browser may be trusted after the code; 0 = no "Trust this browser" tick box. */
+  trustBrowserDays: number;
+}
+
+/** A browser the platform user trusted (My account). */
+export interface PlatformTrustedBrowser {
+  id: number;
+  createdAt: string;
+  expiresAt: string;
+  lastUsedAt: string | null;
+  userAgent: string;
+  isThisBrowser: boolean;
+}
+
+export interface PlatformSessionData {
   accessToken: string;
   expiresInSeconds: number;
   me: PlatformMe;
@@ -70,23 +89,44 @@ export class PlatformSessionService {
     return !!me && (me.isAdmin || me.permissions.includes(permission));
   }
 
+  /** On a trusted browser the answer carries the session: signed in without a code. */
   login(email: string, password: string): Observable<ApiResult<PlatformLoginChallenge>> {
-    return this.http.post<ApiResult<PlatformLoginChallenge>>(`${PLATFORM_API}/auth/login`, { email, password });
+    return this.http.post<ApiResult<PlatformLoginChallenge>>(`${PLATFORM_API}/auth/login`, { email, password })
+      .pipe(tap(res => this.storeTrusted(res)));
   }
 
-  /** What the login page offers: googleClientId empty = no Google button (MainDB 64). */
-  loginOptions(): Observable<ApiResult<{ googleClientId: string }>> {
-    return this.http.get<ApiResult<{ googleClientId: string }>>(`${PLATFORM_API}/auth/options`);
+  /** What the login page offers: googleClientId empty = no Google button (MainDB 64); trustBrowserDays 0 = no tick box (65). */
+  loginOptions(): Observable<ApiResult<PlatformLoginOptions>> {
+    return this.http.get<ApiResult<PlatformLoginOptions>>(`${PLATFORM_API}/auth/options`);
   }
 
-  /** Continue with Google in place of the password: the e-mailed code follows, as after a password. */
+  /** Continue with Google in place of the password: the e-mailed code follows (not on a trusted browser). */
   googleLogin(credential: string): Observable<ApiResult<PlatformLoginChallenge>> {
-    return this.http.post<ApiResult<PlatformLoginChallenge>>(`${PLATFORM_API}/auth/google`, { credential });
+    return this.http.post<ApiResult<PlatformLoginChallenge>>(`${PLATFORM_API}/auth/google`, { credential })
+      .pipe(tap(res => this.storeTrusted(res)));
   }
 
-  verify(challenge: string, code: string): Observable<ApiResult<PlatformSessionData>> {
-    return this.http.post<ApiResult<PlatformSessionData>>(`${PLATFORM_API}/auth/verify`, { challenge, code })
+  /** trustBrowser: the next sign-ins on this browser ask no code (when the platform allows it). */
+  verify(challenge: string, code: string, trustBrowser = false): Observable<ApiResult<PlatformSessionData>> {
+    return this.http.post<ApiResult<PlatformSessionData>>(`${PLATFORM_API}/auth/verify`, { challenge, code, trustBrowser })
       .pipe(tap(res => res.success ? this.store(res.data) : null));
+  }
+
+  /** The browsers this platform user trusted. */
+  trustedBrowsers(): Observable<ApiResult<PlatformTrustedBrowser[]>> {
+    return this.http.get<ApiResult<PlatformTrustedBrowser[]>>(`${PLATFORM_API}/auth/trusted-browsers`);
+  }
+
+  forgetTrustedBrowser(id: number): Observable<ApiResult<null>> {
+    return this.http.post<ApiResult<null>>(`${PLATFORM_API}/auth/trusted-browsers/${id}/forget`, {});
+  }
+
+  forgetAllTrustedBrowsers(): Observable<ApiResult<null>> {
+    return this.http.post<ApiResult<null>>(`${PLATFORM_API}/auth/trusted-browsers/forget-all`, {});
+  }
+
+  private storeTrusted(res: ApiResult<PlatformLoginChallenge>): void {
+    if (res?.success && res.data?.session?.accessToken) this.store(res.data.session);
   }
 
   /** Renews the access token from the cookie. True when signed in. One refresh at a time. */

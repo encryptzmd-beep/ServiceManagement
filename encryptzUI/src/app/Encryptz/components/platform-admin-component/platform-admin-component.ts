@@ -1,5 +1,5 @@
 import { AppToastComponent } from '../app-toast-component/app-toast-component';
-import { Component, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, Injector, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Subscription, finalize } from 'rxjs';
 import { FormsModule } from '@angular/forms';
@@ -31,6 +31,10 @@ import { PlatformAdminsPanelComponent } from '../platform-admins-panel-component
 import { LoginAdsPanelComponent } from '../login-ads-panel-component/login-ads-panel-component';
 import { ScrollIntoViewOn } from '../shared/scroll-into-view';
 import { EscapeClose } from '../shared/escape-close';
+import { ApplicationPlansComponent } from '../../Platform/plans/application-plans';
+import { DEFAULT_TIERS, PlatformConsoleApi } from '../../Platform/platform-api';
+import { PlatformStepUpService } from '../../Platform/platform-step-up';
+import { sendWithCode } from '../../Platform/tenants/tenant-helpers';
 
 type Tab = PlatformTab;
 
@@ -64,6 +68,8 @@ const SETTING_GROUPS: { id: string; title: string; help: string; keys: string[] 
     keys: ['RegistrationMobileOtp', 'SmsApiKey', 'SmsTemplateId'] },
   { id: 'google', title: 'Sign in with Google', help: 'Shows "Continue with Google" on Sign in and Create Account, and (when switched on) on the platform console login.',
     keys: ['GoogleClientId', 'GoogleSignUpVerifyLater', 'PlatformGoogleSignIn'] },
+  { id: 'console', title: 'Platform console sign-in', help: 'How often the platform console asks for the e-mailed sign-in code.',
+    keys: ['PlatformTrustBrowserDays'] },
   { id: 'wallet', title: 'Wallet and credits', help: 'Credits for new people and for inviting friends.',
     keys: ['WelcomeCredits', 'ReferralCredits', 'WalletStartedAt'] },
   { id: 'backups', title: 'Backups and subscriptions', help: 'Kept by the system; shown for reference.',
@@ -81,7 +87,7 @@ const SECTION_TABS: Tab[] =['companies', 'applications', 'verification', 'projec
  */
 @Component({
   selector: 'app-platform-admin-component',
-  imports: [TenantPickerComponent, AppToastComponent, CommonModule, FormsModule, VerificationPanelComponent, PlatformAdminsPanelComponent, LoginAdsPanelComponent, ScrollIntoViewOn, EscapeClose],
+  imports: [TenantPickerComponent, AppToastComponent, CommonModule, FormsModule, VerificationPanelComponent, PlatformAdminsPanelComponent, LoginAdsPanelComponent, ScrollIntoViewOn, EscapeClose, ApplicationPlansComponent],
   templateUrl: './platform-admin-component.html',
   styleUrl: './platform-admin-component.scss',
 })
@@ -94,6 +100,10 @@ export class PlatformAdminComponent implements OnInit {
 
   private nav = inject(PlatformNavService);
   private router = inject(Router);
+  /** The console's catalogue API and step-up code: read when first needed (the old place has neither). */
+  private injector = inject(Injector);
+  private get capi(): PlatformConsoleApi { return this.injector.get(PlatformConsoleApi); }
+  private get stepUp(): PlatformStepUpService { return this.injector.get(PlatformStepUpService); }
 
   isPlatformAdmin = computed(() => this.ctx.isPlatformAdmin());
   /** The console's own tenant page (plans, database, suspend, delete, support access…) can be opened. */
@@ -150,9 +160,38 @@ export class PlatformAdminComponent implements OnInit {
   applications = signal<PlatformApplication[]>([]);
   /** Application dialog (null = closed). */
   applicationForm: PlatformApplication | null = null;
+  /** Its plans can be edited here: inside the console, with the plans.manage permission. */
+  canEditPlans(): boolean { return this.console && this.ctx.can('plans.manage'); }
+  /** An existing commercial application with its plans: the wide dialog (details left, plans right). */
+  appWide(f: PlatformApplication): boolean { return this.canEditPlans() && f.appType === 'Commercial' && f.moduleId > 0; }
+  /** Active plans of the application in the dialog (null = not read yet). */
+  appActivePlans = signal<number | null>(null);
+  /** Title of the plan form while it is open inside the dialog ('' = the application itself). */
+  planFormTitle = signal('');
   /** Families already in use, each once: suggested in the dialog so one family has one spelling. */
   families = computed(() => [...new Set(this.applications().map(a => (a.family || '').trim()).filter(f => f))]
     .sort((a, b) => a.localeCompare(b)));
+  /** Applications list: search (name, key, description, family) and status filter, on this page only. */
+  applicationSearch = signal('');
+  /** Default: released only. */
+  applicationStatus = signal<'all' | 'released' | 'active' | 'inactive' | 'soon'>('released');
+  filteredApplications = computed(() => {
+    const term = this.applicationSearch().trim().toLowerCase();
+    const status = this.applicationStatus();
+    return this.applications().filter(a =>
+      (status === 'all'
+        || (status === 'released' && a.isReleased)
+        || (status === 'active' && a.isActive)
+        || (status === 'inactive' && !a.isActive)
+        || (status === 'soon' && !a.isReleased))
+      && (!term || [a.moduleName, a.moduleKey, a.description, a.family]
+        .some(v => (v || '').toLowerCase().includes(term))));
+  });
+  /** A search or a filter other than the default is set (Clear is shown). */
+  applicationFiltered = computed(() => !!this.applicationSearch().trim() || this.applicationStatus() !== 'released');
+  /** Fewer rows shown than there are: the count reads "n of total". */
+  applicationsHidden = computed(() => this.filteredApplications().length < this.applications().length);
+  clearApplicationFilter(): void { this.applicationSearch.set(''); this.applicationStatus.set('released'); }
   private applicationsSub = new Subscription();
   /** Server dialog (null = closed). Dropped on close so a typed password does not stay in memory. */
   serverForm: DbServerForm | null = null;
@@ -220,6 +259,10 @@ export class PlatformAdminComponent implements OnInit {
     PlatformGoogleSignIn: {
       label: 'Platform console: Continue with Google',
       help: 'true = the platform console login shows "Continue with Google" (needs the Google client ID). Google replaces the password only: the 6-digit code e-mailed to the platform user is still asked. Only Google accounts with the e-mail of an active platform user get in.',
+    },
+    PlatformTrustBrowserDays: {
+      label: 'Trust a browser for (days)',
+      help: 'After the e-mailed code, a platform user may tick "Trust this browser": for this many days that browser signs in with the password (or Google) only. Sensitive actions still ask for the code; changing the password forgets every trusted browser. 0 = always ask the code. 1 to 90.',
     },
     GoogleClientId: {
       label: 'Google client ID',
@@ -318,8 +361,10 @@ export class PlatformAdminComponent implements OnInit {
 
   ngOnInit(): void {
     // a section in the address (?section=servers): opened again after a refresh or from a bookmark
-    const wanted = this.router.parseUrl(this.router.url).queryParams['section'] as Tab | undefined;
+    const query = this.router.parseUrl(this.router.url).queryParams;
+    const wanted = query['section'] as Tab | undefined;
     if (wanted && SECTION_TABS.includes(wanted)) this.nav.tab.set(wanted);
+    if (typeof query['app'] === 'string') this.menuApp.set(query['app']);   // the application chosen on Menus
 
     this.api.isUnlocked().subscribe({
       next: res => res.unlocked ? this.open() : this.unlocked.set(false),
@@ -427,7 +472,8 @@ export class PlatformAdminComponent implements OnInit {
   private showSectionInUrl(tab: Tab): void {
     const url = this.router.parseUrl(this.router.url);
     if (url.queryParams['section'] === tab) return;
-    url.queryParams = { ...url.queryParams, section: tab };
+    const { app, ...rest } = url.queryParams;
+    url.queryParams = { ...(tab === 'menus' ? url.queryParams : rest), section: tab };
     this.router.navigateByUrl(url, { replaceUrl: true }).catch(() => {});
   }
 
@@ -598,7 +644,16 @@ export class PlatformAdminComponent implements OnInit {
     if (companyId) { this.access.set([]); this.loadModuleAccess(companyId); }
   }
 
+  private loadTiers(): void {
+    if (!this.console || this.menuTiersLoaded()) return;
+    try {
+      this.capi.catalogue().subscribe({ next: res => { if (res.success && res.data?.tiers?.length) this.menuTiersLoaded.set(res.data.tiers); }, error: () => {} });
+    } catch { /* no console API: the standard tiers */ }
+  }
+
   loadMenus(): void {
+    this.loadTiers();
+    if (!this.applications().length) this.loadApplications();   // the list on the left names the applications
     this.loading.set(true);
     this.api.getMenus().subscribe({
       next: res => {
@@ -1079,6 +1134,7 @@ export class PlatformAdminComponent implements OnInit {
 
   newApplication(): void {
     this.formError.set('');
+    this.appActivePlans.set(null); this.planFormTitle.set('');
     this.saveToken++;
     this.applicationForm = {
       moduleId: 0, moduleKey: '', moduleName: '', description: '', icon: '', family: '',
@@ -1088,6 +1144,7 @@ export class PlatformAdminComponent implements OnInit {
 
   editApplication(app: PlatformApplication): void {
     this.formError.set('');
+    this.appActivePlans.set(null); this.planFormTitle.set('');
     this.saveToken++;
     this.applicationForm = { ...app };
   }
@@ -1099,7 +1156,21 @@ export class PlatformAdminComponent implements OnInit {
     const route = (form.routePath || '').trim();
     if (route && !/^\/(?!\/)[A-Za-z0-9\-_\/]*$/.test(route)) return 'The route must start with / and hold letters, digits, - _ and / only';
     if (form.appType === 'Personal' && form.isReleased && !route) return 'A personal application needs a route before it is released';
+    if (this.releaseWithoutPlan(form)) return 'A commercial application needs at least one active plan before it is released.';
     return '';
+  }
+
+  /**
+   * A commercial application is released only with an active plan (the server applies it only when the
+   * release changes, so an application that is already released can still be edited). A new application
+   * has no plan yet; an existing one is checked once its plans are read.
+   */
+  private releaseWithoutPlan(form: PlatformApplication): boolean {
+    if (form.appType !== 'Commercial' || !form.isReleased || !this.canEditPlans()) return false;
+    const before = this.applications().find(a => a.moduleId === form.moduleId);
+    const releasing = !before || !before.isReleased || before.appType !== 'Commercial';
+    if (!releasing) return false;
+    return !before ? true : this.appActivePlans() === 0;
   }
 
   saveApplication(): void {
@@ -1239,14 +1310,146 @@ export class PlatformAdminComponent implements OnInit {
     this.saveToken++;
     this.menuForm = {
       menuId: 0, menuName: '', menuPath: '', icon: '', parentMenuId: null,
-      sortOrder: this.menus().length + 1, isActive: true, module: 'Services',
+      sortOrder: this.menus().length + 1, isActive: true, module: 'Services', tierId: 1,
+      appModuleId: this.menuChoice().app?.moduleId ?? null,
     };
+    this.menuGive.set(null);
   }
 
   editMenu(menu: PlatformMenu): void {
     this.formError.set('');
     this.saveToken++;
     this.menuForm = { ...menu, parentMenuId: menu.parentMenuId ?? null };
+    this.menuGive.set(null);
+  }
+
+  // ── menus by application (left list) ──────────────────────────────────────
+
+  /** The chosen row: '' = not chosen (the first commercial application), 'all', 'general' or an application key. */
+  menuApp = signal('');
+  private activeApps = (type: string) => this.applications().filter(a => a.isActive && a.appType === type)
+    .sort((a, b) => a.sortOrder - b.sortOrder || a.moduleName.localeCompare(b.moduleName));
+  /** Search box above the application list: name, key or family. */
+  menuAppSearch = signal('');
+  private appMatches(a: PlatformApplication): boolean {
+    const t = this.menuAppSearch().trim().toLowerCase();
+    return !t || [a.moduleName, a.moduleKey, a.family ?? ''].some(x => x.toLowerCase().includes(t));
+  }
+  private allCommercialApps = computed(() => this.activeApps('Commercial'));
+  private allPersonalApps = computed(() => this.activeApps('Personal'));
+  /** The rows the search leaves (a heading with none is hidden). */
+  menuCommercialApps = computed(() => this.allCommercialApps().filter(a => this.appMatches(a)));
+  menuPersonalApps = computed(() => this.allPersonalApps().filter(a => this.appMatches(a)));
+  /** The row in force: the address or the click, else the first commercial application. */
+  menuChoice = computed<{ kind: 'all' | 'general' | 'app'; app: PlatformApplication | null }>(() => {
+    const key = this.menuApp();
+    if (key === 'all') return { kind: 'all', app: null };
+    if (key === 'general') return { kind: 'general', app: null };
+    const all = [...this.allCommercialApps(), ...this.allPersonalApps()];
+    const hit = all.find(a => a.moduleKey.toLowerCase() === key.toLowerCase());
+    if (hit) return { kind: 'app', app: hit };
+    const first = this.allCommercialApps()[0];
+    return first ? { kind: 'app', app: first } : { kind: 'all', app: null };
+  });
+
+  /** The menus of one row, in tree order: a menu of the application, and a parent that has such sub-menus (with only those). */
+  private menusOf(kind: 'all' | 'general' | 'app', appId: number | null): PlatformMenu[] {
+    const menus = this.menus();
+    if (kind === 'all') return menus;
+    const byId = new Map(menus.map(m => [m.menuId, m]));
+    const kids = new Map<number, PlatformMenu[]>();
+    for (const m of menus) if (m.parentMenuId) kids.set(m.parentMenuId, [...(kids.get(m.parentMenuId) ?? []), m]);
+    const eff = (m: PlatformMenu): number | null => m.appModuleId ?? (m.parentMenuId ? byId.get(m.parentMenuId)?.appModuleId ?? null : null);
+    const match = (x: number | null) => kind === 'general' ? x === null : x === appId;
+    return menus.filter(m => {
+      if (m.parentMenuId) return match(eff(m));
+      const children = kids.get(m.menuId) ?? [];
+      if (kind === 'general') return m.appModuleId == null && (children.length === 0 || children.some(c => match(eff(c))));
+      return match(m.appModuleId ?? null) || children.some(c => match(eff(c)));
+    });
+  }
+  /** The menus of the chosen row before the filters. */
+  private scopeMenus = computed(() => { const c = this.menuChoice(); return this.menusOf(c.kind, c.app?.moduleId ?? null); });
+
+  // filter bar of the menu card (not kept in the address; kept when the application changes)
+  menuText = signal('');
+  menuTierFilter = signal('');
+  menuStatus = signal<'active' | 'all' | 'hidden'>('active');
+  menuFiltered = computed(() => !!this.menuText().trim() || !!this.menuTierFilter() || this.menuStatus() !== 'active');
+  clearMenuFilter(): void { this.menuText.set(''); this.menuTierFilter.set(''); this.menuStatus.set('active'); }
+
+  shownMenus = computed(() => {
+    const list = this.scopeMenus();
+    const text = this.menuText().trim().toLowerCase();
+    const tier = this.menuTierFilter();
+    const status = this.menuStatus();
+    const textOk = (m: PlatformMenu) => !text || m.menuName.toLowerCase().includes(text) || (m.menuPath ?? '').toLowerCase().includes(text);
+    const flagsOk = (m: PlatformMenu) => (!tier || String(m.effectiveTier ?? m.tierId ?? 1) === tier)
+      && (status === 'all' || (status === 'active') === m.isActive);
+    const kids = new Map<number, PlatformMenu[]>();
+    for (const m of list) if (m.parentMenuId) kids.set(m.parentMenuId, [...(kids.get(m.parentMenuId) ?? []), m]);
+    const parentOf = new Map(list.map(m => [m.menuId, m]));
+    return list.filter(m => {
+      if (m.parentMenuId) {
+        const parent = parentOf.get(m.parentMenuId);
+        return flagsOk(m) && (textOk(m) || (!!parent && textOk(parent)));
+      }
+      const children = kids.get(m.menuId) ?? [];
+      return (textOk(m) && flagsOk(m)) || children.some(c => textOk(c) && flagsOk(c));
+    });
+  });
+  menuTotal = computed(() => this.scopeMenus().length);
+  menuCount(kind: 'all' | 'general' | 'app', app?: PlatformApplication): number { return this.menusOf(kind, app?.moduleId ?? null).length; }
+  menuChoiceName(): string { const c = this.menuChoice(); return c.kind === 'all' ? 'All menus' : c.kind === 'general' ? 'General' : c.app!.moduleName; }
+
+  chooseMenuApp(key: string): void {
+    this.menuApp.set(key);
+    const url = this.router.parseUrl(this.router.url);
+    url.queryParams = { ...url.queryParams, section: 'menus', app: key };
+    this.router.navigateByUrl(url, { replaceUrl: true }).catch(() => {});
+  }
+
+  // ── menu tiers and Give ───────────────────────────────────────────────────
+
+  /** The catalogue's tiers once read (Plans part of an application), else the four standard ones. */
+  menuTiersLoaded = signal<typeof DEFAULT_TIERS | null>(null);
+  get menuTiers(): typeof DEFAULT_TIERS { return this.menuTiersLoaded() ?? DEFAULT_TIERS; }
+  tierName(tierId: number | null | undefined): string { return this.menuTiers.find(t => t.tierId === tierId)?.tierName ?? ''; }
+  /** The menu's own tier, and the tier it takes from a parent when that is higher. */
+  menuTierText(m: PlatformMenu): string {
+    const own = this.tierName(m.tierId);
+    const eff = this.tierName(m.effectiveTier);
+    return eff && eff !== own ? `${own || '—'} (${eff} from its parent)` : own;
+  }
+  /** Give to existing subscribers: the count first, the code only when it is confirmed. */
+  menuGive = signal<{ companies: number; tierName: string; menuId: number; done: string; error: string; busy: boolean } | null>(null);
+  /** Give needs the saved tier: false when the form's tier differs from the loaded one. */
+  menuTierSaved(): boolean {
+    const f = this.menuForm;
+    return !!f && f.menuId > 0 && f.tierId === this.menus().find(m => m.menuId === f.menuId)?.tierId;
+  }
+
+  giveMenuStart(): Promise<void> {
+    const f = this.menuForm;
+    if (!f || !f.menuId) return Promise.resolve();
+    return new Promise(resolve => this.capi.menuGrantPreview(f.menuId).subscribe({
+      next: res => {
+        if (res.success) this.menuGive.set({ companies: res.data?.companies ?? 0, tierName: this.tierName(f.tierId), menuId: f.menuId, done: '', error: '', busy: false });
+        else this.formError.set(res.message || 'Could not count the companies.');
+        resolve();
+      },
+      error: err => { this.formError.set(this.message(err, 'Could not count the companies')); resolve(); },
+    }));
+  }
+
+  async giveMenuConfirm(): Promise<void> {
+    const g = this.menuGive();
+    if (!g || g.busy) return;
+    await sendWithCode(this.stepUp, () => this.capi.grantMenu(g.menuId), {
+      ok: res => this.menuGive.set({ ...g, busy: false, error: '', done: `Given to ${res.data?.companies ?? 0} companies.` }),
+      fail: message => this.menuGive.set({ ...g, busy: false, error: message }),
+      busy: b => this.menuGive.update(x => x && { ...x, busy: b }),
+    });
   }
 
   saveMenu(): void {
@@ -1275,6 +1478,8 @@ export class PlatformAdminComponent implements OnInit {
     this.closeModules();
     this.closeAdministrators();
     this.companyForm = this.locationForm = this.menuForm = null;
+    this.menuGive.set(null);
+    this.appActivePlans.set(null); this.planFormTitle.set('');
     this.serverForm = null;
     this.applicationForm = null;
     this.formError.set('');

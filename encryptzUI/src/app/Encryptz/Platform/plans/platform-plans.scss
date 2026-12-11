@@ -325,3 +325,9 @@
 @media (max-width: 420px) {
   .pp-row2, .pp-row3 { grid-template-columns: 1fr; }
 }
+
+/* tier badge on a plan card, and the Give panel after a feature value is raised */
+.pp-tier { background: c.$tint; color: c.$navy; border-color: #cddcec; font-weight: 600; }
+.pp-give-list { list-style: none; margin: 8px 0; padding: 0; }
+.pp-give-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid c.$line; }
+.pp-give-count, .pp-give-done { margin-top: 10px; }

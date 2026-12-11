@@ -138,6 +138,36 @@ export class PlatformConsoleApi {
     return this.http.post<ApiResult<number>>(`${PLATFORM_API}/catalogue/license-prices/set`, price);
   }
 
+  /** Delete a plan nobody has used ("deleted") or switch it off ("deactivated"). Asks for the step-up code. */
+  removePlan(planId: number): Observable<ApiResult<'deleted' | 'deactivated'>> {
+    return this.http.post<ApiResult<'deleted' | 'deactivated'>>(`${PLATFORM_API}/catalogue/plans/${planId}/remove`, {});
+  }
+
+  /** How many companies a menu would be given to (plans of its tier or above). */
+  menuGrantPreview(menuId: number): Observable<ApiResult<GrantCount>> {
+    return this.http.get<ApiResult<GrantCount>>(`${PLATFORM_API}/catalogue/menus/${menuId}/grant-preview`);
+  }
+
+  grantMenu(menuId: number): Observable<ApiResult<GrantCount>> {
+    return this.http.post<ApiResult<GrantCount>>(`${PLATFORM_API}/catalogue/menus/${menuId}/grant`, {});
+  }
+
+  featureGrantPreview(planId: number, featureKey: string): Observable<ApiResult<GrantCount>> {
+    return this.http.get<ApiResult<GrantCount>>(`${PLATFORM_API}/catalogue/features/${planId}/${encodeURIComponent(featureKey)}/grant-preview`);
+  }
+
+  grantFeature(planId: number, featureKey: string): Observable<ApiResult<GrantCount>> {
+    return this.http.post<ApiResult<GrantCount>>(`${PLATFORM_API}/catalogue/features/${planId}/${encodeURIComponent(featureKey)}/grant`, {});
+  }
+
+  branchLicensePrices(): Observable<ApiResult<BranchPriceRow[]>> {
+    return this.http.get<ApiResult<BranchPriceRow[]>>(`${PLATFORM_API}/catalogue/branch-license-prices`);
+  }
+
+  setBranchLicensePrice(price: SetPrice): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/catalogue/branch-license-prices/set`, price);
+  }
+
   partners(search: string, includeInactive: boolean): Observable<ApiResult<SalesPartner[]>> {
     let params = new HttpParams().set('includeInactive', String(includeInactive));
     if (search.trim()) params = params.set('search', search.trim());
@@ -654,8 +684,31 @@ export interface CatalogueProduct {
 
 export interface CataloguePlan {
   planId: number; moduleId: number; planCode: string; planName: string; sortOrder: number; description: string;
-  isFree: boolean; isDefaultTrial: boolean; trialDays: number; graceDays: number; includedUsers: number;
+  isFree: boolean; isDefaultTrial: boolean; trialDays: number; graceDays: number; includedUsers?: number;
   showAds: boolean; isPublic: boolean; isActive: boolean; rowVer: string;
+  /** 1 Basic to 4 Enterprise: the screens and features the plan opens. */
+  tierId: number;
+  /** A company has had the plan: Remove switches it off instead of deleting it. */
+  inUse?: boolean;
+}
+
+/** The four tiers a plan and a menu can have. */
+export interface CatalogueTier { tierId: number; tierKey: string; tierName: string; sortOrder: number; }
+
+export const DEFAULT_TIERS: CatalogueTier[] = [
+  { tierId: 1, tierKey: 'BASIC', tierName: 'Basic', sortOrder: 1 },
+  { tierId: 2, tierKey: 'STANDARD', tierName: 'Standard', sortOrder: 2 },
+  { tierId: 3, tierKey: 'PROFESSIONAL', tierName: 'Professional', sortOrder: 3 },
+  { tierId: 4, tierKey: 'ENTERPRISE', tierName: 'Enterprise', sortOrder: 4 },
+];
+
+/** The answer of a give-to-existing-subscribers preview or run. */
+export interface GrantCount { companies: number; }
+
+/** The price of an extra branch (one row per cycle and start date). */
+export interface BranchPriceRow {
+  branchLicensePriceId?: number; billingCycle: BillingCycle; price: number; gstPercent: number;
+  effectiveFrom: string; effectiveTo: string | null; isCurrent: boolean;
 }
 
 /** A plan price or a user license price, with its dates (history included). */
@@ -676,12 +729,14 @@ export interface CataloguePage {
   prices: PriceRow[];
   features: CatalogueFeature[];
   planFeatures: { planId: number; featureKey: string; value: number }[];
+  tiers?: CatalogueTier[];
+  branchPrices?: BranchPriceRow[];
 }
 
 export interface SavePlan {
   planId: number; moduleId: number; planCode: string; planName: string; sortOrder: number; description: string;
-  isFree: boolean; isDefaultTrial: boolean; trialDays: number; graceDays: number; includedUsers: number;
-  showAds: boolean; isPublic: boolean; isActive: boolean; rowVer: string | null;
+  isFree: boolean; isDefaultTrial: boolean; trialDays: number; graceDays: number; includedUsers?: number;
+  showAds: boolean; isPublic: boolean; isActive: boolean; rowVer: string | null; tierId: number;
   features: { featureKey: string; value: number }[];
 }
 
@@ -728,7 +783,7 @@ export interface TenantSummary {
   companyId: number; companyName: string; companyCode: string; tenantKey: string; city: string; phoneNumber: string;
   isActive: boolean; provisionStatus: string; provisionError: string; status: string; billingState: BillingState;
   entitlementVersion: number; createdAt: string; partnerId: number; partnerName: string; partnerCode: string;
-  usedUsers: number; licensedUsers: number | null; purchasedUsers: number; licensesValidUntil: string | null;
+  usedUsers: number; licensedUsers: number | null; purchasedUsers: number; purchasedBranches?: number; licensesValidUntil: string | null;
   licenseRowVer: string; enforced: boolean;
 }
 
@@ -768,7 +823,7 @@ export interface SetSubscription {
   endsOn: string | null; reason: string; rowVer: string | null;
 }
 
-export interface SetLicenses { purchasedUsers: number; validUntil: string | null; reason: string; rowVer: string | null; }
+export interface SetLicenses { purchasedUsers: number; purchasedBranches: number | null; validUntil: string | null; reason: string; rowVer: string | null; }
 
 export interface CreateTenantProduct {
   moduleId: number; planId: number; mode: SubscriptionMode; billingCycle: BillingCycle | null; endsOn: string | null;

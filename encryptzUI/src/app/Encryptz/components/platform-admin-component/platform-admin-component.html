@@ -411,9 +411,25 @@
       <div class="fx-table-toolbar">
         <div class="fx-toolbar-left">
           <span class="fx-table-title">Applications</span>
-          <span class="fx-table-count">{{ applications().length }}</span>
+          <span class="fx-table-count">{{ applicationsHidden() ? filteredApplications().length + ' of ' + applications().length : applications().length }}</span>
         </div>
         <div class="fx-toolbar-right">
+          <div class="fx-search-box">
+            <span class="material-icons" aria-hidden="true" style="font-size:18px">search</span>
+            <input type="search" class="fx-search-input pa-app-search" placeholder="Name, key, family…" aria-label="Search applications"
+              [ngModel]="applicationSearch()" (ngModelChange)="applicationSearch.set($event)">
+          </div>
+          <select class="fx-filter-select pa-app-status" aria-label="Filter by status"
+            [ngModel]="applicationStatus()" (ngModelChange)="applicationStatus.set($event)">
+            <option value="released">Released</option>
+            <option value="all">Status: All</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+            <option value="soon">Coming soon</option>
+          </select>
+          @if (applicationFiltered()) {
+            <button type="button" class="fx-action-btn pa-app-clear" (click)="clearApplicationFilter()">Clear</button>
+          }
           <button class="fx-btn-new" (click)="newApplication()">+ New Application</button>
         </div>
       </div>
@@ -426,7 +442,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (a of applications(); track a.moduleId) {
+          @for (a of filteredApplications(); track a.moduleId) {
             <tr class="pa-app-row">
               <td>
                 <strong>{{ a.moduleName }}</strong>
@@ -446,7 +462,14 @@
               </td>
             </tr>
           } @empty {
-            <tr class="fx-empty-row"><td colspan="8">No applications</td></tr>
+            <tr class="fx-empty-row"><td colspan="8">
+              @if (applications().length) {
+                No application matches the search or filter.
+                @if (applicationFiltered()) {
+                  <button type="button" class="fx-action-btn pa-app-clear" (click)="clearApplicationFilter()">Clear</button>
+                }
+              } @else { No applications }
+            </td></tr>
           }
         </tbody>
       </table>
@@ -461,39 +484,86 @@
 
   <!-- ═══════════ MENUS ═══════════ -->
   @if (tab() === 'menus' && isPlatformAdmin()) {
+    <div class="pa-menus-split">
+    <div class="pa-apps">
+      <h4>Applications</h4>
+      <input type="search" class="pa-app-find" placeholder="Search applications…" aria-label="Search applications"
+             [ngModel]="menuAppSearch()" (ngModelChange)="menuAppSearch.set($event)" />
+      <button type="button" class="pa-app-item" [class.on]="menuChoice().kind === 'all'" (click)="chooseMenuApp('all')">
+        <span>All menus</span><span class="n">{{ menus().length }}</span>
+      </button>
+      @if (menuCommercialApps().length) { <div class="pa-app-sep">Commercial</div> }
+      @for (a of menuCommercialApps(); track a.moduleId) {
+        <button type="button" class="pa-app-item" [class.on]="menuChoice().app?.moduleId === a.moduleId" (click)="chooseMenuApp(a.moduleKey)">
+          <span>{{ a.moduleName }}@if (a.family) { <small>{{ a.family }} family</small> }</span><span class="n">{{ menuCount('app', a) }}</span>
+        </button>
+      }
+      @if (menuPersonalApps().length) { <div class="pa-app-sep">Personal</div> }
+      @for (a of menuPersonalApps(); track a.moduleId) {
+        <button type="button" class="pa-app-item" [class.on]="menuChoice().app?.moduleId === a.moduleId" (click)="chooseMenuApp(a.moduleKey)">
+          <span>{{ a.moduleName }}@if (a.family) { <small>{{ a.family }} family</small> }</span><span class="n">{{ menuCount('app', a) }}</span>
+        </button>
+      }
+      <div class="pa-app-sep">Other</div>
+      <button type="button" class="pa-app-item" [class.on]="menuChoice().kind === 'general'" (click)="chooseMenuApp('general')">
+        <span>General<small>No application</small></span><span class="n">{{ menuCount('general') }}</span>
+      </button>
+    </div>
     <div class="fx-table-wrap">
       <div class="fx-table-toolbar">
         <div class="fx-toolbar-left">
-          <span class="fx-table-title">Menu tree</span>
-          <span class="fx-table-count">{{ menus().length }}</span>
+          <span class="fx-table-title">{{ menuChoiceName() }}</span>
+          <span class="fx-table-count">{{ shownMenus().length < menuTotal() ? shownMenus().length + ' of ' + menuTotal() : shownMenus().length }} menus</span>
         </div>
         <div class="fx-toolbar-right">
           <button class="fx-btn-new" (click)="newMenu()">+ New Menu</button>
         </div>
       </div>
 
+      <div class="pa-menu-filter">
+        <input type="search" class="pa-menu-find" placeholder="Search menu name or path…" aria-label="Search menus"
+               [ngModel]="menuText()" (ngModelChange)="menuText.set($event)" />
+        <select class="pa-menu-sel" aria-label="Tier" [ngModel]="menuTierFilter()" (ngModelChange)="menuTierFilter.set($event)">
+          <option value="">All tiers</option>
+          @for (t of menuTiers; track t.tierId) { <option [value]="'' + t.tierId">{{ t.tierName }}</option> }
+        </select>
+        <select class="pa-menu-sel" aria-label="Status" [ngModel]="menuStatus()" (ngModelChange)="menuStatus.set($event)">
+          <option value="all">All</option>
+          <option value="active">Active</option>
+          <option value="hidden">Hidden</option>
+        </select>
+        <span class="pa-grow"></span>
+        @if (menuFiltered()) { <button type="button" class="pa-menu-clear" (click)="clearMenuFilter()">Clear</button> }
+      </div>
+
       <table class="fx-table">
         <thead>
-          <tr><th>Menu</th><th>Path</th><th>Icon</th><th>Module</th><th class="fx-num">Order</th><th class="fx-num">Roles</th><th>Status</th><th></th></tr>
+          <tr><th>Menu</th><th>Path</th><th>Icon</th>@if (menuChoice().kind === 'all') { <th>Module</th> }<th>Tier</th><th class="fx-num">Order</th><th class="fx-num">Roles</th><th>Status</th><th></th></tr>
         </thead>
         <tbody>
-          @for (m of menus(); track m.menuId) {
+          @for (m of shownMenus(); track m.menuId) {
             <tr>
               <td [class.pa-child]="m.parentMenuId"><strong>{{ m.menuName }}</strong></td>
               <td><code>{{ m.menuPath || '—' }}</code></td>
               <td>{{ m.icon || '—' }}</td>
-              <td>{{ m.module || '—' }}</td>
+              @if (menuChoice().kind === 'all') { <td>{{ m.module || '—' }}</td> }
+              <td><span class="pa-menu-tier">{{ menuTierText(m) || '—' }}</span></td>
               <td class="fx-num">{{ m.sortOrder }}</td>
               <td class="fx-num">{{ m.roleCount }}</td>
               <td><span class="pa-status" [class.off]="!m.isActive">{{ m.isActive ? 'Active' : 'Hidden' }}</span></td>
               <td class="pa-actions"><button class="fx-action-btn" (click)="editMenu(m)">Edit</button></td>
             </tr>
           } @empty {
-            <tr class="fx-empty-row"><td colspan="8">{{ loading() ? 'Loading…' : 'No menus yet' }}</td></tr>
+            <tr class="fx-empty-row"><td colspan="9">
+              @if (loading()) { Loading… }
+              @else if (menuFiltered()) { No menu matches the search or filter. <button type="button" class="pa-menu-clear" (click)="clearMenuFilter()">Clear</button> }
+              @else { No menus here yet }
+            </td></tr>
           }
         </tbody>
       </table>
       <div class="pa-hint">Which role sees a menu is set in Settings → Access Management. A new menu is given to Admin.</div>
+    </div>
     </div>
   }
 </div>
@@ -599,12 +669,17 @@
 <!-- ═══════════ APPLICATION DIALOG ═══════════ -->
 @if (applicationForm; as f) {
   <div class="modal-overlay" (escapeClose)="closeForms()">
-    <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-content" [class.pa-wide]="appWide(f)" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h2>{{ f.moduleId ? 'Edit Application' : 'New Application' }}</h2>
+        <h2>
+          {{ planFormTitle() || (f.moduleId ? 'Edit Application' : 'New Application') }}
+          @if (appWide(f) && !planFormTitle()) { <small class="pa-sub">{{ f.moduleName }} · {{ f.appType }}</small> }
+        </h2>
         <button class="modal-close" (click)="closeForms()">✕</button>
       </div>
-      <div class="modal-body">
+      <div class="modal-body" [class.pa-cols]="appWide(f)" [class.pa-editing]="!!planFormTitle()">
+        <div class="pa-left-col" [hidden]="!!planFormTitle()">
+        @if (appWide(f)) { <div class="pa-sec">Application</div> }
         <div class="form-grid">
           <div class="form-group">
             <label>Name *</label>
@@ -637,32 +712,43 @@
             <label>Sort order</label>
             <input class="form-input" name="applicationSort" type="number" [(ngModel)]="f.sortOrder" />
           </div>
-          <div class="form-group">
+          <div class="form-group full-width">
             <label>Route</label>
             <input class="form-input" name="applicationRoute" [(ngModel)]="f.routePath" maxlength="200" placeholder="/apps/jobs" />
             <small>Where a personal application opens. Needed before it is released.</small>
           </div>
-          <div class="form-group">
+          <div class="form-group full-width">
             <label>Description</label>
             <input class="form-input" name="applicationDescription" [(ngModel)]="f.description" maxlength="400" />
           </div>
         </div>
 
-        <label class="pa-check">
-          <input type="checkbox" name="applicationReleased" [(ngModel)]="f.isReleased" />
-          Released (clear it to show "Coming soon")
-        </label>
-        <label class="pa-check">
-          <input type="checkbox" name="applicationActive" [(ngModel)]="f.isActive" />
-          Active (clear it to hide the application from everyone)
-        </label>
+        <div class="pa-switches">
+          <label class="pa-check">
+            <input type="checkbox" name="applicationReleased" [(ngModel)]="f.isReleased" />
+            <span>Released<small>Clear it to show "Coming soon".</small></span>
+          </label>
+          <label class="pa-check">
+            <input type="checkbox" name="applicationActive" [(ngModel)]="f.isActive" />
+            <span>Active<small>Clear it to hide the application from everyone.</small></span>
+          </label>
+        </div>
+        @if (formError() && !planFormTitle()) { <div class="pa-error" [scrollIntoViewOn]="formError()">{{ formError() }}</div> }
+        </div>
 
-        @if (formError()) { <div class="pa-error" [scrollIntoViewOn]="formError()">{{ formError() }}</div> }
+        @if (canEditPlans() && f.appType === 'Commercial') {
+          <div class="pa-right-col">
+            <app-application-plans [moduleId]="f.moduleId" [moduleName]="f.moduleName"
+                                   (activePlans)="appActivePlans.set($event)" (formTitle)="planFormTitle.set($event)" />
+          </div>
+        }
       </div>
-      <div class="modal-footer">
-        <button class="btn-secondary" (click)="closeForms()">Cancel</button>
-        <button class="fx-btn-navy" (click)="saveApplication()" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
-      </div>
+      @if (!planFormTitle()) {
+        <div class="modal-footer">
+          <button class="btn-secondary" (click)="closeForms()">Cancel</button>
+          <button class="fx-btn-navy" (click)="saveApplication()" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+        </div>
+      }
     </div>
   </div>
 }
@@ -846,11 +932,33 @@
             <label>Module</label>
             <input class="form-input" [(ngModel)]="f.module" placeholder="Services" />
           </div>
+          <div class="form-group">
+            <label>Tier</label>
+            <select class="form-input" name="menuTier" [(ngModel)]="f.tierId">
+              @for (t of menuTiers; track t.tierId) { <option [ngValue]="t.tierId">{{ t.tierName }}</option> }
+            </select>
+            <small>The lowest plan tier that opens this screen. A child screen takes the higher tier of its parents.@if (!f.appModuleId && f.menuId) { This menu is outside an application, so no plan limits it. }</small>
+          </div>
           <div class="form-group full-width">
             <label class="pa-check"><input type="checkbox" [(ngModel)]="f.isActive" /> Active (shown in the sidebar)</label>
           </div>
         </div>
         <div class="form-note">The path must be a page that exists in the application. A group heading has no path.</div>
+        @if (console && f.menuId) {
+          <div class="pa-give">
+            <button class="btn-secondary pa-give-start" type="button" (click)="giveMenuStart()" [disabled]="!menuTierSaved() || (menuGive()?.busy ?? false)"
+                    [title]="menuTierSaved() ? '' : 'Save the tier first'">Give to existing subscribers…</button>
+            @if (menuGive(); as g) {
+              <p class="pa-give-count">{{ g.companies }} companies on plans of tier {{ g.tierName }} or above will get it</p>
+              @if (!g.done) {
+                <p class="pa-hint">Giving asks for a code sent to your e-mail.</p>
+                <button class="fx-btn-navy pa-give-confirm" type="button" (click)="giveMenuConfirm()" [disabled]="g.busy">{{ g.busy ? 'Giving…' : 'Give' }}</button>
+              }
+              @if (g.done) { <p class="pa-give-done">{{ g.done }}</p> }
+              @if (g.error) { <div class="pa-error">{{ g.error }}</div> }
+            }
+          </div>
+        }
         @if (formError()) { <div class="pa-error" [scrollIntoViewOn]="formError()">{{ formError() }}</div> }
       </div>
       <div class="modal-footer">

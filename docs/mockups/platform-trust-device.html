@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Platform console sign-in, trust this device</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI", Arial, sans-serif; background:#EEF2F7; color:#0F1B3D; }
+  header.doc { background:#0f2d4a; color:#fff; padding:14px 28px; }
+  header.doc h1 { margin:0; font-size:18px; }
+  header.doc p { margin:4px 0 0; font-size:13px; opacity:.85; }
+  .row { display:flex; gap:26px; padding:20px 28px; align-items:flex-start; flex-wrap:wrap; }
+  .label { font-size:13px; font-weight:700; color:#0f2d4a; margin-bottom:6px; width:380px; }
+  .label small { display:block; font-weight:400; color:#5A6578; }
+  .card { width:380px; background:#fff; border-radius:14px; box-shadow:0 10px 30px rgba(15,40,90,.10); padding:24px 26px; }
+  .brand { text-align:center; font-weight:700; font-size:20px; color:#0f2d4a; }
+  .brand small { display:block; font-size:10px; letter-spacing:.2em; color:#d42b2b; font-weight:600; }
+  h2 { text-align:center; margin:16px 0 6px; font-size:21px; }
+  .sub { text-align:center; font-size:13px; color:#5A6578; margin:0 0 16px; }
+  label.f { font-size:13px; font-weight:600; display:block; margin-bottom:6px; }
+  .input { border:1px solid #DCE3EC; background:#F7F9FC; border-radius:8px; height:44px; padding:11px 12px; font-size:15px; letter-spacing:.3em; }
+  .check { display:flex; gap:9px; align-items:flex-start; margin:14px 0 4px; font-size:13px; }
+  .box { width:17px; height:17px; border-radius:4px; background:#1b4a7a; color:#fff; font-size:12px; text-align:center; line-height:17px; flex-shrink:0; margin-top:1px; }
+  .check small { display:block; color:#5A6578; font-size:12px; margin-top:2px; }
+  .btn { background:#d42b2b; color:#fff; text-align:center; border-radius:8px; padding:11px; font-weight:600; margin-top:14px; }
+  .links { display:flex; justify-content:space-between; margin-top:14px; font-size:13px; color:#1D4ED8; }
+  .field { border:1px solid #DCE3EC; background:#F7F9FC; border-radius:8px; height:42px; padding:11px 12px; font-size:14px; color:#5A6578; margin-bottom:12px; }
+  .pill { display:inline-block; background:#E3F4EA; color:#1E7A45; border-radius:10px; padding:3px 10px; font-size:12px; font-weight:600; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  td { padding:10px 8px; border-top:1px solid #EEF1F5; vertical-align:top; }
+  td small { display:block; color:#5A6578; }
+  .val { border:1px solid #DCE3EC; border-radius:6px; padding:6px 10px; width:70px; text-align:right; }
+  .wide { width:560px; }
+  .lnk { color:#1D4ED8; font-size:13px; }
+</style>
+</head>
+<body>
+<header class="doc">
+  <h1>Platform console: trust this device (no code at every sign-in)</h1>
+  <p>Desktop pages. Sensitive actions (delete or suspend a tenant, databases, backups, billing, settings) still ask for the e-mailed code.</p>
+</header>
+
+<div class="row">
+  <div>
+    <div class="label">1. Enter the code (first sign-in on this browser)<small>New tick box, on by default when the setting is on.</small></div>
+    <div class="card">
+      <div class="brand">ENCRYPTZ<small>PLATFORM CONSOLE</small></div>
+      <h2>Enter the code</h2>
+      <p class="sub">We sent a 6-digit code to <b>le****9@gmail.com</b>. It is valid for a few minutes.</p>
+      <label class="f">Code</label>
+      <div class="input">482 913</div>
+      <div class="check"><div class="box">&#10003;</div><div>Trust this browser for 30 days<small>Next time only the password (or Google) is asked here. Don't tick on a shared computer.</small></div></div>
+      <div class="btn">Sign in</div>
+      <div class="links"><span>Back</span><span>Send a new code</span></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="label">2. Next sign-in on the same browser<small>Password (or Continue with Google) and straight in: no code page.</small></div>
+    <div class="card">
+      <div class="brand">ENCRYPTZ<small>PLATFORM CONSOLE</small></div>
+      <h2>Sign in</h2>
+      <p class="sub">For Encryptz platform staff.</p>
+      <label class="f">E-mail</label><div class="field">leo….@gmail.com</div>
+      <label class="f">Password</label><div class="field">••••••••</div>
+      <div class="btn">Continue</div>
+      <p class="sub" style="margin:12px 0 0;"><span class="pill">Trusted browser</span> no code needed</p>
+    </div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="wide">
+    <div class="label" style="width:auto;">3. Platform console › Settings › Platform console sign-in<small>Off (0) until set. Changing it does not sign anybody out.</small></div>
+    <div class="card" style="width:auto;">
+      <table>
+        <tr><td><b>Trust a browser for (days)</b><small>After the e-mailed code, a browser can be trusted for this many days. 0 = always ask the code (today's behaviour). 1–90.</small></td><td><div class="val">30</div></td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="wide">
+    <div class="label" style="width:auto;">4. My account (platform console, top right)<small>See and forget trusted browsers. Changing the password forgets all of them.</small></div>
+    <div class="card" style="width:auto;">
+      <table>
+        <tr><td><b>Chrome on Windows</b><small>Trusted 11 Dec 2026 · until 10 Jan 2027 · this browser</small></td><td class="lnk">Forget</td></tr>
+        <tr><td><b>Edge on Windows</b><small>Trusted 2 Dec 2026 · until 1 Jan 2027</small></td><td class="lnk">Forget</td></tr>
+        <tr><td colspan="2" class="lnk">Forget all trusted browsers</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+</body>
+</html>

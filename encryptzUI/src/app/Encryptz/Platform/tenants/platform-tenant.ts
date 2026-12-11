@@ -10,7 +10,7 @@ import { MODE_LABEL, extendProblem } from '../billing/billing-helpers';
 import { PlatformSessionService } from '../platform-session';
 import { PlatformStepUpService } from '../platform-step-up';
 import { ToastService } from '../../Services/toast-service';
-import { indiaToday, isoDate } from '../plans/catalogue-helpers';
+import { indiaToday, isoDate, tierLabel } from '../plans/catalogue-helpers';
 import { addDays, backupSize, cycleEnd, daysLeft, deleteProblem, deleteStepLabel, endsOn, licensesProblem, sendWithCode, stateLabel, subscriptionProblem, usersLabel } from './tenant-helpers';
 import { TenantUsageComponent } from '../health/tenant-usage';
 import { TenantBackupsComponent } from './tenant-backups';
@@ -65,6 +65,7 @@ export class PlatformTenantComponent implements OnInit {
 
   readonly today = indiaToday();
   readonly cycles = BILLING_CYCLES;
+  readonly tierLabel = tierLabel;
   /** Route parameter :id */
   readonly companyId = signal(0);
   /** Being deleted or deleted: history only, nothing of it is changed (the API refuses it too). */
@@ -237,12 +238,12 @@ export class PlatformTenantComponent implements OnInit {
   openLicenses(): void {
     const c = this.detail()!.company;
     this.formError.set('');
-    this.panel.set({ kind: 'licenses', purchasedUsers: c.purchasedUsers, validUntil: isoDate(c.licensesValidUntil) || null, reason: '', rowVer: c.licenseRowVer || null });
+    this.panel.set({ kind: 'licenses', purchasedUsers: c.purchasedUsers, purchasedBranches: c.purchasedBranches ?? 0, validUntil: isoDate(c.licensesValidUntil) || null, reason: '', rowVer: c.licenseRowVer || null });
   }
 
   saveLicenses(): void {
     const p = this.panel() as Extract<Panel, { kind: 'licenses' }>;
-    const body: SetLicenses = { purchasedUsers: Number(p.purchasedUsers), validUntil: p.validUntil || null, reason: p.reason.trim(), rowVer: p.rowVer };
+    const body: SetLicenses = { purchasedUsers: Number(p.purchasedUsers), purchasedBranches: Number(p.purchasedBranches) || 0, validUntil: p.validUntil || null, reason: p.reason.trim(), rowVer: p.rowVer };
     const problem = licensesProblem(body, this.today);
     if (problem) { this.formError.set(problem); return; }
     this.send(() => this.api.setLicenses(this.companyId(), body));

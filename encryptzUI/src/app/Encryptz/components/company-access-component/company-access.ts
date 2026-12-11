@@ -7,7 +7,8 @@ import { ApiResponse } from '../../Models/ApiModels';
 export type PermissionKey = 'canView' | 'canCreate' | 'canEdit' | 'canDelete';
 export type Permissions = Record<PermissionKey, boolean>;
 
-export interface AccessMenu { menuId: number; menuName: string; groupName: string; }
+/** inPlan false: the screen is outside the company's plan (MainDB 66); absent on an older API = in plan. */
+export interface AccessMenu { menuId: number; menuName: string; groupName: string; inPlan?: boolean; }
 export interface AccessModule { moduleKey: string; moduleName: string; icon: string; menus: AccessMenu[]; }
 export interface RoleMenu extends Permissions { menuId: number; }
 export interface CompanyRole {
@@ -35,6 +36,8 @@ export interface AccessUser {
 }
 export interface AccessBranch { locationId: number; locationName: string; }
 export interface AccessOverview {
+  /** Active branches of the company; null when not read. */
+  usedBranches?: number | null;
   actorUserId: number;
   canGrant: boolean;
   branchNote: string;
@@ -95,6 +98,30 @@ export function withPermission(current: Permissions | undefined, key: Permission
 
 export function hasAnyPermission(p: Permissions | undefined): boolean {
   return !!p && (p.canView || p.canCreate || p.canEdit || p.canDelete);
+}
+
+export const NOT_IN_PLAN_NOTE = 'Not in your plan';
+
+export const menuInPlan = (m: Pick<AccessMenu, 'inPlan'>): boolean => m.inPlan !== false;
+
+/** The menus a role may be given rights in: the ones in the company's plan. */
+export const grantableMenus = <T extends Pick<AccessMenu, 'inPlan'>>(menus: T[]): T[] => menus.filter(menuInPlan);
+
+type PermMap = Record<number, Permissions>;
+
+/** One permission for every menu of the list; menus outside the plan keep what is stored (they are not touched). */
+export function setMenusPermission(perms: PermMap, menus: AccessMenu[], key: PermissionKey, on: boolean): PermMap {
+  const next = { ...perms };
+  grantableMenus(menus).forEach(m => next[m.menuId] = withPermission(next[m.menuId], key, on));
+  return next;
+}
+
+/** Full access (or none) for every menu in the plan; menus outside the plan keep what is stored. */
+export function grantAllMenus(perms: PermMap, menus: AccessMenu[], on: boolean): PermMap {
+  const next = { ...perms };
+  grantableMenus(menus).forEach(m => next[m.menuId] = on
+    ? { canView: true, canCreate: true, canEdit: true, canDelete: true } : noPermissions());
+  return next;
 }
 
 @Injectable({ providedIn: 'root' })

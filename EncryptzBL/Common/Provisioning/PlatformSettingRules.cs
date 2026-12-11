@@ -53,6 +53,13 @@ namespace EncryptzBL.Common.Provisioning
         public const string GoogleSignUpVerifyLater = "GoogleSignUpVerifyLater";
         /// <summary>true = "Continue with Google" on the platform console login (MainDB 64; off by default).</summary>
         public const string PlatformGoogleSignIn = "PlatformGoogleSignIn";
+        /// <summary>Days a browser stays trusted after the sign-in code (MainDB 65); 0 = always ask the code (default), at most 90.</summary>
+        public const string PlatformTrustBrowserDays = "PlatformTrustBrowserDays";
+        public const int MaxTrustBrowserDays = 90;
+
+        /// <summary>The stored days as a number: 0 (off) for anything missing or out of range.</summary>
+        public static int TrustBrowserDays(string? stored)
+            => int.TryParse((stored ?? "").Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var d) && d <= MaxTrustBrowserDays ? d : 0;
 
         /// <summary>What the settings list shows instead of a stored secret.</summary>
         public const string SecretMask = "********";
@@ -80,6 +87,12 @@ namespace EncryptzBL.Common.Provisioning
                     return int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n <= 100
                         ? (n.ToString(CultureInfo.InvariantCulture), null)
                         : (null, "Enter a number from 0 to 100");
+
+                case PlatformTrustBrowserDays:
+                    if (text.Length == 0) return ("0", null);
+                    return int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var days) && days <= MaxTrustBrowserDays
+                        ? (days.ToString(CultureInfo.InvariantCulture), null)
+                        : (null, $"Enter a number of days from 0 to {MaxTrustBrowserDays} (0 = always ask the code)");
 
                 case WelcomeCredits:
                 case ReferralCredits:

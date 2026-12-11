@@ -12,6 +12,8 @@ namespace EncryptzBL.DTO_s
     public class PlatformLoginOptions
     {
         public string GoogleClientId { get; set; } = "";
+        /// <summary>Days a browser may be trusted after the code (MainDB 65); 0 = no "Trust this browser" tick box.</summary>
+        public int TrustBrowserDays { get; set; }
     }
 
     /// <summary>"Continue with Google" on the console login: the Google ID token.</summary>
@@ -26,12 +28,31 @@ namespace EncryptzBL.DTO_s
         public string Challenge { get; set; } = "";
         public string MaskedEmail { get; set; } = "";
         public int ValidMinutes { get; set; }
+        /// <summary>A trusted browser (MainDB 65): signed in without a code; Challenge is empty and no code was sent.</summary>
+        public PlatformSession? Session { get; set; }
+        /// <summary>Internal: the issued session (with the refresh token) for the controller's cookie; never sent.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public PlatformIssuedSession? Issued { get; set; }
     }
 
     public class PlatformVerifyRequest
     {
         public string Challenge { get; set; } = "";
         public string Code { get; set; } = "";
+        /// <summary>"Trust this browser": the next sign-ins on it ask no code (only while PlatformTrustBrowserDays is 1–90).</summary>
+        public bool TrustBrowser { get; set; }
+    }
+
+    /// <summary>A browser the platform user trusted (My account).</summary>
+    public class PlatformTrustedBrowser
+    {
+        public long Id { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public DateTime ExpiresAt { get; set; }
+        public DateTime? LastUsedAt { get; set; }
+        public string UserAgent { get; set; } = "";
+        /// <summary>The browser asking.</summary>
+        public bool IsThisBrowser { get; set; }
     }
 
     /// <summary>What the console keeps in memory. The refresh token travels in an httpOnly cookie only.</summary>
@@ -48,6 +69,9 @@ namespace EncryptzBL.DTO_s
         public PlatformSession Session { get; set; } = new();
         public string RefreshToken { get; set; } = "";
         public DateTime RefreshExpiresUtc { get; set; }
+        /// <summary>Set when the browser was just trusted: the token for the trusted-browser cookie.</summary>
+        public string? TrustToken { get; set; }
+        public DateTime TrustExpiresUtc { get; set; }
     }
 
     public class PlatformMe
@@ -166,5 +190,7 @@ namespace EncryptzBL.DTO_s
         public int PlatformUserId { get; set; }
         public string Ip { get; set; } = "";
         public string UserAgent { get; set; } = "";
+        /// <summary>The trusted-browser cookie, when the browser sent one (MainDB 65).</summary>
+        public string? TrustToken { get; set; }
     }
 }

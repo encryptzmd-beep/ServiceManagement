@@ -58,14 +58,15 @@ namespace EncryptzTests
             Assert.Contains("if (row == null || !Convert.ToBoolean(row[\"IsActive\"]))", body);
             Assert.Contains("lockedSeconds > 0", body);
             // the same second step as after the password: a code to the platform user's own e-mail, no session yet
-            Assert.Contains("return await SendLoginCode(userId, row[\"Email\"].ToString()!", body);
+            // (a browser the user trusted signs in without it, MainDB 65)
+            Assert.Contains("return await TrustedSignIn(userId, caller) ?? await SendLoginCode(", body);
             Assert.DoesNotContain("sp_PlatformSession_Create", body);
             Assert.DoesNotContain("Issue(", body);
         }
 
         [Fact]
         public void The_password_login_sends_the_same_code()
-            => Assert.Contains("return await SendLoginCode(userId, row[\"Email\"].ToString()!, row[\"FullName\"].ToString()!, caller);\n        }\n\n        public async Task<PlatformLoginOptions> LoginOptions()", Service());
+            => Assert.Contains("return await TrustedSignIn(userId, caller)\n                ?? await SendLoginCode(userId, row[\"Email\"].ToString()!, row[\"FullName\"].ToString()!, caller);\n        }\n\n        public async Task<PlatformLoginOptions> LoginOptions()", Service());
 
         [Theory]
         [InlineData("", "false")]

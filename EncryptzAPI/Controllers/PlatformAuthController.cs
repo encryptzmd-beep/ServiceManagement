@@ -26,7 +26,7 @@ namespace EncryptzAPI.Controllers
         [EnableRateLimiting(RateLimitPolicies.PlatformAuth)]
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] PlatformLoginRequest req)
-            => Ok(await _auth.Login(req, HttpContext.Caller()));
+            => Ok(HandLogin(await _auth.Login(req, HttpContext.Caller())));
 
         /// <summary>What the login page offers: the Google client id, empty = no Google button.</summary>
         [AllowAnonymous]
@@ -39,7 +39,7 @@ namespace EncryptzAPI.Controllers
         [EnableRateLimiting(RateLimitPolicies.PlatformAuth)]
         [HttpPost("google")]
         public async Task<IActionResult> Google([FromBody] PlatformGoogleRequest req)
-            => Ok(await _auth.GoogleLogin(req, HttpContext.Caller()));
+            => Ok(HandLogin(await _auth.GoogleLogin(req, HttpContext.Caller())));
 
         [AllowAnonymous]
         [EnableRateLimiting(RateLimitPolicies.PlatformAuth)]
@@ -107,14 +107,56 @@ namespace EncryptzAPI.Controllers
         public async Task<IActionResult> VerifyStepUp([FromBody] PlatformStepUpRequest req)
             => Ok(await _auth.VerifyStepUp(req, HttpContext.Caller()));
 
-        /// <summary>Puts the refresh token in the cookie and hands out only what the console keeps.</summary>
+        /// <summary>The browsers the signed-in platform user trusted (MainDB 65).</summary>
+        [HttpGet("trusted-browsers")]
+        public async Task<IActionResult> TrustedBrowsers()
+            => Ok(await _auth.TrustedBrowsers(HttpContext.Caller()));
+
+        /// <summary>Forgets one trusted browser; this browser's cookie goes too when it is the one.</summary>
+        [HttpPost("trusted-browsers/{id:long}/forget")]
+        public async Task<IActionResult> ForgetTrustedBrowser(long id)
+        {
+            var caller = HttpContext.Caller();
+            var mine = (await _auth.TrustedBrowsers(caller)).Data?.Any(b => b.Id == id && b.IsThisBrowser) == true;
+            var result = await _auth.ForgetTrustedBrowser(id, caller);
+            if (result.Success && mine)
+                Response.Cookies.Delete(PlatformAuthDefaults.TrustCookie, CookieOptions(null));
+            return Ok(result);
+        }
+
+        /// <summary>Forgets every trusted browser of the signed-in platform user.</summary>
+        [HttpPost("trusted-browsers/forget-all")]
+        public async Task<IActionResult> ForgetAllTrustedBrowsers()
+        {
+            var result = await _auth.ForgetTrustedBrowser(null, HttpContext.Caller());
+            if (result.Success)
+                Response.Cookies.Delete(PlatformAuthDefaults.TrustCookie, CookieOptions(null));
+            return Ok(result);
+        }
+
+        /// <summary>Puts the refresh token (and a new trusted-browser token) in cookies and hands out only what the console keeps.</summary>
         private ApiResponse<PlatformSession> Hand(ApiResponse<PlatformIssuedSession> result)
         {
             if (!result.Success || result.Data == null)
                 return ApiResponse<PlatformSession>.Fail(result.Message);
 
             Response.Cookies.Append(PlatformAuthDefaults.RefreshCookie, result.Data.RefreshToken, CookieOptions(result.Data.RefreshExpiresUtc));
+            if (!string.IsNullOrEmpty(result.Data.TrustToken))
+                Response.Cookies.Append(PlatformAuthDefaults.TrustCookie, result.Data.TrustToken, CookieOptions(result.Data.TrustExpiresUtc));
             return ApiResponse<PlatformSession>.Ok(result.Data.Session, result.Message);
+        }
+
+        /// <summary>A sign-in on a trusted browser comes back signed in: its refresh token goes to the cookie, the session to the console.</summary>
+        private ApiResponse<PlatformLoginChallenge> HandLogin(ApiResponse<PlatformLoginChallenge> result)
+        {
+            var issued = result.Data?.Issued;
+            if (!result.Success || issued == null)
+                return result;
+
+            Response.Cookies.Append(PlatformAuthDefaults.RefreshCookie, issued.RefreshToken, CookieOptions(issued.RefreshExpiresUtc));
+            result.Data!.Session = issued.Session;
+            result.Data.Issued = null;
+            return result;
         }
 
         private void ClearCookie()

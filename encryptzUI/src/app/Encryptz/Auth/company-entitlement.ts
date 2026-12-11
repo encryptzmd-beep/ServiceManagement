@@ -25,6 +25,10 @@ export interface CompanyEntitlement {
   billingState: string;
   enforced: boolean;
   licensedUsers: number | null;
+  /** Branches the company is licensed for (MainDB 66); null = no limit. */
+  licensedBranches?: number | null;
+  /** The plan tier ('Basic' to 'Enterprise'); null when none. */
+  tierName?: string | null;
   usedUsers: number;
   showAds: boolean;
   purchasedUsers: number;
@@ -146,4 +150,15 @@ export function overUserLimit(e: Pick<CompanyEntitlement, 'enforced' | 'usedUser
 export function todayIso(now = new Date()): string {
   const p = (n: number) => String(n).padStart(2, '0');
   return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
+}
+
+/** The plan tier of the company ("Standard"); empty when it has none. */
+export function tierText(e: Pick<CompanyEntitlement, 'tierName'>): string {
+  return e.tierName ?? '';
+}
+
+/** "Users 3 of 5", "Branches 2 of no limit"; "Branches 4 licensed" when the used number is not known. */
+export function usedOfText(used: number | null | undefined, licensed: number | null | undefined, label: string): string {
+  if (used === null || used === undefined) return licensed === null || licensed === undefined ? `${label} no limit` : `${label} ${licensed} licensed`;
+  return `${label} ${used} of ${licensed ?? 'no limit'}`;
 }

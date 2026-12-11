@@ -157,7 +157,8 @@ namespace EncryptzBL.Infrastructure.Platform
             {
                 SqlParameterHelper.Input("@CompanyId", req.CompanyId),
                 SqlParameterHelper.Input("@PurchasedUsers", req.PurchasedUsers),
-                SqlParameterHelper.Input("@ValidUntil", req.PurchasedUsers > 0 || req.ValidUntil != null ? req.ValidUntil?.Date : null),
+                SqlParameterHelper.Input("@PurchasedBranches", req.PurchasedBranches),
+                SqlParameterHelper.Input("@ValidUntil", req.PurchasedUsers > 0 || req.PurchasedBranches > 0 || req.ValidUntil != null ? req.ValidUntil?.Date : null),
                 SqlParameterHelper.Input("@Reason", req.Reason?.Trim()),
                 SqlParameterHelper.Input("@RowVer", string.IsNullOrEmpty(req.RowVer) ? null : req.RowVer),
                 SqlParameterHelper.Input("@SavedBy", caller.PlatformUserId),

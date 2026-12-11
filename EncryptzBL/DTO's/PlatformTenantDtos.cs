@@ -67,6 +67,7 @@ namespace EncryptzBL.DTO_s
         public int UsedUsers { get; set; }
         public int? LicensedUsers { get; set; }
         public int PurchasedUsers { get; set; }
+        public int PurchasedBranches { get; set; }
         public DateTime? LicensesValidUntil { get; set; }
         public string LicenseRowVer { get; set; } = "";
         /// <summary>PlatformSettings.SubscriptionEnforcement is on.</summary>
@@ -172,6 +173,8 @@ namespace EncryptzBL.DTO_s
     {
         public int CompanyId { get; set; }
         public int PurchasedUsers { get; set; }
+        /// <summary>Extra branches bought; null leaves the number unchanged.</summary>
+        public int? PurchasedBranches { get; set; }
         public DateTime? ValidUntil { get; set; }
         public string? Reason { get; set; }
         public string? RowVer { get; set; }
@@ -313,6 +316,10 @@ namespace EncryptzBL.DTO_s
         public string BillingState { get; set; } = "";
         public bool Enforced { get; set; }
         public int? LicensedUsers { get; set; }
+        /// <summary>Branches the company is licensed for (MainDB 66); null = no limit.</summary>
+        public int? LicensedBranches { get; set; }
+        /// <summary>Highest plan tier of the company's subscriptions; empty when none.</summary>
+        public string? TierName { get; set; }
         public int UsedUsers { get; set; }
         public bool ShowAds { get; set; }
         public int PurchasedUsers { get; set; }

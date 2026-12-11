@@ -18,6 +18,13 @@ namespace EncryptzBL.Infrastructure.Platform
         Task<ApiResponse<int>> SaveFeature(SaveFeatureRequest req, PlatformCaller caller);
         Task<ApiResponse<List<UserLicensePriceRow>>> LicensePrices();
         Task<ApiResponse<int>> SetLicensePrice(SetPriceRequest req, PlatformCaller caller);
+        Task<ApiResponse<string>> RemovePlan(int planId, PlatformCaller caller);
+        Task<ApiResponse<GrantCount>> MenuGrantPreview(int menuId);
+        Task<ApiResponse<GrantCount>> MenuGrant(int menuId, PlatformCaller caller);
+        Task<ApiResponse<GrantCount>> FeatureGrantPreview(int planId, string featureKey);
+        Task<ApiResponse<GrantCount>> FeatureGrant(int planId, string featureKey, PlatformCaller caller);
+        Task<ApiResponse<List<BranchLicensePriceRow>>> BranchLicensePrices();
+        Task<ApiResponse<int>> SetBranchLicensePrice(SetPriceRequest req, PlatformCaller caller);
         Task<ApiResponse<List<SalesPartnerDto>>> Partners(string? search, bool includeInactive);
         Task<ApiResponse<int>> SavePartner(SaveSalesPartnerRequest req, PlatformCaller caller);
     }
@@ -38,7 +45,9 @@ namespace EncryptzBL.Infrastructure.Platform
                 Plans = T(1).ToList<CataloguePlan>(),
                 Prices = T(2).ToList<CataloguePrice>(),
                 Features = T(3).ToList<CatalogueFeature>(),
-                PlanFeatures = T(4).ToList<CataloguePlanFeature>()
+                PlanFeatures = T(4).ToList<CataloguePlanFeature>(),
+                Tiers = T(5).ToList<PlanTierRow>(),
+                BranchPrices = T(6).ToList<BranchLicensePriceRow>()
             });
         }
 
@@ -65,6 +74,7 @@ namespace EncryptzBL.Infrastructure.Platform
                 SqlParameterHelper.Input("@IsPublic", req.IsPublic),
                 SqlParameterHelper.Input("@IsActive", req.IsActive),
                 SqlParameterHelper.Input("@RowVer", req.PlanId > 0 ? req.RowVer : null),
+                SqlParameterHelper.Input("@TierId", req.TierId ?? (object)DBNull.Value),
                 SqlParameterHelper.Input("@FeaturesJson", JsonSerializer.Serialize(features, Camel)),
                 SqlParameterHelper.Input("@SavedBy", caller.PlatformUserId),
                 SqlParameterHelper.Input("@Ip", caller.Ip)
@@ -128,6 +138,97 @@ namespace EncryptzBL.Infrastructure.Platform
                 SqlParameterHelper.Input("@Ip", caller.Ip)
             });
             return Result(dt, null);
+        }
+
+        public async Task<ApiResponse<List<BranchLicensePriceRow>>> BranchLicensePrices()
+            => ApiResponse<List<BranchLicensePriceRow>>.Ok(await GetListAsync<BranchLicensePriceRow>("sp_BranchLicensePrice_List"));
+
+        public async Task<ApiResponse<int>> SetBranchLicensePrice(SetPriceRequest req, PlatformCaller caller)
+        {
+            if (CatalogueRules.PriceProblem(req, TimeHelper.IndianNow, needsPlan: false) is { } problem)
+                return ApiResponse<int>.Fail(problem);
+
+            var dt = await GetDataTableAsync("sp_BranchLicensePrice_Set", new[]
+            {
+                SqlParameterHelper.Input("@BillingCycle", req.BillingCycle),
+                SqlParameterHelper.Input("@Price", req.Price),
+                SqlParameterHelper.Input("@GstPercent", req.GstPercent),
+                SqlParameterHelper.Input("@EffectiveFrom", req.EffectiveFrom.Date),
+                SqlParameterHelper.Input("@SavedBy", caller.PlatformUserId),
+                SqlParameterHelper.Input("@Ip", caller.Ip)
+            });
+            return Result(dt, null);
+        }
+
+        /// <summary>"deleted" when no company ever used the plan, "deactivated" when it was only switched off.</summary>
+        public async Task<ApiResponse<string>> RemovePlan(int planId, PlatformCaller caller)
+        {
+            if (planId <= 0) return ApiResponse<string>.Fail("Choose the plan.");
+            var dt = await GetDataTableAsync("sp_Plan_Remove", new[]
+            {
+                SqlParameterHelper.Input("@PlanId", planId),
+                SqlParameterHelper.Input("@SavedBy", caller.PlatformUserId),
+                SqlParameterHelper.Input("@Ip", caller.Ip)
+            });
+            if (dt.Rows.Count == 0) return ApiResponse<string>.Fail("Could not remove the plan.");
+            var row = dt.Rows[0];
+            var message = row["Message"]?.ToString() ?? "";
+            if (Convert.ToInt32(row["Success"]) != 1)
+                return ApiResponse<string>.Fail(message.Length > 0 ? message : "Could not remove the plan.");
+            return ApiResponse<string>.Ok(row["Result"]?.ToString() ?? "deleted", message);
+        }
+
+        public async Task<ApiResponse<GrantCount>> MenuGrantPreview(int menuId)
+        {
+            if (menuId <= 0) return ApiResponse<GrantCount>.Fail("Choose the screen.");
+            var dt = await GetDataTableAsync("sp_Menu_GrantPreview", new[] { SqlParameterHelper.Input("@MenuId", menuId) });
+            return ApiResponse<GrantCount>.Ok(new GrantCount { Companies = dt.Rows.Count == 0 ? 0 : Convert.ToInt32(dt.Rows[0]["Companies"]) });
+        }
+
+        public async Task<ApiResponse<GrantCount>> MenuGrant(int menuId, PlatformCaller caller)
+        {
+            if (menuId <= 0) return ApiResponse<GrantCount>.Fail("Choose the screen.");
+            var dt = await GetDataTableAsync("sp_Menu_Grant", new[]
+            {
+                SqlParameterHelper.Input("@MenuId", menuId),
+                SqlParameterHelper.Input("@SavedBy", caller.PlatformUserId),
+                SqlParameterHelper.Input("@Ip", caller.Ip)
+            });
+            return Granted(dt);
+        }
+
+        public async Task<ApiResponse<GrantCount>> FeatureGrantPreview(int planId, string featureKey)
+        {
+            if (planId <= 0 || string.IsNullOrWhiteSpace(featureKey)) return ApiResponse<GrantCount>.Fail("Choose the plan and the feature.");
+            var dt = await GetDataTableAsync("sp_Feature_GrantPreview", new[]
+            {
+                SqlParameterHelper.Input("@PlanId", planId),
+                SqlParameterHelper.Input("@FeatureKey", featureKey.Trim())
+            });
+            return ApiResponse<GrantCount>.Ok(new GrantCount { Companies = dt.Rows.Count == 0 ? 0 : Convert.ToInt32(dt.Rows[0]["Companies"]) });
+        }
+
+        public async Task<ApiResponse<GrantCount>> FeatureGrant(int planId, string featureKey, PlatformCaller caller)
+        {
+            if (planId <= 0 || string.IsNullOrWhiteSpace(featureKey)) return ApiResponse<GrantCount>.Fail("Choose the plan and the feature.");
+            var dt = await GetDataTableAsync("sp_Feature_Grant", new[]
+            {
+                SqlParameterHelper.Input("@PlanId", planId),
+                SqlParameterHelper.Input("@FeatureKey", featureKey.Trim()),
+                SqlParameterHelper.Input("@SavedBy", caller.PlatformUserId),
+                SqlParameterHelper.Input("@Ip", caller.Ip)
+            });
+            return Granted(dt);
+        }
+
+        private static ApiResponse<GrantCount> Granted(DataTable dt)
+        {
+            if (dt.Rows.Count == 0) return ApiResponse<GrantCount>.Fail("Could not give it.");
+            var row = dt.Rows[0];
+            var message = row["Message"]?.ToString() ?? "";
+            if (Convert.ToInt32(row["Success"]) != 1)
+                return ApiResponse<GrantCount>.Fail(message.Length > 0 ? message : "Could not give it.");
+            return ApiResponse<GrantCount>.Ok(new GrantCount { Companies = Convert.ToInt32(row["Companies"]) }, message);
         }
 
         public async Task<ApiResponse<List<SalesPartnerDto>>> Partners(string? search, bool includeInactive)

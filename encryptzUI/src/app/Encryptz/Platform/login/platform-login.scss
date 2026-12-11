@@ -82,6 +82,14 @@
   input:focus { background: #fff; }
 }
 
+// "Trust this browser" (MainDB 65)
+.pl-trust {
+  display: flex; gap: 9px; align-items: flex-start;
+  font-size: 13px; color: c.$ink; cursor: pointer;
+  input { margin: 2px 0 0; width: 16px; height: 16px; accent-color: #1b4a7a; flex-shrink: 0; }
+  small { display: block; margin-top: 2px; font-size: 12px; color: c.$muted; }
+}
+
 .pl-code { font-size: 22px !important; letter-spacing: 10px; text-align: center; font-variant-numeric: tabular-nums; }
 
 .pl-error { @include c.notice('red'); margin: 0; }

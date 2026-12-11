@@ -47,7 +47,7 @@ namespace EncryptzTests
         public void Every_plan_and_price_change_asks_for_the_emailed_code()
         {
             var writes = Actions(typeof(PlatformCatalogueController)).Where(m => m.GetCustomAttribute<HttpPostAttribute>() != null).ToList();
-            Assert.Equal(4, writes.Count);
+            Assert.Equal(8, writes.Count);   // + plan remove, menu grant, feature grant, branch price set (MainDB 66)
             Assert.All(writes, m => Assert.NotNull(m.GetCustomAttribute<PlatformStepUpAttribute>()));
             Assert.All(Actions(typeof(PlatformCatalogueController)).Where(m => m.GetCustomAttribute<HttpGetAttribute>() != null),
                 m => Assert.Null(m.GetCustomAttribute<PlatformStepUpAttribute>()));
@@ -78,14 +78,14 @@ namespace EncryptzTests
         [Fact]
         public void Plan_rules_refuse_what_the_procedure_would_refuse()
         {
-            var noUsers = Plan(); noUsers.IncludedUsers = 0;
+            var noTier = Plan(); noTier.TierId = 0;   // users are licensed per company now; the tier replaces this rule
             var freeTrial = Plan(); freeTrial.IsFree = true; freeTrial.IsDefaultTrial = true; freeTrial.TrialDays = 7;
             var trialNoDays = Plan(); trialNoDays.IsDefaultTrial = true;
             var edited = Plan(); edited.PlanId = 5; edited.RowVer = null;
             var twice = Plan(); twice.Features = new() { new() { FeatureKey = "MaxBranches", Value = 1 }, new() { FeatureKey = "MaxBranches", Value = 2 } };
             var belowLimit = Plan(); belowLimit.Features = new() { new() { FeatureKey = "MaxBranches", Value = -2 } };
 
-            foreach (var p in new[] { noUsers, freeTrial, trialNoDays, edited, twice, belowLimit })
+            foreach (var p in new[] { noTier, freeTrial, trialNoDays, edited, twice, belowLimit })
                 Assert.NotNull(CatalogueRules.PlanProblem(p));
 
             edited.RowVer = "0x00000000000007D4";

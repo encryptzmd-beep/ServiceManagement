@@ -379,6 +379,7 @@
     <li><strong>1. Choose modules</strong>: the applications this role opens (at least one).</li>
     <li><strong>2. Set what this role can do</strong>: per menu, view / create / edit / delete, or "Full access" to an application. Each chosen application needs at least one permission.</li>
     <li>A role in use is deleted only after asking; built-in roles cannot be deleted.</li>
+    <li>On a company with a plan, a menu that is <strong>not in the company's plan</strong> is greyed with the note <strong>Not in your plan</strong>: its boxes cannot be ticked, and "Full access" or "all" never gives it. A right it already had is kept as it was. A person who still reaches such a screen by its address sees "This screen is not in your plan. Ask your administrator to upgrade."</li>
   </ol>
   <h3>Branches</h3>
   <p>Administration → branches: add or edit a branch (name, code, address). A new branch is given to nobody until it is ticked for members under branch access. Technicians are company-wide, but a technician sees only the jobs of the branches ticked for them.</p>
@@ -387,6 +388,8 @@
     <li>A member without a role for Sales does not see Sales on the workspace page.</li>
     <li>Removing the last administrator is refused.</li>
     <li>A new branch is not visible to a member until it is ticked for them.</li>
+    <li>On a company on a plan, open a role: a menu outside the plan is greyed with "Not in your plan" and cannot be ticked; the other menus work as before. Open that screen by its address: "This screen is not in your plan. Ask your administrator to upgrade."</li>
+    <li>On a company not on a plan (Unassigned) no menu is greyed.</li>
   </ul></div>
 </section>
 
@@ -435,7 +438,8 @@
   <ul>
     <li><strong>Not on a plan yet</strong>: the company uses Encryptz without limits; only the number of users is shown.</li>
     <li><strong>Applications</strong>: each application with its plan and billing cycle, and its state: <strong>Trial until</strong> a date, <strong>Paid until</strong> a date, <strong>Grace days</strong> (the period has ended; after the grace days the application moves to its Free plan), or <strong>Free plan</strong>. A plan ending within a week, or in grace days, is shown in red.</li>
-    <li><strong>Users</strong>: active users of the company against the users its plans include plus any extra users bought (with their valid-until date).</li>
+    <li><strong>Your plan</strong> (a company on a plan): the <strong>Tier</strong> of the plan (Basic, Standard, Professional or Enterprise), <strong>Users</strong> as "x of y" and <strong>Branches</strong> as "x of y". Users and branches are licenses: every company has 1 user and 1 branch; more are bought, and the extra ones count until their valid-until date.</li>
+    <li><strong>Users</strong>: active users of the company against the users licensed (1 plus the extra users bought, with their valid-until date).</li>
     <li>Administrators get a notification 7, 3 and 1 days before a trial or paid period ends; it opens this page.</li>
     <li><strong>Upgrade</strong> (a company on a plan): <strong>Upgrade plan</strong> asks for another plan of an application (the paid plans on sale are listed); <strong>Add users</strong> asks for more users. Add an optional note and press <strong>Send request</strong>. Encryptz or your sales partner contacts you; the change is made when it is paid. One open request of each kind per application. The requests are listed with their state: Waiting, Done or Declined (with the note of Encryptz).</li>
     <li><strong>Invoices</strong>: every payment of the company with its GST invoice number, date and amount. Open one to see the tax invoice and <strong>Print</strong> it (or save it as PDF from the print window).</li>
@@ -453,6 +457,8 @@
     <li>With 3 of 3 users, Add User for an active user is refused with the plan's message; a member who is not an administrator is not shown this page.</li>
     <li>The reminder notification opens this page; on a 390px phone the rows stack and nothing is cut.</li>
     <li>Add users with 3 and Send request: the request shows as Waiting, and in the platform console under Upgrade requests. A second Add users request while the first is open is refused.</li>
+    <li>On a company on a plan, "Your plan" shows the Tier and "Users 1 of 1", "Branches 1 of 1" (or the bought numbers); a company not on a plan does not show it.</li>
+    <li>With 1 of 1 users, adding a second active user is refused until Encryptz adds a user license; the same for a second branch.</li>
     <li>After Encryptz records a payment, the invoice is listed; it opens, prints on one page and shows only this company's invoices (another company's invoice number gives "not found").</li>
     <li>A member who is not an administrator cannot open the invoices.</li>
   </ul></div>
@@ -1594,17 +1600,23 @@
   <ol class="steps">
     <li><strong>Sign in</strong> at <code>/platform</code>: e-mail and password, then a 6-digit code e-mailed to the user. Company logins cannot open the console, and a console login cannot open a company.</li>
     <li><strong>Continue with Google</strong> (only when Platform console › Settings › <strong>Platform console: Continue with Google</strong> is true and the Google client ID is set; needs MainDB script 64): under the password form, "OR" and Google's button. It replaces the password only: after picking the Google account, the same 6-digit code is e-mailed to the platform user and must be typed. Only a Google account with the e-mail of an active platform user gets in; it is linked to that platform user the first time. Any other Google account sees "This Google account cannot sign in to the platform console." After Google, <strong>Send a new code</strong> asks to continue with Google again.</li>
+    <li><strong>Trust this browser</strong> (only when Platform console › Settings › <strong>Trust a browser for (days)</strong> is 1 to 90; 0 by default; needs MainDB script 65): on the code step a tick box "Trust this browser for N days", ticked. With it ticked, the next sign-ins on that browser ask only the password (or Google) and go straight in, without the e-mailed code, until the days run out. Untick it on a shared computer. Sensitive actions still ask for the e-mailed code. Changing or resetting the password forgets every trusted browser of that user.</li>
     <li>New staff get an invite link; <strong>Set or reset password</strong> e-mails a single-use link.</li>
     <li>The sidebar shows only the sections the user's <strong>permissions</strong> allow (an administrator has all).</li>
     <li>Sensitive actions (database connections, database servers, settings, suspending a company, platform users) ask for a <strong>fresh e-mail code</strong> (step-up) before they run.</li>
     <li>Everything done is written to the <strong>Audit log</strong> (who, what, which company, before and after; secrets masked). The log cannot be changed or deleted.</li>
-    <li><strong>My account</strong>: name, password.</li>
+    <li><strong>My account</strong>: name, password, and <strong>Trusted browsers</strong>: each browser that signs in without the code ("Chrome on Windows", trusted on, until, last used; "This browser" marks the one in use), with <strong>Forget</strong>, and <strong>Forget all trusted browsers</strong>. A forgotten browser asks the code again at the next sign-in.</li>
   </ol>
   <div class="test"><h4>Test</h4><ul>
     <li>A wrong e-mail code does not sign in.</li>
     <li>Platform console: Continue with Google false: no Google button on the console sign-in. Set it true: "OR" and Continue with Google show under the password form, also at phone width.</li>
     <li>Continue with Google with the Google account of a platform user: the code step opens and the code arrives by e-mail; the right code signs in. Sign out and continue with Google again: the code step again.</li>
     <li>Continue with Google with a Google account that is not a platform user: refused with "This Google account cannot sign in to the platform console", no code sent.</li>
+    <li>Trust a browser for (days) = 0: no tick box on the code step; every sign-in asks the code.</li>
+    <li>Set it to 30: the code step shows "Trust this browser for 30 days", ticked. Sign in with the code, sign out, sign in again with the password: no code step, straight in. My account lists the browser as "This browser".</li>
+    <li>Untick the box when signing in: the next sign-in asks the code again.</li>
+    <li>On a trusted browser, a sensitive action (for example saving a setting) still asks for the e-mailed code.</li>
+    <li>Forget the browser in My account (or change the password): the next sign-in asks the code again. A wrong password on a trusted browser is still refused.</li>
     <li>Saving a setting asks for the e-mail code; cancelling the code does not save.</li>
     <li>Every save appears in the Audit log with the user's name.</li>
   </ul></div>
@@ -1616,7 +1628,7 @@
     <tr><th>Section</th><th>Permission</th><th>What it does</th></tr>
     <tr><td>Tenants (companies)</td><td>tenants.view / create / edit / suspend</td><td>Every company, its database set-up and its status (Active, Inactive, Suspended, Being deleted, Delete failed). A <strong>deleted</strong> tenant is history: it is left out of the list, the Companies and Databases numbers and the company boxes of Branches and the access sections. <strong>Show deleted (n)</strong> lists them again, greyed, with only Open (their page is read-only). The company name and <strong>Open</strong> (tenants.view) open the tenant page: plans, users, database, suspend, delete, support access, usage and backups. <strong>Delete</strong> (tenants.delete) opens the tenant page with its delete box (the company code typed, a reason, the e-mailed code; a backup is taken first). When the tenant cannot be deleted now (for example no backup folder is set, or its database was not built by the platform), a message says why and the page shows its Delete card instead. <strong>Back</strong> on a tenant opened from Tenants returns to Tenants. Create, edit, <strong>Retry</strong> a failed database build. A tenant being deleted or deleted cannot be edited, and has no Modules or Edit. <strong>Administrators</strong>: add a registered person (by e-mail or Individual ID) with a role, make or unmake administrator (one always stays). <strong>Modules</strong>: the applications of the company, each with its plan. A tenant <strong>on plans</strong> (Managed) gets or loses an application only with its plan, on the tenant page (Add application, Take away): the switches are closed and a link opens the tenant. A tenant with <strong>no plans yet</strong> (Unassigned, every older company) keeps the switches; the box says an application switched on there is not billed.</td></tr>
     <tr><td>Branches, Branch access, Module access</td><td>tenants.edit</td><td>Branches of a company; which members may use each branch (administrators always have all); which members may open which application. Type part of the company's name or code in the company box and pick it.</td></tr>
-    <tr><td>Applications</td><td>plans.manage</td><td>The applications: name, key, type (Commercial or Personal), family, icon, order, route (a personal app needs one before release), description, <strong>Released</strong> (clear it to show "Coming soon"), <strong>Active</strong> (clear it to hide it from everyone).</td></tr>
+    <tr><td>Applications</td><td>plans.manage</td><td>The applications: name, key, type (Commercial or Personal), family, icon, order, route (a personal app needs one before release), description, <strong>Released</strong> (clear it to show "Coming soon"), <strong>Active</strong> (clear it to hide it from everyone). <strong>Release rule</strong>: a commercial application can be released (or saved as released when new) only when it has at least one active plan, otherwise "A commercial application needs at least one active plan before it is released."; the last active plan of a released application cannot be removed or switched off ("This is the last active plan of a released application. Add another plan or stop the release first."). The rule applies only on the change to Released, so a description of an already released application can still be saved. <strong>Edit Application</strong> has a <strong>Plans</strong> part (commercial applications): the plans with Kind, Tier, Monthly price and Status, with <strong>Edit</strong>, <strong>Prices...</strong> (opens the price form in Plans and prices) and <strong>Remove</strong>. Remove deletes a plan that was never used; a plan that has been used is switched off (Inactive) instead. Each save asks for the e-mailed code. The list has a search box (name, key, description, family) and a Status filter (Released, the default; All; Active; Inactive; Coming soon); the count shows "6 of 13" while rows are hidden, and Clear goes back to Released with no search.</td></tr>
     <tr><td>Plans and prices</td><td>plans.manage</td><td>The plans of each application, their features and prices, and the price of an extra user. See "Plans and prices".</td></tr>
     <tr><td>Sales partners</td><td>partners.manage</td><td>Partners who bring companies and their sign-up links. See "Sales partners".</td></tr>
     <tr><td>Subscriptions</td><td>tenants.view; subscriptions.change, subscriptions.extend, tenants.suspend, tenants.create, tenants.edit, tenants.delete</td><td>Each tenant's plans, users, billing state, status and partner; extend, suspend, record a payment, delete; Create tenant. See "Subscriptions of a tenant", "Create a tenant" and "Deleting a tenant".</td></tr>
@@ -1628,7 +1640,7 @@
     <tr><td>Notices › Broadcasts</td><td>broadcasts.send</td><td>One message to many users, in their bell and as a banner. See "Broadcasts".</td></tr>
     <tr><td>Notices › Maintenance and backups</td><td>settings.manage</td><td>Read-only maintenance for every tenant or chosen ones; scheduled backups; the backup folder and the backups of deleted tenants. See "Maintenance and backups" and "Scheduled backups and restore".</td></tr>
     <tr><td>Notices › Ads</td><td>ads.manage</td><td>The ads page for tenants on a free plan with ads. See "Ads".</td></tr>
-    <tr><td>Menus</td><td>menus.manage</td><td>The sidebar tree: menu name, parent, path, icon, order, application, active.</td></tr>
+    <tr><td>Menus</td><td>menus.manage</td><td>The sidebar tree: menu name, parent, path, icon, order, application, active, and its <strong>Tier</strong> (Basic, Standard, Professional, Enterprise; a new menu is Basic, and a menu is never lower than the group it sits in, shown as "Basic (Standard from its parent)"). A plan has the menus up to its own tier. <strong>Give to existing subscribers...</strong> adds that menu to companies whose plan lacks it: it first tells how many companies, then asks for the e-mailed code, then says "Given to n companies."; it is written to the Audit log (menu.grant).</td></tr>
     <tr><td>Verification</td><td>verification.review</td><td>See the next section.</td></tr>
     <tr><td>Login ads</td><td>ads.manage</td><td>Slides on the sign-in pages: image (up to 2 MB), tag, headline, short text, button text and link (http:// or https://), show from / until, active, order. They show only in the slide area and never block the form.</td></tr>
     <tr><td>Database servers</td><td>dbservers.manage</td><td>SQL Servers on which company databases are created; one is the default for new companies. "Connected. This login can create databases" when the test passes.</td></tr>
@@ -1645,6 +1657,10 @@
   <div class="test"><h4>Test</h4><ul>
     <li>A platform user with only tenants.view sees Tenants but cannot save; Settings is not in the sidebar.</li>
     <li>Clear Released on an application: companies see it as "Coming soon".</li>
+    <li>Applications: the list opens on Released only. Type part of a name or key: only those rows stay and the count reads "n of total". Status All shows every row; Coming soon only unreleased applications; Inactive only switched-off ones; Clear goes back to Released.</li>
+    <li>Release rule: on a commercial application with no active plan, ticking Released is refused; add a plan first, then release it. A new commercial application saved as released with no plan is refused with "A commercial application needs at least one active plan before it is released."; editing the description of an already released application still saves.</li>
+    <li>Edit Application › Plans: Remove on a plan never used deletes it ("deleted"); on a plan a company has had it is switched off (Inactive); the last active plan of a released application is refused. Each save and remove asks for the e-mailed code.</li>
+    <li>Menus: set a menu to Standard; a company on a Basic plan loses it from its sidebar after its next plan change, a company on Standard or higher has it. A child menu under a Standard group shows "Basic (Standard from its parent)". Give to existing subscribers shows the company count, asks the code, and the menu appears for those companies; the Audit log has menu.grant.</li>
     <li>A login ad with an end date in the past is not shown on the sign-in page.</li>
   </ul></div>
 </section>
@@ -1668,13 +1684,15 @@
   <p class="where">Platform console › Catalogue › Plans and prices (<code>/platform/plans</code>), permission plans.manage</p>
   <p>Sets up what will be sold: the plans of each application, what each plan includes and what it costs. <strong>Nothing here changes a company yet</strong>: companies are put on plans in a later step.</p>
   <ol class="steps">
-    <li><strong>Choose the application</strong> at the top. Its plans show as cards: name and code, Free / Trial / Ads / Hidden / Inactive badges, users included, grace days, the value of each feature, and today's price of each billing cycle (with a coming price and its start date in brown).</li>
+    <li><strong>Choose the application</strong> at the top. Its plans show as cards: name and code, Free / Trial / Ads / Hidden / Inactive badges, the <strong>tier</strong> (Basic, Standard, Professional or Enterprise), grace days, the value of each feature, and today's price of each billing cycle (with a coming price and its start date in brown).</li>
     <li>Every application starts with a <strong>Free</strong> plan (1 user, ads, 1 branch). A company drops to it when its trial or paid period ends. It always stays free and active; there is one per application.</li>
-    <li><strong>Add plan</strong> / <strong>Edit</strong>: name, code (letters, digits, - or _), description, users included, grace days (after a period ends, before Free), order, and the switches Free plan, Default trial (with trial days; one per application), Show ads, Offered to everyone, Active. Under <strong>Features</strong> each switch is ticked on or off, and each limit gets a number or <strong>No limit</strong>.</li>
+    <li><strong>Add plan</strong> / <strong>Edit</strong>: name, code (letters, digits, - or _), description, <strong>Tier</strong> (the plan has every screen of its application up to this tier), grace days (after a period ends, before Free), order, and the switches Free plan, Default trial (with trial days; one per application), Show ads, Offered to everyone, Active. Under <strong>Features</strong> each switch is ticked on or off, and each limit gets a number or <strong>No limit</strong>.</li>
     <li><strong>Prices</strong> (paid plans): choose the billing cycle (monthly, quarterly, half-yearly, yearly), enter the price in ₹, GST % (18 by default) and the day it starts (today or later), then <strong>Save price</strong>. The table below lists every price of that cycle with its dates; today's price is in bold.</li>
     <li>A price that has started is <strong>never changed</strong>. A new price ends it the day before the new one starts. A price set for a later day can be replaced until that day. <strong>Stop from this date</strong> ends the cycle's price (the cycle is no longer sold).</li>
     <li><strong>Features of the application</strong> (below the cards): <strong>Add feature</strong> with a name, a key used by the system (for example CustomerPortal; it cannot change later), and its kind: On / off or A number (limit). A feature that plans already use cannot change its kind.</li>
-    <li><strong>User license price</strong> tab: one price per billing cycle for each user more than the plan includes; <strong>Change</strong> opens the same price form.</li>
+    <li><strong>User license price</strong> tab: one price per billing cycle for each user more than the one every company has; <strong>Change</strong> opens the same price form.</li>
+    <li><strong>Branch license price</strong> tab: the same for each branch more than the first, one price per billing cycle with history.</li>
+    <li>When a save raises a feature value of a plan (for example Branches), a panel offers <strong>Give to existing subscribers</strong>: it tells how many companies are on the plan, then asks the e-mailed code and raises the value for them (never lowers it); written to the Audit log (feature.grant). A plan change on an existing subscription takes the new plan's menus and values again; a renewal of the same plan keeps them, including what was given.</li>
     <li>Every save asks for the <strong>e-mailed code</strong> and is written to the Audit log (before and after). If someone else saved the same plan meanwhile, the save is refused: open it again.</li>
   </ol>
   <div class="test"><h4>Test</h4><ul>
@@ -1682,6 +1700,8 @@
     <li>Add a plan "Professional" (code PRO, 3 users, default trial 14 days, Branches 5, Customer portal on): the card shows these values. A second default trial plan in the same application is refused.</li>
     <li>Set a monthly price from today, then try another price from today: refused. Set one from a later date: the card shows it as the coming price, and the history table ends today's price the day before.</li>
     <li>A Free plan has no Prices button, and a price for it is refused.</li>
+    <li>Each plan card shows its tier badge; the form has a Tier box and no "users included" box. The Branch license price tab saves a price for a cycle and lists its history.</li>
+    <li>Raise Branches of a plan from 3 to 5 and save: the Give panel shows the company count; give it with the code, and a company of that plan shows 5 branches allowed.</li>
     <li>Two people edit the same plan: the second save says someone else changed it.</li>
     <li>Saving asks for the e-mail code; the Audit log shows plan.create, plan.price.set and feature.create rows.</li>
     <li>On a 390px phone the cards stack and the form fits the screen.</li>
@@ -1715,7 +1735,7 @@
     <li>Open a tenant. The page reads from the top: the <strong>header</strong> (the company's initials, name, code, tenant key, city, since when, and pills for its status (green Active, amber Suspended, red Being deleted or Deleted), billing state and database); the notes that need attention (suspended, more users than licenses, an upgrade request waiting, subscriptions not enforced); a row of four <strong>figures</strong>: Users, Billing, Partner and Applications, each with its own button; then the main cards on the left (Applications and plans, Database, Usage, Backups, Support access, Timeline) and the side cards on the right (Payments, Upgrade requests, Owner invitation, Feature flags, Partner history, Status history). <strong>Suspend</strong> and <strong>Delete</strong> are together in the red <strong>Danger zone</strong> at the bottom (for a deleted tenant it is called Deletion and only tells what happened). A tenant opened from Tenants keeps Tenants marked in the sidebar.</li>
     <li><strong>Applications and plans</strong>: each application with its plan, state and end date. <strong>Add application</strong> or <strong>Change</strong> opens the plan form: application, plan, <strong>Trial</strong> (until a date, up to a year), <strong>Paid</strong> (billing cycle and paid-until date, filled in from the cycle) or the Free plan, and an optional reason or payment reference. Saving puts the tenant on Managed and switches the application on for it.</li>
     <li><strong>Take away</strong> (reason needed) ends the application's subscription and switches the application off for the tenant.</li>
-    <li><strong>Users</strong>: used against licensed. <strong>Change</strong>: extra users bought and their valid-until date; they count on top of the users the plans include (the plan with the most users counts). 0 removes them.</li>
+    <li><strong>Users and branches</strong>: used against licensed. Users and branches are licenses: every company has 1 user and 1 branch, and more are bought. <strong>Change</strong>: extra users and extra branches bought and their valid-until date (needed, today or later, when any is above 0); they count on top of the first user and branch. 0 removes them. When script 66 first ran, what the plans used to include (users, branches) was turned into licenses once, with a valid-until date from the subscriptions, so nobody lost users or branches.</li>
     <li><strong>Billing</strong>: <strong>Enforce plans</strong> (Unassigned → Managed; needs a plan first) or <strong>Stop limits</strong> (back to Unassigned), with a reason.</li>
     <li><strong>Partner</strong>: <strong>Change</strong> moves the tenant to another partner with a reason (permission tenants.edit); the history is listed.</li>
     <li><strong>Owner invitation</strong> (a tenant made with Create tenant whose owner has not accepted): <strong>Send again</strong> sends a new link valid for 72 hours; the old link stops.</li>
@@ -1733,7 +1753,9 @@
     <li>Put an Unassigned tenant on a 14-day trial: it becomes Managed, the list shows the trial with its end date, and the Timeline has the row.</li>
     <li>Paid with Monthly from 1 Jan fills Paid until 31 Jan. A trial longer than a year, or an end date of today, is refused.</li>
     <li>Enforce plans on a tenant without a plan is refused. Take away without a reason is refused.</li>
-    <li>Extra users 2 with no valid-until date is refused; with a date, the users count rises by 2.</li>
+    <li>Extra users 2 with no valid-until date is refused; with a date, the users count rises by 2. The same for Extra branches: with a date the branches allowed rise by the number bought, and the Timeline records both.</li>
+    <li>A Managed tenant with 1 user and 1 branch licensed: a second user or a second branch is refused until a license is bought; an Unassigned tenant, or any tenant while plans are not enforced, is not limited.</li>
+    <li>Change a tenant's plan to a lower tier: its sidebar and role editor then show only the menus of that tier ("Not in your plan" on the rest); renewing the same plan changes nothing.</li>
     <li>Extend a trial ending on the 15th to the 20th with a reason: the end date changes, the Timeline shows "extended" with the reason, and the Audit log has subscription.extend. An earlier date than the current end, or no reason, is refused.</li>
     <li>Suspend with the reason "Payment pending": a user of the tenant sees "This company's account is suspended: Payment pending. Please contact Encryptz." within about 30 seconds; Reactivate and they can work again.</li>
     <li>A platform user without tenants.suspend does not see Suspend; without payments.record does not see Record payment.</li>
@@ -2218,6 +2240,9 @@
     <tr><td>2026-12-10</td><td>Platform console sign-in: Continue with Google under the password form (MainDB 64; off until Platform console › Settings › Platform console: Continue with Google is true). Google replaces the password only; the e-mailed code is still asked. Only active platform users get in.</td></tr>
     <tr><td>2026-12-10</td><td>Continue with Google: a new Google account may press "Skip, verify later" on the SMS code step when Platform console › Settings › Google sign-up: allow verify later is true (MainDB 63; off by default). The app then shows a "Verify now" strip and My profile a Verify button until the mobile is verified by SMS.</td></tr>
     <tr><td>2026-12-10</td><td>Continue with Google on Sign in and Create Account (MainDB 61; off until the Google client ID is set in Platform console › Settings). A known Google account signs in; a new one gets name and e-mail from Google, adds the mobile (SMS code when on) and is signed in.</td></tr>
+    <tr><td>2026-12-11</td><td>Platform console › Applications: search box (name, key, description, family) and Status filter (Released by default; All, Active, Inactive, Coming soon), with an "n of total" count and Clear.</td></tr>
+    <tr><td>2026-12-11</td><td>Platform console sign-in: "Trust this browser" on the code step (MainDB 65; off until Platform console › Settings › Trust a browser for (days) is 1 to 90). A trusted browser signs in with the password (or Google) only; sensitive actions still ask the e-mailed code; a password change forgets every trusted browser. My account lists the trusted browsers with Forget and Forget all.</td></tr>
+    <tr><td>2026-12-11</td><td>Plan tiers, subscription snapshots, user and branch licenses</td></tr>
   </table>
 </section>
 

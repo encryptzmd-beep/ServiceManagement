@@ -55,6 +55,14 @@
                      maxlength="6" [(ngModel)]="code" required autofocus />
             </div>
 
+            @if (trustBrowserDays() > 0) {
+              <label class="pl-trust">
+                <input type="checkbox" name="trustBrowser" [(ngModel)]="trustBrowser" />
+                <span>Trust this browser for {{ trustBrowserDays() }} {{ trustBrowserDays() === 1 ? 'day' : 'days' }}
+                  <small>Next time only the password (or Google) is asked here. Don't tick on a shared computer.</small></span>
+              </label>
+            }
+
             @if (error()) { <p class="pl-error" role="alert">{{ error() }}</p> }
 
             <button class="pl-primary" type="submit" [disabled]="busy()">{{ busy() ? 'Checking…' : 'Sign in' }}</button>

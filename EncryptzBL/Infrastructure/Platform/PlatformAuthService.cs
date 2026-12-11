@@ -2,6 +2,7 @@ using System.Data;
 using System.Net;
 using EncryptzBL.Common;
 using EncryptzBL.Common.Platform;
+using EncryptzBL.Common.Provisioning;
 using EncryptzBL.DTO_s;
 using Microsoft.Extensions.Logging;
 
@@ -29,6 +30,10 @@ namespace EncryptzBL.Infrastructure.Platform
         Task<ApiResponse<string>> SendStepUp(PlatformCaller caller);
         Task<ApiResponse<PlatformStepUpResult>> VerifyStepUp(PlatformStepUpRequest req, PlatformCaller caller);
         Task<ApiResponse<string>> SendInvite(int platformUserId, PlatformCaller caller);
+        /// <summary>The caller's trusted browsers (MainDB 65).</summary>
+        Task<ApiResponse<List<PlatformTrustedBrowser>>> TrustedBrowsers(PlatformCaller caller);
+        /// <summary>Forgets one trusted browser of the caller, or all of them (id null).</summary>
+        Task<ApiResponse<string>> ForgetTrustedBrowser(long? id, PlatformCaller caller);
         Task<PlatformPrincipal?> GetPrincipal(int platformUserId);
     }
 
@@ -109,11 +114,55 @@ namespace EncryptzBL.Infrastructure.Platform
                 return ApiResponse<PlatformLoginChallenge>.Fail(WrongLogin);
             }
 
-            return await SendLoginCode(userId, row["Email"].ToString()!, row["FullName"].ToString()!, caller);
+            return await TrustedSignIn(userId, caller)
+                ?? await SendLoginCode(userId, row["Email"].ToString()!, row["FullName"].ToString()!, caller);
         }
 
         public async Task<PlatformLoginOptions> LoginOptions()
-            => new() { GoogleClientId = IsConfigured ? await _googleSettings.PlatformClientId() : "" };
+            => new()
+            {
+                GoogleClientId = IsConfigured ? await _googleSettings.PlatformClientId() : "",
+                TrustBrowserDays = IsConfigured ? await TrustBrowserDays() : 0
+            };
+
+        /// <summary>Days a browser may be trusted (Platform console › Settings › PlatformTrustBrowserDays); 0 = off.</summary>
+        private async Task<int> TrustBrowserDays()
+        {
+            var all = await _settings.ReadAll();
+            return all.TryGetValue(PlatformSettingRules.PlatformTrustBrowserDays, out var v) ? PlatformSettingRules.TrustBrowserDays(v) : 0;
+        }
+
+        /// <summary>
+        /// The password (or Google) was right on a browser this user trusted: signed in without a code.
+        /// Null when the browser is not trusted (or trusting is off): the code is sent as usual.
+        /// </summary>
+        private async Task<ApiResponse<PlatformLoginChallenge>?> TrustedSignIn(int userId, PlatformCaller caller)
+        {
+            if (!PlatformAuthRules.IsTokenShape(caller?.TrustToken) || await TrustBrowserDays() == 0)
+                return null;
+
+            var dt = await GetDataTableAsync("sp_PlatformTrustedBrowser_Check", new[]
+            {
+                SqlParameterHelper.Input("@PlatformUserId", userId),
+                SqlParameterHelper.Input("@TokenHash", PlatformAuthRules.Hash(caller!.TrustToken!))
+            });
+            if (dt.Rows.Count == 0 || Convert.ToInt32(dt.Rows[0]["Trusted"]) != 1)
+                return null;
+
+            var principal = await GetPrincipal(userId);
+            if (principal == null || !principal.IsActive)
+                return ApiResponse<PlatformLoginChallenge>.Fail("This account is not active.");
+
+            var issued = await StartSession(principal, caller);
+            if (!issued.Success)
+                return ApiResponse<PlatformLoginChallenge>.Fail(issued.Message);
+
+            return ApiResponse<PlatformLoginChallenge>.Ok(new PlatformLoginChallenge
+            {
+                MaskedEmail = PlatformAuthRules.MaskEmail(principal.Email),
+                Issued = issued.Data
+            }, "Signed in on a trusted browser.");
+        }
 
         public async Task<ApiResponse<PlatformLoginChallenge>> GoogleLogin(PlatformGoogleRequest req, PlatformCaller caller)
         {
@@ -156,7 +205,8 @@ namespace EncryptzBL.Infrastructure.Platform
             }
 
             // Google replaces the password only: the code still goes to the platform user's own e-mail
-            return await SendLoginCode(userId, row["Email"].ToString()!, row["FullName"].ToString()!, caller);
+            // (unless this browser is trusted)
+            return await TrustedSignIn(userId, caller) ?? await SendLoginCode(userId, row["Email"].ToString()!, row["FullName"].ToString()!, caller);
         }
 
         /// <summary>The second step of every sign-in: a code e-mailed to the platform user, and its challenge.</summary>
@@ -197,6 +247,35 @@ namespace EncryptzBL.Infrastructure.Platform
             if (principal == null || !principal.IsActive)
                 return ApiResponse<PlatformIssuedSession>.Fail("This account is not active.");
 
+            var issued = await StartSession(principal, caller);
+            if (!issued.Success || issued.Data == null || !req.TrustBrowser)
+                return issued;
+
+            // "Trust this browser": only while the setting is on; a failure here never blocks the sign-in
+            var days = await TrustBrowserDays();
+            if (days > 0)
+            {
+                var trust = PlatformAuthRules.NewToken();
+                var created = await GetDataTableAsync("sp_PlatformTrustedBrowser_Create", new[]
+                {
+                    SqlParameterHelper.Input("@PlatformUserId", principal.PlatformUserId),
+                    SqlParameterHelper.Input("@TokenHash", PlatformAuthRules.Hash(trust)),
+                    SqlParameterHelper.Input("@Days", days),
+                    SqlParameterHelper.Input("@Ip", Ip(caller)),
+                    SqlParameterHelper.Input("@UserAgent", Trim(caller?.UserAgent, 300))
+                });
+                if (Succeeded(created))
+                {
+                    issued.Data.TrustToken = trust;
+                    issued.Data.TrustExpiresUtc = DateTime.UtcNow.AddDays(days);
+                }
+            }
+            return issued;
+        }
+
+        /// <summary>A new session (refresh token in the database) for a signed-in platform user.</summary>
+        private async Task<ApiResponse<PlatformIssuedSession>> StartSession(PlatformPrincipal principal, PlatformCaller? caller)
+        {
             var refresh = PlatformAuthRules.NewToken();
             var dt = await GetDataTableAsync("sp_PlatformSession_Create", new[]
             {
@@ -372,6 +451,39 @@ namespace EncryptzBL.Infrastructure.Platform
                 StepUpToken = _tokens.CreateStepUpToken(me),
                 ValidMinutes = O.StepUpMinutes
             }, "Confirmed.");
+        }
+
+        // ── Trusted browsers (MainDB 65) ────────────────────────────────────
+
+        public async Task<ApiResponse<List<PlatformTrustedBrowser>>> TrustedBrowsers(PlatformCaller caller)
+        {
+            var dt = await GetDataTableAsync("sp_PlatformTrustedBrowser_List", new[] { SqlParameterHelper.Input("@PlatformUserId", caller.PlatformUserId) });
+            var mine = PlatformAuthRules.IsTokenShape(caller.TrustToken) ? PlatformAuthRules.Hash(caller.TrustToken!) : null;
+            var list = dt.Rows.Cast<DataRow>().Select(r => new PlatformTrustedBrowser
+            {
+                Id = Convert.ToInt64(r["PlatformTrustedBrowserId"]),
+                CreatedAt = Convert.ToDateTime(r["CreatedAt"]),
+                ExpiresAt = Convert.ToDateTime(r["ExpiresAt"]),
+                LastUsedAt = r["LastUsedAt"] == DBNull.Value ? null : Convert.ToDateTime(r["LastUsedAt"]),
+                UserAgent = r["UserAgent"] as string ?? "",
+                IsThisBrowser = mine != null && string.Equals(r["TokenHash"]?.ToString(), mine, StringComparison.OrdinalIgnoreCase)
+            }).ToList();
+            return ApiResponse<List<PlatformTrustedBrowser>>.Ok(list);
+        }
+
+        public async Task<ApiResponse<string>> ForgetTrustedBrowser(long? id, PlatformCaller caller)
+        {
+            if (id is <= 0)
+                return ApiResponse<string>.Fail("Choose a browser.");
+            var dt = await GetDataTableAsync("sp_PlatformTrustedBrowser_Forget", new[]
+            {
+                SqlParameterHelper.Input("@PlatformUserId", caller.PlatformUserId),
+                SqlParameterHelper.Input("@PlatformTrustedBrowserId", id),
+                SqlParameterHelper.Input("@Ip", Ip(caller))
+            });
+            return Succeeded(dt)
+                ? ApiResponse<string>.Ok(null, Message(dt, "Forgotten."))
+                : ApiResponse<string>.Fail(Message(dt, "Could not forget the browser."));
         }
 
         // ── Principal ───────────────────────────────────────────────────────

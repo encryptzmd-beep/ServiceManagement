@@ -206,6 +206,12 @@ export interface PlatformMenu {
   isActive: boolean;
   module: string;
   roleCount?: number;
+  /** The application the menu belongs to; none = never limited by a plan. */
+  appModuleId?: number | null;
+  /** 1 Basic to 4 Enterprise: the lowest plan tier that opens the menu. The loaded value is sent back on save. */
+  tierId?: number | null;
+  /** The tier that applies: the highest of the menu's own and its parents'. */
+  effectiveTier?: number | null;
 }
 
 /** A certificate with a file that waits for a platform administrator. */

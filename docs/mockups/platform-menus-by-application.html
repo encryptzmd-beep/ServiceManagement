@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Menus by application</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI", Arial, sans-serif; background:#EEF2F7; color:#0F1B3D; }
+  header.doc { background:#0f2d4a; color:#fff; padding:14px 28px; }
+  header.doc h1 { margin:0; font-size:18px; }
+  header.doc p { margin:4px 0 0; font-size:13px; opacity:.85; }
+  .page { padding:22px 28px; }
+  h2 { margin:0; font-size:22px; font-weight:600; }
+  .sub { color:#5A6578; font-size:13px; margin:4px 0 18px; }
+  .card { background:#fff; border:1px solid #E2E8F0; border-radius:12px; }
+  .bar { display:flex; align-items:center; gap:12px; padding:14px 18px; border-bottom:1px solid #E2E8F0; }
+  .bar b { font-size:15px; font-weight:600; }
+  .cnt { background:#E8EEF6; color:#1b4a7a; border-radius:10px; padding:2px 9px; font-size:12px; }
+  .grow { flex:1; }
+  .sel { border:1px solid #DCE3EC; border-radius:7px; padding:7px 34px 7px 10px; font-size:13px; background:#fff; position:relative; min-width:220px; }
+  .sel:after { content:"▾"; position:absolute; right:10px; color:#5A6578; }
+  .lbl { font-size:12px; color:#5A6578; }
+  .new { background:#d42b2b; color:#fff; border:0; border-radius:7px; padding:8px 14px; font-size:13px; font-weight:600; }
+  .split { display:grid; grid-template-columns:240px minmax(0,1fr); gap:18px; align-items:start; }
+  .apps { background:#fff; border:1px solid #E2E8F0; border-radius:12px; overflow:hidden; }
+  .apps h4 { margin:0; padding:12px 16px; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:#5A6578; border-bottom:1px solid #E2E8F0; }
+  .app { display:flex; justify-content:space-between; align-items:center; padding:10px 16px; font-size:13px; border-bottom:1px solid #EEF1F5; border-left:3px solid transparent; }
+  .app small { color:#5A6578; font-size:11px; display:block; }
+  .app .n { background:#F1F4F8; color:#33415C; border-radius:10px; padding:1px 8px; font-size:11px; }
+  .app.on { background:#EEF3F9; border-left-color:#1b4a7a; font-weight:600; color:#1b4a7a; }
+  .app.on .n { background:#1b4a7a; color:#fff; }
+  .srch { margin:10px 12px; border:1px solid #DCE3EC; border-radius:7px; padding:7px 10px; font-size:12px; color:#8A94A6; background:#fff; }
+  .flt { display:flex; gap:10px; align-items:center; padding:10px 18px; border-bottom:1px solid #E2E8F0; background:#FAFBFD; }
+  .flt .box { border:1px solid #DCE3EC; border-radius:7px; padding:7px 10px; font-size:12px; background:#fff; color:#8A94A6; min-width:260px; }
+  .flt .dd { border:1px solid #DCE3EC; border-radius:7px; padding:7px 28px 7px 10px; font-size:12px; background:#fff; color:#33415C; position:relative; }
+  .flt .dd:after { content:"▾"; position:absolute; right:9px; color:#5A6578; }
+  .flt .clr { color:#1b4a7a; font-size:12px; font-weight:600; }
+  .sep { padding:8px 16px 4px; font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:#8A94A6; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th { text-align:left; font-size:11px; color:#5A6578; font-weight:600; padding:10px 18px; border-bottom:1px solid #E2E8F0; text-transform:uppercase; letter-spacing:.04em; }
+  td { padding:10px 18px; border-bottom:1px solid #EEF1F5; }
+  .c { padding-left:34px; }
+  code { background:#F1F4F8; border-radius:4px; padding:2px 6px; font-size:11px; }
+  .tier { color:#1b4a7a; font-weight:600; }
+  .on2 { background:#E3F4EA; color:#1E7A45; border-radius:10px; padding:2px 9px; font-size:11px; font-weight:600; }
+  .ed { border:1px solid #DCE3EC; border-radius:6px; padding:4px 10px; font-size:12px; background:#fff; }
+  .note { font-size:12px; color:#5A6578; padding:12px 18px; }
+</style>
+</head>
+<body>
+<header class="doc">
+  <h1>Platform console › Menus: menus of one application at a time</h1>
+  <p>Desktop only. Applications on the left; the menu tree of the chosen one on the right. "General" = screens that belong to no application (company settings and similar).</p>
+</header>
+<div class="page">
+  <h2>Menus</h2>
+  <div class="sub">The menu tree of the company application.</div>
+  <div class="split">
+  <div class="apps">
+    <h4>Applications</h4>
+    <div class="srch">🔍 Search applications…</div>
+    <div class="app"><span>All menus</span><span class="n">43</span></div>
+    <div class="sep">Commercial</div>
+    <div class="app"><span>CRM<small>Sales family</small></span><span class="n">6</span></div>
+    <div class="app"><span>Sales</span><span class="n">9</span></div>
+    <div class="app"><span>Supply Chain</span><span class="n">8</span></div>
+    <div class="app on"><span>Operations</span><span class="n">12</span></div>
+    <div class="sep">Personal</div>
+    <div class="app"><span>Wallet</span><span class="n">1</span></div>
+    <div class="sep">Other</div>
+    <div class="app"><span>General<small>No application</small></span><span class="n">7</span></div>
+  </div>
+  <div class="card">
+    <div class="bar">
+      <b>Operations</b><span class="cnt">7 of 12 menus</span>
+      <span class="grow"></span>
+      <button class="new">+ New Menu</button>
+    </div>
+    <div class="flt"><span class="box">🔍 Search menu name or path…</span><span class="dd">All tiers</span><span class="dd">Active</span><span class="grow"></span><span class="clr">Clear</span></div>
+    <table>
+      <tr><th>Menu</th><th>Path</th><th>Icon</th><th>Tier</th><th>Order</th><th>Roles</th><th>Status</th><th></th></tr>
+      <tr><td><b>Despatch</b></td><td><code>—</code></td><td>local_shipping</td><td class="tier">Basic</td><td>10</td><td>1</td><td><span class="on2">Active</span></td><td><span class="ed">Edit</span></td></tr>
+      <tr><td class="c">All Despatches</td><td><code>sales/despatch</code></td><td>local_shipping</td><td class="tier">Basic</td><td>1</td><td>3</td><td><span class="on2">Active</span></td><td><span class="ed">Edit</span></td></tr>
+      <tr><td class="c">Pending Despatch</td><td><code>sales/reports/pending</code></td><td>pending_actions</td><td class="tier">Basic</td><td>2</td><td>2</td><td><span class="on2">Active</span></td><td><span class="ed">Edit</span></td></tr>
+      <tr><td><b>Sales Orders</b></td><td><code>sales/orders</code></td><td>receipt_long</td><td class="tier">Standard</td><td>20</td><td>3</td><td><span class="on2">Active</span></td><td><span class="ed">Edit</span></td></tr>
+      <tr><td><b>Customers</b></td><td><code>sales/customers</code></td><td>contacts</td><td class="tier">Basic</td><td>30</td><td>2</td><td><span class="on2">Active</span></td><td><span class="ed">Edit</span></td></tr>
+      <tr><td><b>Reports</b></td><td><code>—</code></td><td>assessment</td><td class="tier">Professional</td><td>30</td><td>1</td><td><span class="on2">Active</span></td><td><span class="ed">Edit</span></td></tr>
+      <tr><td class="c">Despatch Register</td><td><code>sales/reports/despatch</code></td><td>local_shipping</td><td class="tier">Professional</td><td>1</td><td>2</td><td><span class="on2">Active</span></td><td><span class="ed">Edit</span></td></tr>
+    </table>
+    <div class="note">The Module column goes: every row belongs to the chosen application. A parent menu shows under the application of its sub-menus. The choice is remembered in the address (?app=SERVICE). "+ New Menu" starts with the chosen application filled in.</div>
+  </div>
+  </div>
+</div>
+</body>
+</html>

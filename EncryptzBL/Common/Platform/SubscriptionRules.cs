@@ -47,8 +47,9 @@ namespace EncryptzBL.Common.Platform
         {
             if (r == null || r.CompanyId <= 0) return "Nothing to save.";
             if (r.PurchasedUsers is < 0 or > 100000) return "Give the number of extra users (0 or more).";
-            if (r.PurchasedUsers > 0 && (r.ValidUntil == null || r.ValidUntil.Value.Date < today.Date))
-                return "Extra users need a valid-until date, today or later.";
+            if (r.PurchasedBranches is < 0 or > 100000) return "Give the number of extra branches (0 or more).";
+            if ((r.PurchasedUsers > 0 || r.PurchasedBranches > 0) && (r.ValidUntil == null || r.ValidUntil.Value.Date < today.Date))
+                return "Extra users and branches need a valid-until date, today or later.";
             if (!string.IsNullOrEmpty(r.RowVer) && !CatalogueRules.IsRowVer(r.RowVer)) return "Open the tenant again before saving.";
             return null;
         }

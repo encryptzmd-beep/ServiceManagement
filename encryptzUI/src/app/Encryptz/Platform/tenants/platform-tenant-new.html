@@ -102,7 +102,7 @@
                       <div class="tw-field">
                         <label [for]="'tw-plan' + m.moduleId">Plan</label>
                         <select [id]="'tw-plan' + m.moduleId" [name]="'plan' + m.moduleId" [ngModel]="c.planId" (ngModelChange)="setProduct(m.moduleId, { planId: $event })">
-                          @for (pl of plansOf(m.moduleId); track pl.planId) { <option [ngValue]="pl.planId">{{ pl.planName }} ({{ pl.includedUsers }} {{ pl.includedUsers === 1 ? 'user' : 'users' }})</option> }
+                          @for (pl of plansOf(m.moduleId); track pl.planId) { <option [ngValue]="pl.planId">{{ pl.planName }} · {{ tierLabel(pl.tierId) }}</option> }
                         </select>
                       </div>
                       @if (!isFree(c.planId)) {

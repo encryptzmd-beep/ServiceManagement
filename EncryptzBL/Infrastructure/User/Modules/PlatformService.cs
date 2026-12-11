@@ -286,7 +286,7 @@ namespace EncryptzBL.Infrastructure.User.Modules
             {
                 var projectDb = await OpenProjectDb(project.Value.ProjectKey);
 
-                // the plan's MaxBranches (MainDB 47): only for a Managed company while enforcement is on
+                // the branch licenses (MainDB 66: 1 + the branches bought): only for a Managed company while enforcement is on
                 if (dto.IsActive)
                 {
                     var branches = await projectDb.ExecuteDataTableAsync("sp_Location_GetAll", new[]
@@ -327,12 +327,12 @@ namespace EncryptzBL.Infrastructure.User.Modules
             }
         }
 
-        /// <summary>The MaxBranches of the company's plans; null = not limited (or MainDB 47 not run).</summary>
+        /// <summary>The branches the company is licensed for (1 + bought); null = not limited (enforcement off, company not Managed, or MainDB 66 not run).</summary>
         private async Task<int?> BranchLimit(int companyId)
         {
             try
             {
-                var dt = await GetDataTableByQueryAsync("SELECT dbo.fn_Company_FeatureValue(@CompanyId, N'MaxBranches') AS V",
+                var dt = await GetDataTableByQueryAsync("SELECT CASE WHEN dbo.fn_Subscriptions_Enforced() = 1 THEN dbo.fn_Company_LicensedBranches(@CompanyId) END AS V",
                     new[] { SqlParameterHelper.Input("@CompanyId", companyId) });
                 return dt.Rows.Count == 0 || dt.Rows[0]["V"] == DBNull.Value ? null : Convert.ToInt32(dt.Rows[0]["V"]);
             }
@@ -1065,7 +1065,9 @@ namespace EncryptzBL.Infrastructure.User.Modules
                 SqlParameterHelper.Input("@ParentMenuId", dto.ParentMenuId ?? (object)DBNull.Value),
                 SqlParameterHelper.Input("@SortOrder", dto.SortOrder),
                 SqlParameterHelper.Input("@IsActive", dto.IsActive),
-                SqlParameterHelper.Input("@Module", Nullable(dto.Module))
+                SqlParameterHelper.Input("@Module", Nullable(dto.Module)),
+                SqlParameterHelper.Input("@TierId", dto.TierId ?? (object)DBNull.Value),
+                SqlParameterHelper.Input("@AppModuleId", dto.AppModuleId ?? (object)DBNull.Value)
             });
 
             return ToResult(dt, "MenuId");

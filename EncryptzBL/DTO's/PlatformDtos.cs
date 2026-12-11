@@ -345,6 +345,12 @@ namespace EncryptzBL.DTO_s
         public bool IsActive { get; set; } = true;
         public string Module { get; set; } = "";
         public int RoleCount { get; set; }
+        /// <summary>The application the screen belongs to (null: shared by all).</summary>
+        public int? AppModuleId { get; set; }
+        /// <summary>The lowest plan tier that has the screen: 1 Basic to 4 Enterprise.</summary>
+        public int? TierId { get; set; }
+        /// <summary>The highest tier of the screen and the groups above it (read only).</summary>
+        public int EffectiveTier { get; set; } = 1;
     }
 }
 
