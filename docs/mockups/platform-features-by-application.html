@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Features by application</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI", Arial, sans-serif; background:#EEF2F7; color:#0F1B3D; font-size:13px; }
+  header.doc { background:#0f2d4a; color:#fff; padding:14px 28px; }
+  header.doc h1 { margin:0; font-size:18px; }
+  header.doc p { margin:4px 0 0; opacity:.85; }
+  .step { padding:20px 28px 6px; font-size:14px; font-weight:700; color:#0f2d4a; }
+  .step small { display:block; font-weight:400; color:#5A6578; font-size:12px; margin-top:2px; }
+  .page { padding:8px 28px 26px; max-width:1240px; }
+  h2 { margin:0; font-size:22px; font-weight:600; }
+  .sub { color:#5A6578; margin:4px 0 18px; }
+  .split { display:grid; grid-template-columns:240px minmax(0,1fr); gap:18px; align-items:start; }
+  .apps { background:#fff; border:1px solid #E2E8F0; border-radius:12px; overflow:hidden; }
+  .apps h4 { margin:0; padding:12px 16px; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:#5A6578; border-bottom:1px solid #E2E8F0; }
+  .srch { margin:10px 12px; border:1px solid #DCE3EC; border-radius:7px; padding:7px 10px; font-size:12px; color:#8A94A6; }
+  .sep { padding:8px 16px 4px; font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:#8A94A6; }
+  .app { display:flex; justify-content:space-between; align-items:center; padding:10px 16px; border-bottom:1px solid #EEF1F5; border-left:3px solid transparent; }
+  .app .n { background:#F1F4F8; color:#33415C; border-radius:10px; padding:1px 8px; font-size:11px; }
+  .app.on { background:#EEF3F9; border-left-color:#1b4a7a; font-weight:600; color:#1b4a7a; }
+  .app.on .n { background:#1b4a7a; color:#fff; }
+  .card { background:#fff; border:1px solid #E2E8F0; border-radius:12px; overflow:hidden; }
+  .bar { display:flex; align-items:center; gap:12px; padding:14px 18px; border-bottom:1px solid #E2E8F0; }
+  .bar b { font-size:15px; font-weight:600; }
+  .cnt { background:#E8EEF6; color:#1b4a7a; border-radius:10px; padding:2px 9px; font-size:12px; }
+  .grow { flex:1; }
+  .new { background:#d42b2b; color:#fff; border:0; border-radius:7px; padding:8px 14px; font-weight:600; }
+  .flt { display:flex; gap:10px; align-items:center; padding:10px 18px; border-bottom:1px solid #E2E8F0; background:#FAFBFD; }
+  .box { border:1px solid #DCE3EC; border-radius:7px; padding:7px 10px; font-size:12px; background:#fff; color:#8A94A6; min-width:260px; }
+  .dd { border:1px solid #DCE3EC; border-radius:7px; padding:7px 28px 7px 10px; font-size:12px; background:#fff; color:#33415C; position:relative; }
+  .dd:after { content:"▾"; position:absolute; right:9px; color:#5A6578; }
+  table { width:100%; border-collapse:collapse; }
+  th { text-align:left; font-size:11px; color:#5A6578; font-weight:600; padding:10px 14px; border-bottom:1px solid #E2E8F0; text-transform:uppercase; letter-spacing:.04em; }
+  th.t, td.t { text-align:center; width:110px; }
+  th.t { color:#1b4a7a; }
+  td { padding:10px 14px; border-bottom:1px solid #EEF1F5; }
+  td small { display:block; color:#5A6578; font-size:11px; }
+  code { background:#F1F4F8; border-radius:4px; padding:2px 6px; font-size:11px; }
+  .tick { display:inline-block; width:18px; height:18px; border-radius:4px; background:#1b4a7a; color:#fff; font-size:12px; line-height:18px; text-align:center; }
+  .untick { display:inline-block; width:18px; height:18px; border-radius:4px; border:1.5px solid #9AA6B8; }
+  .chg { box-shadow:0 0 0 3px #FCE3E3; }
+  .num { display:inline-block; border:1px solid #DCE3EC; border-radius:6px; padding:3px 8px; min-width:62px; text-align:center; }
+  .kind { background:#F1F4F8; color:#33415C; border-radius:10px; padding:2px 8px; font-size:11px; }
+  .on2 { background:#E3F4EA; color:#1E7A45; border-radius:10px; padding:2px 9px; font-size:11px; font-weight:600; }
+  .off2 { background:#F1F4F8; color:#5A6578; border-radius:10px; padding:2px 9px; font-size:11px; font-weight:600; }
+  .ed { border:1px solid #DCE3EC; border-radius:6px; padding:4px 10px; font-size:12px; background:#fff; }
+  .savebar { display:flex; align-items:center; gap:10px; padding:12px 18px; background:#FFF8F8; border-top:1px solid #F5C2C2; }
+  .btn { border:1px solid #DCE3EC; background:#fff; border-radius:7px; padding:7px 14px; }
+  .pri { background:#1b4a7a; color:#fff; border:0; border-radius:7px; padding:7px 16px; font-weight:600; }
+  .note { font-size:12px; color:#5A6578; padding:12px 18px; }
+  .empty { padding:40px 18px; text-align:center; color:#5A6578; }
+  .dlg { width:520px; background:#fff; border-radius:12px; box-shadow:0 12px 36px rgba(15,40,90,.16); }
+  .dlg h3 { margin:0; padding:15px 20px; font-size:16px; border-bottom:1px solid #E2E8F0; display:flex; justify-content:space-between; }
+  .dlg .bd { padding:14px 20px; display:grid; gap:12px; }
+  .f label { display:block; font-size:12px; font-weight:600; margin-bottom:4px; }
+  .in { border:1px solid #DCE3EC; border-radius:7px; padding:8px 10px; min-height:34px; }
+  .f .h { font-size:11px; color:#5A6578; margin-top:3px; }
+  .tiers { display:flex; gap:14px; }
+  .tiers span { display:flex; align-items:center; gap:6px; }
+  .ft { padding:12px 20px; border-top:1px solid #E2E8F0; display:flex; justify-content:space-between; align-items:center; }
+</style>
+</head>
+<body>
+<header class="doc">
+  <h1>Platform console › Catalogue › Features: features of one application, ticked against the tiers</h1>
+  <p>Desktop only. Laid out like Menus: applications on the left, the features of the chosen one on the right. A plan gets every feature ticked for its tier.</p>
+</header>
+
+<div class="step">1. Features of an application, a column per tier
+  <small>Tick a box to give the feature to that tier. A "number" feature (a limit) takes a number per tier instead of a tick; "∞" = no limit. Changes collect in a bar at the bottom and are saved together (one e-mailed code).</small></div>
+<div class="page">
+  <h2>Features</h2>
+  <div class="sub">What each application can switch on or limit, and which tier gets it.</div>
+  <div class="split">
+    <div class="apps">
+      <h4>Applications</h4>
+      <div class="srch">🔍 Search applications…</div>
+      <div class="sep">Commercial</div>
+      <div class="app on"><span>Operations</span><span class="n">5</span></div>
+      <div class="app"><span>CRM</span><span class="n">0</span></div>
+      <div class="app"><span>Sales</span><span class="n">3</span></div>
+      <div class="app"><span>Supply Chain</span><span class="n">0</span></div>
+      <div class="app"><span>Job Consultancy</span><span class="n">2</span></div>
+      <div class="sep">Personal</div>
+      <div class="app"><span>Wallet</span><span class="n">0</span></div>
+    </div>
+    <div class="card">
+      <div class="bar"><b>Operations</b><span class="cnt">5 features</span><span class="grow"></span><button class="new">+ New feature</button></div>
+      <div class="flt"><span class="box">🔍 Search feature name or key…</span><span class="dd">Active</span></div>
+      <table>
+        <tr><th>Feature</th><th>Kind</th><th class="t">Basic</th><th class="t">Standard</th><th class="t">Professional</th><th class="t">Enterprise</th><th>Status</th><th></th></tr>
+        <tr><td><b>Customer portal</b><small><code>CustomerPortal</code></small></td><td><span class="kind">On / off</span></td>
+          <td class="t"><span class="untick"></span></td><td class="t"><span class="tick">✓</span></td><td class="t"><span class="tick">✓</span></td><td class="t"><span class="tick">✓</span></td>
+          <td><span class="on2">Active</span></td><td><span class="ed">Edit</span></td></tr>
+        <tr><td><b>Quick complaint link</b><small><code>QuickComplaint</code></small></td><td><span class="kind">On / off</span></td>
+          <td class="t"><span class="untick"></span></td><td class="t"><span class="untick chg"></span></td><td class="t"><span class="tick">✓</span></td><td class="t"><span class="tick">✓</span></td>
+          <td><span class="on2">Active</span></td><td><span class="ed">Edit</span></td></tr>
+        <tr><td><b>Technicians</b><small><code>Technicians</code></small></td><td><span class="kind">Number</span></td>
+          <td class="t"><span class="num">2</span></td><td class="t"><span class="num chg">10</span></td><td class="t"><span class="num">25</span></td><td class="t"><span class="num">∞</span></td>
+          <td><span class="on2">Active</span></td><td><span class="ed">Edit</span></td></tr>
+        <tr><td><b>SMS per month</b><small><code>SmsPerMonth</code></small></td><td><span class="kind">Number</span></td>
+          <td class="t"><span class="num">0</span></td><td class="t"><span class="num">200</span></td><td class="t"><span class="num">1000</span></td><td class="t"><span class="num">∞</span></td>
+          <td><span class="on2">Active</span></td><td><span class="ed">Edit</span></td></tr>
+        <tr><td><b>WhatsApp alerts</b><small><code>WhatsApp</code></small></td><td><span class="kind">On / off</span></td>
+          <td class="t"><span class="untick"></span></td><td class="t"><span class="untick"></span></td><td class="t"><span class="untick"></span></td><td class="t"><span class="untick"></span></td>
+          <td><span class="off2">Inactive</span></td><td><span class="ed">Edit</span></td></tr>
+      </table>
+      <div class="savebar"><b>2 changes</b><span class="muted" style="color:#5A6578">Standard: Quick complaint off, Technicians 10</span><span class="grow"></span><button class="btn">Undo</button><button class="pri">Save changes</button></div>
+      <div class="note">A higher tier is not ticked for you: each tier is set on its own. The choice of application is kept in the address (?app=SERVICE). An inactive feature is given to nobody.</div>
+    </div>
+  </div>
+</div>
+
+<div class="step">2. An application without features yet</div>
+<div class="page">
+  <div class="split">
+    <div class="apps">
+      <h4>Applications</h4>
+      <div class="srch">🔍 Search applications…</div>
+      <div class="app"><span>Operations</span><span class="n">5</span></div>
+      <div class="app on"><span>CRM</span><span class="n">0</span></div>
+      <div class="app"><span>Sales</span><span class="n">3</span></div>
+    </div>
+    <div class="card">
+      <div class="bar"><b>CRM</b><span class="cnt">0 features</span><span class="grow"></span><button class="new">+ New feature</button></div>
+      <div class="empty">No feature yet for CRM.<br>A feature is something a tier switches on (Customer portal) or limits (Leads per month).</div>
+    </div>
+  </div>
+</div>
+
+<div class="step">3. New feature / Edit feature
+  <small>The key is fixed once saved (the system checks the feature by it). The tiers can be ticked here or later in the table.</small></div>
+<div class="page">
+  <div class="dlg">
+    <h3>New feature · Operations <span>✕</span></h3>
+    <div class="bd">
+      <div class="f"><label>Name *</label><div class="in">Customer portal</div></div>
+      <div class="f"><label>Key *</label><div class="in">CustomerPortal</div><div class="h">Used by the system; cannot change later.</div></div>
+      <div class="f"><label>Kind *</label><div class="in">On / off</div><div class="h">Or "A number (limit)".</div></div>
+      <div class="f"><label>Description</label><div class="in">Customers see their complaints and invoices online.</div></div>
+      <div class="f"><label>Tiers that get it</label>
+        <div class="tiers"><span><span class="untick"></span> Basic</span><span><span class="tick">✓</span> Standard</span><span><span class="tick">✓</span> Professional</span><span><span class="tick">✓</span> Enterprise</span></div></div>
+      <div class="f"><label>Order</label><div class="in" style="width:90px">10</div></div>
+    </div>
+    <div class="ft"><span style="color:#5A6578;font-size:12px">Saving asks for a code sent to your e-mail.</span><span><button class="btn">Cancel</button> <button class="pri">Save</button></span></div>
+  </div>
+</div>
+</body>
+</html>

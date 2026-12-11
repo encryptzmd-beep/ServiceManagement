@@ -16,6 +16,8 @@ namespace EncryptzBL.Infrastructure.Platform
         Task<ApiResponse<int>> SavePlan(SavePlanRequest req, PlatformCaller caller);
         Task<ApiResponse<int>> SetPlanPrice(SetPriceRequest req, PlatformCaller caller);
         Task<ApiResponse<int>> SaveFeature(SaveFeatureRequest req, PlatformCaller caller);
+        Task<ApiResponse<FeatureTiersPage>> FeatureTiers();
+        Task<ApiResponse<int>> SaveFeatureTiers(SaveFeatureTiersRequest req, PlatformCaller caller);
         Task<ApiResponse<List<UserLicensePriceRow>>> LicensePrices();
         Task<ApiResponse<int>> SetLicensePrice(SetPriceRequest req, PlatformCaller caller);
         Task<ApiResponse<string>> RemovePlan(int planId, PlatformCaller caller);
@@ -114,6 +116,35 @@ namespace EncryptzBL.Infrastructure.Platform
                 SqlParameterHelper.Input("@Description", req.Description?.Trim()),
                 SqlParameterHelper.Input("@SortOrder", req.SortOrder),
                 SqlParameterHelper.Input("@IsActive", req.IsActive),
+                SqlParameterHelper.Input("@SavedBy", caller.PlatformUserId),
+                SqlParameterHelper.Input("@Ip", caller.Ip)
+            });
+            return Result(dt, null);
+        }
+
+        public async Task<ApiResponse<FeatureTiersPage>> FeatureTiers()
+        {
+            var ds = await GetDataSetAsync("sp_FeatureTier_List");
+            DataTable T(int i) => ds.Tables.Count > i ? ds.Tables[i] : new DataTable();
+            return ApiResponse<FeatureTiersPage>.Ok(new FeatureTiersPage
+            {
+                Applications = T(0).ToList<FeatureTierApp>(),
+                Features = T(1).ToList<CatalogueFeature>(),
+                Values = T(2).ToList<FeatureTierValue>(),
+                Tiers = T(3).ToList<PlanTierRow>()
+            });
+        }
+
+        public async Task<ApiResponse<int>> SaveFeatureTiers(SaveFeatureTiersRequest req, PlatformCaller caller)
+        {
+            if (CatalogueRules.FeatureTiersProblem(req) is { } problem)
+                return ApiResponse<int>.Fail(problem);
+
+            var values = req.Values.Select(v => new { featureKey = v.FeatureKey, tierId = v.TierId, value = v.Value });
+            var dt = await GetDataTableAsync("sp_FeatureTier_Save", new[]
+            {
+                SqlParameterHelper.Input("@ModuleId", req.ModuleId),
+                SqlParameterHelper.Input("@ValuesJson", JsonSerializer.Serialize(values, Camel)),
                 SqlParameterHelper.Input("@SavedBy", caller.PlatformUserId),
                 SqlParameterHelper.Input("@Ip", caller.Ip)
             });

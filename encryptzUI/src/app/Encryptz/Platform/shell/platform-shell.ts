@@ -54,6 +54,8 @@ export const PLATFORM_NAV: NavItem[] = [
 
   admin('applications', 'Applications', 'widgets', 'Catalogue', 'The catalogue of applications companies can use.'),
   admin('menus', 'Menus', 'menu_book', 'Catalogue', 'The menu tree of the company application.'),
+  { key: '/platform/features', path: '/platform/features', label: 'Features', icon: 'toggle_on', permission: 'plans.manage', group: 'Catalogue',
+    about: 'The features of each application, ticked against the tiers.' },
   { key: '/platform/plans', path: '/platform/plans', label: 'Plans and prices', icon: 'sell', permission: 'plans.manage', group: 'Catalogue',
     about: 'The plans of each application, their features and prices, and the price of an extra user.' },
   { key: '/platform/partners', path: '/platform/partners', label: 'Sales partners', icon: 'handshake', permission: 'partners.manage', group: 'Catalogue',

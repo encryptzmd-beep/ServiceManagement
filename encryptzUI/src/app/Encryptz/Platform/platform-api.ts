@@ -130,6 +130,16 @@ export class PlatformConsoleApi {
     return this.http.post<ApiResult<number>>(`${PLATFORM_API}/catalogue/features/save`, feature);
   }
 
+  /** The Features screen: applications, their features and the value of each feature in each tier. */
+  featureTiers(): Observable<ApiResult<FeatureTiersPage>> {
+    return this.http.get<ApiResult<FeatureTiersPage>>(`${PLATFORM_API}/catalogue/feature-tiers`);
+  }
+
+  /** Needs the step-up code. A null value turns the feature off in that tier. */
+  saveFeatureTiers(body: SaveFeatureTiers): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/catalogue/feature-tiers/save`, body);
+  }
+
   licensePrices(): Observable<ApiResult<PriceRow[]>> {
     return this.http.get<ApiResult<PriceRow[]>>(`${PLATFORM_API}/catalogue/license-prices`);
   }
@@ -749,6 +759,24 @@ export interface SaveFeature {
   moduleId: number; featureKey: string; name: string; valueType: 'Flag' | 'Limit';
   description: string; sortOrder: number; isActive: boolean;
 }
+
+// ── Features ticked against the tiers (MainDB 67) ────────────────────
+
+export interface FeatureTierApp {
+  moduleId: number; moduleKey: string; moduleName: string; isReleased: boolean; isActive: boolean; sortOrder: number; featureCount: number;
+}
+
+/** Flag: 1 = on; Limit: a number, -1 = no limit. No row (or null) = off / 0. */
+export interface FeatureTierValue { moduleId?: number; featureKey: string; tierId: number; value: number | null; }
+
+export interface FeatureTiersPage {
+  applications: FeatureTierApp[];
+  features: CatalogueFeature[];
+  values: FeatureTierValue[];
+  tiers: CatalogueTier[];
+}
+
+export interface SaveFeatureTiers { moduleId: number; values: FeatureTierValue[]; }
 
 // ── Sales partners ───────────────────────────────────────────────────
 

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Plans and prices, simpler</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI", Arial, sans-serif; background:#EEF2F7; color:#0F1B3D; font-size:13px; }
+  header.doc { background:#0f2d4a; color:#fff; padding:14px 28px; }
+  header.doc h1 { margin:0; font-size:18px; }
+  header.doc p { margin:4px 0 0; opacity:.85; }
+  .step { padding:20px 28px 6px; font-size:14px; font-weight:700; color:#0f2d4a; }
+  .step small { display:block; font-weight:400; color:#5A6578; font-size:12px; margin-top:2px; }
+  .screen { margin:8px 28px 26px; background:#F5F7FB; border:1px solid #DCE3EC; border-radius:10px; padding:22px 26px; max-width:1180px; }
+  h2.t { margin:0 0 14px; font-size:22px; font-weight:600; }
+  .tabs { display:flex; gap:22px; border-bottom:1px solid #DCE3EC; margin-bottom:16px; }
+  .tabs span { padding:8px 4px; color:#5A6578; }
+  .tabs span.on { color:#1b4a7a; font-weight:600; border-bottom:2px solid #1b4a7a; }
+  .split { display:flex; gap:18px; align-items:flex-start; }
+  .apps { width:210px; flex:none; background:#fff; border:1px solid #DCE3EC; border-radius:10px; padding:8px; }
+  .srch { border:1px solid #DCE3EC; border-radius:7px; padding:7px 10px; color:#9AA6B8; margin-bottom:6px; }
+  .app { padding:8px 10px; border-radius:7px; display:flex; align-items:center; justify-content:space-between; }
+  .app.on { background:#1b4a7a; color:#fff; font-weight:600; }
+  .dot { width:7px; height:7px; border-radius:50%; background:#d42b2b; }
+  .main { flex:1; min-width:0; }
+  .head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+  .head h3 { margin:0; font-size:18px; }
+  .add { background:#d42b2b; color:#fff; border:0; border-radius:7px; padding:8px 14px; font-weight:600; }
+  .btn { border:1px solid #DCE3EC; background:#fff; border-radius:7px; padding:5px 11px; }
+  .pri { background:#1b4a7a; color:#fff; border:0; border-radius:7px; padding:7px 16px; font-weight:600; }
+  table.cmp { width:100%; border-collapse:collapse; background:#fff; border:1px solid #DCE3EC; }
+  .cmp th, .cmp td { padding:10px 14px; border-bottom:1px solid #EEF1F5; text-align:left; }
+  .cmp thead th { background:#F7F9FC; font-size:15px; }
+  .cmp thead th button { margin-left:8px; font-size:12px; font-weight:400; }
+  .cmp td:first-child, .cmp th:first-child { width:180px; color:#5A6578; font-weight:500; font-size:13px; }
+  .na { color:#9AA6B8; }
+  .miss { color:#d42b2b; }
+  .ok { color:#1E7A45; }
+  .lnk { color:#1D4ED8; text-decoration:underline; }
+  small { color:#5A6578; font-size:11px; }
+  .panel { width:460px; background:#fff; border-radius:12px; box-shadow:0 12px 36px rgba(15,40,90,.16); }
+  .panel h3 { margin:0; padding:15px 20px; font-size:16px; border-bottom:1px solid #E2E8F0; display:flex; justify-content:space-between; }
+  .panel .bd { padding:14px 20px; }
+  table.pt { width:100%; border-collapse:collapse; }
+  .pt th { text-align:left; font-size:11px; color:#5A6578; font-weight:600; padding:5px 6px; border-bottom:1px solid #E2E8F0; }
+  .pt td { padding:7px 6px; border-bottom:1px solid #EEF1F5; }
+  .in { border:1px solid #DCE3EC; border-radius:7px; padding:6px 9px; background:#fff; display:inline-block; min-width:90px; min-height:30px; }
+  .in.dt { min-width:110px; }
+  .ft { padding:12px 20px; border-top:1px solid #E2E8F0; display:flex; justify-content:flex-end; gap:8px; }
+  .muted { color:#5A6578; font-size:12px; }
+</style>
+</head>
+<body>
+<header class="doc">
+  <h1>Platform console › Catalogue › Plans and prices: simpler</h1>
+  <p>Desktop only. Same data and APIs as today; no database change. Every save still asks for the e-mailed code.</p>
+</header>
+
+<div class="step">1. Plans: pick an application on the left, see its plans side by side
+  <small>"Not set" in red shows what is missing. Red dot on the left = an application with a plan that has no price.</small></div>
+<div class="screen">
+  <h2 class="t">Plans and prices</h2>
+  <div class="tabs"><span class="on">Plans</span><span>User and branch prices</span></div>
+  <div class="split">
+    <aside class="apps">
+      <div class="srch">Search…</div>
+      <div class="app">Service</div>
+      <div class="app on">CRM <span class="dot"></span></div>
+      <div class="app">Sales</div>
+      <div class="app">Purchase <span class="dot"></span></div>
+      <div class="app">Inventory</div>
+      <div class="app">Job Consultancy</div>
+      <div class="app">Job Portal</div>
+      <div class="app">Wallet</div>
+    </aside>
+    <div class="main">
+      <div class="head"><h3>CRM</h3><button class="add">+ Add plan</button></div>
+      <table class="cmp">
+        <thead><tr><th></th><th>Free <button class="btn">Edit</button></th><th>Basic <button class="btn">Edit</button></th></tr></thead>
+        <tbody>
+          <tr><td>Tier</td><td>Enterprise</td><td>Basic</td></tr>
+          <tr><td>Trial</td><td class="na">—</td><td class="na">—</td></tr>
+          <tr><td>Ads</td><td>Yes</td><td class="na">No</td></tr>
+          <tr><td>Monthly</td><td class="na">Free</td><td class="miss">Not set</td></tr>
+          <tr><td>Yearly</td><td class="na">Free</td><td class="miss">Not set</td></tr>
+        </tbody>
+      </table>
+      <p class="muted">Features: none. <span class="lnk">Add feature</span></p>
+    </div>
+  </div>
+</div>
+
+<div class="step">2. An application with prices and features (Service)
+  <small>Features are rows of the same table. Only the cycles that are sold show as rows.</small></div>
+<div class="screen">
+  <div class="split">
+    <aside class="apps">
+      <div class="srch">Search…</div>
+      <div class="app on">Service</div>
+      <div class="app">CRM <span class="dot"></span></div>
+      <div class="app">Sales</div>
+      <div class="app">…</div>
+    </aside>
+    <div class="main">
+      <div class="head"><h3>Service</h3><button class="add">+ Add plan</button></div>
+      <table class="cmp">
+        <thead><tr><th></th><th>Free <button class="btn">Edit</button></th><th>Standard <button class="btn">Edit</button></th><th>Pro <button class="btn">Edit</button></th></tr></thead>
+        <tbody>
+          <tr><td>Tier</td><td>Basic</td><td>Standard</td><td>Enterprise</td></tr>
+          <tr><td>Trial</td><td class="na">—</td><td>14 days</td><td class="na">—</td></tr>
+          <tr><td>Ads</td><td>Yes</td><td class="na">No</td><td class="na">No</td></tr>
+          <tr><td>Monthly</td><td class="na">Free</td><td>₹499 <small>+18% GST</small></td><td>₹999 <small>+18% GST · ₹1,199 from 1 Jan 2027</small></td></tr>
+          <tr><td>Yearly</td><td class="na">Free</td><td>₹4,999 <small>+18% GST</small></td><td>₹9,999 <small>+18% GST</small></td></tr>
+          <tr><td>Customer portal</td><td class="na">Off</td><td class="ok">On</td><td class="ok">On</td></tr>
+          <tr><td>Technicians</td><td>2</td><td>10</td><td>No limit</td></tr>
+        </tbody>
+      </table>
+      <p class="muted"><span class="lnk">Add feature</span></p>
+    </div>
+  </div>
+</div>
+
+<div class="step">3. Edit a plan: details and prices in one panel, one save
+  <small>No separate "Prices" button. Leave a price empty to keep it as it is.</small></div>
+<div class="screen">
+  <div class="panel">
+    <h3>Edit plan · Service › Pro <span>✕</span></h3>
+    <div class="bd">
+      <p class="muted">Name, tier, trial, ads and features: as today.</p>
+      <table class="pt">
+        <thead><tr><th>Price</th><th>Now</th><th>New (₹)</th><th>From</th></tr></thead>
+        <tbody>
+          <tr><td>Monthly</td><td>₹999</td><td><span class="in">1199</span></td><td><span class="in dt">2027-01-01</span></td></tr>
+          <tr><td>Quarterly</td><td class="na">Not sold</td><td><span class="in"></span></td><td><span class="in dt"></span></td></tr>
+          <tr><td>Half-yearly</td><td class="na">Not sold</td><td><span class="in"></span></td><td><span class="in dt"></span></td></tr>
+          <tr><td>Yearly</td><td>₹9,999</td><td><span class="in"></span></td><td><span class="in dt"></span></td></tr>
+        </tbody>
+      </table>
+      <p class="muted">GST 18% (change under "More"). <span class="lnk">History</span></p>
+    </div>
+    <div class="ft"><button class="btn">Cancel</button><button class="pri">Save</button></div>
+  </div>
+</div>
+
+<div class="step">4. User and branch prices: one small table</div>
+<div class="screen">
+  <div class="tabs"><span>Plans</span><span class="on">User and branch prices</span></div>
+  <table class="cmp" style="max-width:640px">
+    <thead><tr><th></th><th>Monthly</th><th>Yearly</th><th></th></tr></thead>
+    <tbody>
+      <tr><td>Per user</td><td>₹99</td><td>₹999</td><td><button class="btn">Edit</button></td></tr>
+      <tr><td>Per extra branch</td><td>₹299</td><td>₹2,999</td><td><button class="btn">Edit</button></td></tr>
+    </tbody>
+  </table>
+</div>
+</body>
+</html>

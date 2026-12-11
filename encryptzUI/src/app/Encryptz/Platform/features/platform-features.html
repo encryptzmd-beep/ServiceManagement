@@ -1,0 +1,175 @@
+<section class="pf">
+  <header class="pf-head">
+    <div>
+      <h1>Features</h1>
+      <p>What each application can switch on or limit, and which tier gets it.</p>
+    </div>
+  </header>
+
+  @if (loading() && !page()) {
+    <p class="pf-muted">Loading…</p>
+  } @else if (error()) {
+    <p class="pf-error" role="alert">{{ error() }} <button class="pf-link" type="button" (click)="load()">Try again</button></p>
+  } @else {
+    <div class="pf-split">
+      <nav class="pf-apps" aria-label="Applications">
+        <h2>Applications</h2>
+        <input class="pf-search" type="search" placeholder="Search applications…" aria-label="Search applications"
+               [ngModel]="appSearch()" (ngModelChange)="appSearch.set($event)" />
+        @for (a of apps(); track a.moduleId) {
+          <button type="button" class="pf-app" [class.on]="a.moduleId === moduleId()" [attr.aria-current]="a.moduleId === moduleId() ? 'true' : null"
+                  (click)="choose(a.moduleId)">
+            <span>{{ a.moduleName }}@if (!a.isReleased) { <small>Coming soon</small> }</span>
+            <span class="pf-n">{{ a.featureCount }}</span>
+          </button>
+        } @empty {
+          <p class="pf-muted pf-pad">No application found.</p>
+        }
+      </nav>
+
+      <div class="pf-card">
+        <div class="pf-bar">
+          <b>{{ app()?.moduleName }}</b>
+          <span class="pf-cnt">{{ allFeatures().length }} {{ allFeatures().length === 1 ? 'feature' : 'features' }}</span>
+          <span class="pf-grow"></span>
+          <button class="pf-new" type="button" (click)="addFeature()" [disabled]="!app()">
+            <span class="material-icons" aria-hidden="true">add</span> New feature
+          </button>
+        </div>
+
+        @if (notice()) { <p class="pf-notice" role="status">{{ notice() }}</p> }
+
+        @if (allFeatures().length === 0) {
+          <p class="pf-empty">No feature yet for {{ app()?.moduleName }}.<br>A feature is something a tier switches on (Customer portal) or limits (Leads per month).</p>
+        } @else {
+          <div class="pf-filter">
+            <input class="pf-search" type="search" placeholder="Search feature name or key…" aria-label="Search features"
+                   [ngModel]="featureSearch()" (ngModelChange)="featureSearch.set($event)" />
+            <select aria-label="Status" [ngModel]="status()" (ngModelChange)="status.set($event)">
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+              <option value="all">All</option>
+            </select>
+          </div>
+
+          <div class="pf-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Feature</th><th>Kind</th>
+                  @for (t of tiers(); track t.tierId) { <th class="pf-t">{{ t.tierName }}</th> }
+                  <th>Status</th><th><span class="pf-sr">Edit</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (f of features(); track f.featureKey) {
+                  <tr [class.pf-off]="!f.isActive">
+                    <td><b>{{ f.name }}</b><code>{{ f.featureKey }}</code></td>
+                    <td><span class="pf-kind">{{ f.valueType === 'Flag' ? 'On / off' : 'Number' }}</span></td>
+                    @for (t of tiers(); track t.tierId) {
+                      <td class="pf-t">
+                        @if (f.valueType === 'Flag') {
+                          <input type="checkbox" class="pf-tick" [class.pf-chg]="changed(f, t.tierId)" [checked]="value(f, t.tierId) === 1"
+                                 [attr.aria-label]="f.name + ' in ' + t.tierName" (change)="toggle(f, t.tierId)" />
+                        } @else {
+                          <span class="pf-limit" [class.pf-chg]="changed(f, t.tierId)">
+                            @if (value(f, t.tierId) === -1) {
+                              <span class="pf-inf" title="No limit">∞</span>
+                            } @else {
+                              <input type="number" min="0" [attr.aria-label]="f.name + ' in ' + t.tierName"
+                                     [ngModel]="value(f, t.tierId) ?? 0" (ngModelChange)="setNumber(f, t.tierId, $event)" />
+                            }
+                            <button type="button" class="pf-nolimit" [class.on]="value(f, t.tierId) === -1"
+                                    [attr.aria-label]="'No limit: ' + f.name + ' in ' + t.tierName" [attr.aria-pressed]="value(f, t.tierId) === -1"
+                                    title="No limit" (click)="toggleNoLimit(f, t.tierId)">∞</button>
+                          </span>
+                        }
+                      </td>
+                    }
+                    <td><span class="pf-badge" [class.on]="f.isActive">{{ f.isActive ? 'Active' : 'Inactive' }}</span></td>
+                    <td><button class="pf-btn" type="button" (click)="editFeature(f)">Edit</button></td>
+                  </tr>
+                } @empty {
+                  <tr><td [attr.colspan]="tiers().length + 4" class="pf-muted">No feature matches.</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        @if (changes().length) {
+          <div class="pf-save">
+            <b>{{ changes().length }} {{ changes().length === 1 ? 'change' : 'changes' }}</b>
+            <span class="pf-what">{{ changeText() }}</span>
+            <span class="pf-grow"></span>
+            <button class="pf-btn" type="button" (click)="undo()" [disabled]="saving()">Undo</button>
+            <button class="pf-primary" type="button" (click)="saveChanges()" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save changes' }}</button>
+          </div>
+        }
+        @if (saveError()) { <p class="pf-error pf-pad" role="alert">{{ saveError() }}</p> }
+        <p class="pf-note">Each tier is set on its own: ticking a tier does not tick the higher ones. The key is the code the system checks the feature by. An inactive feature is given to nobody.</p>
+      </div>
+    </div>
+  }
+</section>
+
+@if (form(); as f) {
+  <div class="pf-backdrop" (click)="closeForm()"></div>
+  <aside class="pf-panel" role="dialog" aria-modal="true" aria-labelledby="pf-form-title" (keydown.escape)="closeForm()">
+    <header>
+      <h2 id="pf-form-title">{{ f.isNew ? 'New feature' : 'Edit feature' }} · {{ app()?.moduleName }}</h2>
+      <button class="pf-icon" type="button" (click)="closeForm()" aria-label="Close"><span class="material-icons" aria-hidden="true">close</span></button>
+    </header>
+    <form (ngSubmit)="saveFeature()" novalidate>
+      <div class="pf-field">
+        <label for="pf-name">Name</label>
+        <input id="pf-name" name="name" maxlength="100" [ngModel]="f.name" (ngModelChange)="patch({ name: $event })" placeholder="Customer portal" />
+      </div>
+      <div class="pf-field">
+        <label for="pf-key">Key (code)</label>
+        <input id="pf-key" name="featureKey" maxlength="50" [disabled]="!f.isNew" [ngModel]="f.featureKey" (ngModelChange)="patch({ featureKey: $event })" placeholder="CustomerPortal" />
+        <span class="hint">The code the system checks the feature by: letters, digits or _. It cannot change later.</span>
+      </div>
+      <div class="pf-field">
+        <label for="pf-kind">Kind</label>
+        <select id="pf-kind" name="valueType" [ngModel]="f.valueType" (ngModelChange)="patch({ valueType: $event })">
+          <option value="Flag">On / off</option>
+          <option value="Limit">A number (limit)</option>
+        </select>
+      </div>
+      <div class="pf-field">
+        <label for="pf-desc">Description <span class="pf-opt">(optional)</span></label>
+        <textarea id="pf-desc" name="description" rows="2" maxlength="400" [ngModel]="f.description" (ngModelChange)="patch({ description: $event })"></textarea>
+      </div>
+      @if (f.isNew) {
+        <fieldset class="pf-tiers">
+          <legend>Tiers that get it</legend>
+          @if (f.valueType === 'Flag') {
+            @for (t of tiers(); track t.tierId) {
+              <label><input type="checkbox" [checked]="f.tierIds.includes(t.tierId)" (change)="toggleFormTier(t.tierId)" /> {{ t.tierName }}</label>
+            }
+          } @else {
+            <p class="pf-muted">Set the number of each tier in the table after saving.</p>
+          }
+        </fieldset>
+      }
+      <div class="pf-row2">
+        <div class="pf-field">
+          <label for="pf-order">Order</label>
+          <input id="pf-order" name="sortOrder" type="number" [ngModel]="f.sortOrder" (ngModelChange)="patch({ sortOrder: $event })" />
+        </div>
+        <label class="pf-check">
+          <input type="checkbox" name="isActive" [ngModel]="f.isActive" (ngModelChange)="patch({ isActive: $event })" /> <strong>Active</strong>
+        </label>
+      </div>
+      @if (formError()) { <p class="pf-error" role="alert">{{ formError() }}</p> }
+      <footer>
+        <p class="pf-muted">Saving asks for a code sent to your e-mail.</p>
+        <div>
+          <button class="pf-btn" type="button" (click)="closeForm()" [disabled]="saving()">Cancel</button>
+          <button class="pf-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+        </div>
+      </footer>
+    </form>
+  </aside>
+}

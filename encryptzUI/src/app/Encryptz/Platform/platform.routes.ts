@@ -129,6 +129,12 @@ export const PLATFORM_ROUTES: Routes = [
         title: 'Plans and prices',
       },
       {
+        path: 'features',
+        loadComponent: () => import('./features/platform-features').then(m => m.PlatformFeaturesComponent),
+        canActivate: [platformPermissionGuard('plans.manage')],
+        title: 'Features',
+      },
+      {
         path: 'partners',
         loadComponent: () => import('./partners/platform-partners').then(m => m.PlatformPartnersComponent),
         canActivate: [platformPermissionGuard('partners.manage')],

@@ -157,6 +157,7 @@
     <li><a href="#pc-sections">Platform console: sections</a></li>
     <li><a href="#pc-verification">Platform console: verification</a></li>
     <li><a href="#pc-plans">Platform console: plans and prices</a></li>
+    <li><a href="#pc-features">Platform console: features</a></li>
     <li><a href="#pc-partners">Platform console: sales partners</a></li>
     <li><a href="#pc-tenants">Platform console: subscriptions of a tenant</a></li>
     <li><a href="#pc-create-tenant">Platform console: create a tenant</a></li>
@@ -1708,6 +1709,29 @@
   </ul></div>
 </section>
 
+<section id="pc-features" data-app="Platform console">
+  <h2>71b. Platform console: features</h2>
+  <p class="where">Platform console › Catalogue › Features (<code>/platform/features</code>), permission plans.manage</p>
+  <p>Lists what each application can switch on or limit, and which <strong>tier</strong> (Basic, Standard, Professional, Enterprise) gets it. Laid out like Menus. <strong>Nothing here changes a company yet</strong>: plans keep their own feature values until they are switched over to the tiers in a later step.</p>
+  <ol class="steps">
+    <li><strong>Choose the application</strong> in the list on the left (search at the top; the number is how many features it has). The choice is kept in the address (<code>?app=SERVICE</code>).</li>
+    <li>The table lists its features: name, <strong>key</strong> (the code the system checks the feature by), kind, one column per tier, status and Edit. Search by name or key; the Status box shows Active (default), Inactive or All.</li>
+    <li>An <strong>On / off</strong> feature: tick the box of each tier that gets it. A <strong>Number</strong> feature (a limit): type the number for each tier, or press <strong>∞</strong> for no limit (press it again to go back to a number). Each tier is set on its own: ticking Standard does not tick Professional.</li>
+    <li>Changed boxes are marked, and a bar at the bottom says how many changes and what they are. <strong>Save changes</strong> asks the e-mailed code once and saves them all; <strong>Undo</strong> drops them. Another application cannot be chosen until the changes are saved or undone.</li>
+    <li><strong>New feature</strong>: name, key (letters, digits or _; it cannot change later, and an application cannot have the same key twice), kind, description, the tiers that get it (On / off features; numbers are set in the table after saving), order and Active. <strong>Edit</strong> changes everything but the key. An inactive feature is given to nobody.</li>
+    <li>Every save is written to the Audit log (feature.create, feature.update, feature.tiers with before and after).</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Features is in the sidebar under Catalogue, only for platform users with plans.manage.</li>
+    <li>Choose an application without features: "No feature yet" shows with New feature.</li>
+    <li>Add an On / off feature "Customer portal" (key CustomerPortal) ticked for Standard, Professional and Enterprise: after the code, the row shows those three ticks.</li>
+    <li>Add the same key again: refused. Open Edit on a feature: the key box cannot be changed.</li>
+    <li>Add a Number feature "Technicians"; set Basic 2, Standard 10, Enterprise ∞; the bar says 3 changes; Save changes asks the code once; reload the page: the values stay.</li>
+    <li>Change a box, then try another application: "Save or undo the changes first". Undo: the box goes back.</li>
+    <li>The Audit log shows feature.tiers rows with before and after. Plans and prices and the companies' plans are unchanged.</li>
+  </ul></div>
+</section>
+
 <section id="pc-partners" data-app="Platform console">
   <h2>72. Platform console: sales partners</h2>
   <p class="where">Platform console › Catalogue › Sales partners (<code>/platform/partners</code>), permission partners.manage</p>
@@ -2243,6 +2267,7 @@
     <tr><td>2026-12-11</td><td>Platform console › Applications: search box (name, key, description, family) and Status filter (Released by default; All, Active, Inactive, Coming soon), with an "n of total" count and Clear.</td></tr>
     <tr><td>2026-12-11</td><td>Platform console sign-in: "Trust this browser" on the code step (MainDB 65; off until Platform console › Settings › Trust a browser for (days) is 1 to 90). A trusted browser signs in with the password (or Google) only; sensitive actions still ask the e-mailed code; a password change forgets every trusted browser. My account lists the trusted browsers with Forget and Forget all.</td></tr>
     <tr><td>2026-12-11</td><td>Plan tiers, subscription snapshots, user and branch licenses</td></tr>
+    <tr><td>2026-12-11</td><td>Platform console › Catalogue › Features (MainDB 67): the features of each application, ticked (or a number) per tier, with search, New feature / Edit and one Save for all changes. Not read by plans yet.</td></tr>
   </table>
 </section>
 

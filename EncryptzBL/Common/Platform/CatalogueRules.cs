@@ -61,6 +61,21 @@ namespace EncryptzBL.Common.Platform
             return null;
         }
 
+        /// <summary>Tier values of one application: known tier (1 to 4), a valid key, a value of -1 or more (null = off).</summary>
+        public static string? FeatureTiersProblem(SaveFeatureTiersRequest? r)
+        {
+            if (r == null || r.Values == null || r.Values.Count == 0) return "Nothing to save.";
+            if (r.ModuleId <= 0) return "Choose the application.";
+            if (r.Values.Count > 2000) return "Too many changes at once.";
+            foreach (var v in r.Values)
+            {
+                if (!FeatureKeyPattern().IsMatch(v.FeatureKey ?? "")) return "A feature value is not valid.";
+                if (v.TierId is < 1 or > 4) return "Unknown tier.";
+                if (v.Value is < -1) return "A number feature takes 0 or more (no limit = -1).";
+            }
+            return null;
+        }
+
         public static string? FeatureProblem(SaveFeatureRequest? r)
         {
             if (r == null) return "Nothing to save.";

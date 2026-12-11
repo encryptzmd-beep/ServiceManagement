@@ -41,6 +41,15 @@ namespace EncryptzAPI.Controllers
         public async Task<IActionResult> SaveFeature([FromBody] SaveFeatureRequest req)
             => Ok(await _catalogue.SaveFeature(req, HttpContext.Caller()));
 
+        /// <summary>The Features screen: applications, their features and the value of each in each tier.</summary>
+        [HttpGet("feature-tiers")]
+        public async Task<IActionResult> FeatureTiers() => Ok(await _catalogue.FeatureTiers());
+
+        [PlatformStepUp]
+        [HttpPost("feature-tiers/save")]
+        public async Task<IActionResult> SaveFeatureTiers([FromBody] SaveFeatureTiersRequest req)
+            => Ok(await _catalogue.SaveFeatureTiers(req, HttpContext.Caller()));
+
         /// <summary>Deleted when no company ever used the plan, otherwise switched off (data: "deleted" | "deactivated").</summary>
         [PlatformStepUp]
         [HttpPost("plans/{planId}/remove")]

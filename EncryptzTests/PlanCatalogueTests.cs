@@ -21,6 +21,8 @@ namespace EncryptzTests
         [InlineData("FeatureGrant", "POST", "features/{planId}/{featureKey}/grant", true)]
         [InlineData("BranchLicensePrices", "GET", "branch-license-prices", false)]
         [InlineData("SetBranchLicensePrice", "POST", "branch-license-prices/set", true)]
+        [InlineData("FeatureTiers", "GET", "feature-tiers", false)]
+        [InlineData("SaveFeatureTiers", "POST", "feature-tiers/save", true)]
         public void Catalogue_endpoints_need_step_up(string action, string verb, string route, bool stepUp)
         {
             var m = typeof(PlatformCatalogueController).GetMethod(action);
@@ -77,10 +79,26 @@ namespace EncryptzTests
         }
 
         [Fact]
+        public void Feature_tier_values_are_checked()
+        {
+            FeatureTierValue V(string key, int tier, int? value) => new() { FeatureKey = key, TierId = tier, Value = value };
+            SaveFeatureTiersRequest R(params FeatureTierValue[] v) => new() { ModuleId = 1, Values = v.ToList() };
+
+            Assert.Null(CatalogueRules.FeatureTiersProblem(R(V("CustomerPortal", 2, 1), V("Technicians", 4, -1), V("Sms", 1, null))));
+            Assert.NotNull(CatalogueRules.FeatureTiersProblem(R()));                                  // nothing to save
+            Assert.NotNull(CatalogueRules.FeatureTiersProblem(new SaveFeatureTiersRequest { ModuleId = 0, Values = { V("Ab", 1, 1) } }));
+            Assert.NotNull(CatalogueRules.FeatureTiersProblem(R(V("Ab", 5, 1))));                     // tier 1 to 4
+            Assert.NotNull(CatalogueRules.FeatureTiersProblem(R(V("Ab", 0, 1))));
+            Assert.NotNull(CatalogueRules.FeatureTiersProblem(R(V("Ab", 1, -2))));                    // -1 = no limit is the lowest
+            Assert.NotNull(CatalogueRules.FeatureTiersProblem(R(V("a b", 1, 1))));                    // key: letters, digits, _
+            Assert.NotNull(CatalogueRules.FeatureTiersProblem(null));
+        }
+
+        [Fact]
         public void Service_has_the_new_methods()
         {
             var t = typeof(IPlatformCatalogueService);
-            foreach (var n in new[] { "RemovePlan", "MenuGrantPreview", "MenuGrant", "FeatureGrantPreview", "FeatureGrant", "BranchLicensePrices", "SetBranchLicensePrice" })
+            foreach (var n in new[] { "RemovePlan", "MenuGrantPreview", "MenuGrant", "FeatureGrantPreview", "FeatureGrant", "BranchLicensePrices", "SetBranchLicensePrice", "FeatureTiers", "SaveFeatureTiers" })
                 Assert.NotNull(t.GetMethod(n));
         }
     }

@@ -148,6 +148,44 @@ namespace EncryptzBL.DTO_s
         public bool IsActive { get; set; } = true;
     }
 
+    // ── Features ticked against the tiers (MainDB 67_Feature_Tiers.sql) ──
+
+    /// <summary>The Features screen in one call (sp_FeatureTier_List).</summary>
+    public class FeatureTiersPage
+    {
+        public List<FeatureTierApp> Applications { get; set; } = new();
+        public List<CatalogueFeature> Features { get; set; } = new();
+        public List<FeatureTierValue> Values { get; set; } = new();
+        public List<PlanTierRow> Tiers { get; set; } = new();
+    }
+
+    public class FeatureTierApp
+    {
+        public int ModuleId { get; set; }
+        public string ModuleKey { get; set; } = "";
+        public string ModuleName { get; set; } = "";
+        public bool IsReleased { get; set; }
+        public bool IsActive { get; set; }
+        public int SortOrder { get; set; }
+        public int FeatureCount { get; set; }
+    }
+
+    /// <summary>Flag: 1 = on; Limit: a number, -1 = no limit. No row = off / 0.</summary>
+    public class FeatureTierValue
+    {
+        public int ModuleId { get; set; }
+        public string FeatureKey { get; set; } = "";
+        public int TierId { get; set; }
+        public int? Value { get; set; }
+    }
+
+    /// <summary>Tier values of one application to save; a null value turns the feature off in that tier.</summary>
+    public class SaveFeatureTiersRequest
+    {
+        public int ModuleId { get; set; }
+        public List<FeatureTierValue> Values { get; set; } = new();
+    }
+
     public class UserLicensePriceRow
     {
         public int UserLicensePriceId { get; set; }
