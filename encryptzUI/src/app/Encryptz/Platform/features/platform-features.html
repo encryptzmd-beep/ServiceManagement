@@ -2,7 +2,7 @@
   <header class="pf-head">
     <div>
       <h1>Features</h1>
-      <p>What each application can switch on or limit, and which tier gets it.</p>
+      <p>What each application can switch on or limit, and which tier gets it. A feature can be in several applications, or in none (a platform feature).</p>
     </div>
   </header>
 
@@ -40,7 +40,11 @@
         @if (notice()) { <p class="pf-notice" role="status">{{ notice() }}</p> }
 
         @if (allFeatures().length === 0) {
-          <p class="pf-empty">No feature yet for {{ app()?.moduleName }}.<br>A feature is something a tier switches on (Customer portal) or limits (Leads per month).</p>
+          @if (moduleId() === 0) {
+            <p class="pf-empty">No platform feature yet.<br>A platform feature is not part of any application. For a company, its tier is the highest tier among the company's plans.</p>
+          } @else {
+            <p class="pf-empty">No feature yet for {{ app()?.moduleName }}.<br>A feature is something a tier switches on (Customer portal) or limits (Leads per month).</p>
+          }
         } @else {
           <div class="pf-filter">
             <input class="pf-search" type="search" placeholder="Search feature name or key…" aria-label="Search features"
@@ -64,7 +68,8 @@
               <tbody>
                 @for (f of features(); track f.featureKey) {
                   <tr [class.pf-off]="!f.isActive">
-                    <td><b>{{ f.name }}</b><code>{{ f.featureKey }}</code></td>
+                    <td><b>{{ f.name }}</b><code>{{ f.featureKey }}</code>
+                      @if (alsoIn(f.featureKey); as also) { <span class="pf-also">{{ also }}</span> }</td>
                     <td><span class="pf-kind">{{ f.valueType === 'Flag' ? 'On / off' : 'Number' }}</span></td>
                     @for (t of tiers(); track t.tierId) {
                       <td class="pf-t">
@@ -107,7 +112,7 @@
           </div>
         }
         @if (saveError()) { <p class="pf-error pf-pad" role="alert">{{ saveError() }}</p> }
-        <p class="pf-note">Each tier is set on its own: ticking a tier does not tick the higher ones. The key is the code the system checks the feature by. An inactive feature is given to nobody.</p>
+        <p class="pf-note">Each tier is set on its own: ticking a tier does not tick the higher ones. A feature in several applications has the same ticks in each. The key is the code the system checks the feature by. An inactive feature is given to nobody.</p>
       </div>
     </div>
   }
@@ -117,7 +122,7 @@
   <div class="pf-backdrop" (click)="closeForm()"></div>
   <aside class="pf-panel" role="dialog" aria-modal="true" aria-labelledby="pf-form-title" (keydown.escape)="closeForm()">
     <header>
-      <h2 id="pf-form-title">{{ f.isNew ? 'New feature' : 'Edit feature' }} · {{ app()?.moduleName }}</h2>
+      <h2 id="pf-form-title">{{ f.isNew ? 'New feature' : 'Edit feature · ' + f.name }}</h2>
       <button class="pf-icon" type="button" (click)="closeForm()" aria-label="Close"><span class="material-icons" aria-hidden="true">close</span></button>
     </header>
     <form (ngSubmit)="saveFeature()" novalidate>
@@ -130,6 +135,20 @@
         <input id="pf-key" name="featureKey" maxlength="50" [disabled]="!f.isNew" [ngModel]="f.featureKey" (ngModelChange)="patch({ featureKey: $event })" placeholder="CustomerPortal" />
         <span class="hint">The code the system checks the feature by: letters, digits or _. It cannot change later.</span>
       </div>
+      <fieldset class="pf-appset">
+        <legend>Applications</legend>
+        <input class="pf-search" type="search" placeholder="Search applications…" aria-label="Search the applications of the feature"
+               [ngModel]="formAppSearch()" (ngModelChange)="formAppSearch.set($event)" [ngModelOptions]="{ standalone: true }" />
+        <div class="pf-applist">
+          @for (a of formApps(); track a.moduleId) {
+            <label><input type="checkbox" [checked]="f.moduleIds.includes(a.moduleId)" (change)="toggleFormApp(a.moduleId)" /> {{ a.moduleName }}</label>
+          } @empty {
+            <p class="pf-muted">No application found.</p>
+          }
+        </div>
+        <span class="hint">@if (f.moduleIds.length === 0) { None ticked: a platform feature, not part of any application. } @else { {{ f.moduleIds.length }} ticked. The tier ticks are the same in each. }</span>
+      </fieldset>
+      @if (formWarning()) { <p class="pf-warn" role="status">{{ formWarning() }}</p> }
       <div class="pf-field">
         <label for="pf-kind">Kind</label>
         <select id="pf-kind" name="valueType" [ngModel]="f.valueType" (ngModelChange)="patch({ valueType: $event })">

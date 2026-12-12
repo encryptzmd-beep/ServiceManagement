@@ -47,7 +47,7 @@ namespace EncryptzTests
         public void Every_plan_and_price_change_asks_for_the_emailed_code()
         {
             var writes = Actions(typeof(PlatformCatalogueController)).Where(m => m.GetCustomAttribute<HttpPostAttribute>() != null).ToList();
-            Assert.Equal(8, writes.Count);   // + plan remove, menu grant, feature grant, branch price set (MainDB 66)
+            Assert.Equal(10, writes.Count);  // + plan remove, menu grant, feature grant, branch price set (MainDB 66), feature tiers (67), shared feature (68)
             Assert.All(writes, m => Assert.NotNull(m.GetCustomAttribute<PlatformStepUpAttribute>()));
             Assert.All(Actions(typeof(PlatformCatalogueController)).Where(m => m.GetCustomAttribute<HttpGetAttribute>() != null),
                 m => Assert.Null(m.GetCustomAttribute<PlatformStepUpAttribute>()));

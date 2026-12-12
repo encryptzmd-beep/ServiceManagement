@@ -130,6 +130,11 @@ export class PlatformConsoleApi {
     return this.http.post<ApiResult<number>>(`${PLATFORM_API}/catalogue/features/save`, feature);
   }
 
+  /** A feature with the applications it is in (none = a platform feature). Needs the step-up code. */
+  saveSharedFeature(body: SaveSharedFeature): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/catalogue/features/save-shared`, body);
+  }
+
   /** The Features screen: applications, their features and the value of each feature in each tier. */
   featureTiers(): Observable<ApiResult<FeatureTiersPage>> {
     return this.http.get<ApiResult<FeatureTiersPage>>(`${PLATFORM_API}/catalogue/feature-tiers`);
@@ -776,7 +781,14 @@ export interface FeatureTiersPage {
   tiers: CatalogueTier[];
 }
 
+/** moduleId 0 = the platform features. */
 export interface SaveFeatureTiers { moduleId: number; values: FeatureTierValue[]; }
+
+/** A feature in one, several or no application (moduleIds empty = a platform feature). tiers: null keeps the values it has. */
+export interface SaveSharedFeature {
+  featureKey: string; name: string; valueType: 'Flag' | 'Limit'; description: string; sortOrder: number; isActive: boolean;
+  moduleIds: number[]; tiers: { tierId: number; value: number | null }[] | null;
+}
 
 // ── Sales partners ───────────────────────────────────────────────────
 

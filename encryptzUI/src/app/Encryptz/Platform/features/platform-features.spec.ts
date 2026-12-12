@@ -83,7 +83,7 @@ describe('PlatformFeaturesComponent', () => {
     api = {
       featureTiers: () => of({ success: true, message: '', data: page() }),
       saveFeatureTiers: (b: any) => { tierSaves.push(b); return of({ success: true, message: 'Features saved.', data: 0 }); },
-      saveFeature: (b: any) => { featureSaves.push(b); return of({ success: true, message: 'Feature saved.', data: 0 }); },
+      saveSharedFeature: (b: any) => { featureSaves.push(b); return of({ success: true, message: 'Feature saved.', data: 0 }); },
     };
   });
 
@@ -154,29 +154,75 @@ describe('PlatformFeaturesComponent', () => {
     expect(text(f)).toContain('No feature yet for CRM');
   });
 
-  it('a new on / off feature is saved, then the ticked tiers', async () => {
+  it('a new on / off feature is saved with its application and ticked tiers in one call', async () => {
     const f = create();
     const c = f.componentInstance;
     c.addFeature();
+    expect(c.form()!.moduleIds).toEqual([1]);              // the application open is ticked
     c.patch({ name: 'WhatsApp alerts', featureKey: 'WhatsApp' });
+    c.toggleFormApp(3);                                    // and CRM
     c.toggleFormTier(3);
     c.toggleFormTier(4);
     c.saveFeature();
     await flush(f);
-    expect(featureSaves[0]).toEqual(expect.objectContaining({ moduleId: 1, featureKey: 'WhatsApp', name: 'WhatsApp alerts', valueType: 'Flag', sortOrder: 30 }));
-    expect(tierSaves).toEqual([{ moduleId: 1, values: [
-      { featureKey: 'WhatsApp', tierId: 3, value: 1 }, { featureKey: 'WhatsApp', tierId: 4, value: 1 },
-    ] }]);
+    expect(steps).toBe(1);
+    expect(featureSaves).toEqual([{ featureKey: 'WhatsApp', name: 'WhatsApp alerts', valueType: 'Flag', description: '', sortOrder: 30, isActive: true,
+      moduleIds: [1, 3], tiers: [{ tierId: 3, value: 1 }, { tierId: 4, value: 1 }] }]);
+    expect(tierSaves).toEqual([]);
     expect(c.form()).toBeNull();
   });
 
-  it('refuses a key the application already has, and a bad key', () => {
+  it('lists the platform features first, and a feature with no application is a platform feature', async () => {
+    api.featureTiers = () => of({ success: true, message: '', data: { ...page(), features: [...page().features,
+      { moduleId: 0, featureKey: 'Sms', name: 'SMS alerts', valueType: 'Flag', description: '', sortOrder: 10, isActive: true }] } });
     const f = create();
     const c = f.componentInstance;
+    const first = f.nativeElement.querySelector('.pf-app') as HTMLElement;
+    expect(first.textContent!.replace(/\s+/g, ' ').trim()).toBe('Platform (no application)1');
+    expect(c.moduleId()).toBe(1);                          // opens on the first released application
+    c.choose(0); f.detectChanges();
+    expect(text(f)).toContain('SMS alerts');
     c.addFeature();
-    c.patch({ name: 'Portal', featureKey: 'customerportal' });
+    expect(c.form()!.moduleIds).toEqual([]);
+    f.detectChanges();
+    expect(text(f)).toContain('None ticked: a platform feature');
+    c.patch({ name: 'Audit export', featureKey: 'AuditExport', valueType: 'Limit' });
+    c.saveFeature(); await flush(f);
+    expect(featureSaves[0]).toEqual(expect.objectContaining({ featureKey: 'AuditExport', moduleIds: [], tiers: [] }));
+  });
+
+  it('a feature in two applications says where else it is, and editing keeps its tier values', async () => {
+    api.featureTiers = () => of({ success: true, message: '', data: { ...page(), features: [...page().features,
+      { moduleId: 3, featureKey: 'CustomerPortal', name: 'Customer portal', valueType: 'Flag', description: '', sortOrder: 10, isActive: true }] } });
+    const f = create();
+    const c = f.componentInstance;
+    expect(text(f)).toContain('Also in CRM');
+    c.editFeature(c.allFeatures()[0]);
+    expect(c.form()!.moduleIds).toEqual([1, 3]);
+    c.toggleFormApp(3); f.detectChanges();
+    expect(text(f)).toContain('CRM will lose Customer portal.');
+    c.toggleFormApp(1); f.detectChanges();
+    expect(c.formWarning()).toBe('Operations and CRM will lose Customer portal; it becomes a platform feature.');
+    c.saveFeature(); await flush(f);
+    expect(featureSaves[0]).toEqual(expect.objectContaining({ featureKey: 'CustomerPortal', moduleIds: [], tiers: null }));
+  });
+
+  it('refuses a key used by any feature, MaxBranches and a bad key', () => {
+    api.featureTiers = () => of({ success: true, message: '', data: { ...page(), features: [...page().features,
+      { moduleId: 0, featureKey: 'Sms', name: 'SMS alerts', valueType: 'Flag', description: '', sortOrder: 10, isActive: true }] } });
+    const f = create();
+    const c = f.componentInstance;
+    c.choose(3);
+    c.addFeature();
+    c.patch({ name: 'Portal', featureKey: 'customerportal' });   // in Operations
     c.saveFeature();
-    expect(c.formError()).toContain('already has');
+    expect(c.formError()).toBe('This key is already used by a feature. Edit that one instead.');
+    c.patch({ featureKey: 'SMS' });                               // a platform feature
+    c.saveFeature();
+    expect(c.formError()).toBe('This key is already used by a feature. Edit that one instead.');
+    c.patch({ featureKey: 'MaxBranches' });
+    c.saveFeature();
+    expect(c.formError()).toContain('branch license');
     c.patch({ featureKey: 'a b' });
     c.saveFeature();
     expect(c.formError()).toContain('letters, digits or _');

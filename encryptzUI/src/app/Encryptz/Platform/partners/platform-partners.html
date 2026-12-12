@@ -9,52 +9,85 @@
     </button>
   </header>
 
+  @if (partners().length) {
+    <div class="sp-tiles">
+      <div class="sp-tile"><b>{{ activePartners() }}</b><span>Active partners</span></div>
+      <div class="sp-tile"><b>{{ partnerCompanies() }}</b><span>Companies through partners</span></div>
+      <div class="sp-tile"><b>{{ directCompanies() }}</b><span>Self sign-up (Direct)</span></div>
+    </div>
+  }
+
   <div class="sp-tools">
     <label class="sp-search">
       <span class="material-icons" aria-hidden="true">search</span>
       <input type="search" placeholder="Search name, code, mobile, e-mail or city" aria-label="Search partners"
-             [ngModel]="search()" (ngModelChange)="onSearch($event)" />
+             [ngModel]="search()" (ngModelChange)="search.set($event)" />
     </label>
-    <label class="sp-check">
-      <input type="checkbox" [ngModel]="includeInactive()" (ngModelChange)="onInactive($event)" /> Show inactive
-    </label>
+    <select class="sp-select" aria-label="Status" [ngModel]="status()" (ngModelChange)="status.set($event)">
+      <option value="active">Active</option>
+      <option value="inactive">Inactive</option>
+      <option value="all">All</option>
+    </select>
+    @if (partners().length) { <span class="sp-count">{{ shown().length }} {{ shown().length === 1 ? 'partner' : 'partners' }}</span> }
   </div>
 
   @if (loading() && partners().length === 0) {
     <p class="sp-muted">Loading…</p>
   } @else if (error()) {
     <p class="sp-error" role="alert">{{ error() }} <button class="sp-link" type="button" (click)="load()">Try again</button></p>
-  } @else if (partners().length === 0) {
+  } @else if (shown().length === 0) {
     <p class="sp-muted">No partner matches.</p>
   } @else {
-    <ul class="sp-list">
-      @for (p of partners(); track p.partnerId) {
-        <li class="sp-row" [class.sp-off]="!p.isActive">
-          <div class="sp-who">
-            <strong>{{ p.partnerName }} <span class="sp-code">{{ p.partnerCode }}</span></strong>
-            <span>
-              @if (p.contactPerson) { {{ p.contactPerson }} · }
-              @if (p.mobile) { {{ p.mobile }} · }
-              {{ p.city || p.email || '—' }}
-            </span>
-          </div>
-          <div class="sp-badges">
-            @if (p.isSystem) { <span class="sp-badge sp-system">Self sign-up</span> }
-            @if (!p.isActive) { <span class="sp-badge sp-inactive">Inactive</span> }
-            <span class="sp-badge">{{ p.companyCount }} {{ p.companyCount === 1 ? 'company' : 'companies' }}</span>
-          </div>
-          <div class="sp-ref">
-            <input readonly [value]="link(p)" aria-label="Sign-up link" (focus)="$any($event.target).select()" />
-            <button class="sp-btn" type="button" (click)="copyLink(p)" title="Copy the sign-up link">
-              <span class="material-icons" aria-hidden="true">content_copy</span><span class="sp-hide-sm">Copy link</span>
-            </button>
-          </div>
-          <div class="sp-actions">
-            <button class="sp-btn" type="button" (click)="edit(p)">Edit</button>
-          </div>
-        </li>
-      }
-    </ul>
+    <div class="sp-table-wrap">
+      <table class="sp-table">
+        <thead>
+          <tr><th>Partner</th><th>Contact</th><th>City</th><th class="sp-num">Companies</th><th>Status</th><th><span class="sp-sr">Actions</span></th></tr>
+        </thead>
+        <tbody>
+          @for (p of shown(); track p.partnerId) {
+            <tr [class.sp-off]="!p.isActive">
+              <td>
+                <strong>{{ p.partnerName }}</strong> <code class="sp-code">{{ p.partnerCode }}</code>
+                @if (p.isSystem) { <small>Companies that sign up without a partner's link</small> }
+              </td>
+              <td>
+                @if (p.contactPerson || p.mobile || p.email) {
+                  {{ p.contactPerson }}
+                  @if (p.mobile || p.email) {
+                    <small>{{ p.mobile }}@if (p.mobile && p.email) { · }{{ p.email }}</small>
+                  }
+                } @else { <span class="sp-none">—</span> }
+              </td>
+              <td>@if (p.city) { {{ p.city }} } @else { <span class="sp-none">—</span> }</td>
+              <td class="sp-num">
+                @if (canSeeTenants() && p.companyCount > 0) {
+                  <a class="sp-count-link" routerLink="/platform/tenants" [queryParams]="tenantsQuery(p)"
+                     [attr.aria-label]="'Companies of ' + p.partnerName">{{ p.companyCount }}</a>
+                } @else { {{ p.companyCount }} }
+              </td>
+              <td>
+                @if (p.isSystem) { <span class="sp-badge sp-system">Self sign-up</span> }
+                @else if (p.isActive) { <span class="sp-badge sp-active">Active</span> }
+                @else { <span class="sp-badge sp-inactive">Inactive</span> }
+              </td>
+              <td class="sp-acts">
+                <button class="sp-btn" type="button" (click)="copyLink(p)" [title]="link(p)">
+                  <span class="material-icons" aria-hidden="true">content_copy</span> Copy link
+                </button>
+                <button class="sp-btn" type="button" (click)="edit(p)">Edit</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  @if (onlyDirect()) {
+    <div class="sp-empty">
+      <strong>No partner yet.</strong> Add a partner (a reseller or agent) to get their own sign-up link: companies that sign up with it are counted for them.
+      <button class="sp-link" type="button" (click)="add()">Add partner</button>
+    </div>
   }
 </section>
 
@@ -92,7 +125,7 @@
       </div>
       <div class="sp-field">
         <label for="sp-gstin">GSTIN <span class="sp-opt">(optional)</span></label>
-        <input id="sp-gstin" name="gstin" maxlength="15" [ngModel]="f.gstin" (ngModelChange)="patch({ gstin: $event })" />
+        <input id="sp-gstin" name="gstin" maxlength="15" [ngModel]="f.gstin" (ngModelChange)="patch({ gstin: $event.toUpperCase() })" />
       </div>
       <div class="sp-field">
         <label for="sp-address">Address <span class="sp-opt">(optional)</span></label>

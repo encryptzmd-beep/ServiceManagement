@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Sales partners, fine-tuned</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI", Arial, sans-serif; background:#EEF2F7; color:#0F1B3D; font-size:13px; }
+  header.doc { background:#0f2d4a; color:#fff; padding:14px 28px; }
+  header.doc h1 { margin:0; font-size:18px; }
+  header.doc p { margin:4px 0 0; opacity:.85; }
+  .step { padding:20px 28px 6px; font-size:14px; font-weight:700; color:#0f2d4a; }
+  .step small { display:block; font-weight:400; color:#5A6578; font-size:12px; margin-top:2px; }
+  .screen { margin:8px 28px 26px; background:#F5F7FB; border:1px solid #DCE3EC; border-radius:10px; padding:22px 26px; max-width:1200px; }
+  .head { display:flex; justify-content:space-between; align-items:flex-start; }
+  h2.t { margin:0; font-size:22px; font-weight:600; }
+  .sub { color:#5A6578; margin:4px 0 16px; }
+  .add { background:#d42b2b; color:#fff; border:0; border-radius:7px; padding:9px 15px; font-weight:600; }
+  .tiles { display:flex; gap:12px; margin-bottom:14px; }
+  .tile { background:#fff; border:1px solid #DCE3EC; border-radius:10px; padding:10px 16px; min-width:150px; }
+  .tile b { display:block; font-size:20px; }
+  .tile span { color:#5A6578; font-size:12px; }
+  .tools { display:flex; gap:10px; margin-bottom:12px; align-items:center; }
+  .srch { flex:0 0 380px; border:1px solid #DCE3EC; background:#fff; border-radius:8px; padding:8px 11px; color:#9AA6B8; }
+  .sel { border:1px solid #DCE3EC; background:#fff; border-radius:8px; padding:8px 11px; }
+  .cnt { color:#5A6578; font-size:12px; margin-left:auto; }
+  table { width:100%; border-collapse:collapse; background:#fff; border:1px solid #DCE3EC; border-radius:10px; overflow:hidden; }
+  th, td { padding:11px 14px; border-bottom:1px solid #EEF1F5; text-align:left; vertical-align:middle; }
+  th { background:#F7F9FC; font-size:11px; color:#5A6578; text-transform:uppercase; letter-spacing:.04em; }
+  td small { display:block; color:#5A6578; font-size:12px; }
+  code { font-size:11px; color:#5A6578; background:#f1f4f8; border-radius:4px; padding:1px 6px; }
+  .chip { border-radius:10px; padding:2px 9px; font-size:11.5px; display:inline-block; }
+  .sys { background:#eef3f9; color:#1b4a7a; }
+  .on { background:#e8f5ee; color:#1E7A45; }
+  .off { background:#fdecec; color:#d42b2b; }
+  .lnk { color:#1D4ED8; text-decoration:underline; }
+  .btn { border:1px solid #DCE3EC; background:#fff; border-radius:7px; padding:5px 11px; font-size:12.5px; }
+  .r { text-align:right; white-space:nowrap; }
+  .num { text-align:center; }
+  .empty { background:#fff; border:1px dashed #C9D3E0; border-radius:10px; padding:16px 18px; margin-top:12px; color:#5A6578; }
+  .empty b { color:#0F1B3D; }
+  .toast { display:inline-block; background:#fff; border:1px solid #DCE3EC; border-radius:8px; padding:8px 12px; box-shadow:0 6px 20px rgba(15,40,90,.12); margin-top:12px; }
+  .bar { display:flex; gap:10px; align-items:center; background:#fff; border:1px solid #DCE3EC; border-radius:8px; padding:8px 12px; margin-bottom:12px; }
+  .x { color:#5A6578; }
+</style>
+</head>
+<body>
+<header class="doc">
+  <h1>Platform console › Catalogue › Sales partners: fine-tuned</h1>
+  <p>Same data and APIs. A table instead of cards, no long link on the row, a status filter, and the company count opens those companies. Desktop only.</p>
+</header>
+
+<div class="step">1. The list as a table
+  <small>Totals at the top. The link is copied with one button (no long text on the row). The company count opens Subscriptions filtered to that partner.</small></div>
+<div class="screen">
+  <div class="head">
+    <div><h2 class="t">Sales partners</h2><p class="sub">Who brings companies to the platform. A company that signs up with a partner's link gets that partner; everyone else gets Direct.</p></div>
+    <button class="add">+ Add partner</button>
+  </div>
+  <div class="tiles">
+    <div class="tile"><b>4</b><span>Active partners</span></div>
+    <div class="tile"><b>38</b><span>Companies through partners</span></div>
+    <div class="tile"><b>112</b><span>Self sign-up (Direct)</span></div>
+  </div>
+  <div class="tools">
+    <div class="srch">Search name, code, mobile, e-mail or city</div>
+    <span class="sel">Active ▾</span>
+    <span class="cnt">5 partners</span>
+  </div>
+  <table>
+    <thead><tr><th>Partner</th><th>Contact</th><th>City</th><th class="num">Companies</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+      <tr><td><b>Direct</b> <code>DIRECT</code><small>Companies that sign up without a partner's link</small></td><td class="x">—</td><td class="x">—</td><td class="num"><span class="lnk">112</span></td><td><span class="chip sys">Self sign-up</span></td><td class="r"><button class="btn">Copy link</button> <button class="btn">Edit</button></td></tr>
+      <tr><td><b>Kerala Tech Solutions</b> <code>KTS-01</code></td><td>Anil Varghese<small>98470 12345 · anil@keralatech.example</small></td><td>Kochi</td><td class="num"><span class="lnk">21</span></td><td><span class="chip on">Active</span></td><td class="r"><button class="btn">Copy link</button> <button class="btn">Edit</button></td></tr>
+      <tr><td><b>Malabar Systems</b> <code>MAL-02</code></td><td>Fathima Rahman<small>94460 55678</small></td><td>Kozhikode</td><td class="num"><span class="lnk">12</span></td><td><span class="chip on">Active</span></td><td class="r"><button class="btn">Copy link</button> <button class="btn">Edit</button></td></tr>
+      <tr><td><b>Trivandrum IT Hub</b> <code>TVM-03</code></td><td>Suresh Nair<small>suresh@tvmhub.example</small></td><td>Thiruvananthapuram</td><td class="num"><span class="lnk">5</span></td><td><span class="chip on">Active</span></td><td class="r"><button class="btn">Copy link</button> <button class="btn">Edit</button></td></tr>
+    </tbody>
+  </table>
+  <div class="toast">✓ Sign-up link of Kerala Tech Solutions copied.</div>
+</div>
+
+<div class="step">2. Only Direct so far
+  <small>A short note says what a partner is for, with Add partner.</small></div>
+<div class="screen">
+  <table>
+    <thead><tr><th>Partner</th><th>Contact</th><th>City</th><th class="num">Companies</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+      <tr><td><b>Direct</b> <code>DIRECT</code><small>Companies that sign up without a partner's link</small></td><td class="x">—</td><td class="x">—</td><td class="num"><span class="lnk">1</span></td><td><span class="chip sys">Self sign-up</span></td><td class="r"><button class="btn">Copy link</button> <button class="btn">Edit</button></td></tr>
+    </tbody>
+  </table>
+  <div class="empty"><b>No partner yet.</b> Add a partner (a reseller or agent) to get their own sign-up link: companies that sign up with it are counted for them. <span class="lnk">Add partner</span></div>
+</div>
+
+<div class="step">3. Companies of a partner (Subscriptions, filtered)
+  <small>Clicking the count opens Subscriptions with the partner filter; ✕ clears it.</small></div>
+<div class="screen">
+  <h2 class="t" style="font-size:18px;margin-bottom:10px">Subscriptions</h2>
+  <div class="bar"><span>Partner: <b>Kerala Tech Solutions</b></span> <span class="x">✕</span> <span class="cnt">21 tenants</span></div>
+  <table>
+    <thead><tr><th>Tenant</th><th>City · partner</th><th>Plans</th><th>Users</th></tr></thead>
+    <tbody>
+      <tr><td><b>Thomas Engineering Works</b></td><td>Kochi · Kerala Tech Solutions</td><td>Operations Standard</td><td>6</td></tr>
+      <tr><td><b>Periyar Cold Storage</b></td><td>Aluva · Kerala Tech Solutions</td><td>Operations Basic</td><td>2</td></tr>
+    </tbody>
+  </table>
+</div>
+</body>
+</html>

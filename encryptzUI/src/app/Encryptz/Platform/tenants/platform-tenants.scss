@@ -103,3 +103,29 @@
   .tn-search { max-width: none; }
   .tn-select { width: 100%; select { flex: 1; } }
 }
+
+.tn-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border: 1px solid c.$line;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 13.5px;
+}
+.tn-clear {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: c.$muted;
+  cursor: pointer;
+  .material-icons { font-size: 18px; }
+  &:hover { background: c.$bg; color: c.$ink; }
+}
+.tn-filter-count { margin-left: auto; font-size: 12.5px; color: c.$muted; }

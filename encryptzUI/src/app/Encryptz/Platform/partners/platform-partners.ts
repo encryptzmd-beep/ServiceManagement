@@ -1,7 +1,8 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Subject, debounceTime, finalize } from 'rxjs';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
+import { PlatformSessionService } from '../platform-session';
 import { PlatformConsoleApi, SalesPartner, SaveSalesPartner, apiMessage } from '../platform-api';
 import { ToastService } from '../../Services/toast-service';
 import { partnerProblem, referralLink } from '../plans/catalogue-helpers';
@@ -10,33 +11,51 @@ import { partnerProblem, referralLink } from '../plans/catalogue-helpers';
  * Sales partners (partners.manage): who brings companies to the platform. Each partner has a
  * random referral link; a company that signs up with it gets that partner (Phase 3). Direct is
  * the partner of self sign-ups and cannot be switched off. No commission is kept.
+ * All partners are loaded once (they are few); search and the status filter work on that list,
+ * so the totals at the top always count every partner.
  */
+export type PartnerStatus = 'active' | 'inactive' | 'all';
+
+export function partnerMatches(p: SalesPartner, search: string, status: PartnerStatus): boolean {
+  if (status === 'active' && !p.isActive) return false;
+  if (status === 'inactive' && p.isActive) return false;
+  const q = search.trim().toLowerCase();
+  if (!q) return true;
+  return [p.partnerName, p.partnerCode, p.mobile, p.email, p.city, p.contactPerson]
+    .some(v => (v ?? '').toLowerCase().includes(q));
+}
+
 @Component({
   selector: 'app-platform-partners',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   templateUrl: './platform-partners.html',
   styleUrl: './platform-partners.scss',
 })
 export class PlatformPartnersComponent implements OnInit {
   private api = inject(PlatformConsoleApi);
   private toasts = inject(ToastService);
+  private session = inject(PlatformSessionService);
 
   partners = signal<SalesPartner[]>([]);
   loading = signal(true);
   error = signal('');
   search = signal('');
-  includeInactive = signal(false);
+  status = signal<PartnerStatus>('active');
+
+  /** The rows shown: Direct first, then by name (the API order), filtered here. */
+  readonly shown = computed(() => this.partners().filter(p => partnerMatches(p, this.search(), this.status())));
+  readonly activePartners = computed(() => this.partners().filter(p => !p.isSystem && p.isActive).length);
+  readonly partnerCompanies = computed(() => this.partners().filter(p => !p.isSystem).reduce((n, p) => n + p.companyCount, 0));
+  readonly directCompanies = computed(() => this.partners().filter(p => p.isSystem).reduce((n, p) => n + p.companyCount, 0));
+  /** Only Direct exists: say what a partner is for. */
+  readonly onlyDirect = computed(() => !this.loading() && !this.error() && this.partners().length > 0 && this.partners().every(p => p.isSystem));
+  /** The company count opens Subscriptions only for someone who may see it. */
+  readonly canSeeTenants = computed(() => { this.session.me(); return this.session.has('tenants.view'); });
 
   form = signal<(SaveSalesPartner & { isSystem: boolean }) | null>(null);
   saving = signal(false);
   formError = signal('');
-
-  private searches = new Subject<void>();
-
-  constructor() {
-    this.searches.pipe(debounceTime(300), takeUntilDestroyed()).subscribe(() => this.load());
-  }
 
   ngOnInit(): void {
     this.load();
@@ -45,7 +64,7 @@ export class PlatformPartnersComponent implements OnInit {
   load(): void {
     this.loading.set(true);
     this.error.set('');
-    this.api.partners(this.search(), this.includeInactive()).pipe(finalize(() => this.loading.set(false))).subscribe({
+    this.api.partners('', true).pipe(finalize(() => this.loading.set(false))).subscribe({
       next: res => {
         if (!res.success) { this.error.set(res.message || 'Could not load the partners.'); return; }
         this.partners.set(res.data ?? []);
@@ -54,14 +73,8 @@ export class PlatformPartnersComponent implements OnInit {
     });
   }
 
-  onSearch(value: string): void {
-    this.search.set(value);
-    this.searches.next();
-  }
-
-  onInactive(on: boolean): void {
-    this.includeInactive.set(on);
-    this.load();
+  tenantsQuery(p: SalesPartner): Record<string, string | number> {
+    return { partnerId: p.partnerId, partner: p.partnerName };
   }
 
   link(p: SalesPartner): string {
@@ -71,9 +84,9 @@ export class PlatformPartnersComponent implements OnInit {
   async copyLink(p: SalesPartner): Promise<void> {
     try {
       await navigator.clipboard.writeText(this.link(p));
-      this.toasts.flash('Sign-up link copied.');
+      this.toasts.flash(`Sign-up link of ${p.partnerName} copied.`);
     } catch {
-      this.toasts.flash('Could not copy. Select the link and copy it.', 'error');
+      this.toasts.flash(`Could not copy. The link is ${this.link(p)}`, 'error');
     }
   }
 

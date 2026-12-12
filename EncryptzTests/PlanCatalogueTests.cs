@@ -23,6 +23,7 @@ namespace EncryptzTests
         [InlineData("SetBranchLicensePrice", "POST", "branch-license-prices/set", true)]
         [InlineData("FeatureTiers", "GET", "feature-tiers", false)]
         [InlineData("SaveFeatureTiers", "POST", "feature-tiers/save", true)]
+        [InlineData("SaveSharedFeature", "POST", "features/save-shared", true)]
         public void Catalogue_endpoints_need_step_up(string action, string verb, string route, bool stepUp)
         {
             var m = typeof(PlatformCatalogueController).GetMethod(action);
@@ -86,7 +87,8 @@ namespace EncryptzTests
 
             Assert.Null(CatalogueRules.FeatureTiersProblem(R(V("CustomerPortal", 2, 1), V("Technicians", 4, -1), V("Sms", 1, null))));
             Assert.NotNull(CatalogueRules.FeatureTiersProblem(R()));                                  // nothing to save
-            Assert.NotNull(CatalogueRules.FeatureTiersProblem(new SaveFeatureTiersRequest { ModuleId = 0, Values = { V("Ab", 1, 1) } }));
+            Assert.Null(CatalogueRules.FeatureTiersProblem(new SaveFeatureTiersRequest { ModuleId = 0, Values = { V("Ab", 1, 1) } }));   // 0 = platform features
+            Assert.NotNull(CatalogueRules.FeatureTiersProblem(new SaveFeatureTiersRequest { ModuleId = -1, Values = { V("Ab", 1, 1) } }));
             Assert.NotNull(CatalogueRules.FeatureTiersProblem(R(V("Ab", 5, 1))));                     // tier 1 to 4
             Assert.NotNull(CatalogueRules.FeatureTiersProblem(R(V("Ab", 0, 1))));
             Assert.NotNull(CatalogueRules.FeatureTiersProblem(R(V("Ab", 1, -2))));                    // -1 = no limit is the lowest
@@ -95,10 +97,31 @@ namespace EncryptzTests
         }
 
         [Fact]
+        public void Shared_features_are_checked()
+        {
+            SaveSharedFeatureRequest F(string key = "CustomerPortal", string type = "Flag", params int[] apps) =>
+                new() { FeatureKey = key, Name = "Customer portal", ValueType = type, ModuleIds = apps.ToList() };
+
+            Assert.Null(CatalogueRules.SharedFeatureProblem(F()));                                  // no application: a platform feature
+            Assert.Null(CatalogueRules.SharedFeatureProblem(F(apps: new[] { 1, 3 })));
+            Assert.NotNull(CatalogueRules.SharedFeatureProblem(F(apps: new[] { 0 })));
+            Assert.NotNull(CatalogueRules.SharedFeatureProblem(F("MaxBranches", "Limit")));         // a license now
+            Assert.NotNull(CatalogueRules.SharedFeatureProblem(F("a b")));
+            Assert.NotNull(CatalogueRules.SharedFeatureProblem(F(type: "Text")));
+            var flag = F(); flag.Tiers = new() { new FeatureTierValue { TierId = 2, Value = 5 } };
+            Assert.NotNull(CatalogueRules.SharedFeatureProblem(flag));                               // on / off takes 0 or 1
+            var limit = F(type: "Limit"); limit.Tiers = new() { new FeatureTierValue { TierId = 4, Value = -1 }, new FeatureTierValue { TierId = 1, Value = 5 } };
+            Assert.Null(CatalogueRules.SharedFeatureProblem(limit));
+            var tier = F(); tier.Tiers = new() { new FeatureTierValue { TierId = 9, Value = 1 } };
+            Assert.NotNull(CatalogueRules.SharedFeatureProblem(tier));
+            Assert.NotNull(CatalogueRules.SharedFeatureProblem(null));
+        }
+
+        [Fact]
         public void Service_has_the_new_methods()
         {
             var t = typeof(IPlatformCatalogueService);
-            foreach (var n in new[] { "RemovePlan", "MenuGrantPreview", "MenuGrant", "FeatureGrantPreview", "FeatureGrant", "BranchLicensePrices", "SetBranchLicensePrice", "FeatureTiers", "SaveFeatureTiers" })
+            foreach (var n in new[] { "RemovePlan", "MenuGrantPreview", "MenuGrant", "FeatureGrantPreview", "FeatureGrant", "BranchLicensePrices", "SetBranchLicensePrice", "FeatureTiers", "SaveFeatureTiers", "SaveSharedFeature" })
                 Assert.NotNull(t.GetMethod(n));
         }
     }

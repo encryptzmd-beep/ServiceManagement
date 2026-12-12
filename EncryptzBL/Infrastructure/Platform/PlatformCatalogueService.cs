@@ -18,6 +18,7 @@ namespace EncryptzBL.Infrastructure.Platform
         Task<ApiResponse<int>> SaveFeature(SaveFeatureRequest req, PlatformCaller caller);
         Task<ApiResponse<FeatureTiersPage>> FeatureTiers();
         Task<ApiResponse<int>> SaveFeatureTiers(SaveFeatureTiersRequest req, PlatformCaller caller);
+        Task<ApiResponse<int>> SaveSharedFeature(SaveSharedFeatureRequest req, PlatformCaller caller);
         Task<ApiResponse<List<UserLicensePriceRow>>> LicensePrices();
         Task<ApiResponse<int>> SetLicensePrice(SetPriceRequest req, PlatformCaller caller);
         Task<ApiResponse<string>> RemovePlan(int planId, PlatformCaller caller);
@@ -145,6 +146,28 @@ namespace EncryptzBL.Infrastructure.Platform
             {
                 SqlParameterHelper.Input("@ModuleId", req.ModuleId),
                 SqlParameterHelper.Input("@ValuesJson", JsonSerializer.Serialize(values, Camel)),
+                SqlParameterHelper.Input("@SavedBy", caller.PlatformUserId),
+                SqlParameterHelper.Input("@Ip", caller.Ip)
+            });
+            return Result(dt, null);
+        }
+
+        public async Task<ApiResponse<int>> SaveSharedFeature(SaveSharedFeatureRequest req, PlatformCaller caller)
+        {
+            if (CatalogueRules.SharedFeatureProblem(req) is { } problem)
+                return ApiResponse<int>.Fail(problem);
+
+            var tiers = req.Tiers?.Select(t => new { tierId = t.TierId, value = t.Value });
+            var dt = await GetDataTableAsync("sp_Feature_SaveShared", new[]
+            {
+                SqlParameterHelper.Input("@FeatureKey", req.FeatureKey.Trim()),
+                SqlParameterHelper.Input("@Name", req.Name.Trim()),
+                SqlParameterHelper.Input("@ValueType", req.ValueType),
+                SqlParameterHelper.Input("@Description", req.Description?.Trim()),
+                SqlParameterHelper.Input("@SortOrder", req.SortOrder),
+                SqlParameterHelper.Input("@IsActive", req.IsActive),
+                SqlParameterHelper.Input("@ModuleIdsJson", JsonSerializer.Serialize(req.ModuleIds.Distinct())),
+                SqlParameterHelper.Input("@TiersJson", tiers == null ? null : JsonSerializer.Serialize(tiers, Camel)),
                 SqlParameterHelper.Input("@SavedBy", caller.PlatformUserId),
                 SqlParameterHelper.Input("@Ip", caller.Ip)
             });

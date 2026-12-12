@@ -41,6 +41,12 @@ namespace EncryptzAPI.Controllers
         public async Task<IActionResult> SaveFeature([FromBody] SaveFeatureRequest req)
             => Ok(await _catalogue.SaveFeature(req, HttpContext.Caller()));
 
+        /// <summary>A feature with the applications it is in (none = a platform feature), on the Features screen.</summary>
+        [PlatformStepUp]
+        [HttpPost("features/save-shared")]
+        public async Task<IActionResult> SaveSharedFeature([FromBody] SaveSharedFeatureRequest req)
+            => Ok(await _catalogue.SaveSharedFeature(req, HttpContext.Caller()));
+
         /// <summary>The Features screen: applications, their features and the value of each in each tier.</summary>
         [HttpGet("feature-tiers")]
         public async Task<IActionResult> FeatureTiers() => Ok(await _catalogue.FeatureTiers());

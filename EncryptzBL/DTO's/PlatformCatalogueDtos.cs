@@ -179,7 +179,23 @@ namespace EncryptzBL.DTO_s
         public int? Value { get; set; }
     }
 
-    /// <summary>Tier values of one application to save; a null value turns the feature off in that tier.</summary>
+    /// <summary>
+    /// A feature with the applications it is in (MainDB 68_Shared_Features.sql). No application = a platform feature.
+    /// Tiers: the value in each tier (null keeps what the feature has).
+    /// </summary>
+    public class SaveSharedFeatureRequest
+    {
+        public string FeatureKey { get; set; } = "";
+        public string Name { get; set; } = "";
+        public string ValueType { get; set; } = "Flag";
+        public string? Description { get; set; }
+        public int SortOrder { get; set; }
+        public bool IsActive { get; set; } = true;
+        public List<int> ModuleIds { get; set; } = new();
+        public List<FeatureTierValue>? Tiers { get; set; }
+    }
+
+    /// <summary>Tier values of one application (0 = platform features) to save; a null value turns the feature off in that tier.</summary>
     public class SaveFeatureTiersRequest
     {
         public int ModuleId { get; set; }

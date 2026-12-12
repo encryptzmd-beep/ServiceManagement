@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: a feature in one or more applications</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI", Arial, sans-serif; background:#EEF2F7; color:#0F1B3D; font-size:13px; }
+  header.doc { background:#0f2d4a; color:#fff; padding:14px 28px; }
+  header.doc h1 { margin:0; font-size:18px; }
+  header.doc p { margin:4px 0 0; opacity:.85; }
+  .step { padding:20px 28px 6px; font-size:14px; font-weight:700; color:#0f2d4a; }
+  .step small { display:block; font-weight:400; color:#5A6578; font-size:12px; margin-top:2px; }
+  .row { display:flex; gap:24px; align-items:flex-start; margin:8px 28px 26px; flex-wrap:wrap; }
+  .panel { width:480px; background:#fff; border-radius:12px; box-shadow:0 12px 36px rgba(15,40,90,.16); }
+  .panel h3 { margin:0; padding:15px 20px; font-size:16px; border-bottom:1px solid #E2E8F0; display:flex; justify-content:space-between; }
+  .bd { padding:14px 20px; display:flex; flex-direction:column; gap:12px; }
+  label.l { font-weight:600; font-size:13px; display:block; margin-bottom:5px; }
+  .in { border:1px solid #DCE3EC; border-radius:8px; padding:9px 11px; background:#fff; min-height:38px; }
+  .ph { color:#9AA6B8; }
+  .hint { color:#5A6578; font-size:11.5px; margin-top:4px; }
+  fieldset { border:1px solid #DCE3EC; border-radius:10px; padding:10px 12px; margin:0; }
+  legend { font-size:13px; font-weight:600; padding:0 4px; }
+  .apps { max-height:170px; overflow:auto; display:grid; grid-template-columns:1fr 1fr; gap:6px 14px; margin-top:8px; }
+  .cb { display:inline-flex; align-items:center; gap:7px; }
+  .box { width:15px; height:15px; border:1.5px solid #8A97AB; border-radius:3px; display:inline-block; flex:none; }
+  .box.on { background:#1b4a7a; border-color:#1b4a7a; position:relative; }
+  .box.on::after { content:""; position:absolute; left:4px; top:1px; width:4px; height:8px; border:solid #fff; border-width:0 2px 2px 0; transform:rotate(45deg); }
+  .tiers { display:flex; gap:14px; flex-wrap:wrap; }
+  .srch { border:1px solid #DCE3EC; border-radius:7px; padding:6px 9px; color:#9AA6B8; }
+  .chip { background:#eef3f9; color:#1b4a7a; border-radius:10px; padding:2px 8px; font-size:11px; }
+  .ft { padding:12px 20px; border-top:1px solid #E2E8F0; display:flex; justify-content:space-between; align-items:center; }
+  .muted { color:#5A6578; font-size:12px; }
+  .btn { border:1px solid #DCE3EC; background:#fff; border-radius:7px; padding:7px 13px; }
+  .pri { background:#1b4a7a; color:#fff; border:0; border-radius:7px; padding:8px 16px; font-weight:600; }
+  .card { background:#fff; border:1px solid #DCE3EC; border-radius:10px; width:640px; overflow:hidden; }
+  .bar { padding:12px 16px; border-bottom:1px solid #E2E8F0; font-weight:600; font-size:15px; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { padding:9px 12px; border-bottom:1px solid #EEF1F5; text-align:left; }
+  th { font-size:11px; color:#5A6578; text-transform:uppercase; letter-spacing:.04em; background:#F7F9FC; }
+  td.c, th.c { text-align:center; }
+  code { font-size:11px; color:#5A6578; }
+  .note { background:#fff8e6; border:1px solid #f1d38a; color:#7a5a00; border-radius:8px; padding:8px 11px; font-size:12px; }
+</style>
+</head>
+<body>
+<header class="doc">
+  <h1>Platform console › Catalogue › Features: one feature in one or more applications</h1>
+  <p>Same key = the same feature everywhere. A feature can also belong to no application (a platform feature). Desktop only (platform console).</p>
+</header>
+
+<div class="step">1. New feature: tick the applications it belongs to
+  <small>The application you are on is ticked already. Search, because the list will grow. Tiers are ticked once and apply in every ticked application.</small></div>
+<div class="row">
+  <div class="panel">
+    <h3>New feature <span>✕</span></h3>
+    <div class="bd">
+      <div><label class="l">Name</label><div class="in">Customer portal</div></div>
+      <div><label class="l">Key (code)</label><div class="in">CustomerPortal</div>
+        <div class="hint">The code the system checks the feature by: letters, digits or _. It cannot change later.</div></div>
+      <fieldset>
+        <legend>Applications</legend>
+        <div class="srch">Search applications…</div>
+        <div class="apps">
+          <span class="cb"><span class="box on"></span>Operations</span>
+          <span class="cb"><span class="box on"></span>CRM</span>
+          <span class="cb"><span class="box"></span>Sales</span>
+          <span class="cb"><span class="box"></span>Supply Chain</span>
+          <span class="cb"><span class="box"></span>Job Consultancy</span>
+          <span class="cb"><span class="box"></span>Accounts</span>
+          <span class="cb"><span class="box"></span>Inventory</span>
+          <span class="cb"><span class="box"></span>Payroll</span>
+        </div>
+        <div class="hint">2 ticked. Tick none for a feature that is not part of any application (a platform feature).</div>
+      </fieldset>
+      <div><label class="l">Kind</label><div class="in">On / off ▾</div></div>
+      <fieldset><legend>Tiers that get it</legend>
+        <div class="tiers"><span class="cb"><span class="box"></span>Basic</span><span class="cb"><span class="box on"></span>Standard</span><span class="cb"><span class="box on"></span>Professional</span><span class="cb"><span class="box on"></span>Enterprise</span></div>
+      </fieldset>
+      <div style="display:flex;gap:12px;align-items:center"><div style="flex:1"><label class="l">Order</label><div class="in">10</div></div><span class="cb" style="margin-top:20px"><span class="box on"></span><b>Active</b></span></div>
+    </div>
+    <div class="ft"><span class="muted">Saving asks for a code sent to your e-mail.</span><span><button class="btn">Cancel</button> <button class="pri">Save</button></span></div>
+  </div>
+</div>
+
+<div class="step">2. The feature shows under each of its applications, with where else it is
+  <small>Changing the ticks in one application changes them in all its applications (it is one feature). Edit shows the same form.</small></div>
+<div class="row">
+  <div class="card">
+    <div class="bar">CRM <span class="chip">2 features</span></div>
+    <table>
+      <thead><tr><th>Feature</th><th>Kind</th><th class="c">Basic</th><th class="c">Standard</th><th class="c">Professional</th><th class="c">Enterprise</th></tr></thead>
+      <tbody>
+        <tr><td>Customer portal <code>CustomerPortal</code><br><span class="chip">Also in Operations</span></td><td>On/off</td><td class="c"><span class="box"></span></td><td class="c"><span class="box on"></span></td><td class="c"><span class="box on"></span></td><td class="c"><span class="box on"></span></td></tr>
+        <tr><td>Contacts <code>MaxContacts</code></td><td>Number</td><td class="c">500</td><td class="c">5,000</td><td class="c">20,000</td><td class="c">∞</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="step">3. A platform feature: no application ticked
+  <small>Listed under "Platform (no application)" at the top of the application list. Its tier is the highest tier among the company's plans (read later, when features are switched on for companies).</small></div>
+<div class="row">
+  <div style="width:220px;background:#fff;border:1px solid #DCE3EC;border-radius:10px;padding:8px">
+    <div class="srch" style="margin-bottom:6px">Search applications…</div>
+    <div style="padding:8px 10px;border-radius:7px;background:#eef3f9;border-left:3px solid #1b4a7a;font-weight:600;color:#1b4a7a;display:flex;justify-content:space-between">Platform (no application) <span class="chip">1</span></div>
+    <div style="padding:8px 10px;display:flex;justify-content:space-between">CRM <span class="chip">2</span></div>
+    <div style="padding:8px 10px;display:flex;justify-content:space-between">Sales <span class="chip">0</span></div>
+    <div style="padding:8px 10px;display:flex;justify-content:space-between">Operations <span class="chip">2</span></div>
+  </div>
+  <div class="card" style="width:600px">
+    <div class="bar">Platform (no application) <span class="chip">1 feature</span></div>
+    <table>
+      <thead><tr><th>Feature</th><th>Kind</th><th class="c">Basic</th><th class="c">Standard</th><th class="c">Professional</th><th class="c">Enterprise</th></tr></thead>
+      <tbody>
+        <tr><td>Customer portal <code>CustomerPortal</code><br><span class="chip">Platform feature</span></td><td>On/off</td><td class="c"><span class="box"></span></td><td class="c"><span class="box on"></span></td><td class="c"><span class="box on"></span></td><td class="c"><span class="box on"></span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="step">4. Edit: take a feature out of an application
+  <small>Untick an application: the feature leaves it. Refused while a plan of that application still uses the feature (same rule as today).</small></div>
+<div class="row">
+  <div class="panel">
+    <h3>Edit feature · Customer portal <span>✕</span></h3>
+    <div class="bd">
+      <fieldset>
+        <legend>Applications</legend>
+        <div class="apps">
+          <span class="cb"><span class="box on"></span>Operations</span>
+          <span class="cb"><span class="box"></span>CRM</span>
+          <span class="cb"><span class="box"></span>Sales</span>
+          <span class="cb"><span class="box"></span>Supply Chain</span>
+        </div>
+      </fieldset>
+      <div class="note">CRM will lose Customer portal.</div>
+    </div>
+    <div class="ft"><span class="muted">Saving asks for a code sent to your e-mail.</span><span><button class="btn">Cancel</button> <button class="pri">Save</button></span></div>
+  </div>
+</div>
+</body>
+</html>

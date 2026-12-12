@@ -27,6 +27,14 @@
     </label>
   </div>
 
+  @if (partnerId()) {
+    <div class="tn-filter">
+      <span>Partner: <strong>{{ partnerName() }}</strong></span>
+      <button class="tn-clear" type="button" (click)="clearPartner()" aria-label="Show every partner"><span class="material-icons" aria-hidden="true">close</span></button>
+      @if (!loading()) { <span class="tn-filter-count">{{ rows().length }}{{ more() ? '+' : '' }} {{ rows().length === 1 ? 'tenant' : 'tenants' }}</span> }
+    </div>
+  }
+
   @if (error()) {
     <p class="tn-error" role="alert">{{ error() }} <button class="tn-link" type="button" (click)="load()">Try again</button></p>
   } @else if (!loading() && rows().length === 0) {
