@@ -254,6 +254,11 @@ export class PlatformConsoleApi {
 
   // ── Operations and billing (Phase 4) ──
 
+  /** The overview dashboard of /platform (MainDB 69); a block without its permission is null. */
+  overview(filter: { partnerId: number | null; moduleId: number | null }): Observable<ApiResult<PlatformOverview>> {
+    return this.http.get<ApiResult<PlatformOverview>>(`${PLATFORM_API}/overview`, { params: filterParams({ ...filter, planId: null }) });
+  }
+
   dashboard(filter: DashboardFilter): Observable<ApiResult<DashboardTiles>> {
     return this.http.get<ApiResult<DashboardTiles>>(`${PLATFORM_API}/operations/dashboard`, { params: filterParams(filter) });
   }
@@ -477,9 +482,10 @@ export class PlatformConsoleApi {
 
   // ── Tenant health and usage (Phase 7, MainDB 52) ──
 
-  tenantHealth(filter: 'All' | 'AtRisk', search: string): Observable<ApiResult<TenantHealthRow[]>> {
+  tenantHealth(filter: 'All' | 'AtRisk', search: string, partnerId: number | null = null): Observable<ApiResult<TenantHealthRow[]>> {
     let params = new HttpParams().set('filter', filter);
     if (search.trim()) params = params.set('search', search.trim());
+    if (partnerId) params = params.set('partnerId', String(partnerId));
     return this.http.get<ApiResult<TenantHealthRow[]>>(`${PLATFORM_API}/tenant-health`, { params });
   }
 
@@ -599,7 +605,31 @@ function filterParams(filter: DashboardFilter): HttpParams {
 // ── Operations and billing (MainDB 48) ───────────────────────────────
 
 export type DashboardTile = 'ActiveTenants' | 'TrialsEnding' | 'InGrace' | 'DroppedToFree' | 'DueThisMonth' | 'Unassigned'
-  | 'Suspended' | 'ProvisionFailed' | 'UpgradeRequests';
+  | 'Suspended' | 'ProvisionFailed' | 'UpgradeRequests'
+  | 'Expiring30' | 'NewThisMonth' | 'TrialsRunning';
+
+// ── Overview dashboard (MainDB 69) ──
+export interface PlatformOverview {
+  today: string;
+  tenants: OverviewTenants | null;
+  money: OverviewMoney | null;
+  support: OverviewSupport | null;
+}
+export interface OverviewTenants {
+  activeTenants: number; newThisMonth: number; trialsRunning: number; trialsEnding: number; inGrace: number; expiring30: number;
+  upgradeRequests: number; provisionFailed: number; suspended: number; atRisk: number; activeUsers7: number; activeUsersBefore7: number;
+  newByMonth: { month: string; tenants: number }[];
+  byState: { state: 'Paid' | 'Trial' | 'Grace' | 'Free' | 'Suspended'; tenants: number }[];
+  byModule: { moduleName: string; subscriptions: number }[];
+  endingSoon: { companyId: number; companyName: string; moduleName: string; planName: string; state: string; endsOn: string | null; graceEndsOn: string | null }[];
+}
+export interface OverviewMoney { receivedThisMonth: number; receivedLastMonth: number; byMonth: { month: string; amount: number }[]; }
+export interface OverviewSupport {
+  new: number; urgentNew: number; unassigned: number; open: number; opened7: number; openedBefore7: number;
+  byWeek: { weekStart: string; opened: number; resolved: number }[];
+  latest: { ticketId: number; ticketNo: string; subject: string; status: string; priority: 'Normal' | 'High' | 'Urgent';
+    companyId: number; companyName: string; assignedToName: string | null; createdAt: string; platformUnread: boolean }[];
+}
 
 export interface DashboardFilter { partnerId: number | null; moduleId: number | null; planId: number | null; }
 

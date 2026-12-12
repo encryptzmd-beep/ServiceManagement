@@ -1,0 +1,255 @@
+<div class="ov-wrap"><section class="ov">
+  <header class="ov-top">
+    <div>
+      <h1>Hello, {{ firstName() }}</h1>
+      <p>{{ todayText() }}@if (updated()) { · updated {{ updated() }}}</p>
+    </div>
+    <div class="ov-ctl">
+      @if (options(); as o) {
+        <select [(ngModel)]="partnerId" (ngModelChange)="setFilter()" aria-label="Partner">
+          <option [ngValue]="null">All partners</option>
+          @for (p of o.partners; track p.partnerId) { <option [ngValue]="p.partnerId">{{ p.partnerName }}</option> }
+        </select>
+        <select [(ngModel)]="moduleId" (ngModelChange)="setFilter()" aria-label="Application">
+          <option [ngValue]="null">All applications</option>
+          @for (m of o.products; track m.moduleId) { <option [ngValue]="m.moduleId">{{ m.moduleName }}</option> }
+        </select>
+      }
+      <button type="button" class="ov-btn" (click)="load()" [disabled]="loading()">
+        <span class="material-icons" aria-hidden="true">refresh</span>Refresh
+      </button>
+    </div>
+  </header>
+
+  @if (error()) { <div class="ov-error" role="alert">{{ error() }}</div> }
+  @if (loading() && !data()) { <div class="ov-loading">Loading the overview…</div> }
+  @if (nothing()) {
+    <div class="ov-empty">Nothing to show here for your permissions. Use the menu on the left to open your pages.</div>
+  }
+
+  @if (data(); as d) {
+    @if (cards().length) {
+      <h2 class="ov-sec">Needs attention</h2>
+      <div class="ov-att" [style.--cols]="cards().length < 4 ? cards().length : 4">
+        @for (c of cards(); track c.key) {
+          <button type="button" class="ov-card ov-a" [class]="'ov-card ov-a ' + c.tone" (click)="open(c.list)" [attr.aria-label]="c.label + ': ' + c.count">
+            <span class="n">{{ c.count }}</span>
+            <span class="l">
+              <b>{{ c.label }}</b>
+              <span>{{ c.hint }}@if (c.urgent) { · <span class="tag">{{ c.urgent }} urgent</span>}</span>
+            </span>
+            <span class="go"><span class="act">{{ c.tone === 'ok' ? '' : c.action }}</span><span class="material-icons" aria-hidden="true">chevron_right</span></span>
+          </button>
+        }
+      </div>
+    }
+
+    @if (figures().length) {
+      <h2 class="ov-sec">Key figures</h2>
+      <div class="ov-kpis" [style.--cols]="figures().length">
+        @for (k of figures(); track k.key) {
+          <button type="button" class="ov-card ov-k" (click)="open(k.list)">
+            <span class="lab">{{ k.label }}</span>
+            <span class="val">{{ k.value }}</span>
+            <span class="d">
+              @if (k.delta) { <span [class.up]="k.good" [class.dn]="!k.good">{{ k.delta }}</span> }
+              {{ k.note }}
+            </span>
+            @if (sparkPoints(k.spark); as pts) {
+              <svg class="spark" viewBox="0 0 160 28" preserveAspectRatio="none" aria-hidden="true">
+                <polyline [attr.points]="pts" />
+              </svg>
+            }
+          </button>
+        }
+      </div>
+    }
+
+    @if (moneyChart() || ticketChart()) {
+      <div class="ov-row r2">
+        @if (moneyChart(); as mc) {
+          <div class="ov-card ov-ch">
+            <h3>Money received by month</h3>
+            <p class="sub">Payments recorded, last 12 months</p>
+            <div class="plot" (ovWidth)="moneyW.set($event)">
+            <svg [attr.viewBox]="'0 0 ' + mc.W + ' ' + mc.H" [attr.width]="mc.W" [attr.height]="mc.H" class="chart" role="img" aria-label="Money received by month">
+              <g [attr.transform]="'translate(' + mc.left + ',16)'">
+                @for (t of mc.ticks; track $index) {
+                  <line x1="0" [attr.y1]="t.y" [attr.x2]="mc.pw" [attr.y2]="t.y" [class.base]="$index === 0" class="grid" />
+                  <text x="-8" [attr.y]="t.y + 4" class="ax" text-anchor="end">{{ t.text }}</text>
+                }
+                @for (b of mc.bars; track $index) {
+                  <g class="hit">
+                    <title>{{ b.label }}: {{ b.text }}</title>
+                    <rect [attr.x]="b.x" y="0" [attr.width]="b.w" [attr.height]="mc.ph" fill="transparent" />
+                    <path [attr.d]="barPath(b)" [class.now]="b.last" class="bar" />
+                    @if (mc.named[$index]) {
+                      <text [attr.x]="b.x + b.w / 2" [attr.y]="mc.ph + 17" class="ax" text-anchor="middle">{{ b.label }}</text>
+                    }
+                    @if (b.last && b.value > 0) {
+                      <text [attr.x]="b.x + b.w" [attr.y]="b.y - 6" class="val" text-anchor="end">{{ b.text }}</text>
+                    }
+                  </g>
+                }
+                <text [attr.x]="mc.pw" [attr.y]="mc.ph + 31" class="ax" text-anchor="end">so far</text>
+              </g>
+            </svg>
+            </div>
+          </div>
+        }
+        @if (ticketChart(); as tc) {
+          <div class="ov-card ov-ch">
+            <h3>Support tickets by week</h3>
+            <p class="sub">Opened and resolved, last 8 weeks</p>
+            <div class="leg"><span><i class="s1"></i>Opened</span><span><i class="s2"></i>Resolved</span></div>
+            <div class="plot" (ovWidth)="ticketW.set($event)">
+            <svg [attr.viewBox]="'0 0 ' + tc.W + ' ' + tc.H" [attr.width]="tc.W" [attr.height]="tc.H" class="chart" role="img" aria-label="Support tickets by week">
+              <g [attr.transform]="'translate(' + tc.left + ',10)'">
+                @for (t of tc.ticks; track $index) {
+                  <line x1="0" [attr.y1]="t.y" [attr.x2]="tc.pw" [attr.y2]="t.y" [class.base]="$index === 0" class="grid" />
+                  <text x="-8" [attr.y]="t.y + 4" class="ax" text-anchor="end">{{ t.text }}</text>
+                }
+                <polyline [attr.points]="tc.openedLine" class="line s1" />
+                <polyline [attr.points]="tc.resolvedLine" class="line s2" />
+                @for (w of tc.weeks; track $index) {
+                  <g class="hit">
+                    <title>Week of {{ w.label }}: {{ w.w.opened }} opened, {{ w.w.resolved }} resolved</title>
+                    <rect [attr.x]="w.x - tc.hit / 2" y="0" [attr.width]="tc.hit" [attr.height]="tc.ph" fill="transparent" />
+                    <line [attr.x1]="w.x" y1="0" [attr.x2]="w.x" [attr.y2]="tc.ph" class="cross" />
+                    <circle [attr.cx]="w.x" [attr.cy]="tc.opened[$index].y" r="4.5" class="dot s1" />
+                    <circle [attr.cx]="w.x" [attr.cy]="tc.resolved[$index].y" r="4.5" class="dot s2" />
+                    @if (w.named) {
+                      <text [attr.x]="w.x" [attr.y]="tc.ph + 18" class="ax" [attr.text-anchor]="w.anchor">{{ w.label }}</text>
+                    }
+                  </g>
+                }
+              </g>
+            </svg>
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    @if (d.tenants; as t) {
+      <div class="ov-row r3">
+        @if (newChart(); as nc) {
+          <div class="ov-card ov-ch">
+            <h3>New tenants by month</h3>
+            <p class="sub">Sign-ups, last 6 months</p>
+            <div class="plot" (ovWidth)="newW.set($event)">
+            <svg [attr.viewBox]="'0 0 ' + nc.W + ' ' + nc.H" [attr.width]="nc.W" [attr.height]="nc.H" class="chart" role="img" aria-label="New tenants by month">
+              <g transform="translate(2,18)">
+                <line x1="0" [attr.y1]="nc.ph" [attr.x2]="nc.pw" [attr.y2]="nc.ph" class="grid base" />
+                @for (b of nc.bars; track $index) {
+                  <g class="hit">
+                    <title>{{ b.label }}: {{ b.value }} new</title>
+                    <rect [attr.x]="b.x" y="0" [attr.width]="b.w" [attr.height]="nc.ph" fill="transparent" />
+                    <path [attr.d]="barPath(b)" [class.now]="b.last" class="bar" />
+                    <text [attr.x]="b.x + b.w / 2" [attr.y]="b.y - 6" class="val" text-anchor="middle">{{ b.value }}</text>
+                    <text [attr.x]="b.x + b.w / 2" [attr.y]="nc.ph + 17" class="ax" text-anchor="middle">{{ b.label }}</text>
+                  </g>
+                }
+              </g>
+            </svg>
+            </div>
+          </div>
+        }
+        <div class="ov-card ov-ch">
+          <h3>Tenants by state</h3>
+          <p class="sub">All {{ stateTotal() }} tenants today</p>
+          <div class="seg" role="img" aria-label="Tenants by state">
+            @for (s of stateParts(); track s.key) {
+              @if (s.n) { <b [style.flex]="s.n" [style.background]="s.color" [attr.title]="s.label + ': ' + s.n"></b> }
+            }
+          </div>
+          <div class="sl">
+            @for (s of stateParts(); track s.key) {
+              <span><i [style.background]="s.color"></i>{{ s.label }} <b>{{ s.n }}</b></span>
+            }
+          </div>
+        </div>
+        <div class="ov-card ov-ch">
+          <h3>Tenants by application</h3>
+          <p class="sub">Subscriptions not cancelled</p>
+          @for (m of moduleBars(); track m.moduleName) {
+            <div class="hb" [attr.title]="m.moduleName + ': ' + m.subscriptions">
+              <span class="nm">{{ m.moduleName }}</span><span class="bar"><b [style.width.%]="m.pct"></b></span><span class="v">{{ m.subscriptions }}</span>
+            </div>
+          } @empty { <p class="muted">No subscriptions yet.</p> }
+        </div>
+      </div>
+    }
+
+    @if (d.tenants || d.support) {
+      <div class="ov-row r2e">
+        @if (d.tenants; as t) {
+          <div class="ov-card ov-ch">
+            <h3>Subscriptions ending soon</h3>
+            <p class="sub">In grace days, or a paid period ending in the next 30 days</p>
+            @if (t.endingSoon.length) {
+              <div class="tbl">
+                @for (r of t.endingSoon; track $index) {
+                  <a class="tr" [routerLink]="['/platform/tenants', r.companyId]">
+                    <span class="c1"><b>{{ r.companyName }}</b><small>{{ r.moduleName }} · {{ r.planName }}</small></span>
+                    <span class="pill" [class]="'pill ' + endsTone(r)">{{ endsText(r) }}</span>
+                  </a>
+                }
+              </div>
+              <button type="button" class="more" (click)="open({ kind: 'tile', tile: 'Expiring30', title: 'Subscriptions expiring in 30 days' })">All expiring ›</button>
+            } @else { <p class="muted">Nothing ends in the next 30 days.</p> }
+          </div>
+        }
+        @if (d.support; as s) {
+          <div class="ov-card ov-ch">
+            <h3>Latest tickets</h3>
+            <p class="sub">Open and waiting, newest first</p>
+            @if (s.latest.length) {
+              <div class="tbl">
+                @for (r of s.latest; track r.ticketId) {
+                  <a class="tr" [routerLink]="['/platform/support', r.ticketId]">
+                    <span class="c1">
+                      <b>@if (r.platformUnread) {<i class="unread" title="Not read yet"></i>}{{ r.ticketNo }} · {{ r.subject }}</b>
+                      <small>{{ r.companyName }} · {{ r.assignedToName ? 'On ' + r.assignedToName : 'Nobody on it' }}</small>
+                    </span>
+                    <span class="pill" [class.p-u]="r.priority === 'Urgent'" [class.p-h]="r.priority === 'High'" [class.p-n]="r.priority === 'Normal'">{{ r.priority }}</span>
+                  </a>
+                }
+              </div>
+              <button type="button" class="more" (click)="open({ kind: 'tickets', filter: 'open', title: 'Open tickets' })">All {{ s.open }} open ›</button>
+            } @else { <p class="muted">No open tickets.</p> }
+          </div>
+        }
+      </div>
+    }
+  }
+</section></div>
+
+@if (list(); as l) {
+  <div class="ov-shade" (click)="close()"></div>
+  <aside class="ov-drawer" role="dialog" [attr.aria-label]="l.title">
+    <header>
+      <h2>{{ l.title }}</h2>
+      <button type="button" class="x" (click)="close()" aria-label="Close"><span class="material-icons" aria-hidden="true">close</span></button>
+    </header>
+    @if (listLoading()) { <p class="muted pad">Loading…</p> }
+    @if (listError()) { <div class="ov-error pad" role="alert">{{ listError() }}</div> }
+    @if (!listLoading() && !listError()) {
+      @if (rows().length) {
+        <p class="muted pad count">{{ rows().length }} {{ rows().length === 1 ? 'row' : 'rows' }}</p>
+        <div class="list">
+          @for (r of rows(); track $index) {
+            <a class="li" [routerLink]="r.link">
+              <span class="c1"><b>{{ r.title }}</b><small>{{ r.sub }}</small></span>
+              <span class="c2">
+                @if (r.pill) { <span class="pill" [class.p-u]="r.tone === 'crit'" [class.p-h]="r.tone === 'warn'" [class.p-n]="!r.tone">{{ r.pill }}</span> }
+                <small>{{ r.meta }}</small>
+              </span>
+              <span class="material-icons go" aria-hidden="true">chevron_right</span>
+            </a>
+          }
+        </div>
+      } @else { <p class="muted pad">Nothing in this list.</p> }
+    }
+  </aside>
+}

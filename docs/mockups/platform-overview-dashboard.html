@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Platform console overview dashboard</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI", Arial, sans-serif; background:#EEF2F7; color:#0F1B3D; font-size:13px; }
+  header.doc { background:#0f2d4a; color:#fff; padding:14px 28px; }
+  header.doc h1 { margin:0; font-size:18px; }
+  header.doc p { margin:4px 0 0; opacity:.85; }
+  .step { padding:20px 28px 6px; font-size:14px; font-weight:700; color:#0f2d4a; }
+  .step small { display:block; font-weight:400; color:#5A6578; font-size:12px; margin-top:2px; }
+  .frame { display:flex; margin:8px 28px 26px; border:1px solid #DCE3EC; border-radius:10px; overflow:hidden; max-width:1400px; }
+  .side { width:200px; flex:none; background:#0f2d4a; color:#c9d6e6; padding:14px 10px; font-size:12.5px; }
+  .side .g { font-size:10px; letter-spacing:.06em; color:#7f97b3; margin:14px 8px 6px; }
+  .side .i { padding:7px 10px; border-radius:7px; }
+  .side .i.on { background:#1b4a7a; color:#fff; font-weight:600; }
+  .page { flex:1; min-width:0; background:#F5F7FB; padding:22px 26px; }
+  .top { display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:16px; }
+  .top h2 { margin:0; font-size:22px; font-weight:600; }
+  .top p { margin:3px 0 0; color:#5A6578; }
+  .ctl { display:flex; gap:8px; }
+  .sel, .btn { border:1px solid #DCE3EC; background:#fff; border-radius:7px; padding:6px 11px; color:#0F1B3D; }
+  .sec { font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:#8592A6; margin:18px 0 8px; }
+  .sec:first-of-type { margin-top:0; }
+  .card { background:#fff; border:1px solid #DCE3EC; border-radius:10px; }
+
+  /* needs attention */
+  .att { display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; }
+  .a { display:flex; gap:12px; align-items:center; padding:12px 14px; border-left:4px solid #d42b2b; }
+  .a.warn { border-left-color:#d98a00; }
+  .a.ok { border-left-color:#C8D3E0; }
+  .a .n { font-size:24px; font-weight:700; min-width:34px; }
+  .a.crit .n { color:#d42b2b; } .a.warn .n { color:#a86a00; } .a.ok .n { color:#8592A6; }
+  .a .l { flex:1; } .a .l b { display:block; font-size:13px; } .a .l span { color:#5A6578; font-size:11.5px; }
+  .a .go { color:#1b4a7a; font-size:12px; font-weight:600; white-space:nowrap; }
+  .tag { display:inline-block; font-size:10.5px; font-weight:600; padding:1px 6px; border-radius:4px; margin-right:4px; }
+  .tag.c { background:#fde8e8; color:#b01f1f; } .tag.w { background:#fff3d6; color:#8a5700; }
+
+  /* KPI */
+  .kpis { display:grid; grid-template-columns:repeat(5, 1fr); gap:10px; }
+  .k { padding:14px 16px; }
+  .k .lab { color:#5A6578; font-size:12px; }
+  .k .val { font-size:26px; font-weight:700; margin:4px 0 2px; color:#0F1B3D; }
+  .k .d { font-size:11.5px; color:#5A6578; }
+  .k .up { color:#1d7a3a; font-weight:600; } .k .dn { color:#b01f1f; font-weight:600; }
+  .k svg { display:block; margin-top:8px; }
+
+  /* charts */
+  .row { display:grid; gap:12px; margin-top:12px; }
+  .r2 { grid-template-columns:3fr 2fr; } .r3 { grid-template-columns:1fr 1fr 1fr; } .r2e { grid-template-columns:1fr 1fr; }
+  .ch { padding:14px 16px; }
+  .ch h4 { margin:0; font-size:14px; } .ch .sub { color:#5A6578; font-size:11.5px; margin:2px 0 10px; }
+  .leg { display:flex; gap:14px; font-size:11.5px; color:#5A6578; margin-bottom:6px; }
+  .leg i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px; }
+  svg text { font-family:"Segoe UI", Arial, sans-serif; }
+  .hb { display:flex; align-items:center; gap:8px; margin:7px 0; font-size:12px; }
+  .hb .nm { width:120px; color:#0F1B3D; } .hb .bar { flex:1; background:#EEF2F7; border-radius:4px; height:10px; }
+  .hb .bar b { display:block; height:10px; border-radius:4px; background:#1b4a7a; }
+  .hb .v { width:30px; text-align:right; color:#5A6578; }
+  .seg { display:flex; height:14px; gap:2px; margin:10px 0 10px; }
+  .seg b { display:block; height:14px; } .seg b:first-child { border-radius:4px 0 0 4px; } .seg b:last-child { border-radius:0 4px 4px 0; }
+  .sl { display:grid; grid-template-columns:1fr 1fr; gap:4px 14px; font-size:12px; color:#5A6578; }
+  .sl i { display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:6px; }
+  .sl b { color:#0F1B3D; float:right; }
+
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  th { text-align:left; color:#5A6578; font-weight:600; font-size:11.5px; padding:6px 8px; border-bottom:1px solid #EEF1F5; }
+  td { padding:7px 8px; border-bottom:1px solid #EEF1F5; }
+  .pill { font-size:10.5px; font-weight:600; padding:2px 7px; border-radius:10px; }
+  .p-u { background:#fde8e8; color:#b01f1f; } .p-h { background:#fff3d6; color:#8a5700; } .p-n { background:#EEF2F7; color:#3b4a60; }
+  .muted { color:#8592A6; } .link { color:#1b4a7a; font-weight:600; }
+  .note { margin:0 28px 30px; max-width:1100px; color:#3b4a60; line-height:1.6; }
+
+  /* phone */
+  .phone { width:390px; margin:8px 28px 30px; border:1px solid #DCE3EC; border-radius:14px; overflow:hidden; background:#F5F7FB; }
+  .phone .bar0 { background:#fff; padding:10px 14px; border-bottom:1px solid #DCE3EC; font-weight:600; display:flex; justify-content:space-between; }
+  .phone .pg { padding:14px; }
+  .phone .att { grid-template-columns:1fr; } .phone .kpis { grid-template-columns:1fr 1fr; }
+  .phone .k .val { font-size:22px; }
+</style>
+</head>
+<body>
+<header class="doc">
+  <h1>Mock: Platform console, new Overview dashboard</h1>
+  <p>Replaces the card list on /platform. Every block shows only to a platform user with the permission behind it. Figures are sample data.</p>
+</header>
+
+<div class="step">1. Overview at desktop width<small>Needs attention first, then the KPIs, then the trends and the two short lists. Every number opens its list.</small></div>
+<div class="frame">
+  <div class="side">
+    <div class="g">PLATFORM CONSOLE</div><div class="i on">Overview</div>
+    <div class="g">TENANTS</div><div class="i">Tenants</div><div class="i">Branches</div><div class="i">Subscriptions</div><div class="i">Tenant health</div><div class="i">Support tickets</div>
+    <div class="g">BILLING</div><div class="i">Dashboard</div><div class="i">Payments and invoices</div><div class="i">Upgrade requests</div>
+    <div class="g">CATALOGUE</div><div class="i">Applications</div><div class="i">Menus</div><div class="i">Features</div><div class="i">Plans and prices</div>
+  </div>
+  <div class="page">
+    <div class="top">
+      <div><h2>Hello, Platform</h2><p>Saturday, 12 December 2026 · updated 2 minutes ago</p></div>
+      <div class="ctl"><span class="sel">All partners ▾</span><span class="sel">All applications ▾</span><span class="btn">⟳ Refresh</span></div>
+    </div>
+
+    <div class="sec">Needs attention</div>
+    <div class="att">
+      <div class="card a crit"><div class="n">5</div><div class="l"><b>New tickets</b><span>Not read yet · <span class="tag c">2 urgent</span></span></div><span class="go">Open ›</span></div>
+      <div class="card a crit"><div class="n">3</div><div class="l"><b>Tickets unassigned</b><span>Open, nobody on them</span></div><span class="go">Assign ›</span></div>
+      <div class="card a crit"><div class="n">2</div><div class="l"><b>Subscriptions expired</b><span>In grace days, pay or drop</span></div><span class="go">View ›</span></div>
+      <div class="card a warn"><div class="n">7</div><div class="l"><b>Expiring in 30 days</b><span>Renewal due · ₹84,600</span></div><span class="go">View ›</span></div>
+      <div class="card a warn"><div class="n">4</div><div class="l"><b>Trials ending in 7 days</b><span>2 have not started yet</span></div><span class="go">View ›</span></div>
+      <div class="card a warn"><div class="n">3</div><div class="l"><b>Upgrade requests</b><span>Waiting for a reply</span></div><span class="go">Reply ›</span></div>
+      <div class="card a warn"><div class="n">6</div><div class="l"><b>Tenants at risk</b><span>Use dropped or inactive 14 days</span></div><span class="go">View ›</span></div>
+      <div class="card a ok"><div class="n">0</div><div class="l"><b>Set-up failed</b><span>All databases ready</span></div><span class="go muted">—</span></div>
+    </div>
+
+    <div class="sec">Key figures</div>
+    <div class="kpis">
+      <div class="card k"><div class="lab">Active tenants</div><div class="val">128</div><div class="d"><span class="up">▲ 9</span> new this month</div>
+        <svg width="100%" height="28" viewBox="0 0 160 28" preserveAspectRatio="none"><polyline fill="none" stroke="#1b4a7a" stroke-width="2" points="0,24 15,22 30,21 45,20 60,18 75,17 90,16 105,13 120,12 135,9 150,7 160,5"/></svg></div>
+      <div class="card k"><div class="lab">Received this month</div><div class="val">₹3.42 L</div><div class="d"><span class="up">▲ 12%</span> on November</div>
+        <svg width="100%" height="28" viewBox="0 0 160 28" preserveAspectRatio="none"><polyline fill="none" stroke="#1b4a7a" stroke-width="2" points="0,20 15,22 30,18 45,19 60,15 75,16 90,13 105,14 120,10 135,11 150,8 160,6"/></svg></div>
+      <div class="card k"><div class="lab">Monthly recurring</div><div class="val">₹4.10 L</div><div class="d">from 112 paid plans</div>
+        <svg width="100%" height="28" viewBox="0 0 160 28" preserveAspectRatio="none"><polyline fill="none" stroke="#1b4a7a" stroke-width="2" points="0,22 15,21 30,21 45,19 60,18 75,18 90,16 105,15 120,13 135,12 150,11 160,10"/></svg></div>
+      <div class="card k"><div class="lab">Open tickets</div><div class="val">18</div><div class="d"><span class="dn">▲ 4</span> on last week · avg reply 3.2 h</div>
+        <svg width="100%" height="28" viewBox="0 0 160 28" preserveAspectRatio="none"><polyline fill="none" stroke="#1b4a7a" stroke-width="2" points="0,16 15,14 30,18 45,15 60,17 75,13 90,15 105,12 120,14 135,10 150,9 160,8"/></svg></div>
+      <div class="card k"><div class="lab">Active users, 7 days</div><div class="val">1,946</div><div class="d"><span class="up">▲ 5%</span> on the week before</div>
+        <svg width="100%" height="28" viewBox="0 0 160 28" preserveAspectRatio="none"><polyline fill="none" stroke="#1b4a7a" stroke-width="2" points="0,18 15,17 30,19 45,16 60,15 75,16 90,14 105,13 120,14 135,11 150,10 160,9"/></svg></div>
+    </div>
+
+    <div class="row r2">
+      <div class="card ch"><h4>Money received by month</h4><div class="sub">Payments recorded, last 12 months, ₹ lakh</div>
+        <svg width="100%" height="190" viewBox="0 0 600 190">
+          <g stroke="#EEF1F5"><line x1="36" y1="20" x2="596" y2="20"/><line x1="36" y1="65" x2="596" y2="65"/><line x1="36" y1="110" x2="596" y2="110"/></g>
+          <line x1="36" y1="155" x2="596" y2="155" stroke="#C8D3E0"/>
+          <g font-size="10" fill="#8592A6" text-anchor="end"><text x="30" y="24">3.6</text><text x="30" y="69">2.4</text><text x="30" y="114">1.2</text><text x="30" y="159">0</text></g>
+          <g fill="#1b4a7a">
+            <path d="M46 155V96a4 4 0 0 1 4-4h30a4 4 0 0 1 4 4V155z"/>
+            <path d="M92 155V90a4 4 0 0 1 4-4h30a4 4 0 0 1 4 4V155z"/>
+            <path d="M138 155V100a4 4 0 0 1 4-4h30a4 4 0 0 1 4 4V155z"/>
+            <path d="M184 155V82a4 4 0 0 1 4-4h30a4 4 0 0 1 4 4V155z"/>
+            <path d="M230 155V78a4 4 0 0 1 4-4h30a4 4 0 0 1 4 4V155z"/>
+            <path d="M276 155V70a4 4 0 0 1 4-4h30a4 4 0 0 1 4 4V155z"/>
+            <path d="M322 155V74a4 4 0 0 1 4-4h30a4 4 0 0 1 4 4V155z"/>
+            <path d="M368 155V62a4 4 0 0 1 4-4h30a4 4 0 0 1 4 4V155z"/>
+            <path d="M414 155V56a4 4 0 0 1 4-4h30a4 4 0 0 1 4 4V155z"/>
+            <path d="M460 155V48a4 4 0 0 1 4-4h30a4 4 0 0 1 4 4V155z"/>
+            <path d="M506 155V40a4 4 0 0 1 4-4h30a4 4 0 0 1 4 4V155z"/>
+          </g>
+          <path fill="#9DB4CF" d="M552 155V31a4 4 0 0 1 4-4h30a4 4 0 0 1 4 4V155z"/>
+          <text x="571" y="22" font-size="10.5" fill="#0F1B3D" text-anchor="middle" font-weight="600">3.42</text>
+          <g font-size="10" fill="#8592A6" text-anchor="middle"><text x="65" y="172">Jan</text><text x="111" y="172">Feb</text><text x="157" y="172">Mar</text><text x="203" y="172">Apr</text><text x="249" y="172">May</text><text x="295" y="172">Jun</text><text x="341" y="172">Jul</text><text x="387" y="172">Aug</text><text x="433" y="172">Sep</text><text x="479" y="172">Oct</text><text x="525" y="172">Nov</text><text x="571" y="172">Dec</text></g>
+          <text x="571" y="185" font-size="9.5" fill="#8592A6" text-anchor="middle">so far</text>
+        </svg>
+      </div>
+      <div class="card ch"><h4>Support tickets by week</h4><div class="sub">Opened and resolved, last 8 weeks</div>
+        <div class="leg"><span><i style="background:#1b4a7a"></i>Opened</span><span><i style="background:#00a37a"></i>Resolved</span></div>
+        <svg width="100%" height="170" viewBox="0 0 400 170">
+          <g stroke="#EEF1F5"><line x1="26" y1="15" x2="396" y2="15"/><line x1="26" y1="60" x2="396" y2="60"/><line x1="26" y1="105" x2="396" y2="105"/></g>
+          <line x1="26" y1="150" x2="396" y2="150" stroke="#C8D3E0"/>
+          <g font-size="10" fill="#8592A6" text-anchor="end"><text x="20" y="19">30</text><text x="20" y="64">20</text><text x="20" y="109">10</text><text x="20" y="154">0</text></g>
+          <polyline fill="none" stroke="#1b4a7a" stroke-width="2" points="40,92 90,83 140,96 190,74 240,78 290,65 340,56 390,42"/>
+          <polyline fill="none" stroke="#00a37a" stroke-width="2" points="40,101 90,92 140,92 190,87 240,83 290,78 340,74 390,69"/>
+          <g fill="#1b4a7a" stroke="#fff" stroke-width="2"><circle cx="390" cy="42" r="4.5"/></g>
+          <g fill="#00a37a" stroke="#fff" stroke-width="2"><circle cx="390" cy="69" r="4.5"/></g>
+          <text x="384" y="34" font-size="10.5" fill="#0F1B3D" text-anchor="end" font-weight="600">24</text>
+          <text x="384" y="85" font-size="10.5" fill="#0F1B3D" text-anchor="end" font-weight="600">18</text>
+          <g font-size="10" fill="#8592A6" text-anchor="middle"><text x="40" y="166">19 Oct</text><text x="140" y="166">2 Nov</text><text x="240" y="166">16 Nov</text><text x="372" y="166">This week</text></g>
+        </svg>
+      </div>
+    </div>
+
+    <div class="row r3">
+      <div class="card ch"><h4>New tenants by month</h4><div class="sub">Sign-ups, last 6 months</div>
+        <svg width="100%" height="150" viewBox="0 0 300 150">
+          <line x1="10" y1="120" x2="296" y2="120" stroke="#C8D3E0"/>
+          <g fill="#1b4a7a">
+            <path d="M22 120V78a4 4 0 0 1 4-4h28a4 4 0 0 1 4 4V120z"/><path d="M70 120V70a4 4 0 0 1 4-4h28a4 4 0 0 1 4 4V120z"/>
+            <path d="M118 120V84a4 4 0 0 1 4-4h28a4 4 0 0 1 4 4V120z"/><path d="M166 120V58a4 4 0 0 1 4-4h28a4 4 0 0 1 4 4V120z"/>
+            <path d="M214 120V48a4 4 0 0 1 4-4h28a4 4 0 0 1 4 4V120z"/><path d="M262 120V62a4 4 0 0 1 4-4h28a4 4 0 0 1 4 4V120z" fill="#9DB4CF"/>
+          </g>
+          <g font-size="10.5" fill="#0F1B3D" text-anchor="middle" font-weight="600"><text x="40" y="69">7</text><text x="88" y="61">8</text><text x="136" y="75">6</text><text x="184" y="49">10</text><text x="232" y="39">12</text><text x="280" y="53">9</text></g>
+          <g font-size="10" fill="#8592A6" text-anchor="middle"><text x="40" y="136">Jul</text><text x="88" y="136">Aug</text><text x="136" y="136">Sep</text><text x="184" y="136">Oct</text><text x="232" y="136">Nov</text><text x="280" y="136">Dec</text></g>
+        </svg>
+      </div>
+      <div class="card ch"><h4>Tenants by state</h4><div class="sub">All 151 tenants today</div>
+        <div class="seg"><b style="flex:112;background:#1b4a7a"></b><b style="flex:16;background:#6f93bd"></b><b style="flex:9;background:#d98a00"></b><b style="flex:9;background:#B7C3D3"></b><b style="flex:5;background:#d42b2b"></b></div>
+        <div class="sl">
+          <span><i style="background:#1b4a7a"></i>Paid <b>112</b></span>
+          <span><i style="background:#6f93bd"></i>Trial <b>16</b></span>
+          <span><i style="background:#d98a00"></i>In grace <b>9</b></span>
+          <span><i style="background:#B7C3D3"></i>Free <b>9</b></span>
+          <span><i style="background:#d42b2b"></i>Suspended <b>5</b></span>
+        </div>
+      </div>
+      <div class="card ch"><h4>Tenants by application</h4><div class="sub">Active subscriptions</div>
+        <div class="hb"><span class="nm">Service Management</span><span class="bar"><b style="width:100%"></b></span><span class="v">74</span></div>
+        <div class="hb"><span class="nm">Sales</span><span class="bar"><b style="width:51%"></b></span><span class="v">38</span></div>
+        <div class="hb"><span class="nm">CRM</span><span class="bar"><b style="width:35%"></b></span><span class="v">26</span></div>
+        <div class="hb"><span class="nm">Supply Chain</span><span class="bar"><b style="width:24%"></b></span><span class="v">18</span></div>
+        <div class="hb"><span class="nm">Job Portal</span><span class="bar"><b style="width:12%"></b></span><span class="v">9</span></div>
+      </div>
+    </div>
+
+    <div class="row r2e">
+      <div class="card ch"><h4>Subscriptions ending soon</h4><div class="sub">Next 30 days and those already in grace</div>
+        <table>
+          <tr><th>Tenant</th><th>Plan</th><th>Ends</th><th>Amount</th></tr>
+          <tr><td>Kavitha Cooling Services</td><td>Service · Growth</td><td><span class="pill p-u">Ended 3 Dec</span></td><td>₹12,000</td></tr>
+          <tr><td>Arjun Electricals</td><td>Sales · Starter</td><td><span class="pill p-u">Ended 8 Dec</span></td><td>₹6,000</td></tr>
+          <tr><td>Meera Home Appliances</td><td>Service · Pro</td><td><span class="pill p-h">18 Dec</span></td><td>₹24,000</td></tr>
+          <tr><td>Rahul Aqua Systems</td><td>CRM · Growth</td><td><span class="pill p-h">22 Dec</span></td><td>₹9,600</td></tr>
+          <tr><td>Fathima Solar Solutions</td><td>Service · Growth</td><td><span class="pill p-n">4 Jan</span></td><td>₹12,000</td></tr>
+        </table>
+        <div style="margin-top:8px"><span class="link">All 9 ›</span></div>
+      </div>
+      <div class="card ch"><h4>Latest tickets</h4><div class="sub">Open and waiting, newest first</div>
+        <table>
+          <tr><th>Ticket</th><th>Tenant</th><th>Priority</th><th>Assigned</th></tr>
+          <tr><td><b>ST-0412</b> Invoice print blank</td><td>Arjun Electricals</td><td><span class="pill p-u">Urgent</span></td><td class="muted">Nobody</td></tr>
+          <tr><td><b>ST-0411</b> Cannot add technician</td><td>Kavitha Cooling</td><td><span class="pill p-u">Urgent</span></td><td>Suresh N.</td></tr>
+          <tr><td><b>ST-0409</b> SMS not received</td><td>Rahul Aqua</td><td><span class="pill p-h">High</span></td><td class="muted">Nobody</td></tr>
+          <tr><td><b>ST-0407</b> Add a second branch</td><td>Meera Home</td><td><span class="pill p-n">Normal</span></td><td>Anitha P.</td></tr>
+          <tr><td><b>ST-0405</b> GST rate question</td><td>Fathima Solar</td><td><span class="pill p-n">Normal</span></td><td class="muted">Nobody</td></tr>
+        </table>
+        <div style="margin-top:8px"><span class="link">All 18 ›</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="step">2. The same page at 390px phone width<small>Attention cards one per row, KPIs two per row, charts and lists stacked full width.</small></div>
+<div class="phone">
+  <div class="bar0"><span>☰ Encryptz <span style="color:#d42b2b">Platform</span></span><span>PA</span></div>
+  <div class="pg">
+    <h2 style="margin:0 0 2px;font-size:19px">Hello, Platform</h2><p class="muted" style="margin:0 0 12px">12 Dec 2026 · ⟳</p>
+    <div class="sec">Needs attention</div>
+    <div class="att">
+      <div class="card a crit"><div class="n">5</div><div class="l"><b>New tickets</b><span><span class="tag c">2 urgent</span></span></div><span class="go">›</span></div>
+      <div class="card a crit"><div class="n">2</div><div class="l"><b>Subscriptions expired</b><span>In grace days</span></div><span class="go">›</span></div>
+      <div class="card a warn"><div class="n">7</div><div class="l"><b>Expiring in 30 days</b><span>₹84,600</span></div><span class="go">›</span></div>
+      <div class="card a warn"><div class="n">4</div><div class="l"><b>Trials ending in 7 days</b><span>2 not started</span></div><span class="go">›</span></div>
+    </div>
+    <div class="sec">Key figures</div>
+    <div class="kpis">
+      <div class="card k"><div class="lab">Active tenants</div><div class="val">128</div><div class="d"><span class="up">▲ 9</span> this month</div></div>
+      <div class="card k"><div class="lab">Received</div><div class="val">₹3.42 L</div><div class="d"><span class="up">▲ 12%</span></div></div>
+      <div class="card k"><div class="lab">Open tickets</div><div class="val">18</div><div class="d"><span class="dn">▲ 4</span> week</div></div>
+      <div class="card k"><div class="lab">Active users</div><div class="val">1,946</div><div class="d"><span class="up">▲ 5%</span></div></div>
+    </div>
+    <div class="card ch" style="margin-top:10px"><h4>Money received by month</h4><div class="sub">Last 12 months</div>
+      <svg width="100%" height="110" viewBox="0 0 340 110"><line x1="0" y1="95" x2="340" y2="95" stroke="#C8D3E0"/>
+        <g fill="#1b4a7a"><rect x="4" y="58" width="20" height="37" rx="3"/><rect x="32" y="54" width="20" height="41" rx="3"/><rect x="60" y="60" width="20" height="35" rx="3"/><rect x="88" y="50" width="20" height="45" rx="3"/><rect x="116" y="47" width="20" height="48" rx="3"/><rect x="144" y="42" width="20" height="53" rx="3"/><rect x="172" y="44" width="20" height="51" rx="3"/><rect x="200" y="36" width="20" height="59" rx="3"/><rect x="228" y="32" width="20" height="63" rx="3"/><rect x="256" y="27" width="20" height="68" rx="3"/><rect x="284" y="22" width="20" height="73" rx="3"/><rect x="312" y="16" width="20" height="79" rx="3" fill="#9DB4CF"/></g>
+      </svg></div>
+  </div>
+</div>
+
+<div class="note">
+  <b>What each block reads (all existing data, one new API call):</b><br>
+  Needs attention: unread and unassigned tickets (support), subscriptions in grace and ending in 30 days, trials ending in 7 days, open upgrade requests, tenants at risk (tenant health), set-up failed. A card at 0 turns grey; it is never hidden.<br>
+  Key figures and charts: payments by month, new tenants by month, tickets opened and resolved by week, tenants by state and by application, active users from the nightly usage figures.<br>
+  Partner and application filters at the top apply to every block. A block the user has no permission for (for example billing for a support-only user) is not shown. Hovering a bar or point shows its value. The old card list stays in the sidebar, which already lists every page.
+</div>
+</body>
+</html>
