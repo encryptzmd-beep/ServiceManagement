@@ -15,7 +15,15 @@ $gap: 14px;
 }
 .ov-ctl {
   display: flex; gap: 8px; flex-wrap: wrap;
-  select { @include c.field; height: 36px; padding: 0 10px; min-width: 160px; }
+  // A plain select styled like the console fields and as tall as the Refresh button (38px).
+  // c.field is a label + input wrapper: on the select itself it made it a flex column, so the
+  // text sat at the top and the field font and border did not apply.
+  select {
+    height: 38px; min-width: 160px; padding: 0 10px;
+    border: 1px solid c.$field-line; border-radius: 10px; background: #fff;
+    font: inherit; font-size: 14px; color: c.$ink; outline: none;
+    &:focus { border-color: c.$navy; box-shadow: 0 0 0 3px rgba(27, 74, 122, 0.12); }
+  }
 }
 .ov-btn {
   @include c.button; display: inline-flex; align-items: center; gap: 5px; height: 36px;
