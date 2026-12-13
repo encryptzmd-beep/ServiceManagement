@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Upgrade requests (platform console)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Plus Jakarta Sans", Inter, "Segoe UI", sans-serif; background: #e9edf2; color: #1a2332; font-size: 14px; }
+  .cap { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6b7785; margin: 28px 24px 10px; }
+  .frame { margin: 0 24px; background: #f5f7fa; border: 1px solid #d6dde5; }
+  .main { padding: 22px 24px 28px; }
+  .head { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 16px; }
+  .head h1 { margin: 0; font-size: 24px; } .head p { margin: 4px 0 0; color: #5a6a7e; font-size: 13.5px; } .grow { flex: 1; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 16px; border-radius: 8px; font-weight: 600; font-size: 13.5px; white-space: nowrap; }
+  .btn.red { background: #d42b2b; color: #fff; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; }
+  .bar { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; flex-wrap: wrap; }
+  .tab { padding: 7px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; color: #5a6a7e; } .tab.on { background: #e8eef5; color: #1b4a7a; }
+  .n { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 9px; background: #e2e8f0; color: #33415c; font-size: 11px; text-align: center; }
+  .tab.on .n { background: #1b4a7a; color: #fff; }
+  .search { margin-left: auto; height: 34px; width: 320px; border: 1px solid #dce3ec; border-radius: 8px; padding: 0 10px; display: flex; align-items: center; color: #8a9ab0; font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: #6b7785; font-weight: 700; padding: 10px 14px; border-bottom: 1px solid #e2e8f0; background: #fafbfc; }
+  td { padding: 12px 14px; border-bottom: 1px solid #f0f3f6; vertical-align: middle; }
+  tr:hover td { background: #f8fbff; }
+  .av { width: 36px; height: 36px; border-radius: 10px; background: #e8eef5; color: #1b4a7a; display: grid; place-items: center; font-weight: 700; font-size: 13px; flex: none; }
+  .who { display: flex; gap: 12px; align-items: center; } .who b { display: block; font-weight: 600; } .who small { display: block; color: #5a6a7e; font-size: 12.5px; margin-top: 2px; }
+  .code { color: #8a9ab0; font-size: 11.5px; font-weight: 600; margin-left: 6px; letter-spacing: .03em; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border: 1px solid #e2e8f0; border-radius: 999px; font-size: 12px; background: #fff; white-space: nowrap; }
+  .chip b { font-weight: 600; } .chip i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; background: #12b76a; }
+  .chip.free i { background: #98a2b3; } .chip.grace i { background: #e0a100; } .chip.trial i { background: #2e90fa; }
+  .none { color: #8a9ab0; font-size: 13px; }
+  .pill { padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+  .pill.m { background: #e7f6ee; color: #067647; } .pill.u { background: #f1f4f7; color: #5a6a7e; } .pill.bad { background: #fdecec; color: #b42318; } .pill.warn { background: #fef3e2; color: #93370d; }
+  .users { min-width: 110px; } .users span { font-size: 12.5px; color: #33415c; } .meter { height: 5px; border-radius: 3px; background: #eef1f5; margin-top: 5px; overflow: hidden; } .meter i { display: block; height: 100%; background: #1b4a7a; }
+  .meter.full i { background: #d42b2b; }
+  .ends { font-size: 13px; white-space: nowrap; } .ends small { display: block; color: #8a9ab0; font-size: 11.5px; } .ends.soon { color: #b42318; font-weight: 600; }
+  .foot { padding: 10px 14px; color: #8a9ab0; font-size: 12px; }
+  .chev { color: #8a9ab0; text-align: right; }
+  /* phone */
+  .phone { width: 390px; } .phone .main { padding: 14px; } .phone .head h1 { font-size: 20px; } .phone .head p { display: none; }
+  .phone .search { width: 100%; margin: 6px 0 0; } .phone .btn { height: 36px; padding: 0 12px; }
+  .pc { padding: 12px 14px; border-bottom: 1px solid #f0f3f6; } .pc .row { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+
+  .figs { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:16px; }
+  .fig { background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:14px 16px; text-align:left; }
+  .fig small { display:block; color:#5a6a7e; font-size:12.5px; font-weight:600; } .fig b { display:block; font-size:26px; margin-top:4px; }
+  .fig em { font-style:normal; font-size:12px; color:#8a9ab0; } .fig.bad b { color:#b42318; } .fig.warn b { color:#b54708; } .fig.ok b { color:#067647; }
+  .fig.on { border-color:#1b4a7a; box-shadow:inset 0 0 0 1px #1b4a7a; }
+  .last b { display:block; font-weight:600; font-size:13px; } .last small { color:#8a9ab0; font-size:11.5px; }
+  .last.never b { color:#8a9ab0; font-weight:500; }
+  .wk { font-size:13px; color:#33415c; white-space:nowrap; } .wk small { display:block; color:#8a9ab0; font-size:11.5px; margin-top:2px; }
+  .tr { font-size:11.5px; font-weight:700; padding:1px 6px; border-radius:6px; margin-left:6px; }
+  .tr.up { background:#e7f6ee; color:#067647; } .tr.down { background:#fdecec; color:#b42318; } .tr.new { background:#e8f1fd; color:#175cd3; }
+  .num { font-size:13px; color:#33415c; } .dim { color:#8a9ab0; }
+  .pill.ok { background:#e7f6ee; color:#067647; } .pill.new { background:#e8f1fd; color:#175cd3; }
+  tr.risk td:first-child { box-shadow:inset 3px 0 0 #d42b2b; }
+  .phone .figs { grid-template-columns:1fr 1fr; gap:8px; } .phone .fig { padding:10px 12px; } .phone .fig b { font-size:20px; } .phone .fig em { display:none; }
+
+  .ask { display:flex; gap:10px; align-items:flex-start; } .ask .ic { width:30px; height:30px; border-radius:8px; display:grid; place-items:center; background:#e8eef5; color:#1b4a7a; font-size:15px; flex:none; }
+  .ask b { display:block; font-weight:600; } .ask q { display:block; color:#5a6a7e; font-size:12.5px; margin-top:3px; font-style:italic; }
+  .by b { display:block; font-weight:500; font-size:13px; } .by small { display:block; color:#8a9ab0; font-size:11.5px; margin-top:2px; }
+  .acts { display:flex; gap:6px; justify-content:flex-end; flex-wrap:wrap; }
+  .b { display:inline-flex; align-items:center; height:32px; padding:0 12px; border-radius:8px; font-size:12.5px; font-weight:600; border:1px solid #dce3ec; background:#fff; color:#1a2332; white-space:nowrap; }
+  .b.navy { background:#1b4a7a; border-color:#1b4a7a; color:#fff; } .b.red { color:#b42318; border-color:#f3c7c3; }
+  .pill.open { background:#fef3e2; color:#93370d; } .pill.done { background:#e7f6ee; color:#067647; } .pill.dec { background:#fdecec; color:#b42318; }
+  .cn { display:block; color:#5a6a7e; font-size:12px; margin-top:4px; }
+  .empty { padding:36px 16px; text-align:center; color:#5a6a7e; } .empty .big { font-size:28px; } .empty b { display:block; color:#1a2332; margin:6px 0 4px; font-size:15px; }
+  .panel { position:relative; width:420px; background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:18px; box-shadow:0 10px 30px rgba(15,45,74,.15); }
+  .panel h2 { margin:0 0 4px; font-size:17px; } .panel p { margin:0 0 12px; color:#5a6a7e; font-size:13px; }
+  .panel label { display:block; font-size:12.5px; font-weight:600; margin-bottom:5px; } .ta { height:80px; border:1px solid #dce3ec; border-radius:8px; padding:8px 10px; color:#33415c; font-size:13px; }
+  .panel .acts { margin-top:12px; } .sum { background:#f5f7fa; border-radius:8px; padding:10px 12px; margin-bottom:12px; font-size:13px; } .sum small { display:block; color:#8a9ab0; font-size:11.5px; }
+</style>
+</head>
+<body>
+
+<div class="cap">1 · Upgrade requests, full width: status tabs with counts, search, one table with the actions on the row</div>
+<div class="frame">
+  <div class="main">
+    <div class="head"><div><h1>Upgrade requests</h1><p>Tenant administrators ask here for another plan or more users. Record the payment to fulfil a request, or close it with a note the tenant sees.</p></div><span class="grow"></span><span class="btn" style="border:1px solid #dce3ec;background:#fff">↻ Refresh</span></div>
+    <div class="card">
+      <div class="bar">
+        <span class="tab on">Open <span class="n">2</span></span><span class="tab">Done <span class="n">3</span></span><span class="tab">Declined <span class="n">1</span></span><span class="tab">All <span class="n">6</span></span>
+        <span class="search">🔍 Search tenant, code or who asked</span>
+      </div>
+      <table>
+        <thead><tr><th>Tenant</th><th>Asked for</th><th style="width:220px">Asked by</th><th style="width:170px">Status</th><th style="width:330px"></th></tr></thead>
+        <tbody>
+          <tr><td><div class="who"><span class="av">ZT</span><div><b>ZELOVA TECHNOLOGIES<span class="code">ZELOVATE</span></b><small>Koratty, Thrissur · Direct</small></div></div></td>
+            <td><div class="ask"><span class="ic">👥</span><div><b>2 more users</b><q>“Two new technicians join next week.”</q></div></div></td>
+            <td class="by"><b>Leo Joseph</b><small>13 Dec 2026 · today</small></td>
+            <td><span class="pill open">Open</span><small class="cn">waiting 0 days</small></td>
+            <td><div class="acts"><span class="b navy">Record payment</span><span class="b">Mark done</span><span class="b red">Decline</span></div></td></tr>
+          <tr><td><div class="who"><span class="av">AE</span><div><b>Arjun Electricals<span class="code">DEMOOV2</span></b><small>Thrissur · Direct</small></div></div></td>
+            <td><div class="ask"><span class="ic">⬆</span><div><b>CRM: Pro</b><q>“Need the WhatsApp follow-ups.”</q></div></div></td>
+            <td class="by"><b>Arjun Menon</b><small>9 Dec 2026 · 4 days ago</small></td>
+            <td><span class="pill open">Open</span><small class="cn" style="color:#b42318">waiting 4 days</small></td>
+            <td><div class="acts"><span class="b navy">Record payment</span><span class="b">Mark done</span><span class="b red">Decline</span></div></td></tr>
+        </tbody>
+      </table>
+      <div class="foot">Open more than 3 days shows in red. Record payment opens the payment for that tenant; when it is saved the request is closed as Done.</div>
+    </div>
+
+    <div class="cap" style="margin:22px 0 10px">1b · Tab “All”: closed requests show the note given to the tenant</div>
+    <div class="card">
+      <div class="bar"><span class="tab">Open <span class="n">2</span></span><span class="tab">Done <span class="n">3</span></span><span class="tab">Declined <span class="n">1</span></span><span class="tab on">All <span class="n">6</span></span><span class="search">🔍 Search tenant, code or who asked</span></div>
+      <table>
+        <thead><tr><th>Tenant</th><th>Asked for</th><th style="width:220px">Asked by</th><th style="width:170px">Status</th><th style="width:330px"></th></tr></thead>
+        <tbody>
+          <tr><td><div class="who"><span class="av">MH</span><div><b>Meera Home Appliances<span class="code">DEMOOV3</span></b><small>Kozhikode · Direct</small></div></div></td>
+            <td><div class="ask"><span class="ic">👥</span><div><b>3 more users</b></div></div></td>
+            <td class="by"><b>Meera Nair</b><small>2 Dec 2026</small></td>
+            <td><span class="pill done">Done</span><small class="cn">5 Dec: Paid by UPI, users added.</small></td><td></td></tr>
+          <tr><td><div class="who"><span class="av">RA</span><div><b>Rahul Aqua Systems<span class="code">DEMOOV4</span></b><small>Kollam · Direct</small></div></div></td>
+            <td><div class="ask"><span class="ic">⬆</span><div><b>Operations: Enterprise</b></div></div></td>
+            <td class="by"><b>Rahul Pillai</b><small>28 Nov 2026</small></td>
+            <td><span class="pill dec">Declined</span><small class="cn">30 Nov: Asked to stay on Pro until March.</small></td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="cap" style="margin:22px 0 10px">1c · Empty (no open request) and the Mark done / Decline panel</div>
+    <div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap">
+      <div class="card" style="flex:1;min-width:360px"><div class="bar"><span class="tab on">Open <span class="n">0</span></span><span class="tab">Done <span class="n">3</span></span><span class="tab">Declined <span class="n">1</span></span><span class="tab">All <span class="n">4</span></span></div>
+        <div class="empty"><div class="big">✓</div><b>No open request</b>When a tenant administrator asks for another plan or more users under Settings › Subscription, it shows here.</div></div>
+      <div class="panel"><h2>Decline: Arjun Electricals</h2><p>The note is shown to the tenant’s administrators.</p>
+        <div class="sum"><b>CRM: Pro</b><small>asked 9 Dec 2026 by Arjun Menon</small></div>
+        <label>Note</label><div class="ta">Pro is not ready for your region yet; we will call you in January.</div>
+        <div class="acts"><span class="b">Cancel</span><span class="b navy" style="background:#d42b2b;border-color:#d42b2b">Decline request</span></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="cap">2 · Phone (390px): each request a card, the actions under it</div>
+<div class="frame phone">
+  <div class="main">
+    <div class="head"><div><h1>Upgrade requests</h1></div></div>
+    <div class="card">
+      <div class="bar"><span class="tab on">Open <span class="n">2</span></span><span class="tab">Done <span class="n">3</span></span><span class="tab">All <span class="n">6</span></span><span class="search">🔍 Search</span></div>
+      <div class="pc"><div class="who"><span class="av">ZT</span><div><b>ZELOVA TECHNOLOGIES</b><small>ZELOVATE · Direct</small></div></div>
+        <div class="row"><span class="pill open">Open</span><b style="font-size:13px">2 more users</b></div>
+        <div style="color:#5a6a7e;font-size:12.5px;margin-top:6px;font-style:italic">“Two new technicians join next week.”</div>
+        <div style="color:#8a9ab0;font-size:12px;margin-top:4px">Leo Joseph · 13 Dec 2026</div>
+        <div class="row acts" style="justify-content:flex-start"><span class="b navy">Record payment</span><span class="b">Mark done</span><span class="b red">Decline</span></div></div>
+      <div class="pc"><div class="who"><span class="av">AE</span><div><b>Arjun Electricals</b><small>DEMOOV2 · Direct</small></div></div>
+        <div class="row"><span class="pill open">Open</span><b style="font-size:13px">CRM: Pro</b></div>
+        <div style="color:#b42318;font-size:12px;margin-top:4px">Arjun Menon · waiting 4 days</div>
+        <div class="row acts" style="justify-content:flex-start"><span class="b navy">Record payment</span><span class="b">Mark done</span><span class="b red">Decline</span></div></div>
+    </div>
+  </div>
+</div>
+<div style="height:40px"></div>
+</body>
+</html>

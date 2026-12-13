@@ -46,9 +46,8 @@ export const PLATFORM_NAV: NavItem[] = [
   { key: '/platform/support', path: '/platform/support', label: 'Support tickets', icon: 'support_agent', permission: 'support.tickets', group: 'Tenants',
     about: 'Help requests of the companies: reply, add notes, assign and resolve.' },
 
-  // 2026-12-13: Dashboard is off the sidebar; the screen still opens at /platform/dashboard.
-  { key: '/platform/invoices', path: '/platform/invoices', label: 'Payments and invoices', icon: 'receipt_long', permission: 'invoices.view', group: 'Billing',
-    about: 'Every payment recorded and its GST invoice; the seller details printed on invoices.' },
+  // 2026-12-13: Dashboard and Payments and invoices are off the sidebar; the screens still open at
+  // /platform/dashboard and /platform/invoices (the payment page links to the seller details there).
   { key: '/platform/upgrade-requests', path: '/platform/upgrade-requests', label: 'Upgrade requests', icon: 'upgrade', permission: 'tenants.view', group: 'Billing',
     about: 'Tenant administrators asking for another plan or more users.' },
 

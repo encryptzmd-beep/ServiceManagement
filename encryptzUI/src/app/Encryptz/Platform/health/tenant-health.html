@@ -1,54 +1,89 @@
-<section class="nt">
-  <header class="nt-head">
+<section class="th">
+  <header class="th-head">
     <div>
       <h1>Tenant health</h1>
       <p>Who uses the platform and who has stopped. Counted from the users' work every minute and from the company databases each night.</p>
     </div>
+    <button class="th-refresh" type="button" (click)="load()" [disabled]="loading()">
+      <span class="material-icons" aria-hidden="true">refresh</span><span class="th-hide-sm">Refresh</span>
+    </button>
   </header>
 
-  <div class="nt-bar">
-    <fieldset class="nt-choice">
-      <legend class="nt-sr">Show</legend>
-      <label><input type="radio" name="filter" value="AtRisk" [ngModel]="filter()" (ngModelChange)="setFilter($event)" /> At risk</label>
-      <label><input type="radio" name="filter" value="All" [ngModel]="filter()" (ngModelChange)="setFilter($event)" /> All tenants</label>
-    </fieldset>
-    <div class="nt-find">
-      <input type="search" name="search" maxlength="100" aria-label="Search tenants" placeholder="Name, code or city"
-             [ngModel]="search()" (ngModelChange)="search.set($event)" (keydown.enter)="load()" />
-      <button class="nt-btn" type="button" (click)="load()" [disabled]="loading()">Search</button>
-    </div>
+  <div class="th-figs">
+    <button type="button" class="th-fig" [class.on]="view() === 'All'" (click)="setView('All')">
+      <small>Tenants</small><b>{{ figures().all }}</b><em>not deleted</em>
+    </button>
+    <button type="button" class="th-fig th-ok" [class.on]="view() === 'Week'" (click)="setView('Week')">
+      <small>Worked this week</small><b>{{ figures().week }}</b><em>at least one session in 7 days</em>
+    </button>
+    <button type="button" class="th-fig th-bad" [class.on]="view() === 'NoActivity'" (click)="setView('NoActivity')">
+      <small>No activity for 14 days</small><b>{{ figures().noActivity }}</b><em>at risk</em>
+    </button>
+    <button type="button" class="th-fig th-warn" [class.on]="view() === 'Falling'" (click)="setView('Falling')">
+      <small>Use falling, trial ending</small><b>{{ figures().falling }}</b><em>at risk</em>
+    </button>
   </div>
 
-  @if (error()) {
-    <p class="nt-error" role="alert">{{ error() }} <button class="nt-link" type="button" (click)="load()">Try again</button></p>
-  } @else if (loading() && rows().length === 0) {
-    <p class="nt-muted">Loading…</p>
-  } @else if (rows().length === 0) {
-    @if (filter() === 'AtRisk') {
-      <p class="nt-ok" role="status">No tenant at risk: everyone worked in the last 14 days and no trial is ending with falling use.</p>
-    } @else {
-      <p class="nt-muted">No tenant matches.</p>
-    }
-  } @else {
-    <ul class="nt-list">
-      @for (r of rows(); track r.companyId) {
-        <li>
-          <a class="nt-row nt-plain" [routerLink]="['/platform/tenants', r.companyId]">
-            <span class="nt-who">
-              <strong>{{ r.companyName }} <span class="nt-meta">{{ r.companyCode }}</span></strong>
-              <span>Last activity {{ ago(r.lastActivityAt) }} · {{ r.activeUsers7 }} users and {{ r.sessions7 }} sessions this week
-                @if (trend(r); as t) { ({{ t }} on the week before) } · {{ r.newRecords30 }} new records in 30 days
-                @if (r.dbSizeMb !== null) { · {{ r.dbSizeMb }} MB }</span>
-              <span>{{ r.partnerName || 'Direct' }}@if (r.city) { · {{ r.city }} }@if (r.trialEndsOn) { · trial ends {{ r.trialEndsOn.slice(0, 10) }} }</span>
-            </span>
-            <span class="nt-badges">
-              @if (r.risk) { <span class="nt-badge" [attr.data-sev]="r.risk === 'NoActivity' ? 'Critical' : 'Warning'">{{ risk(r.risk) }}</span> }
-              @if (r.status && r.status !== 'Active') { <span class="nt-badge">{{ r.status }}</span> }
-            </span>
-          </a>
-        </li>
+  <div class="th-card">
+    <div class="th-bar">
+      <div class="th-tabs" role="tablist" aria-label="Show">
+        @for (t of tabs; track t.value) {
+          <button type="button" role="tab" class="th-tab" [class.on]="view() === t.value" [attr.aria-selected]="view() === t.value" (click)="setView(t.value)">
+            {{ t.label }} <span class="th-n">{{ count(t.value) }}</span>
+          </button>
+        }
+      </div>
+      <label class="th-search">
+        <span class="material-icons" aria-hidden="true">search</span>
+        <input type="search" maxlength="100" placeholder="Search name, code or city" aria-label="Search tenants"
+               [ngModel]="search()" (ngModelChange)="onSearch($event)" />
+      </label>
+    </div>
+
+    @if (error()) {
+      <p class="th-msg th-err" role="alert">{{ error() }} <button class="nt-link" type="button" (click)="load()">Try again</button></p>
+    } @else if (loading() && rows().length === 0) {
+      <p class="th-msg">Loading…</p>
+    } @else if (list().length === 0) {
+      @if (view() === 'AtRisk' && !search()) {
+        <p class="th-msg th-good" role="status"><span class="material-icons" aria-hidden="true">check_circle</span>
+          No tenant at risk: everyone worked in the last 14 days and no trial is ending with falling use.</p>
+      } @else {
+        <p class="th-msg">No tenant matches.</p>
       }
-    </ul>
-    @if (rows().length >= 500) { <p class="nt-muted">The first 500 are shown: search to find others.</p> }
-  }
+    } @else {
+      <table class="th-table">
+        <thead><tr><th>Tenant</th><th class="th-w-last">Last activity</th><th class="th-w-week">This week</th>
+          <th class="th-w-rec">New records (30 days)</th><th class="th-w-db">Database</th><th class="th-w-pill">Health</th><th class="th-w-go"><span class="th-sr">Open</span></th></tr></thead>
+        <tbody>
+          @for (v of visible(); track v.row.companyId) {
+            <tr [class.th-risk]="v.row.risk === 'NoActivity'" [class.th-risk-warn]="v.row.risk === 'Falling'" (click)="open(v.row)">
+              <td class="th-c-who">
+                <a class="th-who" [routerLink]="['/platform/tenants', v.row.companyId]" (click)="$event.stopPropagation()">
+                  <span class="th-av" aria-hidden="true">{{ v.initials }}</span>
+                  <span class="th-who-text"><b>{{ v.row.companyName }}<span class="th-code">{{ v.row.companyCode }}</span></b>
+                    <small>{{ v.row.city || '—' }} · {{ v.row.partnerName || 'Direct' }}@if (v.row.trialEndsOn) { · trial ends {{ v.row.trialEndsOn.slice(0, 10) }} }</small></span>
+                </a>
+              </td>
+              <td class="th-c-last" [class.th-never]="v.last.never"><b><span class="th-on-sm">Last activity: </span>{{ v.last.main }}</b><small>{{ v.last.sub }}</small></td>
+              <td class="th-c-week">{{ v.week }}@if (v.trend; as t) { <span class="th-tr" [attr.data-tone]="t.tone" title="Sessions against the 7 days before">{{ t.text }}</span> }
+                <small>week before: {{ v.row.sessionsBefore7 }}</small></td>
+              <td class="th-c-rec">{{ v.row.newRecords30 }}</td>
+              <td class="th-c-db" [class.th-dim]="v.row.dbSizeMb === null">{{ v.row.dbSizeMb === null ? '—' : v.row.dbSizeMb + ' MB' }}</td>
+              <td class="th-c-pill">
+                <span class="th-pill" [attr.data-tone]="v.pill.tone">{{ v.pill.text }}</span>
+                @if (v.row.status && v.row.status !== 'Active') { <span class="th-pill" data-tone="bad">{{ v.row.status }}</span> }
+              </td>
+              <td class="th-c-go" aria-hidden="true"><span class="material-icons">chevron_right</span></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (list().length > visible().length) {
+        <div class="th-more"><button class="nt-btn" type="button" (click)="more()">Show more ({{ list().length - visible().length }})</button></div>
+      }
+      <p class="th-foot">Red edge: at risk, nobody worked for 14 days; amber: use falling while a trial ends. Click a tenant to see its 30-day chart.
+        @if (rows().length >= 500) { The first 500 tenants are counted: search to find others. }</p>
+    }
+  </div>
 </section>

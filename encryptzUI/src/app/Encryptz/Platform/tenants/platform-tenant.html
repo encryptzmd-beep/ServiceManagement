@@ -558,10 +558,7 @@
               <ul class="td-hist">
                 @for (r of ops()!.upgradeRequests; track r.upgradeRequestId) {
                   <li><strong>{{ wanted(r) }} · {{ r.status }}</strong>
-                    <span>{{ date(r.requestedAt) }}@if (r.requestedByName) { · {{ r.requestedByName }} }@if (r.note) { · {{ r.note }} }@if (r.closeNote) { · {{ r.closeNote }} }</span>
-                    @if (r.status === 'Open' && canPay()) {
-                      <a class="td-link" [routerLink]="['/platform/tenants', companyId(), 'payment']" [queryParams]="{ request: r.upgradeRequestId }">Record its payment</a>
-                    }</li>
+                    <span>{{ date(r.requestedAt) }}@if (r.requestedByName) { · {{ r.requestedByName }} }@if (r.note) { · {{ r.note }} }@if (r.closeNote) { · {{ r.closeNote }} }</span></li>
                 }
               </ul>
             } @else { <p class="td-muted">None.</p> }

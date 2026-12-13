@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Tenant health (platform console)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Plus Jakarta Sans", Inter, "Segoe UI", sans-serif; background: #e9edf2; color: #1a2332; font-size: 14px; }
+  .cap { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6b7785; margin: 28px 24px 10px; }
+  .frame { margin: 0 24px; background: #f5f7fa; border: 1px solid #d6dde5; }
+  .main { padding: 22px 24px 28px; }
+  .head { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 16px; }
+  .head h1 { margin: 0; font-size: 24px; } .head p { margin: 4px 0 0; color: #5a6a7e; font-size: 13.5px; } .grow { flex: 1; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 16px; border-radius: 8px; font-weight: 600; font-size: 13.5px; white-space: nowrap; }
+  .btn.red { background: #d42b2b; color: #fff; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; }
+  .bar { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; flex-wrap: wrap; }
+  .tab { padding: 7px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; color: #5a6a7e; } .tab.on { background: #e8eef5; color: #1b4a7a; }
+  .n { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 9px; background: #e2e8f0; color: #33415c; font-size: 11px; text-align: center; }
+  .tab.on .n { background: #1b4a7a; color: #fff; }
+  .search { margin-left: auto; height: 34px; width: 320px; border: 1px solid #dce3ec; border-radius: 8px; padding: 0 10px; display: flex; align-items: center; color: #8a9ab0; font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: #6b7785; font-weight: 700; padding: 10px 14px; border-bottom: 1px solid #e2e8f0; background: #fafbfc; }
+  td { padding: 12px 14px; border-bottom: 1px solid #f0f3f6; vertical-align: middle; }
+  tr:hover td { background: #f8fbff; }
+  .av { width: 36px; height: 36px; border-radius: 10px; background: #e8eef5; color: #1b4a7a; display: grid; place-items: center; font-weight: 700; font-size: 13px; flex: none; }
+  .who { display: flex; gap: 12px; align-items: center; } .who b { display: block; font-weight: 600; } .who small { display: block; color: #5a6a7e; font-size: 12.5px; margin-top: 2px; }
+  .code { color: #8a9ab0; font-size: 11.5px; font-weight: 600; margin-left: 6px; letter-spacing: .03em; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border: 1px solid #e2e8f0; border-radius: 999px; font-size: 12px; background: #fff; white-space: nowrap; }
+  .chip b { font-weight: 600; } .chip i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; background: #12b76a; }
+  .chip.free i { background: #98a2b3; } .chip.grace i { background: #e0a100; } .chip.trial i { background: #2e90fa; }
+  .none { color: #8a9ab0; font-size: 13px; }
+  .pill { padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+  .pill.m { background: #e7f6ee; color: #067647; } .pill.u { background: #f1f4f7; color: #5a6a7e; } .pill.bad { background: #fdecec; color: #b42318; } .pill.warn { background: #fef3e2; color: #93370d; }
+  .users { min-width: 110px; } .users span { font-size: 12.5px; color: #33415c; } .meter { height: 5px; border-radius: 3px; background: #eef1f5; margin-top: 5px; overflow: hidden; } .meter i { display: block; height: 100%; background: #1b4a7a; }
+  .meter.full i { background: #d42b2b; }
+  .ends { font-size: 13px; white-space: nowrap; } .ends small { display: block; color: #8a9ab0; font-size: 11.5px; } .ends.soon { color: #b42318; font-weight: 600; }
+  .foot { padding: 10px 14px; color: #8a9ab0; font-size: 12px; }
+  .chev { color: #8a9ab0; text-align: right; }
+  /* phone */
+  .phone { width: 390px; } .phone .main { padding: 14px; } .phone .head h1 { font-size: 20px; } .phone .head p { display: none; }
+  .phone .search { width: 100%; margin: 6px 0 0; } .phone .btn { height: 36px; padding: 0 12px; }
+  .pc { padding: 12px 14px; border-bottom: 1px solid #f0f3f6; } .pc .row { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+
+  .figs { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:16px; }
+  .fig { background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:14px 16px; text-align:left; }
+  .fig small { display:block; color:#5a6a7e; font-size:12.5px; font-weight:600; } .fig b { display:block; font-size:26px; margin-top:4px; }
+  .fig em { font-style:normal; font-size:12px; color:#8a9ab0; } .fig.bad b { color:#b42318; } .fig.warn b { color:#b54708; } .fig.ok b { color:#067647; }
+  .fig.on { border-color:#1b4a7a; box-shadow:inset 0 0 0 1px #1b4a7a; }
+  .last b { display:block; font-weight:600; font-size:13px; } .last small { color:#8a9ab0; font-size:11.5px; }
+  .last.never b { color:#8a9ab0; font-weight:500; }
+  .wk { font-size:13px; color:#33415c; white-space:nowrap; } .wk small { display:block; color:#8a9ab0; font-size:11.5px; margin-top:2px; }
+  .tr { font-size:11.5px; font-weight:700; padding:1px 6px; border-radius:6px; margin-left:6px; }
+  .tr.up { background:#e7f6ee; color:#067647; } .tr.down { background:#fdecec; color:#b42318; } .tr.new { background:#e8f1fd; color:#175cd3; }
+  .num { font-size:13px; color:#33415c; } .dim { color:#8a9ab0; }
+  .pill.ok { background:#e7f6ee; color:#067647; } .pill.new { background:#e8f1fd; color:#175cd3; }
+  tr.risk td:first-child { box-shadow:inset 3px 0 0 #d42b2b; }
+  .phone .figs { grid-template-columns:1fr 1fr; gap:8px; } .phone .fig { padding:10px 12px; } .phone .fig b { font-size:20px; } .phone .fig em { display:none; }
+</style>
+</head>
+<body>
+
+<div class="cap">1 · Tenant health, full width: four figures (click = filter), tabs with counts, one table</div>
+<div class="frame">
+  <div class="main">
+    <div class="head"><div><h1>Tenant health</h1><p>Who uses the platform and who has stopped. Counted from the users’ work every minute and from the company databases each night.</p></div><span class="grow"></span><span class="btn" style="border:1px solid #dce3ec;background:#fff">↻ Refresh</span></div>
+    <div class="figs">
+      <div class="fig"><small>Tenants</small><b>8</b><em>not deleted</em></div>
+      <div class="fig ok"><small>Worked this week</small><b>5</b><em>at least one session in 7 days</em></div>
+      <div class="fig bad on"><small>No activity for 14 days</small><b>1</b><em>at risk</em></div>
+      <div class="fig warn"><small>Use falling, trial ending</small><b>0</b><em>at risk</em></div>
+    </div>
+    <div class="card">
+      <div class="bar">
+        <span class="tab on">At risk <span class="n">1</span></span><span class="tab">Never used <span class="n">3</span></span><span class="tab">All <span class="n">8</span></span>
+        <span class="search">🔍 Search name, code or city</span>
+      </div>
+      <table>
+        <thead><tr><th>Tenant</th><th style="width:150px">Last activity</th><th style="width:220px">This week</th><th style="width:120px">New records (30 days)</th><th style="width:100px">Database</th><th style="width:190px">Health</th><th style="width:30px"></th></tr></thead>
+        <tbody>
+          <tr class="risk"><td><div class="who"><span class="av">KC</span><div><b>Kavitha Cooling Services<span class="code">DEMOOV1</span></b><small>Kochi · Direct</small></div></div></td>
+<td class="last never"><b>Never</b><small>joined 15 Jul 2026</small></td>
+<td class="wk">0 users · 0 sessions<small>week before: 0</small></td>
+<td class="num">0</td><td class="num dim">—</td><td><span class="pill bad">No activity for 14 days</span></td><td class="chev">›</td></tr>
+        </tbody>
+      </table>
+      <div class="foot">Red edge: at risk — nobody worked for 14 days, or use is falling while a trial ends. Click a tenant to see its 30-day chart.</div>
+    </div>
+
+    <div class="cap" style="margin:22px 0 10px">1b · Same page, tab “All”</div>
+    <div class="card">
+      <div class="bar">
+        <span class="tab">At risk <span class="n">1</span></span><span class="tab">Never used <span class="n">3</span></span><span class="tab on">All <span class="n">8</span></span>
+        <span class="search">🔍 Search name, code or city</span>
+      </div>
+      <table>
+        <thead><tr><th>Tenant</th><th style="width:150px">Last activity</th><th style="width:220px">This week</th><th style="width:120px">New records (30 days)</th><th style="width:100px">Database</th><th style="width:190px">Health</th><th style="width:30px"></th></tr></thead>
+        <tbody>
+          <tr><td><div class="who"><span class="av">ZT</span><div><b>ZELOVA TECHNOLOGIES<span class="code">ZELOVATE</span></b><small>Koratty, Thrissur · Direct</small></div></div></td>
+<td class="last"><b>Today</b><small>15:47</small></td>
+<td class="wk">1 user · 2 sessions<span class="tr new">new</span><small>week before: 0</small></td>
+<td class="num">0</td><td class="num dim">—</td><td><span class="pill ok">Active</span></td><td class="chev">›</td></tr>
+          <tr><td><div class="who"><span class="av">AK</span><div><b>ANIL KUMAR ELECTRONICS<span class="code">ANILKE</span></b><small>Kochi · Direct</small></div></div></td>
+<td class="last"><b>Yesterday</b><small>23:10</small></td>
+<td class="wk">1 user · 1 session<span class="tr new">new</span><small>week before: 0</small></td>
+<td class="num">0</td><td class="num">144 MB</td><td><span class="pill ok">Active</span></td><td class="chev">›</td></tr>
+          <tr><td><div class="who"><span class="av">AE</span><div><b>Arjun Electricals<span class="code">DEMOOV2</span></b><small>Thrissur · Direct</small></div></div></td>
+<td class="last"><b>Yesterday</b><small>21:24</small></td>
+<td class="wk">2 users · 10 sessions<span class="tr up">+67%</span><small>week before: 6</small></td>
+<td class="num">0</td><td class="num">144 MB</td><td><span class="pill ok">Active</span></td><td class="chev">›</td></tr>
+          <tr><td><div class="who"><span class="av">MH</span><div><b>Meera Home Appliances<span class="code">DEMOOV3</span></b><small>Kozhikode · Direct</small></div></div></td>
+<td class="last"><b>2 days ago</b><small>11 Dec, 15:51</small></td>
+<td class="wk">1 user · 8 sessions<span class="tr up">+33%</span><small>week before: 6</small></td>
+<td class="num">0</td><td class="num dim">—</td><td><span class="pill ok">Active</span></td><td class="chev">›</td></tr>
+          <tr><td><div class="who"><span class="av">LH</span><div><b>LAKSHMI HOME APPLIANCES<span class="code">LAKSHMIHA</span></b><small>Thrissur · Direct</small></div></div></td>
+<td class="last never"><b>Never</b><small>joined 12 Dec 2026</small></td>
+<td class="wk">0 users · 0 sessions<small>week before: 0</small></td>
+<td class="num">0</td><td class="num">144 MB</td><td><span class="pill new">Not started</span></td><td class="chev">›</td></tr>
+          <tr class="risk"><td><div class="who"><span class="av">KC</span><div><b>Kavitha Cooling Services<span class="code">DEMOOV1</span></b><small>Kochi · Direct</small></div></div></td>
+<td class="last never"><b>Never</b><small>joined 15 Jul 2026</small></td>
+<td class="wk">0 users · 0 sessions<small>week before: 0</small></td>
+<td class="num">0</td><td class="num dim">—</td><td><span class="pill bad">No activity for 14 days</span></td><td class="chev">›</td></tr>
+        </tbody>
+      </table>
+      <div class="foot">Showing 6 of 8 · Show more</div>
+    </div>
+  </div>
+</div>
+
+<div class="cap">2 · Phone (390px): figures 2 × 2, each tenant a card</div>
+<div class="frame phone">
+  <div class="main">
+    <div class="head"><div><h1>Tenant health</h1></div></div>
+    <div class="figs">
+      <div class="fig"><small>Tenants</small><b>8</b></div>
+      <div class="fig ok"><small>Worked this week</small><b>5</b></div>
+      <div class="fig bad on"><small>No activity 14 days</small><b>1</b></div>
+      <div class="fig warn"><small>Use falling</small><b>0</b></div>
+    </div>
+    <div class="card">
+      <div class="bar"><span class="tab">At risk <span class="n">1</span></span><span class="tab">Never used <span class="n">3</span></span><span class="tab on">All <span class="n">8</span></span><span class="search">🔍 Search</span></div>
+      <div class="pc" style="box-shadow:inset 3px 0 0 #d42b2b"><div class="who"><span class="av">KC</span><div><b>Kavitha Cooling Services</b><small>DEMOOV1 · Kochi · Direct</small></div></div>
+        <div class="row"><span class="pill bad">No activity for 14 days</span><span class="wk">Last activity: never</span></div></div>
+      <div class="pc"><div class="who"><span class="av">AE</span><div><b>Arjun Electricals</b><small>DEMOOV2 · Thrissur · Direct</small></div></div>
+        <div class="row"><span class="pill ok">Active</span><span class="wk">Yesterday · 2 users · 10 sessions</span><span class="tr up">+67%</span></div></div>
+      <div class="pc"><div class="who"><span class="av">LH</span><div><b>LAKSHMI HOME APPLIANCES</b><small>LAKSHMIHA · Thrissur · Direct</small></div></div>
+        <div class="row"><span class="pill new">Not started</span><span class="wk">144 MB</span></div></div>
+    </div>
+  </div>
+</div>
+<div style="height:40px"></div>
+</body>
+</html>
