@@ -527,12 +527,12 @@ namespace EncryptzBL.Infrastructure.User.Modules
             });
         }
 
-        public async Task<ApiResponse<string>> SendMyMobileCode(int userId)
+        public async Task<ApiResponse<string>> SendMyMobileCode(int userId, int? companyId = null)
         {
             var status = await GetMyMobileStatus(userId);
             if (!status.Success) return ApiResponse<string>.Fail(status.Message);
             if (!status.Data.NeedsVerify) return ApiResponse<string>.Fail("Your mobile number is already verified");
-            return await _accountMobileOtp.SendOwnNumberCode(status.Data.MobileNumber);
+            return await _accountMobileOtp.SendOwnNumberCode(status.Data.MobileNumber, userId, companyId);
         }
 
         public async Task<ApiResponse<MobileStatusDto>> VerifyMyMobile(int userId, string code)

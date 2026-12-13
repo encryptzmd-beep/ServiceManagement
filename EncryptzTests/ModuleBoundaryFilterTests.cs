@@ -154,6 +154,8 @@ namespace EncryptzTests
                 "PlatformHealthController", // the platform console: errors and alerts
                 "PlatformTenantHealthController", // the platform console: tenant health and usage
                 "PlatformBackupsController", // the platform console: scheduled backups and restore
+                "PlatformDbMaintenanceController", // the platform console: company database maintenance
+                "PlatformReportsController", // the platform console: Reports (MainDB 83)
                 "CompanySupportController", "PlatformSupportController", // Help of every application, and its platform queue
                 "CompanySupportAccessController", "PlatformSupportAccessController", // support access: given by the company, opened from the console
                 "CompanyOnboardingController", "PlatformOnboardingController" // the getting-started checklist of every application

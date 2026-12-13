@@ -175,6 +175,7 @@ namespace EncryptzAPI.SrvInjection
             services.AddSingleton<IPaymentProvider, ManualPaymentProvider>();       // payments recorded by hand; a gateway is another provider
             services.AddScoped<IPlatformBillingService, PlatformBillingService>();  // dashboard, extend, suspend, payments, GST invoices
             services.AddScoped<IPlatformOverviewService, PlatformOverviewService>(); // the overview dashboard of the platform console (MainDB 69)
+            services.AddScoped<IPlatformReportService, PlatformReportService>(); // Reports page of the platform console (MainDB 83)
             services.AddScoped<ICompanyBillingService, CompanyBillingService>();    // the tenant's own invoices and upgrade requests
             services.AddScoped<IWalletService, WalletService>();                    // credits and invites of an individual (MainDB)
             services.AddScoped<ILoginAdService, LoginAdService>();                  // login page advertisements (MainDB)

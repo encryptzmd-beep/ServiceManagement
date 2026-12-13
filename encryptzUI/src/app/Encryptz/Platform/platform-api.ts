@@ -268,6 +268,23 @@ export class PlatformConsoleApi {
   // ── Operations and billing (Phase 4) ──
 
   /** The overview dashboard of /platform (MainDB 69); a block without its permission is null. */
+  // ── Reports (MainDB 83) ──
+  reportChoices(): Observable<ApiResult<ReportChoices>> {
+    return this.http.get<ApiResult<ReportChoices>>(`${PLATFORM_API}/reports/choices`);
+  }
+
+  reportTickets(q: ReportFilter): Observable<ApiResult<ReportTicketRow[]>> {
+    return this.http.get<ApiResult<ReportTicketRow[]>>(`${PLATFORM_API}/reports/tickets`, { params: reportParams(q) });
+  }
+
+  reportOnboarding(q: ReportFilter): Observable<ApiResult<ReportOnboardingRow[]>> {
+    return this.http.get<ApiResult<ReportOnboardingRow[]>>(`${PLATFORM_API}/reports/onboarding`, { params: reportParams(q) });
+  }
+
+  reportSms(q: ReportFilter): Observable<ApiResult<ReportSmsPage>> {
+    return this.http.get<ApiResult<ReportSmsPage>>(`${PLATFORM_API}/reports/sms`, { params: reportParams(q) });
+  }
+
   overview(filter: { partnerId: number | null; moduleId: number | null }): Observable<ApiResult<PlatformOverview>> {
     return this.http.get<ApiResult<PlatformOverview>>(`${PLATFORM_API}/overview`, { params: filterParams({ ...filter, planId: null }) });
   }
@@ -1475,3 +1492,45 @@ export interface DbMaintenanceLogRow {
 export type DbTool = 'reorganize_indexes' | 'rebuild_indexes' | 'shrink_data' | 'shrink_log';
 export interface DbFileSize { logicalName: string; typeDesc: string; physicalName: string; sizeMb: number; usedMb: number; }
 export interface DbToolResult { tool: string; companyName: string; companyCode: string; databaseName: string; durationMs: number; files: DbFileSize[]; }
+
+// ── Reports page (MainDB 83) ──
+
+export interface ReportFilter { from: string; to: string; partnerId: number | null; moduleId: number | null; }
+
+function reportParams(q: ReportFilter): HttpParams {
+  let p = new HttpParams().set('from', q.from).set('to', q.to);
+  if (q.partnerId) p = p.set('partnerId', String(q.partnerId));
+  if (q.moduleId) p = p.set('moduleId', String(q.moduleId));
+  return p;
+}
+
+export interface ReportChoices {
+  tickets: boolean; onboarding: boolean; sms: boolean;
+  partners: { id: number; name: string }[];
+  applications: { id: number; name: string }[];
+  /** Seller details (Payments › Seller details), printed at the top of a report. */
+  company: { name: string; address: string | null; gstin: string | null; email: string | null; phone: string | null };
+}
+
+export interface ReportTicketRow {
+  ticketId: number; ticketNo: string; subject: string; status: string; priority: string;
+  createdAt: string; resolvedAt: string | null; closedAt: string | null;
+  companyId: number; companyName: string; companyCode: string | null;
+  partnerId: number | null; partnerName: string | null;
+  moduleId: number | null; moduleName: string | null;
+  assignedTo: number | null; agentName: string | null;
+}
+
+export interface ReportOnboardingRow {
+  companyId: number; companyName: string; companyCode: string | null; city: string | null; createdAt: string;
+  partnerId: number | null; partnerName: string | null;
+  /** Deleted, Suspended, Grace, Paid, Trial or Free (today) */
+  state: string; applications: string; users: number;
+}
+
+export interface ReportSmsPage { loggedSince: string | null; rows: ReportSmsRow[]; }
+
+export interface ReportSmsRow {
+  smsLogId: number; sentAt: string; smsType: string; companyId: number | null; companyName: string | null;
+  companyCode: string | null; mobileMasked: string; sent: boolean; error: string | null;
+}

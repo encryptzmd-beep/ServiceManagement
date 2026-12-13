@@ -1,0 +1,148 @@
+<section class="rp">
+  <header class="rp-head">
+    <div>
+      <h1>{{ page().title }}</h1>
+      <p>{{ page().about }}</p>
+    </div>
+    @if (choices()) {
+      <div class="rp-acts">
+        <button type="button" class="rp-btn" (click)="excel()" [disabled]="loading() || !!busy() || rows().length === 0">
+          <span class="rp-ic rp-x" aria-hidden="true">XLS</span>{{ busy() === 'excel' ? 'Making…' : 'Excel' }}</button>
+        <button type="button" class="rp-btn" (click)="pdf()" [disabled]="loading() || !!busy() || rows().length === 0">
+          <span class="rp-ic rp-p" aria-hidden="true">PDF</span>{{ busy() === 'pdf' ? 'Making…' : 'PDF' }}</button>
+        <button type="button" class="rp-btn" (click)="print()" [disabled]="loading() || rows().length === 0">
+          <span class="material-icons" aria-hidden="true">print</span>Print</button>
+      </div>
+    }
+  </header>
+
+  @if (choices()) {
+
+    @if (kind() === 'sms') {
+      <p class="rp-warn" role="status">
+        @if (smsSince()) { The SMS log starts on {{ smsSince() }}: SMS sent before that were not recorded. Sign-up and customer-portal codes are sent before any tenant is chosen, so they have no tenant. }
+        @else { No SMS has been recorded yet. Every SMS code the platform sends from now on is listed here. }
+      </p>
+    }
+
+    <div class="rp-filters">
+      <div class="rp-f rp-f-group">
+        <span class="rp-l" id="rp-by">Group by</span>
+        <div class="rp-seg" role="group" aria-labelledby="rp-by">
+          @for (g of groups(); track g.key) {
+            <button type="button" [class.on]="by() === g.key" [attr.aria-pressed]="by() === g.key" (click)="setBy(g.key)">{{ g.label }}</button>
+          }
+        </div>
+        <select class="rp-seg-sm" aria-label="Group by" [ngModel]="by()" (ngModelChange)="setBy($event)">
+          @for (g of groups(); track g.key) { <option [ngValue]="g.key">{{ g.label }}</option> }
+        </select>
+      </div>
+      <label class="rp-f">
+        <span class="rp-l">Period</span>
+        <select [ngModel]="period()" (ngModelChange)="setPeriod($event)">
+          @for (p of periods; track p.key) { <option [ngValue]="p.key">{{ p.label }}</option> }
+        </select>
+      </label>
+      <label class="rp-f rp-f-date">
+        <span class="rp-l">From</span>
+        <input type="date" [max]="to()" [ngModel]="from()" (ngModelChange)="setDate('from', $event)" />
+      </label>
+      <label class="rp-f rp-f-date">
+        <span class="rp-l">To</span>
+        <input type="date" [min]="from()" [max]="today" [ngModel]="to()" (ngModelChange)="setDate('to', $event)" />
+      </label>
+      @if (scoped() && choices(); as c) {
+        <label class="rp-f">
+          <span class="rp-l">Sales partner</span>
+          <select [ngModel]="partnerId()" (ngModelChange)="setScope('partner', $event)">
+            <option [ngValue]="null">All partners</option>
+            @for (p of c.partners; track p.id) { <option [ngValue]="p.id">{{ p.name }}</option> }
+          </select>
+        </label>
+        <label class="rp-f">
+          <span class="rp-l">Application</span>
+          <select [ngModel]="moduleId()" (ngModelChange)="setScope('module', $event)">
+            <option [ngValue]="null">All applications</option>
+            @for (a of c.applications; track a.id) { <option [ngValue]="a.id">{{ a.name }}</option> }
+          </select>
+        </label>
+      }
+    </div>
+
+    @if (actionError()) { <p class="rp-act-err" role="alert">{{ actionError() }}</p> }
+
+    <div class="rp-figs">
+      @for (f of figures(); track f.label) {
+        <div class="rp-fig" [class.bad]="f.tone === 'bad'"><small>{{ f.label }}</small><b>{{ f.value }}</b></div>
+      }
+    </div>
+
+    <div class="rp-card">
+      <div class="rp-ch rp-ch-row">
+        <div>
+          @if (view() === 'summary') {
+            <h2>{{ table().heading }}</h2>
+            <p>{{ filtersText() }} · {{ table().groups.length }} {{ table().groups.length === 1 ? 'row' : 'rows' }} · press a row to see its {{ noun() }}</p>
+          } @else {
+            <h2>{{ openGroup() ? openGroup()!.label + ': ' + count(openGroup()!.rows.length) : 'All ' + noun() + ': ' + rows().length }}</h2>
+            <p>{{ filtersText() }} · {{ openGroup() ? 'one group' : 'grouped as in the summary' }}@if (openGroup()) { · <button class="rp-link" type="button" (click)="open.set(null)">Show all groups</button> }</p>
+          }
+        </div>
+        <div class="rp-view" role="group" aria-label="View">
+          <button type="button" [class.on]="view() === 'summary'" [attr.aria-pressed]="view() === 'summary'" (click)="setView('summary')">Summary</button>
+          <button type="button" [class.on]="view() === 'detailed'" [attr.aria-pressed]="view() === 'detailed'" (click)="setView('detailed')">Detailed</button>
+        </div>
+      </div>
+      @if (error()) {
+        <p class="rp-msg rp-err" role="alert">{{ error() }} <button class="rp-link" type="button" (click)="load()">Try again</button></p>
+      } @else if (loading()) {
+        <p class="rp-msg">Loading…</p>
+      } @else if (rows().length === 0) {
+        <p class="rp-msg">Nothing in this period.</p>
+      } @else if (view() === 'summary') {
+        <div class="rp-wrap">
+          <table class="rp-table">
+            <thead><tr><th>{{ groupTitle(by()) }}</th>
+              @for (c of table().columns; track c.key) { <th class="n">{{ c.title }}</th> }<th class="rp-share">Share</th></tr></thead>
+            <tbody>
+              @for (g of table().groups; track g.key) {
+                <tr (click)="toggle(g)" tabindex="0" (keydown.enter)="toggle(g)">
+                  <td><strong>{{ g.label }}</strong>@if (g.sub) { <span class="rp-sub">{{ g.sub }}</span> }</td>
+                  @for (c of table().columns; track c.key) { <td class="n">{{ g.cells[c.key] }}</td> }
+                  <td class="rp-share"><span class="rp-bar" [style.width.px]="g.share * 0.9"></span>{{ g.share }}%</td>
+                </tr>
+              }
+              <tr class="tot"><td>Total</td>
+                @for (c of table().columns; track c.key) { <td class="n">{{ c.key === 'cumulative' ? '' : table().total[c.key] }}</td> }<td class="rp-share"></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul class="rp-cards">
+          @for (g of table().groups; track g.key) {
+            <li (click)="toggle(g)"><b>{{ g.label }}</b>@if (g.sub) { <span class="rp-sub">{{ g.sub }}</span> }
+              <span class="rp-nums">@for (c of table().columns; track c.key) { <span>{{ c.title }} <strong>{{ g.cells[c.key] }}</strong></span> }</span></li>
+          }
+          <li class="tot"><b>Total</b><span class="rp-nums">@for (c of table().columns; track c.key) { @if (c.key !== 'cumulative') { <span>{{ c.title }} <strong>{{ table().total[c.key] }}</strong></span> } }</span></li>
+        </ul>
+      } @else {
+        <div class="rp-wrap rp-detail-wrap">
+          <table class="rp-table rp-detail">
+            <thead><tr>@for (h of detail().columns; track h) { <th>{{ h }}</th> }</tr></thead>
+            @for (d of detailGroups(); track d.group.key) {
+              <tbody>
+                <tr class="grp"><td [attr.colspan]="detail().columns.length">{{ d.group.label }}: {{ count(d.group.rows.length) }}</td></tr>
+                @for (r of d.cells; track $index) {
+                  <tr>@for (v of r; track $index) { <td>{{ v }}</td> }</tr>
+                }
+              </tbody>
+            }
+          </table>
+        </div>
+      }
+    </div>
+  } @else if (error()) {
+    <p class="rp-msg rp-err" role="alert">{{ error() }}</p>
+  } @else {
+    <p class="rp-msg">Loading…</p>
+  }
+</section>

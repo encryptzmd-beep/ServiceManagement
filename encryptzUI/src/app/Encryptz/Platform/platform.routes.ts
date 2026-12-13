@@ -117,6 +117,28 @@ export const PLATFORM_ROUTES: Routes = [
         canActivate: [platformPermissionGuard('tenants.view')],
         title: 'Tenant',
       },
+      { path: 'reports', pathMatch: 'full', redirectTo: 'reports/tickets' },
+      {
+        path: 'reports/tickets',
+        loadComponent: () => import('./reports/platform-reports').then(m => m.PlatformReportsComponent),
+        canActivate: [platformPermissionGuard('support.tickets')],
+        data: { kind: 'tickets' },
+        title: 'Ticket report',
+      },
+      {
+        path: 'reports/onboarding',
+        loadComponent: () => import('./reports/platform-reports').then(m => m.PlatformReportsComponent),
+        canActivate: [platformPermissionGuard('tenants.view')],
+        data: { kind: 'onboarding' },
+        title: 'Onboarding report',
+      },
+      {
+        path: 'reports/sms',
+        loadComponent: () => import('./reports/platform-reports').then(m => m.PlatformReportsComponent),
+        canActivate: [platformPermissionGuard('settings.manage')],
+        data: { kind: 'sms' },
+        title: 'SMS log',
+      },
       {
         path: 'flags',
         loadComponent: () => import('./flags/platform-flags').then(m => m.PlatformFlagsComponent),

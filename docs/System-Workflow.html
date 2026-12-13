@@ -175,6 +175,7 @@
     <li><a href="#pc-ads">Platform console: ads</a></li>
     <li><a href="#pc-health">Platform console: errors and alerts</a></li>
     <li><a href="#pc-tenant-health">Platform console: tenant health and usage</a></li>
+    <li><a href="#pc-reports">Platform console: reports (tickets, onboarding, SMS log)</a></li>
     <li><a href="#pc-support">Platform console: support tickets</a></li>
     <li><a href="#pc-support-access">Platform console: support access (open a tenant)</a></li>
     <li><a href="#pc-docs">Platform console: documentation</a></li>
@@ -1651,6 +1652,9 @@
     <tr><td>Billing › Upgrade requests</td><td>tenants.view; subscriptions.change</td><td>Tenants asking for another plan or more users. See "Upgrade requests".</td></tr>
     <tr><td>Databases › DB maintenance</td><td>scripts.run; scripts.publish (with drafts), tenants.database (tools)</td><td>Bring every company database up to date in one go, the log of every script run, and tools for one database. See "DB maintenance".</td></tr>
     <tr><td>Databases › Database scripts</td><td>scripts.view; scripts.edit, scripts.publish, scripts.run, tenants.database</td><td>Changes to the company databases: write, test on a test database, publish, run on the companies. See "Company scripts".</td></tr>
+    <tr><td>Reports › Ticket report</td><td>support.tickets</td><td>Support tickets by tenant, agent, application, status or sales partner. See "Reports".</td></tr>
+    <tr><td>Reports › Onboarding report</td><td>tenants.view</td><td>New tenants by sales partner, day, month, quarter or year. See "Reports".</td></tr>
+    <tr><td>Reports › SMS log</td><td>settings.manage</td><td>Every SMS code the platform sends. See "Reports".</td></tr>
     <tr><td>Feature flags</td><td>settings.manage</td><td>New features turned on tenant by tenant. See "Feature flags". Not in the sidebar since 2026-12-13 (no feature uses a flag yet); it opens at /platform/flags.</td></tr>
     <tr><td>Notices › Broadcasts</td><td>broadcasts.send</td><td>One message to many users, in their bell and as a banner. See "Broadcasts".</td></tr>
     <tr><td>Databases › Maintenance mode</td><td>settings.manage</td><td>Pause saving for every tenant or chosen ones while the system is worked on. See "Maintenance mode".</td></tr>
@@ -2272,6 +2276,30 @@
   </ul></div>
 </section>
 
+<section id="pc-reports" data-app="Platform console">
+  <h2>87b. Platform console: reports</h2>
+  <p class="where">Platform console › Reports: <strong>Ticket report</strong> (<code>/platform/reports/tickets</code>, permission support.tickets), <strong>Onboarding report</strong> (<code>/platform/reports/onboarding</code>, permission tenants.view) and <strong>SMS log</strong> (<code>/platform/reports/sms</code>, permission settings.manage). Each is its own item in the sidebar, shown only with its permission. Needs MainDB script 83.</p>
+  <p>Read only: a report changes nothing. It counts what happened in the period you choose and lets you take it away as Excel, PDF or a print.</p>
+  <ol class="steps">
+    <li>Choose <strong>Group by</strong> (the buttons), the <strong>Period</strong> (This month, Last month, This quarter, Last 12 months, This year, Last year) or your own <strong>From</strong> and <strong>To</strong> dates, and on the ticket and onboarding reports the <strong>Sales partner</strong> and <strong>Application</strong>. The report is read again at once. The grouping and the view are kept in the address, so a shared link opens the same page.</li>
+    <li><strong>Ticket report</strong>: tickets opened in the period, grouped by <strong>Tenant</strong>, <strong>Agent</strong> (who has the ticket; "Nobody yet" when unassigned), <strong>Application</strong>, <strong>Status</strong> or <strong>Sales partner</strong>. Each row shows opened, open, waiting on customer, resolved, closed, the average days from opened to resolved, and its share. The five figures at the top count the whole period.</li>
+    <li><strong>Onboarding report</strong>: tenants created in the period, grouped by <strong>Sales partner</strong>, <strong>Day</strong>, <strong>Month</strong>, <strong>Quarter</strong> or <strong>Year</strong>. Each row shows the new tenants and their state <em>today</em>: on trial, paid (a paid tenant in its grace days counts as paid), free plans only, suspended or deleted, and their active users. Grouped by time, a <strong>Cumulative</strong> column adds them up.</li>
+    <li><strong>SMS log</strong>: every SMS code the platform sends, grouped by <strong>Tenant</strong>, <strong>Type</strong>, <strong>Day</strong> or <strong>Month</strong>, with how many were sent and how many failed. Types: <strong>Sign-up code</strong> (a new account verifies its mobile), <strong>Customer portal code</strong> (a customer registers on the customer portal) and <strong>Own number code</strong> (a signed-in user verifies a changed mobile). Sign-up and customer-portal codes are sent before any tenant is chosen, so they are listed as "No tenant". Mobile numbers are shown with the middle digits hidden; the whole number is never kept. The log starts on the day script 83 was run: older SMS were not recorded, and the page says from when it counts.</li>
+    <li>One card shows the report, with a <strong>Summary | Detailed</strong> switch at its top right. <strong>Summary</strong> is the grouped table with its total (on a phone each row is a card). <strong>Detailed</strong> lists the records themselves (tickets, tenants or SMS), group by group, each group under a line with its name and count. Press a row of the summary: Detailed opens with only that group; <strong>Show all groups</strong> lists every group again, and Summary goes back to the table.</li>
+    <li><strong>Excel</strong>, <strong>PDF</strong> and <strong>Print</strong> give what the card shows: in Summary the summary table with its total (Excel sheet "Summary"); in Detailed the records group by group, or only the one group picked (Excel sheet "Details", file name ending "_detailed"). <strong>Print</strong> opens the browser's print box straight away (no new window) with the same page. All three carry the same layout: the logo and the company header (name, address, GSTIN, phone and e-mail from Payments › Seller details; just "Encryptz" when those are empty), the report name and when it was made, the title and a sub title with the period and filters, and a footer on every page with who made it, "Confidential" and the page number.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Ticket report, This month, Group by Tenant: the opened count of each tenant matches its tickets in Support tickets for those dates; the Total matches the "Tickets opened" figure. Switch to Agent, Application, Status and Sales partner: the total stays the same.</li>
+    <li>Press Detailed: the summary table goes and the tickets are listed under one line per tenant ("Arjun Electricals: 3 tickets"). Press Summary, then a tenant row: Detailed opens with only that tenant's tickets and "Show all groups"; press it: every tenant is listed again.</li>
+    <li>Onboarding report, Last 12 months, Group by Month: each month lists the tenants created that month and the Cumulative column ends at the total. Choose one sales partner: only its tenants are counted.</li>
+    <li>Make a To date before the From date: the report says "The To date is before the From date." A period over five years is refused.</li>
+    <li>SMS log: send a sign-up code from the registration page: after reading the report again it shows one more Sign-up code, under "No tenant", with the mobile hidden in the middle. A code the SMS provider refuses shows as Failed with the reason.</li>
+    <li>In Summary: Excel has one sheet "Summary" with the company header, the title and period, the table, the total and the footer; PDF and Print show the same, with "Page 1 of 1" at the bottom, and no records. In Detailed: Excel has one sheet "Details" and its name ends "_detailed"; PDF and Print list the records group by group, and with one group picked only that group. Print opens the print box with no extra window.</li>
+    <li>A platform user without support.tickets does not see Ticket report in the sidebar, and /platform/reports/tickets does not open; the same for the other two with tenants.view and settings.manage.</li>
+    <li>At 390px the buttons are three in a row, the filters two per row, the figures two per row, the Summary | Detailed switch fits, each summary row is a card, the Detailed table scrolls inside its card, and nothing runs off the side.</li>
+  </ul></div>
+</section>
+
 <section id="pc-support" data-app="Platform console">
   <h2>88. Platform console: support tickets</h2>
   <p class="where">Platform console › Tenants › Support tickets (<code>/platform/support</code>), and the headset button in the top bar; permission support.tickets</p>
@@ -2496,6 +2524,7 @@
     <tr><td>2026-12-13</td><td>Backups: copy to Google Drive. Connect one Google account (scope drive.file) in Backups › Settings; every checked backup (also those of deleted tenants) is encrypted with AES-256 on the server and copied to a Drive folder; recovery key shown once and with the e-mailed code; failed copies in Need attention with Copy to Drive now; Drive copies removed with their backups; Google Drive column on Backups of deleted tenants; decrypt tool tools/backup-drive/decrypt-backup.js. New Platform setting Google client secret. MainDB 82. Backup screens say "tenant" instead of "company".</td></tr>
     <tr><td>2026-12-13</td><td>Payments removed from the tenant page (Payments tab and Record payment; Upgrade requests moved to the Subscriptions tab; ?tab=payments opens Overview) and from Overview (Received this month figure, its list and the money chart). Data and invoices are kept.</td></tr>
     <tr><td>2026-12-13</td><td>Feature flags taken off the sidebar (no feature uses a flag yet); the page still opens at /platform/flags. Not the same as Catalogue › Features (what each plan tier gets).</td></tr>
+    <tr><td>2026-12-13</td><td>Reports: three new sidebar items under Reports. Ticket report (by tenant, agent, application, status or sales partner), Onboarding report (by sales partner, day, month, quarter or year, with each tenant's state today) and SMS log (by tenant, type, day or month). a Summary | Detailed switch (one card at a time), and Excel, PDF and Print of the view on screen, all with the company header, title, period and filters, and a footer with page numbers. Every SMS code is now written to the SMS log (MainDB 83).</td></tr>
   </table>
 </section>
 

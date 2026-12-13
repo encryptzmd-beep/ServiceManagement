@@ -51,6 +51,13 @@ export const PLATFORM_NAV: NavItem[] = [
   { key: '/platform/upgrade-requests', path: '/platform/upgrade-requests', label: 'Upgrade requests', icon: 'upgrade', permission: 'tenants.view', group: 'Billing',
     about: 'Tenant administrators asking for another plan or more users.' },
 
+  { key: '/platform/reports/tickets', path: '/platform/reports/tickets', label: 'Ticket report', icon: 'assessment', permission: 'support.tickets', group: 'Reports',
+    about: 'Support tickets by tenant, agent, application, status or sales partner; Excel, PDF and print.' },
+  { key: '/platform/reports/onboarding', path: '/platform/reports/onboarding', label: 'Onboarding report', icon: 'trending_up', permission: 'tenants.view', group: 'Reports',
+    about: 'New tenants by sales partner, day, month, quarter or year, with their state today.' },
+  { key: '/platform/reports/sms', path: '/platform/reports/sms', label: 'SMS log', icon: 'sms', permission: 'settings.manage', group: 'Reports',
+    about: 'Every SMS code the platform sends, by tenant, type, day or month.' },
+
   admin('applications', 'Applications', 'widgets', 'Catalogue', 'The catalogue of applications companies can use.'),
   admin('menus', 'Menus', 'menu_book', 'Catalogue', 'The menu tree of the company application.'),
   { key: '/platform/features', path: '/platform/features', label: 'Features', icon: 'toggle_on', permission: 'plans.manage', group: 'Catalogue',

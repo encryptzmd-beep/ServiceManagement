@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Reports (platform console)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Plus Jakarta Sans", Inter, "Segoe UI", sans-serif; background: #e9edf2; color: #1a2332; font-size: 14px; }
+  .cap { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6b7785; margin: 28px 24px 10px; }
+  .frame { margin: 0 24px; background: #f5f7fa; border: 1px solid #d6dde5; display: flex; }
+  .side { width: 230px; background: #0f2d4a; color: #c9d6e4; padding: 14px 12px; flex: none; font-size: 13.5px; }
+  .side .g { font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #7f96ae; margin: 14px 8px 6px; }
+  .side .i { padding: 8px 10px; border-radius: 8px; } .side .i.on { background: #1b4a7a; color: #fff; box-shadow: inset 3px 0 0 #d42b2b; }
+  .main { padding: 22px 24px 28px; flex: 1; min-width: 0; }
+  .head { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 14px; }
+  .head h1 { margin: 0; font-size: 24px; } .head p { margin: 4px 0 0; color: #5a6a7e; font-size: 13.5px; } .grow { flex: 1; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #c9d3df; background: #fff; color: #1b4a7a; font-weight: 600; font-size: 13px; white-space: nowrap; }
+  .btn.pri { background: #1b4a7a; border-color: #1b4a7a; color: #fff; }
+  .btn .ic { font-size: 11px; font-weight: 800; border-radius: 4px; padding: 1px 4px; color: #fff; }
+  .ic.x { background: #1d7a46; } .ic.p { background: #d42b2b; } .ic.r { background: #5a6a7e; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid #d6dde5; margin-bottom: 14px; overflow-x: auto; }
+  .tab { padding: 10px 14px; font-weight: 600; color: #5a6a7e; border-bottom: 2.5px solid transparent; white-space: nowrap; }
+  .tab.on { color: #1b4a7a; border-color: #1b4a7a; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; margin-bottom: 14px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 12px; padding: 14px 16px; align-items: flex-end; }
+  .f label { display: block; font-size: 12px; font-weight: 600; color: #5a6a7e; margin-bottom: 4px; }
+  .sel { height: 36px; border: 1px solid #c9d3df; border-radius: 8px; padding: 0 30px 0 10px; display: flex; align-items: center; background: #fff; min-width: 150px; position: relative; font-size: 13.5px; }
+  .sel::after { content: "▾"; position: absolute; right: 10px; color: #6b7785; }
+  .seg { display: inline-flex; border: 1px solid #c9d3df; border-radius: 8px; overflow: hidden; }
+  .seg span { padding: 8px 12px; font-size: 13px; font-weight: 600; color: #5a6a7e; border-right: 1px solid #c9d3df; white-space: nowrap; } .seg span:last-child { border-right: 0; }
+  .seg span.on { background: #1b4a7a; color: #fff; }
+  .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 14px; }
+  .kpi { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; }
+  .kpi small { color: #5a6a7e; font-size: 12px; } .kpi b { display: block; font-size: 22px; margin-top: 2px; }
+  .kpi.red b { color: #d42b2b; }
+  .ch { padding: 12px 16px; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; gap: 10px; } .ch h2 { margin: 0; font-size: 15px; } .ch p { margin: 0; color: #5a6a7e; font-size: 12.5px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th { text-align: left; font-size: 12px; color: #5a6a7e; font-weight: 700; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; background: #f8fafc; white-space: nowrap; }
+  td { padding: 10px 12px; border-bottom: 1px solid #eef2f6; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.pick td { background: #f4f8fc; } tr.tot td { font-weight: 700; background: #f8fafc; border-top: 1.5px solid #c9d3df; }
+  .muted { color: #6b7785; font-size: 12.5px; }
+  .bar { height: 6px; border-radius: 3px; background: #1b4a7a; display: inline-block; vertical-align: middle; margin-right: 6px; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+  .pill.ok { background: #e7f6ec; color: #1d7a46; } .pill.bad { background: #fdecec; color: #b42318; } .pill.mid { background: #fff4dc; color: #8a5a00; }
+  .note { background: #fffaf0; border: 1px solid #f5d9a8; border-radius: 10px; padding: 10px 14px; font-size: 13px; margin-bottom: 14px; }
+  .phone { width: 390px; margin: 0 24px 30px; background: #f5f7fa; border: 1px solid #d6dde5; }
+  .phone .top { background: #fff; border-bottom: 1px solid #e2e8f0; padding: 12px 14px; display: flex; gap: 10px; align-items: center; font-weight: 700; }
+  .phone .main { padding: 14px; }
+  .phone .head { flex-direction: column; gap: 10px; } .phone .head h1 { font-size: 20px; }
+  .phone .acts { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; width: 100%; } .phone .acts .btn { justify-content: center; padding: 0 6px; }
+  .phone .filters { display: grid; grid-template-columns: 1fr 1fr; } .phone .filters .f.w { grid-column: 1 / -1; } .phone .sel { min-width: 0; }
+  .phone .kpis { grid-template-columns: 1fr 1fr; } .phone .kpis .kpi:last-child { grid-column: 1 / -1; }
+  .rc { padding: 12px 14px; border-bottom: 1px solid #eef2f6; } .rc b { display: block; } .rc .nums { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 6px; font-size: 12.5px; color: #5a6a7e; } .rc .nums strong { color: #1a2332; }
+  .flow { margin: 0 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .paper { background: #fff; border: 1px solid #c9d3df; padding: 22px 26px; font-size: 12px; }
+  .paper h3 { margin: 0; font-size: 16px; } .paper .meta { color: #5a6a7e; margin: 4px 0 12px; }
+  .paper table { font-size: 11.5px; } .paper th { background: #eef2f6; }
+  .xl { background: #fff; border: 1px solid #c9d3df; font-size: 12px; }
+  .xl .bar1 { background: #1d7a46; color: #fff; padding: 6px 10px; font-weight: 700; font-size: 12px; }
+  .xl table td, .xl table th { border: 1px solid #dfe5ec; padding: 5px 8px; } .xl th { background: #1b4a7a; color: #fff; }
+</style>
+</head>
+<body>
+
+<div class="cap">1 · Reports › Support tickets (desktop) — Group by: Tenant</div>
+<div class="frame">
+  <div class="side">
+    <div class="g">PLATFORM CONSOLE</div><div class="i">Overview</div>
+    <div class="g">TENANTS</div><div class="i">Tenants</div><div class="i">Subscriptions</div><div class="i">Tenant health</div><div class="i">Support tickets</div>
+    <div class="g">BILLING</div><div class="i">Upgrade requests</div>
+    <div class="g">REPORTS</div><div class="i on">Reports</div>
+    <div class="g">CATALOGUE</div><div class="i">Applications</div><div class="i">Plans and prices</div><div class="i">Sales partners</div>
+  </div>
+  <div class="main">
+    <div class="head">
+      <div class="grow"><h1>Reports</h1><p>Support tickets, tenant onboarding and SMS, grouped the way you choose. Download as Excel or PDF, or print.</p></div>
+      <span class="btn"><span class="ic x">XLS</span>Excel</span>
+      <span class="btn"><span class="ic p">PDF</span>PDF</span>
+      <span class="btn"><span class="ic r">⎙</span>Print</span>
+    </div>
+    <div class="tabs"><span class="tab on">Support tickets</span><span class="tab">Tenant onboarding</span><span class="tab">SMS log</span></div>
+
+    <div class="card filters">
+      <div class="f"><label>Group by</label>
+        <div class="seg"><span class="on">Tenant</span><span>Agent</span><span>Application</span><span>Status</span><span>Sales partner</span></div></div>
+      <div class="f"><label>Period</label><div class="sel">This month</div></div>
+      <div class="f"><label>From</label><div class="sel" style="min-width:130px">01-12-2026</div></div>
+      <div class="f"><label>To</label><div class="sel" style="min-width:130px">13-12-2026</div></div>
+      <div class="f"><label>Sales partner</label><div class="sel">All partners</div></div>
+      <div class="f"><label>Application</label><div class="sel">All applications</div></div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><small>Tickets opened</small><b>46</b></div>
+      <div class="kpi red"><small>Still open</small><b>9</b></div>
+      <div class="kpi"><small>Waiting on customer</small><b>4</b></div>
+      <div class="kpi"><small>Resolved or closed</small><b>33</b></div>
+      <div class="kpi"><small>Average time to resolve</small><b>1.6 days</b></div>
+    </div>
+
+    <div class="card">
+      <div class="ch"><h2>By tenant</h2><p>Tickets opened 01-12-2026 to 13-12-2026 · 6 tenants · press a row to list its tickets</p></div>
+      <table>
+        <thead><tr><th>Tenant</th><th>Partner</th><th class="n">Opened</th><th class="n">Open</th><th class="n">Waiting</th><th class="n">Resolved</th><th class="n">Closed</th><th class="n">Avg to resolve</th><th>Share</th></tr></thead>
+        <tbody>
+          <tr class="pick"><td><b>Felix Fitness</b> <span class="muted">C001</span></td><td>Direct</td><td class="n">14</td><td class="n">3</td><td class="n">1</td><td class="n">6</td><td class="n">4</td><td class="n">1.2 d</td><td><span class="bar" style="width:84px"></span>30%</td></tr>
+          <tr><td><b>Malabar Cool Services</b> <span class="muted">C004</span></td><td>Anil Kumar</td><td class="n">11</td><td class="n">2</td><td class="n">1</td><td class="n">5</td><td class="n">3</td><td class="n">2.0 d</td><td><span class="bar" style="width:67px"></span>24%</td></tr>
+          <tr><td><b>Nandanam Electricals</b> <span class="muted">C007</span></td><td>Anil Kumar</td><td class="n">8</td><td class="n">1</td><td class="n">0</td><td class="n">4</td><td class="n">3</td><td class="n">1.4 d</td><td><span class="bar" style="width:49px"></span>17%</td></tr>
+          <tr><td><b>Thrissur Water Care</b> <span class="muted">C009</span></td><td>Reshma Nair</td><td class="n">7</td><td class="n">2</td><td class="n">1</td><td class="n">2</td><td class="n">2</td><td class="n">2.3 d</td><td><span class="bar" style="width:42px"></span>15%</td></tr>
+          <tr><td><b>Kochi Home Appliances</b> <span class="muted">C010</span></td><td>Direct</td><td class="n">4</td><td class="n">1</td><td class="n">1</td><td class="n">1</td><td class="n">1</td><td class="n">0.8 d</td><td><span class="bar" style="width:25px"></span>9%</td></tr>
+          <tr><td><b>Vismaya Solar</b> <span class="muted">C011</span></td><td>Reshma Nair</td><td class="n">2</td><td class="n">0</td><td class="n">0</td><td class="n">1</td><td class="n">1</td><td class="n">1.0 d</td><td><span class="bar" style="width:12px"></span>4%</td></tr>
+          <tr class="tot"><td>Total</td><td></td><td class="n">46</td><td class="n">9</td><td class="n">4</td><td class="n">19</td><td class="n">14</td><td class="n">1.6 d</td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="ch"><h2>Felix Fitness: 14 tickets</h2><p class="grow">The rows behind the figure; downloads include this list as a second sheet</p><span class="btn">Close</span></div>
+      <table>
+        <thead><tr><th>Ticket</th><th>Opened</th><th>Subject</th><th>Application</th><th>Agent</th><th>Status</th><th>Resolved</th></tr></thead>
+        <tbody>
+          <tr><td>ST-0142</td><td>12-12-2026</td><td>Job card print shows old logo</td><td>Operations</td><td>Arjun Menon</td><td><span class="pill bad">Open</span></td><td>—</td></tr>
+          <tr><td>ST-0139</td><td>11-12-2026</td><td>Technician cannot upload photo</td><td>Operations</td><td>Divya Thomas</td><td><span class="pill mid">Waiting</span></td><td>—</td></tr>
+          <tr><td>ST-0131</td><td>08-12-2026</td><td>GST report total differs</td><td>Sales</td><td>Arjun Menon</td><td><span class="pill ok">Resolved</span></td><td>09-12-2026</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="cap">2 · Reports › Tenant onboarding — Group by: Month, partner chosen</div>
+<div class="frame">
+  <div class="side"><div class="g">REPORTS</div><div class="i on">Reports</div></div>
+  <div class="main">
+    <div class="tabs"><span class="tab">Support tickets</span><span class="tab on">Tenant onboarding</span><span class="tab">SMS log</span></div>
+    <div class="card filters">
+      <div class="f"><label>Group by</label><div class="seg"><span>Sales partner</span><span class="on">Month</span><span>Quarter</span><span>Year</span><span>Day</span></div></div>
+      <div class="f"><label>Period</label><div class="sel">Last 12 months</div></div>
+      <div class="f"><label>From</label><div class="sel" style="min-width:130px">01-01-2026</div></div>
+      <div class="f"><label>To</label><div class="sel" style="min-width:130px">31-12-2026</div></div>
+      <div class="f"><label>Sales partner</label><div class="sel">All partners</div></div>
+      <div class="f"><label>Application</label><div class="sel">All applications</div></div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><small>New tenants</small><b>12</b></div>
+      <div class="kpi"><small>Still on trial</small><b>3</b></div>
+      <div class="kpi"><small>Paid now</small><b>5</b></div>
+      <div class="kpi"><small>Free plans only</small><b>2</b></div>
+      <div class="kpi red"><small>Suspended or deleted</small><b>2</b></div>
+    </div>
+    <div class="card">
+      <div class="ch"><h2>By month</h2><p>Tenants created 01-01-2026 to 31-12-2026 · state is today's state</p></div>
+      <table>
+        <thead><tr><th>Month</th><th class="n">New tenants</th><th class="n">Direct</th><th class="n">Through partners</th><th class="n">Trial now</th><th class="n">Paid now</th><th class="n">Free now</th><th class="n">Suspended / deleted</th><th class="n">Cumulative</th></tr></thead>
+        <tbody>
+          <tr><td>Sep 2026</td><td class="n">2</td><td class="n">1</td><td class="n">1</td><td class="n">0</td><td class="n">2</td><td class="n">0</td><td class="n">0</td><td class="n">2</td></tr>
+          <tr><td>Oct 2026</td><td class="n">3</td><td class="n">1</td><td class="n">2</td><td class="n">0</td><td class="n">2</td><td class="n">0</td><td class="n">1</td><td class="n">5</td></tr>
+          <tr><td>Nov 2026</td><td class="n">4</td><td class="n">2</td><td class="n">2</td><td class="n">1</td><td class="n">1</td><td class="n">1</td><td class="n">1</td><td class="n">9</td></tr>
+          <tr class="pick"><td>Dec 2026 <span class="muted">so far</span></td><td class="n">3</td><td class="n">1</td><td class="n">2</td><td class="n">2</td><td class="n">0</td><td class="n">1</td><td class="n">0</td><td class="n">12</td></tr>
+          <tr class="tot"><td>Total</td><td class="n">12</td><td class="n">5</td><td class="n">7</td><td class="n">3</td><td class="n">5</td><td class="n">2</td><td class="n">2</td><td class="n"></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="ch"><h2>Dec 2026: 3 tenants</h2><p class="grow">Press a row above to list its tenants</p></div>
+      <table>
+        <thead><tr><th>Tenant</th><th>Created</th><th>City</th><th>Partner</th><th>Applications</th><th>State today</th><th class="n">Users</th></tr></thead>
+        <tbody>
+          <tr><td><b>Kochi Home Appliances</b> <span class="muted">C010</span></td><td>02-12-2026</td><td>Kochi</td><td>Direct</td><td>Operations, Sales</td><td><span class="pill mid">Trial</span></td><td class="n">4</td></tr>
+          <tr><td><b>Vismaya Solar</b> <span class="muted">C011</span></td><td>06-12-2026</td><td>Thrissur</td><td>Reshma Nair</td><td>CRM</td><td><span class="pill mid">Trial</span></td><td class="n">2</td></tr>
+          <tr><td><b>Calicut Pumps</b> <span class="muted">C012</span></td><td>10-12-2026</td><td>Kozhikode</td><td>Anil Kumar</td><td>Operations</td><td><span class="pill ok">Free</span></td><td class="n">1</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="cap">3 · Reports › SMS log — Group by: Type</div>
+<div class="frame">
+  <div class="side"><div class="g">REPORTS</div><div class="i on">Reports</div></div>
+  <div class="main">
+    <div class="tabs"><span class="tab">Support tickets</span><span class="tab">Tenant onboarding</span><span class="tab on">SMS log</span></div>
+    <div class="note">The SMS log starts on the day this report is switched on: SMS sent before that were not recorded.</div>
+    <div class="card filters">
+      <div class="f"><label>Group by</label><div class="seg"><span>Tenant</span><span class="on">Type</span><span>Day</span><span>Month</span></div></div>
+      <div class="f"><label>Period</label><div class="sel">This month</div></div>
+      <div class="f"><label>From</label><div class="sel" style="min-width:130px">01-12-2026</div></div>
+      <div class="f"><label>To</label><div class="sel" style="min-width:130px">13-12-2026</div></div>
+      <div class="f"><label>Result</label><div class="sel">Sent and failed</div></div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><small>SMS sent</small><b>218</b></div>
+      <div class="kpi red"><small>Failed</small><b>7</b></div>
+      <div class="kpi"><small>No tenant yet (sign-up)</small><b>131</b></div>
+      <div class="kpi"><small>Tenants with SMS</small><b>9</b></div>
+      <div class="kpi"><small>Busiest day</small><b>27</b></div>
+    </div>
+    <div class="card">
+      <div class="ch"><h2>By type</h2><p>01-12-2026 to 13-12-2026</p></div>
+      <table>
+        <thead><tr><th>Type</th><th>What it is</th><th class="n">Sent</th><th class="n">Failed</th><th class="n">Tenants</th><th>Share</th></tr></thead>
+        <tbody>
+          <tr><td><b>Sign-up code</b></td><td class="muted">A new account verifies its mobile</td><td class="n">131</td><td class="n">4</td><td class="n">—</td><td><span class="bar" style="width:84px"></span>60%</td></tr>
+          <tr><td><b>Customer portal code</b></td><td class="muted">A customer registers on a tenant's portal</td><td class="n">61</td><td class="n">2</td><td class="n">6</td><td><span class="bar" style="width:39px"></span>28%</td></tr>
+          <tr><td><b>Own number code</b></td><td class="muted">A signed-in user verifies a changed mobile</td><td class="n">26</td><td class="n">1</td><td class="n">5</td><td><span class="bar" style="width:17px"></span>12%</td></tr>
+          <tr class="tot"><td>Total</td><td></td><td class="n">218</td><td class="n">7</td><td class="n">9</td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="ch"><h2>Customer portal code: 63 SMS</h2><p class="grow">Mobile numbers are shown with the middle digits hidden</p></div>
+      <table>
+        <thead><tr><th>Sent at</th><th>Type</th><th>Tenant</th><th>Mobile</th><th>Result</th><th>Reason</th></tr></thead>
+        <tbody>
+          <tr><td>13-12-2026 10:42</td><td>Customer portal code</td><td>Felix Fitness</td><td>+91 98•••••210</td><td><span class="pill ok">Sent</span></td><td></td></tr>
+          <tr><td>12-12-2026 18:05</td><td>Customer portal code</td><td>Malabar Cool Services</td><td>+91 94•••••377</td><td><span class="pill bad">Failed</span></td><td class="muted">Provider refused (400)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="cap">4 · What Excel and PDF / Print give (same layout, the filters written on top)</div>
+<div class="flow">
+  <div class="xl">
+    <div class="bar1">Support-tickets-by-tenant_2026-12-01_2026-12-13.xlsx · sheets: Summary, Tickets</div>
+    <table>
+      <tr><td colspan="5"><b>Support tickets by tenant</b> · 01-12-2026 to 13-12-2026 · All partners · All applications</td></tr>
+      <tr><th>Tenant</th><th>Partner</th><th>Opened</th><th>Open</th><th>Resolved</th></tr>
+      <tr><td>Felix Fitness</td><td>Direct</td><td>14</td><td>3</td><td>6</td></tr>
+      <tr><td>Malabar Cool Services</td><td>Anil Kumar</td><td>11</td><td>2</td><td>5</td></tr>
+      <tr><td><b>Total</b></td><td></td><td><b>46</b></td><td><b>9</b></td><td><b>19</b></td></tr>
+    </table>
+  </div>
+  <div class="paper">
+    <h3>Encryptz · Support tickets by tenant</h3>
+    <div class="meta">01-12-2026 to 13-12-2026 · All partners · All applications · printed 13-12-2026 22:40 by Platform Administrator</div>
+    <table>
+      <thead><tr><th>Tenant</th><th>Partner</th><th class="n">Opened</th><th class="n">Open</th><th class="n">Resolved</th><th class="n">Closed</th></tr></thead>
+      <tbody>
+        <tr><td>Felix Fitness</td><td>Direct</td><td class="n">14</td><td class="n">3</td><td class="n">6</td><td class="n">4</td></tr>
+        <tr><td>Malabar Cool Services</td><td>Anil Kumar</td><td class="n">11</td><td class="n">2</td><td class="n">5</td><td class="n">3</td></tr>
+        <tr class="tot"><td>Total</td><td></td><td class="n">46</td><td class="n">9</td><td class="n">19</td><td class="n">14</td></tr>
+      </tbody>
+    </table>
+    <p class="muted" style="margin-top:14px">Page 1 of 1</p>
+  </div>
+</div>
+
+<div class="cap">5 · Phone, 390px (Support tickets by agent)</div>
+<div class="phone">
+  <div class="top">☰ Encryptz Platform</div>
+  <div class="main">
+    <div class="head"><h1>Reports</h1>
+      <div class="acts"><span class="btn"><span class="ic x">XLS</span>Excel</span><span class="btn"><span class="ic p">PDF</span>PDF</span><span class="btn"><span class="ic r">⎙</span>Print</span></div></div>
+    <div class="tabs"><span class="tab on">Support tickets</span><span class="tab">Tenant onboarding</span><span class="tab">SMS log</span></div>
+    <div class="card filters">
+      <div class="f w"><label>Group by</label><div class="sel">Agent</div></div>
+      <div class="f"><label>From</label><div class="sel">01-12-2026</div></div>
+      <div class="f"><label>To</label><div class="sel">13-12-2026</div></div>
+      <div class="f w"><label>Sales partner</label><div class="sel">All partners</div></div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><small>Opened</small><b>46</b></div><div class="kpi red"><small>Still open</small><b>9</b></div>
+      <div class="kpi"><small>Waiting</small><b>4</b></div><div class="kpi"><small>Resolved / closed</small><b>33</b></div>
+      <div class="kpi"><small>Average time to resolve</small><b>1.6 days</b></div>
+    </div>
+    <div class="card">
+      <div class="ch"><h2>By agent</h2></div>
+      <div class="rc"><b>Arjun Menon</b><div class="nums"><span>Opened <strong>21</strong></span><span>Open <strong>4</strong></span><span>Resolved <strong>15</strong></span><span>Avg <strong>1.3 d</strong></span></div></div>
+      <div class="rc"><b>Divya Thomas</b><div class="nums"><span>Opened <strong>17</strong></span><span>Open <strong>3</strong></span><span>Resolved <strong>13</strong></span><span>Avg <strong>1.8 d</strong></span></div></div>
+      <div class="rc"><b>Nobody yet</b><div class="nums"><span>Opened <strong>8</strong></span><span>Open <strong>2</strong></span><span>Resolved <strong>5</strong></span></div></div>
+      <div class="rc"><b>Total</b><div class="nums"><span>Opened <strong>46</strong></span><span>Open <strong>9</strong></span><span>Resolved <strong>33</strong></span></div></div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
