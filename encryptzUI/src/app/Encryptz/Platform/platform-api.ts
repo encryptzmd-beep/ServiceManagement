@@ -195,6 +195,14 @@ export class PlatformConsoleApi {
 
   // ── Tenants: plans, licenses, partner, Create Tenant; feature flags (Phase 3) ──
 
+  /** How many tenants each billing tab holds, for the same search and partner (MainDB 79). */
+  tenantCounts(query: { search?: string; partnerId?: number | null }): Observable<ApiResult<TenantCounts>> {
+    let params = new HttpParams();
+    if (query.search) params = params.set('search', query.search);
+    if (query.partnerId) params = params.set('partnerId', String(query.partnerId));
+    return this.http.get<ApiResult<TenantCounts>>(`${PLATFORM_API}/tenants/counts`, { params });
+  }
+
   tenants(query: TenantQuery): Observable<ApiResult<TenantRow[]>> {
     let params = new HttpParams().set('take', String(query.take ?? 50));
     if (query.search) params = params.set('search', query.search);
@@ -932,6 +940,8 @@ export interface TenantRow {
   status: string; billingState: BillingState; createdAt: string; partnerId: number; partnerName: string;
   usedUsers: number; licensedUsers: number | null; plans: string; nextEndsOn: string | null;
 }
+
+export interface TenantCounts { allTenants: number; managed: number; unassigned: number; }
 
 export interface TenantSummary {
   companyId: number; companyName: string; companyCode: string; tenantKey: string; city: string; phoneNumber: string;

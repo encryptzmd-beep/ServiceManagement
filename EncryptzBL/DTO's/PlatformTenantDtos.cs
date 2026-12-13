@@ -25,6 +25,14 @@ namespace EncryptzBL.DTO_s
         public DateTime? NextEndsOn { get; set; }
     }
 
+    /// <summary>How many tenants each billing tab of Subscriptions holds (sp_PlatformTenants_Counts, MainDB 79).</summary>
+    public class PlatformTenantCounts
+    {
+        public int AllTenants { get; set; }
+        public int Managed { get; set; }
+        public int Unassigned { get; set; }
+    }
+
     public class PlatformTenantQuery
     {
         public string? Search { get; set; }

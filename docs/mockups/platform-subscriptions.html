@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Subscriptions (platform console)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Plus Jakarta Sans", Inter, "Segoe UI", sans-serif; background: #e9edf2; color: #1a2332; font-size: 14px; }
+  .cap { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6b7785; margin: 28px 24px 10px; }
+  .frame { margin: 0 24px; background: #f5f7fa; border: 1px solid #d6dde5; }
+  .main { padding: 22px 24px 28px; }
+  .head { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 16px; }
+  .head h1 { margin: 0; font-size: 24px; } .head p { margin: 4px 0 0; color: #5a6a7e; font-size: 13.5px; } .grow { flex: 1; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 16px; border-radius: 8px; font-weight: 600; font-size: 13.5px; white-space: nowrap; }
+  .btn.red { background: #d42b2b; color: #fff; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; }
+  .bar { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; flex-wrap: wrap; }
+  .tab { padding: 7px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; color: #5a6a7e; } .tab.on { background: #e8eef5; color: #1b4a7a; }
+  .n { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 9px; background: #e2e8f0; color: #33415c; font-size: 11px; text-align: center; }
+  .tab.on .n { background: #1b4a7a; color: #fff; }
+  .search { margin-left: auto; height: 34px; width: 320px; border: 1px solid #dce3ec; border-radius: 8px; padding: 0 10px; display: flex; align-items: center; color: #8a9ab0; font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: #6b7785; font-weight: 700; padding: 10px 14px; border-bottom: 1px solid #e2e8f0; background: #fafbfc; }
+  td { padding: 12px 14px; border-bottom: 1px solid #f0f3f6; vertical-align: middle; }
+  tr:hover td { background: #f8fbff; }
+  .av { width: 36px; height: 36px; border-radius: 10px; background: #e8eef5; color: #1b4a7a; display: grid; place-items: center; font-weight: 700; font-size: 13px; flex: none; }
+  .who { display: flex; gap: 12px; align-items: center; } .who b { display: block; font-weight: 600; } .who small { display: block; color: #5a6a7e; font-size: 12.5px; margin-top: 2px; }
+  .code { color: #8a9ab0; font-size: 11.5px; font-weight: 600; margin-left: 6px; letter-spacing: .03em; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border: 1px solid #e2e8f0; border-radius: 999px; font-size: 12px; background: #fff; white-space: nowrap; }
+  .chip b { font-weight: 600; } .chip i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; background: #12b76a; }
+  .chip.free i { background: #98a2b3; } .chip.grace i { background: #e0a100; } .chip.trial i { background: #2e90fa; }
+  .none { color: #8a9ab0; font-size: 13px; }
+  .pill { padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+  .pill.m { background: #e7f6ee; color: #067647; } .pill.u { background: #f1f4f7; color: #5a6a7e; } .pill.bad { background: #fdecec; color: #b42318; } .pill.warn { background: #fef3e2; color: #93370d; }
+  .users { min-width: 110px; } .users span { font-size: 12.5px; color: #33415c; } .meter { height: 5px; border-radius: 3px; background: #eef1f5; margin-top: 5px; overflow: hidden; } .meter i { display: block; height: 100%; background: #1b4a7a; }
+  .meter.full i { background: #d42b2b; }
+  .ends { font-size: 13px; white-space: nowrap; } .ends small { display: block; color: #8a9ab0; font-size: 11.5px; } .ends.soon { color: #b42318; font-weight: 600; }
+  .foot { padding: 10px 14px; color: #8a9ab0; font-size: 12px; }
+  .chev { color: #8a9ab0; text-align: right; }
+  /* phone */
+  .phone { width: 390px; } .phone .main { padding: 14px; } .phone .head h1 { font-size: 20px; } .phone .head p { display: none; }
+  .phone .search { width: 100%; margin: 6px 0 0; } .phone .btn { height: 36px; padding: 0 12px; }
+  .pc { padding: 12px 14px; border-bottom: 1px solid #f0f3f6; } .pc .row { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+
+<div class="cap">1 · Subscriptions, full width: billing as tabs with counts, one table, plans as chips per application</div>
+<div class="frame">
+  <div class="main">
+    <div class="head"><div><h1>Subscriptions</h1><p>Every tenant with its partner, plans and users. An Unassigned tenant is not limited until it is given a plan.</p></div><span class="grow"></span><span class="btn red">＋ Create tenant</span></div>
+    <div class="card">
+      <div class="bar">
+        <span class="tab on">All <span class="n">8</span></span><span class="tab">Managed <span class="n">4</span></span><span class="tab">Unassigned <span class="n">4</span></span>
+        <span class="search">🔍 Search name, code, city or tenant key</span>
+      </div>
+      <table>
+        <thead><tr><th>Tenant</th><th>Plans</th><th style="width:130px">Billing</th><th style="width:150px">Users</th><th style="width:130px">Next end</th><th style="width:30px"></th></tr></thead>
+        <tbody>
+          <tr><td><div class="who"><span class="av">ZT</span><div><b>ZELOVA TECHNOLOGIES<span class="code">ZELOVATE</span></b><small>Koratty, Thrissur · Direct</small></div></div></td>
+            <td><div class="chips"><span class="chip free"><i></i><b>Sales</b> Free</span><span class="chip free"><i></i><b>Supply Chain</b> Free</span><span class="chip free"><i></i><b>Operations</b> Free</span></div></td>
+            <td><span class="pill m">Managed</span></td><td class="users"><span>1 of 1</span><div class="meter full"><i style="width:100%"></i></div></td><td class="ends">—</td><td class="chev">›</td></tr>
+          <tr><td><div class="who"><span class="av">AK</span><div><b>ANIL KUMAR ELECTRONICS<span class="code">ANILKE</span></b><small>Kochi · Direct</small></div></div></td>
+            <td><div class="chips"><span class="chip free"><i></i><b>Sales</b> Free ×2</span><span class="chip free"><i></i><b>Supply Chain</b> Free</span><span class="chip free"><i></i><b>Operations</b> Free</span></div></td>
+            <td><span class="pill m">Managed</span></td><td class="users"><span>1 of 2</span><div class="meter"><i style="width:50%"></i></div></td><td class="ends">—</td><td class="chev">›</td></tr>
+          <tr><td><div class="who"><span class="av">RA</span><div><b>Rahul Aqua Systems<span class="code">DEMOOV4</span></b><small>Kollam · Direct</small></div></div></td>
+            <td><div class="chips"><span class="chip"><i></i><b>CRM</b> Basic</span></div></td>
+            <td><span class="pill u">Unassigned</span> <span class="pill warn">Not built</span></td><td class="users"><span>0 · no limit</span></td><td class="ends">1 May 2027<small>in 139 days</small></td><td class="chev">›</td></tr>
+          <tr><td><div class="who"><span class="av">KC</span><div><b>Kavitha Cooling Services<span class="code">DEMOOV1</span></b><small>Kochi · Direct</small></div></div></td>
+            <td><div class="chips"><span class="chip grace"><i></i><b>CRM</b> Basic · grace</span></div></td>
+            <td><span class="pill u">Unassigned</span> <span class="pill warn">Not built</span></td><td class="users"><span>0 · no limit</span></td><td class="ends soon">15 Dec 2026<small>in 2 days</small></td><td class="chev">›</td></tr>
+          <tr><td><div class="who"><span class="av">FF</span><div><b>Felix Fitness (Demo)<span class="code">C001</span></b><small>Chennai · Direct</small></div></div></td>
+            <td><span class="none">No plan</span></td>
+            <td><span class="pill u">Unassigned</span></td><td class="users"><span>0 · no limit</span></td><td class="ends">—</td><td class="chev">›</td></tr>
+        </tbody>
+      </table>
+      <div class="foot">Green: paid and active · grey: free · amber: in grace days · blue: on trial. A red end date is within 7 days.</div>
+    </div>
+  </div>
+</div>
+
+<div class="cap">2 · Phone (390px): each tenant is a card</div>
+<div class="frame phone">
+  <div class="main">
+    <div class="head"><div><h1>Subscriptions</h1></div><span class="grow"></span><span class="btn red">＋ Create</span></div>
+    <div class="card">
+      <div class="bar"><span class="tab on">All <span class="n">8</span></span><span class="tab">Managed <span class="n">4</span></span><span class="tab">Unassigned <span class="n">4</span></span><span class="search">🔍 Search</span></div>
+      <div class="pc"><div class="who"><span class="av">ZT</span><div><b>ZELOVA TECHNOLOGIES</b><small>ZELOVATE · Koratty, Thrissur · Direct</small></div></div>
+        <div class="row chips"><span class="chip free"><i></i><b>Sales</b> Free</span><span class="chip free"><i></i><b>Supply Chain</b> Free</span><span class="chip free"><i></i><b>Operations</b> Free</span></div>
+        <div class="row"><span class="pill m">Managed</span><span style="font-size:12.5px;color:#33415c">👥 1 of 1</span></div></div>
+      <div class="pc"><div class="who"><span class="av">KC</span><div><b>Kavitha Cooling Services</b><small>DEMOOV1 · Kochi · Direct</small></div></div>
+        <div class="row chips"><span class="chip grace"><i></i><b>CRM</b> Basic · grace</span></div>
+        <div class="row"><span class="pill u">Unassigned</span><span class="pill warn">Not built</span><span class="ends soon">Ends 15 Dec</span></div></div>
+    </div>
+  </div>
+</div>
+<div style="height:40px"></div>
+</body>
+</html>

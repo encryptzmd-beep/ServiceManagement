@@ -11,66 +11,76 @@
     }
   </header>
 
-  <div class="tn-tools">
-    <label class="tn-search">
-      <span class="material-icons" aria-hidden="true">search</span>
-      <input type="search" placeholder="Search name, code, city or tenant key" aria-label="Search tenants"
-             [ngModel]="search()" (ngModelChange)="onSearch($event)" />
-    </label>
-    <label class="tn-select">
-      <span>Billing</span>
-      <select [ngModel]="billingState()" (ngModelChange)="onState($event)" aria-label="Billing state">
-        <option value="">All</option>
-        <option value="Managed">Managed</option>
-        <option value="Unassigned">Unassigned</option>
-      </select>
-    </label>
-  </div>
-
   @if (partnerId()) {
     <div class="tn-filter">
       <span>Partner: <strong>{{ partnerName() }}</strong></span>
       <button class="tn-clear" type="button" (click)="clearPartner()" aria-label="Show every partner"><span class="material-icons" aria-hidden="true">close</span></button>
-      @if (!loading()) { <span class="tn-filter-count">{{ rows().length }}{{ more() ? '+' : '' }} {{ rows().length === 1 ? 'tenant' : 'tenants' }}</span> }
     </div>
   }
 
-  @if (error()) {
-    <p class="tn-error" role="alert">{{ error() }} <button class="tn-link" type="button" (click)="load()">Try again</button></p>
-  } @else if (!loading() && rows().length === 0) {
-    <p class="tn-muted">No tenant matches.</p>
-  } @else {
-    <ul class="tn-list">
-      @for (r of rows(); track r.companyId) {
-        <li>
-          <a class="tn-row" [routerLink]="['/platform/tenants', r.companyId]" [class.tn-off]="!r.isActive">
-            <div class="tn-who">
-              <strong>{{ r.companyName }} <span class="tn-code">{{ r.companyCode }}</span></strong>
-              <span>{{ r.city || '—' }} · {{ r.partnerName }}</span>
-            </div>
-            <div class="tn-plans">
-              @if (r.plans) { {{ r.plans }} } @else { <span class="tn-muted">No plan</span> }
-            </div>
-            <div class="tn-badges">
-              <span class="tn-badge" [class.tn-managed]="r.billingState === 'Managed'">{{ r.billingState }}</span>
-              @if (r.status !== 'Active') { <span class="tn-badge tn-bad">{{ r.status }}</span> }
-              @if (r.provisionStatus !== 'Ready') { <span class="tn-badge tn-warn">{{ r.provisionStatus }}</span> }
-            </div>
-            <div class="tn-nums">
-              <span [class.tn-over]="over(r)" title="Active users of licensed users">
-                <span class="material-icons" aria-hidden="true">group</span>{{ users(r) }}
-              </span>
-              @if (r.nextEndsOn) {
-                <span [class.tn-soon]="soon(r)" title="Next end date">
-                  <span class="material-icons" aria-hidden="true">event</span>{{ ends(r) }}
-                </span>
-              }
-            </div>
-          </a>
-        </li>
-      }
-    </ul>
-    @if (loading()) { <p class="tn-muted">Loading…</p> }
-    @else if (more()) { <button class="tn-btn tn-more" type="button" (click)="load(true)">Show more</button> }
-  }
+  <div class="sb-card">
+    <div class="sb-bar">
+      <div class="sb-tabs" role="tablist" aria-label="Billing">
+        @for (t of tabs; track t.value) {
+          <button type="button" role="tab" class="sb-tab" [class.on]="billingState() === t.value" [attr.aria-selected]="billingState() === t.value" (click)="onState(t.value)">
+            {{ t.label }}@if (count(t.value) !== null) { <span class="sb-n">{{ count(t.value) }}</span> }
+          </button>
+        }
+      </div>
+      <label class="sb-search">
+        <span class="material-icons" aria-hidden="true">search</span>
+        <input type="search" placeholder="Search name, code, city or tenant key" aria-label="Search tenants"
+               [ngModel]="search()" (ngModelChange)="onSearch($event)" />
+      </label>
+    </div>
+
+    @if (error()) {
+      <p class="tn-error sb-msg" role="alert">{{ error() }} <button class="tn-link" type="button" (click)="load()">Try again</button></p>
+    } @else if (!loading() && rows().length === 0) {
+      <p class="sb-msg">No tenant matches.</p>
+    } @else {
+      <table class="sb-table">
+        <thead><tr><th>Tenant</th><th>Plans</th><th class="sb-w-bill">Billing</th><th class="sb-w-users">Users</th><th class="sb-w-end">Next end</th><th class="sb-w-go"><span class="tn-sr">Open</span></th></tr></thead>
+        <tbody>
+          @for (r of view(); track r.row.companyId) {
+            <tr [class.sb-off]="!r.row.isActive" (click)="open(r.row)">
+              <td class="sb-c-who">
+                <a class="sb-who" [routerLink]="['/platform/tenants', r.row.companyId]" (click)="$event.stopPropagation()">
+                  <span class="sb-av" aria-hidden="true">{{ r.initials }}</span>
+                  <span class="sb-who-text"><b>{{ r.row.companyName }}<span class="sb-code">{{ r.row.companyCode }}</span></b>
+                    <small>{{ r.row.city || '—' }} · {{ r.row.partnerName }}</small></span>
+                </a>
+              </td>
+              <td class="sb-c-plans">
+                @if (r.chips.length) {
+                  <span class="sb-chips">
+                    @for (c of r.chips; track $index) {
+                      <span class="sb-chip" [attr.data-tone]="c.tone" [title]="c.app + ': ' + c.plan + ' (' + c.state + ')'"><i aria-hidden="true"></i><b>{{ c.app }}</b> {{ c.text }}@if (c.count > 1) { ×{{ c.count }} }</span>
+                    }
+                  </span>
+                } @else { <span class="sb-none">No plan</span> }
+              </td>
+              <td class="sb-c-bill">
+                <span class="sb-pill" [class.sb-managed]="r.row.billingState === 'Managed'">{{ r.row.billingState }}</span>
+                @if (r.row.status !== 'Active') { <span class="sb-pill sb-bad">{{ r.row.status }}</span> }
+                @if (r.build) { <span class="sb-pill sb-warn">{{ r.build }}</span> }
+              </td>
+              <td class="sb-c-users" [title]="'Active users of licensed users'">
+                <span class="sb-users"><span class="material-icons" aria-hidden="true">group</span>{{ r.users.text }}</span>
+                @if (r.users.pct !== null) { <span class="sb-meter" [class.sb-full]="r.users.full"><i [style.width.%]="r.users.pct"></i></span> }
+              </td>
+              <td class="sb-c-end">
+                @if (r.end; as e) { <span class="sb-end" [class.sb-soon]="e.soon">{{ e.date }}<small>{{ e.left }}</small></span> }
+                @else { <span class="sb-none">—</span> }
+              </td>
+              <td class="sb-c-go" aria-hidden="true"><span class="material-icons">chevron_right</span></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <p class="sb-foot">Green: paid and active · grey: free · amber: in grace days · blue: on trial · red: stopped. A red end date is within 7 days.</p>
+      @if (loading()) { <p class="sb-msg">Loading…</p> }
+      @else if (more()) { <div class="sb-more"><button class="tn-btn" type="button" (click)="load(true)">Show more</button></div> }
+    }
+  </div>
 </section>

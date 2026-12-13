@@ -1829,7 +1829,7 @@
   <h2>73. Platform console: subscriptions of a tenant</h2>
   <p class="where">Platform console › Tenants › Subscriptions (<code>/platform/tenants</code>), permission tenants.view to read</p>
   <ol class="steps">
-    <li>The list shows every tenant with its partner, billing state, plans and users (used of licensed). Search by name, code, city or tenant key; filter <strong>Billing</strong>: All, Managed, Unassigned. <strong>Show more</strong> loads the next tenants. Opened from Sales partners (the number of companies), the list shows only that partner's tenants under a bar "Partner: name"; ✕ removes the filter.</li>
+    <li>The list uses the full width of the screen: one table of every tenant with its initials, name, code, city and partner, its <strong>plans</strong> as one chip per application (green paid and active, grey free, amber in grace days, blue on trial, red stopped; the same plan in two branches shows ×2), its billing state with pills for a status other than Active and a database not built yet, users (used of licensed, with a bar that turns red when full) and the <strong>next end</strong> date with how many days are left (red within 7 days). Press a row to open the tenant. On a phone each tenant is a card. Search by name, code, city or tenant key; the tabs <strong>All</strong>, <strong>Managed</strong> and <strong>Unassigned</strong> show how many tenants each holds for the search and partner (MainDB 79). <strong>Show more</strong> loads the next tenants. Opened from Sales partners (the number of companies), the list shows only that partner's tenants under a bar "Partner: name"; ✕ removes the filter.</li>
     <li><strong>Unassigned</strong> (only companies that existed before MainDB 73; every new tenant starts on plans): nothing is limited. <strong>Managed</strong>: the tenant's plans and user limit apply.</li>
     <li>Open a tenant. At the top: the <strong>header</strong> (the company's initials, name, code, tenant key, city, since when, partner, and pills for its status (green Active, amber Suspended, red Being deleted or Deleted), billing state and database) and the notes that need attention (suspended, more users than licenses, an upgrade request waiting, subscriptions not enforced). Below it the page is in <strong>tabs</strong>; the tab open is kept in the address, so Back or a shared link opens the same tab. A tenant opened from Tenants keeps Tenants marked in the sidebar.
       <ul>
@@ -1858,6 +1858,7 @@
     <li>Plans, users, billing, extend and suspend need their permission and the <strong>e-mailed code</strong>. Every change is in the Audit log. If someone else changed the same subscription meanwhile, the save is refused: open the tenant again.</li>
   </ol>
   <div class="test"><h4>Test</h4><ul>
+    <li>Subscriptions: the tabs show All, Managed and Unassigned counts; type a city: the counts follow the search. A tenant on Free plans in three applications shows three grey chips; a tenant in grace days shows an amber chip and a red end date within 7 days. Press a row: the tenant opens. At 390px each tenant is a card and nothing runs off the side.</li>
     <li>A platform user with only tenants.view sees the list and the tenant, without Change, Take away or Enforce plans.</li>
     <li>Put an Unassigned tenant on a 14-day trial: it becomes Managed, the list shows the trial with its end date, and the Timeline has the row.</li>
     <li>Paid with Monthly from 1 Jan fills Paid until 31 Jan. A trial longer than a year, or an end date of today, is refused.</li>
@@ -2405,6 +2406,7 @@
     <tr><td>2026-12-13</td><td>Support screenshots can be seen before sending: picked pictures show as small pictures with View and remove, and open large over the page (Previous / Next, Esc, Open in new tab), on Help (new request, reply) and in the console (New ticket, reply). Pictures in a conversation open the same way.</td></tr>
     <tr><td>2026-12-13</td><td>Platform console sidebar: Billing › Dashboard is no longer in the menu. The screen is kept and opens at /platform/dashboard.</td></tr>
     <tr><td>2026-12-13</td><td>Errors and alerts redesigned: the bell drops down the open alerts; the page is full width with five figures, one card with the Alerts and Errors tabs, an alerts table with search, an All clear card, and cards on a phone.</td></tr>
+    <tr><td>2026-12-13</td><td>Subscriptions list redesigned: full width, Billing as tabs with counts (MainDB 79, sp_PlatformTenants_Counts), one table with plans as coloured chips per application, users bar, next end with days left, cards on a phone. The broken "Â·" between plans is no longer shown.</td></tr>
   </table>
 </section>
 

@@ -141,7 +141,8 @@ describe('Subscriptions filtered by partner', () => {
       providers: [
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(params) } } },
-        { provide: PlatformConsoleApi, useValue: { tenants: (q: any) => { queries.push(q); return of({ success: true, data: [] }); } } },
+        { provide: PlatformConsoleApi, useValue: { tenants: (q: any) => { queries.push(q); return of({ success: true, data: [] }); },
+          tenantCounts: () => of({ success: true, data: { allTenants: 0, managed: 0, unassigned: 0 } }) } },
         { provide: PlatformSessionService, useValue: { me: () => ({}), has: () => true } },
       ],
     });

@@ -18,6 +18,7 @@ namespace EncryptzBL.Infrastructure.Platform
     public interface IPlatformTenantService
     {
         Task<ApiResponse<List<PlatformTenantRow>>> List(PlatformTenantQuery query);
+        Task<ApiResponse<PlatformTenantCounts>> Counts(PlatformTenantQuery query);
         Task<ApiResponse<TenantOptions>> Options();
         Task<ApiResponse<PlatformTenantDetail>> Get(int companyId);
         Task<ApiResponse<PlatformTenantProfile>> Profile(int companyId, bool canSeeDatabase);
@@ -70,6 +71,19 @@ namespace EncryptzBL.Infrastructure.Platform
                 SqlParameterHelper.Input("@Take", Math.Clamp(query.Take, 1, 200))
             });
             return ApiResponse<List<PlatformTenantRow>>.Ok(rows);
+        }
+
+        /// <summary>How many tenants each billing tab holds, for the same search and partner (MainDB 79).</summary>
+        public async Task<ApiResponse<PlatformTenantCounts>> Counts(PlatformTenantQuery query)
+        {
+            query ??= new PlatformTenantQuery();
+            var search = string.IsNullOrWhiteSpace(query.Search) ? null : query.Search.Trim()[..Math.Min(100, query.Search.Trim().Length)];
+            var rows = await GetListAsync<PlatformTenantCounts>("sp_PlatformTenants_Counts", new[]
+            {
+                SqlParameterHelper.Input("@Search", search),
+                SqlParameterHelper.Input("@PartnerId", query.PartnerId is > 0 ? query.PartnerId : null)
+            });
+            return ApiResponse<PlatformTenantCounts>.Ok(rows.FirstOrDefault() ?? new PlatformTenantCounts());
         }
 
         public async Task<ApiResponse<TenantOptions>> Options()

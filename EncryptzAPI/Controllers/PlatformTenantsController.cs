@@ -31,6 +31,10 @@ namespace EncryptzAPI.Controllers
         [HttpGet]
         public async Task<IActionResult> List([FromQuery] PlatformTenantQuery query) => Ok(await _tenants.List(query));
 
+        /// <summary>How many tenants each billing tab holds (MainDB 79).</summary>
+        [HttpGet("counts")]
+        public async Task<IActionResult> Counts([FromQuery] PlatformTenantQuery query) => Ok(await _tenants.Counts(query));
+
         [HttpGet("options")]
         public async Task<IActionResult> Options() => Ok(await _tenants.Options());
 
