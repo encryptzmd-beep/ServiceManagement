@@ -2189,7 +2189,7 @@
   <p>The companies' Help requests come here. The team replies to the customer, keeps internal notes, sets the priority, and decides who has each ticket.</p>
   <ol class="steps">
     <li>The headset button in the top bar shows how many tickets have a customer message nobody has read (a ticket assigned to someone counts only for that person). It is read every minute.</li>
-    <li>The list opens on <strong>Active</strong> (Open and Waiting on customer): urgent first, then high, then normal; open before waiting; latest change first. Tabs for each status with counts; <strong>Everyone's / Mine / Nobody's</strong>; search by subject, company name or code, or the exact SUP- number. A ticket with an unread customer message is marked <strong>New</strong>.</li>
+    <li>The list opens on <strong>Active</strong> (Open and Waiting on customer): urgent first, then high, then normal; open before waiting; latest change first. Tabs for each status with counts; <strong>Everyone's / Mine / Nobody's</strong>; search by subject, company name or code, or the exact SUP- number. Above the list, four figures: <strong>Active</strong>, <strong>Mine</strong>, <strong>Nobody's</strong> (red when there are some) and <strong>Waiting on customer</strong>; clicking one opens that view. Each row shows the ticket (subject, SUP- number, application, who raised it), the company and its code, priority, status, who has it (or Unassigned in red) and the last update. A ticket with an unread customer message has a navy dot; Urgent tickets have a red edge on the left, High an amber edge. On a phone each ticket is a small card.</li>
     <li>Open a ticket: the conversation with the screenshots (click one to see it full size), the company (opens the tenant), the person with their e-mail and the product.</li>
     <li><strong>Reply to the customer</strong>: write, add up to 3 screenshots, tick <strong>Mark as resolved</strong> if this fixes it, and press <strong>Send reply</strong>. The ticket becomes <strong>Waiting on customer</strong> (or <strong>Resolved</strong>), the person gets it in their bell, and a ticket nobody had is given to you.</li>
     <li><strong>Internal note</strong>: only the team sees it (yellow, dashed). The customer is not told and the status does not change. A note can be added to a closed ticket.</li>
@@ -2197,8 +2197,9 @@
     <li>A customer reply opens the ticket again. Resolved tickets close by themselves after 7 days; a closed ticket takes no customer reply.</li>
   </ol>
   <div class="test"><h4>Test</h4><ul>
-    <li>Raise a request from a company: within a minute the headset shows 1 and the ticket is in Active and Nobody's, marked New.</li>
-    <li>Open it: New goes away and the headset count drops. Reply: the status is Waiting on customer, the ticket is yours, and the customer's bell shows the reply.</li>
+    <li>Raise a request from a company: within a minute the headset shows 1 and the ticket is in Active and Nobody's, with the navy dot.</li>
+    <li>The four figures match the tab counts and Mine / Nobody's; click Nobody's: the Active tab and Nobody's are picked and only unassigned tickets show. At 390px the page has no sideways scroll.</li>
+    <li>Open it: the dot goes away and the headset count drops. Reply: the status is Waiting on customer, the ticket is yours, and the customer's bell shows the reply.</li>
     <li>Add an internal note: the customer's page does not show it.</li>
     <li>Set the priority to Urgent: it moves to the top of Active. Assign it to a colleague: it leaves Mine.</li>
     <li>Tick Mark as resolved on a reply: the customer sees Resolved. Reply as the customer: the ticket is Open again and New.</li>
@@ -2372,6 +2373,7 @@
     <tr><td>2026-12-12</td><td>Application subscriptions per branch, phase 1 (MainDB 75): each branch has its own plan for each application; existing plans belong to the Head Office (the first branch). Tenant page Subscriptions shows user licenses and one card per branch; Branches tab shows each branch's plans; Applications… has branch chips. Every active branch after the first gives one user license free. With limits on, a branch without a plan is not offered and menus follow the branch's plan; enforcement cannot be switched on while active branches have no plan. Payments renew the Head Office plan; branches are not billed separately.</td></tr>
     <tr><td>2026-12-13</td><td>Overview: the Partner and Application filters at the top now match the Refresh button (same height, text centred, console field style).</td></tr>
     <tr><td>2026-12-13</td><td>Platform console sidebar: Branch access and Module access are no longer in the Tenants group (the tenant page covers the company). The screens are kept and can come back to the menu later.</td></tr>
+    <tr><td>2026-12-13</td><td>Support tickets page redesigned: full width, four figures (Active, Mine, Nobody's, Waiting on customer) that open their view, one card with the status tabs, the Everyone's / Mine / Nobody's switch and search, and a table with priority edge, unread dot and the assignee's initials; cards on a phone.</td></tr>
   </table>
 </section>
 
