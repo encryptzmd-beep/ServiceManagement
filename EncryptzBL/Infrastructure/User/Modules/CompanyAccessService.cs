@@ -227,7 +227,7 @@ namespace EncryptzBL.Infrastructure.User.Modules
             }
         }
 
-        private static CompanyAccessOverviewDto Build(DataSet ds)
+        internal static CompanyAccessOverviewDto Build(DataSet ds)
         {
             var menusByModule = ds.Tables[1].Rows.Cast<DataRow>()
                 .GroupBy(r => Text(r, "ModuleKey"))
@@ -235,7 +235,8 @@ namespace EncryptzBL.Infrastructure.User.Modules
                 {
                     MenuId = Convert.ToInt32(r["MenuId"]),
                     MenuName = Text(r, "MenuName"),
-                    GroupName = Text(r, "GroupName")
+                    GroupName = Text(r, "GroupName"),
+                    InPlan = !r.Table.Columns.Contains("InPlan") || r["InPlan"] == DBNull.Value || Convert.ToBoolean(r["InPlan"])
                 }).ToList());
 
             var modules = ds.Tables[0].Rows.Cast<DataRow>().Select(r =>
@@ -322,6 +323,7 @@ namespace EncryptzBL.Infrastructure.User.Modules
                 return;
             }
 
+            overview.UsedBranches = branches.Data.Branches.Count(b => b.IsActive);
             overview.Branches = branches.Data.Branches
                 .Select(b => new CompanyAccessBranchDto { LocationId = b.LocationId, LocationName = b.LocationName ?? "" })
                 .ToList();

@@ -1,7 +1,10 @@
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { firstValueFrom, of } from 'rxjs';
 import { AuthService } from '../../Auth/auth-service';
+import { PLATFORM_ADMIN_CONTEXT } from '../../Services/platform-admin-context';
 import { PlatformService } from '../../Services/platform-service';
+import { CataloguePage, PlatformConsoleApi } from '../../Platform/platform-api';
+import { PlatformStepUpService } from '../../Platform/platform-step-up';
 import { PLATFORM_SECTIONS } from '../../Services/platform-nav-service';
 import { PlatformAdminComponent } from './platform-admin-component';
 
@@ -13,6 +16,10 @@ describe('PlatformAdminComponent applications', () => {
   let api: any;
   let saved: any[];
   let saveAnswer: any;
+  let capi: any;
+  let catalogue: CataloguePage;
+  let removed: number[];
+  let removeAnswer: any;
 
   const create = (isPlatformAdmin: boolean) => {
     TestBed.resetTestingModule();
@@ -20,6 +27,9 @@ describe('PlatformAdminComponent applications', () => {
       imports: [PlatformAdminComponent],
       providers: [
         { provide: PlatformService, useValue: api },
+        { provide: PlatformConsoleApi, useValue: capi },
+        { provide: PlatformStepUpService, useValue: { ensure: () => Promise.resolve(true), expired: () => {}, call: async (fn: any) => firstValueFrom(fn()) } },
+        { provide: PLATFORM_ADMIN_CONTEXT, useValue: { console: true, isPlatformAdmin: () => isPlatformAdmin, selectedCompanyId: () => 2, canOpen: () => true, can: () => true, retryProvision: () => of() } },
         { provide: AuthService, useValue: {
           currentUser: () => ({ userId: 5, fullName: 'A', role: 'Admin', isPlatformAdmin }),
           selectedCompanyId: () => 2,
@@ -39,7 +49,22 @@ describe('PlatformAdminComponent applications', () => {
   const text = (fixture: any) => (fixture.nativeElement.textContent as string).replace(/\s+/g, ' ');
 
   beforeEach(() => {
-    saved = [];
+    saved = []; removed = [];
+    removeAnswer = { success: true, message: 'The plan was switched off.', data: 'deactivated' };
+    const plan = (planId: number, moduleId: number, code: string, name: string, tierId: number, isFree: boolean, isActive: boolean) => ({
+      planId, moduleId, planCode: code, planName: name, sortOrder: planId, description: '', isFree, isDefaultTrial: false, trialDays: 0, graceDays: 7,
+      showAds: false, isPublic: true, isActive, rowVer: 'v' + planId, tierId, inUse: true });
+    catalogue = {
+      products: [], prices: [{ planId: 11, billingCycle: 'Monthly', price: 999, gstPercent: 18, effectiveFrom: '2026-01-01T00:00:00', effectiveTo: null, isCurrent: true }],
+      plans: [plan(10, 1, 'FREE', 'Free', 1, true, true), plan(11, 1, 'STD', 'Standard', 2, false, true), plan(12, 1, 'PRO1', 'Old Pro', 3, false, false)],
+      features: [], planFeatures: [],
+      tiers: [{ tierId: 1, tierKey: 'BASIC', tierName: 'Basic', sortOrder: 1 }, { tierId: 2, tierKey: 'STANDARD', tierName: 'Standard', sortOrder: 2 },
+        { tierId: 3, tierKey: 'PROFESSIONAL', tierName: 'Professional', sortOrder: 3 }, { tierId: 4, tierKey: 'ENTERPRISE', tierName: 'Enterprise', sortOrder: 4 }],
+    };
+    capi = {
+      catalogue: () => of({ success: true, message: '', data: catalogue }),
+      removePlan: (id: number) => { removed.push(id); return of(removeAnswer); },
+    };
     saveAnswer = { success: true, message: 'Application saved', data: 5 };
     api = {
       isUnlocked: () => of({ success: true, unlocked: true }),
@@ -72,6 +97,7 @@ describe('PlatformAdminComponent applications', () => {
   it('lists every application with its family and type', () => {
     const fixture = create(true);
     open(fixture);
+    fixture.componentInstance.applicationStatus.set('all'); fixture.detectChanges();   // every row, not only released
 
     const rows = fixture.nativeElement.querySelectorAll('.pa-app-row');
     expect(rows.length).toBe(3);
@@ -84,6 +110,7 @@ describe('PlatformAdminComponent applications', () => {
   it('highlights an application that is not released with the Coming soon badge', () => {
     const fixture = create(true);
     open(fixture);
+    fixture.componentInstance.applicationStatus.set('all'); fixture.detectChanges();   // every row, not only released
 
     const rows = fixture.nativeElement.querySelectorAll('.pa-app-row');
     expect(rows[0].querySelector('.soon-badge')).toBeNull();
@@ -168,6 +195,7 @@ describe('PlatformAdminComponent applications', () => {
   it('makes the key read-only when an application is edited', () => {
     const fixture = create(true);
     open(fixture);
+    fixture.componentInstance.applicationStatus.set('all'); fixture.detectChanges();   // every row, not only released
     // through the button: the dialog field is not a signal, the click is what tells Angular
     (fixture.nativeElement.querySelectorAll('.pa-app-row')[1].querySelector('.fx-action-btn') as HTMLButtonElement).click();
     fixture.detectChanges();
@@ -239,5 +267,172 @@ describe('PlatformAdminComponent applications', () => {
     expect(saved.length).toBe(2);
 
     confirmSpy.mockRestore();
+  });
+
+  describe('plans of the application', () => {
+    const settle = async (f: any) => { await f.whenStable(); f.detectChanges(); };
+    const rows = (f: any) => Array.from(f.nativeElement.querySelectorAll('.pa-plan-row')) as HTMLElement[];
+    // through the buttons: the dialog fields are not signals, the click is what tells Angular
+    const edit = async (f: any, name: string) => {
+      f.componentInstance.applicationStatus.set('all'); f.detectChanges();
+      const row = (Array.from(f.nativeElement.querySelectorAll('.pa-app-row')) as HTMLElement[]).find(r => r.textContent!.includes(name))!;
+      (row.querySelector('.fx-action-btn') as HTMLButtonElement).click(); f.detectChanges(); await settle(f);
+    };
+    const cancel = (f: any) => { (f.nativeElement.querySelector('.modal-footer .btn-secondary') as HTMLButtonElement).click(); f.detectChanges(); };
+
+    it('shows plans with tier and no users column', async () => {
+      const f = create(true); open(f);
+      await edit(f, 'Service Management');
+
+      const head = (f.nativeElement.querySelector('.pa-plans thead')?.textContent ?? '').replace(/\s+/g, ' ');
+      expect(head).toContain('Tier');
+      expect(head).toContain('Monthly price');
+      expect(head.toLowerCase()).not.toContain('users');
+      expect(rows(f).length).toBe(3);
+      expect(rows(f)[1].textContent).toContain('Standard');
+      expect(rows(f)[1].textContent).toContain('₹999');
+      expect(rows(f)[1].querySelector('.pa-plan-tier')?.textContent?.trim()).toBe('Standard');
+      expect(rows(f)[2].textContent).toContain('Inactive');
+      expect(text(f)).not.toContain('Users included');
+    });
+
+    it('refuses release of a commercial app without an active plan', async () => {
+      const f = create(true); open(f);
+      const c = f.componentInstance;
+      await edit(f, 'Payroll');                       // no plan of Payroll in the catalogue
+      c.applicationForm!.isReleased = true;
+      c.saveApplication();
+      expect(saved.length).toBe(0);
+      expect(c.formError()).toBe('A commercial application needs at least one active plan before it is released.');
+      cancel(f);
+
+      // a new application has no plan yet either
+      (f.nativeElement.querySelector('.fx-btn-new') as HTMLButtonElement).click(); f.detectChanges();
+      c.applicationForm!.moduleKey = 'HOTEL'; c.applicationForm!.moduleName = 'Hotel'; c.applicationForm!.isReleased = true;
+      c.saveApplication();
+      expect(saved.length).toBe(0);
+      expect(c.formError()).toBe('A commercial application needs at least one active plan before it is released.');
+      cancel(f);
+
+      // a personal application needs no plan
+      await edit(f, 'Job Portal');
+      c.applicationForm!.routePath = '/apps/jobs';
+      c.applicationForm!.isReleased = true;
+      c.saveApplication();
+      expect(saved.length).toBe(1);
+    });
+
+    it('lets an application that is already released be edited without a plan', async () => {
+      api.getApplications = () => of({ success: true, message: '', data: [service, { ...payroll, isReleased: true }, jobs] });
+      const f = create(true); open(f);
+      const c = f.componentInstance;
+      await edit(f, 'Payroll');
+      c.applicationForm!.description = 'Salary run';
+      c.saveApplication();
+      expect(saved.length).toBe(1);
+    });
+
+    it('remove asks and calls removePlan', async () => {
+      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+      const f = create(true); open(f);
+      await edit(f, 'Service Management');
+      const remove = () => (rows(f)[1].querySelector('.pa-plan-remove') as HTMLButtonElement).click();
+
+      remove(); await settle(f);
+      expect(confirmSpy).toHaveBeenCalledTimes(1);
+      expect(removed).toEqual([]);
+
+      confirmSpy.mockReturnValue(true);
+      catalogue = { ...catalogue, plans: catalogue.plans.map(p => p.planId === 11 ? { ...p, isActive: false } : p) };
+      remove(); await settle(f);
+      expect(removed).toEqual([11]);
+      expect(text(f)).toContain('The plan was switched off.');
+      expect(rows(f)[1].textContent).toContain('Inactive');
+
+      removeAnswer = { success: false, message: 'This is the last active plan of a released application. Add another plan or stop the release first.', data: null };
+      remove(); await settle(f);
+      expect(text(f)).toContain('This is the last active plan of a released application. Add another plan or stop the release first.');
+      confirmSpy.mockRestore();
+    });
+
+    it('opens the plan form with a tier and no users field, and saves with the tier', async () => {
+      const savedPlans: any[] = [];
+      capi.savePlan = (p: any) => { savedPlans.push(p); return of({ success: true, message: 'Plan saved.', data: 13 }); };
+      const f = create(true); open(f);
+      await edit(f, 'Service Management');
+      (f.nativeElement.querySelector('.pa-plan-add') as HTMLButtonElement).click(); f.detectChanges();
+      expect(f.nativeElement.querySelector('#pa-plan-users')).toBeNull();
+      expect(f.nativeElement.querySelector('#pa-plan-tier')).not.toBeNull();
+      expect(text(f)).toContain('Add plan');
+      expect(f.nativeElement.querySelector('.modal-footer')).toBeNull();      // the form has its own Back and Save plan
+
+      const plans = f.debugElement.query((await import('@angular/platform-browser')).By.css('app-application-plans')).componentInstance;
+      plans.patchPlan({ planCode: 'GOLD', planName: 'Gold', tierId: 3 });
+      await plans.savePlan(); await settle(f);
+      expect(savedPlans[0]).toMatchObject({ planCode: 'GOLD', tierId: 3, moduleId: 1 });
+      expect(text(f)).toContain('Plan saved.');
+    });
+  });
+
+  describe('search and status filter', () => {
+    const inactive = { ...service, moduleId: 9, moduleKey: 'OLDAPP', moduleName: 'Old App', family: 'Legacy', isActive: false };
+    const rows = (f: any) => (Array.from(f.nativeElement.querySelectorAll('.pa-app-row strong')) as HTMLElement[]).map(e => e.textContent?.trim());
+    const count = (f: any) => f.nativeElement.querySelector('.fx-table-count')?.textContent?.trim();
+
+    beforeEach(() => {
+      api.getApplications = () => of({ success: true, message: '', data: [service, payroll, jobs, inactive] });
+    });
+
+    it('shows released applications at first, with no Clear button', () => {
+      const f = create(true); open(f);
+      expect(f.componentInstance.applicationStatus()).toBe('released');
+      expect(rows(f)).toEqual(['Service Management', 'Old App']);
+      expect(count(f)).toBe('2 of 4');
+      expect(f.nativeElement.querySelector('.pa-app-clear')).toBeNull();
+    });
+
+    it('Status: All shows every application', () => {
+      const f = create(true); open(f);
+      f.componentInstance.applicationStatus.set('all'); f.detectChanges();
+      expect(rows(f)).toEqual(['Service Management', 'Payroll', 'Job Portal', 'Old App']);
+      expect(count(f)).toBe('4');
+    });
+
+    it('searches the name, key and family, ignoring case', () => {
+      const f = create(true); open(f);
+      const c = f.componentInstance;
+      c.applicationStatus.set('all');
+      c.applicationSearch.set('payr'); f.detectChanges();
+      expect(rows(f)).toEqual(['Payroll']);
+      expect(count(f)).toBe('1 of 4');
+      c.applicationSearch.set('jobportal'); f.detectChanges();
+      expect(rows(f)).toEqual(['Job Portal']);
+      c.applicationSearch.set('LEGACY'); f.detectChanges();
+      expect(rows(f)).toEqual(['Old App']);
+    });
+
+    it('filters Active, Inactive and Coming soon', () => {
+      const f = create(true); open(f);
+      const c = f.componentInstance;
+      c.applicationStatus.set('active'); f.detectChanges();
+      expect(rows(f)).toEqual(['Service Management', 'Payroll', 'Job Portal']);
+      c.applicationStatus.set('inactive'); f.detectChanges();
+      expect(rows(f)).toEqual(['Old App']);
+      c.applicationStatus.set('soon'); f.detectChanges();
+      expect(rows(f)).toEqual(['Payroll', 'Job Portal']);
+    });
+
+    it('says when nothing matches, and Clear goes back to released only', () => {
+      const f = create(true); open(f);
+      const c = f.componentInstance;
+      c.applicationStatus.set('soon');
+      c.applicationSearch.set('zzz'); f.detectChanges();
+      expect(text(f)).toContain('No application matches the search or filter.');
+      (f.nativeElement.querySelector('.pa-app-clear') as HTMLButtonElement).click(); f.detectChanges();
+      expect(rows(f)).toEqual(['Service Management', 'Old App']);
+      expect(c.applicationStatus()).toBe('released');
+      expect(c.applicationSearch()).toBe('');
+      expect(f.nativeElement.querySelector('.pa-app-clear')).toBeNull();
+    });
   });
 });

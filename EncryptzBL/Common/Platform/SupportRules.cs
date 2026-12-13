@@ -12,9 +12,31 @@ namespace EncryptzBL.Common.Platform
         public const long MaxRequestBytes = MaxFiles * MaxFileBytes + 64 * 1024;
         public const int MaxSubject = 200;
         public const int MaxBody = 4000;
+        /// <summary>The note given when a ticket is handed to someone (MainDB 76).</summary>
+        public const int MaxAssignNote = 500;
 
         public static readonly string[] Statuses = { "Open", "WaitingOnCustomer", "Resolved", "Closed" };
         public static readonly string[] Priorities = { "Normal", "High", "Urgent" };
+        /// <summary>How the client reached the team when the team writes a ticket down (MainDB 78).</summary>
+        public static readonly string[] Channels = { "Phone", "Email", "WhatsApp", "Other" };
+        /// <summary>When a client wants the call back (MainDB 78).</summary>
+        public static readonly string[] CallbackTimes = { "Asap", "Morning", "Afternoon", "Evening" };
+        public const int MaxCallbackNote = 1000;
+
+        /// <summary>
+        /// The number to call, tidied (digits, a leading +, single spaces), or null when it is not a phone
+        /// number: 7 to 15 digits, nothing but digits, spaces, dashes, brackets and a leading +.
+        /// </summary>
+        public static string? Phone(string? text)
+        {
+            var t = (text ?? "").Trim();
+            if (t.Length == 0 || t.Length > 20) return null;
+            if (t.Where((ch, i) => !(char.IsAsciiDigit(ch) || ch is ' ' or '-' or '(' or ')' || (ch == '+' && i == 0))).Any()) return null;
+            var digits = t.Count(char.IsAsciiDigit);
+            if (digits < 7 || digits > 15) return null;
+            var tidy = new string(t.Select(ch => ch is '-' or '(' or ')' ? ' ' : ch).ToArray());
+            return string.Join(' ', tidy.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        }
 
         /// <summary>image/png or image/jpeg from the first bytes (never from the name or the browser's word), else null.</summary>
         public static string? ImageType(byte[] bytes)

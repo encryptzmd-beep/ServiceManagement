@@ -8,19 +8,22 @@ import {
 import { PlatformSessionService } from '../platform-session';
 import { PlatformStepUpService } from '../platform-step-up';
 import { ToastService } from '../../Services/toast-service';
+import { DialogService } from '../../Services/dialog-service';
 import { sendWithCode } from '../tenants/tenant-helpers';
 import { TenantPickerComponent, TenantPick } from '../tenants/tenant-picker';
-import { draftProblem, makeKey, modeLabel, targetClass, when } from './script-helpers';
+import { hasNumber, makeKey, modeLabel, targetClass, when } from './script-helpers';
+import { ScriptEditorComponent } from './script-editor';
 
 /**
- * One company script (/platform/scripts/:id, or /new): a draft is written and saved here, tried on
+ * One company script (/platform/scripts/:id): a draft (written and changed in the Edit popup; no number:
+ * the number is given when it is published, MainDB 80) is tried on
  * a test database (Test run), published, and then run on the chosen companies or on every company
  * that does not have it yet. A published script is never changed: a fix is a new script.
  */
 @Component({
   selector: 'app-platform-script',
   standalone: true,
-  imports: [FormsModule, RouterLink, TenantPickerComponent],
+  imports: [FormsModule, RouterLink, TenantPickerComponent, ScriptEditorComponent],
   templateUrl: './platform-script.html',
   styleUrls: ['../billing/billing.scss', './scripts.scss'],
 })
@@ -30,16 +33,20 @@ export class PlatformScriptComponent implements OnInit {
   private router = inject(Router);
   private toasts = inject(ToastService);
   private stepUp = inject(PlatformStepUpService);
+  private dialog = inject(DialogService);
   readonly session = inject(PlatformSessionService);
 
   scriptId = signal(0);
   detail = signal<DbScriptDetail | null>(null);
   form = signal<SaveDbScript>({ scriptId: 0, scriptKey: '', title: '', description: null, body: '', runOrder: 0, rowVer: null });
-  keyTouched = signal(false);
+  /** The number a console draft gets if it is published now (shown on Publish). */
+  nextNumber = signal<number | null>(null);
   loading = signal(true);
   error = signal('');
   saving = signal(false);
   formError = signal('');
+  /** The Edit draft popup is open. */
+  editing = signal(false);
 
   testDbs = signal<DbScriptTarget[]>([]);
   /** The test databases for the searchable box, with their last test. */
@@ -63,13 +70,18 @@ export class PlatformScriptComponent implements OnInit {
   readonly canEdit = computed(() => { this.session.me(); return this.session.has('scripts.edit'); });
   readonly canPublish = computed(() => { this.session.me(); return this.session.has('scripts.publish'); });
   readonly canRun = computed(() => { this.session.me(); return this.session.has('scripts.run'); });
-  readonly isNew = computed(() => this.scriptId() === 0);
-  readonly isDraft = computed(() => this.isNew() || this.detail()?.status === 'Draft');
-  readonly editable = computed(() => this.isDraft() && this.canEdit());
-  /** The text on screen is what was saved (a test or publish is of the saved text). */
-  readonly unsaved = computed(() => {
-    const d = this.detail(), f = this.form();
-    return !d || d.body !== f.body || d.title !== f.title || (d.description ?? '') !== (f.description ?? '') || d.scriptKey !== f.scriptKey;
+  readonly editable = computed(() => this.detail()?.status === 'Draft' && this.canEdit());
+  /** A console draft: numbered when it is published. A shipped file keeps the number of its file. */
+  readonly numbered = computed(() => hasNumber(this.form().runOrder));
+  /** The key it will have once published. */
+  readonly publishedKey = computed(() => {
+    const d = this.detail(), n = this.nextNumber();
+    if (!d) return '';
+    return hasNumber(d.runOrder) || !n ? d.scriptKey : makeKey(n, this.form().title);
+  });
+  readonly publishedNumber = computed(() => {
+    const d = this.detail();
+    return d && hasNumber(d.runOrder) ? d.runOrder : this.nextNumber();
   });
   readonly plans = computed(() => {
     const m = this.query().moduleId;
@@ -79,9 +91,9 @@ export class PlatformScriptComponent implements OnInit {
 
   ngOnInit(): void {
     this.route.paramMap.subscribe(p => {
-      const raw = p.get('id');
-      const id = raw === 'new' ? 0 : Number(raw);
+      const id = Number(p.get('id'));
       this.scriptId.set(Number.isInteger(id) && id > 0 ? id : 0);
+      this.editing.set(false);
       this.load();
     });
   }
@@ -89,19 +101,7 @@ export class PlatformScriptComponent implements OnInit {
   load(): void {
     this.error.set('');
     this.formError.set('');
-    if (this.isNew()) {
-      this.detail.set(null);
-      this.loading.set(true);
-      this.api.dbScriptNextNumber().pipe(finalize(() => this.loading.set(false))).subscribe({
-        next: res => {
-          const n = res.success ? res.data : 55;
-          this.form.set({ scriptId: 0, scriptKey: makeKey(n, ''), title: '', description: null, body: '', runOrder: n, rowVer: null });
-          this.keyTouched.set(false);
-        },
-        error: err => this.error.set(apiMessage(err, 'Could not load.')),
-      });
-      return;
-    }
+    if (!this.scriptId()) { this.detail.set(null); this.loading.set(false); this.error.set('The script was not found.'); return; }
     this.loading.set(true);
     this.api.dbScript(this.scriptId()).pipe(finalize(() => this.loading.set(false))).subscribe({
       next: res => {
@@ -109,8 +109,9 @@ export class PlatformScriptComponent implements OnInit {
         const d = res.data;
         this.detail.set(d);
         this.form.set({ scriptId: d.scriptId, scriptKey: d.scriptKey, title: d.title, description: d.description, body: d.body, runOrder: d.runOrder, rowVer: d.rowVer });
-        this.keyTouched.set(true);
         if (d.status !== 'Retired') this.loadTestDbs();
+        if (d.status === 'Draft' && !hasNumber(d.runOrder))
+          this.api.dbScriptNextNumber().subscribe({ next: r => this.nextNumber.set(r.success ? r.data : null) });
         if (d.status === 'Published' && this.canRun()) {
           if (!this.options()) this.api.tenantOptions().subscribe({ next: r => { if (r.success) this.options.set(r.data ?? null); } });
           this.loadTargets();
@@ -120,48 +121,11 @@ export class PlatformScriptComponent implements OnInit {
     });
   }
 
-  // ── the draft ──
+  // ── the draft (changed in the Edit popup) ──
 
-  set(change: Partial<SaveDbScript>): void {
-    const next = { ...this.form(), ...change };
-    if ('runOrder' in change) next.runOrder = Number(change.runOrder) || 0;
-    if (!this.keyTouched() && ('title' in change || 'runOrder' in change)) next.scriptKey = makeKey(next.runOrder, next.title);
-    this.form.set(next);
-  }
-
-  setKey(key: string): void { this.keyTouched.set(true); this.form.set({ ...this.form(), scriptKey: key }); }
-
-  save(): void {
-    if (this.saving()) return;
-    const f = this.form();
-    const body: SaveDbScript = { ...f, title: f.title.trim(), scriptKey: f.scriptKey.trim(), description: f.description?.trim() || null };
-    const problem = draftProblem(body);
-    if (problem) { this.formError.set(problem); return; }
-    this.formError.set('');
-    this.saving.set(true);
-    this.api.saveDbScript(body).pipe(finalize(() => this.saving.set(false))).subscribe({
-      next: res => {
-        if (!res.success) { this.formError.set(res.message || 'Could not save.'); return; }
-        this.toasts.flash(res.message || 'Saved.');
-        if (this.isNew()) void this.router.navigate(['/platform/scripts', res.data]);
-        else this.load();
-      },
-      error: err => this.formError.set(apiMessage(err, 'Could not save.')),
-    });
-  }
-
-  remove(): void {
-    const d = this.detail();
-    if (!d || this.saving() || !confirm(`Delete the draft ${d.scriptKey}?`)) return;
-    this.saving.set(true);
-    this.api.deleteDbScript(d.scriptId, d.rowVer).pipe(finalize(() => this.saving.set(false))).subscribe({
-      next: res => {
-        if (!res.success) { this.formError.set(res.message || 'Could not delete.'); return; }
-        this.toasts.flash(res.message || 'Deleted.');
-        void this.router.navigate(['/platform/scripts']);
-      },
-      error: err => this.formError.set(apiMessage(err, 'Could not delete.')),
-    });
+  afterDelete(): void {
+    this.editing.set(false);
+    void this.router.navigate(['/platform/scripts']);
   }
 
   // ── test and publish ──
@@ -179,7 +143,6 @@ export class PlatformScriptComponent implements OnInit {
   test(): void {
     const id = this.testDb();
     if (!id) { this.testError.set('Choose the test database.'); return; }
-    if (this.unsaved()) { this.testError.set('Save the script first: the saved text is what runs.'); return; }
     this.testError.set('');
     this.saving.set(true);
     this.api.testDbScript(this.scriptId(), id).pipe(finalize(() => this.saving.set(false))).subscribe({
@@ -191,10 +154,16 @@ export class PlatformScriptComponent implements OnInit {
     });
   }
 
-  publish(): void {
+  async publish(): Promise<void> {
     const d = this.detail();
     if (!d || this.saving()) return;
-    if (!confirm(`Publish ${d.scriptKey}? It cannot be changed after this, and new company databases get it.`)) return;
+    const n = this.publishedNumber();
+    const ok = await this.dialog.confirm({
+      title: 'Publish this script?', okText: n ? `Publish as ${n}` : 'Publish', cancelText: 'Cancel',
+      message: (n ? `It gets number ${n} and the key ${this.publishedKey()}. ` : '') +
+        'A published script is never changed, and new company databases get it. The test database that ran it keeps it.',
+    });
+    if (!ok) return;
     this.formError.set('');
     void sendWithCode(this.stepUp, () => this.api.publishDbScript(d.scriptId, d.rowVer), {
       ok: res => { this.toasts.flash(res.message || 'Published.'); this.load(); },

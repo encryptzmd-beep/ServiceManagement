@@ -87,6 +87,7 @@ namespace EncryptzAPI.SrvInjection
             services.AddSingleton<IShippedScripts>(new ShippedScriptsFolder());
             services.AddScoped<IPlatformScriptService, PlatformScriptService>();
             services.AddScoped<IDbScriptRunStore, DbScriptRunStore>();
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.IDbMaintenanceService, EncryptzBL.Infrastructure.Platform.DbMaintenanceService>();
             services.AddSingleton<IDbScriptExecutor, SqlDbScriptExecutor>();
             services.AddScoped<DbScriptRunner>();
             services.AddHostedService<DbScriptRunWorker>();
@@ -126,10 +127,22 @@ namespace EncryptzAPI.SrvInjection
             services.AddSingleton<EncryptzBL.Infrastructure.Platform.IBackupSqlServer, EncryptzBL.Infrastructure.Platform.SqlBackupServer>();
             services.AddSingleton<EncryptzBL.Infrastructure.Platform.IBackupCopier, EncryptzBL.Infrastructure.Platform.FileBackupCopier>();
             services.AddScoped<EncryptzBL.Infrastructure.Platform.ScheduledBackupRunner>();
+            // backups copied to Google Drive (MainDB 82): no timeout of its own, an upload has its own limit
+            services.AddHttpClient<EncryptzBL.Infrastructure.Platform.IGoogleDriveClient, EncryptzBL.Infrastructure.Platform.GoogleDriveClient>(c => c.Timeout = System.Threading.Timeout.InfiniteTimeSpan);
+            services.AddSingleton<EncryptzBL.Infrastructure.Platform.IBackupFileSource, EncryptzBL.Infrastructure.Platform.BackupFileSource>();
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.IBackupDriveStore, EncryptzBL.Infrastructure.Platform.BackupDriveStore>();
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.IBackupDriveService, EncryptzBL.Infrastructure.Platform.BackupDriveService>();
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.DriveBackupRunner>();
             services.AddHostedService<ScheduledBackupWorker>();
 
             // support tickets (SaaS Phase 7, MainDB 54)
             services.AddScoped<EncryptzBL.Infrastructure.Platform.ISupportTicketService, EncryptzBL.Infrastructure.Platform.SupportTicketService>();
+            // support notifications and e-mails (MainDB 77): the headset list now, the e-mails in the background
+            services.AddSingleton<EncryptzBL.Common.Platform.SupportMailQueue>();
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.ISupportNotifier, EncryptzBL.Infrastructure.Platform.SupportNotifier>();
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.ISupportMailStore, EncryptzBL.Infrastructure.Platform.SupportMailStore>();
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.IPlatformNotificationService, EncryptzBL.Infrastructure.Platform.PlatformNotificationService>();
+            services.AddHostedService<SupportMailWorker>();
             // support access (SaaS Phase 7, MainDB 55)
             services.AddScoped<EncryptzBL.Infrastructure.Platform.ISupportAccessService, EncryptzBL.Infrastructure.Platform.SupportAccessService>();
             // onboarding checklist (SaaS Phase 7, MainDB 56): read from the company databases every hour and on an administrator's visit
@@ -156,10 +169,13 @@ namespace EncryptzAPI.SrvInjection
             services.AddScoped<IPlatformUserService, PlatformUserService>();        // platform users, permissions and the audit log
             services.AddScoped<IPlatformAuditService, PlatformAuditService>();      // audit rows of the platform console
             services.AddScoped<IPlatformCatalogueService, PlatformCatalogueService>(); // plans, prices, features, license price, sales partners
+            services.AddScoped<IBranchFactsService, BranchFactsService>();          // head office and active branches of a company (MainDB 75)
             services.AddScoped<IPlatformTenantService, PlatformTenantService>();    // tenants: plans, licenses, partner, flags, Create Tenant
             services.AddScoped<IOwnerInviteService, OwnerInviteService>();          // the owner's invitation of a tenant made on the platform
             services.AddSingleton<IPaymentProvider, ManualPaymentProvider>();       // payments recorded by hand; a gateway is another provider
             services.AddScoped<IPlatformBillingService, PlatformBillingService>();  // dashboard, extend, suspend, payments, GST invoices
+            services.AddScoped<IPlatformOverviewService, PlatformOverviewService>(); // the overview dashboard of the platform console (MainDB 69)
+            services.AddScoped<IPlatformReportService, PlatformReportService>(); // Reports page of the platform console (MainDB 83)
             services.AddScoped<ICompanyBillingService, CompanyBillingService>();    // the tenant's own invoices and upgrade requests
             services.AddScoped<IWalletService, WalletService>();                    // credits and invites of an individual (MainDB)
             services.AddScoped<ILoginAdService, LoginAdService>();                  // login page advertisements (MainDB)

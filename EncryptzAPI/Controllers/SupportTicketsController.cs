@@ -43,8 +43,20 @@ namespace EncryptzAPI.Controllers
 
         private static readonly ApiResponse<int> NoCompany = ApiResponse<int>.Fail("Choose a company first.");
 
+        /// <summary>The products of the selected company (MainDB 78).</summary>
         [HttpGet("products")]
-        public async Task<IActionResult> Products() => Ok(await _support.Products());
+        public async Task<IActionResult> Products()
+            => await Caller() is { } c ? Ok(await _support.Products(c.CompanyId)) : Ok(ApiResponse<List<SupportProduct>>.Fail("Choose a company first."));
+
+        /// <summary>The number the call back form starts with (MainDB 78).</summary>
+        [HttpGet("callback/phone")]
+        public async Task<IActionResult> CallbackPhone()
+            => await Caller() is { } c ? Ok(await _support.CallerPhone(c)) : Ok(ApiResponse<string?>.Fail("Choose a company first."));
+
+        /// <summary>Ask the team to call back (MainDB 78).</summary>
+        [HttpPost("callback")]
+        public async Task<IActionResult> Callback([FromBody] SupportCallbackRequest req)
+            => await Caller() is { } c ? Ok(await _support.RequestCallback(c, req)) : Ok(NoCompany);
 
         [HttpGet]
         public async Task<IActionResult> Mine()
@@ -108,6 +120,28 @@ namespace EncryptzAPI.Controllers
         [HttpGet("assignees")]
         public async Task<IActionResult> Assignees() => Ok(await _support.Assignees());
 
+        // ── MainDB 78: writing a ticket down for a client, call backs ──
+
+        [HttpGet("clients")]
+        public async Task<IActionResult> Clients([FromQuery] string? search) => Ok(await _support.Clients(search));
+
+        [HttpGet("clients/{companyId:int}/people")]
+        public async Task<IActionResult> ClientPeople(int companyId) => Ok(await _support.ClientPeople(companyId));
+
+        [HttpGet("clients/{companyId:int}/products")]
+        public async Task<IActionResult> ClientProducts(int companyId) => Ok(await _support.Products(companyId));
+
+        [HttpPost]
+        [RequestSizeLimit(SupportRules.MaxRequestBytes)]
+        public async Task<IActionResult> CreateForClient([FromForm] SupportCreateForClientRequest req, [FromForm] List<IFormFile>? files)
+        {
+            var (uploads, problem) = await SupportUploads.ReadAsync(files);
+            return Ok(problem != null ? ApiResponse<int>.Fail(problem) : await _support.CreateForClient(req, uploads, HttpContext.Caller()));
+        }
+
+        [HttpPost("{ticketId:int}/call")]
+        public async Task<IActionResult> LogCall(int ticketId, [FromBody] SupportLogCallRequest req) => Ok(await _support.LogCall(ticketId, req, HttpContext.Caller()));
+
         [HttpGet("{ticketId:int}")]
         public async Task<IActionResult> Get(int ticketId) => Ok(await _support.GetForPlatform(HttpContext.Caller().PlatformUserId, ticketId));
 
@@ -123,9 +157,37 @@ namespace EncryptzAPI.Controllers
         [HttpPost("{ticketId:int}")]
         public async Task<IActionResult> Update(int ticketId, [FromBody] SupportUpdateRequest req) => Ok(await _support.Update(ticketId, req, HttpContext.Caller()));
 
+        [HttpGet("{ticketId:int}/history")]
+        public async Task<IActionResult> History(int ticketId) => Ok(await _support.History(ticketId));
+
+        [HttpPost("{ticketId:int}/assign")]
+        public async Task<IActionResult> Assign(int ticketId, [FromBody] SupportAssignRequest req) => Ok(await _support.Assign(ticketId, req, HttpContext.Caller()));
+
         [HttpGet("files/{fileId:int}")]
         public async Task<IActionResult> File(int fileId)
             => await _support.FileForPlatform(fileId) is { } f ? SupportUploads.Send(this, f) : NotFound();
+    }
+
+    /// <summary>
+    /// The headset list of the signed-in platform user (MainDB 77): their support notifications, newest
+    /// first, and marking them read. Each person sees only their own.
+    /// </summary>
+    [ApiController]
+    [Route("api/sa/notifications")]
+    [Authorize(AuthenticationSchemes = PlatformAuthDefaults.Scheme)]
+    [PlatformConsole]
+    public class PlatformNotificationsController : ControllerBase
+    {
+        private readonly IPlatformNotificationService _notifications;
+
+        public PlatformNotificationsController(IPlatformNotificationService notifications) => _notifications = notifications;
+
+        [HttpGet]
+        public async Task<IActionResult> List() => Ok(await _notifications.List(HttpContext.Caller().PlatformUserId));
+
+        /// <summary>One notification read, or all of them without an id.</summary>
+        [HttpPost("read")]
+        public async Task<IActionResult> Read([FromQuery] int? id) => Ok(await _notifications.MarkRead(HttpContext.Caller().PlatformUserId, id));
     }
 
     /// <summary>Reading and sending the screenshots of support messages.</summary>

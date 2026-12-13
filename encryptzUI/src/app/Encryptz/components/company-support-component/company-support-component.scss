@@ -9,7 +9,8 @@
 .sp-top .sp-btn:not(.sp-primary) { background: transparent; border-color: rgba(255, 255, 255, 0.35); color: #fff; }
 .sp-top .sp-primary { background: #d42b2b; border-color: #d42b2b; }
 
-.sp-body { max-width: 860px; margin: 0 auto; padding: 16px; }
+// full screen width (2026-12-13): the page grows with the window
+.sp-body { padding: 20px 24px 32px; }
 .sp-lead { margin: 0 0 12px; color: #5a6a7e; }
 .sp-muted { color: #5a6a7e; }
 .sp-small { font-size: 12px; margin: 2px 0 0; }
@@ -26,17 +27,16 @@
 .sp-alert { padding: 10px 12px; border: 1px solid #f3c2c2; border-radius: 8px; background: #fdf2f2; color: #b42318; }
 .sp-ok { padding: 8px 12px; border-radius: 8px; background: #ecf7ef; color: #1e6b3a; }
 
-.sp-empty { text-align: center; padding: 40px 16px; background: #fff; border: 1px solid #e6eaf0; border-radius: 10px;
-  .material-icons { font-size: 40px; color: #9aa8b8; } }
 
-.sp-list { list-style: none; margin: 0; padding: 0; background: #fff; border: 1px solid #e6eaf0; border-radius: 10px; overflow: hidden; }
+
+.sp-list { list-style: none; margin: 0; padding: 0; }
 .sp-list li + li { border-top: 1px solid #eef1f5; }
-.sp-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; color: inherit; text-decoration: none;
+.sp-row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; color: inherit; text-decoration: none;
   &:hover { background: #f7f9fc; } }
 .sp-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .sp-row-subject { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sp-row-meta { font-size: 12px; color: #5a6a7e; }
-.sp-unread { border-left: 3px solid #d42b2b; .sp-row-subject::after { content: ' ·  new reply'; color: #d42b2b; font-weight: 600; font-size: 12px; } }
+.sp-unread { background: #f8fbff; }
 
 .sp-status { flex: none; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; background: #eef1f5; color: #475467;
   &[data-s='Open'] { background: #e8f0f9; color: #1b4a7a; }
@@ -63,6 +63,7 @@
 .sp-team { background: #eef4fb; border-color: #d3e1f1; margin: 0 0 0 32px; }
 .sp-msg-head { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: #5a6a7e; strong { color: #1f2937; font-size: 13px; } }
 .sp-msg-body { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sp-pic { padding: 0; border: 0; background: none; cursor: zoom-in; }
 .sp-pics { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px;
   img { display: block; width: 120px; height: 90px; object-fit: cover; border: 1px solid #dce3ec; border-radius: 6px; background: #fff; } }
 .sp-reply { margin-top: 14px; border-top: 1px solid #eef1f5; }
@@ -93,4 +94,123 @@
   .sp-team { margin-left: 0; }
   .sp-head { flex-direction: column; }
   .sp-actions .sp-btn { flex: 1; justify-content: center; }
+}
+
+// ── MainDB 78: two ways in (a written request, a call back), product chips, call back tags ──
+.sp-ways { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 12px; }
+.sp-way {
+  display: flex; gap: 14px; align-items: center; padding: 16px 18px; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;
+  color: #1a2332; text-decoration: none;
+  &:hover { border-color: #1b4a7a; }
+  &.on { border-color: #1b4a7a; box-shadow: inset 0 0 0 1px #1b4a7a; }
+  b { display: block; font-size: 15px; } small { display: block; color: #5a6a7e; font-size: 12.5px; margin-top: 2px; }
+}
+.sp-way-ic {
+  width: 44px; height: 44px; border-radius: 12px; background: #e8eef5; color: #1b4a7a; display: grid; place-items: center; flex: none;
+  .material-icons { font-size: 20px; }
+}
+.sp-way-cb .sp-way-ic { background: #fef3e2; color: #a86a00; }
+.sp-way-go { margin-left: auto; color: #1b4a7a; font-weight: 600; font-size: 13px; white-space: nowrap; }
+.sp-req { color: #d42b2b; font-style: normal; }
+.sp-prods { display: flex; flex-wrap: wrap; gap: 8px; }
+.sp-prod {
+  border: 1px solid #d0d7e2; border-radius: 8px; padding: 8px 12px; background: #fff; font: inherit; font-size: 13px; font-weight: 600;
+  color: #1a2332; cursor: pointer;
+  &:hover { border-color: #1b4a7a; }
+  &.on { border-color: #1b4a7a; background: #1b4a7a; color: #fff; }
+}
+.sp-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; .sp-field { margin: 12px 0 0; } }
+.sp-normal { font-weight: 400; }
+.sp-seg {
+  display: inline-flex; flex-wrap: wrap; border: 1px solid #d0d7e2; border-radius: 8px; overflow: hidden; align-self: flex-start;
+  button {
+    border: 0; border-right: 1px solid #d0d7e2; background: #fff; padding: 8px 10px; font: inherit; font-size: 12.5px; font-weight: 600;
+    color: #5a6a7e; cursor: pointer;
+    &:last-child { border-right: 0; }
+    &.on { background: #e8eef5; color: #1b4a7a; }
+  }
+}
+.sp-cb {
+  display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding: 1px 8px; border-radius: 999px; vertical-align: 1px;
+  background: #fef3e2; color: #a86a00; font-size: 11px; font-weight: 700;
+  .material-icons { font-size: 12px; }
+}
+.sp-cb-done { background: #e7f6ee; color: #067647; }
+.sp-callnote {
+  display: flex; align-items: center; gap: 6px; margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: #fffaf0;
+  border: 1px solid #f9dbaf; font-size: 13px; color: #1a2332;
+  .material-icons { font-size: 16px; color: #a86a00; }
+}
+@media (max-width: 560px) {
+  .sp-ways, .sp-two { grid-template-columns: 1fr; }
+}
+
+// ── Help list (2026-12-13): greeting, support access strip, tabs, search, last message, empty state ──
+.sp-hello { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 14px;
+  h2 { margin: 0; font-size: 22px; font-weight: 700; color: #1a2332; }
+  p { margin: 4px 0 0; color: #5a6a7e; font-size: 13.5px; } }
+.sp-hours { display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 6px 12px; border: 1px solid #e2e8f0; border-radius: 999px;
+  background: #fff; color: #33415c; font-size: 12.5px; white-space: nowrap;
+  i { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #12b76a; } }
+
+.sp-access { border-radius: 12px; border-color: #e2e8f0;
+  > summary { padding: 11px 16px; font-size: 13.5px; color: #1a2332; flex-wrap: wrap; }
+  > summary .material-icons { font-size: 18px; } }
+.sp-access-name { font-weight: 600; }
+.sp-access-text { color: #5a6a7e; min-width: 0; }
+.sp-access-go { margin-left: auto; color: #1b4a7a; font-weight: 600; font-size: 13px; }
+.sp-pill { display: inline-block; padding: 2px 9px; border-radius: 999px; background: #f1f4f7; color: #5a6a7e; font-size: 11.5px; font-weight: 700; }
+.sp-pill-on { background: #e7f6ee; color: #067647; }
+
+.sp-requests { padding: 0; margin-top: 16px; overflow: hidden; border-radius: 12px; border-color: #e2e8f0; }
+.sp-tabs { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; }
+.sp-tablist { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.sp-tab { flex: none; border: 0; background: none; padding: 7px 12px; border-radius: 8px; font: inherit; font-size: 13px; font-weight: 600; color: #5a6a7e; cursor: pointer; white-space: nowrap;
+  &:hover { color: #1b4a7a; }
+  &.on { background: #e8eef5; color: #1b4a7a; } }
+.sp-n { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 9px; background: #1b4a7a; color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+.sp-n-red { background: #d42b2b; }
+.sp-search { margin-left: auto; display: flex; align-items: center; gap: 6px; width: 280px; max-width: 40%; height: 36px; padding: 0 10px;
+  border: 1px solid #dce3ec; border-radius: 8px; background: #fff; color: #8a9ab0;
+  .material-icons { font-size: 18px; }
+  input { flex: 1; min-width: 0; border: 0; outline: 0; font: inherit; font-size: 13.5px; color: #1a2332; background: none; }
+  &:focus-within { border-color: #1b4a7a; } }
+.sp-none { margin: 0; padding: 28px 16px; text-align: center; color: #5a6a7e; }
+.sp-requests .sp-list li + li { border-top: 1px solid #f0f3f6; }
+.sp-row-ic { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; flex: none; background: #e8eef5; color: #1b4a7a;
+  .material-icons { font-size: 17px; } }
+.sp-row-ic-cb { background: #fef3e2; color: #a86a00; }
+.sp-row-subject { font-size: 14.5px; }
+.sp-row-meta { margin-top: 3px; font-size: 12.5px; }
+.sp-row-last { margin-top: 4px; font-size: 13px; color: #33415c; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  b { font-weight: 600; color: #1a2332; } }
+.sp-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #d42b2b; vertical-align: 2px; }
+.sp-row-end { display: flex; align-items: center; gap: 16px; flex: none; }
+.sp-row-when { width: 90px; text-align: right; color: #8a9ab0; font-size: 12px; white-space: nowrap; }
+.sp-status { padding: 3px 10px; border-radius: 999px; }
+
+.sp-empty { text-align: center; padding: 36px 20px 40px; border-radius: 12px; border-color: #e2e8f0;
+  h3 { margin: 0; font-size: 17px; color: #1a2332; }
+  p { margin: 6px auto 16px; color: #5a6a7e; max-width: 440px; } }
+.sp-empty-ic { width: 64px; height: 64px; margin: 0 auto 12px; border-radius: 50%; display: grid; place-items: center; background: #e8eef5; color: #1b4a7a;
+  .material-icons { font-size: 28px; } }
+.sp-empty-go { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.sp-tips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
+.sp-tip { padding: 14px 16px; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; font-size: 13px; color: #33415c;
+  b { display: block; margin-bottom: 4px; font-size: 13.5px; color: #1a2332; } }
+
+@media (max-width: 900px) {
+  .sp-tips { grid-template-columns: 1fr; }
+  .sp-search { width: 200px; }
+}
+@media (max-width: 560px) {
+  .sp-hello { flex-direction: column; align-items: flex-start; gap: 8px; h2 { font-size: 19px; } }
+  .sp-way-go { display: none; }
+  .sp-tabs { flex-direction: column; align-items: stretch; gap: 8px; }
+  .sp-search { width: auto; max-width: none; margin-left: 0; }
+  .sp-row { flex-wrap: wrap; align-items: flex-start; row-gap: 8px; padding: 12px; }
+  .sp-row-main { flex: 1 1 calc(100% - 50px); }
+  .sp-row-end { margin-left: 50px; gap: 10px; }
+  .sp-row-when { width: auto; text-align: left; }
+  .sp-row-subject { white-space: normal; }
 }

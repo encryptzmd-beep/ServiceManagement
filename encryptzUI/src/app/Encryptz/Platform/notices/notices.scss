@@ -4,7 +4,8 @@
 
 :host { display: block; }
 
-.nt { max-width: 1100px; color: c.$ink; }
+.nt { // full width since 2026-12-13
+  color: c.$ink; }
 .nt-head { @include c.page-head; }
 .nt-add { @include c.accent; }
 

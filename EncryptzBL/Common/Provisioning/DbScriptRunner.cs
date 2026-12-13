@@ -8,8 +8,9 @@ using Microsoft.Extensions.Logging;
 namespace EncryptzBL.Common.Provisioning
 {
     /// <summary>A run the worker claimed: the script as it is now, and the databases still to do.</summary>
+    /// <remarks>DraftKey: the key the script had as a draft (MainDB 80), null when it never had another.</remarks>
     public sealed record ScriptRunClaim(int RunId, string Mode, bool StopOnFailure, int ScriptId, string ScriptKey, string Checksum,
-                                        string Body, bool SameVersion, IReadOnlyList<int> RunTargetIds);
+                                        string Body, bool SameVersion, IReadOnlyList<int> RunTargetIds, string? DraftKey = null);
 
     /// <summary>Where one company's database is. The password is decrypted: never log it, never store it.</summary>
     public sealed record ScriptTargetConnection(int CompanyId, string CompanyCode, string ServerName, string DatabaseName,
@@ -190,6 +191,16 @@ namespace EncryptzBL.Common.Provisioning
                 }
 
                 var (historyExists, hasRow, rowSum, appliedAt) = await ReadHistoryAsync(conn, run.ScriptKey, ct);
+                if (historyExists && !hasRow && !string.IsNullOrEmpty(run.DraftKey))
+                {
+                    // a test database that ran the draft with this text has it: record it under its published key
+                    var draft = await ReadHistoryAsync(conn, run.DraftKey, ct);
+                    if (DbScriptRules.RanAsDraft(draft.HasRow, draft.Checksum, run.Checksum))
+                    {
+                        await RecordAsync(conn, run.ScriptKey, run.Checksum, $"Platform console, run {run.RunId} (tested as {run.DraftKey})", 0, "Runner", ct);
+                        return new ScriptTargetResult("Skipped", $"Already has this script (it ran here as the draft {run.DraftKey}).", (int)watch.ElapsedMilliseconds, true, run.Checksum);
+                    }
+                }
                 var (action, message) = DbScriptRules.Decide(historyExists, hasRow, rowSum, appliedAt, run.Checksum,
                     DbScriptRules.CreatesHistoryTable(run.Body), run.Mode == "Test");
                 if (action == "Skip") return new ScriptTargetResult("Skipped", message, (int)watch.ElapsedMilliseconds, true, rowSum);
@@ -272,7 +283,8 @@ WHEN NOT MATCHED THEN INSERT (ScriptKey, Checksum, AppliedBy, DurationMs, Source
             var targets = ds.Tables.Count > 1 ? ds.Tables[1].Rows.Cast<DataRow>().Select(t => Convert.ToInt32(t["RunTargetId"])).ToList() : new List<int>();
             return new ScriptRunClaim(Convert.ToInt32(r["RunId"]), r["Mode"].ToString()!, Convert.ToBoolean(r["StopOnFailure"]),
                 Convert.ToInt32(r["ScriptId"]), r["ScriptKey"].ToString()!, r["Checksum"].ToString()!.Trim(), r["Body"].ToString()!,
-                Convert.ToBoolean(r["SameVersion"]), targets);
+                Convert.ToBoolean(r["SameVersion"]), targets,
+                r.Table.Columns.Contains("DraftKey") && r["DraftKey"] != DBNull.Value ? r["DraftKey"].ToString() : null);
         }
 
         public async Task<ScriptTargetBegin> BeginTargetAsync(int runTargetId, Guid workerId)

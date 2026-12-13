@@ -2,7 +2,8 @@
 
 :host { display: block; }
 
-.fl { max-width: 1100px; color: c.$ink; }
+.fl { // full width since 2026-12-13
+  color: c.$ink; }
 .fl-head { @include c.page-head; }
 .fl-add { @include c.accent; }
 

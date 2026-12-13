@@ -20,7 +20,7 @@ namespace EncryptzBL.Common
         /// </summary>
         Task<ApiResponse<string>> SendRegistrationCode(string mobile, bool customerPortal = false);
         /// <summary>Sends the SMS code to a signed-in person's own number (no "already registered" check).</summary>
-        Task<ApiResponse<string>> SendOwnNumberCode(string mobile);
+        Task<ApiResponse<string>> SendOwnNumberCode(string mobile, int? userId = null, int? companyId = null);
         /// <summary>The OtpId of a valid code (not consumed), with the number in E.164 form.</summary>
         Task<ApiResponse<(int OtpId, string E164)>> VerifyRegistrationCode(string mobile, string code);
         /// <summary>Marks a verified code used; false when it is no longer valid.</summary>
@@ -48,11 +48,12 @@ namespace EncryptzBL.Common
         public const string AlreadyRegistered = "This mobile number is already registered. Sign in, or use another number.";
 
         public Task<ApiResponse<string>> SendRegistrationCode(string mobile, bool customerPortal = false)
-            => SendCode(mobile, checkTaken: !customerPortal);
+            => SendCode(mobile, checkTaken: !customerPortal, customerPortal ? SmsTypes.CustomerPortal : SmsTypes.SignUp, null, null);
 
-        public Task<ApiResponse<string>> SendOwnNumberCode(string mobile) => SendCode(mobile, checkTaken: false);
+        public Task<ApiResponse<string>> SendOwnNumberCode(string mobile, int? userId = null, int? companyId = null)
+            => SendCode(mobile, checkTaken: false, SmsTypes.OwnNumber, userId, companyId);
 
-        private async Task<ApiResponse<string>> SendCode(string mobile, bool checkTaken)
+        private async Task<ApiResponse<string>> SendCode(string mobile, bool checkTaken, string smsType, int? userId, int? companyId)
         {
             if (!await IsRequired())
                 return ApiResponse<string>.Fail("Mobile verification is not switched on");
@@ -84,6 +85,7 @@ namespace EncryptzBL.Common
                 return ApiResponse<string>.Fail(dt.Rows[0]["Message"]?.ToString() ?? "Could not send a verification code");
 
             var error = await _sms.SendOtpAsync(e164, code);
+            await LogSms(smsType, companyId, userId, e164, error);
             if (error != null)
             {
                 // the code was never delivered: let the person ask again at once
@@ -91,6 +93,27 @@ namespace EncryptzBL.Common
                 return ApiResponse<string>.Fail(error);
             }
             return ApiResponse<string>.Ok(null, "Verification code sent by SMS.");
+        }
+
+        /// <summary>Writes the SMS to the SMS log (MainDB 83) for Reports. A failure here never stops the code being sent.</summary>
+        private async Task LogSms(string smsType, int? companyId, int? userId, string e164, string? error)
+        {
+            try
+            {
+                await ExecuteAsync("sp_SmsLog_Add", new[]
+                {
+                    SqlParameterHelper.Input("@SmsType", smsType),
+                    SqlParameterHelper.Input("@CompanyId", companyId is > 0 ? companyId : null),
+                    SqlParameterHelper.Input("@UserId", userId is > 0 ? userId : null),
+                    SqlParameterHelper.Input("@MobileMasked", SmsTypes.Mask(e164)),
+                    SqlParameterHelper.Input("@Sent", error == null),
+                    SqlParameterHelper.Input("@Error", error)
+                });
+            }
+            catch
+            {
+                // the log is for reports only: the person still gets the code
+            }
         }
 
         public async Task<ApiResponse<(int OtpId, string E164)>> VerifyRegistrationCode(string mobile, string code)

@@ -3,7 +3,7 @@
     <button type="button" class="sp-btn" (click)="back()"><span class="material-icons" aria-hidden="true">arrow_back</span><span class="sp-hide-sm">Back</span></button>
     <h1 class="sp-title"><span class="material-icons" aria-hidden="true">support_agent</span> Help</h1>
     <span class="sp-grow"></span>
-    @if (view() !== 'new') {
+    @if (view() === 'ticket') {
       <a class="sp-btn sp-primary" [routerLink]="[]" [queryParams]="{ new: 1 }"><span class="material-icons" aria-hidden="true">add</span> New request</a>
     }
   </header>
@@ -13,17 +13,39 @@
 
     @switch (view()) {
       @case ('list') {
-        <p class="sp-lead">Ask the Encryptz team for help. We answer here and in your bell.</p>
+        <div class="sp-hello">
+          <div>
+            <h2>How can we help{{ name() ? ", " + name() : "" }}?</h2>
+            <p>Ask the Encryptz team. We answer here, in your bell and by e-mail.</p>
+          </div>
+          <span class="sp-hours"><i aria-hidden="true"></i> Support hours {{ hours }}</span>
+        </div>
+        <div class="sp-ways">
+          <a class="sp-way" [routerLink]="[]" [queryParams]="{ new: 1 }">
+            <span class="sp-way-ic" aria-hidden="true"><span class="material-icons">edit</span></span>
+            <span><b>New request</b><small>Write to the team, with screenshots.</small></span>
+            <span class="sp-way-go" aria-hidden="true">Write →</span>
+          </a>
+          <a class="sp-way sp-way-cb" [routerLink]="[]" [queryParams]="{ callback: 1 }">
+            <span class="sp-way-ic" aria-hidden="true"><span class="material-icons">call</span></span>
+            <span><b>Request a call back</b><small>We call you at the time you choose.</small></span>
+            <span class="sp-way-go" aria-hidden="true">Call me →</span>
+          </a>
+        </div>
         @if (access(); as a) {
           @if (a.current || a.canManage) {
-            <details class="sp-card sp-access" [open]="accessOpen() || !!a.current" (toggle)="accessOpen.set($any($event.target).open)">
+            <details class="sp-card sp-access" [open]="accessOpen()" (toggle)="accessOpen.set($any($event.target).open)">
               <summary>
-                <span class="material-icons" aria-hidden="true">support_agent</span>
+                <span class="material-icons" aria-hidden="true">headset_mic</span>
+                <span class="sp-access-name">Support access</span>
                 @if (a.current; as c) {
-                  <span><strong>Encryptz support can open your company</strong> ({{ modeText(c.mode) }}) until {{ c.endsAt | date: 'd MMM, h:mm a' }}</span>
+                  <span class="sp-pill sp-pill-on">On</span>
+                  <span class="sp-access-text">{{ modeText(c.mode) }} until {{ c.endsAt | date: 'd MMM, h:mm a' }}</span>
                 } @else {
-                  <span>Support access: <strong>off</strong></span>
+                  <span class="sp-pill">Off</span>
+                  <span class="sp-access-text sp-hide-sm">Let Encryptz support look at your company for a few hours.</span>
                 }
+                <span class="sp-access-go">{{ accessOpen() ? 'Hide' : (a.canManage ? 'Manage' : 'Details') }}</span>
               </summary>
               <ng-container *ngTemplateOutlet="accessBody; context: { $implicit: a, ticketId: null }" />
             </details>
@@ -31,37 +53,121 @@
         }
         @if (loading()) { <p class="sp-muted">Loading...</p> }
         @else if (rows().length === 0) {
-          <div class="sp-empty">
-            <span class="material-icons" aria-hidden="true">forum</span>
-            <p>No requests yet.</p>
-            <a class="sp-btn sp-primary" [routerLink]="[]" [queryParams]="{ new: 1 }">Ask for help</a>
+          <div class="sp-card sp-empty">
+            <span class="sp-empty-ic" aria-hidden="true"><span class="material-icons">forum</span></span>
+            <h3>No requests yet</h3>
+            <p>When something does not work as expected, write to us or ask for a call. Your requests and our answers stay here.</p>
+            <div class="sp-empty-go">
+              <a class="sp-btn sp-primary" [routerLink]="[]" [queryParams]="{ new: 1 }"><span class="material-icons" aria-hidden="true">edit</span> New request</a>
+              <a class="sp-btn" [routerLink]="[]" [queryParams]="{ callback: 1 }"><span class="material-icons" aria-hidden="true">call</span> Request a call back</a>
+            </div>
+          </div>
+          <div class="sp-tips">
+            <div class="sp-tip"><b>Say what you did</b>The screen, the steps, and what you expected to see.</div>
+            <div class="sp-tip"><b>Add the number</b>The invoice, job card or document number, if there is one.</div>
+            <div class="sp-tip"><b>Add a screenshot</b>Up to 3 pictures, PNG or JPEG, 2 MB each.</div>
           </div>
         } @else {
-          <ul class="sp-list">
-            @for (r of rows(); track r.ticketId) {
-              <li>
-                <a class="sp-row" [routerLink]="[]" [queryParams]="{ ticket: r.ticketId }" [class.sp-unread]="r.customerUnread">
-                  <span class="sp-row-main">
-                    <span class="sp-row-subject">{{ r.subject }}</span>
-                    <span class="sp-row-meta">{{ r.ticketNo }}@if (r.moduleName) { · {{ r.moduleName }} }@if (!r.isMine && r.raisedByName) { · {{ r.raisedByName }} } · {{ r.updatedAt | date: 'd MMM, h:mm a' }}</span>
-                  </span>
-                  <span class="sp-status" [attr.data-s]="r.status">{{ statusText(r.status) }}</span>
-                </a>
-              </li>
+          <section class="sp-card sp-requests">
+            <div class="sp-tabs">
+              <div class="sp-tablist" role="tablist" aria-label="Requests">
+                @for (t of tabs; track t.key) {
+                  <button type="button" role="tab" class="sp-tab" [class.on]="tab() === t.key" [attr.aria-selected]="tab() === t.key" (click)="tab.set(t.key)">
+                    {{ t.label }}@if (t.key !== 'All' && counts()[t.key]) { <span class="sp-n" [class.sp-n-red]="t.key === 'Waiting'">{{ counts()[t.key] }}</span> }
+                  </button>
+                }
+              </div>
+              <label class="sp-search"><span class="material-icons" aria-hidden="true">search</span>
+                <input type="search" [value]="search()" (input)="search.set($any($event.target).value)" placeholder="Search your requests" aria-label="Search your requests" />
+              </label>
+            </div>
+            @if (shown().length === 0) {
+              <p class="sp-none">@if (search().trim()) { No request matches "{{ search().trim() }}". } @else { Nothing here. }</p>
+            } @else {
+              <ul class="sp-list">
+                @for (r of shown(); track r.ticketId) {
+                  <li>
+                    <a class="sp-row" [routerLink]="[]" [queryParams]="{ ticket: r.ticketId }" [class.sp-unread]="r.customerUnread">
+                      <span class="sp-row-ic" [class.sp-row-ic-cb]="r.kind === 'Callback'" aria-hidden="true"><span class="material-icons">{{ r.kind === 'Callback' ? 'call' : 'edit' }}</span></span>
+                      <span class="sp-row-main">
+                        <span class="sp-row-subject">@if (r.customerUnread) { <span class="sp-dot" title="New reply"></span> }{{ r.subject }}@if (r.kind === 'Callback') { <span class="sp-cb" [class.sp-cb-done]="!!r.calledAt"><span class="material-icons" aria-hidden="true">call</span>{{ r.calledAt ? 'Called' : 'Call back · ' + whenShort(r.callbackWhen) }}</span> }</span>
+                        <span class="sp-row-meta">{{ r.ticketNo }}@if (r.moduleName) { · {{ r.moduleName }} }@if (!r.isMine && r.raisedByName) { · {{ r.raisedByName }} }@if (r.kind === 'Callback' && !r.calledAt && r.callbackPhone) { · We will call you on {{ r.callbackPhone }} }</span>
+                        @if (r.lastBody) { <span class="sp-row-last"><b>{{ lastAuthor(r) }}:</b> {{ r.lastBody }}</span> }
+                      </span>
+                      <span class="sp-row-end">
+                        <span class="sp-status" [attr.data-s]="r.status">{{ statusText(r.status) }}</span>
+                        <span class="sp-row-when" [title]="r.updatedAt | date: 'd MMM y, h:mm a'">{{ ago(r.updatedAt) }}</span>
+                      </span>
+                    </a>
+                  </li>
+                }
+              </ul>
             }
-          </ul>
+          </section>
         }
       }
 
       @case ('new') {
+        <div class="sp-ways">
+          <a class="sp-way" [class.on]="view() === 'new' && mode() === 'request'" [routerLink]="[]" [queryParams]="{ new: 1 }">
+            <span class="sp-way-ic" aria-hidden="true"><span class="material-icons">edit</span></span>
+            <span><b>New request</b><small>Write to the Encryptz team, with screenshots.</small></span>
+          </a>
+          <a class="sp-way" [class.on]="view() === 'new' && mode() === 'callback'" [routerLink]="[]" [queryParams]="{ callback: 1 }">
+            <span class="sp-way-ic" aria-hidden="true"><span class="material-icons">call</span></span>
+            <span><b>Request a call back</b><small>We call you at the time you choose.</small></span>
+          </a>
+        </div>
+        @if (mode() === 'callback') {
+        <form class="sp-card" (ngSubmit)="requestCall()">
+          <h2>Request a call back</h2>
+          <div class="sp-field">
+            <span id="sp-prod-cb">Product <i class="sp-req">*</i></span>
+            <div class="sp-prods" role="radiogroup" [attr.aria-labelledby]="'sp-prod-cb'">
+              @for (p of products(); track p.moduleId) {
+                <button type="button" role="radio" class="sp-prod" [class.on]="moduleId === p.moduleId" [attr.aria-checked]="moduleId === p.moduleId"
+                        (click)="moduleId = p.moduleId">{{ p.moduleName }}</button>
+              }
+            </div>
+          </div>
+          <div class="sp-two">
+            <label class="sp-field">Call me on <i class="sp-req">*</i>
+              <input name="phone" [(ngModel)]="phone" maxlength="20" inputmode="tel" autocomplete="tel" placeholder="+91 98470 12345" />
+              <span class="sp-muted sp-small sp-normal">Your mobile number; change it if needed.</span>
+            </label>
+            <div class="sp-field">
+              <span id="sp-when">When</span>
+              <div class="sp-seg" role="radiogroup" aria-labelledby="sp-when">
+                @for (w of callbackTimes; track w.value) {
+                  <button type="button" role="radio" [class.on]="when === w.value" [attr.aria-checked]="when === w.value" (click)="when = w.value">{{ w.label }}</button>
+                }
+              </div>
+            </div>
+          </div>
+          <label class="sp-field">What is it about? <i class="sp-req">*</i>
+            <input name="cbSubject" [(ngModel)]="subject" maxlength="200" placeholder="For example: GST rate on spare parts" />
+          </label>
+          <label class="sp-field">Anything we should know
+            <textarea name="cbNote" [(ngModel)]="note" maxlength="1000" rows="3" placeholder="Optional"></textarea>
+          </label>
+          <p class="sp-muted sp-small">We call in working hours, {{ hours }}.</p>
+          <div class="sp-actions">
+            <a class="sp-btn" [routerLink]="[]" [queryParams]="{}">Cancel</a>
+            <button type="submit" class="sp-btn sp-primary" [disabled]="busy()">{{ busy() ? 'Sending...' : 'Request the call' }}</button>
+          </div>
+        </form>
+        } @else {
         <form class="sp-card" (ngSubmit)="send()">
           <h2>New request</h2>
-          <label class="sp-field">Product
-            <select name="moduleId" [(ngModel)]="moduleId">
-              <option [ngValue]="null">Not sure / general</option>
-              @for (p of products(); track p.moduleId) { <option [ngValue]="p.moduleId">{{ p.moduleName }}</option> }
-            </select>
-          </label>
+          <div class="sp-field">
+            <span id="sp-prod-rq">Product <i class="sp-req">*</i></span>
+            <div class="sp-prods" role="radiogroup" [attr.aria-labelledby]="'sp-prod-rq'">
+              @for (p of products(); track p.moduleId) {
+                <button type="button" role="radio" class="sp-prod" [class.on]="moduleId === p.moduleId" [attr.aria-checked]="moduleId === p.moduleId"
+                        (click)="moduleId = p.moduleId">{{ p.moduleName }}</button>
+              }
+            </div>
+          </div>
           <label class="sp-field">Subject
             <input name="subject" [(ngModel)]="subject" maxlength="200" required placeholder="For example: invoice print is blank" />
           </label>
@@ -70,9 +176,7 @@
                       placeholder="What you did, what you expected and what you saw. Add the document number if there is one."></textarea>
           </label>
           <div class="sp-files">
-            @for (f of files(); track $index) {
-              <span class="sp-chip">{{ f.name }} <button type="button" (click)="unpick($index, 'new')" aria-label="Remove {{ f.name }}">×</button></span>
-            }
+            <app-picked-pictures [files]="files()" (remove)="unpick($event, 'new')" />
             @if (files().length < 3) {
               <label class="sp-btn sp-attach"><span class="material-icons" aria-hidden="true">attach_file</span> Screenshot
                 <input type="file" accept="image/png,image/jpeg" multiple (change)="pick($event, 'new')" hidden />
@@ -85,6 +189,7 @@
             <button type="submit" class="sp-btn sp-primary" [disabled]="busy()">{{ busy() ? 'Sending...' : 'Send' }}</button>
           </div>
         </form>
+        }
       }
 
       @case ('ticket') {
@@ -96,6 +201,12 @@
               <div>
                 <h2>{{ t.subject }}</h2>
                 <p class="sp-muted sp-small">{{ t.ticketNo }}@if (t.moduleName) { · {{ t.moduleName }} } · raised by {{ t.raisedByName }} on {{ t.createdAt | date: 'd MMM y' }}</p>
+                @if (t.kind === 'Callback') {
+                  <p class="sp-callnote"><span class="material-icons" aria-hidden="true">call</span>
+                    @if (t.calledAt) { We called you on {{ t.callbackPhone }} on {{ t.calledAt | date: 'd MMM, h:mm a' }}. }
+                    @else { We will call you on {{ t.callbackPhone }}, {{ whenText(t.callbackWhen) }} (working hours {{ hours }}). }
+                  </p>
+                }
               </div>
               <span class="sp-status" [attr.data-s]="t.status">{{ statusText(t.status) }}</span>
             </div>
@@ -110,7 +221,7 @@
                     <div class="sp-pics">
                       @for (f of filesOf(m.messageId); track f.fileId) {
                         @if (pictures()[f.fileId]; as url) {
-                          <a [href]="url" target="_blank" rel="noopener"><img [src]="url" [alt]="f.fileName" /></a>
+                          <button type="button" class="sp-pic" (click)="viewPictures(m.messageId, f.fileId)" [attr.aria-label]="'View ' + f.fileName"><img [src]="url" [alt]="f.fileName" /></button>
                         } @else { <span class="sp-chip">{{ f.fileName }}</span> }
                       }
                     </div>
@@ -132,9 +243,7 @@
                   <textarea name="reply" [(ngModel)]="reply" maxlength="4000" rows="3"></textarea>
                 </label>
                 <div class="sp-files">
-                  @for (f of replyFiles(); track $index) {
-                    <span class="sp-chip">{{ f.name }} <button type="button" (click)="unpick($index, 'reply')" aria-label="Remove {{ f.name }}">×</button></span>
-                  }
+                  <app-picked-pictures [files]="replyFiles()" (remove)="unpick($event, 'reply')" />
                   @if (replyFiles().length < 3) {
                     <label class="sp-btn sp-attach"><span class="material-icons" aria-hidden="true">attach_file</span> Screenshot
                       <input type="file" accept="image/png,image/jpeg" multiple (change)="pick($event, 'reply')" hidden />
@@ -155,6 +264,8 @@
     }
   </main>
 </div>
+
+@if (viewing(); as v) { <app-picture-viewer [items]="v.items" [start]="v.start" (closed)="viewing.set(null)" /> }
 
 <ng-template #accessBody let-a let-ticketId="ticketId">
   <div class="sp-access-body">

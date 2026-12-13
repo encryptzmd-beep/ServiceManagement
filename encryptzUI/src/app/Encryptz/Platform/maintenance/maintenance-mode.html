@@ -1,0 +1,67 @@
+<section class="mt">
+  <header class="mt-head">
+    <div>
+      <h1>Maintenance mode</h1>
+      <p>Pause saving while the system is being worked on. Users can still look at their data; the platform console always works.</p>
+    </div>
+  </header>
+
+  @if (loading() && !info()) {
+    <p class="mt-muted">Loading…</p>
+  } @else if (error()) {
+    <p class="mt-error" role="alert">{{ error() }} <button class="mt-link" type="button" (click)="load()">Try again</button></p>
+  } @else if (info(); as i) {
+    @if (state(); as s) {
+      <div class="mt-state" [attr.data-tone]="s.tone" role="status">
+        <span class="mt-dot" aria-hidden="true"></span>
+        <div class="mt-state-text"><strong>{{ s.title }}</strong><span>{{ s.text }}</span></div>
+        @if (s.tone === 'ro') {
+          <button class="mt-danger" type="button" (click)="turnOff()" [disabled]="saving()">Turn off now</button>
+        }
+      </div>
+    }
+
+    <article class="mt-card">
+      <header><h2>Who is paused</h2><p>Takes effect within 30 seconds. Saving asks for the e-mailed code.</p></header>
+      <form class="mt-body" (ngSubmit)="save()" novalidate>
+        <div class="mt-opts" role="radiogroup" aria-label="Who is paused">
+          @for (c of choices; track c.value) {
+            <label class="mt-opt" [class.on]="choice() === c.value">
+              <input type="radio" name="choice" [value]="c.value" [ngModel]="choice()" (ngModelChange)="choice.set($event)" />
+              <span><strong>{{ c.title }}</strong><small>{{ c.text }}</small></span>
+            </label>
+          }
+        </div>
+
+        @if (choice() === 'Chosen') {
+          <div class="mt-field">
+            <label for="mt-find">Chosen tenants</label>
+            @if (i.companies.length) {
+              <ul class="mt-chips">
+                @for (c of i.companies; track c.companyId) {
+                  <li>{{ c.companyName }} ({{ c.companyCode }})
+                    <button type="button" (click)="setCompany(c.companyId, false)" [disabled]="saving()" [attr.aria-label]="'Remove ' + c.companyName">
+                      <span class="material-icons" aria-hidden="true">close</span></button></li>
+                }
+              </ul>
+            } @else {
+              <span class="hint">No tenant chosen yet.</span>
+            }
+            <app-tenant-picker inputId="mt-find" placeholder="Type a tenant name, code or city to add it" [resetAfterPick]="true" [disabled]="saving()"
+                               (picked)="$event && setCompany($event.companyId, true)" />
+            <span class="hint">Adding or removing a tenant is saved at once.</span>
+          </div>
+        }
+
+        <div class="mt-field">
+          <label for="mt-msg">Message to users <span class="mt-opt-l">(optional)</span></label>
+          <input id="mt-msg" name="message" maxlength="400" [ngModel]="message()" (ngModelChange)="message.set($event)" placeholder="Back by 11 PM." />
+          <span class="hint">Shown after "Encryptz is under maintenance: saving is paused for now." To warn users before, send a <a routerLink="/platform/broadcasts">broadcast</a>.</span>
+        </div>
+
+        @if (formError()) { <p class="mt-error" role="alert">{{ formError() }}</p> }
+        <div class="mt-actions"><button class="mt-primary" type="submit" [disabled]="saving() || !changed()">{{ saving() ? 'Saving…' : 'Save' }}</button></div>
+      </form>
+    </article>
+  }
+</section>

@@ -1,56 +1,73 @@
-<section class="nt">
+<section class="nt su-page">
   <header class="nt-head">
     <div>
       <h1>Support tickets</h1>
-      <p>Requests the companies send from Help. A reply goes to the customer's bell; a note stays inside the team.</p>
+      <p>Requests the companies send from Help, and the ones the team writes down for them. A reply goes to the customer's bell; a note stays inside the team.</p>
     </div>
+    <button type="button" class="su-new" (click)="creating.set(true)"><span class="material-icons" aria-hidden="true">add</span> New ticket</button>
   </header>
+  @if (creating()) { <app-support-new-ticket (closed)="created($event)" /> }
 
-  <div class="nt-tabs" role="tablist">
-    @for (t of tabs; track t.key) {
-      <button type="button" role="tab" [attr.aria-selected]="status() === t.key" [class.on]="status() === t.key" (click)="show(t.key)">
-        {{ t.text }} @if (count(t.key)) { <span class="nt-count">{{ count(t.key) }}</span> }</button>
+  <div class="su-figs">
+    @for (t of tiles(); track t.key) {
+      <button type="button" class="su-fig" [attr.data-tone]="t.tone" [class.on]="tileOn(t.key)" (click)="pickTile(t.key)">
+        <b>{{ t.value }}</b><span><strong>{{ t.label }}</strong><small>{{ t.hint }}</small></span>
+      </button>
     }
   </div>
 
-  <div class="nt-bar">
-    <fieldset class="nt-choice">
-      <legend class="nt-sr">Assigned to</legend>
-      <label><input type="radio" name="assigned" value="All" [ngModel]="assigned()" (ngModelChange)="setAssigned($event)" /> Everyone's</label>
-      <label><input type="radio" name="assigned" value="Me" [ngModel]="assigned()" (ngModelChange)="setAssigned($event)" /> Mine ({{ queue()?.counts?.mine ?? 0 }})</label>
-      <label><input type="radio" name="assigned" value="None" [ngModel]="assigned()" (ngModelChange)="setAssigned($event)" /> Nobody's ({{ queue()?.counts?.unassigned ?? 0 }})</label>
-    </fieldset>
-    <div class="nt-find">
-      <input type="search" name="search" maxlength="100" aria-label="Search tickets" placeholder="Subject, company or SUP- number"
-             [ngModel]="search()" (ngModelChange)="search.set($event)" (keydown.enter)="load()" />
-      <button class="nt-btn" type="button" (click)="load()" [disabled]="loading()">Search</button>
+  <div class="su-card">
+    <div class="su-bar">
+      <div class="su-tabs" role="tablist">
+        @for (t of tabs; track t.key) {
+          <button type="button" role="tab" [attr.aria-selected]="status() === t.key" [class.on]="status() === t.key" (click)="show(t.key)">
+            {{ t.text }}@if (count(t.key)) { <span class="su-n">{{ count(t.key) }}</span> }</button>
+        }
+      </div>
+      <div class="su-seg" role="radiogroup" aria-label="Assigned to">
+        @for (a of assignees; track a.key) {
+          <button type="button" role="radio" [attr.aria-checked]="assigned() === a.key" [class.on]="assigned() === a.key" (click)="setAssigned(a.key)">
+            {{ a.text }}@if (a.key === 'Me') { ({{ queue()?.counts?.mine ?? 0 }}) }@if (a.key === 'None') { ({{ queue()?.counts?.unassigned ?? 0 }}) }</button>
+        }
+      </div>
+      <label class="su-find">
+        <span class="material-icons" aria-hidden="true">search</span>
+        <input type="search" name="search" maxlength="100" aria-label="Search tickets" placeholder="Subject, company or SUP- number"
+               [ngModel]="search()" (ngModelChange)="search.set($event)" (keydown.enter)="load()" />
+      </label>
     </div>
-  </div>
 
-  @if (error()) {
-    <p class="nt-error" role="alert">{{ error() }} <button class="nt-link" type="button" (click)="load()">Try again</button></p>
-  } @else if (loading() && !queue()) {
-    <p class="nt-muted">Loading…</p>
-  } @else if (!queue()?.rows?.length) {
-    <p class="nt-ok" role="status">No ticket here.</p>
-  } @else {
-    <ul class="nt-list">
-      @for (r of queue()!.rows; track r.ticketId) {
-        <li [class.nt-unread]="r.platformUnread">
-          <a class="nt-row nt-plain" [routerLink]="['/platform/support', r.ticketId]">
-            <span class="nt-who">
-              <strong>{{ r.subject }}</strong>
-              <span>{{ r.ticketNo }} · {{ r.companyName }} ({{ r.companyCode }}) · {{ r.raisedByName }}@if (r.moduleName) { · {{ r.moduleName }} } · updated {{ since(r.updatedAt) }}</span>
+    @if (error()) {
+      <p class="nt-error su-msg-line" role="alert">{{ error() }} <button class="nt-link" type="button" (click)="load()">Try again</button></p>
+    } @else if (loading() && !queue()) {
+      <p class="su-empty">Loading…</p>
+    } @else if (!queue()?.rows?.length) {
+      <p class="su-empty" role="status"><span class="material-icons" aria-hidden="true">inbox</span>No ticket here.</p>
+    } @else {
+      <div class="su-table" role="table" aria-label="Support tickets">
+        <div class="su-tr su-th" role="row">
+          <span role="columnheader">Ticket</span><span role="columnheader">Company</span><span role="columnheader">Priority</span>
+          <span role="columnheader">Status</span><span role="columnheader">Assigned to</span><span role="columnheader">Updated</span>
+        </div>
+        @for (r of queue()!.rows; track r.ticketId) {
+          <a class="su-tr" role="row" [attr.data-p]="r.priority" [class.su-unread]="r.platformUnread" [routerLink]="['/platform/support', r.ticketId]">
+            <span class="su-subj" role="cell">
+              <strong>@if (r.platformUnread) { <i class="su-dot" aria-label="New"></i> }{{ r.subject }}</strong>
+              @if (r.kind === 'Callback') { <span class="su-cb" [class.su-cb-done]="!!r.calledAt"><span class="material-icons" aria-hidden="true">call</span>{{ r.calledAt ? 'Called' : 'Call back · ' + whenShort(r.callbackWhen) }}</span> }
+              <small>{{ r.ticketNo }}@if (r.moduleName) { · {{ r.moduleName }} }@if (r.raisedByName) { · {{ r.raisedByName }} }@if (r.channel) { · by {{ channelText(r.channel) }} }</small>
             </span>
-            <span class="nt-badges">
-              @if (r.platformUnread) { <span class="nt-badge su-new">New</span> }
-              @if (r.priority !== 'Normal') { <span class="nt-badge su-prio" [attr.data-p]="r.priority">{{ r.priority }}</span> }
-              <span class="nt-badge su-status" [attr.data-s]="r.status">{{ label(r.status) }}</span>
-              <span class="nt-badge">{{ r.assignedToName || 'Unassigned' }}</span>
+            <span class="su-co" role="cell"><strong>{{ r.companyName }}</strong>@if (r.companyCode) { <small>{{ r.companyCode }}</small> }</span>
+            <span class="su-prio-cell" role="cell"><span class="su-pill" [attr.data-p]="r.priority">{{ r.priority }}</span></span>
+            <span class="su-status-cell" role="cell"><span class="su-pill" [attr.data-s]="r.status">{{ label(r.status) }}</span></span>
+            <span class="su-who" role="cell">
+              @if (r.assignedToName) { <i class="su-av" aria-hidden="true">{{ initials(r.assignedToName) }}</i>{{ r.assignedToName }} }
+              @else { <span class="su-none">Unassigned</span> }
             </span>
+            <span class="su-when" role="cell">{{ since(r.updatedAt) }}</span>
           </a>
-        </li>
-      }
-    </ul>
-  }
+        }
+      </div>
+      <p class="su-foot">{{ queue()!.rows.length }} {{ queue()!.rows.length === 1 ? 'ticket' : 'tickets' }}. A dot marks news the team has not read; the coloured edge marks Urgent (red) and High (amber).</p>
+    }
+  </div>
 </section>

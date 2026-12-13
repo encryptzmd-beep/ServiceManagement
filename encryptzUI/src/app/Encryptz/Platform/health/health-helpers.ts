@@ -27,3 +27,34 @@ export function sortAlerts(list: PlatformAlert[]): PlatformAlert[] {
 export function alertLink(link: string): string | null {
   return /^\/platform(\/|\?|$)/.test(link) && !link.includes('//') ? link : null;
 }
+
+// ── Redesign 2026-12-13: figures, search, icons and the bell list ──
+
+/** Open alerts by severity, for the figures at the top. */
+export function openFigures(list: PlatformAlert[]): { critical: number; warnings: number } {
+  const open = list.filter(a => !a.resolvedAt);
+  return { critical: open.filter(a => a.severity === 'Critical').length, warnings: open.filter(a => a.severity !== 'Critical').length };
+}
+
+/** The alerts whose title, text, tenant or kind has every word of the search. */
+export function searchAlerts(list: PlatformAlert[], search: string): PlatformAlert[] {
+  const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return list;
+  return list.filter(a => {
+    const text = [a.title, a.body, a.companyName, alertKind(a.kind)].filter(Boolean).join(' ').toLowerCase();
+    return words.every(w => text.includes(w));
+  });
+}
+
+const KIND_ICON: Record<string, string> = {
+  ErrorSpike: 'bolt', ProvisionFailed: 'storage', ScriptRunFailed: 'terminal',
+  DeleteFailed: 'delete_forever', BackupFailed: 'backup', ServerDown: 'dns',
+};
+
+/** The icon of an alert kind (Material Icons). */
+export function alertIcon(kind: string): string { return KIND_ICON[kind] ?? 'warning'; }
+
+/** The bell list: the open alerts, critical first, then the latest; at most `take`. */
+export function bellAlerts(list: PlatformAlert[], take = 6): PlatformAlert[] {
+  return sortAlerts(list.filter(a => !a.resolvedAt)).slice(0, take);
+}

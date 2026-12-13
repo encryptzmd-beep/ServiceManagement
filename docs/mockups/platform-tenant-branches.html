@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Mock: Branches inside the tenant page</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: #eef1f5; color: #1a2332; font-size: 14px; }
+  .doc { max-width: 1300px; margin: 0 auto; padding: 24px; }
+  h1.mt { font-size: 20px; margin: 0 0 4px; color: #1b4a7a; }
+  .lead { color: #5a6a7e; margin: 0 0 24px; }
+  h2.st { font-size: 16px; margin: 32px 0 6px; color: #0f2d4a; }
+  .note { color: #5a6a7e; margin: 0 0 12px; max-width: 900px; }
+  .frame { background: #f5f7fa; border: 1px solid #d5dce6; border-radius: 10px; overflow: hidden; display: flex; }
+  .side { width: 200px; background: #0f2d4a; color: #b8cfe6; padding: 14px 10px; font-size: 13px; flex: none; }
+  .side b { display: block; font-size: 10.5px; letter-spacing: .06em; color: #7f9bb8; margin: 10px 6px 6px; }
+  .side div { padding: 7px 8px; border-radius: 6px; }
+  .side .on { background: #1a3d60; color: #fff; }
+  .side .gone { text-decoration: line-through; color: #d42b2b; }
+  .main { flex: 1; padding: 18px 22px; min-width: 0; }
+  .back { color: #1b4a7a; font-weight: 600; font-size: 13px; margin-bottom: 10px; }
+  .hero { background: #fff; border: 1px solid #e2e8f0; border-top: 3px solid #1b4a7a; border-radius: 12px; padding: 14px 18px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .av { width: 46px; height: 46px; border-radius: 12px; background: #1b4a7a; color: #fff; display: grid; place-items: center; font-weight: 700; }
+  .hero h3 { margin: 0; font-size: 19px; }
+  .meta { color: #5a6a7e; font-size: 12.5px; margin-top: 4px; }
+  .pills { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+  .pill { font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid #e2e8f0; background: #f5f7fa; color: #5a6a7e; }
+  .pill.ok { background: #e7f6ee; color: #067647; border-color: #b7e4c7; }
+  .pill.off { background: #f5f7fa; color: #8a9ab0; }
+  .tabs { display: flex; gap: 2px; border-bottom: 1px solid #e2e8f0; margin: 16px 0; overflow-x: auto; }
+  .tab { padding: 9px 13px; font-weight: 600; font-size: 13px; color: #5a6a7e; white-space: nowrap; border-bottom: 2px solid transparent; }
+  .tab.on { color: #1b4a7a; border-bottom-color: #1b4a7a; }
+  .tab.new { color: #1b4a7a; }
+  .tab.new::after { content: " NEW"; font-size: 9px; color: #d42b2b; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
+  .card header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid #e2e8f0; flex-wrap: wrap; }
+  .card h4 { margin: 0; font-size: 15px; }
+  .muted { color: #5a6a7e; font-size: 12.5px; }
+  .btn { border: 1px solid #dce3ec; background: #fff; border-radius: 8px; padding: 6px 12px; font-size: 13px; font-weight: 600; color: #1a2332; }
+  .btn.pri { background: #1b4a7a; border-color: #1b4a7a; color: #fff; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .03em; color: #5a6a7e; padding: 6px 8px; border-bottom: 1px solid #e2e8f0; }
+  td { padding: 9px 8px; border-bottom: 1px solid #e2e8f0; }
+  .lic { display: flex; gap: 22px; flex-wrap: wrap; font-size: 13px; }
+  .lic strong { font-size: 18px; display: block; }
+  .info { background: #e8eef5; color: #1b4a7a; border: 1px solid #cddcec; border-radius: 8px; padding: 8px 12px; font-size: 12.5px; margin-top: 10px; }
+  .warn { background: #fef3e2; color: #93370d; border: 1px solid #f9dbaf; border-radius: 8px; padding: 8px 12px; font-size: 12.5px; margin-top: 10px; }
+  .dialog { width: 460px; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 10px 30px rgba(15,45,74,.18); padding: 16px 18px; margin: 10px 0; }
+  .dialog h4 { margin: 0 0 12px; font-size: 16px; }
+  .f { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; font-size: 13px; font-weight: 600; color: #33415c; }
+  .f span.in { border: 1px solid #dce3ec; border-radius: 8px; height: 38px; padding: 0 12px; display: flex; align-items: center; font-weight: 400; color: #1a2332; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+  .phone { width: 390px; background: #f5f7fa; border: 1px solid #d5dce6; border-radius: 18px; padding: 12px; }
+  .bcard { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+  .bcard div { min-width: 0; }
+  .chip { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 6px; background: #f5f7fa; border: 1px solid #e2e8f0; color: #5a6a7e; margin: 1px 0; }
+  .chip.on { background: #e8eef5; border-color: #cddcec; color: #1b4a7a; font-weight: 600; }
+  .tick { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 6px; font-size: 13px; }
+  .tick.off { color: #8a9ab0; }
+  .two { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1 class="mt">Mock: Branches moved into the tenant page</h1>
+  <p class="lead"><strong>Revised: applications per branch.</strong> The separate Branches page in the sidebar goes. Each tenant's branches are a new tab, "Branches", on its tenant page, next to Users and contacts. No company picker is needed any more: the page already is that company.</p>
+
+  <h2 class="st">1. Sidebar: Branches item removed</h2>
+  <p class="note">Old links (<code>/platform/admin?section=locations</code>) open Tenants. Branch access and Module access stay where they are (see question 1).</p>
+
+  <h2 class="st">2. Tenant page › Branches tab (desktop)</h2>
+  <p class="note">Branch licenses at the top (1 included plus extra bought; Change opens the same Licenses box as in Subscriptions). The list: name, code, city, address, status, Edit. "+ New branch" opens the branch box. Edit and New need tenants.edit; without it the list is read only. A deleted or being-deleted tenant shows the list only.</p>
+  <div class="frame">
+    <div class="side">
+      <b>PLATFORM CONSOLE</b><div>Overview</div>
+      <b>TENANTS</b><div class="on">Tenants</div><div class="gone">Branches</div><div>Branch access</div><div>Module access</div><div>Subscriptions</div><div>Tenant health</div><div>Support tickets</div>
+    </div>
+    <div class="main">
+      <div class="back">← Tenants</div>
+      <div class="hero">
+        <div class="av">AE</div>
+        <div><h3>Arjun Electricals</h3><div class="meta"># DEMOOV2 · Thrissur · since 2026-08-24 · partner Direct</div></div>
+        <div class="pills"><span class="pill ok">● Active</span><span class="pill">Unassigned</span></div>
+      </div>
+      <div class="tabs">
+        <span class="tab">Overview</span><span class="tab">Subscriptions</span><span class="tab">Users and contacts</span><span class="tab on new">Branches</span><span class="tab">Support tickets</span><span class="tab">Database and server</span><span class="tab">Payments</span><span class="tab">History</span>
+      </div>
+      <div class="card">
+        <header><h4>Branch licenses</h4><span class="btn">Change</span></header>
+        <div class="lic">
+          <div><strong>2 of 2</strong><span class="muted">active branches of allowed</span></div>
+          <div><strong>1</strong><span class="muted">included</span></div>
+          <div><strong>1</strong><span class="muted">extra bought, until 31 Mar 2027</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <header><h4>Branches (3)</h4><span class="btn pri">+ New branch</span></header>
+        <table>
+          <thead><tr><th>Branch</th><th>Code</th><th>City</th><th>Address</th><th>Applications</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            <tr><td><strong>Head Office</strong></td><td>HO</td><td>Thrissur</td><td>Round South, Thrissur 680001</td><td><span class="chip">All (CRM, Sales, Operations)</span></td><td><span class="pill ok">Active</span></td><td><span class="btn">Edit</span></td></tr>
+            <tr><td><strong>Kunnamkulam</strong></td><td>KKM</td><td>Kunnamkulam</td><td>Guruvayur Road</td><td><span class="chip on">Operations</span></td><td><span class="pill ok">Active</span></td><td><span class="btn">Edit</span></td></tr>
+            <tr><td><strong>Irinjalakuda</strong></td><td>IJK</td><td>Irinjalakuda</td><td>—</td><td><span class="chip on">CRM</span> <span class="chip on">Sales</span></td><td><span class="pill off">Inactive</span></td><td><span class="btn">Edit</span></td></tr>
+          </tbody>
+        </table>
+        <div class="info">A new branch is given to nobody but company administrators until it is ticked under Branch access. A branch uses all the company's applications unless "Only these" is chosen; then, in the company, the branch is offered only under those applications (the other applications do not list it, and opening it there is refused).</div>
+        <div class="warn">(only when it applies) No active branch: users cannot enter the company until one is added.</div>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="st">3. New branch / Edit branch box, and 4. the tab on a 390px phone</h2>
+  <p class="note">The same fields as today. On a phone the table becomes one card per branch; the tabs scroll sideways.</p>
+  <div class="two">
+    <div class="dialog">
+      <h4>New branch · Arjun Electricals</h4>
+      <label class="f">Branch name<span class="in">Chalakudy</span></label>
+      <div class="row2">
+        <label class="f">Code (optional)<span class="in">CKY</span></label>
+        <label class="f">City<span class="in">Chalakudy</span></label>
+      </div>
+      <label class="f">Address<span class="in">Main Road, Chalakudy 680307</span></label>
+      <label class="f" style="flex-direction:row;align-items:center;gap:8px;font-weight:400">☑ Active</label>
+      <div class="f">Applications used in this branch</div>
+      <label class="f" style="flex-direction:row;align-items:center;gap:8px;font-weight:400">◉ All the company's applications (also the ones it gets later)</label>
+      <label class="f" style="flex-direction:row;align-items:center;gap:8px;font-weight:400">○ Only these:</label>
+      <div style="padding-left:22px"><div class="tick">☑ CRM <span class="muted">· Basic</span></div><div class="tick">☐ Sales <span class="muted">· Standard</span></div><div class="tick">☑ Operations <span class="muted">· Free</span></div><div class="tick off">☐ Job Portal <span class="muted">· company does not have it</span></div></div>
+      <label class="f">Reason (for the log)<span class="in">Kunnamkulam does service only</span></label>
+      <div class="actions"><span class="btn">Cancel</span><span class="btn pri">Save</span></div>
+    </div>
+    <div class="phone">
+      <div class="back">← Tenants</div>
+      <div class="hero" style="padding:10px 12px"><div class="av" style="width:38px;height:38px">AE</div><div><h3 style="font-size:16px">Arjun Electricals</h3><div class="meta"># DEMOOV2 · Thrissur</div></div></div>
+      <div class="tabs"><span class="tab">Users and contacts</span><span class="tab on">Branches</span><span class="tab">Support…</span></div>
+      <div class="card" style="padding:10px 12px">
+        <header><h4>Branches (3)</h4><span class="btn pri">+ New</span></header>
+        <div class="bcard"><div><strong>Head Office</strong> <span class="muted">HO</span><div class="muted">Thrissur · Round South, Thrissur 680001</div><span class="chip">All applications</span></div><div><span class="pill ok">Active</span><br /><br /><span class="btn">Edit</span></div></div>
+        <div class="bcard"><div><strong>Kunnamkulam</strong> <span class="muted">KKM</span><div class="muted">Kunnamkulam · Guruvayur Road</div><span class="chip on">Operations</span></div><div><span class="pill ok">Active</span><br /><br /><span class="btn">Edit</span></div></div>
+        <div class="bcard"><div><strong>Irinjalakuda</strong> <span class="muted">IJK</span><div class="muted">Irinjalakuda</div></div><div><span class="pill off">Inactive</span><br /><br /><span class="btn">Edit</span></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

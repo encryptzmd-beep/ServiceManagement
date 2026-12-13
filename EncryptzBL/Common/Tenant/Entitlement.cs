@@ -21,6 +21,10 @@ namespace EncryptzBL.Common.Tenant
         /// <summary>Null: no limit.</summary>
         public int? LicensedUsers { get; init; }
         public int UsedUsers { get; init; }
+        /// <summary>Null: no limit (MainDB 66).</summary>
+        public int? LicensedBranches { get; init; }
+        /// <summary>The highest plan tier among the open subscriptions; empty when none (MainDB 66).</summary>
+        public string TierName { get; init; } = "";
         public bool ShowAds { get; init; }
         public int PurchasedUsers { get; init; }
         public DateTime? LicensesValidUntil { get; init; }
@@ -52,6 +56,8 @@ namespace EncryptzBL.Common.Tenant
             BillingState = BillingState,
             Enforced = Enforced,
             LicensedUsers = LicensedUsers,
+            LicensedBranches = LicensedBranches,
+            TierName = TierName.Length > 0 ? TierName : null,
             UsedUsers = UsedUsers,
             ShowAds = Limited && ShowAds,
             AdModules = Limited && AdsFrameUrl.Length > 0
@@ -93,7 +99,8 @@ namespace EncryptzBL.Common.Tenant
                         _ => null
                     },
                     IncludedUsers = Convert.ToInt32(r["IncludedUsers"]),
-                    ShowAds = r.Table.Columns.Contains("ShowAds") && r["ShowAds"] != DBNull.Value && Convert.ToBoolean(r["ShowAds"])
+                    ShowAds = r.Table.Columns.Contains("ShowAds") && r["ShowAds"] != DBNull.Value && Convert.ToBoolean(r["ShowAds"]),
+                    LocationId = r.Table.Columns.Contains("LocationId") && r["LocationId"] != DBNull.Value ? Convert.ToInt32(r["LocationId"]) : null
                 };
             }).ToList();
 
@@ -113,6 +120,8 @@ namespace EncryptzBL.Common.Tenant
                 Enforced = Convert.ToBoolean(c["Enforced"]),
                 LicensedUsers = NInt(c["LicensedUsers"]),
                 UsedUsers = Convert.ToInt32(c["UsedUsers"]),
+                LicensedBranches = c.Table.Columns.Contains("LicensedBranches") ? NInt(c["LicensedBranches"]) : null,
+                TierName = c.Table.Columns.Contains("TierName") ? c["TierName"]?.ToString() ?? "" : "",
                 ShowAds = Convert.ToBoolean(c["ShowAds"]),
                 PurchasedUsers = NInt(c["PurchasedUsers"]) ?? 0,
                 LicensesValidUntil = NDate(c["LicensesValidUntil"]),

@@ -48,6 +48,8 @@ namespace EncryptzAPI.Controllers
                 // members see what the screens need, not the company's plans and user counts
                 dto.Plans = new();
                 dto.LicensedUsers = null;
+                dto.LicensedBranches = null;
+                dto.TierName = null;
                 dto.UsedUsers = 0;
                 dto.PurchasedUsers = 0;
                 dto.LicensesValidUntil = null;

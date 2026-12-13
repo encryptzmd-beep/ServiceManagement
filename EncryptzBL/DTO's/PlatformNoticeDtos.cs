@@ -50,6 +50,11 @@ namespace EncryptzBL.DTO_s
         public bool Verified { get; set; }
         public DateTime? RemovedAt { get; set; }
         public string? RemoveNote { get; set; }
+        // the copy on Google Drive (MainDB 82)
+        public string? DriveFileId { get; set; }
+        public DateTime? DriveCopiedAt { get; set; }
+        public string? DriveError { get; set; }
+        public DateTime? DriveRemovedAt { get; set; }
     }
 
     public class TenantDeleteRequest

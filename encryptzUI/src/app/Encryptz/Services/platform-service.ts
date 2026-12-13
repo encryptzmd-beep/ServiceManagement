@@ -37,6 +37,12 @@ export interface PlatformCompany {
   databaseName?: string;
   /** Active, Suspended, Deleting, Deleted, DeleteFailed (MainDB 57; missing before it). */
   status?: string;
+  /** The partner who brought the tenant (platform administrators; MainDB 70). */
+  partnerName?: string;
+  /** Unassigned (no plans) or Managed (on plans), MainDB 70. */
+  billingState?: string;
+  /** 'Name~Tier~State|…': its applications with the tier and state of the plan (MainDB 70). */
+  applications?: string;
 }
 
 export interface PlatformProject {
@@ -206,6 +212,12 @@ export interface PlatformMenu {
   isActive: boolean;
   module: string;
   roleCount?: number;
+  /** The application the menu belongs to; none = never limited by a plan. */
+  appModuleId?: number | null;
+  /** 1 Basic to 4 Enterprise: the lowest plan tier that opens the menu. The loaded value is sent back on save. */
+  tierId?: number | null;
+  /** The tier that applies: the highest of the menu's own and its parents'. */
+  effectiveTier?: number | null;
 }
 
 /** A certificate with a file that waits for a platform administrator. */

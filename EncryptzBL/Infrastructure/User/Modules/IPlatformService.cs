@@ -17,6 +17,10 @@ namespace EncryptzBL.Infrastructure.User.Modules
 
         Task<ApiResponse<List<PlatformLocationDto>>> GetLocations(int projectId, PlatformActor actor);
         Task<ApiResponse<int>> SaveLocation(int projectId, PlatformLocationDto dto, PlatformActor actor);
+        /// <summary>The company's applications and which branches use which (MainDB 72).</summary>
+        Task<ApiResponse<BranchApplicationsDto>> GetBranchApplications(int companyId, PlatformActor actor);
+        /// <summary>Sets the applications one branch uses (empty = all); every application keeps an active branch.</summary>
+        Task<ApiResponse<bool>> SetBranchApplications(int companyId, SetBranchApplicationsRequest req, PlatformActor actor);
 
         Task<ApiResponse<List<ProjectAccessDto>>> GetProjectAccess(int projectId, PlatformActor actor);
         Task<ApiResponse<bool>> SetProjectAccess(int projectId, SetProjectAccessRequest req, PlatformActor actor);

@@ -18,12 +18,15 @@ namespace EncryptzBL.Infrastructure.Platform
     public interface IPlatformTenantService
     {
         Task<ApiResponse<List<PlatformTenantRow>>> List(PlatformTenantQuery query);
+        Task<ApiResponse<PlatformTenantCounts>> Counts(PlatformTenantQuery query);
         Task<ApiResponse<TenantOptions>> Options();
         Task<ApiResponse<PlatformTenantDetail>> Get(int companyId);
+        Task<ApiResponse<PlatformTenantProfile>> Profile(int companyId, bool canSeeDatabase);
         Task<ApiResponse<int>> SetSubscription(SetSubscriptionRequest req, PlatformCaller caller);
         Task<ApiResponse<int>> CancelSubscription(int companyId, CancelSubscriptionRequest req, PlatformCaller caller);
         Task<ApiResponse<int>> SetLicenses(SetLicensesRequest req, PlatformCaller caller);
         Task<ApiResponse<int>> SetBillingState(SetBillingStateRequest req, PlatformCaller caller);
+        Task<ApiResponse<int>> PutOnPlans(PutOnPlansRequest req, PlatformCaller caller);
         Task<ApiResponse<int>> SetPartner(SetTenantPartnerRequest req, PlatformCaller caller);
         Task<ApiResponse<CreateTenantResult>> Create(CreateTenantRequest req, PlatformCaller caller);
         Task<ApiResponse<string>> RenewOwnerInvite(int companyId, PlatformCaller caller);
@@ -41,11 +44,13 @@ namespace EncryptzBL.Infrastructure.Platform
         private readonly IProvisioningQueue _queue;
         private readonly IEmailService _email;
         private readonly PlatformSettingsReader _settings;
+        private readonly IBranchFactsService _branchFacts;
         private readonly ILogger<PlatformTenantService> _logger;
 
         public PlatformTenantService(MainDbHelper db, IEntitlementService entitlements, IProvisioningQueue queue, IEmailService email,
-            PlatformSettingsReader settings, ILogger<PlatformTenantService> logger) : base(db)
+            PlatformSettingsReader settings, ILogger<PlatformTenantService> logger, IBranchFactsService branchFacts) : base(db)
         {
+            _branchFacts = branchFacts;
             _entitlements = entitlements;
             _queue = queue;
             _email = email;
@@ -66,6 +71,19 @@ namespace EncryptzBL.Infrastructure.Platform
                 SqlParameterHelper.Input("@Take", Math.Clamp(query.Take, 1, 200))
             });
             return ApiResponse<List<PlatformTenantRow>>.Ok(rows);
+        }
+
+        /// <summary>How many tenants each billing tab holds, for the same search and partner (MainDB 79).</summary>
+        public async Task<ApiResponse<PlatformTenantCounts>> Counts(PlatformTenantQuery query)
+        {
+            query ??= new PlatformTenantQuery();
+            var search = string.IsNullOrWhiteSpace(query.Search) ? null : query.Search.Trim()[..Math.Min(100, query.Search.Trim().Length)];
+            var rows = await GetListAsync<PlatformTenantCounts>("sp_PlatformTenants_Counts", new[]
+            {
+                SqlParameterHelper.Input("@Search", search),
+                SqlParameterHelper.Input("@PartnerId", query.PartnerId is > 0 ? query.PartnerId : null)
+            });
+            return ApiResponse<PlatformTenantCounts>.Ok(rows.FirstOrDefault() ?? new PlatformTenantCounts());
         }
 
         public async Task<ApiResponse<TenantOptions>> Options()
@@ -106,14 +124,36 @@ namespace EncryptzBL.Infrastructure.Platform
             });
         }
 
+        public async Task<ApiResponse<PlatformTenantProfile>> Profile(int companyId, bool canSeeDatabase)
+        {
+            var ds = await GetDataSetAsync("sp_PlatformTenant_Profile", new[] { SqlParameterHelper.Input("@CompanyId", companyId) });
+            DataTable T(int i) => ds.Tables.Count > i ? ds.Tables[i] : new DataTable();
+            var company = T(0).ToList<TenantProfileCompany>().FirstOrDefault();
+            if (company == null) return ApiResponse<PlatformTenantProfile>.Fail("Tenant not found.");
+            var profile = new PlatformTenantProfile { Company = company, Members = T(1).ToList<TenantProfileMember>() };
+            profile.HideDatabaseDetail(canSeeDatabase);
+            return ApiResponse<PlatformTenantProfile>.Ok(profile);
+        }
+
         public async Task<ApiResponse<int>> SetSubscription(SetSubscriptionRequest req, PlatformCaller caller)
         {
             if (SubscriptionRules.SubscriptionProblem(req, TimeHelper.IndianNow) is { } problem)
                 return ApiResponse<int>.Fail(problem);
+            // a branch plan (MainDB 75): the branch must be an active branch of the company; the head office is pinned first
+            int? location = null;
+            if (req.LocationId is > 0)
+            {
+                var facts = await _branchFacts.Refresh(req.CompanyId);
+                if (facts == null) return ApiResponse<int>.Fail("Could not read the company's branches. Try again shortly.");
+                var branch = facts.Branches.FirstOrDefault(b => b.LocationId == req.LocationId);
+                if (branch == null) return ApiResponse<int>.Fail("Branch not found.");
+                if (!branch.IsActive && string.IsNullOrEmpty(req.RowVer)) return ApiResponse<int>.Fail("This branch is inactive: make it active before giving it a plan.");
+                location = BranchSubscriptionRules.StoredLocation(req.LocationId, facts.HeadOfficeLocationId);
+            }
             if (await TenantClosedAsync(req.CompanyId)) return ApiResponse<int>.Fail(TenantClosedMessage);
-
             var dt = await GetDataTableAsync("sp_Subscription_Set", new[]
             {
+                SqlParameterHelper.Input("@LocationId", location),
                 SqlParameterHelper.Input("@CompanyId", req.CompanyId),
                 SqlParameterHelper.Input("@ModuleId", req.ModuleId),
                 SqlParameterHelper.Input("@PlanId", req.PlanId),
@@ -157,9 +197,37 @@ namespace EncryptzBL.Infrastructure.Platform
             {
                 SqlParameterHelper.Input("@CompanyId", req.CompanyId),
                 SqlParameterHelper.Input("@PurchasedUsers", req.PurchasedUsers),
-                SqlParameterHelper.Input("@ValidUntil", req.PurchasedUsers > 0 || req.ValidUntil != null ? req.ValidUntil?.Date : null),
+                SqlParameterHelper.Input("@PurchasedBranches", req.PurchasedBranches),
+                SqlParameterHelper.Input("@ValidUntil", req.PurchasedUsers > 0 || req.PurchasedBranches > 0 || req.ValidUntil != null ? req.ValidUntil?.Date : null),
                 SqlParameterHelper.Input("@Reason", req.Reason?.Trim()),
                 SqlParameterHelper.Input("@RowVer", string.IsNullOrEmpty(req.RowVer) ? null : req.RowVer),
+                SqlParameterHelper.Input("@SavedBy", caller.PlatformUserId),
+                SqlParameterHelper.Input("@Ip", caller.Ip)
+            });
+            return Changed(req.CompanyId, Result(dt, null));
+        }
+
+        /// <summary>A tenant without plans gets a plan for each application it uses in one save (MainDB 74).</summary>
+        public async Task<ApiResponse<int>> PutOnPlans(PutOnPlansRequest req, PlatformCaller caller)
+        {
+            if (SubscriptionRules.PutOnPlansProblem(req, TimeHelper.IndianNow) is { } problem)
+                return ApiResponse<int>.Fail(problem);
+            if (await TenantClosedAsync(req.CompanyId)) return ApiResponse<int>.Fail(TenantClosedMessage);
+
+            var plans = JsonSerializer.Serialize(req.Plans.Select(p => new
+            {
+                moduleId = p.ModuleId,
+                planId = p.PlanId,
+                mode = p.Mode,
+                billingCycle = p.Mode == SubscriptionRules.Paid ? p.BillingCycle : null,
+                endsOn = p.Mode == SubscriptionRules.Free ? null : p.EndsOn?.ToString("yyyy-MM-dd"),
+            }));
+            var dt = await GetDataTableAsync("sp_PlatformTenant_PutOnPlans", new[]
+            {
+                SqlParameterHelper.Input("@CompanyId", req.CompanyId),
+                SqlParameterHelper.Input("@Plans", plans),
+                SqlParameterHelper.Input("@SwitchOff", string.Join(",", req.SwitchOff ?? new())),
+                SqlParameterHelper.Input("@Reason", req.Reason.Trim()),
                 SqlParameterHelper.Input("@SavedBy", caller.PlatformUserId),
                 SqlParameterHelper.Input("@Ip", caller.Ip)
             });

@@ -41,6 +41,54 @@ namespace EncryptzAPI.Controllers
         public async Task<IActionResult> SaveFeature([FromBody] SaveFeatureRequest req)
             => Ok(await _catalogue.SaveFeature(req, HttpContext.Caller()));
 
+        /// <summary>A feature with the applications it is in (none = a platform feature), on the Features screen.</summary>
+        [PlatformStepUp]
+        [HttpPost("features/save-shared")]
+        public async Task<IActionResult> SaveSharedFeature([FromBody] SaveSharedFeatureRequest req)
+            => Ok(await _catalogue.SaveSharedFeature(req, HttpContext.Caller()));
+
+        /// <summary>The Features screen: applications, their features and the value of each in each tier.</summary>
+        [HttpGet("feature-tiers")]
+        public async Task<IActionResult> FeatureTiers() => Ok(await _catalogue.FeatureTiers());
+
+        [PlatformStepUp]
+        [HttpPost("feature-tiers/save")]
+        public async Task<IActionResult> SaveFeatureTiers([FromBody] SaveFeatureTiersRequest req)
+            => Ok(await _catalogue.SaveFeatureTiers(req, HttpContext.Caller()));
+
+        /// <summary>Deleted when no company ever used the plan, otherwise switched off (data: "deleted" | "deactivated").</summary>
+        [PlatformStepUp]
+        [HttpPost("plans/{planId}/remove")]
+        public async Task<IActionResult> RemovePlan(int planId)
+            => Ok(await _catalogue.RemovePlan(planId, HttpContext.Caller()));
+
+        /// <summary>How many companies a screen would be given to (data.companies).</summary>
+        [HttpGet("menus/{menuId}/grant-preview")]
+        public async Task<IActionResult> MenuGrantPreview(int menuId)
+            => Ok(await _catalogue.MenuGrantPreview(menuId));
+
+        [PlatformStepUp]
+        [HttpPost("menus/{menuId}/grant")]
+        public async Task<IActionResult> MenuGrant(int menuId)
+            => Ok(await _catalogue.MenuGrant(menuId, HttpContext.Caller()));
+
+        [HttpGet("features/{planId}/{featureKey}/grant-preview")]
+        public async Task<IActionResult> FeatureGrantPreview(int planId, string featureKey)
+            => Ok(await _catalogue.FeatureGrantPreview(planId, featureKey));
+
+        [PlatformStepUp]
+        [HttpPost("features/{planId}/{featureKey}/grant")]
+        public async Task<IActionResult> FeatureGrant(int planId, string featureKey)
+            => Ok(await _catalogue.FeatureGrant(planId, featureKey, HttpContext.Caller()));
+
+        [HttpGet("branch-license-prices")]
+        public async Task<IActionResult> BranchLicensePrices() => Ok(await _catalogue.BranchLicensePrices());
+
+        [PlatformStepUp]
+        [HttpPost("branch-license-prices/set")]
+        public async Task<IActionResult> SetBranchLicensePrice([FromBody] SetPriceRequest req)
+            => Ok(await _catalogue.SetBranchLicensePrice(req, HttpContext.Caller()));
+
         [HttpGet("license-prices")]
         public async Task<IActionResult> LicensePrices() => Ok(await _catalogue.LicensePrices());
 

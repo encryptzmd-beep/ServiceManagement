@@ -1,75 +1,161 @@
-<section class="bl">
-  <header class="bl-head">
+<section class="ur">
+  <header class="ur-head">
     <div>
       <h1>Upgrade requests</h1>
-      <p>Tenant administrators ask here for another plan or more users. Record the payment to fulfil a request.</p>
+      <p>Tenant administrators ask here for another plan or more users. Close a request as Done or Declined with a note the tenant sees.</p>
     </div>
+    <button class="ur-refresh" type="button" (click)="load()" [disabled]="loading()">
+      <span class="material-icons" aria-hidden="true">refresh</span><span class="ur-hide-sm">Refresh</span>
+    </button>
   </header>
 
-  <div class="bl-tools">
-    <div class="bl-field">
-      <label for="ur-status">Show</label>
-      <select id="ur-status" [ngModel]="status()" (ngModelChange)="onStatus($event)">
-        <option value="Open">Open</option>
-        <option value="Done">Done</option>
-        <option value="Declined">Declined</option>
-        <option value="">All</option>
-      </select>
+  <div class="ur-card">
+    <div class="ur-bar">
+      <div class="ur-tabs" role="tablist" aria-label="Status">
+        @for (t of tabs; track t.value) {
+          <button type="button" role="tab" class="ur-tab" [class.ur-tab-x]="t.value === 'Declined'" [class.on]="tab() === t.value" [attr.aria-selected]="tab() === t.value" (click)="setTab(t.value)">
+            {{ t.label }} <span class="ur-n">{{ counts()[t.value] }}</span>
+          </button>
+        }
+      </div>
+      <label class="ur-search">
+        <span class="material-icons" aria-hidden="true">search</span>
+        <input type="search" maxlength="100" placeholder="Search tenant, code or who asked" aria-label="Search requests"
+               [ngModel]="search()" (ngModelChange)="search.set($event)" />
+      </label>
     </div>
-  </div>
 
-  @if (error()) { <p class="bl-error" role="alert">{{ error() }} <button class="bl-link" type="button" (click)="load()">Try again</button></p> }
-
-  @if (loading()) {
-    <p class="bl-muted">Loading…</p>
-  } @else if (rows().length === 0) {
-    <p class="bl-muted">No request.</p>
-  } @else {
-    <ul class="bl-rows">
-      @for (r of rows(); track r.upgradeRequestId) {
-        <li>
-          <div class="bl-who">
-            <strong><a [routerLink]="['/platform/tenants', r.companyId]">{{ r.companyName }}</a> · {{ wanted(r) }}</strong>
-            <span>{{ r.companyCode }} · {{ r.partnerName }} · asked {{ date(r.requestedAt) }}@if (r.requestedByName) { by {{ r.requestedByName }} }@if (r.requestedByEmail) { ({{ r.requestedByEmail }}) }</span>
-            @if (r.note) { <span>“{{ r.note }}”</span> }
-            @if (r.closeNote) { <span>{{ r.status }} {{ date(r.closedAt) }}: {{ r.closeNote }}</span> }
-          </div>
-          <div class="bl-actions">
-            <span class="bl-badge" [class.ok]="r.status === 'Done'" [class.bad]="r.status === 'Declined'" [class.warn]="r.status === 'Open'">{{ r.status }}</span>
-            @if (r.status === 'Open') {
-              @if (canPay()) {
-                <a class="bl-primary" [routerLink]="['/platform/tenants', r.companyId, 'payment']" [queryParams]="{ request: r.upgradeRequestId }">Record payment</a>
-              }
-              @if (canClose()) {
-                <button class="bl-btn" type="button" (click)="openClose(r, 'Done')">Mark done</button>
-                <button class="bl-btn bl-red" type="button" (click)="openClose(r, 'Declined')">Decline</button>
-              }
-            }
-          </div>
-        </li>
+    @if (error()) {
+      <p class="ur-msg ur-err" role="alert">{{ error() }} <button class="bl-link" type="button" (click)="load()">Try again</button></p>
+    } @else if (loading() && all().length === 0 && open().length === 0) {
+      <p class="ur-msg">Loading…</p>
+    } @else if (view().length === 0) {
+      @if (search()) {
+        <p class="ur-msg">No request matches.</p>
+      } @else {
+        <div class="ur-empty" role="status">
+          <span class="material-icons" aria-hidden="true">task_alt</span>
+          <b>{{ tab() === 'Open' ? 'No open request' : tab() === 'All' ? 'No request yet' : 'No ' + tab().toLowerCase() + ' request' }}</b>
+          <span>When a tenant administrator asks for another plan or more users under Settings › Subscription, it shows here.</span>
+        </div>
       }
-    </ul>
-  }
+    } @else {
+      <table class="ur-table">
+        <thead><tr><th>Tenant</th><th>Asked for</th><th class="ur-w-by">Asked by</th><th class="ur-w-st">Status</th><th class="ur-w-act"><span class="ur-sr">Actions</span></th></tr></thead>
+        <tbody>
+          @for (v of view(); track v.row.upgradeRequestId) {
+            <tr [class.ur-on]="selected()?.upgradeRequestId === v.row.upgradeRequestId" (click)="select(v.row)">
+              <td class="ur-c-who">
+                <button type="button" class="ur-who" (click)="$event.stopPropagation(); select(v.row)">
+                  <span class="ur-av" aria-hidden="true">{{ v.initials }}</span>
+                  <span class="ur-who-text"><b>{{ v.row.companyName }}<span class="ur-code">{{ v.row.companyCode }}</span></b>
+                    <small>{{ v.row.partnerName }}</small></span>
+                </button>
+              </td>
+              <td class="ur-c-ask">
+                <span class="ur-ask">
+                  <span class="ur-ic material-icons" aria-hidden="true">{{ v.row.kind === 'Users' ? 'group_add' : 'upgrade' }}</span>
+                  <span><b>{{ v.wanted }}</b>@if (v.row.note) { <q>{{ v.row.note }}</q> }</span>
+                </span>
+              </td>
+              <td class="ur-c-by"><b>{{ v.row.requestedByName || '—' }}</b><small [title]="v.row.requestedByEmail || ''">{{ v.asked }}</small></td>
+              <td class="ur-c-st">
+                <span class="ur-pill" [attr.data-st]="v.row.status">{{ v.row.status }}</span>
+                @if (v.waiting; as w) { <small class="ur-wait" [class.ur-late]="w.late">{{ w.text }}</small> }
+                @if (v.closed) { <small class="ur-closed">{{ v.closed }}</small> }
+              </td>
+              <td class="ur-c-act" (click)="$event.stopPropagation()">
+                @if (v.row.status === 'Open' && canClose()) {
+                  <span class="ur-acts">
+                    <button class="bl-btn" type="button" (click)="openClose(v.row, 'Done')">Mark done</button>
+                    <button class="bl-btn bl-red" type="button" (click)="openClose(v.row, 'Declined')">Decline</button>
+                  </span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <p class="ur-foot">An open request waiting more than 3 days shows in red. Click a request to see what is needed.
+        @if (capped()) { The latest 100 requests are counted. }</p>
+    }
+  </div>
 </section>
 
-@if (closing(); as c) {
-  <div class="bl-backdrop" (click)="close()"></div>
-  <aside class="bl-panel" role="dialog" aria-modal="true" aria-labelledby="ur-form-title" (keydown.escape)="close()">
+@if (selected(); as r) {
+  <div class="bl-backdrop" (click)="unselect()"></div>
+  <aside class="bl-panel ur-panel" role="dialog" aria-modal="true" aria-labelledby="ur-panel-title" (keydown.escape)="closing() ? close() : unselect()">
     <header>
-      <h2 id="ur-form-title">{{ c.status === 'Done' ? 'Mark done' : 'Decline' }}: {{ c.row.companyName }}</h2>
-      <button class="bl-icon" type="button" (click)="close()" aria-label="Close"><span class="material-icons" aria-hidden="true">close</span></button>
+      <div><h2 id="ur-panel-title">@if (closing(); as c) { {{ c.status === 'Done' ? 'Mark done' : 'Decline' }}: } {{ wantedOf(r) }}</h2>
+        <small class="ur-sub">{{ r.companyName }} · {{ r.companyCode }} · {{ r.partnerName }}</small></div>
+      <button class="bl-icon" type="button" (click)="unselect()" aria-label="Close"><span class="material-icons" aria-hidden="true">close</span></button>
     </header>
-    <p class="bl-muted">{{ wanted(c.row) }}. The note is shown to the tenant's administrators.</p>
-    <form (ngSubmit)="saveClose()" novalidate>
-      <div class="bl-field">
-        <label for="ur-note">Note</label>
-        <textarea id="ur-note" name="note" rows="3" maxlength="400" [ngModel]="c.note" (ngModelChange)="setNote($event)"></textarea>
-      </div>
-      @if (formError()) { <p class="bl-error" role="alert">{{ formError() }}</p> }
-      <footer>
-        <button class="bl-btn" type="button" (click)="close()" [disabled]="saving()">Cancel</button>
-        <button class="bl-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+
+    @if (closing(); as c) {
+      <p class="bl-muted">The note is shown to the tenant's administrators.</p>
+      <div class="ur-sum"><b>{{ wantedOf(r) }}</b><small>asked {{ askedOf(r) }}@if (r.requestedByName) { by {{ r.requestedByName }} }</small>
+        @if (r.note) { <q>{{ r.note }}</q> }</div>
+      <form (ngSubmit)="saveClose()" novalidate>
+        <div class="bl-field">
+          <label for="ur-note">Note</label>
+          <textarea id="ur-note" name="note" rows="3" maxlength="400" [ngModel]="c.note" (ngModelChange)="setNote($event)"
+                    [placeholder]="c.status === 'Done' ? 'For example: 2 users added.' : 'For example: We will call you in January.'"></textarea>
+        </div>
+        @if (formError()) { <p class="bl-error" role="alert">{{ formError() }}</p> }
+        <footer>
+          <button class="bl-btn" type="button" (click)="close()" [disabled]="saving()">Back</button>
+          <button class="bl-primary" [class.ur-decline]="c.status === 'Declined'" type="submit" [disabled]="saving()">
+            {{ saving() ? 'Saving…' : c.status === 'Done' ? 'Mark done' : 'Decline request' }}</button>
+        </footer>
+      </form>
+    } @else {
+      <section class="ur-sec">
+        <h3>What they asked</h3>
+        @if (cmp(); as m) {
+          <div class="ur-cmp">
+            <div><small>Now</small><b>{{ m.now }}</b><small>{{ m.nowSub }}</small></div>
+            <span class="material-icons ur-arrow" aria-hidden="true">arrow_forward</span>
+            <div class="ur-to"><small>Asked for</small><b>{{ m.asked }}</b><small>{{ m.askedSub }}</small></div>
+          </div>
+        }
+        @if (r.note) { <q class="ur-q">{{ r.note }}</q> }
+      </section>
+
+      <section class="ur-sec">
+        <h3>Who asked</h3>
+        <dl class="ur-kv">
+          <dt>Name</dt><dd>{{ r.requestedByName || '—' }}</dd>
+          @if (r.requestedByEmail) { <dt>E-mail</dt><dd><a [href]="'mailto:' + r.requestedByEmail">{{ r.requestedByEmail }}</a></dd> }
+          @if (company()?.phoneNumber; as ph) { <dt>Company phone</dt><dd><a [href]="'tel:' + ph">{{ ph }}</a></dd> }
+          <dt>Asked</dt><dd>{{ askedOf(r) }}</dd>
+        </dl>
+      </section>
+
+      @if (r.status === 'Open') {
+        <section class="ur-sec">
+          <h3>To do</h3>
+          <ol class="ur-steps">
+            <li>{{ r.kind === 'Users' ? 'Raise the licensed users of the tenant' : 'Change the ' + (r.moduleName || 'application') + ' plan of the tenant' }}: the button opens the form on the tenant page, already filled in.</li>
+            <li>Come back here (the page offers the way) and press <strong>Mark done</strong> with a note, or <strong>Decline</strong> with the reason.</li>
+          </ol>
+          @if (canClose() && cmp(); as m) {
+            <a class="bl-primary ur-fix" [routerLink]="['/platform/tenants', r.companyId]" [queryParams]="fixParams(r)">{{ m.button }} <span class="material-icons" aria-hidden="true">arrow_forward</span></a>
+          }
+        </section>
+      } @else {
+        <section class="ur-sec">
+          <h3>{{ r.status }}</h3>
+          <p class="ur-closed-note">{{ closedText(r) || 'No note.' }}</p>
+        </section>
+      }
+
+      <footer class="ur-panel-foot">
+        @if (r.status === 'Open' && canClose()) {
+          <button class="bl-btn" type="button" (click)="openClose(r, 'Done')">Mark done…</button>
+          <button class="bl-btn bl-red" type="button" (click)="openClose(r, 'Declined')">Decline…</button>
+        }
+        <a class="bl-btn ur-push" [routerLink]="['/platform/tenants', r.companyId]">Open tenant</a>
       </footer>
-    </form>
+    }
   </aside>
 }

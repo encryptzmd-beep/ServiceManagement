@@ -12,6 +12,7 @@ namespace EncryptzBL.DTO_s
         public string Status { get; set; } = "";
         /// <summary>File (shipped with the API) or Console (written in the console).</summary>
         public string Source { get; set; } = "";
+        /// <summary>The number (the order scripts run in). Below zero: a console draft, numbered when it is published.</summary>
         public int RunOrder { get; set; }
         public string Checksum { get; set; } = "";
         public DateTime CreatedAt { get; set; }
@@ -24,6 +25,8 @@ namespace EncryptzBL.DTO_s
         public bool Tested { get; set; }
         public DateTime? LastRunAt { get; set; }
         public string? LastRunStatus { get; set; }
+        /// <summary>A run of it is queued or running.</summary>
+        public bool Running { get; set; }
     }
 
     public class DbScriptDetail
@@ -77,10 +80,12 @@ namespace EncryptzBL.DTO_s
     {
         /// <summary>0 for a new draft.</summary>
         public int ScriptId { get; set; }
+        /// <summary>Not read since MainDB 80: a draft's key and number are given when it is published.</summary>
         public string ScriptKey { get; set; } = "";
         public string Title { get; set; } = "";
         public string? Description { get; set; }
         public string Body { get; set; } = "";
+        /// <summary>Not read since MainDB 80.</summary>
         public int RunOrder { get; set; }
         public string? RowVer { get; set; }
     }

@@ -94,3 +94,6 @@ EncryptzAPI/appsettings.*.json
 !EncryptzAPI/appsettings.Example.json
 # copies written by tools/secrets/rotate-keys.js
 *.json.bak-*
+
+# dev test accounts (LocalDB only)
+tools/dev-db/*.local.txt

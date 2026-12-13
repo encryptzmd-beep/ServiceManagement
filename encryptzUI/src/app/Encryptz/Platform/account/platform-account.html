@@ -14,6 +14,29 @@
     </div>
   }
 
+  <div class="pa-card pa-browsers">
+    <h2>Trusted browsers</h2>
+    <p class="pa-hint">These browsers sign in with the password (or Google) only. Sensitive actions still ask for the e-mailed code. Changing the password forgets all of them.</p>
+    @if (browsersError()) { <p class="pa-error" role="alert">{{ browsersError() }}</p> }
+    @if (browsers().length) {
+      <ul>
+        @for (b of browsers(); track b.id) {
+          <li>
+            <div>
+              <strong>{{ browserName(b.userAgent) }}</strong>
+              @if (b.isThisBrowser) { <span class="pa-this">This browser</span> }
+              <small>Trusted {{ b.createdAt | date:'d MMM y' }} · until {{ b.expiresAt | date:'d MMM y' }}@if (b.lastUsedAt) { · last used {{ b.lastUsedAt | date:'d MMM y, h:mm a' }} }</small>
+            </div>
+            <button type="button" class="pa-link" (click)="forget(b)" [disabled]="browsersBusy()" [attr.aria-label]="'Forget ' + browserName(b.userAgent)">Forget</button>
+          </li>
+        }
+      </ul>
+      <button type="button" class="pa-link pa-forget-all" (click)="forgetAll()" [disabled]="browsersBusy()">Forget all trusted browsers</button>
+    } @else if (!browsersError()) {
+      <p class="pa-empty">No trusted browser. Tick "Trust this browser" when you enter the sign-in code.</p>
+    }
+  </div>
+
   <div class="pa-card">
     <h2>Change password</h2>
     <p class="pa-hint">At least 10 characters, with letters and at least one digit. You will be signed out everywhere and sign in again.</p>

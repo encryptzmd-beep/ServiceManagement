@@ -1,0 +1,117 @@
+@if (planForm(); as f) {
+  <button class="ap-back" type="button" (click)="back()" [disabled]="saving()">‹ Back to the application</button>
+  <form class="ap-form" (ngSubmit)="savePlan()" novalidate>
+    <div class="ap-grid">
+      <div class="ap-field">
+        <label for="pa-plan-name">Name</label>
+        <input id="pa-plan-name" name="planName" maxlength="100" [ngModel]="f.planName" (ngModelChange)="patchPlan({ planName: $event })" />
+      </div>
+      <div class="ap-field">
+        <label for="pa-plan-code">Code</label>
+        <input id="pa-plan-code" name="planCode" maxlength="40" [ngModel]="f.planCode" (ngModelChange)="patchPlan({ planCode: $event })" placeholder="PRO" />
+      </div>
+      <div class="ap-field ap-wide">
+        <label for="pa-plan-desc">Description (optional)</label>
+        <input id="pa-plan-desc" name="description" maxlength="400" [ngModel]="f.description" (ngModelChange)="patchPlan({ description: $event })" />
+      </div>
+      <div class="ap-field">
+        <label for="pa-plan-tier">Tier</label>
+        <select id="pa-plan-tier" name="tierId" [ngModel]="f.tierId" (ngModelChange)="patchPlan({ tierId: +$event })">
+          @for (t of tiers(); track t.tierId) { <option [ngValue]="t.tierId">{{ t.tierName }}</option> }
+        </select>
+        <small>The screens of this tier and below open on this plan.</small>
+      </div>
+      <div class="ap-field">
+        <label for="pa-plan-grace">Grace days</label>
+        <input id="pa-plan-grace" name="graceDays" type="number" min="0" max="90" [ngModel]="f.graceDays" (ngModelChange)="patchPlan({ graceDays: $event })" />
+        <small>After the period ends, before Free.</small>
+      </div>
+    </div>
+
+    <label class="ap-check"><input type="checkbox" name="isFree" [ngModel]="f.isFree" (ngModelChange)="patchPlan({ isFree: $event })" /> Free plan (no price; one per application)</label>
+    @if (!f.isFree) {
+      <label class="ap-check"><input type="checkbox" name="isDefaultTrial" [ngModel]="f.isDefaultTrial" (ngModelChange)="patchPlan({ isDefaultTrial: $event })" /> Trial plan for new companies</label>
+      @if (f.isDefaultTrial) {
+        <div class="ap-field ap-indent">
+          <label for="pa-plan-trial">Trial days</label>
+          <input id="pa-plan-trial" name="trialDays" type="number" min="1" max="365" [ngModel]="f.trialDays" (ngModelChange)="patchPlan({ trialDays: $event })" />
+        </div>
+      }
+    }
+    <label class="ap-check"><input type="checkbox" name="showAds" [ngModel]="f.showAds" (ngModelChange)="patchPlan({ showAds: $event })" /> Show ads</label>
+    <label class="ap-check"><input type="checkbox" name="isPublic" [ngModel]="f.isPublic" (ngModelChange)="patchPlan({ isPublic: $event })" /> Public (offered to companies)</label>
+    <label class="ap-check"><input type="checkbox" name="isActive" [ngModel]="f.isActive" (ngModelChange)="patchPlan({ isActive: $event })" /> Active</label>
+
+    @if (features().length) {
+      <h3 class="ap-h">Features</h3>
+      @for (feat of features(); track feat.featureKey) {
+        @if (feat.valueType === 'Flag') {
+          <label class="ap-check">
+            <input type="checkbox" [checked]="formValue(feat.featureKey) === 1"
+                   (change)="setFeature(feat.featureKey, $any($event.target).checked ? 1 : null)" /> {{ feat.name }}
+          </label>
+        } @else {
+          <div class="ap-limit">
+            <input [id]="'pa-plan-f-' + feat.featureKey" type="number" min="0" [disabled]="formValue(feat.featureKey) === -1"
+                   [ngModel]="formValue(feat.featureKey) === -1 ? null : (formValue(feat.featureKey) ?? 0)"
+                   (ngModelChange)="setFeature(feat.featureKey, $event === null || $event === '' ? null : +$event)" />
+            <label [for]="'pa-plan-f-' + feat.featureKey">{{ feat.name }} (limit)</label>
+            <label class="ap-check ap-inline"><input type="checkbox" [checked]="formValue(feat.featureKey) === -1"
+                   (change)="setFeature(feat.featureKey, $any($event.target).checked ? -1 : 0)" /> No limit</label>
+          </div>
+        }
+      }
+    }
+
+    @if (formError()) { <div class="ap-error" role="alert">{{ formError() }}</div> }
+    <div class="ap-foot">
+      <span>Saving asks for a code sent to your e-mail.</span>
+      <span>
+        <button class="ap-btn" type="button" (click)="back()" [disabled]="saving()">Back</button>
+        <button class="ap-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save plan' }}</button>
+      </span>
+    </div>
+  </form>
+} @else {
+  <div class="ap-phead">
+    <div><h3>Plans</h3><p>At least one active plan before a commercial application is released.</p></div>
+    <button class="ap-add pa-plan-add" type="button" (click)="add()" [disabled]="!moduleId()">+ Add plan</button>
+  </div>
+
+  @if (!moduleId()) {
+    <p class="ap-note">Save the application first, then add its plans.</p>
+  } @else if (loading() && !page()) {
+    <p class="ap-note">Loading the plans…</p>
+  } @else {
+    @if (plans().length === 0) {
+      <p class="ap-note">No plan yet.</p>
+    } @else {
+      <div class="ap-card"><table class="pa-plans">
+        <thead><tr><th>Plan</th><th>Kind</th><th>Tier</th><th>Monthly price</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          @for (p of plans(); track p.planId) {
+            <tr class="pa-plan-row">
+              <td><strong>{{ p.planName }}</strong><small>{{ p.planCode }}@if (!p.isPublic) { · Hidden }</small></td>
+              <td>
+                @if (p.isFree) { <span class="ap-badge ap-free">Free</span> }
+                @else if (p.isDefaultTrial) { <span class="ap-badge ap-trial">Trial {{ p.trialDays }} days</span> }
+                @else { Paid }
+              </td>
+              <td><span class="pa-plan-tier">{{ tierName(p.tierId) }}</span></td>
+              <td>{{ monthly(p) }}</td>
+              <td><span class="ap-badge" [class.ap-on]="p.isActive" [class.ap-off]="!p.isActive">{{ p.isActive ? 'Active' : 'Inactive' }}</span></td>
+              <td class="ap-actions">
+                <button class="ap-link" type="button" (click)="edit(p)">Edit</button>
+                @if (!p.isFree) { <button class="ap-link" type="button" (click)="prices(p)">Prices…</button> }
+                <button class="ap-link ap-red pa-plan-remove" type="button" (click)="remove(p)" [disabled]="saving()">Remove</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table></div>
+    }
+    <p class="ap-note">Remove: a plan no company has ever used is deleted; a plan in use is switched off (Inactive), so its companies keep it until they change plan. Users and branches are sold as licenses, not in plans.</p>
+    @if (notice()) { <div class="ap-ok" role="status">{{ notice() }}</div> }
+    @if (error()) { <div class="ap-error" role="alert">{{ error() }}</div> }
+  }
+}

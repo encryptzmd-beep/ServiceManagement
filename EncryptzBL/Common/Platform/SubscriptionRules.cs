@@ -43,12 +43,34 @@ namespace EncryptzBL.Common.Platform
             return EndsOnProblem(r.Mode ?? "", r.BillingCycle, r.EndsOn, today, r.StartDate);
         }
 
+        /// <summary>The checks of Put on plans before the database: a plan per application at most once,
+        /// none also switched off, each plan as Add application checks it, and a reason.</summary>
+        public static string? PutOnPlansProblem(PutOnPlansRequest? r, DateTime today)
+        {
+            if (r == null || r.CompanyId <= 0) return "Nothing to save.";
+            var plans = r.Plans ?? new();
+            var off = r.SwitchOff ?? new();
+            if (plans.Count == 0) return "Choose a plan for at least one application.";
+            if (plans.Count > 50 || off.Count > 50) return "Too many applications.";
+            var ids = plans.Select(p => p?.ModuleId ?? 0).ToList();
+            if (ids.Any(id => id <= 0) || ids.Distinct().Count() != ids.Count || off.Any(id => id <= 0 || ids.Contains(id)))
+                return "Each application gets one plan or is switched off.";
+            foreach (var p in plans)
+            {
+                var one = new SetSubscriptionRequest { CompanyId = r.CompanyId, ModuleId = p.ModuleId, PlanId = p.PlanId, Mode = p.Mode ?? "",
+                                                       BillingCycle = p.BillingCycle, EndsOn = p.EndsOn };
+                if (SubscriptionProblem(one, today) is { } problem) return problem;
+            }
+            return ReasonProblem(r.Reason);
+        }
+
         public static string? LicensesProblem(SetLicensesRequest? r, DateTime today)
         {
             if (r == null || r.CompanyId <= 0) return "Nothing to save.";
             if (r.PurchasedUsers is < 0 or > 100000) return "Give the number of extra users (0 or more).";
-            if (r.PurchasedUsers > 0 && (r.ValidUntil == null || r.ValidUntil.Value.Date < today.Date))
-                return "Extra users need a valid-until date, today or later.";
+            if (r.PurchasedBranches is < 0 or > 100000) return "Give the number of extra branches (0 or more).";
+            if ((r.PurchasedUsers > 0 || r.PurchasedBranches > 0) && (r.ValidUntil == null || r.ValidUntil.Value.Date < today.Date))
+                return "Extra users and branches need a valid-until date, today or later.";
             if (!string.IsNullOrEmpty(r.RowVer) && !CatalogueRules.IsRowVer(r.RowVer)) return "Open the tenant again before saving.";
             return null;
         }

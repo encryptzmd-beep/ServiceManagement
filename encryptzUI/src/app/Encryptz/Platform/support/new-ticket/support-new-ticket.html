@@ -1,0 +1,127 @@
+<div class="nt-back" (click)="cancel()" aria-hidden="true"></div>
+<div class="nt-dlg" role="dialog" aria-modal="true" aria-labelledby="nt-title">
+  <header class="nt-dlg-head">
+    <div>
+      <h2 id="nt-title">New ticket for a client</h2>
+      <p>When a client phones, e-mails or messages the team. The ticket is theirs: they see it under Help.</p>
+    </div>
+    <button type="button" class="nt-x" (click)="cancel()" aria-label="Close"><span class="material-icons" aria-hidden="true">close</span></button>
+  </header>
+
+  <div class="nt-body">
+    <div class="nt-f">
+      <span class="nt-l">Client <i>*</i></span>
+      @if (client(); as c) {
+        <div class="nt-chosen">
+          <span class="nt-av" aria-hidden="true">{{ initials(c.companyName) }}</span>
+          <span class="nt-chosen-text"><b>{{ c.companyName }}</b><small>{{ c.companyCode }}@if (c.city) { · {{ c.city }} } · {{ c.people }} {{ c.people === 1 ? 'person' : 'people' }}</small></span>
+          <button type="button" class="nt-link" (click)="changeClient()">Change</button>
+        </div>
+      } @else {
+        <div class="nt-search">
+          <span class="material-icons" aria-hidden="true">search</span>
+          <input type="search" [ngModel]="term()" (ngModelChange)="onTerm($event)" placeholder="Client name or code" aria-label="Search clients" autocomplete="off" />
+        </div>
+        <div class="nt-menu" role="listbox" aria-label="Clients">
+          @for (c of clients(); track c.companyId) {
+            <button type="button" role="option" class="nt-opt" (click)="pickClient(c)">
+              <b>{{ c.companyName }}</b><small>{{ c.companyCode }}@if (c.city) { · {{ c.city }} }</small>
+            </button>
+          } @empty {
+            <p class="nt-empty">{{ searching() ? 'Searching…' : 'No active client matches.' }}</p>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="nt-two">
+      <div class="nt-f">
+        <label class="nt-l" for="nt-person">On behalf of <i>*</i></label>
+        <select id="nt-person" [ngModel]="userId()" (ngModelChange)="userId.set($event)" [disabled]="!client() || !people().length">
+          @if (!client()) { <option [ngValue]="null">Pick the client first</option> }
+          @else if (loadingClient()) { <option [ngValue]="null">Loading…</option> }
+          @else if (!people().length) { <option [ngValue]="null">No active people</option> }
+          @for (p of people(); track p.userId) {
+            <option [ngValue]="p.userId">{{ p.fullName }}{{ p.isAdmin ? ' · Administrator' : '' }}</option>
+          }
+        </select>
+        @if (client() && !loadingClient() && !people().length) {
+          <span class="nt-err">This client has no active person to raise it for.</span>
+        } @else {
+          <span class="nt-hint">Their active people. The replies go to this person's bell and e-mail.</span>
+        }
+      </div>
+      <div class="nt-f">
+        <span class="nt-l" id="nt-ch">How they reached us</span>
+        <div class="nt-seg" role="radiogroup" aria-labelledby="nt-ch">
+          @for (ch of channels; track ch.key) {
+            <button type="button" role="radio" [attr.aria-checked]="channel() === ch.key" [class.on]="channel() === ch.key" (click)="channel.set(ch.key)">{{ ch.text }}</button>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="nt-f">
+      <span class="nt-l" id="nt-prod">Product <i>*</i></span>
+      @if (!client()) {
+        <span class="nt-hint">Pick the client first.</span>
+      } @else {
+        <div class="nt-prods" role="radiogroup" aria-labelledby="nt-prod">
+          @for (p of products(); track p.moduleId) {
+            <button type="button" role="radio" class="nt-prod" [attr.aria-checked]="moduleId() === p.moduleId" [class.on]="moduleId() === p.moduleId"
+                    (click)="moduleId.set(p.moduleId)">{{ p.moduleName }}</button>
+          }
+        </div>
+        <span class="nt-hint">The applications this client has.</span>
+      }
+    </div>
+
+    <div class="nt-f">
+      <label class="nt-l" for="nt-subject">Subject <i>*</i></label>
+      <input id="nt-subject" [ngModel]="subject()" (ngModelChange)="subject.set($event)" maxlength="200" placeholder="For example: invoice print is blank" />
+    </div>
+    <div class="nt-f">
+      <label class="nt-l" for="nt-body">What the client said <i>*</i></label>
+      <textarea id="nt-body" rows="4" [ngModel]="body()" (ngModelChange)="body.set($event)" maxlength="4000"
+                placeholder="What they did, what they expected and what they saw. Add the document number if there is one."></textarea>
+    </div>
+
+    <div class="nt-two">
+      <div class="nt-f">
+        <span class="nt-l" id="nt-pr">Priority</span>
+        <div class="nt-seg" role="radiogroup" aria-labelledby="nt-pr">
+          @for (p of priorities; track p) {
+            <button type="button" role="radio" [attr.aria-checked]="priority() === p" [class.on]="priority() === p" (click)="priority.set(p)">{{ p }}</button>
+          }
+        </div>
+      </div>
+      <div class="nt-f">
+        <label class="nt-l" for="nt-has">Has it</label>
+        <select id="nt-has" [ngModel]="assignedTo()" (ngModelChange)="assignedTo.set($event)">
+          <option [ngValue]="null">Nobody (the queue)</option>
+          @for (a of assignees(); track a.platformUserId) {
+            <option [ngValue]="a.platformUserId">{{ a.platformUserId === assignedToMe() ? 'Me (' + a.fullName + ')' : a.fullName }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <div class="nt-files">
+      <app-picked-pictures [files]="files()" (remove)="unpick($event)" />
+      @if (files().length < 3) {
+        <label class="nt-attach"><span class="material-icons" aria-hidden="true">attach_file</span> Screenshot
+          <input type="file" accept="image/png,image/jpeg" multiple (change)="pickFiles($event)" hidden />
+        </label>
+        <span class="nt-hint">up to 3, 2 MB each</span>
+      }
+    </div>
+
+    @if (error()) { <p class="nt-alert" role="alert">{{ error() }}</p> }
+  </div>
+
+  <footer class="nt-foot">
+    <button type="button" class="nt-btn" (click)="cancel()">Cancel</button>
+    <button type="button" class="nt-btn nt-primary" (click)="create()" [disabled]="saving() || !!missing()" [attr.title]="missing() || null">
+      {{ saving() ? 'Creating…' : 'Create ticket' }}</button>
+  </footer>
+</div>

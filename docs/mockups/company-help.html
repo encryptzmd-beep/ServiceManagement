@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Help page (company)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Plus Jakarta Sans", Inter, -apple-system, "Segoe UI", sans-serif; background: #e9edf2; color: #1a2332; font-size: 14px; }
+  .cap { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6b7785; margin: 28px 32px 10px; }
+  .row { display: flex; gap: 28px; align-items: flex-start; padding: 0 32px; flex-wrap: wrap; }
+  .page { width: 1500px; background: #f5f7fa; border: 1px solid #d6dde5; }
+  .bar { height: 56px; background: #0f2d4a; color: #fff; display: flex; align-items: center; gap: 12px; padding: 0 16px; }
+  .bar .back { border: 1px solid rgba(255,255,255,.35); border-radius: 8px; padding: 7px 12px; font-weight: 600; font-size: 13.5px; }
+  .bar h1 { margin: 0; font-size: 17px; font-weight: 700; }
+  .wrap { padding: 22px 24px 32px; }
+  .muted { color: #5a6a7e; } .faint { color: #8a9ab0; }
+
+  /* top: greeting + ways in */
+  .hello { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 14px; }
+  .hello h2 { margin: 0; font-size: 22px; font-weight: 700; }
+  .hello p { margin: 4px 0 0; color: #5a6a7e; font-size: 13.5px; }
+  .hours { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: #33415c; background: #fff; border: 1px solid #e2e8f0; border-radius: 999px; padding: 6px 12px; white-space: nowrap; }
+  .hours i { width: 8px; height: 8px; border-radius: 50%; background: #12b76a; display: inline-block; }
+  .ways { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .way { display: flex; gap: 14px; align-items: center; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px 18px; }
+  .way .ic { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; flex: none; }
+  .way .ic.n { background: #e8eef5; color: #1b4a7a; } .way .ic.a { background: #fef3e2; color: #a86a00; }
+  .way b { display: block; font-size: 15px; } .way small { display: block; color: #5a6a7e; font-size: 12.5px; margin-top: 2px; }
+  .way .go { margin-left: auto; color: #1b4a7a; font-weight: 600; font-size: 13px; white-space: nowrap; }
+  .way.on { border-color: #1b4a7a; box-shadow: inset 0 0 0 1px #1b4a7a; }
+
+  /* access strip */
+  .access { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 11px 16px; margin-top: 12px; font-size: 13.5px; }
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+  .pill.off { background: #f1f4f7; color: #5a6a7e; } .pill.on { background: #e7f6ee; color: #067647; }
+  .access a { margin-left: auto; color: #1b4a7a; font-weight: 600; font-size: 13px; }
+
+  /* list */
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; margin-top: 16px; overflow: hidden; }
+  .tabs { display: flex; gap: 4px; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; align-items: center; }
+  .tab { padding: 7px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; color: #5a6a7e; }
+  .tab.on { background: #e8eef5; color: #1b4a7a; }
+  .n { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 9px; background: #1b4a7a; color: #fff; font-size: 11px; text-align: center; }
+  .n.red { background: #d42b2b; }
+  .tabs .search { margin-left: auto; height: 34px; width: 240px; border: 1px solid #dce3ec; border-radius: 8px; padding: 0 10px; display: flex; align-items: center; color: #8a9ab0; font-size: 13px; }
+  .item { display: flex; gap: 14px; align-items: center; padding: 14px 16px; border-bottom: 1px solid #f0f3f6; }
+  .item:last-child { border-bottom: 0; }
+  .item.new { background: #f8fbff; }
+  .item .ic { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; flex: none; font-size: 15px; background: #e8eef5; color: #1b4a7a; }
+  .item .ic.a { background: #fef3e2; color: #a86a00; }
+  .item .main { flex: 1; min-width: 0; }
+  .item .main b { font-size: 14.5px; font-weight: 600; }
+  .item .main small { display: block; color: #5a6a7e; font-size: 12.5px; margin-top: 3px; }
+  .item .last { display: block; color: #33415c; font-size: 13px; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 1000px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #d42b2b; display: inline-block; margin-right: 6px; vertical-align: 2px; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; margin-left: 6px; vertical-align: 1px; }
+  .tag.cb { background: #fef3e2; color: #a86a00; }
+  .st { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .st.wait { background: #fef3e2; color: #93370d; } .st.open { background: #e8eef5; color: #1b4a7a; } .st.res { background: #e7f6ee; color: #067647; } .st.cl { background: #f1f4f7; color: #5a6a7e; }
+  .item .when { width: 110px; text-align: right; color: #8a9ab0; font-size: 12px; }
+
+  /* empty */
+  .empty { text-align: center; padding: 36px 20px 40px; }
+  .empty .big { width: 64px; height: 64px; border-radius: 50%; background: #e8eef5; color: #1b4a7a; display: grid; place-items: center; font-size: 28px; margin: 0 auto 12px; }
+  .empty h3 { margin: 0; font-size: 17px; } .empty p { margin: 6px auto 16px; color: #5a6a7e; max-width: 440px; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 16px; border-radius: 8px; border: 1px solid #1b4a7a; background: #1b4a7a; color: #fff; font-weight: 600; font-size: 13.5px; }
+  .btn.ghost { background: #fff; color: #1b4a7a; border-color: #d6dde5; }
+  .tips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
+  .tip { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px; font-size: 13px; color: #33415c; }
+  .tip b { display: block; font-size: 13.5px; margin-bottom: 4px; color: #1a2332; }
+
+  /* tablet */
+  .tab-frame { width: 768px; background: #f5f7fa; border: 1px solid #d6dde5; }
+  .tab-frame .tabs .search { width: 180px; }
+  .tab-frame .item .last { max-width: 420px; }
+  .tab-frame .tips { grid-template-columns: 1fr; }
+  /* phone */
+  .phone { width: 390px; background: #f5f7fa; border: 1px solid #d6dde5; }
+  .phone .wrap { padding: 14px 14px 24px; }
+  .phone .hello { flex-direction: column; align-items: flex-start; }
+  .phone .ways { grid-template-columns: 1fr; }
+  .phone .way .go { display: none; }
+  .phone .tabs { overflow: hidden; } .phone .tabs .search { display: none; }
+  .phone .item { flex-wrap: wrap; row-gap: 8px; align-items: flex-start; } .phone .item .main { flex: 1 1 calc(100% - 50px); } .phone .item .st { margin-left: 50px; } .phone .item .when { width: auto; text-align: left; align-self: center; }
+  .phone .item .last { max-width: 300px; }
+</style>
+</head>
+<body>
+
+<div class="cap">1 · Help with requests (desktop, full width: the page grows with the window): greeting, two ways in, support access, the requests in tabs</div>
+<div class="row">
+  <div class="page">
+    <div class="bar"><span class="back">← Back</span><h1>Help</h1></div>
+    <div class="wrap">
+      <div class="hello">
+        <div><h2>How can we help, Vishnu?</h2><p>Ask the Encryptz team. We answer here, in your bell and by e-mail.</p></div>
+        <span class="hours"><i></i> Support hours 9:30 AM to 6 PM</span>
+      </div>
+      <div class="ways">
+        <div class="way"><span class="ic n">✎</span><div><b>New request</b><small>Write to the team, with screenshots.</small></div><span class="go">Write →</span></div>
+        <div class="way"><span class="ic a">☎</span><div><b>Request a call back</b><small>We call you at the time you choose.</small></div><span class="go">Call me →</span></div>
+      </div>
+      <div class="access">🎧 Support access <span class="pill off">Off</span><span class="muted">Let Encryptz support look at your company for a few hours.</span><a>Manage</a></div>
+
+      <div class="card">
+        <div class="tabs">
+          <span class="tab on">Active <span class="n">3</span></span>
+          <span class="tab">Waiting on you <span class="n red">1</span></span>
+          <span class="tab">Closed</span>
+          <span class="tab">All</span>
+          <span class="search">🔍 Search your requests</span>
+        </div>
+        <div class="item new">
+          <span class="ic">✎</span>
+          <div class="main"><b><span class="dot"></span>Job card print shows wrong GST</b>
+            <small>SUP-000021 · Operations · Vishnu Prasad</small>
+            <span class="last"><b style="font-weight:600">Encryptz support (Sneha):</b> Please open Items › Spare parts and set GST to 18%, then print again.</span></div>
+          <span class="st wait">Waiting on you</span><span class="when">10 min ago</span>
+        </div>
+        <div class="item">
+          <span class="ic a">☎</span>
+          <div class="main"><b>GST rate on spare parts</b><span class="tag cb">☎ Call back · Afternoon</span>
+            <small>SUP-000022 · Sales · We will call you on +91 90000 00021</small></div>
+          <span class="st open">Open</span><span class="when">25 min ago</span>
+        </div>
+        <div class="item">
+          <span class="ic">✎</span>
+          <div class="main"><b>Invoice print comes out blank</b>
+            <small>SUP-000001 · Operations · Anjali Menon</small>
+            <span class="last"><b style="font-weight:600">You:</b> Tried again after the update, still blank on the second page.</span></div>
+          <span class="st open">Open</span><span class="when">2 h ago</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="cap">2 · No requests yet: a friendly start and what to include</div>
+<div class="row">
+  <div class="page">
+    <div class="bar"><span class="back">← Back</span><h1>Help</h1></div>
+    <div class="wrap">
+      <div class="hello">
+        <div><h2>How can we help, Vishnu?</h2><p>Ask the Encryptz team. We answer here, in your bell and by e-mail.</p></div>
+        <span class="hours"><i></i> Support hours 9:30 AM to 6 PM</span>
+      </div>
+      <div class="ways">
+        <div class="way"><span class="ic n">✎</span><div><b>New request</b><small>Write to the team, with screenshots.</small></div><span class="go">Write →</span></div>
+        <div class="way"><span class="ic a">☎</span><div><b>Request a call back</b><small>We call you at the time you choose.</small></div><span class="go">Call me →</span></div>
+      </div>
+      <div class="access">🎧 Support access <span class="pill off">Off</span><span class="muted">Let Encryptz support look at your company for a few hours.</span><a>Manage</a></div>
+      <div class="card">
+        <div class="empty">
+          <div class="big">💬</div>
+          <h3>No requests yet</h3>
+          <p>When something does not work as expected, write to us or ask for a call. Your requests and our answers stay here.</p>
+          <span class="btn">✎ New request</span> <span class="btn ghost">☎ Request a call back</span>
+        </div>
+      </div>
+      <div class="tips">
+        <div class="tip"><b>Say what you did</b>The screen, the steps, and what you expected to see.</div>
+        <div class="tip"><b>Add the number</b>The invoice, job card or document number, if there is one.</div>
+        <div class="tip"><b>Add a screenshot</b>Up to 3 pictures, PNG or JPEG, 2 MB each.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="cap">3 · Tablet width (768px)</div>
+<div class="row">
+  <div class="tab-frame">
+    <div class="bar"><span class="back">← Back</span><h1>Help</h1></div>
+    <div class="wrap">
+      <div class="hello">
+        <div><h2>How can we help, Vishnu?</h2><p>Ask the Encryptz team. We answer here, in your bell and by e-mail.</p></div>
+        <span class="hours"><i></i> Support hours 9:30 AM to 6 PM</span>
+      </div>
+      <div class="ways">
+        <div class="way"><span class="ic n">✎</span><div><b>New request</b><small>Write to the team, with screenshots.</small></div><span class="go">Write →</span></div>
+        <div class="way"><span class="ic a">☎</span><div><b>Request a call back</b><small>We call you at the time you choose.</small></div><span class="go">Call me →</span></div>
+      </div>
+      <div class="access">🎧 Support access <span class="pill off">Off</span><span class="muted">Let Encryptz support look at your company for a few hours.</span><a>Manage</a></div>
+
+      <div class="card">
+        <div class="tabs">
+          <span class="tab on">Active <span class="n">3</span></span>
+          <span class="tab">Waiting on you <span class="n red">1</span></span>
+          <span class="tab">Closed</span>
+          <span class="tab">All</span>
+          <span class="search">🔍 Search your requests</span>
+        </div>
+        <div class="item new">
+          <span class="ic">✎</span>
+          <div class="main"><b><span class="dot"></span>Job card print shows wrong GST</b>
+            <small>SUP-000021 · Operations · Vishnu Prasad</small>
+            <span class="last"><b style="font-weight:600">Encryptz support (Sneha):</b> Please open Items › Spare parts and set GST to 18%, then print again.</span></div>
+          <span class="st wait">Waiting on you</span><span class="when">10 min ago</span>
+        </div>
+        <div class="item">
+          <span class="ic a">☎</span>
+          <div class="main"><b>GST rate on spare parts</b><span class="tag cb">☎ Call back · Afternoon</span>
+            <small>SUP-000022 · Sales · We will call you on +91 90000 00021</small></div>
+          <span class="st open">Open</span><span class="when">25 min ago</span>
+        </div>
+        <div class="item">
+          <span class="ic">✎</span>
+          <div class="main"><b>Invoice print comes out blank</b>
+            <small>SUP-000001 · Operations · Anjali Menon</small>
+            <span class="last"><b style="font-weight:600">You:</b> Tried again after the update, still blank on the second page.</span></div>
+          <span class="st open">Open</span><span class="when">2 h ago</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="cap">4 · Phone width (390px)</div>
+<div class="row">
+  <div class="phone">
+    <div class="bar"><span class="back">←</span><h1>Help</h1></div>
+    <div class="wrap">
+      <div class="hello"><div><h2 style="font-size:19px">How can we help, Vishnu?</h2><p>We answer here, in your bell and by e-mail.</p></div><span class="hours"><i></i> 9:30 AM to 6 PM</span></div>
+      <div class="ways">
+        <div class="way"><span class="ic n">✎</span><div><b>New request</b><small>Write to the team, with screenshots.</small></div></div>
+        <div class="way"><span class="ic a">☎</span><div><b>Request a call back</b><small>We call you at the time you choose.</small></div></div>
+      </div>
+      <div class="access">🎧 Support access <span class="pill off">Off</span><a>Manage</a></div>
+      <div class="card">
+        <div class="tabs"><span class="tab on">Active <span class="n">3</span></span><span class="tab">Waiting on you <span class="n red">1</span></span><span class="tab">All</span></div>
+        <div class="item new"><span class="ic">✎</span><div class="main"><b><span class="dot"></span>Job card print shows wrong GST</b><small>SUP-000021 · Operations</small><span class="last">Encryptz support (Sneha): Please open Items › Spare parts…</span></div><span class="st wait">Waiting on you</span><span class="when">10 min ago</span></div>
+        <div class="item"><span class="ic a">☎</span><div class="main"><b>GST rate on spare parts</b><small>SUP-000022 · Sales · Call back · Afternoon</small></div><span class="st open">Open</span><span class="when">25 min ago</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div style="height:40px"></div>
+</body>
+</html>

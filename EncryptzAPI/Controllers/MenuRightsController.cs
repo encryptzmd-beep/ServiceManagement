@@ -26,7 +26,8 @@ namespace EncryptzAPI.Controllers
             if (!Modules.Contains(key)) return BadRequest(ApiResponse<string>.Fail("Unknown module"));
 
             var companyId = int.TryParse(User.FindFirst("CompanyId")?.Value, out var id) ? id : 0;
-            var rights = await _rights.GetRights(MainIdentity.UserId(User), companyId, key, User.FindFirst("PlatformAdmin")?.Value == "true");
+            int? locationId = int.TryParse(User.FindFirst("LocationId")?.Value, out var loc) && loc > 0 ? loc : null;
+            var rights = await _rights.GetRights(MainIdentity.UserId(User), companyId, key, User.FindFirst("PlatformAdmin")?.Value == "true", locationId);
 
             return Ok(ApiResponse<object>.Ok(new
             {

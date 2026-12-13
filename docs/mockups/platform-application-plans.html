@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Edit Application with its plans</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI", Arial, sans-serif; background:#EEF2F7; color:#0F1B3D; }
+  header.doc { background:#0f2d4a; color:#fff; padding:14px 28px; }
+  header.doc h1 { margin:0; font-size:18px; }
+  header.doc p { margin:4px 0 0; font-size:13px; opacity:.85; }
+  .row { display:flex; gap:26px; padding:20px 28px; align-items:flex-start; flex-wrap:wrap; }
+  .label { font-size:13px; font-weight:700; color:#0f2d4a; margin-bottom:6px; max-width:600px; }
+  .label small { display:block; font-weight:400; color:#5A6578; }
+  .dlg { width:600px; background:#fff; border-radius:12px; box-shadow:0 12px 36px rgba(15,40,90,.16); }
+  .dlg h2 { margin:0; padding:16px 22px; font-size:17px; border-bottom:1px solid #E2E8F0; display:flex; justify-content:space-between; }
+  .body { padding:16px 22px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px 16px; }
+  .f label { display:block; font-size:12px; font-weight:600; margin-bottom:4px; }
+  .in { border:1px solid #DCE3EC; border-radius:7px; padding:8px 10px; font-size:13px; background:#fff; }
+  .chk { font-size:13px; margin-top:8px; display:flex; gap:7px; align-items:center; }
+  .chk b { width:15px; height:15px; border-radius:3px; background:#1b4a7a; color:#fff; font-size:11px; text-align:center; line-height:15px; }
+  .chk i { width:15px; height:15px; border-radius:3px; border:1px solid #9AA6B8; display:inline-block; }
+  h3 { margin:18px 0 8px; font-size:14px; display:flex; justify-content:space-between; align-items:center; border-top:1px solid #E2E8F0; padding-top:14px; }
+  h3 small { font-weight:400; color:#5A6578; font-size:12px; }
+  .add { border:1px solid #1b4a7a; color:#1b4a7a; background:#fff; border-radius:7px; padding:5px 11px; font-size:12px; font-weight:600; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th { text-align:left; font-size:11px; color:#5A6578; font-weight:600; padding:6px 6px; border-bottom:1px solid #E2E8F0; }
+  td { padding:8px 6px; border-bottom:1px solid #EEF1F5; }
+  td small { display:block; color:#5A6578; font-size:11px; }
+  .b { border-radius:10px; padding:2px 8px; font-size:11px; font-weight:600; }
+  .free { background:#E8EEF6; color:#1b4a7a; } .trial { background:#FFF4DC; color:#8A5A00; } .on { background:#E3F4EA; color:#1E7A45; } .off { background:#F1F4F8; color:#5A6578; }
+  .lnk { color:#1D4ED8; font-size:12px; margin-left:10px; }
+  .red { color:#d42b2b; }
+  .foot { padding:12px 22px; border-top:1px solid #E2E8F0; display:flex; justify-content:flex-end; gap:10px; }
+  .btn { border:1px solid #DCE3EC; background:#F7F9FC; border-radius:7px; padding:7px 14px; font-size:13px; }
+  .pri { background:#1b4a7a; color:#fff; border:0; border-radius:7px; padding:7px 16px; font-size:13px; font-weight:600; }
+  .err { background:#FDECEC; color:#a51d1d; border:1px solid #F5C2C2; border-radius:7px; padding:8px 12px; font-size:13px; margin-top:12px; }
+  .note { font-size:12px; color:#5A6578; margin-top:6px; }
+  .back { color:#1D4ED8; font-size:13px; }
+</style>
+</head>
+<body>
+<header class="doc">
+  <h1>Platform console › Applications › Edit Application: plans of the application</h1>
+  <p>Desktop only. Plans are still also on Catalogue › Plans and prices (same data). Every plan save asks for the e-mailed code, as today.</p>
+</header>
+
+<div class="row">
+  <div>
+    <div class="label">1. Edit Application, new "Plans" part at the bottom<small>Add plan, Edit, Remove per plan. Prices… opens the price of a paid plan (as on Plans and prices).</small></div>
+    <div class="dlg">
+      <h2>Edit Application <span>✕</span></h2>
+      <div class="body">
+        <div class="grid">
+          <div class="f"><label>Name *</label><div class="in">CRM</div></div>
+          <div class="f"><label>Key *</label><div class="in">CRM</div></div>
+          <div class="f"><label>Type *</label><div class="in">Commercial (companies subscribe)</div></div>
+          <div class="f"><label>Family</label><div class="in">Sales</div></div>
+        </div>
+        <div class="chk"><b>✓</b> Released (clear it to show "Coming soon")</div>
+        <div class="chk"><b>✓</b> Active (clear it to hide the application from everyone)</div>
+
+        <h3><span>Plans <small>· at least one active plan before a commercial application is released</small></span><span class="add">+ Add plan</span></h3>
+        <table>
+          <tr><th>PLAN</th><th>KIND</th><th>USERS</th><th>MONTHLY</th><th>STATUS</th><th></th></tr>
+          <tr><td><b>Free</b><small>FREE · 2 companies</small></td><td><span class="b free">Free</span></td><td>1</td><td>—</td><td><span class="b on">Active</span></td><td><span class="lnk">Edit</span><span class="lnk red">Remove</span></td></tr>
+          <tr><td><b>Standard</b><small>STD · 1 company</small></td><td><span class="b trial">Trial 14 days</span></td><td>5</td><td>₹ 999 + GST</td><td><span class="b on">Active</span></td><td><span class="lnk">Edit</span><span class="lnk">Prices…</span><span class="lnk red">Remove</span></td></tr>
+          <tr><td><b>Old Pro</b><small>PRO1 · 0 companies</small></td><td>Paid</td><td>10</td><td>₹ 1,999 + GST</td><td><span class="b off">Inactive</span></td><td><span class="lnk">Edit</span></td></tr>
+        </table>
+        <p class="note">Remove: a plan no company has ever used is deleted; a plan in use is switched off (Inactive), so its companies keep it until they change plan.</p>
+      </div>
+      <div class="foot"><span class="btn">Cancel</span><span class="pri">Save</span></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="label">2. Add plan / Edit (inside the same dialog)<small>The same fields as Plans and prices. Back returns to the application; Save plan asks for the e-mailed code.</small></div>
+    <div class="dlg">
+      <h2>Add plan · CRM <span>✕</span></h2>
+      <div class="body">
+        <span class="back">‹ Back to the application</span>
+        <div class="grid" style="margin-top:10px;">
+          <div class="f"><label>Name</label><div class="in">Standard</div></div>
+          <div class="f"><label>Code</label><div class="in">STD</div></div>
+          <div class="f" style="grid-column:1 / -1"><label>Description (optional)</label><div class="in">For small teams</div></div>
+          <div class="f"><label>Users included</label><div class="in">5</div></div>
+          <div class="f"><label>Grace days</label><div class="in">7</div></div>
+        </div>
+        <div class="chk"><i></i> Free plan</div>
+        <div class="chk"><b>✓</b> Trial plan for new companies &nbsp; Trial days <span class="in" style="padding:3px 8px;">14</span></div>
+        <div class="chk"><i></i> Show ads</div>
+        <div class="chk"><b>✓</b> Public (offered to companies)</div>
+        <div class="chk"><b>✓</b> Active</div>
+        <h3><span>Features</span></h3>
+        <div class="chk"><b>✓</b> Lead import</div>
+        <div class="chk"><span class="in" style="padding:3px 8px;">500</span> Contacts (limit) &nbsp; <i></i> No limit</div>
+      </div>
+      <div class="foot"><span class="btn">Back</span><span class="pri">Save plan</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="row">
+  <div>
+    <div class="label">3. Releasing without a plan is refused<small>Commercial application, Released ticked, no active plan. Personal applications are free and need no plan.</small></div>
+    <div class="dlg">
+      <h2>Edit Application <span>✕</span></h2>
+      <div class="body">
+        <div class="grid">
+          <div class="f"><label>Name *</label><div class="in">Payroll</div></div>
+          <div class="f"><label>Type *</label><div class="in">Commercial (companies subscribe)</div></div>
+        </div>
+        <div class="chk"><b>✓</b> Released (clear it to show "Coming soon")</div>
+        <h3><span>Plans</span><span class="add">+ Add plan</span></h3>
+        <p class="note" style="margin:0">No plan yet.</p>
+        <div class="err">Add at least one active plan before releasing Payroll.</div>
+      </div>
+      <div class="foot"><span class="btn">Cancel</span><span class="pri">Save</span></div>
+    </div>
+  </div>
+  <div>
+    <div class="label">4. The last active plan of a released application<small>Remove (or switching it off) is refused while the application is released.</small></div>
+    <div class="dlg">
+      <div class="body">
+        <div class="err" style="margin-top:0">Standard is the last active plan of CRM, which is released. Add another plan first, or clear Released.</div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

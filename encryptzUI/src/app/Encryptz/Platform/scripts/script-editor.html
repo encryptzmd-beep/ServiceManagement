@@ -1,0 +1,43 @@
+<div class="se-backdrop" aria-hidden="true"></div>
+<div class="se-wrap" (keydown.escape)="close()">
+  <form class="se" role="dialog" aria-modal="true" aria-labelledby="se-title" (ngSubmit)="save()" novalidate>
+    <header class="se-head">
+      <h2 id="se-title">{{ isNew() ? 'New script' : 'Edit draft' + (detail() ? ' · ' + detail()!.title : '') }}</h2>
+      <button class="bl-icon" type="button" (click)="close()" aria-label="Close"><span class="material-icons" aria-hidden="true">close</span></button>
+    </header>
+
+    <div class="se-body">
+      @if (loading()) {
+        <p class="bl-muted">Loading…</p>
+      } @else if (isNew() || detail()) {
+        <div class="bl-field">
+          <label for="se-title-in">Title</label>
+          <input id="se-title-in" name="title" maxlength="200" [ngModel]="form().title" (ngModelChange)="set({ title: $event })" placeholder="Add customer notes" autofocus />
+        </div>
+        <div class="bl-field">
+          <label for="se-desc">What it changes (optional)</label>
+          <textarea id="se-desc" name="description" rows="2" maxlength="2000" [ngModel]="form().description" (ngModelChange)="set({ description: $event })"></textarea>
+        </div>
+        <div class="bl-field">
+          <label for="se-body">Script (T-SQL; batches separated by GO; no USE)</label>
+          <textarea id="se-body" class="sc-code se-code" name="body" spellcheck="false" autocapitalize="off" autocomplete="off"
+                    [ngModel]="form().body" (ngModelChange)="set({ body: $event })"></textarea>
+        </div>
+        <p class="se-hint">
+          Write it so it is safe to run twice (IF OBJECT_ID … IS NULL, IF COL_LENGTH … IS NULL) and only adds.
+          @if (numbered()) { It keeps number {{ form().runOrder }}, the number of its shipped file. } @else { The number is given when it is published. }
+        </p>
+      }
+      @if (error()) { <p class="bl-error" role="alert">{{ error() }}</p> }
+    </div>
+
+    <footer class="se-foot">
+      @if (detail()) {
+        <button class="bl-btn bl-red" type="button" (click)="remove()" [disabled]="saving()">Delete draft</button>
+      }
+      <span class="se-grow"></span>
+      <button class="bl-btn" type="button" (click)="close()" [disabled]="saving()">Cancel</button>
+      <button class="bl-primary" type="submit" [disabled]="saving() || loading() || (!isNew() && !detail())">{{ saving() ? 'Saving…' : 'Save draft' }}</button>
+    </footer>
+  </form>
+</div>

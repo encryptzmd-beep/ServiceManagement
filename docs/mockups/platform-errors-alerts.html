@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Errors and alerts (platform console)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Plus Jakarta Sans", Inter, "Segoe UI", sans-serif; background: #e9edf2; color: #1a2332; font-size: 14px; }
+  .cap { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6b7785; margin: 28px 24px 10px; }
+  .frame { margin: 0 24px; background: #f5f7fa; border: 1px solid #d6dde5; display: grid; grid-template-columns: 210px 1fr; }
+  .top { grid-column: 1 / -1; height: 52px; background: #fff; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; gap: 10px; padding: 0 16px; position: relative; }
+  .top .brand { font-weight: 700; } .top .brand i { color: #d42b2b; font-style: normal; }
+  .top .grow { flex: 1; }
+  .ib { width: 34px; height: 34px; border: 1px solid #e2e8f0; border-radius: 8px; display: grid; place-items: center; position: relative; background: #fff; }
+  .ib.on { border-color: #1b4a7a; box-shadow: inset 0 0 0 1px #1b4a7a; }
+  .ib .n { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; border-radius: 9px; background: #d42b2b; color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; padding: 0 4px; }
+  .who { display: flex; align-items: center; gap: 8px; font-size: 13px; } .av { width: 30px; height: 30px; border-radius: 50%; background: #1b4a7a; color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+  .side { background: #0f2d4a; color: #c9d6e3; padding: 14px 10px; font-size: 13px; min-height: 640px; }
+  .side .g { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: #7f97ae; margin: 14px 8px 6px; }
+  .side .it { padding: 8px 10px; border-radius: 8px; }
+  .main { padding: 22px 24px 28px; min-width: 0; }
+  .head { display: flex; align-items: flex-start; gap: 16px; }
+  .head h1 { margin: 0; font-size: 24px; } .head p { margin: 4px 0 0; color: #5a6a7e; font-size: 13.5px; }
+  .head .grow { flex: 1; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border: 1px solid #dce3ec; border-radius: 8px; background: #fff; color: #1b4a7a; font-weight: 600; font-size: 13px; white-space: nowrap; }
+  .btn.p { background: #1b4a7a; border-color: #1b4a7a; color: #fff; }
+  .btn.s { height: 30px; padding: 0 10px; font-size: 12.5px; }
+  .figs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin: 18px 0 16px; }
+  .fig { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px; }
+  .fig b { display: block; font-size: 26px; font-weight: 700; } .fig span { display: block; font-weight: 600; margin-top: 2px; } .fig small { display: block; color: #8a9ab0; font-size: 12px; margin-top: 2px; }
+  .fig.red { border-left: 4px solid #d42b2b; } .fig.red b { color: #d42b2b; }
+  .fig.amber { border-left: 4px solid #e0a100; } .fig.ok b { color: #067647; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; }
+  .tabs { display: flex; align-items: center; gap: 4px; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; flex-wrap: wrap; }
+  .tab { padding: 7px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; color: #5a6a7e; }
+  .tab.on { background: #e8eef5; color: #1b4a7a; }
+  .cnt { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 9px; background: #d42b2b; color: #fff; font-size: 11px; text-align: center; }
+  .sep { width: 1px; height: 22px; background: #e2e8f0; margin: 0 6px; }
+  .seg { display: inline-flex; border: 1px solid #dce3ec; border-radius: 8px; overflow: hidden; } .seg span { padding: 6px 10px; font-size: 12.5px; font-weight: 600; color: #5a6a7e; border-right: 1px solid #dce3ec; } .seg span:last-child { border-right: 0; } .seg span.on { background: #e8eef5; color: #1b4a7a; }
+  .search { margin-left: auto; height: 34px; width: 260px; border: 1px solid #dce3ec; border-radius: 8px; padding: 0 10px; display: flex; align-items: center; color: #8a9ab0; font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: #6b7785; font-weight: 700; padding: 10px 14px; border-bottom: 1px solid #e2e8f0; background: #fafbfc; }
+  td { padding: 12px 14px; border-bottom: 1px solid #f0f3f6; vertical-align: top; }
+  tr.crit td:first-child { box-shadow: inset 4px 0 0 #d42b2b; } tr.warn td:first-child { box-shadow: inset 4px 0 0 #e0a100; } tr.closed td { color: #8a9ab0; }
+  tr.new td b::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #1b4a7a; margin-right: 6px; vertical-align: 2px; }
+  .sev { padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+  .sev.c { background: #fdecec; color: #b42318; } .sev.w { background: #fef3e2; color: #93370d; } .sev.x { background: #f1f4f7; color: #5a6a7e; }
+  .muted { color: #5a6a7e; font-size: 12.5px; } .code { font-family: Consolas, monospace; font-size: 12.5px; }
+  .acts { white-space: nowrap; text-align: right; }
+  .foot { padding: 10px 14px; color: #8a9ab0; font-size: 12px; }
+  /* all clear */
+  .clear { display: flex; align-items: center; gap: 16px; padding: 28px 24px; }
+  .clear .ic { width: 56px; height: 56px; border-radius: 50%; background: #e7f6ee; color: #067647; display: grid; place-items: center; font-size: 26px; flex: none; }
+  .clear h3 { margin: 0; font-size: 17px; } .clear p { margin: 4px 0 0; color: #5a6a7e; }
+  .checks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 0 24px 24px; }
+  .chk { border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; font-size: 13px; } .chk b { display: block; } .chk span { color: #067647; font-weight: 600; font-size: 12.5px; }
+  /* errors tab */
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 14px; }
+  .mini { border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; } .mini h4 { margin: 0; padding: 10px 14px; font-size: 13.5px; border-bottom: 1px solid #e2e8f0; }
+  .mini td, .mini th { padding: 8px 14px; }
+  /* bell dropdown */
+  .drop { position: absolute; right: 150px; top: 46px; width: 380px; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 12px 32px rgba(15,45,74,.18); z-index: 5; overflow: hidden; }
+  .drop .dh { display: flex; align-items: center; padding: 12px 14px; border-bottom: 1px solid #e2e8f0; } .drop .dh b { flex: 1; } .drop .dh a { color: #1b4a7a; font-weight: 600; font-size: 12.5px; }
+  .drop .di { display: flex; gap: 10px; padding: 11px 14px; border-bottom: 1px solid #f0f3f6; }
+  .drop .di.new { background: #f8fbff; }
+  .drop .dot { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; flex: none; font-size: 15px; }
+  .drop .dot.c { background: #fdecec; color: #b42318; } .drop .dot.w { background: #fef3e2; color: #93370d; }
+  .drop .di b { display: block; font-size: 13px; } .drop .di small { display: block; color: #5a6a7e; font-size: 12px; margin-top: 2px; }
+  .drop .df { padding: 10px 14px; text-align: center; color: #1b4a7a; font-weight: 600; font-size: 13px; }
+  /* tablet & phone */
+  .tablet { width: 820px; display: block; } .tablet .side { display: none; }
+  .tablet .figs { grid-template-columns: repeat(3, 1fr); } .tablet .search { width: 100%; margin: 8px 0 0; }
+  .phone { width: 390px; display: block; } .phone .side { display: none; }
+  .phone .main { padding: 14px; } .phone .head h1 { font-size: 20px; } .phone .head p { display: none; }
+  .phone .figs { grid-template-columns: 1fr 1fr; } .phone .fig b { font-size: 22px; }
+  .phone .search { width: 100%; margin: 8px 0 0; }
+  .acard { padding: 12px 14px; border-bottom: 1px solid #f0f3f6; } .acard.crit { box-shadow: inset 4px 0 0 #d42b2b; } .acard.warn { box-shadow: inset 4px 0 0 #e0a100; }
+  .acard b { display: block; margin: 6px 0 2px; } .acard .row { display: flex; gap: 6px; margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<div class="cap">1 · Bell: the latest alerts drop down (no page change); "See all" opens the page</div>
+<div class="frame" style="grid-template-columns: 1fr;">
+  <div class="top">
+    <span class="brand">Encryptz <i>Platform</i></span><span class="grow"></span>
+    <span class="ib">🎧</span><span class="ib on">🔔<span class="n">3</span></span>
+    <span class="who"><span class="av">PA</span> Platform Administrator</span>
+    <div class="drop">
+      <div class="dh"><b>Alerts</b><a>Mark all as seen</a></div>
+      <div class="di new"><span class="dot c">⛁</span><div><b>Server not answering: SQL-02</b><small>Critical · 3 companies on it · 12 min ago</small></div></div>
+      <div class="di new"><span class="dot c">⚠</span><div><b>Database build failed: Kavitha Cooling Services</b><small>Critical · 1 h ago</small></div></div>
+      <div class="di new"><span class="dot w">↯</span><div><b>Many errors: POST /api/complaints</b><small>Warning · 42 times in 1 h · 2 h ago</small></div></div>
+      <div class="di"><span class="dot w">⛁</span><div><b>Backup failed: EZ_MainDB</b><small>Warning · yesterday</small></div></div>
+      <div class="df">See all alerts and errors →</div>
+    </div>
+  </div>
+  <div style="height:330px"></div>
+</div>
+
+<div class="cap">2 · The page, full width: figures, tabs, alerts table (open first, critical on top)</div>
+<div class="frame">
+  <div class="top"><span class="brand">Encryptz <i>Platform</i></span><span class="grow"></span><span class="ib">🎧</span><span class="ib">🔔<span class="n">3</span></span><span class="who"><span class="av">PA</span> Platform Administrator</span></div>
+  <div class="side"><div class="g">Platform console</div><div class="it">Overview</div><div class="g">Tenants</div><div class="it">Tenants</div><div class="it">Support tickets</div><div class="g">Databases</div><div class="it" style="background:#1b4a7a;color:#fff">Errors and alerts</div><div class="it">Servers</div></div>
+  <div class="main">
+    <div class="head"><div><h1>Errors and alerts</h1><p>What needs attention on the platform, and the requests that failed or were slow.</p></div><span class="grow"></span><span class="btn">⟳ Refresh</span><span class="btn">✓ Mark all as seen</span></div>
+    <div class="figs">
+      <div class="fig red"><b>2</b><span>Critical</span><small>Open, act now</small></div>
+      <div class="fig amber"><b>2</b><span>Warnings</span><small>Open</small></div>
+      <div class="fig"><b>57</b><span>Errors</span><small>Last 24 hours</small></div>
+      <div class="fig"><b>14</b><span>Slow requests</span><small>3 s or more, 24 hours</small></div>
+      <div class="fig"><b>4</b><span>Tenants with errors</span><small>Last 24 hours</small></div>
+    </div>
+    <div class="card">
+      <div class="tabs">
+        <span class="tab on">Alerts <span class="cnt">4</span></span><span class="tab">Errors and slow requests</span>
+        <span class="sep"></span><span class="seg"><span class="on">Open</span><span>All</span></span>
+        <span class="search">🔍 Title, tenant or kind</span>
+      </div>
+      <table>
+        <thead><tr><th style="width:110px">Severity</th><th>Alert</th><th style="width:200px">Tenant</th><th style="width:170px">First / last seen</th><th style="width:80px">Times</th><th style="width:150px"></th></tr></thead>
+        <tbody>
+          <tr class="crit new"><td><span class="sev c">Critical</span></td><td><b>Server not answering: SQL-02</b><div class="muted">Server not answering · the health check could not open a connection</div></td><td>3 companies</td><td>Today 10:12<div class="muted">10:42</div></td><td>7</td><td class="acts"><span class="btn s">Open</span> <span class="btn s">Close</span></td></tr>
+          <tr class="crit new"><td><span class="sev c">Critical</span></td><td><b>Database build failed</b><div class="muted">Database build failed · login timeout on the company database</div></td><td>Kavitha Cooling Services</td><td>Today 09:31</td><td>1</td><td class="acts"><span class="btn s">Open</span> <span class="btn s">Close</span></td></tr>
+          <tr class="warn new"><td><span class="sev w">Warning</span></td><td><b>Many errors: POST /api/complaints</b><div class="muted">Many errors · 42 errors in one hour</div></td><td>Arjun Electricals</td><td>Today 08:05<div class="muted">08:58</div></td><td>42</td><td class="acts"><span class="btn s">Open</span> <span class="btn s">Close</span></td></tr>
+          <tr class="warn"><td><span class="sev w">Warning</span></td><td><b>Backup failed: EZ_MainDB</b><div class="muted">Backup failed · disk full on the backup share</div></td><td>Platform</td><td>Yesterday 02:00</td><td>1</td><td class="acts"><span class="btn s">Close</span></td></tr>
+          <tr class="closed"><td><span class="sev x">Closed</span></td><td><b>Script run failed: 74_Plans.sql</b><div class="muted">Closed by Sneha Nair · re-run after the fix</div></td><td>Felix Fitness</td><td>12 Dec 14:20</td><td>1</td><td class="acts"></td></tr>
+        </tbody>
+      </table>
+      <div class="foot">4 open. A dot marks an alert nobody has seen. Closed ones show under All.</div>
+    </div>
+  </div>
+</div>
+
+<div class="cap">3 · Nothing open: an "All clear" card with what is being watched</div>
+<div class="frame" style="grid-template-columns: 1fr;">
+  <div class="main">
+    <div class="figs">
+      <div class="fig ok"><b>0</b><span>Critical</span><small>Open</small></div>
+      <div class="fig ok"><b>0</b><span>Warnings</span><small>Open</small></div>
+      <div class="fig"><b>0</b><span>Errors</span><small>Last 24 hours</small></div>
+      <div class="fig"><b>2</b><span>Slow requests</span><small>3 s or more, 24 hours</small></div>
+      <div class="fig"><b>0</b><span>Tenants with errors</span><small>Last 24 hours</small></div>
+    </div>
+    <div class="card">
+      <div class="tabs"><span class="tab on">Alerts</span><span class="tab">Errors and slow requests</span><span class="sep"></span><span class="seg"><span class="on">Open</span><span>All</span></span></div>
+      <div class="clear"><span class="ic">✓</span><div><h3>All clear</h3><p>No open alert. Every database server answers and nothing failed. Checked 2 min ago.</p></div></div>
+      <div class="checks">
+        <div class="chk"><b>Database servers</b><span>✓ 2 of 2 answer</span></div>
+        <div class="chk"><b>Company databases built</b><span>✓ No failure</span></div>
+        <div class="chk"><b>Backups</b><span>✓ Last at 02:00</span></div>
+        <div class="chk"><b>Error rate</b><span>✓ Normal</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="cap">4 · Errors and slow requests tab: by tenant and by endpoint side by side, then the requests</div>
+<div class="frame" style="grid-template-columns: 1fr;">
+  <div class="main">
+    <div class="card">
+      <div class="tabs"><span class="tab">Alerts <span class="cnt">4</span></span><span class="tab on">Errors and slow requests</span><span class="sep"></span><span class="seg"><span class="on">Last 24 hours</span><span>Last 7 days</span></span><span class="seg" style="margin-left:6px"><span class="on">Errors and slow</span><span>Errors</span><span>Slow</span></span><span class="search">🔍 Reference, path or message</span></div>
+      <div class="two">
+        <div class="mini"><h4>By tenant</h4><table><thead><tr><th>Tenant</th><th>Errors</th><th>Slow</th></tr></thead><tbody><tr><td><a style="color:#1b4a7a;font-weight:600">Arjun Electricals</a></td><td>42</td><td>3</td></tr><tr><td><a style="color:#1b4a7a;font-weight:600">Kavitha Cooling Services</a></td><td>9</td><td>6</td></tr><tr><td><a style="color:#1b4a7a;font-weight:600">Felix Fitness</a></td><td>6</td><td>5</td></tr></tbody></table></div>
+        <div class="mini"><h4>By endpoint</h4><table><thead><tr><th>Endpoint</th><th>Errors</th><th>Slow</th><th>Average</th></tr></thead><tbody><tr><td class="code">POST /api/complaints</td><td>42</td><td>1</td><td>820 ms</td></tr><tr><td class="code">GET /api/reports/sales</td><td>0</td><td>11</td><td>4.2 s</td></tr><tr><td class="code">POST /api/invoices</td><td>15</td><td>2</td><td>640 ms</td></tr></tbody></table></div>
+      </div>
+      <table>
+        <thead><tr><th style="width:150px">When</th><th>Request</th><th style="width:200px">Tenant</th><th style="width:100px">Took</th><th style="width:100px">Result</th></tr></thead>
+        <tbody>
+          <tr><td>Today 08:58</td><td class="code">POST /api/complaints<div class="muted" style="font-family:inherit">SqlException · Timeout expired · ref 7f3a…c21</div></td><td>Arjun Electricals</td><td>30 s</td><td><span class="sev c">500</span></td></tr>
+          <tr><td>Today 08:41</td><td class="code">GET /api/reports/sales</td><td>Felix Fitness</td><td>4.8 s</td><td><span class="sev w">Slow</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="cap">5 · Tablet (820px) and phone (390px): figures wrap; on a phone each alert is a card</div>
+<div style="display:flex; gap:24px; align-items:flex-start; padding: 0 24px; flex-wrap: wrap;">
+  <div class="frame tablet" style="margin:0">
+    <div class="top"><span class="brand">Encryptz <i>Platform</i></span><span class="grow"></span><span class="ib">🔔<span class="n">3</span></span></div>
+    <div class="main">
+      <div class="head"><div><h1>Errors and alerts</h1><p>What needs attention on the platform.</p></div><span class="grow"></span><span class="btn">⟳ Refresh</span></div>
+      <div class="figs"><div class="fig red"><b>2</b><span>Critical</span></div><div class="fig amber"><b>2</b><span>Warnings</span></div><div class="fig"><b>57</b><span>Errors</span></div><div class="fig"><b>14</b><span>Slow</span></div><div class="fig"><b>4</b><span>Tenants</span></div></div>
+      <div class="card"><div class="tabs"><span class="tab on">Alerts <span class="cnt">4</span></span><span class="tab">Errors and slow</span><span class="sep"></span><span class="seg"><span class="on">Open</span><span>All</span></span><span class="search">🔍 Title, tenant or kind</span></div>
+        <table><thead><tr><th>Severity</th><th>Alert</th><th>Tenant</th><th></th></tr></thead><tbody>
+          <tr class="crit new"><td><span class="sev c">Critical</span></td><td><b>Server not answering: SQL-02</b><div class="muted">12 min ago · 7 times</div></td><td>3 companies</td><td class="acts"><span class="btn s">Open</span></td></tr>
+          <tr class="warn new"><td><span class="sev w">Warning</span></td><td><b>Many errors: POST /api/complaints</b><div class="muted">2 h ago · 42 times</div></td><td>Arjun Electricals</td><td class="acts"><span class="btn s">Open</span></td></tr>
+        </tbody></table></div>
+    </div>
+  </div>
+  <div class="frame phone" style="margin:0">
+    <div class="top"><span class="brand">☰ Encryptz <i>Platform</i></span><span class="grow"></span><span class="ib">🔔<span class="n">3</span></span></div>
+    <div class="main">
+      <div class="head"><div><h1>Errors and alerts</h1></div><span class="grow"></span><span class="btn">⟳</span></div>
+      <div class="figs"><div class="fig red"><b>2</b><span>Critical</span></div><div class="fig amber"><b>2</b><span>Warnings</span></div><div class="fig"><b>57</b><span>Errors, 24 h</span></div><div class="fig"><b>14</b><span>Slow, 24 h</span></div></div>
+      <div class="card"><div class="tabs"><span class="tab on">Alerts <span class="cnt">4</span></span><span class="tab">Errors</span><span class="search">🔍 Search</span></div>
+        <div class="acard crit"><span class="sev c">Critical</span> <span class="muted">12 min ago · 7 times</span><b>Server not answering: SQL-02</b><span class="muted">3 companies</span><div class="row"><span class="btn s">Open</span><span class="btn s">Close</span></div></div>
+        <div class="acard warn"><span class="sev w">Warning</span> <span class="muted">2 h ago · 42 times</span><b>Many errors: POST /api/complaints</b><span class="muted">Arjun Electricals</span><div class="row"><span class="btn s">Open</span><span class="btn s">Close</span></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div style="height:40px"></div>
+</body>
+</html>

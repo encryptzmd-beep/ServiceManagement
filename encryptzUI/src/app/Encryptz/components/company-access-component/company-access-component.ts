@@ -11,8 +11,8 @@ import { CompanyPrintSettingsComponent } from './company-print-settings';
 import { CompanyCustomerLinksComponent } from './company-customer-links';
 import { CompanySubscriptionComponent } from './company-subscription';
 import {
-  ACCESS_LEVELS, AccessModule, AccessOverview, AccessUser, CompanyAccessApi, CompanyRole, PERMISSIONS,
-  PermissionKey, Permissions, RoleMenu, hasAnyPermission, noPermissions, withPermission,
+  ACCESS_LEVELS, AccessMenu, AccessModule, AccessOverview, AccessUser, CompanyAccessApi, CompanyRole, PERMISSIONS,
+  PermissionKey, Permissions, RoleMenu, NOT_IN_PLAN_NOTE, grantAllMenus, grantableMenus, hasAnyPermission, menuInPlan, noPermissions, setMenusPermission, withPermission,
 } from './company-access';
 
 type Tab = 'users' | 'roles' | 'access' | 'print' | 'links' | 'subscription';
@@ -321,7 +321,7 @@ export class CompanyAccessComponent implements OnInit {
     if (!r) return;
     const perms = { ...r.perms };
     if (on) {
-      m.menus.forEach(menu => perms[menu.menuId] = perms[menu.menuId] ?? { ...noPermissions(), canView: true });
+      grantableMenus(m.menus).forEach(menu => perms[menu.menuId] = perms[menu.menuId] ?? { ...noPermissions(), canView: true });
       this.patchRole({ moduleKeys: [...r.moduleKeys, m.moduleKey], perms });
       this.activeModule.set(m.moduleKey);
     } else {
@@ -337,30 +337,25 @@ export class CompanyAccessComponent implements OnInit {
     if (r) this.patchRole({ perms: { ...r.perms, [menuId]: withPermission(r.perms[menuId], key, on) } });
   }
 
+  readonly notInPlanNote = NOT_IN_PLAN_NOTE;
+  inPlan(menu: AccessMenu): boolean { return menuInPlan(menu); }
+
   columnOn(key: PermissionKey): boolean {
-    const menus = this.currentModule()?.menus ?? [];
+    const menus = grantableMenus(this.currentModule()?.menus ?? []);
     return menus.length > 0 && menus.every(m => this.isOn(m.menuId, key));
   }
 
+  // menus outside the plan are never touched here: their stored rights are sent back unchanged
   setColumn(key: PermissionKey, on: boolean): void {
     const r = this.roleDraft();
-    const menus = this.currentModule()?.menus ?? [];
-    if (!r) return;
-    const perms = { ...r.perms };
-    menus.forEach(m => perms[m.menuId] = withPermission(perms[m.menuId], key, on));
-    this.patchRole({ perms });
+    if (r) this.patchRole({ perms: setMenusPermission(r.perms, this.currentModule()?.menus ?? [], key, on) });
   }
 
   fullAccess(): boolean { return this.permissions.every(p => this.columnOn(p.key)); }
 
   setFullAccess(on: boolean): void {
     const r = this.roleDraft();
-    const menus = this.currentModule()?.menus ?? [];
-    if (!r) return;
-    const perms = { ...r.perms };
-    menus.forEach(m => perms[m.menuId] = on
-      ? { canView: true, canCreate: true, canEdit: true, canDelete: true } : noPermissions());
-    this.patchRole({ perms });
+    if (r) this.patchRole({ perms: grantAllMenus(r.perms, this.currentModule()?.menus ?? [], on) });
   }
 
   saveRole(): void {
@@ -370,7 +365,7 @@ export class CompanyAccessComponent implements OnInit {
 
     if (!r.roleName.trim()) { this.roleError.set('Enter a role name.'); return; }
     if (!r.moduleKeys.length) { this.roleError.set('Choose at least one module.'); return; }
-    const empty = this.selectedModules().find(m => m.menus.length > 0 && !m.menus.some(x => hasAnyPermission(r.perms[x.menuId])));
+    const empty = this.selectedModules().find(m => grantableMenus(m.menus).length > 0 && !grantableMenus(m.menus).some(x => hasAnyPermission(r.perms[x.menuId])));
     if (empty) { this.roleError.set(`Give at least one permission in ${empty.moduleName}.`); return; }
 
     const allowed = new Set(this.selectedModules().flatMap(m => m.menus.map(x => x.menuId)));

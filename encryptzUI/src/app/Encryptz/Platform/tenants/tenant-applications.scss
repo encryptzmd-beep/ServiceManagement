@@ -1,0 +1,130 @@
+// Applications of a tenant: the project theme (navy #1b4a7a, red #d42b2b), no gradients or glass.
+.ta-overlay {
+  position: fixed; inset: 0; z-index: 1000; background: rgba(15, 45, 74, 0.35);
+  display: flex; align-items: flex-start; justify-content: center; padding: 48px 16px; overflow-y: auto;
+}
+.ta-modal {
+  background: #fff; border-radius: 12px; width: 780px; max-width: 100%;
+  box-shadow: 0 12px 40px rgba(15, 40, 90, 0.25); display: flex; flex-direction: column; color: #0f1b3d; font-size: 13px;
+  &.ta-narrow { width: 620px; }
+}
+.ta-head {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 16px 22px; border-bottom: 1px solid #eef1f5;
+  h2 { margin: 0; font-size: 17px; font-weight: 600; }
+  small { display: block; color: #5a6578; font-weight: 400; font-size: 12.5px; margin-top: 2px; }
+}
+.ta-x { border: 0; background: none; font-size: 16px; color: #5a6578; cursor: pointer; padding: 2px 6px; }
+.ta-body { padding: 16px 22px; max-height: calc(100vh - 220px); overflow-y: auto; }
+.ta-foot {
+  display: flex; justify-content: space-between; align-items: center; padding: 12px 22px;
+  border-top: 1px solid #eef1f5; background: #fafbfd; border-radius: 0 0 12px 12px;
+}
+.ta-actions { display: flex; gap: 8px; }
+.ta-sec { font-size: 11px; color: #5a6578; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; margin: 4px 0 8px; &.ta-gap { margin-top: 16px; } }
+.ta-muted { color: #5a6578; }
+.ta-count { color: #1b4a7a; font-weight: 600; }
+.ta-error { color: #d42b2b; margin: 10px 0 0; }
+.ta-note { background: #f1f5fa; border: 1px solid #dce3ec; border-radius: 8px; padding: 8px 12px; color: #334155; margin: 12px 0 0;
+  &.ta-warn { background: #fff8eb; border-color: #f5d9a8; margin: 0 0 12px; } }
+
+.ta-row {
+  display: flex; align-items: center; gap: 12px; border: 1px solid #dce3ec; border-radius: 9px; padding: 10px 14px; margin-bottom: 8px;
+  &.ta-pending { outline: 2px solid #1b4a7a; outline-offset: -1px; background: #f6f9fd; }
+  &.ta-removing { outline-color: #d42b2b; background: #fff6f6; }
+  &.ta-tick { cursor: pointer; input { width: 16px; height: 16px; accent-color: #1b4a7a; } }
+}
+.ta-name { flex: 1; min-width: 0;
+  strong { font-size: 14px; font-weight: 600; }
+  small { display: block; color: #5a6578; margin-top: 1px; }
+}
+.ta-tag { font-size: 11px; background: #1b4a7a; color: #fff; border-radius: 9px; padding: 1px 7px; margin-left: 6px; font-weight: 500;
+  &.ta-tag-red { background: #d42b2b; } }
+.ta-soon { font-size: 11px; background: #fef3c7; color: #92400e; border-radius: 9px; padding: 1px 7px; margin-left: 6px; font-weight: 500; }
+
+.ta-seg { display: inline-flex; border: 1px solid #dce3ec; border-radius: 7px; overflow: hidden; flex-shrink: 0;
+  button { border: 0; border-right: 1px solid #dce3ec; background: #fff; color: #5a6578; padding: 5px 11px; font-size: 12px; cursor: pointer; font-family: inherit;
+    &:last-child { border-right: 0; }
+    &.ta-on { background: #1b4a7a; color: #fff; }
+    &:disabled { cursor: default; opacity: 0.6; }
+    &.ta-on:disabled { opacity: 0.85; } }
+}
+.ta-chip { border-radius: 10px; padding: 2px 9px; font-size: 11.5px; white-space: nowrap; flex-shrink: 0; }
+.ta-app { background: #eef3f9; color: #1b4a7a; }
+.ta-on { background: #e8f5ee; color: #1e7a45; }
+.ta-trial { background: #fef3c7; color: #92400e; }
+.ta-grey { background: #f1f4f8; color: #5a6578; }
+.ta-date { border: 1px solid #dce3ec; border-radius: 7px; padding: 4px 8px; font-family: inherit; }
+
+.ta-btn { border: 1px solid #dce3ec; background: #fff; border-radius: 7px; padding: 5px 11px; font-size: 12.5px; color: #0f1b3d; cursor: pointer; font-family: inherit;
+  &:disabled { opacity: 0.5; cursor: default; } }
+.ta-primary { border: 1px solid #1b4a7a; background: #1b4a7a; color: #fff; border-radius: 7px; padding: 6px 14px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit;
+  &:disabled { opacity: 0.5; cursor: default; } }
+.ta-more { position: relative; }
+.ta-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 2; background: #fff; border: 1px solid #dce3ec; border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(15, 40, 90, 0.14); padding: 4px 0; min-width: 150px; display: flex; flex-direction: column;
+  button { border: 0; background: none; text-align: left; padding: 7px 14px; font-size: 13px; cursor: pointer; font-family: inherit; color: #0f1b3d;
+    &:hover { background: #f4f7fb; }
+    &.ta-red { color: #d42b2b; } }
+}
+
+.ta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ta-card { border: 1px dashed #c9d3e0; border-radius: 9px; padding: 11px 13px;
+  strong { display: block; font-size: 13.5px; font-weight: 600; }
+  small { display: block; color: #5a6578; margin: 2px 0 8px; }
+  &.ta-picked { grid-column: 1 / -1; border: 1.5px solid #1b4a7a; background: #f6f9fd; }
+}
+.ta-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; padding-top: 10px; border-top: 1px solid #e3eaf3;
+  label { display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; color: #5a6578; }
+  select, input { border: 1px solid #dce3ec; border-radius: 7px; padding: 5px 8px; background: #fff; font-family: inherit; font-size: 12.5px; color: #0f1b3d; }
+}
+.ta-self-end { align-self: flex-end; margin-left: auto; }
+.ta-soonline { color: #5a6578; font-size: 12px; margin: 12px 0 0; strong { color: #0f1b3d; font-weight: 600; } }
+
+.ta-review { list-style: none; margin: 0 0 12px; padding: 0;
+  li { padding: 8px 0; border-bottom: 1px solid #eef1f5; }
+}
+.ta-sign { display: inline-block; width: 18px; font-weight: 700; color: #1b4a7a;
+  &[data-kind='add'] { color: #1e7a45; }
+  &[data-kind='remove'] { color: #d42b2b; }
+}
+.ta-field { display: block; font-size: 12px; color: #5a6578; margin-bottom: 4px; }
+.ta-opt { color: #9aa6b8; }
+textarea { width: 100%; box-sizing: border-box; border: 1px solid #dce3ec; border-radius: 7px; padding: 7px 9px; font-family: inherit; font-size: 13px; resize: vertical; }
+
+@media (max-width: 700px) {
+  .ta-grid { grid-template-columns: 1fr; }
+  .ta-row { flex-wrap: wrap; }
+}
+
+/* a plan list with only the Free plan */
+.ta-hint { display: block; margin-top: 4px; font-size: 12px; color: #5a6a7e; }
+
+/* Put on plans (MainDB 74): the note with its button, a row with its plan form under it */
+.ta-put { display: flex; align-items: center; gap: 12px;
+  span { flex: 1; }
+  .ta-primary { flex-shrink: 0; } }
+.ta-row.ta-plan-row { display: block;
+  .ta-form { margin-top: 10px; }
+  > .ta-hint { margin-top: 8px; } }
+.ta-plan-top { display: flex; align-items: center; gap: 12px; }
+.ta-link-red { border: 0; background: none; color: #d42b2b; font-size: 12.5px; padding: 5px 0; cursor: pointer; font-family: inherit;
+  &:disabled { opacity: 0.5; cursor: default; } }
+.ta-off-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px;
+  small { color: #d42b2b; } }
+
+@media (max-width: 700px) {
+  .ta-put { flex-direction: column; align-items: stretch; }
+  .ta-plan-row .ta-form label:first-child { flex: 1 1 100%; select { width: 100%; } }
+  .ta-foot { flex-wrap: wrap; gap: 8px; }
+}
+
+// ---- branch chips (MainDB 75) ----------------------------------------------
+.ta-branches { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.ta-branch {
+  border: 1px solid #dce3ec; border-radius: 18px; padding: 5px 13px; background: #fff; color: #5a6a7e; font: inherit; cursor: pointer;
+  i { font-style: normal; opacity: .75; margin-left: 4px; }
+  &.ta-on { background: #1b4a7a; border-color: #1b4a7a; color: #fff; }
+  &:disabled { cursor: default; }
+}
+.ta-dot { margin-left: 4px; color: #d42b2b; font-weight: 700; }
+.ta-branch.ta-on .ta-dot { color: #fff; }

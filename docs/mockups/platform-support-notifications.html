@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: support ticket notifications and e-mails</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Plus Jakarta Sans", Inter, -apple-system, "Segoe UI", sans-serif; background: #e9edf2; color: #1a2332; font-size: 14px; }
+  .cap { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6b7785; margin: 28px 32px 10px; }
+  .row { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; margin: 0 32px; }
+  .muted { color: #5a6a7e; } .faint { color: #8a9ab0; }
+
+  /* top bar + headset menu */
+  .bar { width: 760px; height: 56px; background: #fff; border: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 0 16px; position: relative; }
+  .ic { width: 36px; height: 36px; border: 1px solid #e2e8f0; border-radius: 10px; display: grid; place-items: center; position: relative; font-size: 16px; }
+  .ic.on { border-color: #1b4a7a; box-shadow: 0 0 0 3px rgba(27,74,122,.12); }
+  .cnt { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #d42b2b; color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+  .who { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .av { width: 30px; height: 30px; border-radius: 50%; background: #1b4a7a; color: #fff; font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; flex: none; }
+  .menu { position: absolute; top: 52px; right: 150px; width: 380px; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 16px 40px rgba(15,40,90,.16); overflow: hidden; z-index: 2; }
+  .menu header { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-bottom: 1px solid #e2e8f0; font-weight: 600; }
+  .menu header a { font-size: 12.5px; color: #1b4a7a; font-weight: 600; }
+  .it { display: flex; gap: 10px; padding: 11px 14px; border-bottom: 1px solid #f0f3f6; }
+  .it.new { background: #f5f9fd; }
+  .it .ico { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; flex: none; font-size: 13px; font-weight: 700; }
+  .ico.n { background: #e8eef5; color: #1b4a7a; } .ico.r { background: #fef3e2; color: #a86a00; } .ico.g { background: #e7f6ee; color: #067647; }
+  .it b { display: block; font-size: 13.5px; font-weight: 600; }
+  .it small { display: block; font-size: 12.5px; color: #5a6a7e; }
+  .it .t { font-size: 11.5px; color: #8a9ab0; margin-top: 2px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #1b4a7a; margin-top: 6px; flex: none; }
+  .menu footer { padding: 10px 14px; text-align: center; font-size: 13px; font-weight: 600; color: #1b4a7a; background: #fafbfc; }
+  .stage { height: 470px; }
+
+  /* e-mails */
+  .mail { width: 520px; background: #fff; border: 1px solid #d6dde5; }
+  .mhead { padding: 10px 14px; border-bottom: 1px solid #e2e8f0; font-size: 12.5px; color: #5a6a7e; background: #fafbfc; }
+  .mhead b { color: #1a2332; font-weight: 600; }
+  .mbody { padding: 22px 26px; font-size: 14px; line-height: 1.55; }
+  .brand { font-weight: 700; color: #1b4a7a; font-size: 16px; margin-bottom: 14px; } .brand span { color: #d42b2b; }
+  .box { border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 14px; margin: 12px 0; background: #fafbfc; font-size: 13.5px; }
+  .box dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0; } .box dt { color: #5a6a7e; } .box dd { margin: 0; }
+  .quote { border-left: 3px solid #cfdcec; padding: 4px 12px; color: #33415c; margin: 12px 0; white-space: pre-line; }
+  .btn { display: inline-block; padding: 10px 18px; background: #1b4a7a; color: #fff; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 13.5px; }
+  .foot { margin-top: 18px; font-size: 12px; color: #8a9ab0; border-top: 1px solid #eef1f4; padding-top: 10px; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+  .Urgent { background: #d42b2b; color: #fff; } .Res { background: #e7f6ee; color: #067647; }
+
+  table.who-gets { border-collapse: collapse; background: #fff; border: 1px solid #e2e8f0; font-size: 13px; }
+  .who-gets th, .who-gets td { padding: 8px 12px; border-bottom: 1px solid #eef1f4; text-align: left; }
+  .who-gets th { background: #fafbfc; font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: #5a6a7e; }
+  .settings { width: 520px; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; }
+  .settings label { display: block; font-size: 12.5px; font-weight: 600; color: #33415c; margin: 0 0 6px; }
+  .inp { height: 38px; border: 1px solid #dce3ec; border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; }
+  .sw { display: flex; gap: 10px; align-items: flex-start; }
+  .tog { width: 36px; height: 20px; border-radius: 10px; background: #c9d3de; position: relative; flex: none; margin-top: 2px; }
+  .tog::after { content: ""; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; }
+</style>
+</head>
+<body>
+
+<div class="cap">1 · Headset in the console top bar: the latest support events of this platform user</div>
+<div class="row stage">
+  <div class="bar">
+    <div class="ic on">🎧<span class="cnt">3</span></div>
+    <div class="ic">🔔</div>
+    <div class="who"><span class="av">PA</span>Platform Administrator</div>
+    <div class="menu">
+      <header>Support <a>Mark all read</a></header>
+      <div class="it new"><span class="ico n">+</span><div style="flex:1"><b>New ticket SUP-000007</b><small>Arjun Electricals · Invoice print comes out blank</small><div class="t">2 min ago</div></div><span class="dot"></span></div>
+      <div class="it new"><span class="ico r">↩</span><div style="flex:1"><b>Client replied on SUP-000003</b><small>Rahul Aqua Systems · Customer SMS not received</small><div class="t">25 min ago</div></div><span class="dot"></span></div>
+      <div class="it new"><span class="ico n">→</span><div style="flex:1"><b>SUP-000001 was handed to you</b><small>by Rahul Varma: "Printing issue, you handled the last one."</small><div class="t">1 h ago</div></div><span class="dot"></span></div>
+      <div class="it"><span class="ico g">✓</span><div style="flex:1"><b>SUP-000004 resolved</b><small>Meera Home Appliances · by Sneha Nair</small><div class="t">Yesterday</div></div></div>
+      <footer>Open Support tickets</footer>
+    </div>
+  </div>
+  <table class="who-gets">
+    <tr><th>Event</th><th>Headset (platform users)</th><th>Support mailbox</th><th>Client</th></tr>
+    <tr><td>Ticket raised</td><td>Everyone who handles tickets</td><td>✉</td><td>✉ "We received…"</td></tr>
+    <tr><td>Team replies</td><td>–</td><td>–</td><td>✉ + bell (today)</td></tr>
+    <tr><td>Client replies</td><td>Who has it, or everyone</td><td>✉</td><td>–</td></tr>
+    <tr><td>Handed over</td><td>The new person</td><td>–</td><td>–</td></tr>
+    <tr><td>Resolved</td><td>Who has it</td><td>✉</td><td>✉ + bell (today)</td></tr>
+  </table>
+</div>
+
+<div class="cap">2 · E-mails (sent after the ticket is saved; a failed e-mail never stops the ticket)</div>
+<div class="row">
+  <div class="mail">
+    <div class="mhead">To <b>Support mailbox</b> · Subject <b>[SUP-000007] New ticket: Invoice print comes out blank</b></div>
+    <div class="mbody">
+      <div class="brand">Encryptz <span>Support</span></div>
+      <p>A new support ticket was raised.</p>
+      <div class="box"><dl>
+        <dt>Ticket</dt><dd>SUP-000007</dd><dt>Company</dt><dd>Arjun Electricals (DEMOOV2)</dd>
+        <dt>Raised by</dt><dd>Anjali Menon, anjali.menon@example.invalid</dd><dt>Application</dt><dd>Operations</dd>
+        <dt>Priority</dt><dd>Normal</dd><dt>Screenshots</dt><dd>1</dd></dl></div>
+      <div class="quote">When I print a sales invoice the page comes out blank. Preview shows the invoice correctly.</div>
+      <a class="btn">Open the ticket</a>
+      <div class="foot">Sent by the Encryptz platform console. Answer in the console, not by replying to this e-mail.</div>
+    </div>
+  </div>
+
+  <div class="mail">
+    <div class="mhead">To <b>anjali.menon@example.invalid</b> · Subject <b>We received your request SUP-000007</b></div>
+    <div class="mbody">
+      <div class="brand">Encryptz</div>
+      <p>Hello Anjali Menon,</p>
+      <p>Thank you. We received your request <strong>SUP-000007</strong>: <em>Invoice print comes out blank</em>. Our team will reply in the app; you will see it under Help and in your bell, and we will e-mail you too.</p>
+      <a class="btn">See your request</a>
+      <div class="foot">Please do not reply to this e-mail; answer from Help in the app so your message stays with the request.</div>
+    </div>
+  </div>
+</div>
+
+<div class="row" style="margin-top: 20px">
+  <div class="mail">
+    <div class="mhead">To <b>anjali.menon@example.invalid</b> · Subject <b>Support replied: Invoice print comes out blank (SUP-000007)</b></div>
+    <div class="mbody">
+      <div class="brand">Encryptz</div>
+      <p>Hello Anjali Menon,</p>
+      <p>Rahul Varma from Encryptz support replied to your request <strong>SUP-000007</strong>:</p>
+      <div class="quote">Please open the print dialog, More settings, and tick "Background graphics". Does the invoice print then?</div>
+      <a class="btn">Reply in the app</a>
+      <div class="foot">Please do not reply to this e-mail; answer from Help in the app.</div>
+    </div>
+  </div>
+
+  <div class="mail">
+    <div class="mhead">To <b>Support mailbox</b> · Subject <b>[SUP-000007] Client replied: Invoice print comes out blank</b></div>
+    <div class="mbody">
+      <div class="brand">Encryptz <span>Support</span></div>
+      <p><strong>Anjali Menon</strong> (Arjun Electricals) replied. The ticket is <strong>Open</strong> again. It is with <strong>Rahul Varma</strong>.</p>
+      <div class="quote">Tried it, still blank on the office printer. Home printer works.</div>
+      <a class="btn">Open the ticket</a>
+      <div class="foot">Sent by the Encryptz platform console.</div>
+    </div>
+  </div>
+</div>
+
+<div class="row" style="margin-top: 20px">
+  <div class="mail">
+    <div class="mhead">To <b>anjali.menon@example.invalid</b> · Subject <b>Your request is resolved: Invoice print comes out blank (SUP-000007)</b></div>
+    <div class="mbody">
+      <div class="brand">Encryptz</div>
+      <p>Hello Anjali Menon,</p>
+      <p>Your request <strong>SUP-000007</strong> is <span class="tag Res">Resolved</span>.</p>
+      <p>If it is not solved, reply from Help within 7 days and it opens again. After 7 days it closes.</p>
+      <a class="btn">See your request</a>
+      <div class="foot">Please do not reply to this e-mail; answer from Help in the app.</div>
+    </div>
+  </div>
+
+  <div class="mail">
+    <div class="mhead">To <b>Support mailbox</b> · Subject <b>[SUP-000007] Resolved: Invoice print comes out blank</b></div>
+    <div class="mbody">
+      <div class="brand">Encryptz <span>Support</span></div>
+      <p><strong>Rahul Varma</strong> marked SUP-000007 (Arjun Electricals) as resolved.</p>
+      <a class="btn">Open the ticket</a>
+      <div class="foot">Sent by the Encryptz platform console.</div>
+    </div>
+  </div>
+</div>
+
+<div class="cap">3 · Platform console › Settings (support e-mails are off until switched on)</div>
+<div class="row" style="margin-bottom: 40px">
+  <div class="settings">
+    <label>Support mailbox</label>
+    <div class="inp">encryptz.md@gmail.com</div>
+    <div class="sw"><span class="tog"></span><div><b>Support e-mails</b><div class="muted" style="font-size: 12.5px">E-mail the support mailbox and the client when a ticket is raised, replied to or resolved. Off: only the bell and the headset.</div></div></div>
+  </div>
+</div>
+
+</body>
+</html>

@@ -52,14 +52,37 @@ namespace EncryptzBL.Common.Platform
         }
 
         /// <summary>A key for a script written in the console: the number, then the title in letters and digits.</summary>
-        public static string MakeKey(int number, string? title)
+        public static string MakeKey(int number, string? title) => $"{number:00}_{Slug(title)}";
+
+        /// <summary>The name part of a console key: the title in letters and digits (Customer_Notes_On_Ticket), at most 60 characters.</summary>
+        public static string Slug(string? title)
         {
             var words = Regex.Matches(title ?? "", "[A-Za-z0-9]+").Select(m => char.ToUpperInvariant(m.Value[0]) + m.Value[1..]);
             var slug = string.Join("_", words);
             if (slug.Length == 0) slug = "Script";
             if (slug.Length > 60) slug = slug[..60].TrimEnd('_');
-            return $"{number:00}_{slug}";
+            return slug;
         }
+
+        /// <summary>
+        /// A draft written in the console has no number yet (MainDB 80): its run order is a place-holder
+        /// below zero until it is published, when it gets the next free number.
+        /// </summary>
+        public static bool HasNumber(int runOrder) => runOrder > 0;
+
+        /// <summary>
+        /// The number a console draft gets when it is published: one more than every published or
+        /// shipped number, and at least 10. (The database takes the same under its lock.)
+        /// </summary>
+        public static int NextNumber(IEnumerable<int> registryNumbers, IEnumerable<int> shippedNumbers)
+            => Math.Max(10, Math.Max(registryNumbers.Where(HasNumber).DefaultIfEmpty(0).Max(), shippedNumbers.DefaultIfEmpty(0).Max()) + 1);
+
+        /// <summary>
+        /// A database without the published key that ran the draft (under its draft key) with the same
+        /// text has the script: it is not run again there.
+        /// </summary>
+        public static bool RanAsDraft(bool hasDraftRow, string? draftRowChecksum, string checksum)
+            => hasDraftRow && string.Equals(draftRowChecksum, checksum, StringComparison.OrdinalIgnoreCase);
 
         /// <summary>The title of a shipped file: the text after "·" on the first lines of its header, else its key in words.</summary>
         public static string TitleOf(string key, string text)
@@ -185,16 +208,13 @@ namespace EncryptzBL.Common.Platform
             return sb.ToString();
         }
 
+        /// <summary>What is wrong with a draft before it is saved. A draft has no number or key to give: the number comes at publish.</summary>
         public static string? SaveProblem(SaveDbScriptRequest? r, string? mainDatabaseName = null)
         {
             if (r == null) return "Nothing to save.";
             var title = (r.Title ?? "").Trim();
             if (title.Length is 0 or > 200) return "Give the title (up to 200 characters).";
             if ((r.Description ?? "").Length > 2000) return "The description is up to 2,000 characters.";
-            if (r.RunOrder is < 10 or > 9999) return "The number is 10 to 9999.";
-            var key = (r.ScriptKey ?? "").Trim();
-            if (!IsKey(key)) return "The key is the number, an underscore and a name in letters, digits and underscores (55_Add_Customer_Notes).";
-            if (NumberOf(key) != r.RunOrder) return "The key starts with the script's number.";
             var body = r.Body ?? "";
             if (Normalize(body).Length == 0) return "Write the script.";
             if (body.Length > MaxBodyLength) return "The script is too long (up to 1,000,000 characters).";

@@ -30,7 +30,7 @@ namespace EncryptzBL.Common.Platform
             if (name.Length is 0 or > 100) return "Give the plan a name (up to 100 characters).";
             if ((r.Description ?? "").Trim().Length > 400) return "The description is up to 400 characters.";
             if (r.TrialDays is < 0 or > 365 || r.GraceDays is < 0 or > 90) return "Trial days are 0 to 365 and grace days 0 to 90.";
-            if (r.IncludedUsers is < 1 or > 100000) return "A plan includes at least 1 user.";
+            if (r.TierId is < 1 or > 4) return "Choose a tier from Basic to Enterprise.";
             if (r.IsDefaultTrial && r.IsFree) return "A Free plan cannot be the default trial.";
             if (r.IsDefaultTrial && r.TrialDays < 1) return "The default trial plan needs at least 1 trial day.";
             if (r.IsDefaultTrial && !r.IsActive) return "An inactive plan cannot be the default trial.";
@@ -61,6 +61,21 @@ namespace EncryptzBL.Common.Platform
             return null;
         }
 
+        /// <summary>Tier values of one application: known tier (1 to 4), a valid key, a value of -1 or more (null = off).</summary>
+        public static string? FeatureTiersProblem(SaveFeatureTiersRequest? r)
+        {
+            if (r == null || r.Values == null || r.Values.Count == 0) return "Nothing to save.";
+            if (r.ModuleId < 0) return "Choose the application.";
+            if (r.Values.Count > 2000) return "Too many changes at once.";
+            foreach (var v in r.Values)
+            {
+                if (!FeatureKeyPattern().IsMatch(v.FeatureKey ?? "")) return "A feature value is not valid.";
+                if (v.TierId is < 1 or > 4) return "Unknown tier.";
+                if (v.Value is < -1) return "A number feature takes 0 or more (no limit = -1).";
+            }
+            return null;
+        }
+
         public static string? FeatureProblem(SaveFeatureRequest? r)
         {
             if (r == null) return "Nothing to save.";
@@ -70,6 +85,25 @@ namespace EncryptzBL.Common.Platform
             if ((r.Name ?? "").Trim().Length is 0 or > 100) return "Give the feature a name (up to 100 characters).";
             if (r.ValueType is not ("Flag" or "Limit")) return "A feature is a switch (Flag) or a number (Limit).";
             if ((r.Description ?? "").Trim().Length > 400) return "The description is up to 400 characters.";
+            return null;
+        }
+
+        /// <summary>A feature in one, several or no application (none = a platform feature).</summary>
+        public static string? SharedFeatureProblem(SaveSharedFeatureRequest? r)
+        {
+            if (r == null) return "Nothing to save.";
+            var key = (r.FeatureKey ?? "").Trim();
+            if (!FeatureKeyPattern().IsMatch(key)) return "The feature key needs 2 to 50 letters, digits or _ (for example CustomerPortal).";
+            if (key == "MaxBranches") return "MaxBranches is a branch license now; choose another key.";
+            if ((r.Name ?? "").Trim().Length is 0 or > 100) return "Give the feature a name (up to 100 characters).";
+            if (r.ValueType is not ("Flag" or "Limit")) return "A feature is a switch (Flag) or a number (Limit).";
+            if ((r.Description ?? "").Trim().Length > 400) return "The description is up to 400 characters.";
+            if (r.ModuleIds == null || r.ModuleIds.Count > 200 || r.ModuleIds.Any(id => id <= 0)) return "Choose the applications again.";
+            foreach (var t in r.Tiers ?? new())
+            {
+                if (t.TierId is < 1 or > 4) return "Unknown tier.";
+                if (t.Value is < -1 || (r.ValueType == "Flag" && t.Value is > 1)) return "An on / off feature takes on or off; a number feature takes 0 or more (no limit = -1).";
+            }
             return null;
         }
 

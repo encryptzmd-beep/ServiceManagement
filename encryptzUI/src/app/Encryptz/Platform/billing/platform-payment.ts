@@ -9,7 +9,7 @@ import {
 } from '../platform-api';
 import { PlatformStepUpService } from '../platform-step-up';
 import { ToastService } from '../../Services/toast-service';
-import { indiaToday, isoDate } from '../plans/catalogue-helpers';
+import { indiaToday, isoDate, tierLabel } from '../plans/catalogue-helpers';
 import { sendWithCode } from '../tenants/tenant-helpers';
 import { GST_STATES, lineAmount, lineGst, nextPeriodStart, paymentProblem, paymentTotals, periodEnd } from './billing-helpers';
 
@@ -39,6 +39,7 @@ export class PlatformPaymentComponent implements OnInit {
 
   readonly today = indiaToday();
   readonly cycles = BILLING_CYCLES;
+  readonly tierLabel = tierLabel;
   readonly modes = PAYMENT_MODES;
   readonly states = GST_STATES;
 

@@ -1,4 +1,4 @@
-import { daysUntil, overUserLimit, planNeedsAction, planStatus, todayIso, usersText } from './company-entitlement';
+import { daysUntil, overUserLimit, planNeedsAction, planStatus, tierText, todayIso, usedOfText, usersText } from './company-entitlement';
 import { ownerInviteClosed } from '../components/owner-invite-component/owner-invite-component';
 
 describe("the company's Subscription page", () => {
@@ -38,5 +38,15 @@ describe("the owner's invitation", () => {
   it('can be accepted only while it waits', () => {
     expect(ownerInviteClosed('Waiting')).toBeNull();
     for (const s of ['Accepted', 'Expired', 'Replaced', 'Other']) expect(ownerInviteClosed(s)).toBeTruthy();
+  });
+});
+
+describe('the Subscription page: tier, users and branches', () => {
+  it('subscription page shows tier, users and branches', () => {
+    expect(tierText({ tierName: 'Standard' })).toBe('Standard');
+    expect(tierText({ tierName: null })).toBe('');
+    expect(usedOfText(3, 5, 'Users')).toBe('Users 3 of 5');
+    expect(usedOfText(2, null, 'Branches')).toBe('Branches 2 of no limit');
+    expect(usedOfText(null, 4, 'Branches')).toBe('Branches 4 licensed');
   });
 });

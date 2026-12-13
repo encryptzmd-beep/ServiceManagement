@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Platform console, support ticket</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Plus Jakarta Sans", Inter, -apple-system, "Segoe UI", sans-serif; background: #e9edf2; color: #1a2332; font-size: 14px; }
+  .cap { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6b7785; margin: 28px 32px 10px; }
+  .frame { display: flex; margin: 0 32px; border: 1px solid #d6dde5; background: #f5f7fa; }
+  .side { width: 220px; background: #0f2d4a; color: #c9d6e3; padding: 18px 12px; flex: none; }
+  .side div { padding: 9px 12px; border-radius: 8px; }
+  .side .g { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #7f97ae; padding: 14px 12px 6px; }
+  .side .on { background: #1b4a7a; color: #fff; font-weight: 600; }
+  main { flex: 1; padding: 20px 28px 40px; min-width: 0; }
+  .back { color: #1b4a7a; font-weight: 600; font-size: 13.5px; }
+  .muted { color: #5a6a7e; } .faint { color: #8a9ab0; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; }
+  .pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid transparent; white-space: nowrap; }
+  .Urgent { background: #d42b2b; color: #fff; } .High { background: #fef3e2; color: #8a5300; border-color: #f9dbaf; }
+  .Open { background: #e8f0f9; color: #1b4a7a; border-color: #cfdcec; }
+  .Wait { background: #fef3e2; color: #8a5300; border-color: #f9dbaf; }
+  .Res { background: #e7f6ee; color: #067647; border-color: #b7e4c7; }
+  .av { width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex: none; }
+  .av.c { background: #e8eef5; color: #1b4a7a; } .av.tm { background: #1b4a7a; color: #fff; } .av.s { width: 24px; height: 24px; font-size: 10px; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border: 1px solid #dce3ec; border-radius: 10px; background: #fff; font: inherit; font-size: 13.5px; font-weight: 500; color: #1a2332; }
+  .btn.pri { background: #1b4a7a; border-color: #1b4a7a; color: #fff; font-weight: 600; }
+  .btn.red { background: #d42b2b; border-color: #d42b2b; color: #fff; font-weight: 600; }
+  h4 { margin: 0 0 10px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #5a6a7e; }
+
+  /* Header */
+  .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin: 8px 0 16px; }
+  .head h1 { margin: 0 0 6px; font-size: 22px; font-weight: 600; }
+  .head .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; }
+  .head .row a { color: #1b4a7a; font-weight: 600; text-decoration: none; }
+  .acts { display: flex; gap: 8px; flex: none; }
+
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+
+  /* Conversation */
+  .conv { padding: 18px 18px 6px; }
+  .conv-tabs { display: flex; gap: 4px; padding: 4px; background: #f1f4f7; border-radius: 10px; width: max-content; margin-bottom: 16px; }
+  .conv-tabs span { padding: 6px 12px; border-radius: 7px; font-size: 13px; color: #5a6a7e; }
+  .conv-tabs .on { background: #fff; color: #1b4a7a; font-weight: 600; box-shadow: 0 1px 2px rgba(15,45,74,.12); }
+  .msg { display: flex; gap: 10px; margin-bottom: 16px; max-width: 86%; }
+  .msg .bub { padding: 10px 14px; border-radius: 12px; border: 1px solid #e2e8f0; background: #fff; }
+  .msg .who { font-size: 12.5px; margin-bottom: 4px; } .msg .who b { color: #1a2332; font-size: 13.5px; }
+  .msg p { margin: 0; line-height: 1.5; }
+  .msg.cust .bub { border-top-left-radius: 4px; background: #f8fafc; }
+  .msg.team { margin-left: auto; flex-direction: row-reverse; } .msg.team .bub { background: #eef4fb; border-color: #d3e1f1; border-top-right-radius: 4px; }
+  .msg.note { margin-left: auto; flex-direction: row-reverse; } .msg.note .bub { background: #fff8e6; border: 1px dashed #e3c77d; border-top-right-radius: 4px; }
+  .pic { display: inline-block; width: 120px; height: 80px; margin-top: 8px; border-radius: 6px; border: 1px solid #e2e8f0; background: repeating-linear-gradient(45deg,#f1f4f7 0 8px,#e9edf2 8px 16px); }
+  .sys { text-align: center; font-size: 12px; color: #8a9ab0; margin: 4px 0 16px; }
+  .sys span { background: #f1f4f7; padding: 3px 10px; border-radius: 999px; }
+
+  /* Composer */
+  .comp { margin-top: 16px; padding: 0; overflow: hidden; }
+  .comp-tabs { display: flex; border-bottom: 1px solid #e2e8f0; }
+  .comp-tabs span { padding: 11px 16px; font-size: 13.5px; color: #5a6a7e; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .comp-tabs .on { color: #1b4a7a; font-weight: 600; border-bottom-color: #1b4a7a; }
+  .comp-tabs .n { color: #8a5300; }
+  .ta { margin: 14px 16px 10px; height: 110px; border: 1px solid #dce3ec; border-radius: 10px; padding: 10px 12px; color: #8a9ab0; }
+  .comp-foot { display: flex; align-items: center; gap: 10px; padding: 0 16px 14px; }
+  .comp-foot .sp { flex: 1; }
+  .chk { display: inline-flex; gap: 6px; align-items: center; font-size: 13.5px; color: #5a6a7e; }
+  .box { width: 16px; height: 16px; border: 1.5px solid #8a9ab0; border-radius: 4px; display: inline-block; }
+
+  /* Side */
+  .side-col { display: flex; flex-direction: column; gap: 14px; }
+  .sc { padding: 16px; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12.5px; font-weight: 600; color: #33415c; margin-bottom: 6px; }
+  .seg { display: flex; border: 1px solid #dce3ec; border-radius: 9px; overflow: hidden; }
+  .seg span { flex: 1; text-align: center; padding: 7px 4px; font-size: 12.5px; color: #5a6a7e; border-right: 1px solid #dce3ec; }
+  .seg span:last-child { border-right: 0; }
+  .seg .on { background: #e8eef5; color: #1b4a7a; font-weight: 600; } .seg .on.u { background: #fdecec; color: #b42318; }
+  .assignee { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid #e2e8f0; border-radius: 10px; }
+  .assignee .t { flex: 1; } .assignee b { display: block; font-size: 14px; } .assignee small { color: #5a6a7e; font-size: 12px; }
+  .assign-row { display: flex; gap: 8px; margin-top: 10px; } .assign-row .btn { flex: 1; justify-content: center; }
+  .facts { display: grid; grid-template-columns: max-content 1fr; gap: 7px 12px; margin: 0; font-size: 13px; }
+  .facts dt { color: #5a6a7e; } .facts dd { margin: 0; }
+  .facts a { color: #1b4a7a; font-weight: 600; text-decoration: none; }
+
+  /* Timeline */
+  .tl { list-style: none; margin: 0; padding: 0; position: relative; }
+  .tl::before { content: ""; position: absolute; left: 11px; top: 6px; bottom: 6px; width: 2px; background: #e2e8f0; }
+  .tl li { position: relative; display: flex; gap: 12px; padding: 0 0 14px; }
+  .tl .dot { position: relative; z-index: 1; width: 24px; height: 24px; flex: none; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; background: #fff; border: 2px solid #cfdcec; color: #1b4a7a; font-weight: 700; }
+  .tl .dot.red { border-color: #f5c2c2; color: #d42b2b; } .tl .dot.grn { border-color: #b7e4c7; color: #067647; } .tl .dot.amb { border-color: #f9dbaf; color: #a86a00; }
+  .tl .txt { font-size: 13px; line-height: 1.4; } .tl .txt small { display: block; color: #8a9ab0; font-size: 12px; }
+  .tl b { font-weight: 600; }
+
+  /* Assign panel */
+  .panel { width: 380px; margin: 0 32px 0; padding: 0; overflow: hidden; }
+  .panel header { display: flex; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid #e2e8f0; font-weight: 600; font-size: 15px; }
+  .ag { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid #f0f3f6; }
+  .ag .t { flex: 1; } .ag b { display: block; font-weight: 600; } .ag small { color: #5a6a7e; font-size: 12px; }
+  .ag.on { background: #eef4fb; box-shadow: inset 3px 0 0 #1b4a7a; }
+  .radio { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid #8a9ab0; }
+  .ag.on .radio { border: 5px solid #1b4a7a; }
+  .load { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #f1f4f7; color: #5a6a7e; white-space: nowrap; }
+  .panel .note { margin: 12px 16px; height: 70px; border: 1px solid #dce3ec; border-radius: 10px; padding: 8px 10px; color: #8a9ab0; font-size: 13px; }
+  .panel footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid #e2e8f0; }
+
+  .phone { width: 390px; margin: 0 32px 40px; border: 1px solid #d6dde5; background: #f5f7fa; padding: 14px 12px; }
+  .phone .head { flex-direction: column; } .phone .head h1 { font-size: 19px; }
+  .phone .acts { width: 100%; } .phone .acts .btn { flex: 1; justify-content: center; }
+  .phone .msg { max-width: 100%; }
+  .row2 { display: flex; gap: 32px; align-items: flex-start; }
+</style>
+</head>
+<body>
+
+<div class="cap">Desktop: a ticket (conversation, details, assignment and history)</div>
+<div class="frame">
+  <div class="side">
+    <div class="g">Tenants</div><div>Tenants</div><div>Subscriptions</div><div>Tenant health</div><div class="on">Support tickets</div>
+  </div>
+  <main>
+    <div class="back">‹ Support tickets</div>
+    <div class="head">
+      <div>
+        <h1>Invoice print comes out blank</h1>
+        <div class="row">
+          <span class="pill Urgent">Urgent</span><span class="pill Open">Open</span>
+          <span class="muted">SUP-000001 · <a>Arjun Electricals (DEMOOV2)</a> · Operations · raised 12 Dec, 10:51 am</span>
+        </div>
+      </div>
+      <div class="acts">
+        <span class="btn">Assign to…</span>
+        <span class="btn">Take it</span>
+        <span class="btn pri">Mark resolved</span>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div>
+        <div class="card conv">
+          <div class="conv-tabs"><span class="on">Conversation 4</span><span>History 7</span></div>
+
+          <div class="msg cust">
+            <span class="av c">AM</span>
+            <div class="bub"><div class="who"><b>Anjali Menon</b> · customer · 12 Dec, 10:51 am</div>
+              <p>When I print a sales invoice the page comes out blank. Preview shows the invoice correctly. Started today after the update.</p>
+              <span class="pic"></span></div>
+          </div>
+          <div class="sys"><span>Assigned to Rahul Varma by Platform Administrator · 12 Dec, 11:05 am</span></div>
+          <div class="msg note">
+            <span class="av tm">RV</span>
+            <div class="bub"><div class="who"><b>Rahul Varma</b> · internal note · 12 Dec, 11:20 am</div>
+              <p>Same as SUP-000098 last month: printer setting "Background graphics" off. Checking with them.</p></div>
+          </div>
+          <div class="msg team">
+            <span class="av tm">RV</span>
+            <div class="bub"><div class="who"><b>Rahul Varma</b> · reply · 12 Dec, 11:24 am</div>
+              <p>Hello Anjali, please open the print dialog, More settings, and tick "Background graphics". Does the invoice print then?</p></div>
+          </div>
+          <div class="msg cust">
+            <span class="av c">AM</span>
+            <div class="bub"><div class="who"><b>Anjali Menon</b> · customer · 13 Dec, 9:40 am</div>
+              <p>Tried it, still blank on the office printer. Home printer works.</p></div>
+          </div>
+        </div>
+
+        <div class="card comp">
+          <div class="comp-tabs"><span class="on">Reply to customer</span><span class="n">Internal note</span></div>
+          <div class="ta">Write a reply. The customer gets it in their bell.</div>
+          <div class="comp-foot">
+            <span class="btn">📎 Screenshot</span>
+            <span class="sp"></span>
+            <span class="chk"><span class="box"></span>Mark as resolved</span>
+            <span class="btn pri">Send reply</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="side-col">
+        <div class="card sc">
+          <h4>Assigned to</h4>
+          <div class="assignee"><span class="av tm">RV</span><div class="t"><b>Rahul Varma</b><small>Since 12 Dec, 11:05 am · 4 open tickets</small></div></div>
+          <div class="assign-row"><span class="btn">Assign to…</span><span class="btn">Take it</span></div>
+        </div>
+
+        <div class="card sc">
+          <h4>Ticket</h4>
+          <div class="field"><label>Status</label>
+            <div class="seg"><span class="on">Open</span><span>Waiting</span><span>Resolved</span><span>Closed</span></div></div>
+          <div class="field" style="margin-bottom: 4px"><label>Priority</label>
+            <div class="seg"><span>Normal</span><span>High</span><span class="on u">Urgent</span></div></div>
+          <p class="faint" style="font-size: 12px; margin: 8px 0 0">A change is saved at once and written in the history.</p>
+        </div>
+
+        <div class="card sc">
+          <h4>Customer</h4>
+          <dl class="facts">
+            <dt>Person</dt><dd>Anjali Menon<br><span class="muted">anjali.menon@example.invalid</span></dd>
+            <dt>Company</dt><dd><a>Arjun Electricals</a> (DEMOOV2)</dd>
+            <dt>Application</dt><dd>Operations</dd>
+            <dt>Support access</dt><dd class="muted">Not given</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="cap">History tab (Conversation | History), newest first</div>
+<div class="row2" style="margin: 0 32px">
+  <div class="card sc" style="width: 560px">
+    <ol class="tl">
+      <li><span class="dot">↩</span><div class="txt"><b>Anjali Menon</b> replied; the ticket is <b>Open</b> again<small>13 Dec 2026, 9:40 am</small></div></li>
+      <li><span class="dot amb">⏸</span><div class="txt">Status <b>Open → Waiting on customer</b> (reply sent)<small>12 Dec 2026, 11:24 am · Rahul Varma</small></div></li>
+      <li><span class="dot">✉</span><div class="txt"><b>Rahul Varma</b> replied to the customer<small>12 Dec 2026, 11:24 am</small></div></li>
+      <li><span class="dot amb">✎</span><div class="txt"><b>Rahul Varma</b> added an internal note<small>12 Dec 2026, 11:20 am</small></div></li>
+      <li><span class="dot red">!</span><div class="txt">Priority <b>High → Urgent</b><small>12 Dec 2026, 11:06 am · Platform Administrator</small></div></li>
+      <li><span class="dot">→</span><div class="txt">Assigned <b>Nobody → Rahul Varma</b>: "Printing issue, you handled the last one."<small>12 Dec 2026, 11:05 am · Platform Administrator</small></div></li>
+      <li style="padding-bottom: 0"><span class="dot grn">+</span><div class="txt"><b>Anjali Menon</b> raised the ticket (Operations, 1 screenshot)<small>12 Dec 2026, 10:51 am</small></div></li>
+    </ol>
+  </div>
+
+  <div>
+    <div class="card panel" style="margin: 0">
+      <header>Assign SUP-000001 <span class="faint">✕</span></header>
+      <div class="ag"><span class="radio"></span><span class="av tm s">PA</span><div class="t"><b>Platform Administrator</b><small>Administrator</small></div><span class="load">2 open</span></div>
+      <div class="ag on"><span class="radio"></span><span class="av tm s">RV</span><div class="t"><b>Rahul Varma</b><small>Support</small></div><span class="load">4 open</span></div>
+      <div class="ag"><span class="radio"></span><span class="av tm s">SN</span><div class="t"><b>Sneha Nair</b><small>Support</small></div><span class="load">1 open</span></div>
+      <div class="ag"><span class="radio"></span><span class="av c s">—</span><div class="t"><b>Nobody</b><small>Back to the queue</small></div></div>
+      <div class="note">Note for them (optional): why you hand it over. Saved as an internal note.</div>
+      <footer><span class="btn">Cancel</span><span class="btn pri">Assign</span></footer>
+    </div>
+    <p class="muted" style="font-size: 12.5px; width: 380px; margin: 8px 0 0">Only active platform users who answer tickets are listed, with their open tickets. The new person sees it in their headset count.</p>
+  </div>
+</div>
+
+<div class="cap">Phone, 390px</div>
+<div class="phone">
+  <div class="back">‹ Support tickets</div>
+  <div class="head">
+    <div>
+      <h1>Invoice print comes out blank</h1>
+      <div class="row"><span class="pill Urgent">Urgent</span><span class="pill Open">Open</span><span class="muted">SUP-000001 · Arjun Electricals</span></div>
+    </div>
+    <div class="acts"><span class="btn">Assign to…</span><span class="btn pri">Mark resolved</span></div>
+  </div>
+  <div class="card conv">
+    <div class="conv-tabs"><span class="on">Conversation 4</span><span>History 7</span></div>
+    <div class="msg cust"><span class="av c">AM</span><div class="bub"><div class="who"><b>Anjali Menon</b> · 12 Dec</div><p>When I print a sales invoice the page comes out blank.</p></div></div>
+    <div class="msg team"><span class="av tm">RV</span><div class="bub"><div class="who"><b>Rahul Varma</b> · reply</div><p>Please tick "Background graphics" in More settings.</p></div></div>
+  </div>
+  <div class="card comp"><div class="comp-tabs"><span class="on">Reply</span><span class="n">Internal note</span></div><div class="ta" style="height: 80px">Write a reply…</div>
+    <div class="comp-foot"><span class="btn">📎</span><span class="sp"></span><span class="btn pri">Send reply</span></div></div>
+  <div class="card sc" style="margin-top: 12px"><h4>Assigned to</h4><div class="assignee"><span class="av tm">RV</span><div class="t"><b>Rahul Varma</b><small>4 open tickets</small></div></div></div>
+</div>
+
+</body>
+</html>

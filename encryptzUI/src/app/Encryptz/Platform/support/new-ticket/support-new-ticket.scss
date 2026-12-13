@@ -1,0 +1,91 @@
+@use '../../console' as c;
+
+// New ticket for a client (MainDB 78): a dialog over the Support tickets list; full screen on a phone.
+.nt-back { position: fixed; inset: 0; z-index: 60; background: rgba(15, 45, 74, 0.35); }
+.nt-dlg {
+  position: fixed; z-index: 61; top: 4vh; left: 50%; transform: translateX(-50%);
+  width: min(640px, calc(100vw - 32px)); max-height: 92vh; display: flex; flex-direction: column;
+  background: #fff; border-radius: 12px; box-shadow: 0 20px 50px rgba(15, 40, 90, 0.25); overflow: hidden;
+}
+.nt-dlg-head {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 14px 18px; border-bottom: 1px solid c.$line;
+  h2 { margin: 0; font-size: 16px; font-weight: 700; color: c.$ink; }
+  p { margin: 2px 0 0; font-size: 12.5px; color: c.$muted; }
+}
+.nt-x { border: 0; background: none; padding: 4px; color: c.$faint; cursor: pointer; border-radius: 6px; &:hover { background: c.$bg; color: c.$ink; } }
+.nt-body { padding: 16px 18px; display: grid; gap: 14px; overflow-y: auto; }
+.nt-f {
+  display: flex; flex-direction: column; gap: 6px; min-width: 0;
+  input, select, textarea {
+    width: 100%; min-height: 40px; padding: 8px 12px; border: 1px solid c.$field-line; border-radius: 8px;
+    font: inherit; font-size: 14px; color: c.$ink; background: #fff; outline: none;
+    &::placeholder { color: c.$faint; }
+    &:focus { border-color: c.$navy; box-shadow: 0 0 0 3px rgba(27, 74, 122, 0.12); }
+    &:disabled { background: c.$bg; color: c.$muted; }
+  }
+  textarea { resize: vertical; }
+}
+.nt-l { font-size: 12.5px; font-weight: 600; color: c.$label; i { color: c.$brand-red; font-style: normal; } }
+.nt-hint { font-size: 12px; color: c.$muted; }
+.nt-err { font-size: 12.5px; color: c.$red; }
+.nt-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+.nt-search {
+  position: relative;
+  .material-icons { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 18px; color: c.$faint; }
+  input { padding-left: 34px; }
+}
+.nt-menu { border: 1px solid c.$line; border-radius: 8px; max-height: 200px; overflow-y: auto; }
+.nt-opt {
+  display: flex; align-items: baseline; gap: 8px; width: 100%; padding: 9px 12px; border: 0; border-bottom: 1px solid #f0f3f6;
+  background: #fff; font: inherit; font-size: 13.5px; color: c.$ink; text-align: left; cursor: pointer;
+  &:last-child { border-bottom: 0; }
+  &:hover, &:focus-visible { background: #f5f9fd; outline: none; }
+  small { color: c.$muted; font-size: 12px; }
+}
+.nt-empty { margin: 0; padding: 12px; font-size: 13px; color: c.$muted; }
+.nt-chosen {
+  display: flex; align-items: center; gap: 10px; border: 1px solid c.$navy; background: #f5f9fd; border-radius: 8px; padding: 8px 12px;
+}
+.nt-chosen-text { flex: 1; min-width: 0; b { display: block; font-size: 13.5px; } small { color: c.$muted; font-size: 12px; } }
+.nt-av {
+  width: 30px; height: 30px; border-radius: 50%; background: c.$navy; color: #fff; font-size: 11px; font-weight: 700;
+  display: inline-grid; place-items: center; flex: none;
+}
+.nt-link { border: 0; background: none; padding: 0; font: inherit; font-size: 12.5px; font-weight: 600; color: c.$navy; cursor: pointer; }
+
+.nt-seg {
+  display: inline-flex; flex-wrap: wrap; border: 1px solid c.$field-line; border-radius: 8px; overflow: hidden; align-self: flex-start;
+  button {
+    border: 0; border-right: 1px solid c.$field-line; background: #fff; padding: 8px 12px; font: inherit; font-size: 12.5px; font-weight: 600;
+    color: c.$muted; cursor: pointer;
+    &:last-child { border-right: 0; }
+    &.on { background: c.$tint; color: c.$navy; }
+  }
+}
+.nt-prods { display: flex; flex-wrap: wrap; gap: 8px; }
+.nt-prod {
+  border: 1px solid c.$field-line; border-radius: 8px; padding: 8px 12px; background: #fff; font: inherit; font-size: 13px; font-weight: 600;
+  color: c.$ink; cursor: pointer;
+  &:hover { border-color: c.$navy; }
+  &.on { border-color: c.$navy; background: c.$navy; color: #fff; }
+}
+.nt-files { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.nt-attach {
+  @include c.button; min-height: 32px; padding: 5px 12px;
+}
+.nt-chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: c.$tint; font-size: 12.5px;
+  button { border: 0; background: none; cursor: pointer; font-size: 15px; line-height: 1; color: c.$muted; }
+}
+.nt-alert { @include c.notice('red'); margin: 0; }
+.nt-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid c.$line; background: #fafbfc; }
+.nt-btn { @include c.button; }
+.nt-primary { @include c.primary; }
+
+// A phone: the form fills the screen and the two-column rows stack.
+@media (max-width: 600px) {
+  .nt-dlg { top: 0; left: 0; transform: none; width: 100vw; max-height: none; height: 100dvh; border-radius: 0; }
+  .nt-two { grid-template-columns: 1fr; }
+  .nt-foot .nt-btn { flex: 1; }
+}

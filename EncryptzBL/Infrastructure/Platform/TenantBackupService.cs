@@ -32,6 +32,7 @@ namespace EncryptzBL.Infrastructure.Platform
             var ds = await GetDataSetAsync("sp_TenantBackups_Schedule");
             var s = ds.Tables.Count > 0 ? ds.Tables[0].ToList<BackupSchedule>().FirstOrDefault() ?? new() : new();
             if (ds.Tables.Count > 1) s.Missing = ds.Tables[1].ToList<BackupMissingRow>();
+            if (ds.Tables.Count > 2) s.DriveFailed = ds.Tables[2].ToList<BackupDriveFailedRow>();
             return ApiResponse<BackupSchedule>.Ok(s);
         }
 
@@ -57,7 +58,7 @@ namespace EncryptzBL.Infrastructure.Platform
         {
             var ds = await GetDataSetAsync("sp_TenantBackups_ForCompany", new[] { SqlParameterHelper.Input("@CompanyId", companyId) });
             var head = ds.Tables.Count > 0 ? ds.Tables[0].ToList<CompanyBackupHead>().FirstOrDefault() : null;
-            if (head == null) return ApiResponse<CompanyBackups>.Fail("The company was not found.");
+            if (head == null) return ApiResponse<CompanyBackups>.Fail("The tenant was not found.");
             return ApiResponse<CompanyBackups>.Ok(new CompanyBackups
             {
                 Company = head,
@@ -88,7 +89,7 @@ namespace EncryptzBL.Infrastructure.Platform
 
         public async Task<ApiResponse<int>> Swap(int restoreId, SwapRestoreRequest req, PlatformCaller caller)
         {
-            if (string.IsNullOrWhiteSpace(req?.ConfirmCode)) return ApiResponse<int>.Fail("Type the company code to confirm.");
+            if (string.IsNullOrWhiteSpace(req?.ConfirmCode)) return ApiResponse<int>.Fail("Type the tenant code to confirm.");
             var dt = await GetDataTableAsync("sp_TenantRestore_Swap", new[]
             {
                 SqlParameterHelper.Input("@RestoreId", restoreId),
@@ -469,13 +470,13 @@ namespace EncryptzBL.Infrastructure.Platform
             var missing = await _store.MissingAsync();
             if (missing.Count == 0)
             {
-                await _alerts.ClearAsync(BackupRules.MissingKey, "Every company database has a good backup again.");
+                await _alerts.ClearAsync(BackupRules.MissingKey, "Every tenant database has a good backup again.");
                 return 0;
             }
             var names = string.Join(", ", missing.Take(10).Select(m => m.CompanyName)) + (missing.Count > 10 ? $" and {missing.Count - 10} more" : "");
             var reason = missing.Select(m => m.LastError).FirstOrDefault(e => !string.IsNullOrEmpty(e));
             await _alerts.RaiseAsync(BackupRules.MissingKey, "BackupFailed", "Critical",
-                missing.Count == 1 ? "1 company database has no good backup in 26 hours" : $"{missing.Count} company databases have no good backup in 26 hours",
+                missing.Count == 1 ? "1 tenant database has no good backup in 26 hours" : $"{missing.Count} tenant databases have no good backup in 26 hours",
                 names + "." + (reason != null ? " Last error: " + reason : ""), "/platform/maintenance", null, once: false);
             return missing.Count;
         }

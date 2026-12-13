@@ -79,11 +79,11 @@ describe('Platform Admin in the platform console', () => {
       expect(ctx.canOpen('admins')).toBe(false);
     });
 
-    it('opens everything but the old administrators for a platform administrator', () => {
+    it('opens everything but the old administrators and Branches (on the tenant page now) for a platform administrator', () => {
       setUp([], true);
       const ctx = TestBed.inject(PLATFORM_ADMIN_CONTEXT);
       expect(Object.keys(SECTION_PERMISSION).filter(t => ctx.canOpen(t as any)).sort())
-        .toEqual(Object.keys(SECTION_PERMISSION).filter(t => t !== 'admins').sort());
+        .toEqual(Object.keys(SECTION_PERMISSION).filter(t => t !== 'admins' && t !== 'locations').sort());
     });
 
     it('knows its sections', () => {
@@ -205,7 +205,7 @@ describe('Console helpers', () => {
 
     const groups = groupNav(PLATFORM_NAV).map(g => g.name);
     expect(new Set(groups).size).toBe(groups.length);   // a heading is never split
-    expect(groups).toEqual(['', 'Tenants', 'Billing', 'Catalogue', 'Content', 'Databases', 'Notices', 'Platform', 'Help', 'Account']);
+    expect(groups).toEqual(['', 'Tenants', 'Billing', 'Reports', 'Catalogue', 'Content', 'Databases', 'Notices', 'Platform', 'Help', 'Account']);
   });
 
   it('asks in the sidebar for the permission the API asks for', () => {

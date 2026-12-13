@@ -98,7 +98,7 @@
               <div class="bl-field span3">
                 <label [for]="'pl-p' + l.key">Plan</label>
                 <select [id]="'pl-p' + l.key" [name]="'p' + l.key" [ngModel]="l.planId" (ngModelChange)="change(l, { planId: $event })">
-                  @for (p of plansOf(l.moduleId); track p.planId) { <option [ngValue]="p.planId">{{ p.planName }} ({{ p.includedUsers }} users)</option> }
+                  @for (p of plansOf(l.moduleId); track p.planId) { <option [ngValue]="p.planId">{{ p.planName }} · {{ tierLabel(p.tierId) }}</option> }
                 </select>
               </div>
             } @else {

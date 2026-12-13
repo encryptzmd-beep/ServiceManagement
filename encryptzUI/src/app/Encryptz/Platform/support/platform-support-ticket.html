@@ -1,107 +1,239 @@
-<section class="nt">
+<section class="nt su-page">
   <a class="su-back" routerLink="/platform/support"><span class="material-icons" aria-hidden="true">chevron_left</span> Support tickets</a>
 
   @if (loading() && !ticket()) { <p class="nt-muted">Loading…</p> }
-  @if (error()) { <p class="nt-error" role="alert">{{ error() }}</p> }
-  @if (ok()) { <p class="nt-ok" role="status">{{ ok() }}</p> }
+  @if (error()) { <p class="nt-error st-alert" role="alert">{{ error() }}</p> }
+  @if (ok()) { <p class="nt-ok st-alert" role="status">{{ ok() }}</p> }
 
   @if (ticket(); as t) {
-    <header class="nt-head">
-      <div>
+    <header class="st-head">
+      <div class="st-title">
         <h1>{{ t.subject }}</h1>
-        <p>{{ t.ticketNo }} · <a [routerLink]="['/platform/tenants', t.companyId]">{{ t.companyName }} ({{ t.companyCode }})</a>
-          · {{ t.raisedByName }} @if (t.raisedByEmail) { &lt;{{ t.raisedByEmail }}&gt; }@if (t.moduleName) { · {{ t.moduleName }} }</p>
+        <div class="st-meta">
+          @if (t.priority && t.priority !== 'Normal') { <span class="su-pill" [attr.data-p]="t.priority">{{ t.priority }}</span> }
+          <span class="su-pill" [attr.data-s]="t.status">{{ label(t.status) }}</span>
+          <span>{{ t.ticketNo }} · <a [routerLink]="['/platform/tenants', t.companyId]">{{ t.companyName }}@if (t.companyCode) { ({{ t.companyCode }}) }</a>
+            @if (t.moduleName) { · {{ t.moduleName }} }
+            @if (t.createdByName) { · written down by {{ t.createdByName }} (by {{ channelText(t.channel) }}) } @else { · raised }
+            {{ t.createdAt | date: 'd MMM, h:mm a' }}</span>
+        </div>
+      </div>
+      <div class="st-acts">
+        <button type="button" class="nt-btn" (click)="openAssign()" [disabled]="busy()"><span class="material-icons" aria-hidden="true">person_add</span>Assign to…</button>
+        @if (!isMine()) { <button type="button" class="nt-btn" (click)="takeIt()" [disabled]="busy()">Take it</button> }
+        @if (t.status === 'Open' || t.status === 'WaitingOnCustomer') {
+          <button type="button" class="nt-btn nt-primary" (click)="setStatus('Resolved')" [disabled]="busy()">Mark resolved</button>
+        }
       </div>
     </header>
 
-    <div class="su-grid">
-      <div>
-        <ol class="su-thread">
-          @for (m of t.messages; track m.messageId) {
-            <li class="su-msg" [class.su-team]="m.authorKind === 'Platform' && !m.isInternal" [class.su-note]="m.isInternal">
-              <div class="su-msg-head">
-                <strong>{{ m.authorName }}@if (m.isInternal) { · internal note }</strong>
-                <span>{{ m.createdAt | date: 'd MMM y, h:mm a' }}</span>
-              </div>
-              <p class="su-msg-body">{{ m.body }}</p>
-              @if (filesOf(m.messageId).length) {
-                <div class="su-pics">
-                  @for (f of filesOf(m.messageId); track f.fileId) {
-                    @if (pictures()[f.fileId]; as url) {
-                      <a [href]="url" target="_blank" rel="noopener"><img [src]="url" [alt]="f.fileName" /></a>
-                    } @else { <span class="su-chip">{{ f.fileName }}</span> }
-                  }
-                </div>
-              }
-            </li>
+    @if (t.kind === 'Callback') {
+      <div class="st-call" [class.st-call-done]="!!t.calledAt">
+        <span class="st-call-ic" aria-hidden="true"><span class="material-icons">{{ t.calledAt ? 'call_made' : 'call' }}</span></span>
+        <div class="st-call-text">
+          @if (t.calledAt) {
+            <b>Called{{ t.calledByName ? ' by ' + t.calledByName : '' }}</b>
+            <span>{{ t.calledAt | date: 'd MMM, h:mm a' }} · on {{ t.callbackPhone }}</span>
+          } @else {
+            <b>Call {{ t.raisedByName }} on <a [href]="'tel:' + telOf(t.callbackPhone)">{{ t.callbackPhone }}</a></b>
+            <span>{{ capFirst(whenText(t.callbackWhen)) }} · asked {{ t.createdAt | date: 'd MMM, h:mm a' }} · working hours {{ hours }}</span>
           }
-        </ol>
-
-        <form class="nt-card" style="margin-top: 16px" (ngSubmit)="send()">
-          <fieldset class="nt-choice">
-            <legend class="nt-sr">Kind</legend>
-            <label><input type="radio" name="kind" value="reply" [(ngModel)]="kind" [disabled]="t.status === 'Closed'" /> Reply to the customer</label>
-            <label><input type="radio" name="kind" value="note" [(ngModel)]="kind" /> Internal note</label>
-          </fieldset>
-          <label class="nt-field">{{ kind === 'note' ? 'Note (only the team sees it)' : 'Reply' }}
-            <textarea name="body" rows="5" maxlength="4000" [(ngModel)]="body"></textarea>
-          </label>
-          <div class="su-files">
-            @for (f of files(); track $index) {
-              <span class="su-chip">{{ f.name }} <button type="button" (click)="unpick($index)" [attr.aria-label]="'Remove ' + f.name">×</button></span>
-            }
-            @if (files().length < 3) {
-              <label class="nt-btn"><span class="material-icons" aria-hidden="true">attach_file</span> Screenshot
-                <input type="file" accept="image/png,image/jpeg" multiple hidden (change)="pick($event)" />
-              </label>
-            }
+        </div>
+        @if (!t.calledAt && (t.status === 'Open' || t.status === 'WaitingOnCustomer')) {
+          <button type="button" class="nt-btn nt-primary" (click)="logOpen.set(!logOpen())" [attr.aria-expanded]="logOpen()">Log the call</button>
+        }
+      </div>
+      @if (logOpen() && !t.calledAt) {
+        <div class="su-card st-log">
+          <label class="st-log-l" for="st-log-body">What was agreed <small>(sent to the client as a reply)</small></label>
+          <textarea id="st-log-body" rows="3" [(ngModel)]="callNote" maxlength="4000"
+                    placeholder="For example: Called and explained how to set GST 18% on the part. Working now."></textarea>
+          <div class="st-log-row">
+            <div class="su-seg st-seg" role="radiogroup" aria-label="After the call">
+              <button type="button" role="radio" [attr.aria-checked]="callAfter === 'Resolved'" [class.on]="callAfter === 'Resolved'" (click)="callAfter = 'Resolved'">Resolved</button>
+              <button type="button" role="radio" [attr.aria-checked]="callAfter === 'WaitingOnCustomer'" [class.on]="callAfter === 'WaitingOnCustomer'" (click)="callAfter = 'WaitingOnCustomer'">Waiting on customer</button>
+            </div>
+            <span class="st-log-acts">
+              <button type="button" class="nt-btn" (click)="logOpen.set(false)">Cancel</button>
+              <button type="button" class="nt-btn nt-primary" (click)="logCall()" [disabled]="busy() || !callNote.trim()">Save the call</button>
+            </span>
           </div>
-          <div class="nt-actions">
+        </div>
+      }
+    }
+
+    <div class="st-grid">
+      <div class="st-main">
+        <div class="su-card st-conv">
+          <div class="su-tabs st-views" role="tablist">
+            <button type="button" role="tab" [attr.aria-selected]="view() === 'conv'" [class.on]="view() === 'conv'" (click)="view.set('conv')">
+              Conversation <span class="su-n">{{ t.messages.length }}</span></button>
+            <button type="button" role="tab" [attr.aria-selected]="view() === 'history'" [class.on]="view() === 'history'" (click)="view.set('history')">
+              History <span class="su-n">{{ history().length }}</span></button>
+          </div>
+
+          @if (view() === 'conv') {
+            @if (!conversation().length) { <p class="su-empty">No message yet.</p> }
+            <ol class="st-thread">
+              @for (c of conversation(); track c.key) {
+                @if (c.kind === 'msg') {
+                  <li class="st-msg" [class.st-cust]="c.m.authorKind === 'Customer'" [class.st-team]="c.m.authorKind === 'Platform' && !c.m.isInternal" [class.st-note]="c.m.isInternal">
+                    <i class="su-av" [class.st-av-c]="c.m.authorKind === 'Customer'" aria-hidden="true">{{ initials(c.m.authorName) }}</i>
+                    <div class="st-bub">
+                      <div class="st-who"><strong>{{ c.m.authorName }}</strong>
+                        · {{ c.m.authorKind === 'Customer' ? (c.m.writtenByName ? 'written down by ' + c.m.writtenByName : 'customer') : c.m.isInternal ? 'internal note' : 'reply' }}
+                        · {{ c.m.createdAt | date: 'd MMM, h:mm a' }}</div>
+                      <p class="su-msg-body">{{ c.m.body }}</p>
+                      @if (filesOf(c.m.messageId).length) {
+                        <div class="su-pics">
+                          @for (f of filesOf(c.m.messageId); track f.fileId) {
+                            @if (pictures()[f.fileId]; as url) {
+                              <button type="button" class="su-pic" (click)="viewPictures(c.m.messageId, f.fileId)" [attr.aria-label]="'View ' + f.fileName"><img [src]="url" [alt]="f.fileName" /></button>
+                            } @else { <span class="su-chip">{{ f.fileName }}</span> }
+                          }
+                        </div>
+                      }
+                    </div>
+                  </li>
+                } @else {
+                  <li class="st-sys"><span>{{ c.line.who }} {{ c.line.text }}@if (c.line.note) {: “{{ c.line.note }}”} · {{ c.at | date: 'd MMM, h:mm a' }}</span></li>
+                }
+              }
+            </ol>
+          } @else {
+            <ol class="st-tl">
+              @for (h of history(); track $index) {
+                @let l = line(h);
+                <li>
+                  <span class="st-dot" [attr.data-tone]="l.tone"><span class="material-icons" aria-hidden="true">{{ l.icon }}</span></span>
+                  <div class="st-tl-text">
+                    <strong>{{ l.who }}</strong> {{ l.text }}@if (l.note) {: “{{ l.note }}”}
+                    <small>{{ h.at | date: 'd MMM y, h:mm a' }}</small>
+                  </div>
+                </li>
+              }
+            </ol>
+          }
+        </div>
+
+        <form class="su-card st-comp" (ngSubmit)="send()">
+          <div class="st-comp-tabs" role="tablist">
+            <button type="button" role="tab" [attr.aria-selected]="kind === 'reply'" [class.on]="kind === 'reply'" (click)="kind = 'reply'" [disabled]="t.status === 'Closed'">Reply to customer</button>
+            <button type="button" role="tab" class="st-note-tab" [attr.aria-selected]="kind === 'note'" [class.on]="kind === 'note'" (click)="kind = 'note'">Internal note</button>
+          </div>
+          <textarea name="body" rows="4" maxlength="4000" [(ngModel)]="body" [class.st-note-area]="kind === 'note'"
+                    [attr.aria-label]="kind === 'note' ? 'Internal note' : 'Reply to the customer'"
+                    [placeholder]="kind === 'note' ? 'Only the team sees a note. The customer is not told.' : 'Write a reply. The customer gets it in their bell.'"></textarea>
+          <div class="st-comp-foot">
+            <div class="su-files">
+              <app-picked-pictures [files]="files()" (remove)="unpick($event)" />
+              @if (files().length < 3) {
+                <label class="nt-btn"><span class="material-icons" aria-hidden="true">attach_file</span> Screenshot
+                  <input type="file" accept="image/png,image/jpeg" multiple hidden (change)="pick($event)" />
+                </label>
+              }
+            </div>
+            <span class="st-sp"></span>
             @if (kind === 'reply') {
-              <label class="nt-check"><input type="checkbox" name="resolve" [ngModel]="after === 'Resolved'"
+              <label class="nt-check st-resolve"><input type="checkbox" name="resolve" [ngModel]="after === 'Resolved'"
                      (ngModelChange)="after = $event ? 'Resolved' : 'WaitingOnCustomer'" /> Mark as resolved</label>
             }
             <button type="submit" class="nt-btn nt-primary" [disabled]="busy() || !body.trim() || (kind === 'reply' && t.status === 'Closed')">
               {{ kind === 'note' ? 'Add note' : 'Send reply' }}</button>
           </div>
-          @if (t.status === 'Closed') { <p class="nt-muted">The ticket is closed: the customer raises a new one. A note can still be added.</p> }
+          @if (t.status === 'Closed') { <p class="nt-muted st-closed">The ticket is closed: the customer raises a new one. A note can still be added.</p> }
         </form>
       </div>
 
-      <aside class="nt-card">
-        <h2 style="margin: 0 0 8px; font-size: 15px">Ticket</h2>
-        <label class="nt-field">Status
-          <select name="status" [(ngModel)]="status">
-            @for (s of statuses; track s) { <option [value]="s">{{ label(s) }}</option> }
-          </select>
-        </label>
-        <label class="nt-field">Priority
-          <select name="priority" [(ngModel)]="priority">
-            @for (p of priorities; track p) { <option [value]="p">{{ p }}</option> }
-          </select>
-        </label>
-        <label class="nt-field">Assigned to
-          <select name="assignedTo" [(ngModel)]="assignedTo">
-            <option [ngValue]="null">Nobody</option>
-            @for (a of assignees(); track a.platformUserId) { <option [ngValue]="a.platformUserId">{{ a.fullName }}</option> }
-          </select>
-        </label>
-        <div class="nt-actions">
-          @if (t.assignedTo !== session.me()?.platformUserId) {
-            <button type="button" class="nt-btn" (click)="takeIt()" [disabled]="busy()">Take it</button>
+      <aside class="st-side">
+        <div class="su-card st-sc">
+          <h4>Assigned to</h4>
+          @if (holder(); as h) {
+            <div class="st-holder"><i class="su-av" aria-hidden="true">{{ initials(h.name) }}</i>
+              <div><strong>{{ h.name }}</strong>
+                <small>@if (h.since) { Since {{ h.since | date: 'd MMM, h:mm a' }} }@if (h.since && h.open !== null) { · }@if (h.open !== null) { {{ h.open }} open {{ h.open === 1 ? 'ticket' : 'tickets' }} }</small></div></div>
+          } @else {
+            <div class="st-holder st-nobody"><i class="su-av st-av-c" aria-hidden="true">–</i><div><strong>Nobody</strong><small>In the queue</small></div></div>
           }
-          <button type="button" class="nt-btn nt-primary" (click)="save()" [disabled]="busy()">Save</button>
+          <div class="st-two">
+            <button type="button" class="nt-btn" (click)="openAssign()" [disabled]="busy()">Assign to…</button>
+            @if (!isMine()) { <button type="button" class="nt-btn" (click)="takeIt()" [disabled]="busy()">Take it</button> }
+          </div>
         </div>
-        @if (session.has('tenants.view')) {
-          <div class="su-access"><app-tenant-support-access [companyId]="t.companyId" [compact]="true" /></div>
-        }
-        <dl class="nt-facts" style="margin-top: 12px">
-          <dt>Raised</dt><dd>{{ t.createdAt | date: 'd MMM y, h:mm a' }}</dd>
-          <dt>Updated</dt><dd>{{ t.updatedAt | date: 'd MMM y, h:mm a' }}</dd>
-          @if (t.resolvedAt) { <dt>Resolved</dt><dd>{{ t.resolvedAt | date: 'd MMM y' }}</dd> }
-          @if (t.closedAt) { <dt>Closed</dt><dd>{{ t.closedAt | date: 'd MMM y' }}</dd> }
-        </dl>
+
+        <div class="su-card st-sc">
+          <h4>Ticket</h4>
+          <span class="st-label" id="st-status">Status</span>
+          <div class="su-seg st-seg" role="radiogroup" aria-labelledby="st-status">
+            @for (s of statuses; track s) {
+              <button type="button" role="radio" [attr.aria-checked]="t.status === s" [class.on]="t.status === s" (click)="setStatus(s)" [disabled]="busy()">
+                {{ s === 'WaitingOnCustomer' ? 'Waiting' : s }}</button>
+            }
+          </div>
+          <span class="st-label" id="st-priority">Priority</span>
+          <div class="su-seg st-seg" role="radiogroup" aria-labelledby="st-priority">
+            @for (p of priorities; track p) {
+              <button type="button" role="radio" [attr.aria-checked]="(t.priority ?? 'Normal') === p" [class.on]="(t.priority ?? 'Normal') === p"
+                      [attr.data-p]="p" (click)="setPriority(p)" [disabled]="busy()">{{ p }}</button>
+            }
+          </div>
+          <p class="st-hint">A change is saved at once and written in the history. Resolved or Closed tells the customer in their bell.</p>
+        </div>
+
+        <div class="su-card st-sc">
+          <h4>Customer</h4>
+          <dl class="nt-facts">
+            <dt>Person</dt><dd>{{ t.raisedByName }}@if (t.raisedByEmail) { <br><span class="nt-muted">{{ t.raisedByEmail }}</span> }@if (t.raisedByMobile) { <br><span class="nt-muted">{{ t.raisedByMobile }}</span> }</dd>
+            <dt>Company</dt><dd><a [routerLink]="['/platform/tenants', t.companyId]">{{ t.companyName }}</a>@if (t.companyCode) { ({{ t.companyCode }}) }</dd>
+            @if (t.moduleName) { <dt>Application</dt><dd>{{ t.moduleName }}</dd> }
+            <dt>Updated</dt><dd>{{ t.updatedAt | date: 'd MMM y, h:mm a' }}</dd>
+            @if (t.resolvedAt) { <dt>Resolved</dt><dd>{{ t.resolvedAt | date: 'd MMM y' }}</dd> }
+            @if (t.closedAt) { <dt>Closed</dt><dd>{{ t.closedAt | date: 'd MMM y' }}</dd> }
+          </dl>
+          @if (session.has('tenants.view')) {
+            <div class="su-access"><app-tenant-support-access [companyId]="t.companyId" [compact]="true" /></div>
+          }
+        </div>
       </aside>
     </div>
+
+    @if (assignOpen()) {
+      <div class="nt-backdrop" (click)="assignOpen.set(false)"></div>
+      <div class="st-assign su-card" role="dialog" aria-modal="true" aria-labelledby="st-assign-title">
+        <header><h2 id="st-assign-title">Assign {{ t.ticketNo }}</h2>
+          <button type="button" class="nt-icon" (click)="assignOpen.set(false)" aria-label="Close"><span class="material-icons" aria-hidden="true">close</span></button></header>
+        <label class="su-find st-assign-find">
+          <span class="material-icons" aria-hidden="true">search</span>
+          <input type="search" name="assignSearch" maxlength="100" aria-label="Search platform users" placeholder="Search name or e-mail"
+                 [ngModel]="assignSearch()" (ngModelChange)="assignSearch.set($event)" />
+        </label>
+        <div class="st-people" role="radiogroup" aria-label="Assign to">
+          @for (a of assignMatches(); track a.platformUserId) {
+            <label class="st-person" [class.on]="assignPick === a.platformUserId">
+              <input type="radio" name="assignTo" [value]="a.platformUserId" [(ngModel)]="assignPick" />
+              <i class="su-av" aria-hidden="true">{{ initials(a.fullName) }}</i>
+              <span><strong>{{ a.fullName }}</strong><small>{{ a.role || 'Support' }}@if (a.email) { · {{ a.email }} }@if (a.platformUserId === t.assignedTo) { · has it now }</small></span>
+              @if (a.openTickets !== undefined) { <em>{{ a.openTickets }} open</em> }
+            </label>
+          } @empty {
+            <p class="st-none-match">No platform user matches “{{ assignSearch().trim() }}”.</p>
+          }
+          <label class="st-person" [class.on]="assignPick === null">
+            <input type="radio" name="assignTo" [value]="null" [(ngModel)]="assignPick" />
+            <i class="su-av st-av-c" aria-hidden="true">–</i>
+            <span><strong>Nobody</strong><small>Back to the queue</small></span>
+          </label>
+        </div>
+        <label class="st-assign-note">
+          <span class="st-label">Note for them <span class="nt-opt">(optional)</span></span>
+          <textarea name="assignNote" rows="3" maxlength="500" [(ngModel)]="assignNote" placeholder="Why you hand it over. Saved as an internal note."></textarea>
+        </label>
+        <footer>
+          <button type="button" class="nt-btn" (click)="assignOpen.set(false)">Cancel</button>
+          <button type="button" class="nt-btn nt-primary" (click)="confirmAssign()" [disabled]="busy() || assignPick === (t.assignedTo ?? null)">Assign</button>
+        </footer>
+      </div>
+    }
   }
 </section>
+@if (viewing(); as v) { <app-picture-viewer [items]="v.items" [start]="v.start" (closed)="viewing.set(null)" /> }

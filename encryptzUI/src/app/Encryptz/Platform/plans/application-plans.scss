@@ -1,0 +1,47 @@
+@use '../console' as c;
+
+:host { display: block; }
+
+.ap-h { margin: 18px 0 8px; padding-top: 14px; border-top: 1px solid c.$line; font-size: 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  small { font-weight: 400; color: c.$muted; font-size: 12px; } }
+.ap-phead { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px;
+  h3 { margin: 0; font-size: 15px; } p { margin: 3px 0 0; font-size: 12px; color: c.$muted; } }
+.ap-card { background: #fff; border: 1px solid c.$line; border-radius: 10px; overflow: hidden; }
+.ap-add { border: 0; color: #fff; background: c.$navy; border-radius: 7px; padding: 5px 11px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  &:disabled { opacity: 0.5; cursor: default; } }
+.ap-note { margin: 12px 0 0; font-size: 12px; color: c.$muted; line-height: 1.5; }
+
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; font-size: 11px; color: c.$muted; font-weight: 600; padding: 10px 12px; border-bottom: 1px solid c.$line; text-transform: uppercase; }
+td { padding: 11px 12px; border-bottom: 1px solid c.$line; vertical-align: middle; }
+td small { display: block; color: c.$muted; font-size: 11px; }
+.ap-actions { white-space: nowrap; text-align: right; }
+.ap-link { border: 0; background: none; color: c.$navy; font: inherit; font-size: 12px; margin-left: 10px; cursor: pointer; padding: 0;
+  &.ap-red { color: c.$red; } &:disabled { opacity: 0.5; cursor: default; } }
+.pa-plan-tier { font-weight: 600; color: c.$navy; }
+
+.ap-badge { border-radius: 10px; padding: 2px 8px; font-size: 11px; font-weight: 600; background: #f1f4f8; color: c.$muted; }
+.ap-free { background: #e8eef6; color: c.$navy; }
+.ap-trial { background: #fff4dc; color: #8a5a00; }
+.ap-on { background: #e3f4ea; color: #1e7a45; }
+.ap-off { background: #f1f4f8; color: c.$muted; }
+
+.ap-ok { margin-top: 10px; background: #e3f4ea; color: #1e7a45; border: 1px solid #bfe3cc; border-radius: 7px; padding: 8px 12px; font-size: 13px; }
+.ap-error { margin-top: 10px; background: #fdecec; color: #a51d1d; border: 1px solid #f5c2c2; border-radius: 7px; padding: 8px 12px; font-size: 13px; }
+
+.ap-back { border: 0; background: none; color: c.$navy; font: inherit; font-size: 13px; cursor: pointer; padding: 0; margin-bottom: 10px; }
+.ap-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
+.ap-wide { grid-column: 1 / -1; }
+.ap-field { display: flex; flex-direction: column; gap: 4px;
+  label { font-size: 12px; font-weight: 600; }
+  input:not([type='checkbox']), select { border: 1px solid #dce3ec; border-radius: 7px; padding: 8px 10px; font: inherit; font-size: 13px; background: #fff; }
+  small { color: c.$muted; font-size: 11px; } }
+.ap-indent { margin-left: 24px; max-width: 160px; }
+.ap-check { display: flex; align-items: center; gap: 7px; font-size: 13px; margin-top: 8px; cursor: pointer; input { accent-color: c.$navy; } }
+.ap-inline { margin-top: 0; }
+.ap-limit { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 13px;
+  input[type='number'] { width: 100px; border: 1px solid #dce3ec; border-radius: 7px; padding: 5px 8px; font: inherit; font-size: 13px; &:disabled { background: c.$bg; } } }
+.ap-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; font-size: 12px; color: c.$muted;
+  span:last-child { display: flex; gap: 10px; } }
+.ap-btn { border: 1px solid #dce3ec; background: #f7f9fc; border-radius: 7px; padding: 7px 14px; font: inherit; font-size: 13px; cursor: pointer; }
+.ap-primary { background: c.$navy; color: #fff; border: 0; border-radius: 7px; padding: 7px 16px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; &:disabled { opacity: 0.6; cursor: default; } }

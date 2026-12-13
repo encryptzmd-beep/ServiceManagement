@@ -28,7 +28,8 @@ namespace EncryptzBL.Common.Platform
 
         public static readonly string[] PaymentModes = { "Cash", "BankTransfer", "UPI", "Cheque", "Card", "Other" };
         public static readonly string[] DashboardTiles =
-            { "ActiveTenants", "TrialsEnding", "InGrace", "DroppedToFree", "DueThisMonth", "Unassigned", "Suspended", "ProvisionFailed", "UpgradeRequests" };
+            { "ActiveTenants", "TrialsEnding", "InGrace", "DroppedToFree", "DueThisMonth", "Unassigned", "Suspended", "ProvisionFailed", "UpgradeRequests",
+              "Expiring30", "NewThisMonth", "TrialsRunning" };
 
         private const string GstinChars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 

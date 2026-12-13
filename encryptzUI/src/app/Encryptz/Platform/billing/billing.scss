@@ -4,7 +4,8 @@
 
 :host { display: block; }
 
-.bl { max-width: 1200px; color: c.$ink; }
+.bl { // full width since 2026-12-13
+  color: c.$ink; }
 .bl-head { @include c.page-head; }
 .bl-head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 

@@ -75,7 +75,7 @@
 
         @if (tab() === 'links') { <app-company-customer-links /> }
 
-        @if (tab() === 'subscription') { <app-company-subscription /> }
+        @if (tab() === 'subscription') { <app-company-subscription [usedBranches]="data()?.usedBranches ?? null" /> }
 
         <!-- USERS -->
         @if (tab() === 'users') {
@@ -238,12 +238,13 @@
                         </thead>
                         <tbody>
                           @for (menu of cm.menus; track menu.menuId) {
-                            <tr>
-                              <td>@if (menu.groupName) { <small class="ca-group">{{ menu.groupName }} ›</small> } {{ menu.menuName }}</td>
+                            <tr [class.ca-off]="!inPlan(menu)">
+                              <td>@if (menu.groupName) { <small class="ca-group">{{ menu.groupName }} ›</small> } {{ menu.menuName }}
+                                @if (!inPlan(menu)) { <small class="ca-plan-note">{{ notInPlanNote }}</small> }</td>
                               @for (p of permissions; track p.key) {
                                 <td class="ca-center">
                                   <input type="checkbox" [checked]="isOn(menu.menuId, p.key)" [attr.aria-label]="p.label + ' ' + menu.menuName"
-                                         (change)="setCell(menu.menuId, p.key, checkedOf($event))" />
+                                         [disabled]="!inPlan(menu)" (change)="setCell(menu.menuId, p.key, checkedOf($event))" />
                                 </td>
                               }
                             </tr>

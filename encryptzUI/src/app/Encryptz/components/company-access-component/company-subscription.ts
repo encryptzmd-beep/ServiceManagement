@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -7,7 +7,7 @@ import { apiErrorMessage } from '../../Auth/api-error';
 import { ToastService } from '../../Services/toast-service';
 import {
   CompanyBilling, CompanyEntitlement, CompanyEntitlementApi, UpgradeRequestCreate, overUserLimit, planNeedsAction, planStatus,
-  todayIso, upgradeProblem, usersText,
+  tierText, todayIso, upgradeProblem, usedOfText, usersText,
 } from '../../Auth/company-entitlement';
 
 /**
@@ -45,6 +45,15 @@ import {
             only administrators can work.
           </p>
         }
+        <section class="ps-card">
+          <header><h2>Your plan</h2><p>The tier of your plan and the users and branches it includes.</p></header>
+          <dl class="sb-facts">
+            @if (tier()) { <div><dt>Tier</dt><dd>{{ tier() }}</dd></div> }
+            <div><dt>Users</dt><dd [class.warn]="over()">{{ usersOf() }}</dd></div>
+            <div><dt>Branches</dt><dd>{{ branchesOf() }}</dd></div>
+          </dl>
+        </section>
+
         <section class="ps-card">
           <header><h2>Applications</h2><p>The plan of each application and until when it runs.</p></header>
           @if (d.plans.length === 0) {
@@ -149,6 +158,9 @@ import {
     .sb-note, .ps-card .sb-note { margin: 6px 0 0; font-size: 12.5px; color: var(--fx-text-secondary, #5a6a7e); }
     .sb-actions { display: flex; gap: 8px; flex-wrap: wrap; }
     .sb-gap { margin-top: 14px; }
+    .sb-facts { display: flex; flex-wrap: wrap; gap: 10px 32px; margin: 0;
+      div { min-width: 0; } dt { font-size: 12px; color: var(--fx-text-secondary, #5a6a7e); }
+      dd { margin: 2px 0 0; font-size: 18px; font-weight: 700; color: var(--fx-brand-navy, #1B4A7A); overflow-wrap: anywhere; &.warn { color: var(--fx-brand-red, #D42B2B); } } }
     .sb-form { display: flex; flex-direction: column; gap: 6px; max-width: 460px;
       label { font-size: 13px; font-weight: 600; color: #33415c; small { font-weight: 400; color: #5a6a7e; } }
       select, input, textarea { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #dce3ec; border-radius: 8px; font: inherit; font-size: 14px; }
@@ -167,10 +179,16 @@ export class CompanySubscriptionComponent implements OnInit {
   private today = todayIso();
   private toasts = inject(ToastService);
 
+  /** Active branches of the company, from the Users & Roles overview the page sits in; null = not known. */
+  usedBranches = input<number | null>(null);
+
   loading = signal(true);
   error = signal('');
   data = signal<CompanyEntitlement | null>(null);
   readonly users = computed(() => this.data() ? usersText(this.data()!) : '');
+  readonly tier = computed(() => this.data() ? tierText(this.data()!) : '');
+  readonly usersOf = computed(() => { const d = this.data(); return d ? usedOfText(d.usedUsers, d.licensedUsers, '').trim() : ''; });
+  readonly branchesOf = computed(() => { const d = this.data(); return d ? usedOfText(this.usedBranches(), d.licensedBranches, '').trim() : ''; });
   readonly over = computed(() => !!this.data() && overUserLimit(this.data()!));
   billing = signal<CompanyBilling | null>(null);
   form = signal<UpgradeRequestCreate | null>(null);

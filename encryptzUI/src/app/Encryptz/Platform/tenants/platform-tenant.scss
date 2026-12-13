@@ -2,7 +2,8 @@
 
 :host { display: block; }
 
-.td { max-width: 1240px; color: c.$ink; }
+.td { // full width since 2026-12-13
+  color: c.$ink; }
 .td-back {
   display: inline-flex; align-items: center; gap: 4px; margin-bottom: 12px;
   font-size: 13px; font-weight: 600; color: c.$navy; text-decoration: none;
@@ -46,6 +47,7 @@
 .td-alerts { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; &:empty { display: none; } }
 .td-alerts .material-icons { font-size: 18px; flex: none; }
 .td-note { @include c.notice('amber'); margin: 0; }
+.td-request { align-items: center; > span:nth-child(2) { flex: 1; } .td-btn { flex: none; } }
 .td-info {
   @include c.notice('amber');
   margin: 0; background: c.$tint; color: c.$navy; border-color: #cddcec;
@@ -212,6 +214,106 @@ a.td-btn { text-decoration: none; }
   input { accent-color: c.$navy; }
 }
 
+// ---- tabs and full details (MainDB 71) ------------------------------------
+.td-tabs {
+  display: flex; gap: 2px; margin: 0 0 16px; border-bottom: 1px solid c.$line;
+  overflow-x: auto; scrollbar-width: thin;
+}
+.td-tab {
+  flex: none; display: inline-flex; align-items: center; gap: 6px;
+  padding: 10px 14px; border: 0; border-bottom: 2px solid transparent; background: none;
+  font: inherit; font-size: 13.5px; font-weight: 600; color: c.$muted; cursor: pointer; white-space: nowrap;
+  &:hover { color: c.$ink; }
+  &.on { color: c.$navy; border-bottom-color: c.$navy; }
+}
+.td-count {
+  min-width: 18px; padding: 0 5px; border-radius: 9px; background: c.$brand-red; color: #fff;
+  font-size: 11px; line-height: 18px; text-align: center;
+}
+.td-dl {
+  display: grid; grid-template-columns: minmax(110px, 140px) minmax(0, 1fr); gap: 8px 12px; margin: 0; font-size: 13.5px;
+  dt { color: c.$muted; }
+  dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+}
+.td-head-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.td-table-wrap { overflow-x: auto; margin: 0 -4px; }
+.td-table {
+  width: 100%; border-collapse: collapse; font-size: 13px;
+  th { padding: 6px 8px; text-align: left; font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; color: c.$muted; border-bottom: 1px solid c.$line; white-space: nowrap; }
+  td { padding: 8px; border-bottom: 1px solid c.$line; vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  td small { display: block; }
+  a { color: c.$navy; font-weight: 600; }
+}
+.td-members td, .td-tickets td { white-space: nowrap; }
+.td-tickets td:nth-child(2) { white-space: normal; min-width: 180px; }
+.td-off td { color: c.$faint; }
+.td-unread td:first-child { box-shadow: inset 3px 0 0 c.$brand-red; }
+.td-people {
+  list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px;
+  li { display: flex; gap: 10px; align-items: flex-start; min-width: 0; }
+  div { display: flex; flex-direction: column; min-width: 0; font-size: 13px; }
+  span { color: c.$muted; overflow-wrap: anywhere; }
+}
+.td-mini {
+  flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%;
+  background: c.$tint; color: c.$navy; font-size: 12px; font-weight: 700;
+}
+.td-mini-wait { background: c.$amber-tint; color: c.$amber; }
+// ---- branches (MainDB 72) -------------------------------------------------
+.td-lic {
+  display: flex; gap: 28px; flex-wrap: wrap;
+  div { display: flex; flex-direction: column; }
+  strong { font-size: 19px; }
+  span { font-size: 12.5px; color: c.$muted; }
+}
+.td-chip {
+  display: inline-block; margin: 1px 4px 1px 0; padding: 2px 8px; border-radius: 6px;
+  border: 1px solid c.$line; background: c.$bg; color: c.$muted; font-size: 12px; white-space: nowrap;
+}
+.td-chip-on { background: c.$tint; border-color: #cddcec; color: c.$navy; font-weight: 600; }
+.td-block { display: block; }
+.td-branch-cards { display: none; list-style: none; margin: 0; padding: 0; }
+.td-branch-cards > li {
+  display: flex; justify-content: space-between; gap: 10px; padding: 10px 12px; margin-bottom: 8px;
+  border: 1px solid c.$line; border-radius: 10px;
+  > div:first-child { min-width: 0; }
+}
+.td-branch-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex: none; }
+.td-check { display: flex; align-items: center; gap: 8px; margin: 4px 0 10px; font-size: 13.5px; cursor: pointer; input { accent-color: c.$navy; } }
+.td-apps {
+  margin: 6px 0 12px; padding: 0; border: 0;
+  legend { margin-bottom: 6px; font-size: 13px; font-weight: 600; color: c.$label; }
+  .td-check { margin: 4px 0; }
+}
+.td-app-list { display: flex; flex-direction: column; gap: 6px; padding: 6px 0 0 24px; }
+.td-app {
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid c.$line; border-radius: 8px;
+  font-size: 13.5px; cursor: pointer; input { accent-color: c.$navy; }
+}
+
+// filter bar: one height for every control, the count on the right
+.td-control {
+  box-sizing: border-box; height: 38px; padding: 0 12px;
+  border: 1px solid c.$field-line; border-radius: 8px; background: #fff;
+  font: inherit; font-size: 13.5px; color: c.$ink; outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  &::placeholder { color: c.$faint; }
+  &:focus { border-color: c.$navy; box-shadow: 0 0 0 3px rgba(27, 74, 122, 0.12); }
+}
+.td-select {
+  flex: 0 0 auto; min-width: 170px; padding-right: 34px; cursor: pointer;
+  appearance: none; -webkit-appearance: none;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%235a6a7e' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center;
+}
+.td-searchbox {
+  position: relative; flex: 0 1 300px; min-width: 0; display: flex;
+  .material-icons { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 18px; color: c.$faint; pointer-events: none; }
+  .td-control { width: 100%; padding-left: 34px; }
+}
+.td-card > header.td-filters { justify-content: flex-start; flex-wrap: wrap; gap: 10px; }
+.td-filter-count { margin-left: auto; font-size: 13px; color: c.$muted; white-space: nowrap; }
+
 @media (max-width: 1100px) {
   .td-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -239,6 +341,21 @@ a.td-btn { text-decoration: none; }
   .td-time > li { grid-template-columns: 1fr; gap: 2px; }
 }
 
-@media (max-width: 400px) {
-  .td-kpis { grid-template-columns: 1fr; }
+@media (max-width: 480px) {
+  .td-dl { grid-template-columns: 1fr; gap: 2px; dd { margin-bottom: 8px; } }
+  .td-searchbox { flex: 1 1 100%; }
+  .td-branch-table { display: none; }
+  .td-branch-cards { display: block; }
+  .td-select { flex: 1 1 auto; }
+  .td-filter-count { margin-left: 0; }
+  .td-card > header { flex-wrap: wrap; }
 }
+// ---- plans per branch (MainDB 75) -----------------------------------------
+.td-tag {
+  display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 9px; vertical-align: middle;
+  background: c.$navy; color: #fff; font-size: 11px; font-weight: 600;
+}
+.td-tag-off { background: c.$bg; color: c.$muted; border: 1px solid c.$line; }
+.td-branch-plans h2 small { font-size: 12.5px; font-weight: 400; margin-left: 4px; }
+.td-lic .td-over strong { color: c.$red; }
+.td-nowrap { white-space: nowrap; }

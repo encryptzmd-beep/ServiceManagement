@@ -256,6 +256,7 @@ namespace EncryptzTests
         [InlineData(nameof(PlatformTenantsController.CancelSubscription), "subscriptions.change", true)]
         [InlineData(nameof(PlatformTenantsController.SetLicenses), "subscriptions.change", true)]
         [InlineData(nameof(PlatformTenantsController.SetBillingState), "subscriptions.change", true)]
+        [InlineData(nameof(PlatformTenantsController.PutOnPlans), "subscriptions.change", true)]
         [InlineData(nameof(PlatformTenantsController.Create), "tenants.create", true)]
         [InlineData(nameof(PlatformTenantsController.RenewOwnerInvite), "tenants.create", false)]
         [InlineData(nameof(PlatformTenantsController.SetPartner), "tenants.edit", false)]

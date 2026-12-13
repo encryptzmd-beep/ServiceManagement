@@ -1,0 +1,243 @@
+<section class="dm">
+  <header class="dm-head">
+    <div>
+      <h1>DB maintenance</h1>
+      <p>Bring the company databases up to date with the published scripts, see every script run on every company, and look after a database.</p>
+    </div>
+  </header>
+
+  <div class="dm-tabs" role="tablist" aria-label="DB maintenance">
+    <button type="button" role="tab" [class.on]="tab() === 'run'" [attr.aria-selected]="tab() === 'run'" (click)="setTab('run')">
+      <span class="material-icons" aria-hidden="true">play_circle</span> Run scripts</button>
+    <button type="button" role="tab" [class.on]="tab() === 'log'" [attr.aria-selected]="tab() === 'log'" (click)="setTab('log')">
+      <span class="material-icons" aria-hidden="true">receipt_long</span> Execution log</button>
+    @if (canTools()) {
+      <button type="button" role="tab" [class.on]="tab() === 'tools'" [attr.aria-selected]="tab() === 'tools'" (click)="setTab('tools')">
+        <span class="material-icons" aria-hidden="true">build</span> DB tools</button>
+    }
+  </div>
+
+  @if (error()) { <p class="bl-error" role="alert">{{ error() }} <button class="bl-link" type="button" (click)="load()">Try again</button></p> }
+
+  <!-- ═══════════ RUN SCRIPTS ═══════════ -->
+  @if (tab() === 'run') {
+    <div class="dm-run">
+      <div class="dm-card dm-companies">
+        <div class="dm-card-head">
+          <h2>Companies <span class="dm-n">{{ companies().length }}</span></h2>
+          <span class="dm-grow"></span>
+          <label class="dm-search">
+            <span class="material-icons" aria-hidden="true">search</span>
+            <input type="search" maxlength="100" placeholder="Name or code" aria-label="Search companies" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+          </label>
+          <button class="bl-btn dm-toggle" type="button" [class.on]="onlyBehind()" [attr.aria-pressed]="onlyBehind()" (click)="onlyBehind.set(!onlyBehind())">
+            Only those behind <span class="dm-n" [class.wait]="behindCount() > 0">{{ behindCount() }}</span></button>
+        </div>
+        @if (loading() && companies().length === 0) {
+          <p class="dm-msg">Loading…</p>
+        } @else if (visible().length === 0) {
+          <p class="dm-msg">{{ companies().length === 0 ? 'No company has a database yet.' : 'No company matches.' }}</p>
+        } @else {
+          <table class="dm-table">
+            <thead><tr>
+              <th class="dm-w-ck"><input type="checkbox" id="dm-all" aria-label="Choose every company shown" [checked]="allChosen()" [indeterminate]="someChosen()"
+                                         [disabled]="busy()" (change)="toggleAll()" /></th>
+              <th>Company</th><th class="dm-w-db">Database</th><th class="dm-w-last">Last script</th><th class="dm-w-at">Last run</th><th class="dm-w-err">Errors</th>
+            </tr></thead>
+            <tbody>
+              @for (c of visible(); track c.companyId) {
+                <tr [class.on]="chosen().has(c.companyId)" (click)="toggle(c.companyId, !chosen().has(c.companyId))">
+                  <td class="dm-c-ck" (click)="$event.stopPropagation()">
+                    <input type="checkbox" [attr.aria-label]="'Choose ' + c.companyName" [checked]="chosen().has(c.companyId)" [disabled]="busy()"
+                           (change)="toggle(c.companyId, $any($event.target).checked)" />
+                  </td>
+                  <td class="dm-c-co"><b>{{ c.companyName }}</b>@if (c.isTestDatabase) { <span class="dm-pill" data-st="Test">Test</span> }
+                    <span class="dm-key">{{ c.companyCode }}@if (c.partnerName) { · {{ c.partnerName }} }</span></td>
+                  <td class="dm-c-db"><span class="dm-key">{{ c.databaseName }}</span></td>
+                  <td class="dm-c-last">{{ c.lastNumber ?? '—' }}
+                    @if (c.behind > 0) { <span class="dm-sub dm-late">{{ c.behind }} behind</span> } @else { <span class="dm-sub dm-ok">up to date</span> }</td>
+                  <td class="dm-c-at">@if (c.lastRunAt) { {{ time(c.lastRunAt) }} } @else { <span class="dm-sub dm-flat">Never run</span> }</td>
+                  <td class="dm-c-err">@if (c.errors > 0) { <span class="dm-pill" data-st="Failed">{{ c.errors }}</span> } @else { <span class="dm-faint">—</span> }</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <p class="dm-foot">{{ chosen().size }} chosen · the tick in the header chooses every company shown</p>
+        }
+      </div>
+
+      <div class="dm-side">
+        <div class="dm-card dm-pad">
+          <h2>What to run</h2>
+          <fieldset class="dm-modes">
+            <legend class="dm-sr">What to run</legend>
+            <label><input type="radio" name="dm-mode" [checked]="mode() === 'UpTo'" (change)="setMode('UpTo')" [disabled]="busy()" />
+              <span><b>Up to script number</b><small>Every published script up to the number you type</small></span></label>
+            @if (mode() === 'UpTo') {
+              <input class="dm-number" type="number" min="1" inputmode="numeric" aria-label="Last script number" placeholder="e.g. 55"
+                     [ngModel]="upTo()" (ngModelChange)="upTo.set($event ? +$event : null)" [disabled]="busy()" />
+            }
+            <label><input type="radio" name="dm-mode" [checked]="mode() === 'Published'" (change)="setMode('Published')" [disabled]="busy()" />
+              <span><b>All published</b><small>Every published script the company does not have, in number order</small></span></label>
+            <label [class.dm-off]="!canPublish()"><input type="radio" name="dm-mode" [checked]="mode() === 'WithDrafts'" (change)="setMode('WithDrafts')" [disabled]="busy() || !canPublish()" />
+              <span><b>Including tested drafts</b><small>Tested drafts are published first (they get the next numbers), then run@if (!canPublish()) {. Needs the permission to publish scripts}</small></span></label>
+          </fieldset>
+          <p class="dm-plan">Runs: <b>{{ planLabel() }}</b>.@if (plan().untested.length) { {{ plan().untested.length }} untested {{ plan().untested.length === 1 ? 'draft is' : 'drafts are' }} never run.}</p>
+          <p class="dm-note">Each company gets only what it does not have. On an error the company stops there; the next company goes on. Four at a time. Asks for the e-mailed code.</p>
+          @if (runError()) { <p class="bl-error" role="alert">{{ runError() }}</p> }
+          <button class="bl-primary dm-go" type="button" (click)="start()" [disabled]="busy() || chosen().size === 0 || (current()?.active ?? 0) > 0">
+            {{ busy() ? 'Starting…' : 'Run on ' + chosen().size + (chosen().size === 1 ? ' company' : ' companies') }}</button>
+        </div>
+
+        @if (current(); as u) {
+          <div class="dm-card">
+            <div class="dm-card-head">
+              <h2>{{ u.active > 0 ? 'Running' : 'Last update' }}</h2>
+              <span class="dm-grow"></span>
+              @if (u.active > 0) { <button class="bl-btn bl-red dm-sm" type="button" (click)="stopUpdate()">Stop</button> }
+              <a class="bl-link dm-sm" [routerLink]="['/platform/db-maintenance/updates', u.updateId]">Open</a>
+            </div>
+            <ul class="dm-prog">
+              @for (l of lines(); track l.companyId) {
+                <li>
+                  <span class="dm-dot" [attr.data-st]="tone(l.result)" aria-hidden="true"></span>
+                  <div><b>{{ l.companyName }}</b>
+                    <span class="dm-sub">@if (l.result === 'Stopped' && l.stoppedAt) { stopped at {{ l.stoppedAt }} } @else { {{ l.result.toLowerCase() }} }</span></div>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="dm-card dm-gap">
+      <div class="dm-card-head"><h2>Last updates</h2></div>
+      @if (updates().length === 0) {
+        <p class="dm-msg">No update yet.</p>
+      } @else {
+        <table class="dm-table dm-updates">
+          <thead><tr><th>Started</th><th>What</th><th>Scripts</th><th class="dm-w-err">Companies</th><th>Result</th></tr></thead>
+          <tbody>
+            @for (u of updates(); track u.updateId) {
+              <tr (click)="router.navigate(['/platform/db-maintenance/updates', u.updateId])">
+                <td><a class="dm-link" [routerLink]="['/platform/db-maintenance/updates', u.updateId]" (click)="$event.stopPropagation()">{{ time(u.requestedAt) }}</a>
+                  <span class="dm-sub">{{ u.requestedByName }}</span></td>
+                <td>{{ modeLabel(u.mode, u.upToNumber) }}</td>
+                <td>{{ u.numbers }}</td>
+                <td>{{ u.companies }}</td>
+                <td><span class="dm-pill" [attr.data-st]="u.active > 0 ? 'Running' : u.failed > 0 ? 'Failed' : 'Done'">{{ u.active > 0 ? 'Running' : u.failed > 0 ? 'Errors' : 'Done' }}</span>
+                  <span class="dm-sub">{{ u.succeeded }} done · {{ u.failed }} failed@if (u.waiting) { · {{ u.waiting }} waiting }</span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+  }
+
+  <!-- ═══════════ EXECUTION LOG ═══════════ -->
+  @if (tab() === 'log') {
+    <div class="dm-card">
+      <div class="dm-card-head">
+        <select aria-label="Company" [ngModel]="logQuery().companyId" (ngModelChange)="setLog({ companyId: $event ? +$event : null })">
+          <option [ngValue]="null">All companies</option>
+          @for (c of companies(); track c.companyId) { <option [ngValue]="c.companyId">{{ c.companyName }}</option> }
+        </select>
+        <select aria-label="Result" [ngModel]="logQuery().status" (ngModelChange)="setLog({ status: $event })">
+          <option value="">All results</option><option value="Succeeded">Done</option><option value="Failed">Failed</option><option value="Skipped">Skipped</option>
+        </select>
+        <span class="dm-grow"></span>
+        <form class="dm-search" (ngSubmit)="loadLog()">
+          <span class="material-icons" aria-hidden="true">search</span>
+          <input type="search" name="q" maxlength="100" placeholder="Script number or key" aria-label="Search the log"
+                 [ngModel]="logQuery().search" (ngModelChange)="setLog({ search: $event })" />
+        </form>
+      </div>
+      @if (logLoading() && log().length === 0) {
+        <p class="dm-msg">Loading…</p>
+      } @else if (log().length === 0) {
+        <p class="dm-msg">No script run matches.</p>
+      } @else {
+        <table class="dm-table dm-log">
+          <thead><tr><th>Company</th><th>Script</th><th>Result</th><th>By</th><th class="dm-w-at">When</th></tr></thead>
+          <tbody>
+            @for (l of log(); track l.runTargetId) {
+              <tr (click)="openLog.set(openLog() === l.runTargetId ? null : l.runTargetId)" [class.on]="openLog() === l.runTargetId">
+                <td><b>{{ l.companyName }}</b><span class="dm-key">{{ l.companyCode }}</span></td>
+                <td><span class="dm-key dm-inline">{{ l.scriptKey }}</span> @if (l.mode === 'Test') { <span class="dm-pill" data-st="Test">Test</span> }</td>
+                <td><span class="dm-pill" [attr.data-st]="l.status">{{ l.status === 'Succeeded' ? 'Done' : l.status }}</span>
+                  @if (l.message) { <span class="dm-sub dm-clip" [class.dm-late]="l.status === 'Failed'" [class.dm-full]="openLog() === l.runTargetId" [attr.title]="l.message">{{ l.message }}</span> }</td>
+                <td>{{ l.byName }}</td>
+                <td>{{ time(l.at) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <div class="dm-pager">
+          <span class="dm-faint">{{ logTotal() }} runs · a click on a row shows the whole message</span>
+          <span class="dm-grow"></span>
+          <button class="bl-btn dm-sm" type="button" [disabled]="logQuery().page <= 1" (click)="page(logQuery().page - 1)" aria-label="Previous page">‹</button>
+          <span>Page {{ logQuery().page }} of {{ logPages() }}</span>
+          <button class="bl-btn dm-sm" type="button" [disabled]="logQuery().page >= logPages()" (click)="page(logQuery().page + 1)" aria-label="Next page">›</button>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- ═══════════ DB TOOLS ═══════════ -->
+  @if (tab() === 'tools' && canTools()) {
+    <div class="dm-card dm-pad dm-pick">
+      <label for="dm-tool-co">Company</label>
+      <select id="dm-tool-co" [ngModel]="toolCompany()" (ngModelChange)="pickTool($event)">
+        <option [ngValue]="null" disabled>Choose a company</option>
+        @for (c of companies(); track c.companyId) { <option [ngValue]="c.companyId">{{ c.companyName }} ({{ c.companyCode }}) · {{ c.databaseName }}</option> }
+      </select>
+    </div>
+
+    <div class="dm-toolgrid">
+      <div class="dm-card dm-tool">
+        <span class="dm-ic material-icons" aria-hidden="true">storage</span>
+        <div class="dm-grow"><b>File sizes</b><p>Data and log files: size, used and free space.</p></div>
+        <button class="bl-btn" type="button" (click)="fileSizes()" [disabled]="!toolCompany() || !!toolBusy()">{{ toolBusy() === 'file_sizes' ? 'Reading…' : 'View' }}</button>
+      </div>
+      @for (t of tools; track t.tool) {
+        <div class="dm-card dm-tool">
+          <span class="dm-ic material-icons" aria-hidden="true">{{ t.tool.startsWith('shrink') ? 'compress' : 'construction' }}</span>
+          <div class="dm-grow"><b>{{ t.title }}</b><p>{{ t.text }}</p>@if (t.warn) { <p class="dm-warn">{{ t.warn }}</p> }</div>
+          <button class="bl-btn" type="button" (click)="runTool(t)" [disabled]="!toolCompany() || !!toolBusy()">{{ toolBusy() === t.tool ? 'Working…' : 'Run' }}</button>
+        </div>
+      }
+      <div class="dm-card dm-tool">
+        <span class="dm-ic material-icons" aria-hidden="true">backup</span>
+        <div class="dm-grow"><b>Back up now</b>
+          <p>A full backup, checked, into the backup folder of the schedule@if (backups()?.company?.backupFolder) { ({{ backups()!.company.backupFolder }})}.</p>
+          @if (backups()?.backups?.length) { <p class="dm-faint">Last: {{ time(backups()!.backups[0].finishedAt) }} · {{ size(backups()!.backups[0].sizeBytes) }}</p> }
+          @if (backups()?.company?.backingUp) { <p class="dm-faint">A backup is being made now.</p> }
+        </div>
+        <button class="bl-btn" type="button" (click)="backUpNow()" [disabled]="!toolCompany() || !!toolBusy() || !!backups()?.company?.backingUp">{{ toolBusy() === 'backup' ? 'Asking…' : 'Back up' }}</button>
+      </div>
+    </div>
+    @if (toolError()) { <p class="bl-error" role="alert">{{ toolError() }}</p> }
+
+    @if (toolResult(); as r) {
+      <div class="dm-card dm-gap">
+        <div class="dm-card-head"><h2>{{ r.companyName }} ({{ r.companyCode }}) · {{ r.databaseName }}</h2></div>
+        <table class="dm-table dm-files">
+          <thead><tr><th>File</th><th>Type</th><th class="dm-num">Size MB</th><th class="dm-num">Used MB</th><th class="dm-num">Free MB</th><th class="dm-w-cov">Used</th></tr></thead>
+          <tbody>
+            @for (f of r.files; track f.logicalName) {
+              <tr class="dm-ro">
+                <td><b>{{ f.logicalName }}</b><span class="dm-key">{{ f.physicalName }}</span></td>
+                <td><span class="dm-pill">{{ f.typeDesc === 'ROWS' ? 'Data' : 'Log' }}</span></td>
+                <td class="dm-num">{{ f.sizeMb }}</td><td class="dm-num">{{ f.usedMb }}</td><td class="dm-num">{{ (f.sizeMb - f.usedMb).toFixed(1) }}</td>
+                <td><span class="dm-meter" [class.part]="pct(f.usedMb, f.sizeMb) > 80"><i [style.width.%]="pct(f.usedMb, f.sizeMb)"></i></span>
+                  <span class="dm-sub">{{ pct(f.usedMb, f.sizeMb) }}%</span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</section>

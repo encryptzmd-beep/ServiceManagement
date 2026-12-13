@@ -127,7 +127,8 @@ namespace EncryptzAPI.Controllers
         [Authorize]
         [EnableRateLimiting(RateLimitPolicies.PublicLookup)]
         public async Task<IActionResult> SendMyMobileCode()
-            => Ok(await _authService.SendMyMobileCode(int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0")));
+            => Ok(await _authService.SendMyMobileCode(int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0"),
+                int.TryParse(User.FindFirst("CompanyId")?.Value, out var companyId) ? companyId : null));
 
         /// <summary>Checks the SMS code and records the mobile as verified.</summary>
         [HttpPost("me/mobile/verify")]

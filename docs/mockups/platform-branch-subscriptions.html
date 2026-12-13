@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: subscriptions per branch</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI", Arial, sans-serif; background:#EEF2F7; color:#0F1B3D; font-size:13px; }
+  header.doc { background:#0f2d4a; color:#fff; padding:14px 28px; }
+  header.doc h1 { margin:0; font-size:18px; }
+  header.doc p { margin:4px 0 0; opacity:.85; }
+  .step { padding:20px 28px 6px; font-size:14px; font-weight:700; color:#0f2d4a; }
+  .step small { display:block; font-weight:400; color:#5A6578; font-size:12px; margin-top:2px; max-width:1150px; }
+  .screen { margin:8px 28px 26px; background:#F5F7FB; border:1px solid #DCE3EC; border-radius:10px; padding:22px 26px; max-width:1200px; position:relative; }
+  .head { display:flex; justify-content:space-between; align-items:flex-start; }
+  h2.t { margin:0; font-size:22px; font-weight:600; }
+  .sub { color:#5A6578; margin:4px 0 16px; }
+  .add { background:#d42b2b; color:#fff; border:0; border-radius:7px; padding:9px 15px; font-weight:600; }
+  .tiles { display:flex; gap:12px; margin-bottom:14px; }
+  .tile { background:#fff; border:1px solid #DCE3EC; border-radius:10px; padding:10px 16px; flex:1; }
+  .tile b { display:block; font-size:20px; }
+  .tile span { color:#5A6578; font-size:12px; }
+  .tile.warn b { color:#B45309; }
+  .tools { display:flex; gap:10px; margin-bottom:12px; align-items:center; }
+  .srch { flex:0 0 380px; border:1px solid #DCE3EC; background:#fff; border-radius:8px; padding:8px 11px; color:#9AA6B8; }
+  .sel { border:1px solid #DCE3EC; background:#fff; border-radius:8px; padding:8px 11px; }
+  .cnt { color:#5A6578; font-size:12px; margin-left:auto; }
+  table { width:100%; border-collapse:collapse; background:#fff; border:1px solid #DCE3EC; border-radius:10px; overflow:hidden; }
+  th, td { padding:11px 14px; border-bottom:1px solid #EEF1F5; text-align:left; vertical-align:middle; }
+  th { background:#F7F9FC; font-size:11px; color:#5A6578; text-transform:uppercase; letter-spacing:.04em; }
+  td small { display:block; color:#5A6578; font-size:12px; }
+  code { font-size:11px; color:#5A6578; background:#f1f4f8; border-radius:4px; padding:1px 6px; }
+  .chip { border-radius:10px; padding:2px 9px; font-size:11.5px; display:inline-block; margin:1px 2px 1px 0; }
+  .app { background:#eef3f9; color:#1b4a7a; }
+  .app i { font-style:normal; color:#5A6578; }
+  .trial { background:#FEF3C7; color:#92400E; }
+  .on { background:#e8f5ee; color:#1E7A45; }
+  .off { background:#fdecec; color:#d42b2b; }
+  .grey { background:#f1f4f8; color:#5A6578; }
+  .lnk { color:#1b4a7a; font-weight:600; text-decoration:none; }
+  .btn { border:1px solid #DCE3EC; background:#fff; border-radius:7px; padding:5px 11px; font-size:12.5px; color:#0F1B3D; }
+  .btn.navy { background:#1b4a7a; color:#fff; border-color:#1b4a7a; }
+  .btn.red { color:#d42b2b; }
+  .r { text-align:right; white-space:nowrap; }
+  .num { text-align:center; }
+  .menu { position:absolute; right:40px; background:#fff; border:1px solid #DCE3EC; border-radius:8px; box-shadow:0 8px 24px rgba(15,40,90,.14); padding:5px 0; width:190px; z-index:2; }
+  .menu div { padding:7px 14px; }
+  .menu div.red { color:#d42b2b; border-top:1px solid #EEF1F5; }
+  /* modal */
+  .overlay { background:rgba(15,45,74,.35); border-radius:10px; padding:28px; display:flex; justify-content:center; }
+  .modal { background:#fff; border-radius:12px; width:760px; box-shadow:0 12px 40px rgba(15,40,90,.25); }
+  .mh { display:flex; justify-content:space-between; align-items:center; padding:16px 22px; border-bottom:1px solid #EEF1F5; }
+  .mh h3 { margin:0; font-size:17px; }
+  .mh small { color:#5A6578; font-weight:400; font-size:12.5px; display:block; margin-top:2px; }
+  .mb { padding:16px 22px; }
+  .mf { display:flex; justify-content:space-between; align-items:center; padding:12px 22px; border-top:1px solid #EEF1F5; background:#FAFBFD; border-radius:0 0 12px 12px; }
+  .sec { font-size:11px; color:#5A6578; text-transform:uppercase; letter-spacing:.05em; font-weight:600; margin:6px 0 8px; }
+  .row { display:flex; align-items:center; gap:14px; border:1px solid #DCE3EC; border-radius:9px; padding:11px 14px; margin-bottom:8px; }
+  .row .nm { flex:1; }
+  .row .nm b { font-size:14px; }
+  .row .nm small { display:block; color:#5A6578; }
+  .seg { display:inline-flex; border:1px solid #DCE3EC; border-radius:7px; overflow:hidden; }
+  .seg span { padding:5px 11px; font-size:12px; border-right:1px solid #DCE3EC; color:#5A6578; }
+  .seg span:last-child { border-right:0; }
+  .seg span.sel1 { background:#1b4a7a; color:#fff; }
+  .grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
+  .card { border:1px dashed #C9D3E0; border-radius:9px; padding:11px 13px; }
+  .card b { display:block; font-size:13.5px; }
+  .card small { color:#5A6578; display:block; margin:2px 0 8px; }
+  .card.picked { border:1.5px solid #1b4a7a; border-style:solid; background:#F6F9FD; }
+  .soon { color:#5A6578; font-size:12px; margin-top:10px; }
+  .soon b { color:#0F1B3D; font-weight:600; }
+  .note { background:#F1F5FA; border:1px solid #DCE3EC; border-radius:8px; padding:8px 12px; color:#334155; margin-bottom:12px; }
+  .note.warn { background:#FFF8EB; border-color:#F5D9A8; }
+  .form { display:grid; grid-template-columns:1.2fr 1fr 1fr 1fr; gap:10px; margin-top:10px; padding-top:10px; border-top:1px solid #E3EAF3; }
+  .f label { display:block; font-size:11.5px; color:#5A6578; margin-bottom:3px; }
+  .f .in { border:1px solid #DCE3EC; border-radius:7px; padding:6px 9px; background:#fff; }
+  .chg { color:#1b4a7a; font-weight:600; }
+  .chg-list div { padding:6px 0; border-bottom:1px solid #EEF1F5; }
+  .plus { color:#1E7A45; font-weight:700; }
+  .minus { color:#d42b2b; font-weight:700; }
+  .arrow { color:#1b4a7a; font-weight:700; }
+  .pending { outline:2px solid #1b4a7a; outline-offset:-1px; background:#F6F9FD; }
+  .tag { font-size:11px; background:#1b4a7a; color:#fff; border-radius:9px; padding:1px 7px; margin-left:6px; }
+
+  .tabs { display:flex; gap:22px; border-bottom:1px solid #DCE3EC; margin:4px 0 14px; }
+  .tabs span { padding:9px 2px; color:#5A6578; }
+  .tabs span.cur { color:#1b4a7a; font-weight:600; border-bottom:2px solid #1b4a7a; }
+  .card2 { background:#fff; border:1px solid #DCE3EC; border-radius:10px; padding:14px 18px; margin-bottom:12px; }
+  .card2 h4 { margin:0 0 10px; font-size:14px; display:flex; justify-content:space-between; align-items:center; }
+  .card2 h4 small { font-weight:400; color:#5A6578; font-size:12px; }
+  .figs { display:flex; gap:40px; }
+  .figs b { display:block; font-size:20px; }
+  .figs span { color:#5A6578; font-size:12px; }
+  .bhead { display:flex; align-items:center; gap:10px; margin:2px 0 8px; }
+  .bhead b { font-size:14px; }
+  .bhead .grow { flex:1; }
+  .branchseg { display:flex; gap:6px; margin-bottom:12px; flex-wrap:wrap; }
+  .branchseg span { border:1px solid #DCE3EC; border-radius:18px; padding:5px 13px; color:#5A6578; background:#fff; }
+  .branchseg span.cur { background:#1b4a7a; border-color:#1b4a7a; color:#fff; }
+  .branchseg span i { font-style:normal; opacity:.75; margin-left:4px; }
+  .money { text-align:right; white-space:nowrap; }
+  .tot td { font-weight:700; border-top:2px solid #DCE3EC; }
+  .phone { width:390px; border:1px solid #C9D3E0; border-radius:16px; overflow:hidden; background:#fff; margin:0 auto; }
+  .phone .mh, .phone .mb, .phone .mf { padding-left:14px; padding-right:14px; }
+  .phone .row { flex-wrap:wrap; }
+  .phone .mf { flex-wrap:wrap; gap:8px; }
+  .muted { color:#5A6578; }
+  .warnbox { background:#FFF8EB; border:1px solid #F5D9A8; border-radius:8px; padding:9px 12px; margin:10px 0; color:#7A4B00; }
+  .f2 { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; }
+</style>
+</head>
+<body>
+<header class="doc">
+  <h1>Platform console › Tenants: application subscriptions per branch</h1>
+  <p>Each branch has its own plan for each application (tier, Trial or Paid, end date) and pays for it. Users stay counted for the whole company. Existing plans move to the Head Office; other branches get plans from here.</p>
+</header>
+
+<div class="step">1. Tenant page › Subscriptions: the plans of each branch
+  <small>One card per branch with its applications, tier buttons, how each runs and to when, and "+ Add application" for that branch. User licenses stay one card for the company; every active branch after the first adds one user license free (Kunnamkulam: +1). A branch with no plan for an application does not offer it to its users (once limits are on).</small></div>
+<div class="screen">
+  <div class="head"><div><h2 class="t">ANIL KUMAR ELECTRONICS</h2><p class="sub">ANILKE · T000691 · Kochi · partner Direct &nbsp; <span class="chip on">Active</span> <span class="chip app">Managed</span></p></div></div>
+  <div class="tabs"><span>Overview</span><span class="cur">Subscriptions</span><span>Users and contacts</span><span>Branches</span><span>Support tickets</span><span>Database and server</span><span>Payments</span><span>History</span></div>
+  <div class="card2"><h4>User licenses <small>for the whole company</small><button class="btn">Change</button></h4>
+    <div class="figs"><div><b>3</b><span>users</span></div><div><b>10</b><span>included (the plan with the most)</span></div><div><b>+1</b><span>free: 1 for each branch after the first</span></div><div><b>0</b><span>extra bought</span></div><div><b>11</b><span>users allowed</span></div></div></div>
+  <div class="card2">
+    <div class="bhead"><b>Head Office</b><span class="muted">· 3 applications · ₹ 18,000 a year</span><span class="grow"></span><button class="btn">+ Add application</button></div>
+    
+        <div class="row"><div class="nm"><b>Sales</b><small>Standard · 3 users</small></div>
+          <div class="seg"><span >Basic</span><span class="sel1">Standard</span><span>Professional</span><span >Enterprise</span></div>
+          <span class="chip on">Paid · yearly · to 31 Mar 2027</span><button class="btn">⋯</button></div>
+    
+        <div class="row"><div class="nm"><b>Supply Chain</b><small>Free — no charge (Enterprise menus)</small></div>
+          <div class="seg"><span >Basic</span><span >Standard</span><span>Professional</span><span class="sel1">Enterprise</span></div>
+          <span class="chip grey">Free</span><button class="btn">⋯</button></div>
+    
+        <div class="row"><div class="nm"><b>Operations</b><small>Basic · 1 user</small></div>
+          <div class="seg"><span class="sel1">Basic</span><span >Standard</span><span>Professional</span><span >Enterprise</span></div>
+          <span class="chip on">Paid · yearly · to 31 Mar 2027</span><button class="btn">⋯</button></div>
+  </div>
+  <div class="card2">
+    <div class="bhead"><b>Kunnamkulam</b> <small class="muted">KKM</small><span class="muted">· 1 application · trial</span><span class="grow"></span><button class="btn">+ Add application</button></div>
+    
+        <div class="row"><div class="nm"><b>Sales</b><small>Basic · 1 user</small></div>
+          <div class="seg"><span class="sel1">Basic</span><span >Standard</span><span>Professional</span><span >Enterprise</span></div>
+          <span class="chip trial">Trial · to 26 Dec 2026</span><button class="btn">⋯</button></div>
+    <p class="muted" style="margin:6px 2px 0">Supply Chain and Operations: no plan at this branch. Its users do not get them here.</p>
+  </div>
+</div>
+
+<div class="step">2. Tenant page › Branches: each branch with its plans
+  <small>"All / Only these" ticks are replaced by the branch's own plans. Edit keeps name, code, city, address and Active; plans are changed on the Subscriptions tab (link).</small></div>
+<div class="screen">
+  <table>
+    <tr><th>Branch</th><th>Code</th><th>City</th><th>Applications (plan)</th><th>Status</th><th></th></tr>
+    <tr><td><b>Head Office</b></td><td>—</td><td>Kochi</td><td><span class="chip app">Sales · Standard</span><span class="chip grey">Supply Chain · free</span><span class="chip app">Operations · Basic</span></td><td><span class="chip on">Active</span></td><td class="r"><button class="btn">Edit</button> <button class="btn">Plans →</button></td></tr>
+    <tr><td><b>Kunnamkulam</b></td><td>KKM</td><td>Kunnamkulam</td><td><span class="chip trial">Sales · Basic trial</span></td><td><span class="chip on">Active</span></td><td class="r"><button class="btn">Edit</button> <button class="btn">Plans →</button></td></tr>
+  </table>
+</div>
+
+<div class="step">3. Tenants › Applications…: pick the branch, then work as today
+  <small>Branch chips at the top (with how many applications each has). Everything below is for the chosen branch: tiers, Extend, Take away, Add application. Changes in several branches are collected and reviewed together.</small></div>
+<div class="screen"><div class="overlay"><div class="modal">
+  <div class="mh"><h3>Applications · ANIL KUMAR ELECTRONICS<small>ANILKE · on plans: each branch pays for its applications</small></h3><span>✕</span></div>
+  <div class="mb">
+    <div class="branchseg"><span>Head Office <i>3</i></span><span class="cur">Kunnamkulam <i>1</i></span></div>
+    <div class="sec">In use at Kunnamkulam (1)</div>
+    
+        <div class="row"><div class="nm"><b>Sales</b><small>Basic · 1 user</small></div>
+          <div class="seg"><span class="sel1">Basic</span><span >Standard</span><span>Professional</span><span >Enterprise</span></div>
+          <span class="chip trial">Trial · to 26 Dec 2026</span><button class="btn">⋯</button></div>
+    <div class="sec" style="margin-top:14px">Add an application at Kunnamkulam</div>
+    <div class="grid">
+      <div class="card picked" style="grid-column:1 / -1"><b>Operations <span class="tag">New</span></b><small>Service, complaints, technicians and warranty.</small>
+        <div class="form"><div class="f"><label>Plan</label><div class="in">Basic ▾</div></div><div class="f"><label>As</label><div class="seg"><span class="sel1">Trial</span><span>Paid</span></div></div><div class="f"><label>Until</label><div class="in">26/12/2026</div></div><div class="f"><label>&nbsp;</label><button class="btn">Remove</button></div></div></div>
+      <div class="card"><b>Supply Chain</b><small>Despatch, products and spare parts.</small><button class="btn">+ Add</button></div>
+    </div>
+  </div>
+  <div class="mf"><span class="chg">1 change</span><span><button class="btn">Discard</button> <button class="btn navy">Review changes</button></span></div>
+</div></div></div>
+
+<div class="step">4. Review: each line says the branch
+  <small>Saved with the e-mailed code, as today.</small></div>
+<div class="screen"><div class="overlay"><div class="modal" style="width:560px">
+  <div class="mh"><h3>Review changes · ANIL KUMAR ELECTRONICS<small>ANILKE</small></h3><span>✕</span></div>
+  <div class="mb"><div class="chg-list">
+    <div><span class="plus">+</span> Kunnamkulam · Operations: Basic, trial until 26 Dec 2026. Not billed during the trial.</div>
+    <div><span class="arrow">→</span> Head Office · Sales: Standard → Professional. The new plan's screens and limits apply at once.</div>
+  </div>
+  <div class="f"><label>Reason (optional)</label><div class="in" style="height:44px"></div></div></div>
+  <div class="mf"><span></span><span><button class="btn">Back</button> <button class="btn navy">Save 2 changes</button></span></div>
+</div></div></div>
+
+<div class="step">5. Invoices and billing: one line per branch and application
+  <small>Payments › invoice and the tenant's billing show each branch's plan as its own line.</small></div>
+<div class="screen">
+  <table>
+    <tr><th>Branch</th><th>Application</th><th>Plan</th><th>Period</th><th class="money">Amount</th></tr>
+    <tr><td>Head Office</td><td>Sales</td><td>Standard · yearly</td><td>1 Apr 2026 – 31 Mar 2027</td><td class="money">₹ 12,000</td></tr>
+    <tr><td>Head Office</td><td>Operations</td><td>Basic · yearly</td><td>1 Apr 2026 – 31 Mar 2027</td><td class="money">₹ 6,000</td></tr>
+    <tr><td>Kunnamkulam</td><td>Sales</td><td>Basic · trial</td><td>to 26 Dec 2026</td><td class="money">₹ 0</td></tr>
+    <tr class="tot"><td colspan="4">Total (before GST)</td><td class="money">₹ 18,000</td></tr>
+  </table>
+</div>
+
+<div class="step">6. Existing tenants (live included): the plan goes to the Head Office
+  <small>Shown once on the tenant page of a tenant whose plans were moved. While limits are off nothing changes for users; before limits are switched on, other branches need their own plans.</small></div>
+<div class="screen">
+  <div class="warnbox"><b>Plans moved to Head Office.</b> Kunnamkulam has no plans: when limits are switched on, its users will not get Sales or Operations there. Give it plans on the Subscriptions tab.</div>
+</div>
+
+<div class="step">7. Phone, 390px (Applications…, step 3)</div>
+<div class="screen"><div class="phone">
+  <div class="mh"><h3 style="font-size:15px">Applications · ANIL KUMAR ELECTRONICS<small>each branch pays for its applications</small></h3><span>✕</span></div>
+  <div class="mb">
+    <div class="branchseg"><span>Head Office <i>3</i></span><span class="cur">Kunnamkulam <i>1</i></span></div>
+    <div class="sec">In use at Kunnamkulam (1)</div>
+    <div class="row"><div class="nm"><b>Sales</b><small>Basic · 1 user</small></div><span class="chip trial">Trial · to 26 Dec</span>
+      <div class="seg" style="margin-top:6px"><span class="sel1">Basic</span><span>Standard</span><span>Prof.</span><span>Ent.</span></div><button class="btn">⋯</button></div>
+    <div class="sec" style="margin-top:12px">Add an application at Kunnamkulam</div>
+    <div class="card" style="margin-bottom:8px"><b>Operations</b><small>Service, complaints, technicians and warranty.</small><button class="btn">+ Add</button></div>
+  </div>
+  <div class="mf"><span class="muted">No changes</span><span><button class="btn">Close</button> <button class="btn navy" style="opacity:.5">Review changes</button></span></div>
+</div></div>
+</body>
+</html>

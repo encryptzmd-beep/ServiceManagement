@@ -49,16 +49,31 @@ namespace EncryptzBL.Common.Provisioning
         // Google sign-in (MainDB 61).
         /// <summary>The Google OAuth web client id; empty = no "Continue with Google" (off by default).</summary>
         public const string GoogleClientId = "GoogleClientId";
+        /// <summary>The secret of the same OAuth client: needed to connect Google Drive for backups (MainDB 82). Stored encrypted; never shown again, only replaced.</summary>
+        public const string GoogleClientSecret = "GoogleClientSecret";
         /// <summary>true = a new Google account may skip the SMS code and verify the mobile later (MainDB 63; off by default).</summary>
         public const string GoogleSignUpVerifyLater = "GoogleSignUpVerifyLater";
         /// <summary>true = "Continue with Google" on the platform console login (MainDB 64; off by default).</summary>
         public const string PlatformGoogleSignIn = "PlatformGoogleSignIn";
+        // Support tickets (MainDB 77).
+        /// <summary>The address that hears of new tickets, client replies and resolved tickets.</summary>
+        public const string SupportMailbox = "SupportMailbox";
+        /// <summary>true = support tickets are e-mailed to the mailbox and the client (off by default).</summary>
+        public const string SupportEmails = "SupportEmails";
+
+        /// <summary>Days a browser stays trusted after the sign-in code (MainDB 65); 0 = always ask the code (default), at most 90.</summary>
+        public const string PlatformTrustBrowserDays = "PlatformTrustBrowserDays";
+        public const int MaxTrustBrowserDays = 90;
+
+        /// <summary>The stored days as a number: 0 (off) for anything missing or out of range.</summary>
+        public static int TrustBrowserDays(string? stored)
+            => int.TryParse((stored ?? "").Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var d) && d <= MaxTrustBrowserDays ? d : 0;
 
         /// <summary>What the settings list shows instead of a stored secret.</summary>
         public const string SecretMask = "********";
 
         /// <summary>A setting that is stored encrypted and never shown.</summary>
-        public static bool IsSecret(string? key) => key == SmtpPassword || key == SmsApiKey;
+        public static bool IsSecret(string? key) => key == SmtpPassword || key == SmsApiKey || key == GoogleClientSecret;
 
         private static readonly Regex GoogleClient = new(@"^[0-9]{6,30}-[a-z0-9]{10,64}\.apps\.googleusercontent\.com\z", RegexOptions.CultureInvariant);
 
@@ -80,6 +95,12 @@ namespace EncryptzBL.Common.Provisioning
                     return int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n <= 100
                         ? (n.ToString(CultureInfo.InvariantCulture), null)
                         : (null, "Enter a number from 0 to 100");
+
+                case PlatformTrustBrowserDays:
+                    if (text.Length == 0) return ("0", null);
+                    return int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var days) && days <= MaxTrustBrowserDays
+                        ? (days.ToString(CultureInfo.InvariantCulture), null)
+                        : (null, $"Enter a number of days from 0 to {MaxTrustBrowserDays} (0 = always ask the code)");
 
                 case WelcomeCredits:
                 case ReferralCredits:
@@ -147,9 +168,15 @@ namespace EncryptzBL.Common.Provisioning
                         ? (text, null)
                         : (null, "Enter a name of at most 100 characters, or leave it empty");
 
+                case SupportMailbox:
+                    return text.Length == 0 || RegistrationRules.IsEmail(text)
+                        ? (text, null)
+                        : (null, "Enter the e-mail address of the support team, or leave it empty");
+
                 case RegistrationMobileOtp:
                 case GoogleSignUpVerifyLater:
                 case PlatformGoogleSignIn:
+                case SupportEmails:
                     if (text.Length == 0) return ("false", null);
                     return bool.TryParse(text, out var mobileOtp)
                         ? (mobileOtp ? "true" : "false", null)
@@ -165,6 +192,12 @@ namespace EncryptzBL.Common.Provisioning
                     return text.Length <= 100 && TemplateId.IsMatch(text)
                         ? (text, null)
                         : (null, "Enter the template id (letters, digits, - and _), or leave it empty");
+
+                case GoogleClientSecret:
+                    if ((value ?? "") == SecretMask) return (null, "Type the new secret, or leave it empty to clear it");
+                    return text.Length <= 200 && !text.Any(c => char.IsWhiteSpace(c) || char.IsControl(c))
+                        ? (text, null)
+                        : (null, "Enter the client secret from Google Cloud without spaces, or leave it empty");
 
                 case GoogleClientId:
                     return text.Length == 0 || GoogleClient.IsMatch(text)

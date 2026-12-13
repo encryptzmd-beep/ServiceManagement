@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Database scripts (platform console)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Plus Jakarta Sans", Inter, "Segoe UI", sans-serif; background: #e9edf2; color: #1a2332; font-size: 14px; }
+  .cap { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6b7785; margin: 28px 24px 10px; }
+  .frame { margin: 0 24px; background: #f5f7fa; border: 1px solid #d6dde5; }
+  .main { padding: 22px 24px 28px; }
+  .head { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 16px; }
+  .head h1 { margin: 0; font-size: 24px; } .head p { margin: 4px 0 0; color: #5a6a7e; font-size: 13.5px; } .grow { flex: 1; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 16px; border-radius: 8px; font-weight: 600; font-size: 13.5px; white-space: nowrap; border: 1px solid #dce3ec; background: #fff; }
+  .btn.navy { background: #1b4a7a; border-color: #1b4a7a; color: #fff; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; }
+  .bar { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; flex-wrap: wrap; }
+  .tab { padding: 7px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; color: #5a6a7e; white-space: nowrap; } .tab.on { background: #e8eef5; color: #1b4a7a; }
+  .n { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 9px; background: #e2e8f0; color: #33415c; font-size: 11px; text-align: center; }
+  .n.wait { background: #fef3e2; color: #93370d; }
+  .tab.on .n { background: #1b4a7a; color: #fff; }
+  .sep { width: 1px; height: 22px; background: #e2e8f0; margin: 0 6px; }
+  .search { margin-left: auto; height: 34px; width: 300px; border: 1px solid #dce3ec; border-radius: 8px; padding: 0 10px; display: flex; align-items: center; color: #8a9ab0; font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: #6b7785; font-weight: 700; padding: 10px 14px; border-bottom: 1px solid #e2e8f0; background: #fafbfc; }
+  td { padding: 11px 14px; border-bottom: 1px solid #f0f3f6; vertical-align: middle; }
+  tr:hover td { background: #f8fbff; }
+  .no { width: 64px; color: #5a6a7e; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .t b { display: block; font-weight: 600; color: #1b4a7a; } .key { display: block; margin-top: 2px; font-family: Consolas, monospace; font-size: 12px; color: #8a9ab0; }
+  .pill { padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; display: inline-block; }
+  .pill.pub { background: #e7f6ee; color: #067647; } .pill.draft { background: #fef3e2; color: #93370d; } .pill.ret { background: #f1f4f7; color: #5a6a7e; }
+  .pill.bad { background: #fdecec; color: #b42318; } .pill.new { background: #e8f1fd; color: #175cd3; } .pill.run { background: #e8eef5; color: #1b4a7a; }
+  .sub { display: block; margin-top: 3px; font-size: 11.5px; color: #8a9ab0; } .sub.red { color: #b42318; font-weight: 600; } .sub.ok { color: #067647; font-weight: 600; }
+  .cov { min-width: 150px; font-size: 12.5px; color: #33415c; } .meter { height: 5px; border-radius: 3px; background: #eef1f5; margin-top: 5px; overflow: hidden; } .meter i { display: block; height: 100%; background: #1b4a7a; }
+  .meter.part i { background: #e0a100; }
+  .chev { color: #8a9ab0; text-align: right; width: 30px; }
+  .foot { padding: 10px 14px; color: #8a9ab0; font-size: 12px; }
+  .note { display: flex; gap: 12px; align-items: center; padding: 12px 14px; margin-bottom: 14px; border: 1px solid #f5d9a8; background: #fffaf0; border-radius: 12px; flex-wrap: wrap; }
+  .note .ic { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: #fef3e2; color: #93370d; font-weight: 700; flex: none; }
+  .note b { display: block; } .note span { color: #5a6a7e; font-size: 12.5px; }
+  .b { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 8px; font-size: 12.5px; font-weight: 600; border: 1px solid #dce3ec; background: #fff; color: #1a2332; white-space: nowrap; }
+  .b.navy { background: #1b4a7a; border-color: #1b4a7a; color: #fff; } .b.red { color: #b42318; border-color: #f3c7c3; }
+  .msg { font-size: 12px; color: #b42318; margin-top: 3px; display: block; }
+  .two { display: grid; grid-template-columns: 1fr; gap: 14px; margin-top: 14px; }
+  .ch { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid #e2e8f0; } .ch h2 { margin: 0; font-size: 15px; } .ch p { margin: 2px 0 0; color: #5a6a7e; font-size: 12.5px; }
+  .pick { height: 34px; width: 340px; border: 1px solid #dce3ec; border-radius: 8px; padding: 0 10px; display: flex; align-items: center; color: #8a9ab0; font-size: 13px; }
+  .who { display: flex; gap: 10px; align-items: center; } .av { width: 32px; height: 32px; border-radius: 9px; background: #e8eef5; color: #1b4a7a; display: grid; place-items: center; font-weight: 700; font-size: 12px; flex: none; }
+  .who b { display: block; font-weight: 600; } .who small { display: block; color: #5a6a7e; font-size: 12px; }
+  .empty { padding: 28px 16px; text-align: center; color: #5a6a7e; font-size: 13px; } .empty b { display: block; color: #1a2332; margin-bottom: 4px; font-size: 14px; }
+  /* phone */
+  .phone { width: 390px; } .phone .main { padding: 14px; } .phone .head { align-items: center; } .phone .head h1 { font-size: 20px; } .phone .head p { display: none; }
+  .phone .bar { flex-wrap: nowrap; overflow: hidden; } .phone .btn { height: 36px; padding: 0 12px; }
+  .bar2 { padding: 8px 12px; border-bottom: 1px solid #e2e8f0; } .bar2 .search { width: 100%; margin: 0; }
+  .pc { padding: 12px 14px; border-bottom: 1px solid #f0f3f6; } .pc .row { display: flex; gap: 8px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+
+<div class="cap">1 · Full width: one heading, a short strip for files still to import, tabs with counts and search, one table; test databases in their own box</div>
+<div class="frame">
+  <div class="main">
+    <div class="head"><div><h1>Database scripts</h1><p>Changes to the company databases. A script is tried on a test database, published, then run on the companies.</p></div><span class="grow"></span><span class="btn navy">+ New script</span></div>
+
+    <div class="note">
+      <span class="ic">⇩</span>
+      <div style="flex:1;min-width:280px"><b>45 script files came with this version and are not in the list yet</b>
+        <span>44 come in as published (up to 53, every company database already has them) and 1 as a draft to test.</span></div>
+      <span class="b">See the files</span><span class="b navy">Import 45 new</span>
+    </div>
+
+    <div class="card">
+      <div class="bar">
+        <span class="tab on">All <span class="n">48</span></span><span class="tab">Published <span class="n">45</span></span><span class="tab">Drafts <span class="n wait">2</span></span><span class="tab">Retired <span class="n">1</span></span>
+        <span class="sep"></span>
+        <span class="tab">Shipped files <span class="n wait">45</span></span>
+        <span class="search">🔍 Number, title or key</span>
+      </div>
+      <table>
+        <thead><tr><th>No.</th><th>Script</th><th style="width:170px">Status</th><th style="width:220px">Companies</th><th style="width:200px">Last run</th><th style="width:30px"></th></tr></thead>
+        <tbody>
+          <tr><td class="no" style="color:#8a9ab0">—</td><td class="t"><b>Customer notes on the ticket</b><span class="key">Draft · number given when published</span></td>
+            <td><span class="pill draft">Draft</span><span class="sub ok">Tested on DEMO-TEST</span></td><td class="cov"><span class="sub" style="margin:0">Runs after it is published</span></td>
+            <td><span class="pill pub">Done</span><span class="sub">today 11:40 · test run</span></td><td class="chev">›</td></tr>
+          <tr><td class="no" style="color:#8a9ab0">—</td><td class="t"><b>Spare parts: minimum stock per branch</b><span class="key">Draft · number given when published</span></td>
+            <td><span class="pill draft">Draft</span><span class="sub">Not tested yet</span></td><td class="cov"><span class="sub" style="margin:0">Runs after it is published</span></td>
+            <td><span class="dim" style="color:#8a9ab0;font-size:12.5px">Never run</span></td><td class="chev">›</td></tr>
+          <tr><td class="no">54</td><td class="t"><b>Job Portal: share link of the profile</b><span class="key">54_Jobs_Share_Link</span></td>
+            <td><span class="pill pub">Published</span><span class="sub">10 Dec 2026</span></td>
+            <td class="cov">12 of 14 have it<div class="meter part"><i style="width:86%"></i></div><span class="sub red">2 waiting</span></td>
+            <td><span class="pill bad">Stopped</span><span class="sub">12 Dec 18:05 · 1 failed</span></td><td class="chev">›</td></tr>
+          <tr><td class="no">53</td><td class="t"><b>Service workflow: signatures</b><span class="key">53_Service_Signatures</span></td>
+            <td><span class="pill pub">Published</span><span class="sub">baseline</span></td>
+            <td class="cov">14 of 14 have it<div class="meter"><i style="width:100%"></i></div></td>
+            <td><span class="pill pub">Done</span><span class="sub">2 Dec 09:12</span></td><td class="chev">›</td></tr>
+          <tr><td class="no">19</td><td class="t"><b>Attendance check-in required per technician</b><span class="key">19_Technician_Attendance_Optional</span></td>
+            <td><span class="pill ret">Retired</span></td>
+            <td class="cov">14 of 14 have it<div class="meter"><i style="width:100%"></i></div></td>
+            <td><span class="dim" style="color:#8a9ab0;font-size:12.5px">—</span></td><td class="chev">›</td></tr>
+        </tbody>
+      </table>
+      <div class="foot">Drafts first, then newest number. A draft has no number: Publish gives it the next number (after every published script and shipped file), so it always runs after what companies already have. A click on a row opens the script: its text, test run, publish and the run on the companies.</div>
+    </div>
+
+    <div class="cap" style="margin:22px 0 10px">1b · Tab “Shipped files”: what Import brings in, and how</div>
+    <div class="card">
+      <div class="bar">
+        <span class="tab">All <span class="n">48</span></span><span class="tab">Published <span class="n">45</span></span><span class="tab">Drafts <span class="n">2</span></span><span class="tab">Retired <span class="n">1</span></span>
+        <span class="sep"></span>
+        <span class="tab on">Shipped files <span class="n">45</span></span>
+        <span class="search">🔍 Number, title or key</span>
+      </div>
+      <table>
+        <thead><tr><th>No.</th><th>File</th><th style="width:150px">State</th><th style="width:260px">Comes in as</th></tr></thead>
+        <tbody>
+          <tr><td class="no">10</td><td class="t"><b style="color:#1a2332">Branch access</b><span class="key">10_Branch_Access</span></td><td><span class="pill new">New</span></td><td>Published <span class="sub" style="display:inline;margin-left:4px">baseline: every company has it</span></td></tr>
+          <tr><td class="no">11</td><td class="t"><b style="color:#1a2332">Job Consultancy: clients, candidate pool, placements</b><span class="key">11_Consultancy</span></td><td><span class="pill new">New</span></td><td>Published <span class="sub" style="display:inline;margin-left:4px">baseline: every company has it</span></td></tr>
+          <tr><td class="no">54</td><td class="t"><b style="color:#1a2332">Job Portal: share link of the profile</b><span class="key">54_Jobs_Share_Link</span></td><td><span class="pill new">New</span></td><td>Draft <span class="sub" style="display:inline;margin-left:4px">to test first</span></td></tr>
+          <tr><td class="no">50</td><td class="t"><b style="color:#1a2332">Wallet: credit ledger</b><span class="key">50_Wallet_Ledger</span><span class="msg">The file differs from the script in the list. A changed script is a new script with a new number.</span></td><td><span class="pill bad">Changed</span></td><td><span class="sub" style="margin:0">Not imported</span></td></tr>
+        </tbody>
+      </table>
+      <div class="foot"><span>45 files · 44 published (baseline) · 1 draft · 1 changed, not imported</span><span style="float:right"><span class="b navy">Import 45 new</span></span><div style="clear:both"></div></div>
+    </div>
+
+    <div class="cap" style="margin:22px 0 10px">1c · Test databases (own box under the list): add with the picker, remove on the row</div>
+    <div class="card">
+      <div class="ch"><div style="flex:1"><h2>Test databases <span class="n">2</span></h2><p>A script is tried on one of these before it is published. Use a copy of a real company, never a live customer.</p></div>
+        <span class="pick">🔍 Add a company: name or code</span></div>
+      <table>
+        <tbody>
+          <tr><td><div class="who"><span class="av">DT</span><div><b>Demo Test Services</b><small>DEMO-TEST · Direct</small></div></div></td><td style="text-align:right"><span class="b red">Not a test database</span></td></tr>
+          <tr><td><div class="who"><span class="av">KC</span><div><b>Kavitha Cooling (copy)</b><small>KAVCOPY · Direct</small></div></div></td><td style="text-align:right"><span class="b red">Not a test database</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+
+    <div class="cap" style="margin:22px 0 10px">3 · + New script opens a popup over the list (no separate page). Save draft closes it; the draft shows at the top of the list</div>
+    <div style="background:rgba(15,45,74,.45);border-radius:12px;padding:40px 20px;display:flex;justify-content:center;margin-bottom:16px">
+      <div style="background:#fff;border-radius:12px;width:720px;max-width:100%;box-shadow:0 18px 50px rgba(15,45,74,.35);overflow:hidden">
+          <div style="display:flex;align-items:center;padding:14px 18px;border-bottom:1px solid #e2e8f0"><h2 style="margin:0;font-size:17px;flex:1">New script</h2><span style="color:#8a9ab0;font-size:18px">✕</span></div>
+          <div style="padding:4px 18px 16px">
+            <div style="font-size:12.5px;font-weight:600;margin:12px 0 5px">Title</div><div style="border:1px solid #dce3ec;border-radius:8px;padding:8px 10px;background:#fff">Customer notes on the ticket</div>
+            <div style="font-size:12.5px;font-weight:600;margin:12px 0 5px">What it changes (optional)</div><div style="border:1px solid #dce3ec;border-radius:8px;padding:8px 10px;background:#fff;height:46px;color:#5a6a7e">A note the customer adds when raising a ticket</div>
+            <div style="font-size:12.5px;font-weight:600;margin:12px 0 5px">Script (T-SQL; batches separated by GO; no USE)</div><div style="border:1px solid #dce3ec;border-radius:8px;padding:8px 10px;background:#fff;height:130px;font-family:Consolas,monospace;font-size:12px;color:#33415c">IF COL_LENGTH('dbo.Tickets','CustomerNote') IS NULL<br>&nbsp;&nbsp;ALTER TABLE dbo.Tickets ADD CustomerNote NVARCHAR(500) NULL;</div>
+            <div style="font-size:12px;color:#8a9ab0;margin-top:6px">Safe to run twice and only adds. The number is given when it is published.</div>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;padding:12px 18px;border-top:1px solid #e2e8f0;background:#fafbfc"><span style="flex:1"></span><span class="b">Cancel</span><span class="b navy">Save draft</span></div>
+        </div>
+    </div>
+    <div class="cap" style="margin:22px 0 10px">3b · Edit (pencil on a draft row): the same popup, filled in, with Delete draft. Publish dialog on the right</div>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">
+      <div style="background:#fff;border-radius:12px;width:560px;max-width:100%;box-shadow:0 18px 50px rgba(15,45,74,.35);overflow:hidden">
+          <div style="display:flex;align-items:center;padding:14px 18px;border-bottom:1px solid #e2e8f0"><h2 style="margin:0;font-size:17px;flex:1">Edit draft · Customer notes on the ticket</h2><span style="color:#8a9ab0;font-size:18px">✕</span></div>
+          <div style="padding:4px 18px 16px">
+            <div style="font-size:12.5px;font-weight:600;margin:12px 0 5px">Title</div><div style="border:1px solid #dce3ec;border-radius:8px;padding:8px 10px;background:#fff">Customer notes on the ticket</div>
+            <div style="font-size:12.5px;font-weight:600;margin:12px 0 5px">What it changes (optional)</div><div style="border:1px solid #dce3ec;border-radius:8px;padding:8px 10px;background:#fff;height:46px;color:#5a6a7e">A note the customer adds when raising a ticket</div>
+            <div style="font-size:12.5px;font-weight:600;margin:12px 0 5px">Script (T-SQL; batches separated by GO; no USE)</div><div style="border:1px solid #dce3ec;border-radius:8px;padding:8px 10px;background:#fff;height:130px;font-family:Consolas,monospace;font-size:12px;color:#33415c">IF COL_LENGTH('dbo.Tickets','CustomerNote') IS NULL<br>&nbsp;&nbsp;ALTER TABLE dbo.Tickets ADD CustomerNote NVARCHAR(500) NULL;</div>
+            <div style="font-size:12px;color:#8a9ab0;margin-top:6px">Safe to run twice and only adds. The number is given when it is published.</div>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;padding:12px 18px;border-top:1px solid #e2e8f0;background:#fafbfc"><span class="b red">Delete draft</span><span style="flex:1"></span><span class="b">Cancel</span><span class="b navy">Save draft</span></div>
+        </div>
+      <div class="card" style="width:420px;padding:18px;box-shadow:0 10px 30px rgba(15,45,74,.15)">
+        <h2 style="margin:0 0 4px;font-size:17px">Publish this script?</h2>
+        <p style="margin:0 0 12px;color:#5a6a7e;font-size:13px">It gets number <b style="color:#1a2332">57</b> and the key <span class="key" style="display:inline">57_Customer_Notes_On_Ticket</span>. A published script is never changed.</p>
+        <div style="background:#f5f7fa;border-radius:8px;padding:10px 12px;font-size:12.5px;color:#5a6a7e">Tested on DEMO-TEST today 11:40. That test database keeps it: it is not run there again.</div>
+        <div style="margin-top:12px;display:flex;gap:6px;justify-content:flex-end"><span class="b">Cancel</span><span class="b navy">Publish as 57</span></div>
+      </div>
+    </div>
+
+    <div class="cap" style="margin:22px 0 10px">1d · Nothing yet</div>
+    <div class="card"><div class="bar"><span class="tab on">All <span class="n">0</span></span><span class="tab">Published <span class="n">0</span></span><span class="tab">Drafts <span class="n">0</span></span><span class="tab">Retired <span class="n">0</span></span><span class="sep"></span><span class="tab">Shipped files <span class="n wait">45</span></span></div>
+      <div class="empty"><b>No script yet</b>Import the shipped files first: Import 45 new, above.</div></div>
+  </div>
+</div>
+
+<div class="cap">2 · Phone (390px): strip, tabs scroll sideways, each script a card</div>
+<div class="frame phone">
+  <div class="main">
+    <div class="head"><div><h1>Database scripts</h1></div><span class="grow"></span><span class="btn navy">+ New</span></div>
+    <div class="note"><span class="ic">⇩</span><div style="flex:1"><b>45 files to import</b><span>44 published, 1 draft</span></div><span class="b navy">Import</span></div>
+    <div class="card">
+      <div class="bar"><span class="tab on">All <span class="n">48</span></span><span class="tab">Published <span class="n">45</span></span><span class="tab">Drafts <span class="n wait">2</span></span><span class="tab">Retired</span></div>
+      <div class="bar2"><span class="search">🔍 Number, title or key</span></div>
+      <div class="pc"><div class="row" style="margin-top:0"><b style="color:#8a9ab0">—</b><span class="pill draft">Draft</span><span class="sub ok" style="margin:0">Tested</span></div>
+        <b style="display:block;margin-top:6px;color:#1b4a7a">Customer notes on the ticket</b><span class="key">number given when published</span></div>
+      <div class="pc"><div class="row" style="margin-top:0"><b style="color:#5a6a7e">54</b><span class="pill pub">Published</span><span class="pill bad">Stopped</span></div>
+        <b style="display:block;margin-top:6px;color:#1b4a7a">Job Portal: share link of the profile</b><span class="key">54_Jobs_Share_Link</span>
+        <div class="cov" style="margin-top:6px">12 of 14 have it · <span style="color:#b42318;font-weight:600">2 waiting</span><div class="meter part"><i style="width:86%"></i></div></div></div>
+      <div class="pc"><div class="row" style="margin-top:0"><b style="color:#5a6a7e">53</b><span class="pill pub">Published</span></div>
+        <b style="display:block;margin-top:6px;color:#1b4a7a">Service workflow: signatures</b><span class="key">53_Service_Signatures</span>
+        <div class="cov" style="margin-top:6px">14 of 14 have it<div class="meter"><i style="width:100%"></i></div></div></div>
+    </div>
+  </div>
+</div>
+<div style="height:40px"></div>
+<div class="cap">3c · Phone (390px): the popup fills the screen, buttons stay at the bottom</div>
+<div style="margin:0 24px 30px;width:390px"><div style="background:#fff;border-radius:12px;width:390px;max-width:100%;box-shadow:0 18px 50px rgba(15,45,74,.35);overflow:hidden;border-radius:0">
+          <div style="display:flex;align-items:center;padding:14px 18px;border-bottom:1px solid #e2e8f0"><h2 style="margin:0;font-size:17px;flex:1">New script</h2><span style="color:#8a9ab0;font-size:18px">✕</span></div>
+          <div style="padding:4px 18px 16px">
+            <div style="font-size:12.5px;font-weight:600;margin:12px 0 5px">Title</div><div style="border:1px solid #dce3ec;border-radius:8px;padding:8px 10px;background:#fff">Customer notes on the ticket</div>
+            <div style="font-size:12.5px;font-weight:600;margin:12px 0 5px">What it changes (optional)</div><div style="border:1px solid #dce3ec;border-radius:8px;padding:8px 10px;background:#fff;height:46px;color:#5a6a7e">A note the customer adds when raising a ticket</div>
+            <div style="font-size:12.5px;font-weight:600;margin:12px 0 5px">Script (T-SQL; batches separated by GO; no USE)</div><div style="border:1px solid #dce3ec;border-radius:8px;padding:8px 10px;background:#fff;height:130px;font-family:Consolas,monospace;font-size:12px;color:#33415c">IF COL_LENGTH('dbo.Tickets','CustomerNote') IS NULL<br>&nbsp;&nbsp;ALTER TABLE dbo.Tickets ADD CustomerNote NVARCHAR(500) NULL;</div>
+            <div style="font-size:12px;color:#8a9ab0;margin-top:6px">Safe to run twice and only adds. The number is given when it is published.</div>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;padding:12px 18px;border-top:1px solid #e2e8f0;background:#fafbfc"><span style="flex:1"></span><span class="b">Cancel</span><span class="b navy">Save draft</span></div>
+        </div></div>
+<div class="cap">4 · NEW PAGE: Databases › DB maintenance (/platform/db-maintenance), like Zelova's DB Maintenance. scripts.run + scripts.publish</div>
+<div class="frame"><div class="main"><div class="head"><div><h1>DB maintenance</h1><p>Bring the company databases up to date with the published scripts, and see every script run on every company.</p></div></div>
+<div style="display:flex;gap:4px;border-bottom:2px solid #e2e8f0;margin-bottom:16px"><span style="padding:9px 14px;font-weight:600;font-size:13.5px;color:#1b4a7a;border-bottom:2px solid #1b4a7a;margin-bottom:-2px">Run scripts</span><span style="padding:9px 14px;font-weight:600;font-size:13.5px;color:#5a6a7e">Execution log</span></div><div style="display:grid;grid-template-columns:1fr 340px;gap:16px;align-items:start"><div class="card">
+  <div style="display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid #e2e8f0;flex-wrap:wrap"><h2 style="margin:0;font-size:15px">Companies</h2><span class="n">14</span><span class="grow"></span><span class="search" style="width:220px;height:32px;margin:0">🔍 Name or code</span><span class="b">Only those behind</span></div>
+  <table><thead><tr><th style="width:36px"><span style="width:16px;height:16px;flex:none;border:1.5px solid #1b4a7a;border-radius:4px;background:#fff;color:#fff;font-size:11px;display:inline-grid;place-items:center">–</span></th><th>Company</th><th>Database</th><th>Last script</th><th>Last run</th><th style="text-align:center;width:70px">Errors</th></tr></thead><tbody>
+  <tr style="background:#f3f7fc;"><td><span style="width:16px;height:16px;flex:none;border:1.5px solid #1b4a7a;border-radius:4px;background:#1b4a7a;color:#fff;font-size:11px;display:inline-grid;place-items:center">✓</span></td><td><b style="display:block;font-weight:600">Arjun Electricals</b><span class="key">DEMOOV2 · Test</span></td><td><span class="key" style="display:inline">EZ_TEN_DEMOOV2</span></td><td>55<span class="sub">2 behind</span></td><td>2026-12-13 20:02</td><td style="text-align:center">—</td></tr>
+  <tr style="background:#f3f7fc;"><td><span style="width:16px;height:16px;flex:none;border:1.5px solid #1b4a7a;border-radius:4px;background:#1b4a7a;color:#fff;font-size:11px;display:inline-grid;place-items:center">✓</span></td><td><b style="display:block;font-weight:600">Kavitha Cooling</b><span class="key">KAVCOOL · Direct</span></td><td><span class="key" style="display:inline">EZ_TEN_KAVCOOL</span></td><td>53<span class="sub">3 behind</span></td><td>2026-12-01 10:02</td><td style="text-align:center"><span class="pill bad">1</span></td></tr>
+  <tr style=""><td><span style="width:16px;height:16px;flex:none;border:1.5px solid #1b4a7a;border-radius:4px;background:#fff;color:#fff;font-size:11px;display:inline-grid;place-items:center"></span></td><td><b style="display:block;font-weight:600">Meera Home Services</b><span class="key">MEERAHS · Sunrise Partners</span></td><td><span class="key" style="display:inline">EZ_TEN_MEERAHS</span></td><td>56<span class="sub"><span class="sub ok" style="display:inline">up to date</span></span></td><td>2026-12-13 21:10</td><td style="text-align:center">—</td></tr>
+  <tr style="opacity:.5;"><td><span style="width:16px;height:16px;flex:none;border:1.5px solid #1b4a7a;border-radius:4px;background:#fff;color:#fff;font-size:11px;display:inline-grid;place-items:center"></span></td><td><b style="display:block;font-weight:600">Nila Water Solutions</b><span class="key">NILAWS · Direct</span></td><td><span class="key" style="display:inline">—</span></td><td>—<span class="sub"><span class="pill draft">No database yet</span></span></td><td>—</td><td style="text-align:center">—</td></tr>
+  </tbody></table><p class="foot">2 chosen · the tick in the header chooses every company with a database</p></div><div style="display:flex;flex-direction:column;gap:16px">
+ <div class="card" style="padding:14px"><h2 style="margin:0 0 8px;font-size:15px">What to run</h2>
+  <div style="display:flex;gap:8px;padding:6px 0"><span style="width:15px;height:15px;flex:none;border-radius:50%;border:1.5px solid #1b4a7a;display:grid;place-items:center;margin-top:2px"></span><div><b style="font-weight:600;font-size:13px">Up to script number</b><span class="sub" style="margin:1px 0 0">Every published script up to the number you type</span></div></div>
+  <div style="display:flex;gap:8px;padding:6px 0"><span style="width:15px;height:15px;flex:none;border-radius:50%;border:1.5px solid #1b4a7a;display:grid;place-items:center;margin-top:2px"><i style="width:7px;height:7px;border-radius:50%;background:#1b4a7a"></i></span><div><b style="font-weight:600;font-size:13px">All published</b><span class="sub" style="margin:1px 0 0">Every published script the company does not have, in number order</span></div></div>
+  <div style="display:flex;gap:8px;padding:6px 0"><span style="width:15px;height:15px;flex:none;border-radius:50%;border:1.5px solid #1b4a7a;display:grid;place-items:center;margin-top:2px"></span><div><b style="font-weight:600;font-size:13px">Including tested drafts</b><span class="sub" style="margin:1px 0 0">Tested drafts are published first (they get the next numbers), then run</span></div></div>
+  <div style="margin-top:8px;background:#f5f7fa;border-radius:8px;padding:9px 11px;font-size:12.5px;color:#33415c">Runs: 54, 55, 56 (3 scripts). Untested drafts are never run.</div>
+  <div style="font-size:12.5px;color:#5a6a7e;margin-top:10px">On an error the company stops there; the next company goes on. Four at a time. Asks for the e-mailed code.</div>
+  <span class="b navy" style="width:100%;justify-content:center;height:38px;margin-top:12px">Run on 2 companies</span></div>
+ <div class="card"><div style="padding:12px 14px;border-bottom:1px solid #e2e8f0;display:flex"><h2 style="margin:0;font-size:15px;flex:1">Progress</h2><span class="b red" style="height:28px">Stop</span></div>
+  <div style="padding:10px 14px;border-bottom:1px solid #f0f3f6"><b style="color:#067647">✓</b> <b>Arjun Electricals</b> <span class="sub" style="display:inline">· 1 run, 2 had it</span></div>
+  <div style="padding:10px 14px"><b style="color:#b42318">!</b> <b>Kavitha Cooling</b> <span class="sub" style="display:inline">· 54 done · stopped at 55</span><span class="sub red">55_Customer_Notes: Batch 1 of 1: Invalid column name 'TicketNo'. 56 not run.</span></div></div>
+</div></div></div></div>
+<div class="cap">4b · Execution log tab: every script run on every company</div>
+<div class="frame"><div class="main"><div style="display:flex;gap:4px;border-bottom:2px solid #e2e8f0;margin-bottom:16px"><span style="padding:9px 14px;font-weight:600;font-size:13.5px;color:#5a6a7e">Run scripts</span><span style="padding:9px 14px;font-weight:600;font-size:13.5px;color:#1b4a7a;border-bottom:2px solid #1b4a7a;margin-bottom:-2px">Execution log</span></div><div class="card"><div style="display:flex;gap:8px;padding:10px 12px;border-bottom:1px solid #e2e8f0;flex-wrap:wrap"><span class="b">All companies ▾</span><span class="b">All results ▾</span><span class="grow"></span><span class="search" style="width:240px;height:32px;margin:0">🔍 Script number or key</span></div>
+<table><thead><tr><th>Company</th><th>Script</th><th>Result</th><th>By</th><th>When</th></tr></thead><tbody>
+<tr><td><b>Kavitha Cooling</b><span class="key">KAVCOOL</span></td><td><span class="key" style="display:inline">55_Customer_Notes_On_The_Ticket</span></td><td><span class="pill bad">Failed</span><span class="sub red">Batch 1 of 1: Invalid column name 'TicketNo'</span></td><td>Platform Administrator</td><td>2026-12-13 21:11</td></tr>
+<tr><td><b>Kavitha Cooling</b><span class="key">KAVCOOL</span></td><td><span class="key" style="display:inline">54_Schema_History</span></td><td><span class="pill pub">Done</span></td><td>Platform Administrator</td><td>2026-12-13 21:10</td></tr>
+<tr><td><b>Arjun Electricals</b><span class="key">DEMOOV2</span></td><td><span class="key" style="display:inline">56_Spare_Part_Serials</span></td><td><span class="pill pub">Done</span></td><td>Platform Administrator</td><td>2026-12-13 21:10</td></tr>
+</tbody></table><p class="foot">Page 1 of 4 · a click on a failed row shows the whole error</p></div></div></div>
+<div class="cap">4c · Phone (390px): what to run first, then the companies as cards</div>
+<div class="frame phone"><div class="main"><div class="head"><div><h1>DB maintenance</h1></div></div><div style="display:flex;gap:4px;border-bottom:2px solid #e2e8f0;margin-bottom:16px"><span style="padding:9px 14px;font-weight:600;font-size:13.5px;color:#1b4a7a;border-bottom:2px solid #1b4a7a;margin-bottom:-2px">Run scripts</span><span style="padding:9px 14px;font-weight:600;font-size:13.5px;color:#5a6a7e">Execution log</span></div><div style="display:flex;flex-direction:column;gap:16px">
+ <div class="card" style="padding:14px"><h2 style="margin:0 0 8px;font-size:15px">What to run</h2>
+  <div style="display:flex;gap:8px;padding:6px 0"><span style="width:15px;height:15px;flex:none;border-radius:50%;border:1.5px solid #1b4a7a;display:grid;place-items:center;margin-top:2px"></span><div><b style="font-weight:600;font-size:13px">Up to script number</b><span class="sub" style="margin:1px 0 0">Every published script up to the number you type</span></div></div>
+  <div style="display:flex;gap:8px;padding:6px 0"><span style="width:15px;height:15px;flex:none;border-radius:50%;border:1.5px solid #1b4a7a;display:grid;place-items:center;margin-top:2px"><i style="width:7px;height:7px;border-radius:50%;background:#1b4a7a"></i></span><div><b style="font-weight:600;font-size:13px">All published</b><span class="sub" style="margin:1px 0 0">Every published script the company does not have, in number order</span></div></div>
+  <div style="display:flex;gap:8px;padding:6px 0"><span style="width:15px;height:15px;flex:none;border-radius:50%;border:1.5px solid #1b4a7a;display:grid;place-items:center;margin-top:2px"></span><div><b style="font-weight:600;font-size:13px">Including tested drafts</b><span class="sub" style="margin:1px 0 0">Tested drafts are published first (they get the next numbers), then run</span></div></div>
+  <div style="margin-top:8px;background:#f5f7fa;border-radius:8px;padding:9px 11px;font-size:12.5px;color:#33415c">Runs: 54, 55, 56 (3 scripts). Untested drafts are never run.</div>
+  <div style="font-size:12.5px;color:#5a6a7e;margin-top:10px">On an error the company stops there; the next company goes on. Four at a time. Asks for the e-mailed code.</div>
+  <span class="b navy" style="width:100%;justify-content:center;height:38px;margin-top:12px">Run on 2 companies</span></div>
+ <div class="card"><div style="padding:12px 14px;border-bottom:1px solid #e2e8f0;display:flex"><h2 style="margin:0;font-size:15px;flex:1">Progress</h2><span class="b red" style="height:28px">Stop</span></div>
+  <div style="padding:10px 14px;border-bottom:1px solid #f0f3f6"><b style="color:#067647">✓</b> <b>Arjun Electricals</b> <span class="sub" style="display:inline">· 1 run, 2 had it</span></div>
+  <div style="padding:10px 14px"><b style="color:#b42318">!</b> <b>Kavitha Cooling</b> <span class="sub" style="display:inline">· 54 done · stopped at 55</span><span class="sub red">55_Customer_Notes: Batch 1 of 1: Invalid column name 'TicketNo'. 56 not run.</span></div></div>
+</div><div style="height:16px"></div><div class="card"><div style="padding:12px 14px;border-bottom:1px solid #e2e8f0;display:flex;gap:8px;align-items:center"><span style="width:16px;height:16px;flex:none;border:1.5px solid #1b4a7a;border-radius:4px;background:#fff;color:#fff;font-size:11px;display:inline-grid;place-items:center">–</span><h2 style="margin:0;font-size:15px">Companies</h2><span class="n">14</span></div>
+<div class="pc" style="display:flex;gap:10px"><span style="width:16px;height:16px;flex:none;border:1.5px solid #1b4a7a;border-radius:4px;background:#1b4a7a;color:#fff;font-size:11px;display:inline-grid;place-items:center">✓</span><div><b>Arjun Electricals</b><span class="key">DEMOOV2 · last 55 · 2 behind</span></div></div>
+<div class="pc" style="display:flex;gap:10px"><span style="width:16px;height:16px;flex:none;border:1.5px solid #1b4a7a;border-radius:4px;background:#1b4a7a;color:#fff;font-size:11px;display:inline-grid;place-items:center">✓</span><div><b>Kavitha Cooling</b> <span class="pill bad">1</span><span class="key">KAVCOOL · last 53 · 3 behind</span></div></div></div></div></div>
+</body>

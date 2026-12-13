@@ -103,26 +103,33 @@ describe('tenant usage pages', () => {
     expect(el.querySelector('tbody tr')?.textContent).toContain('(today)');
   });
 
-  it('lists the tenants at risk first and all of them on request', () => {
+  it('reads every tenant once, counts the tabs and figures, and shows the tenants at risk first', () => {
     const fixture = TestBed.createComponent(TenantHealthComponent);
     fixture.detectChanges();
     const first = http.expectOne(r => r.url.endsWith('/api/sa/tenant-health'));
-    expect(first.request.params.get('filter')).toBe('AtRisk');
-    first.flush({ success: true, message: '', data: [] });
-    fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('No tenant at risk');
-
-    fixture.componentInstance.setFilter('All');
-    const all = http.expectOne(r => r.url.endsWith('/api/sa/tenant-health'));
-    expect(all.request.params.get('filter')).toBe('All');
-    all.flush({ success: true, message: '', data: [{
+    expect(first.request.params.get('filter')).toBe('All');
+    first.flush({ success: true, message: '', data: [{
       companyId: 4, companyName: 'THRISSUR TRADERS', companyCode: 'TT01', city: 'Thrissur', status: 'Active', billingState: 'Managed',
       createdAt: '2026-10-01T10:00:00', lastActivityAt: null, partnerName: null, activeUsers7: 0, sessions7: 0, sessionsBefore7: 0,
-      newRecords30: 0, dbSizeMb: null, trialEndsOn: null, risk: 'NoActivity' }] });
+      newRecords30: 0, dbSizeMb: null, trialEndsOn: null, risk: 'NoActivity' }, {
+      companyId: 5, companyName: 'Kollam Cool Care', companyCode: 'KCC', city: 'Kollam', status: 'Active', billingState: 'Managed',
+      createdAt: '2026-10-01T10:00:00', lastActivityAt: '2026-12-01T09:30:00', partnerName: null, activeUsers7: 2, sessions7: 9, sessionsBefore7: 6,
+      newRecords30: 14, dbSizeMb: 120, trialEndsOn: null, risk: null }] });
     fixture.detectChanges();
-    const text = fixture.nativeElement.textContent;
+    let text = fixture.nativeElement.textContent;
     expect(text).toContain('THRISSUR TRADERS');
-    expect(text).toContain('Last activity never');
+    expect(text).not.toContain('Kollam Cool Care');
     expect(text).toContain('No activity for 14 days');
+    expect(text).toContain('joined 1 Oct 2026');
+    const c = fixture.componentInstance;
+    expect([c.count('AtRisk'), c.count('Never'), c.count('All'), c.figures().week]).toEqual([1, 1, 2, 1]);
+
+    c.setView('Week');
+    fixture.detectChanges();
+    text = fixture.nativeElement.textContent;
+    expect(text).toContain('Kollam Cool Care');
+    expect(text).toContain('2 users · 9 sessions');
+    expect(text).toContain('+50%');
+    expect(text).not.toContain('THRISSUR TRADERS');
   });
 });

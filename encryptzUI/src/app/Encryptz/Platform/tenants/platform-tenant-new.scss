@@ -2,7 +2,8 @@
 
 :host { display: block; }
 
-.tw { max-width: 1000px; color: c.$ink; }
+.tw { // full width since 2026-12-13
+  color: c.$ink; }
 .tw-back { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 10px; font-size: 13px; color: c.$navy; text-decoration: none; .material-icons { font-size: 18px; } }
 .tw-head { @include c.page-head; }
 
@@ -67,3 +68,6 @@
   .tw-check-list { grid-template-columns: 1fr; dt { margin-top: 6px; } }
   .tw-card footer > * { flex: 1; }
 }
+
+/* a plan list with only the Free plan */
+.tw-note { display: block; margin-top: 4px; font-size: 12px; color: #5a6a7e; }

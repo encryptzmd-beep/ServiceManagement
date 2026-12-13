@@ -1,7 +1,7 @@
 import { PriceRow, SavePlan, SaveSalesPartner } from '../platform-api';
 import { PLATFORM_NAV } from '../shell/platform-shell';
 import {
-  featureProblem, featureValueLabel, indiaToday, nextPrice, partnerProblem, planProblem, priceOn, priceProblem, referralLink, rupees,
+  tierLabel, visibleFeatures, featureProblem, featureValueLabel, indiaToday, nextPrice, partnerProblem, planProblem, priceOn, priceProblem, referralLink, rupees,
 } from './catalogue-helpers';
 
 const row = (price: number, from: string, to: string | null, cycle: PriceRow['billingCycle'] = 'Monthly'): PriceRow =>
@@ -9,7 +9,7 @@ const row = (price: number, from: string, to: string | null, cycle: PriceRow['bi
 
 const plan = (change: Partial<SavePlan> = {}): SavePlan => ({
   planId: 0, moduleId: 1, planCode: 'pro', planName: 'Professional', sortOrder: 1, description: '', isFree: false,
-  isDefaultTrial: false, trialDays: 0, graceDays: 7, includedUsers: 3, showAds: false, isPublic: true, isActive: true,
+  isDefaultTrial: false, trialDays: 0, graceDays: 7, tierId: 4, showAds: false, isPublic: true, isActive: true,
   rowVer: null, features: [], ...change,
 });
 
@@ -50,7 +50,9 @@ describe('Plans and prices, sales partners', () => {
     expect(planProblem(plan())).toBeNull();
     expect(planProblem(plan({ planCode: 'x' }))).not.toBeNull();
     expect(planProblem(plan({ planName: ' ' }))).not.toBeNull();
-    expect(planProblem(plan({ includedUsers: 0 }))).not.toBeNull();
+    expect(planProblem(plan({ tierId: 0 }))).toBe('Choose a tier from Basic to Enterprise.');
+    expect(planProblem(plan({ tierId: 5 }))).not.toBeNull();
+    expect(planProblem(plan({ includedUsers: undefined }))).toBeNull();   // users are no longer part of a plan
     expect(planProblem(plan({ isDefaultTrial: true, trialDays: 0 }))).not.toBeNull();
     expect(planProblem(plan({ isDefaultTrial: true, trialDays: 14 }))).toBeNull();
     expect(planProblem(plan({ features: [{ featureKey: 'MaxBranches', value: -2 }] }))).not.toBeNull();
@@ -77,6 +79,15 @@ describe('Plans and prices, sales partners', () => {
     expect(partnerProblem(partner({ partnerName: '' }))).not.toBeNull();
   });
 
+  it('hides the obsolete MaxBranches feature', () => {
+    expect(visibleFeatures([{ featureKey: 'MaxBranches' }, { featureKey: 'Contacts' }])).toEqual([{ featureKey: 'Contacts' }]);
+  });
+
+  it('names the tier of a plan instead of its users', () => {
+    expect(tierLabel(3)).toBe('Professional');
+    expect(tierLabel(undefined)).toBe('');
+  });
+
   it('builds the sign-up link of a partner', () => {
     expect(referralLink('https://serviceapp.encryptz.in/', { referralCode: '43B7JG6AR4' }))
       .toBe('https://serviceapp.encryptz.in/register?partner=43B7JG6AR4');
@@ -87,5 +98,16 @@ describe('Plans and prices, sales partners', () => {
     const partners = PLATFORM_NAV.find(n => n.path === '/platform/partners');
     expect(plans).toMatchObject({ permission: 'plans.manage', group: 'Catalogue' });
     expect(partners).toMatchObject({ permission: 'partners.manage', group: 'Catalogue' });
+  });
+});
+
+describe('plan names in a plan list', () => {
+  it('says a free plan costs nothing and which menus it gives', async () => {
+    const { planOptionLabel, onlyFreePlans } = await import('./catalogue-helpers');
+    expect(planOptionLabel({ planName: 'Free', tierId: 4, isFree: true })).toBe('Free — no charge (Enterprise menus)');
+    expect(planOptionLabel({ planName: 'CRM Basic', tierId: 1, isFree: false })).toBe('CRM Basic · Basic');
+    expect(onlyFreePlans([{ isFree: true }])).toBe(true);
+    expect(onlyFreePlans([{ isFree: true }, { isFree: false }])).toBe(false);
+    expect(onlyFreePlans([])).toBe(false);
   });
 });

@@ -32,6 +32,10 @@ export class PlatformLoginComponent implements OnInit {
   googleClientId = signal('');
   /** Google's script could not be loaded (blocked or offline): the button is left out. */
   googleUnavailable = signal(false);
+  /** Days a browser may be trusted after the code (Platform console › Settings › PlatformTrustBrowserDays); 0 = no tick box. */
+  trustBrowserDays = signal(0);
+  /** "Trust this browser" on the code step: ticked by default when offered. */
+  trustBrowser = true;
   /** The last code came from Google: "Send a new code" asks Google again instead of the password. */
   private viaGoogle = false;
   private googleButtonHost = viewChild<ElementRef<HTMLElement>>('googleButton');
@@ -65,8 +69,11 @@ export class PlatformLoginComponent implements OnInit {
     if (notice === 'password-set') this.info.set('Your password is set. Sign in with it now.');
 
     this.session.loginOptions().subscribe({
-      next: res => this.googleClientId.set(res?.success ? (res.data?.googleClientId ?? '').trim() : ''),
-      error: () => this.googleClientId.set(''),
+      next: res => {
+        this.googleClientId.set(res?.success ? (res.data?.googleClientId ?? '').trim() : '');
+        this.trustBrowserDays.set(res?.success ? Math.max(0, Number(res.data?.trustBrowserDays) || 0) : 0);
+      },
+      error: () => { this.googleClientId.set(''); this.trustBrowserDays.set(0); },
     });
 
     // already signed in (refresh cookie): go straight on
@@ -85,6 +92,7 @@ export class PlatformLoginComponent implements OnInit {
     this.session.login(this.email.trim(), this.password).pipe(finalize(() => this.busy.set(false))).subscribe({
       next: res => {
         if (!res.success) { this.error.set(res.message || 'Could not sign in.'); return; }
+        if (res.data.session) { this.password = ''; this.goOn(); return; }   // trusted browser: no code
         this.toCodeStep(res.data.challenge, res.data.maskedEmail);
       },
       error: err => this.error.set(apiMessage(err, 'Could not sign in.')),
@@ -100,6 +108,7 @@ export class PlatformLoginComponent implements OnInit {
     this.session.googleLogin(credential).pipe(finalize(() => this.busy.set(false))).subscribe({
       next: res => {
         if (!res.success) { this.error.set(res.message || 'Could not sign in with Google.'); return; }
+        if (res.data.session) { this.goOn(); return; }   // trusted browser: no code
         this.viaGoogle = true;
         this.toCodeStep(res.data.challenge, res.data.maskedEmail);
       },
@@ -120,7 +129,7 @@ export class PlatformLoginComponent implements OnInit {
     if (!/^\d{6}$/.test(code)) { this.error.set('Enter the 6-digit code from the e-mail.'); return; }
 
     this.busy.set(true);
-    this.session.verify(this.challenge, code).pipe(finalize(() => this.busy.set(false))).subscribe({
+    this.session.verify(this.challenge, code, this.trustBrowserDays() > 0 && this.trustBrowser).pipe(finalize(() => this.busy.set(false))).subscribe({
       next: res => {
         if (!res.success) { this.error.set(res.message || 'The code is not right.'); return; }
         this.password = '';

@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Backups, copy to Google Drive (platform console)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Plus Jakarta Sans", Inter, "Segoe UI", sans-serif; background: #e9edf2; color: #1a2332; font-size: 14px; }
+  .cap { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6b7785; margin: 28px 24px 10px; }
+  .frame { margin: 0 24px; background: #f5f7fa; border: 1px solid #d6dde5; display: flex; }
+  .side { width: 230px; background: #0f2d4a; color: #c9d6e4; padding: 14px 12px; flex: none; font-size: 13.5px; }
+  .side .g { font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #7f96ae; margin: 14px 8px 6px; }
+  .side .i { padding: 8px 10px; border-radius: 8px; } .side .i.on { background: #1b4a7a; color: #fff; } .side .i.new { box-shadow: inset 3px 0 0 #d42b2b; }
+  .main { padding: 22px 24px 28px; flex: 1; min-width: 0; }
+  .head { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 16px; }
+  .head h1 { margin: 0; font-size: 24px; } .head p { margin: 4px 0 0; color: #5a6a7e; font-size: 13.5px; } .grow { flex: 1; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; margin-bottom: 14px; }
+  .ch { padding: 12px 16px; border-bottom: 1px solid #e2e8f0; } .ch h2 { margin: 0; font-size: 15px; } .ch p { margin: 2px 0 0; color: #5a6a7e; font-size: 12.5px; }
+  .cb { padding: 14px 16px; }
+  .state { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 12px; margin-bottom: 14px; border: 1px solid; }
+  .state .dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+  .state b { display: block; font-size: 15px; } .state span { color: #5a6a7e; font-size: 12.5px; }
+  .state.ok { background: #f0faf4; border-color: #b7e4c7; } .state.ok .dot { background: #12a150; }
+  .state.ro { background: #fdf1f1; border-color: #f3c7c3; } .state.ro .dot { background: #d42b2b; } .state.ro b { color: #b42318; }
+  .state.warn { background: #fffaf0; border-color: #f5d9a8; } .state.warn .dot { background: #e0a100; }
+  .opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .opt { border: 1.5px solid #dce3ec; border-radius: 10px; padding: 12px 14px; display: flex; gap: 10px; }
+  .opt.on { border-color: #1b4a7a; background: #f4f8fc; }
+  .rad { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #9fb0c4; flex: none; margin-top: 2px; } .opt.on .rad { border: 5px solid #1b4a7a; }
+  .opt b { display: block; } .opt span { color: #5a6a7e; font-size: 12.5px; }
+  label.l { display: block; font-weight: 600; font-size: 13px; margin: 14px 0 6px; } .opt-l { color: #8a9ab0; font-weight: 400; }
+  .in { height: 38px; border: 1px solid #dce3ec; border-radius: 8px; padding: 0 12px; display: flex; align-items: center; color: #33415c; background: #fff; }
+  .in.ph { color: #8a9ab0; }
+  .hint { display: block; font-size: 12px; color: #8a9ab0; margin-top: 4px; }
+  .act { display: flex; gap: 10px; justify-content: flex-end; margin-top: 14px; align-items: center; }
+  .btn { display: inline-flex; align-items: center; height: 38px; padding: 0 16px; border-radius: 8px; font-weight: 600; font-size: 13.5px; border: 1px solid #dce3ec; background: #fff; white-space: nowrap; }
+  .btn.navy { background: #1b4a7a; border-color: #1b4a7a; color: #fff; } .btn.red { background: #d42b2b; border-color: #d42b2b; color: #fff; }
+  .b { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 8px; font-size: 12.5px; font-weight: 600; border: 1px solid #dce3ec; background: #fff; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+  .chip { display: inline-flex; gap: 8px; align-items: center; padding: 5px 6px 5px 12px; border-radius: 999px; background: #e8eef5; color: #1b4a7a; font-weight: 600; font-size: 12.5px; }
+  .chip i { font-style: normal; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #5a6a7e; }
+  .note { font-size: 12.5px; color: #5a6a7e; margin-top: 10px; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+  .tile { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; }
+  .tile small { color: #6b7785; font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; } .tile b { display: block; font-size: 22px; margin-top: 4px; } .tile span { font-size: 12px; color: #5a6a7e; }
+  .tile b.red { color: #b42318; }
+  .tabs { display: flex; gap: 6px; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; }
+  .tab { padding: 7px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; color: #5a6a7e; } .tab.on { background: #e8eef5; color: #1b4a7a; }
+  .n { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 9px; background: #fdecec; color: #b42318; font-size: 11px; text-align: center; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: #6b7785; font-weight: 700; padding: 10px 14px; border-bottom: 1px solid #e2e8f0; background: #fafbfc; }
+  td { padding: 11px 14px; border-bottom: 1px solid #f0f3f6; vertical-align: middle; }
+  td b { display: block; font-weight: 600; color: #1b4a7a; } td small { display: block; color: #8a9ab0; font-size: 12px; }
+  .pill { padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; display: inline-block; white-space: nowrap; }
+  .pill.ok { background: #e7f6ee; color: #067647; } .pill.bad { background: #fdecec; color: #b42318; } .pill.gr { background: #f1f4f7; color: #5a6a7e; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .sw { display: flex; gap: 12px; align-items: flex-start; } .tg { width: 38px; height: 22px; border-radius: 11px; background: #1b4a7a; position: relative; flex: none; } .tg::after { content: ""; position: absolute; right: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; }
+  .sw b { display: block; } .sw span { color: #5a6a7e; font-size: 12.5px; }
+  .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  /* phone */
+  .phone { width: 390px; display: block; } .phone .main { padding: 14px; } .phone .head h1 { font-size: 20px; } .phone .head p { display: none; }
+  .phone .opts { grid-template-columns: 1fr; gap: 8px; } .phone .tiles { grid-template-columns: 1fr 1fr; } .phone .grid2 { grid-template-columns: 1fr; }
+  .phone .btn { width: 100%; justify-content: center; }
+  .pc { padding: 12px 14px; border-bottom: 1px solid #f0f3f6; } .pc b { color: #1b4a7a; } .pc small { display: block; color: #8a9ab0; font-size: 12px; margin-top: 3px; }
+</style>
+</head>
+<body>
+
+<style>
+  .drive { border-top: 1px solid #e2e8f0; margin-top: 18px; padding-top: 16px; }
+  .drive h2 { font-size: 15px; margin: 0 0 4px; } .drive > p { margin: 0 0 12px; color: #5a6a7e; font-size: 12.5px; }
+  .acct { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid #dce3ec; border-radius: 10px; background: #fafbfc; }
+  .acct .g { width: 34px; height: 34px; border-radius: 8px; background: #e8eef5; color: #1b4a7a; display: grid; place-items: center; font-weight: 700; flex: none; }
+  .acct b { display: block; } .acct span { color: #5a6a7e; font-size: 12.5px; }
+  .tg.off { background: #c4cfdb; } .tg.off::after { right: auto; left: 3px; }
+  .bar { height: 8px; background: #eef2f6; border-radius: 4px; overflow: hidden; margin-top: 6px; } .bar i { display: block; height: 100%; background: #1b4a7a; }
+  .key { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border: 1px solid #f5d9a8; background: #fffaf0; border-radius: 10px; margin-top: 12px; }
+  .key b { display: block; } .key span { color: #5a6a7e; font-size: 12.5px; }
+  .mono { font-family: Consolas, monospace; font-size: 12.5px; }
+  .dlg { width: 520px; margin: 0 24px; background: #fff; border: 1px solid #d6dde5; border-radius: 12px; }
+  .dlg .ch { display: flex; } .dlg .cb p { margin: 0 0 10px; color: #33415c; }
+  .keybox { font-family: Consolas, monospace; font-size: 15px; letter-spacing: .04em; padding: 12px; background: #f4f8fc; border: 1px dashed #1b4a7a; border-radius: 8px; text-align: center; color: #1b4a7a; }
+  .chk { display: flex; gap: 8px; align-items: center; margin-top: 12px; font-size: 13px; } .chk i { width: 16px; height: 16px; border: 2px solid #1b4a7a; border-radius: 3px; background: #1b4a7a; }
+</style>
+</head>
+<body>
+
+<div class="cap">1. Backups › Settings: Google Drive not connected yet (new box under the two existing boxes)</div>
+<div class="frame">
+  <div class="main">
+    <div class="card">
+      <div class="tabs"><span class="tab">Need attention</span><span class="tab">Backups of deleted tenants</span><span class="tab on">Settings</span></div>
+      <div class="cb">
+        <div class="grid2">
+          <div>
+            <h2 style="font-size:15px;margin:0 0 10px">Daily backups</h2>
+            <div class="sw"><span class="tg"></span><div><b>Back up every tenant database each day</b><span>Copy-only, so the server's own backups are not affected.</span></div></div>
+            <label class="l">Start at (hour, India time)</label><div class="in">2</div>
+          </div>
+          <div>
+            <h2 style="font-size:15px;margin:0 0 10px">Where backups go</h2>
+            <label class="l" style="margin-top:0">Backup folder</label><div class="in">D:\EncryptzBackups</div>
+            <label class="l">Copy to <span class="opt-l">(optional)</span></label><div class="in ph">\\nas01\EncryptzBackups</div>
+          </div>
+        </div>
+        <div class="drive">
+          <h2>Copy to Google Drive</h2>
+          <p>Every checked backup, and every backup of a deleted tenant, is encrypted on the server and then copied to a Google Drive folder. Google sees only the encrypted file.</p>
+          <div class="acct"><span class="g">G</span><div><b>No Google account connected</b><span>Sign in with the account that will hold the backups. Encryptz can see only the files it puts there.</span></div><span class="grow"></span><span class="btn navy">Connect Google Drive</span></div>
+        </div>
+        <div class="act"><span class="btn navy">Save</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="cap">2. Recovery key: shown once, right after connecting (the e-mailed code is asked first)</div>
+<div class="dlg">
+  <div class="ch"><div><h2>Save the recovery key</h2><p>Shown only now. Without it the copies on Google Drive cannot be opened.</p></div></div>
+  <div class="cb">
+    <p>The copies on Drive are encrypted with this key. The server keeps it, but if the server is lost, you need this key to restore from Drive. Keep it off the server: in a password manager or on paper in the office safe.</p>
+    <div class="keybox">EZBK-7Q4M-XR2D-9HKP-WT6C-L3NA-5FJE-V8YB</div>
+    <div class="act" style="justify-content:flex-start;margin-top:10px"><span class="b">Copy</span><span class="b">Download as text file</span></div>
+    <div class="chk"><i></i>I have saved the recovery key somewhere off the server</div>
+    <div class="act"><span class="btn navy">Done</span></div>
+  </div>
+</div>
+
+<div class="cap">3. Backups › Settings: Google Drive connected and on</div>
+<div class="frame">
+  <div class="main">
+    <div class="card">
+      <div class="tabs"><span class="tab">Need attention</span><span class="tab">Backups of deleted tenants</span><span class="tab on">Settings</span></div>
+      <div class="cb">
+        <div class="drive" style="border-top:0;margin-top:0;padding-top:0">
+          <h2>Copy to Google Drive</h2>
+          <p>Every checked backup, and every backup of a deleted tenant, is encrypted on the server and then copied to a Google Drive folder. Google sees only the encrypted file.</p>
+          <div class="acct"><span class="g">G</span><div><b>Connected: encryptz.backups@gmail.com</b><span>Since 13 Dec, 15:40 · folder "Encryptz Backups" (made by Encryptz)</span></div><span class="grow"></span><span class="b">Disconnect</span></div>
+          <div class="grid2" style="margin-top:14px">
+            <div>
+              <div class="sw"><span class="tg"></span><div><b>Copy backups to Google Drive</b><span>After each backup is checked with VERIFYONLY. A failed copy is tried again at the next run; the backup itself still counts as good.</span></div></div>
+              <label class="l">Folder on Drive</label><div class="in">Encryptz Backups</div>
+              <span class="hint">Made in the connected account's My Drive. Daily, weekly and monthly copies follow the Keep numbers above; deleted-tenant copies follow "Keep backups of deleted tenants".</span>
+            </div>
+            <div>
+              <label class="l" style="margin-top:0">Space on the account</label>
+              <div class="bar"><i style="width:31%"></i></div>
+              <span class="hint">4.6 GB of 15 GB used · Encryptz copies: 3.9 GB in 41 files</span>
+              <div class="key"><div><b>Encrypted with AES-256</b><span>Recovery key ending <span class="mono">…V8YB</span>, saved 13 Dec by Platform Administrator</span></div><span class="grow"></span><span class="b">Show key</span></div>
+              <span class="hint">Show key asks for the e-mailed code.</span>
+            </div>
+          </div>
+        </div>
+        <div class="act"><span class="btn navy">Save</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="cap">4. Backups page top: status line and the Need attention tab show Drive copies</div>
+<div class="frame">
+  <div class="main">
+    <div class="head"><div><h1>Backups</h1><p>Daily backups of every tenant database, and the backups taken when a tenant is deleted. Restore one from the tenant's page.</p></div></div>
+    <div class="state warn"><span class="dot"></span><div><b>Daily backups are on: 24 of 24 databases have a good backup from the last 26 hours</b><span>Last run today 02:00 · Google Drive: 23 of 24 copied · 1 needs attention</span></div></div>
+    <div class="tiles">
+      <div class="tile"><small>Daily backups</small><b>On</b><span>from 02:00 India time</span></div>
+      <div class="tile"><small>Good in last 26 h</small><b>24 / 24</b><span>checked with VERIFYONLY</span></div>
+      <div class="tile"><small>Need attention</small><b class="red">1</b><span>failed, never backed up or not on Drive</span></div>
+      <div class="tile"><small>Deleted tenants</small><b>3</b><span>backups kept</span></div>
+    </div>
+    <div class="card">
+      <div class="tabs"><span class="tab on">Need attention <span class="n">1</span></span><span class="tab">Backups of deleted tenants</span><span class="tab">Settings</span></div>
+      <table>
+        <thead><tr><th>Tenant</th><th>Last good backup</th><th>Last error</th><th></th></tr></thead>
+        <tbody>
+          <tr><td><b>Zelova Technologies</b><small>ZELOVATE</small></td><td>13 Dec, 02:04<small>On Drive: 12 Dec, 02:09</small></td><td><span class="pill bad">Drive copy failed</span> The Google Drive account is full</td><td style="text-align:right"><span class="b">Copy to Drive now</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="cap">5. Backups › Backups of deleted tenants: new "Google Drive" column</div>
+<div class="frame">
+  <div class="main">
+    <div class="card">
+      <div class="tabs"><span class="tab">Need attention</span><span class="tab on">Backups of deleted tenants</span><span class="tab">Settings</span></div>
+      <table>
+        <thead><tr><th>Tenant</th><th>File</th><th>Size</th><th>Taken</th><th>State</th><th>Google Drive</th></tr></thead>
+        <tbody>
+          <tr><td><b>Ravi Cooling Services</b><small>RAVICOOL</small></td><td>D:\EncryptzBackups\EZ_TEN_RAVICOOL_del.bak<small>SQL01 · EZ_TEN_RAVICOOL</small></td><td>182 MB</td><td>02 Dec, 14:20</td><td><span class="pill ok">Checked</span></td><td><span class="pill ok">Copied</span><small>02 Dec, 14:26 · encrypted</small></td></tr>
+          <tr><td><b>Suresh Refrigeration</b><small>SURESHRF</small></td><td>D:\EncryptzBackups\EZ_TEN_SURESHRF_del.bak<small>SQL01 · EZ_TEN_SURESHRF</small></td><td>64 MB</td><td>28 Nov, 10:12</td><td><span class="pill ok">Checked</span></td><td><span class="pill gr">Not copied</span><small>Drive was off then</small></td></tr>
+          <tr><td><b>Meera Electronics</b><small>MEERAEL</small></td><td>D:\EncryptzBackups\EZ_TEN_MEERAEL_del.bak<small>SQL01 · EZ_TEN_MEERAEL</small></td><td>96 MB</td><td>14 Sep, 11:05</td><td><span class="pill gr">Removed 13 Dec</span><small>Older than 90 days</small></td><td><span class="pill gr">Removed 13 Dec</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="cap">6. Phone 390px: Settings › Google Drive</div>
+<div class="frame phone">
+  <div class="main">
+    <div class="head"><h1>Backups</h1></div>
+    <div class="card">
+      <div class="tabs"><span class="tab">Attention</span><span class="tab">Deleted</span><span class="tab on">Settings</span></div>
+      <div class="cb">
+        <div class="drive" style="border-top:0;margin-top:0;padding-top:0">
+          <h2>Copy to Google Drive</h2>
+          <div class="acct"><span class="g">G</span><div><b>Connected</b><span>encryptz.backups@gmail.com</span></div></div>
+          <div class="sw" style="margin-top:12px"><span class="tg"></span><div><b>Copy backups to Google Drive</b><span>Encrypted with AES-256.</span></div></div>
+          <label class="l">Folder on Drive</label><div class="in">Encryptz Backups</div>
+          <label class="l">Space on the account</label>
+          <div class="bar"><i style="width:31%"></i></div><span class="hint">4.6 GB of 15 GB used</span>
+          <div class="key"><div><b>Recovery key …V8YB</b><span>Saved 13 Dec</span></div><span class="grow"></span><span class="b">Show</span></div>
+          <div class="act" style="flex-direction:column;align-items:stretch"><span class="btn navy">Save</span><span class="btn">Disconnect</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div style="height:30px"></div>
+</body>
+</html>

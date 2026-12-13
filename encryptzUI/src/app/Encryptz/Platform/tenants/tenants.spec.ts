@@ -61,8 +61,8 @@ describe('tenant subscriptions', () => {
     expect(flagProblem({ flagKey: 'crm.whatsapp', name: ' ', description: '' } as any)).toContain('name');
   });
 
-  it('lists Subscriptions and Feature flags in the console', () => {
+  it('lists Subscriptions in the console, not Feature flags', () => {
     expect(PLATFORM_NAV.find(n => n.path === '/platform/tenants')).toMatchObject({ permission: 'tenants.view', group: 'Tenants' });
-    expect(PLATFORM_NAV.find(n => n.path === '/platform/flags')).toMatchObject({ permission: 'settings.manage', group: 'Platform' });
+    expect(PLATFORM_NAV.find(n => n.path === '/platform/flags')).toBeUndefined();
   });
 });

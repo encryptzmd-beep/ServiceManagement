@@ -19,6 +19,9 @@ namespace EncryptzBL.Common.Provisioning
     {
         public const string DefaultBranchName = "Head Office";
 
+        /// <summary>The platform makes new tenants with + New tenant, which gives each application a plan (MainDB 73).</summary>
+        public const string UseNewTenantMessage = "Create new tenants with + New tenant: every tenant starts on plans";
+
         private static readonly Regex Code = new(@"^[A-Z0-9][A-Z0-9_-]{1,19}\z", RegexOptions.CultureInvariant);
 
         public static (NewCompany? Company, string? Error) Normalize(

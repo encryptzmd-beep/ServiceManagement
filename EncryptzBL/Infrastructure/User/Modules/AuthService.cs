@@ -527,12 +527,12 @@ namespace EncryptzBL.Infrastructure.User.Modules
             });
         }
 
-        public async Task<ApiResponse<string>> SendMyMobileCode(int userId)
+        public async Task<ApiResponse<string>> SendMyMobileCode(int userId, int? companyId = null)
         {
             var status = await GetMyMobileStatus(userId);
             if (!status.Success) return ApiResponse<string>.Fail(status.Message);
             if (!status.Data.NeedsVerify) return ApiResponse<string>.Fail("Your mobile number is already verified");
-            return await _accountMobileOtp.SendOwnNumberCode(status.Data.MobileNumber);
+            return await _accountMobileOtp.SendOwnNumberCode(status.Data.MobileNumber, userId, companyId);
         }
 
         public async Task<ApiResponse<MobileStatusDto>> VerifyMyMobile(int userId, string code)
@@ -1182,6 +1182,54 @@ namespace EncryptzBL.Infrastructure.User.Modules
             }
         }
 
+        /// <summary>
+        /// The branches of the company that do not use the application (MainDB 72: "Only these"
+        /// in the platform console). Empty when every branch uses every application, and when the
+        /// script has not run on this server (nothing is limited then).
+        /// </summary>
+        private async Task<HashSet<int>> BranchesNotUsing(int companyId, string moduleKey)
+        {
+            try
+            {
+                var dt = await GetDataTableAsync("sp_Company_BranchesNotUsing", new[]
+                {
+                    SqlParameterHelper.Input("@CompanyId", companyId),
+                    SqlParameterHelper.Input("@ModuleKey", moduleKey ?? "")
+                });
+                return dt == null ? new HashSet<int>() : dt.Rows.Cast<DataRow>().Select(r => Convert.ToInt32(r["LocationId"])).ToHashSet();
+            }
+            catch (SqlException ex) when (ex.Number == 2812)
+            {
+                return new HashSet<int>();
+            }
+        }
+
+        /// <summary>
+        /// Plans per branch (MainDB 75): the branches of <paramref name="candidates"/> without a plan for the application.
+        /// Empty unless the company's plans are enforced and its head office is known.
+        /// </summary>
+        private async Task<HashSet<int>> BranchesWithoutPlan(int companyId, string moduleKey, IEnumerable<int> candidates)
+        {
+            try
+            {
+                var ds = await GetDataSetAsync("sp_Company_BranchPlans", new[]
+                {
+                    SqlParameterHelper.Input("@CompanyId", companyId),
+                    SqlParameterHelper.Input("@ModuleKey", moduleKey ?? "")
+                });
+                if (ds.Tables.Count < 2 || ds.Tables[0].Rows.Count == 0) return new HashSet<int>();
+                var h = ds.Tables[0].Rows[0];
+                int? headOffice = h["HeadOfficeLocationId"] == DBNull.Value ? null : Convert.ToInt32(h["HeadOfficeLocationId"]);
+                var withPlan = ds.Tables[1].Rows.Cast<DataRow>().Select(r => Convert.ToInt32(r["LocationId"])).ToHashSet();
+                return EncryptzBL.Common.Platform.BranchSubscriptionRules.WithoutPlan(candidates, headOffice,
+                    Convert.ToBoolean(h["Limited"]), Convert.ToBoolean(h["HasPlan"]), withPlan);
+            }
+            catch (SqlException ex) when (ex.Number == 2812)
+            {
+                return new HashSet<int>();
+            }
+        }
+
         public async Task<ApiResponse<List<LocationDto>>> GetLocations(int userId, int companyId, string moduleKey)
         {
             var (scope, error) = await ResolveModuleScope(userId, companyId, moduleKey);
@@ -1205,14 +1253,23 @@ namespace EncryptzBL.Infrastructure.User.Modules
             if (dt == null || dt.Rows.Count == 0)
                 return ApiResponse<List<LocationDto>>.Ok(new List<LocationDto>(), "No locations found");
 
+            // applications per branch (MainDB 72): a branch that does not use this application is not offered
+            var notUsing = await BranchesNotUsing(companyId, moduleKey);
+
             var locations = dt.Rows.Cast<DataRow>().Select(r => new LocationDto
             {
                 LocationId = Convert.ToInt32(r["LocationId"]),
                 LocationName = r["LocationName"]?.ToString() ?? "",
                 LocationCode = r["LocationCode"]?.ToString(),
                 City = r["City"]?.ToString()
-            }).ToList();
+            }).Where(l => !notUsing.Contains(l.LocationId)).ToList();
 
+            // plans per branch (MainDB 75): a branch without a plan for this application is not offered (only when plans are enforced)
+            var noPlan = await BranchesWithoutPlan(companyId, moduleKey, locations.Select(l => l.LocationId));
+            if (noPlan.Count > 0) locations = locations.Where(l => !noPlan.Contains(l.LocationId)).ToList();
+
+            if (locations.Count == 0)
+                return ApiResponse<List<LocationDto>>.Ok(locations, "No locations found");
             return ApiResponse<List<LocationDto>>.Ok(locations, "Success");
         }
 
@@ -1243,6 +1300,12 @@ namespace EncryptzBL.Infrastructure.User.Modules
             var branchRefusal = BranchAccessRules.EntryRefusal(branch.Found, branch.HasAccess);
             if (branchRefusal != null)
                 return ApiResponse<LoginResponseDto>.Fail(branchRefusal);
+
+            // applications per branch (MainDB 72)
+            if ((await BranchesNotUsing(companyId, moduleKey)).Contains(locationId))
+                return ApiResponse<LoginResponseDto>.Fail($"This branch does not use {(string.IsNullOrWhiteSpace(scope.ModuleName) ? "this application" : scope.ModuleName)}.");
+            if ((await BranchesWithoutPlan(companyId, moduleKey, new[] { locationId })).Contains(locationId))
+                return ApiResponse<LoginResponseDto>.Fail($"This branch has no plan for {(string.IsNullOrWhiteSpace(scope.ModuleName) ? "this application" : scope.ModuleName)}. Ask the company administrator.");
 
             // 3) Users/technicians are owned by MainDB: refresh the company DB's mirror and
             //    resolve this user's ids inside it (business procs + FKs use the local ids)
@@ -1284,7 +1347,8 @@ namespace EncryptzBL.Infrastructure.User.Modules
             {
                 SqlParameterHelper.Input("@UserId", userId),
                 SqlParameterHelper.Input("@CompanyId", companyId),
-                SqlParameterHelper.Input("@ModuleKey", moduleKey)
+                SqlParameterHelper.Input("@ModuleKey", moduleKey),
+                SqlParameterHelper.Input("@LocationId", locationId)   // the menus of this branch's plan (MainDB 75)
             });
             var menus = menuTable != null ? menuTable.ToList<MenuDto>() : new List<MenuDto>();
 

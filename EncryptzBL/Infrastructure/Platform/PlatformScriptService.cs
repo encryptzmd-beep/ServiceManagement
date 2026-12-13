@@ -114,8 +114,10 @@ namespace EncryptzBL.Infrastructure.Platform
         /// </summary>
         public async Task<ApiResponse<ImportDbScriptsResult>> Import(PlatformCaller caller)
         {
-            var known = (await GetListAsync<DbScriptRow>("sp_DbScripts_List"))
-                .Select(r => r.ScriptKey).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var registry = await GetListAsync<DbScriptRow>("sp_DbScripts_List");
+            var known = registry.Select(r => r.ScriptKey).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            // a console script published with a higher number already runs before a file numbered below it
+            var highestConsole = registry.Where(r => r.Source == "Console" && r.Status != "Draft").Select(r => r.RunOrder).DefaultIfEmpty(0).Max();
             var result = new ImportDbScriptsResult();
             foreach (var f in _files.All().Where(f => !known.Contains(f.Key)))
             {
@@ -139,6 +141,8 @@ namespace EncryptzBL.Infrastructure.Platform
                 var r = Result(dt, "ScriptId");
                 if (r.Success) result.Imported++;
                 result.Messages.Add($"{f.Key}: {r.Message}");
+                if (r.Success && f.Number < highestConsole)
+                    result.Messages.Add($"{f.Key}: its number is below {highestConsole}, a script already published in the console. On the companies that have {highestConsole} it runs after it.");
             }
             var message = result.Imported == 0 ? "Nothing new to import." : $"{result.Imported} imported.";
             return ApiResponse<ImportDbScriptsResult>.Ok(result, message);
@@ -148,17 +152,13 @@ namespace EncryptzBL.Infrastructure.Platform
         {
             if (req != null) req.ScriptKey = (req.ScriptKey ?? "").Trim();
             if (DbScriptRules.SaveProblem(req, _mainDatabase) is { } problem) return ApiResponse<int>.Fail(problem);
-            if (req!.ScriptId == 0 && _files.All().Any(f => f.Number == req.RunOrder && !string.Equals(f.Key, req.ScriptKey, StringComparison.OrdinalIgnoreCase)))
-                return ApiResponse<int>.Fail("A script file shipped with the API has this number. Take the next free number.");
             var dt = await GetDataTableAsync("sp_DbScript_Save", new[]
             {
-                SqlParameterHelper.Input("@ScriptId", req.ScriptId),
-                SqlParameterHelper.Input("@ScriptKey", req.ScriptKey),
+                SqlParameterHelper.Input("@ScriptId", req!.ScriptId),
                 SqlParameterHelper.Input("@Title", req.Title.Trim()),
                 SqlParameterHelper.Input("@Description", (req.Description ?? "").Trim()),
                 SqlParameterHelper.Input("@Body", req.Body),
                 SqlParameterHelper.Input("@Checksum", DbScriptRules.Checksum(req.Body)),
-                SqlParameterHelper.Input("@RunOrder", req.RunOrder),
                 SqlParameterHelper.Input("@RowVer", req.RowVer),
                 SqlParameterHelper.Input("@SavedBy", caller.PlatformUserId),
                 SqlParameterHelper.Input("@Ip", caller.Ip)
@@ -178,13 +178,19 @@ namespace EncryptzBL.Infrastructure.Platform
         public async Task<ApiResponse<int>> Publish(int scriptId, string? rowVer, PlatformCaller caller)
         {
             if (!CatalogueRules.IsRowVer(rowVer)) return ApiResponse<int>.Fail("Open the script again before publishing.");
+            // a console draft gets its number now: after every shipped file too (the database adds the registry)
+            var detail = await Get(scriptId);
+            var slug = DbScriptRules.Slug(detail.Data?.Title);
+            var minNumber = DbScriptRules.NextNumber(Array.Empty<int>(), _files.All().Select(f => f.Number));
             return Result(await GetDataTableAsync("sp_DbScript_Publish", new[]
             {
                 SqlParameterHelper.Input("@ScriptId", scriptId),
                 SqlParameterHelper.Input("@RowVer", rowVer),
                 SqlParameterHelper.Input("@SavedBy", caller.PlatformUserId),
-                SqlParameterHelper.Input("@Ip", caller.Ip)
-            }), null);
+                SqlParameterHelper.Input("@Ip", caller.Ip),
+                SqlParameterHelper.Input("@Slug", slug),
+                SqlParameterHelper.Input("@MinNumber", minNumber)
+            }), "ScriptId");
         }
 
         public async Task<ApiResponse<int>> Retire(int scriptId, RetireDbScriptRequest req, PlatformCaller caller)
@@ -267,9 +273,7 @@ namespace EncryptzBL.Infrastructure.Platform
         public async Task<ApiResponse<int>> NextNumber()
         {
             var registry = await GetListAsync<DbScriptRow>("sp_DbScripts_List");
-            var highest = Math.Max(registry.Count == 0 ? 0 : registry.Max(r => r.RunOrder),
-                                   _files.All().Select(f => f.Number).DefaultIfEmpty(0).Max());
-            return ApiResponse<int>.Ok(Math.Max(10, highest + 1));
+            return ApiResponse<int>.Ok(DbScriptRules.NextNumber(registry.Select(r => r.RunOrder), _files.All().Select(f => f.Number)));
         }
 
         private static ApiResponse<int> Result(DataTable dt, string? idColumn)

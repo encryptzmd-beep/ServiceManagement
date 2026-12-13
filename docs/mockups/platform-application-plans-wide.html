@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Edit Application, details left, plans right</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI", Arial, sans-serif; background:#8E9BAE; color:#0F1B3D; }
+  header.doc { background:#0f2d4a; color:#fff; padding:14px 28px; }
+  header.doc h1 { margin:0; font-size:18px; }
+  header.doc p { margin:4px 0 0; font-size:13px; opacity:.85; }
+  .stage { padding:28px; display:flex; justify-content:center; }
+  .dlg { width:1080px; max-width:100%; overflow:hidden; background:#fff; border-radius:12px; box-shadow:0 12px 36px rgba(15,40,90,.22); }
+  .dlg h2 { margin:0; padding:18px 24px; font-size:18px; font-weight:600; border-bottom:1px solid #E2E8F0; display:flex; justify-content:space-between; align-items:center; }
+  .dlg h2 small { display:block; font-size:12px; font-weight:400; color:#5A6578; margin-top:2px; }
+  .x { color:#5A6578; font-size:18px; }
+  .cols { display:grid; grid-template-columns:400px minmax(0,1fr); }
+  .left { padding:20px 24px; border-right:1px solid #E2E8F0; }
+  .right { padding:20px 24px; background:#F8FAFC; border-bottom-right-radius:0; }
+  .sec { font-size:11px; font-weight:700; letter-spacing:.06em; color:#5A6578; text-transform:uppercase; margin:0 0 12px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px 14px; }
+  .full { grid-column:1 / -1; }
+  .f label { display:block; font-size:12px; font-weight:600; margin-bottom:5px; }
+  .in { border:1px solid #DCE3EC; border-radius:7px; padding:8px 10px; font-size:13px; background:#fff; min-height:36px; }
+  .in.ro { background:#F4F6F9; color:#5A6578; }
+  .hint { font-size:11px; color:#5A6578; margin-top:4px; }
+  .switches { margin-top:16px; border-top:1px solid #E2E8F0; padding-top:14px; display:grid; gap:10px; }
+  .sw { display:flex; gap:10px; align-items:flex-start; font-size:13px; }
+  .sw b { width:16px; height:16px; border-radius:3px; background:#1b4a7a; color:#fff; font-size:11px; text-align:center; line-height:16px; flex:none; margin-top:1px; }
+  .sw small { display:block; color:#5A6578; font-size:11px; }
+  .phead { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; }
+  .phead h3 { margin:0; font-size:15px; }
+  .phead p { margin:3px 0 0; font-size:12px; color:#5A6578; }
+  .add { border:0; color:#fff; background:#1b4a7a; border-radius:7px; padding:7px 13px; font-size:12px; font-weight:600; }
+  .card { background:#fff; border:1px solid #E2E8F0; border-radius:10px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th { text-align:left; font-size:11px; color:#5A6578; font-weight:600; padding:10px 12px; border-bottom:1px solid #E2E8F0; text-transform:uppercase; letter-spacing:.04em; }
+  td { padding:11px 12px; border-bottom:1px solid #EEF1F5; vertical-align:middle; }
+  tr:last-child td { border-bottom:0; }
+  td small { display:block; color:#5A6578; font-size:11px; }
+  .b { border-radius:10px; padding:2px 9px; font-size:11px; font-weight:600; white-space:nowrap; }
+  .free { background:#E8EEF6; color:#1b4a7a; } .trial { background:#FFF4DC; color:#8A5A00; } .paid { background:#EEF0FF; color:#2F3A8F; }
+  .on { background:#E3F4EA; color:#1E7A45; } .off { background:#F1F4F8; color:#5A6578; }
+  .tier { color:#1b4a7a; font-weight:600; }
+  .acts { text-align:right; white-space:nowrap; }
+  .lnk { color:#1b4a7a; font-size:12px; margin-left:10px; font-weight:600; }
+  .red { color:#d42b2b; }
+  .note { font-size:12px; color:#5A6578; margin-top:12px; line-height:1.5; }
+  .foot { padding:14px 24px; border-top:1px solid #E2E8F0; display:flex; justify-content:flex-end; gap:10px; }
+  .btn { border:1px solid #DCE3EC; background:#fff; border-radius:7px; padding:8px 16px; font-size:13px; }
+  .pri { background:#1b4a7a; color:#fff; border:0; border-radius:7px; padding:8px 18px; font-size:13px; font-weight:600; }
+</style>
+</head>
+<body>
+<header class="doc">
+  <h1>Platform console › Applications › Edit Application (wide: details left, plans right)</h1>
+  <p>Desktop only. Below about 1000px wide the two columns stack (details, then plans), as in the current dialog.</p>
+</header>
+
+<div class="stage">
+  <div class="dlg">
+    <h2><span>Edit Application<small>CRM · Commercial</small></span><span class="x">✕</span></h2>
+    <div class="cols">
+      <div class="left">
+        <div class="sec">Application</div>
+        <div class="grid">
+          <div class="f"><label>Name *</label><div class="in">CRM</div></div>
+          <div class="f"><label>Key *</label><div class="in ro">CRM</div><div class="hint">The key cannot be changed.</div></div>
+          <div class="f"><label>Type *</label><div class="in">Commercial (companies subscribe)</div></div>
+          <div class="f"><label>Family</label><div class="in">Sales</div></div>
+          <div class="f"><label>Icon</label><div class="in">groups</div></div>
+          <div class="f"><label>Sort order</label><div class="in">1</div></div>
+          <div class="f full"><label>Route</label><div class="in ro">/apps/jobs</div><div class="hint">Where a personal application opens. Needed before it is released.</div></div>
+          <div class="f full"><label>Description</label><div class="in" style="min-height:58px">Leads, customers and relationship management.</div></div>
+        </div>
+        <div class="switches">
+          <div class="sw"><b>✓</b><span>Released<small>Clear it to show "Coming soon".</small></span></div>
+          <div class="sw"><b>✓</b><span>Active<small>Clear it to hide the application from everyone.</small></span></div>
+        </div>
+      </div>
+
+      <div class="right">
+        <div class="phead">
+          <div><h3>Plans</h3><p>At least one active plan before a commercial application is released.</p></div>
+          <button class="add">+ Add plan</button>
+        </div>
+        <div class="card">
+          <table>
+            <tr><th>Plan</th><th>Kind</th><th>Tier</th><th>Monthly</th><th>Status</th><th></th></tr>
+            <tr><td><b>Free</b><small>FREE</small></td><td><span class="b free">Free</span></td><td class="tier">Basic</td><td>—</td><td><span class="b on">Active</span></td><td class="acts"><span class="lnk">Edit</span><span class="lnk red">Remove</span></td></tr>
+            <tr><td><b>Standard</b><small>STD</small></td><td><span class="b trial">Trial 14 days</span></td><td class="tier">Standard</td><td>₹ 499</td><td><span class="b on">Active</span></td><td class="acts"><span class="lnk">Edit</span><span class="lnk">Prices…</span><span class="lnk red">Remove</span></td></tr>
+            <tr><td><b>Professional</b><small>PRO</small></td><td><span class="b paid">Paid</span></td><td class="tier">Professional</td><td>₹ 999</td><td><span class="b on">Active</span></td><td class="acts"><span class="lnk">Edit</span><span class="lnk">Prices…</span><span class="lnk red">Remove</span></td></tr>
+            <tr><td><b>Legacy</b><small>OLD</small></td><td><span class="b paid">Paid</span></td><td class="tier">Enterprise</td><td>₹ 1,499</td><td><span class="b off">Inactive</span></td><td class="acts"><span class="lnk">Edit</span><span class="lnk">Prices…</span></td></tr>
+          </table>
+        </div>
+        <div class="note">Remove: a plan no company has ever used is deleted; a plan in use is switched off (Inactive), so its companies keep it until they change plan. Users and branches are sold as licenses, not in plans.</div>
+      </div>
+    </div>
+    <div class="foot"><button class="btn">Cancel</button><button class="pri">Save</button></div>
+  </div>
+</div>
+</body>
+</html>

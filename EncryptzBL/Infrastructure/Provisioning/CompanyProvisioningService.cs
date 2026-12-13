@@ -107,8 +107,8 @@ namespace EncryptzBL.Infrastructure.Provisioning
         }
 
         /// <summary>
-        /// The partner of the referral link, and (while subscriptions are enforced) each application
-        /// on its default trial plan, otherwise its Free plan (MainDB 47). Never fails the creation:
+        /// The partner of the referral link, and each application on its default trial plan, otherwise
+        /// its Free plan (MainDB 47; always since MainDB 73, so every new tenant starts on plans). Never fails the creation:
         /// a main database without script 47 simply leaves the company Unassigned with Direct.
         /// </summary>
         private async Task ApplySignupPlans(int companyId, int userId, string? referralCode)

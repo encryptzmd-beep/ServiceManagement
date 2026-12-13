@@ -60,8 +60,10 @@ export function subscriptionProblem(s: SetSubscription, today: string): string |
 }
 
 export function licensesProblem(l: SetLicenses, today: string): string | null {
+  const branches = l.purchasedBranches ?? 0;
   if (!Number.isInteger(l.purchasedUsers) || l.purchasedUsers < 0) return 'Give the number of extra users (0 or more).';
-  if (l.purchasedUsers > 0 && (!l.validUntil || l.validUntil < today)) return 'Extra users need a valid-until date, today or later.';
+  if (!Number.isInteger(branches) || branches < 0) return 'Give the number of extra branches (0 or more).';
+  if ((l.purchasedUsers > 0 || branches > 0) && (!l.validUntil || l.validUntil < today)) return 'Extra users and branches need a valid-until date, today or later.';
   return null;
 }
 

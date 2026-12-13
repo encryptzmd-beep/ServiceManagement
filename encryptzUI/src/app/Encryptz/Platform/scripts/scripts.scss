@@ -22,8 +22,11 @@ pre.sc-code { margin: 0; min-height: 0; max-height: 520px; background: c.$bg; }
 .sc-counts { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
 .sc-check { display: inline-flex; gap: 6px; align-items: center; font-size: 13.5px; }
 .sc-gap { margin-top: 14px; }
+.sc-label { display: block; margin-bottom: 5px; font-size: 13px; font-weight: 600; color: c.$ink; }
+.sc-number { margin: 0; padding: 8px 10px; border-radius: 6px; background: c.$bg; font-size: 13px; color: c.$muted; }
 .sc-msg { font-size: 12.5px; color: c.$red; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 @media (max-width: 760px) {
   .sc-code { min-height: 260px; }
 }
+.sc-ic { font-size: 17px; vertical-align: -3px; }

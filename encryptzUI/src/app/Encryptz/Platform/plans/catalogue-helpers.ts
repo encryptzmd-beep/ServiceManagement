@@ -1,4 +1,31 @@
-import { BillingCycle, CatalogueFeature, PriceRow, SalesPartner, SaveFeature, SavePlan, SaveSalesPartner, SetPrice } from '../platform-api';
+import { DEFAULT_TIERS, BillingCycle, CatalogueFeature, PriceRow, SalesPartner, SaveFeature, SavePlan, SaveSalesPartner, SetPrice } from '../platform-api';
+
+/** Features nobody reads any more (branches are licenses now): not shown, their stored value is kept as it is. */
+const HIDDEN_FEATURES = ['MaxBranches'];
+export function visibleFeatures<T extends { featureKey: string }>(list: T[]): T[] {
+  return list.filter(f => !HIDDEN_FEATURES.includes(f.featureKey));
+}
+
+/** "Professional" for tier 3 (empty when unknown). */
+export function tierLabel(tierId: number | undefined | null): string {
+  return DEFAULT_TIERS.find(t => t.tierId === tierId)?.tierName ?? '';
+}
+
+/**
+ * A plan in a plan list: "CRM Basic · Basic", "Free — no charge (Enterprise menus)".
+ * The Free plans are on the Enterprise tier (MainDB 66 kept every older plan's menus), so the
+ * tier of a free plan is said as the menus it gives, not as something it costs.
+ */
+export function planOptionLabel(p: { planName: string; tierId?: number | null; isFree?: boolean }): string {
+  const tier = tierLabel(p.tierId);
+  if (p.isFree) return `${p.planName} — no charge${tier ? ` (${tier} menus)` : ''}`;
+  return tier ? `${p.planName} · ${tier}` : p.planName;
+}
+
+/** The application has plans, but only free ones: nothing can be sold as a trial or paid yet. */
+export function onlyFreePlans(plans: { isFree?: boolean }[]): boolean {
+  return plans.length > 0 && plans.every(p => !!p.isFree);
+}
 
 /** Today in India as yyyy-mm-dd (prices start today or later, India time). */
 export function indiaToday(now: Date = new Date()): string {
@@ -44,7 +71,7 @@ const CODE = /^[A-Z0-9_-]{2,40}$/;
 export function planProblem(f: SavePlan): string | null {
   if (!CODE.test(f.planCode.trim().toUpperCase())) return 'The plan code needs 2 to 40 letters, digits, - or _.';
   if (!f.planName.trim()) return 'Give the plan a name.';
-  if (!(f.includedUsers >= 1)) return 'A plan includes at least 1 user.';
+  if (![1, 2, 3, 4].includes(Number(f.tierId))) return 'Choose a tier from Basic to Enterprise.';
   if (!(f.trialDays >= 0 && f.trialDays <= 365) || !(f.graceDays >= 0 && f.graceDays <= 90)) return 'Trial days are 0 to 365 and grace days 0 to 90.';
   if (f.isDefaultTrial && f.isFree) return 'A Free plan cannot be the default trial.';
   if (f.isDefaultTrial && f.trialDays < 1) return 'The default trial plan needs at least 1 trial day.';

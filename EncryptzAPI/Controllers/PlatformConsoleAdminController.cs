@@ -142,6 +142,24 @@ namespace EncryptzAPI.Controllers
             return Ok(result);
         }
 
+        // ── APPLICATIONS PER BRANCH (MainDB 72) ───
+
+        [PlatformPermission("tenants.view")]
+        [HttpGet("companies/{companyId:int}/branch-applications")]
+        public async Task<IActionResult> GetBranchApplications(int companyId)
+            => Ok(await _service.GetBranchApplications(companyId, Actor()));
+
+        [PlatformPermission("tenants.edit")]
+        [PlatformStepUp]
+        [HttpPost("companies/{companyId:int}/branch-applications")]
+        public async Task<IActionResult> SetBranchApplications(int companyId, [FromBody] SetBranchApplicationsRequest req)
+        {
+            var result = await _service.SetBranchApplications(companyId, req, Actor());
+            if (result.Success)
+                await Audit("branch.applications", "Branch", req.LocationId, companyId, req);
+            return Ok(result);
+        }
+
         // ── PROJECT ACCESS ────────────────────────
 
         [PlatformPermission("tenants.view")]
