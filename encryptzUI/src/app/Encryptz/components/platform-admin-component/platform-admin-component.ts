@@ -1,5 +1,5 @@
 import { AppToastComponent } from '../app-toast-component/app-toast-component';
-import { Component, Injector, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, Injector, OnInit, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Subscription, finalize } from 'rxjs';
 import { FormsModule } from '@angular/forms';
@@ -54,7 +54,7 @@ const SECTION_TEXT: Partial<Record<Tab, { title: string; help: string }>> = {
   branchAccess: { title: 'Branch access', help: 'Which branches each member of a company may work in.' },
   access: { title: 'Module access', help: 'The applications a company has, and who may open each one.' },
   applications: { title: 'Applications', help: 'The catalogue of applications companies can use.' },
-  verification: { title: 'Verification', help: 'Certificates, job postings and people waiting to be checked.' },
+  verification: { title: 'Verification', help: 'Certificates people uploaded and jobs companies want to publish. Nothing here is visible to others until it is approved. Verified people and approved jobs carry the Verified tick.' },
   servers: { title: 'Database servers', help: 'The SQL servers new company databases are created on.' },
   settings: { title: 'Platform settings', help: 'Mail, SMS, links, limits and credits of the whole platform.' },
   loginAds: { title: 'Login ads', help: 'The slides of the sign-in and register pages.' },
@@ -181,6 +181,8 @@ export class PlatformAdminComponent implements OnInit {
   /** Title and line under it of the open section, in the platform console (one section per menu item). */
   sectionTitle = computed(() => SECTION_TEXT[this.tab()]?.title ?? 'Platform Admin');
   sectionHelp = computed(() => SECTION_TEXT[this.tab()]?.help ?? '');
+  /** The Verification section, whose Refresh sits in the console header. */
+  readonly verificationPanel = viewChild(VerificationPanelComponent);
   /** The sidebar lists the sections: the tabs of this screen are hidden. */
   sectionsInSidebar = this.nav.inSidebar;
 

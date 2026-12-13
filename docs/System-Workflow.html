@@ -1730,15 +1730,25 @@
 
 <section id="pc-verification" data-app="Platform console">
   <h2>70. Platform console: verification</h2>
+  <p class="where">Platform console › Content › Verification (<code>/platform/admin?section=verification</code>), permission verification.review</p>
+  <p>One page, full width. <strong>Refresh</strong> is at the top right. Under it one box: tabs on the left, search on the right, then one row per item with its buttons at the end of the row. On a phone each item is a card with the buttons under it.</p>
   <ul>
-    <li><strong>Certificates</strong>: open the file; <strong>Verified</strong>, or <strong>Not verified</strong> with the reason (up to 500 characters), for example "The name on the file is another person". The person is told.</li>
-    <li><strong>Job postings</strong>: approve (the job opens with the Verified tick) or return it to the company with the reason to correct.</li>
-    <li><strong>People</strong>: <strong>Verify person</strong>, or <strong>Take the tick away</strong> with a reason the person reads. Filter not verified / verified / all.</li>
-    <li><strong>Rejections</strong>: every applicant rejection by companies, with the reason and the skills the job asked for.</li>
+    <li><strong>All waiting</strong>, <strong>Certificates</strong>, <strong>Job postings</strong>: what waits, oldest first, with how many on each tab (amber when something waits). Each row shows what it is, who sent it (the person or the company), the day it was sent and how long it waits. Waiting more than 3 days shows in red. The search finds a title, person, company, city or skill on the list shown.</li>
+    <li><strong>Certificates</strong>: open the file (the file name under the title); <strong>Verify</strong>, or <strong>Not verified</strong> with the reason (up to 500 characters), for example "The name on the file is another person". The person is told.</li>
+    <li><strong>Job postings</strong>: the line under the title gives city, type, work mode, experience, pay and closing day. A long description shows two lines; <strong>Show all</strong> opens it. A job edited after it was public says <strong>Changed after it was public</strong>. <strong>Approve</strong> (the job opens with the Verified tick) or <strong>Return to company</strong> with the reason to correct.</li>
+    <li>The reason box opens under the row, across the whole width, with <strong>Cancel</strong> and the red button that sends it.</li>
+    <li><strong>People</strong>: one row per person with contact, a short profile (jobs in experience, verified certificates, resume, visible to employers) and the status. <strong>Verify person</strong> asks first, then gives the Verified tick; <strong>Take the tick away</strong> needs a reason the person reads. Not verified / Verified / All, search by name, headline, e-mail or phone, 20 per page.</li>
+    <li><strong>Rejections</strong> (read only): every applicant a company rejected: the job and company, the candidate, the skills the job asked for and the company's reason. Search, 20 per page.</li>
   </ul>
   <div class="test"><h4>Test</h4><ul>
-    <li>Return a job without a reason: refused.</li>
-    <li>Verify a certificate: the badge shows on the person's profile.</li>
+    <li>The page is full width; "Verification" shows once at the top, with Refresh on the right.</li>
+    <li>A certificate or job sent more than 3 days ago shows "waiting N days" in red.</li>
+    <li>Type a person's name in the search: only their certificate shows; a word nobody has shows "Nothing matches".</li>
+    <li>Return a job without a reason: refused with "Say why the job is returned". With a reason: the row leaves the list, the count drops and the company sees the reason.</li>
+    <li>Verify a certificate: the row leaves the list and the badge shows on the person's profile.</li>
+    <li>People: Verify person asks first; afterwards the row (with All) shows Verified with the day and who. Take the tick away needs a reason.</li>
+    <li>Rejections: the skills show as chips, the reason in a red-edged box; a search word finds the matching rejection only.</li>
+    <li>On a phone (390px): no sideways scrolling of the page; the tabs scroll sideways; each item is a card with its buttons under it; the help text under the title is hidden and Refresh is a round button next to the title.</li>
   </ul></div>
 </section>
 
@@ -2418,6 +2428,7 @@
     <tr><td>2026-12-13</td><td>Platform console sidebar: Billing › Payments and invoices is no longer in the menu. The screen is kept and opens at /platform/invoices (also from the link on the payment page).</td></tr>
     <tr><td>2026-12-13</td><td>Upgrade requests redesigned: full width, tabs Open / Done / Declined / All with counts, search, one table with what was asked, who asked, how long it waits (red after 3 days) and the note given to the tenant, a summary in the Mark done / Decline panel, cards on a phone. The Record payment button is removed from this page and Record its payment from the tenant page.</td></tr>
     <tr><td>2026-12-13</td><td>Upgrade requests: a click opens a panel with what is needed (now against asked for, who asked, the steps) and a button that opens the right form on the tenant page already filled in; the tenant page shows a strip for the request and the way back to Mark done. Platform console pages use the full screen width (Tenant page, Billing, Plans, Users, Sales partners, Features, Flags, Audit, Notices, Overview, New tenant).</td></tr>
+    <tr><td>2026-12-13</td><td>Verification redesigned: full width, one heading with Refresh, tabs with counts and search in one bar, one row per item with the buttons on the row, waiting more than 3 days in red, long job descriptions with Show all; People and Rejections as tables; cards on a phone.</td></tr>
   </table>
 </section>
 

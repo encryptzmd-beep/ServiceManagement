@@ -36,7 +36,7 @@
 @if (unlocked()) {
 <div class="fx-page">
 
-  <div class="fx-page-header">
+  <div class="fx-page-header" [class.pa-head-tight]="console && tab() === 'verification'">
     <div>
       <div class="fx-page-title">{{ console ? sectionTitle() : 'Platform Admin' }}</div>
       <div class="fx-page-sub">
@@ -50,6 +50,11 @@
       </div>
     </div>
     @if (!console) { <button class="btn-secondary" (click)="lockNow()">Lock</button> }
+    @if (console && tab() === 'verification' && verificationPanel(); as vp) {
+      <button type="button" class="pa-refresh" (click)="vp.refresh()" [disabled]="vp.anyLoading()" aria-label="Refresh">
+        <span class="material-icons" aria-hidden="true">refresh</span><span class="pa-hide-sm">Refresh</span>
+      </button>
+    }
   </div>
 
   @if (!console && isPlatformAdmin()) {

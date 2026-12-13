@@ -149,6 +149,33 @@ code {
 
 .pa-left { margin-right: auto; }
 
+.pa-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 16px;
+  border: 1px solid #dce3ec;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #1a2332;
+  cursor: pointer;
+
+  .material-icons { font-size: 18px; }
+  &:hover:not(:disabled) { background: #f5f7fa; }
+  &:disabled { opacity: .6; cursor: default; }
+}
+
+@media (max-width: 760px) {
+  .pa-refresh { width: 38px; padding: 0; justify-content: center; flex: none; }
+  .pa-hide-sm { display: none; }
+  .pa-head-tight { flex-wrap: nowrap; align-items: center; margin-bottom: 14px; }
+  .pa-head-tight .fx-page-sub { display: none; }
+}
+
 .btn-secondary {
   padding: 9px 18px;
   background: #f5f7fa;

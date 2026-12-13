@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Verification (platform console)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Plus Jakarta Sans", Inter, "Segoe UI", sans-serif; background: #e9edf2; color: #1a2332; font-size: 14px; }
+  .cap { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6b7785; margin: 28px 24px 10px; }
+  .frame { margin: 0 24px; background: #f5f7fa; border: 1px solid #d6dde5; }
+  .main { padding: 22px 24px 28px; }
+  .head { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 16px; }
+  .head h1 { margin: 0; font-size: 24px; } .head p { margin: 4px 0 0; color: #5a6a7e; font-size: 13.5px; } .grow { flex: 1; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 16px; border-radius: 8px; font-weight: 600; font-size: 13.5px; white-space: nowrap; border: 1px solid #dce3ec; background: #fff; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; }
+  .bar { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; flex-wrap: wrap; }
+  .tab { padding: 7px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; color: #5a6a7e; white-space: nowrap; } .tab.on { background: #e8eef5; color: #1b4a7a; }
+  .n { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 9px; background: #e2e8f0; color: #33415c; font-size: 11px; text-align: center; }
+  .n.wait { background: #fef3e2; color: #93370d; }
+  .tab.on .n { background: #1b4a7a; color: #fff; }
+  .sep { width: 1px; height: 22px; background: #e2e8f0; margin: 0 6px; }
+  .search { margin-left: auto; height: 34px; width: 320px; border: 1px solid #dce3ec; border-radius: 8px; padding: 0 10px; display: flex; align-items: center; color: #8a9ab0; font-size: 13px; }
+  .seg { display: inline-flex; padding: 2px; border: 1px solid #e2e8f0; border-radius: 8px; } .seg span { padding: 5px 10px; border-radius: 6px; font-size: 12.5px; font-weight: 600; color: #5a6a7e; } .seg span.on { background: #e8eef5; color: #1b4a7a; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: #6b7785; font-weight: 700; padding: 10px 14px; border-bottom: 1px solid #e2e8f0; background: #fafbfc; }
+  td { padding: 12px 14px; border-bottom: 1px solid #f0f3f6; vertical-align: top; }
+  tr:hover td { background: #f8fbff; }
+  .av { width: 36px; height: 36px; border-radius: 10px; background: #e8eef5; color: #1b4a7a; display: grid; place-items: center; font-weight: 700; font-size: 13px; flex: none; }
+  .av.ok { background: #e7f0fd; color: #175cd3; }
+  .who { display: flex; gap: 12px; align-items: flex-start; } .who b { display: block; font-weight: 600; } .who small { display: block; color: #5a6a7e; font-size: 12.5px; margin-top: 2px; }
+  .ic { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; font-size: 15px; flex: none; }
+  .ic.cert { background: #fef3e2; color: #93370d; } .ic.job { background: #e8eef5; color: #1b4a7a; }
+  .pill { padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; display: inline-block; }
+  .pill.cert { background: #fef3e2; color: #93370d; } .pill.job { background: #e8eef5; color: #1b4a7a; } .pill.chg { background: #fdecec; color: #b42318; }
+  .pill.ok { background: #e7f0fd; color: #175cd3; } .pill.wait { background: #f1f4f7; color: #5a6a7e; }
+  .meta { color: #5a6a7e; font-size: 12.5px; margin-top: 3px; }
+  .desc { color: #33415c; font-size: 12.5px; margin-top: 6px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 640px; }
+  .more { color: #1b4a7a; font-size: 12px; font-weight: 600; margin-top: 4px; display: inline-block; }
+  .file { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; padding: 3px 9px; border: 1px solid #dce3ec; border-radius: 7px; background: #f8fafd; color: #1b4a7a; font-size: 12px; font-weight: 600; }
+  .when { font-size: 13px; white-space: nowrap; } .when small { display: block; color: #8a9ab0; font-size: 11.5px; margin-top: 2px; } .when.late small { color: #b42318; font-weight: 600; }
+  .acts { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+  .b { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 8px; font-size: 12.5px; font-weight: 600; border: 1px solid #dce3ec; background: #fff; color: #1a2332; white-space: nowrap; }
+  .b.navy { background: #1b4a7a; border-color: #1b4a7a; color: #fff; } .b.red { color: #b42318; border-color: #f3c7c3; } .b.redf { background: #d42b2b; border-color: #d42b2b; color: #fff; } .b.ghost { border-color: transparent; color: #5a6a7e; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip { padding: 2px 8px; border: 1px solid #e2e8f0; border-radius: 999px; font-size: 11.5px; background: #fff; color: #33415c; white-space: nowrap; }
+  .chip.sk { background: #e8eef5; border-color: #d3dfec; color: #1b4a7a; font-weight: 600; }
+  .contact { font-size: 12.5px; color: #33415c; line-height: 1.6; } .contact span { color: #8a9ab0; }
+  .reason { border-left: 3px solid #d42b2b; background: #fdf6f6; padding: 6px 10px; border-radius: 0 8px 8px 0; font-size: 12.5px; color: #5b1717; max-width: 420px; }
+  tr.refuse td { background: #fffafa; border-bottom: 1px solid #f3dcdc; }
+  .rf { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; } .rf label { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 5px; color: #33415c; }
+  .ta { flex: 1; min-width: 280px; height: 64px; border: 1px solid #1b4a7a; box-shadow: 0 0 0 3px rgba(27,74,122,.12); border-radius: 8px; padding: 8px 10px; color: #33415c; font-size: 13px; background: #fff; }
+  .foot { padding: 10px 14px; color: #8a9ab0; font-size: 12px; display: flex; gap: 12px; align-items: center; }
+  .pager { margin-left: auto; display: flex; gap: 8px; align-items: center; color: #5a6a7e; }
+  .empty { padding: 36px 16px; text-align: center; color: #5a6a7e; } .empty .big { font-size: 28px; color: #067647; } .empty b { display: block; color: #1a2332; margin: 6px 0 4px; font-size: 15px; }
+  .rbtn { height: 34px; width: 34px; border: 1px solid #dce3ec; border-radius: 8px; display: grid; place-items: center; color: #5a6a7e; }
+  /* phone */
+  .phone { width: 390px; } .phone .main { padding: 14px; } .phone .head h1 { font-size: 20px; } .phone .head p { display: none; }
+  .phone .bar { flex-wrap: nowrap; overflow: hidden; } .phone .search { width: 100%; margin: 0; }
+  .bar2 { padding: 8px 12px; border-bottom: 1px solid #e2e8f0; display: flex; gap: 8px; }
+  .pc { padding: 12px 14px; border-bottom: 1px solid #f0f3f6; } .pc .row { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+
+<div class="cap">1 · Waiting list, full width: one heading with Refresh, the tabs and search in one bar, one table, the actions on the row</div>
+<div class="frame">
+  <div class="main">
+    <div class="head"><div><h1>Verification</h1><p>Certificates people uploaded and jobs companies want to publish. Nothing here is visible to others until it is approved. Verified people and approved jobs carry the Verified tick.</p></div><span class="grow"></span><span class="btn">↻ Refresh</span></div>
+    <div class="card">
+      <div class="bar">
+        <span class="tab on">All waiting <span class="n">3</span></span><span class="tab">Certificates <span class="n wait">1</span></span><span class="tab">Job postings <span class="n wait">2</span></span>
+        <span class="sep"></span>
+        <span class="tab">People</span><span class="tab">Rejections</span>
+        <span class="search">🔍 Search title, person or company</span>
+      </div>
+      <table>
+        <thead><tr><th>What waits</th><th style="width:260px">From</th><th style="width:150px">Waiting since</th><th style="width:270px"></th></tr></thead>
+        <tbody>
+          <tr><td><div class="who"><span class="ic cert">🏅</span><div><span class="pill cert">Certificate</span><b style="margin-top:5px">Diploma in Refrigeration and Air Conditioning</b><div class="meta">Issued by Govt. ITI Chalakudy · on 14 Apr 2021</div><span class="file">📎 diploma-rac-2021.pdf</span></div></div></td>
+            <td><div class="who"><span class="av">AK</span><div><b>Anil Kumar P</b><small>AC technician · 6 years</small></div></div></td>
+            <td class="when late">8 Dec 2026<small>waiting 5 days</small></td>
+            <td><div class="acts"><span class="b red">Not verified</span><span class="b navy">✓ Verify</span></div></td></tr>
+          <tr><td><div class="who"><span class="ic job">💼</span><div><span class="pill job">Job posting</span><b style="margin-top:5px">Service Technician, Washing Machines</b><div class="meta">Thrissur · Full time · On site · 2 – 5 years · ₹18,000 – ₹26,000 per month · closes 31 Dec 2026</div>
+              <div class="desc">Attend home service calls for front-load and top-load washing machines across Thrissur town. Diagnose faults, replace parts, and explain the work to the customer. Two-wheeler and licence needed; fuel paid.</div><span class="more">Show all</span></div></div></td>
+            <td><div class="who"><span class="av">ZT</span><div><b>ZELOVA TECHNOLOGIES</b><small>Koratty, Thrissur</small></div></div></td>
+            <td class="when">11 Dec 2026<small>waiting 2 days</small></td>
+            <td><div class="acts"><span class="b red">Return to company</span><span class="b navy">✓ Approve</span></div></td></tr>
+          <tr class="refuse-host"><td><div class="who"><span class="ic job">💼</span><div><span class="pill job">Job posting</span> <span class="pill chg">Changed after it was public</span><b style="margin-top:5px">Customer Care Executive</b><div class="meta">Kozhikode · Full time · On site · from 1 year · closes 20 Dec 2026</div></div></div></td>
+            <td><div class="who"><span class="av">MH</span><div><b>Meera Home Appliances</b><small>Kozhikode</small></div></div></td>
+            <td class="when">12 Dec 2026<small>waiting 1 day</small></td>
+            <td></td></tr>
+          <tr class="refuse"><td colspan="4"><div class="rf"><div style="flex:1;min-width:280px"><label>What should the company change? The company reads this.</label><div class="ta">Please give the salary range; jobs without pay are not published.</div></div>
+            <div class="acts"><span class="b ghost">Cancel</span><span class="b redf">Return to company</span></div></div></td></tr>
+        </tbody>
+      </table>
+      <div class="foot">Oldest first. Waiting more than 3 days shows in red. Returning or “Not verified” always needs a reason, which the person or the company reads.</div>
+    </div>
+
+    <div class="cap" style="margin:22px 0 10px">1b · People: search, Not verified / Verified / All, one row per person</div>
+    <div class="card">
+      <div class="bar">
+        <span class="tab">All waiting <span class="n">3</span></span><span class="tab">Certificates <span class="n">1</span></span><span class="tab">Job postings <span class="n">2</span></span>
+        <span class="sep"></span>
+        <span class="tab on">People</span><span class="tab">Rejections</span>
+        <span class="grow"></span>
+        <span class="seg"><span class="on">Not verified</span><span>Verified</span><span>All</span></span>
+        <span class="search" style="margin-left:0;width:280px">🔍 Name, headline, email or phone</span>
+      </div>
+      <table>
+        <thead><tr><th>Person</th><th style="width:260px">Contact</th><th>Profile</th><th style="width:150px">Status</th><th style="width:190px"></th></tr></thead>
+        <tbody>
+          <tr><td><div class="who"><span class="av">AK</span><div><b>Anil Kumar P</b><small>AC technician · 6 years</small></div></div></td>
+            <td class="contact">Chalakudy<br>anil.kumar@example.com<br>+91 90000 01234 <span>· born 3 Mar 1994</span></td>
+            <td><div class="chips"><span class="chip">3 jobs in experience</span><span class="chip">1 verified certificate</span><span class="chip">Resume uploaded</span><span class="chip">Employers can find them</span></div></td>
+            <td class="when"><span class="pill wait">Not verified</span><small>profile changed 10 Dec</small></td>
+            <td><div class="acts"><span class="b navy">✓ Verify person</span></div></td></tr>
+          <tr><td><div class="who"><span class="av">SR</span><div><b>Sneha Raj</b><small>Front office and billing</small></div></div></td>
+            <td class="contact">Kozhikode<br>sneha.raj@example.com<br><span>No date of birth</span></td>
+            <td><div class="chips"><span class="chip">1 job in experience</span><span class="chip">0 verified certificates</span><span class="chip">No resume</span><span class="chip">Private profile</span></div></td>
+            <td class="when"><span class="pill wait">Not verified</span><small>profile changed 6 Dec</small></td>
+            <td><div class="acts"><span class="b navy">✓ Verify person</span></div></td></tr>
+          <tr><td><div class="who"><span class="av ok">RP</span><div><b>Rahul Pillai ✔</b><small>Electrician, commercial</small></div></div></td>
+            <td class="contact">Kollam<br>rahul.p@example.com<br>+91 90000 05678</td>
+            <td><div class="chips"><span class="chip">4 jobs in experience</span><span class="chip">2 verified certificates</span><span class="chip">Resume uploaded</span></div></td>
+            <td class="when"><span class="pill ok">✔ Verified</span><small>2 Dec by Leo Joseph</small></td>
+            <td><div class="acts"><span class="b red">Take the tick away</span></div></td></tr>
+        </tbody>
+      </table>
+      <div class="foot">42 people <span class="pager"><span class="b">Previous</span>Page 1 of 3<span class="b">Next</span></span></div>
+    </div>
+
+    <div class="cap" style="margin:22px 0 10px">1c · Rejections (read only): job, candidate, skills asked for, the company’s reason</div>
+    <div class="card">
+      <div class="bar">
+        <span class="tab">All waiting <span class="n">3</span></span><span class="tab">Certificates <span class="n">1</span></span><span class="tab">Job postings <span class="n">2</span></span>
+        <span class="sep"></span>
+        <span class="tab">People</span><span class="tab on">Rejections</span>
+        <span class="search">🔍 Company, job, skill, reason or candidate</span>
+      </div>
+      <table>
+        <thead><tr><th>Job</th><th style="width:240px">Candidate</th><th>Skills asked for</th><th>Reason</th><th style="width:120px">Rejected</th></tr></thead>
+        <tbody>
+          <tr><td><b>Service Technician, Washing Machines</b><div class="meta">ZELOVA TECHNOLOGIES</div></td>
+            <td><div class="who"><span class="av">VM</span><div><b>Vishnu Mohan</b><small>Fresher, ITI electrician</small></div></div></td>
+            <td><div class="chips"><span class="chip sk">Washing machine repair</span><span class="chip sk">Two-wheeler</span><span class="chip sk">Malayalam</span></div></td>
+            <td><div class="reason">Needs at least two years of home-appliance work; please apply again next year.</div></td>
+            <td class="when">12 Dec 2026</td></tr>
+          <tr><td><b>Customer Care Executive</b><div class="meta">Meera Home Appliances</div></td>
+            <td><div class="who"><span class="av">AN</span><div><b>Anjali Nair</b><small>Telecaller</small></div></div></td>
+            <td><span class="dim" style="color:#8a9ab0;font-size:12px">None given</span></td>
+            <td><div class="reason">Position filled before the interview.</div></td>
+            <td class="when">9 Dec 2026</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="cap" style="margin:22px 0 10px">1d · Nothing waits</div>
+    <div class="card"><div class="bar"><span class="tab on">All waiting <span class="n">0</span></span><span class="tab">Certificates <span class="n">0</span></span><span class="tab">Job postings <span class="n">0</span></span><span class="sep"></span><span class="tab">People</span><span class="tab">Rejections</span></div>
+      <div class="empty"><div class="big">✓</div><b>Nothing waits for verification</b>New certificates and job postings show here, oldest first.</div></div>
+  </div>
+</div>
+
+<div class="cap">2 · Phone (390px): tabs scroll sideways, each item a card, the actions under it</div>
+<div class="frame phone">
+  <div class="main">
+    <div class="head"><div><h1>Verification</h1></div><span class="grow"></span><span class="rbtn">↻</span></div>
+    <div class="card">
+      <div class="bar"><span class="tab on">All <span class="n">3</span></span><span class="tab">Certificates <span class="n wait">1</span></span><span class="tab">Jobs <span class="n wait">2</span></span><span class="tab">People</span></div>
+      <div class="bar2"><span class="search">🔍 Search</span></div>
+      <div class="pc"><div class="row" style="margin-top:0"><span class="pill cert">Certificate</span><span style="color:#b42318;font-size:12px;font-weight:600">waiting 5 days</span></div>
+        <b style="display:block;margin-top:6px">Diploma in Refrigeration and Air Conditioning</b>
+        <div class="meta">Govt. ITI Chalakudy · 14 Apr 2021</div>
+        <div class="meta">Anil Kumar P · AC technician</div>
+        <span class="file">📎 diploma-rac-2021.pdf</span>
+        <div class="row acts" style="justify-content:flex-start"><span class="b navy">✓ Verify</span><span class="b red">Not verified</span></div></div>
+      <div class="pc"><div class="row" style="margin-top:0"><span class="pill job">Job posting</span><span style="color:#8a9ab0;font-size:12px">waiting 2 days</span></div>
+        <b style="display:block;margin-top:6px">Service Technician, Washing Machines</b>
+        <div class="meta">ZELOVA TECHNOLOGIES · Thrissur · Full time</div>
+        <div class="meta">₹18,000 – ₹26,000 per month</div>
+        <div class="desc">Attend home service calls for front-load and top-load washing machines across Thrissur town. Diagnose faults, replace parts…</div><span class="more">Show all</span>
+        <div class="row acts" style="justify-content:flex-start"><span class="b navy">✓ Approve</span><span class="b red">Return to company</span></div></div>
+    </div>
+  </div>
+</div>
+<div style="height:40px"></div>
+</body>
+</html>

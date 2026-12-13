@@ -52,8 +52,17 @@ export class VerificationPanelComponent implements OnInit {
     const postings: ReviewItem[] = this.postings().map(p => ({ kind: 'posting', key: `p${p.postingId}`, at: p.submittedAt, item: p }));
     if (this.filter() === 'people' || this.filter() === 'rejections') return [];
     const shown = this.filter() === 'certificates' ? certificates : this.filter() === 'postings' ? postings : [...certificates, ...postings];
-    return shown.sort((a, b) => a.at.localeCompare(b.at));
+    const q = this.queueQuery().trim().toLowerCase();
+    const found = q ? shown.filter(e => this.searchText(e).includes(q)) : shown;
+    return found.sort((a, b) => a.at.localeCompare(b.at));
   });
+
+  /** What is typed in the search of the waiting list (searched on this page: the list is short). */
+  queueQuery = signal('');
+  /** The job descriptions shown in full. */
+  expanded = signal<Set<string>>(new Set());
+  /** Something is being read: the Refresh of the console header waits for it. */
+  readonly anyLoading = computed(() => this.loading() || this.peopleLoading() || this.rejectionsLoading());
 
   /** People to verify: the page shown, what is searched and which of them. */
   people = signal<PersonReview[]>([]);
@@ -292,6 +301,47 @@ export class VerificationPanelComponent implements OnInit {
 
   // ── what the template shows ───────────────────────────────────────────────
 
+  private searchText(e: ReviewItem): string {
+    const i = e.item as Partial<CertificateReview & PostingReview>;
+    return [i.title, i.issuer, i.personName, i.personHeadline, i.fileName, i.companyName, i.city, i.skills]
+      .filter(Boolean).join(' ').toLowerCase();
+  }
+
+  toggleMore(key: string): void {
+    this.expanded.update(set => {
+      const next = new Set(set);
+      if (next.has(key)) next.delete(key); else next.add(key);
+      return next;
+    });
+  }
+
+  /** Two letters for the avatar: Anil Kumar → AK, ZELOVA → ZE. */
+  initials(name: string | null | undefined): string {
+    const words = (name ?? '').trim().split(/\s+/).filter(Boolean);
+    if (!words.length) return '?';
+    return (words.length > 1 ? words[0][0] + words[1][0] : words[0].slice(0, 2)).toUpperCase();
+  }
+
+  /** Whole days since the item was sent for review, by calendar date. */
+  daysWaiting(value: string | null | undefined, today: Date = new Date()): number {
+    if (!/^\d{4}-\d{2}-\d{2}/.test(value ?? '')) return 0;
+    const [y, m, d] = (value as string).slice(0, 10).split('-').map(Number);
+    const to = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+    return Math.max(0, Math.round((to - Date.UTC(y, m - 1, d)) / 86400000));
+  }
+
+  waitingLabel(value: string | null | undefined): string {
+    const days = this.daysWaiting(value);
+    return days === 0 ? 'since today' : days === 1 ? 'waiting 1 day' : `waiting ${days} days`;
+  }
+
+  /** City · Full time · Hybrid · 1 – 3 years · pay · closes …, on one line. */
+  postingFacts(p: PostingReview): string {
+    return [p.city, p.employmentType, p.workMode, this.range(p.experienceMinYears, p.experienceMaxYears, 'years'),
+      this.salaryLabel(p), p.closesOn ? `closes ${this.dayLabel(p.closesOn)}` : '']
+      .filter(Boolean).join(' · ');
+  }
+
   dayLabel(value: string | null | undefined): string {
     if (!/^\d{4}-\d{2}-\d{2}/.test(value ?? '')) return '';
     const [y, m, d] = (value as string).slice(0, 10).split('-').map(Number);
@@ -302,9 +352,10 @@ export class VerificationPanelComponent implements OnInit {
   readonly salaryLabel = salaryLabel;
 
   range(min: number | null | undefined, max: number | null | undefined, unit: string): string {
-    if (min != null && max != null) return min === max ? `${min} ${unit}` : `${min} – ${max} ${unit}`;
-    if (min != null) return `from ${min} ${unit}`;
-    if (max != null) return `up to ${max} ${unit}`;
+    const one = (n: number) => `${n} ${n === 1 ? unit.replace(/s$/, '') : unit}`;
+    if (min != null && max != null) return min === max ? one(min) : `${min} – ${max} ${unit}`;
+    if (min != null) return `from ${one(min)}`;
+    if (max != null) return `up to ${one(max)}`;
     return '';
   }
 
