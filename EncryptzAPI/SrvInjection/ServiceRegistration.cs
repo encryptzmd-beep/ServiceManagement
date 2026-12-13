@@ -130,6 +130,12 @@ namespace EncryptzAPI.SrvInjection
 
             // support tickets (SaaS Phase 7, MainDB 54)
             services.AddScoped<EncryptzBL.Infrastructure.Platform.ISupportTicketService, EncryptzBL.Infrastructure.Platform.SupportTicketService>();
+            // support notifications and e-mails (MainDB 77): the headset list now, the e-mails in the background
+            services.AddSingleton<EncryptzBL.Common.Platform.SupportMailQueue>();
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.ISupportNotifier, EncryptzBL.Infrastructure.Platform.SupportNotifier>();
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.ISupportMailStore, EncryptzBL.Infrastructure.Platform.SupportMailStore>();
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.IPlatformNotificationService, EncryptzBL.Infrastructure.Platform.PlatformNotificationService>();
+            services.AddHostedService<SupportMailWorker>();
             // support access (SaaS Phase 7, MainDB 55)
             services.AddScoped<EncryptzBL.Infrastructure.Platform.ISupportAccessService, EncryptzBL.Infrastructure.Platform.SupportAccessService>();
             // onboarding checklist (SaaS Phase 7, MainDB 56): read from the company databases every hour and on an administrator's visit

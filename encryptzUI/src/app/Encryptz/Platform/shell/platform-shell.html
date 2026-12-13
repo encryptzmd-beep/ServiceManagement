@@ -12,11 +12,41 @@
     </div>
 
     @if (canSeeSupport()) {
-      <a class="ps-alerts" routerLink="/platform/support"
-         [attr.aria-label]="supportUnread() ? supportUnread() + ' support tickets with new messages' : 'Support tickets'" title="Support tickets">
-        <span class="material-icons" aria-hidden="true">support_agent</span>
-        @if (supportUnread()) { <span class="ps-alerts-count">{{ supportUnread() > 99 ? '99+' : supportUnread() }}</span> }
-      </a>
+      <div class="ps-notes">
+        <button class="ps-alerts" type="button" (click)="toggleNotes()" [class.ps-alerts-on]="notesOpen()"
+                [attr.aria-expanded]="notesOpen()" aria-controls="ps-notes-list"
+                [attr.aria-label]="headsetCount() ? headsetCount() + ' new support notifications' : 'Support notifications'" title="Support">
+          <span class="material-icons" aria-hidden="true">support_agent</span>
+          @if (headsetCount()) { <span class="ps-alerts-count ps-alerts-new">{{ headsetCount() > 99 ? '99+' : headsetCount() }}</span> }
+        </button>
+        @if (notesOpen()) {
+          <div class="ps-notes-back" (click)="notesOpen.set(false)" aria-hidden="true"></div>
+          <div id="ps-notes-list" class="ps-notes-menu" role="dialog" aria-label="Support notifications">
+            <header>
+              <span>Support</span>
+              @if (notesUnread()) { <button type="button" class="ps-notes-link" (click)="markRead()">Mark all read</button> }
+            </header>
+            <div class="ps-notes-scroll">
+              @for (n of notes(); track n.notificationId) {
+                <button type="button" class="ps-note" [class.ps-note-new]="!n.isRead" (click)="openNote(n)">
+                  <span [class]="'ps-note-ico ps-note-' + notifyIcon(n.kind).tone" aria-hidden="true">
+                    <span class="material-icons">{{ notifyIcon(n.kind).icon }}</span>
+                  </span>
+                  <span class="ps-note-text">
+                    <b>{{ n.title }}</b>
+                    @if (n.body) { <small>{{ n.body }}</small> }
+                    <span class="ps-note-time">{{ timeAgo(n.createdAt) }}</span>
+                  </span>
+                  @if (!n.isRead) { <span class="ps-note-dot" aria-label="New"></span> }
+                </button>
+              } @empty {
+                <p class="ps-notes-empty">Nothing new. New tickets, client replies and hand-overs show here.</p>
+              }
+            </div>
+            <a class="ps-notes-foot" routerLink="/platform/support" (click)="notesOpen.set(false)">Open Support tickets</a>
+          </div>
+        }
+      </div>
     }
     @if (canSeeAlerts()) {
       <a class="ps-alerts" routerLink="/platform/health" [class.ps-alerts-critical]="alerts().critical > 0"

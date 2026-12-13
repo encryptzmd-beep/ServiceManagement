@@ -72,6 +72,8 @@ const SETTING_GROUPS: { id: string; title: string; help: string; keys: string[] 
     keys: ['GoogleClientId', 'GoogleSignUpVerifyLater', 'PlatformGoogleSignIn'] },
   { id: 'console', title: 'Platform console sign-in', help: 'How often the platform console asks for the e-mailed sign-in code.',
     keys: ['PlatformTrustBrowserDays'] },
+  { id: 'support', title: 'Support tickets', help: 'Who hears of new tickets, client replies and resolved tickets by e-mail. The headset in the console works without these.',
+    keys: ['SupportEmails', 'SupportMailbox'] },
   { id: 'wallet', title: 'Wallet and credits', help: 'Credits for new people and for inviting friends.',
     keys: ['WelcomeCredits', 'ReferralCredits', 'WalletStartedAt'] },
   { id: 'backups', title: 'Backups and subscriptions', help: 'Kept by the system; shown for reference.',
@@ -319,6 +321,14 @@ export class PlatformAdminComponent implements OnInit {
     PlatformTrustBrowserDays: {
       label: 'Trust a browser for (days)',
       help: 'After the e-mailed code, a platform user may tick "Trust this browser": for this many days that browser signs in with the password (or Google) only. Sensitive actions still ask for the code; changing the password forgets every trusted browser. 0 = always ask the code. 1 to 90.',
+    },
+    SupportEmails: {
+      label: 'E-mail support tickets',
+      help: 'true = new tickets, client replies and resolved tickets are e-mailed to the support mailbox, and the client gets an e-mail when the ticket is received, answered and resolved. Needs the mail server. false = no support e-mails (the headset and the client bell still work).',
+    },
+    SupportMailbox: {
+      label: 'Support mailbox',
+      help: 'The address that hears of new tickets, client replies and resolved tickets. Empty = only the client is e-mailed.',
     },
     GoogleClientId: {
       label: 'Google client ID',

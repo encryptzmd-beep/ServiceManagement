@@ -30,7 +30,14 @@ namespace EncryptzBL.Infrastructure.Platform
 
     public sealed class SupportTicketService : BaseRepository, ISupportTicketService
     {
-        public SupportTicketService(MainDbHelper db) : base(db) { }
+        private readonly ISupportNotifier _notify;
+        private readonly ISupportMailStore _facts;
+
+        public SupportTicketService(MainDbHelper db, ISupportNotifier notify, ISupportMailStore facts) : base(db)
+        {
+            _notify = notify;
+            _facts = facts;
+        }
 
         private static SqlParameter[] Who(SupportCaller c) => new[]
         {
@@ -54,7 +61,13 @@ namespace EncryptzBL.Infrastructure.Platform
                 SqlParameterHelper.Input("@Body", body!.Trim())
             });
             var result = TenantDeleteService.Result(dt, "TicketId");
-            if (result.Success) await AddFiles(result.Data, Convert.ToInt32(dt.Rows[0]["MessageId"]), files);
+            if (result.Success)
+            {
+                var messageId = Convert.ToInt32(dt.Rows[0]["MessageId"]);
+                await AddFiles(result.Data, messageId, files);
+                // MainDB 77: the team's headset, the support mailbox and the client
+                await _notify.Notify(result.Data, "NewTicket", SupportMailKind.Raised, messageId: messageId);
+            }
             return result;
         }
 
@@ -95,7 +108,11 @@ namespace EncryptzBL.Infrastructure.Platform
             var dt = await GetDataTableAsync("sp_SupportTicket_CustomerReply",
                 Who(caller).Prepend(SqlParameterHelper.Input("@TicketId", ticketId)).Append(SqlParameterHelper.Input("@Body", body!.Trim())).ToArray());
             var result = TenantDeleteService.Result(dt, "MessageId");
-            if (result.Success) await AddFiles(ticketId, result.Data, files);
+            if (result.Success)
+            {
+                await AddFiles(ticketId, result.Data, files);
+                await _notify.Notify(ticketId, "CustomerReply", SupportMailKind.CustomerReply, messageId: result.Data);
+            }
             return result;
         }
 
@@ -157,7 +174,13 @@ namespace EncryptzBL.Infrastructure.Platform
                 SqlParameterHelper.Input("@Ip", caller.Ip)
             });
             var result = TenantDeleteService.Result(dt, "MessageId");
-            if (result.Success) await AddFiles(ticketId, result.Data, files);
+            if (result.Success)
+            {
+                await AddFiles(ticketId, result.Data, files);
+                // a note tells nobody; a reply e-mails the client (and, when it resolves, the one who has it and the mailbox)
+                if (!req.IsInternal)
+                    await _notify.Notify(ticketId, req.Status == "Resolved" ? "Resolved" : null, SupportMailKind.TeamReply, caller.PlatformUserId, result.Data);
+            }
             return result;
         }
 
@@ -165,7 +188,8 @@ namespace EncryptzBL.Infrastructure.Platform
         {
             if (req == null || !SupportRules.Statuses.Contains(req.Status) || !SupportRules.Priorities.Contains(req.Priority))
                 return ApiResponse<int>.Fail("Choose a status and a priority.");
-            return TenantDeleteService.Result(await GetDataTableAsync("sp_SupportTicket_Update", new[]
+            var before = await BeforeChange(ticketId);
+            var result = TenantDeleteService.Result(await GetDataTableAsync("sp_SupportTicket_Update", new[]
             {
                 SqlParameterHelper.Input("@TicketId", ticketId),
                 SqlParameterHelper.Input("@Status", req.Status),
@@ -174,6 +198,21 @@ namespace EncryptzBL.Infrastructure.Platform
                 SqlParameterHelper.Input("@PlatformUserId", caller.PlatformUserId),
                 SqlParameterHelper.Input("@Ip", caller.Ip)
             }));
+            if (result.Success && before != null)
+            {
+                if (req.Status == "Resolved" && before.Status != "Resolved")
+                    await _notify.Notify(ticketId, "Resolved", SupportMailKind.Resolved, caller.PlatformUserId);
+                if (req.AssignedTo is > 0 && req.AssignedTo != before.AssignedTo)
+                    await _notify.Notify(ticketId, "HandedOver", null, caller.PlatformUserId);
+            }
+            return result;
+        }
+
+        /// <summary>The status and the one who has the ticket before a change; null when they cannot be read.</summary>
+        private async Task<SupportMailFacts?> BeforeChange(int ticketId)
+        {
+            try { return await _facts.Facts(ticketId, null, null); }
+            catch (SqlException) { return null; }   // MainDB 77 not run yet: the change is saved without notifications
         }
 
         public async Task<SupportFileContent?> FileForPlatform(int fileId)
@@ -199,7 +238,7 @@ namespace EncryptzBL.Infrastructure.Platform
             req ??= new();
             var note = req.Note?.Trim();
             if (note is { Length: > SupportRules.MaxAssignNote }) return ApiResponse<int>.Fail($"Keep the note to {SupportRules.MaxAssignNote} characters.");
-            return TenantDeleteService.Result(await GetDataTableAsync("sp_SupportTicket_Assign", new[]
+            var result = TenantDeleteService.Result(await GetDataTableAsync("sp_SupportTicket_Assign", new[]
             {
                 SqlParameterHelper.Input("@TicketId", ticketId),
                 SqlParameterHelper.Input("@AssignedTo", req.AssignedTo is > 0 ? req.AssignedTo : null),
@@ -207,6 +246,9 @@ namespace EncryptzBL.Infrastructure.Platform
                 SqlParameterHelper.Input("@PlatformUserId", caller.PlatformUserId),
                 SqlParameterHelper.Input("@Ip", caller.Ip)
             }));
+            if (result.Success && req.AssignedTo is > 0)
+                await _notify.Notify(ticketId, "HandedOver", null, caller.PlatformUserId, note: note);
+            return result;
         }
     }
 }

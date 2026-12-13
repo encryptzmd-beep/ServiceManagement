@@ -81,6 +81,53 @@ $side: 230px;
 }
 .ps-alerts-critical .ps-alerts-count { background: c.$brand-red; }
 .ps-alerts + .ps-alerts { margin-left: 0; }   // support tickets, then alerts, side by side
+.ps-alerts-new { background: c.$brand-red; }
+button.ps-alerts { cursor: pointer; padding: 0; font: inherit; }
+.ps-alerts-on { background: c.$bg; color: c.$navy; border-color: c.$navy; }
+
+// ── The headset list: support notifications of this platform user (MainDB 77) ──
+.ps-notes { position: relative; margin-left: auto; display: flex; }
+.ps-notes .ps-alerts { margin-left: 0; }
+.ps-notes + .ps-alerts { margin-left: 0; }
+.ps-notes-back { position: fixed; inset: 0; z-index: 40; }
+.ps-notes-menu {
+  position: absolute; top: 44px; right: 12px; z-index: 41; width: 380px; max-width: calc(100vw - 24px);
+  background: #fff; border: 1px solid c.$line; border-radius: 12px; box-shadow: 0 16px 40px rgba(15, 40, 90, .16); overflow: hidden;
+  header { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-bottom: 1px solid c.$line; font-weight: 600; color: c.$ink; }
+}
+.ps-notes-link { border: 0; background: none; padding: 0; font: inherit; font-size: 12.5px; font-weight: 600; color: c.$navy; cursor: pointer; }
+.ps-notes-scroll { max-height: min(420px, 60vh); overflow-y: auto; }
+.ps-note {
+  display: flex; gap: 10px; width: 100%; padding: 11px 14px; border: 0; border-bottom: 1px solid #f0f3f6; background: #fff;
+  text-align: left; font: inherit; color: c.$ink; cursor: pointer;
+  &:hover { background: c.$bg; }
+}
+.ps-note-new { background: #f5f9fd; }
+.ps-note-ico {
+  width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; flex: none;
+  .material-icons { font-size: 16px; }
+}
+.ps-note-n { background: #e8eef5; color: c.$navy; }
+.ps-note-r { background: #fef3e2; color: #a86a00; }
+.ps-note-g { background: #e7f6ee; color: #067647; }
+.ps-note-text {
+  flex: 1; min-width: 0;
+  b { display: block; font-size: 13.5px; font-weight: 600; }
+  small { display: block; font-size: 12.5px; color: c.$muted; overflow-wrap: anywhere; }
+}
+.ps-note-time { display: block; font-size: 11.5px; color: #8a9ab0; margin-top: 2px; }
+.ps-note-dot { flex: none; width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: c.$brand-red; }
+// On a phone the list spans the screen under the top bar.
+@media (max-width: 600px) {
+  .ps-notes-menu { position: fixed; top: 58px; left: 8px; right: 8px; width: auto; max-width: none; }
+}
+.ps-notes-empty { margin: 0; padding: 22px 16px; text-align: center; font-size: 13px; color: c.$muted; }
+.ps-notes-foot {
+  display: block; padding: 10px 14px; text-align: center; font-size: 13px; font-weight: 600; color: c.$navy;
+  background: #fafbfc; text-decoration: none; border-top: 1px solid c.$line;
+  &:hover { background: c.$bg; }
+}
+
 
 .ps-avatar {
   flex: none;

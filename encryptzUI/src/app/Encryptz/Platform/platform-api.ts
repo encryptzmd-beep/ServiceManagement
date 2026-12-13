@@ -596,6 +596,17 @@ export class PlatformConsoleApi {
     return this.http.post<ApiResult<number>>(`${PLATFORM_API}/support/${ticketId}/assign`, body);
   }
 
+  /** This platform user's latest support notifications and how many are unread (MainDB 77). */
+  notifications(): Observable<ApiResult<PlatformNotificationList>> {
+    return this.http.get<ApiResult<PlatformNotificationList>>(`${PLATFORM_API}/notifications`);
+  }
+
+  /** One notification read, or all of them without an id; answers the unread count left. */
+  notificationsRead(id?: number): Observable<ApiResult<number>> {
+    const params: Record<string, string> = id ? { id: String(id) } : {};
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/notifications/read`, null, { params });
+  }
+
   // ── Onboarding (Phase 7, MainDB 56) ──
 
   onboardingTrials(partnerId: number | null): Observable<ApiResult<OnboardingTrialRow[]>> {
@@ -1247,6 +1258,20 @@ export interface SupportQueue {
 export interface SupportAssignee { platformUserId: number; fullName: string; email?: string | null; role?: string; openTickets?: number; }
 
 /** One line of a ticket's history (MainDB 76). */
+/** A support event for one platform user, shown under the headset (MainDB 77). */
+export interface PlatformNotification {
+  notificationId: number;
+  kind: 'NewTicket' | 'CustomerReply' | 'HandedOver' | 'Resolved';
+  ticketId: number | null;
+  title: string;
+  body: string;
+  link: string;
+  createdAt: string;
+  isRead: boolean;
+}
+
+export interface PlatformNotificationList { items: PlatformNotification[]; unread: number; }
+
 export interface SupportHistoryItem {
   kind: 'Raised' | 'Reply' | 'Note' | 'CustomerReply' | 'Status' | 'Priority' | 'Assigned' | 'Reopened' | 'CustomerClosed' | 'AutoClosed';
   at: string; actorName: string | null; fromValue: string | null; toValue: string | null;

@@ -134,6 +134,28 @@ namespace EncryptzAPI.Controllers
             => await _support.FileForPlatform(fileId) is { } f ? SupportUploads.Send(this, f) : NotFound();
     }
 
+    /// <summary>
+    /// The headset list of the signed-in platform user (MainDB 77): their support notifications, newest
+    /// first, and marking them read. Each person sees only their own.
+    /// </summary>
+    [ApiController]
+    [Route("api/sa/notifications")]
+    [Authorize(AuthenticationSchemes = PlatformAuthDefaults.Scheme)]
+    [PlatformConsole]
+    public class PlatformNotificationsController : ControllerBase
+    {
+        private readonly IPlatformNotificationService _notifications;
+
+        public PlatformNotificationsController(IPlatformNotificationService notifications) => _notifications = notifications;
+
+        [HttpGet]
+        public async Task<IActionResult> List() => Ok(await _notifications.List(HttpContext.Caller().PlatformUserId));
+
+        /// <summary>One notification read, or all of them without an id.</summary>
+        [HttpPost("read")]
+        public async Task<IActionResult> Read([FromQuery] int? id) => Ok(await _notifications.MarkRead(HttpContext.Caller().PlatformUserId, id));
+    }
+
     /// <summary>Reading and sending the screenshots of support messages.</summary>
     internal static class SupportUploads
     {

@@ -53,6 +53,12 @@ namespace EncryptzBL.Common.Provisioning
         public const string GoogleSignUpVerifyLater = "GoogleSignUpVerifyLater";
         /// <summary>true = "Continue with Google" on the platform console login (MainDB 64; off by default).</summary>
         public const string PlatformGoogleSignIn = "PlatformGoogleSignIn";
+        // Support tickets (MainDB 77).
+        /// <summary>The address that hears of new tickets, client replies and resolved tickets.</summary>
+        public const string SupportMailbox = "SupportMailbox";
+        /// <summary>true = support tickets are e-mailed to the mailbox and the client (off by default).</summary>
+        public const string SupportEmails = "SupportEmails";
+
         /// <summary>Days a browser stays trusted after the sign-in code (MainDB 65); 0 = always ask the code (default), at most 90.</summary>
         public const string PlatformTrustBrowserDays = "PlatformTrustBrowserDays";
         public const int MaxTrustBrowserDays = 90;
@@ -160,9 +166,15 @@ namespace EncryptzBL.Common.Provisioning
                         ? (text, null)
                         : (null, "Enter a name of at most 100 characters, or leave it empty");
 
+                case SupportMailbox:
+                    return text.Length == 0 || RegistrationRules.IsEmail(text)
+                        ? (text, null)
+                        : (null, "Enter the e-mail address of the support team, or leave it empty");
+
                 case RegistrationMobileOtp:
                 case GoogleSignUpVerifyLater:
                 case PlatformGoogleSignIn:
+                case SupportEmails:
                     if (text.Length == 0) return ("false", null);
                     return bool.TryParse(text, out var mobileOtp)
                         ? (mobileOtp ? "true" : "false", null)

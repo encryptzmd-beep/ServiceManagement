@@ -3,7 +3,8 @@ import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router
 import { filter } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PlatformSessionService } from '../platform-session';
-import { PlatformConsoleApi } from '../platform-api';
+import { PlatformConsoleApi, PlatformNotification } from '../platform-api';
+import { notifyIcon, timeAgo } from './notify-helpers';
 import { PlatformStepUpComponent } from '../step-up/platform-step-up';
 import { PlatformTab } from '../../Services/platform-nav-service';
 import { SECTION_PERMISSION } from '../admin/console-platform-admin';
@@ -136,6 +137,12 @@ export class PlatformShellComponent {
   /** Support tickets with a customer message nobody has read (support.tickets only); read with the alerts. */
   readonly supportUnread = signal(0);
   readonly canSeeSupport = computed(() => { this.session.me(); return this.session.has('support.tickets'); });
+  /** The headset list: this user's latest support notifications (MainDB 77), and whether it is open. */
+  readonly notes = signal<PlatformNotification[]>([]);
+  readonly notesUnread = signal(0);
+  readonly notesOpen = signal(false);
+  readonly notifyIcon = notifyIcon;
+  readonly timeAgo = timeAgo;
 
   readonly nav = computed(() => {
     this.session.me();   // re-evaluate when the user changes
@@ -168,7 +175,7 @@ export class PlatformShellComponent {
 
   constructor() {
     this.router.events.pipe(filter(e => e instanceof NavigationEnd), takeUntilDestroyed())
-      .subscribe(() => { this.url.set(this.router.url); this.menuOpen.set(false); this.readAlerts(); });
+      .subscribe(() => { this.url.set(this.router.url); this.menuOpen.set(false); this.notesOpen.set(false); this.readAlerts(); });
     const timer = setInterval(() => this.readAlerts(), 60_000);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
     effect(() => { if (this.canSeeAlerts() || this.canSeeSupport()) this.readAlerts(); });
@@ -180,6 +187,7 @@ export class PlatformShellComponent {
         next: res => { if (res.success && res.data) this.supportUnread.set(res.data.unread); },
         error: () => { /* the badge just stays as it is */ },
       });
+      this.readNotes();
     }
     if (!this.canSeeAlerts()) return;
     this.api.unreadAlerts().subscribe({
@@ -187,6 +195,39 @@ export class PlatformShellComponent {
       error: () => { /* the badge just stays as it is */ },
     });
   }
+
+  readNotes(): void {
+    this.api.notifications().subscribe({
+      next: res => { if (res.success && res.data) { this.notes.set(res.data.items ?? []); this.notesUnread.set(res.data.unread); } },
+      error: () => { /* the list just stays as it is */ },
+    });
+  }
+
+  toggleNotes(): void {
+    const open = !this.notesOpen();
+    this.notesOpen.set(open);
+    if (open) this.readNotes();
+  }
+
+  /** Marks one notification read (or all, without one) and keeps the list in step at once. */
+  markRead(n?: PlatformNotification): void {
+    if (n && n.isRead) return;
+    this.notes.update(list => list.map(x => (!n || x.notificationId === n.notificationId) ? { ...x, isRead: true } : x));
+    this.notesUnread.set(n ? Math.max(0, this.notesUnread() - 1) : 0);
+    this.api.notificationsRead(n?.notificationId).subscribe({
+      next: res => { if (res.success && typeof res.data === 'number') this.notesUnread.set(res.data); },
+      error: () => { /* read again on the next minute */ },
+    });
+  }
+
+  openNote(n: PlatformNotification): void {
+    this.markRead(n);
+    this.notesOpen.set(false);
+    this.router.navigateByUrl(n.link || '/platform/support');
+  }
+
+  /** The badge on the headset: the support notifications this user has not read. */
+  readonly headsetCount = computed(() => this.notesUnread());
 
   signOut(): void {
     if (this.signingOut()) return;
