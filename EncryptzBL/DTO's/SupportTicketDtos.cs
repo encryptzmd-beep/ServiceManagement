@@ -21,6 +21,18 @@ namespace EncryptzBL.DTO_s
         public bool CustomerUnread { get; set; }
         public string? RaisedByName { get; set; }
         public bool IsMine { get; set; }
+        /// <summary>Request or Callback (MainDB 78).</summary>
+        public string Kind { get; set; } = "Request";
+        public string? CallbackPhone { get; set; }
+        /// <summary>Asap, Morning, Afternoon or Evening.</summary>
+        public string? CallbackWhen { get; set; }
+        public DateTime? CalledAt { get; set; }
+        /// <summary>The last message the client can see (first 160 characters), its author kind and name (Help page list).</summary>
+        public string? LastBody { get; set; }
+        public string? LastAuthorKind { get; set; }
+        public string? LastAuthorName { get; set; }
+        /// <summary>True when the signed-in person wrote the last message.</summary>
+        public bool LastIsMine { get; set; }
     }
 
     public class SupportMessage
@@ -31,6 +43,8 @@ namespace EncryptzBL.DTO_s
         public DateTime CreatedAt { get; set; }
         public string Body { get; set; } = "";
         public string? AuthorName { get; set; }
+        /// <summary>The platform user who wrote down the client's words (MainDB 78), console only.</summary>
+        public string? WrittenByName { get; set; }
     }
 
     public class SupportFileInfo
@@ -69,6 +83,17 @@ namespace EncryptzBL.DTO_s
         public DateTime UpdatedAt { get; set; }
         public DateTime? ResolvedAt { get; set; }
         public DateTime? ClosedAt { get; set; }
+        /// <summary>Request or Callback (MainDB 78).</summary>
+        public string Kind { get; set; } = "Request";
+        public string? CallbackPhone { get; set; }
+        /// <summary>Asap, Morning, Afternoon or Evening.</summary>
+        public string? CallbackWhen { get; set; }
+        public DateTime? CalledAt { get; set; }
+        /// <summary>Phone, Email, WhatsApp or Other when the team wrote it down; empty = the client wrote it.</summary>
+        public string? Channel { get; set; }
+        public string? CreatedByName { get; set; }
+        public string? CalledByName { get; set; }
+        public string? RaisedByMobile { get; set; }
         public List<SupportMessage> Messages { get; set; } = new();
         public List<SupportFileInfo> Files { get; set; } = new();
     }
@@ -91,6 +116,10 @@ namespace EncryptzBL.DTO_s
         public DateTime UpdatedAt { get; set; }
         public bool PlatformUnread { get; set; }
         public DateTime? LastCustomerAt { get; set; }
+        public string Kind { get; set; } = "Request";
+        public string? Channel { get; set; }
+        public string? CallbackWhen { get; set; }
+        public DateTime? CalledAt { get; set; }
     }
 
     public class SupportQueueCounts
@@ -172,4 +201,59 @@ namespace EncryptzBL.DTO_s
 
     /// <summary>The caller of the company side.</summary>
     public sealed record SupportCaller(int CompanyId, int UserId, bool IsAdmin);
+
+    // ── MainDB 78: call backs and tickets written down for a client ──
+
+    /// <summary>A company to write a ticket down for.</summary>
+    public class SupportClient
+    {
+        public int CompanyId { get; set; }
+        public string CompanyName { get; set; } = "";
+        public string? CompanyCode { get; set; }
+        public string? City { get; set; }
+        public int People { get; set; }
+    }
+
+    /// <summary>An active person of a company.</summary>
+    public class SupportClientPerson
+    {
+        public int UserId { get; set; }
+        public string FullName { get; set; } = "";
+        public string? Email { get; set; }
+        public string? MobileNumber { get; set; }
+        public bool IsAdmin { get; set; }
+    }
+
+    /// <summary>A ticket the team writes down for a client.</summary>
+    public class SupportCreateForClientRequest
+    {
+        public int CompanyId { get; set; }
+        public int UserId { get; set; }
+        public int? ModuleId { get; set; }
+        public string? Subject { get; set; }
+        public string? Body { get; set; }
+        /// <summary>Phone, Email, WhatsApp or Other.</summary>
+        public string? Channel { get; set; }
+        public string? Priority { get; set; }
+        public int? AssignedTo { get; set; }
+    }
+
+    /// <summary>A call back asked for by a client.</summary>
+    public class SupportCallbackRequest
+    {
+        public int? ModuleId { get; set; }
+        public string? Subject { get; set; }
+        public string? Phone { get; set; }
+        /// <summary>Asap, Morning, Afternoon or Evening.</summary>
+        public string? When { get; set; }
+        public string? Note { get; set; }
+    }
+
+    /// <summary>The call is made: what was agreed (sent to the client) and the status after it.</summary>
+    public class SupportLogCallRequest
+    {
+        public string? Body { get; set; }
+        /// <summary>Resolved or WaitingOnCustomer.</summary>
+        public string? Status { get; set; }
+    }
 }

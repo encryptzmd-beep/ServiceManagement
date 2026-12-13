@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: new support ticket for a client (platform console)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Plus Jakarta Sans", Inter, -apple-system, "Segoe UI", sans-serif; background: #e9edf2; color: #1a2332; font-size: 14px; }
+  .cap { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6b7785; margin: 28px 32px 10px; }
+  .row { display: flex; gap: 28px; align-items: flex-start; padding: 0 32px; flex-wrap: wrap; }
+  .muted { color: #5a6a7e; } .faint { color: #8a9ab0; }
+
+  /* console frame */
+  .frame { width: 1180px; background: #f4f6f9; border: 1px solid #d6dde5; display: grid; grid-template-columns: 200px 1fr; grid-template-rows: 52px 1fr; }
+  .top { grid-column: 1 / 3; background: #fff; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; padding: 0 16px; font-weight: 600; }
+  .top span { color: #d42b2b; margin-left: 3px; }
+  .side { background: #0f2d4a; color: #c9d6e4; padding: 14px 10px; font-size: 13px; }
+  .side div { padding: 7px 10px; border-radius: 6px; } .side .on { background: #1b4a7a; color: #fff; }
+  .main { padding: 22px 26px; position: relative; min-height: 770px; }
+  h1 { margin: 0; font-size: 22px; font-weight: 700; } .sub { margin: 4px 0 16px; color: #5a6a7e; font-size: 13px; }
+  .head { display: flex; justify-content: space-between; align-items: flex-start; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 16px; border-radius: 8px; border: 1px solid #1b4a7a; background: #1b4a7a; color: #fff; font-weight: 600; font-size: 13.5px; }
+  .btn.ghost { background: #fff; color: #1b4a7a; border-color: #d6dde5; }
+  .btn.off { opacity: .45; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .tile { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; height: 60px; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; margin-top: 14px; height: 300px; }
+  .dim { position: absolute; inset: 0; background: rgba(15, 45, 74, .35); }
+
+  /* the dialog */
+  .dlg { position: absolute; top: 22px; left: 50%; transform: translateX(-50%); width: 620px; background: #fff; border-radius: 12px; box-shadow: 0 20px 50px rgba(15,40,90,.25); overflow: hidden; }
+  .dlg header { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 16px; }
+  .dlg header small { font-weight: 400; color: #5a6a7e; font-size: 12.5px; display: block; }
+  .body { padding: 16px 18px; display: grid; gap: 14px; }
+  .lbl { font-size: 12.5px; font-weight: 600; color: #33415c; margin-bottom: 6px; display: block; }
+  .lbl i { color: #d42b2b; font-style: normal; }
+  .in { height: 38px; border: 1px solid #d6dde5; border-radius: 8px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; color: #1a2332; background: #fff; }
+  .in.ph { color: #8a9ab0; }
+  .ta { height: 86px; border: 1px solid #d6dde5; border-radius: 8px; padding: 10px 12px; color: #8a9ab0; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .chosen { display: flex; align-items: center; gap: 10px; border: 1px solid #1b4a7a; background: #f5f9fd; border-radius: 8px; padding: 8px 12px; }
+  .av { width: 30px; height: 30px; border-radius: 50%; background: #1b4a7a; color: #fff; font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; flex: none; }
+  .chosen b { display: block; font-size: 13.5px; } .chosen small { color: #5a6a7e; font-size: 12px; }
+  .chosen a { margin-left: auto; font-size: 12.5px; color: #1b4a7a; font-weight: 600; }
+  .prods { display: flex; flex-wrap: wrap; gap: 8px; }
+  .prod { border: 1px solid #d6dde5; border-radius: 8px; padding: 8px 12px; font-size: 13px; font-weight: 600; background: #fff; }
+  .prod.on { border-color: #1b4a7a; background: #1b4a7a; color: #fff; }
+  .seg { display: inline-flex; border: 1px solid #d6dde5; border-radius: 8px; overflow: hidden; }
+  .seg span { padding: 8px 12px; font-size: 12.5px; font-weight: 600; border-right: 1px solid #d6dde5; }
+  .seg span:last-child { border-right: 0; } .seg .on { background: #e8eef5; color: #1b4a7a; }
+  .note { font-size: 12px; color: #5a6a7e; }
+  .err { font-size: 12.5px; color: #d42b2b; margin-top: 5px; }
+  .dlg footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid #e2e8f0; background: #fafbfc; }
+  .menu { border: 1px solid #e2e8f0; border-radius: 8px; margin-top: 4px; box-shadow: 0 10px 24px rgba(15,40,90,.12); }
+  .menu div { padding: 8px 12px; font-size: 13px; border-bottom: 1px solid #f0f3f6; } .menu div:last-child { border: 0; }
+  .menu .hl { background: #f5f9fd; } .menu small { color: #5a6a7e; margin-left: 6px; }
+
+  /* phone */
+  .phone { width: 390px; background: #f4f6f9; border: 1px solid #d6dde5; }
+  .phone .top { height: 52px; }
+  .sheet { background: #fff; }
+  .sheet header { display: flex; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid #e2e8f0; font-weight: 700; }
+  .sheet .body { padding: 14px 16px; }
+  .sheet .two { grid-template-columns: 1fr; }
+  .sheet footer { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid #e2e8f0; }
+  .sheet footer .btn { flex: 1; justify-content: center; }
+
+  /* result */
+  .tk { width: 760px; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px 18px; }
+  .bub { background: #f4f6f9; border-radius: 10px; padding: 10px 12px; margin-top: 10px; max-width: 520px; }
+  .bub small { display: block; color: #5a6a7e; font-size: 12px; margin-bottom: 4px; }
+  .sys { margin: 10px auto 0; text-align: center; font-size: 12px; color: #5a6a7e; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: #e8eef5; color: #1b4a7a; }
+  /* client Help page */
+  .app { width: 760px; background: #f4f6f9; border: 1px solid #d6dde5; }
+  .app .top { height: 52px; justify-content: space-between; }
+  .app .pg { padding: 18px 22px; }
+  .acts { display: flex; gap: 10px; margin: 6px 0 14px; }
+  .opt { flex: 1; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; display: flex; gap: 12px; align-items: flex-start; }
+  .opt.on { border-color: #1b4a7a; box-shadow: inset 0 0 0 1px #1b4a7a; }
+  .opt .ic { width: 36px; height: 36px; border-radius: 50%; background: #e8eef5; color: #1b4a7a; display: grid; place-items: center; flex: none; font-size: 17px; }
+  .opt b { display: block; } .opt small { color: #5a6a7e; font-size: 12.5px; }
+  .form { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px 18px; display: grid; gap: 14px; }
+  .cb { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: #fef3e2; color: #a86a00; }
+  table.list { width: 100%; border-collapse: collapse; background: #fff; font-size: 13px; }
+  table.list td, table.list th { padding: 10px 12px; border-bottom: 1px solid #f0f3f6; text-align: left; }
+  table.list th { font-size: 11.5px; color: #5a6a7e; text-transform: uppercase; letter-spacing: .04em; }
+  .callbox { border: 1px solid #f3d9a8; background: #fffaf0; border-radius: 10px; padding: 12px 14px; display: flex; gap: 12px; align-items: center; margin-top: 12px; }
+  .callbox b { display: block; }
+</style>
+</head>
+<body>
+
+<div class="cap">1 · Support tickets: "+ New ticket" next to the title (support.tickets)</div>
+<div class="row">
+  <div class="frame">
+    <div class="top">Encryptz <span>Platform</span></div>
+    <div class="side"><div>Overview</div><div>Tenants</div><div class="on">Support tickets</div></div>
+    <div class="main">
+      <div class="head">
+        <div><h1>Support tickets</h1><p class="sub">Requests the companies send from Help, and the ones the team writes down for them.</p></div>
+        <span class="btn">+ New ticket</span>
+      </div>
+      <div class="tiles"><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div></div>
+      <div class="card"></div>
+
+      <div class="dim"></div>
+      <div class="dlg">
+        <header><div>New ticket for a client<small>When a client phones, e-mails or messages the team. The ticket is theirs: they see it under Help.</small></div><span class="faint">✕</span></header>
+        <div class="body">
+          <div>
+            <span class="lbl">Client <i>*</i></span>
+            <div class="chosen"><span class="av">AE</span><div><b>Arjun Electricals</b><small>DEMOOV2 · 3 people</small></div><a>Change</a></div>
+          </div>
+          <div class="two">
+            <div>
+              <span class="lbl">On behalf of <i>*</i></span>
+              <div class="in">Anjali Menon · Administrator <span class="faint">▾</span></div>
+              <div class="note">Their active people. The replies go to this person's bell and e-mail.</div>
+            </div>
+            <div>
+              <span class="lbl">How they reached us</span>
+              <div class="seg"><span class="on">Phone</span><span>E-mail</span><span>WhatsApp</span><span>Other</span></div>
+            </div>
+          </div>
+          <div>
+            <span class="lbl">Product <i>*</i></span>
+            <div class="prods"><span class="prod on">Operations</span><span class="prod">Sales</span><span class="prod">Supply Chain</span><span class="prod">CRM</span></div>
+            <div class="note">The applications this client has.</div>
+          </div>
+          <div><span class="lbl">Subject <i>*</i></span><div class="in">Invoice print comes out blank</div></div>
+          <div><span class="lbl">What the client said <i>*</i></span><div class="ta">What they did, what they expected and what they saw...</div></div>
+          <div class="two">
+            <div><span class="lbl">Priority</span><div class="seg"><span class="on">Normal</span><span>High</span><span>Urgent</span></div></div>
+            <div><span class="lbl">Has it</span><div class="in">Me (Platform Administrator) <span class="faint">▾</span></div></div>
+          </div>
+          <div><span class="btn ghost" style="height:32px">📎 Screenshot</span> <span class="note">up to 3, 2 MB each</span></div>
+        </div>
+        <footer><span class="btn ghost">Cancel</span><span class="btn">Create ticket</span></footer>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="cap">2 · Picking the client: type a name or code; only active tenants</div>
+<div class="row">
+  <div class="dlg" style="position:static;transform:none;width:620px">
+    <header><div>New ticket for a client</div><span class="faint">✕</span></header>
+    <div class="body">
+      <div>
+        <span class="lbl">Client <i>*</i></span>
+        <div class="in">arj<span class="faint">🔍</span></div>
+        <div class="menu">
+          <div class="hl"><b>Arjun Electricals</b><small>DEMOOV2 · Kochi</small></div>
+          <div><b>Arjun Traders</b><small>ARJTRD · Thrissur</small></div>
+        </div>
+      </div>
+      <div class="two">
+        <div><span class="lbl">On behalf of <i>*</i></span><div class="in ph">Pick the client first</div></div>
+        <div><span class="lbl">How they reached us</span><div class="seg"><span class="on">Phone</span><span>E-mail</span><span>WhatsApp</span><span>Other</span></div></div>
+      </div>
+      <div>
+        <span class="lbl">Product <i>*</i></span>
+        <div class="note">Pick the client first.</div>
+      </div>
+    </div>
+    <footer><span class="btn ghost">Cancel</span><span class="btn off">Create ticket</span></footer>
+  </div>
+  <div class="dlg" style="position:static;transform:none;width:420px">
+    <header><div>Refusals</div></header>
+    <div class="body">
+      <div><span class="lbl">Product <i>*</i></span><div class="prods"><span class="prod">Operations</span><span class="prod">Sales</span></div><div class="err">Pick the product the problem is in.</div></div>
+      <div><span class="lbl">On behalf of <i>*</i></span><div class="in ph">No active people</div><div class="err">This client has no active person to raise it for.</div></div>
+      <div class="note">Create stays off until client, person, product, subject and message are filled.</div>
+    </div>
+  </div>
+</div>
+
+<div class="cap">3 · After Create: the ticket opens; the conversation says who wrote it down</div>
+<div class="row">
+  <div class="tk">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div><b style="font-size:18px">Invoice print comes out blank</b><div class="note">SUP-000008 · Arjun Electricals (DEMOOV2) · Operations</div></div>
+      <span class="tag">Open</span>
+    </div>
+    <div class="sys">Raised by Platform Administrator for Anjali Menon · by phone · 13 Dec, 2:10 PM</div>
+    <div class="bub"><small>Anjali Menon (written down by Platform Administrator)</small>When I print a sales invoice the page comes out blank. Preview shows it correctly.</div>
+    <p class="note" style="margin-top:14px">Then as today: the team (except you) gets "New ticket" under the headset; with e-mails on, the support mailbox gets it and Anjali gets "We received your request". Anjali sees it under Help and replies there.</p>
+  </div>
+</div>
+
+<div class="cap">4 · Phone width (390px): the form opens full screen</div>
+<div class="row">
+  <div class="phone">
+    <div class="top">Encryptz <span>Platform</span></div>
+    <div class="sheet">
+      <header>New ticket for a client <span class="faint">✕</span></header>
+      <div class="body">
+        <div><span class="lbl">Client <i>*</i></span><div class="chosen"><span class="av">AE</span><div><b>Arjun Electricals</b><small>DEMOOV2</small></div><a>Change</a></div></div>
+        <div class="two">
+          <div><span class="lbl">On behalf of <i>*</i></span><div class="in">Anjali Menon <span class="faint">▾</span></div></div>
+          <div><span class="lbl">How they reached us</span><div class="seg"><span class="on">Phone</span><span>E-mail</span><span>WhatsApp</span><span>Other</span></div></div>
+        </div>
+        <div><span class="lbl">Product <i>*</i></span><div class="prods"><span class="prod on">Operations</span><span class="prod">Sales</span><span class="prod">CRM</span></div></div>
+        <div><span class="lbl">Subject <i>*</i></span><div class="in">Invoice print comes out blank</div></div>
+        <div><span class="lbl">What the client said <i>*</i></span><div class="ta">What they did...</div></div>
+      </div>
+      <footer><span class="btn ghost">Cancel</span><span class="btn">Create ticket</span></footer>
+    </div>
+  </div>
+</div>
+
+<div class="cap">5 · Client: Help page offers two ways in; Request a call back (Product required on both)</div>
+<div class="row">
+  <div class="app">
+    <div class="top"><span>Encryptz <span>ERP</span></span><span class="faint">?</span></div>
+    <div class="pg">
+      <h1 style="font-size:20px">Help</h1>
+      <div class="acts">
+        <div class="opt"><span class="ic">✎</span><div><b>New request</b><small>Write to the Encryptz team, with screenshots.</small></div></div>
+        <div class="opt on"><span class="ic">☎</span><div><b>Request a call back</b><small>We call you at the time you choose.</small></div></div>
+      </div>
+      <div class="form">
+        <b style="font-size:16px">Request a call back</b>
+        <div><span class="lbl">Product <i>*</i></span><div class="prods"><span class="prod on">Operations</span><span class="prod">Sales</span><span class="prod">CRM</span></div></div>
+        <div class="two">
+          <div><span class="lbl">Call me on <i>*</i></span><div class="in">+91 98470 12345</div><div class="note">Your mobile number; change it if needed.</div></div>
+          <div><span class="lbl">When</span><div class="seg"><span class="on">As soon as possible</span><span>Morning</span><span>Afternoon</span><span>Evening</span></div></div>
+        </div>
+        <div><span class="lbl">What is it about? <i>*</i></span><div class="in">GST rate on spare parts</div></div>
+        <div><span class="lbl">Anything we should know</span><div class="ta" style="height:60px">Optional</div></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px"><span class="btn ghost">Cancel</span><span class="btn">Request the call</span></div>
+      </div>
+      <p class="note">After sending: "We will call you on +91 98470 12345 (as soon as possible, working hours 9:30 AM to 6 PM)." The request shows in the Help list with a Call back tag.</p>
+    </div>
+  </div>
+</div>
+
+<div class="cap">6 · Console: a call back in the list, the headset and the ticket page</div>
+<div class="row">
+  <div style="width:760px">
+    <table class="list">
+      <tr><th>Ticket</th><th>Company</th><th>Status</th><th>Assigned to</th></tr>
+      <tr><td><b>GST rate on spare parts</b> <span class="cb">☎ Call back · ASAP</span><div class="note">SUP-000009 · Operations · Anjali Menon</div></td><td>Arjun Electricals</td><td><span class="tag">Open</span></td><td style="color:#d42b2b">Unassigned</td></tr>
+    </table>
+    <div class="tk" style="margin-top:14px;width:auto">
+      <b style="font-size:18px">GST rate on spare parts</b> <span class="cb">☎ Call back</span>
+      <div class="callbox"><span class="ic" style="font-size:20px">☎</span><div style="flex:1"><b>Call Anjali Menon on +91 98470 12345</b><span class="note">As soon as possible · asked 13 Dec, 2:20 PM</span></div><span class="btn">Log the call</span></div>
+      <p class="note">Log the call: write what was agreed (goes to the client as a reply) and pick Resolved or Waiting on customer. History shows "Called by Sneha Nair". Headset: "Call back requested: SUP-000009" to everyone who handles tickets; with e-mails on, the support mailbox gets it at once.</p>
+    </div>
+  </div>
+</div>
+<div style="height:40px"></div>
+</body>
+</html>

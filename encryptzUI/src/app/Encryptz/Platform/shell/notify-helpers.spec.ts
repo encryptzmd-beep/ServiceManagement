@@ -6,6 +6,7 @@ describe('support notification helpers', () => {
     expect(notifyIcon('CustomerReply')).toEqual({ icon: 'reply', tone: 'r' });
     expect(notifyIcon('HandedOver')).toEqual({ icon: 'arrow_forward', tone: 'n' });
     expect(notifyIcon('Resolved')).toEqual({ icon: 'check', tone: 'g' });
+    expect(notifyIcon('NewTicket', 'Call back requested: SUP-000022')).toEqual({ icon: 'call', tone: 'r' });
   });
 
   it('says how long ago in plain words', () => {

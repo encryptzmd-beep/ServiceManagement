@@ -32,6 +32,14 @@ namespace EncryptzBL.Common.Platform
         public string? SupportMailbox { get; set; }
         public string? SupportEmails { get; set; }
         public string? PublicUrl { get; set; }
+        /// <summary>Request or Callback (MainDB 78).</summary>
+        public string? Kind { get; set; }
+        /// <summary>How the client reached the team, when the team wrote the ticket down.</summary>
+        public string? Channel { get; set; }
+        /// <summary>The platform user who wrote the ticket down for the client.</summary>
+        public string? CreatedByName { get; set; }
+        public string? CallbackPhone { get; set; }
+        public string? CallbackWhen { get; set; }
     }
 
     /// <summary>One e-mail to send.</summary>
@@ -79,14 +87,28 @@ namespace EncryptzBL.Common.Platform
 
             switch (kind)
             {
+                case SupportMailKind.Raised when f.Kind == "Callback":
+                    if (hasMailbox)
+                        list.Add(new(mailbox, $"[{no}] Call back requested: {subject}", Team(
+                            $"<p><strong>{H(f.RaisedByName ?? "A client")}</strong> asked to be called back on <strong>{H(f.CallbackPhone ?? "")}</strong>, {H(When(f.CallbackWhen))}.</p>"
+                            + Facts(f) + Quote(f.MessageBody), consoleLink)));
+                    if (hasClient)
+                        list.Add(new(client, $"We will call you back ({no})", Client(f.RaisedByName,
+                            $"<p>We received your call back request <strong>{H(no)}</strong>: <em>{H(subject)}</em>. We will call you on <strong>{H(f.CallbackPhone ?? "")}</strong>, "
+                            + $"{H(When(f.CallbackWhen))} (working hours {CallbackHours}).</p>", clientLink, "See your request")));
+                    break;
                 case SupportMailKind.Raised:
+                    var noted = !string.IsNullOrWhiteSpace(f.CreatedByName);
                     if (hasMailbox)
                         list.Add(new(mailbox, $"[{no}] New ticket: {subject}", Team(
-                            "<p>A new support ticket was raised.</p>" + Facts(f) + Quote(f.MessageBody), consoleLink)));
+                            (noted ? $"<p>{H(f.CreatedByName!)} wrote down a ticket for the client ({H(Channel(f.Channel))}).</p>" : "<p>A new support ticket was raised.</p>")
+                            + Facts(f) + Quote(f.MessageBody), consoleLink)));
                     if (hasClient)
                         list.Add(new(client, $"We received your request {no}", Client(f.RaisedByName,
-                            $"<p>Thank you. We received your request <strong>{H(no)}</strong>: <em>{H(subject)}</em>. Our team will reply in the app; "
-                            + "you will see it under Help and in your bell, and we will e-mail you too.</p>", clientLink, "See your request")));
+                            (noted
+                                ? $"<p>Thank you for contacting us. {H(f.CreatedByName!)} from Encryptz support noted your request <strong>{H(no)}</strong>: <em>{H(subject)}</em>. "
+                                : $"<p>Thank you. We received your request <strong>{H(no)}</strong>: <em>{H(subject)}</em>. ")
+                            + "Our team will reply in the app; you will see it under Help and in your bell, and we will e-mail you too.</p>", clientLink, "See your request")));
                     break;
 
                 case SupportMailKind.TeamReply:
@@ -121,6 +143,26 @@ namespace EncryptzBL.Common.Platform
             return list;
         }
 
+        /// <summary>The working hours a call back is made in.</summary>
+        public const string CallbackHours = "9:30 AM to 6 PM";
+
+        /// <summary>When the client wants the call, in words.</summary>
+        public static string When(string? when) => when switch
+        {
+            "Morning" => "in the morning",
+            "Afternoon" => "in the afternoon",
+            "Evening" => "in the evening",
+            _ => "as soon as possible"
+        };
+
+        private static string Channel(string? channel) => channel switch
+        {
+            "Email" => "by e-mail",
+            "WhatsApp" => "on WhatsApp",
+            "Other" => "another way",
+            _ => "by phone"
+        };
+
         private const string ResolvedNote = "<p>If it is not solved, reply from Help within 7 days and it opens again. After 7 days it closes.</p>";
 
         private static SupportMail MailboxResolved(string mailbox, SupportMailFacts f, string link)
@@ -134,6 +176,8 @@ namespace EncryptzBL.Common.Platform
                 ("Ticket", f.TicketNo),
                 ("Company", f.CompanyName + (string.IsNullOrWhiteSpace(f.CompanyCode) ? "" : $" ({f.CompanyCode})")),
                 ("Raised by", f.RaisedByName + (string.IsNullOrWhiteSpace(f.RaisedByEmail) ? "" : $", {f.RaisedByEmail}")),
+                ("Written down by", string.IsNullOrWhiteSpace(f.CreatedByName) ? null : $"{f.CreatedByName} ({Channel(f.Channel)})"),
+                ("Call on", f.Kind == "Callback" ? $"{f.CallbackPhone}, {When(f.CallbackWhen)}" : null),
                 ("Application", f.ModuleName),
                 ("Priority", f.Priority),
                 ("Screenshots", f.MessageFiles > 0 ? f.MessageFiles.ToString() : null),

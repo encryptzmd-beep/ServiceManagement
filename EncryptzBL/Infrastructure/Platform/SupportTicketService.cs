@@ -9,7 +9,11 @@ namespace EncryptzBL.Infrastructure.Platform
     /// <summary>Support tickets (MainDB 54): the company side (Help) and the platform queue (support.tickets).</summary>
     public interface ISupportTicketService
     {
-        Task<ApiResponse<List<SupportProduct>>> Products();
+        /// <summary>The products a ticket of the company may be about (MainDB 78).</summary>
+        Task<ApiResponse<List<SupportProduct>>> Products(int companyId);
+        Task<ApiResponse<int>> RequestCallback(SupportCaller caller, SupportCallbackRequest req);
+        /// <summary>The number the call back form starts with.</summary>
+        Task<ApiResponse<string?>> CallerPhone(SupportCaller caller);
         Task<ApiResponse<int>> Create(SupportCaller caller, int? moduleId, string? subject, string? body, IReadOnlyList<SupportUpload> files);
         Task<ApiResponse<List<SupportTicketRow>>> Mine(SupportCaller caller);
         Task<ApiResponse<SupportTicketDetail>> GetForCompany(SupportCaller caller, int ticketId);
@@ -26,6 +30,10 @@ namespace EncryptzBL.Infrastructure.Platform
         Task<ApiResponse<List<SupportAssignee>>> Assignees();
         Task<ApiResponse<List<SupportHistoryItem>>> History(int ticketId);
         Task<ApiResponse<int>> Assign(int ticketId, SupportAssignRequest req, PlatformCaller caller);
+        Task<ApiResponse<List<SupportClient>>> Clients(string? search);
+        Task<ApiResponse<List<SupportClientPerson>>> ClientPeople(int companyId);
+        Task<ApiResponse<int>> CreateForClient(SupportCreateForClientRequest req, IReadOnlyList<SupportUpload> files, PlatformCaller caller);
+        Task<ApiResponse<int>> LogCall(int ticketId, SupportLogCallRequest req, PlatformCaller caller);
     }
 
     public sealed class SupportTicketService : BaseRepository, ISupportTicketService
@@ -46,17 +54,19 @@ namespace EncryptzBL.Infrastructure.Platform
             SqlParameterHelper.Input("@IsAdmin", c.IsAdmin)
         };
 
-        public async Task<ApiResponse<List<SupportProduct>>> Products()
-            => ApiResponse<List<SupportProduct>>.Ok(await GetListAsync<SupportProduct>("sp_SupportTicket_Options"));
+        public async Task<ApiResponse<List<SupportProduct>>> Products(int companyId)
+            => ApiResponse<List<SupportProduct>>.Ok(await GetListAsync<SupportProduct>("sp_SupportTicket_ProductsFor",
+                new[] { SqlParameterHelper.Input("@CompanyId", companyId) }));
 
         public async Task<ApiResponse<int>> Create(SupportCaller caller, int? moduleId, string? subject, string? body, IReadOnlyList<SupportUpload> files)
         {
+            if (moduleId is not > 0) return ApiResponse<int>.Fail("Pick the product.");   // MainDB 78: a product is required
             if ((SupportRules.MessageProblem(subject, body, true) ?? SupportRules.FilesProblem(files)) is { } problem) return ApiResponse<int>.Fail(problem);
             var dt = await GetDataTableAsync("sp_SupportTicket_Create", new[]
             {
                 SqlParameterHelper.Input("@CompanyId", caller.CompanyId),
                 SqlParameterHelper.Input("@UserId", caller.UserId),
-                SqlParameterHelper.Input("@ModuleId", moduleId is > 0 ? moduleId : null),
+                SqlParameterHelper.Input("@ModuleId", moduleId),
                 SqlParameterHelper.Input("@Subject", subject!.Trim()),
                 SqlParameterHelper.Input("@Body", body!.Trim())
             });
@@ -68,6 +78,40 @@ namespace EncryptzBL.Infrastructure.Platform
                 // MainDB 77: the team's headset, the support mailbox and the client
                 await _notify.Notify(result.Data, "NewTicket", SupportMailKind.Raised, messageId: messageId);
             }
+            return result;
+        }
+
+        public async Task<ApiResponse<string?>> CallerPhone(SupportCaller caller)
+        {
+            var dt = await GetDataTableAsync("sp_SupportTicket_CallerPhone", new[] { SqlParameterHelper.Input("@UserId", caller.UserId) });
+            var phone = dt.Rows.Count > 0 && dt.Rows[0]["Phone"] is string s ? s : null;
+            return ApiResponse<string?>.Ok(SupportRules.Phone(phone) ?? phone);
+        }
+
+        /// <summary>A call back asked for by a client (MainDB 78): the team and the support mailbox hear of it at once.</summary>
+        public async Task<ApiResponse<int>> RequestCallback(SupportCaller caller, SupportCallbackRequest req)
+        {
+            req ??= new();
+            if (req.ModuleId is not > 0) return ApiResponse<int>.Fail("Pick the product.");
+            var subject = (req.Subject ?? "").Trim();
+            if (subject.Length < 3) return ApiResponse<int>.Fail("Write what the call is about.");
+            if (subject.Length > SupportRules.MaxSubject) return ApiResponse<int>.Fail($"The subject is up to {SupportRules.MaxSubject} characters.");
+            if (SupportRules.Phone(req.Phone) is not { } phone) return ApiResponse<int>.Fail("Enter the phone number to call, for example +91 98470 12345.");
+            var note = (req.Note ?? "").Trim();
+            if (note.Length > SupportRules.MaxCallbackNote) return ApiResponse<int>.Fail($"Keep the note to {SupportRules.MaxCallbackNote} characters.");
+            var dt = await GetDataTableAsync("sp_SupportTicket_RequestCallback", new[]
+            {
+                SqlParameterHelper.Input("@CompanyId", caller.CompanyId),
+                SqlParameterHelper.Input("@UserId", caller.UserId),
+                SqlParameterHelper.Input("@ModuleId", req.ModuleId),
+                SqlParameterHelper.Input("@Subject", subject),
+                SqlParameterHelper.Input("@Phone", phone),
+                SqlParameterHelper.Input("@When", SupportRules.CallbackTimes.Contains(req.When) ? req.When : "Asap"),
+                SqlParameterHelper.Input("@Note", note.Length == 0 ? null : note)
+            });
+            var result = TenantDeleteService.Result(dt, "TicketId");
+            if (result.Success)
+                await _notify.Notify(result.Data, "NewTicket", SupportMailKind.Raised, messageId: Convert.ToInt32(dt.Rows[0]["MessageId"]));
             return result;
         }
 
@@ -249,6 +293,73 @@ namespace EncryptzBL.Infrastructure.Platform
             if (result.Success && req.AssignedTo is > 0)
                 await _notify.Notify(ticketId, "HandedOver", null, caller.PlatformUserId, note: note);
             return result;
+        }
+
+        // ── MainDB 78: tickets written down for a client, call backs ──
+
+        public async Task<ApiResponse<List<SupportClient>>> Clients(string? search)
+        {
+            var s = (search ?? "").Trim();
+            if (s.Length > 100) s = s[..100];
+            return ApiResponse<List<SupportClient>>.Ok(await GetListAsync<SupportClient>("sp_SupportTicket_ClientSearch",
+                new[] { SqlParameterHelper.Input("@Search", s.Length == 0 ? null : s) }));
+        }
+
+        public async Task<ApiResponse<List<SupportClientPerson>>> ClientPeople(int companyId)
+            => ApiResponse<List<SupportClientPerson>>.Ok(await GetListAsync<SupportClientPerson>("sp_SupportTicket_ClientPeople",
+                new[] { SqlParameterHelper.Input("@CompanyId", companyId) }));
+
+        /// <summary>A ticket the team writes down for a client who phoned, e-mailed or messaged them.</summary>
+        public async Task<ApiResponse<int>> CreateForClient(SupportCreateForClientRequest req, IReadOnlyList<SupportUpload> files, PlatformCaller caller)
+        {
+            req ??= new();
+            if (req.CompanyId <= 0) return ApiResponse<int>.Fail("Pick the client.");
+            if (req.UserId <= 0) return ApiResponse<int>.Fail("Pick the person the ticket is for.");
+            if (req.ModuleId is not > 0) return ApiResponse<int>.Fail("Pick the product the problem is in.");
+            if ((SupportRules.MessageProblem(req.Subject, req.Body, true) ?? SupportRules.FilesProblem(files)) is { } problem) return ApiResponse<int>.Fail(problem);
+            var dt = await GetDataTableAsync("sp_SupportTicket_CreateForClient", new[]
+            {
+                SqlParameterHelper.Input("@PlatformUserId", caller.PlatformUserId),
+                SqlParameterHelper.Input("@CompanyId", req.CompanyId),
+                SqlParameterHelper.Input("@UserId", req.UserId),
+                SqlParameterHelper.Input("@ModuleId", req.ModuleId),
+                SqlParameterHelper.Input("@Subject", req.Subject!.Trim()),
+                SqlParameterHelper.Input("@Body", req.Body!.Trim()),
+                SqlParameterHelper.Input("@Channel", SupportRules.Channels.Contains(req.Channel) ? req.Channel : "Phone"),
+                SqlParameterHelper.Input("@Priority", SupportRules.Priorities.Contains(req.Priority) ? req.Priority : "Normal"),
+                SqlParameterHelper.Input("@AssignedTo", req.AssignedTo is > 0 ? req.AssignedTo : null),
+                SqlParameterHelper.Input("@Ip", caller.Ip)
+            });
+            var result = TenantDeleteService.Result(dt, "TicketId");
+            if (result.Success)
+            {
+                var messageId = Convert.ToInt32(dt.Rows[0]["MessageId"]);
+                await AddFiles(result.Data, messageId, files);
+                // the rest of the team, the support mailbox and the client; not the one who wrote it down
+                await _notify.Notify(result.Data, "NewTicket", SupportMailKind.Raised, caller.PlatformUserId, messageId);
+                if (req.AssignedTo is > 0 && req.AssignedTo != caller.PlatformUserId)
+                    await _notify.Notify(result.Data, "HandedOver", null, caller.PlatformUserId);
+            }
+            return result;
+        }
+
+        /// <summary>The call back is made: the reply says what was agreed (to the client), then the call is logged.</summary>
+        public async Task<ApiResponse<int>> LogCall(int ticketId, SupportLogCallRequest req, PlatformCaller caller)
+        {
+            req ??= new();
+            var reply = await PlatformReply(ticketId, new SupportReplyRequest
+            {
+                Body = req.Body ?? "",
+                IsInternal = false,
+                Status = req.Status == "Resolved" ? "Resolved" : "WaitingOnCustomer"
+            }, Array.Empty<SupportUpload>(), caller);
+            if (!reply.Success) return reply;
+            await ExecuteAsync("sp_SupportTicket_MarkCalled", new[]
+            {
+                SqlParameterHelper.Input("@TicketId", ticketId),
+                SqlParameterHelper.Input("@PlatformUserId", caller.PlatformUserId)
+            });
+            return ApiResponse<int>.Ok(reply.Data, "Call logged.");
         }
     }
 }

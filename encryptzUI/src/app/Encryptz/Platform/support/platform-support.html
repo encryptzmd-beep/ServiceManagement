@@ -2,9 +2,11 @@
   <header class="nt-head">
     <div>
       <h1>Support tickets</h1>
-      <p>Requests the companies send from Help. A reply goes to the customer's bell; a note stays inside the team.</p>
+      <p>Requests the companies send from Help, and the ones the team writes down for them. A reply goes to the customer's bell; a note stays inside the team.</p>
     </div>
+    <button type="button" class="su-new" (click)="creating.set(true)"><span class="material-icons" aria-hidden="true">add</span> New ticket</button>
   </header>
+  @if (creating()) { <app-support-new-ticket (closed)="created($event)" /> }
 
   <div class="su-figs">
     @for (t of tiles(); track t.key) {
@@ -51,7 +53,8 @@
           <a class="su-tr" role="row" [attr.data-p]="r.priority" [class.su-unread]="r.platformUnread" [routerLink]="['/platform/support', r.ticketId]">
             <span class="su-subj" role="cell">
               <strong>@if (r.platformUnread) { <i class="su-dot" aria-label="New"></i> }{{ r.subject }}</strong>
-              <small>{{ r.ticketNo }}@if (r.moduleName) { · {{ r.moduleName }} }@if (r.raisedByName) { · {{ r.raisedByName }} }</small>
+              @if (r.kind === 'Callback') { <span class="su-cb" [class.su-cb-done]="!!r.calledAt"><span class="material-icons" aria-hidden="true">call</span>{{ r.calledAt ? 'Called' : 'Call back · ' + whenShort(r.callbackWhen) }}</span> }
+              <small>{{ r.ticketNo }}@if (r.moduleName) { · {{ r.moduleName }} }@if (r.raisedByName) { · {{ r.raisedByName }} }@if (r.channel) { · by {{ channelText(r.channel) }} }</small>
             </span>
             <span class="su-co" role="cell"><strong>{{ r.companyName }}</strong>@if (r.companyCode) { <small>{{ r.companyCode }}</small> }</span>
             <span class="su-prio-cell" role="cell"><span class="su-pill" [attr.data-p]="r.priority">{{ r.priority }}</span></span>

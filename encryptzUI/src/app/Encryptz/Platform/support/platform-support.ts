@@ -1,8 +1,10 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { SupportNewTicketComponent } from './new-ticket/support-new-ticket';
+import { callbackWhenShort } from '../../Services/company-support-service';
 import { PlatformConsoleApi, SupportQueue, apiMessage } from '../platform-api';
-import { QueueTile, nameInitials, queueTiles, sinceText, supportStatusLabel } from './support-helpers';
+import { QueueTile, channelText, nameInitials, queueTiles, sinceText, supportStatusLabel } from './support-helpers';
 
 /**
  * Support tickets (support.tickets, MainDB 54): the queue of the companies' Help requests. Active
@@ -12,12 +14,17 @@ import { QueueTile, nameInitials, queueTiles, sinceText, supportStatusLabel } fr
 @Component({
   selector: 'app-platform-support',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, SupportNewTicketComponent],
   templateUrl: './platform-support.html',
   styleUrls: ['../notices/notices.scss', './support.scss'],
 })
 export class PlatformSupportComponent implements OnInit {
   private api = inject(PlatformConsoleApi);
+  private router = inject(Router);
+  /** The New ticket dialog is open (MainDB 78). */
+  creating = signal(false);
+  readonly whenShort = callbackWhenShort;
+  readonly channelText = channelText;
 
   queue = signal<SupportQueue | null>(null);
   status = signal('Active');
@@ -37,6 +44,12 @@ export class PlatformSupportComponent implements OnInit {
   ];
 
   ngOnInit(): void { this.load(); }
+
+  /** The dialog closed: open the new ticket, or stay on the list. */
+  created(ticketId: number | null): void {
+    this.creating.set(false);
+    if (ticketId) this.router.navigate(['/platform/support', ticketId]);
+  }
 
   load(): void {
     this.loading.set(true);

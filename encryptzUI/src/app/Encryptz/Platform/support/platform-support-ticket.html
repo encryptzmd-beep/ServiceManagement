@@ -13,7 +13,9 @@
           @if (t.priority && t.priority !== 'Normal') { <span class="su-pill" [attr.data-p]="t.priority">{{ t.priority }}</span> }
           <span class="su-pill" [attr.data-s]="t.status">{{ label(t.status) }}</span>
           <span>{{ t.ticketNo }} · <a [routerLink]="['/platform/tenants', t.companyId]">{{ t.companyName }}@if (t.companyCode) { ({{ t.companyCode }}) }</a>
-            @if (t.moduleName) { · {{ t.moduleName }} } · raised {{ t.createdAt | date: 'd MMM, h:mm a' }}</span>
+            @if (t.moduleName) { · {{ t.moduleName }} }
+            @if (t.createdByName) { · written down by {{ t.createdByName }} (by {{ channelText(t.channel) }}) } @else { · raised }
+            {{ t.createdAt | date: 'd MMM, h:mm a' }}</span>
         </div>
       </div>
       <div class="st-acts">
@@ -24,6 +26,41 @@
         }
       </div>
     </header>
+
+    @if (t.kind === 'Callback') {
+      <div class="st-call" [class.st-call-done]="!!t.calledAt">
+        <span class="st-call-ic" aria-hidden="true"><span class="material-icons">{{ t.calledAt ? 'call_made' : 'call' }}</span></span>
+        <div class="st-call-text">
+          @if (t.calledAt) {
+            <b>Called{{ t.calledByName ? ' by ' + t.calledByName : '' }}</b>
+            <span>{{ t.calledAt | date: 'd MMM, h:mm a' }} · on {{ t.callbackPhone }}</span>
+          } @else {
+            <b>Call {{ t.raisedByName }} on <a [href]="'tel:' + telOf(t.callbackPhone)">{{ t.callbackPhone }}</a></b>
+            <span>{{ capFirst(whenText(t.callbackWhen)) }} · asked {{ t.createdAt | date: 'd MMM, h:mm a' }} · working hours {{ hours }}</span>
+          }
+        </div>
+        @if (!t.calledAt && (t.status === 'Open' || t.status === 'WaitingOnCustomer')) {
+          <button type="button" class="nt-btn nt-primary" (click)="logOpen.set(!logOpen())" [attr.aria-expanded]="logOpen()">Log the call</button>
+        }
+      </div>
+      @if (logOpen() && !t.calledAt) {
+        <div class="su-card st-log">
+          <label class="st-log-l" for="st-log-body">What was agreed <small>(sent to the client as a reply)</small></label>
+          <textarea id="st-log-body" rows="3" [(ngModel)]="callNote" maxlength="4000"
+                    placeholder="For example: Called and explained how to set GST 18% on the part. Working now."></textarea>
+          <div class="st-log-row">
+            <div class="su-seg st-seg" role="radiogroup" aria-label="After the call">
+              <button type="button" role="radio" [attr.aria-checked]="callAfter === 'Resolved'" [class.on]="callAfter === 'Resolved'" (click)="callAfter = 'Resolved'">Resolved</button>
+              <button type="button" role="radio" [attr.aria-checked]="callAfter === 'WaitingOnCustomer'" [class.on]="callAfter === 'WaitingOnCustomer'" (click)="callAfter = 'WaitingOnCustomer'">Waiting on customer</button>
+            </div>
+            <span class="st-log-acts">
+              <button type="button" class="nt-btn" (click)="logOpen.set(false)">Cancel</button>
+              <button type="button" class="nt-btn nt-primary" (click)="logCall()" [disabled]="busy() || !callNote.trim()">Save the call</button>
+            </span>
+          </div>
+        </div>
+      }
+    }
 
     <div class="st-grid">
       <div class="st-main">
@@ -44,14 +81,14 @@
                     <i class="su-av" [class.st-av-c]="c.m.authorKind === 'Customer'" aria-hidden="true">{{ initials(c.m.authorName) }}</i>
                     <div class="st-bub">
                       <div class="st-who"><strong>{{ c.m.authorName }}</strong>
-                        · {{ c.m.authorKind === 'Customer' ? 'customer' : c.m.isInternal ? 'internal note' : 'reply' }}
+                        · {{ c.m.authorKind === 'Customer' ? (c.m.writtenByName ? 'written down by ' + c.m.writtenByName : 'customer') : c.m.isInternal ? 'internal note' : 'reply' }}
                         · {{ c.m.createdAt | date: 'd MMM, h:mm a' }}</div>
                       <p class="su-msg-body">{{ c.m.body }}</p>
                       @if (filesOf(c.m.messageId).length) {
                         <div class="su-pics">
                           @for (f of filesOf(c.m.messageId); track f.fileId) {
                             @if (pictures()[f.fileId]; as url) {
-                              <a [href]="url" target="_blank" rel="noopener"><img [src]="url" [alt]="f.fileName" /></a>
+                              <button type="button" class="su-pic" (click)="viewPictures(c.m.messageId, f.fileId)" [attr.aria-label]="'View ' + f.fileName"><img [src]="url" [alt]="f.fileName" /></button>
                             } @else { <span class="su-chip">{{ f.fileName }}</span> }
                           }
                         </div>
@@ -89,9 +126,7 @@
                     [placeholder]="kind === 'note' ? 'Only the team sees a note. The customer is not told.' : 'Write a reply. The customer gets it in their bell.'"></textarea>
           <div class="st-comp-foot">
             <div class="su-files">
-              @for (f of files(); track $index) {
-                <span class="su-chip">{{ f.name }} <button type="button" (click)="unpick($index)" [attr.aria-label]="'Remove ' + f.name">×</button></span>
-              }
+              <app-picked-pictures [files]="files()" (remove)="unpick($event)" />
               @if (files().length < 3) {
                 <label class="nt-btn"><span class="material-icons" aria-hidden="true">attach_file</span> Screenshot
                   <input type="file" accept="image/png,image/jpeg" multiple hidden (change)="pick($event)" />
@@ -148,7 +183,7 @@
         <div class="su-card st-sc">
           <h4>Customer</h4>
           <dl class="nt-facts">
-            <dt>Person</dt><dd>{{ t.raisedByName }}@if (t.raisedByEmail) { <br><span class="nt-muted">{{ t.raisedByEmail }}</span> }</dd>
+            <dt>Person</dt><dd>{{ t.raisedByName }}@if (t.raisedByEmail) { <br><span class="nt-muted">{{ t.raisedByEmail }}</span> }@if (t.raisedByMobile) { <br><span class="nt-muted">{{ t.raisedByMobile }}</span> }</dd>
             <dt>Company</dt><dd><a [routerLink]="['/platform/tenants', t.companyId]">{{ t.companyName }}</a>@if (t.companyCode) { ({{ t.companyCode }}) }</dd>
             @if (t.moduleName) { <dt>Application</dt><dd>{{ t.moduleName }}</dd> }
             <dt>Updated</dt><dd>{{ t.updatedAt | date: 'd MMM y, h:mm a' }}</dd>
@@ -201,3 +236,4 @@
     }
   }
 </section>
+@if (viewing(); as v) { <app-picture-viewer [items]="v.items" [start]="v.start" (closed)="viewing.set(null)" /> }

@@ -1,7 +1,8 @@
 import { PlatformNotification } from '../platform-api';
 
 /** The round icon of a support notification: its Material icon and colour class. */
-export function notifyIcon(kind: PlatformNotification['kind']): { icon: string; tone: 'n' | 'r' | 'g' } {
+export function notifyIcon(kind: PlatformNotification['kind'], title = ''): { icon: string; tone: 'n' | 'r' | 'g' } {
+  if (kind === 'NewTicket' && title.startsWith('Call back')) return { icon: 'call', tone: 'r' };   // MainDB 78
   switch (kind) {
     case 'CustomerReply': return { icon: 'reply', tone: 'r' };
     case 'HandedOver': return { icon: 'arrow_forward', tone: 'n' };

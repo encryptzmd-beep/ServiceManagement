@@ -1,11 +1,13 @@
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { CALLBACK_HOURS, callbackWhenText } from '../../Services/company-support-service';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { PlatformConsoleApi, SupportAssignee, SupportHistoryItem, SupportTicketDetail, apiMessage } from '../platform-api';
 import { PlatformSessionService } from '../platform-session';
 import { TenantSupportAccessComponent } from '../tenants/tenant-support-access';
-import { HistoryLine, SUPPORT_PRIORITIES, SUPPORT_STATUSES, historyLine, matchAssignees, nameInitials, supportFilesProblem, supportStatusLabel } from './support-helpers';
+import { PickedPicturesComponent, PictureViewerComponent, ViewerPicture } from '../../components/picture-viewer/picture-viewer';
+import { HistoryLine, SUPPORT_PRIORITIES, channelText, SUPPORT_STATUSES, historyLine, matchAssignees, nameInitials, supportFilesProblem, supportStatusLabel } from './support-helpers';
 
 /** A conversation entry: a message, or a hand-over shown as a small line between messages. */
 type ConvItem =
@@ -21,7 +23,7 @@ type ConvItem =
 @Component({
   selector: 'app-platform-support-ticket',
   standalone: true,
-  imports: [FormsModule, RouterLink, DatePipe, TenantSupportAccessComponent],
+  imports: [FormsModule, RouterLink, DatePipe, TenantSupportAccessComponent, PickedPicturesComponent, PictureViewerComponent],
   templateUrl: './platform-support-ticket.html',
   styleUrls: ['../notices/notices.scss', './support.scss'],
 })
@@ -29,6 +31,19 @@ export class PlatformSupportTicketComponent implements OnInit {
   private api = inject(PlatformConsoleApi);
   private route = inject(ActivatedRoute);
   readonly session = inject(PlatformSessionService);
+
+  // ── MainDB 78: call backs ──
+  readonly channelText = channelText;
+  readonly whenText = callbackWhenText;
+  readonly hours = CALLBACK_HOURS;
+  /** "in the afternoon" → "In the afternoon". */
+  capFirst(text: string): string { return text ? text[0].toUpperCase() + text.slice(1) : text; }
+  /** The Log the call panel is open; what was agreed; the status after the call. */
+  logOpen = signal(false);
+  callNote = '';
+  callAfter: 'Resolved' | 'WaitingOnCustomer' = 'Resolved';
+  /** The number for a tel: link: digits and a leading +. */
+  telOf(phone: string | null | undefined): string { return (phone ?? '').replace(/[^0-9+]/g, ''); }
 
   ticket = signal<SupportTicketDetail | null>(null);
   history = signal<SupportHistoryItem[]>([]);
@@ -118,6 +133,13 @@ export class PlatformSupportTicketComponent implements OnInit {
     this.api.supportHistory(this.id).subscribe({ next: r => this.history.set(r.success ? r.data ?? [] : []) });
   }
 
+  /** The pictures of a message, open large at the one pressed. */
+  viewing = signal<{ items: ViewerPicture[]; start: number } | null>(null);
+  viewPictures(messageId: number, fileId: number): void {
+    const shown = this.filesOf(messageId).filter(f => this.pictures()[f.fileId]);
+    this.viewing.set({ items: shown.map(f => ({ url: this.pictures()[f.fileId], name: f.fileName })), start: Math.max(0, shown.findIndex(f => f.fileId === fileId)) });
+  }
+
   filesOf(messageId: number) { return (this.ticket()?.files ?? []).filter(f => f.messageId === messageId); }
 
   pick(event: Event): void {
@@ -144,6 +166,23 @@ export class PlatformSupportTicketComponent implements OnInit {
         this.load();
       },
       error: err => { this.busy.set(false); this.error.set(apiMessage(err, 'Not sent.')); },
+    });
+  }
+
+  /** The call back is made: what was agreed goes to the client, and the call is logged. */
+  logCall(): void {
+    if (this.busy() || !this.callNote.trim()) return;
+    this.busy.set(true);
+    this.error.set(''); this.ok.set('');
+    this.api.supportLogCall(this.id, { body: this.callNote.trim(), status: this.callAfter }).subscribe({
+      next: res => {
+        this.busy.set(false);
+        if (!res.success) { this.error.set(res.message || 'Not saved.'); return; }
+        this.ok.set(res.message || 'Call logged.');
+        this.callNote = ''; this.logOpen.set(false);
+        this.load();
+      },
+      error: err => { this.busy.set(false); this.error.set(apiMessage(err, 'Not saved.')); },
     });
   }
 

@@ -131,7 +131,8 @@ describe('console', () => {
 
   it('lists the billing screens with the permission the API asks for', () => {
     const perm = (key: string) => PLATFORM_NAV.find(n => n.key === key)?.permission;
-    expect(perm('/platform/dashboard')).toBe('tenants.view');
+    // the billing dashboard is off the sidebar since 2026-12-13 (it still opens from its address)
+    expect(perm('/platform/dashboard')).toBeUndefined();
     expect(perm('/platform/invoices')).toBe('invoices.view');
     expect(perm('/platform/upgrade-requests')).toBe('tenants.view');
   });

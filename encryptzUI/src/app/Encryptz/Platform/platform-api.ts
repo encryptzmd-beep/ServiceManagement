@@ -607,6 +607,39 @@ export class PlatformConsoleApi {
     return this.http.post<ApiResult<number>>(`${PLATFORM_API}/notifications/read`, null, { params });
   }
 
+  // ── Tickets written down for a client, call backs (MainDB 78) ──
+
+  supportClients(search: string): Observable<ApiResult<SupportClient[]>> {
+    return this.http.get<ApiResult<SupportClient[]>>(`${PLATFORM_API}/support/clients`, { params: { search } });
+  }
+
+  supportClientPeople(companyId: number): Observable<ApiResult<SupportClientPerson[]>> {
+    return this.http.get<ApiResult<SupportClientPerson[]>>(`${PLATFORM_API}/support/clients/${companyId}/people`);
+  }
+
+  supportClientProducts(companyId: number): Observable<ApiResult<SupportClientProduct[]>> {
+    return this.http.get<ApiResult<SupportClientProduct[]>>(`${PLATFORM_API}/support/clients/${companyId}/products`);
+  }
+
+  supportCreateForClient(t: SupportCreateForClient, files: File[]): Observable<ApiResult<number>> {
+    const form = new FormData();
+    form.append('companyId', String(t.companyId));
+    form.append('userId', String(t.userId));
+    form.append('moduleId', String(t.moduleId));
+    form.append('subject', t.subject);
+    form.append('body', t.body);
+    form.append('channel', t.channel);
+    form.append('priority', t.priority);
+    if (t.assignedTo) form.append('assignedTo', String(t.assignedTo));
+    files.forEach(x => form.append('files', x, x.name));
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/support`, form);
+  }
+
+  /** The call back is made: what was agreed goes to the client as a reply. */
+  supportLogCall(ticketId: number, body: { body: string; status: 'Resolved' | 'WaitingOnCustomer' }): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/support/${ticketId}/call`, body);
+  }
+
   // ── Onboarding (Phase 7, MainDB 56) ──
 
   onboardingTrials(partnerId: number | null): Observable<ApiResult<OnboardingTrialRow[]>> {
@@ -1248,6 +1281,16 @@ export interface SupportQueueRow {
   priority: 'Normal' | 'High' | 'Urgent'; moduleName: string | null; companyId: number; companyName: string | null; companyCode: string | null;
   raisedByName: string | null; assignedTo: number | null; assignedToName: string | null; createdAt: string; updatedAt: string;
   platformUnread: boolean; lastCustomerAt: string | null;
+  kind?: 'Request' | 'Callback'; channel?: string | null; callbackWhen?: string | null; calledAt?: string | null;
+}
+
+/** A client to write a ticket down for (MainDB 78). */
+export interface SupportClient { companyId: number; companyName: string; companyCode: string | null; city: string | null; people: number; }
+export interface SupportClientPerson { userId: number; fullName: string; email: string | null; mobileNumber: string | null; isAdmin: boolean; }
+export interface SupportClientProduct { moduleId: number; moduleKey: string; moduleName: string; }
+export interface SupportCreateForClient {
+  companyId: number; userId: number; moduleId: number; subject: string; body: string;
+  channel: 'Phone' | 'Email' | 'WhatsApp' | 'Other'; priority: 'Normal' | 'High' | 'Urgent'; assignedTo: number | null;
 }
 
 export interface SupportQueue {
@@ -1257,7 +1300,6 @@ export interface SupportQueue {
 
 export interface SupportAssignee { platformUserId: number; fullName: string; email?: string | null; role?: string; openTickets?: number; }
 
-/** One line of a ticket's history (MainDB 76). */
 /** A support event for one platform user, shown under the headset (MainDB 77). */
 export interface PlatformNotification {
   notificationId: number;
@@ -1272,8 +1314,9 @@ export interface PlatformNotification {
 
 export interface PlatformNotificationList { items: PlatformNotification[]; unread: number; }
 
+/** One line of a ticket's history (MainDB 76; Called and the raising's channel in MainDB 78). */
 export interface SupportHistoryItem {
-  kind: 'Raised' | 'Reply' | 'Note' | 'CustomerReply' | 'Status' | 'Priority' | 'Assigned' | 'Reopened' | 'CustomerClosed' | 'AutoClosed';
+  kind: 'Raised' | 'Reply' | 'Note' | 'CustomerReply' | 'Status' | 'Priority' | 'Assigned' | 'Reopened' | 'CustomerClosed' | 'AutoClosed' | 'Called';
   at: string; actorName: string | null; fromValue: string | null; toValue: string | null;
   fromName: string | null; toName: string | null; note: string | null; files: number;
 }

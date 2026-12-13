@@ -26,6 +26,11 @@ export function nameInitials(name: string | null | undefined): string {
   return words.slice(0, 2).map(w => w[0]!.toUpperCase()).join('');
 }
 
+/** How the client reached the team when the team wrote the ticket down (MainDB 78): "phone", "e-mail"... */
+export function channelText(channel: string | null | undefined): string {
+  return channel === 'Email' ? 'e-mail' : channel === 'WhatsApp' ? 'WhatsApp' : channel === 'Other' ? 'another way' : 'phone';
+}
+
 /** The four figures above the queue; each one picks its tab or filter when clicked. */
 export interface QueueTile { key: 'Active' | 'Me' | 'None' | 'WaitingOnCustomer'; value: number; label: string; hint: string; tone: 'navy' | 'red' | 'amber'; }
 
@@ -43,7 +48,7 @@ export function queueTiles(c: { open: number; waitingOnCustomer: number; unassig
 export interface HistoryLine { icon: string; tone: 'navy' | 'red' | 'amber' | 'green' | 'grey'; who: string; text: string; note: string | null; }
 
 /** Notes the database writes itself (not typed by a person). */
-const SYSTEM_NOTES = ['reply sent', 'took it by replying'];
+const SYSTEM_NOTES = ['reply sent', 'took it by replying', 'when the ticket was written down'];
 
 export function historyLine(h: {
   kind: string; actorName: string | null; fromValue: string | null; toValue: string | null;
@@ -54,8 +59,15 @@ export function historyLine(h: {
   const typed = h.note && !SYSTEM_NOTES.includes(h.note) ? h.note : null;
   const shots = h.files ? `, ${h.files} screenshot${h.files === 1 ? '' : 's'}` : '';
   switch (h.kind) {
-    case 'Raised':
-      return { icon: 'add', tone: 'green', who, text: `raised the ticket${h.toValue || shots ? ` (${[h.toValue, shots.slice(2)].filter(Boolean).join(', ')})` : ''}`, note: null };
+    case 'Raised': {
+      const extra = ` (${[h.toValue, shots.slice(2)].filter(Boolean).join(', ')})`;
+      const detail = h.toValue || shots ? extra : '';
+      // MainDB 78: written down by the team (fromName, fromValue = the channel), or a call back (note)
+      if (h.fromName) return { icon: 'add', tone: 'green', who: h.fromName, text: `wrote it down for ${who || 'the client'} (by ${channelText(h.fromValue)})${detail}`, note: null };
+      if (h.note) return { icon: 'call', tone: 'amber', who, text: `asked for a call back${detail}`, note: h.note };
+      return { icon: 'add', tone: 'green', who, text: `raised the ticket${detail}`, note: null };
+    }
+    case 'Called': return { icon: 'call', tone: 'green', who, text: `called the client${h.toValue ? ` on ${h.toValue}` : ''}`, note: null };
     case 'Reply': return { icon: 'mail', tone: 'navy', who, text: `replied to the customer${shots ? ` (${shots.slice(2)})` : ''}`, note: null };
     case 'Note': return { icon: 'edit_note', tone: 'amber', who, text: 'added an internal note', note: null };
     case 'CustomerReply': return { icon: 'reply', tone: 'navy', who, text: `replied${shots ? ` (${shots.slice(2)})` : ''}`, note: null };

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: view a screenshot before sending</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Plus Jakarta Sans", Inter, "Segoe UI", sans-serif; background: #e9edf2; color: #1a2332; font-size: 14px; }
+  .cap { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6b7785; margin: 24px 24px 10px; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin: 0 24px; }
+  .files { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+  .thumb { position: relative; width: 132px; border: 1px solid #dce3ec; border-radius: 8px; overflow: hidden; background: #fff; }
+  .thumb .img { height: 88px; background: repeating-linear-gradient(0deg, #f1f4f7 0 10px, #e8eef5 10px 20px); display: grid; place-items: center; color: #1b4a7a; font-size: 12px; font-weight: 600; }
+  .thumb .name { padding: 5px 8px; font-size: 11.5px; color: #33415c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .thumb .x { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; background: #0f2d4a; color: #fff; display: grid; place-items: center; font-size: 13px; }
+  .thumb .eye { position: absolute; top: 4px; left: 4px; padding: 2px 7px; border-radius: 999px; background: rgba(15,45,74,.85); color: #fff; font-size: 11px; font-weight: 600; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border: 1px solid #dce3ec; border-radius: 8px; background: #fff; color: #1b4a7a; font-weight: 600; }
+  .muted { color: #5a6a7e; font-size: 12px; }
+  .viewer { margin: 0 24px; height: 470px; background: rgba(15,45,74,.92); border-radius: 12px; display: flex; flex-direction: column; }
+  .viewer .top { display: flex; align-items: center; gap: 12px; padding: 12px 16px; color: #fff; }
+  .viewer .top b { flex: 1; font-weight: 600; } .viewer .top span { border: 1px solid rgba(255,255,255,.4); border-radius: 8px; padding: 6px 10px; font-size: 13px; }
+  .viewer .pic { flex: 1; margin: 0 16px; background: #fff; border-radius: 6px; display: grid; place-items: center; color: #5a6a7e; }
+  .viewer .nav { display: flex; justify-content: center; gap: 8px; padding: 12px; color: #fff; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="cap">1 · Picked screenshots show as small pictures (New request, reply, and the console's New ticket and reply)</div>
+<div class="card">
+  <div class="files">
+    <div class="thumb"><div class="img">picture</div><span class="eye">View</span><span class="x">×</span><div class="name">Professional Blue Quotation Document (1).png</div></div>
+    <div class="thumb"><div class="img">picture</div><span class="eye">View</span><span class="x">×</span><div class="name">jobcard-gst.jpg</div></div>
+    <span class="btn">📎 Screenshot</span>
+    <span class="muted">Up to 3 PNG or JPEG pictures, 2 MB each.</span>
+  </div>
+</div>
+<div class="cap">2 · Press a picture: it opens large over the page (Esc or Close; arrows when there are more)</div>
+<div class="viewer">
+  <div class="top"><b>Professional Blue Quotation Document (1).png · 1 of 2</b><span>Open in new tab</span><span>✕ Close</span></div>
+  <div class="pic">the full screenshot, fitted to the screen</div>
+  <div class="nav">‹ Previous &nbsp;&nbsp; Next ›</div>
+</div>
+<div style="height:30px"></div>
+</body>
+</html>

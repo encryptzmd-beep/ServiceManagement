@@ -1,23 +1,27 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { apiErrorMessage } from '../../Auth/api-error';
 import {
-  CompanySupportAccessApi, CompanySupportApi, SupportAccessView, SupportProduct, SupportTicketDetail, SupportTicketRow,
-  supportFilesProblem, supportModeText, supportStatusText,
+  CALLBACK_HOURS, CALLBACK_TIMES, CallbackWhen, CompanySupportAccessApi, CompanySupportApi, SupportAccessView, SupportProduct,
+  SupportTicketDetail, SupportTicketRow, callbackWhenShort, callbackWhenText, supportFilesProblem, supportModeText, supportStatusText, tidyPhone,
 } from '../../Services/company-support-service';
+import { AuthService } from '../../Auth/auth-service';
+import { PickedPicturesComponent, PictureViewerComponent, ViewerPicture } from '../picture-viewer/picture-viewer';
+import { HELP_TABS, HelpTab, agoText, firstHelpTab, firstName, helpCounts, helpRows, lastAuthor } from './help-list';
 import { CompanyNoticeService } from '../../Services/company-notice-service';
 
 /**
  * Help (/company/support): a member of the selected company asks the Encryptz team for help and
- * follows the answers. ?ticket=<id> opens one request (the link of the bell), ?new=1 the form.
+ * follows the answers. ?ticket=<id> opens one request (the link of the bell), ?new=1 the form,
+ * ?callback=1 the call back form (MainDB 78). A product is required on both.
  * A member sees the requests they raised; the company's administrators see all of them.
  */
 @Component({
   selector: 'app-company-support',
   standalone: true,
-  imports: [FormsModule, DatePipe, RouterLink, NgTemplateOutlet],
+  imports: [FormsModule, DatePipe, RouterLink, NgTemplateOutlet, PickedPicturesComponent, PictureViewerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './company-support-component.html',
   styleUrl: './company-support-component.scss',
@@ -27,8 +31,18 @@ export class CompanySupportComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
+  private cdr = inject(ChangeDetectorRef);
   private accessApi = inject(CompanySupportAccessApi);
   private notices = inject(CompanyNoticeService);
+  private auth = inject(AuthService);
+
+  // the list (redesigned 2026-12-13): tabs, search, the last message of each request
+  readonly tabs = HELP_TABS;
+  readonly lastAuthor = lastAuthor;
+  readonly whenShort = callbackWhenShort;
+  readonly name = computed(() => firstName(this.auth.userName()));
+  tab = signal<HelpTab>('Active');
+  search = signal('');
 
   readonly statusText = supportStatusText;
   readonly modeText = supportModeText;
@@ -43,6 +57,16 @@ export class CompanySupportComponent implements OnInit {
   readonly hourChoices = [1, 2, 4, 8, 24];
 
   view = signal<'list' | 'new' | 'ticket'>('list');
+  /** Which form the new view shows (MainDB 78). */
+  mode = signal<'request' | 'callback'>('request');
+  readonly callbackTimes = CALLBACK_TIMES;
+  readonly whenText = callbackWhenText;
+  readonly hours = CALLBACK_HOURS;
+  // the call back
+  phone = '';
+  when: CallbackWhen = 'Asap';
+  note = '';
+  private phoneRead = false;
   rows = signal<SupportTicketRow[]>([]);
   products = signal<SupportProduct[]>([]);
   ticket = signal<SupportTicketDetail | null>(null);
@@ -64,6 +88,9 @@ export class CompanySupportComponent implements OnInit {
   replyFiles = signal<File[]>([]);
 
   readonly canReply = computed(() => this.ticket()?.status !== 'Closed');
+  readonly counts = computed(() => helpCounts(this.rows()));
+  readonly shown = computed(() => helpRows(this.rows(), this.tab(), this.search()));
+  ago(iso: string): string { return agoText(iso); }
 
   constructor() {
     this.destroyRef.onDestroy(() => this.dropPictures());
@@ -76,7 +103,11 @@ export class CompanySupportComponent implements OnInit {
       if (q.get('access') === '1') this.accessOpen.set(true);
       const id = Number(q.get('ticket')) || 0;
       if (id > 0) this.open(id);
-      else if (q.get('new') === '1') { this.view.set('new'); this.message.set(''); this.error.set(''); }
+      else if (q.get('new') === '1' || q.get('callback') === '1') {
+        this.view.set('new'); this.message.set(''); this.error.set('');
+        this.mode.set(q.get('callback') === '1' ? 'callback' : 'request');
+        if (this.mode() === 'callback') this.readPhone();
+      }
       else this.list();
     });
   }
@@ -96,7 +127,7 @@ export class CompanySupportComponent implements OnInit {
     this.dropPictures();
     this.loading.set(true);
     this.api.mine().subscribe({
-      next: r => { this.loading.set(false); this.error.set(r.success ? '' : r.message || 'The requests could not be read'); this.rows.set(r.data ?? []); },
+      next: r => { this.loading.set(false); this.error.set(r.success ? '' : r.message || 'The requests could not be read'); this.rows.set(r.data ?? []); this.tab.set(firstHelpTab(this.rows())); },
       error: e => { this.loading.set(false); this.error.set(apiErrorMessage(e, 'The requests could not be read')); },
     });
   }
@@ -119,6 +150,13 @@ export class CompanySupportComponent implements OnInit {
     });
   }
 
+  /** The pictures of a message, open large at the one pressed. */
+  viewing = signal<{ items: ViewerPicture[]; start: number } | null>(null);
+  viewPictures(messageId: number, fileId: number): void {
+    const shown = this.filesOf(messageId).filter(f => this.pictures()[f.fileId]);
+    this.viewing.set({ items: shown.map(f => ({ url: this.pictures()[f.fileId], name: f.fileName })), start: Math.max(0, shown.findIndex(f => f.fileId === fileId)) });
+  }
+
   filesOf(messageId: number) { return (this.ticket()?.files ?? []).filter(f => f.messageId === messageId); }
 
   pick(event: Event, target: 'new' | 'reply'): void {
@@ -135,8 +173,37 @@ export class CompanySupportComponent implements OnInit {
     (target === 'new' ? this.files : this.replyFiles).update(l => l.filter((_, i) => i !== index));
   }
 
+  /** The person's mobile, once, to start the call back form with. */
+  private readPhone(): void {
+    if (this.phoneRead) return;
+    this.phoneRead = true;
+    this.api.callbackPhone().subscribe({ next: r => { if (r.success && r.data && !this.phone) { this.phone = r.data; this.cdr.markForCheck(); } } });
+  }
+
+  /** Ask the team to call back (MainDB 78). */
+  requestCall(): void {
+    if (this.busy()) return;
+    if (!this.moduleId) { this.error.set('Pick the product.'); return; }
+    const phone = tidyPhone(this.phone);
+    if (!phone) { this.error.set('Enter the phone number to call, for example +91 98470 12345.'); return; }
+    if (this.subject.trim().length < 3) { this.error.set('Write what the call is about.'); return; }
+    this.busy.set(true);
+    this.error.set('');
+    this.api.callback({ moduleId: this.moduleId, subject: this.subject.trim(), phone, when: this.when, note: this.note.trim() }).subscribe({
+      next: r => {
+        this.busy.set(false);
+        if (!r.success) { this.error.set(r.message || 'The call back could not be asked for'); return; }
+        this.subject = ''; this.note = ''; this.moduleId = null; this.when = 'Asap';
+        this.message.set(r.message || 'We will call you.');
+        this.go({ ticket: r.data ?? null });
+      },
+      error: e => { this.busy.set(false); this.error.set(apiErrorMessage(e, 'The call back could not be asked for')); },
+    });
+  }
+
   send(): void {
     if (this.busy()) return;
+    if (!this.moduleId) { this.error.set('Pick the product.'); return; }
     if (this.subject.trim().length < 3 || this.body.trim().length < 3) { this.error.set('Write a short subject and what happened.'); return; }
     this.busy.set(true);
     this.error.set('');

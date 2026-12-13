@@ -43,8 +43,20 @@ namespace EncryptzAPI.Controllers
 
         private static readonly ApiResponse<int> NoCompany = ApiResponse<int>.Fail("Choose a company first.");
 
+        /// <summary>The products of the selected company (MainDB 78).</summary>
         [HttpGet("products")]
-        public async Task<IActionResult> Products() => Ok(await _support.Products());
+        public async Task<IActionResult> Products()
+            => await Caller() is { } c ? Ok(await _support.Products(c.CompanyId)) : Ok(ApiResponse<List<SupportProduct>>.Fail("Choose a company first."));
+
+        /// <summary>The number the call back form starts with (MainDB 78).</summary>
+        [HttpGet("callback/phone")]
+        public async Task<IActionResult> CallbackPhone()
+            => await Caller() is { } c ? Ok(await _support.CallerPhone(c)) : Ok(ApiResponse<string?>.Fail("Choose a company first."));
+
+        /// <summary>Ask the team to call back (MainDB 78).</summary>
+        [HttpPost("callback")]
+        public async Task<IActionResult> Callback([FromBody] SupportCallbackRequest req)
+            => await Caller() is { } c ? Ok(await _support.RequestCallback(c, req)) : Ok(NoCompany);
 
         [HttpGet]
         public async Task<IActionResult> Mine()
@@ -107,6 +119,28 @@ namespace EncryptzAPI.Controllers
 
         [HttpGet("assignees")]
         public async Task<IActionResult> Assignees() => Ok(await _support.Assignees());
+
+        // ── MainDB 78: writing a ticket down for a client, call backs ──
+
+        [HttpGet("clients")]
+        public async Task<IActionResult> Clients([FromQuery] string? search) => Ok(await _support.Clients(search));
+
+        [HttpGet("clients/{companyId:int}/people")]
+        public async Task<IActionResult> ClientPeople(int companyId) => Ok(await _support.ClientPeople(companyId));
+
+        [HttpGet("clients/{companyId:int}/products")]
+        public async Task<IActionResult> ClientProducts(int companyId) => Ok(await _support.Products(companyId));
+
+        [HttpPost]
+        [RequestSizeLimit(SupportRules.MaxRequestBytes)]
+        public async Task<IActionResult> CreateForClient([FromForm] SupportCreateForClientRequest req, [FromForm] List<IFormFile>? files)
+        {
+            var (uploads, problem) = await SupportUploads.ReadAsync(files);
+            return Ok(problem != null ? ApiResponse<int>.Fail(problem) : await _support.CreateForClient(req, uploads, HttpContext.Caller()));
+        }
+
+        [HttpPost("{ticketId:int}/call")]
+        public async Task<IActionResult> LogCall(int ticketId, [FromBody] SupportLogCallRequest req) => Ok(await _support.LogCall(ticketId, req, HttpContext.Caller()));
 
         [HttpGet("{ticketId:int}")]
         public async Task<IActionResult> Get(int ticketId) => Ok(await _support.GetForPlatform(HttpContext.Caller().PlatformUserId, ticketId));

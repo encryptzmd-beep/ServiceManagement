@@ -29,8 +29,8 @@
             <div class="ps-notes-scroll">
               @for (n of notes(); track n.notificationId) {
                 <button type="button" class="ps-note" [class.ps-note-new]="!n.isRead" (click)="openNote(n)">
-                  <span [class]="'ps-note-ico ps-note-' + notifyIcon(n.kind).tone" aria-hidden="true">
-                    <span class="material-icons">{{ notifyIcon(n.kind).icon }}</span>
+                  <span [class]="'ps-note-ico ps-note-' + notifyIcon(n.kind, n.title).tone" aria-hidden="true">
+                    <span class="material-icons">{{ notifyIcon(n.kind, n.title).icon }}</span>
                   </span>
                   <span class="ps-note-text">
                     <b>{{ n.title }}</b>
