@@ -1651,7 +1651,7 @@
     <tr><td>Billing › Upgrade requests</td><td>tenants.view; subscriptions.change</td><td>Tenants asking for another plan or more users. See "Upgrade requests".</td></tr>
     <tr><td>Databases › DB maintenance</td><td>scripts.run; scripts.publish (with drafts), tenants.database (tools)</td><td>Bring every company database up to date in one go, the log of every script run, and tools for one database. See "DB maintenance".</td></tr>
     <tr><td>Databases › Database scripts</td><td>scripts.view; scripts.edit, scripts.publish, scripts.run, tenants.database</td><td>Changes to the company databases: write, test on a test database, publish, run on the companies. See "Company scripts".</td></tr>
-    <tr><td>Feature flags</td><td>settings.manage</td><td>New features turned on tenant by tenant. See "Feature flags".</td></tr>
+    <tr><td>Feature flags</td><td>settings.manage</td><td>New features turned on tenant by tenant. See "Feature flags". Not in the sidebar since 2026-12-13 (no feature uses a flag yet); it opens at /platform/flags.</td></tr>
     <tr><td>Notices › Broadcasts</td><td>broadcasts.send</td><td>One message to many users, in their bell and as a banner. See "Broadcasts".</td></tr>
     <tr><td>Databases › Maintenance mode</td><td>settings.manage</td><td>Pause saving for every tenant or chosen ones while the system is worked on. See "Maintenance mode".</td></tr>
     <tr><td>Databases › Backups</td><td>settings.manage; tenants.database (Back up now)</td><td>How the daily backups stand, the databases that need attention, the backups of deleted tenants, and the backup settings. See "Scheduled backups and restore".</td></tr>
@@ -2085,7 +2085,8 @@
 
 <section id="pc-flags" data-app="Platform console">
   <h2>80. Platform console: feature flags</h2>
-  <p class="where">Platform console › Platform › Feature flags (<code>/platform/flags</code>), permission settings.manage</p>
+  <p class="where">Platform console, address <code>/platform/flags</code> (not in the sidebar since 2026-12-13), permission settings.manage</p>
+  <p>No feature checks a flag yet, so the list is empty. New features are switched off by default through Platform settings instead.</p>
   <p>A new feature ships switched off behind a flag. It is turned on for a test tenant, then a few tenants, then everyone.</p>
   <ol class="steps">
     <li>The list shows each flag with its key, name, default and how many tenants have it on or off of their own.</li>
@@ -2096,6 +2097,7 @@
   <div class="test"><h4>Test</h4><ul>
     <li>Add a flag off by default, set it On for one tenant: only that tenant has it (its tenant page lists it).</li>
     <li>Follow the default for that tenant: it is off again. A key with spaces is refused.</li>
+    <li>The sidebar has no Feature flags item; typing /platform/flags still opens the page.</li>
   </ul></div>
 </section>
 
@@ -2493,6 +2495,7 @@
     <tr><td>2026-12-13</td><td>"Maintenance and backups" split into two pages under Databases: Maintenance mode (a strip with what is in force, three choices Nobody / Every tenant / Chosen tenants, the tenant list only for chosen tenants, Turn off now) and Backups (strip and tiles, tabs Need attention with Back up now, Backups of deleted tenants, Settings with one Save).</td></tr>
     <tr><td>2026-12-13</td><td>Backups: copy to Google Drive. Connect one Google account (scope drive.file) in Backups › Settings; every checked backup (also those of deleted tenants) is encrypted with AES-256 on the server and copied to a Drive folder; recovery key shown once and with the e-mailed code; failed copies in Need attention with Copy to Drive now; Drive copies removed with their backups; Google Drive column on Backups of deleted tenants; decrypt tool tools/backup-drive/decrypt-backup.js. New Platform setting Google client secret. MainDB 82. Backup screens say "tenant" instead of "company".</td></tr>
     <tr><td>2026-12-13</td><td>Payments removed from the tenant page (Payments tab and Record payment; Upgrade requests moved to the Subscriptions tab; ?tab=payments opens Overview) and from Overview (Received this month figure, its list and the money chart). Data and invoices are kept.</td></tr>
+    <tr><td>2026-12-13</td><td>Feature flags taken off the sidebar (no feature uses a flag yet); the page still opens at /platform/flags. Not the same as Catalogue › Features (what each plan tier gets).</td></tr>
   </table>
 </section>
 

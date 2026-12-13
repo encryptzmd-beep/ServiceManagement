@@ -79,8 +79,7 @@ export const PLATFORM_NAV: NavItem[] = [
 
   admin('servers', 'Database servers', 'dns', 'Platform', 'The SQL servers new company databases are created on.'),
   admin('settings', 'Settings', 'tune', 'Platform', 'Mail, links, limits and credits of the whole platform.'),
-  { key: '/platform/flags', path: '/platform/flags', label: 'Feature flags', icon: 'flag', permission: 'settings.manage', group: 'Platform',
-    about: 'Turn new features on tenant by tenant.' },
+  // 2026-12-13: Feature flags is off the sidebar (no feature uses a flag yet); the page still opens at /platform/flags.
   { key: '/platform/health', path: '/platform/health', label: 'Errors and alerts', icon: 'monitor_heart', permission: 'health.view', group: 'Platform',
     about: 'Failing and slow requests by tenant and endpoint, and the alerts that need attention.' },
   { key: '/platform/users', path: '/platform/users', label: 'Platform users', icon: 'manage_accounts', permission: 'platformusers.manage', group: 'Platform',
