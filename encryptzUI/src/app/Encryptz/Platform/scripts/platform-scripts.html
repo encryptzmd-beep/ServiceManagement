@@ -1,105 +1,178 @@
-<section class="bl">
-  <header class="bl-head">
+<section class="sl">
+  <header class="sl-head">
     <div>
-      <h1>Company scripts</h1>
+      <h1>Database scripts</h1>
       <p>Changes to the company databases. A script is tried on a test database, published, then run on the companies.</p>
     </div>
     @if (canEdit()) {
-      <div class="bl-head-actions">
-        <a class="bl-primary" routerLink="/platform/scripts/new">New script</a>
-      </div>
+      <button class="bl-primary sl-new" type="button" (click)="openEditor(0)" aria-label="New script"><span class="material-icons" aria-hidden="true">add</span><span class="sl-hide-sm">New script</span></button>
     }
   </header>
 
   @if (error()) { <p class="bl-error" role="alert">{{ error() }} <button class="bl-link" type="button" (click)="load()">Try again</button></p> }
 
+  <!-- the files shipped with this version that are not in the list yet: one short strip -->
   @if (waiting().length > 0) {
-    <div class="bl-card">
-      <header>
-        <h2>Files shipped with this version</h2>
-        @if (canEdit() && newFiles() > 0) {
-          <button class="bl-primary" type="button" (click)="importFiles()" [disabled]="importing()">{{ importing() ? 'Importing…' : 'Import ' + newFiles() + ' new' }}</button>
-        }
-      </header>
-      <p class="bl-muted">Scripts that came with the API and are not in the list yet. Scripts up to 53 come in as published (every company database already has them); later ones come in as drafts to test.</p>
-      <ul class="bl-rows">
-        @for (f of waiting(); track f.scriptKey) {
-          <li>
-            <div class="bl-who">
-              <strong>{{ f.number }} · {{ f.title }}</strong>
-              <span class="sc-key">{{ f.scriptKey }}</span>
-              @if (f.problem) { <span class="sc-msg">{{ f.problem }}</span> }
-              @if (f.state === 'Changed') { <span>The file differs from the script in the list. A changed script is a new script with a new number.</span> }
-            </div>
-            <div class="bl-actions">
-              <span class="bl-badge" [class.warn]="f.state === 'New'" [class.bad]="f.state === 'Changed' || !!f.problem">{{ f.problem ? 'Refused' : f.state }}</span>
-              @if (f.baseline) { <span class="bl-badge">Baseline</span> }
-            </div>
-          </li>
-        }
-      </ul>
-      @for (m of importMessages(); track $index) { <p class="bl-muted">{{ m }}</p> }
+    <div class="sl-note" role="status">
+      <span class="sl-note-ic material-icons" aria-hidden="true">download</span>
+      <div class="sl-note-text">
+        <b>{{ waiting().length }} script {{ waiting().length === 1 ? 'file' : 'files' }} came with this version and {{ waiting().length === 1 ? 'is' : 'are' }} not in the list yet</b>
+        <span>{{ fileSummary() }}</span>
+      </div>
+      @if (tab() !== 'Files') { <button class="bl-btn" type="button" (click)="setTab('Files')">See the files</button> }
+      @if (canEdit() && newFiles() > 0) {
+        <button class="bl-primary" type="button" (click)="importFiles()" [disabled]="importing()">{{ importing() ? 'Importing…' : 'Import ' + newFiles() + ' new' }}</button>
+      }
     </div>
   }
+  @if (importMessages().length) {
+    <details class="sl-log"><summary>What the import did ({{ importMessages().length }})</summary>
+      @for (m of importMessages(); track $index) { <p>{{ m }}</p> }
+    </details>
+  }
 
-  @if (loading()) {
-    <p class="bl-muted">Loading…</p>
-  } @else if (rows().length === 0) {
-    <p class="bl-muted">No script yet. Import the shipped files first.</p>
-  } @else {
-    <div class="bl-table-wrap">
-      <table class="bl-table">
-        <thead>
-          <tr><th class="n">No.</th><th>Script</th><th>Status</th><th class="n">Have it</th><th class="n">Waiting</th><th>Last run</th></tr>
-        </thead>
+  <div class="sl-card">
+    <div class="sl-bar">
+      <div class="sl-tabs" role="tablist" aria-label="Show">
+        @for (t of tabs; track t.value) {
+          @if (t.value === 'Files') { <span class="sl-sep" aria-hidden="true"></span> }
+          <button type="button" role="tab" class="sl-tab" [class.on]="tab() === t.value" [attr.aria-selected]="tab() === t.value" (click)="setTab(t.value)">
+            {{ t.label }} <span class="sl-n" [class.wait]="(t.value === 'Draft' || t.value === 'Files') && counts()[t.value] > 0">{{ counts()[t.value] }}</span>
+          </button>
+        }
+      </div>
+      <label class="sl-search">
+        <span class="material-icons" aria-hidden="true">search</span>
+        <input type="search" maxlength="100" placeholder="Number, title or key" aria-label="Search scripts"
+               [ngModel]="search()" (ngModelChange)="search.set($event)" />
+      </label>
+    </div>
+
+    @if (tab() === 'Files') {
+
+      <!-- ═══════════ SHIPPED FILES: what Import brings in, and how ═══════════ -->
+      @if (filesView().length === 0) {
+        <div class="sl-empty" role="status"><span class="material-icons" aria-hidden="true">task_alt</span>
+          <b>{{ search() ? 'No file matches' : 'Every shipped file is in the list' }}</b></div>
+      } @else {
+        <table class="sl-table">
+          <thead><tr><th class="sl-w-no">No.</th><th>File</th><th class="sl-w-st">State</th><th class="sl-w-as">Comes in as</th></tr></thead>
+          <tbody>
+            @for (f of filesView(); track f.scriptKey) {
+              <tr class="sl-ro">
+                <td class="sl-no">{{ f.number }}</td>
+                <td class="sl-c-t"><b class="sl-plain">{{ f.title }}</b><span class="sc-key">{{ f.scriptKey }}</span>
+                  @if (f.problem) { <span class="sl-msg">{{ f.problem }}</span> }
+                  @if (f.state === 'Changed') { <span class="sl-msg">The file differs from the script in the list. A changed script is a new script with a new number.</span> }
+                </td>
+                <td class="sl-c-st"><span class="sl-pill" [attr.data-st]="f.problem ? 'Refused' : f.state">{{ f.problem ? 'Refused' : f.state }}</span></td>
+                <td class="sl-c-as">
+                  @if (f.problem || f.state === 'Changed') { <span class="sl-sub">Not imported</span> }
+                  @else if (f.baseline) { Published <span class="sl-sub sl-inline">baseline: every company has it</span> }
+                  @else { Draft <span class="sl-sub sl-inline">to test first</span> }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+
+    } @else if (loading() && rows().length === 0) {
+      <p class="sl-msg-row">Loading…</p>
+    } @else if (view().length === 0) {
+      <div class="sl-empty" role="status">
+        <span class="material-icons" aria-hidden="true">{{ search() ? 'search_off' : 'inventory_2' }}</span>
+        @if (search()) { <b>No script matches</b> }
+        @else if (rows().length === 0) { <b>No script yet</b><span>Import the shipped files first@if (newFiles() > 0) {: Import {{ newFiles() }} new, above}.</span> }
+        @else { <b>No {{ tabLabel().toLowerCase() }} script</b> }
+      </div>
+    } @else {
+
+      <!-- ═══════════ SCRIPTS ═══════════ -->
+      <table class="sl-table">
+        <thead><tr><th class="sl-w-no">No.</th><th>Script</th><th class="sl-w-st">Status</th><th class="sl-w-cov">Companies</th><th class="sl-w-run">Last run</th><th class="sl-w-act"><span class="sl-sr">Actions</span></th></tr></thead>
         <tbody>
-          @for (r of rows(); track r.scriptId) {
-            <tr>
-              <td class="n">{{ r.runOrder }}</td>
-              <td>
-                <a [routerLink]="['/platform/scripts', r.scriptId]">{{ r.title }}</a>
-                <small class="sc-key">{{ r.scriptKey }}</small>
+          @for (v of view(); track v.row.scriptId) {
+            <tr (click)="open(v.row)">
+              <td class="sl-no" [class.sl-dim]="!v.numbered">{{ v.numbered ? v.row.runOrder : '—' }}</td>
+              <td class="sl-c-t">
+                <a [routerLink]="['/platform/scripts', v.row.scriptId]" (click)="$event.stopPropagation()">{{ v.row.title }}</a>
+                <span class="sc-key">{{ v.numbered ? v.row.scriptKey : 'Draft · number given when published' }}</span>
               </td>
-              <td>
-                <span class="bl-badge" [class.ok]="r.status === 'Published'" [class.warn]="r.status === 'Draft'">{{ r.status }}</span>
-                @if (r.status === 'Draft' && r.tested) { <small>Tested</small> }
+              <td class="sl-c-st">
+                <span class="sl-pill" [attr.data-st]="v.row.status">{{ v.row.status }}</span>
+                @if (v.row.status === 'Draft') {
+                  <span class="sl-sub" [class.sl-ok]="v.row.tested">{{ v.row.tested ? 'Tested' : 'Not tested yet' }}</span>
+                } @else if (v.row.publishedAt) {
+                  <span class="sl-sub">{{ day(v.row.publishedAt) }}</span>
+                }
               </td>
-              <td class="n">{{ r.appliedCount }}</td>
-              <td class="n">{{ r.status === 'Published' ? r.pendingCount : '' }}</td>
-              <td>
-                @if (r.lastRunAt) { <span [class]="'bl-badge ' + badge(r.lastRunStatus)">{{ r.lastRunStatus }}</span> <small>{{ time(r.lastRunAt) }}</small> }
+              <td class="sl-c-cov">
+                @if (v.row.status === 'Draft') {
+                  <span class="sl-sub sl-flat">Runs after it is published</span>
+                } @else {
+                  <span class="sl-cov">{{ v.row.appliedCount }} of {{ v.total }} have it</span>
+                  <span class="sl-meter" [class.part]="v.waiting > 0"><i [style.width.%]="v.percent"></i></span>
+                  @if (v.waiting > 0) { <span class="sl-sub sl-late">{{ v.waiting }} waiting</span> }
+                }
+              </td>
+              <td class="sl-c-run">
+                @if (v.row.lastRunAt) {
+                  <span class="sl-pill" [attr.data-st]="v.row.lastRunStatus">{{ v.row.lastRunStatus }}</span>
+                  <span class="sl-sub">{{ time(v.row.lastRunAt) }}</span>
+                } @else { <span class="sl-sub sl-flat">Never run</span> }
+              </td>
+              <td class="sl-c-act" (click)="$event.stopPropagation()">
+                @if (v.row.status === 'Draft' && canEdit()) {
+                  <div class="sl-acts">
+                    <button class="bl-btn" type="button" (click)="openEditor(v.row.scriptId)" [disabled]="busy()">Edit</button>
+                    <button class="bl-btn bl-red" type="button" (click)="remove(v.row)" [disabled]="busy() || !!v.row.running">Delete</button>
+                  </div>
+                } @else {
+                  <span class="sl-chev material-icons" aria-hidden="true">chevron_right</span>
+                }
               </td>
             </tr>
           }
         </tbody>
       </table>
-    </div>
-  }
+      <p class="sl-foot">Drafts first, then the newest number. A draft has no number: Publish gives it the next one, so it always runs after what the companies already have.</p>
+    }
+  </div>
 
-  <div class="bl-card sc-gap">
-    <header><h2>Test databases</h2></header>
-    <p class="bl-muted">A script is tried on one of these before it is published. Use a company that is a copy of a real one, never a live customer.</p>
+  <!-- ═══════════ TEST DATABASES ═══════════ -->
+  <div class="sl-card sl-gap">
+    <div class="sl-card-head">
+      <div class="sl-grow">
+        <h2>Test databases <span class="sl-n">{{ testDbs().length }}</span></h2>
+        <p>A script is tried on one of these before it is published. Use a copy of a real company, never a live customer.</p>
+      </div>
+      @if (canMarkTest()) {
+        <div class="sl-pick">
+          <app-tenant-picker inputId="sc-find" placeholder="Add a company: name or code" [source]="testSource" [resetAfterPick]="true"
+                             [disabled]="testBusy()" (picked)="$event && pickTest($event)" />
+        </div>
+      }
+    </div>
     @if (testDbs().length === 0) {
-      <p class="bl-muted">No test database yet.</p>
+      <p class="sl-msg-row">No test database yet.@if (canMarkTest()) { Add a company with the box above.}</p>
     } @else {
-      <ul class="bl-rows">
+      <ul class="sl-tests">
         @for (t of testDbs(); track t.companyId) {
           <li>
-            <div class="bl-who"><strong>{{ t.companyName }}</strong><span>{{ t.companyCode }}@if (t.partnerName) { · {{ t.partnerName }} }</span></div>
+            <span class="sl-av" aria-hidden="true">{{ initials(t.companyName) }}</span>
+            <div class="sl-grow"><b>{{ t.companyName }}</b><small>{{ t.companyCode }}@if (t.partnerName) { · {{ t.partnerName }} }</small></div>
             @if (canMarkTest()) {
-              <div class="bl-actions"><button class="bl-btn bl-red" type="button" (click)="setTest(t, false)" [disabled]="testBusy()">Not a test database</button></div>
+              <button class="bl-btn bl-red" type="button" (click)="setTest(t, false)" [disabled]="testBusy()">Not a test database</button>
             }
           </li>
         }
       </ul>
     }
-    @if (canMarkTest()) {
-      <div class="bl-field sc-gap">
-        <label for="sc-find">Use a company for tests (type its name or code and pick it)</label>
-        <app-tenant-picker inputId="sc-find" placeholder="Name or code of a company with a database" [source]="testSource" [resetAfterPick]="true"
-                           [disabled]="testBusy()" (picked)="$event && pickTest($event)" />
-      </div>
-    }
-    @if (testError()) { <p class="bl-error" role="alert">{{ testError() }}</p> }
+    @if (testError()) { <p class="bl-error sl-pad" role="alert">{{ testError() }}</p> }
   </div>
 </section>
+
+@if (editing() !== null) {
+  <app-script-editor [scriptId]="editing()!" (saved)="onSaved()" (deleted)="onDeleted($event)" (closed)="closeEditor()" />
+}

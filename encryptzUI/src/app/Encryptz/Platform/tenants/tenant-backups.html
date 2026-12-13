@@ -47,7 +47,7 @@
   @if (formError()) { <p class="tb-error" role="alert">{{ formError() }}</p> }
 
   @if (d.backups.length === 0) {
-    <p class="tb-muted">No backup yet.@if (!d.company.backupFolder) { Set the backup folder in Maintenance and backups first. }</p>
+    <p class="tb-muted">No backup yet.@if (!d.company.backupFolder) { Set the backup folder in Databases › Backups first. }</p>
   } @else {
     <ul class="tb-list">
       @for (b of shown(); track b.tenantBackupId) {

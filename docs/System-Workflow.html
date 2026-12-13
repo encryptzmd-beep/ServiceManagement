@@ -165,11 +165,12 @@
     <li><a href="#pc-dashboard">Platform console: dashboard</a></li>
     <li><a href="#pc-payments">Platform console: payments and GST invoices</a></li>
     <li><a href="#pc-upgrades">Platform console: upgrade requests</a></li>
-    <li><a href="#pc-scripts">Platform console: company scripts</a></li>
+    <li><a href="#pc-scripts">Platform console: database scripts</a></li>
+    <li><a href="#pc-dbmaint">Platform console: DB maintenance</a></li>
     <li><a href="#pc-flags">Platform console: feature flags</a></li>
     <li><a href="#pc-delete">Platform console: deleting a tenant</a></li>
     <li><a href="#pc-broadcasts">Platform console: broadcasts</a></li>
-    <li><a href="#pc-maintenance">Platform console: maintenance and backups</a></li>
+    <li><a href="#pc-maintenance">Platform console: maintenance mode</a></li>
     <li><a href="#pc-backups">Platform console: scheduled backups and restore</a></li>
     <li><a href="#pc-ads">Platform console: ads</a></li>
     <li><a href="#pc-health">Platform console: errors and alerts</a></li>
@@ -1648,10 +1649,12 @@
     <tr><td>Billing › Dashboard</td><td>tenants.view</td><td>Tenants that need attention and the money received this month. See "Dashboard". Not in the sidebar since 2026-12-13; it opens at /platform/dashboard.</td></tr>
     <tr><td>Billing › Payments and invoices (not in the sidebar: open /platform/invoices)</td><td>invoices.view; payments.record, settings.manage</td><td>Every payment and its GST invoice; the seller details. See "Payments and GST invoices".</td></tr>
     <tr><td>Billing › Upgrade requests</td><td>tenants.view; subscriptions.change</td><td>Tenants asking for another plan or more users. See "Upgrade requests".</td></tr>
-    <tr><td>Databases › Company scripts</td><td>scripts.view; scripts.edit, scripts.publish, scripts.run, tenants.database</td><td>Changes to the company databases: write, test on a test database, publish, run on the companies. See "Company scripts".</td></tr>
+    <tr><td>Databases › DB maintenance</td><td>scripts.run; scripts.publish (with drafts), tenants.database (tools)</td><td>Bring every company database up to date in one go, the log of every script run, and tools for one database. See "DB maintenance".</td></tr>
+    <tr><td>Databases › Database scripts</td><td>scripts.view; scripts.edit, scripts.publish, scripts.run, tenants.database</td><td>Changes to the company databases: write, test on a test database, publish, run on the companies. See "Company scripts".</td></tr>
     <tr><td>Feature flags</td><td>settings.manage</td><td>New features turned on tenant by tenant. See "Feature flags".</td></tr>
     <tr><td>Notices › Broadcasts</td><td>broadcasts.send</td><td>One message to many users, in their bell and as a banner. See "Broadcasts".</td></tr>
-    <tr><td>Notices › Maintenance and backups</td><td>settings.manage</td><td>Read-only maintenance for every tenant or chosen ones; scheduled backups; the backup folder and the backups of deleted tenants. See "Maintenance and backups" and "Scheduled backups and restore".</td></tr>
+    <tr><td>Databases › Maintenance mode</td><td>settings.manage</td><td>Pause saving for every tenant or chosen ones while the system is worked on. See "Maintenance mode".</td></tr>
+    <tr><td>Databases › Backups</td><td>settings.manage; tenants.database (Back up now)</td><td>How the daily backups stand, the databases that need attention, the backups of deleted tenants, and the backup settings. See "Scheduled backups and restore".</td></tr>
     <tr><td>Notices › Ads</td><td>ads.manage</td><td>The ads page for tenants on a free plan with ads. See "Ads".</td></tr>
     <tr><td>Menus</td><td>menus.manage</td><td>The sidebar tree: menu name, parent, path, icon, order, application, active, and its <strong>Tier</strong> (Basic, Standard, Professional, Enterprise; a new menu is Basic, and a menu is never lower than the group it sits in, shown as "Basic (Standard from its parent)"). A plan has the menus up to its own tier. <strong>Give to existing subscribers...</strong> adds that menu to companies whose plan lacks it: it first tells how many companies, then asks for the e-mailed code, then says "Given to n companies."; it is written to the Audit log (menu.grant).</td></tr>
     <tr><td>Verification</td><td>verification.review</td><td>See the next section.</td></tr>
@@ -2022,15 +2025,17 @@
 </section>
 
 <section id="pc-scripts" data-app="Platform console">
-  <h2>79. Platform console: company scripts</h2>
-  <p class="where">Platform console › Databases › Company scripts (<code>/platform/scripts</code>), permission scripts.view to look; scripts.edit to write and test, scripts.publish to publish and retire, scripts.run to run on the companies, tenants.database to choose test databases</p>
+  <h2>79. Platform console: database scripts</h2>
+  <p class="where">Platform console › Databases › Database scripts (<code>/platform/scripts</code>), permission scripts.view to look; scripts.edit to write and test, scripts.publish to publish and retire, scripts.run to run on the companies, tenants.database to choose test databases</p>
   <p>Every company has its own database. A change to those databases (a new table, column or procedure) is a <strong>company script</strong>. Instead of running it by hand in each database, it is tried once on a test database, published, and then run on all the companies from this screen. Each company database keeps a list of the scripts it has (its <strong>schema history</strong>), so a script never runs twice on the same database.</p>
   <ol class="steps">
-    <li><strong>First time on a server</strong>: after the API is deployed, open Company scripts. <strong>Files shipped with this version</strong> lists the scripts that came with the API; press <strong>Import</strong>. Scripts up to 53 come in as Published (every company already has them); 54 (Schema history) and later come in as Drafts.</li>
+    <li><strong>The page</strong> (full width): tabs <strong>All</strong>, <strong>Published</strong>, <strong>Drafts</strong>, <strong>Retired</strong> and <strong>Shipped files</strong>, each with a count, and a search box (a whole number, or part of the title or key). One table: number (a draft shows "—"), title and key, status (a draft says Tested or Not tested yet), how many companies have it (red: how many wait), last run. Drafts come first, then the newest number. On a phone each script is a card.</li>
+    <li><strong>First time on a server</strong>: after the API is deployed, open Database scripts. A yellow strip says how many script files came with this version and are not in the list yet (<strong>See the files</strong> opens the Shipped files tab); press <strong>Import N new</strong>. Scripts up to 53 come in as Published (every company already has them); 54 (Schema history) and later come in as Drafts.</li>
     <li><strong>Test databases</strong> (bottom of the page): type part of a company's name or code and pick it (only companies with a database are listed; asks for the e-mailed code). Use a company that is a copy of a real one, never a live customer. <strong>Not a test database</strong> removes it.</li>
-    <li><strong>New script</strong>: the number is filled in (one more than the last); type the title and the key follows it. Write the script: it must be safe to run twice (IF OBJECT_ID … IS NULL, IF COL_LENGTH … IS NULL) and only add. <strong>Save draft</strong>. The script is refused if it chooses a database (USE), names another database or the main database, creates or drops a database, or touches the server (logins, settings, xp_cmdshell, linked servers).</li>
-    <li><strong>1. Test run</strong>: pick the test database (type part of its name) and press <strong>Test run</strong>. The run page shows the result. If it failed, the message says which batch and why; change the draft, save, and test again.</li>
-    <li><strong>2. Publish</strong> (open once the saved text succeeded on a test database; asks for the code). A published script cannot be changed: a fix is a new script with the next number. From now on every new company database gets it when it is built.</li>
+    <li><strong>New script</strong> opens a popup over the list (on a phone it fills the screen). There is no number or key to type: a draft has none until it is published. Type the title and, if useful, what it changes. Write the script: it must be safe to run twice (IF OBJECT_ID … IS NULL, IF COL_LENGTH … IS NULL) and only add. <strong>Save draft</strong>. The script is refused if it chooses a database (USE), names another database or the main database, creates or drops a database, or touches the server (logins, settings, xp_cmdshell, linked servers). The popup closes and the draft is at the top of the list. Cancel or ✕ with something written asks <strong>Discard the changes?</strong> first; a click beside the popup does not close it.</li>
+    <li><strong>Edit</strong> and <strong>Delete</strong> are on every draft row (Edit draft also on the script's page). Edit opens the same popup, filled in, with <strong>Delete draft</strong>. Deleting asks first and removes the draft with its test runs; it is refused while a run of it is waiting or running. A published script has no Edit or Delete, only Retire.</li>
+    <li><strong>1. Test run</strong>: pick the test database (type part of its name) and press <strong>Test run</strong>. The run page shows the result. If it failed, the message says which batch and why; press Edit draft, change it, save, and test again.</li>
+    <li><strong>2. Publish</strong> (open once the saved text succeeded on a test database; asks for the code). The button says the number it gets (<strong>Publish as 55</strong>): the next free number at that moment, so a script published later always runs after every script the companies already have, even if its draft was written earlier. The key becomes the number and the title (55_Customer_Notes). The test database that ran the draft keeps it and is not run again. A shipped file keeps the number of its file. A published script cannot be changed: a fix is a new script. From now on every new company database gets it when it is built.</li>
     <li><strong>Run on the companies</strong> (published scripts): the list shows every company with a database; filter by partner, application, plan or name; <strong>Only those without it</strong> is ticked. Tick companies and <strong>Run on the chosen</strong>, or <strong>Run on every company without it</strong>. <strong>Stop after the first failure</strong> is on by default. Asks for the code.</li>
     <li><strong>The run page</strong> updates every two seconds: each company with Waiting, Running, Succeeded, Failed (with the error) or Skipped (it had the script already). Four databases run at a time. <strong>Stop</strong> lets the ones already started finish and starts no more.</li>
     <li>A database where another version of the script ran is refused, never run again. A database without a schema history takes only 54 (Schema history) first.</li>
@@ -2046,6 +2051,37 @@
     <li>A script with an error: the test run is Failed with "Batch 1 of 1: …"; Publish stays closed.</li>
     <li>Create a new tenant after publishing a script: its database has every published script (its schema history lists them) and the script's "have it" count goes up by one.</li>
     <li>A platform user without scripts.run sees the list and the scripts but no Run panel.</li>
+    <li>New script: the popup opens over the list (also from the old address /platform/scripts/new); Save draft closes it and the draft is first with "—" as its number.</li>
+    <li>Type something, press Cancel: Discard the changes? Keep writing keeps the text. Edit a draft, change the title, Save draft: the list shows the new title.</li>
+    <li>Two drafts: test and publish the later one first. It gets the next number (one more than the highest); the other draft, published afterwards, gets the number after it.</li>
+    <li>After Publish the test database is not run again (Skipped) and its "have it" count stays.</li>
+    <li>Delete a draft from the popup or the row: asked first, then gone from the list with its test runs. At 390px the popup fills the screen with the buttons at the bottom.</li>
+  </ul></div>
+</section>
+
+<section id="pc-dbmaint" data-app="Platform console">
+  <h2>79b. Platform console: DB maintenance</h2>
+  <p class="where">Platform console › Databases › DB maintenance (<code>/platform/db-maintenance</code>), permission scripts.run; Including tested drafts also scripts.publish; DB tools tenants.database</p>
+  <p>After a new version is deployed and its scripts are published, this page brings every company database up to date in one go. Each company gets only the scripts it does not have, one after the other in number order. It also keeps the log of every script run on every company, and has tools to look after one company's database.</p>
+  <ol class="steps">
+    <li><strong>Run scripts</strong>: the list shows every company with a database, the last script it has, how many published scripts it is behind (red), its last run and its open errors. <strong>Only those behind</strong> shows only the companies that need something. Tick companies, or tick the box in the header to choose every company shown.</li>
+    <li><strong>What to run</strong>: <strong>Up to script number</strong> (type the last number), <strong>All published</strong>, or <strong>Including tested drafts</strong> (drafts that succeeded on a test database are published first and get the next numbers; needs the permission to publish). A draft that was not tested is never run. The box says which scripts will run.</li>
+    <li>Press <strong>Run on N companies</strong>, check the question and give the e-mailed code. Four companies run at a time.</li>
+    <li><strong>On an error</strong> the company stops there: the later scripts are not run on it ("Not run: 56 … did not succeed on this company"). The other companies go on. Fix the cause and run again: what the company has already is skipped.</li>
+    <li>While it runs, the right side shows each company (running, up to date, stopped at a number) and a <strong>Stop</strong> button (the databases already started finish, no new one starts). <strong>Last updates</strong> lists every update; a click opens it: a row per company and a column per script (Done, Failed with the error, Not run, Had it). A script number opens that script's run.</li>
+    <li>Only one run on the companies at a time: an update cannot start while a script is running on companies.</li>
+    <li><strong>Execution log</strong>: every script run on every company, newest first, 50 a page. Filter by company and result (Done, Failed, Skipped), search by script number or key. A click on a row shows the whole message.</li>
+    <li><strong>DB tools</strong> (tenants.database): choose a company. <strong>File sizes</strong> shows the data and log files with size, used and free space. <strong>Reorganize indexes</strong>, <strong>Rebuild indexes</strong> (locks tables: run it when the company is not working), <strong>Shrink data</strong> (reorganize after) and <strong>Shrink log</strong> ask first and need the e-mailed code; they work only in that company's database. <strong>Back up now</strong> makes a checked backup into the backup folder of the schedule. Every tool is in the Audit log.</li>
+  </ol>
+  <div class="note">An update is a chain of the same script runs the Database scripts page shows: a run of the chain starts only when the one before it has finished, so on every company 55 runs before 56 and 56 before 57.</div>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Publish two scripts, one that fails on one company only. Choose every company, All published, Run: the failing company shows Failed at that number and Not run after it; every other company is Up to date.</li>
+    <li>Run again on every company: the companies up to date are not run again; only the failed company is tried.</li>
+    <li>Including tested drafts with a tested and an untested draft: only the tested one is published (it gets the next number) and run.</li>
+    <li>Up to script number 55: nothing above 55 runs.</li>
+    <li>Execution log: filter Failed shows the failed run with its error; the company filter shows only that company.</li>
+    <li>DB tools: File sizes shows the two files; Reorganize indexes asks for the code and says on how many tables it worked; the Audit log has db.tool.reorganize_indexes.</li>
+    <li>A platform user without tenants.database sees no DB tools tab; without scripts.publish the drafts choice is greyed. At 390px the companies and the log are cards and What to run comes first.</li>
   </ul></div>
 </section>
 
@@ -2070,7 +2106,7 @@
   <p class="where">Platform console › Tenants (or Subscriptions) › a tenant › <strong>Danger zone</strong> › Delete the tenant, called the Delete card below (<code>/platform/tenants/:id</code>), permission tenants.delete and the e-mailed code</p>
   <p>Deleting removes the tenant's company database for good, after a checked backup. Only a database the platform built (Create tenant or sign-up) can be deleted from the console; an older company's database is deleted by hand on its server.</p>
   <ol class="steps">
-    <li>Set the <strong>backup folder</strong> first (Maintenance and backups, or the database server's own folder). The Delete card says why it cannot delete when something is missing.</li>
+    <li>Set the <strong>backup folder</strong> first (Databases › Backups › Settings, or the database server's own folder). The Delete card says why it cannot delete when something is missing.</li>
     <li>Press <strong>Delete tenant</strong>, type the company code and a reason, and give the e-mailed code.</li>
     <li>At once the tenant is <strong>Deleting</strong>: nobody of it can sign in or work. Any company script waiting for it is skipped.</li>
     <li>The API then works through the steps shown on the card: <strong>Taking the backup</strong> (with a checksum), <strong>Checking the backup</strong> (read back from the file), <strong>Removing the database</strong>. The backup is listed on the card with its file and size.</li>
@@ -2110,34 +2146,37 @@
 </section>
 
 <section id="pc-maintenance" data-app="Platform console">
-  <h2>83. Platform console: maintenance and backups</h2>
-  <p class="where">Platform console › Notices › Maintenance and backups (<code>/platform/maintenance</code>), permission settings.manage and the e-mailed code for every change</p>
+  <h2>83. Platform console: maintenance mode</h2>
+  <p class="where">Platform console › Databases › Maintenance mode (<code>/platform/maintenance</code>), permission settings.manage and the e-mailed code for every change</p>
   <ol class="steps">
     <li>Warn users first with a broadcast shown as a banner ("Maintenance tonight from 10 to 11 PM").</li>
-    <li><strong>Read-only maintenance</strong>: Mode <strong>Read-only</strong> for <strong>Every tenant</strong> or <strong>The chosen tenants</strong>, an optional message, Save. Within 30 seconds users can look at everything but every save is refused with "Encryptz is under maintenance: saving is paused for now. You can still look at your data." plus the message. Signing in, the bell and the platform console keep working; nobody is signed out.</li>
-    <li><strong>Chosen tenants</strong>: type part of a tenant's name, code or city and pick it to add it (asks for the code), or Remove one. Used only while the scope is the chosen tenants.</li>
-    <li>When the work is done set Mode <strong>Off</strong> and Save: saving works again within 30 seconds.</li>
-    <li><strong>Backups of deleted tenants</strong>: the <strong>backup folder</strong> (a folder on the database server, for example D:\EncryptzBackups; a database server's own folder comes first) and <strong>Keep backups (days)</strong> (0 = for ever). Older backup files are removed by the API every six hours when it can reach the folder; otherwise the list says to remove them by hand. The backups taken when a tenant was deleted are listed with their tenant, file, size and state. Daily backups are set in <strong>Scheduled backups</strong> on the same page (see "Scheduled backups and restore").</li>
+    <li>The strip at the top says what is in force now: green <strong>Live: every tenant can save</strong>, or red <strong>Read-only</strong> with how many tenants, since when and the message.</li>
+    <li><strong>Who is paused</strong>: pick <strong>Nobody</strong>, <strong>Every tenant</strong> or <strong>Chosen tenants</strong>, an optional message, Save (asks for the code). Within 30 seconds the paused users can look at everything but every save is refused with "Encryptz is under maintenance: saving is paused for now." and the message. The platform console always works.</li>
+    <li><strong>Chosen tenants</strong> shows the tenant list: type part of a tenant's name, code or city and pick it to add it, or press × on one to remove it. Each add or remove is saved at once (asks for the code). Save with Chosen tenants is refused while the list is empty.</li>
+    <li>When the work is done press <strong>Turn off now</strong> in the red strip (or pick Nobody and Save): saving works again within 30 seconds. The chosen list and the message are kept for next time.</li>
+    <li>The backup folder and the backups of deleted tenants moved to <strong>Databases › Backups</strong> (see "Scheduled backups and restore").</li>
   </ol>
   <div class="test"><h4>Test</h4><ul>
-    <li>Read-only for one chosen tenant: its user can open the tickets list but saving a ticket shows the maintenance message; another tenant saves normally. Mode Off: the first tenant saves again.</li>
-    <li>The platform console still saves during maintenance for every tenant.</li>
-    <li>A folder like "Backups" (not a full path) or with a quote is refused. Keep backups 1 day: the next clean-up removes a day-old backup and the list shows it removed.</li>
+    <li>Chosen tenants with one tenant: its user can open the tickets list but saving a ticket shows the maintenance message; another tenant saves normally. Turn off now: the first tenant saves again.</li>
+    <li>The strip turns red with the number of tenants after Save, and green after Turn off now.</li>
+    <li>The tenant list is hidden for Nobody and Every tenant. Save with Chosen tenants and no tenant: "Add at least one tenant first."</li>
+    <li>The platform console still saves during maintenance for every tenant. At 390px the three choices stack and the page fits.</li>
   </ul></div>
 </section>
 
 <section id="pc-backups" data-app="Platform console">
   <h2>84. Platform console: scheduled backups and restore</h2>
-  <p class="where">Platform console › Notices › Maintenance and backups › Scheduled backups (settings.manage and the e-mailed code); the Backups card on a tenant's page (tenants.view; Back up now needs tenants.database; Restore and Use the restored database need tenants.delete and the e-mailed code)</p>
+  <p class="where">Platform console › Databases › Backups (<code>/platform/backups</code>, settings.manage; Settings need the e-mailed code; Back up now needs tenants.database); the Backups card on a tenant's page (tenants.view; Back up now needs tenants.database; Restore and Use the restored database need tenants.delete and the e-mailed code)</p>
   <p>Every company database can be backed up each night, checked, copied off the database server and kept for weeks, and any good backup can be restored without touching the live database. Off until it is turned on.</p>
+  <p>The Backups page starts with a strip (green: all good; amber: some need attention; grey: daily backups off) and four tiles: daily backups on or off and the hour, good backups in the last 26 hours, how many need attention, and the backups of deleted tenants kept. Below are three tabs: <strong>Need attention</strong> (the databases without a good backup from the last 26 hours, the last error, a link to the tenant and <strong>Back up now</strong>), <strong>Backups of deleted tenants</strong> (file, size, when, checked or removed), and <strong>Settings</strong> (Daily backups and Where backups go, one Save).</p>
   <ol class="steps">
-    <li>Set the <strong>backup folder</strong> first (same page, below), then tick <strong>Back up every company database each day</strong>, the hour to start from (India time, 2 = 02:00), an optional <strong>Copy to</strong> folder off the database server (a share), and how many to keep: <strong>daily</strong> (7), <strong>weekly</strong> (4) and <strong>monthly</strong> (3). Save and give the e-mailed code.</li>
+    <li>In the <strong>Settings</strong> tab set the <strong>backup folder</strong> (Where backups go), tick <strong>Back up every company database each day</strong>, the hour to start from (India time, 2 = 02:00), an optional <strong>Copy to</strong> folder off the database server (a share), and how many to keep: <strong>daily</strong> (7), <strong>weekly</strong> (4) and <strong>monthly</strong> (3). Save and give the e-mailed code.</li>
     <li>From that hour the platform backs up one database after another. Each backup is <strong>checked</strong> (it is read back with its checksums) and, if a copy folder is set, <strong>copied</strong> into a folder per company code. A backup that fails is tried twice more, an hour apart. The backups do not affect the server's own backup plan.</li>
     <li>The first good backup of a month is kept as <strong>monthly</strong>, the first of a week (Monday) as <strong>weekly</strong>, the rest as <strong>daily</strong>. Older ones beyond the numbers to keep are removed every hour, with their copies.</li>
-    <li>The card shows how many company databases have a good backup from the last 26 hours and lists the ones that do not, with their last error. While any is missing, a <strong>critical alert</strong> is in Errors and alerts; it closes by itself when all have one again.</li>
+    <li>The strip and the Need attention tab show how many company databases have a good backup from the last 26 hours and list the ones that do not, with their last error and Back up now. While any is missing, a <strong>critical alert</strong> is in Errors and alerts; it closes by itself when all have one again.</li>
     <li>On a tenant's page the <strong>Backups</strong> card lists its backups (date, Daily / Weekly / Monthly / Manual / Before delete, checked or failed with the reason, copied or not). <strong>Back up now</strong> takes one within a minute or two.</li>
     <li><strong>Restore</strong> on a backup restores it into a <strong>new database</strong> next to the live one (its name ends with _R and the date and time). The company keeps working on its own database meanwhile. The card shows Waiting, Restoring, then <strong>Restored, not in use yet</strong> (or Failed with the reason). Only one restore at a time.</li>
-    <li>To move the company onto the restored database: set the tenant <strong>read-only</strong> in Maintenance first, then <strong>Use the restored database</strong>, type the company code and give the e-mailed code. Everything saved after the backup is not in it. The old database stays on the server (remove it by hand later). <strong>Discard</strong> drops a restored database that was not used.</li>
+    <li>To move the company onto the restored database: set the tenant <strong>read-only</strong> in Databases › Maintenance mode first, then <strong>Use the restored database</strong>, type the company code and give the e-mailed code. Everything saved after the backup is not in it. The old database stays on the server (remove it by hand later). <strong>Discard</strong> drops a restored database that was not used.</li>
     <li>Every request, restore, move and discard is in the Audit log.</li>
   </ol>
   <div class="test"><h4>Test</h4><ul>
@@ -2147,7 +2186,8 @@
     <li>Break the backup folder (a folder the server cannot write): the backup shows Failed with the reason; after 26 hours without a good one the critical alert appears.</li>
     <li>Restore a backup: a new database appears on the server; the tenant still works on its own data. Use the restored database with a wrong company code: refused. With the right code: the tenant now sees the data of the backup time.</li>
     <li>Discard a restore that was not used: the restored database is dropped; the live one is never dropped.</li>
-    <li>A platform user without tenants.delete sees no Restore button; without tenants.database no Back up now.</li>
+    <li>A platform user without tenants.delete sees no Restore button; without tenants.database no Back up now (on the tenant's page and in Need attention).</li>
+    <li>Settings: daily backups on with an empty backup folder is refused ("Give the backup folder…"); a good folder and the hour save with one code. At 390px the tiles are two a row and the tables become cards.</li>
   </ul></div>
 </section>
 
@@ -2429,6 +2469,10 @@
     <tr><td>2026-12-13</td><td>Upgrade requests redesigned: full width, tabs Open / Done / Declined / All with counts, search, one table with what was asked, who asked, how long it waits (red after 3 days) and the note given to the tenant, a summary in the Mark done / Decline panel, cards on a phone. The Record payment button is removed from this page and Record its payment from the tenant page.</td></tr>
     <tr><td>2026-12-13</td><td>Upgrade requests: a click opens a panel with what is needed (now against asked for, who asked, the steps) and a button that opens the right form on the tenant page already filled in; the tenant page shows a strip for the request and the way back to Mark done. Platform console pages use the full screen width (Tenant page, Billing, Plans, Users, Sales partners, Features, Flags, Audit, Notices, Overview, New tenant).</td></tr>
     <tr><td>2026-12-13</td><td>Verification redesigned: full width, one heading with Refresh, tabs with counts and search in one bar, one row per item with the buttons on the row, waiting more than 3 days in red, long job descriptions with Show all; People and Rejections as tables; cards on a phone.</td></tr>
+    <tr><td>2026-12-13</td><td>Company scripts redesigned: full width, a strip for the shipped files not imported yet, tabs with counts and search, one table with Edit and Delete on drafts, test databases in their own box, cards on a phone. New script and Edit draft open as a popup over the list. A draft has no number: Publish gives it the next free number, so it always runs after what the companies already have (MainDB 80: DbScripts.DraftKey, sp_DbScript_Delete).</td></tr>
+    <tr><td>2026-12-13</td><td>DB maintenance (Databases › DB maintenance), after the Zelova console: run every published script (up to a number, all, or with tested drafts) on all or chosen companies in number order; a company stops at its first error and the next company goes on; the log of every script run; tools for one database (file sizes, reorganize / rebuild indexes, shrink data / log, back up now). MainDB 81.</td></tr>
+    <tr><td>2026-12-13</td><td>Company scripts renamed Database scripts (menu, page titles, this document). The address /platform/scripts and the permissions stay the same.</td></tr>
+    <tr><td>2026-12-13</td><td>"Maintenance and backups" split into two pages under Databases: Maintenance mode (a strip with what is in force, three choices Nobody / Every tenant / Chosen tenants, the tenant list only for chosen tenants, Turn off now) and Backups (strip and tiles, tabs Need attention with Back up now, Backups of deleted tenants, Settings with one Save).</td></tr>
   </table>
 </section>
 

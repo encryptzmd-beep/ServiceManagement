@@ -1,0 +1,129 @@
+<section class="mt">
+  <header class="mt-head">
+    <div>
+      <h1>Backups</h1>
+      <p>Daily backups of every company database, and the backups taken when a tenant is deleted. Restore one from the tenant's page.</p>
+    </div>
+  </header>
+
+  @if (loading() && !schedule()) {
+    <p class="mt-muted">Loading…</p>
+  } @else if (error()) {
+    <p class="mt-error" role="alert">{{ error() }} <button class="mt-link" type="button" (click)="load()">Try again</button></p>
+  } @else if (schedule(); as s) {
+    @if (state(); as st) {
+      <div class="mt-state" [attr.data-tone]="st.tone" role="status">
+        <span class="mt-dot" aria-hidden="true"></span>
+        <div class="mt-state-text"><strong>{{ st.title }}</strong><span>{{ st.text }}</span></div>
+      </div>
+    }
+
+    <div class="mt-tiles">
+      <div class="mt-tile"><small>Daily backups</small><strong>{{ s.isOn ? 'On' : 'Off' }}</strong><span>{{ s.isOn ? hourText(s.hour) : 'set in Settings' }}</span></div>
+      <div class="mt-tile"><small>Good in last 26 h</small><strong>{{ s.backedUp26h }} / {{ s.databases }}</strong><span>checked with VERIFYONLY</span></div>
+      <div class="mt-tile"><small>Need attention</small><strong [class.mt-bad]="missing().length">{{ missing().length }}</strong><span>failed or never backed up</span></div>
+      <div class="mt-tile"><small>Deleted tenants</small><strong>{{ keptDeleted() }}</strong><span>backups kept</span></div>
+    </div>
+
+    <article class="mt-card">
+      <div class="mt-tabs" role="tablist">
+        <button type="button" role="tab" [class.on]="tab() === 'attention'" [attr.aria-selected]="tab() === 'attention'" (click)="tab.set('attention')">
+          Need attention @if (missing().length) { <span class="mt-count">{{ missing().length }}</span> }</button>
+        <button type="button" role="tab" [class.on]="tab() === 'deleted'" [attr.aria-selected]="tab() === 'deleted'" (click)="tab.set('deleted')">Backups of deleted tenants</button>
+        <button type="button" role="tab" [class.on]="tab() === 'settings'" [attr.aria-selected]="tab() === 'settings'" (click)="tab.set('settings')">Settings</button>
+      </div>
+
+      @switch (tab()) {
+        @case ('attention') {
+          @if (rowError()) { <p class="mt-error mt-pad" role="alert">{{ rowError() }}</p> }
+          @if (!s.isOn) {
+            <p class="mt-empty"><strong>Daily backups are off</strong>Turn them on in Settings.</p>
+          } @else if (!missing().length) {
+            <p class="mt-empty"><strong>Nothing needs attention</strong>Every company database has a good backup from the last 26 hours.</p>
+          } @else {
+            <table class="mt-table">
+              <thead><tr><th>Tenant</th><th>Last good backup</th><th>Last error</th><th></th></tr></thead>
+              <tbody>
+                @for (m of missing(); track m.companyId) {
+                  <tr>
+                    <td data-l="Tenant"><a class="mt-name" [routerLink]="['/platform/tenants', m.companyId]">{{ m.companyName }}</a><small>{{ m.companyCode }}</small></td>
+                    <td data-l="Last good">{{ m.lastGoodAt ? when(m.lastGoodAt) : 'Never backed up' }}</td>
+                    <td data-l="Error">@if (m.lastError) { <span class="mt-pill bad">Failed</span> {{ m.lastError }} } @else { <span class="mt-muted">None</span> }</td>
+                    <td class="mt-right">@if (canBackUp()) {
+                      <button class="mt-btn" type="button" (click)="backUpNow(m)" [disabled]="asking() !== null">{{ asking() === m.companyId ? 'Asking…' : 'Back up now' }}</button> }</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        }
+        @case ('deleted') {
+          @if (!deleted().length) {
+            <p class="mt-empty"><strong>No backup yet</strong>One is taken each time a tenant is deleted.</p>
+          } @else {
+            <table class="mt-table">
+              <thead><tr><th>Tenant</th><th>File</th><th>Size</th><th>Taken</th><th>State</th></tr></thead>
+              <tbody>
+                @for (b of deleted(); track b.tenantBackupId) {
+                  <tr>
+                    <td data-l="Tenant"><span class="mt-name">{{ b.companyName }}</span><small>{{ b.companyCode }}</small></td>
+                    <td data-l="File" class="mt-file">{{ b.filePath }}<small>{{ b.serverName }} · {{ b.databaseName }}</small></td>
+                    <td data-l="Size">{{ size(b.sizeBytes) }}</td>
+                    <td data-l="Taken">{{ when(b.finishedAt) }}</td>
+                    <td data-l="State">@if (b.removedAt) { <span class="mt-pill">Removed {{ when(b.removedAt) }}</span> }
+                      @else if (b.verified) { <span class="mt-pill ok">Checked</span> } @else { <span class="mt-pill warn">Not checked</span> }
+                      @if (b.removeNote) { <small>{{ b.removeNote }}</small> }</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        }
+        @case ('settings') {
+          <form class="mt-body" (ngSubmit)="save()" novalidate>
+            <div class="mt-cols">
+              <div class="mt-col">
+                <h3>Daily backups</h3>
+                <label class="mt-check"><input type="checkbox" name="on" [ngModel]="scheduleOn()" (ngModelChange)="scheduleOn.set($event)" />
+                  <span><strong>Back up every company database each day</strong>Copy-only, so the server's own backups are not affected. Checked with RESTORE VERIFYONLY; a failed one is tried twice more, an hour apart.</span></label>
+                <div class="mt-field">
+                  <label for="mt-hour">Start at (hour, India time)</label>
+                  <input id="mt-hour" name="hour" type="number" min="0" max="23" [ngModel]="hour()" (ngModelChange)="hour.set($event)" />
+                </div>
+                <div class="mt-three">
+                  <div class="mt-field"><label for="mt-kd">Keep daily</label>
+                    <input id="mt-kd" name="kd" type="number" min="1" max="60" [ngModel]="keepDaily()" (ngModelChange)="keepDaily.set($event)" /></div>
+                  <div class="mt-field"><label for="mt-kw">Keep weekly</label>
+                    <input id="mt-kw" name="kw" type="number" min="0" max="52" [ngModel]="keepWeekly()" (ngModelChange)="keepWeekly.set($event)" /></div>
+                  <div class="mt-field"><label for="mt-km">Keep monthly</label>
+                    <input id="mt-km" name="km" type="number" min="0" max="36" [ngModel]="keepMonthly()" (ngModelChange)="keepMonthly.set($event)" /></div>
+                </div>
+                <span class="hint">The first backup of a month is kept as monthly, the first of a week (Monday) as weekly, the rest as daily.</span>
+              </div>
+              <div class="mt-col">
+                <h3>Where backups go</h3>
+                <div class="mt-field">
+                  <label for="mt-folder">Backup folder</label>
+                  <input id="mt-folder" name="folder" maxlength="300" [ngModel]="folder()" (ngModelChange)="folder.set($event)" placeholder="D:\EncryptzBackups" />
+                  <span class="hint">On the database server. A server's own folder (Database servers) comes first.</span>
+                </div>
+                <div class="mt-field">
+                  <label for="mt-copy">Copy to <span class="mt-opt-l">(optional)</span></label>
+                  <input id="mt-copy" name="copy" maxlength="300" [ngModel]="copyFolder()" (ngModelChange)="copyFolder.set($event)" placeholder="\\nas01\EncryptzBackups" />
+                  <span class="hint">A share off the database server, reachable from the API server.</span>
+                </div>
+                <div class="mt-field">
+                  <label for="mt-days">Keep backups of deleted tenants (days)</label>
+                  <input id="mt-days" name="retention" type="number" min="0" max="3650" [ngModel]="retention()" (ngModelChange)="retention.set($event)" />
+                  <span class="hint">0 keeps them for ever.</span>
+                </div>
+              </div>
+            </div>
+            @if (formError()) { <p class="mt-error" role="alert">{{ formError() }}</p> }
+            <div class="mt-actions"><button class="mt-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button></div>
+          </form>
+        }
+      }
+    </article>
+  }
+</section>

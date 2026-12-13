@@ -1,0 +1,48 @@
+<section class="dm">
+  <p class="dm-faint"><a class="dm-link" routerLink="/platform/db-maintenance">DB maintenance</a></p>
+  @if (error()) { <p class="bl-error" role="alert">{{ error() }} <button class="bl-link" type="button" (click)="load()">Try again</button></p> }
+  @if (loading()) {
+    <p class="dm-msg">Loading…</p>
+  } @else if (detail(); as d) {
+    <header class="dm-head">
+      <div>
+        <h1>Update · {{ time(d.requestedAt) }}</h1>
+        <p>{{ d.scripts.length }} {{ d.scripts.length === 1 ? 'script' : 'scripts' }} on {{ d.companies }} {{ d.companies === 1 ? 'company' : 'companies' }}
+          · {{ counts().done }} up to date, {{ counts().stopped }} stopped@if (counts().running) {, {{ counts().running }} running}@if (d.requestedByName) { · {{ d.requestedByName }} }</p>
+      </div>
+      @if (d.active > 0 && session.has('scripts.run')) { <button class="bl-btn bl-red" type="button" (click)="stop()">Stop</button> }
+    </header>
+
+    <div class="dm-card">
+      @if (lines().length === 0) {
+        <p class="dm-msg">Every chosen company had these scripts.</p>
+      } @else {
+        <div class="dm-scroll">
+          <table class="dm-table dm-grid">
+            <thead><tr>
+              <th>Company</th>
+              @for (s of d.scripts; track s.runId) { <th [attr.title]="s.scriptKey + ': ' + s.title"><a class="dm-link" [routerLink]="['/platform/scripts/runs', s.runId]">{{ s.runOrder }}</a></th> }
+              <th>Result</th>
+            </tr></thead>
+            <tbody>
+              @for (l of lines(); track l.companyId) {
+                <tr class="dm-ro">
+                  <td><b>{{ l.companyName }}</b>@if (l.isTestDatabase) { <span class="dm-pill" data-st="Test">Test</span> }<span class="dm-key">{{ l.companyCode }}</span></td>
+                  @for (c of l.cells; track $index) {
+                    <td [attr.data-label]="d.scripts[$index].runOrder">
+                      <span class="dm-pill" [attr.data-st]="tone(cell(c))">{{ cell(c) }}</span>
+                      @if (c?.status === 'Failed' && c?.message) { <span class="dm-sub dm-late dm-msgcell">{{ c!.message }}</span> }
+                    </td>
+                  }
+                  <td><span class="dm-pill" [attr.data-st]="tone(l.result)">{{ l.result === 'Stopped' && l.stoppedAt ? 'Stopped at ' + l.stoppedAt : l.result }}</span>
+                    @if (l.result === 'Stopped') { <span class="dm-sub">the next company went on</span> }</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+    <p class="dm-faint">A number opens that script's run. "Had it": the company had the script before this update.</p>
+  }
+</section>

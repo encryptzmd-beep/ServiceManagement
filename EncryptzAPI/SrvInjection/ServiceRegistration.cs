@@ -87,6 +87,7 @@ namespace EncryptzAPI.SrvInjection
             services.AddSingleton<IShippedScripts>(new ShippedScriptsFolder());
             services.AddScoped<IPlatformScriptService, PlatformScriptService>();
             services.AddScoped<IDbScriptRunStore, DbScriptRunStore>();
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.IDbMaintenanceService, EncryptzBL.Infrastructure.Platform.DbMaintenanceService>();
             services.AddSingleton<IDbScriptExecutor, SqlDbScriptExecutor>();
             services.AddScoped<DbScriptRunner>();
             services.AddHostedService<DbScriptRunWorker>();

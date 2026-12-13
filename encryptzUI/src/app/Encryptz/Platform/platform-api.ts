@@ -413,6 +413,45 @@ export class PlatformConsoleApi {
     return this.http.post<ApiResult<number>>(`${PLATFORM_API}/scripts/runs/${runId}/stop`, {});
   }
 
+  // ── DB maintenance (MainDB 81) ──
+
+  dbMaintenanceCompanies(search = ''): Observable<ApiResult<DbMaintenanceCompany[]>> {
+    const params = search.trim() ? new HttpParams().set('search', search.trim()) : undefined;
+    return this.http.get<ApiResult<DbMaintenanceCompany[]>>(`${PLATFORM_API}/db-maintenance/companies`, { params });
+  }
+
+  dbUpdates(): Observable<ApiResult<DbUpdateRow[]>> {
+    return this.http.get<ApiResult<DbUpdateRow[]>>(`${PLATFORM_API}/db-maintenance/updates`);
+  }
+
+  dbUpdate(updateId: number): Observable<ApiResult<DbUpdateDetail>> {
+    return this.http.get<ApiResult<DbUpdateDetail>>(`${PLATFORM_API}/db-maintenance/updates/${updateId}`);
+  }
+
+  startDbUpdate(body: StartDbUpdate): Observable<ApiResult<DbUpdateStarted>> {
+    return this.http.post<ApiResult<DbUpdateStarted>>(`${PLATFORM_API}/db-maintenance/updates`, body);
+  }
+
+  stopDbUpdate(updateId: number): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/db-maintenance/updates/${updateId}/stop`, {});
+  }
+
+  dbMaintenanceLog(query: DbMaintenanceLogQuery): Observable<ApiResult<DbMaintenanceLogRow[]>> {
+    let params = new HttpParams().set('page', String(query.page || 1));
+    if (query.companyId) params = params.set('companyId', String(query.companyId));
+    if (query.status) params = params.set('status', query.status);
+    if (query.search?.trim()) params = params.set('search', query.search.trim());
+    return this.http.get<ApiResult<DbMaintenanceLogRow[]>>(`${PLATFORM_API}/db-maintenance/log`, { params });
+  }
+
+  dbFileSizes(companyId: number): Observable<ApiResult<DbToolResult>> {
+    return this.http.get<ApiResult<DbToolResult>>(`${PLATFORM_API}/db-maintenance/companies/${companyId}/files`);
+  }
+
+  runDbTool(companyId: number, tool: DbTool): Observable<ApiResult<DbToolResult>> {
+    return this.http.post<ApiResult<DbToolResult>>(`${PLATFORM_API}/db-maintenance/companies/${companyId}/tools/${tool}`, {});
+  }
+
   setTestDatabase(companyId: number, isTest: boolean): Observable<ApiResult<number>> {
     return this.http.post<ApiResult<number>>(`${PLATFORM_API}/scripts/test-databases/${companyId}`, { isTest });
   }
@@ -1072,6 +1111,8 @@ export interface DbScriptRow {
   scriptId: number; scriptKey: string; title: string; status: DbScriptStatus; source: 'File' | 'Console'; runOrder: number;
   checksum: string; createdAt: string; updatedAt: string | null; publishedAt: string | null; retiredAt: string | null;
   appliedCount: number; pendingCount: number; tested: boolean; lastRunAt: string | null; lastRunStatus: DbScriptRunStatus | null;
+  /** A run of it is queued or running. */
+  running?: boolean;
 }
 
 export interface DbScriptRunRow {
@@ -1348,3 +1389,34 @@ export function onboardingSteps(r: OnboardingTrialRow): { label: string; done: b
     { label: 'First job or sales order', done: r.hasFirstWork },
   ];
 }
+
+// ── DB maintenance (MainDB 81) ──
+export interface DbMaintenanceCompany {
+  companyId: number; companyName: string; companyCode: string; partnerName: string | null; isTestDatabase: boolean;
+  databaseName: string | null; lastNumber: number | null; lastScriptKey: string | null; behind: number; lastRunAt: string | null; errors: number;
+}
+export type DbUpdateMode = 'UpTo' | 'Published' | 'WithDrafts';
+export interface StartDbUpdate { mode: DbUpdateMode; upToNumber: number | null; companyIds: number[]; }
+export interface DbUpdateStarted { updateId: number; scripts: number; runs: number; published: string[]; }
+export interface DbUpdateRow {
+  updateId: number; mode: DbUpdateMode; upToNumber: number | null; companies: number; requestedAt: string; requestedByName: string | null;
+  numbers: string | null; active: number; succeeded: number; failed: number; waiting: number;
+}
+export interface DbUpdateScript { runId: number; scriptId: number; scriptKey: string; runOrder: number; title: string; status: DbScriptRunStatus; }
+export interface DbUpdateCell {
+  runId: number; companyId: number; companyName: string; companyCode: string; isTestDatabase: boolean;
+  status: DbScriptTargetStatus; message: string | null; durationMs: number | null; finishedAt: string | null;
+}
+export interface DbUpdateDetail {
+  updateId: number; mode: DbUpdateMode; upToNumber: number | null; companies: number; requestedAt: string; requestedByName: string | null;
+  active: number; scripts: DbUpdateScript[]; cells: DbUpdateCell[];
+}
+export interface DbMaintenanceLogQuery { companyId: number | null; status: '' | 'Succeeded' | 'Failed' | 'Skipped'; search: string; page: number; }
+export interface DbMaintenanceLogRow {
+  runTargetId: number; runId: number; updateId: number | null; mode: string; companyId: number; companyName: string; companyCode: string;
+  scriptId: number; scriptKey: string; runOrder: number; status: DbScriptTargetStatus; message: string | null; durationMs: number | null;
+  at: string | null; byName: string | null; total: number;
+}
+export type DbTool = 'reorganize_indexes' | 'rebuild_indexes' | 'shrink_data' | 'shrink_log';
+export interface DbFileSize { logicalName: string; typeDesc: string; physicalName: string; sizeMb: number; usedMb: number; }
+export interface DbToolResult { tool: string; companyName: string; companyCode: string; databaseName: string; durationMs: number; files: DbFileSize[]; }

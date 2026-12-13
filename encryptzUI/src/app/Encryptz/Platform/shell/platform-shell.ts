@@ -63,13 +63,17 @@ export const PLATFORM_NAV: NavItem[] = [
   admin('verification', 'Verification', 'verified', 'Content', 'Certificates, job postings and people waiting to be checked.'),
   admin('loginAds', 'Login ads', 'view_carousel', 'Content', 'The slides of the sign-in and register pages.'),
 
-  { key: '/platform/scripts', path: '/platform/scripts', label: 'Company scripts', icon: 'integration_instructions', permission: 'scripts.view', group: 'Databases',
+  { key: '/platform/scripts', path: '/platform/scripts', label: 'Database scripts', icon: 'integration_instructions', permission: 'scripts.view', group: 'Databases',
     about: 'Changes to the company databases: test on a test database, publish, run on the companies.' },
+  { key: '/platform/db-maintenance', path: '/platform/db-maintenance', label: 'DB maintenance', icon: 'dns', permission: 'scripts.run', group: 'Databases',
+    about: 'Bring every company database up to date in one go, the log of every script run, and tools for one database.' },
+  { key: '/platform/maintenance', path: '/platform/maintenance', label: 'Maintenance mode', icon: 'engineering', permission: 'settings.manage', group: 'Databases',
+    about: 'Pause saving for every tenant, or chosen ones, while the system is worked on.' },
+  { key: '/platform/backups', path: '/platform/backups', label: 'Backups', icon: 'backup', permission: 'settings.manage', group: 'Databases',
+    about: 'Daily backups of every company database, the backups of deleted tenants, and where backups go.' },
 
   { key: '/platform/broadcasts', path: '/platform/broadcasts', label: 'Broadcasts', icon: 'campaign', permission: 'broadcasts.send', group: 'Notices',
     about: 'Messages to many users at once: in their bell, and as a banner on the company pages.' },
-  { key: '/platform/maintenance', path: '/platform/maintenance', label: 'Maintenance and backups', icon: 'engineering', permission: 'settings.manage', group: 'Notices',
-    about: 'Make every tenant, or chosen ones, read-only; the backup folder and backups of deleted tenants.' },
   { key: '/platform/ads', path: '/platform/ads', label: 'Ads', icon: 'ad_units', permission: 'ads.manage', group: 'Notices',
     about: 'The ads page shown to tenants on a free plan with ads.' },
 

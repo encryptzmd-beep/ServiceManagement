@@ -1,0 +1,102 @@
+@use '../console' as c;
+
+// Maintenance mode and Backups (Databases, 2026-12-13): a state strip, then cards. Full width; 390px phone.
+
+:host { display: block; }
+
+.mt { color: c.$ink; }
+.mt-head { @include c.page-head; }
+.mt-muted { margin: 0; font-size: 13.5px; color: c.$muted; }
+.mt-error { @include c.notice('red'); margin: 0; }
+.mt-pad { margin: 12px 16px 0; }
+.mt-link { border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: c.$navy; cursor: pointer; text-decoration: underline; }
+.mt-bad { color: c.$red; }
+.mt-right { text-align: right; }
+
+// what is in force now
+.mt-state {
+  display: flex; align-items: center; gap: 14px; padding: 14px 16px; margin-bottom: 14px;
+  border: 1px solid c.$line; border-radius: c.$radius; background: #fff;
+  .mt-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; background: c.$faint; }
+  &[data-tone='ok'] { background: #f0faf4; border-color: c.$green-line; .mt-dot { background: #12a150; } }
+  &[data-tone='ro'] { background: #fdf1f1; border-color: c.$red-line; .mt-dot { background: c.$brand-red; } strong { color: c.$red; } }
+  &[data-tone='warn'] { background: #fffaf0; border-color: c.$amber-line; .mt-dot { background: #e0a100; } }
+  &[data-tone='off'] { background: c.$bg; }
+}
+.mt-state-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px;
+  strong { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; } span { font-size: 12.5px; color: c.$muted; overflow-wrap: anywhere; } }
+.mt-danger { @include c.accent; flex: none; }
+
+.mt-card { @include c.card; margin-bottom: 16px; min-width: 0; overflow: hidden;
+  > header { padding: 12px 16px; border-bottom: 1px solid c.$line;
+    h2 { margin: 0; font-size: 15px; font-weight: 600; } p { margin: 2px 0 0; font-size: 12.5px; color: c.$muted; } } }
+.mt-body { display: flex; flex-direction: column; gap: 14px; padding: 16px; }
+.mt-actions { display: flex; justify-content: flex-end; }
+.mt-primary { @include c.primary; }
+.mt-btn { @include c.button; min-height: 32px; padding: 5px 12px; font-size: 12.5px; }
+
+// the three choices
+.mt-opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.mt-opt {
+  display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1.5px solid c.$field-line; border-radius: 10px; cursor: pointer;
+  input { margin: 3px 0 0; width: 16px; height: 16px; accent-color: c.$navy; flex: none; }
+  strong { display: block; font-size: 14px; font-weight: 600; } small { display: block; font-size: 12.5px; color: c.$muted; }
+  &.on { border-color: c.$navy; background: #f4f8fc; }
+  &:focus-within { outline: 2px solid c.$navy; outline-offset: 1px; }
+}
+
+.mt-field { @include c.field; }
+.mt-opt-l { font-weight: 400; color: c.$muted; }
+.mt-chips { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0; padding: 0;
+  li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 4px 4px 12px; border-radius: 999px; background: c.$tint; color: c.$navy; font-size: 12.5px; font-weight: 600; }
+  button { display: grid; place-items: center; width: 22px; height: 22px; border: 0; border-radius: 50%; background: #fff; color: c.$muted; cursor: pointer;
+    .material-icons { font-size: 15px; } &:hover { color: c.$red; } }
+}
+
+// backups
+.mt-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.mt-tile { @include c.card; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; min-width: 0;
+  small { font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: c.$muted; }
+  strong { font-size: 22px; font-weight: 600; } span { font-size: 12px; color: c.$muted; } }
+.mt-tabs { display: flex; gap: 6px; padding: 10px 12px; border-bottom: 1px solid c.$line; overflow-x: auto;
+  button { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 0; border-radius: 8px; background: none; font: inherit;
+    font-size: 13px; font-weight: 600; color: c.$muted; cursor: pointer; white-space: nowrap;
+    &.on { background: c.$tint; color: c.$navy; } &:focus-visible { outline: 2px solid c.$navy; } } }
+.mt-count { min-width: 18px; padding: 0 5px; border-radius: 9px; background: c.$red-tint; color: c.$red; font-size: 11px; line-height: 18px; text-align: center; }
+.mt-table { width: 100%; border-collapse: collapse; font-size: 13.5px;
+  th { text-align: left; font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: c.$muted; font-weight: 700; padding: 10px 14px; border-bottom: 1px solid c.$line; background: #fafbfc; }
+  td { padding: 11px 14px; border-bottom: 1px solid #f0f3f6; vertical-align: middle; overflow-wrap: anywhere; }
+  tr:last-child td { border-bottom: 0; }
+  small { display: block; margin-top: 2px; font-size: 12px; color: c.$faint; }
+}
+.mt-name { display: block; font-weight: 600; color: c.$navy; text-decoration: none; }
+a.mt-name:hover { text-decoration: underline; }
+.mt-file { font-size: 12.5px; }
+.mt-pill { @include c.badge; background: c.$bg; color: c.$muted;
+  &.ok { background: c.$green-tint; color: c.$green; } &.bad { background: c.$red-tint; color: c.$red; } &.warn { background: c.$amber-tint; color: c.$amber; } }
+.mt-empty { margin: 0; padding: 28px 16px; text-align: center; font-size: 13px; color: c.$muted;
+  strong { display: block; margin-bottom: 4px; font-size: 14px; color: c.$ink; } }
+.mt-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.mt-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; h3 { margin: 0; font-size: 15px; font-weight: 600; } }
+.mt-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.mt-check { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: c.$muted; cursor: pointer;
+  input { width: 16px; height: 16px; margin-top: 3px; accent-color: c.$navy; flex: none; }
+  strong { display: block; color: c.$ink; font-size: 14px; } }
+.hint { font-size: 12px; color: c.$faint; }
+
+@media (max-width: 900px) {
+  .mt-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mt-cols { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+  .mt-head p { display: none; }
+  .mt-opts { grid-template-columns: 1fr; gap: 8px; }
+  .mt-opt small { display: none; }
+  .mt-state { flex-wrap: wrap; .mt-danger { width: 100%; } }
+  .mt-actions .mt-primary { width: 100%; }
+  // tables become cards
+  .mt-table { thead { display: none; } tr { display: block; padding: 10px 14px; border-bottom: 1px solid #f0f3f6; }
+    td { display: block; padding: 2px 0; border: 0; text-align: left; }
+    td[data-l]:not([data-l='Tenant'])::before { content: attr(data-l) ': '; color: c.$faint; font-size: 12px; }
+    td.mt-right { margin-top: 6px; } }
+}

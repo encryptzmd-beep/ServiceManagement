@@ -1,18 +1,16 @@
 <section class="bl">
-  <p class="bl-muted"><a class="bl-link" routerLink="/platform/scripts">Company scripts</a></p>
+  <p class="bl-muted"><a class="bl-link" routerLink="/platform/scripts">Database scripts</a></p>
 
   @if (error()) { <p class="bl-error" role="alert">{{ error() }} <button class="bl-link" type="button" (click)="load()">Try again</button></p> }
 
   @if (loading()) {
     <p class="bl-muted">Loading…</p>
-  } @else if (isNew() || detail()) {
+  } @else if (detail()) {
     <header class="bl-head">
       <div>
-        <h1>{{ isNew() ? 'New script' : form().runOrder + ' · ' + detail()!.title }}</h1>
+        <h1>{{ (numbered() ? form().runOrder + ' · ' : 'Draft · ') + detail()!.title }}</h1>
         @if (detail(); as d) {
-          <p class="sc-key">{{ d.scriptKey }}</p>
-        } @else {
-          <p>Write the change, save it, try it on a test database, then publish it.</p>
+          <p class="sc-key">{{ numbered() ? d.scriptKey : 'Number given when it is published' }}</p>
         }
       </div>
       @if (detail(); as d) {
@@ -39,44 +37,16 @@
       }
     }
 
-    @if (editable()) {
-      <form class="bl-card" (ngSubmit)="save()" novalidate>
-        <div class="bl-grid">
-          <div class="bl-field">
-            <label for="sc-no">Number (the order scripts run in)</label>
-            <input id="sc-no" name="runOrder" type="number" min="10" max="9999" [ngModel]="form().runOrder" (ngModelChange)="set({ runOrder: $event })" />
-          </div>
-          <div class="bl-field">
-            <label for="sc-key">Key</label>
-            <input id="sc-key" name="scriptKey" maxlength="100" [ngModel]="form().scriptKey" (ngModelChange)="setKey($event)" />
-          </div>
-          <div class="bl-field wide">
-            <label for="sc-title">Title</label>
-            <input id="sc-title" name="title" maxlength="200" [ngModel]="form().title" (ngModelChange)="set({ title: $event })" placeholder="Add customer notes" />
-          </div>
-          <div class="bl-field wide">
-            <label for="sc-desc">What it changes (optional)</label>
-            <textarea id="sc-desc" name="description" rows="2" maxlength="2000" [ngModel]="form().description" (ngModelChange)="set({ description: $event })"></textarea>
-          </div>
-          <div class="bl-field wide">
-            <label for="sc-body">Script (T-SQL; batches separated by GO; no USE)</label>
-            <textarea id="sc-body" class="sc-code" name="body" spellcheck="false" autocapitalize="off" autocomplete="off"
-                      [ngModel]="form().body" (ngModelChange)="set({ body: $event })"></textarea>
-          </div>
-        </div>
-        <p class="bl-muted">Write it so it is safe to run twice (IF OBJECT_ID … IS NULL, IF COL_LENGTH … IS NULL) and only adds: live companies keep working while it runs.</p>
-        @if (formError()) { <p class="bl-error" role="alert">{{ formError() }}</p> }
-        <div class="bl-head-actions">
-          <button class="bl-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save draft' }}</button>
-          @if (detail(); as d) {
-            @if (!d.hasRun) { <button class="bl-btn bl-red" type="button" (click)="remove()" [disabled]="saving()">Delete draft</button> }
-          }
-        </div>
-      </form>
-    } @else if (detail(); as d) {
+    @if (detail(); as d) {
       <div class="bl-card">
         @if (d.description) { <p class="bl-muted">{{ d.description }}</p> }
         <pre class="sc-code">{{ d.body }}</pre>
+        @if (editable()) {
+          <div class="bl-head-actions sc-gap">
+            <button class="bl-btn" type="button" (click)="editing.set(true)" [disabled]="saving()">
+              <span class="material-icons sc-ic" aria-hidden="true">edit</span> Edit draft</button>
+          </div>
+        }
       </div>
       @if (formError()) { <p class="bl-error" role="alert">{{ formError() }}</p> }
     }
@@ -87,7 +57,7 @@
           <header><h2>1. Test run</h2></header>
           <p class="bl-muted">Runs the saved script on a test database. It must succeed there before it can be published. A changed draft can be tested again.</p>
           @if (testDbs().length === 0) {
-            <p class="bl-warn">No test database. Choose one on the Company scripts page first.</p>
+            <p class="bl-warn">No test database. Choose one on the Database scripts page first.</p>
           } @else {
             <div class="bl-tools">
               <div class="bl-field grow">
@@ -108,9 +78,8 @@
           } @else if (!canPublish()) {
             <p class="bl-muted">Tested. Someone who may publish scripts publishes it.</p>
           } @else {
-            <p class="bl-muted">After publishing, the script cannot be changed, new company databases get it, and it can be run on the companies.</p>
-            <button class="bl-primary" type="button" (click)="publish()" [disabled]="saving() || unsaved()">Publish</button>
-            @if (unsaved()) { <p class="bl-muted">Save the changes first.</p> }
+            <p class="bl-muted">After publishing, the script cannot be changed, new company databases get it, and it can be run on the companies.@if (publishedNumber(); as n) { It gets number <strong>{{ n }}</strong> ({{ publishedKey() }}).}</p>
+            <button class="bl-primary" type="button" (click)="publish()" [disabled]="saving()">{{ publishedNumber() ? 'Publish as ' + publishedNumber() : 'Publish' }}</button>
           }
         </div>
       }
@@ -236,4 +205,8 @@
       </footer>
     </form>
   </aside>
+}
+
+@if (editing() && detail(); as d) {
+  <app-script-editor [scriptId]="d.scriptId" (saved)="editing.set(false); load()" (deleted)="afterDelete()" (closed)="editing.set(false)" />
 }

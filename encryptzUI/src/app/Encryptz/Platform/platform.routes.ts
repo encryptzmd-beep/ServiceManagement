@@ -1,4 +1,5 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 import { platformAnyPermissionGuard, platformGuard, platformPermissionGuard } from './platform-guards';
 import { CONSOLE_PLATFORM_ADMIN_PROVIDERS, SECTION_PERMISSION } from './admin/console-platform-admin';
 
@@ -144,13 +145,12 @@ export const PLATFORM_ROUTES: Routes = [
         path: 'scripts',
         loadComponent: () => import('./scripts/platform-scripts').then(m => m.PlatformScriptsComponent),
         canActivate: [platformPermissionGuard('scripts.view')],
-        title: 'Company scripts',
+        title: 'Database scripts',
       },
       {
+        // New script is a popup on the list since 2026-12-13: the old address opens it there.
         path: 'scripts/new',
-        loadComponent: () => import('./scripts/platform-script').then(m => m.PlatformScriptComponent),
-        canActivate: [platformPermissionGuard('scripts.view'), platformPermissionGuard('scripts.edit')],
-        title: 'New script',
+        redirectTo: () => inject(Router).createUrlTree(['/platform/scripts'], { queryParams: { new: 1 } }),
       },
       {
         path: 'scripts/runs/:runId',
@@ -162,19 +162,37 @@ export const PLATFORM_ROUTES: Routes = [
         path: 'scripts/:id',
         loadComponent: () => import('./scripts/platform-script').then(m => m.PlatformScriptComponent),
         canActivate: [platformPermissionGuard('scripts.view')],
-        title: 'Company script',
+        title: 'Database script',
+      },
+      {
+        path: 'db-maintenance',
+        loadComponent: () => import('./db-maintenance/db-maintenance').then(m => m.DbMaintenanceComponent),
+        canActivate: [platformPermissionGuard('scripts.run')],
+        title: 'DB maintenance',
+      },
+      {
+        path: 'db-maintenance/updates/:id',
+        loadComponent: () => import('./db-maintenance/db-update').then(m => m.DbUpdateComponent),
+        canActivate: [platformPermissionGuard('scripts.run')],
+        title: 'Database update',
+      },
+      {
+        path: 'maintenance',
+        loadComponent: () => import('./maintenance/maintenance-mode').then(m => m.MaintenanceModeComponent),
+        canActivate: [platformPermissionGuard('settings.manage')],
+        title: 'Maintenance mode',
+      },
+      {
+        path: 'backups',
+        loadComponent: () => import('./maintenance/backups').then(m => m.PlatformBackupsComponent),
+        canActivate: [platformPermissionGuard('settings.manage')],
+        title: 'Backups',
       },
       {
         path: 'broadcasts',
         loadComponent: () => import('./notices/platform-broadcasts').then(m => m.PlatformBroadcastsComponent),
         canActivate: [platformPermissionGuard('broadcasts.send')],
         title: 'Broadcasts',
-      },
-      {
-        path: 'maintenance',
-        loadComponent: () => import('./notices/platform-maintenance').then(m => m.PlatformMaintenanceComponent),
-        canActivate: [platformPermissionGuard('settings.manage')],
-        title: 'Maintenance and backups',
       },
       {
         path: 'health',

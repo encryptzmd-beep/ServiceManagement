@@ -140,17 +140,92 @@ namespace EncryptzTests
         };
 
         [Fact]
-        public void A_draft_needs_a_title_a_matching_key_and_safe_text()
+        public void A_draft_needs_a_title_and_safe_text_but_no_number_or_key()
         {
             Assert.Null(DbScriptRules.SaveProblem(Draft()));
             Assert.NotNull(DbScriptRules.SaveProblem(null));
             var d = Draft(); d.Title = " "; Assert.NotNull(DbScriptRules.SaveProblem(d));
-            d = Draft(); d.RunOrder = 56; Assert.Equal("The key starts with the script's number.", DbScriptRules.SaveProblem(d));
-            d = Draft(); d.RunOrder = 9; d.ScriptKey = "09_X"; Assert.NotNull(DbScriptRules.SaveProblem(d));
+            d = Draft(); d.RunOrder = 0; d.ScriptKey = ""; Assert.Null(DbScriptRules.SaveProblem(d));   // the number comes at publish
             d = Draft(); d.Body = "\r\n  "; Assert.Equal("Write the script.", DbScriptRules.SaveProblem(d));
             d = Draft(); d.Body = "SELECT * FROM EncryptzMain.dbo.Companies;"; Assert.NotNull(DbScriptRules.SaveProblem(d, "EncryptzMain"));
             d = Draft(); d.ScriptId = 7; Assert.Equal("Open the script again before saving.", DbScriptRules.SaveProblem(d));
             d.RowVer = "0x00000000000007D1"; Assert.Null(DbScriptRules.SaveProblem(d));
+        }
+
+        // ── the number is given at publish (MainDB 80) ─────────────────
+
+        [Fact]
+        public void A_published_draft_takes_the_next_number_after_every_published_and_shipped_one()
+        {
+            // drafts (below zero) do not count; shipped files do
+            Assert.Equal(57, DbScriptRules.NextNumber(new[] { 10, 53, 56, -1, -2 }, new[] { 10, 54 }));
+            Assert.Equal(55, DbScriptRules.NextNumber(new[] { -3 }, new[] { 10, 54 }));
+            Assert.Equal(10, DbScriptRules.NextNumber(Array.Empty<int>(), Array.Empty<int>()));
+            Assert.False(DbScriptRules.HasNumber(-4));
+            Assert.True(DbScriptRules.HasNumber(57));
+        }
+
+        [Fact]
+        public void The_published_key_is_the_number_and_the_title()
+        {
+            Assert.Equal("Customer_Notes_On_The_Ticket", DbScriptRules.Slug("customer notes on the ticket!"));
+            Assert.Equal("57_Customer_Notes", DbScriptRules.MakeKey(57, "Customer notes"));
+            Assert.True(DbScriptRules.IsKey("57_" + DbScriptRules.Slug(new string('x', 300))));
+        }
+
+        [Fact]
+        public void A_database_that_ran_the_draft_with_the_same_text_has_the_published_script()
+        {
+            Assert.True(DbScriptRules.RanAsDraft(true, Sum.ToUpperInvariant(), Sum));
+            Assert.False(DbScriptRules.RanAsDraft(true, "other", Sum));      // an older text of the draft: run the published one
+            Assert.False(DbScriptRules.RanAsDraft(false, null, Sum));
+        }
+
+        private static string NumbersScript() => File.ReadAllText(Path.Combine(Root(), "EncryptzAPI", "Database", "MainDB", "80_Db_Script_Numbers.sql"));
+
+        [Fact]
+        public void Publish_numbers_the_draft_under_a_lock_and_moves_the_test_databases_to_the_new_key()
+        {
+            var publish = Proc(NumbersScript(), "sp_DbScript_Publish");
+            Assert.Contains("TABLOCKX", publish);
+            Assert.Contains("@MinNumber", publish);
+            Assert.Contains("DraftKey = @Key", publish);
+            Assert.Contains("UPDATE a SET ScriptKey = @NewKey", publish);
+            Assert.Contains("c.IsTestDatabase = 1", publish);                 // still needs a test
+            Assert.Contains("'script.publish'", publish);
+            Assert.Contains("@Source = 'Console'", publish);                  // a shipped file keeps its number
+        }
+
+        [Fact]
+        public void A_new_draft_has_no_number_and_a_draft_key()
+        {
+            var save = Proc(NumbersScript(), "sp_DbScript_Save");
+            Assert.Contains("N'Draft_' + CAST(@ScriptId", save);
+            Assert.Contains("MIN(RunOrder) < 0", save);
+            Assert.DoesNotContain("RunOrder = @RunOrder", save);               // a change never touches the number
+            Assert.DoesNotContain("ScriptKey = @ScriptKey", save);
+            Assert.Contains("'script.create'", save);
+        }
+
+        [Fact]
+        public void A_draft_is_deleted_with_its_test_runs_but_never_a_published_script()
+        {
+            var delete = Proc(NumbersScript(), "sp_DbScript_Delete");
+            Assert.Contains("@Status <> 'Draft'", delete);
+            Assert.Contains("Status IN ('Queued', 'Running')", delete);
+            Assert.Contains("DELETE dbo.DbScriptRuns WHERE ScriptId = @ScriptId", delete);
+            Assert.Contains("'script.delete'", delete);
+        }
+
+        [Fact]
+        public void The_numbers_script_only_adds_and_is_safe_to_rerun()
+        {
+            var sql = NumbersScript();
+            Assert.DoesNotMatch(@"(?im)^\s*USE\s", sql);
+            Assert.DoesNotMatch(@"(?i)\bDROP\s+(TABLE|COLUMN|PROCEDURE|FUNCTION|INDEX|TRIGGER)\b", sql);
+            Assert.Contains("IF COL_LENGTH('dbo.DbScripts', 'DraftKey') IS NULL", sql);
+            Assert.Contains("RunOrder > 0", sql);                               // only drafts not converted yet
+            Assert.Contains("s.DraftKey", Proc(sql, "sp_DbScriptRun_Claim"));
         }
 
         [Fact]
@@ -456,6 +531,16 @@ namespace EncryptzTests
                 r = await exec.RunAsync(target, Run("55_Notes", changed), SqlBatchSplitter.Split(changed), CancellationToken.None);
                 Assert.Equal("Failed", r.Status);
                 Assert.Contains("Another version", r.Message);
+
+                // a test database ran the draft: the published script is not run there again
+                var notesDraft = "CREATE TABLE dbo.Notes2 (Id INT);\nGO\n";
+                r = await exec.RunAsync(target, Run("Draft_9", notesDraft), SqlBatchSplitter.Split(notesDraft), CancellationToken.None);
+                Assert.Equal("Succeeded", r.Status);
+                r = await exec.RunAsync(target, Run("57_Notes2", notesDraft) with { DraftKey = "Draft_9" }, SqlBatchSplitter.Split(notesDraft), CancellationToken.None);
+                Assert.Equal("Skipped", r.Status);
+                Assert.True(r.Applied);
+                r = await exec.RunAsync(target, Run("57_Notes2", notesDraft), SqlBatchSplitter.Split(notesDraft), CancellationToken.None);
+                Assert.Equal("Skipped", r.Status);                                  // recorded under the published key
 
                 var broken = "SELECT Missing FROM dbo.Nowhere;\nGO\n";
                 r = await exec.RunAsync(target, Run("56_Broken", broken), SqlBatchSplitter.Split(broken), CancellationToken.None);
