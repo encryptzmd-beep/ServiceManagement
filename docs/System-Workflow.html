@@ -1996,7 +1996,8 @@
   <ol class="steps">
     <li>Tenant administrators send requests from their Subscription tab: another plan of an application, or more users, with a note.</li>
     <li>The page is full width: one card with the tabs <strong>Open</strong>, <strong>Done</strong>, <strong>Declined</strong> and <strong>All</strong>, each with its count, and a search on the tenant, its code, who asked and what was asked for. It opens on Open.</li>
-    <li>Each row shows the tenant and partner, what is asked (more users, or an application and plan) with the tenant's note, who asked and when, and the status. An open request shows how long it waits ("new today", "waiting 2 days"); more than 3 days is red. A closed one shows the date and the note given to the tenant. Click a row to open the tenant.</li>
+    <li>Each row shows the tenant and partner, what is asked (more users, or an application and plan) with the tenant's note, who asked and when, and the status. An open request shows how long it waits ("new today", "waiting 2 days"); more than 3 days is red. A closed one shows the date and the note given to the tenant.</li>
+    <li>Click a request: a panel opens on the same page with only what is needed. <strong>What they asked</strong>: now against asked for (users in use of licensed, and the licensed users once granted; or the Head Office plan of the application with its state and end date, and the plan asked for), with the tenant's note. <strong>Who asked</strong>: name, e-mail, the company phone and when. <strong>To do</strong>: the two steps and a button (<strong>Change users of this tenant</strong>, or <strong>Change the CRM plan</strong>) that opens the form on the tenant page already filled in: the extra users plus those asked for with a valid-until date one year ahead, or the application on the plan asked for, and the reason "Upgrade request N". A strip on the tenant page says it was opened for the request; after Save it says so and offers <strong>Mark the request done</strong>, which comes back to the same request. <strong>Open tenant</strong> opens the tenant page as it is.</li>
     <li><strong>Mark done</strong> or <strong>Decline</strong> (permission subscriptions.change) opens a panel with the request and a note; the note is required and is shown to the tenant. Record payment is no longer on this page (2026-12-13); a payment saved on the tenant's payment form for a request still closes it as Done.</li>
     <li>On a phone each request is a card with its buttons under it; the Declined tab is left out (it is in All).</li>
   </ol>
@@ -2005,6 +2006,7 @@
     <li>The tab counts add up: Open + Done + Declined = All; search for the tenant code or the name of who asked narrows the rows and the counts.</li>
     <li>Decline without a note is refused ("Give a note"); with a note the request moves to Declined and the tenant sees Declined and the note on its Subscription tab.</li>
     <li>Mark done with a note: the request moves to Done with the note.</li>
+    <li>Click an open users request: the panel shows "1 of 1" now and "3" asked for (for 2 more users); Change users of this tenant opens the Extra users form with the users added, a valid-until date and the reason; Back to the request opens the same panel again. A plan request opens the plan form of that application on the plan asked for.</li>
     <li>No Record payment button on this page; on a 390px phone each request is a card, with no sideways scroll.</li>
   </ul></div>
 </section>
@@ -2415,6 +2417,7 @@
     <tr><td>2026-12-13</td><td>Tenant health redesigned: full width, four figures that filter the list, tabs At risk / Never used / All with counts, search as you type, one table with last activity, the week with its trend, new records, database and a health pill, red edge for tenants at risk, cards on a phone. No database change.</td></tr>
     <tr><td>2026-12-13</td><td>Platform console sidebar: Billing › Payments and invoices is no longer in the menu. The screen is kept and opens at /platform/invoices (also from the link on the payment page).</td></tr>
     <tr><td>2026-12-13</td><td>Upgrade requests redesigned: full width, tabs Open / Done / Declined / All with counts, search, one table with what was asked, who asked, how long it waits (red after 3 days) and the note given to the tenant, a summary in the Mark done / Decline panel, cards on a phone. The Record payment button is removed from this page and Record its payment from the tenant page.</td></tr>
+    <tr><td>2026-12-13</td><td>Upgrade requests: a click opens a panel with what is needed (now against asked for, who asked, the steps) and a button that opens the right form on the tenant page already filled in; the tenant page shows a strip for the request and the way back to Mark done. Platform console pages use the full screen width (Tenant page, Billing, Plans, Users, Sales partners, Features, Flags, Audit, Notices, Overview, New tenant).</td></tr>
   </table>
 </section>
 

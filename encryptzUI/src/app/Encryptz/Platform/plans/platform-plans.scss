@@ -2,7 +2,8 @@
 
 :host { display: block; }
 
-.pp { max-width: 1200px; color: c.$ink; }
+.pp { // full width since 2026-12-13
+  color: c.$ink; }
 .pp-head { @include c.page-head; }
 
 .pp-tabs {

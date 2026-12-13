@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
@@ -10,6 +10,7 @@ import { SUPPORT_STATUSES, sinceText, supportStatusLabel } from '../support/supp
 import { BranchForm, appsBody, appsChanged, branchApps, branchForm, branchProblem, branchesAllowed } from './tenant-branch-helpers';
 import { TenantTab, contactsOf, filterMembers, filterTickets, initialsOf, isOpenTicket, tabFrom, tabsFor, whenText } from './tenant-profile-helpers';
 import { MODE_LABEL, extendProblem } from '../billing/billing-helpers';
+import { UpgradeIntent, readIntent } from '../billing/upgrade-helpers';
 import { PlatformSessionService } from '../platform-session';
 import { PlatformStepUpService } from '../platform-step-up';
 import { ToastService } from '../../Services/toast-service';
@@ -170,6 +171,32 @@ export class PlatformTenantComponent implements OnInit {
     return i.length > 0 && !i.some(x => x.inviteState === 'Accepted');
   });
 
+  /** Opened from an upgrade request (2026-12-13): the form to open once the tenant and the catalogue are read. */
+  private intent: UpgradeIntent | null = null;
+  /** The upgrade request this page was opened for, until its change is saved (then: Mark it done). */
+  forRequest = signal<{ id: number; saved: boolean } | null>(null);
+
+  private openIntent = effect(() => {
+    const d = this.detail(), o = this.options(), i = this.intent;
+    if (!d || !o || !i || this.panel()) return;
+    this.intent = null;
+    if (!this.canChange()) return;
+    const why = `Upgrade request ${i.request}`;
+    if (i.kind === 'Users') {
+      this.openLicenses();
+      const p = this.panel() as Extract<Panel, { kind: 'licenses' }>;
+      // extra users need a valid-until date: one year from today when none is set yet (it can be changed)
+      if (!p.validUntil || p.validUntil < this.today) this.patch({ validUntil: addDays(this.today, 365) });
+      this.patch({ purchasedUsers: d.company.purchasedUsers + i.users, reason: `${why}: ${i.users} more ${i.users === 1 ? 'user' : 'users'}` });
+    } else {
+      const sub = d.subscriptions.find(x => x.moduleId === i.moduleId && (x.locationId ?? null) === null)
+        ?? d.subscriptions.find(x => x.moduleId === i.moduleId) ?? null;
+      this.openPlan(sub, i.moduleId);
+      if (i.planId && this.plansOf(i.moduleId).some(p => p.planId === i.planId)) this.patch({ planId: i.planId });
+      this.patch({ reason: why });
+    }
+  });
+
   /** Opened from Delete in the tenant list. */
   private askDelete = false;
   /** Opened from the Tenants list: Back goes there. */
@@ -179,6 +206,8 @@ export class PlatformTenantComponent implements OnInit {
     this.companyId.set(Number(this.route.snapshot.paramMap.get('id')) || 0);
     this.askDelete = this.route.snapshot.queryParamMap.get('action') === 'delete';
     this.fromTenants = this.route.snapshot.queryParamMap.get('from') === 'tenants';
+    this.intent = readIntent(k => this.route.snapshot.queryParamMap.get(k));
+    if (this.intent) this.forRequest.set({ id: this.intent.request, saved: false });
     this.tab.set(this.askDelete ? 'overview' : tabFrom(this.route.snapshot.queryParamMap.get('tab'), this.canTickets()));
     this.load();
     this.api.tenantOptions().subscribe({ next: res => { if (res.success) this.options.set(res.data ?? null); } });
@@ -536,6 +565,8 @@ export class PlatformTenantComponent implements OnInit {
 
   private done(message: string | undefined): void {
     this.toasts.flash(message || 'Saved.');
+    const r = this.forRequest();
+    if (r && !r.saved) this.forRequest.set({ ...r, saved: true });
     this.panel.set(null);
     this.load();
   }

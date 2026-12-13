@@ -1,19 +1,21 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
-import { PlatformConsoleApi, UpgradeRequest, apiMessage } from '../platform-api';
+import { PlatformConsoleApi, TenantDetail, TenantSummary, UpgradeRequest, apiMessage } from '../platform-api';
 import { PlatformSessionService } from '../platform-session';
 import { ToastService } from '../../Services/toast-service';
 import { indiaToday } from '../plans/catalogue-helpers';
 import { tenantInitials } from '../tenants/subscriptions-helpers';
-import { UPGRADE_TABS, UpgradeTab, askedText, closedText, matchesUpgrade, waiting, wantedText } from './upgrade-helpers';
+import { UPGRADE_TABS, UpgradeTab, askedText, closedText, compare, intentParams, matchesUpgrade, waiting, wantedText } from './upgrade-helpers';
 
 /**
  * Upgrade requests (tenants.view): what tenant administrators asked for from their Subscription
  * tab (another plan, or more users). A request is closed by hand as Done or Declined with a note the
  * tenant sees (subscriptions.change). Redesigned 2026-12-13: full width, status tabs with counts,
  * search, one table; the Record payment button is no longer on this page (the user's decision).
+ * A click on a request opens a panel with only what is needed: now against asked for, who asked,
+ * the steps, a button that opens the right form on the tenant page filled in, Mark done and Decline.
  * The open requests are read on their own (the API gives the latest 100 of a status), and the
  * latest 100 of every status for the other tabs and the counts.
  */
@@ -28,6 +30,7 @@ export class PlatformUpgradesComponent implements OnInit {
   private api = inject(PlatformConsoleApi);
   private toasts = inject(ToastService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   readonly session = inject(PlatformSessionService);
 
   open = signal<UpgradeRequest[]>([]);
@@ -39,9 +42,16 @@ export class PlatformUpgradesComponent implements OnInit {
   closing = signal<{ row: UpgradeRequest; status: 'Done' | 'Declined'; note: string } | null>(null);
   saving = signal(false);
   formError = signal('');
+  /** The request open in the panel, and its tenant as it is now. */
+  selected = signal<UpgradeRequest | null>(null);
+  tenant = signal<TenantDetail | null>(null);
+  /** ?open= from the tenant page: the request to open once the lists are read. */
+  private openId = Number(this.route.snapshot.queryParamMap.get('open')) || 0;
 
   readonly tabs = UPGRADE_TABS;
   readonly today = indiaToday();
+  readonly cmp = computed(() => { const r = this.selected(); return r ? compare(r, this.tenant()) : null; });
+  readonly company = computed<TenantSummary | null>(() => this.tenant()?.company ?? null);
   readonly canClose = computed(() => { this.session.me(); return this.session.has('subscriptions.change'); });
 
   /** The rows of a tab before the search. */
@@ -75,6 +85,10 @@ export class PlatformUpgradesComponent implements OnInit {
           if (!o.success || !a.success) { this.error.set(o.message || a.message || 'Could not load the requests.'); return; }
           this.open.set(o.data ?? []);
           this.all.set(a.data ?? []);
+          const id = this.openId || this.selected()?.upgradeRequestId || 0;
+          this.openId = 0;
+          const again = id ? [...this.open(), ...this.all()].find(r => r.upgradeRequestId === id) : null;
+          if (again) this.select(again); else this.selected.set(null);
         },
         error: err => this.error.set(apiMessage(err, 'Could not load the requests.')),
       });
@@ -82,9 +96,26 @@ export class PlatformUpgradesComponent implements OnInit {
 
   setTab(t: UpgradeTab): void { this.tab.set(t); }
 
-  openTenant(r: UpgradeRequest): void { this.router.navigate(['/platform/tenants', r.companyId]); }
+  /** Opens the panel of a request and reads its tenant for the "now" side. */
+  select(r: UpgradeRequest): void {
+    const same = this.selected()?.companyId === r.companyId;
+    this.selected.set(r);
+    this.closing.set(null);
+    if (same && this.tenant()) return;
+    this.tenant.set(null);
+    this.api.tenant(r.companyId).subscribe({ next: res => { if (res.success && this.selected()?.companyId === r.companyId) this.tenant.set(res.data ?? null); } });
+  }
 
-  openClose(row: UpgradeRequest, status: 'Done' | 'Declined'): void { this.formError.set(''); this.closing.set({ row, status, note: '' }); }
+  unselect(): void { if (!this.saving()) { this.selected.set(null); this.closing.set(null); } }
+
+  /** The address of the form on the tenant page, filled in for this request. */
+  fixParams(r: UpgradeRequest): Record<string, string | number> { return intentParams(r); }
+
+  openClose(row: UpgradeRequest, status: 'Done' | 'Declined'): void {
+    if (this.selected()?.upgradeRequestId !== row.upgradeRequestId) this.select(row);
+    this.formError.set('');
+    this.closing.set({ row, status, note: '' });
+  }
   setNote(note: string): void { const c = this.closing(); if (c) this.closing.set({ ...c, note }); }
 
   saveClose(): void {
@@ -99,14 +130,17 @@ export class PlatformUpgradesComponent implements OnInit {
           if (!res.success) { this.formError.set(res.message || 'Could not save.'); return; }
           this.toasts.flash(res.message || 'Saved.');
           this.closing.set(null);
+          this.selected.set(null);
           this.load();
         },
         error: err => this.formError.set(apiMessage(err, 'Could not save.')),
       });
   }
 
+  /** Back from the note form to the request. */
   close(): void { if (!this.saving()) this.closing.set(null); }
 
+  readonly closedText = closedText;
   askedOf(r: UpgradeRequest): string { return askedText(r, this.today); }
   wantedOf(r: UpgradeRequest): string { return wantedText(r); }
 }

@@ -47,7 +47,12 @@
         <p class="td-error"><span class="material-icons" aria-hidden="true">group_off</span>
           <span>More active users than licenses: only the company administrators can work until users are deactivated or more are bought.</span></p>
       }
-      @if (openRequests().length) {
+      @if (forRequest(); as fr) {
+        <p class="td-note td-request" role="status"><span class="material-icons" aria-hidden="true">{{ fr.saved ? 'check_circle' : 'upgrade' }}</span>
+          <span>@if (fr.saved) { Saved for upgrade request {{ fr.id }}. Now mark the request done so the tenant sees it. }
+            @else { Opened for upgrade request {{ fr.id }}: make the change in the form, then mark the request done. }</span>
+          <a class="td-btn td-sm" routerLink="/platform/upgrade-requests" [queryParams]="{ open: fr.id }">{{ fr.saved ? 'Mark the request done' : 'Back to the request' }}</a></p>
+      } @else if (openRequests().length) {
         <p class="td-note"><span class="material-icons" aria-hidden="true">upgrade</span>
           <span>{{ openRequests().length === 1 ? 'An upgrade request is' : openRequests().length + ' upgrade requests are' }} waiting: see Upgrade requests.</span></p>
       }

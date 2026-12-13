@@ -2,7 +2,8 @@
 
 :host { display: block; }
 
-.pf { max-width: 1240px; color: c.$ink; }
+.pf { // full width since 2026-12-13
+  color: c.$ink; }
 .pf-head { @include c.page-head; }
 
 .pf-muted { color: c.$muted; font-size: 13px; }

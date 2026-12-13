@@ -44,13 +44,13 @@
         <thead><tr><th>Tenant</th><th>Asked for</th><th class="ur-w-by">Asked by</th><th class="ur-w-st">Status</th><th class="ur-w-act"><span class="ur-sr">Actions</span></th></tr></thead>
         <tbody>
           @for (v of view(); track v.row.upgradeRequestId) {
-            <tr (click)="openTenant(v.row)">
+            <tr [class.ur-on]="selected()?.upgradeRequestId === v.row.upgradeRequestId" (click)="select(v.row)">
               <td class="ur-c-who">
-                <a class="ur-who" [routerLink]="['/platform/tenants', v.row.companyId]" (click)="$event.stopPropagation()">
+                <button type="button" class="ur-who" (click)="$event.stopPropagation(); select(v.row)">
                   <span class="ur-av" aria-hidden="true">{{ v.initials }}</span>
                   <span class="ur-who-text"><b>{{ v.row.companyName }}<span class="ur-code">{{ v.row.companyCode }}</span></b>
                     <small>{{ v.row.partnerName }}</small></span>
-                </a>
+                </button>
               </td>
               <td class="ur-c-ask">
                 <span class="ur-ask">
@@ -76,34 +76,86 @@
           }
         </tbody>
       </table>
-      <p class="ur-foot">An open request waiting more than 3 days shows in red. Click a request to open the tenant.
+      <p class="ur-foot">An open request waiting more than 3 days shows in red. Click a request to see what is needed.
         @if (capped()) { The latest 100 requests are counted. }</p>
     }
   </div>
 </section>
 
-@if (closing(); as c) {
-  <div class="bl-backdrop" (click)="close()"></div>
-  <aside class="bl-panel" role="dialog" aria-modal="true" aria-labelledby="ur-form-title" (keydown.escape)="close()">
+@if (selected(); as r) {
+  <div class="bl-backdrop" (click)="unselect()"></div>
+  <aside class="bl-panel ur-panel" role="dialog" aria-modal="true" aria-labelledby="ur-panel-title" (keydown.escape)="closing() ? close() : unselect()">
     <header>
-      <h2 id="ur-form-title">{{ c.status === 'Done' ? 'Mark done' : 'Decline' }}: {{ c.row.companyName }}</h2>
-      <button class="bl-icon" type="button" (click)="close()" aria-label="Close"><span class="material-icons" aria-hidden="true">close</span></button>
+      <div><h2 id="ur-panel-title">@if (closing(); as c) { {{ c.status === 'Done' ? 'Mark done' : 'Decline' }}: } {{ wantedOf(r) }}</h2>
+        <small class="ur-sub">{{ r.companyName }} · {{ r.companyCode }} · {{ r.partnerName }}</small></div>
+      <button class="bl-icon" type="button" (click)="unselect()" aria-label="Close"><span class="material-icons" aria-hidden="true">close</span></button>
     </header>
-    <p class="bl-muted">The note is shown to the tenant's administrators.</p>
-    <div class="ur-sum"><b>{{ wantedOf(c.row) }}</b><small>asked {{ askedOf(c.row) }}@if (c.row.requestedByName) { by {{ c.row.requestedByName }} }</small>
-      @if (c.row.note) { <q>{{ c.row.note }}</q> }</div>
-    <form (ngSubmit)="saveClose()" novalidate>
-      <div class="bl-field">
-        <label for="ur-note">Note</label>
-        <textarea id="ur-note" name="note" rows="3" maxlength="400" [ngModel]="c.note" (ngModelChange)="setNote($event)"
-                  [placeholder]="c.status === 'Done' ? 'For example: Paid by UPI, 2 users added.' : 'For example: We will call you in January.'"></textarea>
-      </div>
-      @if (formError()) { <p class="bl-error" role="alert">{{ formError() }}</p> }
-      <footer>
-        <button class="bl-btn" type="button" (click)="close()" [disabled]="saving()">Cancel</button>
-        <button class="bl-primary" [class.ur-decline]="c.status === 'Declined'" type="submit" [disabled]="saving()">
-          {{ saving() ? 'Saving…' : c.status === 'Done' ? 'Mark done' : 'Decline request' }}</button>
+
+    @if (closing(); as c) {
+      <p class="bl-muted">The note is shown to the tenant's administrators.</p>
+      <div class="ur-sum"><b>{{ wantedOf(r) }}</b><small>asked {{ askedOf(r) }}@if (r.requestedByName) { by {{ r.requestedByName }} }</small>
+        @if (r.note) { <q>{{ r.note }}</q> }</div>
+      <form (ngSubmit)="saveClose()" novalidate>
+        <div class="bl-field">
+          <label for="ur-note">Note</label>
+          <textarea id="ur-note" name="note" rows="3" maxlength="400" [ngModel]="c.note" (ngModelChange)="setNote($event)"
+                    [placeholder]="c.status === 'Done' ? 'For example: 2 users added.' : 'For example: We will call you in January.'"></textarea>
+        </div>
+        @if (formError()) { <p class="bl-error" role="alert">{{ formError() }}</p> }
+        <footer>
+          <button class="bl-btn" type="button" (click)="close()" [disabled]="saving()">Back</button>
+          <button class="bl-primary" [class.ur-decline]="c.status === 'Declined'" type="submit" [disabled]="saving()">
+            {{ saving() ? 'Saving…' : c.status === 'Done' ? 'Mark done' : 'Decline request' }}</button>
+        </footer>
+      </form>
+    } @else {
+      <section class="ur-sec">
+        <h3>What they asked</h3>
+        @if (cmp(); as m) {
+          <div class="ur-cmp">
+            <div><small>Now</small><b>{{ m.now }}</b><small>{{ m.nowSub }}</small></div>
+            <span class="material-icons ur-arrow" aria-hidden="true">arrow_forward</span>
+            <div class="ur-to"><small>Asked for</small><b>{{ m.asked }}</b><small>{{ m.askedSub }}</small></div>
+          </div>
+        }
+        @if (r.note) { <q class="ur-q">{{ r.note }}</q> }
+      </section>
+
+      <section class="ur-sec">
+        <h3>Who asked</h3>
+        <dl class="ur-kv">
+          <dt>Name</dt><dd>{{ r.requestedByName || '—' }}</dd>
+          @if (r.requestedByEmail) { <dt>E-mail</dt><dd><a [href]="'mailto:' + r.requestedByEmail">{{ r.requestedByEmail }}</a></dd> }
+          @if (company()?.phoneNumber; as ph) { <dt>Company phone</dt><dd><a [href]="'tel:' + ph">{{ ph }}</a></dd> }
+          <dt>Asked</dt><dd>{{ askedOf(r) }}</dd>
+        </dl>
+      </section>
+
+      @if (r.status === 'Open') {
+        <section class="ur-sec">
+          <h3>To do</h3>
+          <ol class="ur-steps">
+            <li>{{ r.kind === 'Users' ? 'Raise the licensed users of the tenant' : 'Change the ' + (r.moduleName || 'application') + ' plan of the tenant' }}: the button opens the form on the tenant page, already filled in.</li>
+            <li>Come back here (the page offers the way) and press <strong>Mark done</strong> with a note, or <strong>Decline</strong> with the reason.</li>
+          </ol>
+          @if (canClose() && cmp(); as m) {
+            <a class="bl-primary ur-fix" [routerLink]="['/platform/tenants', r.companyId]" [queryParams]="fixParams(r)">{{ m.button }} <span class="material-icons" aria-hidden="true">arrow_forward</span></a>
+          }
+        </section>
+      } @else {
+        <section class="ur-sec">
+          <h3>{{ r.status }}</h3>
+          <p class="ur-closed-note">{{ closedText(r) || 'No note.' }}</p>
+        </section>
+      }
+
+      <footer class="ur-panel-foot">
+        @if (r.status === 'Open' && canClose()) {
+          <button class="bl-btn" type="button" (click)="openClose(r, 'Done')">Mark done…</button>
+          <button class="bl-btn bl-red" type="button" (click)="openClose(r, 'Declined')">Decline…</button>
+        }
+        <a class="bl-btn ur-push" [routerLink]="['/platform/tenants', r.companyId]">Open tenant</a>
       </footer>
-    </form>
+    }
   </aside>
 }

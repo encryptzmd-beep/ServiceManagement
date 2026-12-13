@@ -6,7 +6,8 @@ $gap: 14px;
 
 :host { display: block; }
 .ov-wrap { container-type: inline-size; container-name: ov; }
-.ov { max-width: 1800px; color: c.$ink; }
+.ov { // full width since 2026-12-13
+  color: c.$ink; }
 
 .ov-top {
   display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 20px;

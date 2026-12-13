@@ -2,7 +2,8 @@
 
 :host { display: block; }
 
-.td { max-width: 1240px; color: c.$ink; }
+.td { // full width since 2026-12-13
+  color: c.$ink; }
 .td-back {
   display: inline-flex; align-items: center; gap: 4px; margin-bottom: 12px;
   font-size: 13px; font-weight: 600; color: c.$navy; text-decoration: none;
@@ -46,6 +47,7 @@
 .td-alerts { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; &:empty { display: none; } }
 .td-alerts .material-icons { font-size: 18px; flex: none; }
 .td-note { @include c.notice('amber'); margin: 0; }
+.td-request { align-items: center; > span:nth-child(2) { flex: 1; } .td-btn { flex: none; } }
 .td-info {
   @include c.notice('amber');
   margin: 0; background: c.$tint; color: c.$navy; border-color: #cddcec;

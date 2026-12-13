@@ -2,7 +2,8 @@
 
 :host { display: block; }
 
-.pu { max-width: 1200px; color: c.$ink; }
+.pu { // full width since 2026-12-13
+  color: c.$ink; }
 
 .pu-head { @include c.page-head; }
 

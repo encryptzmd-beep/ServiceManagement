@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Mock: Upgrade request panel (platform console)</title><style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Plus Jakarta Sans", Inter, "Segoe UI", sans-serif; background: #e9edf2; color: #1a2332; font-size: 14px; }
+  .cap { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6b7785; margin: 28px 24px 10px; }
+  .frame { margin: 0 24px; background: #f5f7fa; border: 1px solid #d6dde5; }
+  .main { padding: 22px 24px 28px; }
+  .head { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 16px; }
+  .head h1 { margin: 0; font-size: 24px; } .head p { margin: 4px 0 0; color: #5a6a7e; font-size: 13.5px; } .grow { flex: 1; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 16px; border-radius: 8px; font-weight: 600; font-size: 13.5px; white-space: nowrap; }
+  .btn.red { background: #d42b2b; color: #fff; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; }
+  .bar { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; flex-wrap: wrap; }
+  .tab { padding: 7px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; color: #5a6a7e; } .tab.on { background: #e8eef5; color: #1b4a7a; }
+  .n { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 9px; background: #e2e8f0; color: #33415c; font-size: 11px; text-align: center; }
+  .tab.on .n { background: #1b4a7a; color: #fff; }
+  .search { margin-left: auto; height: 34px; width: 320px; border: 1px solid #dce3ec; border-radius: 8px; padding: 0 10px; display: flex; align-items: center; color: #8a9ab0; font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: #6b7785; font-weight: 700; padding: 10px 14px; border-bottom: 1px solid #e2e8f0; background: #fafbfc; }
+  td { padding: 12px 14px; border-bottom: 1px solid #f0f3f6; vertical-align: middle; }
+  tr:hover td { background: #f8fbff; }
+  .av { width: 36px; height: 36px; border-radius: 10px; background: #e8eef5; color: #1b4a7a; display: grid; place-items: center; font-weight: 700; font-size: 13px; flex: none; }
+  .who { display: flex; gap: 12px; align-items: center; } .who b { display: block; font-weight: 600; } .who small { display: block; color: #5a6a7e; font-size: 12.5px; margin-top: 2px; }
+  .code { color: #8a9ab0; font-size: 11.5px; font-weight: 600; margin-left: 6px; letter-spacing: .03em; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border: 1px solid #e2e8f0; border-radius: 999px; font-size: 12px; background: #fff; white-space: nowrap; }
+  .chip b { font-weight: 600; } .chip i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; background: #12b76a; }
+  .chip.free i { background: #98a2b3; } .chip.grace i { background: #e0a100; } .chip.trial i { background: #2e90fa; }
+  .none { color: #8a9ab0; font-size: 13px; }
+  .pill { padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+  .pill.m { background: #e7f6ee; color: #067647; } .pill.u { background: #f1f4f7; color: #5a6a7e; } .pill.bad { background: #fdecec; color: #b42318; } .pill.warn { background: #fef3e2; color: #93370d; }
+  .users { min-width: 110px; } .users span { font-size: 12.5px; color: #33415c; } .meter { height: 5px; border-radius: 3px; background: #eef1f5; margin-top: 5px; overflow: hidden; } .meter i { display: block; height: 100%; background: #1b4a7a; }
+  .meter.full i { background: #d42b2b; }
+  .ends { font-size: 13px; white-space: nowrap; } .ends small { display: block; color: #8a9ab0; font-size: 11.5px; } .ends.soon { color: #b42318; font-weight: 600; }
+  .foot { padding: 10px 14px; color: #8a9ab0; font-size: 12px; }
+  .chev { color: #8a9ab0; text-align: right; }
+  /* phone */
+  .phone { width: 390px; } .phone .main { padding: 14px; } .phone .head h1 { font-size: 20px; } .phone .head p { display: none; }
+  .phone .search { width: 100%; margin: 6px 0 0; } .phone .btn { height: 36px; padding: 0 12px; }
+  .pc { padding: 12px 14px; border-bottom: 1px solid #f0f3f6; } .pc .row { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+
+  .figs { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:16px; }
+  .fig { background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:14px 16px; text-align:left; }
+  .fig small { display:block; color:#5a6a7e; font-size:12.5px; font-weight:600; } .fig b { display:block; font-size:26px; margin-top:4px; }
+  .fig em { font-style:normal; font-size:12px; color:#8a9ab0; } .fig.bad b { color:#b42318; } .fig.warn b { color:#b54708; } .fig.ok b { color:#067647; }
+  .fig.on { border-color:#1b4a7a; box-shadow:inset 0 0 0 1px #1b4a7a; }
+  .last b { display:block; font-weight:600; font-size:13px; } .last small { color:#8a9ab0; font-size:11.5px; }
+  .last.never b { color:#8a9ab0; font-weight:500; }
+  .wk { font-size:13px; color:#33415c; white-space:nowrap; } .wk small { display:block; color:#8a9ab0; font-size:11.5px; margin-top:2px; }
+  .tr { font-size:11.5px; font-weight:700; padding:1px 6px; border-radius:6px; margin-left:6px; }
+  .tr.up { background:#e7f6ee; color:#067647; } .tr.down { background:#fdecec; color:#b42318; } .tr.new { background:#e8f1fd; color:#175cd3; }
+  .num { font-size:13px; color:#33415c; } .dim { color:#8a9ab0; }
+  .pill.ok { background:#e7f6ee; color:#067647; } .pill.new { background:#e8f1fd; color:#175cd3; }
+  tr.risk td:first-child { box-shadow:inset 3px 0 0 #d42b2b; }
+  .phone .figs { grid-template-columns:1fr 1fr; gap:8px; } .phone .fig { padding:10px 12px; } .phone .fig b { font-size:20px; } .phone .fig em { display:none; }
+
+  .ask { display:flex; gap:10px; align-items:flex-start; } .ask .ic { width:30px; height:30px; border-radius:8px; display:grid; place-items:center; background:#e8eef5; color:#1b4a7a; font-size:15px; flex:none; }
+  .ask b { display:block; font-weight:600; } .ask q { display:block; color:#5a6a7e; font-size:12.5px; margin-top:3px; font-style:italic; }
+  .by b { display:block; font-weight:500; font-size:13px; } .by small { display:block; color:#8a9ab0; font-size:11.5px; margin-top:2px; }
+  .acts { display:flex; gap:6px; justify-content:flex-end; flex-wrap:wrap; }
+  .b { display:inline-flex; align-items:center; height:32px; padding:0 12px; border-radius:8px; font-size:12.5px; font-weight:600; border:1px solid #dce3ec; background:#fff; color:#1a2332; white-space:nowrap; }
+  .b.navy { background:#1b4a7a; border-color:#1b4a7a; color:#fff; } .b.red { color:#b42318; border-color:#f3c7c3; }
+  .pill.open { background:#fef3e2; color:#93370d; } .pill.done { background:#e7f6ee; color:#067647; } .pill.dec { background:#fdecec; color:#b42318; }
+  .cn { display:block; color:#5a6a7e; font-size:12px; margin-top:4px; }
+  .empty { padding:36px 16px; text-align:center; color:#5a6a7e; } .empty .big { font-size:28px; } .empty b { display:block; color:#1a2332; margin:6px 0 4px; font-size:15px; }
+  .panel { position:relative; width:420px; background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:18px; box-shadow:0 10px 30px rgba(15,45,74,.15); }
+  .panel h2 { margin:0 0 4px; font-size:17px; } .panel p { margin:0 0 12px; color:#5a6a7e; font-size:13px; }
+  .panel label { display:block; font-size:12.5px; font-weight:600; margin-bottom:5px; } .ta { height:80px; border:1px solid #dce3ec; border-radius:8px; padding:8px 10px; color:#33415c; font-size:13px; }
+  .panel .acts { margin-top:12px; } .sum { background:#f5f7fa; border-radius:8px; padding:10px 12px; margin-bottom:12px; font-size:13px; } .sum small { display:block; color:#8a9ab0; font-size:11.5px; }
+
+  .wrap { position:relative; display:flex; } .page { flex:1; opacity:.45; }
+  .drawer { width:460px; background:#fff; border-left:1px solid #e2e8f0; padding:18px 20px; display:flex; flex-direction:column; gap:14px; box-shadow:-8px 0 24px rgba(15,45,74,.12); }
+  .drawer h2 { margin:0; font-size:17px; } .drawer .top { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; } .x { color:#8a9ab0; font-size:18px; }
+  .sec { border:1px solid #e2e8f0; border-radius:10px; padding:12px 14px; } .sec h3 { margin:0 0 8px; font-size:11.5px; letter-spacing:.05em; text-transform:uppercase; color:#6b7785; }
+  .cmp { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:10px; text-align:center; }
+  .cmp div { background:#f5f7fa; border-radius:8px; padding:10px; } .cmp small { display:block; color:#8a9ab0; font-size:11.5px; } .cmp b { font-size:18px; } .cmp .to { background:#e8f1fd; } .cmp .to b { color:#175cd3; }
+  .arrow { color:#8a9ab0; font-size:18px; }
+  ol.steps { margin:0; padding-left:20px; font-size:13px; color:#33415c; } ol.steps li { margin:4px 0; }
+  .kv { display:grid; grid-template-columns:110px 1fr; gap:6px 10px; font-size:13px; } .kv span { color:#8a9ab0; }
+  .full { width:100%; justify-content:center; }
+  .note2 { color:#5a6a7e; font-size:12.5px; font-style:italic; margin-top:6px; }
+</style></head><body>
+<div class="cap">1 · Click a request: a panel opens on the same page with only what is needed (users request)</div>
+<div class="frame"><div class="wrap"><div class="page main"><div class="head"><div><h1>Upgrade requests</h1></div></div><div class="card"><div class="bar"><span class="tab on">Open <span class="n">1</span></span><span class="tab">Done <span class="n">1</span></span><span class="tab">Declined <span class="n">1</span></span><span class="tab">All <span class="n">3</span></span></div>
+<table><tbody><tr style="background:#eef4fb"><td><div class="who"><span class="av">ZT</span><div><b>ZELOVA TECHNOLOGIES</b><small>Direct</small></div></div></td><td><b>2 more users</b></td><td><span class="pill open">Open</span></td></tr></tbody></table></div></div><aside class="drawer">
+  <div class="top"><div><h2>2 more users</h2><div style="color:#5a6a7e;font-size:12.5px;margin-top:3px">ZELOVA TECHNOLOGIES · ZELOVATE · Direct</div></div><span class="x">✕</span></div>
+  <div class="sec"><h3>What they asked</h3>
+    <div class="cmp"><div><small>Now</small><b>1 of 1</b><small>users in use · licensed</small></div><span class="arrow">→</span><div class="to"><small>Asked for</small><b>3</b><small>users</small></div></div>
+    <div class="note2">“Two new technicians join next week.”</div></div>
+  <div class="sec"><h3>Who asked</h3><div class="kv"><span>Name</span><b style="font-weight:500">Leo Joseph</b><span>E-mail</span>l.leemaleo@gmail.com<span>Company phone</span>7907910331<span>Asked</span>13 Dec 2026 · new today</div></div>
+  <div class="sec"><h3>To do</h3><ol class="steps"><li>Raise the users of the tenant from 1 to 3 (button below: the tenant's Users and licences, opened right there).</li><li>Come back and press <b>Mark done</b> with a note, e.g. “2 users added.”</li></ol>
+    <div style="margin-top:10px"><span class="b navy full">Change users of this tenant →</span></div></div>
+  <div class="acts" style="justify-content:flex-start;margin-top:auto"><span class="b">Mark done…</span><span class="b red">Decline…</span><span class="grow"></span><span class="b">Open tenant</span></div>
+</aside></div></div>
+<div class="cap">2 · A plan request: now vs asked, with the plan dates</div>
+<div class="frame"><div class="wrap"><div class="page main"><div class="head"><div><h1>Upgrade requests</h1></div></div><div class="card"><div class="bar"><span class="tab on">Open <span class="n">1</span></span><span class="tab">Done <span class="n">1</span></span><span class="tab">Declined <span class="n">1</span></span><span class="tab">All <span class="n">3</span></span></div>
+<table><tbody><tr style="background:#eef4fb"><td><div class="who"><span class="av">ZT</span><div><b>ZELOVA TECHNOLOGIES</b><small>Direct</small></div></div></td><td><b>2 more users</b></td><td><span class="pill open">Open</span></td></tr></tbody></table></div></div><aside class="drawer">
+  <div class="top"><div><h2>CRM: Pro</h2><div style="color:#5a6a7e;font-size:12.5px;margin-top:3px">ZELOVA TECHNOLOGIES · ZELOVATE · Direct</div></div><span class="x">✕</span></div>
+  <div class="sec"><h3>What they asked</h3>
+    <div class="cmp"><div><small>Now</small><b>Basic</b><small>Active · ends 31 Mar 2027</small></div><span class="arrow">→</span><div class="to"><small>Asked for</small><b>Pro</b><small>CRM plan</small></div></div>
+    <div class="note2">“Two new technicians join next week.”</div></div>
+  <div class="sec"><h3>Who asked</h3><div class="kv"><span>Name</span><b style="font-weight:500">Leo Joseph</b><span>E-mail</span>l.leemaleo@gmail.com<span>Company phone</span>7907910331<span>Asked</span>13 Dec 2026 · new today</div></div>
+  <div class="sec"><h3>To do</h3><ol class="steps"><li>Change the CRM plan from Basic to Pro (button below: the tenant's Subscriptions tab).</li><li>Come back and press <b>Mark done</b> with a note.</li></ol>
+    <div style="margin-top:10px"><span class="b navy full">Change the CRM plan →</span></div></div>
+  <div class="acts" style="justify-content:flex-start;margin-top:auto"><span class="b">Mark done…</span><span class="b red">Decline…</span><span class="grow"></span><span class="b">Open tenant</span></div>
+</aside></div></div>
+<div class="cap">3 · Phone (390px): the panel takes the whole screen</div>
+<div class="frame phone"><div class="wrap"><aside class="drawer">
+  <div class="top"><div><h2>2 more users</h2><div style="color:#5a6a7e;font-size:12.5px;margin-top:3px">ZELOVA TECHNOLOGIES · ZELOVATE · Direct</div></div><span class="x">✕</span></div>
+  <div class="sec"><h3>What they asked</h3>
+    <div class="cmp"><div><small>Now</small><b>1 of 1</b><small>in use · licensed</small></div><span class="arrow">→</span><div class="to"><small>Asked for</small><b>3</b><small>users</small></div></div>
+    <div class="note2">“Two new technicians join next week.”</div></div>
+  <div class="sec"><h3>Who asked</h3><div class="kv"><span>Name</span><b style="font-weight:500">Leo Joseph</b><span>E-mail</span>l.leemaleo@gmail.com<span>Company phone</span>7907910331<span>Asked</span>13 Dec 2026 · new today</div></div>
+  <div class="sec"><h3>To do</h3><ol class="steps"><li>Raise the users from 1 to 3.</li><li>Then Mark done with a note.</li></ol>
+    <div style="margin-top:10px"><span class="b navy full">Change users →</span></div></div>
+  <div class="acts" style="justify-content:flex-start;margin-top:auto"><span class="b">Mark done…</span><span class="b red">Decline…</span><span class="grow"></span><span class="b">Open tenant</span></div>
+</aside></div></div>
+<div style="height:40px"></div></body></html>

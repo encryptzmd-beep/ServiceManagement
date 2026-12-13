@@ -68,3 +68,25 @@
   .ur-table .ur-c-st { margin-top: 6px; .ur-wait, .ur-closed { display: inline; margin-left: 6px; } }
   .ur-table .ur-c-act { margin-top: 10px; .ur-acts { justify-content: flex-start; } }
 }
+
+// ── The request panel (2026-12-13): only what is needed to act on a request ──
+button.ur-who { border: 0; padding: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.ur-table tbody tr.ur-on td { background: #eef4fb; }
+.ur-panel { gap: 14px; > header { align-items: flex-start; } }
+.ur-sub { display: block; margin-top: 3px; color: c.$muted; font-size: 12.5px; }
+.ur-sec { border: 1px solid c.$line; border-radius: 10px; padding: 12px 14px;
+  h3 { margin: 0 0 8px; font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: #6b7785; } }
+.ur-cmp { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; text-align: center;
+  > div { background: #f5f7fa; border-radius: 8px; padding: 10px; min-width: 0; }
+  small { display: block; color: #8a9ab0; font-size: 11.5px; }
+  b { display: block; font-size: 18px; margin: 2px 0; overflow-wrap: anywhere; } }
+.ur-cmp .ur-to { background: #e8f1fd; b { color: #175cd3; } }
+.ur-arrow { color: #8a9ab0; font-size: 20px; }
+.ur-q { display: block; margin-top: 8px; color: c.$muted; font-size: 12.5px; font-style: italic; overflow-wrap: anywhere; }
+.ur-kv { display: grid; grid-template-columns: 120px 1fr; gap: 6px 10px; margin: 0; font-size: 13px;
+  dt { color: #8a9ab0; } dd { margin: 0; overflow-wrap: anywhere; } a { color: c.$navy; } }
+.ur-steps { margin: 0 0 10px; padding-left: 20px; font-size: 13px; color: #33415c; li { margin: 4px 0; } }
+.ur-fix { display: flex; width: 100%; justify-content: center; align-items: center; gap: 6px; .material-icons { font-size: 18px; } }
+.ur-closed-note { margin: 0; font-size: 13px; color: #33415c; }
+.ur-panel-foot { display: flex; gap: 8px; margin-top: auto; padding-top: 4px; flex-wrap: wrap; }
+.ur-push { margin-left: auto; }

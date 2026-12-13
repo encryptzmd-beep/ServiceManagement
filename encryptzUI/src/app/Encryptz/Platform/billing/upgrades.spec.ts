@@ -2,8 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
-import { UpgradeRequest } from '../platform-api';
-import { askedText, closedText, daysSince, matchesUpgrade, waiting, wantedText } from './upgrade-helpers';
+import { TenantDetail, UpgradeRequest } from '../platform-api';
+import { askedText, closedText, compare, daysSince, intentParams, matchesUpgrade, readIntent, waiting, wantedText } from './upgrade-helpers';
 import { PlatformUpgradesComponent } from './platform-upgrades';
 
 const req = (over: Partial<UpgradeRequest>): UpgradeRequest => ({
@@ -37,6 +37,39 @@ describe('upgrade request helpers', () => {
     expect(matchesUpgrade(req({}), 'menon')).toBe(true);
     expect(matchesUpgrade(req({}), 'more users')).toBe(true);
     expect(matchesUpgrade(req({}), 'kollam')).toBe(false);
+  });
+});
+
+const detail = (over: Partial<TenantDetail['company']> = {}, subs: Partial<TenantDetail['subscriptions'][number]>[] = []): TenantDetail => ({
+  company: { usedUsers: 1, licensedUsers: 1, purchasedUsers: 0, phoneNumber: '9847012345', ...over } as TenantDetail['company'],
+  subscriptions: subs as TenantDetail['subscriptions'], partnerHistory: [], timeline: [], flags: [], invites: [],
+});
+
+describe('upgrade request panel helpers', () => {
+  it('compares the users now with the users asked for', () => {
+    expect(compare(req({ wantedUsers: 2 }), detail())).toEqual(expect.objectContaining({ now: '1 of 1', asked: '3', button: 'Change users of this tenant' }));
+    expect(compare(req({ wantedUsers: 2 }), detail({ licensedUsers: null })).asked).toBe('+2');
+    expect(compare(req({ wantedUsers: 2 }), null).now).toBe('…');
+  });
+
+  it('compares the Head Office plan with the plan asked for', () => {
+    const r = req({ kind: 'Plan', moduleId: 4, moduleName: 'CRM', wantedPlanId: 9, wantedPlanName: 'Pro' });
+    const m = compare(r, detail({}, [
+      { moduleId: 4, planName: 'Basic', state: 'Active', periodEndsOn: '2027-03-31T00:00:00', locationId: null },
+      { moduleId: 4, planName: 'Free', state: 'Free', locationId: 12 },
+    ]));
+    expect(m).toEqual({ now: 'Basic', nowSub: 'Active · ends 31 Mar 2027', asked: 'Pro', askedSub: 'CRM plan', button: 'Change the CRM plan' });
+    expect(compare(r, detail()).now).toBe('No plan');
+  });
+
+  it('passes the form to open to the tenant page and reads it back', () => {
+    const users = intentParams(req({ upgradeRequestId: 5, wantedUsers: 2 }));
+    expect(users).toEqual({ tab: 'subs', request: 5, do: 'users', users: 2 });
+    expect(readIntent(k => (users[k] ?? null)?.toString() ?? null)).toEqual({ request: 5, kind: 'Users', users: 2, moduleId: 0, planId: 0 });
+    const plan = intentParams(req({ upgradeRequestId: 6, kind: 'Plan', moduleId: 4, wantedPlanId: 9 }));
+    expect(readIntent(k => (plan[k] ?? null)?.toString() ?? null)).toEqual({ request: 6, kind: 'Plan', users: 0, moduleId: 4, planId: 9 });
+    expect(readIntent(() => null)).toBeNull();
+    expect(readIntent(k => ({ request: '5', do: 'users', users: '0' } as Record<string, string>)[k] ?? null)).toBeNull();
   });
 });
 
@@ -77,5 +110,22 @@ describe('upgrade requests page', () => {
     c.setTab('Declined');
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('No declined request');
+  });
+
+  it('opens a request in a panel with now against asked for, and no Record payment', () => {
+    const fixture = TestBed.createComponent(PlatformUpgradesComponent);
+    fixture.detectChanges();
+    const open = req({ wantedUsers: 2 });
+    http.expectOne(r => r.params.get('status') === 'Open').flush({ success: true, message: '', data: [open] });
+    http.expectOne(r => r.params.get('status') === '').flush({ success: true, message: '', data: [open] });
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.ur-table tbody tr') as HTMLElement).click();
+    http.expectOne(r => r.url.endsWith('/tenants/7')).flush({ success: true, message: '', data: detail() });
+    fixture.detectChanges();
+    const panel: HTMLElement = fixture.nativeElement.querySelector('.ur-panel');
+    expect(panel.textContent).toContain('1 of 1');
+    expect(panel.textContent).toContain('Arjun Menon');
+    expect(panel.textContent).toContain('9847012345');
+    expect(panel.textContent).not.toContain('Record payment');
   });
 });

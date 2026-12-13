@@ -2,7 +2,8 @@
 
 :host { display: block; }
 
-.tw { max-width: 1000px; color: c.$ink; }
+.tw { // full width since 2026-12-13
+  color: c.$ink; }
 .tw-back { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 10px; font-size: 13px; color: c.$navy; text-decoration: none; .material-icons { font-size: 18px; } }
 .tw-head { @include c.page-head; }
 
