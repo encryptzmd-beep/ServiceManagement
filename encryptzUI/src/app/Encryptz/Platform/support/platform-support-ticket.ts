@@ -1,16 +1,22 @@
-import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { PlatformConsoleApi, SupportAssignee, SupportTicketDetail, apiMessage } from '../platform-api';
+import { PlatformConsoleApi, SupportAssignee, SupportHistoryItem, SupportTicketDetail, apiMessage } from '../platform-api';
 import { PlatformSessionService } from '../platform-session';
 import { TenantSupportAccessComponent } from '../tenants/tenant-support-access';
-import { SUPPORT_PRIORITIES, SUPPORT_STATUSES, supportFilesProblem, supportStatusLabel } from './support-helpers';
+import { HistoryLine, SUPPORT_PRIORITIES, SUPPORT_STATUSES, historyLine, nameInitials, supportFilesProblem, supportStatusLabel } from './support-helpers';
+
+/** A conversation entry: a message, or a hand-over shown as a small line between messages. */
+type ConvItem =
+  | { kind: 'msg'; at: string; key: string; m: SupportTicketDetail['messages'][number] }
+  | { kind: 'event'; at: string; key: string; line: HistoryLine };
 
 /**
  * One support ticket (support.tickets): the conversation with the internal notes marked, a reply to
- * the customer (which sets Waiting on customer or Resolved) or a note for the team, and the status,
- * priority and the person it is assigned to.
+ * the customer (which sets Waiting on customer or Resolved) or a note for the team; status and
+ * priority saved at once; hand-over to another person with a note; and the ticket's history
+ * (MainDB 76).
  */
 @Component({
   selector: 'app-platform-support-ticket',
@@ -25,17 +31,21 @@ export class PlatformSupportTicketComponent implements OnInit {
   readonly session = inject(PlatformSessionService);
 
   ticket = signal<SupportTicketDetail | null>(null);
+  history = signal<SupportHistoryItem[]>([]);
   assignees = signal<SupportAssignee[]>([]);
   loading = signal(true);
   error = signal('');
   ok = signal('');
   busy = signal(false);
+  view = signal<'conv' | 'history'>('conv');
   /** fileId → object URL of the screenshot. */
   pictures = signal<Record<number, string>>({});
 
   readonly statuses = SUPPORT_STATUSES;
   readonly priorities = SUPPORT_PRIORITIES;
   readonly label = supportStatusLabel;
+  readonly initials = nameInitials;
+  readonly line = historyLine;
 
   // the reply
   body = '';
@@ -43,12 +53,34 @@ export class PlatformSupportTicketComponent implements OnInit {
   after: 'WaitingOnCustomer' | 'Resolved' = 'WaitingOnCustomer';
   files = signal<File[]>([]);
 
-  // status, priority, assignee
-  status = '';
-  priority = '';
-  assignedTo: number | null = null;
+  // the hand-over panel
+  assignOpen = signal(false);
+  assignPick: number | null = null;
+  assignNote = '';
 
   private id = 0;
+
+  /** Messages, with each hand-over as a small line between them, oldest first. */
+  conversation = computed<ConvItem[]>(() => {
+    const t = this.ticket();
+    if (!t) return [];
+    const items: ConvItem[] = t.messages.map(m => ({ kind: 'msg' as const, at: m.createdAt, key: 'm' + m.messageId, m }));
+    this.history().forEach((h, i) => {
+      if (h.kind === 'Assigned') items.push({ kind: 'event', at: h.at, key: 'e' + i, line: historyLine(h) });
+    });
+    return items.sort((a, b) => a.at.localeCompare(b.at) || (a.kind === 'event' ? -1 : 1));
+  });
+
+  /** The person who has the ticket, with their open tickets and since when. */
+  holder = computed(() => {
+    const t = this.ticket();
+    if (!t?.assignedTo) return null;
+    const p = this.assignees().find(a => a.platformUserId === t.assignedTo);
+    const since = this.history().find(h => h.kind === 'Assigned' && h.toValue === String(t.assignedTo))?.at ?? null;
+    return { name: t.assignedToName ?? p?.fullName ?? '', open: p?.openTickets ?? null, since };
+  });
+
+  isMine = computed(() => !!this.ticket()?.assignedTo && this.ticket()!.assignedTo === this.session.me()?.platformUserId);
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.dropPictures());
@@ -56,8 +88,12 @@ export class PlatformSupportTicketComponent implements OnInit {
 
   ngOnInit(): void {
     this.id = Number(this.route.snapshot.paramMap.get('id')) || 0;
-    this.api.supportAssignees().subscribe({ next: r => this.assignees.set(r.success ? r.data ?? [] : []) });
+    this.loadAssignees();
     this.load();
+  }
+
+  private loadAssignees(): void {
+    this.api.supportAssignees().subscribe({ next: r => this.assignees.set(r.success ? r.data ?? [] : []) });
   }
 
   load(): void {
@@ -68,7 +104,7 @@ export class PlatformSupportTicketComponent implements OnInit {
         if (!res.success || !res.data) { this.error.set(res.message || 'Ticket not found.'); return; }
         const t = res.data;
         this.ticket.set(t);
-        this.status = t.status; this.priority = t.priority ?? 'Normal'; this.assignedTo = t.assignedTo;
+        if (t.status === 'Closed') this.kind = 'note';
         this.dropPictures();
         t.files.forEach(f => this.api.supportFile(f.fileId).subscribe({
           next: blob => this.pictures.update(p => ({ ...p, [f.fileId]: URL.createObjectURL(blob) })),
@@ -76,6 +112,7 @@ export class PlatformSupportTicketComponent implements OnInit {
       },
       error: err => { this.loading.set(false); this.error.set(apiMessage(err, 'The ticket could not be loaded.')); },
     });
+    this.api.supportHistory(this.id).subscribe({ next: r => this.history.set(r.success ? r.data ?? [] : []) });
   }
 
   filesOf(messageId: number) { return (this.ticket()?.files ?? []).filter(f => f.messageId === messageId); }
@@ -100,18 +137,23 @@ export class PlatformSupportTicketComponent implements OnInit {
         this.busy.set(false);
         if (!res.success) { this.error.set(res.message || 'Not sent.'); return; }
         this.ok.set(res.message || 'Sent.');
-        this.body = ''; this.files.set([]);
+        this.body = ''; this.files.set([]); this.after = 'WaitingOnCustomer';
         this.load();
       },
       error: err => { this.busy.set(false); this.error.set(apiMessage(err, 'Not sent.')); },
     });
   }
 
-  save(): void {
-    if (this.busy()) return;
+  /** Status and priority are saved at once (and written in the history). */
+  setStatus(status: string): void { this.update(status, this.ticket()?.priority ?? 'Normal'); }
+  setPriority(priority: string): void { this.update(this.ticket()?.status ?? 'Open', priority); }
+
+  private update(status: string, priority: string): void {
+    const t = this.ticket();
+    if (!t || this.busy() || (status === t.status && priority === (t.priority ?? 'Normal'))) return;
     this.busy.set(true);
     this.error.set(''); this.ok.set('');
-    this.api.supportUpdate(this.id, { status: this.status, priority: this.priority, assignedTo: this.assignedTo }).subscribe({
+    this.api.supportUpdate(this.id, { status, priority, assignedTo: t.assignedTo }).subscribe({
       next: res => {
         this.busy.set(false);
         if (!res.success) { this.error.set(res.message || 'Not saved.'); return; }
@@ -122,9 +164,35 @@ export class PlatformSupportTicketComponent implements OnInit {
     });
   }
 
+  openAssign(): void {
+    this.assignPick = this.ticket()?.assignedTo ?? null;
+    this.assignNote = '';
+    this.loadAssignees();
+    this.assignOpen.set(true);
+  }
+
   takeIt(): void {
     const me = this.session.me()?.platformUserId;
-    if (me) { this.assignedTo = me; this.save(); }
+    if (me) this.assign(me, null);
+  }
+
+  confirmAssign(): void { this.assign(this.assignPick, this.assignNote.trim() || null); }
+
+  private assign(to: number | null, note: string | null): void {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.error.set(''); this.ok.set('');
+    this.api.supportAssign(this.id, { assignedTo: to, note }).subscribe({
+      next: res => {
+        this.busy.set(false);
+        if (!res.success) { this.error.set(res.message || 'Not assigned.'); return; }
+        this.ok.set(res.message || 'Assigned.');
+        this.assignOpen.set(false);
+        this.loadAssignees();
+        this.load();
+      },
+      error: err => { this.busy.set(false); this.error.set(apiMessage(err, 'Not assigned.')); },
+    });
   }
 
   private dropPictures(): void {

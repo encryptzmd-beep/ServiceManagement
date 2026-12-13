@@ -120,6 +120,32 @@ namespace EncryptzBL.DTO_s
     {
         public int PlatformUserId { get; set; }
         public string FullName { get; set; } = "";
+        /// <summary>Administrator or Support (MainDB 76).</summary>
+        public string Role { get; set; } = "";
+        /// <summary>Their tickets that are Open or Waiting on customer.</summary>
+        public int OpenTickets { get; set; }
+    }
+
+    /// <summary>One line of a ticket's history (MainDB 76), newest first.</summary>
+    public class SupportHistoryItem
+    {
+        /// <summary>Raised, Reply, Note, CustomerReply, Status, Priority, Assigned, Reopened, CustomerClosed, AutoClosed.</summary>
+        public string Kind { get; set; } = "";
+        public DateTime At { get; set; }
+        public string? ActorName { get; set; }
+        public string? FromValue { get; set; }
+        public string? ToValue { get; set; }
+        public string? FromName { get; set; }
+        public string? ToName { get; set; }
+        public string? Note { get; set; }
+        public int Files { get; set; }
+    }
+
+    /// <summary>Hand a ticket to a person (null = Nobody), with an optional note for them.</summary>
+    public class SupportAssignRequest
+    {
+        public int? AssignedTo { get; set; }
+        public string? Note { get; set; }
     }
 
     public class SupportUnread

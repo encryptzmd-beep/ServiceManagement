@@ -24,6 +24,8 @@ namespace EncryptzBL.Infrastructure.Platform
         Task<SupportFileContent?> FileForPlatform(int fileId);
         Task<ApiResponse<SupportUnread>> Unread(int platformUserId);
         Task<ApiResponse<List<SupportAssignee>>> Assignees();
+        Task<ApiResponse<List<SupportHistoryItem>>> History(int ticketId);
+        Task<ApiResponse<int>> Assign(int ticketId, SupportAssignRequest req, PlatformCaller caller);
     }
 
     public sealed class SupportTicketService : BaseRepository, ISupportTicketService
@@ -185,5 +187,26 @@ namespace EncryptzBL.Infrastructure.Platform
 
         public async Task<ApiResponse<List<SupportAssignee>>> Assignees()
             => ApiResponse<List<SupportAssignee>>.Ok(await GetListAsync<SupportAssignee>("sp_SupportTicket_Assignees"));
+
+        /// <summary>The ticket's timeline: raised, messages and events (MainDB 76), newest first.</summary>
+        public async Task<ApiResponse<List<SupportHistoryItem>>> History(int ticketId)
+            => ApiResponse<List<SupportHistoryItem>>.Ok(await GetListAsync<SupportHistoryItem>("sp_SupportTicket_History",
+                new[] { SqlParameterHelper.Input("@TicketId", ticketId) }));
+
+        /// <summary>Hand the ticket to a person or back to the queue; the note becomes an internal note.</summary>
+        public async Task<ApiResponse<int>> Assign(int ticketId, SupportAssignRequest req, PlatformCaller caller)
+        {
+            req ??= new();
+            var note = req.Note?.Trim();
+            if (note is { Length: > SupportRules.MaxAssignNote }) return ApiResponse<int>.Fail($"Keep the note to {SupportRules.MaxAssignNote} characters.");
+            return TenantDeleteService.Result(await GetDataTableAsync("sp_SupportTicket_Assign", new[]
+            {
+                SqlParameterHelper.Input("@TicketId", ticketId),
+                SqlParameterHelper.Input("@AssignedTo", req.AssignedTo is > 0 ? req.AssignedTo : null),
+                SqlParameterHelper.Input("@Note", string.IsNullOrEmpty(note) ? null : note),
+                SqlParameterHelper.Input("@PlatformUserId", caller.PlatformUserId),
+                SqlParameterHelper.Input("@Ip", caller.Ip)
+            }));
+        }
     }
 }

@@ -586,6 +586,16 @@ export class PlatformConsoleApi {
     return this.http.post<ApiResult<number>>(`${PLATFORM_API}/support/${ticketId}`, body);
   }
 
+  /** The ticket's timeline, newest first (MainDB 76). */
+  supportHistory(ticketId: number): Observable<ApiResult<SupportHistoryItem[]>> {
+    return this.http.get<ApiResult<SupportHistoryItem[]>>(`${PLATFORM_API}/support/${ticketId}/history`);
+  }
+
+  /** Hand the ticket to a person (null = back to the queue) with an optional note for them. */
+  supportAssign(ticketId: number, body: { assignedTo: number | null; note: string | null }): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/support/${ticketId}/assign`, body);
+  }
+
   // ── Onboarding (Phase 7, MainDB 56) ──
 
   onboardingTrials(partnerId: number | null): Observable<ApiResult<OnboardingTrialRow[]>> {
@@ -1234,7 +1244,14 @@ export interface SupportQueue {
   counts: { open: number; waitingOnCustomer: number; resolved: number; unassigned: number; mine: number };
 }
 
-export interface SupportAssignee { platformUserId: number; fullName: string; }
+export interface SupportAssignee { platformUserId: number; fullName: string; role?: string; openTickets?: number; }
+
+/** One line of a ticket's history (MainDB 76). */
+export interface SupportHistoryItem {
+  kind: 'Raised' | 'Reply' | 'Note' | 'CustomerReply' | 'Status' | 'Priority' | 'Assigned' | 'Reopened' | 'CustomerClosed' | 'AutoClosed';
+  at: string; actorName: string | null; fromValue: string | null; toValue: string | null;
+  fromName: string | null; toName: string | null; note: string | null; files: number;
+}
 
 // ── Phase 7: onboarding checklist ──
 export interface OnboardingTrialRow {

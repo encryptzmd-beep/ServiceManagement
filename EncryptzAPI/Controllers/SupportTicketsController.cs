@@ -123,6 +123,12 @@ namespace EncryptzAPI.Controllers
         [HttpPost("{ticketId:int}")]
         public async Task<IActionResult> Update(int ticketId, [FromBody] SupportUpdateRequest req) => Ok(await _support.Update(ticketId, req, HttpContext.Caller()));
 
+        [HttpGet("{ticketId:int}/history")]
+        public async Task<IActionResult> History(int ticketId) => Ok(await _support.History(ticketId));
+
+        [HttpPost("{ticketId:int}/assign")]
+        public async Task<IActionResult> Assign(int ticketId, [FromBody] SupportAssignRequest req) => Ok(await _support.Assign(ticketId, req, HttpContext.Caller()));
+
         [HttpGet("files/{fileId:int}")]
         public async Task<IActionResult> File(int fileId)
             => await _support.FileForPlatform(fileId) is { } f ? SupportUploads.Send(this, f) : NotFound();

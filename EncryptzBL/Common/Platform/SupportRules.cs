@@ -12,6 +12,8 @@ namespace EncryptzBL.Common.Platform
         public const long MaxRequestBytes = MaxFiles * MaxFileBytes + 64 * 1024;
         public const int MaxSubject = 200;
         public const int MaxBody = 4000;
+        /// <summary>The note given when a ticket is handed to someone (MainDB 76).</summary>
+        public const int MaxAssignNote = 500;
 
         public static readonly string[] Statuses = { "Open", "WaitingOnCustomer", "Resolved", "Closed" };
         public static readonly string[] Priorities = { "Normal", "High", "Urgent" };

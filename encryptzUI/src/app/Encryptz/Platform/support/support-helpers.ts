@@ -38,3 +38,43 @@ export function queueTiles(c: { open: number; waitingOnCustomer: number; unassig
     { key: 'WaitingOnCustomer', value: n.waitingOnCustomer, label: 'Waiting on customer', hint: 'The reply is with them', tone: 'amber' },
   ];
 }
+
+/** One line of the ticket history, in words: who (bold), what happened, an optional quoted note. */
+export interface HistoryLine { icon: string; tone: 'navy' | 'red' | 'amber' | 'green' | 'grey'; who: string; text: string; note: string | null; }
+
+/** Notes the database writes itself (not typed by a person). */
+const SYSTEM_NOTES = ['reply sent', 'took it by replying'];
+
+export function historyLine(h: {
+  kind: string; actorName: string | null; fromValue: string | null; toValue: string | null;
+  fromName: string | null; toName: string | null; note: string | null; files: number;
+}): HistoryLine {
+  const who = h.actorName ?? '';
+  const st = (v: string | null) => supportStatusLabel(v ?? '');
+  const typed = h.note && !SYSTEM_NOTES.includes(h.note) ? h.note : null;
+  const shots = h.files ? `, ${h.files} screenshot${h.files === 1 ? '' : 's'}` : '';
+  switch (h.kind) {
+    case 'Raised':
+      return { icon: 'add', tone: 'green', who, text: `raised the ticket${h.toValue || shots ? ` (${[h.toValue, shots.slice(2)].filter(Boolean).join(', ')})` : ''}`, note: null };
+    case 'Reply': return { icon: 'mail', tone: 'navy', who, text: `replied to the customer${shots ? ` (${shots.slice(2)})` : ''}`, note: null };
+    case 'Note': return { icon: 'edit_note', tone: 'amber', who, text: 'added an internal note', note: null };
+    case 'CustomerReply': return { icon: 'reply', tone: 'navy', who, text: `replied${shots ? ` (${shots.slice(2)})` : ''}`, note: null };
+    case 'Reopened': return { icon: 'replay', tone: 'navy', who, text: `replied, so the ticket is Open again (was ${st(h.fromValue)})`, note: null };
+    case 'CustomerClosed': return { icon: 'task_alt', tone: 'green', who, text: 'closed it as solved', note: null };
+    case 'AutoClosed': return { icon: 'schedule', tone: 'grey', who: 'Closed automatically', text: 'after 7 days resolved', note: null };
+    case 'Status':
+      return { icon: 'swap_horiz', tone: h.toValue === 'Resolved' || h.toValue === 'Closed' ? 'green' : h.toValue === 'WaitingOnCustomer' ? 'amber' : 'navy',
+               who, text: `changed the status: ${st(h.fromValue)} → ${st(h.toValue)}${h.note === 'reply sent' ? ' (reply sent)' : ''}`, note: null };
+    case 'Priority':
+      return { icon: 'flag', tone: h.toValue === 'Urgent' ? 'red' : h.toValue === 'High' ? 'amber' : 'grey', who,
+               text: `changed the priority: ${h.fromValue ?? 'Normal'} → ${h.toValue ?? 'Normal'}`, note: null };
+    case 'Assigned': {
+      if (h.note === 'took it by replying') return { icon: 'person', tone: 'navy', who, text: 'took it by replying', note: null };
+      const text = !h.toValue ? `put it back in the queue${h.fromName ? ` (was ${h.fromName})` : ''}`
+        : h.toName === who && !h.fromValue ? 'took it'
+        : h.fromName ? `handed it from ${h.fromName} to ${h.toName ?? 'someone'}` : `assigned it to ${h.toName ?? 'someone'}`;
+      return { icon: 'person_add', tone: 'navy', who, text, note: typed };
+    }
+    default: return { icon: 'info', tone: 'grey', who, text: h.kind, note: typed };
+  }
+}
