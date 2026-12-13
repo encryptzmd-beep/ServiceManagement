@@ -4,7 +4,8 @@ import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { ApiErrorQuery, ApiErrorRow, ApiErrorSummary, PlatformAlert, PlatformConsoleApi, apiMessage } from '../platform-api';
 import { ToastService } from '../../Services/toast-service';
-import { alertKind, alertLink, at, duration, sortAlerts } from './health-helpers';
+import { alertIcon, alertKind, alertLink, at, duration, openFigures, searchAlerts, sortAlerts } from './health-helpers';
+import { timeAgo } from '../shell/notify-helpers';
 
 type Tab = 'alerts' | 'errors';
 type ErrorFilter = { kind: '' | 'Error' | 'Slow'; companyId: number | null; companyName: string; endpoint: string; search: string };
@@ -19,7 +20,7 @@ type ErrorFilter = { kind: '' | 'Error' | 'Slow'; companyId: number | null; comp
   standalone: true,
   imports: [FormsModule],
   templateUrl: './platform-health.html',
-  styleUrl: '../notices/notices.scss',
+  styleUrls: ['../notices/notices.scss', './platform-health.scss'],
 })
 export class PlatformHealthComponent implements OnInit {
   private api = inject(PlatformConsoleApi);
@@ -54,7 +55,36 @@ export class PlatformHealthComponent implements OnInit {
   readonly sorted = computed(() => sortAlerts(this.alerts()));
   readonly openCount = computed(() => this.alerts().filter(a => !a.resolvedAt).length);
 
-  ngOnInit(): void { this.loadAlerts(); }
+  // redesign 2026-12-13: figures at the top, search, all clear
+  readonly icon = alertIcon;
+  readonly ago = timeAgo;
+  alertSearch = signal('');
+  /** The last 24 hours, for the figures (read once and on Refresh, whatever the tab shows). */
+  day = signal<ApiErrorSummary | null>(null);
+  checkedAt = signal('');
+  readonly figures = computed(() => openFigures(this.alerts()));
+  readonly shownAlerts = computed(() => searchAlerts(this.sorted(), this.alertSearch()));
+  readonly unseen = computed(() => this.alerts().some(a => !a.isRead && !a.resolvedAt));
+
+  ngOnInit(): void { this.loadAlerts(); this.loadDay(); }
+
+  loadDay(): void {
+    this.api.errorSummary(1).subscribe({ next: res => { if (res.success) this.day.set(res.data ?? null); }, error: () => { /* the figures show a dash */ } });
+  }
+
+  refresh(): void {
+    this.loadAlerts();
+    this.loadDay();
+    if (this.tab() === 'errors') this.loadErrors();
+  }
+
+  /** A figure of errors or slow requests opens the Errors tab with that kind. */
+  showErrors(kind: '' | 'Error' | 'Slow'): void {
+    this.tab.set('errors');
+    if (this.days() !== 1) this.days.set(1);
+    this.filter.set({ ...this.filter(), kind });
+    this.loadErrors();
+  }
 
   show(tab: Tab): void {
     this.tab.set(tab);
@@ -67,7 +97,11 @@ export class PlatformHealthComponent implements OnInit {
     this.alertsLoading.set(true);
     this.alertsError.set('');
     this.api.alerts(this.allAlerts()).pipe(finalize(() => this.alertsLoading.set(false))).subscribe({
-      next: res => res.success ? this.alerts.set(res.data ?? []) : this.alertsError.set(res.message || 'Could not load the alerts.'),
+      next: res => {
+        if (!res.success) { this.alertsError.set(res.message || 'Could not load the alerts.'); return; }
+        this.alerts.set(res.data ?? []);
+        this.checkedAt.set(new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }));
+      },
       error: err => this.alertsError.set(apiMessage(err, 'Could not load the alerts.')),
     });
   }

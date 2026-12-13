@@ -49,11 +49,41 @@
       </div>
     }
     @if (canSeeAlerts()) {
-      <a class="ps-alerts" routerLink="/platform/health" [class.ps-alerts-critical]="alerts().critical > 0"
-         [attr.aria-label]="alerts().unread ? alerts().unread + ' new alerts' : 'Alerts'" title="Errors and alerts">
-        <span class="material-icons" aria-hidden="true">notifications</span>
-        @if (alerts().unread) { <span class="ps-alerts-count">{{ alerts().unread > 99 ? '99+' : alerts().unread }}</span> }
-      </a>
+      <div class="ps-notes ps-bell">
+        <button class="ps-alerts" type="button" (click)="toggleBell()" [class.ps-alerts-on]="bellOpen()" [class.ps-alerts-critical]="alerts().critical > 0"
+                [attr.aria-expanded]="bellOpen()" aria-controls="ps-bell-list"
+                [attr.aria-label]="alerts().unread ? alerts().unread + ' new alerts' : 'Alerts'" title="Errors and alerts">
+          <span class="material-icons" aria-hidden="true">notifications</span>
+          @if (alerts().unread) { <span class="ps-alerts-count">{{ alerts().unread > 99 ? '99+' : alerts().unread }}</span> }
+        </button>
+        @if (bellOpen()) {
+          <div class="ps-notes-back" (click)="bellOpen.set(false)" aria-hidden="true"></div>
+          <div id="ps-bell-list" class="ps-notes-menu" role="dialog" aria-label="Alerts">
+            <header>
+              <span>Alerts</span>
+              @if (alerts().unread) { <button type="button" class="ps-notes-link" (click)="seeAllAlerts()">Mark all as seen</button> }
+            </header>
+            <div class="ps-notes-scroll">
+              @for (a of bellList(); track a.alertId) {
+                <button type="button" class="ps-note" [class.ps-note-new]="!a.isRead" (click)="openAlert(a)">
+                  <span class="ps-note-ico" [class.ps-note-c]="a.severity === 'Critical'" [class.ps-note-r]="a.severity !== 'Critical'" aria-hidden="true">
+                    <span class="material-icons">{{ alertIcon(a.kind) }}</span>
+                  </span>
+                  <span class="ps-note-text">
+                    <b>{{ a.title }}</b>
+                    <small>{{ a.severity }}@if (a.companyName) { · {{ a.companyName }} }@if (a.occurrences > 1) { · {{ a.occurrences }} times }</small>
+                    <span class="ps-note-time">{{ timeAgo(a.lastSeenAt) }}</span>
+                  </span>
+                  @if (!a.isRead) { <span class="ps-note-dot" aria-label="New"></span> }
+                </button>
+              } @empty {
+                <p class="ps-notes-empty">All clear. No open alert.</p>
+              }
+            </div>
+            <a class="ps-notes-foot" routerLink="/platform/health" (click)="bellOpen.set(false)">See all alerts and errors</a>
+          </div>
+        }
+      </div>
     }
     <div class="ps-user">
       <span class="ps-avatar" aria-hidden="true">{{ initials() }}</span>

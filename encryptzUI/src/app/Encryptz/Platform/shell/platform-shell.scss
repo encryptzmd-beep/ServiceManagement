@@ -89,6 +89,8 @@ button.ps-alerts { cursor: pointer; padding: 0; font: inherit; }
 .ps-notes { position: relative; margin-left: auto; display: flex; }
 .ps-notes .ps-alerts { margin-left: 0; }
 .ps-notes + .ps-alerts { margin-left: 0; }
+.ps-notes + .ps-bell { margin-left: 0; }
+.ps-note-c { background: #fdecec; color: #b42318; }
 .ps-notes-back { position: fixed; inset: 0; z-index: 40; }
 .ps-notes-menu {
   position: absolute; top: 44px; right: 12px; z-index: 41; width: 380px; max-width: calc(100vw - 24px);

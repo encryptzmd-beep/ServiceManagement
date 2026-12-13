@@ -3,7 +3,8 @@ import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router
 import { filter } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PlatformSessionService } from '../platform-session';
-import { PlatformConsoleApi, PlatformNotification } from '../platform-api';
+import { PlatformAlert, PlatformConsoleApi, PlatformNotification } from '../platform-api';
+import { alertIcon, alertLink, bellAlerts } from '../health/health-helpers';
 import { notifyIcon, timeAgo } from './notify-helpers';
 import { PlatformStepUpComponent } from '../step-up/platform-step-up';
 import { PlatformTab } from '../../Services/platform-nav-service';
@@ -140,6 +141,10 @@ export class PlatformShellComponent {
   readonly notes = signal<PlatformNotification[]>([]);
   readonly notesUnread = signal(0);
   readonly notesOpen = signal(false);
+  /** The bell list (2026-12-13): the open alerts, critical first, and whether it is open. */
+  readonly bellOpen = signal(false);
+  readonly bellList = signal<PlatformAlert[]>([]);
+  readonly alertIcon = alertIcon;
   readonly notifyIcon = notifyIcon;
   readonly timeAgo = timeAgo;
 
@@ -174,7 +179,7 @@ export class PlatformShellComponent {
 
   constructor() {
     this.router.events.pipe(filter(e => e instanceof NavigationEnd), takeUntilDestroyed())
-      .subscribe(() => { this.url.set(this.router.url); this.menuOpen.set(false); this.notesOpen.set(false); this.readAlerts(); });
+      .subscribe(() => { this.url.set(this.router.url); this.menuOpen.set(false); this.notesOpen.set(false); this.bellOpen.set(false); this.readAlerts(); });
     const timer = setInterval(() => this.readAlerts(), 60_000);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
     effect(() => { if (this.canSeeAlerts() || this.canSeeSupport()) this.readAlerts(); });
@@ -202,9 +207,37 @@ export class PlatformShellComponent {
     });
   }
 
+  toggleBell(): void {
+    const open = !this.bellOpen();
+    this.bellOpen.set(open);
+    if (!open) return;
+    this.notesOpen.set(false);
+    this.api.alerts(false).subscribe({
+      next: res => { if (res.success) this.bellList.set(bellAlerts(res.data ?? [])); },
+      error: () => { /* the list just stays as it is */ },
+    });
+  }
+
+  /** Marks the alert seen and opens its page (or Errors and alerts). */
+  openAlert(a: PlatformAlert): void {
+    if (!a.isRead) {
+      this.bellList.update(l => l.map(x => x.alertId === a.alertId ? { ...x, isRead: true } : x));
+      this.api.markAlertsRead(a.alertId).subscribe({ next: () => this.readAlerts(), error: () => { /* read again on the next minute */ } });
+    }
+    this.bellOpen.set(false);
+    this.router.navigateByUrl(alertLink(a.link) ?? '/platform/health');
+  }
+
+  seeAllAlerts(): void {
+    this.bellList.update(l => l.map(x => ({ ...x, isRead: true })));
+    this.alerts.update(a => ({ ...a, unread: 0 }));
+    this.api.markAlertsRead(null).subscribe({ next: () => this.readAlerts(), error: () => { /* read again on the next minute */ } });
+  }
+
   toggleNotes(): void {
     const open = !this.notesOpen();
     this.notesOpen.set(open);
+    if (open) this.bellOpen.set(false);
     if (open) this.readNotes();
   }
 

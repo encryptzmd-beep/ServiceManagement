@@ -1,6 +1,6 @@
 import { PLATFORM_NAV } from '../shell/platform-shell';
 import { PlatformAlert } from '../platform-api';
-import { alertKind, alertLink, at, duration, sortAlerts } from './health-helpers';
+import { alertIcon, alertKind, alertLink, at, bellAlerts, duration, openFigures, searchAlerts, sortAlerts } from './health-helpers';
 
 const alert = (over: Partial<PlatformAlert>): PlatformAlert => ({
   alertId: 1, alertKey: 'k', kind: 'ServerDown', severity: 'Warning', title: 't', body: '', link: '', companyId: null, companyName: null,
@@ -37,5 +37,39 @@ describe('errors and alerts', () => {
 
   it('is in the sidebar for health.view', () => {
     expect(PLATFORM_NAV.find(n => n.key === '/platform/health')?.permission).toBe('health.view');
+  });
+});
+
+describe('errors and alerts redesign', () => {
+  const a = (p: Partial<PlatformAlert>): PlatformAlert => ({
+    alertId: 1, alertKey: 'k', kind: 'ErrorSpike', severity: 'Warning', title: 'Many errors: POST /api/complaints', body: '42 errors in one hour', link: '',
+    companyId: 5, companyName: 'Arjun Electricals', raisedAt: '2026-12-13T08:05:00', lastSeenAt: '2026-12-13T08:58:00', occurrences: 42,
+    resolvedAt: null, resolveNote: null, resolvedByName: null, isRead: false, ...p,
+  });
+  const list = [
+    a({ alertId: 1 }),
+    a({ alertId: 2, severity: 'Critical', kind: 'ServerDown', title: 'Server not answering: SQL-02', companyName: null, lastSeenAt: '2026-12-13T10:42:00' }),
+    a({ alertId: 3, resolvedAt: '2026-12-12T10:00:00', severity: 'Critical' }),
+  ];
+
+  it('counts the open alerts by severity', () => {
+    expect(openFigures(list)).toEqual({ critical: 1, warnings: 1 });
+  });
+
+  it('searches title, text, tenant and kind', () => {
+    expect(searchAlerts(list, 'arjun').map(x => x.alertId)).toEqual([1, 3]);
+    expect(searchAlerts(list, 'not answering').map(x => x.alertId)).toEqual([2]);
+    expect(searchAlerts(list, 'many errors complaints').map(x => x.alertId)).toEqual([1, 3]);
+    expect(searchAlerts(list, ' ').length).toBe(3);
+  });
+
+  it('lists the open alerts in the bell, critical first', () => {
+    expect(bellAlerts(list).map(x => x.alertId)).toEqual([2, 1]);
+    expect(bellAlerts(list, 1).map(x => x.alertId)).toEqual([2]);
+  });
+
+  it('has an icon for each kind', () => {
+    expect(alertIcon('ServerDown')).toBe('dns');
+    expect(alertIcon('Something')).toBe('warning');
   });
 });
