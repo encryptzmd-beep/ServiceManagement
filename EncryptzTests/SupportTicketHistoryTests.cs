@@ -106,7 +106,7 @@ namespace EncryptzTests
                 "INSERT dbo.PlatformUsers (FullName, Email, PasswordHash, IsAdmin, IsActive) VALUES (N'Sneha Nair', N'sneha.nair.zz76@example.invalid', N'x', 0, 1); SELECT SCOPE_IDENTITY();"));
             await Scalar($"INSERT dbo.PlatformUserPermissions (PlatformUserId, PermissionKey) VALUES ({agent}, N'support.tickets')");
 
-            var r = await Rows($"EXEC dbo.sp_SupportTicket_Assign @TicketId = {t}, @AssignedTo = {agent}, @Note = N'Printing issue, you handled the last one.', @PlatformUserId = {admin}");
+            var r = await Rows($"EXEC dbo.sp_SupportTicket_Assign @TicketId = {t}, @AssignedTo = {agent}, @Note = N'Printing issue (test zz76), you handled the last one.', @PlatformUserId = {admin}");
             Assert.Equal(1, r[0]["Success"]);
             r = await Rows($"EXEC dbo.sp_SupportTicket_Assign @TicketId = {t}, @AssignedTo = {agent}, @PlatformUserId = {admin}");
             Assert.Equal(0, r[0]["Success"]);
@@ -121,11 +121,11 @@ namespace EncryptzTests
             // newest first: the ticket may already have a history
             var assigned = history.First(h => (string)h["Kind"]! == "Assigned" && (string?)h["ToName"] == "Sneha Nair");
             Assert.Equal("Sneha Nair", assigned["ToName"]);
-            Assert.Equal("Printing issue, you handled the last one.", assigned["Note"]);
+            Assert.Equal("Printing issue (test zz76), you handled the last one.", assigned["Note"]);
             var priority = history.First(h => (string)h["Kind"]! == "Priority");
             Assert.Equal(("Normal", "Urgent"), ((string)priority["FromValue"]!, (string)priority["ToValue"]!));
             // the hand-over note is kept as an internal note but shown once in the history
-            Assert.Equal(1, await Scalar($"SELECT COUNT(*) FROM dbo.SupportTicketMessages WHERE TicketId = {t} AND IsInternal = 1 AND Body = N'Printing issue, you handled the last one.'"));
+            Assert.Equal(1, await Scalar($"SELECT COUNT(*) FROM dbo.SupportTicketMessages WHERE TicketId = {t} AND IsInternal = 1 AND Body = N'Printing issue (test zz76), you handled the last one.'"));
             Assert.DoesNotContain(history, h => (string)h["Kind"]! == "Note" && (DateTime)h["At"]! == (DateTime)assigned["At"]!);
 
             var people = await Rows("EXEC dbo.sp_SupportTicket_Assignees");

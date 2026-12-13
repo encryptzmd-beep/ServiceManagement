@@ -2195,7 +2195,7 @@
     <li><strong>Reply to the customer</strong>: write, add up to 3 screenshots, tick <strong>Mark as resolved</strong> if this fixes it, and press <strong>Send reply</strong>. The ticket becomes <strong>Waiting on customer</strong> (or <strong>Resolved</strong>), the person gets it in their bell, and a ticket nobody had is given to you.</li>
     <li><strong>Internal note</strong>: only the team sees it (yellow, dashed). The customer is not told and the status does not change. A note can be added to a closed ticket.</li>
     <li><strong>Status</strong> and <strong>Priority</strong> are buttons: a click saves at once and goes into the history. Setting Resolved or Closed tells the customer in their bell. Every change is in the audit log as support.update.</li>
-    <li><strong>Assign to…</strong> lists the active platform users who answer tickets (support.tickets, and administrators) with their open tickets, and <strong>Nobody</strong> (back to the queue). Pick one, write an optional note for them (kept as an internal note and shown in the history) and press <strong>Assign</strong>. The new person sees it as new in their headset count. <strong>Take it</strong> gives it to you. Each hand-over is in the audit log as support.assign.</li>
+    <li><strong>Assign to…</strong> lists the active platform users who answer tickets (support.tickets, and administrators) with their role, e-mail and open tickets, and <strong>Nobody</strong> (back to the queue). Type part of a name or e-mail in the search box to find someone (Nobody always stays). Pick one, write an optional note for them (kept as an internal note and shown in the history) and press <strong>Assign</strong>. The new person sees it as new in their headset count. <strong>Take it</strong> gives it to you. Each hand-over is in the audit log as support.assign.</li>
     <li>A customer reply opens the ticket again. Resolved tickets close by themselves after 7 days; a closed ticket takes no customer reply.</li>
   </ol>
   <div class="test"><h4>Test</h4><ul>
@@ -2204,6 +2204,7 @@
     <li>Open it: the dot goes away and the headset count drops. Reply: the status is Waiting on customer, the ticket is yours, and the customer's bell shows the reply.</li>
     <li>Add an internal note: the customer's page does not show it.</li>
     <li>Set the priority to Urgent: it moves to the top of Active and the History tab shows the change with your name. Assign it to a colleague with a note: it leaves Mine, the colleague's headset counts it, the conversation shows the hand-over line with the note, and History shows who handed it to whom.</li>
+    <li>In Assign to…, type part of a colleague's name: only they and Nobody stay; type something nobody has: the panel says no platform user matches.</li>
     <li>Assign to Nobody: the ticket is back in Nobody's. Take it: it is yours again. Reply as the customer to a waiting ticket: History shows it was re-opened. At 390px the page has no sideways scroll.</li>
     <li>Tick Mark as resolved on a reply: the customer sees Resolved. Reply as the customer: the ticket is Open again and New.</li>
     <li>A platform user without support.tickets has no Support tickets in the sidebar, no headset button, and the page is refused.</li>
@@ -2377,7 +2378,7 @@
     <tr><td>2026-12-13</td><td>Overview: the Partner and Application filters at the top now match the Refresh button (same height, text centred, console field style).</td></tr>
     <tr><td>2026-12-13</td><td>Platform console sidebar: Branch access and Module access are no longer in the Tenants group (the tenant page covers the company). The screens are kept and can come back to the menu later.</td></tr>
     <tr><td>2026-12-13</td><td>Support tickets page redesigned: full width, four figures (Active, Mine, Nobody's, Waiting on customer) that open their view, one card with the status tabs, the Everyone's / Mine / Nobody's switch and search, and a table with priority edge, unread dot and the assignee's initials; cards on a phone.</td></tr>
-    <tr><td>2026-12-13</td><td>Support ticket page redesigned (MainDB 76): conversation as bubbles with hand-overs shown, a History tab with every event of the ticket, status and priority saved at once by buttons, and <strong>Assign to…</strong> to hand a ticket to another person (with their open tickets) and a note for them. New table SupportTicketEvents; changes already in the audit log are copied into it once.</td></tr>
+    <tr><td>2026-12-13</td><td>Support ticket page redesigned (MainDB 76): conversation as bubbles with hand-overs shown, a History tab with every event of the ticket, status and priority saved at once by buttons, and <strong>Assign to…</strong> to hand a ticket to another person (with their open tickets, and a search by name or e-mail) and a note for them. New table SupportTicketEvents; changes already in the audit log are copied into it once.</td></tr>
   </table>
 </section>
 

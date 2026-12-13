@@ -317,12 +317,12 @@ GO
 /* -----------------------------------------------------------------------------
    4. Readers
    ----------------------------------------------------------------------------- */
-/* The people a ticket can go to, with their role and how many active tickets they have. */
+/* The people a ticket can go to, with their e-mail (for the search), role and how many active tickets they have. */
 CREATE OR ALTER PROCEDURE dbo.sp_SupportTicket_Assignees
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT u.PlatformUserId, u.FullName,
+    SELECT u.PlatformUserId, u.FullName, u.Email,
            CASE WHEN u.IsAdmin = 1 THEN N'Administrator' ELSE N'Support' END AS Role,
            (SELECT COUNT(*) FROM dbo.SupportTickets t WHERE t.AssignedTo = u.PlatformUserId AND t.Status IN (N'Open', N'WaitingOnCustomer')) AS OpenTickets
     FROM dbo.PlatformUsers u

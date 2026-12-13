@@ -224,3 +224,8 @@
   .st-comp textarea { width: calc(100% - 24px); margin: 12px; }
   .st-comp-foot { padding: 0 12px 12px; }
 }
+
+// the search of the hand-over panel
+.st-assign-find { margin: 12px 16px 6px; width: auto; }
+.st-person small { overflow-wrap: anywhere; }
+.st-none-match { margin: 0; padding: 12px 16px; font-size: 13px; color: c.$muted; border-bottom: 1px solid #f0f3f6; }

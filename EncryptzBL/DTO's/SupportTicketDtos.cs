@@ -120,6 +120,8 @@ namespace EncryptzBL.DTO_s
     {
         public int PlatformUserId { get; set; }
         public string FullName { get; set; } = "";
+        /// <summary>For the search of the hand-over panel (MainDB 76).</summary>
+        public string? Email { get; set; }
         /// <summary>Administrator or Support (MainDB 76).</summary>
         public string Role { get; set; } = "";
         /// <summary>Their tickets that are Open or Waiting on customer.</summary>

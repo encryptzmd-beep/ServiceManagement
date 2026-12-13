@@ -78,3 +78,13 @@ export function historyLine(h: {
     default: return { icon: 'info', tone: 'grey', who, text: h.kind, note: typed };
   }
 }
+
+/** The people of the hand-over panel whose name, e-mail or role holds every word typed. */
+export function matchAssignees<T extends { fullName: string; email?: string | null; role?: string }>(people: T[], search: string): T[] {
+  const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return people;
+  return people.filter(p => {
+    const text = `${p.fullName} ${p.email ?? ''} ${p.role ?? ''}`.toLowerCase();
+    return words.every(w => text.includes(w));
+  });
+}

@@ -1244,7 +1244,7 @@ export interface SupportQueue {
   counts: { open: number; waitingOnCustomer: number; resolved: number; unassigned: number; mine: number };
 }
 
-export interface SupportAssignee { platformUserId: number; fullName: string; role?: string; openTickets?: number; }
+export interface SupportAssignee { platformUserId: number; fullName: string; email?: string | null; role?: string; openTickets?: number; }
 
 /** One line of a ticket's history (MainDB 76). */
 export interface SupportHistoryItem {

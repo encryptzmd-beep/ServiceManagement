@@ -5,7 +5,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { PlatformConsoleApi, SupportAssignee, SupportHistoryItem, SupportTicketDetail, apiMessage } from '../platform-api';
 import { PlatformSessionService } from '../platform-session';
 import { TenantSupportAccessComponent } from '../tenants/tenant-support-access';
-import { HistoryLine, SUPPORT_PRIORITIES, SUPPORT_STATUSES, historyLine, nameInitials, supportFilesProblem, supportStatusLabel } from './support-helpers';
+import { HistoryLine, SUPPORT_PRIORITIES, SUPPORT_STATUSES, historyLine, matchAssignees, nameInitials, supportFilesProblem, supportStatusLabel } from './support-helpers';
 
 /** A conversation entry: a message, or a hand-over shown as a small line between messages. */
 type ConvItem =
@@ -57,6 +57,9 @@ export class PlatformSupportTicketComponent implements OnInit {
   assignOpen = signal(false);
   assignPick: number | null = null;
   assignNote = '';
+  assignSearch = signal('');
+  /** The people that match the search (Nobody is always offered). */
+  assignMatches = computed(() => matchAssignees(this.assignees(), this.assignSearch()));
 
   private id = 0;
 
@@ -167,6 +170,7 @@ export class PlatformSupportTicketComponent implements OnInit {
   openAssign(): void {
     this.assignPick = this.ticket()?.assignedTo ?? null;
     this.assignNote = '';
+    this.assignSearch.set('');
     this.loadAssignees();
     this.assignOpen.set(true);
   }

@@ -4,7 +4,7 @@ import { of } from 'rxjs';
 import { PlatformConsoleApi, SupportHistoryItem, SupportTicketDetail } from '../platform-api';
 import { PlatformSessionService } from '../platform-session';
 import { PlatformSupportTicketComponent } from './platform-support-ticket';
-import { historyLine } from './support-helpers';
+import { historyLine, matchAssignees } from './support-helpers';
 
 const h = (o: Partial<SupportHistoryItem>): SupportHistoryItem => ({
   kind: 'Raised', at: '2026-12-12T10:51:00', actorName: 'Platform Administrator', fromValue: null, toValue: null,
@@ -30,6 +30,20 @@ describe('support ticket history in words', () => {
     expect(historyLine(h({ kind: 'Assigned', fromValue: '2', fromName: 'Sneha Nair' })).text).toBe('put it back in the queue (was Sneha Nair)');
     const byReply = historyLine(h({ kind: 'Assigned', toValue: '1', toName: 'Platform Administrator', note: 'took it by replying' }));
     expect([byReply.text, byReply.note]).toEqual(['took it by replying', null]);
+  });
+});
+
+describe('hand-over search', () => {
+  const people = [
+    { fullName: 'Platform Administrator', email: 'admin@example.invalid', role: 'Administrator' },
+    { fullName: 'Sneha Nair', email: 'sneha.nair@example.invalid', role: 'Support' },
+  ];
+  it('matches every word in the name, e-mail or role', () => {
+    expect(matchAssignees(people, '').length).toBe(2);
+    expect(matchAssignees(people, ' SNE ').map(p => p.fullName)).toEqual(['Sneha Nair']);
+    expect(matchAssignees(people, 'admin@').map(p => p.fullName)).toEqual(['Platform Administrator']);
+    expect(matchAssignees(people, 'support nair').length).toBe(1);
+    expect(matchAssignees(people, 'zzz')).toEqual([]);
   });
 });
 
@@ -125,6 +139,13 @@ describe('platform support ticket page', () => {
     expect([...el.querySelectorAll('.st-person')].map(p => p.textContent?.replace(/\s+/g, ' ').trim()))
       .toEqual(expect.arrayContaining([expect.stringContaining('Sneha Nair'), expect.stringContaining('Nobody')]));
     expect(el.querySelector('.st-person.on')?.textContent).toContain('has it now');
+    c.assignSearch.set('sneha');
+    fixture.detectChanges();
+    expect([...el.querySelectorAll('.st-person strong')].map(s => s.textContent)).toEqual(['Sneha Nair', 'Nobody']);
+    c.assignSearch.set('zzz');
+    fixture.detectChanges();
+    expect(el.querySelector('.st-none-match')?.textContent).toContain('No platform user matches “zzz”');
+    expect(el.querySelector('.st-person strong')?.textContent).toBe('Nobody');
     c.assignPick = 3; c.assignNote = '  On leave tomorrow.  ';
     c.confirmAssign();
     expect(calls.at(-1)).toEqual({ name: 'assign', body: { assignedTo: 3, note: 'On leave tomorrow.' } });

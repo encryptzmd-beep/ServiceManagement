@@ -167,14 +167,21 @@
       <div class="st-assign su-card" role="dialog" aria-modal="true" aria-labelledby="st-assign-title">
         <header><h2 id="st-assign-title">Assign {{ t.ticketNo }}</h2>
           <button type="button" class="nt-icon" (click)="assignOpen.set(false)" aria-label="Close"><span class="material-icons" aria-hidden="true">close</span></button></header>
+        <label class="su-find st-assign-find">
+          <span class="material-icons" aria-hidden="true">search</span>
+          <input type="search" name="assignSearch" maxlength="100" aria-label="Search platform users" placeholder="Search name or e-mail"
+                 [ngModel]="assignSearch()" (ngModelChange)="assignSearch.set($event)" />
+        </label>
         <div class="st-people" role="radiogroup" aria-label="Assign to">
-          @for (a of assignees(); track a.platformUserId) {
+          @for (a of assignMatches(); track a.platformUserId) {
             <label class="st-person" [class.on]="assignPick === a.platformUserId">
               <input type="radio" name="assignTo" [value]="a.platformUserId" [(ngModel)]="assignPick" />
               <i class="su-av" aria-hidden="true">{{ initials(a.fullName) }}</i>
-              <span><strong>{{ a.fullName }}</strong><small>{{ a.role || 'Support' }}@if (a.platformUserId === t.assignedTo) { · has it now }</small></span>
+              <span><strong>{{ a.fullName }}</strong><small>{{ a.role || 'Support' }}@if (a.email) { · {{ a.email }} }@if (a.platformUserId === t.assignedTo) { · has it now }</small></span>
               @if (a.openTickets !== undefined) { <em>{{ a.openTickets }} open</em> }
             </label>
+          } @empty {
+            <p class="st-none-match">No platform user matches “{{ assignSearch().trim() }}”.</p>
           }
           <label class="st-person" [class.on]="assignPick === null">
             <input type="radio" name="assignTo" [value]="null" [(ngModel)]="assignPick" />
