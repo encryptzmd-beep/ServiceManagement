@@ -35,8 +35,8 @@ export const PLATFORM_NAV: NavItem[] = [
   { key: '/platform', path: '/platform', label: 'Overview', icon: 'space_dashboard', permission: null, group: '', exact: true },
 
   admin('companies', 'Tenants', 'apartment', 'Tenants', 'Every company on the platform and its database set-up.'),
-  admin('branchAccess', 'Branch access', 'lock_person', 'Tenants', 'Which branches each member of a company may work in.'),
-  admin('access', 'Module access', 'apps', 'Tenants', 'The applications a company has, and who may open each one.'),
+  // Branch access and Module access (admin sections branchAccess, access) are off the menu since
+  // 2026-12-13: the tenant page covers the company. The screens still open from their address.
   { key: '/platform/tenants', path: '/platform/tenants', label: 'Subscriptions', icon: 'card_membership', permission: 'tenants.view', group: 'Tenants',
     about: "Each tenant's plans, users and partner; create a tenant." },
   { key: '/platform/tenant-health', path: '/platform/tenant-health', label: 'Tenant health', icon: 'health_and_safety', permission: 'tenants.view', group: 'Tenants',
