@@ -18,6 +18,8 @@
  *                         of EncryptzAPI/appsettings.json (read only); run the API WITHOUT a Tenant__SecretKey
  *                         override so the encrypted values can be read
  *   --sms on|off          Platform setting RegistrationMobileOtp (the SMS key stays empty: no SMS is sent)
+ *   --local-db-server     LocalDB as the default database server (Windows sign-in), for company databases
+ *   --provision <id>      build the company database of company <id> on LocalDB (then restart the API)
  *
  * Run the API against it (PowerShell):
  *   $env:ConnectionStrings__MainConnection = "Server=(localdb)\MSSQLLocalDB;Database=EZDEV_MainDB;Integrated Security=True;TrustServerCertificate=True;MultipleActiveResultSets=True"
@@ -130,6 +132,44 @@ function copySettingsFromMain() {
   console.log(`Copied ${copied} Platform settings from ${database} on ${server} (read only).`);
 }
 
+/**
+ * DEV only: LocalDB itself as the default database server, with Windows sign-in (Integrated
+ * Security in the options, which the console refuses on purpose; it is written here directly).
+ * Company databases are then built on LocalDB by the API's own provisioning worker.
+ */
+function localDbServer() {
+  // the worker needs a password; with Windows sign-in it is not used. Encrypted with the key the
+  // dev API runs with: Tenant__SecretKey, or Tenant:SecretKey of appsettings.json (no override).
+  const cfgFile = path.join(ROOT, 'EncryptzAPI', 'appsettings.json');
+  const key = process.env.Tenant__SecretKey
+    || (fs.existsSync(cfgFile) && (JSON.parse(fs.readFileSync(cfgFile, 'utf8').replace(/^\uFEFF/, '')).Tenant || {}).SecretKey);
+  if (!key) throw new Error('--local-db-server needs Tenant__SecretKey or Tenant:SecretKey in EncryptzAPI/appsettings.json.');
+  const pw = protect('dev', key);
+  q(MAIN, `SET NOCOUNT ON;
+    IF NOT EXISTS (SELECT 1 FROM dbo.DbServers WHERE ServerName = ${lit(SERVER)})
+      INSERT INTO dbo.DbServers (ServerName, AdminUser, AdminPasswordEnc, ExtraOptions, IsDefault, IsActive)
+      VALUES (${lit(SERVER)}, N'dev', ${lit(pw)}, N'Integrated Security=True', 0, 1);
+    UPDATE dbo.DbServers SET AdminPasswordEnc = ${lit(pw)}, ExtraOptions = N'Integrated Security=True', IsActive = 1 WHERE ServerName = ${lit(SERVER)};
+    UPDATE dbo.DbServers SET IsDefault = CASE WHEN ServerName = ${lit(SERVER)} THEN 1 ELSE 0 END;`);
+  console.log(`Default database server: ${SERVER} (Windows sign-in).`);
+}
+
+/**
+ * DEV only: asks the API's provisioning worker to build the company database of one company
+ * (the same path as Retry in Tenants). The API worker picks waiting jobs up when it starts: restart the API after this.
+ */
+function provisionCompany(companyId) {
+  if (!Number.isInteger(companyId) || companyId <= 0) throw new Error('--provision needs a company id.');
+  q(MAIN, `SET NOCOUNT ON;
+    UPDATE dbo.Companies SET ProvisionStatus = 'Failed', DbServerId = (SELECT DbServerId FROM dbo.DbServers WHERE IsDefault = 1)
+      WHERE CompanyId = ${companyId} AND ProvisionStatus IN ('None', 'Failed') AND NULLIF(DatabaseName, '') IS NULL;
+    -- the key every company gets at creation (sp_Company_Create); the dev seed has none
+    UPDATE dbo.Companies SET TenantKey = 'T' + RIGHT('000000' + CAST(CompanyId AS VARCHAR(10)), 6)
+      WHERE CompanyId = ${companyId} AND TenantKey IS NULL;
+    EXEC dbo.sp_Provision_Retry @CompanyId = ${companyId}, @UserId = 0, @IsPlatformAdmin = 1;`);
+  console.log(`Company ${companyId}: set-up asked; start (or restart) the API: its worker picks the job up at start and builds the database (Tenants shows Ready when done).`);
+}
+
 function main() {
   const mainDir = path.join(DB_DIR, 'MainDB');
   const personalDir = path.join(DB_DIR, 'PersonalDB');
@@ -160,6 +200,9 @@ function main() {
   if (has('--settings-from-main')) copySettingsFromMain();
   const sms = value('--sms');
   if (sms === 'on' || sms === 'off') setSetting('RegistrationMobileOtp', sms === 'on' ? 'true' : 'false');
+  if (has('--local-db-server') || value('--provision')) localDbServer();
+  const provision = value('--provision');
+  if (provision) provisionCompany(Number(provision));
 
   console.log(`${MAIN}: ${mainFiles.length} scripts; ${PERSONAL}: ${numbered(personalDir).length} scripts.`);
   for (const p of [...p1, ...p2]) console.log('  ! ' + p);

@@ -14,6 +14,7 @@ namespace EncryptzBL.Infrastructure.User.Modules
         private const string NotAllowed = "You are not allowed to manage this";
 
         private readonly IConnectionResolver _connectionResolver;
+        private readonly EncryptzBL.Infrastructure.Platform.IBranchFactsService _branchFacts;
         private readonly ITenantSecretProtector _protector;
         private readonly ITenantUserSyncService _userSync;
         private readonly ILogger<PlatformService> _logger;
@@ -24,8 +25,10 @@ namespace EncryptzBL.Infrastructure.User.Modules
             IConnectionResolver connectionResolver,
             ITenantSecretProtector protector,
             ITenantUserSyncService userSync,
-            ILogger<PlatformService> logger) : base(db)
+            ILogger<PlatformService> logger,
+            EncryptzBL.Infrastructure.Platform.IBranchFactsService branchFacts) : base(db)
         {
+            _branchFacts = branchFacts;
             _connectionResolver = connectionResolver;
             _protector = protector;
             _userSync = userSync;
@@ -60,16 +63,9 @@ namespace EncryptzBL.Infrastructure.User.Modules
             if (!allowed)
                 return ApiResponse<int>.Fail(NotAllowed);
 
-            // a new company: the same rules as a company a user creates, since its code becomes part of
-            // the name of its database (GAP-001). Existing companies keep the code they have.
+            // a new tenant is made with + New tenant, which gives each application a plan (MainDB 73)
             if (dto.CompanyId == 0)
-            {
-                var (company, error) = CompanyCreateRules.Normalize(dto.CompanyName, dto.CompanyCode, null, dto.Address, dto.City, dto.PhoneNumber);
-                if (error != null)
-                    return ApiResponse<int>.Fail(error);
-                dto.CompanyName = company!.CompanyName;
-                dto.CompanyCode = company.CompanyCode;
-            }
+                return ApiResponse<int>.Fail(CompanyCreateRules.UseNewTenantMessage);
 
             var dt = await GetDataTableAsync("sp_Platform_SaveCompany", new[]
             {
@@ -267,13 +263,90 @@ namespace EncryptzBL.Infrastructure.User.Modules
                     SqlParameterHelper.Input("@ProjectId", project.Value.ScopeId)
                 });
 
-                return ApiResponse<List<PlatformLocationDto>>.Ok(dt.ToList<PlatformLocationDto>());
+                var list = dt.ToList<PlatformLocationDto>();
+                // the head office and the active branches (MainDB 75: plans per branch, free user licenses)
+                await _branchFacts.Save(project.Value.CompanyId, list);
+                return ApiResponse<List<PlatformLocationDto>>.Ok(list);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Company database access failed for company {CompanyId}", project.Value.CompanyId);
                 return ApiResponse<List<PlatformLocationDto>>.Fail("Could not read the company database");
             }
+        }
+
+        public async Task<ApiResponse<BranchApplicationsDto>> GetBranchApplications(int companyId, PlatformActor actor)
+        {
+            if (!actor.CanManageCompany(companyId))
+                return ApiResponse<BranchApplicationsDto>.Fail(NotAllowed);
+
+            var ds = await GetDataSetAsync("sp_PlatformTenant_BranchApplications_Get", new[]
+            {
+                SqlParameterHelper.Input("@CompanyId", companyId)
+            });
+            return ApiResponse<BranchApplicationsDto>.Ok(new BranchApplicationsDto
+            {
+                Applications = ds.Tables.Count > 0 ? ds.Tables[0].ToList<BranchApplicationDto>() : new(),
+                Rules = ds.Tables.Count > 1 ? ds.Tables[1].ToList<BranchApplicationRuleDto>() : new()
+            });
+        }
+
+        public async Task<ApiResponse<bool>> SetBranchApplications(int companyId, SetBranchApplicationsRequest req, PlatformActor actor)
+        {
+            if (req == null)
+                return ApiResponse<bool>.Fail("Nothing to save.");
+
+            var current = await GetBranchApplications(companyId, actor);
+            if (!current.Success || current.Data == null)
+                return ApiResponse<bool>.Fail(current.Message);
+
+            // the branches live in the company's own database
+            var branches = await GetLocations(companyId, actor);
+            if (!branches.Success || branches.Data == null)
+                return ApiResponse<bool>.Fail(branches.Message);
+            if (branches.Data.All(b => b.LocationId != req.LocationId))
+                return ApiResponse<bool>.Fail("Branch not found.");
+
+            var active = branches.Data.Where(b => b.IsActive).Select(b => b.LocationId).ToList();
+            if (BranchApplicationRules.SetProblem(current.Data, active, req) is { } problem)
+                return ApiResponse<bool>.Fail(problem);
+
+            var dt = await GetDataTableAsync("sp_PlatformTenant_BranchApplications_Set", new[]
+            {
+                SqlParameterHelper.Input("@CompanyId", companyId),
+                SqlParameterHelper.Input("@LocationId", req.LocationId),
+                SqlParameterHelper.Input("@ModuleIds", string.Join(",", (req.ModuleIds ?? new List<int>()).Distinct())),
+                SqlParameterHelper.Input("@PlatformUserId", actor.PlatformUserId > 0 ? actor.PlatformUserId : (object)DBNull.Value)
+            });
+            var ok = dt != null && dt.Rows.Count > 0 && Convert.ToBoolean(dt.Rows[0]["Success"]);
+            var message = dt != null && dt.Rows.Count > 0 ? dt.Rows[0]["Message"]?.ToString() ?? "" : "Could not save.";
+            return ok ? ApiResponse<bool>.Ok(true, message) : ApiResponse<bool>.Fail(message);
+        }
+
+        /// <summary>Why the branch cannot be made inactive (an application would have no active branch), or null.</summary>
+        private async Task<string?> BranchOffProblem(ExplicitDbHelper projectDb, (string ProjectKey, int CompanyId, int ScopeId) project, int locationId, PlatformActor actor)
+        {
+            BranchApplicationsDto rules;
+            try
+            {
+                var current = await GetBranchApplications(project.CompanyId, actor);
+                if (!current.Success || current.Data == null || current.Data.Rules.Count == 0) return null;
+                rules = current.Data;
+            }
+            catch (SqlException ex) when (ex.Number == 2812)
+            {
+                return null;   // MainDB 72 not run: no applications per branch
+            }
+
+            var branches = (await projectDb.ExecuteDataTableAsync("sp_Location_GetAll", new[]
+            {
+                SqlParameterHelper.Input("@CompanyId", project.CompanyId),
+                SqlParameterHelper.Input("@ProjectId", project.ScopeId)
+            })).ToList<PlatformLocationDto>();
+            var stillActive = branches.Where(b => b.IsActive && b.LocationId != locationId).Select(b => b.LocationId).ToList();
+            if (stillActive.Count == 0) return null;
+            var lost = rules.Applications.FirstOrDefault(a => !stillActive.Any(l => BranchApplicationRules.BranchUses(rules.Rules, l, a.ModuleId)));
+            return lost == null ? null : $"{lost.ModuleName} is used only in this branch: give it to another active branch first (Applications of a branch).";
         }
 
         public async Task<ApiResponse<int>> SaveLocation(int projectId, PlatformLocationDto dto, PlatformActor actor)
@@ -300,6 +373,10 @@ namespace EncryptzBL.Infrastructure.User.Modules
                         return ApiResponse<int>.Fail(limit);
                 }
 
+                // applications per branch (MainDB 72): a branch made inactive must not leave an application without a branch
+                if (!dto.IsActive && dto.LocationId > 0 && await BranchOffProblem(projectDb, project.Value, dto.LocationId, actor) is { } off)
+                    return ApiResponse<int>.Fail(off);
+
                 var dt = await projectDb.ExecuteDataTableAsync("sp_Location_Save", new[]
                 {
                     SqlParameterHelper.Input("@CompanyId", project.Value.CompanyId),
@@ -316,7 +393,24 @@ namespace EncryptzBL.Infrastructure.User.Modules
 
                 // the default location of a project key is cached
                 if (result.Success)
+                {
                     _connectionResolver.Evict(project.Value.ProjectKey);
+                    // a new or switched branch changes the head office (first time) and the free user licenses;
+                    // the branch is saved already, so a failure here is only logged
+                    try
+                    {
+                        var after = await projectDb.ExecuteDataTableAsync("sp_Location_GetAll", new[]
+                        {
+                            SqlParameterHelper.Input("@CompanyId", project.Value.CompanyId),
+                            SqlParameterHelper.Input("@ProjectId", project.Value.ScopeId)
+                        });
+                        await _branchFacts.Save(project.Value.CompanyId, after.ToList<PlatformLocationDto>());
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogWarning(ex, "Refreshing the branch facts of company {CompanyId} failed", project.Value.CompanyId);
+                    }
+                }
 
                 return result;
             }
@@ -958,6 +1052,11 @@ namespace EncryptzBL.Infrastructure.User.Modules
             if (value == null)
                 return ApiResponse<bool>.Fail(error ?? "Unknown setting");
 
+            // plans per branch (MainDB 75): not enforced while some tenant has active branches without any plan
+            if (string.Equals(req!.SettingKey, "SubscriptionEnforcement", StringComparison.OrdinalIgnoreCase) && value == "1"
+                && await EnforcementProblem() is { } bare)
+                return ApiResponse<bool>.Fail(bare);
+
             // A secret is stored encrypted; an empty value clears it.
             if (PlatformSettingRules.IsSecret(req!.SettingKey) && value.Length > 0)
                 value = _protector.Protect(value);
@@ -974,6 +1073,24 @@ namespace EncryptzBL.Infrastructure.User.Modules
                 _logger.LogInformation("Platform setting {SettingKey} changed by user {UserId}", req.SettingKey, actor.UserId);
 
             return result;
+        }
+
+        /// <summary>Reads the branches of every company on plans again, then names those with active branches that have no plan.</summary>
+        private async Task<string?> EnforcementProblem()
+        {
+            try
+            {
+                var ids = await GetDataTableAsync("sp_Platform_ManagedCompanyIds", Array.Empty<SqlParameter>());
+                foreach (var id in ids?.Rows.Cast<DataRow>().Select(r => Convert.ToInt32(r["CompanyId"])) ?? Enumerable.Empty<int>())
+                    await _branchFacts.Refresh(id);
+                var bare = await GetDataTableAsync("sp_Platform_BranchesWithoutPlans", Array.Empty<SqlParameter>());
+                var names = bare?.Rows.Cast<DataRow>().Select(r => $"{r["CompanyName"]} ({r["BranchesWithPlans"]} of {r["ActiveBranches"]} branches)").ToList() ?? new List<string>();
+                return BranchSubscriptionRules.EnforcementProblem(names);
+            }
+            catch (SqlException ex) when (ex.Number == 2812)
+            {
+                return null;   // MainDB 75 not run: plans are per company
+            }
         }
 
         // ============================================

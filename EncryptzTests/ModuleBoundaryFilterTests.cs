@@ -146,6 +146,7 @@ namespace EncryptzTests
                 "PlatformTenantsController", "PlatformFlagsController", // the platform console: tenants, plans, flags
                 "CompanyEntitlementController", "OwnerInviteController", // the company's plans and flags; an owner's invitation, before a company is chosen
                 "PlatformOperationsController", "PlatformBillingController", // the platform console: dashboard, payments, invoices
+                "PlatformOverviewController", // the platform console: Overview dashboard (MainDB 69)
                 "CompanyBillingController", // the company's own invoices and upgrade requests (any application)
                 "PlatformScriptsController", // the platform console: company database scripts
                 "PlatformTenantDeleteController", "PlatformBroadcastsController", "PlatformMaintenanceController", "PlatformAdsController", // the platform console: delete, broadcasts, maintenance, ads

@@ -6,7 +6,7 @@ import {
   TenantOptions,
 } from '../platform-api';
 import { PlatformStepUpService } from '../platform-step-up';
-import { indiaToday, tierLabel } from '../plans/catalogue-helpers';
+import { indiaToday, onlyFreePlans, planOptionLabel, tierLabel } from '../plans/catalogue-helpers';
 import { addDays, createTenantProblem, cycleEnd, newRequestKey, sendWithCode } from './tenant-helpers';
 
 export const CREATE_STEPS = ['Company', 'Partner', 'Owner', 'Applications', 'Users', 'Branch and server', 'Check'];
@@ -31,6 +31,8 @@ export class PlatformTenantNewComponent implements OnInit {
   readonly steps = CREATE_STEPS;
   readonly cycles = BILLING_CYCLES;
   readonly tierLabel = tierLabel;
+  readonly planLabel = planOptionLabel;
+  readonly onlyFree = onlyFreePlans;
   readonly today = indiaToday();
 
   options = signal<TenantOptions | null>(null);

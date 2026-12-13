@@ -100,3 +100,14 @@ describe('Plans and prices, sales partners', () => {
     expect(partners).toMatchObject({ permission: 'partners.manage', group: 'Catalogue' });
   });
 });
+
+describe('plan names in a plan list', () => {
+  it('says a free plan costs nothing and which menus it gives', async () => {
+    const { planOptionLabel, onlyFreePlans } = await import('./catalogue-helpers');
+    expect(planOptionLabel({ planName: 'Free', tierId: 4, isFree: true })).toBe('Free — no charge (Enterprise menus)');
+    expect(planOptionLabel({ planName: 'CRM Basic', tierId: 1, isFree: false })).toBe('CRM Basic · Basic');
+    expect(onlyFreePlans([{ isFree: true }])).toBe(true);
+    expect(onlyFreePlans([{ isFree: true }, { isFree: false }])).toBe(false);
+    expect(onlyFreePlans([])).toBe(false);
+  });
+});

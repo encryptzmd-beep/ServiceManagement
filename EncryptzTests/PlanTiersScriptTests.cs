@@ -5,6 +5,7 @@ using Xunit;
 namespace EncryptzTests
 {
     /// <summary>MainDB 66 (plan tiers and licenses): additive, day one unchanged, snapshots and the one-time license conversion.</summary>
+    [Collection("DevDb")]
     public class PlanTiersScriptTests
     {
         private const string ScriptName = "66_Plan_Tiers_And_Licenses.sql";
@@ -158,6 +159,12 @@ WHERE s.State <> N'Cancelled'
             var before = await Scalar<string>(c, counts);
             await Exec(c, "SET QUOTED_IDENTIFIER ON;\n" + Script());
             Assert.Equal(before, await Scalar<string>(c, counts));
+
+            // later scripts that create a procedure of 66 again (73: sign-up plans) are put back, so the dev database stays current
+            foreach (var later in Directory.GetFiles(Path.Combine(Root(), "EncryptzAPI", "Database", "MainDB"), "*.sql")
+                         .Where(f => int.TryParse(Path.GetFileName(f).Split('_')[0], out var n) && n > 66)
+                         .OrderBy(f => int.Parse(Path.GetFileName(f).Split('_')[0])))
+                await Exec(c, "SET QUOTED_IDENTIFIER ON;\n" + File.ReadAllText(later));
         }
 
         [Fact]
@@ -620,7 +627,8 @@ END", tx);
                     {
                         await Exec(c, "IF OBJECT_ID('tempdb..#n') IS NOT NULL DROP TABLE #n; CREATE TABLE #n (MenuId INT, MenuName NVARCHAR(200), MenuPath NVARCHAR(500), Icon NVARCHAR(100), ParentMenuId INT, SortOrder INT, CanView BIT, CanCreate BIT, CanEdit BIT, CanDelete BIT);" +
                                          $"INSERT INTO #n EXEC dbo.sp_User_GetMenusForCompany @UserId = {u}, @CompanyId = {co};", tx);
-                        d[(co, u)] = await Scalar<int>(c, "SELECT COUNT(*) FROM #n", tx);
+                        // the real menus only: the test's own T66 menus are newer than the plan snapshot of a company already on plans
+                        d[(co, u)] = await Scalar<int>(c, "SELECT COUNT(*) FROM #n WHERE MenuName NOT LIKE N'T66 %'", tx);
                     }
                     return d;
                 }

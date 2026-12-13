@@ -72,5 +72,63 @@ namespace EncryptzTests
             Assert.Equal("", list[0].DatabaseName);
             Assert.Equal("Failed", list[0].ProvisionStatus);
         }
+
+        [Fact]
+        public void Only_a_platform_administrator_sees_the_partner_the_applications_stay()
+        {
+            List<PlatformCompanyDto> Make() => new()
+            {
+                new PlatformCompanyDto { CompanyId = 1, PartnerName = "Malabar Tech Partners", BillingState = "Managed", Applications = "CRM~Basic~Active" }
+            };
+
+            var platform = Make();
+            PlatformCompanyDto.HideDatabaseDetail(platform, isPlatformAdmin: true);
+            Assert.Equal("Malabar Tech Partners", platform[0].PartnerName);
+
+            var company = Make();
+            PlatformCompanyDto.HideDatabaseDetail(company, isPlatformAdmin: false);
+            Assert.Equal("", company[0].PartnerName);
+            Assert.Equal("CRM~Basic~Active", company[0].Applications);
+            Assert.Equal("Managed", company[0].BillingState);
+        }
+
+        [Fact]
+        public void Tenant_profile_is_a_get_under_tenants_view()
+        {
+            var m = typeof(PlatformTenantsController).GetMethod("Profile")
+                    ?? throw new Xunit.Sdk.XunitException("PlatformTenantsController.Profile does not exist");
+            var get = m.GetCustomAttributes<Microsoft.AspNetCore.Mvc.HttpGetAttribute>().Single();
+            Assert.Equal("{companyId:int}/profile", get.Template);
+            Assert.NotNull(typeof(PlatformTenantsController).GetCustomAttribute<PlatformPermissionAttribute>());
+        }
+
+        [Fact]
+        public void Tenant_profile_hides_server_login_and_options_without_tenants_database()
+        {
+            PlatformTenantProfile Make() => new()
+            {
+                Company = new TenantProfileCompany
+                {
+                    ServerName = "10.0.0.12,1433", DbUser = "ez_demoov3", ExtraOptions = "Encrypt=True", DbServerName = "SQL-KOCHI-01",
+                    DatabaseName = "EZ_DEMOOV3", HasPassword = true, Address = "12/340, Mavoor Road",
+                }
+            };
+
+            var can = Make();
+            can.HideDatabaseDetail(true);
+            Assert.True(can.DatabaseDetail);
+            Assert.Equal("SQL-KOCHI-01", can.Company.DbServerName);
+            Assert.Equal("ez_demoov3", can.Company.DbUser);
+
+            var cannot = Make();
+            cannot.HideDatabaseDetail(false);
+            Assert.False(cannot.DatabaseDetail);
+            Assert.Equal("", cannot.Company.ServerName);
+            Assert.Equal("", cannot.Company.DbUser);
+            Assert.Equal("", cannot.Company.ExtraOptions);
+            Assert.Equal("", cannot.Company.DbServerName);
+            Assert.Equal("EZ_DEMOOV3", cannot.Company.DatabaseName);      // the name and the address stay
+            Assert.Equal("12/340, Mavoor Road", cannot.Company.Address);
+        }
     }
 }

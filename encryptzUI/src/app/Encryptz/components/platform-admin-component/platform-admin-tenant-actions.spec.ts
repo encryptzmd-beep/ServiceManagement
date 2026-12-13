@@ -59,36 +59,107 @@ describe('PlatformAdminComponent tenant list', () => {
     expect(companyStatusLabel({ isActive: false, status: 'DeleteFailed' })).toBe('Delete failed');
   });
 
-  it('opens the tenant page from the name and Open, and Delete opens its delete box', () => {
-    const f = create(['tenants.view', 'tenants.delete']);
+  /** Opens the ⋯ menu of a row and gives its items. */
+  const menu = (f: any, row: HTMLElement) => {
+    (row.querySelector('.pa-more > button') as HTMLButtonElement).click();
+    f.detectChanges();
+    return Array.from(row.querySelectorAll('.pa-menu button')) as HTMLButtonElement[];
+  };
+  const item = (items: HTMLButtonElement[], label: string) => items.find(b => b.textContent?.trim() === label)!;
+
+  it('one Open button and a ⋯ menu; the name and Open open the tenant page, Delete its delete box', () => {
+    const f = create(['tenants.view', 'tenants.delete', 'tenants.edit']);
     const [first] = rows(f);
-    expect(buttons(first)).toEqual(expect.arrayContaining(['Open', 'Modules', 'Edit', 'Delete']));
+    expect(buttons(first)).toEqual(['Open', '⋯']);
+    expect(menu(f, first).map(b => b.textContent?.trim())).toEqual(['Applications…', 'Administrators…', 'Edit details…', 'Delete…']);
     (first.querySelector('.pa-tenant-link') as HTMLElement).click();
-    (Array.from(first.querySelectorAll('button')) as HTMLButtonElement[]).find(b => b.textContent?.trim() === 'Delete')!.click();
+    item(menu(f, rows(f)[0]), 'Delete…').click();
     expect(navigated[0]).toEqual([['/platform/tenants', 7], { queryParams: { from: 'tenants' } }]);
     expect(navigated[1]).toEqual([['/platform/tenants', 7], { queryParams: { from: 'tenants', action: 'delete' } }]);
   });
 
-  it('offers no Delete without tenants.delete, and nothing of the tenant page outside the console', () => {
-    expect(buttons(rows(create(['tenants.view']))[0])).not.toContain('Delete');
+  it('offers no Delete without tenants.delete, no Edit without tenants.edit, and the old place keeps its buttons', () => {
+    const f = create(['tenants.view']);
+    const items = menu(f, rows(f)[0]).map(b => b.textContent?.trim());
+    expect(items).not.toContain('Delete…');
+    expect(items).not.toContain('Edit details…');
     const old = rows(create(['tenants.view', 'tenants.delete'], false))[0];
     expect(buttons(old)).not.toContain('Open');
     expect(buttons(old)).not.toContain('Delete');
+    expect(buttons(old)).toEqual(expect.arrayContaining(['Modules', 'Edit']));
     expect(old.querySelector('.pa-tenant-link')).toBeNull();
   });
 
-  it('a tenant being deleted shows it and cannot be edited or switched', () => {
-    const second = rows(create(['tenants.view', 'tenants.delete']))[1];
+  it('a tenant being deleted shows it and cannot be edited or have its applications changed', () => {
+    const f = create(['tenants.view', 'tenants.delete', 'tenants.edit']);
+    const second = rows(f)[1];
     expect(second.textContent).toContain('Being deleted');
-    expect(buttons(second)).not.toContain('Edit');
-    expect(buttons(second)).not.toContain('Modules');
-    expect(buttons(second)).toContain('Deleting…');
+    expect(second.textContent).toContain('Deleting…');
+    const items = menu(f, second).map(b => b.textContent?.trim());
+    expect(items).not.toContain('Applications…');
+    expect(items).not.toContain('Edit details…');
+    expect(items).not.toContain('Delete…');
+  });
+
+  it('shows the partner and the applications with their plan, and counts the tiles', () => {
+    const f = create(['tenants.view']);
+    const c = f.componentInstance;
+    c.companies.set([
+      { ...kerala, partnerName: 'Malabar Tech Partners', billingState: 'Managed', provisionStatus: 'Ready', applications: 'CRM~Basic~Active|Sales~Standard~Trial' },
+      { ...kerala, companyId: 10, companyName: 'Fathima Solar Solutions', partnerName: 'Direct', billingState: 'Unassigned', provisionStatus: 'None', applications: '' },
+    ] as any);
+    f.detectChanges();
+    const [first, second] = rows(f);
+    expect(first.textContent).toContain('Malabar Tech Partners');
+    expect(Array.from(first.querySelectorAll('.pa-chip')).map(x => x.textContent?.trim())).toEqual(['CRM · Basic', 'Sales · Standard trial']);
+    expect(second.textContent).toContain('No application');
+    const tiles = Array.from(f.nativeElement.querySelectorAll('.pa-tile b')).map((b: any) => b.textContent.trim());
+    expect(tiles).toEqual(['2', '2', '1', '1']);
+  });
+
+  it('searches name, code, city and partner, and filters by database and application', () => {
+    const f = create(['tenants.view']);
+    const c = f.componentInstance;
+    c.companies.set([
+      { ...kerala, partnerName: 'Malabar Tech Partners', provisionStatus: 'Ready', applications: 'CRM~Basic~Active' },
+      { ...kerala, companyId: 10, companyName: 'Fathima Solar Solutions', city: 'Kannur', partnerName: 'Direct', provisionStatus: 'None', applications: '' },
+    ] as any);
+    c.search.set('malabar');
+    expect(c.filteredCompanies().map(x => x.companyId)).toEqual([7]);
+    c.search.set('kannur');
+    expect(c.filteredCompanies().map(x => x.companyId)).toEqual([10]);
+    c.search.set('');
+    c.dbFilter.set('attention');
+    expect(c.filteredCompanies().map(x => x.companyId)).toEqual([10]);
+    c.dbFilter.set('');
+    c.appFilter.set('CRM');
+    expect(c.filteredCompanies().map(x => x.companyId)).toEqual([7]);
+    c.appFilter.set('-');
+    expect(c.filteredCompanies().map(x => x.companyId)).toEqual([10]);
+  });
+
+  it('+ New tenant opens the Create tenant wizard (tenants.create only); the old New Company dialog is gone from the console', () => {
+    expect(buttons(f0()).includes('+ New tenant')).toBe(false);
+    const f = create(['tenants.view', 'tenants.create']);
+    const add = (Array.from(f.nativeElement.querySelectorAll('button')) as HTMLButtonElement[]).find(b => b.textContent?.trim() === '+ New tenant')!;
+    add.click();
+    expect(navigated.at(-1)).toEqual([['/platform/tenants/new']]);
+    expect(f.nativeElement.textContent).not.toContain('+ New Company');
+  });
+  const f0 = () => create(['tenants.view']).nativeElement as HTMLElement;
+
+  it('Applications… opens the popup for the tenant', () => {
+    const f = create(['tenants.view']);
+    const c = f.componentInstance;
+    const open = vi.spyOn(c, 'openApplications').mockImplementation(() => {});
+    item(menu(f, rows(f)[0]), 'Applications…').click();
+    expect(open).toHaveBeenCalledWith(expect.objectContaining({ companyId: 7 }));
   });
 
   it('keeps a deleted tenant out of the list, the numbers and the company box until Show deleted', () => {
     const f = create(['tenants.view']);
     const c = f.componentInstance;
-    expect(rows(f).map(r => r.querySelector('td')!.textContent!.trim())).toEqual(['Kerala Cool Air', 'Malabar Service Centre']);
+    expect(rows(f).map(r => r.querySelector('.pa-tenant-link')!.textContent!.trim())).toEqual(['Kerala Cool Air', 'Malabar Service Centre']);
     expect(c.liveCompanies().length).toBe(2);
     expect(c.liveProjects().map(p => p.companyId)).toEqual([7, 8]);
     expect(c.projectPicks().some(p => p.companyId === 9)).toBe(false);

@@ -79,11 +79,11 @@ describe('Platform Admin in the platform console', () => {
       expect(ctx.canOpen('admins')).toBe(false);
     });
 
-    it('opens everything but the old administrators for a platform administrator', () => {
+    it('opens everything but the old administrators and Branches (on the tenant page now) for a platform administrator', () => {
       setUp([], true);
       const ctx = TestBed.inject(PLATFORM_ADMIN_CONTEXT);
       expect(Object.keys(SECTION_PERMISSION).filter(t => ctx.canOpen(t as any)).sort())
-        .toEqual(Object.keys(SECTION_PERMISSION).filter(t => t !== 'admins').sort());
+        .toEqual(Object.keys(SECTION_PERMISSION).filter(t => t !== 'admins' && t !== 'locations').sort());
     });
 
     it('knows its sections', () => {

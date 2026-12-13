@@ -60,7 +60,17 @@
   }
 
   <!-- STATS -->
-  @if (!console || tab() === 'companies' || tab() === 'projects') {
+  @if (console && tab() === 'companies') {
+  <div class="pa-tiles">
+    <div class="pa-tile"><b>{{ liveCompanies().length }}</b><span>Tenants</span></div>
+    <div class="pa-tile"><b>{{ activeCompanies() }}</b><span>Active</span></div>
+    <div class="pa-tile"><b>{{ onPlans() }}</b><span>On plans (billed)</span></div>
+    <button type="button" class="pa-tile" [class.pa-tile-warn]="needAttention() > 0" [attr.aria-pressed]="dbFilter() === 'attention'"
+            (click)="dbFilter.set(dbFilter() === 'attention' ? '' : 'attention')">
+      <b>{{ needAttention() }}</b><span>Need attention: no database or set-up failed</span>
+    </button>
+  </div>
+  } @else if (!console || tab() === 'companies' || tab() === 'projects') {
   <div class="fx-stats-row">
     <div class="fx-stat-card">
       <div class="fx-stat-label">Companies</div>
@@ -95,8 +105,109 @@
   </div>
   }
 
-  <!-- ═══════════ COMPANIES ═══════════ -->
-  @if (tab() === 'companies') {
+  <!-- ═══════════ TENANTS (platform console) ═══════════ -->
+  @if (tab() === 'companies' && console) {
+    <div class="pa-tools">
+      <input type="search" class="pa-search" placeholder="Search name, code, city or partner" aria-label="Search tenants"
+             [ngModel]="search()" (ngModelChange)="search.set($event)" />
+      <select class="fx-filter-select" aria-label="Status" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
+        <option value="">Status: All</option>
+        <option value="Active">Active</option>
+        <option value="Inactive">Inactive</option>
+        <option value="Suspended">Suspended</option>
+        <option value="Deleting">Being deleted</option>
+      </select>
+      <select class="fx-filter-select" aria-label="Database" [ngModel]="dbFilter()" (ngModelChange)="dbFilter.set($event)">
+        <option value="">Database: All</option>
+        <option value="Ready">Ready</option>
+        <option value="attention">No database or failed</option>
+      </select>
+      <select class="fx-filter-select" aria-label="Application" [ngModel]="appFilter()" (ngModelChange)="appFilter.set($event)">
+        <option value="">Application: All</option>
+        <option value="-">No application</option>
+        @for (a of appNames(); track a) { <option [value]="a">{{ a }}</option> }
+      </select>
+      <span class="pa-tools-count">{{ filteredCompanies().length }} {{ filteredCompanies().length === 1 ? 'tenant' : 'tenants' }}</span>
+      @if (deletedCount()) {
+        <button type="button" class="fx-action-btn pa-show-deleted" [attr.aria-pressed]="showDeleted()" (click)="showDeleted.set(!showDeleted())">
+          {{ showDeleted() ? 'Hide deleted' : 'Show deleted (' + deletedCount() + ')' }}
+        </button>
+      }
+      @if (canCreateTenant()) {
+        <button class="fx-btn-new" (click)="newTenant()">+ New tenant</button>
+      }
+    </div>
+
+    <div class="fx-table-wrap pa-tenants" (click)="rowMenu.set(null)">
+      <table class="fx-table">
+        <thead>
+          <tr>
+            <th>Tenant</th><th>City</th><th>Partner</th><th>Applications</th>
+            <th class="fx-num">Users</th><th>Database</th><th>Status</th><th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of filteredCompanies(); track c.companyId) {
+            <tr [class.pa-gone]="c.status === 'Deleted'">
+              <td>
+                @if (canOpenTenant()) {
+                  <a class="pa-tenant-link" href="#" (click)="$event.preventDefault(); openTenant(c)" [attr.aria-label]="'Open ' + c.companyName">{{ c.companyName }}</a>
+                } @else { <strong>{{ c.companyName }}</strong> }
+                <div class="pa-sub">{{ c.companyCode }}</div>
+              </td>
+              <td>{{ c.city || '—' }}</td>
+              <td>{{ c.partnerName || '—' }}</td>
+              <td class="pa-apps">
+                @for (a of apps(c); track a.name) { <span class="pa-chip" [class]="'pa-chip pa-chip-' + appTone(a)">{{ appLabel(a) }}</span> }
+                @empty { <span class="pa-chip pa-chip-grey">No application</span> }
+              </td>
+              <td class="fx-num">{{ c.userCount }}</td>
+              <td>
+                @if (c.status === 'Deleted') { <span class="pa-status off">Not in use</span> } @else {
+                <span class="pa-status" [class.off]="c.provisionStatus !== 'Ready'">{{ companyDatabase(c) }}</span>
+                }
+                @if (c.databaseName) { <div class="pa-sub"><code>{{ c.databaseName }}</code></div> }
+                @if (c.provisionStatus === 'Failed' && c.provisionError) { <div class="pa-sub pa-warn">{{ c.provisionError }}</div> }
+              </td>
+              <td><span class="pa-status" [class.off]="!c.isActive || (c.status && c.status !== 'Active')">{{ companyStatus(c) }}</span></td>
+              <td class="pa-actions">
+                @if (canOpenTenant()) {
+                  <button class="fx-action-btn" (click)="openTenant(c)" [attr.aria-label]="'Open ' + c.companyName + ': plans, database, suspend, delete, support access'">Open</button>
+                }
+                @if (canRetry(c) && !isGone(c)) {
+                  <button class="fx-action-btn" (click)="retryCompany(c)" [attr.aria-label]="'Retry set-up of ' + c.companyName" [disabled]="retryingCompany() !== null">{{ retryingCompany() === c.companyId ? 'Retrying…' : 'Retry' }}</button>
+                }
+                @if (c.status === 'Deleting') { <span class="pa-sub">Deleting…</span> }
+                @if (c.status !== 'Deleted' && (!isGone(c) || canDeleteTenant())) {
+                  <span class="pa-more">
+                    <button class="fx-action-btn" [attr.aria-label]="'More for ' + c.companyName" [attr.aria-expanded]="rowMenu() === c.companyId"
+                            (click)="$event.stopPropagation(); rowMenu.set(rowMenu() === c.companyId ? null : c.companyId)">⋯</button>
+                    @if (rowMenu() === c.companyId) {
+                      <span class="pa-menu" role="menu" (click)="$event.stopPropagation()">
+                        @if (!isGone(c)) {
+                          <button type="button" role="menuitem" (click)="rowMenu.set(null); openApplications(c)">Applications…</button>
+                          <button type="button" role="menuitem" (click)="rowMenu.set(null); openAdministrators(c)">Administrators…</button>
+                          @if (canEditTenant()) { <button type="button" role="menuitem" (click)="rowMenu.set(null); editCompany(c)">Edit details…</button> }
+                        }
+                        @if (canDeleteTenant() && c.status !== 'Deleting') {
+                          <button type="button" role="menuitem" class="pa-red" (click)="rowMenu.set(null); openTenant(c, 'delete')">Delete…</button>
+                        }
+                      </span>
+                    }
+                  </span>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr class="fx-empty-row"><td colspan="8">{{ loading() ? 'Loading…' : liveCompanies().length ? 'No tenant matches' : 'No tenants yet' }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <!-- ═══════════ COMPANIES (old place, company login) ═══════════ -->
+  @if (tab() === 'companies' && !console) {
     <div class="fx-table-wrap">
       <div class="fx-table-toolbar">
         <div class="fx-toolbar-left">
@@ -110,7 +221,7 @@
             </button>
           }
           @if (isPlatformAdmin()) {
-            <button class="fx-btn-new" (click)="newCompany()">+ New Company</button>
+            <button class="fx-btn-new" (click)="newTenant()">+ New tenant</button>
           }
         </div>
       </div>
@@ -754,12 +865,18 @@
 }
 
 
+<!-- ═══════════ APPLICATIONS OF A TENANT (platform console) ═══════════ -->
+@if (appsCompany(); as t) {
+  <app-tenant-applications [tenant]="t" [canChange]="canChangePlans()" [canExtend]="canExtendPlans()" [canSwitch]="canSwitchModules()"
+                           (closed)="closeApplications($event)" />
+}
+
 <!-- ═══════════ COMPANY DIALOG ═══════════ -->
 @if (companyForm; as f) {
   <div class="modal-overlay" (escapeClose)="closeForms()">
     <div class="modal-content" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h2>{{ f.companyId ? 'Edit Company' : 'New Company' }}</h2>
+        <h2>{{ f.companyId ? (console ? 'Edit details · ' + f.companyName : 'Edit Company') : 'New Company' }}</h2>
         <button class="modal-close" (click)="closeForms()">✕</button>
       </div>
       <div class="modal-body">
@@ -770,7 +887,8 @@
           </div>
           <div class="form-group">
             <label>Company Code *</label>
-            <input class="form-input" [(ngModel)]="f.companyCode" placeholder="Letters and digits, e.g. ACME01" />
+            <input class="form-input" [(ngModel)]="f.companyCode" placeholder="Letters and digits, e.g. ACME01" [readOnly]="console && !!f.companyId" />
+            @if (console && f.companyId) { <small class="pa-sub">Part of the database name: it cannot be changed.</small> }
           </div>
           <div class="form-group">
             <label>City</label>
@@ -784,7 +902,7 @@
             <label>Address</label>
             <input class="form-input" [(ngModel)]="f.address" />
           </div>
-          @if (isPlatformAdmin() && f.companyId) {
+          @if (isPlatformAdmin() && f.companyId && !console) {
             <div class="form-group full-width">
               <label class="pa-check"><input type="checkbox" [(ngModel)]="f.isActive" /> Active (users can log in to this company)</label>
             </div>

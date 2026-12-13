@@ -59,15 +59,16 @@ namespace EncryptzAPI.Middleware
             var companyId = int.TryParse(user.FindFirst("CompanyId")?.Value, out var id) ? id : 0;
             var userId = MainIdentity.UserId(user);
             var platformAdmin = user.FindFirst("PlatformAdmin")?.Value == "true";
+            int? locationId = int.TryParse(user.FindFirst("LocationId")?.Value, out var loc) && loc > 0 ? loc : null;
             var module = MenuRightRules.ModuleOf(need.MenuPath);
-            var rights = await _rights.GetRights(userId, companyId, module, platformAdmin);
+            var rights = await _rights.GetRights(userId, companyId, module, platformAdmin, locationId);
 
             // each path is judged by its own module: usable = in the plan and the right is granted
             var paths = new List<(string Path, UserMenuRights Rights)> { (need.MenuPath, rights) };
             if (need.OrMenuPath != null)
             {
                 var orModule = MenuRightRules.ModuleOf(need.OrMenuPath);
-                var orRights = orModule == module ? rights : await _rights.GetRights(userId, companyId, orModule, platformAdmin);
+                var orRights = orModule == module ? rights : await _rights.GetRights(userId, companyId, orModule, platformAdmin, locationId);
                 paths.Add((need.OrMenuPath, orRights));
             }
 

@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Tenant page with full details</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI", Arial, sans-serif; background:#EEF2F7; color:#0F1B3D; font-size:13px; }
+  header.doc { background:#0f2d4a; color:#fff; padding:14px 28px; }
+  header.doc h1 { margin:0; font-size:18px; }
+  header.doc p { margin:4px 0 0; opacity:.85; max-width:1150px; }
+  .step { padding:20px 28px 6px; font-size:14px; font-weight:700; color:#0f2d4a; }
+  .step small { display:block; font-weight:400; color:#5A6578; font-size:12px; margin-top:2px; max-width:1150px; }
+  .screen { margin:8px 28px 26px; background:#F5F7FB; border:1px solid #DCE3EC; border-radius:10px; padding:20px 24px; max-width:1200px; }
+  .phone { width:390px; padding:14px; }
+  .back { color:#1b4a7a; font-size:12.5px; margin-bottom:10px; }
+  .hero { background:#fff; border:1px solid #DCE3EC; border-top:3px solid #1b4a7a; border-radius:10px; padding:14px 18px; display:flex; gap:14px; align-items:center; }
+  .av { width:44px; height:44px; border-radius:9px; background:#1b4a7a; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; }
+  .hero h2 { margin:0; font-size:20px; }
+  .meta { color:#5A6578; font-size:12px; margin-top:3px; }
+  .pills { margin-left:auto; display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+  .pill { border:1px solid #DCE3EC; border-radius:12px; padding:2px 10px; font-size:11.5px; background:#fff; }
+  .ok { background:#e8f5ee; color:#1E7A45; border-color:#cfe9da; }
+  .navy { background:#eef3f9; color:#1b4a7a; border-color:#d3e0ee; }
+  .warn { background:#FEF3C7; color:#92400E; border-color:#f5d9a8; }
+  .bad { background:#fdecec; color:#d42b2b; border-color:#f6caca; }
+  .tabs { display:flex; gap:2px; margin:14px 0 12px; border-bottom:1px solid #DCE3EC; overflow-x:auto; }
+  .tabs span { padding:9px 14px; color:#5A6578; white-space:nowrap; border-bottom:2px solid transparent; }
+  .tabs span.on { color:#1b4a7a; font-weight:600; border-bottom-color:#1b4a7a; }
+  .tabs span b { background:#d42b2b; color:#fff; border-radius:9px; font-size:10.5px; padding:0 6px; margin-left:4px; font-weight:600; }
+  .grid { display:grid; grid-template-columns:2fr 1fr; gap:12px; }
+  .grid3 { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:12px; }
+  .card { background:#fff; border:1px solid #DCE3EC; border-radius:10px; padding:14px 16px; margin-bottom:12px; }
+  .card h3 { margin:0 0 10px; font-size:14px; display:flex; justify-content:space-between; align-items:center; }
+  .btn { border:1px solid #DCE3EC; background:#fff; border-radius:7px; padding:4px 10px; font-size:12px; font-weight:400; color:#0F1B3D; }
+  .btn.navy { background:#1b4a7a; color:#fff; border-color:#1b4a7a; }
+  .btn.red { color:#d42b2b; }
+  dl { display:grid; grid-template-columns:150px 1fr; gap:6px 12px; margin:0; }
+  dt { color:#5A6578; }
+  dd { margin:0; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:0 24px; }
+  .kpi b { display:block; font-size:20px; margin:4px 0 2px; }
+  .kpi span { color:#5A6578; font-size:12px; }
+  .kpi .lbl { font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:#5A6578; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { padding:8px 10px; border-bottom:1px solid #EEF1F5; text-align:left; vertical-align:top; }
+  th { font-size:11px; color:#5A6578; text-transform:uppercase; letter-spacing:.04em; background:#F7F9FC; }
+  td small { display:block; color:#5A6578; }
+  .chip { border-radius:10px; padding:2px 9px; font-size:11.5px; display:inline-block; white-space:nowrap; }
+  .lnk { color:#1b4a7a; font-weight:600; }
+  .contact { display:flex; gap:10px; align-items:flex-start; padding:8px 0; border-bottom:1px solid #EEF1F5; }
+  .contact:last-child { border-bottom:0; }
+  .ini { width:30px; height:30px; border-radius:50%; background:#eef3f9; color:#1b4a7a; display:flex; align-items:center; justify-content:center; font-weight:600; font-size:12px; flex-shrink:0; }
+  .contact small { display:block; color:#5A6578; }
+  .muted { color:#5A6578; }
+  .tools { display:flex; gap:8px; margin-bottom:10px; align-items:center; }
+  .sel { border:1px solid #DCE3EC; background:#fff; border-radius:8px; padding:6px 10px; }
+  .dot { display:inline-block; width:7px; height:7px; border-radius:50%; background:#d42b2b; margin-right:5px; }
+  .tl div { padding:7px 0; border-bottom:1px solid #EEF1F5; }
+  .tl small { color:#5A6578; }
+  .mono { font-family:Consolas, monospace; font-size:12px; background:#f1f4f8; border-radius:4px; padding:1px 6px; }
+  .bar { height:8px; background:#EEF1F5; border-radius:4px; overflow:hidden; margin-top:4px; }
+  .bar i { display:block; height:100%; background:#1b4a7a; }
+  .note { background:#F1F5FA; border:1px solid #DCE3EC; border-radius:8px; padding:8px 12px; color:#334155; margin-bottom:12px; }
+  .phone .grid, .phone .two { grid-template-columns:1fr; }
+  .phone .grid3 { grid-template-columns:1fr 1fr; }
+  .phone dl { grid-template-columns:110px 1fr; }
+  .phone .hero { flex-wrap:wrap; }
+  .phone .pills { margin-left:0; justify-content:flex-start; }
+</style>
+</head>
+<body>
+<header class="doc">
+  <h1>Platform console › Tenant page: full details, in tabs</h1>
+  <p>The same header and pills. The long page becomes tabs: Overview, Subscriptions, Users and contacts, Support tickets, Database and server, Payments, History. Every action that is there today stays (in the tab it belongs to). Desktop, and a 390px phone (cards stack, tabs scroll).</p>
+</header>
+
+<!-- ============ 1 OVERVIEW ============ -->
+<div class="step">1. Overview tab (opens first)
+  <small>Company details (address, phone, billing name, GSTIN, billing address, created by), the main contacts with e-mail and mobile, the four figures, the applications in short, open tickets in short and the database in one line. "Edit details" opens the same dialog as in Tenants.</small></div>
+<div class="screen">
+  <div class="back">← Tenants</div>
+  <div class="hero">
+    <div class="av">MH</div>
+    <div><h2>Meera Home Appliances</h2><div class="meta"># DEMOOV3 · key mha-3f9c · Kozhikode · since 28 Sep 2026 · partner Direct</div></div>
+    <div class="pills"><span class="pill ok">● Active</span><span class="pill navy">Managed</span><span class="pill warn">Database: None</span></div>
+  </div>
+  <div class="tabs"><span class="on">Overview</span><span>Subscriptions</span><span>Users and contacts</span><span>Support tickets <b>2</b></span><span>Database and server</span><span>Payments</span><span>History</span></div>
+
+  <div class="grid3">
+    <div class="card kpi"><div class="lbl">Users</div><b>3 of 5</b><span>active of licensed · 2 extra bought</span></div>
+    <div class="card kpi"><div class="lbl">Billing</div><b>Managed</b><span>plans, end dates and licenses apply</span></div>
+    <div class="card kpi"><div class="lbl">Applications</div><b>2</b><span>CRM Basic · Sales Standard trial</span></div>
+    <div class="card kpi"><div class="lbl">Last activity</div><b>yesterday</b><span>8 sessions this week</span></div>
+  </div>
+
+  <div class="grid">
+    <div>
+      <div class="card">
+        <h3>Company details <span class="btn">Edit details</span></h3>
+        <div class="two">
+          <dl>
+            <dt>Name</dt><dd>Meera Home Appliances</dd>
+            <dt>Code</dt><dd>DEMOOV3</dd>
+            <dt>Address</dt><dd>12/340, Mavoor Road<br>Kozhikode</dd>
+            <dt>Phone</dt><dd>0495 2720000</dd>
+            <dt>First branch</dt><dd>Head Office</dd>
+          </dl>
+          <dl>
+            <dt>Billing name</dt><dd>Meera Home Appliances Pvt Ltd</dd>
+            <dt>GSTIN</dt><dd>32ABCDE1234F1Z5 (Kerala, 32)</dd>
+            <dt>Billing address</dt><dd>12/340, Mavoor Road, Kozhikode 673004</dd>
+            <dt>Created by</dt><dd>Meera Nair · 28 Sep 2026</dd>
+            <dt>Partner</dt><dd>Direct <span class="btn">Change</span></dd>
+          </dl>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Applications <span class="btn">All subscriptions →</span></h3>
+        <table>
+          <tr><th>Application</th><th>Plan</th><th>State</th><th>Until</th></tr>
+          <tr><td>CRM</td><td>Basic</td><td><span class="chip ok">Paid · yearly</span></td><td>31 Dec 2026 <small>19 days left</small></td></tr>
+          <tr><td>Sales</td><td>Standard</td><td><span class="chip warn">Trial</span></td><td>26 Dec 2026 <small>14 days left</small></td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <h3>Open support tickets <span class="btn">All tickets →</span></h3>
+        <table>
+          <tr><th>Ticket</th><th>Subject</th><th>Status</th><th>Opened</th></tr>
+          <tr><td><span class="dot"></span><span class="lnk">ST-0042</span></td><td>Invoice print shows wrong GST<small>CRM · Priority High · Anu (platform)</small></td><td><span class="chip warn">Open</span></td><td>10 Dec 2026</td></tr>
+          <tr><td><span class="lnk">ST-0039</span></td><td>Add a second branch<small>Sales · Normal · nobody yet</small></td><td><span class="chip navy">Waiting for customer</span></td><td>02 Dec 2026</td></tr>
+        </table>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <h3>Contacts <span class="btn">All users →</span></h3>
+        <div class="contact"><div class="ini">MN</div><div><b>Meera Nair</b> <span class="chip navy">Owner · Admin</span><small>meera.nair@example.invalid</small><small>+91 90000 00011</small></div></div>
+        <div class="contact"><div class="ini">RK</div><div><b>Rajesh Kumar</b> <span class="chip navy">Admin</span><small>rajesh.kumar@example.invalid</small><small>+91 90000 00012</small></div></div>
+        <div class="contact"><div class="ini">SM</div><div><b>Sreeja Menon</b> <span class="chip" style="background:#f1f4f8">Invited · not accepted</span><small>sreeja.menon@example.invalid · invite ends 14 Dec</small></div></div>
+      </div>
+      <div class="card">
+        <h3>Database and server <span class="btn">Details →</span></h3>
+        <dl style="grid-template-columns:90px 1fr">
+          <dt>Server</dt><dd>SQL-KOCHI-01 (default)</dd>
+          <dt>Database</dt><dd><span class="mono">EZ_DEMOOV3</span></dd>
+          <dt>Set-up</dt><dd><span class="chip ok">Ready</span> 28 Sep 2026</dd>
+          <dt>Last backup</dt><dd>11 Dec 2026, 02:00 · verified</dd>
+        </dl>
+      </div>
+      <div class="card">
+        <h3>Danger zone</h3>
+        <span class="btn">Suspend…</span> <span class="btn red">Delete…</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 2 SUBSCRIPTIONS ============ -->
+<div class="step">2. Subscriptions tab
+  <small>Current applications with plan, tier, state, start, end, included users and actions (Applications… opens the same popup as Tenants; Extend, Change, Take away stay). Below: past subscriptions (taken away or ended), then users and branch licenses.</small></div>
+<div class="screen">
+  <div class="tabs"><span>Overview</span><span class="on">Subscriptions</span><span>Users and contacts</span><span>Support tickets <b>2</b></span><span>Database and server</span><span>Payments</span><span>History</span></div>
+  <div class="card">
+    <h3>Current <span><span class="btn navy">Applications…</span> <span class="btn">Enforce plans / Stop limits</span></span></h3>
+    <table>
+      <tr><th>Application</th><th>Plan · tier</th><th>State</th><th>Cycle</th><th>Started</th><th>Ends</th><th>Users incl.</th><th></th></tr>
+      <tr><td>CRM</td><td>CRM Basic · Basic</td><td><span class="chip ok">Paid</span></td><td>Yearly</td><td>01 Jan 2026</td><td>31 Dec 2026<small>19 days left</small></td><td>5</td><td style="text-align:right"><span class="btn">Extend</span> <span class="btn">Change</span> <span class="btn red">Take away</span></td></tr>
+      <tr><td>Sales</td><td>Sales Standard · Standard</td><td><span class="chip warn">Trial</span></td><td>—</td><td>12 Dec 2026</td><td>26 Dec 2026<small>14 days left</small></td><td>3</td><td style="text-align:right"><span class="btn">Extend</span> <span class="btn">Change</span> <span class="btn red">Take away</span></td></tr>
+    </table>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <h3>Past subscriptions</h3>
+      <table>
+        <tr><th>Application</th><th>Plan</th><th>From</th><th>To</th><th>Why it ended</th></tr>
+        <tr><td>Operations</td><td>Operations Free</td><td>03 Oct 2026</td><td>30 Nov 2026</td><td>Taken away: moved to Sales (Anu)</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h3>Licenses <span class="btn">Change</span></h3>
+      <dl style="grid-template-columns:120px 1fr">
+        <dt>Users</dt><dd>3 active of 5 licensed<div class="bar"><i style="width:60%"></i></div></dd>
+        <dt>Extra users</dt><dd>2 until 31 Mar 2027</dd>
+        <dt>Branches</dt><dd>1 included, 0 extra</dd>
+      </dl>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 3 USERS AND CONTACTS ============ -->
+<div class="step">3. Users and contacts tab
+  <small>Every member with role, e-mail, mobile, Individual ID, applications they can open, last sign-in and active / inactive; invitations waiting. "Administrators…" opens the same dialog as in Tenants. Read only otherwise: the company manages its own users.</small></div>
+<div class="screen">
+  <div class="tabs"><span>Overview</span><span>Subscriptions</span><span class="on">Users and contacts</span><span>Support tickets <b>2</b></span><span>Database and server</span><span>Payments</span><span>History</span></div>
+  <div class="card">
+    <h3>Members (4) <span><span class="sel">Search name, e-mail or mobile</span> <span class="btn">Administrators…</span></span></h3>
+    <table>
+      <tr><th>Name</th><th>Role</th><th>E-mail</th><th>Mobile</th><th>Applications</th><th>Last sign-in</th><th>Status</th></tr>
+      <tr><td><b>Meera Nair</b><small>EZ-4F2K-91QA-7TZM · created the company</small></td><td>Admin</td><td>meera.nair@example.invalid</td><td>+91 90000 00011</td><td>CRM, Sales</td><td>today 09:12</td><td><span class="chip ok">Active</span></td></tr>
+      <tr><td><b>Rajesh Kumar</b><small>EZ-8H1D-22LP-0XQE</small></td><td>Admin</td><td>rajesh.kumar@example.invalid</td><td>+91 90000 00012</td><td>CRM, Sales</td><td>yesterday</td><td><span class="chip ok">Active</span></td></tr>
+      <tr><td><b>Anil Thomas</b><small>EZ-2C7V-55MN-3RBY</small></td><td>Sales Executive</td><td>anil.thomas@example.invalid</td><td>+91 90000 00013</td><td>Sales</td><td>08 Dec 2026</td><td><span class="chip ok">Active</span></td></tr>
+      <tr><td><b>Divya Pillai</b><small>EZ-6J0W-41ST-8KCU</small></td><td>Technician</td><td>divya.pillai@example.invalid</td><td>+91 90000 00014</td><td>CRM</td><td>12 Nov 2026</td><td><span class="chip" style="background:#f1f4f8">Inactive</span></td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h3>Invitations</h3>
+    <table><tr><th>E-mail</th><th>Name</th><th>Sent</th><th>Ends</th><th>State</th><th></th></tr>
+      <tr><td>sreeja.menon@example.invalid</td><td>Sreeja Menon</td><td>11 Dec 2026</td><td>14 Dec 2026</td><td><span class="chip warn">Waiting</span></td><td style="text-align:right"><span class="btn">Send again</span></td></tr></table>
+  </div>
+</div>
+
+<!-- ============ 4 TICKETS ============ -->
+<div class="step">4. Support tickets tab
+  <small>Every ticket of this tenant, newest first: number, subject, application, priority, status, who raised it, who has it, opened, last update. Filter by status. A row opens the ticket in Support tickets. The red count on the tab = tickets with a customer message nobody has read.</small></div>
+<div class="screen">
+  <div class="tabs"><span>Overview</span><span>Subscriptions</span><span>Users and contacts</span><span class="on">Support tickets <b>2</b></span><span>Database and server</span><span>Payments</span><span>History</span></div>
+  <div class="card">
+    <div class="tools"><span class="sel">Status: All ▾</span><span class="sel">Search subject or number</span><span class="muted" style="margin-left:auto">5 tickets · 2 open</span></div>
+    <table>
+      <tr><th>Ticket</th><th>Subject</th><th>Application</th><th>Priority</th><th>Status</th><th>Raised by</th><th>With</th><th>Opened</th><th>Updated</th></tr>
+      <tr><td><span class="dot"></span><span class="lnk">ST-0042</span></td><td>Invoice print shows wrong GST</td><td>CRM</td><td><span class="chip bad">High</span></td><td><span class="chip warn">Open</span></td><td>Meera Nair</td><td>Anu</td><td>10 Dec 2026</td><td>today</td></tr>
+      <tr><td><span class="lnk">ST-0039</span></td><td>Add a second branch</td><td>Sales</td><td>Normal</td><td><span class="chip navy">Waiting for customer</span></td><td>Rajesh Kumar</td><td>—</td><td>02 Dec 2026</td><td>05 Dec</td></tr>
+      <tr><td><span class="lnk">ST-0031</span></td><td>Cannot add technician</td><td>CRM</td><td>Normal</td><td><span class="chip ok">Resolved</span></td><td>Meera Nair</td><td>Anu</td><td>18 Nov 2026</td><td>19 Nov</td></tr>
+      <tr><td><span class="lnk">ST-0022</span></td><td>Training request</td><td>—</td><td>Low</td><td><span class="chip" style="background:#f1f4f8">Closed</span></td><td>Meera Nair</td><td>Vivek</td><td>02 Oct 2026</td><td>04 Oct</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ============ 5 DATABASE ============ -->
+<div class="step">5. Database and server tab
+  <small>The company database and the server it is on: server name and address (from Database servers), database name, login, password stored or missing, set-up status and dates, test database or not, size, read-only maintenance, last backup and the backups list. Edit / Test connection / Attach stay (tenants.database, e-mailed code). Passwords are never shown.</small></div>
+<div class="screen">
+  <div class="tabs"><span>Overview</span><span>Subscriptions</span><span>Users and contacts</span><span>Support tickets <b>2</b></span><span class="on">Database and server</span><span>Payments</span><span>History</span></div>
+  <div class="grid">
+    <div>
+      <div class="card">
+        <h3>Database <span><span class="btn">Test connection</span> <span class="btn">Edit</span></span></h3>
+        <div class="two">
+          <dl>
+            <dt>Database</dt><dd><span class="mono">EZ_DEMOOV3</span></dd>
+            <dt>Login</dt><dd><span class="mono">ez_demoov3</span></dd>
+            <dt>Password</dt><dd>stored (encrypted)</dd>
+            <dt>Options</dt><dd>—</dd>
+            <dt>Test database</dt><dd>No</dd>
+          </dl>
+          <dl>
+            <dt>Set-up</dt><dd><span class="chip ok">Ready</span></dd>
+            <dt>Set-up started</dt><dd>28 Sep 2026, 15:51 (attempt 1)</dd>
+            <dt>Size</dt><dd>148 MB</dd>
+            <dt>Read only</dt><dd>No (maintenance off)</dd>
+            <dt>Users in it</dt><dd>4</dd>
+          </dl>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Backups <span class="btn">Back up now</span></h3>
+        <table><tr><th>Taken</th><th>Reason</th><th>Size</th><th>Verified</th><th>File</th></tr>
+          <tr><td>11 Dec 2026, 02:00</td><td>Scheduled</td><td>41 MB</td><td>Yes</td><td><span class="mono">EZ_DEMOOV3_20261211.bak</span></td></tr>
+          <tr><td>10 Dec 2026, 02:00</td><td>Scheduled</td><td>41 MB</td><td>Yes</td><td><span class="mono">EZ_DEMOOV3_20261210.bak</span></td></tr></table>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Server</h3>
+      <dl style="grid-template-columns:110px 1fr">
+        <dt>Name</dt><dd>SQL-KOCHI-01</dd>
+        <dt>Address</dt><dd><span class="mono">10.0.0.12,1433</span></dd>
+        <dt>Default</dt><dd>Yes (new tenants go here)</dd>
+        <dt>Status</dt><dd><span class="chip ok">Active</span></dd>
+        <dt>Tenants on it</dt><dd>38</dd>
+      </dl>
+      <p class="muted" style="margin:10px 0 0">The server itself is managed in Database servers.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 6 PHONE ============ -->
+<div class="step">6. 390px phone: Overview
+  <small>The header wraps, the tabs scroll sideways, the cards stack, the figures are two per row.</small></div>
+<div class="screen phone">
+  <div class="back">← Tenants</div>
+  <div class="hero">
+    <div class="av">MH</div>
+    <div><h2 style="font-size:17px">Meera Home Appliances</h2><div class="meta"># DEMOOV3 · Kozhikode</div></div>
+    <div class="pills"><span class="pill ok">● Active</span><span class="pill navy">Managed</span><span class="pill warn">Database: None</span></div>
+  </div>
+  <div class="tabs"><span class="on">Overview</span><span>Subscriptions</span><span>Users and contacts</span><span>Support tickets <b>2</b></span></div>
+  <div class="grid3">
+    <div class="card kpi"><div class="lbl">Users</div><b>3 of 5</b></div>
+    <div class="card kpi"><div class="lbl">Billing</div><b>Managed</b></div>
+    <div class="card kpi"><div class="lbl">Apps</div><b>2</b></div>
+    <div class="card kpi"><div class="lbl">Activity</div><b>yesterday</b></div>
+  </div>
+  <div class="card">
+    <h3>Company details <span class="btn">Edit</span></h3>
+    <dl><dt>Address</dt><dd>12/340, Mavoor Road, Kozhikode</dd><dt>Phone</dt><dd>0495 2720000</dd><dt>GSTIN</dt><dd>32ABCDE1234F1Z5</dd></dl>
+  </div>
+  <div class="card">
+    <h3>Contacts</h3>
+    <div class="contact"><div class="ini">MN</div><div><b>Meera Nair</b><small>meera.nair@example.invalid</small><small>+91 90000 00011</small></div></div>
+  </div>
+</div>
+
+<!-- ============ 7 PAYMENTS / HISTORY ============ -->
+<div class="step">7. Payments and History tabs (what is there today, moved)
+  <small>Payments: invoices, Record payment, upgrade requests. History: the Timeline of every plan, user and partner change, Partner history, Status history, Feature flags. No new data here.</small></div>
+
+</body>
+</html>

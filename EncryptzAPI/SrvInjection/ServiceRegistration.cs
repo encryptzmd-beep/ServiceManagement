@@ -156,6 +156,7 @@ namespace EncryptzAPI.SrvInjection
             services.AddScoped<IPlatformUserService, PlatformUserService>();        // platform users, permissions and the audit log
             services.AddScoped<IPlatformAuditService, PlatformAuditService>();      // audit rows of the platform console
             services.AddScoped<IPlatformCatalogueService, PlatformCatalogueService>(); // plans, prices, features, license price, sales partners
+            services.AddScoped<IBranchFactsService, BranchFactsService>();          // head office and active branches of a company (MainDB 75)
             services.AddScoped<IPlatformTenantService, PlatformTenantService>();    // tenants: plans, licenses, partner, flags, Create Tenant
             services.AddScoped<IOwnerInviteService, OwnerInviteService>();          // the owner's invitation of a tenant made on the platform
             services.AddSingleton<IPaymentProvider, ManualPaymentProvider>();       // payments recorded by hand; a gateway is another provider

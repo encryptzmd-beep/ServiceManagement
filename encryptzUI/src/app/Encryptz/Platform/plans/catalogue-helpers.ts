@@ -11,6 +11,22 @@ export function tierLabel(tierId: number | undefined | null): string {
   return DEFAULT_TIERS.find(t => t.tierId === tierId)?.tierName ?? '';
 }
 
+/**
+ * A plan in a plan list: "CRM Basic · Basic", "Free — no charge (Enterprise menus)".
+ * The Free plans are on the Enterprise tier (MainDB 66 kept every older plan's menus), so the
+ * tier of a free plan is said as the menus it gives, not as something it costs.
+ */
+export function planOptionLabel(p: { planName: string; tierId?: number | null; isFree?: boolean }): string {
+  const tier = tierLabel(p.tierId);
+  if (p.isFree) return `${p.planName} — no charge${tier ? ` (${tier} menus)` : ''}`;
+  return tier ? `${p.planName} · ${tier}` : p.planName;
+}
+
+/** The application has plans, but only free ones: nothing can be sold as a trial or paid yet. */
+export function onlyFreePlans(plans: { isFree?: boolean }[]): boolean {
+  return plans.length > 0 && plans.every(p => !!p.isFree);
+}
+
 /** Today in India as yyyy-mm-dd (prices start today or later, India time). */
 export function indiaToday(now: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);

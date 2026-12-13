@@ -37,6 +37,12 @@ export interface PlatformCompany {
   databaseName?: string;
   /** Active, Suspended, Deleting, Deleted, DeleteFailed (MainDB 57; missing before it). */
   status?: string;
+  /** The partner who brought the tenant (platform administrators; MainDB 70). */
+  partnerName?: string;
+  /** Unassigned (no plans) or Managed (on plans), MainDB 70. */
+  billingState?: string;
+  /** 'Name~Tier~State|…': its applications with the tier and state of the plan (MainDB 70). */
+  applications?: string;
 }
 
 export interface PlatformProject {

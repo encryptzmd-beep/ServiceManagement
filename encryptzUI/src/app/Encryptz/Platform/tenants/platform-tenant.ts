@@ -4,20 +4,24 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import {
   BILLING_CYCLES, BillingCycle, BillingState, InvoiceRow, PlatformConsoleApi, SetLicenses, SetSubscription, SubscriptionMode,
-  TenantDeleteInfo, TenantDetail, TenantOperations, TenantOptions, TenantSubscription, UpgradeRequest, apiMessage,
+  BranchApplications, SupportQueueRow, TenantBranch, TenantDeleteInfo, TenantDetail, TenantOperations, TenantOptions, TenantProfile, TenantSubscription, UpgradeRequest, apiMessage,
 } from '../platform-api';
+import { SUPPORT_STATUSES, sinceText, supportStatusLabel } from '../support/support-helpers';
+import { BranchForm, appsBody, appsChanged, branchApps, branchForm, branchProblem, branchesAllowed } from './tenant-branch-helpers';
+import { TenantTab, contactsOf, filterMembers, filterTickets, initialsOf, isOpenTicket, tabFrom, tabsFor, whenText } from './tenant-profile-helpers';
 import { MODE_LABEL, extendProblem } from '../billing/billing-helpers';
 import { PlatformSessionService } from '../platform-session';
 import { PlatformStepUpService } from '../platform-step-up';
 import { ToastService } from '../../Services/toast-service';
-import { indiaToday, isoDate, tierLabel } from '../plans/catalogue-helpers';
+import { indiaToday, isoDate, onlyFreePlans, planOptionLabel, tierLabel } from '../plans/catalogue-helpers';
 import { addDays, backupSize, cycleEnd, daysLeft, deleteProblem, deleteStepLabel, endsOn, licensesProblem, sendWithCode, stateLabel, subscriptionProblem, usersLabel } from './tenant-helpers';
 import { TenantUsageComponent } from '../health/tenant-usage';
 import { TenantBackupsComponent } from './tenant-backups';
 import { TenantSupportAccessComponent } from './tenant-support-access';
 import { TenantDatabaseComponent } from './tenant-database';
+import { BranchPlans, allowedUsers, andList, bareBranches, branchOfSub, headOfficeOf, missingAt, plansByBranch } from './tenant-branch-plans';
 
-type PlanForm = SetSubscription & { kind: 'plan'; title: string; isNew: boolean };
+type PlanForm = SetSubscription & { kind: 'plan'; title: string; isNew: boolean; branchLocationId: number | null; branchName: string };
 type Panel =
   | PlanForm
   | { kind: 'cancel'; sub: TenantSubscription; reason: string }
@@ -28,7 +32,8 @@ type Panel =
   | { kind: 'status'; suspend: boolean; reason: string }
   | { kind: 'delete'; confirmCode: string; reason: string }
   | { kind: 'remove'; confirmCode: string; reason: string }
-  | { kind: 'undelete'; reason: string };
+  | { kind: 'undelete'; reason: string }
+  | (BranchForm & { kind: 'branch' });
 
 /**
  * One tenant (tenants.view): its applications and plans with their dates, users used and licensed,
@@ -66,6 +71,8 @@ export class PlatformTenantComponent implements OnInit {
   readonly today = indiaToday();
   readonly cycles = BILLING_CYCLES;
   readonly tierLabel = tierLabel;
+  readonly planLabel = planOptionLabel;
+  readonly onlyFree = onlyFreePlans;
   /** Route parameter :id */
   readonly companyId = signal(0);
   /** Being deleted or deleted: history only, nothing of it is changed (the API refuses it too). */
@@ -87,6 +94,77 @@ export class PlatformTenantComponent implements OnInit {
     const has = new Set(this.open().map(s => s.moduleId));
     return (this.options()?.products ?? []).filter(p => !has.has(p.moduleId));
   });
+  // ── tabs, full details (MainDB 71) and tickets ────────────────────
+  readonly canTickets = computed(() => { this.session.me(); return this.session.has('support.tickets'); });
+  readonly tabs = computed(() => tabsFor(this.canTickets()));
+  tab = signal<TenantTab>('overview');
+  profile = signal<TenantProfile | null>(null);
+  profileError = signal('');
+  tickets = signal<SupportQueueRow[]>([]);
+  ticketsError = signal('');
+  ticketStatus = signal('');
+  ticketSearch = signal('');
+  memberSearch = signal('');
+  readonly supportStatuses = SUPPORT_STATUSES;
+  readonly contacts = computed(() => contactsOf(this.profile()?.members ?? []));
+  readonly activeMembers = computed(() => (this.profile()?.members ?? []).filter(m => m.isActive).length);
+  readonly filteredMembers = computed(() => filterMembers(this.profile()?.members ?? [], this.memberSearch()));
+  readonly openTickets = computed(() => this.tickets().filter(isOpenTicket));
+  readonly unreadTickets = computed(() => this.tickets().filter(t => t.platformUnread).length);
+  readonly filteredTickets = computed(() => filterTickets(this.tickets(), this.ticketStatus(), this.ticketSearch()));
+  readonly waitingInvites = computed(() => (this.detail()?.invites ?? []).filter(i => i.inviteState !== 'Accepted' && !i.usedAt));
+  readonly activity = computed(() => { const at = this.profile()?.company.lastActivityAt ?? null; return at ? whenText(at, this.today) : 'none yet'; });
+
+  // ── branches and their applications (MainDB 72) ───────────────────
+  branches = signal<TenantBranch[] | null>(null);
+  branchesError = signal('');
+  branchAppsData = signal<BranchApplications | null>(null);
+  readonly activeBranches = computed(() => (this.branches() ?? []).filter(b => b.isActive).length);
+  readonly branchesAllowed = computed(() => { const c = this.detail()?.company; return c ? branchesAllowed(c) : null; });
+  readonly companyApps = computed(() => this.branchAppsData()?.applications ?? []);
+  appsOf(b: TenantBranch) { return branchApps(this.branchAppsData(), b.locationId); }
+
+  // ── plans per branch (MainDB 75) ──────────────────────────────────
+  readonly headOffice = computed(() => headOfficeOf(this.detail()?.company.headOfficeLocationId, this.branches()));
+  readonly branchGroups = computed(() => plansByBranch(this.branches(), this.open(), this.headOffice()));
+  /** More than one branch: plans are shown and given per branch. */
+  readonly multiBranch = computed(() => this.branchGroups().length > 1 || (this.branches() ?? []).filter(b => b.isActive).length > 1);
+  /** Active branches without any plan (the notice on Subscriptions). */
+  readonly bare = computed(() => this.detail()?.company.billingState === 'Managed' ? bareBranches(this.branchGroups()) : []);
+  readonly bareNames = computed(() => andList(this.bare().map(g => g.name)));
+  readonly bareApps = computed(() => andList([...new Set(this.open().map(s => s.moduleName))]));
+  /** Users given free for the branches: from the branches just read (the API writes the same count), else from MainDB. */
+  readonly freeUsers = computed(() => this.branches() ? Math.max(this.activeBranches() - 1, 0) : this.detail()?.company.freeBranchUsers ?? 0);
+  /** Users allowed: MainDB's figure with today's free branch users. */
+  readonly allowed = computed(() => {
+    const c = this.detail()?.company;
+    if (!c) return 0;
+    return c.licensedUsers === null ? allowedUsers(this.freeUsers(), c.purchasedUsers) : c.licensedUsers - (c.freeBranchUsers ?? 0) + this.freeUsers();
+  });
+  /** Applications a branch has no plan for yet. */
+  addableAt(g: BranchPlans) {
+    const has = new Set(g.subs.map(s => s.moduleId));
+    return (this.options()?.products ?? []).filter(p => !has.has(p.moduleId));
+  }
+  readonly onPlans = computed(() => this.detail()?.company.billingState === 'Managed');
+  /** The open plans of a branch (Branches tab). */
+  plansAt(b: TenantBranch): TenantSubscription[] { return this.branchGroups().find(g => g.locationId === b.locationId)?.subs ?? []; }
+  /** "Standard", "Basic trial", "free". */
+  planChip(s: TenantSubscription): string {
+    return s.state === 'Free' ? 'free' : s.state === 'Trial' ? `${s.planName} trial` : s.state === 'Grace' ? `${s.planName}, grace` : s.planName;
+  }
+  missing(g: BranchPlans): string { return andList(missingAt(g, this.branchGroups())); }
+  branchName(s: TenantSubscription): string {
+    const id = branchOfSub(s, this.headOffice());
+    return (this.branches() ?? []).find(b => b.locationId === id)?.locationName ?? 'Head Office';
+  }
+  /** The applications the plan form can add: those its branch has no plan for. */
+  planAddable() {
+    const p = this.panel() as PlanForm | null;
+    const g = this.branchGroups().find(x => x.locationId === (p?.branchLocationId ?? null)) ?? this.branchGroups()[0];
+    return g ? this.addableAt(g) : this.addable();
+  }
+
   readonly inviteWaiting = computed(() => {
     const i = this.detail()?.invites ?? [];
     return i.length > 0 && !i.some(x => x.inviteState === 'Accepted');
@@ -101,6 +179,7 @@ export class PlatformTenantComponent implements OnInit {
     this.companyId.set(Number(this.route.snapshot.paramMap.get('id')) || 0);
     this.askDelete = this.route.snapshot.queryParamMap.get('action') === 'delete';
     this.fromTenants = this.route.snapshot.queryParamMap.get('from') === 'tenants';
+    this.tab.set(this.askDelete ? 'overview' : tabFrom(this.route.snapshot.queryParamMap.get('tab'), this.canTickets()));
     this.load();
     this.api.tenantOptions().subscribe({ next: res => { if (res.success) this.options.set(res.data ?? null); } });
   }
@@ -133,7 +212,88 @@ export class PlatformTenantComponent implements OnInit {
     if (this.canInvoices()) {
       this.api.invoices({ companyId: this.companyId(), take: 20 }).subscribe({ next: res => { if (res.success) this.invoices.set(res.data ?? []); } });
     }
+    this.loadBranches();
+    this.api.tenantProfile(this.companyId()).subscribe({
+      next: res => { this.profileError.set(res.success ? '' : res.message || 'Could not load the details.'); if (res.success) this.profile.set(res.data ?? null); },
+      error: err => this.profileError.set(apiMessage(err, 'Could not load the details.')),
+    });
+    if (this.canTickets()) {
+      this.api.supportQueue({ status: 'All', assigned: 'All', search: '', companyId: this.companyId() }).subscribe({
+        next: res => { this.ticketsError.set(res.success ? '' : res.message || 'Could not load the tickets.'); if (res.success) this.tickets.set(res.data?.rows ?? []); },
+        error: err => this.ticketsError.set(apiMessage(err, 'Could not load the tickets.')),
+      });
+    }
   }
+
+  /** The branches live in the company database: read them when it is ready. */
+  loadBranches(): void {
+    this.branchesError.set('');
+    this.api.tenantBranches(this.companyId()).subscribe({
+      next: res => { if (res.success) this.branches.set(res.data ?? []); else { this.branches.set(null); this.branchesError.set(res.message || 'Could not read the branches.'); } },
+      error: err => { this.branches.set(null); this.branchesError.set(apiMessage(err, 'Could not read the branches.')); },
+    });
+    this.api.branchApplications(this.companyId()).subscribe({
+      next: res => { if (res.success) this.branchAppsData.set(res.data ?? null); },
+    });
+  }
+
+  openBranch(b: TenantBranch | null): void {
+    this.formError.set('');
+    this.panel.set({ kind: 'branch', ...branchForm(b, this.branchAppsData()) });
+  }
+
+  toggleBranchApp(moduleId: number, on: boolean): void {
+    const p = this.panel() as Extract<Panel, { kind: 'branch' }>;
+    this.patch({ moduleIds: on ? [...new Set([...p.moduleIds, moduleId])] : p.moduleIds.filter(id => id !== moduleId) });
+  }
+
+  branchAppsChanged(): boolean { const p = this.panel(); return p?.kind === 'branch' && appsChanged(p); }
+
+  /** Saves the branch, then (when they changed) its applications with the e-mailed code. */
+  saveBranch(): void {
+    const p = this.panel() as Extract<Panel, { kind: 'branch' }>;
+    const problem = branchProblem(p);
+    if (problem) { this.formError.set(problem); return; }
+    if (this.saving()) return;
+    const body: TenantBranch = {
+      locationId: p.locationId, locationName: p.locationName.trim(), locationCode: p.locationCode.trim(),
+      address: p.address.trim(), city: p.city.trim(), isActive: p.isActive,
+    };
+    this.formError.set('');
+    this.saving.set(true);
+    this.api.saveTenantBranch(this.companyId(), body).pipe(finalize(() => this.saving.set(false))).subscribe({
+      next: res => {
+        if (!res.success) { this.formError.set(res.message || 'Could not save.'); return; }
+        const locationId = p.locationId || Number(res.data) || 0;
+        if (!appsChanged(p) || !locationId) { this.branchDone(res.message); return; }
+        void sendWithCode(this.stepUp, () => this.api.setBranchApplications(this.companyId(), { locationId, moduleIds: appsBody(p), reason: p.reason.trim() }), {
+          ok: r => this.branchDone(r.message),
+          // the branch itself is saved: keep the box open for the applications
+          fail: message => { this.patch({ locationId, startMode: p.startMode }); this.formError.set('The branch was saved, but not its applications: ' + message); this.loadBranches(); },
+          busy: b => this.saving.set(b),
+        });
+      },
+      error: err => this.formError.set(apiMessage(err, 'Could not save.')),
+    });
+  }
+
+  private branchDone(message: string | undefined): void {
+    this.toasts.flash(message || 'Saved.');
+    this.panel.set(null);
+    this.loadBranches();
+  }
+
+  /** Opens a tab and keeps it in the address (?tab=), so Back and a shared link land on it. */
+  setTab(t: TenantTab): void {
+    this.tab.set(t);
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { tab: t === 'overview' ? null : t, action: null }, queryParamsHandling: 'merge', replaceUrl: true });
+  }
+
+  statusText(s: string): string { return supportStatusLabel(s); }
+  ticketTone(s: string): 'ok' | 'warn' | 'plain' | 'navy' { return s === 'Open' ? 'navy' : s === 'WaitingOnCustomer' ? 'warn' : s === 'Resolved' ? 'ok' : 'plain'; }
+  since(v: string | null): string { return sinceText(v); }
+  when(v: string | null): string { return whenText(v, this.today); }
+  initialsOf(name: string): string { return initialsOf(name); }
 
   // ── display ──────────────────────────────────────────────────────
 
@@ -169,14 +329,17 @@ export class PlatformTenantComponent implements OnInit {
 
   // ── panels ───────────────────────────────────────────────────────
 
-  openPlan(s: TenantSubscription | null, moduleId = 0): void {
-    const module = s?.moduleId ?? moduleId ?? this.addable()[0]?.moduleId ?? 0;
+  openPlan(s: TenantSubscription | null, moduleId = 0, g: BranchPlans | null = null): void {
+    const group = g ?? this.branchGroups()[0] ?? null;
+    const at = this.multiBranch() && group ? ` at ${group.name}` : '';
+    const module = s?.moduleId ?? (moduleId || (group ? this.addableAt(group)[0]?.moduleId : this.addable()[0]?.moduleId) || 0);
     const plans = this.plansOf(module);
     const plan = s ? plans.find(p => p.planId === s.planId) ?? plans[0] : plans.find(p => p.isDefaultTrial) ?? plans.find(p => !p.isFree) ?? plans[0];
     const mode: SubscriptionMode = plan?.isFree ? 'Free' : s?.state === 'Active' ? 'Paid' : 'Trial';
     this.formError.set('');
     this.panel.set({
-      kind: 'plan', isNew: !s, title: s ? `Plan of ${s.moduleName}` : 'Add an application',
+      kind: 'plan', isNew: !s, title: s ? `Plan of ${s.moduleName}${at}` : `Add an application${at}`,
+      branchLocationId: group?.locationId ?? null, branchName: group?.name ?? '',
       moduleId: module, planId: plan?.planId ?? 0, mode,
       billingCycle: (s?.billingCycle as BillingCycle) || 'Yearly',
       endsOn: mode === 'Free' ? null : (endsOn(s ?? { state: 'Free', trialEndsOn: null, periodEndsOn: null, graceEndsOn: null }) ?? addDays(this.today, plan?.trialDays || 14)),
@@ -221,6 +384,8 @@ export class PlatformTenantComponent implements OnInit {
       moduleId: Number(p.moduleId), planId: Number(p.planId), mode: p.mode,
       billingCycle: p.mode === 'Paid' ? p.billingCycle : null, endsOn: p.mode === 'Free' ? null : p.endsOn,
       reason: p.reason.trim(), rowVer: p.rowVer,
+      // the branch the plan is for; the head office's goes as the Head Office plan (the API normalises it too)
+      locationId: p.branchLocationId !== null && p.branchLocationId !== this.headOffice() ? p.branchLocationId : null,
     };
     const problem = subscriptionProblem(body, this.today);
     if (problem) { this.formError.set(problem); return; }

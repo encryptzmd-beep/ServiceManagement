@@ -16,7 +16,7 @@ import { PlatformSessionService } from '../platform-session';
 export const SECTION_PERMISSION: Record<PlatformTab, string | null> = {
   companies: 'tenants.view',
   projects: 'tenants.view',
-  locations: 'tenants.view',
+  locations: null,            // branches are on the tenant page (Branches tab)
   branchAccess: 'tenants.view',
   access: 'tenants.view',
   applications: 'plans.manage',

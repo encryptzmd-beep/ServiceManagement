@@ -66,10 +66,16 @@ namespace EncryptzBL.DTO_s
         public string DatabaseName { get; set; } = "";
         /// <summary>Active, Suspended, Deleting, Deleted, DeleteFailed (MainDB 57).</summary>
         public string Status { get; set; } = "Active";
+        /// <summary>The partner who brought the tenant. Platform administrators only (MainDB 70).</summary>
+        public string PartnerName { get; set; } = "";
+        /// <summary>Unassigned (no plans) or Managed (on plans), MainDB 70.</summary>
+        public string BillingState { get; set; } = "Unassigned";
+        /// <summary>'Name~Tier~State|…': the applications it has, with the tier and state of their plan (MainDB 70).</summary>
+        public string Applications { get; set; } = "";
 
         /// <summary>
-        /// Why a set-up failed and where the database is: platform administrators only
-        /// (the error text can name servers and logins). The status stays visible.
+        /// Why a set-up failed, where the database is and who the partner is: platform administrators
+        /// only (the error text can name servers and logins). The status stays visible.
         /// </summary>
         public static void HideDatabaseDetail(IEnumerable<PlatformCompanyDto> companies, bool isPlatformAdmin)
         {
@@ -80,6 +86,7 @@ namespace EncryptzBL.DTO_s
             {
                 company.ProvisionError = "";
                 company.DatabaseName = "";
+                company.PartnerName = "";
             }
         }
     }
@@ -124,6 +131,40 @@ namespace EncryptzBL.DTO_s
         public bool SchemaReady { get; set; }
         public int LocationCount { get; set; }
         public string Message { get; set; } = "";
+    }
+
+    /// <summary>The applications of a company and which branches use which (MainDB 72).</summary>
+    public class BranchApplicationsDto
+    {
+        /// <summary>The company's applications (as in Tenants), with plan and tier.</summary>
+        public List<BranchApplicationDto> Applications { get; set; } = new();
+        /// <summary>The rows of the branches with "Only these"; a branch without rows uses all.</summary>
+        public List<BranchApplicationRuleDto> Rules { get; set; } = new();
+    }
+
+    public class BranchApplicationDto
+    {
+        public int ModuleId { get; set; }
+        public string ModuleKey { get; set; } = "";
+        public string ModuleName { get; set; } = "";
+        public string PlanName { get; set; } = "";
+        public string TierName { get; set; } = "";
+    }
+
+    public class BranchApplicationRuleDto
+    {
+        public int LocationId { get; set; }
+        public int ModuleId { get; set; }
+        public string ModuleKey { get; set; } = "";
+        public string ModuleName { get; set; } = "";
+    }
+
+    public class SetBranchApplicationsRequest
+    {
+        public int LocationId { get; set; }
+        /// <summary>Empty = all the company's applications.</summary>
+        public List<int> ModuleIds { get; set; } = new();
+        public string Reason { get; set; } = "";
     }
 
     public class PlatformLocationDto
@@ -175,8 +216,7 @@ namespace EncryptzBL.DTO_s
         /// <summary>The plan the application is on ("" = none).</summary>
         public string PlanName { get; set; } = "";
         /// <summary>Trial, Active, Grace, Free, Expired ("" = no plan).</summary>
-        public string PlanState { get; set; } = "";
-    }
+        public string PlanState { get; set; } = "";    }
 
     public class SetCompanyModuleRequest
     {

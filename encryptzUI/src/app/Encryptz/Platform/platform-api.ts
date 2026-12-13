@@ -212,6 +212,11 @@ export class PlatformConsoleApi {
     return this.http.get<ApiResult<TenantDetail>>(`${PLATFORM_API}/tenants/${companyId}`);
   }
 
+  /** Every plan of a tenant without plans in one save; all or nothing (MainDB 74). */
+  putOnPlans(companyId: number, body: PutOnPlans): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/tenants/${companyId}/put-on-plans`, body);
+  }
+
   setSubscription(companyId: number, body: SetSubscription): Observable<ApiResult<number>> {
     return this.http.post<ApiResult<number>>(`${PLATFORM_API}/tenants/${companyId}/subscriptions/set`, body);
   }
@@ -273,6 +278,31 @@ export class PlatformConsoleApi {
 
   closeUpgradeRequest(id: number, body: { status: 'Done' | 'Declined'; note: string }): Observable<ApiResult<number>> {
     return this.http.post<ApiResult<number>>(`${PLATFORM_API}/operations/upgrade-requests/${id}/close`, body);
+  }
+
+  /** Address, contacts, members and where the database is (MainDB 71); server and login only with tenants.database. */
+  tenantProfile(companyId: number): Observable<ApiResult<TenantProfile>> {
+    return this.http.get<ApiResult<TenantProfile>>(`${PLATFORM_API}/tenants/${companyId}/profile`);
+  }
+
+  /** The branches of a tenant, read from its company database (tenants.view). */
+  tenantBranches(companyId: number): Observable<ApiResult<TenantBranch[]>> {
+    return this.http.get<ApiResult<TenantBranch[]>>(`${PLATFORM_API}/admin/projects/${companyId}/locations`);
+  }
+
+  /** Adds (locationId 0) or edits a branch (tenants.edit). */
+  saveTenantBranch(companyId: number, body: TenantBranch): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/admin/projects/${companyId}/locations/save`, body);
+  }
+
+  /** The company's applications and which branches use which (MainDB 72). */
+  branchApplications(companyId: number): Observable<ApiResult<BranchApplications>> {
+    return this.http.get<ApiResult<BranchApplications>>(`${PLATFORM_API}/admin/companies/${companyId}/branch-applications`);
+  }
+
+  /** The applications one branch uses; moduleIds [] = all (tenants.edit and the e-mailed code). */
+  setBranchApplications(companyId: number, body: { locationId: number; moduleIds: number[]; reason: string }): Observable<ApiResult<boolean>> {
+    return this.http.post<ApiResult<boolean>>(`${PLATFORM_API}/admin/companies/${companyId}/branch-applications`, body);
   }
 
   tenantOperations(companyId: number): Observable<ApiResult<TenantOperations>> {
@@ -855,18 +885,57 @@ export interface TenantSummary {
   entitlementVersion: number; createdAt: string; partnerId: number; partnerName: string; partnerCode: string;
   usedUsers: number; licensedUsers: number | null; purchasedUsers: number; purchasedBranches?: number; licensesValidUntil: string | null;
   licenseRowVer: string; enforced: boolean;
+  /** MainDB 75: the first branch (null until the branches were read once), the active branches, the users given free for them. */
+  headOfficeLocationId?: number | null; activeBranches?: number | null; freeBranchUsers?: number;
 }
 
 export interface TenantSubscription {
   subscriptionId: number; moduleId: number; moduleName: string; planId: number; planName: string; planCode: string;
   isFree: boolean; includedUsers: number; state: SubscriptionState; billingCycle: string; startDate: string;
   trialEndsOn: string | null; periodEndsOn: string | null; graceEndsOn: string | null; rowVer: string;
+  /** The branch of the plan; null = the Head Office (MainDB 75). */
+  locationId?: number | null;
 }
 
 export interface TenantTimelineRow {
   at: string; kind: 'Subscription' | 'License'; moduleName: string; eventType: string; oldPlanName: string; newPlanName: string;
   oldState: string; newState: string; oldEndsOn: string | null; newEndsOn: string | null; oldUsers: number | null;
   newUsers: number | null; reason: string; byName: string;
+}
+
+/** A branch of a tenant (in its company database). */
+export interface TenantBranch {
+  locationId: number; locationName: string; locationCode: string; address: string; city: string; isActive: boolean;
+}
+
+/** Applications per branch (MainDB 72): a branch with no rules uses every application. */
+export interface BranchApplications {
+  applications: { moduleId: number; moduleKey: string; moduleName: string; planName: string; tierName: string }[];
+  rules: { locationId: number; moduleId: number; moduleKey: string; moduleName: string }[];
+}
+
+/** The tenant page's full details (MainDB 71). */
+export interface TenantProfile {
+  company: TenantProfileCompany;
+  members: TenantProfileMember[];
+  /** Server, login and options were sent (tenants.database). */
+  databaseDetail: boolean;
+}
+
+export interface TenantProfileCompany {
+  companyId: number; address: string; city: string; phoneNumber: string; firstBranchName: string;
+  billingName: string; billingGstin: string; billingStateCode: string; billingAddress: string;
+  createdAt: string; createdByName: string; createdByEmail: string; lastActivityAt: string | null;
+  serverName: string; databaseName: string; dbUser: string; hasPassword: boolean; extraOptions: string;
+  isTestDatabase: boolean; provisionStatus: string; provisionStartedAt: string | null; maintenanceReadOnly: boolean;
+  dbServerId: number; dbServerName: string; dbServerIsDefault: boolean; dbServerIsActive: boolean; tenantsOnServer: number;
+}
+
+export interface TenantProfileMember {
+  userId: number; fullName: string; email: string; mobileNumber: string; individualId: string; roleInCompany: string;
+  isCreator: boolean; isActive: boolean; assignedAt: string | null; lastActiveAt: string | null;
+  /** Comma separated. */
+  applications: string;
 }
 
 export interface TenantDetail {
@@ -891,7 +960,12 @@ export interface TenantOptions {
 export interface SetSubscription {
   moduleId: number; planId: number; mode: SubscriptionMode; billingCycle: BillingCycle | null;
   endsOn: string | null; reason: string; rowVer: string | null;
+  /** The branch the plan is for; null = the Head Office (MainDB 75). */
+  locationId?: number | null;
 }
+
+/** Put a tenant without plans on plans in one save (MainDB 74). */
+export interface PutOnPlans { plans: SetSubscription[]; switchOff: number[]; reason: string; }
 
 export interface SetLicenses { purchasedUsers: number; purchasedBranches: number | null; validUntil: string | null; reason: string; rowVer: string | null; }
 

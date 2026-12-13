@@ -35,6 +35,8 @@ import { ApplicationPlansComponent } from '../../Platform/plans/application-plan
 import { DEFAULT_TIERS, PlatformConsoleApi } from '../../Platform/platform-api';
 import { PlatformStepUpService } from '../../Platform/platform-step-up';
 import { sendWithCode } from '../../Platform/tenants/tenant-helpers';
+import { TenantApplicationsComponent } from '../../Platform/tenants/tenant-applications';
+import { AppChip, chipLabel, chipTone, parseApplications } from '../../Platform/tenants/tenant-applications-helpers';
 
 type Tab = PlatformTab;
 
@@ -46,7 +48,7 @@ export function companyStatusLabel(c: { isActive: boolean; status?: string }): s
 
 /** What each section is, as the platform console shows it above the section. */
 const SECTION_TEXT: Partial<Record<Tab, { title: string; help: string }>> = {
-  companies: { title: 'Tenants', help: 'Every company on the platform, its database set-up and whether it is active.' },
+  companies: { title: 'Tenants', help: 'Every company on the platform, its applications, database and whether it is active.' },
   projects: { title: 'Company databases', help: 'Where each company is stored, and the connection to it.' },
   locations: { title: 'Branches', help: 'The branches of a company.' },
   branchAccess: { title: 'Branch access', help: 'Which branches each member of a company may work in.' },
@@ -87,7 +89,7 @@ const SECTION_TABS: Tab[] =['companies', 'applications', 'verification', 'projec
  */
 @Component({
   selector: 'app-platform-admin-component',
-  imports: [TenantPickerComponent, AppToastComponent, CommonModule, FormsModule, VerificationPanelComponent, PlatformAdminsPanelComponent, LoginAdsPanelComponent, ScrollIntoViewOn, EscapeClose, ApplicationPlansComponent],
+  imports: [TenantPickerComponent, AppToastComponent, CommonModule, FormsModule, VerificationPanelComponent, PlatformAdminsPanelComponent, LoginAdsPanelComponent, ScrollIntoViewOn, EscapeClose, ApplicationPlansComponent, TenantApplicationsComponent],
   templateUrl: './platform-admin-component.html',
   styleUrl: './platform-admin-component.scss',
 })
@@ -117,6 +119,60 @@ export class PlatformAdminComponent implements OnInit {
   companyStatus(c: PlatformCompany): string { return companyStatusLabel(c); }
   /** Being deleted or deleted: nothing of it can be changed here. */
   isGone(c: PlatformCompany): boolean { return c.status === 'Deleting' || c.status === 'Deleted'; }
+  // ── Tenants list of the console: tiles, search, filters, ⋯ menu, Applications popup ──
+  canCreateTenant(): boolean { return this.console && this.ctx.can('tenants.create'); }
+  canEditTenant(): boolean { return this.console && this.ctx.can('tenants.edit'); }
+  canChangePlans(): boolean { return this.ctx.can('subscriptions.change'); }
+  canExtendPlans(): boolean { return this.ctx.can('subscriptions.extend'); }
+  canSwitchModules(): boolean { return this.isPlatformAdmin() && this.ctx.can('tenants.edit'); }
+  /** One way to create a tenant: the Create tenant wizard (owner, partner, plans, database). */
+  newTenant(): void { void this.router.navigate(['/platform/tenants/new']); }
+
+  search = signal('');
+  statusFilter = signal('');
+  /** '' all, 'Ready', 'attention' (no database or set-up failed). */
+  dbFilter = signal('');
+  /** '' all, '-' none, else an application name. */
+  appFilter = signal('');
+  /** The row whose ⋯ menu is open. */
+  rowMenu = signal<number | null>(null);
+  /** The tenant whose Applications popup is open. */
+  appsCompany = signal<PlatformCompany | null>(null);
+
+  private appsCache = new Map<string, AppChip[]>();
+  apps(c: PlatformCompany): AppChip[] {
+    const key = c.applications ?? '';
+    let list = this.appsCache.get(key);
+    if (!list) { list = parseApplications(key); this.appsCache.set(key, list); }
+    return list;
+  }
+  appLabel(a: AppChip): string { return chipLabel(a); }
+  appTone(a: AppChip): string { return chipTone(a); }
+  private needsAttention(c: PlatformCompany): boolean { return c.status !== 'Deleted' && c.provisionStatus !== 'Ready'; }
+
+  onPlans = computed(() => this.liveCompanies().filter(c => c.billingState === 'Managed').length);
+  needAttention = computed(() => this.liveCompanies().filter(c => this.needsAttention(c)).length);
+  appNames = computed(() => [...new Set(this.liveCompanies().flatMap(c => this.apps(c).map(a => a.name)))].sort());
+  filteredCompanies = computed(() => {
+    const q = this.search().trim().toLowerCase();
+    const status = this.statusFilter(), db = this.dbFilter(), app = this.appFilter();
+    return this.shownCompanies().filter(c => {
+      if (q && ![c.companyName, c.companyCode, c.city, c.partnerName].some(v => (v ?? '').toLowerCase().includes(q))) return false;
+      if (status && this.companyStatus(c) !== (status === 'Deleting' ? 'Being deleted' : status)) return false;
+      if (db === 'Ready' && c.provisionStatus !== 'Ready') return false;
+      if (db === 'attention' && !this.needsAttention(c)) return false;
+      if (app === '-' && this.apps(c).length) return false;
+      if (app && app !== '-' && !this.apps(c).some(a => a.name === app)) return false;
+      return true;
+    });
+  });
+
+  openApplications(company: PlatformCompany): void { this.appsCompany.set(company); }
+  closeApplications(saved: boolean): void {
+    this.appsCompany.set(null);
+    if (saved) this.loadCompanies();
+  }
+
   /** A tenant on plans: its plans decide its applications (the tenant page), not the switch. */
   readonly plansDecide = computed(() => this.companyModules().some(m => m.billingState === 'Managed'));
 
@@ -1477,6 +1533,8 @@ export class PlatformAdminComponent implements OnInit {
   closeForms(): void {
     this.closeModules();
     this.closeAdministrators();
+    this.appsCompany.set(null);
+    this.rowMenu.set(null);
     this.companyForm = this.locationForm = this.menuForm = null;
     this.menuGive.set(null);
     this.appActivePlans.set(null); this.planFormTitle.set('');

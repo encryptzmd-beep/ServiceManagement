@@ -37,6 +37,12 @@ namespace EncryptzAPI.Controllers
         [HttpGet("{companyId:int}")]
         public async Task<IActionResult> Get(int companyId) => Ok(await _tenants.Get(companyId));
 
+        /// <summary>Address, billing details, members with their contacts, database and server (MainDB 71).
+        /// The server, login and options only with tenants.database.</summary>
+        [HttpGet("{companyId:int}/profile")]
+        public async Task<IActionResult> Profile(int companyId)
+            => Ok(await _tenants.Profile(companyId, HttpContext.Principal()?.Has("tenants.database") == true));
+
         [PlatformPermission("subscriptions.change")]
         [PlatformStepUp]
         [HttpPost("{companyId:int}/subscriptions/set")]
@@ -68,6 +74,16 @@ namespace EncryptzAPI.Controllers
         {
             req.CompanyId = companyId;
             return Ok(await _tenants.SetBillingState(req, HttpContext.Caller()));
+        }
+
+        /// <summary>Put a tenant without plans on plans: every plan in one save (MainDB 74).</summary>
+        [PlatformPermission("subscriptions.change")]
+        [PlatformStepUp]
+        [HttpPost("{companyId:int}/put-on-plans")]
+        public async Task<IActionResult> PutOnPlans(int companyId, [FromBody] PutOnPlansRequest req)
+        {
+            req.CompanyId = companyId;
+            return Ok(await _tenants.PutOnPlans(req, HttpContext.Caller()));
         }
 
         [PlatformPermission("tenants.edit")]

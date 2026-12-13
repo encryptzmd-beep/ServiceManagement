@@ -1,0 +1,247 @@
+<div class="ta-overlay" (escapeClose)="close()">
+  <div class="ta-modal" [class.ta-narrow]="step() === 'review'" role="dialog" aria-modal="true" aria-labelledby="ta-title" (click)="menuFor.set(null)">
+    <header class="ta-head">
+      <h2 id="ta-title">
+        {{ step() === 'review' ? 'Review changes' : putting() ? 'Put on plans' : 'Applications' }} · {{ tenant().companyName }}
+        <small>{{ tenant().companyCode }} · {{ managed() ? (multiBranch() ? 'on plans: each branch pays for its applications' : 'on plans: each application is billed with its plan') : putting() ? 'every application it uses needs a plan' : 'no plans yet: nothing is billed or limited' }}</small>
+      </h2>
+      <button type="button" class="ta-x" aria-label="Close" (click)="close()">✕</button>
+    </header>
+
+    <div class="ta-body">
+      @if (loading() && !modules().length) {
+        <p class="ta-muted">Loading…</p>
+      } @else if (loadError() && !modules().length) {
+        <p class="ta-error" role="alert">{{ loadError() }}</p>
+      } @else if (step() === 'review') {
+        <ul class="ta-review">
+          @for (c of changeList(); track $index) {
+            <li><span class="ta-sign" [attr.data-kind]="signKind(c)">{{ sign(c) }}</span> {{ text(c) }}</li>
+          }
+        </ul>
+        @if (putting()) {
+          <p class="ta-note ta-warn"><strong>{{ tenant().companyName }} moves onto plans.</strong> From now on its plans decide which applications it has. Nothing is limited while subscriptions are not enforced on the platform. No one is signed out.</p>
+        }
+        <label class="ta-field" for="ta-reason">Reason @if (!reasonNeeded()) { <span class="ta-opt">(optional)</span> }</label>
+        <textarea id="ta-reason" rows="2" maxlength="400" [ngModel]="reason()" (ngModelChange)="reason.set($event)" placeholder="Why, for the tenant's timeline"></textarea>
+        <p class="ta-note">Users get the new menus the next time they open the application. No one is signed out.</p>
+      } @else if (putting()) {
+        <!-- PUT ON PLANS: a plan for every application it uses, or Switch off -->
+        <div class="ta-sec">In use ({{ putRows().length }})</div>
+        @for (m of putRows(); track m.moduleId) {
+          @let a = addOf(m.moduleId);
+          @let off = offOf(m.moduleId);
+          @let sub = openSubOf(m.moduleId);
+          <div class="ta-row ta-plan-row" [class.ta-removing]="!!off">
+            <div class="ta-plan-top">
+              <div class="ta-name">
+                <strong>{{ m.moduleName }} @if (off) { <span class="ta-tag ta-tag-red">Switch off</span> }</strong>
+                <small>@if (m.description) { {{ m.description }} · }{{ users(m.userCount) }}</small>
+              </div>
+              <span class="ta-chip" [class.ta-app]="m.isEnabled" [class.ta-grey]="!m.isEnabled">{{ m.isEnabled ? 'On · not billed' : 'Off' }}</span>
+            </div>
+            @if (sub) {
+              <small class="ta-hint">Already on {{ sub.planName }} ({{ runs(sub) }}): it stays as it is.</small>
+            } @else if (a) {
+              <div class="ta-form">
+                <ng-container [ngTemplateOutlet]="planForm" [ngTemplateOutletContext]="{ m: m, a: a }" />
+                <button type="button" class="ta-link-red ta-self-end" [disabled]="saving()" (click)="switchOffInstead(m)">Switch off instead</button>
+              </div>
+            } @else if (off) {
+              <div class="ta-off-line">
+                <small>No plan: {{ users(m.userCount) }} {{ m.userCount === 1 ? 'loses' : 'lose' }} it.@if (!plansOf(m.moduleId).length) { No plan in the catalogue yet. }</small>
+                @if (plansOf(m.moduleId).length) { <button type="button" class="ta-btn" [disabled]="saving()" (click)="givePlan(m)">Give it a plan</button> }
+              </div>
+            }
+          </div>
+        }
+        @if (putAddable().length) {
+          <div class="ta-sec ta-gap">Add an application</div>
+          <div class="ta-grid">
+            @for (m of putAddable(); track m.moduleId) {
+              @let a = addOf(m.moduleId);
+              @if (a) {
+                <div class="ta-card ta-picked">
+                  <strong>{{ m.moduleName }} <span class="ta-tag">New</span></strong>
+                  <small>{{ m.description }}</small>
+                  <div class="ta-form">
+                    <ng-container [ngTemplateOutlet]="planForm" [ngTemplateOutletContext]="{ m: m, a: a }" />
+                    <button type="button" class="ta-btn ta-self-end" (click)="undo(m.moduleId)">Remove</button>
+                  </div>
+                </div>
+              } @else {
+                <div class="ta-card">
+                  <strong>{{ m.moduleName }}</strong>
+                  <small>{{ m.description }}</small>
+                  @if (plansOf(m.moduleId).length) {
+                    <button type="button" class="ta-btn" [attr.aria-label]="'Add ' + m.moduleName" [disabled]="saving()" (click)="add(m)">+ Add</button>
+                  } @else { <small class="ta-muted">No plan in the catalogue yet</small> }
+                </div>
+              }
+            }
+          </div>
+        }
+      } @else if (managed()) {
+        <!-- ON PLANS -->
+        @if (multiBranch()) {
+          <div class="ta-branches" role="group" aria-label="Branch">
+            @for (b of branchChips(); track b.locationId) {
+              <button type="button" class="ta-branch" [class.ta-on]="atLocation() === b.locationId" [attr.aria-pressed]="atLocation() === b.locationId"
+                      [disabled]="saving()" (click)="pickBranch(b.locationId)">{{ b.name }} <i>{{ b.count }}</i>@if (pendingAt(b.locationId)) { <span class="ta-dot" [attr.aria-label]="pendingAt(b.locationId) + (pendingAt(b.locationId) === 1 ? ' change' : ' changes')">•</span> }</button>
+            }
+          </div>
+        }
+        <div class="ta-sec">In use{{ multiBranch() ? ' at ' + atName() : '' }} ({{ inUse().length }})</div>
+        @for (r of inUse(); track r.sub.subscriptionId) {
+          @let c = change(r.sub.moduleId);
+          @let tc = tierOf(r.sub.moduleId);
+          @let ec = extendOf(r.sub.moduleId);
+          <div class="ta-row" [class.ta-pending]="!!c" [class.ta-removing]="c?.kind === 'remove'">
+            <div class="ta-name">
+              <strong>{{ r.sub.moduleName }}
+                @if (tc) { <span class="ta-tag">{{ tierName(plan(r.sub.planId)?.tierId) || r.sub.planName }} → {{ tierName(plan(tc.planId)?.tierId) }}</span> }
+                @if (c?.kind === 'remove') { <span class="ta-tag ta-tag-red">Take away</span> }
+                @if (ec) { <span class="ta-tag">Extend</span> }
+              </strong>
+              <small>@if (r.module?.description) { {{ r.module?.description }} · }{{ users(r.module?.userCount) }} · {{ planName(shownPlanId(r.sub)) || r.sub.planName }}</small>
+            </div>
+            @if (tiers(r.sub.moduleId).length > 1) {
+              <div class="ta-seg" role="group" [attr.aria-label]="'Tier of ' + r.sub.moduleName">
+                @for (t of tiers(r.sub.moduleId); track t.tierId) {
+                  <button type="button" [class.ta-on]="shownTierId(r.sub) === t.tierId" [attr.aria-pressed]="shownTierId(r.sub) === t.tierId"
+                          [disabled]="!canChange() || saving() || (!!c && !tc)" (click)="pickTier(r.sub, t.plan.planId)">{{ t.tierName }}</button>
+                }
+              </div>
+            } @else {
+              <span class="ta-chip ta-app">{{ tierName(plan(r.sub.planId)?.tierId) || r.sub.planName }}</span>
+            }
+            @if (ec) {
+              <input class="ta-date" type="date" [min]="today" [attr.aria-label]="'New end date of ' + r.sub.moduleName"
+                     [ngModel]="ec.newEndsOn" (ngModelChange)="setExtend(r.sub.moduleId, $event)" />
+            } @else {
+              <span [class]="'ta-chip ta-' + tone(r.sub)">{{ runs(r.sub) }}</span>
+            }
+            @if (c && !tc) {
+              <button type="button" class="ta-btn" (click)="undo(r.sub.moduleId)">Undo</button>
+            } @else if (canChange() || canExtend()) {
+              <span class="ta-more">
+                <button type="button" class="ta-btn" [attr.aria-label]="'More for ' + r.sub.moduleName" (click)="$event.stopPropagation(); openMenu(r.sub.moduleId)">⋯</button>
+                @if (menuFor() === r.sub.moduleId) {
+                  <span class="ta-menu" role="menu" (click)="$event.stopPropagation()">
+                    @if (canExtend() && canExtendSub(r.sub) && !c) { <button type="button" role="menuitem" (click)="extend(r.sub)">Extend…</button> }
+                    @if (canChange()) { <button type="button" role="menuitem" class="ta-red" (click)="takeAway(r.sub)">Take away…</button> }
+                  </span>
+                }
+              </span>
+            }
+          </div>
+        } @empty {
+          <p class="ta-muted">{{ multiBranch() ? 'No plan at this branch yet: its users do not get any application here once limits are on.' : 'No application yet.' }}</p>
+        }
+
+        @if (addable().length && canChange()) {
+          <div class="ta-sec ta-gap">Add an application{{ multiBranch() ? ' at ' + atName() : '' }}</div>
+          <div class="ta-grid">
+            @for (m of addable(); track m.moduleId) {
+              @let a = addOf(m.moduleId);
+              @if (a) {
+                <div class="ta-card ta-picked">
+                  <strong>{{ m.moduleName }} <span class="ta-tag">New</span></strong>
+                  <small>{{ m.description }}</small>
+                  <div class="ta-form">
+                    <ng-container [ngTemplateOutlet]="planForm" [ngTemplateOutletContext]="{ m: m, a: a }" />
+                    <button type="button" class="ta-btn ta-self-end" (click)="undo(m.moduleId)">Remove</button>
+                  </div>
+                </div>
+              } @else {
+                <div class="ta-card">
+                  <strong>{{ m.moduleName }}</strong>
+                  <small>{{ m.description }}</small>
+                  @if (plansOf(m.moduleId).length) {
+                    <button type="button" class="ta-btn" [attr.aria-label]="'Add ' + m.moduleName" [disabled]="saving()" (click)="add(m)">+ Add</button>
+                  } @else { <small class="ta-muted">No plan in the catalogue yet</small> }
+                </div>
+              }
+            }
+          </div>
+        }
+      } @else {
+        <!-- NO PLANS: the plain tick -->
+        <div class="ta-note ta-warn ta-put">
+          <span>This tenant has no plans. Its applications work without limits.@if (canChange()) { Put it on plans to bill it and to see its plans like every new tenant. }</span>
+          @if (canChange()) { <button type="button" class="ta-primary" [disabled]="saving() || loading()" (click)="startPut()">Put on plans…</button> }
+        </div>
+        @for (m of tickRows(); track m.moduleId) {
+          @let s = switchOf(m.moduleId);
+          <label class="ta-row ta-tick" [class.ta-pending]="!!s">
+            <input type="checkbox" [checked]="ticked(m)" [disabled]="!canSwitch() || saving()" (change)="tick(m, $event)" [attr.aria-label]="m.moduleName" />
+            <span class="ta-name">
+              <strong>{{ m.moduleName }} @if (m.isReleased === false) { <span class="ta-soon">Coming soon</span> }
+                @if (s) { <span class="ta-tag" [class.ta-tag-red]="!s.on">{{ s.on ? 'Switch on' : 'Switch off' }}</span> }
+              </strong>
+              <small>{{ m.description }}@if (m.planName) { · plan {{ m.planName }} (not enforced) }</small>
+            </span>
+            <span class="ta-chip" [class.ta-grey]="!ticked(m)" [class.ta-app]="ticked(m)">{{ ticked(m) ? 'On · ' + users(m.userCount) + ' · not billed' : 'Off' }}</span>
+          </label>
+        }
+      }
+
+      @if (step() === 'edit' && soon().length) {
+        <p class="ta-soonline"><strong>Coming soon:</strong> {{ soon().join(', ') }}</p>
+      }
+      @if (error()) { <p class="ta-error" role="alert">{{ error() }}</p> }
+    </div>
+
+    <footer class="ta-foot">
+      @if (step() === 'review') {
+        <span></span>
+        <span class="ta-actions">
+          <button type="button" class="ta-btn" (click)="back()" [disabled]="saving()">Back</button>
+          <button type="button" class="ta-primary" (click)="save()" [disabled]="saving()">{{ saving() ? 'Saving…' : putting() ? 'Put on plans' : 'Save ' + changeCount() + (changeCount() === 1 ? ' change' : ' changes') }}</button>
+        </span>
+      } @else if (putting()) {
+        <button type="button" class="ta-btn" (click)="backToTicks()" [disabled]="saving()">← Back to ticks</button>
+        <span class="ta-actions">
+          <span class="ta-count">{{ planCount() }} {{ planCount() === 1 ? 'plan' : 'plans' }}</span>
+          <button type="button" class="ta-primary" (click)="review()" [disabled]="!planCount()">Review</button>
+        </span>
+      } @else {
+        <span class="ta-muted" [class.ta-count]="changeCount() > 0">{{ changeCount() ? changeCount() + (changeCount() === 1 ? ' change' : ' changes') : 'No changes' }}</span>
+        <span class="ta-actions">
+          @if (changeCount()) { <button type="button" class="ta-btn" (click)="discard()">Discard</button> }
+          @else { <button type="button" class="ta-btn" (click)="close()">Close</button> }
+          <button type="button" class="ta-primary" (click)="review()" [disabled]="!changeCount()">Review changes</button>
+        </span>
+      }
+    </footer>
+  </div>
+</div>
+
+<!-- the plan of one application: Plan, As (Trial / Paid), Cycle, Until -->
+<ng-template #planForm let-m="m" let-a="a">
+                    <label>Plan
+                      <select [attr.aria-label]="'Plan of ' + m.moduleName" [ngModel]="a.planId" (ngModelChange)="setAdd(m.moduleId, { planId: $event })">
+                        @for (pl of plansOf(m.moduleId); track pl.planId) { <option [ngValue]="pl.planId">{{ planLabel(pl) }}</option> }
+                      </select>
+                    </label>
+                    @if (putting() && isFree(a.planId)) { <small class="ta-hint">Same menus as today: nothing changes for its users.</small> }
+                    @else if (onlyFree(plansOf(m.moduleId))) { <small class="ta-hint">No paid plan yet: add one in Plans and prices to sell it as a trial or paid.</small> }
+                    @if (!isFree(a.planId)) {
+                      <label>As
+                        <span class="ta-seg">
+                          <button type="button" [class.ta-on]="a.mode === 'Trial'" [attr.aria-pressed]="a.mode === 'Trial'" (click)="setAdd(m.moduleId, { mode: 'Trial' })">Trial</button>
+                          <button type="button" [class.ta-on]="a.mode === 'Paid'" [attr.aria-pressed]="a.mode === 'Paid'" (click)="setAdd(m.moduleId, { mode: 'Paid' })">Paid</button>
+                        </span>
+                      </label>
+                      @if (a.mode === 'Paid') {
+                        <label>Cycle
+                          <select [attr.aria-label]="'Cycle of ' + m.moduleName" [ngModel]="a.billingCycle" (ngModelChange)="setAdd(m.moduleId, { billingCycle: $event })">
+                            @for (cy of cycles; track cy.key) { <option [ngValue]="cy.key">{{ cy.label }}</option> }
+                          </select>
+                        </label>
+                      }
+                      <label>Until
+                        <input type="date" [min]="today" [attr.aria-label]="'End date of ' + m.moduleName" [ngModel]="a.endsOn" (ngModelChange)="setAdd(m.moduleId, { endsOn: $event })" />
+                      </label>
+                    }
+</ng-template>

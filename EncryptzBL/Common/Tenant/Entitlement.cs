@@ -99,7 +99,8 @@ namespace EncryptzBL.Common.Tenant
                         _ => null
                     },
                     IncludedUsers = Convert.ToInt32(r["IncludedUsers"]),
-                    ShowAds = r.Table.Columns.Contains("ShowAds") && r["ShowAds"] != DBNull.Value && Convert.ToBoolean(r["ShowAds"])
+                    ShowAds = r.Table.Columns.Contains("ShowAds") && r["ShowAds"] != DBNull.Value && Convert.ToBoolean(r["ShowAds"]),
+                    LocationId = r.Table.Columns.Contains("LocationId") && r["LocationId"] != DBNull.Value ? Convert.ToInt32(r["LocationId"]) : null
                 };
             }).ToList();
 

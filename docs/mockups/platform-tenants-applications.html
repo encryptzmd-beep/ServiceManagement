@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Tenants page and Applications popup, fine-tuned</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI", Arial, sans-serif; background:#EEF2F7; color:#0F1B3D; font-size:13px; }
+  header.doc { background:#0f2d4a; color:#fff; padding:14px 28px; }
+  header.doc h1 { margin:0; font-size:18px; }
+  header.doc p { margin:4px 0 0; opacity:.85; }
+  .step { padding:20px 28px 6px; font-size:14px; font-weight:700; color:#0f2d4a; }
+  .step small { display:block; font-weight:400; color:#5A6578; font-size:12px; margin-top:2px; max-width:1150px; }
+  .screen { margin:8px 28px 26px; background:#F5F7FB; border:1px solid #DCE3EC; border-radius:10px; padding:22px 26px; max-width:1200px; position:relative; }
+  .head { display:flex; justify-content:space-between; align-items:flex-start; }
+  h2.t { margin:0; font-size:22px; font-weight:600; }
+  .sub { color:#5A6578; margin:4px 0 16px; }
+  .add { background:#d42b2b; color:#fff; border:0; border-radius:7px; padding:9px 15px; font-weight:600; }
+  .tiles { display:flex; gap:12px; margin-bottom:14px; }
+  .tile { background:#fff; border:1px solid #DCE3EC; border-radius:10px; padding:10px 16px; flex:1; }
+  .tile b { display:block; font-size:20px; }
+  .tile span { color:#5A6578; font-size:12px; }
+  .tile.warn b { color:#B45309; }
+  .tools { display:flex; gap:10px; margin-bottom:12px; align-items:center; }
+  .srch { flex:0 0 380px; border:1px solid #DCE3EC; background:#fff; border-radius:8px; padding:8px 11px; color:#9AA6B8; }
+  .sel { border:1px solid #DCE3EC; background:#fff; border-radius:8px; padding:8px 11px; }
+  .cnt { color:#5A6578; font-size:12px; margin-left:auto; }
+  table { width:100%; border-collapse:collapse; background:#fff; border:1px solid #DCE3EC; border-radius:10px; overflow:hidden; }
+  th, td { padding:11px 14px; border-bottom:1px solid #EEF1F5; text-align:left; vertical-align:middle; }
+  th { background:#F7F9FC; font-size:11px; color:#5A6578; text-transform:uppercase; letter-spacing:.04em; }
+  td small { display:block; color:#5A6578; font-size:12px; }
+  code { font-size:11px; color:#5A6578; background:#f1f4f8; border-radius:4px; padding:1px 6px; }
+  .chip { border-radius:10px; padding:2px 9px; font-size:11.5px; display:inline-block; margin:1px 2px 1px 0; }
+  .app { background:#eef3f9; color:#1b4a7a; }
+  .app i { font-style:normal; color:#5A6578; }
+  .trial { background:#FEF3C7; color:#92400E; }
+  .on { background:#e8f5ee; color:#1E7A45; }
+  .off { background:#fdecec; color:#d42b2b; }
+  .grey { background:#f1f4f8; color:#5A6578; }
+  .lnk { color:#1b4a7a; font-weight:600; text-decoration:none; }
+  .btn { border:1px solid #DCE3EC; background:#fff; border-radius:7px; padding:5px 11px; font-size:12.5px; color:#0F1B3D; }
+  .btn.navy { background:#1b4a7a; color:#fff; border-color:#1b4a7a; }
+  .btn.red { color:#d42b2b; }
+  .r { text-align:right; white-space:nowrap; }
+  .num { text-align:center; }
+  .menu { position:absolute; right:40px; background:#fff; border:1px solid #DCE3EC; border-radius:8px; box-shadow:0 8px 24px rgba(15,40,90,.14); padding:5px 0; width:190px; z-index:2; }
+  .menu div { padding:7px 14px; }
+  .menu div.red { color:#d42b2b; border-top:1px solid #EEF1F5; }
+  /* modal */
+  .overlay { background:rgba(15,45,74,.35); border-radius:10px; padding:28px; display:flex; justify-content:center; }
+  .modal { background:#fff; border-radius:12px; width:760px; box-shadow:0 12px 40px rgba(15,40,90,.25); }
+  .mh { display:flex; justify-content:space-between; align-items:center; padding:16px 22px; border-bottom:1px solid #EEF1F5; }
+  .mh h3 { margin:0; font-size:17px; }
+  .mh small { color:#5A6578; font-weight:400; font-size:12.5px; display:block; margin-top:2px; }
+  .mb { padding:16px 22px; }
+  .mf { display:flex; justify-content:space-between; align-items:center; padding:12px 22px; border-top:1px solid #EEF1F5; background:#FAFBFD; border-radius:0 0 12px 12px; }
+  .sec { font-size:11px; color:#5A6578; text-transform:uppercase; letter-spacing:.05em; font-weight:600; margin:6px 0 8px; }
+  .row { display:flex; align-items:center; gap:14px; border:1px solid #DCE3EC; border-radius:9px; padding:11px 14px; margin-bottom:8px; }
+  .row .nm { flex:1; }
+  .row .nm b { font-size:14px; }
+  .row .nm small { display:block; color:#5A6578; }
+  .seg { display:inline-flex; border:1px solid #DCE3EC; border-radius:7px; overflow:hidden; }
+  .seg span { padding:5px 11px; font-size:12px; border-right:1px solid #DCE3EC; color:#5A6578; }
+  .seg span:last-child { border-right:0; }
+  .seg span.sel1 { background:#1b4a7a; color:#fff; }
+  .grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
+  .card { border:1px dashed #C9D3E0; border-radius:9px; padding:11px 13px; }
+  .card b { display:block; font-size:13.5px; }
+  .card small { color:#5A6578; display:block; margin:2px 0 8px; }
+  .card.picked { border:1.5px solid #1b4a7a; border-style:solid; background:#F6F9FD; }
+  .soon { color:#5A6578; font-size:12px; margin-top:10px; }
+  .soon b { color:#0F1B3D; font-weight:600; }
+  .note { background:#F1F5FA; border:1px solid #DCE3EC; border-radius:8px; padding:8px 12px; color:#334155; margin-bottom:12px; }
+  .note.warn { background:#FFF8EB; border-color:#F5D9A8; }
+  .form { display:grid; grid-template-columns:1.2fr 1fr 1fr 1fr; gap:10px; margin-top:10px; padding-top:10px; border-top:1px solid #E3EAF3; }
+  .f label { display:block; font-size:11.5px; color:#5A6578; margin-bottom:3px; }
+  .f .in { border:1px solid #DCE3EC; border-radius:7px; padding:6px 9px; background:#fff; }
+  .chg { color:#1b4a7a; font-weight:600; }
+  .chg-list div { padding:6px 0; border-bottom:1px solid #EEF1F5; }
+  .plus { color:#1E7A45; font-weight:700; }
+  .minus { color:#d42b2b; font-weight:700; }
+  .arrow { color:#1b4a7a; font-weight:700; }
+  .pending { outline:2px solid #1b4a7a; outline-offset:-1px; background:#F6F9FD; }
+  .tag { font-size:11px; background:#1b4a7a; color:#fff; border-radius:9px; padding:1px 7px; margin-left:6px; }
+</style>
+</head>
+<body>
+<header class="doc">
+  <h1>Platform console › Tenants › Tenants list and Applications popup: fine-tuned</h1>
+  <p>Platform console page, desktop only. Modules become "Applications", worked through plans (Basic / Standard / Premium) instead of on/off ticks. Changes are collected and saved together.</p>
+</header>
+
+<!-- ============ 1 LIST ============ -->
+<div class="step">1. Tenants list
+  <small>Tiles that say something (the old "Databases 0" tile goes). Search and a status filter. Each row shows its applications with their plan. One "Open" button and a ⋯ menu instead of five buttons. "+ New tenant" opens the existing Create tenant wizard, so there is one way to create a tenant.</small></div>
+<div class="screen">
+  <div class="head">
+    <div><h2 class="t">Tenants</h2><p class="sub">Every company on the platform, its applications, database and whether it is active.</p></div>
+    <button class="add">+ New tenant</button>
+  </div>
+  <div class="tiles">
+    <div class="tile"><b>7</b><span>Tenants</span></div>
+    <div class="tile"><b>7</b><span>Active</span></div>
+    <div class="tile"><b>1</b><span>On plans (billed)</span></div>
+    <div class="tile warn"><b>7</b><span>Need attention: no database or set-up failed</span></div>
+  </div>
+  <div class="tools">
+    <div class="srch">Search name, code or city</div>
+    <div class="sel">Status: All ▾</div>
+    <div class="sel">Database: All ▾</div>
+    <div class="sel">Application: All ▾</div>
+    <span class="cnt">7 tenants</span>
+  </div>
+  <table>
+    <tr><th>Tenant</th><th>City</th><th>Applications</th><th class="num">Users</th><th>Database</th><th>Status</th><th></th></tr>
+    <tr>
+      <td><a class="lnk">Arjun Electricals</a><small>DEMOOV2</small></td><td>Thrissur</td>
+      <td><span class="chip app">CRM <i>· Basic</i></span><span class="chip trial">Sales · Standard trial</span></td>
+      <td class="num">0</td><td><span class="chip off">No database</span></td><td><span class="chip on">Active</span></td>
+      <td class="r"><button class="btn">Open</button> <button class="btn">⋯</button></td>
+    </tr>
+    <tr>
+      <td><a class="lnk">Fathima Solar Solutions</a><small>DEMOOV5</small></td><td>Kannur</td>
+      <td><span class="chip grey">No application</span></td>
+      <td class="num">0</td><td><span class="chip off">No database</span></td><td><span class="chip on">Active</span></td>
+      <td class="r"><button class="btn">Open</button> <button class="btn">⋯</button>
+      </td>
+    </tr>
+    <tr>
+      <td><a class="lnk">Felix Fitness (Demo)</a><small>C001</small></td><td>Chennai</td>
+      <td><span class="chip app">Operations <i>· not billed</i></span></td>
+      <td class="num">0</td><td><span class="chip off">No database</span><small><code>FelixServiceDB</code></small></td><td><span class="chip on">Active</span></td>
+      <td class="r"><button class="btn">Open</button> <button class="btn">⋯</button></td>
+    </tr>
+    <tr>
+      <td><a class="lnk">Kavitha Cooling Services</a><small>DEMOOV1</small></td><td>Kochi</td>
+      <td><span class="chip grey">No application</span></td>
+      <td class="num">0</td><td><span class="chip off">No database</span></td><td><span class="chip on">Active</span></td>
+      <td class="r"><button class="btn">Open</button> <button class="btn">⋯</button></td>
+    </tr>
+  </table>
+  <div class="menu" style="top:268px">
+    <div>Applications…</div><div>Administrators…</div><div>Edit details…</div><div class="red">Delete…</div>
+  </div>
+</div>
+
+<!-- ============ 2 POPUP ============ -->
+<div class="step">2. Applications popup (replaces "Modules")
+  <small>Top: what the tenant has, each with its plan tier, how it runs (Free / Trial until / Paid cycle) and its users. The tier is changed with the Basic / Standard / Premium buttons. Below: applications it can add, as cards. "Coming soon" applications are one line at the bottom, not ticks that cannot be ticked. Nothing is saved until "Review changes".</small></div>
+<div class="screen">
+  <div class="overlay"><div class="modal">
+    <div class="mh"><h3>Applications · Arjun Electricals<small>DEMOOV2 · on plans: each application is billed with its plan</small></h3><span>✕</span></div>
+    <div class="mb">
+      <div class="sec">In use (2)</div>
+      <div class="row">
+        <div class="nm"><b>CRM</b><small>Leads, customers and relationship management · 0 users</small></div>
+        <div class="seg"><span class="sel1">Basic</span><span>Standard</span><span>Premium</span></div>
+        <span class="chip on">Paid · yearly · to 31 Mar 2027</span>
+        <button class="btn">⋯</button>
+      </div>
+      <div class="row">
+        <div class="nm"><b>Sales</b><small>Quotations, sales orders and billing · 0 users</small></div>
+        <div class="seg"><span>Basic</span><span class="sel1">Standard</span><span>Premium</span></div>
+        <span class="chip trial">Trial · to 26 Dec 2026</span>
+        <button class="btn">⋯</button>
+      </div>
+      <div class="sec" style="margin-top:14px">Add an application</div>
+      <div class="grid">
+        <div class="card"><b>Supply Chain</b><small>Despatch, products and spare parts</small><button class="btn">+ Add</button></div>
+        <div class="card"><b>Operations</b><small>Service, complaints, technicians and warranty</small><button class="btn">+ Add</button></div>
+      </div>
+      <div class="soon"><b>Coming soon:</b> Job Consultancy, Accounts, Inventory, Payroll, Projects, School</div>
+    </div>
+    <div class="mf"><span style="color:#5A6578">No changes</span><span><button class="btn">Close</button> <button class="btn navy" disabled style="opacity:.5">Review changes</button></span></div>
+  </div></div>
+</div>
+
+<!-- ============ 3 ADD + CHANGE ============ -->
+<div class="step">3. Adding one, changing a tier (still not saved)
+  <small>"+ Add" opens a small form in the card: plan, Trial or Paid, cycle, until (the same choices as the Create tenant wizard). A changed row is outlined and the footer counts the changes. "⋯" on a row: Extend, Take away.</small></div>
+<div class="screen">
+  <div class="overlay"><div class="modal">
+    <div class="mh"><h3>Applications · Arjun Electricals<small>DEMOOV2 · on plans: each application is billed with its plan</small></h3><span>✕</span></div>
+    <div class="mb">
+      <div class="sec">In use (2)</div>
+      <div class="row pending">
+        <div class="nm"><b>CRM <span class="tag">Basic → Standard</span></b><small>Leads, customers and relationship management · 0 users</small></div>
+        <div class="seg"><span>Basic</span><span class="sel1">Standard</span><span>Premium</span></div>
+        <span class="chip on">Paid · yearly · to 31 Mar 2027</span>
+        <button class="btn">⋯</button>
+      </div>
+      <div class="row">
+        <div class="nm"><b>Sales</b><small>Quotations, sales orders and billing · 0 users</small></div>
+        <div class="seg"><span>Basic</span><span class="sel1">Standard</span><span>Premium</span></div>
+        <span class="chip trial">Trial · to 26 Dec 2026</span>
+        <button class="btn">⋯</button>
+      </div>
+      <div class="sec" style="margin-top:14px">Add an application</div>
+      <div class="card picked">
+        <b>Operations <span class="tag">New</span></b><small>Service, complaints, technicians and warranty</small>
+        <div class="form">
+          <div class="f"><label>Plan</label><div class="in">Operations Standard · Standard ▾</div></div>
+          <div class="f"><label>As</label><div class="seg"><span class="sel1">Trial</span><span>Paid</span></div></div>
+          <div class="f"><label>Until</label><div class="in">11 Jan 2027</div></div>
+          <div class="f" style="align-self:end"><button class="btn">Remove</button></div>
+        </div>
+      </div>
+      <div class="grid" style="margin-top:8px">
+        <div class="card"><b>Supply Chain</b><small>Despatch, products and spare parts</small><button class="btn">+ Add</button></div>
+      </div>
+      <div class="soon"><b>Coming soon:</b> Job Consultancy, Accounts, Inventory, Payroll, Projects, School</div>
+    </div>
+    <div class="mf"><span class="chg">2 changes</span><span><button class="btn">Discard</button> <button class="btn navy">Review changes</button></span></div>
+  </div></div>
+</div>
+
+<!-- ============ 4 REVIEW ============ -->
+<div class="step">4. Review and save
+  <small>Every change in plain words, with what it does to billing and to users. "Save" sends them in one go and writes each to the tenant's timeline. Taking an application away says how many users lose it.</small></div>
+<div class="screen">
+  <div class="overlay"><div class="modal" style="width:600px">
+    <div class="mh"><h3>Review changes · Arjun Electricals</h3><span>✕</span></div>
+    <div class="mb">
+      <div class="chg-list">
+        <div><span class="arrow">↑</span> <b>CRM</b>: Basic → Standard. Billed from today; more menus and limits open at once.</div>
+        <div><span class="plus">+</span> <b>Operations</b>: Standard, trial until 11 Jan 2027. Not billed during the trial.</div>
+      </div>
+      <div class="note" style="margin-top:12px">Users get the new menus the next time they open the application. No one is signed out.</div>
+    </div>
+    <div class="mf"><span></span><span><button class="btn">Back</button> <button class="btn navy">Save 2 changes</button></span></div>
+  </div></div>
+</div>
+
+<!-- ============ 5 NO PLANS ============ -->
+<div class="step">5. A tenant with no plans yet (Unassigned, like live clients today)
+  <small>Applications already switched on stay as they are and are shown "Not billed". Adding one here still needs a plan; the first plan given moves the tenant to plans only after the admin ticks the confirmation (same rule as "Enforce the plans" on the tenant page).</small></div>
+<div class="screen">
+  <div class="overlay"><div class="modal">
+    <div class="mh"><h3>Applications · Felix Fitness (Demo)<small>C001 · no plans yet: nothing is billed or limited</small></h3><span>✕</span></div>
+    <div class="mb">
+      <div class="note warn">This tenant has no plans. Its applications work without limits until it is given plans.</div>
+      <div class="sec">In use (1)</div>
+      <div class="row">
+        <div class="nm"><b>Operations</b><small>Service, complaints, technicians and warranty · 4 users</small></div>
+        <span class="chip grey">Not billed</span>
+        <button class="btn">Give it a plan</button>
+      </div>
+      <div class="sec" style="margin-top:14px">Add an application</div>
+      <div class="grid">
+        <div class="card"><b>CRM</b><small>Leads, customers and relationship management</small><button class="btn">+ Add</button></div>
+        <div class="card"><b>Sales</b><small>Quotations, sales orders and billing</small><button class="btn">+ Add</button></div>
+        <div class="card"><b>Supply Chain</b><small>Despatch, products and spare parts</small><button class="btn">+ Add</button></div>
+      </div>
+      <div class="soon"><b>Coming soon:</b> Job Consultancy, Accounts, Inventory, Payroll, Projects, School</div>
+    </div>
+    <div class="mf"><span style="color:#5A6578">No changes</span><span><button class="btn">Close</button> <button class="btn navy" disabled style="opacity:.5">Review changes</button></span></div>
+  </div></div>
+</div>
+
+<!-- ============ 6 EDIT ============ -->
+<div class="step">6. Edit details (was "Edit Company")
+  <small>Same fields, laid out in two columns with the code read-only once created, plus the partner. Active moves to the tenant page's Suspend / Reactivate (one place for status).</small></div>
+<div class="screen">
+  <div class="overlay"><div class="modal" style="width:600px">
+    <div class="mh"><h3>Edit details · Arjun Electricals</h3><span>✕</span></div>
+    <div class="mb">
+      <div class="form" style="grid-template-columns:1fr 1fr; border:0; margin:0; padding:0; gap:12px">
+        <div class="f"><label>Company name *</label><div class="in">Arjun Electricals</div></div>
+        <div class="f"><label>Company code</label><div class="in" style="background:#F4F6F9;color:#5A6578">DEMOOV2</div></div>
+        <div class="f"><label>City</label><div class="in">Thrissur</div></div>
+        <div class="f"><label>Phone</label><div class="in">&nbsp;</div></div>
+        <div class="f" style="grid-column:1/3"><label>Address</label><div class="in">&nbsp;</div></div>
+      </div>
+    </div>
+    <div class="mf"><span></span><span><button class="btn">Cancel</button> <button class="btn navy">Save</button></span></div>
+  </div></div>
+</div>
+
+</body>
+</html>

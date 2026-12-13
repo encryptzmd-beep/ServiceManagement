@@ -92,7 +92,7 @@ namespace EncryptzTests
         {
             private readonly UserMenuRights _rights;
             public FakeRights(UserMenuRights rights) => _rights = rights;
-            public Task<UserMenuRights> GetRights(int userId, int companyId, string moduleKey, bool isPlatformAdmin) => Task.FromResult(_rights);
+            public Task<UserMenuRights> GetRights(int userId, int companyId, string moduleKey, bool isPlatformAdmin, int? locationId = null) => Task.FromResult(_rights);
         }
 
         [MenuRight("/crm/campaigns", MenuRightKind.Edit)]
