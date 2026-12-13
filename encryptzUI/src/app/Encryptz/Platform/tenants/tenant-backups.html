@@ -11,7 +11,7 @@
   @if (open(); as r) {
     <div class="tb-restore" [attr.data-status]="r.status" role="status">
       <strong>Restore of the backup of {{ at(r.backupAt) }}: {{ status(r.status) }}</strong>
-      <span>Into the new database {{ r.newDatabaseName }}. The company keeps working on {{ d.company.databaseName }} until the restored one is used.</span>
+      <span>Into the new database {{ r.newDatabaseName }}. The tenant keeps working on {{ d.company.databaseName }} until the restored one is used.</span>
       @if (r.error) { <span class="tb-bad">{{ r.error }}</span> }
       @if (canRestore() && !swapping()) {
         <div class="tb-actions">
@@ -21,9 +21,9 @@
       }
       @if (swapping()) {
         <form class="tb-confirm" (ngSubmit)="swap()" novalidate>
-          <p>The company will work on {{ r.newDatabaseName }}: everything saved after the backup ({{ at(r.backupAt) }}) is not in it.
+          <p>The tenant will work on {{ r.newDatabaseName }}: everything saved after the backup ({{ at(r.backupAt) }}) is not in it.
             Set the tenant read-only (Maintenance) first so nobody saves meanwhile. The old database stays on the server.</p>
-          <label for="tb-code">Type the company code {{ d.company.companyCode }} to confirm</label>
+          <label for="tb-code">Type the tenant code {{ d.company.companyCode }} to confirm</label>
           <input id="tb-code" name="code" maxlength="50" autocomplete="off" [ngModel]="confirmCode()" (ngModelChange)="confirmCode.set($event)" />
           <div class="tb-actions">
             <button class="tb-btn" type="button" (click)="cancel()" [disabled]="saving()">Cancel</button>
@@ -36,7 +36,7 @@
 
   @if (restoring(); as b) {
     <div class="tb-confirm" role="dialog" aria-label="Restore a backup">
-      <p>Restore the backup of {{ at(b.startedAt) }} into a <strong>new</strong> database next to the live one. Nothing changes for the company
+      <p>Restore the backup of {{ at(b.startedAt) }} into a <strong>new</strong> database next to the live one. Nothing changes for the tenant
         until you choose "Use the restored database".</p>
       <div class="tb-actions">
         <button class="tb-btn" type="button" (click)="cancel()" [disabled]="saving()">Cancel</button>
@@ -56,7 +56,7 @@
             <strong>{{ at(b.startedAt) }} <span class="tb-kind">{{ kind(b) }}</span></strong>
             <span>
               @if (b.removedAt) { Removed {{ at(b.removedAt) }} }
-              @else if (b.verified) { Checked · {{ size(b.sizeBytes) }} · {{ b.copyPath ? 'copied off the server' : b.copyError ? 'not copied: ' + b.copyError : 'on the server only' }} }
+              @else if (b.verified) { Checked · {{ size(b.sizeBytes) }} · {{ b.copyPath ? 'copied off the server' : b.copyError ? 'not copied: ' + b.copyError : 'on the server only' }}{{ b.driveFileId && !b.driveRemovedAt ? ' · on Google Drive' : b.driveError ? ' · Drive copy failed: ' + b.driveError : '' }} }
               @else { <span class="tb-bad">Failed: {{ b.error }}</span> }
             </span>
           </div>

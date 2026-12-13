@@ -127,6 +127,12 @@ namespace EncryptzAPI.SrvInjection
             services.AddSingleton<EncryptzBL.Infrastructure.Platform.IBackupSqlServer, EncryptzBL.Infrastructure.Platform.SqlBackupServer>();
             services.AddSingleton<EncryptzBL.Infrastructure.Platform.IBackupCopier, EncryptzBL.Infrastructure.Platform.FileBackupCopier>();
             services.AddScoped<EncryptzBL.Infrastructure.Platform.ScheduledBackupRunner>();
+            // backups copied to Google Drive (MainDB 82): no timeout of its own, an upload has its own limit
+            services.AddHttpClient<EncryptzBL.Infrastructure.Platform.IGoogleDriveClient, EncryptzBL.Infrastructure.Platform.GoogleDriveClient>(c => c.Timeout = System.Threading.Timeout.InfiniteTimeSpan);
+            services.AddSingleton<EncryptzBL.Infrastructure.Platform.IBackupFileSource, EncryptzBL.Infrastructure.Platform.BackupFileSource>();
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.IBackupDriveStore, EncryptzBL.Infrastructure.Platform.BackupDriveStore>();
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.IBackupDriveService, EncryptzBL.Infrastructure.Platform.BackupDriveService>();
+            services.AddScoped<EncryptzBL.Infrastructure.Platform.DriveBackupRunner>();
             services.AddHostedService<ScheduledBackupWorker>();
 
             // support tickets (SaaS Phase 7, MainDB 54)

@@ -2,7 +2,7 @@
   <header class="mt-head">
     <div>
       <h1>Backups</h1>
-      <p>Daily backups of every company database, and the backups taken when a tenant is deleted. Restore one from the tenant's page.</p>
+      <p>Daily backups of every tenant database, and the backups taken when a tenant is deleted. Restore one from the tenant's page.</p>
     </div>
   </header>
 
@@ -21,14 +21,14 @@
     <div class="mt-tiles">
       <div class="mt-tile"><small>Daily backups</small><strong>{{ s.isOn ? 'On' : 'Off' }}</strong><span>{{ s.isOn ? hourText(s.hour) : 'set in Settings' }}</span></div>
       <div class="mt-tile"><small>Good in last 26 h</small><strong>{{ s.backedUp26h }} / {{ s.databases }}</strong><span>checked with VERIFYONLY</span></div>
-      <div class="mt-tile"><small>Need attention</small><strong [class.mt-bad]="missing().length">{{ missing().length }}</strong><span>failed or never backed up</span></div>
+      <div class="mt-tile"><small>Need attention</small><strong [class.mt-bad]="attention()">{{ attention() }}</strong><span>{{ s.driveOn ? 'failed, never backed up or not on Drive' : 'failed or never backed up' }}</span></div>
       <div class="mt-tile"><small>Deleted tenants</small><strong>{{ keptDeleted() }}</strong><span>backups kept</span></div>
     </div>
 
     <article class="mt-card">
       <div class="mt-tabs" role="tablist">
         <button type="button" role="tab" [class.on]="tab() === 'attention'" [attr.aria-selected]="tab() === 'attention'" (click)="tab.set('attention')">
-          Need attention @if (missing().length) { <span class="mt-count">{{ missing().length }}</span> }</button>
+          Need attention @if (attention()) { <span class="mt-count">{{ attention() }}</span> }</button>
         <button type="button" role="tab" [class.on]="tab() === 'deleted'" [attr.aria-selected]="tab() === 'deleted'" (click)="tab.set('deleted')">Backups of deleted tenants</button>
         <button type="button" role="tab" [class.on]="tab() === 'settings'" [attr.aria-selected]="tab() === 'settings'" (click)="tab.set('settings')">Settings</button>
       </div>
@@ -36,10 +36,10 @@
       @switch (tab()) {
         @case ('attention') {
           @if (rowError()) { <p class="mt-error mt-pad" role="alert">{{ rowError() }}</p> }
-          @if (!s.isOn) {
+          @if (!s.isOn && !driveFailed().length) {
             <p class="mt-empty"><strong>Daily backups are off</strong>Turn them on in Settings.</p>
-          } @else if (!missing().length) {
-            <p class="mt-empty"><strong>Nothing needs attention</strong>Every company database has a good backup from the last 26 hours.</p>
+          } @else if (!attention()) {
+            <p class="mt-empty"><strong>Nothing needs attention</strong>Every tenant database has a good backup from the last 26 hours@if (s.driveOn) { , and its copy is on Google Drive}.</p>
           } @else {
             <table class="mt-table">
               <thead><tr><th>Tenant</th><th>Last good backup</th><th>Last error</th><th></th></tr></thead>
@@ -53,6 +53,16 @@
                       <button class="mt-btn" type="button" (click)="backUpNow(m)" [disabled]="asking() !== null">{{ asking() === m.companyId ? 'Asking…' : 'Back up now' }}</button> }</td>
                   </tr>
                 }
+                @for (r of driveFailed(); track r.tenantBackupId) {
+                  <tr>
+                    <td data-l="Tenant"><a class="mt-name" [routerLink]="['/platform/tenants', r.companyId]">{{ r.companyName }}</a><small>{{ r.companyCode }}</small></td>
+                    <td data-l="Last good">{{ when(r.finishedAt) }}<small>{{ r.lastOnDriveAt ? 'On Drive: ' + when(r.lastOnDriveAt) : 'Not on Drive yet' }}</small></td>
+                    <td data-l="Error"><span class="mt-pill bad">Drive copy failed</span> {{ r.driveError }}
+                      @if (r.driveTries >= 3) { <small>Tried 3 times; not tried again until asked.</small> }</td>
+                    <td class="mt-right">@if (canBackUp()) {
+                      <button class="mt-btn" type="button" (click)="copyToDriveNow(r)" [disabled]="asking() !== null">{{ asking() === r.tenantBackupId ? 'Asking…' : 'Copy to Drive now' }}</button> }</td>
+                  </tr>
+                }
               </tbody>
             </table>
           }
@@ -62,7 +72,7 @@
             <p class="mt-empty"><strong>No backup yet</strong>One is taken each time a tenant is deleted.</p>
           } @else {
             <table class="mt-table">
-              <thead><tr><th>Tenant</th><th>File</th><th>Size</th><th>Taken</th><th>State</th></tr></thead>
+              <thead><tr><th>Tenant</th><th>File</th><th>Size</th><th>Taken</th><th>State</th><th>Google Drive</th></tr></thead>
               <tbody>
                 @for (b of deleted(); track b.tenantBackupId) {
                   <tr>
@@ -73,6 +83,9 @@
                     <td data-l="State">@if (b.removedAt) { <span class="mt-pill">Removed {{ when(b.removedAt) }}</span> }
                       @else if (b.verified) { <span class="mt-pill ok">Checked</span> } @else { <span class="mt-pill warn">Not checked</span> }
                       @if (b.removeNote) { <small>{{ b.removeNote }}</small> }</td>
+                    @let dc = driveCell(b, drive(), when);
+                    <td data-l="Google Drive"><span class="mt-pill" [class.ok]="dc.tone === 'ok'" [class.bad]="dc.tone === 'bad'">{{ dc.pill }}</span>
+                      @if (dc.note) { <small>{{ dc.note }}</small> }</td>
                   </tr>
                 }
               </tbody>
@@ -85,7 +98,7 @@
               <div class="mt-col">
                 <h3>Daily backups</h3>
                 <label class="mt-check"><input type="checkbox" name="on" [ngModel]="scheduleOn()" (ngModelChange)="scheduleOn.set($event)" />
-                  <span><strong>Back up every company database each day</strong>Copy-only, so the server's own backups are not affected. Checked with RESTORE VERIFYONLY; a failed one is tried twice more, an hour apart.</span></label>
+                  <span><strong>Back up every tenant database each day</strong>Copy-only, so the server's own backups are not affected. Checked with RESTORE VERIFYONLY; a failed one is tried twice more, an hour apart.</span></label>
                 <div class="mt-field">
                   <label for="mt-hour">Start at (hour, India time)</label>
                   <input id="mt-hour" name="hour" type="number" min="0" max="23" [ngModel]="hour()" (ngModelChange)="hour.set($event)" />
@@ -119,11 +132,82 @@
                 </div>
               </div>
             </div>
+            <div class="mt-drive">
+              <h3>Copy to Google Drive</h3>
+              <p class="hint">Every checked backup, and every backup of a deleted tenant, is encrypted on the server and then copied to a Google Drive folder. Google sees only the encrypted file.</p>
+              @if (drive(); as d) {
+                @if (!d.connected) {
+                  <div class="mt-acct">
+                    <span class="mt-g" aria-hidden="true">G</span>
+                    <div class="mt-acct-text"><strong>No Google account connected</strong>
+                      <span>{{ d.canConnect ? 'Sign in with the account that will hold the backups. Encryptz can see only the files it puts there.'
+                                            : 'Set the Google client ID and client secret first (Platform settings › Sign in with Google).' }}</span></div>
+                    <button class="mt-primary" type="button" (click)="connectDrive()" [disabled]="driveBusy() || !d.canConnect">{{ driveBusy() ? 'Opening Google…' : 'Connect Google Drive' }}</button>
+                  </div>
+                } @else {
+                  <div class="mt-acct">
+                    <span class="mt-g" aria-hidden="true">G</span>
+                    <div class="mt-acct-text"><strong>Connected: {{ d.accountEmail }}</strong>
+                      <span>Since {{ when(d.connectedAt) }} · folder "{{ d.folderName }}"{{ d.hasFolder ? ' (made by Encryptz)' : ' (made at the first copy)' }}</span></div>
+                    @if (!disconnectAsk()) {
+                      <button class="mt-btn" type="button" (click)="disconnectAsk.set(true)" [disabled]="driveBusy()">Disconnect</button>
+                    } @else {
+                      <span class="mt-ask">Stop copying? Copies on Drive stay.
+                        <button class="mt-btn mt-btn-red" type="button" (click)="disconnectDrive()" [disabled]="driveBusy()">Disconnect</button>
+                        <button class="mt-btn" type="button" (click)="disconnectAsk.set(false)">Keep</button></span>
+                    }
+                  </div>
+                  <div class="mt-cols">
+                    <div class="mt-col">
+                      <label class="mt-check"><input type="checkbox" name="driveOn" [ngModel]="driveOn()" (ngModelChange)="driveOn.set($event)" />
+                        <span><strong>Copy backups to Google Drive</strong>After each backup is checked with VERIFYONLY. A failed copy is tried again an hour later (3 times); the backup itself still counts as good.</span></label>
+                      <div class="mt-field">
+                        <label for="mt-dfolder">Folder on Drive</label>
+                        <input id="mt-dfolder" name="driveFolder" maxlength="100" [ngModel]="driveFolder()" (ngModelChange)="driveFolder.set($event)" placeholder="Encryptz Backups" />
+                        <span class="hint">Made in the connected account's My Drive. Daily, weekly and monthly copies follow the Keep numbers; deleted tenants' copies follow "Keep backups of deleted tenants".</span>
+                      </div>
+                    </div>
+                    <div class="mt-col">
+                      <div class="mt-field">
+                        <label>Space on the account</label>
+                        <div class="mt-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="drivePercent(d)"><i [style.width.%]="drivePercent(d)"></i></div>
+                        <span class="hint">{{ driveSpace(d, size) || 'Read within the hour.' }}@if (d.driveFiles) { · Encryptz copies: {{ size(d.driveBytes) }} in {{ d.driveFiles }} {{ d.driveFiles === 1 ? 'file' : 'files' }} }</span>
+                      </div>
+                      <div class="mt-key" [class.warn]="!d.keySavedAt">
+                        <div><strong>Encrypted with AES-256</strong>
+                          <span>Recovery key ending …{{ d.keyHint }}{{ d.keySavedAt ? ', saved ' + when(d.keySavedAt) + (d.keySavedByName ? ' by ' + d.keySavedByName : '') : ': not marked as saved yet' }}</span></div>
+                        <button class="mt-btn" type="button" (click)="showKey()" [disabled]="driveBusy()">Show key</button>
+                      </div>
+                      <span class="hint">Show key asks for the e-mailed code.</span>
+                    </div>
+                  </div>
+                  @if (d.lastError) { <p class="mt-error" role="alert">Last copy: {{ d.lastError }}</p> }
+                }
+                @if (driveError()) { <p class="mt-error" role="alert">{{ driveError() }}</p> }
+              }
+            </div>
             @if (formError()) { <p class="mt-error" role="alert">{{ formError() }}</p> }
             <div class="mt-actions"><button class="mt-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button></div>
           </form>
         }
       }
     </article>
+  }
+
+  @if (keyDialog(); as k) {
+    <div class="mt-backdrop" (click)="k.first ? null : closeKey()"></div>
+    <div class="mt-dialog" role="dialog" aria-modal="true" aria-labelledby="mt-key-title">
+      <div class="mt-dialog-head"><h2 id="mt-key-title">{{ k.first ? 'Save the recovery key' : 'Recovery key' }}</h2>
+        <p>{{ k.first ? 'Shown only now. ' : '' }}Without it the copies on Google Drive cannot be opened.</p></div>
+      <div class="mt-body">
+        <p class="mt-dialog-text">The copies on Drive are encrypted with this key. The server keeps it, but if the server is lost you need this key to restore from Drive. Keep it off the server: in a password manager, or on paper in the office safe.</p>
+        <div class="mt-keybox">{{ k.key }}</div>
+        <div class="mt-row"><button class="mt-btn" type="button" (click)="copyKey()">{{ keyCopied() ? 'Copied' : 'Copy' }}</button>
+          <button class="mt-btn" type="button" (click)="downloadKey()">Download as text file</button></div>
+        <label class="mt-check"><input type="checkbox" name="keySaved" [ngModel]="keyTicked()" (ngModelChange)="keyTicked.set($event)" />
+          <span><strong>I have saved the recovery key somewhere off the server</strong></span></label>
+        <div class="mt-actions"><button class="mt-primary" type="button" (click)="closeKey()" [disabled]="k.first && !keyTicked()">Done</button></div>
+      </div>
+    </div>
   }
 </section>

@@ -49,6 +49,8 @@ namespace EncryptzBL.Common.Provisioning
         // Google sign-in (MainDB 61).
         /// <summary>The Google OAuth web client id; empty = no "Continue with Google" (off by default).</summary>
         public const string GoogleClientId = "GoogleClientId";
+        /// <summary>The secret of the same OAuth client: needed to connect Google Drive for backups (MainDB 82). Stored encrypted; never shown again, only replaced.</summary>
+        public const string GoogleClientSecret = "GoogleClientSecret";
         /// <summary>true = a new Google account may skip the SMS code and verify the mobile later (MainDB 63; off by default).</summary>
         public const string GoogleSignUpVerifyLater = "GoogleSignUpVerifyLater";
         /// <summary>true = "Continue with Google" on the platform console login (MainDB 64; off by default).</summary>
@@ -71,7 +73,7 @@ namespace EncryptzBL.Common.Provisioning
         public const string SecretMask = "********";
 
         /// <summary>A setting that is stored encrypted and never shown.</summary>
-        public static bool IsSecret(string? key) => key == SmtpPassword || key == SmsApiKey;
+        public static bool IsSecret(string? key) => key == SmtpPassword || key == SmsApiKey || key == GoogleClientSecret;
 
         private static readonly Regex GoogleClient = new(@"^[0-9]{6,30}-[a-z0-9]{10,64}\.apps\.googleusercontent\.com\z", RegexOptions.CultureInvariant);
 
@@ -190,6 +192,12 @@ namespace EncryptzBL.Common.Provisioning
                     return text.Length <= 100 && TemplateId.IsMatch(text)
                         ? (text, null)
                         : (null, "Enter the template id (letters, digits, - and _), or leave it empty");
+
+                case GoogleClientSecret:
+                    if ((value ?? "") == SecretMask) return (null, "Type the new secret, or leave it empty to clear it");
+                    return text.Length <= 200 && !text.Any(c => char.IsWhiteSpace(c) || char.IsControl(c))
+                        ? (text, null)
+                        : (null, "Enter the client secret from Google Cloud without spaces, or leave it empty");
 
                 case GoogleClientId:
                     return text.Length == 0 || GoogleClient.IsMatch(text)

@@ -189,6 +189,13 @@ export const PLATFORM_ROUTES: Routes = [
         title: 'Backups',
       },
       {
+        // Google sends the user back here after Connect Google Drive (MainDB 82)
+        path: 'backups/drive-callback',
+        loadComponent: () => import('./maintenance/drive-callback').then(m => m.PlatformDriveCallbackComponent),
+        canActivate: [platformPermissionGuard('settings.manage')],
+        title: 'Google Drive',
+      },
+      {
         path: 'broadcasts',
         loadComponent: () => import('./notices/platform-broadcasts').then(m => m.PlatformBroadcastsComponent),
         canActivate: [platformPermissionGuard('broadcasts.send')],

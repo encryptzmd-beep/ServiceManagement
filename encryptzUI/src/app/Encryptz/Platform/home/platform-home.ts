@@ -5,7 +5,7 @@ import { finalize, forkJoin, of } from 'rxjs';
 import { PlatformConsoleApi, PlatformOverview, TenantOptions, apiMessage } from '../platform-api';
 import { PlatformSessionService } from '../platform-session';
 import {
-  AttentionCard, Kpi, OverviewList, STATES, pillPrefix, attentionCards, barPath, bars, dayLabel, daysFrom, kpis, linePoints, money, monthLabel,
+  AttentionCard, Kpi, OverviewList, STATES, pillPrefix, attentionCards, barPath, bars, dayLabel, daysFrom, kpis, linePoints, monthLabel,
   axis, sparkPoints, whole,
 } from './overview-helpers';
 import { OverviewWidthDirective } from './width.directive';
@@ -45,35 +45,17 @@ export class PlatformHomeComponent implements OnInit {
   readonly listError = signal('');
 
   readonly states = STATES;
-  readonly money = money;
   readonly whole = whole;
   readonly sparkPoints = sparkPoints;
   readonly barPath = barPath;
 
   readonly cards = computed<AttentionCard[]>(() => (this.data() ? attentionCards(this.data()!) : []));
   readonly figures = computed<Kpi[]>(() => (this.data() ? kpis(this.data()!) : []));
-  readonly nothing = computed(() => !!this.data() && !this.data()!.tenants && !this.data()!.money && !this.data()!.support);
+  readonly nothing = computed(() => !!this.data() && !this.data()!.tenants && !this.data()!.support);
 
   /** The width each chart has on the screen (from OverviewWidthDirective); the height is fixed. */
-  readonly moneyW = signal(560);
   readonly ticketW = signal(380);
   readonly newW = signal(300);
-
-  /** Money by month: bars in the width there is, 150px high; every other month named when tight. */
-  readonly moneyChart = computed(() => {
-    const m = this.data()?.money;
-    if (!m) return null;
-    const W = Math.max(260, this.moneyW()), left = 56, ph = 150, pw = W - left - 6;
-    const top = axis(Math.max(1, ...m.byMonth.map(x => x.amount))).max;
-    const slot = pw / Math.max(1, m.byMonth.length);
-    const c = bars(m.byMonth.map(x => ({ label: monthLabel(x.month), value: x.amount, text: money(x.amount) })), pw, ph, Math.max(4, Math.round(slot * 0.22)), top);
-    const every = slot < 30 ? 2 : 1;
-    return {
-      ...c, W, H: ph + 52, left, pw, ph,
-      named: c.bars.map((_, i) => (c.bars.length - 1 - i) % every === 0),
-      ticks: [0, 1, 2, 3].map(i => ({ y: ph - i * ph / 3, text: money(c.max * i / 3) })),
-    };
-  });
 
   /** Tickets by week, opened and resolved, in the width there is, 150px high. */
   readonly ticketChart = computed(() => {
@@ -232,21 +214,6 @@ export class PlatformHomeComponent implements OnInit {
           error: fail,
         });
         break;
-      case 'payments': {
-        const from = today.slice(0, 8) + '01';
-        this.api.invoices({ from, to: today.slice(0, 10), partnerId: this.partnerId, take: 200 }).pipe(finalize(() => this.listLoading.set(false))).subscribe({
-          next: res => res.success ? this.rows.set((res.data ?? []).map(r => ({
-            title: r.companyName,
-            sub: `${r.invoiceNo} · ${r.mode}${r.reference ? ' · ' + r.reference : ''}`,
-            meta: dayLabel(r.paidOn),
-            pill: money(r.total),
-            tone: '',
-            link: ['/platform/tenants', r.companyId],
-          } as ListRow))) : this.listError.set(res.message || 'Could not load the list.'),
-          error: fail,
-        });
-        break;
-      }
     }
   }
 

@@ -1,4 +1,18 @@
 {
+  "permissions": {
+    "allow": [
+      "mcp__claude-in-chrome__tabs_context_mcp",
+      "ClaudeInChromeDomain(erp.encryptz.in)",
+      "ClaudeInChromeDomain(localhost:4200)",
+      "ClaudeInChromeDomain(console.cloud.google.com)",
+      "ClaudeInChromeDomain(localhost:4310)",
+      "ClaudeInChromeDomain(127.0.0.1:4311)",
+      "ClaudeInChromeDomain(hpanel.hostinger.com)",
+      "ClaudeInChromeDomain(mum.hostingervps.com)",
+      "mcp__claude-in-chrome__tabs_create_mcp",
+      "ClaudeInChromeDomain(127.0.0.1:8765)"
+    ]
+  },
   "hooks": {
     "Stop": [
       {

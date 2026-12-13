@@ -209,7 +209,7 @@ namespace EncryptzTests
             var (runner, store, _, _, _, alerts) = Runner();
             store.Missing = new() { new() { CompanyId = 3, CompanyName = "KOCHI MOTORS", LastError = "Disk full" } };
             Assert.Equal(1, await runner.CheckMissingAsync());
-            Assert.StartsWith("backup:missing|Critical|1 company database has no good backup in 26 hours|KOCHI MOTORS. Last error: Disk full", Assert.Single(alerts.Raised));
+            Assert.StartsWith("backup:missing|Critical|1 tenant database has no good backup in 26 hours|KOCHI MOTORS. Last error: Disk full", Assert.Single(alerts.Raised));
 
             store.Missing = new();
             Assert.Equal(0, await runner.CheckMissingAsync());

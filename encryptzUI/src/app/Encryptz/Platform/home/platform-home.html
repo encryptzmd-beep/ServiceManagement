@@ -65,38 +65,8 @@
       </div>
     }
 
-    @if (moneyChart() || ticketChart()) {
-      <div class="ov-row r2">
-        @if (moneyChart(); as mc) {
-          <div class="ov-card ov-ch">
-            <h3>Money received by month</h3>
-            <p class="sub">Payments recorded, last 12 months</p>
-            <div class="plot" (ovWidth)="moneyW.set($event)">
-            <svg [attr.viewBox]="'0 0 ' + mc.W + ' ' + mc.H" [attr.width]="mc.W" [attr.height]="mc.H" class="chart" role="img" aria-label="Money received by month">
-              <g [attr.transform]="'translate(' + mc.left + ',16)'">
-                @for (t of mc.ticks; track $index) {
-                  <line x1="0" [attr.y1]="t.y" [attr.x2]="mc.pw" [attr.y2]="t.y" [class.base]="$index === 0" class="grid" />
-                  <text x="-8" [attr.y]="t.y + 4" class="ax" text-anchor="end">{{ t.text }}</text>
-                }
-                @for (b of mc.bars; track $index) {
-                  <g class="hit">
-                    <title>{{ b.label }}: {{ b.text }}</title>
-                    <rect [attr.x]="b.x" y="0" [attr.width]="b.w" [attr.height]="mc.ph" fill="transparent" />
-                    <path [attr.d]="barPath(b)" [class.now]="b.last" class="bar" />
-                    @if (mc.named[$index]) {
-                      <text [attr.x]="b.x + b.w / 2" [attr.y]="mc.ph + 17" class="ax" text-anchor="middle">{{ b.label }}</text>
-                    }
-                    @if (b.last && b.value > 0) {
-                      <text [attr.x]="b.x + b.w" [attr.y]="b.y - 6" class="val" text-anchor="end">{{ b.text }}</text>
-                    }
-                  </g>
-                }
-                <text [attr.x]="mc.pw" [attr.y]="mc.ph + 31" class="ax" text-anchor="end">so far</text>
-              </g>
-            </svg>
-            </div>
-          </div>
-        }
+    @if (ticketChart()) {
+      <div class="ov-row">
         @if (ticketChart(); as tc) {
           <div class="ov-card ov-ch">
             <h3>Support tickets by week</h3>

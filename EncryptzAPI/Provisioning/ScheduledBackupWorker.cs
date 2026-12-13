@@ -36,11 +36,14 @@ namespace EncryptzAPI.Provisioning
                         var runner = scope.ServiceProvider.GetRequiredService<ScheduledBackupRunner>();
                         worked = await runner.RestoreOnceAsync(_workerId, stoppingToken);
                         worked |= await runner.BackupOnceAsync(_workerId, stoppingToken);
+                        var drive = scope.ServiceProvider.GetRequiredService<DriveBackupRunner>();
+                        if (!worked) worked = await drive.CopyOnceAsync(_workerId, stoppingToken);   // backups first, then their copies
                         if (DateTime.UtcNow >= _nextCheck)
                         {
                             _nextCheck = DateTime.UtcNow + BackupRules.CheckEvery;
                             await runner.RemovePastTierAsync();
                             await runner.CheckMissingAsync();
+                            await drive.TidyAsync(stoppingToken);
                         }
                     }
                     catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }

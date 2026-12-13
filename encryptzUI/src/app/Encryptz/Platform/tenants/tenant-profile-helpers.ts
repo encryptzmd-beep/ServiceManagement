@@ -1,7 +1,7 @@
 import type { SupportQueueRow, TenantProfileMember } from '../platform-api';
 
 /** The tabs of the tenant page, in the order shown. */
-export type TenantTab = 'overview' | 'subs' | 'users' | 'branches' | 'tickets' | 'db' | 'payments' | 'history';
+export type TenantTab = 'overview' | 'subs' | 'users' | 'branches' | 'tickets' | 'db' | 'history';
 
 export const TENANT_TABS: { key: TenantTab; label: string }[] = [
   { key: 'overview', label: 'Overview' },
@@ -10,7 +10,6 @@ export const TENANT_TABS: { key: TenantTab; label: string }[] = [
   { key: 'branches', label: 'Branches' },
   { key: 'tickets', label: 'Support tickets' },
   { key: 'db', label: 'Database and server' },
-  { key: 'payments', label: 'Payments' },
   { key: 'history', label: 'History' },
 ];
 

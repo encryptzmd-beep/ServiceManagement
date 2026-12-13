@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import {
-  BILLING_CYCLES, BillingCycle, BillingState, InvoiceRow, PlatformConsoleApi, SetLicenses, SetSubscription, SubscriptionMode,
+  BILLING_CYCLES, BillingCycle, BillingState, PlatformConsoleApi, SetLicenses, SetSubscription, SubscriptionMode,
   BranchApplications, SupportQueueRow, TenantBranch, TenantDeleteInfo, TenantDetail, TenantOperations, TenantOptions, TenantProfile, TenantSubscription, UpgradeRequest, apiMessage,
 } from '../platform-api';
 import { SUPPORT_STATUSES, sinceText, supportStatusLabel } from '../support/support-helpers';
@@ -62,7 +62,6 @@ export class PlatformTenantComponent implements OnInit {
   ops = signal<TenantOperations | null>(null);
   /** The delete check, step, error and backups (MainDB 50). */
   deletion = signal<TenantDeleteInfo | null>(null);
-  invoices = signal<InvoiceRow[]>([]);
   loading = signal(true);
   error = signal('');
   panel = signal<Panel | null>(null);
@@ -84,8 +83,6 @@ export class PlatformTenantComponent implements OnInit {
   readonly canExtend = computed(() => { this.session.me(); return this.session.has('subscriptions.extend') && !this.gone(); });
   readonly canSuspend = computed(() => { this.session.me(); return this.session.has('tenants.suspend') && !this.gone(); });
   readonly canDelete = computed(() => { this.session.me(); return this.session.has('tenants.delete'); });
-  readonly canInvoices = computed(() => { this.session.me(); return this.session.has('invoices.view'); });
-  readonly canPay = computed(() => this.canInvoices() && this.session.has('payments.record') && !this.gone());
   readonly openRequests = computed(() => (this.ops()?.upgradeRequests ?? []).filter(r => r.status === 'Open'));
 
   readonly open = computed(() => (this.detail()?.subscriptions ?? []).filter(s => s.state !== 'Cancelled'));
@@ -238,9 +235,6 @@ export class PlatformTenantComponent implements OnInit {
       }
       this.askDelete = false;
     } });
-    if (this.canInvoices()) {
-      this.api.invoices({ companyId: this.companyId(), take: 20 }).subscribe({ next: res => { if (res.success) this.invoices.set(res.data ?? []); } });
-    }
     this.loadBranches();
     this.api.tenantProfile(this.companyId()).subscribe({
       next: res => { this.profileError.set(res.success ? '' : res.message || 'Could not load the details.'); if (res.success) this.profile.set(res.data ?? null); },

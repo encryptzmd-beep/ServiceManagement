@@ -14,13 +14,14 @@ const ticket = (p: Partial<SupportQueueRow>): SupportQueueRow => ({
 describe('tenant page tabs', () => {
   it('hides Support tickets without support.tickets', () => {
     expect(tabsFor(false).map(t => t.key)).not.toContain('tickets');
-    expect(tabsFor(true).map(t => t.key)).toEqual(['overview', 'subs', 'users', 'branches', 'tickets', 'db', 'payments', 'history']);
+    expect(tabsFor(true).map(t => t.key)).toEqual(['overview', 'subs', 'users', 'branches', 'tickets', 'db', 'history']);
   });
 
   it('opens the tab named in the address, Overview otherwise', () => {
     expect(tabFrom('db', false)).toBe('db');
     expect(tabFrom('tickets', false)).toBe('overview');
     expect(tabFrom('nonsense', true)).toBe('overview');
+    expect(tabFrom('payments', true)).toBe('overview');
     expect(tabFrom(null, true)).toBe('overview');
   });
 });

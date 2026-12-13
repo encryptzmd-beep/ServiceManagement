@@ -54,7 +54,7 @@
           <a class="td-btn td-sm" routerLink="/platform/upgrade-requests" [queryParams]="{ open: fr.id }">{{ fr.saved ? 'Mark the request done' : 'Back to the request' }}</a></p>
       } @else if (openRequests().length) {
         <p class="td-note"><span class="material-icons" aria-hidden="true">upgrade</span>
-          <span>{{ openRequests().length === 1 ? 'An upgrade request is' : openRequests().length + ' upgrade requests are' }} waiting: see Upgrade requests.</span></p>
+          <span>{{ openRequests().length === 1 ? 'An upgrade request is' : openRequests().length + ' upgrade requests are' }} waiting: see the Subscriptions tab.</span></p>
       }
       @if (!d.company.enforced) {
         <p class="td-info"><span class="material-icons" aria-hidden="true">info</span>
@@ -291,6 +291,17 @@
                 </table>
               </div>
             }
+          </article>
+          <article class="td-card">
+            <header><h2>Upgrade requests</h2><a class="td-btn td-sm" routerLink="/platform/upgrade-requests">All requests</a></header>
+            @if (ops()?.upgradeRequests?.length) {
+              <ul class="td-hist">
+                @for (r of ops()!.upgradeRequests; track r.upgradeRequestId) {
+                  <li><strong>{{ wanted(r) }} · {{ r.status }}</strong>
+                    <span>{{ date(r.requestedAt) }}@if (r.requestedByName) { · {{ r.requestedByName }} }@if (r.note) { · {{ r.note }} }@if (r.closeNote) { · {{ r.closeNote }} }</span></li>
+                }
+              </ul>
+            } @else { <p class="td-muted">None.</p> }
           </article>
         </div>
       }
@@ -534,40 +545,6 @@
               <app-tenant-support-access [companyId]="d.company.companyId" />
             </article>
           </aside>
-        </div>
-      }
-
-      @case ('payments') {
-        <div class="td-col">
-          @if (canInvoices()) {
-            <article class="td-card">
-              <header>
-                <h2>Payments</h2>
-                @if (canPay()) { <a class="td-btn td-sm" [routerLink]="['/platform/tenants', companyId(), 'payment']">Record payment</a> }
-              </header>
-              @if (invoices().length === 0) {
-                <p class="td-empty"><span class="material-icons" aria-hidden="true">payments</span>No payment recorded yet.</p>
-              } @else {
-                <ul class="td-hist">
-                  @for (i of invoices(); track i.invoiceId) {
-                    <li><strong><a [routerLink]="['/platform/invoice', i.invoiceId]">{{ i.invoiceNo }}</a> · ₹{{ i.total }}</strong>
-                      <span>{{ date(i.paidOn) }} · {{ mode(i.mode) }}@if (i.reference) { · {{ i.reference }} }</span></li>
-                  }
-                </ul>
-              }
-            </article>
-          }
-          <article class="td-card">
-            <header><h2>Upgrade requests</h2><a class="td-btn td-sm" routerLink="/platform/upgrade-requests">All requests</a></header>
-            @if (ops()?.upgradeRequests?.length) {
-              <ul class="td-hist">
-                @for (r of ops()!.upgradeRequests; track r.upgradeRequestId) {
-                  <li><strong>{{ wanted(r) }} · {{ r.status }}</strong>
-                    <span>{{ date(r.requestedAt) }}@if (r.requestedByName) { · {{ r.requestedByName }} }@if (r.note) { · {{ r.note }} }@if (r.closeNote) { · {{ r.closeNote }} }</span></li>
-                }
-              </ul>
-            } @else { <p class="td-muted">None.</p> }
-          </article>
         </div>
       }
 
@@ -907,7 +884,7 @@
         <form (ngSubmit)="saveExtend()" novalidate>
           <p class="td-muted">{{ $any(p).sub.planName }} · {{ label($any(p).sub) }}@if (ends($any(p).sub); as e) { until {{ e }} }.
             @if ($any(p).sub.state === 'Grace') { It goes back to {{ $any(p).sub.periodEndsOn ? 'Active' : 'Trial' }} until the new day. }
-            No payment is recorded: to record one, use Record payment.</p>
+            No payment is recorded.</p>
           <div class="td-field">
             <label for="td-xdate">New end date</label>
             <input id="td-xdate" name="newEndsOn" type="date" [min]="today" [ngModel]="$any(p).newEndsOn" (ngModelChange)="patch({ newEndsOn: $event })" />

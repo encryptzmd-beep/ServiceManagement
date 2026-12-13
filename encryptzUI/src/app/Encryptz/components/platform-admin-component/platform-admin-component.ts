@@ -68,8 +68,8 @@ const SETTING_GROUPS: { id: string; title: string; help: string; keys: string[] 
     keys: ['SmtpHost', 'SmtpPort', 'SmtpEnableSsl', 'SmtpUserName', 'SmtpPassword', 'SmtpFromEmail', 'SmtpFromName'] },
   { id: 'sms', title: 'SMS and mobile verification', help: 'Sends the six-digit code that verifies the mobile number of a new account (StartMessaging).',
     keys: ['RegistrationMobileOtp', 'SmsApiKey', 'SmsTemplateId'] },
-  { id: 'google', title: 'Sign in with Google', help: 'Shows "Continue with Google" on Sign in and Create Account, and (when switched on) on the platform console login.',
-    keys: ['GoogleClientId', 'GoogleSignUpVerifyLater', 'PlatformGoogleSignIn'] },
+  { id: 'google', title: 'Sign in with Google', help: 'Shows "Continue with Google" on Sign in and Create Account, and (when switched on) on the platform console login. The client secret is needed only to copy backups to Google Drive.',
+    keys: ['GoogleClientId', 'GoogleClientSecret', 'GoogleSignUpVerifyLater', 'PlatformGoogleSignIn'] },
   { id: 'console', title: 'Platform console sign-in', help: 'How often the platform console asks for the e-mailed sign-in code.',
     keys: ['PlatformTrustBrowserDays'] },
   { id: 'support', title: 'Support tickets', help: 'Who hears of new tickets, client replies and resolved tickets by e-mail. The headset in the console works without these.',
@@ -332,6 +332,10 @@ export class PlatformAdminComponent implements OnInit {
       label: 'Support mailbox',
       help: 'The address that hears of new tickets, client replies and resolved tickets. Empty = only the client is e-mailed.',
     },
+    GoogleClientSecret: {
+      label: 'Google client secret',
+      help: 'The secret of the same OAuth client (GOCSPX-...), from Google Cloud › Credentials. Needed only to copy backups to Google Drive (Databases › Backups › Settings); add <site>/platform/backups/drive-callback under Authorized redirect URIs. Stored encrypted and never shown again; empty clears it.',
+    },
     GoogleClientId: {
       label: 'Google client ID',
       help: 'The OAuth client ID from Google Cloud (ends with .apps.googleusercontent.com). Empty = no Google button. The site address must be listed under Authorized JavaScript origins in Google Cloud.',
@@ -340,7 +344,7 @@ export class PlatformAdminComponent implements OnInit {
 
   /** A setting the server stores encrypted: shown only as set or not, typed again to change. */
   isSecretSetting(key: string): boolean {
-    return key === 'SmtpPassword' || key === 'SmsApiKey';
+    return key === 'SmtpPassword' || key === 'SmsApiKey' || key === 'GoogleClientSecret';
   }
 
   /** Company whose Modules dialog is open (null = closed). */

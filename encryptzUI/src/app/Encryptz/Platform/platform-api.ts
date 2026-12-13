@@ -570,6 +570,41 @@ export class PlatformConsoleApi {
     return this.http.get<ApiResult<TenantUsageDetail>>(`${PLATFORM_API}/tenant-health/${companyId}`);
   }
 
+
+  // ── Backups copied to Google Drive (MainDB 82) ──
+
+  backupDrive(): Observable<ApiResult<BackupDriveStatus>> {
+    return this.http.get<ApiResult<BackupDriveStatus>>(`${PLATFORM_API}/backups/drive`);
+  }
+
+  /** The Google sign-in address to go to (the e-mailed code is asked first). */
+  connectBackupDrive(redirectUri: string): Observable<ApiResult<string>> {
+    return this.http.post<ApiResult<string>>(`${PLATFORM_API}/backups/drive/connect`, { redirectUri });
+  }
+
+  finishBackupDrive(body: { code: string; state: string; redirectUri: string }): Observable<ApiResult<BackupDriveConnected>> {
+    return this.http.post<ApiResult<BackupDriveConnected>>(`${PLATFORM_API}/backups/drive/callback`, body);
+  }
+
+  disconnectBackupDrive(): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/backups/drive/disconnect`, {});
+  }
+
+  saveBackupDrive(body: { isOn: boolean; folderName: string }): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/backups/drive`, body);
+  }
+
+  backupDriveKey(): Observable<ApiResult<string>> {
+    return this.http.post<ApiResult<string>>(`${PLATFORM_API}/backups/drive/key`, {});
+  }
+
+  backupDriveKeySaved(): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/backups/drive/key-saved`, {});
+  }
+
+  copyBackupToDrive(tenantBackupId: number): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/backups/drive/copy/${tenantBackupId}`, {});
+  }
   // ── Scheduled backups and restore (Phase 7, MainDB 53) ──
 
   backupSchedule(): Observable<ApiResult<BackupSchedule>> {
@@ -1184,6 +1219,8 @@ export interface TenantBackupRow {
   tenantBackupId: number; companyId: number; companyName: string | null; companyCode: string | null; serverName: string; databaseName: string;
   filePath: string; sizeBytes: number | null; reason: string; startedAt: string; finishedAt: string; verified: boolean;
   removedAt: string | null; removeNote: string | null;
+  /** The copy on Google Drive (MainDB 82). */
+  driveFileId?: string | null; driveCopiedAt?: string | null; driveError?: string | null; driveRemovedAt?: string | null;
 }
 
 export type TenantDeleteStep = 'Queued' | 'Backup' | 'Verify' | 'Drop' | 'Done';
@@ -1301,12 +1338,30 @@ export interface SaveBackupSchedule { isOn: boolean; hour: number; copyFolder: s
 
 export interface BackupSchedule extends SaveBackupSchedule {
   databases: number; backedUp26h: number; lastRunAt: string | null; missing: BackupMissingRow[];
+  /** Google Drive (MainDB 82). */
+  driveOn?: boolean; onDrive26h?: number; driveFailed?: BackupDriveFailedRow[];
 }
+
+export interface BackupDriveFailedRow {
+  tenantBackupId: number; companyId: number; companyName: string; companyCode: string | null; finishedAt: string | null;
+  driveError: string | null; driveTries: number; lastOnDriveAt: string | null;
+}
+
+export interface BackupDriveStatus {
+  connected: boolean; accountEmail: string | null; connectedAt: string | null; isOn: boolean; onSince: string | null;
+  folderName: string; hasFolder: boolean; keyHint: string | null; keySavedAt: string | null; keySavedByName: string | null;
+  usedBytes: number | null; limitBytes: number | null; quotaAt: string | null; driveFiles: number; driveBytes: number;
+  lastError: string | null; canConnect: boolean;
+}
+
+export interface BackupDriveConnected { accountEmail: string; recoveryKey: string | null; }
 
 export interface CompanyBackupRow {
   tenantBackupId: number; reason: string; tier: 'Daily' | 'Weekly' | 'Monthly' | null; databaseName: string; filePath: string;
   sizeBytes: number | null; startedAt: string; finishedAt: string; verified: boolean; error: string | null;
   copyPath: string | null; copyError: string | null; removedAt: string | null; canRestore: boolean;
+  /** The copy on Google Drive (MainDB 82). */
+  driveFileId?: string | null; driveError?: string | null; driveRemovedAt?: string | null;
 }
 
 export type RestoreStatus = 'Queued' | 'Running' | 'Restored' | 'Failed' | 'Swapped' | 'Discarding' | 'Discarded';

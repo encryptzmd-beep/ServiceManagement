@@ -43,13 +43,11 @@ describe('Platform overview helpers', () => {
 
   it('builds the key figures with their change and their list', () => {
     const k = kpis(sample());
-    expect(k.map(x => x.key)).toEqual(['active', 'money', 'trials', 'tickets', 'users']);
-    expect(k[1]).toEqual(expect.objectContaining({ value: '₹3.42 L', delta: '▲ 12%', good: true }));
-    expect(k[1].list.kind).toBe('payments');
+    expect(k.map(x => x.key)).toEqual(['active', 'trials', 'tickets', 'users']);
     // more tickets opened than last week is not good news
-    expect(k[3]).toEqual(expect.objectContaining({ value: '18', delta: '▲ 4', good: false }));
-    expect(k[3].list).toEqual(expect.objectContaining({ kind: 'tickets', filter: 'open' }));
-    expect(k[4].list.kind).toBe('users');
+    expect(k[2]).toEqual(expect.objectContaining({ value: '18', delta: '▲ 4', good: false }));
+    expect(k[2].list).toEqual(expect.objectContaining({ kind: 'tickets', filter: 'open' }));
+    expect(k[3].list.kind).toBe('users');
   });
 
   it('works out changes', () => {

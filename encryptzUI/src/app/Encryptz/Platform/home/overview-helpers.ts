@@ -5,8 +5,7 @@ export type OverviewList =
   | { kind: 'tile'; tile: DashboardTile; title: string }
   | { kind: 'risk'; title: string }
   | { kind: 'users'; title: string }
-  | { kind: 'tickets'; filter: 'new' | 'unassigned' | 'open'; title: string }
-  | { kind: 'payments'; title: string };
+  | { kind: 'tickets'; filter: 'new' | 'unassigned' | 'open'; title: string };
 
 export type Tone = 'crit' | 'warn' | 'ok';
 
@@ -71,17 +70,11 @@ export function whole(n: number): string { return Math.round(n).toLocaleString('
 /** The key figures a user may see. Each opens a list. */
 export function kpis(o: PlatformOverview): Kpi[] {
   const out: Kpi[] = [];
-  const t = o.tenants, m = o.money, s = o.support;
+  const t = o.tenants, s = o.support;
   if (t) {
     out.push({ key: 'active', label: 'Active tenants', value: whole(t.activeTenants), delta: t.newThisMonth ? `▲ ${t.newThisMonth}` : '',
       up: t.newThisMonth ? true : null, good: true, note: t.newThisMonth ? 'new this month' : 'none new this month',
       spark: cumulative(t.activeTenants, t.newByMonth.map(x => x.tenants)), list: { kind: 'tile', tile: 'ActiveTenants', title: 'Active tenants' } });
-  }
-  if (m) {
-    const c = change(m.receivedThisMonth, m.receivedLastMonth, true);
-    out.push({ key: 'money', label: 'Received this month', value: money(m.receivedThisMonth), delta: c.up === null ? '' : c.text, up: c.up,
-      good: c.up !== false, note: c.up === null ? 'same as last month' : 'on last month', spark: m.byMonth.map(x => x.amount),
-      list: { kind: 'payments', title: 'Payments this month' } });
   }
   if (t) {
     out.push({ key: 'trials', label: 'Trials running', value: whole(t.trialsRunning), delta: t.trialsEnding ? `${t.trialsEnding}` : '', up: null, good: true,
