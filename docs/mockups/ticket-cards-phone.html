@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mock: Ticket lists as cards on a phone</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Plus Jakarta Sans","Segoe UI",Arial,sans-serif; background:#e6ebf2; color:#1f2937; font-size:14px; }
+  header.doc { background:#0f2d4a; color:#fff; padding:14px 28px; }
+  header.doc h1 { margin:0; font-size:18px; }
+  header.doc p { margin:4px 0 0; opacity:.85; font-size:13px; }
+  .phones { display:flex; flex-wrap:wrap; gap:28px; padding:24px 28px; align-items:flex-start; }
+  figure { margin:0; width:390px; max-width:100%; }
+  figcaption { font-weight:700; color:#0f2d4a; margin-bottom:8px; }
+  figcaption small { display:block; font-weight:400; color:#5a6578; }
+  .phone { width:100%; background:#f5f7fb; border:1px solid #c9d3e0; border-radius:14px; overflow:hidden; }
+  .top { height:52px; background:#fff; border-bottom:1px solid #e2e8f0; display:flex; align-items:center; gap:10px; padding:0 14px; font-weight:600; }
+  .top i { font-style:normal; font-size:20px; color:#475569; }
+  .top b { margin-left:auto; width:30px; height:30px; border-radius:50%; background:#1b4a7a; color:#fff; font-size:11px; display:grid; place-items:center; }
+  .pad { padding:12px; }
+  .sec { background:#fff; border:1px solid #e2e8f0; border-radius:12px; overflow:hidden; }
+  .sh { padding:12px; border-bottom:1px solid #e2e8f0; }
+  .r1 { display:flex; align-items:center; gap:8px; }
+  .r1 h2 { margin:0; font-size:16px; }
+  .cnt { background:#e8eef5; color:#1b4a7a; font-size:12px; font-weight:600; padding:3px 9px; border-radius:12px; white-space:nowrap; }
+  .clear { margin-left:auto; border:1px solid #d5dde8; background:#fff; border-radius:8px; min-height:36px; padding:0 12px; color:#475569; font:600 13px inherit; font-family:inherit; }
+  .seg { display:flex; margin-top:10px; border:1px solid #d5dde8; border-radius:8px; overflow:hidden; }
+  .seg span { flex:1; text-align:center; padding:10px 4px; font-size:13px; font-weight:600; color:#475569; background:#fff; border-left:1px solid #d5dde8; white-space:nowrap; }
+  .seg span:first-child { border-left:0; }
+  .seg .on { background:#1b4a7a; color:#fff; }
+  .cards { padding:10px; display:grid; gap:10px; background:#f5f7fb; }
+  .card { background:#fff; border:1px solid #dce3ec; border-radius:10px; padding:12px; }
+  .l1 { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .no { font-weight:700; color:#1b4a7a; font-size:13.5px; }
+  .st { font-size:12px; font-weight:600; padding:3px 10px; border-radius:20px; background:#fbeedd; color:#a85b00; white-space:nowrap; }
+  .st.done { background:#e8f5ee; color:#1e7a45; }
+  .st.new { background:#e8eef5; color:#1b4a7a; }
+  .subj { margin:6px 0 2px; font-size:15px; font-weight:600; line-height:1.35; overflow-wrap:anywhere; }
+  .cust { color:#475569; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin:9px 0; }
+  .chip { font-size:12px; font-weight:600; padding:3px 9px; border-radius:20px; background:#f1f5f9; color:#475569; }
+  .red { background:#fdecec; color:#c81e1e; }
+  .org { background:#fff3e6; color:#b45309; }
+  .grn { background:#e8f5ee; color:#1e7a45; }
+  .meta { display:flex; justify-content:space-between; gap:10px; border-top:1px solid #eef1f5; padding-top:9px; font-size:13px; color:#475569; }
+  .meta strong { color:#1f2937; font-weight:600; }
+  .act { display:flex; gap:8px; margin-top:10px; }
+  .act button { flex:1; min-height:42px; border-radius:8px; border:1px solid #cbd5e1; background:#fff; color:#1b4a7a; font:600 13px inherit; font-family:inherit; padding:0 4px; }
+  .act .p { background:#1b4a7a; border-color:#1b4a7a; color:#fff; }
+  .act .d { color:#c81e1e; border-color:#efc4c4; }
+  .act .g { color:#1e7a45; border-color:#b9dcc7; }
+  .pg { display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border-top:1px solid #e2e8f0; font-size:13px; color:#475569; }
+  .pg button { min-height:40px; padding:0 14px; border:1px solid #d5dde8; border-radius:8px; background:#fff; color:#1b4a7a; font-weight:600; font-family:inherit; }
+  .bar { background:#1b4a7a; color:#fff; padding:15px 14px; font-weight:700; display:flex; justify-content:space-between; }
+  .all { padding:11px 14px; background:#fff; border-bottom:1px solid #e2e8f0; display:flex; gap:10px; align-items:center; font-weight:600; font-size:13px; }
+  input[type=checkbox] { width:20px; height:20px; accent-color:#1b4a7a; margin:0; }
+  .l1 label { display:flex; gap:10px; align-items:center; }
+</style>
+</head>
+<body>
+<header class="doc"><h1>Ticket lists as cards on a phone</h1><p>Up to 768px wide: one card per ticket, nothing hidden, no sideways scroll. Wider screens keep today's table unchanged.</p></header>
+<div class="phones">
+
+<figure><figcaption>1. Dashboard: ticket list<small>Opened from In Progress, New, Total, Closed...</small></figcaption>
+<div class="phone"><div class="top"><i>&#9776;</i>NNV<b>GS</b></div><div class="pad"><div class="sec">
+  <div class="sh"><div class="r1"><h2>In Progress</h2><span class="cnt">7 records</span><button class="clear">&#10005; Clear</button></div>
+  <div class="seg"><span>All 28</span><span class="on">Service 7</span><span>Installation 21</span></div></div>
+  <div class="cards">
+    <article class="card"><div class="l1"><span class="no">TKT-2026-0148</span><span class="st">In Progress</span></div>
+      <div class="subj">AC not cooling, water leaking from the indoor unit</div><div class="cust">Anitha Menon</div><div class="cust">Hamster 1.5 Ton Inverter Split AC</div>
+      <div class="chips"><span class="chip red">SLA breached</span><span class="chip org">High</span><span class="chip">Service</span><span class="chip grn">In Warranty</span></div>
+      <div class="meta"><span>Technician <strong>Sijo Kochi</strong></span><span>11 Dec 2026</span></div>
+      <div class="act"><button class="p">View</button><button>Reassign</button></div></article>
+    <article class="card"><div class="l1"><span class="no">TKT-2026-0145</span><span class="st">In Progress</span></div>
+      <div class="subj">Outdoor unit noise</div><div class="cust">Rahul Nair</div><div class="cust">Hamster 1 Ton Split AC</div>
+      <div class="chips"><span class="chip grn">SLA OK</span><span class="chip">Medium</span><span class="chip">Service</span><span class="chip red">Warranty expired</span></div>
+      <div class="meta"><span>Technician <strong>Unassigned</strong></span><span>11 Dec 2026</span></div>
+      <div class="act"><button class="p">View</button><button>Assign</button></div></article>
+  </div>
+  <div class="pg"><button>&lsaquo; Prev</button>Page 1 of 2<button>Next &rsaquo;</button></div>
+</div></div></div></figure>
+
+<figure><figcaption>2. Dashboard: Active Assignments<small>Same card; the three buttons get a full row</small></figcaption>
+<div class="phone"><div class="top"><i>&#9776;</i>NNV<b>GS</b></div><div class="pad"><div class="sec">
+  <div class="sh"><div class="r1"><h2>Active Assignments</h2><span class="cnt">12 records</span><button class="clear">&#10005; Clear</button></div>
+  <div class="seg"><span class="on">All 12</span><span>Service 5</span><span>Installation 7</span></div></div>
+  <div class="cards">
+    <article class="card"><div class="l1"><span class="no">TKT-2026-0148</span><span class="st new">Assigned</span></div>
+      <div class="subj">AC not cooling, water leaking from the indoor unit</div><div class="cust">Anitha Menon</div>
+      <div class="chips"><span class="chip">Primary</span><span class="chip">Assignment #312</span></div>
+      <div class="meta"><span>Technician <strong>Sijo Kochi</strong></span><span>Visit 15 Dec</span></div>
+      <div class="act"><button>Reassign</button><button class="g">Complete</button><button class="d">Unassign</button></div></article>
+    <article class="card"><div class="l1"><span class="no">TKT-2026-0139</span><span class="st">In Progress</span></div>
+      <div class="subj">New AC installation, second floor</div><div class="cust">Thomas Kurian</div>
+      <div class="chips"><span class="chip">Primary</span><span class="chip">Assignment #305</span></div>
+      <div class="meta"><span>Technician <strong>Jibin Thevara</strong></span><span>Visit 14 Dec</span></div>
+      <div class="act"><button>Reassign</button><button class="g">Complete</button><button class="d">Unassign</button></div></article>
+  </div>
+</div></div></div></figure>
+
+<figure><figcaption>3. Dashboard: Manage spare requests<small>The panel's 820px table becomes cards, with selection</small></figcaption>
+<div class="phone"><div class="bar"><span>Spare Part Requests</span><span>&#10005;</span></div>
+  <label class="all"><input type="checkbox"> Select all</label>
+  <div class="cards">
+    <article class="card"><div class="l1"><label><input type="checkbox" checked><span class="no">TKT-2026-0148</span></label><span class="st">Requested</span></div>
+      <div class="subj">Capacitor 45 MFD &times; 2</div><div class="cust">Part no. CAP-45 &middot; Cost &#8377;320 / unit</div><div class="cust">AC not cooling &middot; Anitha Menon</div>
+      <div class="chips"><span class="chip red">Critical</span><span class="chip grn">14 in stock</span></div>
+      <div class="meta"><span>Technician <strong>Sijo Kochi</strong></span><span>Request #87</span></div>
+      <div class="act"><button class="g">Approve</button><button class="d">Reject</button></div></article>
+    <article class="card"><div class="l1"><label><input type="checkbox"><span class="no">TKT-2026-0141</span></label><span class="st">Requested</span></div>
+      <div class="subj">Drain pipe 3 m &times; 1</div><div class="cust">Custom part</div><div class="cust">Water leak &middot; Fathima Beevi</div>
+      <div class="chips"><span class="chip">Normal</span></div>
+      <div class="meta"><span>Technician <strong>Shalwin</strong></span><span>Request #85</span></div>
+      <div class="act"><button class="g">Approve</button><button class="d">Reject</button></div></article>
+  </div></div></figure>
+
+<figure><figcaption>4. Tickets &rsaquo; All Tickets<small>Same card; today Customer and Product are hidden on a phone</small></figcaption>
+<div class="phone"><div class="top"><i>&#9776;</i>NNV<b>GS</b></div><div class="pad"><div class="sec">
+  <div class="sh"><div class="r1"><h2>All Tickets</h2><span class="cnt">64 records</span></div><div class="cust" style="font-size:12.5px;margin-top:4px">Tabs and filters above stay as they are</div></div>
+  <div class="cards">
+    <article class="card"><div class="l1"><span class="no">TKT-2026-0136</span><span class="st done">Work Completed</span></div>
+      <div class="subj">Gas refill and general service</div><div class="cust">Deepa Krishnan</div><div class="cust">Hamster 2 Ton Split AC</div>
+      <div class="chips"><span class="chip grn">SLA on time</span><span class="chip">Low</span><span class="chip">Service</span><span class="chip red">Warranty expired</span></div>
+      <div class="meta"><span>Created</span><span>09 Dec 2026</span></div>
+      <div class="act"><button class="p">View</button><button class="g">Close</button><button>Job card</button></div></article>
+    <article class="card"><div class="l1"><span class="no">TKT-2026-0149</span><span class="st new">New</span></div>
+      <div class="subj">New AC installation</div><div class="cust">Vineeth Raj</div><div class="cust">Hamster 1.5 Ton Inverter Split AC</div>
+      <div class="chips"><span class="chip grn">SLA on time</span><span class="chip">Medium</span><span class="chip">Installation</span><span class="chip grn">In Warranty</span></div>
+      <div class="meta"><span>Created</span><span>12 Dec 2026</span></div>
+      <div class="act"><button class="p">View</button><button>Assign</button><button>Job card</button></div></article>
+  </div>
+</div></div></div></figure>
+</div>
+</body>
+</html>

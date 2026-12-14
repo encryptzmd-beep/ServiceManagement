@@ -616,6 +616,7 @@
     <li><strong>Tickets received</strong> for the last 7, 15, 30 or 90 days, the <strong>status breakdown</strong>, and <strong>Latest tickets</strong> (ticket, subject, customer, product, job / warranty, priority, status, SLA, technician, created).</li>
     <li><strong>Technician Management</strong>: technicians with All / Available / Busy, to assign from here.</li>
     <li><strong>Spare Part Requests</strong>: filter by status (Pending, Approved, Dispatched, Rejected, Used) and urgency (Normal, Urgent, Critical).</li>
+    <li><strong>On a phone</strong> (768px and narrower) the list behind a tile, Active Assignments, SLA Breached and the spare requests show as <strong>cards</strong>, one per ticket or request, with every value of the table and the buttons with their names. Nothing is hidden and nothing scrolls sideways. A tablet shows two cards side by side; a wider screen shows the table.</li>
   </ul>
   <h3>Actions from the dashboard</h3>
   <ol class="steps">
@@ -626,6 +627,9 @@
     <li>A new ticket appears under "New, not yet assigned" and in Latest tickets.</li>
     <li>With 4 service and 2 installation tickets In Progress, the In Progress tile shows 6 and "Service 4 · Installation 2". Open it and press Installation: the list shows only the 2 installation tickets and says 2 records; All shows the 6 again. The same for Total, New, Work Completed, Closed and Active Assignments (an assignment of an installation ticket counts under Installation).</li>
     <li>On a 390px phone the split line and the All / Service / Installation buttons fit without overflowing.</li>
+    <li>On a 390px phone press In Progress: the menu stays closed and the list opens as cards with ticket number, status, subject, customer, product, SLA, priority, job, warranty, technician and date. View opens the ticket; Assign shows on a ticket without a technician, Reassign on one that has a technician. Without the right, the button is grey and does nothing.</li>
+    <li>On the phone open Active Assignments and press Complete on a card: the Complete tab opens with that assignment chosen. Without a service photo it is refused: "Upload at least one service photo before completing the work order".</li>
+    <li>On the phone open Manage spare requests: Select all selects every card; Approve and Reject work from the card.</li>
     <li>Reject a spare request without a reason: refused.</li>
     <li>Select a Pending and a Dispatched request and press Dispatch: only the approved ones move; the message says why the others did not.</li>
   </ul></div>
@@ -637,7 +641,7 @@
   <ul>
     <li>Tabs: <strong>Installation</strong> (jobs raised by a despatch), <strong>Service</strong> (everything else), <strong>All</strong>, each with its count.</li>
     <li>Filters: status, priority, search, dates. Paged list: ticket number, subject, customer, product, job / warranty, priority, status, SLA, created.</li>
-    <li>Row actions: <strong>View</strong> (opens the ticket window), <strong>Assign</strong>, <strong>Assignment</strong>, and <strong>Close</strong> (green tick) on a ticket whose work is completed.</li>
+    <li>Row actions: <strong>View</strong> (opens the ticket window), <strong>Assign</strong>, <strong>Assignment</strong>, and <strong>Close</strong> (green tick) on a ticket whose work is completed. On a phone each ticket is a card with the same values and buttons.</li>
     <li><strong>Close</strong>: a box shows the ticket, its subject and customer, and an optional remark (for example "Customer confirmed by phone"); <strong>Close ticket</strong> makes it Closed, the remark goes in its timeline (or "Closed from the Tickets list"), and the list is read again. Only a <strong>Work Completed</strong> (or Pending Confirmation) ticket can be closed this way, and only by someone with the edit right of the Tickets list; technicians cannot. Any other ticket is refused with its status.</li>
     <li>The <strong>ticket window</strong> opened from the list (View) can change the ticket, as from the dashboard, for someone with the edit right of Tickets: edit the ticket, customer, product and location, add technicians, photos, spares and payments. <strong>Assign</strong> and <strong>Reassign</strong> in it open the Assign screen with the ticket chosen; <strong>Unassign</strong> asks for an optional reason, takes the technician off and puts the work order on hold. With only the view right of Tickets the window is read-only.</li>
   </ul>
@@ -650,6 +654,7 @@
     <li>A user with view and edit rights of Tickets opens a ticket from the list: Edit, Add technician, photos and payments are there, as from the dashboard. A user with only the view right sees the same window without them, and the API refuses a change.</li>
     <li>In the window from the list, Unassign a technician with the reason "Technician on leave": the technician is off, the ticket is On Hold, the list shows it, and the reason is in the timeline.</li>
     <li>On a 390px phone the Close box fits the screen.</li>
+    <li>On a 390px phone every ticket is a card with customer and product shown, and the buttons View, Assign or Close, and Job card carry their names.</li>
   </ul></div>
 </section>
 
@@ -2618,6 +2623,7 @@
     <tr><td>2026-12-14</td><td>Creating a business: the customer chooses the applications and a plan for each in four steps (main script 84; off until Platform console › Settings › New customers choose applications and plans is true). Nothing is added that was not chosen; a paid plan starts with its free days without a payment and shows under Upgrade requests as Sign-up with the billing, price, mobile and trial end; the Free plan of these new tenants gives the Basic menus only. The workspace page shows Setting up, and The set-up did not finish with Try again and Ask for help, instead of "Pick a company". Getting started follows the applications of the tenant, and the address and phone of Print Settings count. Create account from an owner invitation starts with the invited name and e-mail. Existing tenants are not changed.</td></tr>
     <tr><td>2026-12-14</td><td>CRM without Sales: the CRM menu has Quotations. Printed documents keep the address and phone of the tenant after the page is refreshed (before, they were left out when Print settings had none).</td></tr>
     <tr><td>2026-12-14</td><td>Online payments through Razorpay (main script 85; off until Settings › Online payments): Pay now when a customer creates a business, Pay now and Renew on the Subscription tab, and payment links that the owner opens without signing in. The free days stay. New console page Online payments. Create tenant has a Payment step (no payment, already received, payment link) and no longer asks Trial or Paid; the steps are in a row. Upgrade requests shows how each request stands with its payment and has Send payment link and Record payment again; Mark done is in the panel.</td></tr>
+    <tr><td>2026-12-14</td><td>Tickets on a phone: the lists of the Dashboard (tiles, Active Assignments, SLA Breached, spare requests) and All Tickets show as cards instead of a table; a tile no longer opens the menu over the list. Dashboard: an assigned ticket offers Reassign, and Complete on an assignment opens the Complete tab.</td></tr>
   </table>
 </section>
 

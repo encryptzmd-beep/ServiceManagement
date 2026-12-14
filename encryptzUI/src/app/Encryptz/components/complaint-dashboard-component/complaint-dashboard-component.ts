@@ -357,7 +357,7 @@ private _scrollTileTop(): void {
     this.activeTile.set({ key:card.key, label:card.label, statusId:card.statusId, isSLA:card.isSLA, isWarranty:card.isWarranty, isScheduled:card.isScheduled, isActiveAssign:card.isActiveAssign });
     this.tilePage = 1;
     this.loadTile();
-    this.dashState.openSidebar();
+    if (window.innerWidth > 768) this.dashState.openSidebar();   // on a phone it is a drawer that would cover the list
     setTimeout(() => document.querySelector('.tile-section')?.scrollIntoView({ behavior:'smooth', block:'start' }), 120);
   }
 
@@ -601,9 +601,9 @@ get pagedItems(): any[] {
 
   quickComplete(a: any, event?: Event): void {
     event?.stopPropagation();
+    if (!this.showPanel()) this.openAssign(a);       // clears the panel: the tab and the form come after it
     this.completeForm={id:a.assignmentId, remarks:'Work completed'};
     this.panelTab='complete';
-    if (!this.showPanel()) { this.openAssign(a); } else { this.panelTab='complete'; }
   }
 
   loadAuditLog(): void {
@@ -617,7 +617,7 @@ get pagedItems(): any[] {
   }
 
   getAuditIcon(a: string): string { return ({Created:'person_add',Modified:'edit',Removed:'person_remove',Completed:'check_circle'} as any)[a]||'history'; }
-  isReassign(i: any): boolean { return !!(i?.technicianName); }
+  isReassign(i: any): boolean { return !!(i?.technicianName || i?.assignedTechnicians); }
 
   getBarHeight(n: number): number { const mx=Math.max(...(this.chartData()?.complaintsByDate?.map(d=>d.count)||[1])); return Math.max(5,(n/mx)*100); }
   getBarColor(i: number): string { return ['#4f46e5','#7c3aed','#a78bfa','#6366f1','#818cf8','#4f46e5','#7c3aed'][i%7]; }

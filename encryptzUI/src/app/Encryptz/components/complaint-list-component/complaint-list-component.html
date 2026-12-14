@@ -92,7 +92,7 @@
     }
 
     <div class="table-responsive table-scroll">
-      <table class="fx-table data-table">
+      <table class="fx-table data-table ticket-cards">
         <thead>
           <tr>
             <th>Ticket #</th>
@@ -110,11 +110,11 @@
         <tbody>
           @for (c of filteredComplaints(); track c.complaintId) {
             <tr>
-              <td class="mono">{{ c.complaintNumber }}</td>
-              <td>{{ c.subject }}</td>
-              <td>{{ c.customerName }}</td>
-              <td>{{ c.productName }}</td>
-              <td>
+              <td class="mono c-no">{{ c.complaintNumber }}</td>
+              <td class="c-subject">{{ c.subject }}</td>
+              <td class="c-customer">{{ c.customerName }}</td>
+              <td class="c-product" [class.c-blank]="!c.productName">{{ c.productName }}</td>
+              <td class="c-job">
                 <div class="job-warranty">
                   @if (c.natureOfJob) {
                     <span class="job-chip" [class.install]="c.natureOfJob === 'Installation'">{{ c.natureOfJob }}</span>
@@ -125,50 +125,51 @@
                       [class.expired]="c.warrantyStatus === 'Expired'"
                       [title]="c.warrantyExpiryDate ? 'Warranty till ' + (c.warrantyExpiryDate | date:'dd MMM yyyy') : ''">
                       <span class="material-icons">{{ c.warrantyStatus === 'In Warranty' ? 'verified_user' : 'gpp_bad' }}</span>
+                      @if (c.warrantyStatus === 'Expired') { <span class="ph">Warranty</span> }
                       {{ c.warrantyStatus }}
                     </span>
                   } @else if (!c.natureOfJob) {
-                    <span class="muted">—</span>
+                    <span class="muted c-blank">—</span>
                   }
                 </div>
               </td>
-              <td><span class="priority-badge" [attr.data-priority]="c.priority">{{ c.priority }}</span></td>
-              <td><span class="status-badge" [style.background]="c.statusColor + '20'" [style.color]="c.statusColor">{{ statusText(c.statusName) }}</span></td>
-              <td>
+              <td class="c-priority"><span class="priority-badge" [attr.data-priority]="c.priority">{{ c.priority }}</span></td>
+              <td class="c-status"><span class="status-badge" [style.background]="c.statusColor + '20'" [style.color]="c.statusColor">{{ statusText(c.statusName) }}</span></td>
+              <td class="c-sla">
                 @if (c.isSLABreached) {
-                  <span class="fx-badge is-inactive"><span class="fx-dot"></span>Breached</span>
+                  <span class="fx-badge is-inactive"><span class="fx-dot"></span><span class="ph">SLA </span>Breached</span>
                 } @else {
-                  <span class="fx-badge is-active"><span class="fx-dot"></span>On Time</span>
+                  <span class="fx-badge is-active"><span class="fx-dot"></span><span class="ph">SLA </span>On Time</span>
                 }
               </td>
-              <td class="date-cell">{{ c.createdAt | date:'dd MMM yyyy' }}</td>
-              <td>
+              <td class="date-cell c-date">{{ c.createdAt | date:'dd MMM yyyy' }}</td>
+              <td class="c-actions">
                 <div class="row-actions">
-                  <button class="fx-action-btn" (click)="openComplaintDetails(c.complaintId, $event)" title="View" aria-label="View ticket">
-                    <span class="material-icons">visibility</span>
+                  <button class="fx-action-btn is-main" (click)="openComplaintDetails(c.complaintId, $event)" title="View" aria-label="View ticket">
+                    <span class="material-icons">visibility</span><span class="ph">View</span>
                   </button>
                   @if (isOpen(c)) {
                     <button appRight="create" appRightMenu="/complaints/assign" class="fx-action-btn" (click)="assignTechnician(c, $event)"
                       title="Assign technician" [attr.aria-label]="'Assign a technician to ' + c.complaintNumber">
-                      <span class="material-icons">person_add</span>
+                      <span class="material-icons">person_add</span><span class="ph">Assign</span>
                     </button>
                   }
                   @if (canClose(c)) {
-                    <button appRight="edit" appRightMenu="/complaints/list" class="fx-action-btn close-btn" (click)="askClose(c, $event)"
+                    <button appRight="edit" appRightMenu="/complaints/list" class="fx-action-btn close-btn is-good" (click)="askClose(c, $event)"
                       title="Close ticket" [attr.aria-label]="'Close ticket ' + c.complaintNumber">
-                      <span class="material-icons">task_alt</span>
+                      <span class="material-icons">task_alt</span><span class="ph">Close</span>
                     </button>
                   }
                   <button class="fx-action-btn" (click)="openComplaintDetails(c.complaintId, $event, 'assignments')"
                     title="Job card: download or share" [attr.aria-label]="'Job cards of ' + c.complaintNumber">
-                    <span class="material-icons">assignment_ind</span>
+                    <span class="material-icons">assignment_ind</span><span class="ph">Job card</span>
                   </button>
                 </div>
               </td>
             </tr>
           } @empty {
-            <tr>
-              <td colspan="10" class="fx-empty-row">{{ error() || 'No tickets found' }}</td>
+            <tr class="c-empty-row">
+              <td colspan="10" class="fx-empty-row c-empty">{{ error() || 'No tickets found' }}</td>
             </tr>
           }
         </tbody>
