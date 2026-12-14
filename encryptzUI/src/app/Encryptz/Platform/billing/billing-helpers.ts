@@ -78,14 +78,16 @@ export function periodEnd(from: string, cycle: BillingCycle, periods: number): s
   return d.toISOString().slice(0, 10);
 }
 
-function addDay(day: string, days: number): string {
+export function addDay(day: string, days: number): string {
   const d = new Date(day + 'T00:00:00Z');
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
 
-/** Where a paid period of a plan starts: the day after the current paid period of the same plan, else today. */
-export function nextPeriodStart(sub: Pick<TenantSubscription, 'state' | 'planId' | 'periodEndsOn'> | null, planId: number, today: string): string {
+/** Where a paid period of a plan starts: the day after the running free days or the paid period of the same plan, else today. */
+export function nextPeriodStart(sub: (Pick<TenantSubscription, 'state' | 'planId' | 'periodEndsOn'> & { trialEndsOn?: string | null }) | null, planId: number, today: string): string {
+  const free = sub?.state === 'Trial' ? sub.trialEndsOn?.slice(0, 10) : null;
+  if (free && free >= today) return addDay(free, 1);
   const end = sub?.periodEndsOn?.slice(0, 10);
   if (sub && sub.state === 'Active' && sub.planId === planId && end && end >= today) return addDay(end, 1);
   return today;

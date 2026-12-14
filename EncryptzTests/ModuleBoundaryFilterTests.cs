@@ -149,6 +149,7 @@ namespace EncryptzTests
                 "PlatformOverviewController", // the platform console: Overview dashboard (MainDB 69)
                 "PlatformNotificationsController", // the platform console: a platform user's own support notifications (MainDB 77)
                 "CompanyBillingController", // the company's own invoices and upgrade requests (any application)
+                "OnlinePaymentsController", "PaymentLinkController", "RazorpayWebhookController", "PlatformOnlinePaymentsController", // paying for the plans (MainDB 85): checked per tenant, by link, by signature, in the console
                 "PlatformScriptsController", // the platform console: company database scripts
                 "PlatformTenantDeleteController", "PlatformBroadcastsController", "PlatformMaintenanceController", "PlatformAdsController", // the platform console: delete, broadcasts, maintenance, ads
                 "PlatformHealthController", // the platform console: errors and alerts

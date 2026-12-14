@@ -3,8 +3,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { TenantDetail, UpgradeRequest } from '../platform-api';
-import { askedText, closedText, compare, daysSince, intentParams, matchesUpgrade, priceText, readIntent, trialText, waiting, wantedText } from './upgrade-helpers';
+import { askedText, closedText, compare, daysSince, intentParams, matchesUpgrade, payState, priceText, readIntent, trialText, waiting, wantedText, whoText } from './upgrade-helpers';
 import { PlatformUpgradesComponent } from './platform-upgrades';
+import { PlatformSessionService } from '../platform-session';
 
 const req = (over: Partial<UpgradeRequest>): UpgradeRequest => ({
   upgradeRequestId: 1, companyId: 7, companyName: 'Arjun Electricals', companyCode: 'AE01', partnerName: 'Direct',
@@ -86,8 +87,23 @@ describe('upgrade request panel helpers', () => {
   });
 });
 
+describe('the payment of a request', () => {
+  const today = '2026-12-14';
+  const trial = { kind: 'Plan' as const, trialEndsOn: '2026-12-28T00:00:00' };
+  it('shows the link, else the trial, else how long it waits', () => {
+    expect(payState(req({ ...trial, linkState: 'Waiting', linkSentAt: '2026-12-14T09:00:00', linkOpenedAt: '2026-12-14T10:00:00' }), today)).toEqual({ text: 'Link sent 14 Dec, opened', tone: '' });
+    expect(payState(req({ ...trial, linkState: 'Expired', linkExpiresAt: '2026-12-13T09:00:00' }), today)).toEqual({ text: 'Link ended 13 Dec, not paid', tone: 'warn' });
+    expect(payState(req(trial), today)).toEqual({ text: 'Trial ends 28 Dec, not paid', tone: 'warn' });
+    expect(payState(req(trial), '2026-12-29')).toEqual({ text: 'Trial ended 28 Dec, not paid', tone: 'late' });
+    expect(payState(req({}), today)).toEqual({ text: 'Waiting 5 days', tone: 'late' });
+    expect(payState(req({ status: 'Done' }), today)).toBeNull();
+    expect(whoText(req({ requestedByMobile: '9000041871' }))).toBe('Arjun Menon · 9000041871');
+  });
+});
+
 describe('upgrade requests page', () => {
   let http: HttpTestingController;
+  const ready = (links = false) => http.expectOne(r => r.url.endsWith('/online-payments/ready')).flush({ success: true, message: '', data: { seller: true, sellerStateCode: '32', links } });
 
   beforeEach(() => {
     TestBed.resetTestingModule();
@@ -97,9 +113,39 @@ describe('upgrade requests page', () => {
 
   afterEach(() => http.verify());
 
-  it('reads the open requests and the latest of all, counts the tabs, and has no Record payment', () => {
+  it('sends a payment link in the cycle that is chosen', () => {
+    TestBed.inject(PlatformSessionService).has = () => true;
     const fixture = TestBed.createComponent(PlatformUpgradesComponent);
     fixture.detectChanges();
+    ready(true);
+    const row = req({ kind: 'Plan', moduleId: 3, moduleName: 'CRM', wantedPlanId: 31, wantedPlanName: 'Basic', trialEndsOn: '2026-12-28' });
+    const lists = () => http.match(r => r.url.endsWith('/upgrade-requests')).forEach(x => x.flush({ success: true, message: '', data: [row] }));
+    lists();
+    fixture.detectChanges();
+    const button = (t: string) => [...fixture.nativeElement.querySelectorAll('button')].find((b: any) => b.textContent.trim() === t) as HTMLButtonElement;
+    expect(fixture.nativeElement.textContent).toContain('Record payment');
+    button('Send payment link').click();
+    http.expectOne(r => r.url.endsWith('/tenants/7')).flush({ success: true, message: '', data: detail() });
+    const cycle = (billingCycle: string, price: number) => ({ moduleId: 3, moduleName: 'CRM', planId: 31, planName: 'Basic', billingCycle, price, gstPercent: 18 });
+    http.expectOne(r => r.url.endsWith('/link-form/7')).flush({ success: true, message: '', data: { companyName: 'Arjun Electricals', email: 'arjun@example.invalid',
+      sellerStateCode: '32', buyerStateCode: '32', problem: '', rows: [{ moduleId: 3, planId: 31, moduleName: 'CRM', planName: 'Basic', chosen: 'Monthly', cycles: [cycle('Monthly', 499), cycle('Yearly', 4999)] }] } });
+    fixture.componentInstance.setCycle(3, 'Yearly');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.ur-panel').textContent).toContain('₹5,898.82');
+    fixture.componentInstance.sendLink();
+    const post = http.expectOne(r => r.method === 'POST' && r.url.endsWith('/online-payments/links'));
+    expect(post.request.body).toEqual({ companyId: 7, email: 'arjun@example.invalid', items: [{ moduleId: 3, planId: 31, billingCycle: 'Yearly' }] });
+    post.flush({ success: true, message: '', data: { linkId: 9, url: 'https://x.invalid/pay/t', expiresAt: '2026-12-21T10:00:00', sent: true, problem: '' } });
+    lists();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('It works until 21 Dec 2026');
+    expect(fixture.nativeElement.textContent).toContain('https://x.invalid/pay/t');
+  });
+
+  it('reads the open requests and the latest of all, counts the tabs; no Record payment without the permission', () => {
+    const fixture = TestBed.createComponent(PlatformUpgradesComponent);
+    fixture.detectChanges();
+    ready();
     const open = req({ note: 'Two new technicians join next week.' });
     const done = req({ upgradeRequestId: 2, companyName: 'Meera Home Appliances', status: 'Done', closedAt: '2026-12-05T11:00:00', closeNote: 'Users added.' });
     http.expectOne(r => r.url.endsWith('/upgrade-requests') && r.params.get('status') === 'Open').flush({ success: true, message: '', data: [open] });
@@ -128,6 +174,7 @@ describe('upgrade requests page', () => {
   it('opens a request in a panel with now against asked for, and no Record payment', () => {
     const fixture = TestBed.createComponent(PlatformUpgradesComponent);
     fixture.detectChanges();
+    ready();
     const open = req({ wantedUsers: 2 });
     http.expectOne(r => r.params.get('status') === 'Open').flush({ success: true, message: '', data: [open] });
     http.expectOne(r => r.params.get('status') === '').flush({ success: true, message: '', data: [open] });

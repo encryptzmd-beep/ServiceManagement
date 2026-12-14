@@ -312,6 +312,8 @@ namespace EncryptzBL.DTO_s
         public DateTime? LicenseValidUntil { get; set; }
         /// <summary>Null: the default database server.</summary>
         public int? DbServerId { get; set; }
+        /// <summary>How the paid plans are paid (MainDB 85); null = nothing about a payment.</summary>
+        public CreateTenantPayment? Payment { get; set; }
     }
 
     public class CreateTenantProduct
@@ -334,6 +336,15 @@ namespace EncryptzBL.DTO_s
         public bool InviteSent { get; set; }
         /// <summary>Set when the invitation could not be e-mailed.</summary>
         public string InviteProblem { get; set; } = "";
+        /// <summary>The link of the invitation, to send another way; given once, with the new tenant.</summary>
+        public string InviteLink { get; set; } = "";
+        /// <summary>The invoice of a payment recorded with the tenant (MainDB 85).</summary>
+        public int? InvoiceId { get; set; }
+        public string InvoiceNo { get; set; } = "";
+        public string PaymentLink { get; set; } = "";
+        public bool PaymentLinkSent { get; set; }
+        /// <summary>What went wrong with the payment; the tenant itself is created.</summary>
+        public string PaymentProblem { get; set; } = "";
     }
 
     /// <summary>What the tenant screens choose from: applications and their plans, partners, database servers.</summary>

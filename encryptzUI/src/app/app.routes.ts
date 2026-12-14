@@ -90,6 +90,17 @@ export const routes: Routes = [
     canActivate: [authGuard, companySelectedGuard],
     data: { title: 'Invoice' },
   },
+  // paying by a link, without a sign-in, and the invoice of a payment just made (MainDB 85)
+  {
+    path: 'pay/:token',
+    loadComponent: () => import('./Encryptz/components/pay-link-component/pay-link-component').then(m => m.PayLinkComponent),
+    data: { title: 'Pay' },
+  },
+  ...['pay/:token/invoice/:key', 'payment-invoice/:key'].map(path => ({
+    path,
+    loadComponent: () => import('./Encryptz/components/pay-link-component/pay-invoice').then(m => m.PayInvoiceComponent),
+    data: { title: 'Invoice' },
+  })),
   // the owner's invitation of a company made on the platform: opens signed out too (the page asks to sign in)
   {
     path: 'owner-invite',

@@ -110,8 +110,14 @@ namespace EncryptzBL.DTO_s
         public string? BillingCycle { get; set; }
         public decimal? Price { get; set; }
         public decimal? GstPercent { get; set; }
-        /// <summary>Tenant (asked in the app) or SignUp (chosen while creating the business).</summary>
+        /// <summary>Tenant (asked in the app), SignUp (chosen while creating the business) or Platform (chosen in Create tenant).</summary>
         public string Source { get; set; } = "Tenant";
+        /// <summary>The payment link that covers the request (MainDB 85): Waiting, Paid or Expired.</summary>
+        public int? LinkId { get; set; }
+        public string? LinkState { get; set; }
+        public DateTime? LinkSentAt { get; set; }
+        public DateTime? LinkOpenedAt { get; set; }
+        public DateTime? LinkExpiresAt { get; set; }
         public string? RequestedByMobile { get; set; }
         /// <summary>End of the running trial of the application, while the request is open.</summary>
         public DateTime? TrialEndsOn { get; set; }
@@ -276,6 +282,8 @@ namespace EncryptzBL.DTO_s
         public DateTime PaidOn { get; set; }
         public string Mode { get; set; } = "";
         public string? Reference { get; set; }
+        /// <summary>"CRM Basic, monthly" (MainDB 85).</summary>
+        public string? PaidFor { get; set; }
     }
 
     public class CompanyPlanOption

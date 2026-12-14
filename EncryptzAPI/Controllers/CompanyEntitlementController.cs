@@ -103,10 +103,12 @@ namespace EncryptzAPI.Controllers
         private readonly IPlatformBillingService _invoices;
         private readonly IEntitlementService _entitlements;
         private readonly TenantContext _tenant;
+        private readonly IOnlinePaymentService _payments;
 
         public CompanyBillingController(ICompanyBillingService billing, IPlatformBillingService invoices,
-            IEntitlementService entitlements, TenantContext tenant)
+            IEntitlementService entitlements, TenantContext tenant, IOnlinePaymentService payments)
         {
+            _payments = payments;
             _billing = billing;
             _invoices = invoices;
             _entitlements = entitlements;
@@ -128,6 +130,12 @@ namespace EncryptzAPI.Controllers
         public async Task<IActionResult> Get()
             => await Admin() is { } a ? Ok(await _billing.Page(a.CompanyId))
                 : Ok(ApiResponse<CompanyBillingPage>.Fail("Only the company's administrators see its billing."));
+
+        /// <summary>What can be paid online now, per application (MainDB 85).</summary>
+        [HttpGet("pay")]
+        public async Task<IActionResult> Pay()
+            => await Admin() is { } a ? Ok(await _payments.TenantPage(a.CompanyId))
+                : Ok(ApiResponse<PayTenantPage>.Fail("Only the administrators of the business can pay."));
 
         [HttpGet("invoices/{invoiceId:int}")]
         public async Task<IActionResult> Invoice(int invoiceId)

@@ -57,6 +57,15 @@ namespace EncryptzBL.Common.Provisioning
         public const string PlatformGoogleSignIn = "PlatformGoogleSignIn";
         /// <summary>true = a new customer chooses the applications and a plan for each (MainDB 84; off by default: Operations, Sales and Supply Chain are added).</summary>
         public const string SignupChoosePlans = "SignupChoosePlans";
+        // Online payments (MainDB 85).
+        /// <summary>Off (default), Test or Live.</summary>
+        public const string RazorpayMode = "RazorpayMode";
+        /// <summary>The key id of the Razorpay account (rzp_test_... or rzp_live_...); public, the checkout window shows it.</summary>
+        public const string RazorpayKeyId = "RazorpayKeyId";
+        /// <summary>Stored encrypted; never shown again, only replaced.</summary>
+        public const string RazorpayKeySecret = "RazorpayKeySecret";
+        /// <summary>The secret typed for the webhook in the Razorpay dashboard. Stored encrypted; never shown again, only replaced.</summary>
+        public const string RazorpayWebhookSecret = "RazorpayWebhookSecret";
         // Support tickets (MainDB 77).
         /// <summary>The address that hears of new tickets, client replies and resolved tickets.</summary>
         public const string SupportMailbox = "SupportMailbox";
@@ -75,7 +84,8 @@ namespace EncryptzBL.Common.Provisioning
         public const string SecretMask = "********";
 
         /// <summary>A setting that is stored encrypted and never shown.</summary>
-        public static bool IsSecret(string? key) => key == SmtpPassword || key == SmsApiKey || key == GoogleClientSecret;
+        public static bool IsSecret(string? key) => key == SmtpPassword || key == SmsApiKey || key == GoogleClientSecret
+            || key == RazorpayKeySecret || key == RazorpayWebhookSecret;
 
         private static readonly Regex GoogleClient = new(@"^[0-9]{6,30}-[a-z0-9]{10,64}\.apps\.googleusercontent\.com\z", RegexOptions.CultureInvariant);
 
@@ -195,6 +205,23 @@ namespace EncryptzBL.Common.Provisioning
                     return text.Length <= 100 && TemplateId.IsMatch(text)
                         ? (text, null)
                         : (null, "Enter the template id (letters, digits, - and _), or leave it empty");
+
+                case RazorpayMode:
+                    return text.Length == 0 ? ("Off", null)
+                        : new[] { "Off", "Test", "Live" }.FirstOrDefault(m => m.Equals(text, StringComparison.OrdinalIgnoreCase)) is { } mode ? (mode, null)
+                        : (null, "Choose Off, Test or Live");
+
+                case RazorpayKeyId:
+                    return text.Length == 0 || Platform.OnlinePayRules.IsKeyId(text)
+                        ? (text, null)
+                        : (null, "Enter the key ID from the Razorpay dashboard (starts with rzp_test_ or rzp_live_), or leave it empty");
+
+                case RazorpayKeySecret:
+                case RazorpayWebhookSecret:
+                    if ((value ?? "") == SecretMask) return (null, "Type the new secret, or leave it empty to clear it");
+                    return text.Length <= 200 && !text.Any(c => char.IsWhiteSpace(c) || char.IsControl(c))
+                        ? (text, null)
+                        : (null, "Enter the secret without spaces, or leave it empty");
 
                 case GoogleClientSecret:
                     if ((value ?? "") == SecretMask) return (null, "Type the new secret, or leave it empty to clear it");

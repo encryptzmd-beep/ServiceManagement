@@ -4,6 +4,7 @@ import {
   apiMessage, needsStepUp,
 } from '../platform-api';
 import { ApiResult } from '../platform-session';
+import { buyerProblem } from '../../components/shared/pay/pay-helpers';
 import { PlatformStepUpService } from '../platform-step-up';
 
 /** The last day of a subscription's current state: trial end, period end or grace end. */
@@ -70,6 +71,17 @@ export function licensesProblem(l: SetLicenses, today: string): string | null {
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CODE = /^[A-Z0-9_-]{2,50}$/;
 
+/** The check of the payment step (MainDB 85), as the API makes it; null when fine. */
+export function createPaymentProblem(t: CreateTenant, today: string): string | null {
+  const p = t.payment;
+  if (!p || p.way === 'None') return null;
+  if (t.products.some(x => x.mode !== 'Free' && !x.billingCycle)) return 'Choose the billing of each paid plan.';
+  if (p.way === 'Link') return EMAIL.test(p.email.trim()) ? null : 'Give the e-mail the payment link goes to.';
+  if (!p.paidOn || p.paidOn > today) return 'The payment date cannot be in the future.';
+  if (p.mode !== 'Cash' && !p.reference.trim()) return 'Give the reference (UTR, cheque number).';
+  return buyerProblem(p.buyer) || null;
+}
+
 /** The check of each step of the Create Tenant wizard: the first problem, with its step (0-based). */
 export function createTenantProblem(t: CreateTenant, today: string): { step: number; message: string } | null {
   if (!t.companyName.trim()) return { step: 0, message: 'Give the company name.' };
@@ -85,6 +97,8 @@ export function createTenantProblem(t: CreateTenant, today: string): { step: num
   if (!Number.isInteger(t.purchasedUsers) || t.purchasedUsers < 0) return { step: 4, message: 'Give the number of extra users (0 or more).' };
   if (t.purchasedUsers > 0 && (!t.licenseValidUntil || t.licenseValidUntil < today))
     return { step: 4, message: 'Extra users need a valid-until date, today or later.' };
+  const payment = createPaymentProblem(t, today);
+  if (payment) return { step: 6, message: payment };
   return null;
 }
 

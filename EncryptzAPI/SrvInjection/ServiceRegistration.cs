@@ -174,6 +174,11 @@ namespace EncryptzAPI.SrvInjection
             services.AddScoped<IOwnerInviteService, OwnerInviteService>();          // the owner's invitation of a tenant made on the platform
             services.AddSingleton<IPaymentProvider, ManualPaymentProvider>();       // payments recorded by hand; a gateway is another provider
             services.AddScoped<IPlatformBillingService, PlatformBillingService>();  // dashboard, extend, suspend, payments, GST invoices
+            // online payments through Razorpay and payment links (MainDB 85): off until switched on under Settings
+            services.AddSingleton(sp => new OnlinePaymentEnvironment(sp.GetRequiredService<IHostEnvironment>().IsDevelopment()));
+            services.AddHttpClient<IRazorpayClient, RazorpayClient>(c => c.Timeout = TimeSpan.FromSeconds(20));
+            services.AddScoped<IOnlinePaymentService, OnlinePaymentService>();
+            services.AddHostedService<OnlinePaymentWorker>();
             services.AddScoped<IPlatformOverviewService, PlatformOverviewService>(); // the overview dashboard of the platform console (MainDB 69)
             services.AddScoped<IPlatformReportService, PlatformReportService>(); // Reports page of the platform console (MainDB 83)
             services.AddScoped<ICompanyBillingService, CompanyBillingService>();    // the tenant's own invoices and upgrade requests

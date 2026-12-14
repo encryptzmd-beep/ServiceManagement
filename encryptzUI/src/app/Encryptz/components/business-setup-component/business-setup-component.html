@@ -1,4 +1,36 @@
 <section class="bs" aria-label="Set up your business">
+ @if (pay(); as p) {
+  @switch (p) {
+    @case ('busy') {
+      <app-pay-state kind="busy" title="Opening the payment">
+        <p>Your business is created. Pay in the window of Razorpay.</p>
+      </app-pay-state>
+    }
+    @case ('Paid') {
+      <app-pay-state kind="ok" [title]="'Payment received: ' + money(outcome()!.status!.amount)">
+        <p>{{ paidText() }} @if (outcome()!.status!.invoiceNo; as no) { The invoice {{ no }} was e-mailed to you. }<br />
+          {{ madeName() }} is being set up. This takes a minute or two.</p>
+        <button type="button" class="pst-btn red" (click)="finish()">Open my applications</button>
+        @if (outcome()!.status!.invoiceNo) { <button type="button" class="pst-btn" (click)="openInvoice()">Invoice</button> }
+      </app-pay-state>
+    }
+    @case ('Checking') {
+      <app-pay-state kind="busy" title="Your payment is being checked">
+        <p>{{ madeName() }} is created. The payment is matched by itself within a few minutes and the invoice comes by e-mail.<br />Do not pay twice.</p>
+        <button type="button" class="pst-btn red" (click)="finish()">Open my applications</button>
+        <button type="button" class="pst-btn" (click)="checkAgain()" [disabled]="checking()">{{ checking() ? 'Checking…' : 'Check again' }}</button>
+      </app-pay-state>
+    }
+    @case ('Failed') {
+      <app-pay-state kind="failed" title="The payment did not go through">
+        <p>Nothing was lost. {{ madeName() }} is created{{ freeText() }}.<br />
+          @if (outcome()!.message) { {{ outcome()!.message }} } @else { If money left your account, it is matched by itself within a few minutes. Do not pay twice. }</p>
+        <button type="button" class="pst-btn red" (click)="startPayment()">Try the payment again</button>
+        <button type="button" class="pst-btn" (click)="finish()">Continue free</button>
+      </app-pay-state>
+    }
+  }
+ } @else {
   <h1>Set up your business</h1>
   <p class="bs-sub">Choose only what you need. You can add more later.</p>
 
@@ -117,7 +149,7 @@
                   <tr>
                     <td><b>{{ l.app.moduleName }}</b><small>{{ l.plan?.planName }}{{ l.price ? ', ' + cycleLabel().toLowerCase() : '' }}</small></td>
                     @if (l.price; as p) {
-                      <td>{{ l.plan!.trialDays }} days free, until {{ day(p.trialEndsOn) }}<small>then {{ rupees(p.price) }} + GST a {{ per() }}</small></td>
+                      <td>{{ rupees(p.price) }} + GST a {{ per() }}<small>{{ l.plan!.trialDays }} days free, until {{ day(p.trialEndsOn) }}</small></td>
                     } @else {
                       <td>₹0<small>no end date</small></td>
                     }
@@ -125,8 +157,10 @@
                 }
               </tbody>
             </table>
-            <p class="bs-pay"><b>To pay now: ₹0.</b>
-              @if (paid().length > 0) { We contact you before the trial ends. {{ afterTrial() }} Your data stays. }</p>
+            @if (!canPay()) {
+              <p class="bs-pay"><b>To pay now: ₹0.</b>
+                @if (paid().length > 0) { We contact you before the trial ends. {{ afterTrial() }} Your data stays. }</p>
+            }
           </div>
           <div class="bs-card">
             <div class="bs-ch"><b>Business</b><button type="button" class="bs-link" (click)="go(3)">Change</button></div>
@@ -139,6 +173,27 @@
             </dl>
           </div>
         </div>
+        @if (canPay()) {
+          <fieldset class="bs-how">
+            <legend>How do you want to start?</legend>
+            <div class="bs-opts">
+              <label class="bs-opt" [class.on]="!payNow()">
+                <input type="radio" name="how" [checked]="!payNow()" (change)="setPayNow(false)" />
+                <span><b>Start free, pay later</b><small>Nothing to pay now. Pay any time before {{ day(firstTrialEnd()) }}. {{ afterTrial() }} Your data stays.</small></span>
+              </label>
+              <label class="bs-opt" [class.on]="payNow()">
+                <input type="radio" name="how" [checked]="payNow()" (change)="setPayNow(true)" />
+                <span><b>Pay now</b><small>{{ payNowText() }}</small></span>
+              </label>
+            </div>
+          </fieldset>
+          @if (payNow()) {
+            <h3 class="bs-h">Bill to</h3>
+            <app-bill-to [(buyer)]="buyer" />
+            <div class="bs-card bs-total"><app-pay-sum [items]="payItems()" [buyerState]="buyer().stateCode" [sellerState]="options()!.sellerStateCode" /></div>
+            @if (options()!.isTest) { <p class="bs-hint">Test: no real money is taken.</p> }
+          }
+        }
       }
     }
 
@@ -149,13 +204,15 @@
       <span class="bs-info">
         @if (step() === 1) { {{ chosen().length }} {{ chosen().length === 1 ? 'application' : 'applications' }} chosen }
         @if (step() === 2 && total() > 0) { After the trial: {{ rupees(total()) }} a {{ per() }} + GST }
+        @if (step() === 4 && canPay()) { {{ payNow() ? 'UPI, card or net banking, through Razorpay' : 'To pay now: ₹0' }} }
       </span>
       @switch (step()) {
         @case (1) { <button type="button" class="bs-btn red" (click)="next()">Next: plans</button> }
         @case (2) { <button type="button" class="bs-btn red" (click)="next()">Next: details</button> }
         @case (3) { <button type="submit" form="bs-details" class="bs-btn red">Next: check</button> }
-        @case (4) { <button type="button" class="bs-btn red" (click)="create()" [disabled]="creating()">{{ creating() ? 'Creating…' : 'Create' }}</button> }
+        @case (4) { <button type="button" class="bs-btn red" (click)="create()" [disabled]="creating()">{{ creating() ? 'Creating…' : payNow() ? 'Create and pay ' + money(toPay()) : 'Create' }}</button> }
       }
     </div>
   }
+ }
 </section>

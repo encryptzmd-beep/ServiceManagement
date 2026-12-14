@@ -5,6 +5,9 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { apiErrorMessage } from '../../Auth/api-error';
 import { ToastService } from '../../Services/toast-service';
+import { OnlinePaymentService, PayTenantPage } from '../../Services/online-payment';
+import { dayText } from '../../Auth/signup-plans';
+import { SubscriptionPayComponent } from './subscription-pay';
 import {
   CompanyBilling, CompanyEntitlement, CompanyEntitlementApi, UpgradeRequestCreate, overUserLimit, planNeedsAction, planStatus,
   tierText, todayIso, upgradeProblem, usedOfText, usersText,
@@ -15,12 +18,13 @@ import {
  * used / licensed. Plans and extra users are changed by Encryptz or the company's partner on the
  * platform; an administrator of a company on a plan can ask for another plan or more users here
  * (Upgrade / Add users) and print the company's invoices. A company not on a plan yet sees that
- * nothing is limited.
+ * nothing is limited. When online payments are on (MainDB 85) the applications have their Pay, Change
+ * plan and Upgrade buttons and the plans are paid here; switched off, the page works as before.
  */
 @Component({
   selector: 'app-company-subscription',
   standalone: true,
-  imports: [FormsModule, RouterLink, DecimalPipe],
+  imports: [FormsModule, RouterLink, DecimalPipe, SubscriptionPayComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (loading()) {
@@ -54,6 +58,9 @@ import {
           </dl>
         </section>
 
+        @if (pay(); as p) {
+          <app-subscription-pay [page]="p" [canAsk]="askable()" (ask)="openForm('Plan', $event)" (changed)="load()" />
+        } @else {
         <section class="ps-card">
           <header><h2>Applications</h2><p>The plan of each application and until when it runs.</p></header>
           @if (d.plans.length === 0) {
@@ -69,6 +76,7 @@ import {
             </div>
           }
         </section>
+        }
 
         <section class="ps-card">
           <header><h2>Users</h2><p>Active users of the company against the users of its plans and any extra users bought.</p></header>
@@ -80,10 +88,10 @@ import {
         </section>
 
         <section class="ps-card">
-          <header><h2>Upgrade</h2><p>Ask for another plan or more users. Encryptz or your sales partner contacts you; the change is made when it is paid.</p></header>
+          <header id="sb-ask"><h2>{{ pay() ? 'Ask for a change' : 'Upgrade' }}</h2><p>Ask for {{ pay() ? 'more users' : 'another plan or more users' }}. Encryptz or your sales partner contacts you; the change is made when it is paid.</p></header>
           @if (!form()) {
             <div class="sb-actions">
-              @if (billing()?.planOptions?.length) {
+              @if (!pay() && billing()?.planOptions?.length) {
                 <button type="button" class="ps-btn" (click)="openForm('Plan')">Upgrade plan</button>
               }
               <button type="button" class="ps-btn" (click)="openForm('Users')">Add users</button>
@@ -125,9 +133,19 @@ import {
         </section>
 
         <section class="ps-card">
-          <header><h2>Invoices</h2><p>Every payment of the company, with its GST invoice to print.</p></header>
+          <header><h2>{{ pay() ? 'Payments' : 'Invoices' }}</h2><p>Every payment of the {{ pay() ? 'business' : 'company' }}, with its GST invoice to print.</p></header>
           @if (!billing()?.invoices?.length) {
-            <div class="ps-state">No invoice yet.</div>
+            <div class="ps-state">{{ pay() ? 'No payment yet.' : 'No invoice yet.' }}</div>
+          } @else if (pay()) {
+            <table class="sb-pays">
+              <thead><tr><th>Date</th><th>For</th><th>Invoice</th><th>Amount</th></tr></thead>
+              <tbody>
+                @for (i of billing()!.invoices; track i.invoiceId) {
+                  <tr><td>{{ day(i.invoiceDate) }}</td><td>{{ i.paidFor || i.reference }}</td>
+                    <td><a [routerLink]="['/company/invoices', i.invoiceId]">{{ i.invoiceNo }}</a></td><td>₹{{ i.total | number: '1.2-2' }}</td></tr>
+                }
+              </tbody>
+            </table>
           } @else {
             <div class="sb-list">
               @for (i of billing()!.invoices; track i.invoiceId) {
@@ -167,6 +185,11 @@ import {
       .sb-actions { margin-top: 6px; } }
     .sb-primary { background: var(--fx-brand-navy, #1B4A7A); border-color: var(--fx-brand-navy, #1B4A7A); color: #fff; }
     .sb-error { margin: 0; font-size: 13px; color: #b42318; }
+    .sb-pays { width: 100%; border-collapse: collapse; font-size: 14px;
+      th { padding: 8px; border-bottom: 1px solid #e6ebf2; color: #4d5a70; font-size: 12px; font-weight: 600; text-align: left; text-transform: uppercase; }
+      td { padding: 10px 8px; border-bottom: 1px solid #e6ebf2; text-align: left; } tr:last-child td { border-bottom: 0; }
+      a { color: var(--fx-brand-navy, #1B4A7A); font-weight: 600; } }
+    @media (max-width: 560px) { .sb-pays { thead { display: none; } tbody, tr, td { display: block; } tr { padding: 10px 0; border-bottom: 1px solid #e6ebf2; &:last-child { border-bottom: 0; } } td { padding: 2px 0; border: 0; } } }
     .sb-name a { color: var(--fx-brand-navy, #1B4A7A); }
     .sb-alert { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 14px; padding: 10px 12px; border: 1px solid #f3c2c2;
       border-radius: 8px; background: #fdf1f1; color: #8a1f1f; font-size: 13px;
@@ -178,6 +201,7 @@ export class CompanySubscriptionComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
   private today = todayIso();
   private toasts = inject(ToastService);
+  private payments = inject(OnlinePaymentService);
 
   /** Active branches of the company, from the Users & Roles overview the page sits in; null = not known. */
   usedBranches = input<number | null>(null);
@@ -194,6 +218,10 @@ export class CompanySubscriptionComponent implements OnInit {
   form = signal<UpgradeRequestCreate | null>(null);
   formError = signal('');
   sending = signal(false);
+  /** What can be paid here; null while online payments are off. */
+  pay = signal<PayTenantPage | null>(null);
+  readonly askable = computed(() => [...new Set((this.billing()?.planOptions ?? []).map(o => o.moduleKey))]);
+  readonly day = dayText;
 
   ngOnInit(): void { this.load(); }
 
@@ -214,13 +242,19 @@ export class CompanySubscriptionComponent implements OnInit {
   }
 
   loadBilling(): void {
+    this.payments.tenantPage().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: res => this.pay.set(res.success && res.data?.available ? res.data : null),
+      error: () => this.pay.set(null),
+    });
     this.api.billing().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: res => { if (res.success && res.data) this.billing.set(res.data); },
     });
   }
 
-  openForm(kind: 'Plan' | 'Users'): void {
-    const first = this.billing()?.planOptions?.[0];
+  openForm(kind: 'Plan' | 'Users', moduleKey = ''): void {
+    const options = this.billing()?.planOptions ?? [];
+    const first = options.find(o => o.moduleKey === moduleKey) ?? options[0];
+    if (moduleKey) setTimeout(() => document.getElementById('sb-ask')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
     this.formError.set('');
     this.form.set(kind === 'Plan'
       ? { kind, moduleKey: first?.moduleKey ?? null, wantedPlanId: first?.planId ?? null, wantedUsers: null, note: '' }

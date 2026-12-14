@@ -1,7 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subject, debounceTime, finalize } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BillingProfile, InvoiceRow, PlatformConsoleApi, apiMessage } from '../platform-api';
@@ -28,6 +28,7 @@ const PAGE = 50;
 })
 export class PlatformInvoicesComponent implements OnInit {
   private api = inject(PlatformConsoleApi);
+  private route = inject(ActivatedRoute);
   private stepUp = inject(PlatformStepUpService);
   private toasts = inject(ToastService);
   readonly session = inject(PlatformSessionService);
@@ -55,7 +56,7 @@ export class PlatformInvoicesComponent implements OnInit {
     this.searches.pipe(debounceTime(300), takeUntilDestroyed()).subscribe(() => this.load());
   }
 
-  ngOnInit(): void { this.load(); this.loadProfile(); }
+  ngOnInit(): void { this.load(); this.loadProfile(this.route.snapshot.queryParamMap.has('seller')); }
 
   load(append = false): void {
     this.loading.set(true);
@@ -74,8 +75,12 @@ export class PlatformInvoicesComponent implements OnInit {
       });
   }
 
-  loadProfile(): void {
-    this.api.billingProfile().subscribe({ next: res => { if (res.success) this.profile.set(res.data ?? null); } });
+  loadProfile(openIt = false): void {
+    this.api.billingProfile().subscribe({ next: res => {
+      if (!res.success) return;
+      this.profile.set(res.data ?? null);
+      if (openIt && this.canSettings()) this.openProfile();   // from Settings › Online payments
+    } });
   }
 
   onSearch(value: string): void { this.search.set(value); this.searches.next(); }

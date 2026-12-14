@@ -13,6 +13,7 @@ export function duration(ms: number): string {
 const KIND_LABEL: Record<string, string> = {
   ErrorSpike: 'Many errors', ProvisionFailed: 'Database build failed', ScriptRunFailed: 'Script run failed',
   DeleteFailed: 'Delete failed', BackupFailed: 'Backup failed', ServerDown: 'Server not answering',
+  PaymentTwice: 'Paid twice', PaymentProblem: 'Payment not recorded',
 };
 
 export function alertKind(kind: string): string { return KIND_LABEL[kind] ?? kind; }
@@ -48,7 +49,7 @@ export function searchAlerts(list: PlatformAlert[], search: string): PlatformAle
 
 const KIND_ICON: Record<string, string> = {
   ErrorSpike: 'bolt', ProvisionFailed: 'storage', ScriptRunFailed: 'terminal',
-  DeleteFailed: 'delete_forever', BackupFailed: 'backup', ServerDown: 'dns',
+  DeleteFailed: 'delete_forever', BackupFailed: 'backup', ServerDown: 'dns', PaymentTwice: 'payments', PaymentProblem: 'payments',
 };
 
 /** The icon of an alert kind (Material Icons). */

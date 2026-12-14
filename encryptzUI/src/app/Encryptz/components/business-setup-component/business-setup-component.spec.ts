@@ -4,6 +4,7 @@ import { of, throwError } from 'rxjs';
 import { AuthService } from '../../Auth/auth-service';
 import { SignupApplication, SignupPlan, afterTrialText, cyclesOf, fromText, rupees, validateBusiness } from '../../Auth/signup-plans';
 import { CompanySelectorComponent } from '../company-selector-component/company-selector-component';
+import { OnlinePaymentService } from '../../Services/online-payment';
 import { BusinessSetupComponent } from './business-setup-component';
 
 const free = (planId: number, moduleId: number): SignupPlan => ({
@@ -59,9 +60,10 @@ describe('sign-up plans helpers', () => {
 describe('BusinessSetupComponent', () => {
   let auth: any;
   let sent: any[];
+  let payments: any;
   const create = () => {
     TestBed.resetTestingModule();
-    TestBed.configureTestingModule({ imports: [BusinessSetupComponent], providers: [{ provide: AuthService, useValue: auth }] });
+    TestBed.configureTestingModule({ imports: [BusinessSetupComponent], providers: [provideRouter([]), { provide: AuthService, useValue: auth }, { provide: OnlinePaymentService, useValue: payments }] });
     const fixture = TestBed.createComponent(BusinessSetupComponent);
     fixture.detectChanges();
     const c = fixture.componentInstance;
@@ -73,6 +75,7 @@ describe('BusinessSetupComponent', () => {
 
   beforeEach(() => {
     sent = [];
+    payments = { options: () => of({ success: true, message: '', data: { available: false, isTest: false, sellerStateCode: '' } }) };
     auth = {
       getSignupCatalogue: () => of({ success: true, message: '', data: catalogue() }),
       createCompany: (form: any, products: any) => { sent.push({ form, products }); return of({ success: true, message: 'ok', data: { companyId: 77, provisionStatus: 'Provisioning' } }); },
@@ -135,13 +138,58 @@ describe('BusinessSetupComponent', () => {
     const page = text();
     expect(page).toContain('To pay now: ₹0.');
     expect(page).toContain('14 days free, until 28 Dec 2026');
-    expect(page).toContain('then ₹799 + GST a month');
+    expect(page).toContain('₹799 + GST a month');
+    expect(page).not.toContain('How do you want to start?');   // online payments are off
     expect(page).toContain('Sales moves to its Free plan 7 days after the trial. Your data stays.');
     c.create();
     expect(sent[0].products).toEqual([
       { moduleId: 3, planId: 30, billingCycle: null, price: null },
       { moduleId: 11, planId: 111, billingCycle: 'Monthly', price: 799 },
     ]);
+    expect(made).toBe(77);
+  });
+
+  const payable = () => {
+    payments.options = () => of({ success: true, message: '', data: { available: true, isTest: true, sellerStateCode: '32' } });
+    const view = create();
+    const { c } = view;
+    c.toggle(c.apps()[0]); c.next(); c.choose(c.apps()[0], c.apps()[0].plans[1]); c.next(); details(c); c.next();
+    return view;
+  };
+
+  it('with online payments on: free is chosen, and Pay now shows the bill with GST', () => {
+    const { c, text } = payable();
+    expect(text()).toContain('How do you want to start?');
+    expect(c.payNow()).toBe(false);
+    c.setPayNow(true);
+    const page = text();
+    expect(page).toContain('Your 14 free days stay. The paid month runs after them, until 28 Jan 2027.');
+    expect(page).toContain('Create and pay ₹588.82');
+    expect(page).toContain('CGST 9%');
+    expect(c.buyer()).toEqual({ name: 'VARMA REFRIGERATION', gstin: '', stateCode: '32', address: '12/4 Market Road, Palakkad' });
+    c.buyer.set({ ...c.buyer(), stateCode: '29' });
+    expect(text()).toContain('IGST 18%');
+  });
+
+  it('a failed payment keeps the business: try again pays the same one, or go on free', async () => {
+    const { c, text } = payable();
+    const calls: any[] = [];
+    let made = 0;
+    c.created.subscribe(id => made = id);
+    payments.calls = (...a: any[]) => { calls.push(a); return {}; };
+    payments.pay = async () => ({ state: 'Failed', orderKey: 'k1', message: '', status: null });
+    c.setPayNow(true); c.create();
+    await Promise.resolve(); await Promise.resolve();
+    expect(text()).toContain('Nothing was lost. VARMA REFRIGERATION is created and CRM Basic is free until 28 Dec 2026.');
+    expect(made).toBe(0);
+    payments.pay = async () => ({ state: 'Paid', orderKey: 'k2', message: '', status: { state: 'Paid', amount: 588.82, companyName: '', invoiceNo: 'ENC/26-27/0001',
+      items: [{ moduleName: 'CRM', planName: 'Basic', paidUntil: '2027-01-28' }] } });
+    await c.startPayment();
+    expect(text()).toContain('Payment received: ₹588.82');
+    expect(text()).toContain('CRM Basic is paid until 28 Jan 2027.');
+    expect(sent.length).toBe(1);                       // the business is created once
+    expect(calls.map(a => a[0])).toEqual([77, 77]);
+    c.finish();
     expect(made).toBe(77);
   });
 

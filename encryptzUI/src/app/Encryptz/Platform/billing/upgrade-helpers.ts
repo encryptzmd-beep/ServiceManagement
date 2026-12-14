@@ -70,6 +70,24 @@ export function trialText(r: Pick<UpgradeRequest, 'trialEndsOn' | 'status'>, tod
   return { text: `Trial ends ${date} · ${left === 0 ? 'today' : `${left} ${left === 1 ? 'day' : 'days'} left`}`, late: left <= TRIAL_LATE_DAYS };
 }
 
+/** "14 Dec": a day of the list, without the year. */
+const shortDay = (v: string | null | undefined) => dayText(v).replace(/ \d{4}$/, '');
+
+/** The Payment column (MainDB 85): the waiting link, else the trial, else how long the request waits; null once it is closed. */
+export function payState(r: UpgradeRequest, today: string): { text: string; tone: '' | 'warn' | 'late' } | null {
+  if (r.status !== 'Open') return null;
+  if (r.linkState === 'Waiting') return { text: `Link sent ${shortDay(r.linkSentAt)}${r.linkOpenedAt ? ', opened' : ''}`, tone: '' };
+  if (r.linkState === 'Expired') return { text: `Link ended ${shortDay(r.linkExpiresAt)}, not paid`, tone: 'warn' };
+  const trial = trialText(r, today);
+  if (trial) return { text: `Trial ${r.trialEndsOn!.slice(0, 10) < today.slice(0, 10) ? 'ended' : 'ends'} ${shortDay(r.trialEndsOn)}, not paid`, tone: trial.late ? 'late' : 'warn' };
+  const w = waiting(r, today)!;
+  return { text: w.text[0].toUpperCase() + w.text.slice(1), tone: w.late ? 'late' : '' };
+}
+
+/** "Meera Krishnan · 9000041871" under the tenant. */
+export const whoText = (r: Pick<UpgradeRequest, 'requestedByName' | 'requestedByMobile' | 'requestedByEmail'>) =>
+  [r.requestedByName, r.requestedByMobile || r.requestedByEmail].filter((v, i, a) => v && a.indexOf(v) === i).join(' · ');
+
 /** "5 Dec: Paid by UPI, users added." for a closed request. */
 export function closedText(r: Pick<UpgradeRequest, 'closedAt' | 'closeNote' | 'status'>): string {
   if (r.status === 'Open') return '';
