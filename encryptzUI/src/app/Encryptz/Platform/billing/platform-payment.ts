@@ -14,7 +14,11 @@ import { sendWithCode } from '../tenants/tenant-helpers';
 import { GST_STATES, lineAmount, lineGst, nextPeriodStart, paymentProblem, paymentTotals, periodEnd } from './billing-helpers';
 
 /** A line of the form: the line itself, and whether its description and amount still follow the choices. */
-interface FormLine extends PaymentLine { key: number; autoText: boolean; autoAmount: boolean; }
+interface FormLine extends PaymentLine {
+  key: number; autoText: boolean; autoAmount: boolean;
+  /** The request the line is for: its plan and cycle keep the price shown when they were chosen. */
+  asked?: UpgradeRequest;
+}
 
 /**
  * Record a payment of a tenant (payments.record, with the e-mailed code). Each line is a plan of
@@ -101,7 +105,7 @@ export class PlatformPaymentComponent implements OnInit {
     if (req?.kind === 'Users') {
       this.addUsers(d.company.purchasedUsers + (req.wantedUsers ?? 0));
     } else if (req?.kind === 'Plan' && req.moduleId) {
-      this.addPlan(req.moduleId, req.wantedPlanId ?? undefined);
+      this.addPlan(req.moduleId, req.wantedPlanId ?? undefined, req);
     } else {
       const paid = d.subscriptions.find(s => s.state !== 'Cancelled' && !s.isFree);
       const first = paid?.moduleId ?? this.options()?.products[0]?.moduleId;
@@ -121,17 +125,17 @@ export class PlatformPaymentComponent implements OnInit {
     return (this.options()?.products ?? []).some(p => !used.has(p.moduleId));
   }
 
-  addPlan(moduleId?: number, planId?: number): void {
+  addPlan(moduleId?: number, planId?: number, asked?: UpgradeRequest): void {
     const used = new Set(this.lines().filter(l => l.kind === 'Plan').map(l => l.moduleId));
     const module = moduleId ?? (this.options()?.products ?? []).find(p => !used.has(p.moduleId))?.moduleId ?? null;
     const plans = this.plansOf(module);
     const plan = plans.find(p => p.planId === planId) ?? plans[0];
     const sub = this.detail()?.subscriptions.find(s => s.moduleId === module && s.state !== 'Cancelled') ?? null;
-    const cycle = (sub?.billingCycle as BillingCycle) || 'Yearly';
+    const cycle = (asked?.billingCycle as BillingCycle) || (sub?.billingCycle as BillingCycle) || 'Yearly';
     const line: FormLine = {
       key: this.nextKey++, kind: 'Plan', moduleId: module, planId: plan?.planId ?? null, users: null, billingCycle: cycle, periods: 1,
       fromDate: nextPeriodStart(sub, plan?.planId ?? 0, this.today), toDate: '', description: '', taxable: 0, gstPercent: 18,
-      autoText: true, autoAmount: true,
+      autoText: true, autoAmount: true, asked,
     };
     this.lines.update(ls => [...ls, this.refresh(line)]);
   }
@@ -179,7 +183,10 @@ export class PlatformPaymentComponent implements OnInit {
       const module = this.options()?.products.find(p => p.moduleId === line.moduleId)?.moduleName ?? '';
       const plan = this.options()?.plans.find(p => p.planId === line.planId)?.planName ?? '';
       if (line.autoText) out.description = `${module} ${plan} plan (${span})`;
-      amount = line.fromDate ? lineAmount(this.pricesOf(line), line.billingCycle, line.fromDate, periods) : null;
+      const a = line.asked;
+      amount = a?.price && a.wantedPlanId === line.planId && a.billingCycle === line.billingCycle
+        ? { taxable: Math.round(a.price * periods * 100) / 100, gstPercent: a.gstPercent ?? 18 }
+        : line.fromDate ? lineAmount(this.pricesOf(line), line.billingCycle, line.fromDate, periods) : null;
     } else {
       const users = Number(line.users) || 0;
       if (line.autoText) out.description = `${users} extra ${users === 1 ? 'user' : 'users'} (${span})`;
@@ -213,7 +220,7 @@ export class PlatformPaymentComponent implements OnInit {
     const body: RecordPayment = {
       ...f, reference: f.reference.trim(), notes: f.notes.trim(), buyerName: f.buyerName.trim(),
       buyerGstin: f.buyerGstin.trim().toUpperCase(), buyerAddress: f.buyerAddress.trim(),
-      lines: this.lines().map(({ key: _k, autoText: _t, autoAmount: _a, ...l }) => ({
+      lines: this.lines().map(({ key: _k, autoText: _t, autoAmount: _a, asked: _r, ...l }) => ({
         ...l, description: l.description.trim(), taxable: Number(l.taxable), gstPercent: Number(l.gstPercent),
         periods: Number(l.periods), users: l.kind === 'Users' ? Number(l.users) : null,
       })),

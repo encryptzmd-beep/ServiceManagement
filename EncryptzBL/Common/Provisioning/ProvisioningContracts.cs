@@ -21,7 +21,7 @@ namespace EncryptzBL.Common.Provisioning
         public string ExtraOptions { get; init; } = "";
         /// <summary>Database to copy lookup rows from; empty = the script's defaults.</summary>
         public string LookupSourceDb { get; init; } = "";
-        /// <summary>The published company scripts of the console (MainDB 49), in order: run after the shipped files when the database does not have them.</summary>
+        /// <summary>The published company scripts of the console (MainDB 49), in order: with the shipped files 10 to 54 they decide what the new database gets (see <see cref="NewDatabaseScripts"/>).</summary>
         public IReadOnlyList<RegistryScript> RegistryScripts { get; init; } = Array.Empty<RegistryScript>();
     }
 
@@ -111,7 +111,7 @@ namespace EncryptzBL.Common.Provisioning
         /// </summary>
         Task DropDatabaseAsync(ProvisionJob job, string databaseName);
 
-        /// <summary>The company scripts a database built for the job has: the shipped files, then the job's published registry scripts.</summary>
+        /// <summary>The company scripts a database built for the job has (see <see cref="NewDatabaseScripts"/>).</summary>
         IReadOnlyList<AppliedScript> AppliedScripts(ProvisionJob job) => Array.Empty<AppliedScript>();
     }
 

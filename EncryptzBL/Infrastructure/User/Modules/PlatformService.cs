@@ -1057,6 +1057,17 @@ namespace EncryptzBL.Infrastructure.User.Modules
                 && await EnforcementProblem() is { } bare)
                 return ApiResponse<bool>.Fail(bare);
 
+            // online payments (MainDB 85): on only with the seller details and the right keys; the keys in use are not taken away
+            if (req!.SettingKey!.StartsWith("Razorpay", StringComparison.Ordinal))
+            {
+                var stored = (await GetListAsync<PlatformSettingDto>("sp_Platform_GetSettings")).Where(s => !string.IsNullOrEmpty(s.SettingKey))
+                    .GroupBy(s => s.SettingKey).ToDictionary(g => g.Key, g => g.First().SettingValue ?? "");
+                var seller = (await GetListAsync<BillingProfile>("sp_PlatformBillingProfile_Get")).FirstOrDefault();
+                if (Common.Platform.OnlinePayRules.SettingProblem(req.SettingKey, value, stored,
+                        Common.Platform.OnlinePayRules.SellerReady(seller?.SellerName, seller?.SellerGstin, seller?.SellerAddress)) is { } refused)
+                    return ApiResponse<bool>.Fail(refused);
+            }
+
             // A secret is stored encrypted; an empty value clears it.
             if (PlatformSettingRules.IsSecret(req!.SettingKey) && value.Length > 0)
                 value = _protector.Protect(value);

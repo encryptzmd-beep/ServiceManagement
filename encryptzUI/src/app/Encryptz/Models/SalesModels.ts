@@ -290,6 +290,10 @@ export interface DespatchSummary {
   installationStatusColor?: string | null;
   assignedTechnicians?: string | null;
   createdAt: string;
+  /** When, why and by whom it was cancelled; empty while it stands. */
+  cancelledAt?: string | null;
+  cancelReason?: string | null;
+  cancelledByName?: string | null;
 }
 
 export interface SalesOrderDetail {
@@ -377,11 +381,17 @@ export interface ServiceDespatchItem {
   despatchedAt?: string | null;
   despatchedByName?: string | null;
   addedLater?: boolean;
+  /** When, why and by whom it was cancelled; empty while it stands. */
+  cancelledAt?: string | null;
+  cancelReason?: string | null;
+  cancelledByName?: string | null;
+  /** Cancelling a despatch is switched on (Settings › Sales). */
+  cancelEnabled?: boolean;
   totalCount?: number;
 }
 
 export interface ServiceDespatchFilter {
-  stage: 'Pending' | 'Despatched';
+  stage: 'Pending' | 'Despatched' | 'Cancelled';
   sourceType?: 'Spare' | 'Repair';
   searchTerm?: string;
   fromDate?: string;
@@ -458,7 +468,15 @@ export interface DespatchCreateResult {
   complaintNumber?: string | null;
 }
 
+/** Whether a despatch can be cancelled, and every reason when it cannot. */
+export interface DespatchCancelResult {
+  allowed: boolean;
+  reasons: string[];
+}
+
 export interface DespatchFilter {
+  /** Cancelled; left out = the despatches that stand. */
+  status?: 'Cancelled';
   searchTerm?: string;
   fromDate?: string;
   toDate?: string;
@@ -493,6 +511,10 @@ export interface DespatchListItem {
   installationStatusColor?: string | null;
   assignedTechnicians?: string | null;
   createdAt: string;
+  /** When, why and by whom it was cancelled; empty while it stands. */
+  cancelledAt?: string | null;
+  cancelReason?: string | null;
+  cancelledByName?: string | null;
   totalCount: number;
 }
 
@@ -508,6 +530,11 @@ export interface DespatchHeader extends DespatchSummary {
   customerEmail?: string | null;
   /** The bill's billing address, beside the delivery address (43_Delivery_Address.sql). */
   billingAddress?: string | null;
+  /** Cancelling a despatch is switched on (Settings › Sales). */
+  cancelEnabled?: boolean;
+  /** Cancelled: the despatch the bill went out with afterwards. */
+  laterDespatchId?: number | null;
+  laterDespatchNo?: string | null;
 }
 
 export interface DespatchUnitDetail {

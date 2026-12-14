@@ -1,6 +1,10 @@
+using System.Data;
 using EncryptzBL.Common;
+using EncryptzBL.Common.Platform;
 using EncryptzBL.Common.Provisioning;
 using EncryptzBL.DTO_s;
+using EncryptzBL.Infrastructure.Platform;
+using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging;
 
 namespace EncryptzBL.Infrastructure.Provisioning
@@ -13,11 +17,13 @@ namespace EncryptzBL.Infrastructure.Provisioning
     {
         private readonly IProvisioningQueue _queue;
         private readonly ILogger<CompanyProvisioningService> _logger;
+        private readonly ISupportTicketService _support;
 
-        public CompanyProvisioningService(MainDbHelper db, IProvisioningQueue queue, ILogger<CompanyProvisioningService> logger) : base(db)
+        public CompanyProvisioningService(MainDbHelper db, IProvisioningQueue queue, ILogger<CompanyProvisioningService> logger, ISupportTicketService support) : base(db)
         {
             _queue = queue;
             _logger = logger;
+            _support = support;
         }
 
         /// <summary>
@@ -59,10 +65,18 @@ namespace EncryptzBL.Infrastructure.Provisioning
             var (company, error) = CompanyCreateRules.Normalize(
                 req?.CompanyName, req?.CompanyCode, req?.FirstBranchName, req?.Address, req?.City, req?.PhoneNumber);
 
-            if (company == null)
-                return ApiResponse<CompanyCreatedDto>.Fail(error ?? "Check the company details");
+            // MainDB 84: the new steps send the chosen applications and plans. The database decides by the
+            // SignupChoosePlans switch whether they are used, and checks every plan and price again.
+            var chosen = req?.Products;
+            string Words(string text) => chosen != null ? SignupPlanRules.InBusinessWords(text) : text;
 
-            var dt = await GetDataTableAsync("sp_Company_Create", new[]
+            if (company == null)
+                return ApiResponse<CompanyCreatedDto>.Fail(Words(error ?? "Check the company details"));
+
+            if (chosen != null && (SignupPlanRules.Problem(chosen) ?? SignupPlanRules.MissingDetails(company)) is { } problem)
+                return ApiResponse<CompanyCreatedDto>.Fail(problem);
+
+            var parameters = new List<SqlParameter>
             {
                 SqlParameterHelper.Input("@CompanyName", company.CompanyName),
                 SqlParameterHelper.Input("@CompanyCode", company.CompanyCode),
@@ -72,13 +86,20 @@ namespace EncryptzBL.Infrastructure.Provisioning
                 SqlParameterHelper.Input("@FirstBranchName", company.FirstBranchName),
                 SqlParameterHelper.Input("@CreatedBy", userId),
                 SqlParameterHelper.Input("@IsPlatformAdmin", isPlatformAdmin)
-            });
+            };
+            if (chosen != null)
+            {
+                parameters.Add(SqlParameterHelper.Input("@ProductsJson", SignupPlanRules.Json(chosen)));
+                parameters.Add(SqlParameterHelper.Input("@ReferralCode", EncryptzBL.Common.Platform.SubscriptionRules.CleanReferral(req?.ReferralCode)));
+            }
+
+            var dt = await GetDataTableAsync("sp_Company_Create", parameters.ToArray());
 
             if (dt == null || dt.Rows.Count == 0)
-                return ApiResponse<CompanyCreatedDto>.Fail("The company could not be created. Please try again.");
+                return ApiResponse<CompanyCreatedDto>.Fail(Words("The company could not be created. Please try again."));
 
             var row = dt.Rows[0];
-            var message = row["Message"]?.ToString() ?? "";
+            var message = Words(row["Message"]?.ToString() ?? "");
 
             if (Convert.ToInt32(row["Success"]) != 1)
             {
@@ -101,6 +122,7 @@ namespace EncryptzBL.Infrastructure.Provisioning
 
             _queue.Enqueue(companyId);
 
+            // does nothing when the plans were chosen: they were written with the company
             await ApplySignupPlans(companyId, userId, req?.ReferralCode);
 
             return ApiResponse<CompanyCreatedDto>.Ok(new CompanyCreatedDto { CompanyId = companyId }, message);
@@ -183,14 +205,59 @@ namespace EncryptzBL.Infrastructure.Provisioning
                 && row["PendingRetry"] != DBNull.Value && Convert.ToBoolean(row["PendingRetry"]);
 
             var reason = CompanyCreateRules.CreationBlockedReason(serverAvailable, pendingRetry, created, limit, isPlatformAdmin);
+            var choosePlans = dt.Columns.Contains("ChoosePlans")
+                && row["ChoosePlans"] != DBNull.Value && Convert.ToBoolean(row["ChoosePlans"]);
+            if (choosePlans && reason != null) reason = SignupPlanRules.InBusinessWords(reason);
 
             return ApiResponse<CompanyCreationStateDto>.Ok(new CompanyCreationStateDto
             {
                 CanCreate = reason == null,
                 Created = created,
                 Limit = limit,
-                Message = reason ?? ""
+                Message = reason ?? "",
+                ChoosePlans = choosePlans
             });
         }
+
+        /// <summary>The applications and plans on sale (MainDB 84); empty while that script has not been run.</summary>
+        public Task<ApiResponse<List<SignupApplication>>> SignupCatalogue()
+            => WhenInstalledAsync(
+                async () =>
+                {
+                    var ds = await GetDataSetAsync("sp_Signup_Catalogue", Array.Empty<SqlParameter>());
+                    DataTable T(int i) => ds.Tables.Count > i ? ds.Tables[i] : new DataTable();
+                    return ApiResponse<List<SignupApplication>>.Ok(SignupPlanRules.Catalogue(
+                        T(0).ToList<SignupApplication>(), T(1).ToList<SignupPlan>(), T(2).ToList<SignupPrice>(),
+                        T(3).ToList<SignupPlanMenu>(), T(4).ToList<SignupPlanFeature>()));
+                },
+                () => ApiResponse<List<SignupApplication>>.Ok(new List<SignupApplication>()),
+                _logger, "sp_Signup_Catalogue");
+
+        /// <summary>
+        /// "Ask for help" on a set-up that did not finish: one support ticket for the platform team, by the person who
+        /// created the business, only while it has failed. Asking again answers the open ticket.
+        /// </summary>
+        public Task<ApiResponse<bool>> SetupHelp(int companyId, int userId)
+            => WhenInstalledAsync(
+                async () =>
+                {
+                    if (companyId <= 0 || userId <= 0) return ApiResponse<bool>.Fail("Business not found");
+                    var dt = await GetDataTableAsync("sp_Company_SetupHelp", new[]
+                    {
+                        SqlParameterHelper.Input("@CompanyId", companyId),
+                        SqlParameterHelper.Input("@UserId", userId),
+                        SqlParameterHelper.Input("@Subject", SignupPlanRules.HelpSubject)
+                    });
+                    if (dt == null || dt.Rows.Count == 0) return ApiResponse<bool>.Fail("This business is not waiting for help");
+                    var ticket = dt.Rows[0]["OpenTicketNo"]?.ToString() ?? "";
+                    if (ticket.Length > 0) return ApiResponse<bool>.Ok(true, $"We already have your request ({ticket}). We will contact you.");
+
+                    var made = await _support.Create(new SupportCaller(companyId, userId, true),
+                        dt.Rows[0]["ModuleId"] is int moduleId ? moduleId : null, SignupPlanRules.HelpSubject,
+                        "The set-up of my business did not finish. Please help.", Array.Empty<SupportUpload>());
+                    return made.Success ? ApiResponse<bool>.Ok(true, "We have your request. We will contact you.") : ApiResponse<bool>.Fail(made.Message);
+                },
+                () => ApiResponse<bool>.Fail("Please try again later"),
+                _logger, "sp_Company_SetupHelp");
     }
 }

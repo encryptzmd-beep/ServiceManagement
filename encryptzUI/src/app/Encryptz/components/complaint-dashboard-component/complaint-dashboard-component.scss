@@ -1,3 +1,4 @@
+@use '../shared/ticket-cards' as tc;
 :host { display: block; }
 .dashboard-container { padding: 0; max-width: 100%; margin: 0; }
 
@@ -222,7 +223,6 @@ input[type="checkbox"]:checked+.sched-sw { background:#1B4A7A; &::after{left:19p
   .header-right{width:100%;justify-content:flex-start;}
   .assign-panel{width:100vw;}
   .spare-panel{width:100vw;}
-  .data-table th:nth-child(4),.data-table td:nth-child(4),.data-table th:nth-child(5),.data-table td:nth-child(5){display:none;}
   .spare-summary-bar{padding:10px 12px;}
 }
 @media (max-width:480px) {
@@ -1059,4 +1059,59 @@ $soft-shadow: 0 1px 2px rgba(15, 23, 42, .03), 0 4px 14px rgba(15, 23, 42, .03);
   font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
   .material-icons { font-size: 16px; }
   &:hover { background: #e8eef5; }
+}
+
+/* ═══ Phone (up to 768px): the lists behind the tiles and the spare requests as cards ═══ */
+@include tc.phone-text;
+@include tc.table;
+@include tc.list;
+.sp-all { display: inline-flex; align-items: center; gap: 10px; }
+
+@media (max-width: 768px) {
+  .spare-panel { max-width: 100vw; }
+  .tile-section { scroll-margin-top: 64px; }   // below the fixed header
+  .tile-section .tcs-header { padding: 12px; background: #fff; }
+  .tcs-title { flex: 1 1 0; min-width: 0; flex-wrap: wrap; }
+  .tcs-close { min-height: 36px; }
+  .tcs-jobs { order: 3; display: flex; flex: 0 0 100%; margin-left: 0; button { flex: 1 1 0; min-height: 40px; padding: 6px 4px; font-size: 13px; white-space: nowrap; } }
+  .tile-section .table-responsive { overflow-x: visible; }
+  .tile-section .tile-pagination { gap: 8px; padding: 10px 12px; justify-content: space-between; .page-btn { min-height: 40px; } .page-sep, .page-total { display: none; } }
+
+  .sp-table-wrap { overflow-x: visible; }
+  .sp-table {
+    display: block; min-width: 0;
+    thead { display: block; }
+    thead tr { display: block; }
+    thead th { display: none; }
+    thead th.sp-cb-col { display: block; width: auto; padding: 0 12px; background: #fff; text-transform: none; font-size: 13px; color: #1f2937; }
+    .sp-all { min-height: 44px; width: 100%; }
+    input[type='checkbox'] { width: 20px; height: 20px; margin: 0; accent-color: #1b4a7a; }
+
+    tbody { @include tc.card-stack; }
+    tbody tr { @include tc.card-box; }
+    tbody tr.sp-critical { background: #fff; }
+    tbody td { display: block; padding: 0; border: 0; }
+    tbody td.sp-flat, .sp-complaint-cell, .sp-part-cell { display: contents; }
+
+    tbody td.sp-cb-col { order: 0; width: auto; margin-right: 4px; line-height: 0; }
+    .sp-cno { @include tc.card-number; }
+    tbody td.sp-c-status { @include tc.card-state; }
+    .sp-part-cell strong { order: 3; flex: 1 1 calc(100% - 64px); min-width: 0; overflow-wrap: anywhere; font-size: 15px; font-weight: 600; }
+    tbody td.sp-c-qty { order: 3; flex: 0 0 auto; .sp-qty { font-size: 15px; } }
+    .sp-part-cell small { @include tc.card-line; order: 4; font-size: 13px; }
+    .sp-csub { @include tc.card-line; order: 5; overflow: visible; white-space: normal; max-width: none; }
+    .sp-cust { @include tc.card-line; order: 6; .material-icons { display: none; } }
+    tbody td.sp-c-urg { order: 7; }
+    .sp-stock { @include tc.card-chip; order: 8; margin: 0; background: #e8f5ee; color: #1e7a45; &.low { background: #fdecec; color: #c81e1e; } }
+    tbody td.sp-c-tech { @include tc.card-technician; @include tc.card-technician-label; }
+    .sp-tech { display: inline; font-size: inherit; color: inherit; .material-icons { display: none; } }
+    tbody td.sp-id { @include tc.card-date; font-family: inherit; font-weight: 400; }
+    tbody td.sp-c-actions { @include tc.card-actions; &:not(:has(button)) { display: none; } }
+    .sp-row-actions { flex: 1; gap: 8px; > * { @include tc.card-button; } }
+    .sp-act-btn.approve { border-color: #b9dcc7; color: #1e7a45; }
+    .sp-act-btn.reject { border-color: #efc4c4; color: #c81e1e; }
+    .urg-tag, .sp-status { @include tc.card-chip; }
+    tbody tr.sp-empty-row { grid-column: 1 / -1; &::before { display: none; } }
+    tbody td.sp-empty { flex: 1 1 100%; }
+  }
 }

@@ -17,14 +17,14 @@ class HeaderStub { toggleSidebar = output<void>(); }
 class Blank {}
 
 describe('CrmShellComponent', () => {
-  const create = (isManager: boolean) => {
+  const create = (isManager: boolean, canOpenModule: (key: string) => boolean = () => true) => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       imports: [CrmShellComponent],
       providers: [
         provideRouter([{ path: '**', component: Blank }]),
         { provide: AuthService, useValue: {
-          selectedCompanyId: () => 2, selectedLocationName: () => 'Main',
+          selectedCompanyId: () => 2, selectedLocationName: () => 'Main', canOpenModule,
           companies: () => [{ companyId: 2, companyName: 'Hamster A/C' }] } },
         { provide: CrmService, useValue: { me: () => of({ success: true, message: '', data: { userId: 1, fullName: 'A', isManager } }) } },
       ],
@@ -48,6 +48,12 @@ describe('CrmShellComponent', () => {
     const links = Array.from(el(f).querySelectorAll<HTMLAnchorElement>('.crm-side a.nav-item'));
     expect(links.map(a => a.getAttribute('href'))).toEqual(['/crm/dashboard', '/crm/leads', '/crm/customers']);
     expect(el(f).querySelector('.crm-side')!.textContent).not.toContain('Quotations');
+  });
+
+  it('shows Quotations when the tenant has no Sales', () => {
+    const f = create(false, key => key !== 'SALES');
+    const links = Array.from(el(f).querySelectorAll<HTMLAnchorElement>('.crm-side a.nav-item'));
+    expect(links.map(a => a.getAttribute('href'))).toEqual(['/crm/dashboard', '/crm/leads', '/crm/quotations', '/crm/customers']);
   });
 
   it('a manager sees Settings after Reports', () => {

@@ -69,7 +69,7 @@
     <li><a href="#people">Who uses it (roles)</a></li>
     <li><a href="#signin">Register, sign in, forgot password</a></li>
     <li><a href="#workspace">Choosing where to work</a></li>
-    <li><a href="#company">Creating a company</a></li>
+    <li><a href="#company">Creating a business (tenant)</a></li>
     <li><a href="#joining">Joining a company</a></li>
     <li><a href="#users-roles">Users, roles and branches</a></li>
     <li><a href="#print-settings">Print settings</a></li>
@@ -164,6 +164,7 @@
     <li><a href="#pc-enforcement">Platform: limits, grace days and reminders</a></li>
     <li><a href="#pc-dashboard">Platform console: dashboard</a></li>
     <li><a href="#pc-payments">Platform console: payments and GST invoices</a></li>
+    <li><a href="#pc-online-payments">Platform console: online payments</a></li>
     <li><a href="#pc-upgrades">Platform console: upgrade requests</a></li>
     <li><a href="#pc-scripts">Platform console: database scripts</a></li>
     <li><a href="#pc-dbmaint">Platform console: DB maintenance</a></li>
@@ -304,6 +305,7 @@
     <li>Pick a company: its <strong>applications</strong> appear (only those the company has <em>and</em> the person's roles allow). Applications not released show "Coming soon".</li>
     <li>Pick an application. For Operations, Sales and Supply Chain the person then picks a <strong>branch</strong> they may work in. A company administrator has every branch. A person with no branch sees "Ask your administrator to give you a branch".</li>
     <li>The sidebar shows the menus of that application that the person's roles allow. Everything seen and saved belongs to the selected company and branch.</li>
+    <li>While a person's only business is being set up, the Business tab shows <strong>Setting up (name)</strong> with its progress; if the set-up fails it shows <strong>The set-up did not finish</strong> with Try again and Ask for help (see "Creating a business").</li>
     <li>The header shows the company and the branch; click it to switch to another company or branch without signing out ("No access to this branch" when not allowed).</li>
   </ol>
   <p>Administrators also see <strong>Administration</strong> (users, roles, branches, settings) and <strong>Users &amp; Roles</strong> on the workspace page.</p>
@@ -316,18 +318,47 @@
 </section>
 
 <section id="company" data-app="General">
-  <h2>5. Creating a company</h2>
+  <h2>5. Creating a business (tenant)</h2>
+  <p>There are two ways, decided by the platform setting <strong>New customers choose applications and plans</strong> (SignupChoosePlans, off when the system is installed).</p>
+  <h3>Setting on: the customer chooses applications and plans</h3>
+  <ol class="steps">
+    <li>On the workspace page: <strong>Create</strong> (or the menu at the top, <strong>Set up a business</strong>). "Set up your business" has four steps.</li>
+    <li><strong>Applications</strong>: one card for each released application that has a plan on sale, with what it costs ("Free, or from ₹499 a month"). Nothing is ticked. At least one is needed. With Sales but without Supply Chain a tip offers to add Supply Chain, because the product list and despatch are there.</li>
+    <li><strong>Plans</strong>: one row of plans for each chosen application. The Free plan shows ₹0; a paid plan shows its free days and the price after the trial, before GST. Monthly, Quarterly, Half-yearly and Yearly show only when a plan is sold that way; a plan without a price for the chosen billing says "Not sold yearly" and cannot be chosen. An application that has only one plan has it chosen already.</li>
+    <li><strong>Business details</strong>: name, code (customers type it to reach the portal), first branch, address, city and phone. All are needed except the branch name ("Head Office" when left empty).</li>
+    <li><strong>Check and create</strong>: the applications with their plans, the last free day, the price after it, "To pay now: ₹0", and the details. Change goes back; nothing typed is lost. <strong>Create</strong> makes the business.</li>
+    <li>When <strong>Online payments</strong> are Live (see "Platform console: online payments") and a paid plan is chosen, the last step also asks <strong>How do you want to start?</strong> <strong>Start free, pay later</strong> is chosen: nothing to pay now. <strong>Pay now</strong> shows Bill to (name, GSTIN if there is one, state, address), the plans with their GST and the total, and the button says what is paid: <strong>Create and pay ₹588.82</strong>.</li>
+    <li>Pay now: the business is created <strong>first</strong>, then the window of Razorpay opens (UPI, card, net banking). The free days stay; the paid period runs after them. <strong>Payment received</strong> says until when it is paid and shows the Invoice, which is also e-mailed. When the payment fails or the window is closed: <strong>The payment did not go through. Nothing was lost</strong>, with Try the payment again and Continue free. <strong>Your payment is being checked</strong> means the money may have moved: it is matched by itself within a few minutes; the customer must not pay twice.</li>
+    <li>The server checks again that each plan is still on sale at the price that was shown. If not: "The price of a plan has changed. Check the plans again." and the Plans step opens with the new prices. The business, its applications, plans and the request for the sales team are saved together, or not at all.</li>
+    <li>Only the chosen applications are added. A paid plan starts as a <strong>Trial</strong> (the free days of the plan, 14 when it has none). A plan that is not paid shows in the platform console under <strong>Upgrade requests</strong> with the mark Sign-up, and the team contacts the customer before the trial ends. Without a payment the application goes into its grace days and then to its Free plan (only while subscriptions are enforced).</li>
+    <li>The <strong>Free</strong> plan of a business made this way gives the menus marked <strong>Basic</strong> in Platform console › Catalogue › Menus (Tier). Tenants made earlier, and those made with + New tenant, keep what their Free plan gave them.</li>
+    <li>The prices come from Plans and prices. An application shows only Free until a paid plan that is public and has a price for the day after its trial is added there.</li>
+  </ol>
+  <h3>While it is being set up</h3>
+  <ul>
+    <li>The workspace page shows <strong>Setting up (name)</strong>: account created, preparing your database, opening your applications. It takes a minute or two; the person may leave and come back. When it is ready the applications show by themselves.</li>
+    <li>If it fails: <strong>The set-up did not finish. Your details and plans are kept.</strong> <strong>Try again</strong> starts it again (the person who created the business only). <strong>Ask for help</strong> opens a support ticket for the platform team; pressing it again says the request is already there.</li>
+  </ul>
+  <h3>Setting off: the older form</h3>
   <ol class="steps">
     <li>On the workspace page: <strong>Set up a company</strong> → <strong>Create Company</strong>. Enter company name, <strong>company code</strong> (letters, digits, - and _; customers type this code to reach the portal), first branch, city, phone, address.</li>
-    <li>The company is saved with status <strong>Queued</strong> and its database is built on the default database server (all company scripts). The page says "Your company is still being set up" until it is ready.</li>
-    <li>Status <strong>Ready</strong>: the creator is the company administrator and can open it. The new company gets the default applications.</li>
-    <li>If the build fails the status is <strong>Failed</strong> with the reason. The creator (or platform staff, in Companies) presses <strong>Retry</strong>. "The earlier set-up is still being cleaned up" means wait a few minutes.</li>
+    <li>The company is saved with status <strong>Queued</strong> and its database is built on the default database server (all company scripts). The page shows "Setting up" with the name until it is ready.</li>
+    <li>Status <strong>Ready</strong>: the creator is the company administrator and can open it. The new company gets Operations, Sales and Supply Chain.</li>
+    <li>If the build fails the status is <strong>Failed</strong> with the reason. The creator presses <strong>Try again</strong> on the workspace page or Retry set-up in the menu at the top (platform staff: Retry on the tenant page). "The earlier set-up is still being cleaned up" means wait a few minutes.</li>
     <li><strong>Sales partner's link</strong>: a person who first opened a partner's sign-up link (<code>/register?partner=CODE</code>) has the code kept in their browser for 30 days. The company they create gets that partner (an unknown or inactive code is ignored, and the company stays with Direct). The code is used once.</li>
     <li>A company created this way starts each of its applications on the application's trial plan, or on its Free plan when there is no trial, and is <strong>Managed</strong> (on plans). While subscriptions are not enforced on the platform (see "Limits, grace days and reminders") nothing is limited, so the new company sees no difference; the platform sees its plans.</li>
   </ol>
   <div class="note">A person may create only a limited number of companies (platform setting MaxCompaniesPerUser): "You can create 1 company. You have reached the limit." Nobody can create a company until an active default database server exists.</div>
   <div class="test"><h4>Test</h4><ul>
-    <li>Create a company: Queued → Ready, then it opens with the creator as administrator.</li>
+    <li>Setting on, CRM with its paid plan only: nothing is ticked at first; Next without a choice is refused; after Create the workspace shows Setting up, then only CRM. The platform console shows the tenant with a CRM trial and no other application, and one Sign-up request.</li>
+    <li>Online payments on, CRM Basic at ₹499: Pay now shows ₹588.82 with CGST and SGST for a Kerala bill and IGST for another state. Pay: "Payment received", the tenant shows CRM paid until one month after the trial, the sign-up request is Done and the invoice opens. Close the window of Razorpay instead: the business is there and on its trial; Try the payment again pays for the same business.</li>
+    <li>Online payments Off: the last step has no payment question and says "To pay now: ₹0", as before.</li>
+    <li>Setting on, Sales and Supply Chain on Free: the tip shows while only Sales is ticked; after Create both open, no Upgrade request is made.</li>
+    <li>Setting on: change the price of a plan while a customer is on Check and create: Create is refused and the Plans step shows the new price. No business is made.</li>
+    <li>Setting on, details: Next with an empty address, city or phone is refused; a code already used opens the Business details step again.</li>
+    <li>A failed set-up shows "The set-up did not finish"; Ask for help makes one ticket (pressing again makes no second one); Try again finishes it with the same plans.</li>
+    <li>On a 390px phone all four steps, the progress and the failed page fit without sideways scroll.</li>
+    <li>Setting off: create a company with the older form: Queued → Ready, then it opens with the creator as administrator and has Operations, Sales and Supply Chain.</li>
     <li>A company code already used is refused ("This company code is already in use").</li>
     <li>Creating more than the limit is refused with a clear message.</li>
     <li>A failed build shows the reason; Retry finishes it.</li>
@@ -353,7 +384,7 @@
   <p>When Encryptz or a partner creates the company for you (platform console, Create tenant), you get an e-mail "Your company is ready" with a link valid for 72 hours.</p>
   <ol class="steps">
     <li>Open the link (<code>/owner-invite?token=...</code>). It shows the company and your e-mail address, partly hidden.</li>
-    <li>Not signed in: <strong>Sign in</strong>, or <strong>Create your account</strong> first, with the invited e-mail address. You come back to the same page.</li>
+    <li>Not signed in: <strong>Sign in</strong>, or <strong>Create your account</strong> first: the form starts with the invited name and e-mail address. You come back to the same page.</li>
     <li><strong>Accept the invitation</strong>: you become the company's administrator and the company opens in your workspace.</li>
     <li>Signed in with another e-mail address, accepting is refused. A link that was used, has expired or was replaced by a newer one says so; ask for it to be sent again.</li>
   </ol>
@@ -402,12 +433,12 @@
 <section id="print-settings" data-app="General">
   <h2>8. Print settings</h2>
   <p class="where">Workspace page → company gear → Print Settings (company administrator)</p>
-  <p>What the printed quotation and sales order show. Blank fields are not printed.</p>
+  <p>What the printed quotation and sales order show. Blank fields are not printed (name, address and phone: see below).</p>
   <table>
     <tr><th>Setting</th><th>What it does</th></tr>
     <tr><td>Template</td><td><strong>Classic</strong> (default) or <strong>Blue</strong> (blue title bars, customer and quotation details side by side, the "If required" list under the total).</td></tr>
     <tr><td>Header / footer</td><td>None, text or image letterhead above and below the document.</td></tr>
-    <tr><td>Company name, address, phone, e-mail, GSTIN, MSME / Udyam number</td><td>Printed at the top. A blank name uses the company name.</td></tr>
+    <tr><td>Company name, address, phone, e-mail, GSTIN, MSME / Udyam number</td><td>Printed at the top. A blank name, address or phone uses the one given when the tenant was created, also after the page is refreshed.</td></tr>
     <tr><td>Logo, seal</td><td>PNG, JPG or WEBP, smaller than 5 MB (scaled down; a transparent PNG prints best).</td></tr>
     <tr><td>Bank details</td><td>Account holder, account number, IFSC, bank name.</td></tr>
     <tr><td>Warranty, Terms and conditions</td><td>One point per row, without numbers. Loaded into each new quotation and sales order, where they can be changed.</td></tr>
@@ -448,6 +479,7 @@
     <li><strong>Users</strong>: active users of the company against the users licensed (1 plus the extra users bought, with their valid-until date).</li>
     <li>Administrators get a notification 7, 3 and 1 days before a trial or paid period ends; it opens this page.</li>
     <li><strong>Upgrade</strong> (a company on a plan): <strong>Upgrade plan</strong> asks for another plan of an application (the paid plans on sale are listed); <strong>Add users</strong> asks for more users. Add an optional note and press <strong>Send request</strong>. Encryptz or your sales partner contacts you; the change is made when it is paid. One open request of each kind per application. The requests are listed with their state: Waiting, Done or Declined (with the note of Encryptz).</li>
+    <li><strong>Paying online</strong> (only while Online payments are switched on): each application shows its plan, until when it is free or paid, and <strong>Pay now</strong> or <strong>Renew</strong> with the amount. Choose the plan and the billing, check Bill to and pay in the window of Razorpay. Paying during the free days keeps them: the paid period starts the day after. A renewal starts the day after the paid period ends. The payments are listed with what they were for and their invoice. Another plan while a paid period runs is still asked for with Send request.</li>
     <li><strong>Invoices</strong>: every payment of the company with its GST invoice number, date and amount. Open one to see the tax invoice and <strong>Print</strong> it (or save it as PDF from the print window).</li>
   </ul>
   <h3>When a limit is reached</h3>
@@ -467,6 +499,7 @@
     <li>With 1 of 1 users, adding a second active user is refused until Encryptz adds a user license; the same for a second branch.</li>
     <li>After Encryptz records a payment, the invoice is listed; it opens, prints on one page and shows only this company's invoices (another company's invoice number gives "not found").</li>
     <li>A member who is not an administrator cannot open the invoices.</li>
+    <li>Online payments on: a trial shows Pay now; after a test payment the row says Paid until, the payment is in the list with its invoice, and the open request in the platform console is Done. With Online payments off the tab looks as before.</li>
   </ul></div>
 </section>
 
@@ -539,12 +572,21 @@
   <p class="where">A strip at the top of the company pages, for the company's administrators only</p>
   <p>A new company (made in the last 120 days) or a company on a trial sees "Getting started: X of 5 done" until every step is done. Nobody ticks the steps: they are worked out from the company's own data, every hour and when an administrator opens the app.</p>
   <ol class="steps">
-    <li><strong>Logo and company details</strong>: a logo in Print Settings, and the company's address, city and phone filled in.</li>
+    <li><strong>Logo and business details</strong>: a logo in Print Settings, and the address, city and phone given when the business was created, or the address and phone typed in Print Settings.</li>
     <li><strong>First branch</strong>: a branch or location added.</li>
     <li><strong>Invite a user</strong>: a second active member, or an invitation sent and waiting.</li>
     <li><strong>Products or technicians</strong>: at least one product or one technician.</li>
     <li><strong>First job</strong>: the first ticket or sales order.</li>
   </ol>
+  <p>The last two steps follow the applications of the tenant, so their links always open a page it has:</p>
+  <table>
+    <tr><th>Applications</th><th>Step 4</th><th>Step 5</th></tr>
+    <tr><td>Operations and Supply Chain</td><td>A product or a technician</td><td>First job (or sales order, with Sales)</td></tr>
+    <tr><td>Operations without Supply Chain</td><td>A technician</td><td>First job (or sales order, with Sales)</td></tr>
+    <tr><td>Supply Chain without Operations</td><td>A product</td><td>First sales order with Sales; first quotation with CRM; else first despatch</td></tr>
+    <tr><td>Sales only (or with CRM)</td><td>A customer</td><td>First sales order</td></tr>
+    <tr><td>CRM only</td><td>First lead</td><td>First quotation</td></tr>
+  </table>
   <ul>
     <li>Press the strip to open the list; each step not done has a link to the page where it is done.</li>
     <li><strong>Hide</strong> removes the strip for the company (the platform team still sees the progress). When all five steps are done the strip goes by itself.</li>
@@ -554,6 +596,8 @@
     <li>Sign in as the administrator of a new company: the strip shows 0 of 5 (or the steps already done).</li>
     <li>Add a technician, then open the app again after 10 minutes: Products or technicians is ticked.</li>
     <li>Invite a user: Invite a user is ticked without waiting for them to join.</li>
+    <li>A tenant with CRM only: step 4 is "Add your first lead" and step 5 "Make your first quotation"; both links open CRM pages.</li>
+    <li>A tenant without an address: type the address and phone in Print Settings and add a logo; step 1 is ticked after 10 minutes.</li>
     <li>Sign in as a member who is not an administrator: no strip.</li>
     <li>Press Hide: the strip goes and stays gone after signing in again; the platform dashboard still shows the progress.</li>
     <li>On a 390px phone the strip and its list fit the width.</li>
@@ -572,6 +616,7 @@
     <li><strong>Tickets received</strong> for the last 7, 15, 30 or 90 days, the <strong>status breakdown</strong>, and <strong>Latest tickets</strong> (ticket, subject, customer, product, job / warranty, priority, status, SLA, technician, created).</li>
     <li><strong>Technician Management</strong>: technicians with All / Available / Busy, to assign from here.</li>
     <li><strong>Spare Part Requests</strong>: filter by status (Pending, Approved, Dispatched, Rejected, Used) and urgency (Normal, Urgent, Critical).</li>
+    <li><strong>On a phone</strong> (768px and narrower) the list behind a tile, Active Assignments, SLA Breached and the spare requests show as <strong>cards</strong>, one per ticket or request, with every value of the table and the buttons with their names. Nothing is hidden and nothing scrolls sideways. A tablet shows two cards side by side; a wider screen shows the table.</li>
   </ul>
   <h3>Actions from the dashboard</h3>
   <ol class="steps">
@@ -582,6 +627,10 @@
     <li>A new ticket appears under "New, not yet assigned" and in Latest tickets.</li>
     <li>With 4 service and 2 installation tickets In Progress, the In Progress tile shows 6 and "Service 4 · Installation 2". Open it and press Installation: the list shows only the 2 installation tickets and says 2 records; All shows the 6 again. The same for Total, New, Work Completed, Closed and Active Assignments (an assignment of an installation ticket counts under Installation).</li>
     <li>On a 390px phone the split line and the All / Service / Installation buttons fit without overflowing.</li>
+    <li>On a 390px phone press In Progress: the menu stays closed and the list opens as cards with ticket number, status, subject, customer, product, SLA, priority, job, warranty, technician and date. View opens the ticket; Assign shows on a ticket without a technician, Reassign on one that has a technician. Without the right, the button is grey and does nothing.</li>
+    <li>On the phone open Active Assignments and press Complete on a card: the Complete tab opens with that assignment chosen. Without a service photo it is refused: "Upload at least one service photo before completing the work order".</li>
+    <li>Open <strong>SLA Breached</strong>: each row shows the ticket's own customer (the same name as in All Tickets). Press Assign on a row: the panel opens with that ticket chosen; assign a technician and the ticket shows them. Needs company script 58.</li>
+    <li>On the phone open Manage spare requests: Select all selects every card; Approve and Reject work from the card.</li>
     <li>Reject a spare request without a reason: refused.</li>
     <li>Select a Pending and a Dispatched request and press Dispatch: only the approved ones move; the message says why the others did not.</li>
   </ul></div>
@@ -593,7 +642,7 @@
   <ul>
     <li>Tabs: <strong>Installation</strong> (jobs raised by a despatch), <strong>Service</strong> (everything else), <strong>All</strong>, each with its count.</li>
     <li>Filters: status, priority, search, dates. Paged list: ticket number, subject, customer, product, job / warranty, priority, status, SLA, created.</li>
-    <li>Row actions: <strong>View</strong> (opens the ticket window), <strong>Assign</strong>, <strong>Assignment</strong>, and <strong>Close</strong> (green tick) on a ticket whose work is completed.</li>
+    <li>Row actions: <strong>View</strong> (opens the ticket window), <strong>Assign</strong>, <strong>Assignment</strong>, and <strong>Close</strong> (green tick) on a ticket whose work is completed. On a phone each ticket is a card with the same values and buttons.</li>
     <li><strong>Close</strong>: a box shows the ticket, its subject and customer, and an optional remark (for example "Customer confirmed by phone"); <strong>Close ticket</strong> makes it Closed, the remark goes in its timeline (or "Closed from the Tickets list"), and the list is read again. Only a <strong>Work Completed</strong> (or Pending Confirmation) ticket can be closed this way, and only by someone with the edit right of the Tickets list; technicians cannot. Any other ticket is refused with its status.</li>
     <li>The <strong>ticket window</strong> opened from the list (View) can change the ticket, as from the dashboard, for someone with the edit right of Tickets: edit the ticket, customer, product and location, add technicians, photos, spares and payments. <strong>Assign</strong> and <strong>Reassign</strong> in it open the Assign screen with the ticket chosen; <strong>Unassign</strong> asks for an optional reason, takes the technician off and puts the work order on hold. With only the view right of Tickets the window is read-only.</li>
   </ul>
@@ -606,6 +655,7 @@
     <li>A user with view and edit rights of Tickets opens a ticket from the list: Edit, Add technician, photos and payments are there, as from the dashboard. A user with only the view right sees the same window without them, and the API refuses a change.</li>
     <li>In the window from the list, Unassign a technician with the reason "Technician on leave": the technician is off, the ticket is On Hold, the list shows it, and the reason is in the timeline.</li>
     <li>On a 390px phone the Close box fits the screen.</li>
+    <li>On a 390px phone every ticket is a card with customer and product shown, and the buttons View, Assign or Close, and Job card carry their names.</li>
   </ul></div>
 </section>
 
@@ -820,7 +870,7 @@
   <h2>26. Warranty</h2>
   <h3>Warranty Lookup</h3>
   <p class="where">Operations › Warranty › Warranty Lookup (<code>/sales/warranty</code>)</p>
-  <p>Every unit despatched is an <strong>installed product</strong> of the customer with its serial number(s). Warranty ends at the despatch date + the warranty months of the bill line. Search by serial, customer or bill; filter All / In warranty / Expired. Columns: serial, product, customer (with <strong>Delivered to</strong>: the address the unit was delivered to, when it went to a delivery address), bill / despatch, warranty period, status, tickets, last ticket; open the bill or the despatch. The search also finds a unit by its delivery address.</p>
+  <p>Every unit despatched is an <strong>installed product</strong> of the customer with its serial number(s). Warranty ends at the despatch date + the warranty months of the bill line. Search by serial, customer or bill; filter All / In warranty / Expired. Columns: serial, product, customer (with <strong>Delivered to</strong>: the address the unit was delivered to, when it went to a delivery address), bill / despatch, warranty period, status, tickets, last ticket; open the bill or the despatch. The search also finds a unit by its delivery address. Units of a cancelled despatch are not shown.</p>
   <h3>Warranty Returns</h3>
   <p class="where">Operations › Warranty › Warranty Returns (<code>/complaints/warranty</code>)</p>
   <ol class="steps">
@@ -893,7 +943,7 @@
   <table>
     <tr><th>Tab</th><th>Settings</th></tr>
     <tr><td>Complaint</td><td>Ticket number prefix (CMP), number padding (4), include the date.</td></tr>
-    <tr><td>Sales</td><td>Sales order number prefix (SO; the setting Sales.InvoicePrefix, INV before script 46), padding, include the date, next number; despatch prefix (DSP), next number; inter-state (IGST) by default.</td></tr>
+    <tr><td>Sales</td><td>Sales order number prefix (SO; the setting Sales.InvoicePrefix, INV before script 46), padding, include the date, next number; despatch prefix (DSP), next number; inter-state (IGST) by default. <strong>Allow Cancelling Despatch</strong> (off by default): a person with the Delete right of Despatch can cancel a despatch (see Cancelling a despatch).</td></tr>
     <tr><td>Service Workflow</td><td><strong>Minimum completion photos</strong> (default 1; 0 = none). It holds for every way a job is completed: the technician's work order, and Complete on the Tickets and Assign screens, also for administrators and managers and the <strong>photo types</strong> offered (Before, After, Part, Signature, Other). An empty box shows the value the system uses ("Default: 1", "Default: Before,After,..."). A number setting (minimum photos, running numbers, padding) must be a whole number of 0 or more: a blank or wrong number is refused with "... must be a whole number of 0 or more" and nothing is saved.</td></tr>
     <tr><td>Payments</td><td><strong>Default service charge</strong> (zero or more; the minimum a technician may charge) and <strong>UPI configurations</strong>: add a UPI ID (name@bank) with a display name, set one as default (its QR is shown to collect), remove.</td></tr>
   </table>
@@ -1010,7 +1060,7 @@
   <h2>35. Sales Orders</h2>
   <p class="where">Sales › Sales Orders (<code>/sales/orders</code>)</p>
   <div class="flow"><span>Sales Order</span><b>→</b><span>Sales Confirmed</span><b>→</b><span>Billed</span><b>→</b><span>Despatched</span></div>
-  <p class="muted">Cancelled is possible at any step before Despatched. A billed order that is not despatched can be reopened for changes (back to Sales Confirmed).</p>
+  <p class="muted">Cancelled is possible at any step before Despatched. A billed order that is not despatched can be reopened for changes (back to Sales Confirmed). When its despatch is cancelled, the order is Billed again.</p>
   <h3>List</h3>
   <p>Bill no (with the quotation it came from under it, for example QT-0019 / R2), date, customer, items, grand total, payment, status, despatch, installation. Filter by status and dates. The search finds an order by bill no, quotation no (any quotation of the lead the order was converted from), customer name, mobile, reference or product. Row actions: view, despatch, cancel, despatch warranty.</p>
   <h3>Entering an order</h3>
@@ -1025,7 +1075,7 @@
     <li><strong>Confirm Sale</strong> when the customer confirms: Sales Confirmed. The order can still be changed.</li>
     <li>Attach the invoice PDF under Documents (type Invoice), then <strong>Mark as Billed</strong>: the order is locked and goes to Despatch. Until an invoice is attached, the order is also listed in Sales › Pending Invoices, where the invoice can be attached without opening the order.</li>
     <li><strong>Reopen for changes</strong> (a billed order that is not despatched yet; the button is at the top right, next to Send via WhatsApp): asked first, then the order goes back to Sales Confirmed and leaves the Despatch list, so it can be edited. Its invoice PDF stays under Documents as "Invoice (replaced)". After the changes, attach the new invoice and press Mark as Billed again. Once despatched, an order cannot be reopened. When the order came from a quotation, the quotation can also be revised and put on the order (see Quotations).</li>
-    <li><strong>Despatch</strong> opens Supply Chain › despatch of this bill. <strong>Despatch Warranty</strong> shows each unit's serial and warranty end.</li>
+    <li><strong>Despatch</strong> opens Supply Chain › despatch of this bill. <strong>Despatch Warranty</strong> shows each unit's serial and warranty end. A cancelled despatch stays on the order, crossed out, with its reason.</li>
     <li>A billed or despatched order is shown read-only with an extra <strong>Serial / Warranty till</strong> column. Every value of a line (HSN/SAC, quantity, rate, discount, GST %, warranty) stays readable in full; when the screen is too narrow the lines table scrolls sideways instead of squeezing the boxes.</li>
   </ol>
   <div class="test"><h4>Test</h4><ul>
@@ -1035,6 +1085,7 @@
     <li>A Billed order cannot be edited until it is reopened; only Reopen for changes, Despatch and printing remain.</li>
     <li>Reopen a billed order: it is Sales Confirmed, it is gone from the Despatch list, it can be edited, and the old invoice shows as "Invoice (replaced)". Mark as Billed is refused until a new invoice PDF is attached.</li>
     <li>A despatched order shows no Reopen for changes button.</li>
+    <li>Cancel the despatch of an order: the order is Billed again, shows the cancelled despatch crossed out with the reason, and offers Despatch and Reopen for changes.</li>
     <li>Open a despatched order: the quantity (for example 1), the full HSN/SAC (for example 84151010), the GST % and the warranty months show in full next to the Serial / Warranty till column; on a narrower window the lines scroll sideways and nothing is cut.</li>
     <li>With rates including GST, a ₹1,180 line at 18% shows taxable ₹1,000 and GST ₹180.</li>
     <li>Save an order with a delivery address: open it again and the address is there; the customer's address in Customers is still the billing address; the print shows both.</li>
@@ -1133,6 +1184,7 @@
   <ul>
     <li><strong>Waiting</strong>: billed orders and approved spares / repaired parts not yet despatched, with "ready since".</li>
     <li><strong>Despatched</strong>: despatch no, date, mode and reference, status, bill no and date, items, total, units, warranty, installation. Filter by dates (To not before From, not in the future).</li>
+    <li><strong>Cancelled</strong>: shown once something has been cancelled. Sales bills: the switch Despatched | Cancelled above the list; spare and repair parts: a third tab. It shows when, by whom and why. Cancelled despatches are not in the counts at the top nor in the reports.</li>
     <li><strong>Add details</strong>: an older despatch without mode and reference can get them once; details already recorded are never changed.</li>
     <li><strong>Transporters</strong>: the transporter master (see Transporters).</li>
   </ul>
@@ -1164,7 +1216,20 @@
     <li>Save: the order becomes Despatched; every unit becomes an installed product of the customer (warranty starts) and keeps the delivery address, for warranty enquiries later, and <strong>one Installation ticket</strong> is created ("Despatch DSP-… saved; installation CMP-… assigned to …"). If the technician could not be assigned, assign from the despatch page.</li>
     <li><strong>View Installation Job</strong> opens the ticket; its Technicians tab can download or share the <strong>job card</strong> from here too. <strong>Assign a technician</strong> (or Add a technician) on the despatch page has the same <strong>New technician</strong> link.</li>
   </ol>
+  <h3 id="sc-cancel-despatch">Cancelling a despatch</h3>
+  <p>For a despatch made by mistake (wrong serial, wrong bill, goods not sent). Off until <strong>Allow Cancelling Despatch</strong> is ticked in Operations › Settings › General Settings › Sales. It needs the <strong>Delete</strong> right of Despatch; without it the button is grey.</p>
+  <ol class="steps">
+    <li>Open the despatch and press <strong>Cancel despatch</strong>. The box says what will happen; type the <strong>reason</strong> (required) and confirm.</li>
+    <li>The bill is Billed again and goes back to Waiting; its units leave the customer's products and warranty; the Installation ticket becomes Cancelled and leaves the technician's list. The despatch stays, marked Cancelled, with who, when and why.</li>
+    <li>Despatch the bill again: it gets a new number, and the same serial numbers can be used. The cancelled number is never used again; its page links to the new despatch.</li>
+  </ol>
+  <p>It is refused, with the reason, when the technician has started the installation (or it is completed or closed), or when a unit already has another ticket, a part sent for repair or a warranty return.</p>
   <div class="test"><h4>Test</h4><ul>
+    <li>With the setting off there is no Cancel despatch button. Tick it and save: the button is there.</li>
+    <li>Cancel without a reason: "Please enter the reason." Nothing changes.</li>
+    <li>Cancel a despatch of 2 units: the bill is under Waiting, Warranty Lookup does not find the serials, the Installation ticket is Cancelled. Despatch it again with the same serials: saved with the next number.</li>
+    <li>Let the technician mark arrival on the installation, then press Cancel despatch: "The technician has started installation CMP-…".</li>
+    <li>A role without the Delete right of Despatch (for example Manager): the button is grey and does nothing.</li>
     <li>Despatch date before the bill date: refused.</li>
     <li>Despatch the order of a customer without a mobile with a 10-digit contact number: the customer now has that mobile.</li>
     <li>The same serial twice: "Serial number … is entered more than once".</li>
@@ -1182,10 +1247,13 @@
     <li>Under Waiting, the service list shows each approved spare request and each repaired part: part, job, customer, product, technician, quantity, ready since.</li>
     <li><strong>Despatch</strong>: despatch date (not in the future), mode, reference, reference date, vehicle, driver, driver phone, remarks.</li>
     <li>Save: the request becomes Dispatched in the same step and appears for the technician. Stock is not changed by a despatch.</li>
+    <li><strong>Cancel despatch</strong> (same setting and right as for a sales despatch): open the despatched row, press Cancel despatch and give the reason. The spare request is Approved again (a repaired part: Repaired) and goes back to Waiting; stock is not changed. Refused once the spare part is Used or the repaired part is Delivered.</li>
   </ol>
   <div class="test"><h4>Test</h4><ul>
     <li>A repair part not yet Repaired is not in the list.</li>
     <li>After despatch the spare request shows Dispatched with the mode and reference.</li>
+    <li>Cancel a spare despatch: it is under the Cancelled tab with the reason and the request is under Waiting; despatch it again: a new SDP number.</li>
+    <li>Cancel the despatch of a spare part marked Used: "The spare part is marked Used."</li>
   </ul></div>
 </section>
 
@@ -1316,9 +1384,10 @@
 
 <section id="crm-quotation" data-app="CRM">
   <h2>50. Quotations from a lead</h2>
-  <p>The quotation screen is the one described under Sales › Quotations. From a lead it starts with the lead as the customer; saving it links the lead to its customer in the customer master and moves the lead to Quotation. A Customer GSTIN given on the quotation goes to the customer too, unless another customer has it (the message then says so). CRM › Quotations lists the quotations with lead / owner, total, status and age.</p>
+  <p>The quotation screen is the one described under Sales › Quotations. From a lead it starts with the lead as the customer; saving it links the lead to its customer in the customer master and moves the lead to Quotation. A Customer GSTIN given on the quotation goes to the customer too, unless another customer has it (the message then says so). CRM › Quotations lists the quotations with lead / owner, total, status and age. It is in the CRM menu only when the person cannot open Sales (a tenant with CRM alone, for example); otherwise the list is in Sales.</p>
   <div class="test"><h4>Test</h4><ul>
     <li>Save a quotation from a lead: the lead shows it and the customer appears in Sales › Customers.</li>
+    <li>Tenant with CRM only: the CRM menu has Quotations. Print one with empty Print settings, refresh the page: the address and phone of the tenant are still printed. Tenant with Sales too: no Quotations in the CRM menu.</li>
     <li>New quotation › New customer with a new mobile: after the customer is saved (before the lines are saved) it is in Sales › Customers. Give a GSTIN on the quotation and save: the customer in Sales › Customers has it.</li>
   </ul></div>
 </section>
@@ -1649,7 +1718,7 @@
     <tr><td>Subscriptions</td><td>tenants.view; subscriptions.change, subscriptions.extend, tenants.suspend, tenants.create, tenants.edit, tenants.delete</td><td>Each tenant's plans, users, billing state, status and partner; extend, suspend, record a payment, delete; Create tenant. See "Subscriptions of a tenant", "Create a tenant" and "Deleting a tenant".</td></tr>
     <tr><td>Billing › Dashboard</td><td>tenants.view</td><td>Tenants that need attention and the money received this month. See "Dashboard". Not in the sidebar since 2026-12-13; it opens at /platform/dashboard.</td></tr>
     <tr><td>Billing › Payments and invoices (not in the sidebar: open /platform/invoices)</td><td>invoices.view; payments.record, settings.manage</td><td>Every payment and its GST invoice; the seller details. See "Payments and GST invoices".</td></tr>
-    <tr><td>Billing › Upgrade requests</td><td>tenants.view; subscriptions.change</td><td>Tenants asking for another plan or more users. See "Upgrade requests".</td></tr>
+    <tr><td>Billing › Upgrade requests</td><td>tenants.view; subscriptions.change</td><td>Paid plans chosen at sign-up, and tenants asking for another plan or more users. See "Upgrade requests".</td></tr>
     <tr><td>Databases › DB maintenance</td><td>scripts.run; scripts.publish (with drafts), tenants.database (tools)</td><td>Bring every company database up to date in one go, the log of every script run, and tools for one database. See "DB maintenance".</td></tr>
     <tr><td>Databases › Database scripts</td><td>scripts.view; scripts.edit, scripts.publish, scripts.run, tenants.database</td><td>Changes to the company databases: write, test on a test database, publish, run on the companies. See "Company scripts".</td></tr>
     <tr><td>Reports › Ticket report</td><td>support.tickets</td><td>Support tickets by tenant, agent, application, status or sales partner. See "Reports".</td></tr>
@@ -1664,7 +1733,7 @@
     <tr><td>Verification</td><td>verification.review</td><td>See the next section.</td></tr>
     <tr><td>Login ads</td><td>ads.manage</td><td>Slides on the sign-in pages: image (up to 2 MB), tag, headline, short text, button text and link (http:// or https://), show from / until, active, order. They show only in the slide area and never block the form.</td></tr>
     <tr><td>Database servers</td><td>dbservers.manage</td><td>SQL Servers on which company databases are created; one is the default for new companies. "Connected. This login can create databases" when the test passes.</td></tr>
-    <tr><td>Settings</td><td>settings.manage</td><td>One card per group (Platform, Mail server, SMS and mobile verification, Sign in with Google, Platform console sign-in, Support tickets, Wallet and credits, Backups and subscriptions, Other) with a search box on top that narrows the cards to the matching settings. Public URL, mail server (SMTP; for Gmail an app password, stored encrypted and never shown again), SMS for new accounts (<strong>SMS API key</strong> of StartMessaging, stored encrypted and never shown again; optional <strong>SMS template id</strong>; <strong>Verify mobile by SMS</strong> true/false, off until set, needs MainDB script 60), Sign in with Google (<strong>Google client ID</strong> from Google Cloud, ending with .apps.googleusercontent.com; empty = no Google button; the site address must be listed under Authorized JavaScript origins in Google Cloud; needs MainDB script 61; <strong>Google sign-up: allow verify later</strong> true/false, off until set, needs MainDB script 63; <strong>Platform console: Continue with Google</strong> true/false, off until set, needs MainDB script 64), Support tickets (<strong>E-mail support tickets</strong> true/false, off until set, and the <strong>Support mailbox</strong> that hears of new tickets, client replies and resolved tickets; needs MainDB script 77; see Support tickets), companies a user may create, welcome and referral credits, lookup source database (leave empty).</td></tr>
+    <tr><td>Settings</td><td>settings.manage</td><td>One card per group (Platform, Online payments (Razorpay), Mail server, SMS and mobile verification, Sign in with Google, Platform console sign-in, Support tickets, Wallet and credits, Backups and subscriptions, Other) with a search box on top that narrows the cards to the matching settings. In the Platform card, <strong>New customers choose applications and plans</strong> (true or false) decides how a business is created (see "Creating a business"). Public URL, mail server (SMTP; for Gmail an app password, stored encrypted and never shown again), SMS for new accounts (<strong>SMS API key</strong> of StartMessaging, stored encrypted and never shown again; optional <strong>SMS template id</strong>; <strong>Verify mobile by SMS</strong> true/false, off until set, needs MainDB script 60), Sign in with Google (<strong>Google client ID</strong> from Google Cloud, ending with .apps.googleusercontent.com; empty = no Google button; the site address must be listed under Authorized JavaScript origins in Google Cloud; needs MainDB script 61; <strong>Google sign-up: allow verify later</strong> true/false, off until set, needs MainDB script 63; <strong>Platform console: Continue with Google</strong> true/false, off until set, needs MainDB script 64), Support tickets (<strong>E-mail support tickets</strong> true/false, off until set, and the <strong>Support mailbox</strong> that hears of new tickets, client replies and resolved tickets; needs MainDB script 77; see Support tickets), companies a user may create, welcome and referral credits, lookup source database (leave empty).</td></tr>
     <tr><td>Errors and alerts</td><td>health.view</td><td>Alerts that need attention (the bell at the top of the console counts the new ones), and the requests that failed or were slow. See "Errors and alerts".</td></tr>
     <tr><td>Tenant health</td><td>tenants.view</td><td>Last activity and use of every tenant, the tenants at risk, and on a tenant's page its last 30 days. See "Tenant health and usage".</td></tr>
     <tr><td>Support tickets</td><td>support.tickets</td><td>The companies' Help requests: reply, internal notes, status, priority and who has each one. See "Support tickets".</td></tr>
@@ -1910,23 +1979,28 @@
 <section id="pc-create-tenant" data-app="Platform console">
   <h2>74. Platform console: create a tenant</h2>
   <p class="where">Platform console › Subscriptions › <strong>Create tenant</strong> (<code>/platform/tenants/new</code>), permission tenants.create</p>
-  <p>For a company sold by Encryptz or a partner: the company, its plans and its owner in one go. The steps are listed at the top (a strip to scroll on a phone); <strong>Back</strong> and the step names move between them, and <strong>Next</strong> checks the step first.</p>
+  <p>For a company sold by Encryptz or a partner: the company, its plans and its owner in one go. The steps are in a row at the top (only their numbers on a phone); <strong>Back</strong> and the step names move between them, and <strong>Next</strong> checks the step first.</p>
   <ol class="steps">
-    <li><strong>Company</strong>: name, company code (letters, digits, - or _), phone, address, city.</li>
-    <li><strong>Partner</strong>: the partner who brought the company (Direct when none).</li>
+    <li><strong>Business</strong>: name, business code (letters, digits, - or _), phone, address, city.</li>
+    <li><strong>Partner</strong>: the partner who brought the business (Direct when none).</li>
     <li><strong>Owner</strong>: the owner's e-mail (needed), name and mobile.</li>
-    <li><strong>Applications</strong>: tick each application, then its plan, Trial / Paid / Free, the billing cycle of a paid plan and the end date. Each plan includes its users; the plan with the most counts.</li>
+    <li><strong>Applications</strong>: tick each application, then its plan. A paid plan also asks the billing (only the ones with a price, with that price) and <strong>Free until</strong>: the last of its free days. It always starts free; a payment covers the period after that day. Each plan includes its users; the plan with the most counts.</li>
     <li><strong>Users</strong>: extra users and their valid-until date (optional).</li>
-    <li><strong>Branch and server</strong>: the first branch's name and the database server (the default when not chosen).</li>
+    <li><strong>Branch, server</strong>: the first branch's name and the database server (the default when not chosen).</li>
+    <li><strong>Payment</strong> (only with a paid plan): <strong>No payment now</strong>; <strong>Already received</strong> (paid by, date, reference and Bill to: the payment is recorded with its GST invoice as soon as the tenant is made); or <strong>Send a payment link</strong> (the owner gets an e-mail with a link to pay by Razorpay, for 7 days). A way that cannot be used says why: the permission payments.record, the seller details or Online payments are missing. Extra users are not on this bill.</li>
     <li><strong>Check</strong>: everything on one page; <strong>Create tenant</strong> asks for the e-mailed code.</li>
   </ol>
   <ul>
+    <li>The result shows <strong>Copy invitation link</strong> and <strong>Copy payment link</strong>, to send by WhatsApp when the e-mail does not arrive, and the invoice of a payment already received. The tenant is kept when the payment or the link fails; the page says what to do. A paid plan that is not paid is under Upgrade requests.</li>
     <li>The tenant is Managed from the start, and its database is built as for any new company (Queued, then Ready; Retry in Tenants if it fails).</li>
     <li>The owner already registered with that e-mail becomes the administrator at once. Otherwise they get the e-mail "Your company is ready" with a link valid for 72 hours (see "Joining a company").</li>
     <li>Pressing Create twice, or again after a lost connection, makes one tenant: the second answer says "This tenant was already created".</li>
   </ul>
   <div class="test"><h4>Test</h4><ul>
-    <li>Next on Company with no name stays on the step with "Give the company name"; an owner e-mail without @ stays on Owner.</li>
+    <li>CRM Basic yearly, Already received, bank transfer without a reference: refused; with it the tenant is made, the invoice is linked and the tenant shows Paid until one year after its free days.</li>
+    <li>Send a payment link: the owner's e-mail has the link; open it in another browser and pay; the request under Upgrade requests is Done.</li>
+    <li>Only Free plans: there is no Payment step.</li>
+    <li>Next on Business with no name stays on the step with a message; an owner e-mail without @ stays on Owner.</li>
     <li>Create a tenant for a new e-mail address: the result says the invitation was sent; the e-mail arrives; the tenant shows Owner invitation with Send again.</li>
     <li>Create a tenant for a registered person: they are administrator at once and see the company in their workspace.</li>
     <li>A company code already in use is refused on Create.</li>
@@ -1981,10 +2055,10 @@
   </ol>
   <h3>Recording a payment</h3>
   <ol class="steps">
-    <li>Recording payments is switched off in the console (2026-12-13): no menu, tab or button opens the payment form. Invoices already issued stay and can still be opened.</li>
+    <li><strong>Record payment</strong> on a request under Upgrade requests opens the form (permission payments.record), filled in with the plan, its billing and the price the customer saw. Create tenant › Payment › Already received records one too. There is no menu item for it.</li>
     <li><strong>Payment</strong>: how it was paid (bank transfer, UPI, cash, cheque, card, other), the date (not in the future), the reference (UTR, cheque number) and a note.</li>
     <li><strong>Bill to</strong>: the name, GSTIN (empty when the tenant is not registered), state and address, filled in from the tenant's last payment. Typing a GSTIN chooses its state. A buyer in the seller's state pays <strong>CGST + SGST</strong>; in another state <strong>IGST</strong>.</li>
-    <li><strong>Lines</strong>: <strong>Plan</strong> lines (application, plan, cycle, number of periods, from and until) and at most one <strong>Extra users</strong> line (the extra users in all: this number replaces the number bought before). The from date continues the current paid period of the same plan, else today; the until date, the description and the amount (from the price list of the day) are filled in and can be changed. "No price on the price list" means the amount must be typed.</li>
+    <li><strong>Lines</strong>: <strong>Plan</strong> lines (application, plan, cycle, number of periods, from and until) and at most one <strong>Extra users</strong> line (the extra users in all: this number replaces the number bought before). The from date continues the current paid period of the same plan, or starts the day after its free days, else today; the until date, the description and the amount (from the price list of the day) are filled in and can be changed. "No price on the price list" means the amount must be typed.</li>
     <li>The totals show the taxable value, the GST and the amount received. Press <strong>Record payment and issue invoice</strong> and give the e-mailed code.</li>
     <li>At once: the invoice gets the next number of the financial year (EZ/2627/00001, from 1 April a new series), each plan becomes Paid until the end of its line (the application is switched on), the extra users are valid until the end of theirs, the tenant becomes Managed, an upgrade request it was for is closed as Done, and the invoice opens to print.</li>
     <li>Pressing the button twice, or again after a lost connection, records the payment once ("Already recorded").</li>
@@ -2005,29 +2079,65 @@
   </ul></div>
 </section>
 
+<section id="pc-online-payments" data-app="Platform console">
+  <h2>78. Platform console: online payments</h2>
+  <p class="where">Platform console › Billing › Online payments (<code>/platform/online-payments</code>), permission invoices.view; switched on under Settings › Online payments (Razorpay), permission settings.manage</p>
+  <p>Customers pay for their plans themselves through <strong>Razorpay</strong>: while creating the business, on their Subscription tab, or with a payment link sent by the team. Off after the update: then nothing about paying online shows anywhere.</p>
+  <h3>Switching it on (once)</h3>
+  <ol class="steps">
+    <li>Fill in the <strong>Seller details</strong> (name, GSTIN, address): every payment makes a GST invoice. Online payments cannot be switched on before.</li>
+    <li>In the Razorpay dashboard make an API key. Type the <strong>Key ID</strong> and the <strong>Key secret</strong> in Settings. Secrets are saved encrypted and never shown again.</li>
+    <li>In the Razorpay dashboard add a webhook with the address shown on the card and the events payment.captured, order.paid and refund.processed. Type the same <strong>Webhook secret</strong> in both places. It tells the platform of a payment when the customer has closed the page.</li>
+    <li>Choose <strong>Test</strong> (test keys, no real money) or <strong>Live</strong> (live keys and the webhook secret are needed) and Save. <strong>Check the connection</strong> asks Razorpay whether it accepts the keys. On the live site a test key never shows Pay now to customers.</li>
+  </ol>
+  <h3>A payment link</h3>
+  <ul>
+    <li>Sent from Upgrade requests or Create tenant. The owner opens it without signing in, sees the plans, the period and the total, checks Bill to and pays. It works for 7 days. A new link replaces the one before it. A paid, cancelled or expired link says so and takes no money.</li>
+  </ul>
+  <h3>The list</h3>
+  <ul>
+    <li>Every payment, newest first: when, tenant, where it came from (sign-up, subscription, payment link), the payment number of Razorpay, the amount, the state and the invoice. Tabs <strong>All</strong>, <strong>Needs you</strong>, <strong>Paid</strong> and <strong>Not finished</strong>, and a search.</li>
+    <li>The amount is always worked out by the server from the price list (or the price the customer was shown) and the GST. Every payment is read again from Razorpay before it is recorded, and recorded once.</li>
+    <li><strong>Needs you</strong>: <strong>Received</strong> is money that could not be recorded yet; it is tried again every few minutes and the reason is shown. <strong>Paid twice</strong>: give the second payment back in the Razorpay dashboard; it shows here as Refunded. Both also raise an alert under Errors and alerts.</li>
+    <li>A refund in Razorpay does not change the plan or the invoice: that is done by hand.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Without seller details, Test is refused with the reason. A live key with Test, or a test key with Live, is refused.</li>
+    <li>Pay with a Razorpay test card: the payment is in the list as Paid with its invoice, and the same webhook sent twice changes nothing.</li>
+    <li>Pay and close the browser at once: within a few minutes the payment is recorded and the invoice e-mailed.</li>
+    <li>Pay the same link in two windows: one is recorded, the other shows as Paid twice with an alert.</li>
+    <li>An expired or cancelled link takes no payment. On a 390px phone the link page and this list fit without sideways scroll.</li>
+  </ul></div>
+</section>
+
 <section id="pc-upgrades" data-app="Platform console">
-  <h2>78. Platform console: upgrade requests</h2>
+  <h2>79. Platform console: upgrade requests</h2>
   <p class="where">Platform console › Billing › Upgrade requests (<code>/platform/upgrade-requests</code>), permission tenants.view</p>
   <ol class="steps">
-    <li>Tenant administrators send requests from their Subscription tab: another plan of an application, or more users, with a note.</li>
+    <li>Requests come from two places. <strong>Tenant administrators</strong> send them from their Subscription tab: another plan of an application, or more users, with a note. A <strong>new customer</strong> who chose a paid plan while creating the business makes one for each paid plan, marked <strong>Sign-up</strong>. A paid plan chosen in <strong>Create tenant</strong> makes one too.</li>
+    <li>A Sign-up request shows the plan with its billing and the price the customer saw ("Yearly, ₹4,999 + GST") and the name and mobile of the person. <strong>Payment</strong> says how it stands: "Trial ends 28 Dec, not paid" (red from 3 days before), "Link sent 14 Dec, opened" or "Link ended 21 Dec, not paid". Contact the customer before the trial ends.</li>
+    <li><strong>Send payment link</strong> (payments.record, Online payments on): choose the billing, check the e-mail and the total, and send. The owner pays without signing in. While a link waits: <strong>Send again</strong>, <strong>Copy link</strong> and <strong>Cancel link</strong>. <strong>Record payment</strong> is for money received by hand. A payment, online or recorded, makes the plan Paid and the request Done by itself.</li>
     <li>The page is full width: one card with the tabs <strong>Open</strong>, <strong>Done</strong>, <strong>Declined</strong> and <strong>All</strong>, each with its count, and a search on the tenant, its code, who asked and what was asked for. It opens on Open.</li>
-    <li>Each row shows the tenant and partner, what is asked (more users, or an application and plan) with the tenant's note, who asked and when, and the status. An open request shows how long it waits ("new today", "waiting 2 days"); more than 3 days is red. A closed one shows the date and the note given to the tenant.</li>
+    <li>Each row shows the tenant with who asked, what is asked (more users, or an application and plan) with the tenant's note, and the payment. A request without a trial shows how long it waits ("New today", "Waiting 2 days"); more than 3 days is red. A closed one shows the date and the note given to the tenant.</li>
     <li>Click a request: a panel opens on the same page with only what is needed. <strong>What they asked</strong>: now against asked for (users in use of licensed, and the licensed users once granted; or the Head Office plan of the application with its state and end date, and the plan asked for), with the tenant's note. <strong>Who asked</strong>: name, e-mail, the company phone and when. <strong>To do</strong>: the two steps and a button (<strong>Change users of this tenant</strong>, or <strong>Change the CRM plan</strong>) that opens the form on the tenant page already filled in: the extra users plus those asked for with a valid-until date one year ahead, or the application on the plan asked for, and the reason "Upgrade request N". A strip on the tenant page says it was opened for the request; after Save it says so and offers <strong>Mark the request done</strong>, which comes back to the same request. <strong>Open tenant</strong> opens the tenant page as it is.</li>
-    <li><strong>Mark done</strong> or <strong>Decline</strong> (permission subscriptions.change) opens a panel with the request and a note; the note is required and is shown to the tenant. Record payment is no longer on this page (2026-12-13); a payment saved on the tenant's payment form for a request still closes it as Done.</li>
+    <li><strong>Mark done</strong> (in the panel) or <strong>Decline</strong> (permission subscriptions.change) asks for a note; the note is required and is shown to the tenant.</li>
     <li>On a phone each request is a card with its buttons under it; the Declined tab is left out (it is in All).</li>
   </ol>
   <div class="test"><h4>Test</h4><ul>
     <li>A tenant administrator asks for 3 more users: the request is listed as Open and counted on the Dashboard.</li>
     <li>The tab counts add up: Open + Done + Declined = All; search for the tenant code or the name of who asked narrows the rows and the counts.</li>
+    <li>Create a business with a paid plan (setting New customers choose applications and plans on): one request with Sign-up, the billing, the price, the mobile and the trial end; a Free plan makes none. Searching for "sign-up" lists them.</li>
     <li>Decline without a note is refused ("Give a note"); with a note the request moves to Declined and the tenant sees Declined and the note on its Subscription tab.</li>
     <li>Mark done with a note: the request moves to Done with the note.</li>
     <li>Click an open users request: the panel shows "1 of 1" now and "3" asked for (for 2 more users); Change users of this tenant opens the Extra users form with the users added, a valid-until date and the reason; Back to the request opens the same panel again. A plan request opens the plan form of that application on the plan asked for.</li>
-    <li>No Record payment button on this page; on a 390px phone each request is a card, with no sideways scroll.</li>
+    <li>Send a payment link: the row says Link sent; open the link: it says opened; Cancel link: the link page says it no longer works; Send payment link again makes a new one. Pay it: the request moves to Done.</li>
+    <li>Without payments.record there is no Send payment link and no Record payment; with Online payments off there is only Record payment.</li>
+    <li>On a 390px phone each request is a card, with no sideways scroll.</li>
   </ul></div>
 </section>
 
 <section id="pc-scripts" data-app="Platform console">
-  <h2>79. Platform console: database scripts</h2>
+  <h2>80. Platform console: database scripts</h2>
   <p class="where">Platform console › Databases › Database scripts (<code>/platform/scripts</code>), permission scripts.view to look; scripts.edit to write and test, scripts.publish to publish and retire, scripts.run to run on the companies, tenants.database to choose test databases</p>
   <p>Every company has its own database. A change to those databases (a new table, column or procedure) is a <strong>company script</strong>. Instead of running it by hand in each database, it is tried once on a test database, published, and then run on all the companies from this screen. Each company database keeps a list of the scripts it has (its <strong>schema history</strong>), so a script never runs twice on the same database.</p>
   <ol class="steps">
@@ -2037,11 +2147,12 @@
     <li><strong>New script</strong> opens a popup over the list (on a phone it fills the screen). There is no number or key to type: a draft has none until it is published. Type the title and, if useful, what it changes. Write the script: it must be safe to run twice (IF OBJECT_ID … IS NULL, IF COL_LENGTH … IS NULL) and only add. <strong>Save draft</strong>. The script is refused if it chooses a database (USE), names another database or the main database, creates or drops a database, or touches the server (logins, settings, xp_cmdshell, linked servers). The popup closes and the draft is at the top of the list. Cancel or ✕ with something written asks <strong>Discard the changes?</strong> first; a click beside the popup does not close it.</li>
     <li><strong>Edit</strong> and <strong>Delete</strong> are on every draft row (Edit draft also on the script's page). Edit opens the same popup, filled in, with <strong>Delete draft</strong>. Deleting asks first and removes the draft with its test runs; it is refused while a run of it is waiting or running. A published script has no Edit or Delete, only Retire.</li>
     <li><strong>1. Test run</strong>: pick the test database (type part of its name) and press <strong>Test run</strong>. The run page shows the result. If it failed, the message says which batch and why; press Edit draft, change it, save, and test again.</li>
-    <li><strong>2. Publish</strong> (open once the saved text succeeded on a test database; asks for the code). The button says the number it gets (<strong>Publish as 55</strong>): the next free number at that moment, so a script published later always runs after every script the companies already have, even if its draft was written earlier. The key becomes the number and the title (55_Customer_Notes). The test database that ran the draft keeps it and is not run again. A shipped file keeps the number of its file. A published script cannot be changed: a fix is a new script. From now on every new company database gets it when it is built.</li>
+    <li><strong>2. Publish</strong> (open once the saved text succeeded on a test database; asks for the code). The button says the number it gets (<strong>Publish as 55</strong>): the next free number at that moment, so a script published later always runs after every script the companies already have, even if its draft was written earlier. The key becomes the number and the title (55_Customer_Notes). The test database that ran the draft keeps it and is not run again. A shipped file keeps the number of its file. A published script cannot be changed: a fix is a new script. From now on every new tenant database gets it when it is built.</li>
+    <li><strong>What a new tenant gets</strong>: the base database with the files 10 to 54 (always: every later script needs them, also while 54 is still a draft or one of them is retired), then every <strong>Published</strong> script above 54 in number order, shipped file or written in the console. A draft or a retired script above 54 is left out. A draft published later reaches the tenant through DB maintenance. Only when nothing is published yet (the files were never imported on this server) every shipped file runs.</li>
     <li><strong>Run on the companies</strong> (published scripts): the list shows every company with a database; filter by partner, application, plan or name; <strong>Only those without it</strong> is ticked. Tick companies and <strong>Run on the chosen</strong>, or <strong>Run on every company without it</strong>. <strong>Stop after the first failure</strong> is on by default. Asks for the code.</li>
     <li><strong>The run page</strong> updates every two seconds: each company with Waiting, Running, Succeeded, Failed (with the error) or Skipped (it had the script already). Four databases run at a time. <strong>Stop</strong> lets the ones already started finish and starts no more.</li>
     <li>A database where another version of the script ran is refused, never run again. A database without a schema history takes only 54 (Schema history) first.</li>
-    <li><strong>Retire</strong> (published scripts, asks for the code, with a reason): it is not run anywhere again and new company databases do not get it.</li>
+    <li><strong>Retire</strong> (published scripts, asks for the code, with a reason): it is not run anywhere again and new company databases do not get it (except the base files 10 to 54, which every new tenant needs).</li>
     <li>The list shows each script with its status, how many companies have it and how many are waiting, and its last run. Every save, test, publish, run, stop and test-database change is in the Audit log.</li>
   </ol>
   <div class="note">Runs keep going if the API restarts: another start of the API takes a run over after two minutes and goes on with the databases not done. A company whose database is still being built, or is being deleted, is not in the list.</div>
@@ -2052,6 +2163,7 @@
     <li>A new script with <code>USE OtherDb</code> or <code>OtherDb.dbo.Customers</code> is refused on Save.</li>
     <li>A script with an error: the test run is Failed with "Batch 1 of 1: …"; Publish stays closed.</li>
     <li>Create a new tenant after publishing a script: its database has every published script (its schema history lists them) and the script's "have it" count goes up by one.</li>
+    <li>With one shipped file above 54 left as a draft and one retired, create a tenant: its database has neither of them. Publish the draft: the tenant shows "1 behind" in DB maintenance, even when it has a script with a higher number.</li>
     <li>A platform user without scripts.run sees the list and the scripts but no Run panel.</li>
     <li>New script: the popup opens over the list (also from the old address /platform/scripts/new); Save draft closes it and the draft is first with "—" as its number.</li>
     <li>Type something, press Cancel: Discard the changes? Keep writing keeps the text. Edit a draft, change the title, Save draft: the list shows the new title.</li>
@@ -2075,6 +2187,7 @@
     <li><strong>Execution log</strong>: every script run on every company, newest first, 50 a page. Filter by company and result (Done, Failed, Skipped), search by script number or key. A click on a row shows the whole message.</li>
     <li><strong>DB tools</strong> (tenants.database): choose a company. <strong>File sizes</strong> shows the data and log files with size, used and free space. <strong>Reorganize indexes</strong>, <strong>Rebuild indexes</strong> (locks tables: run it when the company is not working), <strong>Shrink data</strong> (reorganize after) and <strong>Shrink log</strong> ask first and need the e-mailed code; they work only in that company's database. <strong>Back up now</strong> makes a checked backup into the backup folder of the schedule. Every tool is in the Audit log.</li>
   </ol>
+  <div class="note">The system remembers every script each tenant has, not only the last number. An update compares that list with the published scripts and runs exactly what is missing, so a script with a lower number that was published later is not forgotten. The Last script column is only for reading.</div>
   <div class="note">An update is a chain of the same script runs the Database scripts page shows: a run of the chain starts only when the one before it has finished, so on every company 55 runs before 56 and 56 before 57.</div>
   <div class="test"><h4>Test</h4><ul>
     <li>Publish two scripts, one that fails on one company only. Choose every company, All published, Run: the failing company shows Failed at that number and Not run after it; every other company is Up to date.</li>
@@ -2088,7 +2201,7 @@
 </section>
 
 <section id="pc-flags" data-app="Platform console">
-  <h2>80. Platform console: feature flags</h2>
+  <h2>81. Platform console: feature flags</h2>
   <p class="where">Platform console, address <code>/platform/flags</code> (not in the sidebar since 2026-12-13), permission settings.manage</p>
   <p>No feature checks a flag yet, so the list is empty. New features are switched off by default through Platform settings instead.</p>
   <p>A new feature ships switched off behind a flag. It is turned on for a test tenant, then a few tenants, then everyone.</p>
@@ -2106,7 +2219,7 @@
 </section>
 
 <section id="pc-delete" data-app="Platform console">
-  <h2>81. Platform console: deleting a tenant</h2>
+  <h2>82. Platform console: deleting a tenant</h2>
   <p class="where">Platform console › Tenants (or Subscriptions) › a tenant › <strong>Danger zone</strong> › Delete the tenant, called the Delete card below (<code>/platform/tenants/:id</code>), permission tenants.delete and the e-mailed code</p>
   <p>Deleting removes the tenant's company database for good, after a checked backup. Only a database the platform built (Create tenant or sign-up) can be deleted from the console; an older company's database is deleted by hand on its server.</p>
   <ol class="steps">
@@ -2132,7 +2245,7 @@
 </section>
 
 <section id="pc-broadcasts" data-app="Platform console">
-  <h2>82. Platform console: broadcasts</h2>
+  <h2>83. Platform console: broadcasts</h2>
   <p class="where">Platform console › Notices › Broadcasts (<code>/platform/broadcasts</code>), permission broadcasts.send</p>
   <p>One message from Encryptz to many users. It is stored once and shows in each user's bell; as a banner it also shows at the top of every company page.</p>
   <ol class="steps">
@@ -2150,7 +2263,7 @@
 </section>
 
 <section id="pc-maintenance" data-app="Platform console">
-  <h2>83. Platform console: maintenance mode</h2>
+  <h2>84. Platform console: maintenance mode</h2>
   <p class="where">Platform console › Databases › Maintenance mode (<code>/platform/maintenance</code>), permission settings.manage and the e-mailed code for every change</p>
   <ol class="steps">
     <li>Warn users first with a broadcast shown as a banner ("Maintenance tonight from 10 to 11 PM").</li>
@@ -2169,7 +2282,7 @@
 </section>
 
 <section id="pc-backups" data-app="Platform console">
-  <h2>84. Platform console: scheduled backups and restore</h2>
+  <h2>85. Platform console: scheduled backups and restore</h2>
   <p class="where">Platform console › Databases › Backups (<code>/platform/backups</code>, settings.manage; Settings need the e-mailed code; Back up now needs tenants.database); the Backups card on a tenant's page (tenants.view; Back up now needs tenants.database; Restore and Use the restored database need tenants.delete and the e-mailed code)</p>
   <p>Every tenant database can be backed up each night, checked, copied off the database server and to Google Drive (encrypted), and kept for weeks, and any good backup can be restored without touching the live database. Off until it is turned on.</p>
   <p>The Backups page starts with a strip (green: all good; amber: some need attention; grey: daily backups off) and four tiles: daily backups on or off and the hour, good backups in the last 26 hours, how many need attention, and the backups of deleted tenants kept. Below are three tabs: <strong>Need attention</strong> (the databases without a good backup from the last 26 hours, the last error, a link to the tenant and <strong>Back up now</strong>), <strong>Backups of deleted tenants</strong> (file, size, when, checked or removed), and <strong>Settings</strong> (Daily backups, Where backups go and Copy to Google Drive, one Save).</p>
@@ -2216,7 +2329,7 @@
 </section>
 
 <section id="pc-ads" data-app="Platform console">
-  <h2>85. Platform console: ads</h2>
+  <h2>86. Platform console: ads</h2>
   <p class="where">Platform console › Notices › Ads (<code>/platform/ads</code>), permission ads.manage</p>
   <p>Ads pay for free plans. They show only to tenants whose plans are managed and whose plan of the open application has <strong>Show ads</strong> ticked (Plans and prices), and only in two fixed places: under the Operations dashboard and under the ticket list. Never in forms, pop-ups, the technician, customer portal or quick-complaint pages, on phones (below 768px) or in print.</p>
   <ol class="steps">
@@ -2232,7 +2345,7 @@
 </section>
 
 <section id="pc-health" data-app="Platform console">
-  <h2>86. Platform console: errors and alerts</h2>
+  <h2>87. Platform console: errors and alerts</h2>
   <p class="where">Platform console › Platform › Errors and alerts (<code>/platform/health</code>), permission health.view (given to everyone who had settings.manage)</p>
   <p>When something goes wrong for a user, the screen shows "Something went wrong on our side … tell support the reference …". That reference finds the request here.</p>
   <ol class="steps">
@@ -2254,7 +2367,7 @@
 </section>
 
 <section id="pc-tenant-health" data-app="Platform console">
-  <h2>87. Platform console: tenant health and usage</h2>
+  <h2>88. Platform console: tenant health and usage</h2>
   <p class="where">Platform console › Tenants › Tenant health (<code>/platform/tenant-health</code>), and the Usage card on a tenant's page; permission tenants.view</p>
   <p>Shows who is using the platform and who has stopped, so sales and support can call a tenant before it leaves. Nothing changes for the tenant: its users are only counted, and its database is only read at night.</p>
   <ol class="steps">
@@ -2301,7 +2414,7 @@
 </section>
 
 <section id="pc-support" data-app="Platform console">
-  <h2>88. Platform console: support tickets</h2>
+  <h2>89. Platform console: support tickets</h2>
   <p class="where">Platform console › Tenants › Support tickets (<code>/platform/support</code>), and the headset button in the top bar; permission support.tickets</p>
   <p>The companies' Help requests come here. The team replies to the customer, keeps internal notes, sets the priority, and decides who has each ticket.</p>
   <ol class="steps">
@@ -2338,7 +2451,7 @@
 </section>
 
 <section id="pc-support-access" data-app="Platform console">
-  <h2>89. Platform console: support access (open a tenant)</h2>
+  <h2>90. Platform console: support access (open a tenant)</h2>
   <p class="where">Platform console › a tenant's page › Support access card, and beside a support ticket; seeing it needs tenants.view, opening needs tenants.support and the e-mailed code</p>
   <p>Lets the team see a company's problem on its own screens, only when an administrator of that company has given access from Help, and only until the time they chose.</p>
   <ol class="steps">
@@ -2363,7 +2476,7 @@
 </section>
 
 <section id="pc-docs" data-app="Platform console">
-  <h2>90. Platform console: documentation</h2>
+  <h2>91. Platform console: documentation</h2>
   <p class="where">Platform console › Documentation (<code>/platform/docs</code>), for every platform user</p>
   <ul>
     <li><strong>System workflow</strong> (this document): tabs at the top list the topics of one application (All, General, Operations, Sales, Supply Chain, CRM, Job Consultancy, Job Portal, Wallet, Platform console; the number is how many topics match).</li>
@@ -2379,7 +2492,7 @@
 </section>
 
 <section id="pc-keys" data-app="Platform console">
-  <h2>91. Platform: server keys and passwords</h2>
+  <h2>92. Platform: server keys and passwords</h2>
   <p class="where">On the API server, by the person who deploys it. Not a screen.</p>
   <p>The API needs a few secret values: the database connections, the key that signs company and customer logins (<strong>Jwt:Key</strong>), the key of the platform console logins (<strong>PlatformJwt:Key</strong>) and the key that encrypts the stored database and mail passwords (<strong>Tenant:SecretKey</strong>). They are <strong>never kept in git</strong>. The file <code>EncryptzAPI/appsettings.Example.json</code> lists every setting and what it is for.</p>
   <ol class="steps">
@@ -2401,7 +2514,7 @@
 <!-- ═══════════════════════════════ GENERAL ═══════════════════════════════ -->
 
 <section id="rules" data-app="General">
-  <h2>92. Rules every feature follows</h2>
+  <h2>93. Rules every feature follows</h2>
   <ul>
     <li><strong>Tenancy</strong>: every business row carries CompanyId (and ProjectId / LocationId in the company database). Every query filters on them; a user never sees another company's data.</li>
     <li><strong>Branches</strong>: data entered in a branch belongs to that branch; access to branches is per member.</li>
@@ -2414,7 +2527,7 @@
 </section>
 
 <section id="changelog" data-app="General">
-  <h2>93. Change log</h2>
+  <h2>94. Change log</h2>
   <table>
     <tr><th>Date</th><th>Change</th></tr>
     <tr><td>2026-12-05</td><td>First version: every module, the platform console (with the old Platform Admin moved into it) and the rules.</td></tr>
@@ -2525,6 +2638,13 @@
     <tr><td>2026-12-13</td><td>Payments removed from the tenant page (Payments tab and Record payment; Upgrade requests moved to the Subscriptions tab; ?tab=payments opens Overview) and from Overview (Received this month figure, its list and the money chart). Data and invoices are kept.</td></tr>
     <tr><td>2026-12-13</td><td>Feature flags taken off the sidebar (no feature uses a flag yet); the page still opens at /platform/flags. Not the same as Catalogue › Features (what each plan tier gets).</td></tr>
     <tr><td>2026-12-13</td><td>Reports: three new sidebar items under Reports. Ticket report (by tenant, agent, application, status or sales partner), Onboarding report (by sales partner, day, month, quarter or year, with each tenant's state today) and SMS log (by tenant, type, day or month). a Summary | Detailed switch (one card at a time), and Excel, PDF and Print of the view on screen, all with the company header, title, period and filters, and a footer with page numbers. Every SMS code is now written to the SMS log (MainDB 83).</td></tr>
+    <tr><td>2026-12-14</td><td>A new tenant database gets only published scripts above 54, in number order (shipped files and console scripts together). Before, a shipped file ran on new tenants while it was still a draft or after it was retired. The files 10 to 54 always run. Existing tenants are not touched.</td></tr>
+    <tr><td>2026-12-14</td><td>Creating a business: the customer chooses the applications and a plan for each in four steps (main script 84; off until Platform console › Settings › New customers choose applications and plans is true). Nothing is added that was not chosen; a paid plan starts with its free days without a payment and shows under Upgrade requests as Sign-up with the billing, price, mobile and trial end; the Free plan of these new tenants gives the Basic menus only. The workspace page shows Setting up, and The set-up did not finish with Try again and Ask for help, instead of "Pick a company". Getting started follows the applications of the tenant, and the address and phone of Print Settings count. Create account from an owner invitation starts with the invited name and e-mail. Existing tenants are not changed.</td></tr>
+    <tr><td>2026-12-14</td><td>CRM without Sales: the CRM menu has Quotations. Printed documents keep the address and phone of the tenant after the page is refreshed (before, they were left out when Print settings had none).</td></tr>
+    <tr><td>2026-12-14</td><td>Online payments through Razorpay (main script 85; off until Settings › Online payments): Pay now when a customer creates a business, Pay now and Renew on the Subscription tab, and payment links that the owner opens without signing in. The free days stay. New console page Online payments. Create tenant has a Payment step (no payment, already received, payment link) and no longer asks Trial or Paid; the steps are in a row. Upgrade requests shows how each request stands with its payment and has Send payment link and Record payment again; Mark done is in the panel.</td></tr>
+    <tr><td>2026-12-14</td><td>Tickets on a phone: the lists of the Dashboard (tiles, Active Assignments, SLA Breached, spare requests) and All Tickets show as cards instead of a table; a tile no longer opens the menu over the list. Dashboard: an assigned ticket offers Reassign, and Complete on an assignment opens the Complete tab.</td></tr>
+    <tr><td>2026-12-14</td><td>Dashboard, SLA Breached: the right customer name on every ticket, and Assign opens with that ticket chosen. Needs company script 58 (58_Dashboard_Customer_Name).</td></tr>
+    <tr><td>2026-12-14</td><td>Cancel despatch: a sales, spare part or repaired part despatch made by mistake can be cancelled with a reason; the bill or request can be despatched again. Off until Allow Cancelling Despatch is ticked (Operations › Settings › General Settings › Sales). Needs company script 59 (59_Cancel_Despatch).</td></tr>
   </table>
 </section>
 

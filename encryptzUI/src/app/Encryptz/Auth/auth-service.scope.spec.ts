@@ -113,6 +113,34 @@ describe('AuthService scope', () => {
     expect(localStorage.getItem('selected_location_id')).toBeNull();
   });
 
+  it('keeps the address printed on documents over a page reload, for the selected company only', () => {
+    const answer = (companyId: number) => ({ success: true, message: '', data: {
+      token: 'company', fullName: 'A', role: 'Admin', userId: 5, menus: [],
+      companyId, projectId: 0, projectKey: '', moduleKey: '', locationId: 0,
+    } });
+    localStorage.setItem('encryptz_token', 't');
+    localStorage.setItem('encryptz_user', JSON.stringify({ token: 't', fullName: 'A', role: 'Admin', userId: 5, menus: [] }));
+    let auth = create();
+    auth.getUserCompanies().subscribe();
+    http.expectOne(r => r.url.endsWith('/api/auth/user-companies')).flush({ success: true, data: [
+      { companyId: 2, companyName: 'MEERA COOL CARE', companyCode: 'MEERACC', address: '14/302 Chittur Road', city: 'Palakkad', phoneNumber: '9000041871', roleInCompany: 'Admin', isLinked: true },
+    ] });
+    auth.selectCompany(2).subscribe();
+    http.expectOne(r => r.url.endsWith('/api/auth/select-company')).flush(answer(2));
+
+    TestBed.resetTestingModule();
+    auth = create();
+    expect(auth.companies()).toEqual([]);
+    expect(auth.companyCard()).toMatchObject({ address: '14/302 Chittur Road', city: 'Palakkad', phoneNumber: '9000041871' });
+
+    auth.selectCompany(3).subscribe();
+    http.expectOne(r => r.url.endsWith('/api/auth/select-company')).flush(answer(3));
+    expect(auth.companyCard()).toBeNull();
+
+    auth.clearSession();
+    expect(localStorage.getItem('selected_company_card')).toBeNull();
+  });
+
   it('clears the scope on logout', () => {
     localStorage.setItem('selected_module_key', 'SERVICE');
     localStorage.setItem('selected_location_name', 'Main');

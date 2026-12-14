@@ -11,6 +11,7 @@ import { FormsModule } from '@angular/forms';
 import { LocationDto, ModuleDto, PersonalApp } from '../../Models/ApiModels';
 import { branchDecision, branchToEnter, moduleCaption } from '../../Auth/scope-flow';
 import { MobileVerifyComponent } from '../mobile-verify/mobile-verify';
+import { BusinessSetupComponent } from '../business-setup-component/business-setup-component';
 import {
   anyProvisioning, canEnter, CompanyCreationState, emptyCompanyForm, NewCompanyForm, POLL_LIMIT_MS, POLL_MS,
   provisionLabel, requestErrorMessage, suggestCompanyCode, validateNewCompany
@@ -45,7 +46,7 @@ const SEARCH_ABOVE = 6;
 
 @Component({
   selector: 'app-company-selector-component',
-  imports: [UppercaseInputDirective, CommonModule, FormsModule, RouterModule, NotificationBellComponent, MobileVerifyComponent],
+  imports: [UppercaseInputDirective, CommonModule, FormsModule, RouterModule, NotificationBellComponent, MobileVerifyComponent, BusinessSetupComponent],
   templateUrl: './company-selector-component.html',
   styleUrl: './company-selector-component.scss',
 })
@@ -90,6 +91,17 @@ export class CompanySelectorComponent {
   createForm: NewCompanyForm = emptyCompanyForm();
   createError = signal('');
   creating = signal(false);
+  /** The business made a moment ago (or tried again): its set-up is shown until it is ready. */
+  private watchedSetUp = signal<number | null>(null);
+  /** The business whose set-up is shown in place of the applications: the one just made, else one while none can be opened. */
+  readonly settingUp = computed<Company | null>(() => {
+    const waiting = this.companies().filter(c => c.provisionStatus === 'Provisioning' || c.provisionStatus === 'Failed');
+    return waiting.find(c => c.companyId === this.watchedSetUp())
+      ?? (this.companies().some(c => this.enterable(c)) ? null : waiting[0] ?? null);
+  });
+  /** Asking for help with a set-up that did not finish, and the answer. */
+  askingHelp = signal(false);
+  helpAnswer = signal('');
   /** The code follows the name until the user types a code. */
   private codeTyped = false;
   /** Company whose set-up is being retried (null = none). */
@@ -208,6 +220,7 @@ export class CompanySelectorComponent {
         this.loading.set(false);
         this.companies.set(list);
         this.expectSetUp = false;
+        this.openWhenReady(list);
         if (!this.activeCompany()) {
           const first = this.startingCompany(list);
           if (first) {
@@ -238,6 +251,15 @@ export class CompanySelectorComponent {
         this.creationFailed.set(!this.creation());
       }
     });
+  }
+
+  /** The business that was being set up is ready: its applications show at once. */
+  private openWhenReady(list: Company[]): void {
+    const made = list.find(c => c.companyId === this.watchedSetUp());
+    if (!made || !this.enterable(made)) return;
+    this.watchedSetUp.set(null);
+    this.activeCompany.set(made);
+    if (this.mode() !== 'personal') this.showMode('business');
   }
 
   selectCompany(company: Company) {
@@ -332,11 +354,7 @@ export class CompanySelectorComponent {
       next: (res) => {
         this.creating.set(false);
         if (!res.success) { this.createError.set(res.message || 'Could not create the company'); return; }
-        this.showCreate.set(false);
-        this.error.set('');
-        this.pollStarted = Date.now();
-        this.expectSetUp = true;
-        this.refreshCompanies(() => this.watchSetUps());
+        this.onCreated(res.data?.companyId ?? 0);
       },
       error: (err) => {
         this.creating.set(false);
@@ -347,12 +365,48 @@ export class CompanySelectorComponent {
     });
   }
 
+  /** The business was written; its database is being set up: show that, and ask again until it is ready. */
+  onCreated(companyId: number): void {
+    this.showCreate.set(false);
+    this.error.set('');
+    this.helpAnswer.set('');
+    this.watchedSetUp.set(companyId || null);
+    this.pollStarted = Date.now();
+    this.expectSetUp = true;
+    this.refreshCompanies(() => this.watchSetUps());
+  }
+
+  /** The answer of Create was lost: when the business was made after all, its set-up is shown. */
+  onCreateUnsure(): void {
+    const before = new Set(this.companies().map(c => c.companyId));
+    this.auth.getUserCompanies().pipe(timeout(20000), takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: list => {
+        const made = list.find(c => !before.has(c.companyId) && c.provisionStatus === 'Provisioning');
+        if (made && !this.gone) this.onCreated(made.companyId);
+      },
+      error: () => { /* the message of the form stays */ },
+    });
+  }
+
+  /** A support ticket for the platform team; asking again answers the open one. */
+  askHelp(company: Company): void {
+    if (this.askingHelp()) return;
+    this.askingHelp.set(true);
+    this.helpAnswer.set('');
+    this.auth.askSetupHelp(company.companyId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: res => { this.askingHelp.set(false); this.helpAnswer.set(res.message || (res.success ? 'We have your request. We will contact you.' : 'Please try again later.')); },
+      error: err => { this.askingHelp.set(false); this.helpAnswer.set(requestErrorMessage(err, 'Your request could not be sent. Please try again.')); },
+    });
+  }
+
   /** Retry of a failed set-up: by the user who created the company. */
   retry(company: Company, event?: Event): void {
     event?.stopPropagation();
     if (this.retrying() !== null) return;
 
     this.error.set('');
+    this.helpAnswer.set('');
+    this.watchedSetUp.set(company.companyId);
     this.retrying.set(company.companyId);
     this.auth.retryProvision(company.companyId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (res) => {
@@ -471,6 +525,7 @@ export class CompanySelectorComponent {
   pickCompany(company: Company, event: Event): void {
     event.stopPropagation();
     if (!this.enterable(company)) return;
+    this.watchedSetUp.set(null);
     this.activeCompany.set(company);
     this.companyMenuOpen.set(false);
     this.appQuery.set('');

@@ -21,11 +21,13 @@ namespace EncryptzAPI.Controllers
     {
         private readonly IPlatformTenantService _tenants;
         private readonly IPlatformBillingService _billing;
+        private readonly IOnlinePaymentService _payments;
 
-        public PlatformTenantsController(IPlatformTenantService tenants, IPlatformBillingService billing)
+        public PlatformTenantsController(IPlatformTenantService tenants, IPlatformBillingService billing, IOnlinePaymentService payments)
         {
             _tenants = tenants;
             _billing = billing;
+            _payments = payments;
         }
 
         [HttpGet]
@@ -102,7 +104,15 @@ namespace EncryptzAPI.Controllers
         [PlatformStepUp]
         [HttpPost("create")]
         public async Task<IActionResult> Create([FromBody] CreateTenantRequest req)
-            => Ok(await _tenants.Create(req, HttpContext.Caller()));
+        {
+            // recording a payment or asking for one needs its own permission
+            if (req?.Payment is { Way: "Received" or "Link" } && HttpContext.Principal()?.Has("payments.record") != true)
+                return Ok(ApiResponse<CreateTenantResult>.Fail("You do not have the permission to record payments. Choose No payment now."));
+            if (await _payments.CreateTenantProblem(req!) is { } problem) return Ok(ApiResponse<CreateTenantResult>.Fail(problem));
+            var result = await _tenants.Create(req!, HttpContext.Caller());
+            if (result is { Success: true, Data: { } made }) await _payments.AfterTenantCreated(req!, made, HttpContext.Caller());
+            return Ok(result);
+        }
 
         /// <summary>Status history, buyer details and upgrade requests of the tenant (Phase 4).</summary>
         [HttpGet("{companyId:int}/operations")]

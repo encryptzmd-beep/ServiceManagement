@@ -3,50 +3,59 @@
   <header class="tw-head">
     <div>
       <h1>Create tenant</h1>
-      <p>A company with its owner, partner, applications and plans. Its database is set up in the background.</p>
+      <p>{{ summary() || 'A business with its owner, partner, applications and plans. Its database is set up in the background.' }}</p>
     </div>
   </header>
 
   @if (result(); as r) {
-    <article class="tw-card tw-done">
-      <span class="material-icons" aria-hidden="true">task_alt</span>
-      <h2>{{ r.repeated ? 'This tenant was already created' : 'Tenant created' }}</h2>
-      @if (r.ownerIsAdmin) {
-        <p>The owner already had an account and is its administrator. The company appears in their list once its database is ready.</p>
-      } @else if (r.inviteSent) {
-        <p>The owner was e-mailed an invitation, valid for 72 hours. They sign in or create an account with that e-mail and become the administrator.</p>
-      } @else if (r.inviteProblem) {
-        <p class="tw-error">{{ r.inviteProblem }}</p>
-      }
-      <a class="tw-primary" [routerLink]="['/platform/tenants', r.companyId]">Open the tenant</a>
+    <article class="tw-card">
+      <app-pay-state kind="ok" [title]="(r.repeated ? 'This tenant was already created: ' : 'Tenant created: ') + form().companyName.toUpperCase()">
+        @if (r.ownerIsAdmin) {
+          <p>The owner already had an account and is its administrator. The business appears in their list once its database is ready.</p>
+        }
+        @if (r.inviteSent && r.paymentLinkSent) { <p>The owner was e-mailed the invitation and the payment link.</p> }
+        @else if (r.inviteSent) { <p>The owner was e-mailed the invitation, valid for 72 hours.</p> }
+        @else if (r.paymentLinkSent) { <p>The payment link was e-mailed to {{ pay().email }}.</p> }
+        @if (r.invoiceId) { <p>The payment is recorded: invoice <a [routerLink]="['/platform/invoice', r.invoiceId]">{{ r.invoiceNo }}</a>.</p> }
+        @if (r.inviteProblem) { <p class="tw-error">{{ r.inviteProblem }}</p> }
+        @if (r.paymentProblem) { <p class="tw-error">{{ r.paymentProblem }} Go on under <a routerLink="/platform/upgrade-requests">Upgrade requests</a>.</p> }
+        @if (r.inviteLink || r.paymentLink) {
+          <div>
+            @if (r.inviteLink; as link) { <button class="pst-btn" type="button" (click)="copy(link, 'Invitation link')">Copy invitation link</button> }
+            @if (r.paymentLink; as link) { <button class="pst-btn" type="button" (click)="copy(link, 'Payment link')">Copy payment link</button> }
+          </div>
+          <p class="tw-small">Send them by WhatsApp when the e-mail does not arrive. The links are for the owner only.</p>
+        }
+        <a class="pst-btn red" [routerLink]="['/platform/tenants', r.companyId]">Open the tenant</a>
+      </app-pay-state>
     </article>
   } @else if (loadError()) {
     <p class="tw-error" role="alert">{{ loadError() }}</p>
   } @else if (!options()) {
     <p class="tw-muted">Loading…</p>
   } @else {
-    <div class="tw-layout">
+    <div>
       <ol class="tw-steps" aria-label="Steps">
-        @for (s of steps; track s; let i = $index) {
+        @for (s of steps(); track s; let i = $index) {
           <li>
             <button type="button" [class.tw-on]="i === step()" [class.tw-past]="i < step()" (click)="goTo(i)" [attr.aria-current]="i === step() ? 'step' : null">
-              <span class="tw-num">{{ i + 1 }}</span>{{ s }}
+              <span class="tw-num" aria-hidden="true">{{ i < step() ? '✓' : i + 1 }}</span><span>{{ s }}</span>
             </button>
           </li>
         }
       </ol>
 
-      <form class="tw-card" (ngSubmit)="step() === steps.length - 1 ? create() : next()" novalidate>
-        <h2>{{ step() + 1 }}. {{ steps[step()] }}</h2>
-        @switch (step()) {
-          @case (0) {
+      <form class="tw-card" (ngSubmit)="stepName() === 'Check' ? create() : next()" novalidate>
+        <h2>{{ stepName() === 'Payment' ? 'How is it paid?' : stepName() }}</h2>
+        @switch (stepName()) {
+          @case ('Business') {
             <div class="tw-field">
-              <label for="tw-name">Company name</label>
+              <label for="tw-name">Business name</label>
               <input id="tw-name" name="companyName" maxlength="200" [ngModel]="form().companyName" (ngModelChange)="patch({ companyName: $event })" />
             </div>
             <div class="tw-row2">
               <div class="tw-field">
-                <label for="tw-code">Company code</label>
+                <label for="tw-code">Business code</label>
                 <input id="tw-code" name="companyCode" maxlength="50" placeholder="KM-01" [ngModel]="form().companyCode" (ngModelChange)="patch({ companyCode: $event })" />
               </div>
               <div class="tw-field">
@@ -63,16 +72,16 @@
               <input id="tw-city" name="city" maxlength="100" [ngModel]="form().city" (ngModelChange)="patch({ city: $event })" />
             </div>
           }
-          @case (1) {
+          @case ('Partner') {
             <div class="tw-field">
-              <label for="tw-partner">Partner who brought the company</label>
+              <label for="tw-partner">Partner who brought the business</label>
               <select id="tw-partner" name="partnerId" [ngModel]="form().partnerId" (ngModelChange)="patch({ partnerId: $event })">
                 @for (p of options()!.partners; track p.partnerId) { <option [ngValue]="p.partnerId">{{ p.partnerName }} ({{ p.partnerCode }})</option> }
               </select>
               <span class="hint">Direct when no partner brought it.</span>
             </div>
           }
-          @case (2) {
+          @case ('Owner') {
             <div class="tw-field">
               <label for="tw-email">Owner's e-mail</label>
               <input id="tw-email" name="ownerEmail" type="email" maxlength="256" [ngModel]="form().ownerEmail" (ngModelChange)="patch({ ownerEmail: $event })" />
@@ -89,7 +98,7 @@
               </div>
             </div>
           }
-          @case (3) {
+          @case ('Applications') {
             <ul class="tw-apps">
               @for (m of products(); track m.moduleId) {
                 <li [class.tw-chosen]="!!chosen(m.moduleId)">
@@ -108,22 +117,15 @@
                       </div>
                       @if (!isFree(c.planId)) {
                         <div class="tw-field">
-                          <label [for]="'tw-mode' + m.moduleId">As</label>
-                          <select [id]="'tw-mode' + m.moduleId" [name]="'mode' + m.moduleId" [ngModel]="c.mode" (ngModelChange)="setProduct(m.moduleId, { mode: $event })">
-                            <option value="Trial">Trial</option>
-                            <option value="Paid">Paid</option>
-                          </select>
-                        </div>
-                        @if (c.mode === 'Paid') {
-                          <div class="tw-field">
-                            <label [for]="'tw-cycle' + m.moduleId">Cycle</label>
+                          <label [for]="'tw-cycle' + m.moduleId">Billing</label>
+                          @if (cyclesOf(c).length > 0) {
                             <select [id]="'tw-cycle' + m.moduleId" [name]="'cycle' + m.moduleId" [ngModel]="c.billingCycle" (ngModelChange)="setProduct(m.moduleId, { billingCycle: $event })">
-                              @for (cy of cycles; track cy.key) { <option [ngValue]="cy.key">{{ cy.label }}</option> }
+                              @for (cy of cyclesOf(c); track cy.key) { <option [ngValue]="cy.key">{{ cy.label }}, {{ priceText(c, cy.key) }} + GST</option> }
                             </select>
-                          </div>
-                        }
+                          } @else { <small class="tw-note">No price yet: add it in Plans and prices.</small> }
+                        </div>
                         <div class="tw-field">
-                          <label [for]="'tw-ends' + m.moduleId">Until</label>
+                          <label [for]="'tw-ends' + m.moduleId">Free until</label>
                           <input [id]="'tw-ends' + m.moduleId" [name]="'ends' + m.moduleId" type="date" [min]="today" [ngModel]="c.endsOn" (ngModelChange)="setProduct(m.moduleId, { endsOn: $event })" />
                         </div>
                       }
@@ -133,7 +135,7 @@
               }
             </ul>
           }
-          @case (4) {
+          @case ('Users') {
             <p class="tw-muted">Each plan includes its users; the plan with the most counts. Extra users are added on top.</p>
             <div class="tw-row2">
               <div class="tw-field">
@@ -148,7 +150,7 @@
               }
             </div>
           }
-          @case (5) {
+          @case ('Branch, server') {
             <div class="tw-field">
               <label for="tw-branch">First branch</label>
               <input id="tw-branch" name="firstBranchName" maxlength="200" [ngModel]="form().firstBranchName" (ngModelChange)="patch({ firstBranchName: $event })" />
@@ -160,17 +162,61 @@
               </select>
             </div>
           }
-          @case (6) {
+          @case ('Payment') {
+            <div class="tw-ways">
+              <label class="tw-way" [class.on]="pay().way === 'None'">
+                <input type="radio" name="way" [checked]="pay().way === 'None'" (change)="patchPay({ way: 'None' })" />
+                <span><b>No payment now</b><small>Starts on the free days of the plan, or on Free.</small></span></label>
+              <label class="tw-way" [class.on]="pay().way === 'Received'" [class.off]="!!noPayment()">
+                <input type="radio" name="way" [checked]="pay().way === 'Received'" [disabled]="!!noPayment()" (change)="patchPay({ way: 'Received' })" />
+                <span><b>Already received</b><small>{{ noPayment() || 'Cash, bank transfer, UPI or cheque. Give the reference.' }}</small></span></label>
+              <label class="tw-way" [class.on]="pay().way === 'Link'" [class.off]="!!noLink()">
+                <input type="radio" name="way" [checked]="pay().way === 'Link'" [disabled]="!!noLink()" (change)="patchPay({ way: 'Link' })" />
+                <span><b>Send a payment link</b><small>{{ noLink() || 'The owner pays by Razorpay. Starts on the free days until then.' }}</small></span></label>
+            </div>
+            @if (pay().way === 'Received') {
+              <div class="tw-row4">
+                <div class="tw-field"><label for="tw-pmode">Paid by *</label>
+                  <select id="tw-pmode" name="payMode" [ngModel]="pay().mode" (ngModelChange)="patchPay({ mode: $event })">
+                    @for (m of modes; track m.key) { <option [ngValue]="m.key">{{ m.label }}</option> }
+                  </select></div>
+                <div class="tw-field"><label for="tw-pdate">Date *</label>
+                  <input id="tw-pdate" name="paidOn" type="date" [max]="today" [ngModel]="pay().paidOn" (ngModelChange)="patchPay({ paidOn: $event })" /></div>
+                <div class="tw-field tw-w2"><label for="tw-pref">Reference (UTR, cheque no){{ pay().mode === 'Cash' ? '' : ' *' }}</label>
+                  <input id="tw-pref" name="reference" maxlength="100" [ngModel]="pay().reference" (ngModelChange)="patchPay({ reference: $event })" /></div>
+              </div>
+              <h3>Bill to</h3>
+              <app-bill-to [buyer]="pay().buyer" (buyerChange)="setBuyer($event)" />
+            }
+            @if (pay().way === 'Link') {
+              <div class="tw-row2">
+                <div class="tw-field"><label for="tw-pmail">Send to (e-mail) *</label>
+                  <input id="tw-pmail" name="payEmail" type="email" maxlength="256" [ngModel]="pay().email" (ngModelChange)="patchPay({ email: $event })" />
+                  <span class="hint">The link works for 7 days. The owner fills in the bill there.</span></div>
+              </div>
+            }
+            @if (pay().way !== 'None') {
+              <div class="tw-sum"><app-pay-sum [items]="payItems()" [buyerState]="pay().way === 'Received' ? pay().buyer.stateCode : ''"
+                                               [sellerState]="ready()?.sellerStateCode ?? ''" [label]="pay().way === 'Received' ? 'Received' : 'To pay'" /></div>
+              @if (form().purchasedUsers > 0) { <p class="tw-muted">The extra users are not on this bill: record them later with Record payment.</p> }
+            }
+          }
+          @case ('Check') {
             <dl class="tw-check-list">
-              <dt>Company</dt><dd>{{ form().companyName }} ({{ form().companyCode.toUpperCase() }}){{ form().city ? ', ' + form().city : '' }}</dd>
+              <dt>Business</dt><dd>{{ form().companyName }} ({{ form().companyCode.toUpperCase() }}){{ form().city ? ', ' + form().city : '' }}</dd>
               <dt>Partner</dt><dd>{{ partnerName() }}</dd>
               <dt>Owner</dt><dd>{{ form().ownerEmail }}{{ form().ownerName ? ' · ' + form().ownerName : '' }}</dd>
               <dt>Applications</dt>
               <dd>
                 @for (p of form().products; track p.moduleId) {
-                  <span class="tw-line">{{ productName(p.moduleId) }}: {{ planName(p.planId) }}, {{ p.mode === 'Paid' ? 'paid' : p.mode === 'Trial' ? 'trial' : 'free' }}{{ p.endsOn ? ' until ' + p.endsOn : '' }}</span>
+                  <span class="tw-line">{{ productName(p.moduleId) }}: {{ planName(p.planId) }}{{ p.billingCycle ? ', ' + cycleText(p.billingCycle) : '' }}, {{ p.endsOn ? 'free until ' + p.endsOn : 'free' }}</span>
                 }
               </dd>
+              @if (paid().length > 0) {
+                <dt>Payment</dt>
+                <dd>{{ pay().way === 'None' ? 'No payment now' : pay().way === 'Received' ? 'Received ' + money(payTotal()) + ', ' + modeText() + (pay().reference ? ', ' + pay().reference : '')
+                       : 'Payment link for ' + money(payTotal()) + ' to ' + pay().email }}</dd>
+              }
               <dt>Extra users</dt><dd>{{ form().purchasedUsers || 0 }}{{ form().purchasedUsers > 0 ? ' until ' + form().licenseValidUntil : '' }}</dd>
               <dt>First branch</dt><dd>{{ form().firstBranchName || 'Head Office' }}</dd>
               <dt>Database server</dt><dd>{{ serverName() }}</dd>
@@ -182,7 +228,7 @@
         <footer>
           @if (step() > 0) { <button class="tw-btn" type="button" (click)="back()" [disabled]="saving()">Back</button> }
           <button class="tw-primary" type="submit" [disabled]="saving()">
-            {{ step() === steps.length - 1 ? (saving() ? 'Creating…' : 'Create tenant') : 'Next' }}
+            {{ stepName() === 'Check' ? (saving() ? 'Creating…' : 'Create tenant') : stepName() === 'Payment' ? 'Next: check' : 'Next' }}
           </button>
         </footer>
       </form>

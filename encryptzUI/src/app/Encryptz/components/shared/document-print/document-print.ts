@@ -69,7 +69,7 @@ const textLines =(value: string | null | undefined): string[] =>
 /** The login's company, used where Print Settings is blank. */
 export function printCompanyOf(auth: any): PrintCompany {
   const id = auth?.selectedCompanyId?.();
-  const c = auth?.companies?.()?.find((x: any) => x.companyId === id);
+  const c = auth?.companyCard?.() ?? auth?.companies?.()?.find((x: any) => x.companyId === id);
   const user = auth?.currentUser?.();
   return {
     name: c?.companyName || user?.companyName || user?.CompanyName || '',

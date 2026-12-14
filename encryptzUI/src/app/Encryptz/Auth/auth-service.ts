@@ -10,6 +10,7 @@ import { legacyModuleKey, ScopeState } from './scope-flow';
 import { tabSession } from './tab-session';
 import { CompanyCreationState, NewCompanyForm } from './company-creation';
 import { forgetPartnerCode, partnerCode } from './partner-referral';
+import { SignupApplication, SignupProduct } from './signup-plans';
 
 export interface Company {
   companyId: number;
@@ -266,6 +267,7 @@ export class AuthService {
     tabSession.removeItem('selected_module_key');
     tabSession.removeItem('selected_location_name');
     tabSession.removeItem('encryptz_menus');
+    tabSession.removeItem('selected_company_card');
     tabSession.removeItem('temp_login');
     this._openModules.set(null);
     this._currentUser.set(null);
@@ -423,6 +425,26 @@ private setTempSession(data: ExtendedLoginResponse): void {
   this._menus.set([]);
   this._companies.set(data.companies || []);
 }
+/**
+ * The name, address and phone printed on documents. The list of companies is not kept over a page
+ * reload, so the card of the selected one is.
+ */
+companyCard(): Partial<Company> | null {
+  const id = this._selectedCompanyId();
+  const listed = this._companies().find(c => c.companyId === id);
+  if (listed) return listed;
+  try {
+    const kept = JSON.parse(tabSession.getItem('selected_company_card') || 'null');
+    return kept && kept.companyId === id ? kept : null;
+  } catch { return null; }
+}
+
+private keepCard(c: Company | undefined): void {
+  if (!c) return;   // the list is empty after a reload: what was kept says its own companyId
+  const { companyId, companyName, address, city, phoneNumber } = c;
+  tabSession.setItem('selected_company_card', JSON.stringify({ companyId, companyName, address, city, phoneNumber }));
+}
+
 selectCompany(companyId: number): Observable<ApiResponse<any>> {
     const currentUser = this._currentUser();
   return this.http
@@ -453,6 +475,7 @@ selectCompany(companyId: number): Observable<ApiResponse<any>> {
           this._menus.set(data.menus || []);
 
           const existingCompanies = this._companies();
+          this.keepCard(existingCompanies.find(c => c.companyId === companyId));
 
           this._companies.set(
             existingCompanies.map(c => ({
@@ -640,10 +663,11 @@ private setSessionWithCompanies(data: ExtendedLoginResponse): void {
   }
 
   /** Who creates it comes from the token: nothing about the user is sent. */
-  createCompany(form: NewCompanyForm): Observable<ApiResponse<{ companyId: number; provisionStatus: string }>> {
+  createCompany(form: NewCompanyForm, products?: SignupProduct[]): Observable<ApiResponse<{ companyId: number; provisionStatus: string }>> {
     const text = (value: string) => (value ?? '').trim();
     const referralCode = partnerCode();
     return this.http.post<ApiResponse<{ companyId: number; provisionStatus: string }>>(`${this.apiUrl}/create-company`, {
+      ...(products ? { products } : {}),
       companyName: text(form.companyName),
       companyCode: text(form.companyCode).toUpperCase(),
       firstBranchName: text(form.firstBranchName),
@@ -653,6 +677,16 @@ private setSessionWithCompanies(data: ExtendedLoginResponse): void {
       // the sales partner of the sign-up link, if any (the server ignores an unknown code)
       ...(referralCode ? { referralCode } : {}),
     }).pipe(tap(res => { if (res?.success) forgetPartnerCode(); }));
+  }
+
+  /** The applications and plans a new customer may choose (MainDB 84). */
+  getSignupCatalogue(): Observable<ApiResponse<SignupApplication[]>> {
+    return this.http.get<ApiResponse<SignupApplication[]>>(`${this.apiUrl}/signup-catalogue`);
+  }
+
+  /** Ask the platform team to look at a set-up that did not finish. */
+  askSetupHelp(companyId: number): Observable<ApiResponse<boolean>> {
+    return this.http.post<ApiResponse<boolean>>(`${this.apiUrl}/companies/${companyId}/setup-help`, {});
   }
 
   retryProvision(companyId: number): Observable<ApiResponse<boolean>> {
@@ -673,6 +707,7 @@ private setSessionWithCompanies(data: ExtendedLoginResponse): void {
           if (found) {
             this._selectedCompanyId.set(found.companyId);
             this._selectedCompanyRole.set(found.roleInCompany);
+            this.keepCard(found);
           }
         }
       })
@@ -710,6 +745,7 @@ private setSessionWithCompanies(data: ExtendedLoginResponse): void {
   clearSelectedCompany(): void {
     tabSession.removeItem('selected_company_id');
     tabSession.removeItem('selected_company_role');
+    tabSession.removeItem('selected_company_card');
     this._selectedCompanyId.set(null);
     this._selectedCompanyRole.set(null);
     this._companies.set([]);

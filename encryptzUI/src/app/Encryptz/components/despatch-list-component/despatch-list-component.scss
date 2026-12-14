@@ -74,3 +74,16 @@
 
 /* an open dropdown is not cut off by the window */
 .sd-box:has(.ac.open), .sd-body:has(.ac.open) { overflow: visible; }
+
+/* cancelled despatches: kept, marked, out of the way */
+.seg {
+  display: inline-flex; border: 1px solid #d5dde8; border-radius: 8px; overflow: hidden;
+  button { padding: 8px 14px; border: none; background: #fff; color: #475569; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    & + button { border-left: 1px solid #d5dde8; }
+    &.on { background: #1b4a7a; color: #fff; } }
+}
+tr.off td:first-child { text-decoration: line-through; color: #b42318; }
+.reason-cell { min-width: 160px; max-width: 320px; overflow-wrap: anywhere; }
+.cancel-banner { margin: 10px 0 4px; padding: 12px 14px; border: 1px solid #f0c4c4; border-radius: 10px; background: #fdecec; color: #8f1d14; font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.btn-cancel { border-color: #e3a9a9 !important; color: #b42318 !important; }
+@media (max-width: 560px) { .sd-foot { flex-wrap: wrap; > button { flex: 1 1 auto; } } }

@@ -144,17 +144,17 @@
       @for (a of pagedItems; track $index) {
       <div class="atl-item">
         <div class="atl-left">
-          <span class="atl-id">#{{ $any(a).assignmentId }}</span>
+          <span class="atl-id"><span class="ph">Assignment </span>#{{ $any(a).assignmentId }}</span>
           <span class="atl-no">{{ $any(a).complaintNumber }}</span>
           <span class="atl-subject">{{ $any(a).complaintSubject }}</span>
-          <span class="atl-meta">
-            <span class="material-icons">engineering</span>{{ $any(a).technicianName }}
+          <span class="atl-meta atl-crew">
+            <span class="material-icons">engineering</span><span class="atl-tech">{{ $any(a).technicianName }}</span>
             <span class="role-tag">{{ $any(a).assignmentRole }}</span>
           </span>
-          <span class="atl-meta"><span class="material-icons">person</span>{{ $any(a).customerName }}</span>
+          <span class="atl-meta atl-customer"><span class="material-icons">person</span>{{ $any(a).customerName }}</span>
         </div>
         <div class="atl-right">
-          <span class="status-tag" [ngClass]="$any(a).status?.toLowerCase()">{{ $any(a).status }}</span>
+          <span class="status-tag" [ngClass]="$any(a).status?.toLowerCase()">{{ statusText($any(a).status) }}</span>
           @if ($any(a).scheduledDate) {
           <span class="atl-sched">
             <span class="material-icons">event</span>{{ $any(a).scheduledDate | date:'dd MMM' }}
@@ -164,10 +164,10 @@
             <button appRight="create" appRightMenu="/complaints/assign" class="btn-assign reassign" (click)="openAssign(a, $event)" title="Reassign">
               <span class="material-icons">swap_horiz</span> Reassign
             </button>
-            <button appRight="edit" appRightMenu="/complaints/list" class="btn-complete-sm" (click)="quickComplete(a, $event)" title="Complete">
+            <button appRight="edit" appRightMenu="/complaints/list" class="btn-complete-sm is-good" (click)="quickComplete(a, $event)" title="Complete">
               <span class="material-icons">check_circle</span> Complete
             </button>
-            <button appRight="delete" appRightMenu="/complaints/assign" class="btn-unassign" (click)="openUnAssign(a, $event)" title="Unassign">
+            <button appRight="delete" appRightMenu="/complaints/assign" class="btn-unassign is-bad" (click)="openUnAssign(a, $event)" title="Unassign">
               <span class="material-icons">person_remove</span> Unassign
             </button>
           </div>
@@ -182,7 +182,7 @@
     <!-- Standard Tickets Table -->
     @else {
     <div class="table-responsive">
-      <table class="data-table tile-table">
+      <table class="data-table tile-table ticket-cards">
         <thead>
           <tr>
             <th>Ticket #</th><th>Subject</th><th>Customer</th><th>Product</th><th>Job / Warranty</th>
@@ -192,11 +192,11 @@
         <tbody>
           @for (c of pagedItems; track $any(c).complaintId) {
           <tr>
-            <td class="mono">{{ c.complaintNumber }}</td>
-            <td>{{ c.subject }}</td>
-            <td>{{ c.customerName }}</td>
-            <td>{{ $any(c).productName || '—' }}</td>
-            <td>
+            <td class="mono c-no">{{ c.complaintNumber }}</td>
+            <td class="c-subject">{{ c.subject }}</td>
+            <td class="c-customer">{{ c.customerName }}</td>
+            <td class="c-product" [class.c-blank]="!$any(c).productName">{{ $any(c).productName || '—' }}</td>
+            <td class="c-job">
               <div class="job-warranty">
                 @if ($any(c).natureOfJob) {
                   <span class="job-chip" [class.install]="$any(c).natureOfJob === 'Installation'">{{ $any(c).natureOfJob }}</span>
@@ -207,39 +207,39 @@
                     [class.expired]="$any(c).warrantyStatus === 'Expired'"
                     [title]="$any(c).warrantyExpiryDate ? 'Warranty till ' + ($any(c).warrantyExpiryDate | date:'dd MMM yyyy') : ''">
                     <span class="material-icons">{{ $any(c).warrantyStatus === 'In Warranty' ? 'verified_user' : 'gpp_bad' }}</span>
+                    @if ($any(c).warrantyStatus === 'Expired') { <span class="ph">Warranty</span> }
                     {{ $any(c).warrantyStatus }}
                   </span>
                 } @else if (!$any(c).natureOfJob) {
-                  <span class="jw-muted">—</span>
+                  <span class="jw-muted c-blank">—</span>
                 }
               </div>
             </td>
-            <td><span class="priority-badge" [attr.data-priority]="$any(c).priority">{{ $any(c).priority }}</span></td>
-            <td>
+            <td class="c-priority"><span class="priority-badge" [attr.data-priority]="$any(c).priority">{{ $any(c).priority }}</span></td>
+            <td class="c-status">
               <span class="status-badge"
                 [style.background]="$any(c).statusColor?$any(c).statusColor+'20':''"
                 [style.color]="$any(c).statusColor||''">{{ statusText($any(c).statusName) }}</span>
             </td>
-            <td>
+            <td class="c-sla">
               @if ($any(c).isSLABreached) {
-              <span class="sla-breach"><span class="material-icons">error</span> Breached</span>
+              <span class="sla-breach"><span class="material-icons">error</span> <span class="ph">SLA</span> Breached</span>
               } @else {
-              <span class="sla-ok"><span class="material-icons">check</span> OK</span>
+              <span class="sla-ok"><span class="material-icons">check</span> <span class="ph">SLA</span> OK</span>
               }
             </td>
-           <td>
+           <td class="c-tech">
   <span class="tech-cell" [class.unassigned]="!$any(c).assignedTechnicians">
     <span class="material-icons">{{ $any(c).assignedTechnicians ? 'engineering' : 'person_off' }}</span>
     {{ $any(c).assignedTechnicians || 'Unassigned' }}
   </span>
 </td>
-            <td class="date-cell">{{ c.createdAt | date:'dd MMM yyyy' }}</td>
-            <td>
+            <td class="date-cell c-date">{{ c.createdAt | date:'dd MMM yyyy' }}</td>
+            <td class="c-actions">
               <div class="row-actions">
-                <!-- Add this after the opening open_in_new button in the table -->
-<a class="btn-sm-view" (click)="openComplaintDetails(c.complaintId, $event)">
-  <span class="material-icons">open_in_new</span>
-</a>
+                <a class="btn-sm-view is-main" title="View" (click)="openComplaintDetails(c.complaintId, $event)">
+                  <span class="material-icons" aria-hidden="true">open_in_new</span> <span class="ph">View</span>
+                </a>
                 <button appRight="create" appRightMenu="/complaints/assign" class="btn-assign" [class.reassign]="isReassign(c)" (click)="openAssign(c, $event)">
                   <span class="material-icons">{{ isReassign(c) ? 'swap_horiz' : 'person_add' }}</span>
                   {{ isReassign(c) ? 'Reassign' : 'Assign' }}
@@ -248,8 +248,8 @@
             </td>
           </tr>
           } @empty {
-          <tr>
-            <td colspan="11" class="tc-empty-cell">
+          <tr class="c-empty-row">
+            <td colspan="11" class="tc-empty-cell c-empty">
               <span class="material-icons">inbox</span><p>No tickets found</p>
             </td>
           </tr>
@@ -260,7 +260,6 @@
     }
 
     <!-- Pagination -->
-   <!-- Pagination -->
 @if (tileTotalPages() > 1) {
   <div class="tile-pagination">
     <button (click)="tilePrev()" [disabled]="tilePage<=1" class="page-btn">
@@ -915,7 +914,7 @@
         <thead>
           <tr>
             <th class="sp-cb-col">
-              <input type="checkbox" [checked]="isAllSelected()" (change)="toggleSelectAll()" />
+              <label class="sp-all"><input type="checkbox" aria-label="Select all" [checked]="isAllSelected()" (change)="toggleSelectAll()" /><span class="ph">Select all</span></label>
             </th>
             <th>#</th><th>Ticket</th><th>Part</th>
             <th>Qty</th><th>Urgency</th><th>Technician</th><th>Status</th><th>Actions</th>
@@ -925,19 +924,19 @@
           @for (r of spareRequests(); track r.requestId) {
           <tr [class.sp-critical]="r.urgencyLevel === 'Critical'">
             <td class="sp-cb-col">
-              <input type="checkbox"
+              <input type="checkbox" [attr.aria-label]="'Select request ' + r.requestId"
                      [checked]="selectedSpareIds().has(r.requestId)"
                      (change)="toggleSpareSelect(r.requestId)" />
             </td>
-            <td class="sp-id">#{{ r.requestId }}</td>
-            <td>
+            <td class="sp-id"><span class="ph">Request </span>#{{ r.requestId }}</td>
+            <td class="sp-flat">
               <div class="sp-complaint-cell">
                 <span class="sp-cno">{{ r.complaintNumber }}</span>
                 <span class="sp-csub">{{ r.complaintSubject }}</span>
                 <span class="sp-cust"><span class="material-icons">person</span>{{ r.customerName }}</span>
               </div>
             </td>
-            <td>
+            <td class="sp-flat">
               <div class="sp-part-cell">
                 <strong>{{ r.partName }}</strong>
                 @if (r.partNumber) { <small>{{ r.partNumber }}</small> }
@@ -954,39 +953,39 @@
                 @if (r.rejectReason) { <small class="sp-reject-reason">Rejected: {{ r.rejectReason }}</small> }
               </div>
             </td>
-            <td><span class="sp-qty">× {{ r.quantity }}</span></td>
-            <td><span class="urg-tag" [ngClass]="getUrgencyClass(r.urgencyLevel)">{{ r.urgencyLevel }}</span></td>
-            <td>
+            <td class="sp-c-qty"><span class="sp-qty">× {{ r.quantity }}</span></td>
+            <td class="sp-c-urg"><span class="urg-tag" [ngClass]="getUrgencyClass(r.urgencyLevel)">{{ r.urgencyLevel }}</span></td>
+            <td class="sp-c-tech">
               <span class="sp-tech">
                 <span class="material-icons">engineering</span>{{ r.technicianName }}
               </span>
             </td>
-            <td><span class="sp-status" [ngClass]="getSpareStatusClass(r.status)">{{ r.status }}</span></td>
-            <td>
+            <td class="sp-c-status"><span class="sp-status" [ngClass]="getSpareStatusClass(r.status)">{{ r.status }}</span></td>
+            <td class="sp-c-actions">
               <div class="sp-row-actions">
                 @if (r.status === 'Requested') {
                 <button appRight="edit" appRightMenu="/complaints/list" class="sp-act-btn approve" (click)="singleAction(r.requestId, 'Approved', $event)" title="Approve">
-                  <span class="material-icons">check</span>
+                  <span class="material-icons">check</span><span class="ph">Approve</span>
                 </button>
                 <button appRight="edit" appRightMenu="/complaints/list" class="sp-act-btn reject" (click)="singleAction(r.requestId, 'Rejected', $event)" title="Reject">
-                  <span class="material-icons">close</span>
+                  <span class="material-icons">close</span><span class="ph">Reject</span>
                 </button>
                 }
                 @if (r.status === 'Approved') {
                 <button appRight="edit" appRightMenu="/complaints/list" class="sp-act-btn dispatch" (click)="singleAction(r.requestId, 'Dispatched', $event)" title="Dispatch">
-                  <span class="material-icons">local_shipping</span>
+                  <span class="material-icons">local_shipping</span><span class="ph">Dispatch</span>
                 </button>
                 }
                 @if (r.status === 'Dispatched') {
                 <button appRight="edit" appRightMenu="/complaints/list" class="sp-act-btn used" (click)="singleAction(r.requestId, 'Used', $event)" title="Mark Used">
-                  <span class="material-icons">build_circle</span>
+                  <span class="material-icons">build_circle</span><span class="ph">Mark Used</span>
                 </button>
                 }
               </div>
             </td>
           </tr>
           } @empty {
-          <tr>
+          <tr class="sp-empty-row">
             <td colspan="9" class="sp-empty">
               <span class="material-icons">build_circle</span>
               <p>No spare part requests found</p>

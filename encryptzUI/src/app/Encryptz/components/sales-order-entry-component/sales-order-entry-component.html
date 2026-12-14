@@ -344,14 +344,16 @@
             @for (d of detail()!.despatches; track d.despatchId) {
               <div class="despatch-row">
                 <div>
-                  <strong>{{ d.despatchNo }}</strong> · {{ d.despatchDate | date:'dd MMM yyyy' }}
+                  <strong [class.struck]="d.status === 'Cancelled'">{{ d.despatchNo }}</strong> · {{ d.despatchDate | date:'dd MMM yyyy' }}
                   @if (d.despatchMode) { · {{ d.despatchMode }} }
                   @if (d.trackingNo) { · Ref {{ d.trackingNo }} }
                   @if (d.transporterName) { · {{ d.transporterName }} }
                   @if (d.vehicleNo) { · {{ d.vehicleNo }} }
                 </div>
                 <div class="despatch-meta">
-                  @if (d.installationComplaintNo) {
+                  @if (d.status === 'Cancelled') {
+                    <span class="cancelled-text">Cancelled on {{ d.cancelledAt | date:'dd MMM yyyy' }}: {{ d.cancelReason }}</span>
+                  } @else if (d.installationComplaintNo) {
                     Installation job <span class="mono">{{ d.installationComplaintNo }}</span>
                     <span class="status-badge" [style.background]="(d.installationStatusColor || '#64748b') + '20'" [style.color]="d.installationStatusColor || '#64748b'">{{ statusText(d.installationStatus) }}</span>
                     @if (d.assignedTechnicians) { · Technician: {{ d.assignedTechnicians }} } @else { · <em>not assigned yet</em> }
@@ -403,8 +405,8 @@
             <button appRight="create" appRightMenu="/sales/despatch" appNeedsModule="SUPPLYCHAIN" type="button" class="btn-primary" [disabled]="saving()" (click)="goToDespatch()">
               <span class="material-icons">local_shipping</span> Despatch
             </button>
-          } @else if (detail()?.despatches?.length) {
-            <button type="button" class="btn-primary" appNeedsModule="SUPPLYCHAIN" (click)="viewDespatch(detail()!.despatches[0].despatchId)">
+          } @else if (liveDespatch(); as live) {
+            <button type="button" class="btn-primary" appNeedsModule="SUPPLYCHAIN" (click)="viewDespatch(live.despatchId)">
               <span class="material-icons">verified_user</span> Despatch &amp; Warranty
             </button>
           }

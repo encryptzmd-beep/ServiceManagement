@@ -257,7 +257,7 @@ namespace EncryptzBL.Common.Tenant
         public const int Locked = 423;
         public const string SuspendedCode = "TENANT_SUSPENDED", UserLimitCode = "USER_LIMIT", MaintenanceCode = "MAINTENANCE";
 
-        private static readonly string[] AlwaysOpen = { "/api/auth", "/api/company/entitlement" };
+        private static readonly string[] AlwaysOpen = { "/api/auth", "/api/company/entitlement", "/api/company/billing", "/api/online-payments", "/api/pay/" };
         /// <summary>Writes that stay open while read-only: they change nothing of the company's data.</summary>
         private static readonly string[] OpenWhileReadOnly = { "/api/notifications" };
 

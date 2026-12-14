@@ -2,7 +2,7 @@
   <header class="ur-head">
     <div>
       <h1>Upgrade requests</h1>
-      <p>Tenant administrators ask here for another plan or more users. Close a request as Done or Declined with a note the tenant sees.</p>
+      <p>Sign-ups and tenants that asked for a plan or more users.</p>
     </div>
     <button class="ur-refresh" type="button" (click)="load()" [disabled]="loading()">
       <span class="material-icons" aria-hidden="true">refresh</span><span class="ur-hide-sm">Refresh</span>
@@ -41,7 +41,7 @@
       }
     } @else {
       <table class="ur-table">
-        <thead><tr><th>Tenant</th><th>Asked for</th><th class="ur-w-by">Asked by</th><th class="ur-w-st">Status</th><th class="ur-w-act"><span class="ur-sr">Actions</span></th></tr></thead>
+        <thead><tr><th>Tenant</th><th>Asked for</th><th class="ur-w-st">Payment</th><th class="ur-w-act"><span class="ur-sr">Actions</span></th></tr></thead>
         <tbody>
           @for (v of view(); track v.row.upgradeRequestId) {
             <tr [class.ur-on]="selected()?.upgradeRequestId === v.row.upgradeRequestId" (click)="select(v.row)">
@@ -49,26 +49,35 @@
                 <button type="button" class="ur-who" (click)="$event.stopPropagation(); select(v.row)">
                   <span class="ur-av" aria-hidden="true">{{ v.initials }}</span>
                   <span class="ur-who-text"><b>{{ v.row.companyName }}<span class="ur-code">{{ v.row.companyCode }}</span></b>
-                    <small>{{ v.row.partnerName }}</small></span>
+                    <small [title]="v.row.requestedByEmail || ''">{{ v.who || v.row.partnerName }}@if (v.row.source === 'SignUp') { <span class="ur-from">Sign-up</span> }</small></span>
                 </button>
               </td>
               <td class="ur-c-ask">
                 <span class="ur-ask">
                   <span class="ur-ic material-icons" aria-hidden="true">{{ v.row.kind === 'Users' ? 'group_add' : 'upgrade' }}</span>
-                  <span><b>{{ v.wanted }}</b>@if (v.row.note) { <q>{{ v.row.note }}</q> }</span>
+                  <span><b>{{ v.wanted }}</b>@if (v.price) { <small class="ur-price">{{ v.price }}</small> }@if (v.row.note) { <q>{{ v.row.note }}</q> }</span>
                 </span>
               </td>
-              <td class="ur-c-by"><b>{{ v.row.requestedByName || '—' }}</b><small [title]="v.row.requestedByEmail || ''">{{ v.asked }}</small></td>
               <td class="ur-c-st">
-                <span class="ur-pill" [attr.data-st]="v.row.status">{{ v.row.status }}</span>
-                @if (v.waiting; as w) { <small class="ur-wait" [class.ur-late]="w.late">{{ w.text }}</small> }
+                @if (v.pay; as p) { <span class="ur-pay" [attr.data-tone]="p.tone">{{ p.text }}</span> }
+                @else { <span class="ur-pill" [attr.data-st]="v.row.status">{{ v.row.status }}</span> }
                 @if (v.closed) { <small class="ur-closed">{{ v.closed }}</small> }
               </td>
               <td class="ur-c-act" (click)="$event.stopPropagation()">
-                @if (v.row.status === 'Open' && canClose()) {
+                @if (v.row.status === 'Open') {
                   <span class="ur-acts">
-                    <button class="bl-btn" type="button" (click)="openClose(v.row, 'Done')">Mark done</button>
-                    <button class="bl-btn bl-red" type="button" (click)="openClose(v.row, 'Declined')">Decline</button>
+                    @if (linksOn() && v.row.linkState) {
+                      <button class="bl-primary" type="button" (click)="sendAgain(v.row)" [disabled]="saving()">Send again</button>
+                    } @else if (linksOn() && v.row.kind === 'Plan') {
+                      <button class="bl-primary" type="button" (click)="openLink(v.row)" [disabled]="saving()">Send payment link</button>
+                    }
+                    @if (canPay() && v.row.linkState === 'Waiting') {
+                      <button class="bl-btn" type="button" (click)="copyLink(v.row)" [disabled]="saving()">Copy link</button>
+                      <button class="bl-btn" type="button" (click)="cancelLink(v.row)" [disabled]="saving()">Cancel link</button>
+                    } @else {
+                      @if (canPay()) { <a class="bl-btn" [routerLink]="['/platform/tenants', v.row.companyId, 'payment']" [queryParams]="{ request: v.row.upgradeRequestId }">Record payment</a> }
+                      @if (canClose()) { <button class="bl-btn" type="button" (click)="openClose(v.row, 'Declined')">Decline</button> }
+                    }
                   </span>
                 }
               </td>
@@ -76,7 +85,7 @@
           }
         </tbody>
       </table>
-      <p class="ur-foot">An open request waiting more than 3 days shows in red. Click a request to see what is needed.
+      <p class="ur-foot">A payment closes its request by itself. Click a request for who asked, the plan form and Mark done.
         @if (capped()) { The latest 100 requests are counted. }</p>
     }
   </div>
@@ -86,7 +95,7 @@
   <div class="bl-backdrop" (click)="unselect()"></div>
   <aside class="bl-panel ur-panel" role="dialog" aria-modal="true" aria-labelledby="ur-panel-title" (keydown.escape)="closing() ? close() : unselect()">
     <header>
-      <div><h2 id="ur-panel-title">@if (closing(); as c) { {{ c.status === 'Done' ? 'Mark done' : 'Decline' }}: } {{ wantedOf(r) }}</h2>
+      <div><h2 id="ur-panel-title">@if (closing(); as c) { {{ c.status === 'Done' ? 'Mark done' : 'Decline' }}: } @if (link()) { Payment link: } {{ wantedOf(r) }}</h2>
         <small class="ur-sub">{{ r.companyName }} · {{ r.companyCode }} · {{ r.partnerName }}</small></div>
       <button class="bl-icon" type="button" (click)="unselect()" aria-label="Close"><span class="material-icons" aria-hidden="true">close</span></button>
     </header>
@@ -108,6 +117,36 @@
             {{ saving() ? 'Saving…' : c.status === 'Done' ? 'Mark done' : 'Decline request' }}</button>
         </footer>
       </form>
+    } @else if (link(); as l) {
+      @if (l.sent; as s) {
+        @if (s.sent) { <p class="bl-ok" role="status">The payment link was e-mailed to {{ l.form!.email }}. It works until {{ dayOf(s.expiresAt) }}.</p> }
+        @else { <p class="bl-warn" role="status">{{ s.problem || 'The e-mail was not sent.' }} Copy the link and send it yourself.</p> }
+        <div class="ur-sum"><small>Payment link, for the owner only</small><b class="ur-url">{{ s.url }}</b></div>
+        <footer><button class="bl-btn" type="button" (click)="copy(s.url)">Copy link</button><button class="bl-primary" type="button" (click)="unselect()">Close</button></footer>
+      } @else {
+        <p class="bl-muted">The owner opens the link and pays by Razorpay, without signing in. The link works for 7 days; a new link replaces the one before it.</p>
+        <form (ngSubmit)="sendLink()" novalidate>
+          @if (l.form; as f) {
+            @for (row of f.rows; track row.moduleId) {
+              <div class="bl-field"><label [for]="'ur-cycle' + row.moduleId">{{ row.moduleName }}: {{ row.planName }}</label>
+                @if (row.cycles.length > 0) {
+                  <select [id]="'ur-cycle' + row.moduleId" [name]="'cycle' + row.moduleId" [ngModel]="row.chosen" (ngModelChange)="setCycle(row.moduleId, $event)">
+                    @for (c of row.cycles; track c.billingCycle) { <option [ngValue]="c.billingCycle">{{ cycleText(c) }}</option> }
+                  </select>
+                } @else { <small class="bl-muted">No price yet: add it in Plans and prices.</small> }
+              </div>
+            }
+            <div class="bl-field"><label for="ur-mail">Send to (e-mail)</label>
+              <input id="ur-mail" name="email" type="email" maxlength="256" [ngModel]="f.email" (ngModelChange)="setLink({ email: $event })" /></div>
+            @if (linkItems().length > 0) { <app-pay-sum [items]="linkItems()" [buyerState]="f.buyerStateCode" [sellerState]="f.sellerStateCode" /> }
+          } @else if (!formError()) { <p class="bl-muted">Loading…</p> }
+          @if (formError()) { <p class="bl-error" role="alert">{{ formError() }}</p> }
+          <footer>
+            <button class="bl-btn" type="button" (click)="link.set(null)" [disabled]="saving()">Back</button>
+            <button class="bl-primary" type="submit" [disabled]="saving() || !!l.form?.problem || linkItems().length === 0">{{ saving() ? 'Sending…' : 'Send payment link' }}</button>
+          </footer>
+        </form>
+      }
     } @else {
       <section class="ur-sec">
         <h3>What they asked</h3>
@@ -126,8 +165,13 @@
         <dl class="ur-kv">
           <dt>Name</dt><dd>{{ r.requestedByName || '—' }}</dd>
           @if (r.requestedByEmail) { <dt>E-mail</dt><dd><a [href]="'mailto:' + r.requestedByEmail">{{ r.requestedByEmail }}</a></dd> }
-          @if (company()?.phoneNumber; as ph) { <dt>Company phone</dt><dd><a [href]="'tel:' + ph">{{ ph }}</a></dd> }
+          @if (r.requestedByMobile) { <dt>Mobile</dt><dd><a [href]="'tel:' + r.requestedByMobile">{{ r.requestedByMobile }}</a></dd> }
+          @if (company()?.phoneNumber; as ph) { <dt>Tenant phone</dt><dd><a [href]="'tel:' + ph">{{ ph }}</a></dd> }
           <dt>Asked</dt><dd>{{ askedOf(r) }}</dd>
+          @if (r.source === 'SignUp') { <dt>From</dt><dd>Sign-up: chosen while creating the business</dd> }
+          @if (r.source === 'Platform') { <dt>From</dt><dd>Create tenant, in this console</dd> }
+          @if (priceOf(r); as price) { <dt>Price shown</dt><dd>{{ price }}</dd> }
+          @if (trialOf(r); as trial) { <dt>Trial</dt><dd>{{ trial }}</dd> }
         </dl>
       </section>
 

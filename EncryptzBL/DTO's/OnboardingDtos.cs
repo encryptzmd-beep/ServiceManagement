@@ -28,6 +28,8 @@ namespace EncryptzBL.DTO_s
         public string? ReadError { get; set; }
         public DateTime? CompletedAt { get; set; }
         public DateTime? DismissedAt { get; set; }
+        /// <summary>The applications of the tenant, "CRM,SALES" (MainDB 84); null before that script.</summary>
+        public string? Modules { get; set; }
     }
 
     /// <summary>A company on a trial with its progress (platform dashboard).</summary>

@@ -1,0 +1,38 @@
+@use '../console' as c;
+
+// Online payments (MainDB 85): the same head, tabs and cards-on-a-phone as Upgrade requests.
+:host { display: block; }
+.op { color: c.$ink; }
+.op-head { @include c.page-head; }
+.op-btn { @include c.button; display: inline-flex; align-items: center; gap: 6px; .material-icons { font-size: 18px; } }
+.op-link { padding: 0; border: 0; background: none; color: c.$navy; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.op-note { margin: 0 0 14px; padding: 11px 14px; background: #fff; border: 1px solid #cfd8e3; border-left: 3px solid c.$navy; border-radius: 6px; font-size: 14px;
+  &.red { border-left-color: c.$brand-red; } a { color: c.$navy; font-weight: 600; } span { margin-right: 6px; } }
+
+.op-card { @include c.card; overflow: hidden; }
+.op-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 12px; border-bottom: 1px solid c.$line; }
+.op-tabs { display: flex; flex-wrap: wrap; gap: 4px;
+  button { padding: 7px 12px; border: 0; border-radius: 8px; background: none; color: c.$muted; font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+  button:hover { color: c.$navy; } button.on { background: c.$tint; color: c.$navy; } }
+.op-n { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: c.$line; color: c.$label; font-size: 11px; line-height: 18px; text-align: center; }
+.on .op-n { background: c.$navy; color: #fff; }
+.op-search { display: flex; align-items: center; gap: 6px; width: 340px; height: 36px; margin-left: auto; padding: 0 10px; border: 1px solid c.$field-line; border-radius: 8px; background: #fff; color: c.$faint;
+  .material-icons { font-size: 18px; } &:focus-within { border-color: c.$navy; }
+  input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: c.$ink; font: inherit; font-size: 13.5px; } }
+.op-msg { margin: 0; padding: 24px 16px; color: c.$muted; text-align: center; &.red { color: c.$red; } }
+
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th { padding: 10px 14px; border-bottom: 1px solid c.$line; background: #fafbfc; color: c.$muted; font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-align: left; text-transform: uppercase; }
+td { padding: 12px 14px; border-bottom: 1px solid #f0f3f6; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+td a { color: c.$navy; font-weight: 600; text-decoration: none; &:hover { text-decoration: underline; } }
+td small { display: block; margin-top: 2px; color: c.$muted; font-size: 12.5px; }
+.op-st { display: inline-block; margin-right: 4px; padding: 2px 8px; border-radius: 4px; background: #eaf1f8; color: c.$navy; font-size: 12px; font-weight: 600; white-space: nowrap;
+  &[data-tone=ok] { background: #e6f3eb; color: #1e7a45; } &[data-tone=bad] { background: #fdeaea; color: #b02020; } }
+
+@media (max-width: 1000px) { .op-search { width: 100%; margin-left: 0; } }
+@media (max-width: 600px) {
+  .op-wide, thead { display: none; }
+  table, tbody, tr, td { display: block; }
+  tr { padding: 12px 14px; border-bottom: 1px solid #f0f3f6; }
+  td { padding: 2px 0; border: 0; }
+}

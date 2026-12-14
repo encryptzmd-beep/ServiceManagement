@@ -477,6 +477,9 @@
             <span class="pa-sub">{{ g.help }}</span>
           </div>
         </div>
+        @if (g.id === 'payments') {
+          <app-online-payment-settings [items]="settings()" [publicUrl]="settingOf('PublicUrl')" (saved)="loadSettings()" />
+        } @else {
         <table class="fx-table pa-settings-table">
           <tbody>
             @for (s of g.items; track s.settingKey) {
@@ -503,6 +506,7 @@
             }
           </tbody>
         </table>
+        }
       </section>
     } @empty {
       <div class="fx-table-wrap"><table class="fx-table"><tbody>

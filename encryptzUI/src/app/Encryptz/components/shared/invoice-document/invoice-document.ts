@@ -80,7 +80,7 @@ import { MODE_LABEL, amountInWords, stateName } from '../../../Platform/billing/
       </section>
 
       <footer class="iv-foot">
-        <span>Paid on {{ inv.paidOn.slice(0, 10) }} by {{ mode() }}@if (inv.reference) { (ref. {{ inv.reference }}) }.</span>
+        <span>Paid on {{ inv.paidOn.slice(0, 10) }} by {{ mode() }}{{ inv.reference ? ' (ref. ' + inv.reference + ')' : '' }}.</span>
         <span>Tax is not payable on reverse charge. This is a computer-generated invoice and needs no signature.</span>
       </footer>
     </article>

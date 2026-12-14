@@ -1,0 +1,29 @@
+<div class="cd-overlay" (escapeClose)="close()">
+  <div class="cd-box" role="dialog" aria-modal="true" aria-labelledby="cd-title">
+    <h3 id="cd-title">{{ refused().length ? despatchNo() + ' cannot be cancelled' : 'Cancel despatch ' + despatchNo() + '?' }}</h3>
+    @if (about()) { <p>{{ about() }}</p> }
+
+    @if (checking()) {
+      <div class="cd-wait">Checking…</div>
+    } @else if (refused().length) {
+      @for (r of refused(); track $index) { <div class="cd-err" role="alert">{{ r }}</div> }
+    } @else {
+      <ul>
+        @for (e of effects(); track $index) { <li>{{ e.text }}@if (e.strong) { <b>{{ e.strong }}</b>}{{ e.rest }}</li> }
+      </ul>
+      <label for="cd-reason">Reason <span class="cd-req">*</span></label>
+      <textarea id="cd-reason" rows="3" maxlength="500" placeholder="Why is it cancelled?" [(ngModel)]="reason" (ngModelChange)="error.set('')"
+        [disabled]="saving()" [attr.aria-invalid]="error() ? true : null" [attr.aria-describedby]="error() ? 'cd-error' : null"></textarea>
+      @if (error()) { <div id="cd-error" class="cd-err" role="alert">{{ error() }}</div> }
+    }
+
+    <div class="cd-btns">
+      @if (checking() || refused().length) {
+        <button type="button" (click)="close()">Close</button>
+      } @else {
+        <button type="button" (click)="close()" [disabled]="saving()">Keep despatch</button>
+        <button type="button" class="red" (click)="save()" [disabled]="saving()">{{ saving() ? 'Cancelling…' : 'Cancel despatch' }}</button>
+      }
+    </div>
+  </div>
+</div>

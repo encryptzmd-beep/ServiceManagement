@@ -52,6 +52,16 @@ describe('ComplaintListComponent (Tickets)', () => {
     expect(tabs(f)[2].classList).toContain('active');
   });
 
+  it('names every value of a ticket for the phone cards and gives its buttons text', () => {
+    getComplaints = () => of({ items: [{ complaintId: 1, complaintNumber: 'TKT-0001', subject: 'Gas refill', customerName: 'Deepa Krishnan', productName: 'Split AC', warrantyStatus: 'Expired', priority: 'Low', statusName: 'New', statusColor: '#1b4a7a', isSLABreached: false, createdAt: '2026-12-09' }], totalCount: 1, totalPages: 1 });
+    const row = (create().nativeElement as HTMLElement).querySelector('table.ticket-cards tbody tr')!;
+    expect(Array.from(row.children).every(td => /\bc-/.test(td.className))).toBe(true);
+    expect(row.querySelector('.c-customer')!.textContent).toContain('Deepa Krishnan');
+    const labels = Array.from(row.querySelectorAll('.c-actions .ph')).map(e => e.textContent);
+    expect(labels).toContain('View');
+    expect(labels).toContain('Job card');
+  });
+
   it('reads the tickets of the tab from its first page', () => {
     const f = create();
     f.componentInstance.filter.pageNumber = 3;

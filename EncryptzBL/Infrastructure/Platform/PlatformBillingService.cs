@@ -44,6 +44,8 @@ namespace EncryptzBL.Infrastructure.Platform
         Task<ApiResponse<BillingProfile>> Profile();
         Task<ApiResponse<int>> SaveProfile(SaveBillingProfileRequest req, PlatformCaller caller);
         Task<ApiResponse<RecordPaymentResult>> RecordPayment(RecordPlatformPaymentRequest req, PlatformCaller caller);
+        /// <summary>A payment the gateway took and confirmed (MainDB 85): recorded the same way, by no platform user.</summary>
+        Task<ApiResponse<RecordPaymentResult>> RecordGatewayPayment(RecordPlatformPaymentRequest req, string provider);
         Task<ApiResponse<List<InvoiceListRow>>> Invoices(InvoiceQuery query);
         Task<ApiResponse<PlatformInvoice>> Invoice(int invoiceId, int? companyId = null);
         Task<ApiResponse<List<UpgradeRequestRow>>> UpgradeRequests(string? status, int? afterId);
@@ -161,8 +163,17 @@ namespace EncryptzBL.Infrastructure.Platform
         public async Task<ApiResponse<RecordPaymentResult>> RecordPayment(RecordPlatformPaymentRequest req, PlatformCaller caller)
         {
             if (BillingRules.PaymentProblem(req, TimeHelper.IndianNow) is { } problem) return ApiResponse<RecordPaymentResult>.Fail(problem);
-            if (await TenantClosedAsync(req.CompanyId)) return ApiResponse<RecordPaymentResult>.Fail(TenantClosedMessage);
             if (await _provider.ConfirmAsync(req) is { } refused) return ApiResponse<RecordPaymentResult>.Fail(refused);
+            return await Record(req, _provider.Name, caller.PlatformUserId, caller.Ip);
+        }
+
+        public async Task<ApiResponse<RecordPaymentResult>> RecordGatewayPayment(RecordPlatformPaymentRequest req, string provider)
+            => BillingRules.PaymentProblem(req, TimeHelper.IndianNow) is { } problem ? ApiResponse<RecordPaymentResult>.Fail(problem)
+                : await Record(req, provider, null, null);
+
+        private async Task<ApiResponse<RecordPaymentResult>> Record(RecordPlatformPaymentRequest req, string provider, int? savedBy, string? ip)
+        {
+            if (await TenantClosedAsync(req.CompanyId)) return ApiResponse<RecordPaymentResult>.Fail(TenantClosedMessage);
 
             static string Day(DateTime? d) => d!.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             var lines = JsonSerializer.Serialize(req.Lines.Select(l => new
@@ -185,7 +196,7 @@ namespace EncryptzBL.Infrastructure.Platform
                 SqlParameterHelper.Input("@RequestKey", req.RequestKey),
                 SqlParameterHelper.Input("@CompanyId", req.CompanyId),
                 SqlParameterHelper.Input("@Mode", req.Mode),
-                SqlParameterHelper.Input("@Provider", _provider.Name),
+                SqlParameterHelper.Input("@Provider", provider),
                 SqlParameterHelper.Input("@Reference", req.Reference?.Trim()),
                 SqlParameterHelper.Input("@PaidOn", req.PaidOn!.Value.Date),
                 SqlParameterHelper.Input("@Notes", req.Notes?.Trim()),
@@ -195,8 +206,8 @@ namespace EncryptzBL.Infrastructure.Platform
                 SqlParameterHelper.Input("@BuyerStateCode", req.BuyerStateCode),
                 SqlParameterHelper.Input("@BuyerAddress", req.BuyerAddress?.Trim()),
                 SqlParameterHelper.Input("@UpgradeRequestId", req.UpgradeRequestId is > 0 ? req.UpgradeRequestId : null),
-                SqlParameterHelper.Input("@SavedBy", caller.PlatformUserId),
-                SqlParameterHelper.Input("@Ip", caller.Ip)
+                SqlParameterHelper.Input("@SavedBy", savedBy),
+                SqlParameterHelper.Input("@Ip", ip)
             });
             if (dt.Rows.Count == 0) return ApiResponse<RecordPaymentResult>.Fail("Could not save.");
             var row = dt.Rows[0];

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mock: Cancel a despatch</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Plus Jakarta Sans","Segoe UI",Arial,sans-serif; background:#e6ebf2; color:#1a2332; font-size:13.5px; }
+  header.doc { background:#0f2d4a; color:#fff; padding:14px 28px; }
+  header.doc h1 { margin:0; font-size:18px; } header.doc p { margin:4px 0 0; opacity:.85; }
+  .step { padding:22px 28px 8px; font-size:15px; font-weight:700; color:#0f2d4a; }
+  .step small { display:block; font-weight:400; color:#5a6578; font-size:13px; margin-top:2px; }
+  .screen { margin:0 28px; background:#f5f7fb; border:1px solid #c9d3e0; border-radius:10px; padding:20px 22px; }
+  .row { display:flex; flex-wrap:wrap; gap:24px; padding:0 28px; align-items:flex-start; }
+  .head { display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:flex-start; margin-bottom:14px; }
+  .head h2 { margin:0; font-size:20px; font-weight:600; } .sub { color:#5a6578; margin-top:3px; }
+  .btns { display:flex; gap:8px; flex-wrap:wrap; }
+  button { font:600 13px inherit; font-family:inherit; min-height:38px; padding:0 14px; border-radius:8px; border:1px solid #cbd5e1; background:#fff; color:#1b4a7a; }
+  button.danger { border-color:#e3a9a9; color:#b42318; }
+  button.red { background:#d42b2b; border-color:#d42b2b; color:#fff; }
+  button.navy { background:#1b4a7a; border-color:#1b4a7a; color:#fff; }
+  .g3 { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+  .card { background:#fff; border:1px solid #dce3ec; border-radius:10px; overflow:hidden; }
+  .card h3 { margin:0; padding:11px 14px; font-size:13.5px; border-bottom:1px solid #eef1f5; }
+  .kv { padding:12px 14px; display:grid; grid-template-columns:1fr 1fr; gap:10px; } .kv span { display:block; color:#5a6578; font-size:12px; } .kv strong { font-weight:600; }
+  .kv .full { grid-column:1/-1; }
+  .chip { display:inline-block; font-size:12px; font-weight:600; padding:3px 9px; border-radius:20px; background:#e8eef5; color:#1b4a7a; white-space:nowrap; }
+  .chip.red { background:#fdecec; color:#b42318; } .chip.grn { background:#e8f5ee; color:#1e7a45; } .chip.gry { background:#eef1f5; color:#5a6578; }
+  .banner { background:#fdecec; border:1px solid #f0c4c4; color:#8f1d14; border-radius:10px; padding:12px 14px; margin-bottom:14px; line-height:1.5; }
+  .dlg { width:470px; max-width:100%; background:#fff; border-radius:12px; border:1px solid #c9d3e0; box-shadow:0 12px 32px rgba(15,40,90,.18); padding:20px; }
+  .dlg h3 { margin:0; font-size:17px; } .dlg p { margin:4px 0 12px; color:#5a6578; }
+  .dlg ul { margin:0 0 14px; padding:12px 14px 12px 30px; background:#f5f7fb; border-radius:8px; line-height:1.75; }
+  .dlg label { display:block; font-weight:600; margin-bottom:5px; } .req { color:#d42b2b; }
+  .ta { border:1px solid #cbd5e1; border-radius:8px; min-height:64px; padding:9px 11px; }
+  .err { margin-top:10px; background:#fdecec; color:#b42318; border-radius:8px; padding:9px 11px; line-height:1.45; }
+  .dlg .btns { justify-content:flex-end; margin-top:16px; }
+  .cap { font-weight:700; color:#0f2d4a; margin:0 0 8px; }
+  table { width:100%; border-collapse:collapse; background:#fff; border:1px solid #dce3ec; border-radius:10px; }
+  th,td { padding:11px 12px; border-bottom:1px solid #eef1f5; text-align:left; } th { background:#f7f9fc; font-size:11px; color:#5a6578; text-transform:uppercase; }
+  td small { display:block; color:#5a6578; } tr.off td { color:#7b8798; } .no { font-weight:700; color:#1b4a7a; white-space:nowrap; } tr.off .no { text-decoration:line-through; color:#7b8798; }
+  .seg { display:inline-flex; border:1px solid #d5dde8; border-radius:8px; overflow:hidden; } .seg span { padding:8px 14px; background:#fff; font-weight:600; color:#475569; border-left:1px solid #d5dde8; } .seg span:first-child { border-left:0; } .seg .on { background:#1b4a7a; color:#fff; }
+  .set { display:flex; gap:16px; justify-content:space-between; align-items:center; background:#fff; border:1px solid #dce3ec; border-radius:10px; padding:14px 16px; }
+  .sw { width:44px; height:24px; border-radius:12px; background:#c3ccd8; position:relative; flex-shrink:0; } .sw::after { content:''; position:absolute; left:3px; top:3px; width:18px; height:18px; border-radius:50%; background:#fff; }
+  .phone { width:390px; background:#f5f7fb; border:1px solid #c9d3e0; border-radius:14px; padding:14px; }
+  .phone .card { margin-bottom:12px; } .phone .btns button { flex:1; min-height:42px; } .phone .dlg { box-shadow:none; padding:16px; }
+  .end { height:32px; }
+</style>
+</head>
+<body>
+<header class="doc"><h1>Cancel a despatch</h1><p>For a despatch saved by mistake. The record is kept as Cancelled; everything it made is taken back in one step.</p></header>
+
+<div class="step">1. Despatch Details: a new Cancel despatch button<small>Shown when the setting is on, for someone with the Delete right of Despatch</small></div>
+<div class="screen">
+  <div class="head"><div><h2>Despatch Details</h2><div class="sub">Units despatched, their warranty, and the installation job raised for the technician.</div></div>
+    <div class="btns"><button class="danger">Cancel despatch</button><button>Open Bill</button><button>&larr; Back to Despatch</button></div></div>
+  <div class="g3">
+    <div class="card"><h3>Despatch</h3><div class="kv"><div><span>Despatch No</span><strong>DSP-0042</strong></div><div><span>Date</span><strong>14 Dec 2026</strong></div><div><span>Bill</span><strong>SO-0057</strong></div><div><span>Bill Value</span><strong>&#8377;86,500.00</strong></div></div></div>
+    <div class="card"><h3>Customer &amp; Delivery</h3><div class="kv"><div><span>Customer</span><strong>Anitha Menon</strong></div><div><span>Units</span><strong>2</strong></div><div class="full"><span>Delivery Address</span><strong>Rose Villa, Guruvayur Road, Thrissur</strong></div></div></div>
+    <div class="card"><h3>Installation Job</h3><div class="kv"><div><span>Ticket</span><strong>CMP-2026-0148</strong></div><div><span>Status</span><span class="chip" style="display:inline-block">New</span></div><div class="full"><span>Technician</span><strong>Sijo Kochi (visit 15 Dec)</strong></div></div></div>
+  </div>
+</div>
+
+<div class="step">2. The question, and when it is refused</div>
+<div class="row">
+  <div><p class="cap">Allowed</p><div class="dlg"><h3>Cancel despatch DSP-0042?</h3><p>Bill SO-0057 &middot; Anitha Menon</p>
+    <ul><li>Bill SO-0057 goes back to <b>Billed</b> and waits for despatch</li><li>2 units leave the customer's products; their warranty ends</li><li>The serial numbers can be used again</li><li>Installation ticket CMP-2026-0148 is cancelled; Sijo Kochi is taken off it</li></ul>
+    <label>Reason <span class="req">*</span></label><div class="ta">Wrong serial numbers entered</div>
+    <div class="btns"><button>Keep despatch</button><button class="red">Cancel despatch</button></div></div></div>
+  <div><p class="cap">Refused: the work has started</p><div class="dlg"><h3>DSP-0042 cannot be cancelled</h3><p>Bill SO-0057 &middot; Anitha Menon</p>
+    <div class="err">The technician has started installation CMP-2026-0148.</div>
+    <div class="err">Serial SN-10422 has another ticket: CMP-2026-0161.</div>
+    <div class="btns"><button>Close</button></div></div></div>
+</div>
+
+<div class="step">3. Despatch list: cancelled ones stay, marked<small>Despatched is shown first, as today; Cancelled is a new filter. The numbers at the top leave cancelled despatches out.</small></div>
+<div class="screen">
+  <div class="head"><div class="seg"><span>Despatched 41</span><span class="on">Cancelled 1</span></div></div>
+  <table><tr><th>Despatch No</th><th>Date</th><th>Bill</th><th>Customer</th><th>Units</th><th>Cancelled</th><th>Reason</th><th>Actions</th></tr>
+  <tr class="off"><td class="no">DSP-0042</td><td>14 Dec 2026</td><td>SO-0057</td><td>Anitha Menon<small>Thrissur</small></td><td>2</td><td>14 Dec 2026, 4:20 pm<small>Vishnu Prasad</small></td><td>Wrong serial numbers entered</td><td><button>View</button></td></tr></table>
+</div>
+
+<div class="step">4. Opening a cancelled despatch<small>Read only. Cancel, Add details and Assign Technician are gone.</small></div>
+<div class="screen"><div class="banner"><b>Cancelled</b> on 14 Dec 2026, 4:20 pm by Vishnu Prasad. Reason: Wrong serial numbers entered.<br>Bill SO-0057 was despatched again as DSP-0043.</div>
+  <div class="head" style="margin:0"><h2>Despatch Details <span class="chip red">Cancelled</span></h2><div class="btns"><button>Open Bill</button><button>&larr; Back to Despatch</button></div></div></div>
+
+<div class="step">5. Spare parts and repaired parts</div>
+<div class="row">
+  <div><p class="cap">From the despatch details window</p><div class="dlg"><h3>Cancel despatch SDP-20261214-0003?</h3><p>Capacitor 45 MFD &times; 2 &middot; CMP-2026-0148 &middot; Sijo Kochi</p>
+    <ul><li>The spare request goes back to <b>Approved</b> and waits for despatch (a repaired part goes back to <b>Repaired</b>)</li><li>Stock does not change: a despatch does not change it</li></ul>
+    <label>Reason <span class="req">*</span></label><div class="ta">Given to the wrong technician</div>
+    <div class="btns"><button>Keep despatch</button><button class="red">Cancel despatch</button></div></div></div>
+  <div><p class="cap">Refused: already used</p><div class="dlg"><h3>SDP-20261214-0003 cannot be cancelled</h3><p>Capacitor 45 MFD &times; 2 &middot; CMP-2026-0148</p><div class="err">The spare part is marked Used.</div><div class="btns"><button>Close</button></div></div></div>
+</div>
+
+<div class="step">6. Settings &rsaquo; Sales: off until switched on</div>
+<div class="screen"><div class="set"><div><b>Allow cancelling a despatch</b><div class="sub">A person with the Delete right of Despatch can cancel a despatch, with a reason, until its installation starts or its spare part is used.</div></div><div class="sw" aria-label="Off"></div></div></div>
+
+<div class="step">7. On a 390px phone</div>
+<div class="row">
+  <div class="phone"><h2 style="margin:0 0 10px;font-size:18px">Despatch Details</h2><div class="btns" style="margin-bottom:12px"><button class="danger">Cancel despatch</button><button>Open Bill</button></div>
+    <div class="card"><h3>Despatch</h3><div class="kv"><div><span>Despatch No</span><strong>DSP-0042</strong></div><div><span>Date</span><strong>14 Dec 2026</strong></div><div><span>Bill</span><strong>SO-0057</strong></div><div><span>Units</span><strong>2</strong></div></div></div>
+    <div class="card"><h3>Installation Job</h3><div class="kv"><div><span>Ticket</span><strong>CMP-2026-0148</strong></div><div><span>Technician</span><strong>Sijo Kochi</strong></div></div></div></div>
+  <div class="phone"><div class="dlg"><h3>Cancel despatch DSP-0042?</h3><p>Bill SO-0057 &middot; Anitha Menon</p>
+    <ul><li>Bill goes back to <b>Billed</b></li><li>2 units and their warranty are taken back</li><li>The serial numbers can be used again</li><li>Ticket CMP-2026-0148 is cancelled</li></ul>
+    <label>Reason <span class="req">*</span></label><div class="ta" style="color:#8a9ab0">Why is it cancelled?</div><div class="err">Please enter the reason.</div>
+    <div class="btns"><button>Keep</button><button class="red">Cancel despatch</button></div></div></div>
+</div>
+<div class="end"></div>
+</body>
+</html>

@@ -33,6 +33,7 @@ import { ScrollIntoViewOn } from '../shared/scroll-into-view';
 import { EscapeClose } from '../shared/escape-close';
 import { ApplicationPlansComponent } from '../../Platform/plans/application-plans';
 import { DEFAULT_TIERS, PlatformConsoleApi } from '../../Platform/platform-api';
+import { OnlinePaymentSettingsComponent, RAZORPAY_KEYS } from './online-payment-settings';
 import { PlatformStepUpService } from '../../Platform/platform-step-up';
 import { sendWithCode } from '../../Platform/tenants/tenant-helpers';
 import { TenantApplicationsComponent } from '../../Platform/tenants/tenant-applications';
@@ -62,8 +63,10 @@ const SECTION_TEXT: Partial<Record<Tab, { title: string; help: string }>> = {
 };
 /** The cards of Platform settings, in this order; within a card the keys keep this order. */
 const SETTING_GROUPS: { id: string; title: string; help: string; keys: string[] }[] = [
-  { id: 'general', title: 'Platform', help: 'The address of the platform and how many companies a person may create.',
-    keys: ['PublicUrl', 'MaxCompaniesPerUser', 'TenantLookupSourceDb'] },
+  { id: 'general', title: 'Platform', help: 'The address of the platform, how many tenants a person may create, and what a new customer chooses.',
+    keys: ['PublicUrl', 'MaxCompaniesPerUser', 'SignupChoosePlans', 'TenantLookupSourceDb'] },
+  { id: 'payments', title: 'Online payments (Razorpay)', help: 'Customers pay for their plans themselves: at sign-up, on their Subscription tab and by a payment link.',
+    keys: RAZORPAY_KEYS },
   { id: 'mail', title: 'Mail server', help: 'Sends verification codes, invites and notices by e-mail.',
     keys: ['SmtpHost', 'SmtpPort', 'SmtpEnableSsl', 'SmtpUserName', 'SmtpPassword', 'SmtpFromEmail', 'SmtpFromName'] },
   { id: 'sms', title: 'SMS and mobile verification', help: 'Sends the six-digit code that verifies the mobile number of a new account (StartMessaging).',
@@ -91,7 +94,7 @@ const SECTION_TABS: Tab[] =['companies', 'applications', 'verification', 'projec
  */
 @Component({
   selector: 'app-platform-admin-component',
-  imports: [TenantPickerComponent, AppToastComponent, CommonModule, FormsModule, VerificationPanelComponent, PlatformAdminsPanelComponent, LoginAdsPanelComponent, ScrollIntoViewOn, EscapeClose, ApplicationPlansComponent, TenantApplicationsComponent],
+  imports: [OnlinePaymentSettingsComponent, TenantPickerComponent, AppToastComponent, CommonModule, FormsModule, VerificationPanelComponent, PlatformAdminsPanelComponent, LoginAdsPanelComponent, ScrollIntoViewOn, EscapeClose, ApplicationPlansComponent, TenantApplicationsComponent],
   templateUrl: './platform-admin-component.html',
   styleUrl: './platform-admin-component.scss',
 })
@@ -303,6 +306,10 @@ export class PlatformAdminComponent implements OnInit {
     },
     SmtpFromEmail: { label: 'Mails sent from', help: 'Required. The sender address.' },
     SmtpFromName: { label: 'Sender name', help: 'Optional; empty uses Service Management.' },
+    SignupChoosePlans: {
+      label: 'New customers choose applications and plans',
+      help: 'true = a new customer chooses the applications and a plan for each (Plans and prices); nothing is added that was not chosen, a paid plan starts with its free days, and the choice shows under Upgrade requests. Its Free plans give the Basic menus only. false = as before: Operations, Sales and Supply Chain are added.',
+    },
     RegistrationMobileOtp: {
       label: 'Verify mobile by SMS',
       help: 'true = a new account (sign-up and customer portal) must also enter a code sent to its mobile number. Set the SMS API key first.',
@@ -336,6 +343,10 @@ export class PlatformAdminComponent implements OnInit {
       label: 'Google client secret',
       help: 'The secret of the same OAuth client (GOCSPX-...), from Google Cloud › Credentials. Needed only to copy backups to Google Drive (Databases › Backups › Settings); add <site>/platform/backups/drive-callback under Authorized redirect URIs. Stored encrypted and never shown again; empty clears it.',
     },
+    RazorpayMode: { label: 'Online payments', help: 'Razorpay: Off, Test or Live.' },
+    RazorpayKeyId: { label: 'Razorpay key ID', help: 'From the Razorpay dashboard (rzp_test_... or rzp_live_...).' },
+    RazorpayKeySecret: { label: 'Razorpay key secret', help: 'Stored encrypted and never shown again.' },
+    RazorpayWebhookSecret: { label: 'Razorpay webhook secret', help: 'The same text as in the Razorpay dashboard.' },
     GoogleClientId: {
       label: 'Google client ID',
       help: 'The OAuth client ID from Google Cloud (ends with .apps.googleusercontent.com). Empty = no Google button. The site address must be listed under Authorized JavaScript origins in Google Cloud.',
@@ -344,7 +355,7 @@ export class PlatformAdminComponent implements OnInit {
 
   /** A setting the server stores encrypted: shown only as set or not, typed again to change. */
   isSecretSetting(key: string): boolean {
-    return key === 'SmtpPassword' || key === 'SmsApiKey' || key === 'GoogleClientSecret';
+    return key === 'SmtpPassword' || key === 'SmsApiKey' || key === 'GoogleClientSecret' || key === 'RazorpayKeySecret' || key === 'RazorpayWebhookSecret';
   }
 
   /** Company whose Modules dialog is open (null = closed). */
@@ -1299,6 +1310,9 @@ export class PlatformAdminComponent implements OnInit {
     this.settingsSub.unsubscribe();
     this.settingsSub = new Subscription();
   }
+
+  /** The saved value of a setting ('' when it is not there). */
+  settingOf(key: string): string { return this.settings().find(s => s.settingKey === key)?.settingValue ?? ''; }
 
   markSettingEdited(key: string): void {
     this.editedSettings.add(key);

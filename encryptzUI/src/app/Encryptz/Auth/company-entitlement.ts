@@ -50,13 +50,15 @@ export interface OwnerInvite {
   companyName: string;
   fullName: string;
   emailMasked: string;
+  /** The invited address in full, only while the invitation waits (MainDB 84). */
+  email?: string | null;
   expiresAt: string;
   /** Waiting, Accepted, Expired or Replaced. */
   inviteState: string;
 }
 
 /** The company's own billing (api/company/billing, administrators only): its invoices, its upgrade requests and the plans it may ask for. */
-export interface CompanyInvoiceRow { invoiceId: number; invoiceNo: string; invoiceDate: string; total: number; paidOn: string; mode: string; reference: string | null; }
+export interface CompanyInvoiceRow { invoiceId: number; invoiceNo: string; invoiceDate: string; total: number; paidOn: string; mode: string; reference: string | null; /** "CRM Basic, monthly" (MainDB 85). */ paidFor?: string | null; }
 
 export interface CompanyUpgradeRequest {
   upgradeRequestId: number; kind: 'Plan' | 'Users'; moduleName: string | null; wantedPlanName: string | null; wantedUsers: number | null;

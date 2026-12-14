@@ -593,8 +593,18 @@ namespace EncryptzBL.Infrastructure.Sales.Modules
                 SqlParameterHelper.Input("@PageNumber", filter.PageNumber),
                 SqlParameterHelper.Input("@PageSize", filter.PageSize)
             };
-            var items = await GetListAsync<DespatchListDto>("sp_Despatch_GetAll", p);
-            return Page(items, items.FirstOrDefault()?.TotalCount ?? 0, filter.PageNumber, filter.PageSize);
+            // @Status is sent only for the cancelled ones: the list opens as before in a database without script 59
+            var cancelled = DespatchCancelRules.IsCancelled(filter.Status);
+            if (cancelled) p = p.Append(SqlParameterHelper.Input("@Status", DespatchCancelRules.Cancelled)).ToArray();
+            try
+            {
+                var items = await GetListAsync<DespatchListDto>("sp_Despatch_GetAll", p);
+                return Page(items, items.FirstOrDefault()?.TotalCount ?? 0, filter.PageNumber, filter.PageSize);
+            }
+            catch (SqlException ex) when (cancelled && ex.Number == SqlTooManyArguments)
+            {
+                return Page(new List<DespatchListDto>(), 0, filter.PageNumber, filter.PageSize);
+            }
         }
 
         public async Task<ApiResponse<DespatchDetailDto>> GetDespatch(int despatchId)
@@ -622,7 +632,7 @@ namespace EncryptzBL.Infrastructure.Sales.Modules
         public async Task<ApiResponse<PagedResult<ServiceDespatchListDto>>> GetServiceDespatches(ServiceDespatchFilterDto filter)
         {
             filter ??= new ServiceDespatchFilterDto();
-            var stage = string.Equals(filter.Stage?.Trim(), "Despatched", StringComparison.OrdinalIgnoreCase) ? "Despatched" : "Pending";
+            var stage = DespatchCancelRules.Stage(filter.Stage);
             try
             {
                 var items = await GetListAsync<ServiceDespatchListDto>("sp_ServiceDespatch_List", new[]
@@ -740,6 +750,58 @@ namespace EncryptzBL.Infrastructure.Sales.Modules
                 SqlParameterHelper.Input("@DriverName", Clean(dto.DriverName)),
                 SqlParameterHelper.Input("@UserId", userId)
             }, driverPhone));
+        }
+
+        // =====================================================================
+        // Cancelling a despatch (59_Cancel_Despatch.sql): the procedures take everything back in one transaction
+        // =====================================================================
+        private const string CancelNotInstalled = "Cancelling a despatch needs script 59 (59_Cancel_Despatch.sql) in this company database.";
+
+        public Task<ApiResponse<DespatchCancelResultDto>> CheckCancelDespatch(int despatchId)
+            => CancelResult("sp_Despatch_Cancel", "@DespatchId", despatchId, null, null, checkOnly: true);
+
+        public Task<ApiResponse<DespatchCancelResultDto>> CancelDespatch(int despatchId, DespatchCancelDto dto, int userId)
+            => CancelResult("sp_Despatch_Cancel", "@DespatchId", despatchId, dto, userId, checkOnly: false);
+
+        public Task<ApiResponse<DespatchCancelResultDto>> CheckCancelServiceDespatch(int serviceDespatchId)
+            => CancelResult("sp_ServiceDespatch_Cancel", "@ServiceDespatchId", serviceDespatchId, null, null, checkOnly: true);
+
+        public Task<ApiResponse<DespatchCancelResultDto>> CancelServiceDespatch(int serviceDespatchId, DespatchCancelDto dto, int userId)
+            => CancelResult("sp_ServiceDespatch_Cancel", "@ServiceDespatchId", serviceDespatchId, dto, userId, checkOnly: false);
+
+        private async Task<ApiResponse<DespatchCancelResultDto>> CancelResult(string procedure, string idParameter, int id, DespatchCancelDto? dto, int? userId, bool checkOnly)
+        {
+            if (id <= 0) return ApiResponse<DespatchCancelResultDto>.Fail("Select the despatch.");
+            var problem = checkOnly ? null : DespatchCancelRules.ReasonProblem(dto?.Reason);
+            if (problem != null) return ApiResponse<DespatchCancelResultDto>.Fail(problem);
+
+            try
+            {
+                var ds = await GetDataSetAsync(procedure, new[]
+                {
+                    SqlParameterHelper.Input(idParameter, id),
+                    SqlParameterHelper.Input("@Reason", Clean(dto?.Reason)),
+                    SqlParameterHelper.Input("@UserId", userId),
+                    SqlParameterHelper.Input("@CheckOnly", checkOnly)
+                });
+                if (ds == null || ds.Tables.Count == 0 || ds.Tables[0].Rows.Count == 0)
+                    return ApiResponse<DespatchCancelResultDto>.Fail("No response from the database.");
+
+                var done = Convert.ToInt32(ds.Tables[0].Rows[0]["Success"]) == 1;
+                var reasons = ds.Tables.Count > 1
+                    ? ds.Tables[1].Rows.Cast<DataRow>().Select(r => r["Reason"]?.ToString() ?? string.Empty).Where(r => r != string.Empty).ToList()
+                    : new List<string>();
+                return new ApiResponse<DespatchCancelResultDto>
+                {
+                    Success = done,
+                    Message = ds.Tables[0].Rows[0]["Message"]?.ToString() ?? string.Empty,
+                    Data = new DespatchCancelResultDto { Allowed = done, Reasons = reasons }
+                };
+            }
+            catch (SqlException ex) when (ex.Number == SqlProcedureMissing)
+            {
+                return ApiResponse<DespatchCancelResultDto>.Fail(CancelNotInstalled);
+            }
         }
 
         private async Task<ApiResponse> DetailsResult(string procedure, SqlParameter[] parameters)

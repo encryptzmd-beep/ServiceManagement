@@ -50,6 +50,8 @@ export const PLATFORM_NAV: NavItem[] = [
   // /platform/dashboard and /platform/invoices (the payment page links to the seller details there).
   { key: '/platform/upgrade-requests', path: '/platform/upgrade-requests', label: 'Upgrade requests', icon: 'upgrade', permission: 'tenants.view', group: 'Billing',
     about: 'Tenant administrators asking for another plan or more users.' },
+  { key: '/platform/online-payments', path: '/platform/online-payments', label: 'Online payments', icon: 'payments', permission: 'invoices.view', group: 'Billing',
+    about: 'Every Razorpay payment, matched with its tenant and invoice.' },
 
   { key: '/platform/reports/tickets', path: '/platform/reports/tickets', label: 'Ticket report', icon: 'assessment', permission: 'support.tickets', group: 'Reports',
     about: 'Support tickets by tenant, agent, application, status or sales partner; Excel, PDF and print.' },

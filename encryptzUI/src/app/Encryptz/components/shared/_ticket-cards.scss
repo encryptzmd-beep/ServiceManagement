@@ -1,0 +1,109 @@
+// Ticket tables and lists as cards on a phone (up to 768px); wider screens are not touched.
+// Use:  @use '../shared/ticket-cards' as tc;   then at the END of the stylesheet:
+//   @include tc.phone-text;   text shown only on the cards (<span class="ph">)
+//   @include tc.table;        <table class="ticket-cards">, cells named with c-* classes
+//   @include tc.list;         flex lists (.sla-full-item, .atl-item)
+$phone: 768px;
+$line: #dce3ec;
+$navy: #1b4a7a;
+
+@mixin phone-text {
+  .ph { display: none; }
+  @media (max-width: $phone) { .ph { display: inline; } }
+}
+
+@mixin card-stack {
+  display: grid; gap: 10px; padding: 10px; background: #f5f7fb;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+}
+
+@mixin card-box {
+  display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; justify-content: flex-start; gap: 6px; height: auto; min-width: 0;
+  padding: 12px; border: 1px solid $line; border-radius: 10px; background: #fff;
+  &:hover { background: #fff; }
+  // everything after this starts on a new line, under a separator
+  &::before { content: ''; order: 20; flex: 0 0 100%; margin: 3px 0; border-top: 1px solid #eef1f5; }
+}
+
+@mixin card-number { order: 1; flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; font-family: inherit; font-size: 13.5px; font-weight: 700; color: $navy; }
+@mixin card-state { order: 2; flex: 0 0 auto; }
+@mixin card-subject { order: 3; flex: 0 0 100%; min-width: 0; max-width: none; white-space: normal; overflow-wrap: anywhere; font-size: 15px; font-weight: 600; line-height: 1.35; color: #1f2937; }
+@mixin card-line { flex: 0 0 100%; min-width: 0; overflow-wrap: anywhere; font-size: 13.5px; color: #475569; }
+@mixin card-technician { order: 21; flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; font-size: 13px; font-weight: 600; color: #1f2937; }
+@mixin card-technician-label { &::before { content: 'Technician '; font-weight: 400; color: #475569; } }
+@mixin card-date { order: 22; flex: 0 0 auto; font-size: 13px; color: #475569; }
+@mixin card-actions { order: 23; flex: 0 0 100%; display: flex; flex-wrap: nowrap; gap: 8px; margin-top: 4px; }
+@mixin card-chip { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 20px; line-height: 1.35; }
+@mixin card-button {
+  flex: 1 1 0; width: auto; height: auto; min-width: 0; min-height: 42px; padding: 0 6px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: $navy; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  .material-icons { font-size: 17px; }
+}
+@mixin card-tones {
+  > .is-main { background: $navy; border-color: $navy; color: #fff; }
+  > .is-good { border-color: #b9dcc7; color: #1e7a45; }
+  > .is-bad  { border-color: #efc4c4; color: #c81e1e; }
+}
+
+@mixin table {
+  @media (max-width: $phone) {
+    .ticket-cards {
+      display: block; min-width: 0; background: none;
+
+      thead { display: none; }
+      tbody { @include card-stack; }
+      tbody tr { @include card-box; }
+      tbody td { display: block; padding: 0; border: 0; background: none; }
+
+      tbody td.c-no { @include card-number; }
+      tbody td.c-status { @include card-state; }
+      tbody td.c-subject { @include card-subject; }
+      tbody td.c-customer { @include card-line; order: 4; }
+      tbody td.c-product { @include card-line; order: 5; }
+      tbody td.c-sla { order: 6; }
+      tbody td.c-priority { order: 7; }
+      tbody td.c-job { display: contents; }
+      .job-warranty { display: contents; }
+      .job-chip, .warranty-chip { order: 8; }
+      tbody td.c-tech { @include card-technician; @include card-technician-label; }
+      tbody td.c-date { @include card-date; }
+      tbody td.c-actions { @include card-actions; }
+      tbody td.c-blank, .c-blank { display: none; }
+      tbody td.c-empty { flex: 1 1 100%; padding: 32px 12px; text-align: center; }
+      tbody tr.c-empty-row { grid-column: 1 / -1; &::before { display: none; } }
+
+      .tech-cell { display: inline; font-size: inherit; color: inherit; .material-icons { display: none; } }
+      .row-actions { flex: 1; display: flex; gap: 8px; }
+      .row-actions { > * { @include card-button; } @include card-tones; }
+      .status-badge, .priority-badge, .job-chip, .warranty-chip { @include card-chip; }
+      .sla-breach, .sla-ok, .fx-badge { @include card-chip; display: inline-flex; align-items: center; gap: 4px; }
+      .sla-breach { background: #fdecec; color: #c81e1e; }
+      .sla-ok { background: #e8f5ee; color: #1e7a45; }
+    }
+  }
+}
+
+@mixin list {
+  @media (max-width: $phone) {
+    .sla-full-list, .assign-tile-list { @include card-stack; }
+    .sla-full-list .tc-empty, .assign-tile-list .tc-empty { grid-column: 1 / -1; }
+    .sla-full-item, .atl-item { @include card-box; }
+    .sla-full-item { border-bottom: 1px solid $line; &:last-child { border-bottom: 1px solid $line; } }
+    .sfi-left, .sfi-right, .atl-left, .atl-right { display: contents; }
+
+    .sla-full-item .sfi-no, .atl-item .atl-no { @include card-number; }
+    .sla-full-item .overdue-badge, .atl-item .status-tag { @include card-state; @include card-chip; }
+    .sla-full-item .sfi-subject, .atl-item .atl-subject { @include card-subject; }
+    .sla-full-item .sfi-customer { @include card-line; order: 4; .material-icons { display: none; } }
+    .sla-full-item .btn-assign { @include card-button; order: 23; flex-basis: 100%; }
+
+    .atl-item .atl-customer { @include card-line; order: 4; .material-icons { display: none; } }
+    .atl-item .atl-crew { display: contents; .material-icons { display: none; } }
+    .atl-item .role-tag { @include card-chip; order: 5; text-transform: none; }
+    .atl-item .atl-id { @include card-chip; order: 6; background: #f1f5f9; color: #475569; }
+    .atl-item .atl-tech { @include card-technician; @include card-technician-label; }
+    .atl-item .atl-sched { @include card-date; .material-icons { display: none; } }
+    .atl-item .atl-actions { @include card-actions; > * { @include card-button; } @include card-tones; }
+  }
+}

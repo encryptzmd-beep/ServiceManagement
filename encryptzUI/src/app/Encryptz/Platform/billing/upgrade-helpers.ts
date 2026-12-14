@@ -50,6 +50,44 @@ export function waiting(r: Pick<UpgradeRequest, 'requestedAt' | 'status'>, today
   return { text: n === 0 ? 'new today' : `waiting ${n} ${n === 1 ? 'day' : 'days'}`, late: n > LATE_DAYS };
 }
 
+/** "Yearly, ₹4,999 + GST" for a choice made at sign-up ('' when the request has no price). */
+export function priceText(r: Pick<UpgradeRequest, 'billingCycle' | 'price'>): string {
+  if (r.price === null || r.price === undefined) return '';
+  const n = Number(r.price);
+  const price = '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });
+  return [r.billingCycle === 'HalfYearly' ? 'Half-yearly' : r.billingCycle, `${price} + GST`].filter(Boolean).join(', ');
+}
+
+/** A trial with this many days left, or fewer, shows in red. */
+export const TRIAL_LATE_DAYS = 3;
+
+/** "Trial ends 28 Dec 2026 · 14 days left"; null without a running trial. */
+export function trialText(r: Pick<UpgradeRequest, 'trialEndsOn' | 'status'>, today: string): { text: string; late: boolean } | null {
+  if (r.status !== 'Open' || !r.trialEndsOn) return null;
+  const left = Math.round((Date.parse(r.trialEndsOn.slice(0, 10)) - Date.parse(today.slice(0, 10))) / 86_400_000);
+  const date = dayText(r.trialEndsOn);
+  if (left < 0) return { text: `Trial ended ${date}`, late: true };
+  return { text: `Trial ends ${date} · ${left === 0 ? 'today' : `${left} ${left === 1 ? 'day' : 'days'} left`}`, late: left <= TRIAL_LATE_DAYS };
+}
+
+/** "14 Dec": a day of the list, without the year. */
+const shortDay = (v: string | null | undefined) => dayText(v).replace(/ \d{4}$/, '');
+
+/** The Payment column (MainDB 85): the waiting link, else the trial, else how long the request waits; null once it is closed. */
+export function payState(r: UpgradeRequest, today: string): { text: string; tone: '' | 'warn' | 'late' } | null {
+  if (r.status !== 'Open') return null;
+  if (r.linkState === 'Waiting') return { text: `Link sent ${shortDay(r.linkSentAt)}${r.linkOpenedAt ? ', opened' : ''}`, tone: '' };
+  if (r.linkState === 'Expired') return { text: `Link ended ${shortDay(r.linkExpiresAt)}, not paid`, tone: 'warn' };
+  const trial = trialText(r, today);
+  if (trial) return { text: `Trial ${r.trialEndsOn!.slice(0, 10) < today.slice(0, 10) ? 'ended' : 'ends'} ${shortDay(r.trialEndsOn)}, not paid`, tone: trial.late ? 'late' : 'warn' };
+  const w = waiting(r, today)!;
+  return { text: w.text[0].toUpperCase() + w.text.slice(1), tone: w.late ? 'late' : '' };
+}
+
+/** "Meera Krishnan · 9000041871" under the tenant. */
+export const whoText = (r: Pick<UpgradeRequest, 'requestedByName' | 'requestedByMobile' | 'requestedByEmail'>) =>
+  [r.requestedByName, r.requestedByMobile || r.requestedByEmail].filter((v, i, a) => v && a.indexOf(v) === i).join(' · ');
+
 /** "5 Dec: Paid by UPI, users added." for a closed request. */
 export function closedText(r: Pick<UpgradeRequest, 'closedAt' | 'closeNote' | 'status'>): string {
   if (r.status === 'Open') return '';
@@ -61,7 +99,7 @@ export function closedText(r: Pick<UpgradeRequest, 'closedAt' | 'closeNote' | 's
 export function matchesUpgrade(r: UpgradeRequest, search: string): boolean {
   const q = search.trim().toLowerCase();
   if (!q) return true;
-  return [r.companyName, r.companyCode, r.partnerName, r.requestedByName, r.requestedByEmail, wantedText(r), r.note]
+  return [r.companyName, r.companyCode, r.partnerName, r.requestedByName, r.requestedByEmail, r.requestedByMobile, wantedText(r), r.note, r.source === 'SignUp' ? 'sign-up' : '']
     .some(v => (v ?? '').toLowerCase().includes(q));
 }
 

@@ -359,6 +359,40 @@ export class PlatformConsoleApi {
     return this.http.post<ApiResult<RecordPaymentResult>>(`${PLATFORM_API}/billing/payments`, body);
   }
 
+  // ── Online payments (MainDB 85) ──
+
+  paymentReady(): Observable<ApiResult<PaymentReady>> {
+    return this.http.get<ApiResult<PaymentReady>>(`${PLATFORM_API}/online-payments/ready`);
+  }
+
+  onlinePayments(tab: OnlinePaymentTab, search: string, skip: number, take: number): Observable<ApiResult<OnlinePaymentPage>> {
+    return this.http.get<ApiResult<OnlinePaymentPage>>(`${PLATFORM_API}/online-payments`, { params: { tab, search, skip, take } });
+  }
+
+  checkRazorpay(): Observable<ApiResult<string>> {
+    return this.http.post<ApiResult<string>>(`${PLATFORM_API}/online-payments/check`, {});
+  }
+
+  paymentLinkForm(companyId: number): Observable<ApiResult<PaymentLinkForm>> {
+    return this.http.get<ApiResult<PaymentLinkForm>>(`${PLATFORM_API}/online-payments/link-form/${companyId}`);
+  }
+
+  sendPaymentLink(body: SendPaymentLink): Observable<ApiResult<PaymentLinkResult>> {
+    return this.http.post<ApiResult<PaymentLinkResult>>(`${PLATFORM_API}/online-payments/links`, body);
+  }
+
+  sendPaymentLinkAgain(linkId: number): Observable<ApiResult<PaymentLinkResult>> {
+    return this.http.post<ApiResult<PaymentLinkResult>>(`${PLATFORM_API}/online-payments/links/${linkId}/send`, {});
+  }
+
+  paymentLinkUrl(linkId: number): Observable<ApiResult<string>> {
+    return this.http.get<ApiResult<string>>(`${PLATFORM_API}/online-payments/links/${linkId}/url`);
+  }
+
+  cancelPaymentLink(linkId: number): Observable<ApiResult<number>> {
+    return this.http.post<ApiResult<number>>(`${PLATFORM_API}/online-payments/links/${linkId}/cancel`, {});
+  }
+
   billingProfile(): Observable<ApiResult<BillingProfile>> {
     return this.http.get<ApiResult<BillingProfile>>(`${PLATFORM_API}/billing/profile`);
   }
@@ -833,6 +867,14 @@ export interface UpgradeRequest {
   kind: 'Plan' | 'Users'; moduleId: number | null; moduleName: string | null; wantedPlanId: number | null; wantedPlanName: string | null;
   wantedUsers: number | null; note: string | null; requestedAt: string; requestedByName: string | null; requestedByEmail: string | null;
   status: UpgradeStatus; closedAt: string | null; closeNote: string | null;
+  /** What was chosen at sign-up: the billing cycle and its price before GST (MainDB 84). */
+  billingCycle?: string | null; price?: number | null; gstPercent?: number | null;
+  /** Tenant = asked in the app, SignUp = chosen while creating the business. */
+  source?: 'Tenant' | 'SignUp' | 'Platform'; requestedByMobile?: string | null;
+  /** The payment link of the request (MainDB 85). */
+  linkId?: number | null; linkState?: 'Waiting' | 'Paid' | 'Expired' | null; linkSentAt?: string | null; linkOpenedAt?: string | null; linkExpiresAt?: string | null;
+  /** End of the running trial of the application, while the request is open. */
+  trialEndsOn?: string | null;
 }
 
 export interface TenantOperations {
@@ -1132,10 +1174,43 @@ export interface CreateTenant {
   requestKey: string; companyName: string; companyCode: string; address: string; city: string; phoneNumber: string;
   firstBranchName: string; partnerId: number; ownerEmail: string; ownerMobile: string; ownerName: string;
   products: CreateTenantProduct[]; purchasedUsers: number; licenseValidUntil: string | null; dbServerId: number | null;
+  /** How the paid plans are paid (MainDB 85). */
+  payment?: CreateTenantPayment | null;
+}
+
+export interface CreateTenantPayment {
+  way: 'None' | 'Received' | 'Link'; requestKey: string; mode: PaymentMode; paidOn: string | null; reference: string;
+  buyer: { name: string; gstin: string; stateCode: string; address: string }; email: string;
 }
 
 export interface CreateTenantResult {
   companyId: number; repeated: boolean; ownerIsAdmin: boolean; inviteSent: boolean; inviteProblem: string;
+  inviteLink?: string; invoiceId?: number | null; invoiceNo?: string; paymentLink?: string; paymentLinkSent?: boolean; paymentProblem?: string;
+}
+
+// ── Online payments and payment links (MainDB 85) ────────────────────
+
+export interface PaymentReady { seller: boolean; sellerStateCode: string; links: boolean; }
+
+export interface PaymentLinkItem {
+  moduleId: number; moduleName: string; planId: number; planName: string; billingCycle: BillingCycle; price: number; gstPercent: number;
+  freeUntil: string | null; paidFrom: string | null; paidUntil: string | null;
+}
+export interface PaymentLinkForm {
+  companyName: string; email: string; sellerStateCode: string; buyerStateCode: string; problem: string;
+  rows: { moduleId: number; planId: number; moduleName: string; planName: string; chosen: BillingCycle; cycles: PaymentLinkItem[] }[];
+}
+export interface SendPaymentLink { companyId: number; email: string; items: { moduleId: number; planId: number; billingCycle: BillingCycle }[]; }
+export interface PaymentLinkResult { linkId: number; url: string; expiresAt: string; sent: boolean; problem: string; }
+
+export type OnlinePaymentTab = 'All' | 'NeedsYou' | 'Paid' | 'NotFinished';
+export interface OnlinePaymentRow {
+  at: string; companyId: number; companyName: string; companyCode: string; source: 'SignUp' | 'Tenant' | 'Link'; gatewayPaymentId: string | null;
+  method: string | null; amount: number; isTest: boolean; state: 'Open' | 'Received' | 'Paid' | 'Twice' | 'Refunded' | 'Test';
+  problem: string | null; invoiceId: number | null; invoiceNo: string | null;
+}
+export interface OnlinePaymentPage {
+  rows: OnlinePaymentRow[]; counts: { all: number; needsYou: number; paid: number; notFinished: number }; mode: 'Off' | 'Test' | 'Live';
 }
 
 export interface FeatureFlag {

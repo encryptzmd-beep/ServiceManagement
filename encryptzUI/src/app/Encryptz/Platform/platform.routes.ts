@@ -106,6 +106,12 @@ export const PLATFORM_ROUTES: Routes = [
         title: 'Upgrade requests',
       },
       {
+        path: 'online-payments',
+        loadComponent: () => import('./billing/platform-online-payments').then(m => m.PlatformOnlinePaymentsComponent),
+        canActivate: [platformPermissionGuard('invoices.view')],
+        title: 'Online payments',
+      },
+      {
         path: 'tenants/:id/payment',
         loadComponent: () => import('./billing/platform-payment').then(m => m.PlatformPaymentComponent),
         canActivate: [platformPermissionGuard('tenants.view'), platformPermissionGuard('invoices.view'), platformPermissionGuard('payments.record')],

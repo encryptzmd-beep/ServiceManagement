@@ -8,6 +8,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { ApiService } from '../../Services/API/api-service';
 import { AssignTechnician, DESPATCH_MODES, DespatchCreate, DespatchDetail, DespatchHeader, SalesOrderDetail, PRIORITIES, notDespatchableReason } from '../../Models/ApiModels';
+import { CancelDespatchComponent, CancelEffect } from '../shared/cancel-despatch/cancel-despatch';
 import { SalesDocumentsComponent } from '../shared/sales-documents/sales-documents';
 import { QuickAddedTechnician, TechnicianQuickAddComponent } from '../shared/technician-quick-add/technician-quick-add';
 
@@ -47,7 +48,7 @@ interface UnitRow {
 @Component({
   selector: 'app-despatch-entry',
   standalone: true,
-  imports: [NeedsModuleDirective, TransporterPickerComponent, AppToastComponent, AppRightDirective, CommonModule, FormsModule, RouterModule, ComplaintDetailPopupComponent, SalesDocumentsComponent, SerialNumbersComponent, TechnicianQuickAddComponent],
+  imports: [NeedsModuleDirective, TransporterPickerComponent, AppToastComponent, AppRightDirective, CommonModule, FormsModule, RouterModule, ComplaintDetailPopupComponent, SalesDocumentsComponent, SerialNumbersComponent, TechnicianQuickAddComponent, CancelDespatchComponent],
   templateUrl: './despatch-entry-component.html',
   styleUrls: ['./despatch-entry-component.scss'],
 })
@@ -347,10 +348,42 @@ export class DespatchEntryComponent implements OnInit {
   closeComplaint(): void { this.showComplaint.set(false); }
   refreshDespatch(): void { const d = this.detail(); if (d) this.loadDespatch(d.despatch.despatchId); }
 
+  // ── cancel: a despatch saved by mistake ──
+  isCancelled = computed(() => this.detail()?.despatch?.status === 'Cancelled');
+  /** The button is there only when it is switched on (Settings › Sales); the Delete right is checked by appRight and the API. */
+  canCancel = computed(() => !!this.detail()?.despatch?.cancelEnabled && !this.isCancelled());
+  cancelling = signal(false);
+  /** What is taken back, in the words of this despatch. */
+  cancelEffects = computed<CancelEffect[]>(() => {
+    const v = this.detail();
+    if (!v) return [];
+    const d = v.despatch, n = v.units.length;
+    return [
+      { text: `Bill ${d.orderNo} goes back to `, strong: 'Billed', rest: ' and waits for despatch' },
+      { text: `${n} unit${n === 1 ? ' leaves' : 's leave'} the customer's products; ${n === 1 ? 'its' : 'their'} warranty ends` },
+      { text: 'The serial numbers can be used again' },
+      ...(d.installationComplaintId
+        ? [{ text: `Installation ticket ${d.installationComplaintNo} is cancelled${d.assignedTechnicians ? `; ${d.assignedTechnicians} ${d.assignedTechnicians.includes(',') ? 'are' : 'is'} taken off it` : ''}` }]
+        : []),
+    ];
+  });
+
+  onCancelled(message: string): void {
+    this.cancelling.set(false);
+    this.showToast('success', message);
+    this.refreshDespatch();
+  }
+
+  /** From a cancelled despatch to the one the bill went out with afterwards. */
+  openLater(id: number): void {
+    this.router.navigate(['/sales/despatch/view', id]);
+    this.loadDespatch(id);
+  }
+
   /** A closed or cancelled installation job takes no new technician. */
   canAssign = computed(() => {
     const d = this.detail()?.despatch;
-    if (!d?.installationComplaintId) return false;
+    if (!d?.installationComplaintId || this.isCancelled()) return false;
     const s = (d.installationStatus || '').toLowerCase();
     return !(s.includes('closed') || s.includes('cancel'));
   });

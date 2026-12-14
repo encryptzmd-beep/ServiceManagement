@@ -791,6 +791,9 @@ export class SalesOrderEntryComponent implements OnInit {
     if (this.salesOrderId() > 0) this.router.navigate(['/sales/despatch', this.salesOrderId()]);
   }
 
+  /** The despatch that stands; a cancelled one does not count. */
+  liveDespatch() { return this.detail()?.despatches?.find(d => d.status !== 'Cancelled'); }
+
   viewDespatch(despatchId: number): void {
     this.router.navigate(['/sales/despatch/view', despatchId]);
   }
@@ -857,7 +860,7 @@ export class SalesOrderEntryComponent implements OnInit {
   }
 
   private buildPrintDoc(): PrintDocument {
-    const despatch = this.detail()?.despatches?.[0];
+    const despatch = this.liveDespatch();
     return {
       title: 'TAX INVOICE',
       metaTitle: 'Invoice Details',

@@ -330,6 +330,7 @@ namespace EncryptzBL.Infrastructure.Platform
                 var error = await SendOwnerInvite(row["InviteEmail"].ToString()!, req.OwnerName, req.CompanyName.Trim().ToUpperInvariant(), token);
                 result.InviteSent = error == null;
                 result.InviteProblem = error ?? "";
+                result.InviteLink = await InviteLink(token);
             }
             return ApiResponse<CreateTenantResult>.Ok(result, message);
         }
@@ -358,7 +359,7 @@ namespace EncryptzBL.Infrastructure.Platform
         /// <summary>Null when sent, else what to tell the platform user.</summary>
         private async Task<string?> SendOwnerInvite(string to, string? fullName, string companyName, string token)
         {
-            var link = await PublicUrl() + "/owner-invite?token=" + Uri.EscapeDataString(token);
+            var link = await InviteLink(token);
             var hello = string.IsNullOrWhiteSpace(fullName) ? "Hello," : $"Hello {WebUtility.HtmlEncode(fullName.Trim())},";
             var body = $@"
                 <p>{hello}</p>
@@ -378,6 +379,8 @@ namespace EncryptzBL.Infrastructure.Platform
                 return "The tenant was created, but the invitation could not be e-mailed. Check the mail settings, then use Send the invitation again on the tenant.";
             }
         }
+
+        private async Task<string> InviteLink(string token) => await PublicUrl() + "/owner-invite?token=" + Uri.EscapeDataString(token);
 
         private async Task<string> PublicUrl()
         {
