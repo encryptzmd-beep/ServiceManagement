@@ -885,6 +885,8 @@ namespace EncryptzBL.DTO_s
 
     public class SLABreachItem
     {
+        /// <summary>0 until the company database has script 58.</summary>
+        public int ComplaintId { get; set; }
         public string ComplaintNo { get; set; } = null!;
         public string Subject { get; set; } = null!;
         public DateTime SLADeadline { get; set; }

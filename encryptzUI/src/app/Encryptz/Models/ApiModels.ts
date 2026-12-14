@@ -682,6 +682,8 @@ export interface RecentComplaint {
 }
 
 export interface SLABreachItem {
+  /** 0 until the company database has script 58 */
+  complaintId: number;
   complaintNo: string;
   subject: string;
   slaDeadline: string;

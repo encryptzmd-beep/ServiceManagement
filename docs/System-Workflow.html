@@ -629,6 +629,7 @@
     <li>On a 390px phone the split line and the All / Service / Installation buttons fit without overflowing.</li>
     <li>On a 390px phone press In Progress: the menu stays closed and the list opens as cards with ticket number, status, subject, customer, product, SLA, priority, job, warranty, technician and date. View opens the ticket; Assign shows on a ticket without a technician, Reassign on one that has a technician. Without the right, the button is grey and does nothing.</li>
     <li>On the phone open Active Assignments and press Complete on a card: the Complete tab opens with that assignment chosen. Without a service photo it is refused: "Upload at least one service photo before completing the work order".</li>
+    <li>Open <strong>SLA Breached</strong>: each row shows the ticket's own customer (the same name as in All Tickets). Press Assign on a row: the panel opens with that ticket chosen; assign a technician and the ticket shows them. Needs company script 58.</li>
     <li>On the phone open Manage spare requests: Select all selects every card; Approve and Reject work from the card.</li>
     <li>Reject a spare request without a reason: refused.</li>
     <li>Select a Pending and a Dispatched request and press Dispatch: only the approved ones move; the message says why the others did not.</li>
@@ -2624,6 +2625,7 @@
     <tr><td>2026-12-14</td><td>CRM without Sales: the CRM menu has Quotations. Printed documents keep the address and phone of the tenant after the page is refreshed (before, they were left out when Print settings had none).</td></tr>
     <tr><td>2026-12-14</td><td>Online payments through Razorpay (main script 85; off until Settings › Online payments): Pay now when a customer creates a business, Pay now and Renew on the Subscription tab, and payment links that the owner opens without signing in. The free days stay. New console page Online payments. Create tenant has a Payment step (no payment, already received, payment link) and no longer asks Trial or Paid; the steps are in a row. Upgrade requests shows how each request stands with its payment and has Send payment link and Record payment again; Mark done is in the panel.</td></tr>
     <tr><td>2026-12-14</td><td>Tickets on a phone: the lists of the Dashboard (tiles, Active Assignments, SLA Breached, spare requests) and All Tickets show as cards instead of a table; a tile no longer opens the menu over the list. Dashboard: an assigned ticket offers Reassign, and Complete on an assignment opens the Complete tab.</td></tr>
+    <tr><td>2026-12-14</td><td>Dashboard, SLA Breached: the right customer name on every ticket, and Assign opens with that ticket chosen. Needs company script 58 (58_Dashboard_Customer_Name).</td></tr>
   </table>
 </section>
 
