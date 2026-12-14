@@ -833,6 +833,12 @@ export interface UpgradeRequest {
   kind: 'Plan' | 'Users'; moduleId: number | null; moduleName: string | null; wantedPlanId: number | null; wantedPlanName: string | null;
   wantedUsers: number | null; note: string | null; requestedAt: string; requestedByName: string | null; requestedByEmail: string | null;
   status: UpgradeStatus; closedAt: string | null; closeNote: string | null;
+  /** What was chosen at sign-up: the billing cycle and its price before GST (MainDB 84). */
+  billingCycle?: string | null; price?: number | null; gstPercent?: number | null;
+  /** Tenant = asked in the app, SignUp = chosen while creating the business. */
+  source?: 'Tenant' | 'SignUp'; requestedByMobile?: string | null;
+  /** End of the running trial of the application, while the request is open. */
+  trialEndsOn?: string | null;
 }
 
 export interface TenantOperations {

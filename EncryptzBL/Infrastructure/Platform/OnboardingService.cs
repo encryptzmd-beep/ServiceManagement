@@ -8,7 +8,8 @@ using Microsoft.Data.SqlClient;
 namespace EncryptzBL.Infrastructure.Platform
 {
     /// <summary>A company whose database is read for its checklist; ConnectionString '' = the password could not be read.</summary>
-    public sealed record OnboardingTarget(int CompanyId, string CompanyCode, string ConnectionString);
+    /// <param name="Modules">Its applications, "CRM,SALES" (MainDB 84); null = not known, the steps count as before.</param>
+    public sealed record OnboardingTarget(int CompanyId, string CompanyCode, string ConnectionString, string? Modules = null);
 
     /// <summary>The checklist in the main database (MainDB 56).</summary>
     public interface IOnboardingStore
@@ -43,13 +44,15 @@ namespace EncryptzBL.Infrastructure.Platform
                     cs = TenantConnectionString.Build(r["ServerName"]?.ToString(), r["DatabaseName"]?.ToString(), r["DbUser"]?.ToString(), password, r["ExtraOptions"]?.ToString());
                 }
                 catch { cs = ""; }
-                list.Add(new OnboardingTarget(Convert.ToInt32(r["CompanyId"]), r["CompanyCode"]?.ToString() ?? "", cs));
+                list.Add(new OnboardingTarget(Convert.ToInt32(r["CompanyId"]), r["CompanyCode"]?.ToString() ?? "", cs,
+                    dt.Columns.Contains("Modules") ? r["Modules"] as string : null));
             }
             return list;
         }
 
         public Task SaveAsync(int companyId, OnboardingFacts? facts, string? error)
-            => ExecuteAsync("sp_Onboarding_Save", new[]
+        {
+            var parameters = new List<SqlParameter>
             {
                 SqlParameterHelper.Input("@CompanyId", companyId),
                 SqlParameterHelper.Input("@HasLogo", facts?.HasLogo),
@@ -57,7 +60,11 @@ namespace EncryptzBL.Infrastructure.Platform
                 SqlParameterHelper.Input("@HasCatalogue", facts?.HasCatalogue),
                 SqlParameterHelper.Input("@HasFirstWork", facts?.HasFirstWork),
                 SqlParameterHelper.Input("@Error", error)
-            });
+            };
+            // only when there is something to say: a main database without script 84 has no such parameter
+            if (facts?.HasPrintDetails == true) parameters.Add(SqlParameterHelper.Input("@HasPrintDetails", true));
+            return ExecuteAsync("sp_Onboarding_Save", parameters.ToArray());
+        }
 
         public async Task<OnboardingRow?> GetAsync(int companyId)
             => (await GetListAsync<OnboardingRow>("sp_Onboarding_Get", new[] { SqlParameterHelper.Input("@CompanyId", companyId) })).FirstOrDefault();
@@ -90,7 +97,11 @@ namespace EncryptzBL.Infrastructure.Platform
             cmd.Parameters.Add("@C", SqlDbType.Int).Value = companyId;
             await using var r = await cmd.ExecuteReaderAsync(ct);
             if (!await r.ReadAsync(ct)) return new OnboardingFacts(false, false, false, false);
-            return new OnboardingFacts(r.GetBoolean(0), r.GetBoolean(1), r.GetBoolean(2), r.GetBoolean(3));
+            return new OnboardingFacts(r.GetBoolean(0), r.GetBoolean(1), r.GetBoolean(2), r.GetBoolean(3))
+            {
+                HasPrintDetails = r.GetBoolean(4), HasCustomer = r.GetBoolean(5), HasLead = r.GetBoolean(6),
+                HasQuotation = r.GetBoolean(7), HasDespatch = r.GetBoolean(8)
+            };
         }
     }
 
@@ -120,7 +131,7 @@ namespace EncryptzBL.Infrastructure.Platform
                     if (t.ConnectionString.Length == 0) error = "The database password could not be read.";
                     else
                     {
-                        try { facts = await _reader.ReadAsync(t.ConnectionString, t.CompanyId, ct); }
+                        try { facts = OnboardingRules.For(await _reader.ReadAsync(t.ConnectionString, t.CompanyId, ct), t.Modules); }
                         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
                         catch (SqlException ex) { error = ApiErrorRules.CleanMessage($"SQL error {ex.Number}: {ex.Message}"); }
                         catch (Exception ex) { error = ex.GetType().Name; }   // never a message that could carry the connection string
@@ -176,7 +187,7 @@ namespace EncryptzBL.Infrastructure.Platform
 
         public static OnboardingView View(OnboardingRow row)
         {
-            var steps = OnboardingRules.Checklist(row.HasLogo, row.HasDetails, row.HasBranch, row.HasUser, row.HasCatalogue, row.HasFirstWork);
+            var steps = OnboardingRules.Checklist(row.HasLogo, row.HasDetails, row.HasBranch, row.HasUser, row.HasCatalogue, row.HasFirstWork, row.Modules);
             var done = OnboardingRules.Done(steps);
             return new OnboardingView
             {

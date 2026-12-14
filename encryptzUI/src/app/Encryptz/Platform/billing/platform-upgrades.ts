@@ -7,7 +7,7 @@ import { PlatformSessionService } from '../platform-session';
 import { ToastService } from '../../Services/toast-service';
 import { indiaToday } from '../plans/catalogue-helpers';
 import { tenantInitials } from '../tenants/subscriptions-helpers';
-import { UPGRADE_TABS, UpgradeTab, askedText, closedText, compare, intentParams, matchesUpgrade, waiting, wantedText } from './upgrade-helpers';
+import { UPGRADE_TABS, UpgradeTab, askedText, closedText, compare, intentParams, matchesUpgrade, priceText, trialText, waiting, wantedText } from './upgrade-helpers';
 
 /**
  * Upgrade requests (tenants.view): what tenant administrators asked for from their Subscription
@@ -67,7 +67,8 @@ export class PlatformUpgradesComponent implements OnInit {
 
   readonly view = computed(() => this.rowsOf(this.tab()).filter(r => matchesUpgrade(r, this.search())).map(r => ({
     row: r, initials: tenantInitials(r.companyName), wanted: wantedText(r), asked: askedText(r, this.today),
-    waiting: waiting(r, this.today), closed: closedText(r),
+    // a sign-up is on its trial: the end of it matters, not how long the request waits
+    waiting: trialText(r, this.today) ?? waiting(r, this.today), closed: closedText(r), price: priceText(r),
   })));
 
   /** The latest 100 of every status were read: older closed requests are not counted. */
@@ -143,4 +144,6 @@ export class PlatformUpgradesComponent implements OnInit {
   readonly closedText = closedText;
   askedOf(r: UpgradeRequest): string { return askedText(r, this.today); }
   wantedOf(r: UpgradeRequest): string { return wantedText(r); }
+  priceOf(r: UpgradeRequest): string { return priceText(r); }
+  trialOf(r: UpgradeRequest): string { return trialText(r, this.today)?.text ?? ''; }
 }

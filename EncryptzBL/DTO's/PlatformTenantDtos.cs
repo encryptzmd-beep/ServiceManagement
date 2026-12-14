@@ -454,6 +454,8 @@ namespace EncryptzBL.DTO_s
         public string CompanyName { get; set; } = "";
         public string FullName { get; set; } = "";
         public string EmailMasked { get; set; } = "";
+        /// <summary>The invited address, only while the invitation waits (MainDB 84): Create account starts with it.</summary>
+        public string? Email { get; set; }
         public DateTime ExpiresAt { get; set; }
         /// <summary>Waiting, Accepted, Expired or Replaced.</summary>
         public string InviteState { get; set; } = "";

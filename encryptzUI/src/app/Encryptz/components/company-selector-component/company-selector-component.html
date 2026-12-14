@@ -22,7 +22,7 @@
             <span class="ws-company-name">{{ activeCompany()?.companyName || companies()[0]?.companyName || 'Select Company' }}</span>
           } @else {
             <div class="ws-company-dot ws-company-dot-empty"><span class="material-icons">add_business</span></div>
-            <span class="ws-company-name">Set up a company</span>
+            <span class="ws-company-name">{{ creation()?.choosePlans ? 'Set up a business' : 'Set up a company' }}</span>
           }
           <span class="material-icons ws-chevron-icon" [class.open]="companyMenuOpen()">expand_more</span>
         </button>
@@ -82,7 +82,7 @@
                     (click)="openCreate()" [disabled]="!creation()?.canCreate">
               <span class="material-icons">add_business</span>
               <span class="ws-menu-text">
-                <span>Create Company</span>
+                <span>{{ creation()?.choosePlans ? 'Set up a business' : 'Create Company' }}</span>
                 @if (creation() && !creation()!.canCreate) {
                   <small>{{ creation()!.message }}</small>
                 } @else if (creationFailed() && !creation()) {
@@ -189,6 +189,34 @@
 
             @if (mode() !== 'personal' && (businessLoading() || loading())) {
               <div class="loading-state"><div class="spinner"></div><span>Loading your apps…</span></div>
+            } @else if (mode() !== 'personal' && settingUp(); as co) {
+              @if (co.provisionStatus === 'Provisioning') {
+                <div class="lx-setup" role="status">
+                  <span class="lx-setup-ring" aria-hidden="true"></span>
+                  <h3>Setting up {{ co.companyName }}</h3>
+                  <p>This takes a minute or two. You can stay here or come back later.</p>
+                  <ol>
+                    <li class="ok">Account created</li>
+                    <li class="now">Preparing your database</li>
+                    <li>Opening your applications</li>
+                  </ol>
+                </div>
+              } @else {
+                <div class="lx-setup" role="alert">
+                  <span class="lx-setup-x" aria-hidden="true">!</span>
+                  <h3>The set-up did not finish</h3>
+                  <p>Your details and plans are kept. Nothing was lost.</p>
+                  @if (co.isCreator) {
+                    <div class="lx-setup-actions">
+                      <button type="button" class="lx-setup-btn red" (click)="retry(co)" [disabled]="retrying() !== null">{{ retrying() === co.companyId ? 'Trying again…' : 'Try again' }}</button>
+                      <button type="button" class="lx-setup-btn" (click)="askHelp(co)" [disabled]="askingHelp()">{{ askingHelp() ? 'Sending…' : 'Ask for help' }}</button>
+                    </div>
+                    @if (helpAnswer()) { <p class="lx-setup-answer">{{ helpAnswer() }}</p> }
+                  } @else {
+                    <p>The person who created it can try again.</p>
+                  }
+                </div>
+              }
             } @else if (mode() !== 'personal' && businessError()) {
               <div class="lx-state">
                 <span>{{ businessError() }}</span>
@@ -198,7 +226,7 @@
               <div class="lx-state">
                 <span class="material-icons" aria-hidden="true">domain_add</span>
                 @if (companies().length === 0) {
-                  <strong>You are not in a company yet</strong>
+                  <strong>{{ creation()?.choosePlans ? 'Set up your business' : 'You are not in a company yet' }}</strong>
                   <span>Create your own, or join one you were invited to.</span>
                 } @else {
                   <strong>Pick a company</strong>
@@ -296,8 +324,13 @@
       </section>
     }
 
-    <!-- ══════ CREATE COMPANY ══════ -->
-    @if (stage() === 'company' && showCreate()) {
+    <!-- ══════ SET UP YOUR BUSINESS: applications and plans (SignupChoosePlans) ══════ -->
+    @if (stage() === 'company' && showCreate() && creation()?.choosePlans) {
+      <app-business-setup (cancelled)="closeCreate()" (created)="onCreated($event)" (unsure)="onCreateUnsure()" />
+    }
+
+    <!-- ══════ CREATE COMPANY (the choice of applications is switched off) ══════ -->
+    @if (stage() === 'company' && showCreate() && !creation()?.choosePlans) {
       <div class="ws-frame-wrapper">
         <section class="frame">
           <div class="frame-head">

@@ -106,6 +106,15 @@ namespace EncryptzBL.DTO_s
         public string Status { get; set; } = "";
         public DateTime? ClosedAt { get; set; }
         public string? CloseNote { get; set; }
+        /// <summary>The billing cycle and the price (before GST) the customer chose at sign-up (MainDB 84).</summary>
+        public string? BillingCycle { get; set; }
+        public decimal? Price { get; set; }
+        public decimal? GstPercent { get; set; }
+        /// <summary>Tenant (asked in the app) or SignUp (chosen while creating the business).</summary>
+        public string Source { get; set; } = "Tenant";
+        public string? RequestedByMobile { get; set; }
+        /// <summary>End of the running trial of the application, while the request is open.</summary>
+        public DateTime? TrialEndsOn { get; set; }
     }
 
     public class CloseUpgradeRequest

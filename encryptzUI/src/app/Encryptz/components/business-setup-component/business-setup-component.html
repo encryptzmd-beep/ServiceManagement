@@ -1,0 +1,161 @@
+<section class="bs" aria-label="Set up your business">
+  <h1>Set up your business</h1>
+  <p class="bs-sub">Choose only what you need. You can add more later.</p>
+
+  <ol class="bs-steps">
+    @for (s of steps; track s; let i = $index) {
+      <li [class.on]="step() === i + 1" [class.past]="step() > i + 1" [attr.aria-current]="step() === i + 1 ? 'step' : null">
+        <i aria-hidden="true">{{ step() > i + 1 ? '✓' : i + 1 }}</i><span>{{ s }}</span>
+      </li>
+    }
+  </ol>
+
+  @if (loading() && apps().length === 0) {
+    <p class="bs-hint" role="status">Loading the applications…</p>
+  } @else if (loadError() && apps().length === 0) {
+    <p class="bs-error" role="alert">{{ loadError() }}</p>
+    <div class="bs-foot">
+      <button type="button" class="bs-btn" (click)="cancelled.emit()">Cancel</button><span class="bs-info"></span>
+      <button type="button" class="bs-btn red" (click)="load()">Try again</button>
+    </div>
+  } @else if (apps().length === 0) {
+    <p class="bs-hint">No application can be chosen right now. Please come back later.</p>
+    <div class="bs-foot"><button type="button" class="bs-btn" (click)="cancelled.emit()">Cancel</button></div>
+  } @else {
+
+    @switch (step()) {
+      @case (1) {
+        <h2 tabindex="-1">Which applications do you want?</h2>
+        <p class="bs-hint">Nothing is chosen for you. Choose one or more.</p>
+        <div class="bs-apps">
+          @for (app of apps(); track app.moduleId) {
+            <label class="bs-app" [class.on]="isPicked(app)">
+              <input type="checkbox" [checked]="isPicked(app)" (change)="toggle(app)" />
+              <span class="bs-tx"><b>{{ app.moduleName }}</b><small>{{ app.description }}</small><em>{{ fromText(app) }}</em></span>
+            </label>
+          }
+        </div>
+        @if (supplyTip(); as supply) {
+          <div class="bs-tip"><b>Sales works best with {{ supply.moduleName }}.</b> The product list and despatch are in {{ supply.moduleName }}.
+            <button type="button" class="bs-link" (click)="toggle(supply)">Add {{ supply.moduleName }}</button></div>
+        }
+      }
+
+      @case (2) {
+        <div class="bs-rowh">
+          <div>
+            <h2 tabindex="-1">Choose a plan for each application</h2>
+            <p class="bs-hint">
+              @if (anyPaid()) { A paid plan starts with {{ trialDays() ? trialDays() + ' days free' : 'free days' }}. No payment now. }
+              @else { Only the Free plan is available for now. }
+            </p>
+          </div>
+          @if (cycles().length > 1) {
+            <div class="bs-seg" role="group" aria-label="Billing">
+              @for (c of cycles(); track c.key) {
+                <button type="button" [class.on]="cycle() === c.key" [attr.aria-pressed]="cycle() === c.key" (click)="setCycle(c.key)">{{ c.label }}</button>
+              }
+            </div>
+          }
+        </div>
+        @for (l of lines(); track l.app.moduleId) {
+          <section class="bs-pa" [attr.aria-label]="l.app.moduleName + ' plans'">
+            <h3>{{ l.app.moduleName }}</h3>
+            <div class="bs-plans">
+              @for (plan of l.app.plans; track plan.planId) {
+                <label class="bs-plan" [class.on]="l.plan?.planId === plan.planId" [class.off]="!open(plan)">
+                  <span class="bs-ph">
+                    <input type="radio" [name]="'plan-' + l.app.moduleId" [checked]="l.plan?.planId === plan.planId"
+                           [disabled]="!open(plan)" (change)="choose(l.app, plan)" />
+                    <b>{{ plan.planName }}</b>
+                    @if (!plan.isFree) { <span class="bs-chip">{{ plan.trialDays }} days free</span> }
+                  </span>
+                  @if (plan.isFree) {
+                    <span class="bs-price">₹0</span><small>{{ plan.showAds ? 'Shows ads' : 'No end date' }}</small>
+                  } @else if (price(plan); as p) {
+                    <span class="bs-price">{{ rupees(p.price) }} <i>/ {{ per() }} + GST</i></span><small>After the trial</small>
+                  } @else {
+                    <span class="bs-price none">Not sold {{ cycleLabel().toLowerCase() }}</span><small>Choose another billing above</small>
+                  }
+                  <ul>@for (p of plan.points; track p) { <li>{{ p }}</li> }</ul>
+                </label>
+              }
+            </div>
+          </section>
+        }
+        <p class="bs-hint">Each business includes 1 user and 1 branch. Ask for more at any time.</p>
+      }
+
+      @case (3) {
+        <h2 tabindex="-1">About your business</h2>
+        <p class="bs-hint">Printed on your quotations and bills.</p>
+        <form class="bs-form" id="bs-details" (ngSubmit)="next()" novalidate>
+          <label class="w2">Business name *
+            <input appUppercase name="companyName" [(ngModel)]="form.companyName" (ngModelChange)="onNameTyped()" maxlength="200" autocomplete="organization" /></label>
+          <label>Business code *
+            <input name="companyCode" [(ngModel)]="form.companyCode" (input)="onCodeTyped()" maxlength="20" autocomplete="off" />
+            <small>Customers type this code to reach your portal.</small></label>
+          <label>First branch
+            <input name="firstBranchName" [(ngModel)]="form.firstBranchName" maxlength="200" /></label>
+          <label class="w2">Address *
+            <input name="address" [(ngModel)]="form.address" maxlength="400" autocomplete="street-address" /></label>
+          <label>City *
+            <input name="city" [(ngModel)]="form.city" maxlength="100" autocomplete="address-level2" /></label>
+          <label>Phone *
+            <input name="phoneNumber" type="tel" [(ngModel)]="form.phoneNumber" maxlength="30" autocomplete="tel" /></label>
+        </form>
+      }
+
+      @case (4) {
+        <h2 tabindex="-1">Check and create</h2>
+        <div class="bs-sum">
+          <div class="bs-card">
+            <div class="bs-ch"><b>Applications and plans</b><button type="button" class="bs-link" (click)="go(1)">Change</button></div>
+            <table>
+              <tbody>
+                @for (l of lines(); track l.app.moduleId) {
+                  <tr>
+                    <td><b>{{ l.app.moduleName }}</b><small>{{ l.plan?.planName }}{{ l.price ? ', ' + cycleLabel().toLowerCase() : '' }}</small></td>
+                    @if (l.price; as p) {
+                      <td>{{ l.plan!.trialDays }} days free, until {{ day(p.trialEndsOn) }}<small>then {{ rupees(p.price) }} + GST a {{ per() }}</small></td>
+                    } @else {
+                      <td>₹0<small>no end date</small></td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+            <p class="bs-pay"><b>To pay now: ₹0.</b>
+              @if (paid().length > 0) { We contact you before the trial ends. {{ afterTrial() }} Your data stays. }</p>
+          </div>
+          <div class="bs-card">
+            <div class="bs-ch"><b>Business</b><button type="button" class="bs-link" (click)="go(3)">Change</button></div>
+            <dl>
+              <dt>Name</dt><dd>{{ form.companyName }}</dd>
+              <dt>Code</dt><dd>{{ form.companyCode.toUpperCase() }}</dd>
+              <dt>First branch</dt><dd>{{ form.firstBranchName || 'Head Office' }}</dd>
+              <dt>Address</dt><dd>{{ form.address }}, {{ form.city }}</dd>
+              <dt>Phone</dt><dd>{{ form.phoneNumber }}</dd>
+            </dl>
+          </div>
+        </div>
+      }
+    }
+
+    @if (error()) { <p class="bs-error" role="alert">{{ error() }}</p> }
+
+    <div class="bs-foot">
+      <button type="button" class="bs-btn" (click)="back()" [disabled]="creating()">{{ step() === 1 ? 'Cancel' : 'Back' }}</button>
+      <span class="bs-info">
+        @if (step() === 1) { {{ chosen().length }} {{ chosen().length === 1 ? 'application' : 'applications' }} chosen }
+        @if (step() === 2 && total() > 0) { After the trial: {{ rupees(total()) }} a {{ per() }} + GST }
+      </span>
+      @switch (step()) {
+        @case (1) { <button type="button" class="bs-btn red" (click)="next()">Next: plans</button> }
+        @case (2) { <button type="button" class="bs-btn red" (click)="next()">Next: details</button> }
+        @case (3) { <button type="submit" form="bs-details" class="bs-btn red">Next: check</button> }
+        @case (4) { <button type="button" class="bs-btn red" (click)="create()" [disabled]="creating()">{{ creating() ? 'Creating…' : 'Create' }}</button> }
+      }
+    </div>
+  }
+</section>

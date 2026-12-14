@@ -306,6 +306,8 @@ namespace EncryptzTests
 
             public Task<ApiResponse<bool>> RetryProvision(int companyId, int userId, bool isPlatformAdmin) => throw new NotSupportedException();
             public Task<ApiResponse<CompanyCreationStateDto>> GetCreationState(int userId, bool isPlatformAdmin) => throw new NotSupportedException();
+            public Task<ApiResponse<List<SignupApplication>>> SignupCatalogue() => throw new NotSupportedException();
+            public Task<ApiResponse<bool>> SetupHelp(int companyId, int userId) => throw new NotSupportedException();
         }
 
         private static async Task<Recorder> Create(params Claim[] claims)

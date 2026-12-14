@@ -45,6 +45,8 @@ export class OwnerInviteComponent implements OnInit {
   error = signal('');
   done = signal('');
   invite = signal<OwnerInvite | null>(null);
+  /** Create account starts with the invited e-mail and name; handed over in the browser, never in the address. */
+  readonly person = computed(() => ({ inviteEmail: this.invite()?.email ?? '', inviteName: this.invite()?.fullName ?? '' }));
   readonly closed = computed(() => this.invite() ? ownerInviteClosed(this.invite()!.inviteState) : null);
 
   ngOnInit(): void {

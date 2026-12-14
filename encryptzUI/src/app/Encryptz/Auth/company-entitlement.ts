@@ -50,6 +50,8 @@ export interface OwnerInvite {
   companyName: string;
   fullName: string;
   emailMasked: string;
+  /** The invited address in full, only while the invitation waits (MainDB 84). */
+  email?: string | null;
   expiresAt: string;
   /** Waiting, Accepted, Expired or Replaced. */
   inviteState: string;

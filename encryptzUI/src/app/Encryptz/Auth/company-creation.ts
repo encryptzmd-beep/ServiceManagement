@@ -15,6 +15,8 @@ export interface CompanyCreationState {
   limit: number;
   /** Why not, when canCreate is false. */
   message: string;
+  /** The customer chooses the applications and plans (Platform console › Settings › SignupChoosePlans). */
+  choosePlans?: boolean;
 }
 
 /** How often the company list is asked again while a company is being set up. */

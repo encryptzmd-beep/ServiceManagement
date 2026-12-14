@@ -69,7 +69,7 @@
     <li><a href="#people">Who uses it (roles)</a></li>
     <li><a href="#signin">Register, sign in, forgot password</a></li>
     <li><a href="#workspace">Choosing where to work</a></li>
-    <li><a href="#company">Creating a company</a></li>
+    <li><a href="#company">Creating a business (tenant)</a></li>
     <li><a href="#joining">Joining a company</a></li>
     <li><a href="#users-roles">Users, roles and branches</a></li>
     <li><a href="#print-settings">Print settings</a></li>
@@ -304,6 +304,7 @@
     <li>Pick a company: its <strong>applications</strong> appear (only those the company has <em>and</em> the person's roles allow). Applications not released show "Coming soon".</li>
     <li>Pick an application. For Operations, Sales and Supply Chain the person then picks a <strong>branch</strong> they may work in. A company administrator has every branch. A person with no branch sees "Ask your administrator to give you a branch".</li>
     <li>The sidebar shows the menus of that application that the person's roles allow. Everything seen and saved belongs to the selected company and branch.</li>
+    <li>While a person's only business is being set up, the Business tab shows <strong>Setting up (name)</strong> with its progress; if the set-up fails it shows <strong>The set-up did not finish</strong> with Try again and Ask for help (see "Creating a business").</li>
     <li>The header shows the company and the branch; click it to switch to another company or branch without signing out ("No access to this branch" when not allowed).</li>
   </ol>
   <p>Administrators also see <strong>Administration</strong> (users, roles, branches, settings) and <strong>Users &amp; Roles</strong> on the workspace page.</p>
@@ -316,18 +317,43 @@
 </section>
 
 <section id="company" data-app="General">
-  <h2>5. Creating a company</h2>
+  <h2>5. Creating a business (tenant)</h2>
+  <p>There are two ways, decided by the platform setting <strong>New customers choose applications and plans</strong> (SignupChoosePlans, off when the system is installed).</p>
+  <h3>Setting on: the customer chooses applications and plans</h3>
+  <ol class="steps">
+    <li>On the workspace page: <strong>Create</strong> (or the menu at the top, <strong>Set up a business</strong>). "Set up your business" has four steps.</li>
+    <li><strong>Applications</strong>: one card for each released application that has a plan on sale, with what it costs ("Free, or from ₹499 a month"). Nothing is ticked. At least one is needed. With Sales but without Supply Chain a tip offers to add Supply Chain, because the product list and despatch are there.</li>
+    <li><strong>Plans</strong>: one row of plans for each chosen application. The Free plan shows ₹0; a paid plan shows its free days and the price after the trial, before GST. Monthly, Quarterly, Half-yearly and Yearly show only when a plan is sold that way; a plan without a price for the chosen billing says "Not sold yearly" and cannot be chosen. An application that has only one plan has it chosen already.</li>
+    <li><strong>Business details</strong>: name, code (customers type it to reach the portal), first branch, address, city and phone. All are needed except the branch name ("Head Office" when left empty).</li>
+    <li><strong>Check and create</strong>: the applications with their plans, the last free day, the price after it, "To pay now: ₹0", and the details. Change goes back; nothing typed is lost. <strong>Create</strong> makes the business.</li>
+    <li>The server checks again that each plan is still on sale at the price that was shown. If not: "The price of a plan has changed. Check the plans again." and the Plans step opens with the new prices. The business, its applications, plans and the request for the sales team are saved together, or not at all.</li>
+    <li>Only the chosen applications are added. A paid plan starts as a <strong>Trial</strong> (the free days of the plan, 14 when it has none). Nobody pays here: each paid plan shows in the platform console under <strong>Upgrade requests</strong> with the mark Sign-up, and the team contacts the customer before the trial ends. Without a payment the application goes into its grace days and then to its Free plan (only while subscriptions are enforced).</li>
+    <li>The <strong>Free</strong> plan of a business made this way gives the menus marked <strong>Basic</strong> in Platform console › Catalogue › Menus (Tier). Tenants made earlier, and those made with + New tenant, keep what their Free plan gave them.</li>
+    <li>The prices come from Plans and prices. An application shows only Free until a paid plan that is public and has a price for the day after its trial is added there.</li>
+  </ol>
+  <h3>While it is being set up</h3>
+  <ul>
+    <li>The workspace page shows <strong>Setting up (name)</strong>: account created, preparing your database, opening your applications. It takes a minute or two; the person may leave and come back. When it is ready the applications show by themselves.</li>
+    <li>If it fails: <strong>The set-up did not finish. Your details and plans are kept.</strong> <strong>Try again</strong> starts it again (the person who created the business only). <strong>Ask for help</strong> opens a support ticket for the platform team; pressing it again says the request is already there.</li>
+  </ul>
+  <h3>Setting off: the older form</h3>
   <ol class="steps">
     <li>On the workspace page: <strong>Set up a company</strong> → <strong>Create Company</strong>. Enter company name, <strong>company code</strong> (letters, digits, - and _; customers type this code to reach the portal), first branch, city, phone, address.</li>
-    <li>The company is saved with status <strong>Queued</strong> and its database is built on the default database server (all company scripts). The page says "Your company is still being set up" until it is ready.</li>
-    <li>Status <strong>Ready</strong>: the creator is the company administrator and can open it. The new company gets the default applications.</li>
-    <li>If the build fails the status is <strong>Failed</strong> with the reason. The creator (or platform staff, in Companies) presses <strong>Retry</strong>. "The earlier set-up is still being cleaned up" means wait a few minutes.</li>
+    <li>The company is saved with status <strong>Queued</strong> and its database is built on the default database server (all company scripts). The page shows "Setting up" with the name until it is ready.</li>
+    <li>Status <strong>Ready</strong>: the creator is the company administrator and can open it. The new company gets Operations, Sales and Supply Chain.</li>
+    <li>If the build fails the status is <strong>Failed</strong> with the reason. The creator presses <strong>Try again</strong> on the workspace page or Retry set-up in the menu at the top (platform staff: Retry on the tenant page). "The earlier set-up is still being cleaned up" means wait a few minutes.</li>
     <li><strong>Sales partner's link</strong>: a person who first opened a partner's sign-up link (<code>/register?partner=CODE</code>) has the code kept in their browser for 30 days. The company they create gets that partner (an unknown or inactive code is ignored, and the company stays with Direct). The code is used once.</li>
     <li>A company created this way starts each of its applications on the application's trial plan, or on its Free plan when there is no trial, and is <strong>Managed</strong> (on plans). While subscriptions are not enforced on the platform (see "Limits, grace days and reminders") nothing is limited, so the new company sees no difference; the platform sees its plans.</li>
   </ol>
   <div class="note">A person may create only a limited number of companies (platform setting MaxCompaniesPerUser): "You can create 1 company. You have reached the limit." Nobody can create a company until an active default database server exists.</div>
   <div class="test"><h4>Test</h4><ul>
-    <li>Create a company: Queued → Ready, then it opens with the creator as administrator.</li>
+    <li>Setting on, CRM with its paid plan only: nothing is ticked at first; Next without a choice is refused; after Create the workspace shows Setting up, then only CRM. The platform console shows the tenant with a CRM trial and no other application, and one Sign-up request.</li>
+    <li>Setting on, Sales and Supply Chain on Free: the tip shows while only Sales is ticked; after Create both open, no Upgrade request is made.</li>
+    <li>Setting on: change the price of a plan while a customer is on Check and create: Create is refused and the Plans step shows the new price. No business is made.</li>
+    <li>Setting on, details: Next with an empty address, city or phone is refused; a code already used opens the Business details step again.</li>
+    <li>A failed set-up shows "The set-up did not finish"; Ask for help makes one ticket (pressing again makes no second one); Try again finishes it with the same plans.</li>
+    <li>On a 390px phone all four steps, the progress and the failed page fit without sideways scroll.</li>
+    <li>Setting off: create a company with the older form: Queued → Ready, then it opens with the creator as administrator and has Operations, Sales and Supply Chain.</li>
     <li>A company code already used is refused ("This company code is already in use").</li>
     <li>Creating more than the limit is refused with a clear message.</li>
     <li>A failed build shows the reason; Retry finishes it.</li>
@@ -353,7 +379,7 @@
   <p>When Encryptz or a partner creates the company for you (platform console, Create tenant), you get an e-mail "Your company is ready" with a link valid for 72 hours.</p>
   <ol class="steps">
     <li>Open the link (<code>/owner-invite?token=...</code>). It shows the company and your e-mail address, partly hidden.</li>
-    <li>Not signed in: <strong>Sign in</strong>, or <strong>Create your account</strong> first, with the invited e-mail address. You come back to the same page.</li>
+    <li>Not signed in: <strong>Sign in</strong>, or <strong>Create your account</strong> first: the form starts with the invited name and e-mail address. You come back to the same page.</li>
     <li><strong>Accept the invitation</strong>: you become the company's administrator and the company opens in your workspace.</li>
     <li>Signed in with another e-mail address, accepting is refused. A link that was used, has expired or was replaced by a newer one says so; ask for it to be sent again.</li>
   </ol>
@@ -402,12 +428,12 @@
 <section id="print-settings" data-app="General">
   <h2>8. Print settings</h2>
   <p class="where">Workspace page → company gear → Print Settings (company administrator)</p>
-  <p>What the printed quotation and sales order show. Blank fields are not printed.</p>
+  <p>What the printed quotation and sales order show. Blank fields are not printed (name, address and phone: see below).</p>
   <table>
     <tr><th>Setting</th><th>What it does</th></tr>
     <tr><td>Template</td><td><strong>Classic</strong> (default) or <strong>Blue</strong> (blue title bars, customer and quotation details side by side, the "If required" list under the total).</td></tr>
     <tr><td>Header / footer</td><td>None, text or image letterhead above and below the document.</td></tr>
-    <tr><td>Company name, address, phone, e-mail, GSTIN, MSME / Udyam number</td><td>Printed at the top. A blank name uses the company name.</td></tr>
+    <tr><td>Company name, address, phone, e-mail, GSTIN, MSME / Udyam number</td><td>Printed at the top. A blank name, address or phone uses the one given when the tenant was created, also after the page is refreshed.</td></tr>
     <tr><td>Logo, seal</td><td>PNG, JPG or WEBP, smaller than 5 MB (scaled down; a transparent PNG prints best).</td></tr>
     <tr><td>Bank details</td><td>Account holder, account number, IFSC, bank name.</td></tr>
     <tr><td>Warranty, Terms and conditions</td><td>One point per row, without numbers. Loaded into each new quotation and sales order, where they can be changed.</td></tr>
@@ -539,12 +565,21 @@
   <p class="where">A strip at the top of the company pages, for the company's administrators only</p>
   <p>A new company (made in the last 120 days) or a company on a trial sees "Getting started: X of 5 done" until every step is done. Nobody ticks the steps: they are worked out from the company's own data, every hour and when an administrator opens the app.</p>
   <ol class="steps">
-    <li><strong>Logo and company details</strong>: a logo in Print Settings, and the company's address, city and phone filled in.</li>
+    <li><strong>Logo and business details</strong>: a logo in Print Settings, and the address, city and phone given when the business was created, or the address and phone typed in Print Settings.</li>
     <li><strong>First branch</strong>: a branch or location added.</li>
     <li><strong>Invite a user</strong>: a second active member, or an invitation sent and waiting.</li>
     <li><strong>Products or technicians</strong>: at least one product or one technician.</li>
     <li><strong>First job</strong>: the first ticket or sales order.</li>
   </ol>
+  <p>The last two steps follow the applications of the tenant, so their links always open a page it has:</p>
+  <table>
+    <tr><th>Applications</th><th>Step 4</th><th>Step 5</th></tr>
+    <tr><td>Operations and Supply Chain</td><td>A product or a technician</td><td>First job (or sales order, with Sales)</td></tr>
+    <tr><td>Operations without Supply Chain</td><td>A technician</td><td>First job (or sales order, with Sales)</td></tr>
+    <tr><td>Supply Chain without Operations</td><td>A product</td><td>First sales order with Sales; first quotation with CRM; else first despatch</td></tr>
+    <tr><td>Sales only (or with CRM)</td><td>A customer</td><td>First sales order</td></tr>
+    <tr><td>CRM only</td><td>First lead</td><td>First quotation</td></tr>
+  </table>
   <ul>
     <li>Press the strip to open the list; each step not done has a link to the page where it is done.</li>
     <li><strong>Hide</strong> removes the strip for the company (the platform team still sees the progress). When all five steps are done the strip goes by itself.</li>
@@ -554,6 +589,8 @@
     <li>Sign in as the administrator of a new company: the strip shows 0 of 5 (or the steps already done).</li>
     <li>Add a technician, then open the app again after 10 minutes: Products or technicians is ticked.</li>
     <li>Invite a user: Invite a user is ticked without waiting for them to join.</li>
+    <li>A tenant with CRM only: step 4 is "Add your first lead" and step 5 "Make your first quotation"; both links open CRM pages.</li>
+    <li>A tenant without an address: type the address and phone in Print Settings and add a logo; step 1 is ticked after 10 minutes.</li>
     <li>Sign in as a member who is not an administrator: no strip.</li>
     <li>Press Hide: the strip goes and stays gone after signing in again; the platform dashboard still shows the progress.</li>
     <li>On a 390px phone the strip and its list fit the width.</li>
@@ -1316,9 +1353,10 @@
 
 <section id="crm-quotation" data-app="CRM">
   <h2>50. Quotations from a lead</h2>
-  <p>The quotation screen is the one described under Sales › Quotations. From a lead it starts with the lead as the customer; saving it links the lead to its customer in the customer master and moves the lead to Quotation. A Customer GSTIN given on the quotation goes to the customer too, unless another customer has it (the message then says so). CRM › Quotations lists the quotations with lead / owner, total, status and age.</p>
+  <p>The quotation screen is the one described under Sales › Quotations. From a lead it starts with the lead as the customer; saving it links the lead to its customer in the customer master and moves the lead to Quotation. A Customer GSTIN given on the quotation goes to the customer too, unless another customer has it (the message then says so). CRM › Quotations lists the quotations with lead / owner, total, status and age. It is in the CRM menu only when the person cannot open Sales (a tenant with CRM alone, for example); otherwise the list is in Sales.</p>
   <div class="test"><h4>Test</h4><ul>
     <li>Save a quotation from a lead: the lead shows it and the customer appears in Sales › Customers.</li>
+    <li>Tenant with CRM only: the CRM menu has Quotations. Print one with empty Print settings, refresh the page: the address and phone of the tenant are still printed. Tenant with Sales too: no Quotations in the CRM menu.</li>
     <li>New quotation › New customer with a new mobile: after the customer is saved (before the lines are saved) it is in Sales › Customers. Give a GSTIN on the quotation and save: the customer in Sales › Customers has it.</li>
   </ul></div>
 </section>
@@ -1649,7 +1687,7 @@
     <tr><td>Subscriptions</td><td>tenants.view; subscriptions.change, subscriptions.extend, tenants.suspend, tenants.create, tenants.edit, tenants.delete</td><td>Each tenant's plans, users, billing state, status and partner; extend, suspend, record a payment, delete; Create tenant. See "Subscriptions of a tenant", "Create a tenant" and "Deleting a tenant".</td></tr>
     <tr><td>Billing › Dashboard</td><td>tenants.view</td><td>Tenants that need attention and the money received this month. See "Dashboard". Not in the sidebar since 2026-12-13; it opens at /platform/dashboard.</td></tr>
     <tr><td>Billing › Payments and invoices (not in the sidebar: open /platform/invoices)</td><td>invoices.view; payments.record, settings.manage</td><td>Every payment and its GST invoice; the seller details. See "Payments and GST invoices".</td></tr>
-    <tr><td>Billing › Upgrade requests</td><td>tenants.view; subscriptions.change</td><td>Tenants asking for another plan or more users. See "Upgrade requests".</td></tr>
+    <tr><td>Billing › Upgrade requests</td><td>tenants.view; subscriptions.change</td><td>Paid plans chosen at sign-up, and tenants asking for another plan or more users. See "Upgrade requests".</td></tr>
     <tr><td>Databases › DB maintenance</td><td>scripts.run; scripts.publish (with drafts), tenants.database (tools)</td><td>Bring every company database up to date in one go, the log of every script run, and tools for one database. See "DB maintenance".</td></tr>
     <tr><td>Databases › Database scripts</td><td>scripts.view; scripts.edit, scripts.publish, scripts.run, tenants.database</td><td>Changes to the company databases: write, test on a test database, publish, run on the companies. See "Company scripts".</td></tr>
     <tr><td>Reports › Ticket report</td><td>support.tickets</td><td>Support tickets by tenant, agent, application, status or sales partner. See "Reports".</td></tr>
@@ -1664,7 +1702,7 @@
     <tr><td>Verification</td><td>verification.review</td><td>See the next section.</td></tr>
     <tr><td>Login ads</td><td>ads.manage</td><td>Slides on the sign-in pages: image (up to 2 MB), tag, headline, short text, button text and link (http:// or https://), show from / until, active, order. They show only in the slide area and never block the form.</td></tr>
     <tr><td>Database servers</td><td>dbservers.manage</td><td>SQL Servers on which company databases are created; one is the default for new companies. "Connected. This login can create databases" when the test passes.</td></tr>
-    <tr><td>Settings</td><td>settings.manage</td><td>One card per group (Platform, Mail server, SMS and mobile verification, Sign in with Google, Platform console sign-in, Support tickets, Wallet and credits, Backups and subscriptions, Other) with a search box on top that narrows the cards to the matching settings. Public URL, mail server (SMTP; for Gmail an app password, stored encrypted and never shown again), SMS for new accounts (<strong>SMS API key</strong> of StartMessaging, stored encrypted and never shown again; optional <strong>SMS template id</strong>; <strong>Verify mobile by SMS</strong> true/false, off until set, needs MainDB script 60), Sign in with Google (<strong>Google client ID</strong> from Google Cloud, ending with .apps.googleusercontent.com; empty = no Google button; the site address must be listed under Authorized JavaScript origins in Google Cloud; needs MainDB script 61; <strong>Google sign-up: allow verify later</strong> true/false, off until set, needs MainDB script 63; <strong>Platform console: Continue with Google</strong> true/false, off until set, needs MainDB script 64), Support tickets (<strong>E-mail support tickets</strong> true/false, off until set, and the <strong>Support mailbox</strong> that hears of new tickets, client replies and resolved tickets; needs MainDB script 77; see Support tickets), companies a user may create, welcome and referral credits, lookup source database (leave empty).</td></tr>
+    <tr><td>Settings</td><td>settings.manage</td><td>One card per group (Platform, Mail server, SMS and mobile verification, Sign in with Google, Platform console sign-in, Support tickets, Wallet and credits, Backups and subscriptions, Other) with a search box on top that narrows the cards to the matching settings. In the Platform card, <strong>New customers choose applications and plans</strong> (true or false) decides how a business is created (see "Creating a business"). Public URL, mail server (SMTP; for Gmail an app password, stored encrypted and never shown again), SMS for new accounts (<strong>SMS API key</strong> of StartMessaging, stored encrypted and never shown again; optional <strong>SMS template id</strong>; <strong>Verify mobile by SMS</strong> true/false, off until set, needs MainDB script 60), Sign in with Google (<strong>Google client ID</strong> from Google Cloud, ending with .apps.googleusercontent.com; empty = no Google button; the site address must be listed under Authorized JavaScript origins in Google Cloud; needs MainDB script 61; <strong>Google sign-up: allow verify later</strong> true/false, off until set, needs MainDB script 63; <strong>Platform console: Continue with Google</strong> true/false, off until set, needs MainDB script 64), Support tickets (<strong>E-mail support tickets</strong> true/false, off until set, and the <strong>Support mailbox</strong> that hears of new tickets, client replies and resolved tickets; needs MainDB script 77; see Support tickets), companies a user may create, welcome and referral credits, lookup source database (leave empty).</td></tr>
     <tr><td>Errors and alerts</td><td>health.view</td><td>Alerts that need attention (the bell at the top of the console counts the new ones), and the requests that failed or were slow. See "Errors and alerts".</td></tr>
     <tr><td>Tenant health</td><td>tenants.view</td><td>Last activity and use of every tenant, the tenants at risk, and on a tenant's page its last 30 days. See "Tenant health and usage".</td></tr>
     <tr><td>Support tickets</td><td>support.tickets</td><td>The companies' Help requests: reply, internal notes, status, priority and who has each one. See "Support tickets".</td></tr>
@@ -2009,7 +2047,8 @@
   <h2>78. Platform console: upgrade requests</h2>
   <p class="where">Platform console › Billing › Upgrade requests (<code>/platform/upgrade-requests</code>), permission tenants.view</p>
   <ol class="steps">
-    <li>Tenant administrators send requests from their Subscription tab: another plan of an application, or more users, with a note.</li>
+    <li>Requests come from two places. <strong>Tenant administrators</strong> send them from their Subscription tab: another plan of an application, or more users, with a note. A <strong>new customer</strong> who chose a paid plan while creating the business makes one for each paid plan, marked <strong>Sign-up</strong>.</li>
+    <li>A Sign-up request shows the plan with its billing and the price the customer saw ("Yearly, ₹4,999 + GST"), the name and mobile of the person, and the end of the trial ("Trial ends 28 Dec 2026 · 14 days left", red from 3 days). Contact the customer before that day, then change the plan to Paid on the tenant page and mark the request done.</li>
     <li>The page is full width: one card with the tabs <strong>Open</strong>, <strong>Done</strong>, <strong>Declined</strong> and <strong>All</strong>, each with its count, and a search on the tenant, its code, who asked and what was asked for. It opens on Open.</li>
     <li>Each row shows the tenant and partner, what is asked (more users, or an application and plan) with the tenant's note, who asked and when, and the status. An open request shows how long it waits ("new today", "waiting 2 days"); more than 3 days is red. A closed one shows the date and the note given to the tenant.</li>
     <li>Click a request: a panel opens on the same page with only what is needed. <strong>What they asked</strong>: now against asked for (users in use of licensed, and the licensed users once granted; or the Head Office plan of the application with its state and end date, and the plan asked for), with the tenant's note. <strong>Who asked</strong>: name, e-mail, the company phone and when. <strong>To do</strong>: the two steps and a button (<strong>Change users of this tenant</strong>, or <strong>Change the CRM plan</strong>) that opens the form on the tenant page already filled in: the extra users plus those asked for with a valid-until date one year ahead, or the application on the plan asked for, and the reason "Upgrade request N". A strip on the tenant page says it was opened for the request; after Save it says so and offers <strong>Mark the request done</strong>, which comes back to the same request. <strong>Open tenant</strong> opens the tenant page as it is.</li>
@@ -2019,6 +2058,7 @@
   <div class="test"><h4>Test</h4><ul>
     <li>A tenant administrator asks for 3 more users: the request is listed as Open and counted on the Dashboard.</li>
     <li>The tab counts add up: Open + Done + Declined = All; search for the tenant code or the name of who asked narrows the rows and the counts.</li>
+    <li>Create a business with a paid plan (setting New customers choose applications and plans on): one request with Sign-up, the billing, the price, the mobile and the trial end; a Free plan makes none. Searching for "sign-up" lists them.</li>
     <li>Decline without a note is refused ("Give a note"); with a note the request moves to Declined and the tenant sees Declined and the note on its Subscription tab.</li>
     <li>Mark done with a note: the request moves to Done with the note.</li>
     <li>Click an open users request: the panel shows "1 of 1" now and "3" asked for (for 2 more users); Change users of this tenant opens the Extra users form with the users added, a valid-until date and the reason; Back to the request opens the same panel again. A plan request opens the plan form of that application on the plan asked for.</li>
@@ -2529,6 +2569,8 @@
     <tr><td>2026-12-13</td><td>Feature flags taken off the sidebar (no feature uses a flag yet); the page still opens at /platform/flags. Not the same as Catalogue › Features (what each plan tier gets).</td></tr>
     <tr><td>2026-12-13</td><td>Reports: three new sidebar items under Reports. Ticket report (by tenant, agent, application, status or sales partner), Onboarding report (by sales partner, day, month, quarter or year, with each tenant's state today) and SMS log (by tenant, type, day or month). a Summary | Detailed switch (one card at a time), and Excel, PDF and Print of the view on screen, all with the company header, title, period and filters, and a footer with page numbers. Every SMS code is now written to the SMS log (MainDB 83).</td></tr>
     <tr><td>2026-12-14</td><td>A new tenant database gets only published scripts above 54, in number order (shipped files and console scripts together). Before, a shipped file ran on new tenants while it was still a draft or after it was retired. The files 10 to 54 always run. Existing tenants are not touched.</td></tr>
+    <tr><td>2026-12-14</td><td>Creating a business: the customer chooses the applications and a plan for each in four steps (main script 84; off until Platform console › Settings › New customers choose applications and plans is true). Nothing is added that was not chosen; a paid plan starts with its free days without a payment and shows under Upgrade requests as Sign-up with the billing, price, mobile and trial end; the Free plan of these new tenants gives the Basic menus only. The workspace page shows Setting up, and The set-up did not finish with Try again and Ask for help, instead of "Pick a company". Getting started follows the applications of the tenant, and the address and phone of Print Settings count. Create account from an owner invitation starts with the invited name and e-mail. Existing tenants are not changed.</td></tr>
+    <tr><td>2026-12-14</td><td>CRM without Sales: the CRM menu has Quotations. Printed documents keep the address and phone of the tenant after the page is refreshed (before, they were left out when Print settings had none).</td></tr>
   </table>
 </section>
 

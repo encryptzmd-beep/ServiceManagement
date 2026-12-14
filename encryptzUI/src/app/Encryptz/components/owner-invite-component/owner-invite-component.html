@@ -51,7 +51,7 @@
             } @else {
               <p class="oi-muted">Sign in with the invited e-mail address, or create your account with it first.</p>
               <a class="btn-primary oi-link" routerLink="/login" [queryParams]="back">Sign in</a>
-              <p class="signup">New to Encryptz? <a routerLink="/register" [queryParams]="back">Create your account</a></p>
+              <p class="signup">New to Encryptz? <a routerLink="/register" [queryParams]="back" [state]="person()">Create your account</a></p>
             }
           }
         }

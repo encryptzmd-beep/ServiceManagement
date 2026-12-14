@@ -17,6 +17,12 @@
             <span class="nav-label">{{ item.label }}</span>
           </a>
         }
+        @if (showQuotations()) {
+          <a class="nav-item" routerLink="/crm/quotations" routerLinkActive="active" title="Quotations">
+            <span class="material-icons nav-icon">request_quote</span>
+            <span class="nav-label">Quotations</span>
+          </a>
+        }
         @if (showCustomers()) {
           <a class="nav-item" routerLink="/crm/customers" routerLinkActive="active" title="Customers">
             <span class="material-icons nav-icon">groups</span>

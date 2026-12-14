@@ -32,6 +32,9 @@ export class CrmShellComponent {
   /** The customer master is the page of Sales, on the same permission. */
   readonly showCustomers = () => this.rights.can('view', '/sales/customers');
 
+  /** The quotation list is in Sales; without Sales it is reached here. */
+  readonly showQuotations = () => !this.rights.canOpenModule('SALES');
+
   /** Settings (after the Reports group) is for managers only; the API says who is one. */
   isManager = signal(false);
 

@@ -112,8 +112,10 @@ export class RegisterComponent {
   mobileOtpCode = '';
   private mobileOtpSentFor = '';
 
-  fullName = '';
-  email = this.route.snapshot.queryParamMap.get('email') ?? '';
+  /** The invited person, handed over by the owner invitation page (never in the address). */
+  private readonly invited = (typeof history === 'undefined' ? null : history.state) as { inviteEmail?: string; inviteName?: string } | null;
+  fullName = this.invited?.inviteName ?? '';
+  email = this.route.snapshot.queryParamMap.get('email') ?? this.invited?.inviteEmail ?? '';
   emailOtpCode = '';
   private otpSentFor = '';
   mobileNumber = '';

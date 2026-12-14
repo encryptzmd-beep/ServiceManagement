@@ -446,6 +446,19 @@ namespace EncryptzAPI.Controllers
         public async Task<IActionResult> RetryProvision(int companyId)
             => Ok(await _provisioning.RetryProvision(companyId, CurrentUserId(), IsPlatformAdmin()));
 
+        /// <summary>The applications and plans a new customer may choose (MainDB 84).</summary>
+        [HttpGet("signup-catalogue")]
+        [Authorize]
+        public async Task<IActionResult> GetSignupCatalogue()
+            => Ok(await _provisioning.SignupCatalogue());
+
+        /// <summary>Ask for help with a set-up that did not finish (MainDB 84): a support ticket by its creator.</summary>
+        [HttpPost("companies/{companyId}/setup-help")]
+        [Authorize]
+        [EnableRateLimiting(RateLimitPolicies.CompanyCreation)]
+        public async Task<IActionResult> SetupHelp(int companyId)
+            => Ok(await _provisioning.SetupHelp(companyId, CurrentUserId()));
+
         [HttpGet("company-creation")]
         [Authorize]
         public async Task<IActionResult> GetCompanyCreation()

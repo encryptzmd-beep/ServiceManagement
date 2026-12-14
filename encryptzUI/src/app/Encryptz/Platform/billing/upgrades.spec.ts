@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { TenantDetail, UpgradeRequest } from '../platform-api';
-import { askedText, closedText, compare, daysSince, intentParams, matchesUpgrade, readIntent, waiting, wantedText } from './upgrade-helpers';
+import { askedText, closedText, compare, daysSince, intentParams, matchesUpgrade, priceText, readIntent, trialText, waiting, wantedText } from './upgrade-helpers';
 import { PlatformUpgradesComponent } from './platform-upgrades';
 
 const req = (over: Partial<UpgradeRequest>): UpgradeRequest => ({
@@ -43,6 +43,19 @@ describe('upgrade request helpers', () => {
 const detail = (over: Partial<TenantDetail['company']> = {}, subs: Partial<TenantDetail['subscriptions'][number]>[] = []): TenantDetail => ({
   company: { usedUsers: 1, licensedUsers: 1, purchasedUsers: 0, phoneNumber: '9847012345', ...over } as TenantDetail['company'],
   subscriptions: subs as TenantDetail['subscriptions'], partnerHistory: [], timeline: [], flags: [], invites: [],
+});
+
+describe('a choice made at sign-up', () => {
+  it('shows the price and how long the trial still runs', () => {
+    const r = req({ kind: 'Plan', moduleName: 'CRM', wantedPlanName: 'Basic', billingCycle: 'Yearly', price: 4999, source: 'SignUp', trialEndsOn: '2026-12-28T00:00:00', status: 'Open' });
+    expect(priceText(r)).toBe('Yearly, ₹4,999 + GST');
+    expect(trialText(r, '2026-12-14')).toEqual({ text: 'Trial ends 28 Dec 2026 · 14 days left', late: false });
+    expect(trialText(r, '2026-12-27')).toEqual({ text: 'Trial ends 28 Dec 2026 · 1 day left', late: true });
+    expect(trialText(r, '2026-12-30')!.late).toBe(true);
+    expect(matchesUpgrade(r, 'sign-up')).toBe(true);
+    expect(priceText(req({}))).toBe('');
+    expect(trialText(req({ status: 'Open' }), '2026-12-14')).toBeNull();
+  });
 });
 
 describe('upgrade request panel helpers', () => {

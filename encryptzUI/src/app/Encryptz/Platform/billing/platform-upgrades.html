@@ -2,7 +2,7 @@
   <header class="ur-head">
     <div>
       <h1>Upgrade requests</h1>
-      <p>Tenant administrators ask here for another plan or more users. Close a request as Done or Declined with a note the tenant sees.</p>
+      <p>What new customers chose at sign-up, and what tenant administrators ask for: another plan or more users. Contact a sign-up before its trial ends. Close a request as Done or Declined with a note the tenant sees.</p>
     </div>
     <button class="ur-refresh" type="button" (click)="load()" [disabled]="loading()">
       <span class="material-icons" aria-hidden="true">refresh</span><span class="ur-hide-sm">Refresh</span>
@@ -55,10 +55,12 @@
               <td class="ur-c-ask">
                 <span class="ur-ask">
                   <span class="ur-ic material-icons" aria-hidden="true">{{ v.row.kind === 'Users' ? 'group_add' : 'upgrade' }}</span>
-                  <span><b>{{ v.wanted }}</b>@if (v.row.note) { <q>{{ v.row.note }}</q> }</span>
+                  <span><b>{{ v.wanted }}</b>@if (v.price) { <small class="ur-price">{{ v.price }}</small> }@if (v.row.note) { <q>{{ v.row.note }}</q> }</span>
                 </span>
               </td>
-              <td class="ur-c-by"><b>{{ v.row.requestedByName || '—' }}</b><small [title]="v.row.requestedByEmail || ''">{{ v.asked }}</small></td>
+              <td class="ur-c-by"><b>{{ v.row.requestedByName || '—' }}@if (v.row.source === 'SignUp') { <span class="ur-from">Sign-up</span> }</b>
+                @if (v.row.source === 'SignUp' && v.row.requestedByMobile) { <small>{{ v.row.requestedByMobile }}</small> }
+                <small [title]="v.row.requestedByEmail || ''">{{ v.asked }}</small></td>
               <td class="ur-c-st">
                 <span class="ur-pill" [attr.data-st]="v.row.status">{{ v.row.status }}</span>
                 @if (v.waiting; as w) { <small class="ur-wait" [class.ur-late]="w.late">{{ w.text }}</small> }
@@ -76,7 +78,7 @@
           }
         </tbody>
       </table>
-      <p class="ur-foot">An open request waiting more than 3 days shows in red. Click a request to see what is needed.
+      <p class="ur-foot">An open request waiting more than 3 days, or a trial with 3 days or less left, shows in red. Click a request to see what is needed.
         @if (capped()) { The latest 100 requests are counted. }</p>
     }
   </div>
@@ -126,8 +128,12 @@
         <dl class="ur-kv">
           <dt>Name</dt><dd>{{ r.requestedByName || '—' }}</dd>
           @if (r.requestedByEmail) { <dt>E-mail</dt><dd><a [href]="'mailto:' + r.requestedByEmail">{{ r.requestedByEmail }}</a></dd> }
-          @if (company()?.phoneNumber; as ph) { <dt>Company phone</dt><dd><a [href]="'tel:' + ph">{{ ph }}</a></dd> }
+          @if (r.requestedByMobile) { <dt>Mobile</dt><dd><a [href]="'tel:' + r.requestedByMobile">{{ r.requestedByMobile }}</a></dd> }
+          @if (company()?.phoneNumber; as ph) { <dt>Tenant phone</dt><dd><a [href]="'tel:' + ph">{{ ph }}</a></dd> }
           <dt>Asked</dt><dd>{{ askedOf(r) }}</dd>
+          @if (r.source === 'SignUp') { <dt>From</dt><dd>Sign-up: chosen while creating the business</dd> }
+          @if (priceOf(r); as price) { <dt>Price shown</dt><dd>{{ price }}</dd> }
+          @if (trialOf(r); as trial) { <dt>Trial</dt><dd>{{ trial }}</dd> }
         </dl>
       </section>
 

@@ -90,3 +90,7 @@ button.ur-who { border: 0; padding: 0; background: none; font: inherit; text-ali
 .ur-closed-note { margin: 0; font-size: 13px; color: #33415c; }
 .ur-panel-foot { display: flex; gap: 8px; margin-top: auto; padding-top: 4px; flex-wrap: wrap; }
 .ur-push { margin-left: auto; }
+
+/* a choice made at sign-up (MainDB 84) */
+.ur-from { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 9px; background: #eaf1f8; color: #1b4a7a; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.ur-price { display: block; color: #4d5a70; }

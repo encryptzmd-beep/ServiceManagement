@@ -62,8 +62,8 @@ const SECTION_TEXT: Partial<Record<Tab, { title: string; help: string }>> = {
 };
 /** The cards of Platform settings, in this order; within a card the keys keep this order. */
 const SETTING_GROUPS: { id: string; title: string; help: string; keys: string[] }[] = [
-  { id: 'general', title: 'Platform', help: 'The address of the platform and how many companies a person may create.',
-    keys: ['PublicUrl', 'MaxCompaniesPerUser', 'TenantLookupSourceDb'] },
+  { id: 'general', title: 'Platform', help: 'The address of the platform, how many tenants a person may create, and what a new customer chooses.',
+    keys: ['PublicUrl', 'MaxCompaniesPerUser', 'SignupChoosePlans', 'TenantLookupSourceDb'] },
   { id: 'mail', title: 'Mail server', help: 'Sends verification codes, invites and notices by e-mail.',
     keys: ['SmtpHost', 'SmtpPort', 'SmtpEnableSsl', 'SmtpUserName', 'SmtpPassword', 'SmtpFromEmail', 'SmtpFromName'] },
   { id: 'sms', title: 'SMS and mobile verification', help: 'Sends the six-digit code that verifies the mobile number of a new account (StartMessaging).',
@@ -303,6 +303,10 @@ export class PlatformAdminComponent implements OnInit {
     },
     SmtpFromEmail: { label: 'Mails sent from', help: 'Required. The sender address.' },
     SmtpFromName: { label: 'Sender name', help: 'Optional; empty uses Service Management.' },
+    SignupChoosePlans: {
+      label: 'New customers choose applications and plans',
+      help: 'true = a new customer chooses the applications and a plan for each (Plans and prices); nothing is added that was not chosen, a paid plan starts with its free days, and the choice shows under Upgrade requests. Its Free plans give the Basic menus only. false = as before: Operations, Sales and Supply Chain are added.',
+    },
     RegistrationMobileOtp: {
       label: 'Verify mobile by SMS',
       help: 'true = a new account (sign-up and customer portal) must also enter a code sent to its mobile number. Set the SMS API key first.',

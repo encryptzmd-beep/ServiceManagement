@@ -55,6 +55,8 @@ namespace EncryptzBL.Common.Provisioning
         public const string GoogleSignUpVerifyLater = "GoogleSignUpVerifyLater";
         /// <summary>true = "Continue with Google" on the platform console login (MainDB 64; off by default).</summary>
         public const string PlatformGoogleSignIn = "PlatformGoogleSignIn";
+        /// <summary>true = a new customer chooses the applications and a plan for each (MainDB 84; off by default: Operations, Sales and Supply Chain are added).</summary>
+        public const string SignupChoosePlans = "SignupChoosePlans";
         // Support tickets (MainDB 77).
         /// <summary>The address that hears of new tickets, client replies and resolved tickets.</summary>
         public const string SupportMailbox = "SupportMailbox";
@@ -177,6 +179,7 @@ namespace EncryptzBL.Common.Provisioning
                 case GoogleSignUpVerifyLater:
                 case PlatformGoogleSignIn:
                 case SupportEmails:
+                case SignupChoosePlans:
                     if (text.Length == 0) return ("false", null);
                     return bool.TryParse(text, out var mobileOtp)
                         ? (mobileOtp ? "true" : "false", null)
