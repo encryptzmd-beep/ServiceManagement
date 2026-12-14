@@ -309,3 +309,6 @@ table.lines {
 
 /* the hint after the optional delivery address label */
 .opt-note { font-weight: 400; color: #64748b; text-transform: none; }
+
+.despatch-row .struck { text-decoration: line-through; }
+.cancelled-text { color: #b42318; overflow-wrap: anywhere; }

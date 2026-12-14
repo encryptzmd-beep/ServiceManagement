@@ -56,19 +56,24 @@
       <button class="tab" [class.active]="serviceStage() === 'Despatched'" (click)="setServiceStage('Despatched')">
         <span class="material-icons">local_shipping</span> Despatched <span class="tab-count">{{ serviceStats().despatched }}</span>
       </button>
+      @if (serviceStats().cancelled > 0 || serviceStage() === 'Cancelled') {
+        <button class="tab" [class.active]="serviceStage() === 'Cancelled'" (click)="setServiceStage('Cancelled')">
+          <span class="material-icons">block</span> Cancelled <span class="tab-count">{{ serviceStats().cancelled }}</span>
+        </button>
+      }
     </div>
 
     <div class="fx-table-wrap">
       <div class="fx-table-toolbar">
         <div class="fx-toolbar-left">
-          <span class="fx-table-title">{{ source() === 'spare' ? 'Spare parts' : 'Repaired parts' }} · {{ serviceStage() === 'Pending' ? 'waiting for despatch' : 'despatched' }}</span>
+          <span class="fx-table-title">{{ source() === 'spare' ? 'Spare parts' : 'Repaired parts' }} · {{ serviceStage() === 'Pending' ? 'waiting for despatch' : serviceStage() === 'Cancelled' ? 'cancelled' : 'despatched' }}</span>
           <span class="fx-table-count">{{ serviceRows().length }} shown · {{ serviceTotal() }} total</span>
         </div>
         <div class="fx-toolbar-right">
           <div class="fx-search-box">
             <input type="text" class="fx-search-input" placeholder="Part, job, customer, technician, reference…" [(ngModel)]="serviceSearch" (keyup.enter)="searchService()" />
           </div>
-          @if (serviceStage() === 'Despatched') {
+          @if (serviceStage() !== 'Pending') {
             <input data-range="from" type="date" class="fx-filter-select" [(ngModel)]="serviceFrom" (change)="searchService()" title="From date" />
             <input data-range="to" type="date" class="fx-filter-select" [(ngModel)]="serviceTo" (change)="searchService()" title="To date" />
           }
@@ -82,6 +87,8 @@
           <thead>
             @if (serviceStage() === 'Pending') {
               <tr><th>Part</th><th>Job</th><th>Customer</th><th>Product</th><th>Technician</th><th>Qty</th><th>{{ source() === 'spare' ? 'Value / Stock' : 'Repair Notes' }}</th><th>Ready Since</th><th>Actions</th></tr>
+            } @else if (serviceStage() === 'Cancelled') {
+              <tr><th>Despatch No</th><th>Date</th><th>Part</th><th>Job</th><th>Customer</th><th>Qty</th><th>Cancelled</th><th>Reason</th><th>Actions</th></tr>
             } @else {
               <tr><th>Despatch No</th><th>Date</th><th>Part</th><th>Job</th><th>Customer</th><th>Qty</th><th>Mode / Reference</th><th>Technician</th><th>Status</th><th>Actions</th></tr>
             }
@@ -90,9 +97,9 @@
             @if (serviceLoading()) {
               <tr><td colspan="10" class="fx-empty-row">Loading…</td></tr>
             } @else {
-              @for (r of serviceRows(); track r.sourceType + r.sourceId) {
-                <tr class="row-click" (click)="viewService(r)">
-                  @if (serviceStage() === 'Despatched') {
+              @for (r of serviceRows(); track r.sourceType + r.sourceId + (r.despatchNo || '')) {
+                <tr class="row-click" [class.off]="r.status === 'Cancelled'" (click)="viewService(r)">
+                  @if (serviceStage() !== 'Pending') {
                     <td class="mono">{{ r.despatchNo || '—' }}</td>
                     <td class="nowrap">{{ r.despatchDate | date:'dd MMM yyyy' }}</td>
                   }
@@ -121,6 +128,11 @@
                         <button appRight="create" appRightMenu="/sales/despatch" class="fx-btn-navy btn-xs" (click)="openServiceDespatch([r])"><span class="material-icons" style="font-size:15px">local_shipping</span> Despatch</button>
                       </div>
                     </td>
+                  } @else if (serviceStage() === 'Cancelled') {
+                    <td>{{ r.quantity }}</td>
+                    <td><div class="cell-2"><span class="nowrap">{{ r.cancelledAt | date:'dd MMM yyyy, h:mm a' }}</span><small>{{ r.cancelledByName }}</small></div></td>
+                    <td class="reason-cell">{{ r.cancelReason || '—' }}</td>
+                    <td (click)="$event.stopPropagation()"><button class="fx-btn-outline btn-xs" (click)="viewService(r)">View</button></td>
                   } @else {
                     <td>{{ r.quantity }}</td>
                     <td>
@@ -145,7 +157,7 @@
                   }
                 </tr>
               } @empty {
-                <tr><td colspan="10" class="fx-empty-row">{{ serviceStage() === 'Pending' ? 'Nothing is waiting for despatch.' : 'Nothing despatched yet.' }}</td></tr>
+                <tr><td colspan="10" class="fx-empty-row">{{ serviceStage() === 'Pending' ? 'Nothing is waiting for despatch.' : serviceStage() === 'Cancelled' ? 'No cancelled despatches.' : 'Nothing despatched yet.' }}</td></tr>
               }
             }
           </tbody>
@@ -262,8 +274,15 @@
     <div class="fx-table-wrap">
       <div class="fx-table-toolbar">
         <div class="fx-toolbar-left">
-          <span class="fx-table-title">Despatched</span>
-          <span class="fx-table-count">{{ despatches().length }} shown · {{ totalCount() }} total</span>
+          @if (anyCancelled()) {
+            <div class="seg" role="group" aria-label="Despatched or cancelled">
+              <button type="button" [class.on]="listStatus() === 'Despatched'" [attr.aria-pressed]="listStatus() === 'Despatched'" (click)="setListStatus('Despatched')">Despatched {{ totalCount() }}</button>
+              <button type="button" [class.on]="listStatus() === 'Cancelled'" [attr.aria-pressed]="listStatus() === 'Cancelled'" (click)="setListStatus('Cancelled')">Cancelled {{ cancelledTotal() }}</button>
+            </div>
+          } @else {
+            <span class="fx-table-title">Despatched</span>
+          }
+          <span class="fx-table-count">{{ listStatus() === 'Cancelled' ? cancelledRows().length : despatches().length }} shown · {{ listStatus() === 'Cancelled' ? cancelledTotal() : totalCount() }} total</span>
         </div>
         <div class="fx-toolbar-right">
           <div class="fx-search-box">
@@ -279,14 +298,33 @@
       <div class="table-scroll">
         <table class="fx-table">
           <thead>
+            @if (listStatus() === 'Cancelled') {
+            <tr><th>Despatch No</th><th>Date</th><th>Bill</th><th>Customer</th><th>Units</th><th>Cancelled</th><th>Reason</th><th>Actions</th></tr>
+            } @else {
             <tr>
               <th>Despatch No</th><th>Date</th><th>Bill</th><th>Customer</th><th>Units</th><th>Mode / Reference</th>
               <th>Warranty</th><th>Installation</th><th>Technician</th><th>Actions</th>
             </tr>
+            }
           </thead>
           <tbody>
             @if (loading()) {
               <tr><td colspan="10" class="fx-empty-row">Loading…</td></tr>
+            } @else if (listStatus() === 'Cancelled') {
+              @for (d of cancelledRows(); track d.despatchId) {
+                <tr class="row-click off" (click)="view(d)">
+                  <td class="mono">{{ d.despatchNo }}</td>
+                  <td class="nowrap">{{ d.despatchDate | date:'dd MMM yyyy' }}</td>
+                  <td><span class="mono">{{ d.orderNo }}</span></td>
+                  <td><div class="cell-2"><strong>{{ d.customerName }}</strong><small>{{ d.customerMobile }}@if (d.city) { · {{ d.city }} }</small></div></td>
+                  <td>{{ d.unitCount }}</td>
+                  <td><div class="cell-2"><span class="nowrap">{{ d.cancelledAt | date:'dd MMM yyyy, h:mm a' }}</span><small>{{ d.cancelledByName }}</small></div></td>
+                    <td class="reason-cell">{{ d.cancelReason || '—' }}</td>
+                  <td (click)="$event.stopPropagation()"><button class="fx-btn-outline btn-xs" (click)="view(d)">View</button></td>
+                </tr>
+              } @empty {
+                <tr><td colspan="8" class="fx-empty-row">No cancelled despatches.</td></tr>
+              }
             } @else {
               @for (d of despatches(); track d.despatchId) {
                 <tr class="row-click" (click)="view(d)">
@@ -345,7 +383,7 @@
       </div>
       <div class="fx-pagination">
         <div class="fx-pagination-info">
-          Page {{ filter.pageNumber }} of {{ totalPages() }} &nbsp;·&nbsp; {{ totalCount() }} records &nbsp;·&nbsp;
+          Page {{ filter.pageNumber }} of {{ totalPages() }} &nbsp;·&nbsp; {{ listStatus() === 'Cancelled' ? cancelledTotal() : totalCount() }} records &nbsp;·&nbsp;
           <select class="page-size" [(ngModel)]="filter.pageSize" (change)="search()" title="Rows per page">
             @for (s of pageSizes; track s) { <option [ngValue]="s">{{ s }} / page</option> }
           </select>
@@ -376,6 +414,9 @@
           <button type="button" class="sd-close" aria-label="Close" (click)="viewing.set(null)"><span class="material-icons">close</span></button>
         </div>
         <div class="sv-body">
+          @if (v.status === 'Cancelled') {
+            <div class="cancel-banner" role="status"><b>Cancelled</b> on {{ v.cancelledAt | date:'dd MMM yyyy, h:mm a' }}@if (v.cancelledByName) { by {{ v.cancelledByName }}}. Reason: {{ v.cancelReason }}</div>
+          }
           <section>
             <h3>Despatch</h3>
             <dl>
@@ -424,18 +465,27 @@
           </section>
         </div>
         <div class="sd-foot">
+          @if (canCancel(v)) {
+            <button appRight="delete" appRightMenu="/sales/despatch" type="button" class="fx-btn-outline btn-cancel" style="padding:8px 14px" (click)="viewing.set(null); cancelling.set(v)">Cancel despatch</button>
+          }
           @if (!isStorekeeper && v.complaintId) {
             <button type="button" class="fx-btn-outline" style="padding:8px 14px" (click)="openJob(v)">View Job</button>
           }
           @if (!v.despatchNo && serviceStage() === 'Pending') {
             <button appRight="create" appRightMenu="/sales/despatch" type="button" class="fx-btn-navy" style="padding:8px 14px" (click)="viewing.set(null); openServiceDespatch([v])">Despatch</button>
-          } @else if (missingDetails(v.despatchMode, v.referenceNo)) {
+          } @else if (v.status !== 'Cancelled' && missingDetails(v.despatchMode, v.referenceNo)) {
             <button appRight="edit" appRightMenu="/sales/despatch" type="button" class="fx-btn-navy" style="padding:8px 14px" (click)="viewing.set(null); openServiceDetails(v)">Add details</button>
           }
           <button type="button" class="fx-btn-outline" style="padding:8px 14px" (click)="viewing.set(null)">Close</button>
         </div>
       </div>
     </div>
+  }
+
+  @if (cancelling(); as c) {
+    <app-cancel-despatch kind="service" [despatchId]="c.serviceDespatchId!" [despatchNo]="c.despatchNo || ''"
+      [about]="cancelAbout(c)" [effects]="cancelEffects(c)"
+      (cancelled)="onServiceCancelled($event)" (closed)="cancelling.set(null)" />
   }
 
   @if (jobId(); as id) {

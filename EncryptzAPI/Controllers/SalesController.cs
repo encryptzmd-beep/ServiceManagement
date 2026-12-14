@@ -24,6 +24,9 @@ namespace EncryptzAPI.Controllers
     ///   GET    api/Sales/despatches?searchTerm=&pageNumber=&pageSize=
     ///   GET    api/Sales/despatches/{id}           despatch + units with warranty + complaint
     ///   POST   api/Sales/despatches                despatch a bill (Products + installation complaint)
+    ///   GET    api/Sales/despatches/{id}/cancel    can it be cancelled, and why not (changes nothing)
+    ///   POST   api/Sales/despatches/{id}/cancel    cancel a despatch saved by mistake, with a reason
+    ///   GET / POST api/Sales/service-despatches/{id}/cancel   the same for a spare or repaired part
     ///   GET    api/Sales/warranty?search=&customerId=&onlyActive=
     /// </summary>
     [ApiController]
@@ -243,6 +246,40 @@ namespace EncryptzAPI.Controllers
         public async Task<IActionResult> AddDespatchDetails(int id, [FromBody] DespatchDetailsDto dto)
         {
             var result = await _svc.AddDespatchDetails(id, dto, UserId);
+            return result.Success ? Ok(result) : BadRequest(result);
+        }
+
+        // ---------------- cancelling a despatch (off until switched on under Settings › Sales) ----------------
+        /// <summary>Whether the despatch can be cancelled, with every reason when it cannot. Changes nothing.</summary>
+        [MenuRight("/sales/despatch", MenuRightKind.Delete)]
+        [AppModule("SUPPLYCHAIN")]
+        [HttpGet("despatches/{id:int}/cancel")]
+        public async Task<IActionResult> CheckCancelDespatch(int id)
+            => Ok(await _svc.CheckCancelDespatch(id));
+
+        [MenuRight("/sales/despatch", MenuRightKind.Delete)]
+        [AppModule("SUPPLYCHAIN")]
+        [HttpPost("despatches/{id:int}/cancel")]
+        public async Task<IActionResult> CancelDespatch(int id, [FromBody] DespatchCancelDto dto)
+        {
+            var result = await _svc.CancelDespatch(id, dto, UserId);
+            return result.Success ? Ok(result) : BadRequest(result);
+        }
+
+        [MenuRight("/sales/despatch", MenuRightKind.Delete)]
+        [AppModule("SUPPLYCHAIN")]
+        [HttpGet("service-despatches/{id:int}/cancel")]
+        [Authorize(Roles = "Admin,CompanyAdmin,ServiceManager,Manager,Storekeeper")]
+        public async Task<IActionResult> CheckCancelServiceDespatch(int id)
+            => Ok(await _svc.CheckCancelServiceDespatch(id));
+
+        [MenuRight("/sales/despatch", MenuRightKind.Delete)]
+        [AppModule("SUPPLYCHAIN")]
+        [HttpPost("service-despatches/{id:int}/cancel")]
+        [Authorize(Roles = "Admin,CompanyAdmin,ServiceManager,Manager,Storekeeper")]
+        public async Task<IActionResult> CancelServiceDespatch(int id, [FromBody] DespatchCancelDto dto)
+        {
+            var result = await _svc.CancelServiceDespatch(id, dto, UserId);
             return result.Success ? Ok(result) : BadRequest(result);
         }
 

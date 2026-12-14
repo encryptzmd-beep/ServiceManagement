@@ -9,6 +9,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { catchError, firstValueFrom, forkJoin, of } from 'rxjs';
 import { ComplaintDetailPopupComponent } from '../complaint-detail-popup-component/complaint-detail-popup-component';
+import { CancelDespatchComponent, CancelEffect } from '../shared/cancel-despatch/cancel-despatch';
 import { ApiService } from '../../Services/API/api-service';
 import { AuthService } from '../../Auth/auth-service';
 import { ModuleRefusedComponent, isModuleRefusal } from '../shared/module-refused';
@@ -21,7 +22,7 @@ type DespatchSource = 'sales' | 'spare' | 'repair';
 @Component({
   selector: 'app-despatch-list',
   standalone: true,
-  imports: [NeedsModuleDirective, TransporterMasterComponent, TransporterPickerComponent, AppToastComponent, AppRightDirective, CommonModule, FormsModule, RouterModule, ModuleRefusedComponent, ComplaintDetailPopupComponent],
+  imports: [NeedsModuleDirective, TransporterMasterComponent, TransporterPickerComponent, AppToastComponent, AppRightDirective, CommonModule, FormsModule, RouterModule, ModuleRefusedComponent, ComplaintDetailPopupComponent, CancelDespatchComponent],
   templateUrl: './despatch-list-component.html',
   styleUrls: ['./despatch-list-component.scss'],
 })
@@ -44,7 +45,7 @@ export class DespatchListComponent implements OnInit {
   readonly tel = telLink;
   readonly today = todayInIndia();
   source = signal<DespatchSource>(this.isStorekeeper ? 'spare' : 'sales');
-  serviceStage = signal<'Pending' | 'Despatched'>('Pending');
+  serviceStage = signal<'Pending' | 'Despatched' | 'Cancelled'>('Pending');
   serviceRows = signal<ServiceDespatchItem[]>([]);
   serviceTotal = signal(0);
   servicePages = signal(1);
@@ -72,6 +73,12 @@ export class DespatchListComponent implements OnInit {
   totalCount = signal(0);
   totalPages = signal(1);
   filter: DespatchFilter = { pageNumber: 1, pageSize: 20, searchTerm: '' };
+
+  // despatched: the ones that stand, or the cancelled ones (shown once there is any)
+  listStatus = signal<'Despatched' | 'Cancelled'>('Despatched');
+  cancelledRows = signal<DespatchListItem[]>([]);
+  cancelledTotal = signal(0);
+  anyCancelled = signal(false);
 
   // bills waiting for despatch
   pending = signal<SalesOrderListItem[]>([]);
@@ -204,7 +211,7 @@ export class DespatchListComponent implements OnInit {
     this.loadService();
   }
 
-  setServiceStage(stage: 'Pending' | 'Despatched'): void {
+  setServiceStage(stage: 'Pending' | 'Despatched' | 'Cancelled'): void {
     this.serviceStage.set(stage);
     this.servicePage = 1;
     this.loadService();
@@ -224,15 +231,15 @@ export class DespatchListComponent implements OnInit {
   }
 
   // ── the summary cards and the details window of a spare or repair despatch ──
-  serviceStats = signal({ waiting: 0, despatched: 0, attention: 0, missing: 0 });
+  serviceStats = signal({ waiting: 0, despatched: 0, attention: 0, missing: 0, cancelled: 0 });
   viewing = signal<ServiceDespatchItem | null>(null);
   jobId = signal<number | null>(null);
 
   private loadServiceStats(source: 'spare' | 'repair'): void {
     const sourceType = source === 'spare' ? 'Spare' as const : 'Repair' as const;
-    const read = (stage: 'Pending' | 'Despatched') =>
-      this.api.getServiceDespatches({ stage, sourceType, pageNumber: 1, pageSize: 200 }).pipe(catchError(() => of(null)));
-    forkJoin({ waiting: read('Pending'), despatched: read('Despatched') }).subscribe(r => {
+    const read = (stage: 'Pending' | 'Despatched' | 'Cancelled', pageSize = 200) =>
+      this.api.getServiceDespatches({ stage, sourceType, pageNumber: 1, pageSize }).pipe(catchError(() => of(null)));
+    forkJoin({ waiting: read('Pending'), despatched: read('Despatched'), cancelled: read('Cancelled', 1) }).subscribe(r => {
       if (this.source() !== source) return;
       const waiting = r.waiting?.data?.items ?? [];
       const despatched = r.despatched?.data?.items ?? [];
@@ -243,11 +250,37 @@ export class DespatchListComponent implements OnInit {
           ? waiting.filter(x => x.urgencyLevel === 'Urgent' || x.urgencyLevel === 'Critical').length
           : waiting.filter(x => this.daysSince(x.readyAt) > 3).length,
         missing: despatched.filter(x => this.missingDetails(x.despatchMode, x.referenceNo)).length,
+        cancelled: r.cancelled?.data?.totalCount ?? 0,
       });
     });
   }
 
   viewService(r: ServiceDespatchItem): void { this.viewing.set(r); }
+
+  // ── cancel the despatch of a spare or repaired part ──
+  cancelling = signal<ServiceDespatchItem | null>(null);
+  /** Switched on (Settings › Sales) and really despatched; the Delete right is checked by appRight and the API. */
+  canCancel(r: ServiceDespatchItem): boolean { return !!r.cancelEnabled && !!r.serviceDespatchId && r.status !== 'Cancelled'; }
+
+  cancelAbout(r: ServiceDespatchItem): string {
+    return [`${r.partName || 'Part'}${r.quantity > 1 ? ` × ${r.quantity}` : ''}`, r.complaintNumber, r.technicianName].filter(Boolean).join(' · ');
+  }
+
+  cancelEffects(r: ServiceDespatchItem): CancelEffect[] {
+    return [
+      r.sourceType === 'Spare'
+        ? { text: 'The spare request goes back to ', strong: 'Approved', rest: ' and waits for despatch' }
+        : { text: 'The repaired part goes back to ', strong: 'Repaired', rest: ' and waits for despatch' },
+      { text: 'Stock does not change: a despatch does not change it' },
+    ];
+  }
+
+  onServiceCancelled(message: string): void {
+    this.cancelling.set(null);
+    this.serviceToast.set(message);
+    setTimeout(() => this.serviceToast.set(''), 3500);
+    this.loadService();
+  }
 
   openJob(r: ServiceDespatchItem): void {
     this.viewing.set(null);
@@ -294,8 +327,8 @@ export class DespatchListComponent implements OnInit {
     this.api.getServiceDespatches({
       stage: this.serviceStage(), sourceType: source === 'spare' ? 'Spare' : 'Repair',
       searchTerm: this.serviceSearch.trim() || undefined,
-      fromDate: this.serviceStage() === 'Despatched' ? this.serviceFrom || undefined : undefined,
-      toDate: this.serviceStage() === 'Despatched' ? this.serviceTo || undefined : undefined,
+      fromDate: this.serviceStage() !== 'Pending' ? this.serviceFrom || undefined : undefined,
+      toDate: this.serviceStage() !== 'Pending' ? this.serviceTo || undefined : undefined,
       pageNumber: this.servicePage, pageSize: this.servicePageSize,
     }).subscribe({
       next: r => {
@@ -381,7 +414,36 @@ export class DespatchListComponent implements OnInit {
     this.loadService();
   }
 
+  setListStatus(s: 'Despatched' | 'Cancelled'): void {
+    if (s === this.listStatus()) return;
+    this.listStatus.set(s);
+    this.search();
+  }
+
+  private loadCancelled(): void {
+    this.loading.set(true);
+    this.api.getDespatches({ ...this.filter, searchTerm: this.filter.searchTerm?.trim() || undefined, status: 'Cancelled' }).subscribe({
+      next: r => {
+        this.loading.set(false);
+        this.cancelledRows.set(r?.items ?? []);
+        this.cancelledTotal.set(r?.totalCount ?? 0);
+        this.totalPages.set(Math.max(1, Math.ceil((r?.totalCount ?? 0) / this.filter.pageSize)));
+      },
+      error: () => { this.loading.set(false); this.cancelledRows.set([]); },
+    });
+  }
+
+  /** How many are cancelled, beside the ones that stand, for the same search and dates. */
+  private countCancelled(): void {
+    this.api.getDespatches({ ...this.filter, searchTerm: this.filter.searchTerm?.trim() || undefined, status: 'Cancelled', pageNumber: 1, pageSize: 1 }).subscribe({
+      next: r => { const n = r?.totalCount ?? 0; this.cancelledTotal.set(n); if (n > 0) this.anyCancelled.set(true); },
+      error: () => {},
+    });
+  }
+
   load(): void {
+    if (this.listStatus() === 'Cancelled') { this.loadCancelled(); return; }
+    this.countCancelled();
     this.loading.set(true);
     this.api.getDespatches({ ...this.filter, searchTerm: this.filter.searchTerm?.trim() || undefined }).subscribe({
       next: r => {

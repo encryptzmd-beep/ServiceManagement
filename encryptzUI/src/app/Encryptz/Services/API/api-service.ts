@@ -1212,6 +1212,23 @@ addServiceDespatchDetails(dto: M.ServiceDespatchCreate): Observable<M.ApiRespons
   return this.post<M.ApiResponse>('Sales/service-despatches/details', dto);
 }
 
+/** Can it be cancelled, and why not. Changes nothing. */
+checkCancelDespatch(despatchId: number): Observable<M.ApiResponse<M.DespatchCancelResult>> {
+  return this.get<M.ApiResponse<M.DespatchCancelResult>>(`Sales/despatches/${despatchId}/cancel`);
+}
+
+cancelDespatch(despatchId: number, reason: string): Observable<M.ApiResponse<M.DespatchCancelResult>> {
+  return this.post<M.ApiResponse<M.DespatchCancelResult>>(`Sales/despatches/${despatchId}/cancel`, { reason });
+}
+
+checkCancelServiceDespatch(serviceDespatchId: number): Observable<M.ApiResponse<M.DespatchCancelResult>> {
+  return this.get<M.ApiResponse<M.DespatchCancelResult>>(`Sales/service-despatches/${serviceDespatchId}/cancel`);
+}
+
+cancelServiceDespatch(serviceDespatchId: number, reason: string): Observable<M.ApiResponse<M.DespatchCancelResult>> {
+  return this.post<M.ApiResponse<M.DespatchCancelResult>>(`Sales/service-despatches/${serviceDespatchId}/cancel`, { reason });
+}
+
 addDespatchDetails(despatchId: number, dto: M.DespatchDetailsSave): Observable<M.ApiResponse> {
   return this.post<M.ApiResponse>(`Sales/despatches/${despatchId}/details`, dto);
 }

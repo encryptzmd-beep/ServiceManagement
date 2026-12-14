@@ -870,7 +870,7 @@
   <h2>26. Warranty</h2>
   <h3>Warranty Lookup</h3>
   <p class="where">Operations › Warranty › Warranty Lookup (<code>/sales/warranty</code>)</p>
-  <p>Every unit despatched is an <strong>installed product</strong> of the customer with its serial number(s). Warranty ends at the despatch date + the warranty months of the bill line. Search by serial, customer or bill; filter All / In warranty / Expired. Columns: serial, product, customer (with <strong>Delivered to</strong>: the address the unit was delivered to, when it went to a delivery address), bill / despatch, warranty period, status, tickets, last ticket; open the bill or the despatch. The search also finds a unit by its delivery address.</p>
+  <p>Every unit despatched is an <strong>installed product</strong> of the customer with its serial number(s). Warranty ends at the despatch date + the warranty months of the bill line. Search by serial, customer or bill; filter All / In warranty / Expired. Columns: serial, product, customer (with <strong>Delivered to</strong>: the address the unit was delivered to, when it went to a delivery address), bill / despatch, warranty period, status, tickets, last ticket; open the bill or the despatch. The search also finds a unit by its delivery address. Units of a cancelled despatch are not shown.</p>
   <h3>Warranty Returns</h3>
   <p class="where">Operations › Warranty › Warranty Returns (<code>/complaints/warranty</code>)</p>
   <ol class="steps">
@@ -943,7 +943,7 @@
   <table>
     <tr><th>Tab</th><th>Settings</th></tr>
     <tr><td>Complaint</td><td>Ticket number prefix (CMP), number padding (4), include the date.</td></tr>
-    <tr><td>Sales</td><td>Sales order number prefix (SO; the setting Sales.InvoicePrefix, INV before script 46), padding, include the date, next number; despatch prefix (DSP), next number; inter-state (IGST) by default.</td></tr>
+    <tr><td>Sales</td><td>Sales order number prefix (SO; the setting Sales.InvoicePrefix, INV before script 46), padding, include the date, next number; despatch prefix (DSP), next number; inter-state (IGST) by default. <strong>Allow Cancelling Despatch</strong> (off by default): a person with the Delete right of Despatch can cancel a despatch (see Cancelling a despatch).</td></tr>
     <tr><td>Service Workflow</td><td><strong>Minimum completion photos</strong> (default 1; 0 = none). It holds for every way a job is completed: the technician's work order, and Complete on the Tickets and Assign screens, also for administrators and managers and the <strong>photo types</strong> offered (Before, After, Part, Signature, Other). An empty box shows the value the system uses ("Default: 1", "Default: Before,After,..."). A number setting (minimum photos, running numbers, padding) must be a whole number of 0 or more: a blank or wrong number is refused with "... must be a whole number of 0 or more" and nothing is saved.</td></tr>
     <tr><td>Payments</td><td><strong>Default service charge</strong> (zero or more; the minimum a technician may charge) and <strong>UPI configurations</strong>: add a UPI ID (name@bank) with a display name, set one as default (its QR is shown to collect), remove.</td></tr>
   </table>
@@ -1060,7 +1060,7 @@
   <h2>35. Sales Orders</h2>
   <p class="where">Sales › Sales Orders (<code>/sales/orders</code>)</p>
   <div class="flow"><span>Sales Order</span><b>→</b><span>Sales Confirmed</span><b>→</b><span>Billed</span><b>→</b><span>Despatched</span></div>
-  <p class="muted">Cancelled is possible at any step before Despatched. A billed order that is not despatched can be reopened for changes (back to Sales Confirmed).</p>
+  <p class="muted">Cancelled is possible at any step before Despatched. A billed order that is not despatched can be reopened for changes (back to Sales Confirmed). When its despatch is cancelled, the order is Billed again.</p>
   <h3>List</h3>
   <p>Bill no (with the quotation it came from under it, for example QT-0019 / R2), date, customer, items, grand total, payment, status, despatch, installation. Filter by status and dates. The search finds an order by bill no, quotation no (any quotation of the lead the order was converted from), customer name, mobile, reference or product. Row actions: view, despatch, cancel, despatch warranty.</p>
   <h3>Entering an order</h3>
@@ -1075,7 +1075,7 @@
     <li><strong>Confirm Sale</strong> when the customer confirms: Sales Confirmed. The order can still be changed.</li>
     <li>Attach the invoice PDF under Documents (type Invoice), then <strong>Mark as Billed</strong>: the order is locked and goes to Despatch. Until an invoice is attached, the order is also listed in Sales › Pending Invoices, where the invoice can be attached without opening the order.</li>
     <li><strong>Reopen for changes</strong> (a billed order that is not despatched yet; the button is at the top right, next to Send via WhatsApp): asked first, then the order goes back to Sales Confirmed and leaves the Despatch list, so it can be edited. Its invoice PDF stays under Documents as "Invoice (replaced)". After the changes, attach the new invoice and press Mark as Billed again. Once despatched, an order cannot be reopened. When the order came from a quotation, the quotation can also be revised and put on the order (see Quotations).</li>
-    <li><strong>Despatch</strong> opens Supply Chain › despatch of this bill. <strong>Despatch Warranty</strong> shows each unit's serial and warranty end.</li>
+    <li><strong>Despatch</strong> opens Supply Chain › despatch of this bill. <strong>Despatch Warranty</strong> shows each unit's serial and warranty end. A cancelled despatch stays on the order, crossed out, with its reason.</li>
     <li>A billed or despatched order is shown read-only with an extra <strong>Serial / Warranty till</strong> column. Every value of a line (HSN/SAC, quantity, rate, discount, GST %, warranty) stays readable in full; when the screen is too narrow the lines table scrolls sideways instead of squeezing the boxes.</li>
   </ol>
   <div class="test"><h4>Test</h4><ul>
@@ -1085,6 +1085,7 @@
     <li>A Billed order cannot be edited until it is reopened; only Reopen for changes, Despatch and printing remain.</li>
     <li>Reopen a billed order: it is Sales Confirmed, it is gone from the Despatch list, it can be edited, and the old invoice shows as "Invoice (replaced)". Mark as Billed is refused until a new invoice PDF is attached.</li>
     <li>A despatched order shows no Reopen for changes button.</li>
+    <li>Cancel the despatch of an order: the order is Billed again, shows the cancelled despatch crossed out with the reason, and offers Despatch and Reopen for changes.</li>
     <li>Open a despatched order: the quantity (for example 1), the full HSN/SAC (for example 84151010), the GST % and the warranty months show in full next to the Serial / Warranty till column; on a narrower window the lines scroll sideways and nothing is cut.</li>
     <li>With rates including GST, a ₹1,180 line at 18% shows taxable ₹1,000 and GST ₹180.</li>
     <li>Save an order with a delivery address: open it again and the address is there; the customer's address in Customers is still the billing address; the print shows both.</li>
@@ -1183,6 +1184,7 @@
   <ul>
     <li><strong>Waiting</strong>: billed orders and approved spares / repaired parts not yet despatched, with "ready since".</li>
     <li><strong>Despatched</strong>: despatch no, date, mode and reference, status, bill no and date, items, total, units, warranty, installation. Filter by dates (To not before From, not in the future).</li>
+    <li><strong>Cancelled</strong>: shown once something has been cancelled. Sales bills: the switch Despatched | Cancelled above the list; spare and repair parts: a third tab. It shows when, by whom and why. Cancelled despatches are not in the counts at the top nor in the reports.</li>
     <li><strong>Add details</strong>: an older despatch without mode and reference can get them once; details already recorded are never changed.</li>
     <li><strong>Transporters</strong>: the transporter master (see Transporters).</li>
   </ul>
@@ -1214,7 +1216,20 @@
     <li>Save: the order becomes Despatched; every unit becomes an installed product of the customer (warranty starts) and keeps the delivery address, for warranty enquiries later, and <strong>one Installation ticket</strong> is created ("Despatch DSP-… saved; installation CMP-… assigned to …"). If the technician could not be assigned, assign from the despatch page.</li>
     <li><strong>View Installation Job</strong> opens the ticket; its Technicians tab can download or share the <strong>job card</strong> from here too. <strong>Assign a technician</strong> (or Add a technician) on the despatch page has the same <strong>New technician</strong> link.</li>
   </ol>
+  <h3 id="sc-cancel-despatch">Cancelling a despatch</h3>
+  <p>For a despatch made by mistake (wrong serial, wrong bill, goods not sent). Off until <strong>Allow Cancelling Despatch</strong> is ticked in Operations › Settings › General Settings › Sales. It needs the <strong>Delete</strong> right of Despatch; without it the button is grey.</p>
+  <ol class="steps">
+    <li>Open the despatch and press <strong>Cancel despatch</strong>. The box says what will happen; type the <strong>reason</strong> (required) and confirm.</li>
+    <li>The bill is Billed again and goes back to Waiting; its units leave the customer's products and warranty; the Installation ticket becomes Cancelled and leaves the technician's list. The despatch stays, marked Cancelled, with who, when and why.</li>
+    <li>Despatch the bill again: it gets a new number, and the same serial numbers can be used. The cancelled number is never used again; its page links to the new despatch.</li>
+  </ol>
+  <p>It is refused, with the reason, when the technician has started the installation (or it is completed or closed), or when a unit already has another ticket, a part sent for repair or a warranty return.</p>
   <div class="test"><h4>Test</h4><ul>
+    <li>With the setting off there is no Cancel despatch button. Tick it and save: the button is there.</li>
+    <li>Cancel without a reason: "Please enter the reason." Nothing changes.</li>
+    <li>Cancel a despatch of 2 units: the bill is under Waiting, Warranty Lookup does not find the serials, the Installation ticket is Cancelled. Despatch it again with the same serials: saved with the next number.</li>
+    <li>Let the technician mark arrival on the installation, then press Cancel despatch: "The technician has started installation CMP-…".</li>
+    <li>A role without the Delete right of Despatch (for example Manager): the button is grey and does nothing.</li>
     <li>Despatch date before the bill date: refused.</li>
     <li>Despatch the order of a customer without a mobile with a 10-digit contact number: the customer now has that mobile.</li>
     <li>The same serial twice: "Serial number … is entered more than once".</li>
@@ -1232,10 +1247,13 @@
     <li>Under Waiting, the service list shows each approved spare request and each repaired part: part, job, customer, product, technician, quantity, ready since.</li>
     <li><strong>Despatch</strong>: despatch date (not in the future), mode, reference, reference date, vehicle, driver, driver phone, remarks.</li>
     <li>Save: the request becomes Dispatched in the same step and appears for the technician. Stock is not changed by a despatch.</li>
+    <li><strong>Cancel despatch</strong> (same setting and right as for a sales despatch): open the despatched row, press Cancel despatch and give the reason. The spare request is Approved again (a repaired part: Repaired) and goes back to Waiting; stock is not changed. Refused once the spare part is Used or the repaired part is Delivered.</li>
   </ol>
   <div class="test"><h4>Test</h4><ul>
     <li>A repair part not yet Repaired is not in the list.</li>
     <li>After despatch the spare request shows Dispatched with the mode and reference.</li>
+    <li>Cancel a spare despatch: it is under the Cancelled tab with the reason and the request is under Waiting; despatch it again: a new SDP number.</li>
+    <li>Cancel the despatch of a spare part marked Used: "The spare part is marked Used."</li>
   </ul></div>
 </section>
 
@@ -2626,6 +2644,7 @@
     <tr><td>2026-12-14</td><td>Online payments through Razorpay (main script 85; off until Settings › Online payments): Pay now when a customer creates a business, Pay now and Renew on the Subscription tab, and payment links that the owner opens without signing in. The free days stay. New console page Online payments. Create tenant has a Payment step (no payment, already received, payment link) and no longer asks Trial or Paid; the steps are in a row. Upgrade requests shows how each request stands with its payment and has Send payment link and Record payment again; Mark done is in the panel.</td></tr>
     <tr><td>2026-12-14</td><td>Tickets on a phone: the lists of the Dashboard (tiles, Active Assignments, SLA Breached, spare requests) and All Tickets show as cards instead of a table; a tile no longer opens the menu over the list. Dashboard: an assigned ticket offers Reassign, and Complete on an assignment opens the Complete tab.</td></tr>
     <tr><td>2026-12-14</td><td>Dashboard, SLA Breached: the right customer name on every ticket, and Assign opens with that ticket chosen. Needs company script 58 (58_Dashboard_Customer_Name).</td></tr>
+    <tr><td>2026-12-14</td><td>Cancel despatch: a sales, spare part or repaired part despatch made by mistake can be cancelled with a reason; the bill or request can be despatched again. Off until Allow Cancelling Despatch is ticked (Operations › Settings › General Settings › Sales). Needs company script 59 (59_Cancel_Despatch).</td></tr>
   </table>
 </section>
 

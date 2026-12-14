@@ -3,7 +3,7 @@
   <!-- ── header ─────────────────────────────────────────────── -->
   <div class="dsp-header">
     <div>
-      <div class="dsp-title">{{ mode() === 'create' ? 'Despatch Bill' : 'Despatch Details' }}</div>
+      <div class="dsp-title">{{ mode() === 'create' ? 'Despatch Bill' : 'Despatch Details' }}@if (isCancelled()) { <span class="cancel-chip">Cancelled</span> }</div>
       <div class="dsp-sub">
         @if (mode() === 'create') {
           Enter the serial number of each unit. On despatch the units join the customer's installed base, the warranty starts, and a New Installation job is sent to the dashboard for technician assignment.
@@ -13,6 +13,11 @@
       </div>
     </div>
     <div class="dsp-header-actions">
+      @if (mode() === 'view' && canCancel()) {
+        <button type="button" class="btn-outline danger" appRight="delete" appRightMenu="/sales/despatch" (click)="cancelling.set(true)">
+          <span class="material-icons" aria-hidden="true">block</span> Cancel despatch
+        </button>
+      }
       <button type="button" class="btn-outline" appNeedsModule="SALES" (click)="openBill()">
         <span class="material-icons">receipt_long</span> Open Bill
       </button>
@@ -246,6 +251,14 @@
 
   <!-- ═══════════════════════════ VIEW ═══════════════════════════ -->
   @if (mode() === 'view' && detail(); as v) {
+    @if (isCancelled()) {
+      <div class="cancel-banner" role="status">
+        <b>Cancelled</b> on {{ v.despatch.cancelledAt | date:'dd MMM yyyy, h:mm a' }}@if (v.despatch.cancelledByName) { by {{ v.despatch.cancelledByName }}}. Reason: {{ v.despatch.cancelReason }}
+        @if (v.despatch.laterDespatchId) {
+          <div>Bill {{ v.despatch.orderNo }} was despatched again as <button type="button" class="later-link" (click)="openLater(v.despatch.laterDespatchId)">{{ v.despatch.laterDespatchNo }}</button>.</div>
+        }
+      </div>
+    }
 
     <div class="top-grid three">
       <section class="card">
@@ -290,7 +303,7 @@
             </div>
             <div class="tech" [class.unassigned]="!v.despatch.assignedTechnicians">
               <span class="material-icons">{{ v.despatch.assignedTechnicians ? 'engineering' : 'person_off' }}</span>
-              {{ v.despatch.assignedTechnicians || 'No technician assigned yet' }}
+              {{ v.despatch.assignedTechnicians || (isCancelled() ? 'No technician' : 'No technician assigned yet') }}
             </div>
             <div class="install-actions">
               @if (canAssign()) {
@@ -309,12 +322,12 @@
       </section>
     </div>
 
-    <app-sales-documents [salesOrderId]="v.despatch.salesOrderId" [despatchId]="v.despatch.despatchId" />
+    <app-sales-documents [salesOrderId]="v.despatch.salesOrderId" [despatchId]="v.despatch.despatchId" [canAdd]="!isCancelled()" [canRemove]="!isCancelled()" />
 
     <section class="card">
       <div class="card-head">
         <span>Units &amp; Warranty <span class="count">{{ v.units.length }}</span></span>
-        <span class="card-head-hint">Each unit is a product of the customer; tickets registered against it show its warranty status</span>
+        <span class="card-head-hint">{{ isCancelled() ? 'The despatch is cancelled: these units are not products of the customer and have no warranty' : 'Each unit is a product of the customer; tickets registered against it show its warranty status' }}</span>
       </div>
       <div class="card-body no-pad">
         <div class="table-scroll">
@@ -342,7 +355,7 @@
                   <td>
                     <div class="cell-2">
                       <span class="warranty-chip" [class.ok]="u.warrantyStatus === 'In Warranty'" [class.expired]="u.warrantyStatus === 'Expired'">
-                        <span class="material-icons">{{ u.warrantyStatus === 'In Warranty' ? 'verified_user' : 'gpp_bad' }}</span>{{ u.warrantyStatus }}
+                        <span class="material-icons">{{ u.warrantyStatus === 'In Warranty' ? 'verified_user' : u.warrantyStatus === 'Cancelled' ? 'block' : 'gpp_bad' }}</span>{{ u.warrantyStatus }}
                       </span>
                       @if (u.warrantyDaysLeft !== null && u.warrantyDaysLeft !== undefined) {
                         <small>{{ u.warrantyDaysLeft >= 0 ? u.warrantyDaysLeft + ' days left' : (-u.warrantyDaysLeft) + ' days ago' }}</small>
@@ -434,6 +447,12 @@
 <!-- a new technician without leaving the despatch or the assign dialog -->
 @if (quickAddFor()) {
   <app-technician-quick-add (added)="onTechnicianAdded($event)" (closed)="quickAddFor.set(null)" />
+}
+
+@if (cancelling() && detail(); as v) {
+  <app-cancel-despatch kind="sales" [despatchId]="v.despatch.despatchId" [despatchNo]="v.despatch.despatchNo"
+    [about]="'Bill ' + v.despatch.orderNo + ' · ' + v.despatch.customerName" [effects]="cancelEffects()"
+    (cancelled)="onCancelled($event)" (closed)="cancelling.set(false)" />
 }
 
 @if (toast(); as t) { <app-toast [text]="t.text" [kind]="t.type" /> }

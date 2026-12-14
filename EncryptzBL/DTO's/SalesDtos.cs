@@ -377,6 +377,10 @@ namespace EncryptzBL.DTO_s
         public string? InstallationStatusColor { get; set; }
         public string? AssignedTechnicians { get; set; }
         public DateTime CreatedAt { get; set; }
+        /// <summary>When, why and by whom it was cancelled (59_Cancel_Despatch.sql); null while it stands.</summary>
+        public DateTime? CancelledAt { get; set; }
+        public string? CancelReason { get; set; }
+        public string? CancelledByName { get; set; }
     }
 
     public class SalesOrderDetailDto
@@ -423,8 +427,23 @@ namespace EncryptzBL.DTO_s
         public string? ComplaintNumber { get; set; }
     }
 
+    /// <summary>Why a despatch is cancelled (required).</summary>
+    public class DespatchCancelDto
+    {
+        public string? Reason { get; set; }
+    }
+
+    /// <summary>Whether a despatch can be cancelled, and every reason when it cannot.</summary>
+    public class DespatchCancelResultDto
+    {
+        public bool Allowed { get; set; }
+        public List<string> Reasons { get; set; } = new();
+    }
+
     public class DespatchFilterDto
     {
+        /// <summary>Cancelled, or anything else for the despatches that stand.</summary>
+        public string? Status { get; set; }
         public string? SearchTerm { get; set; }
         public DateTime? FromDate { get; set; }
         public DateTime? ToDate { get; set; }
@@ -435,7 +454,7 @@ namespace EncryptzBL.DTO_s
     /// <summary>Spare and repaired parts in the single Despatch screen (script 25).</summary>
     public class ServiceDespatchFilterDto
     {
-        /// <summary>Pending or Despatched.</summary>
+        /// <summary>Pending, Despatched or Cancelled.</summary>
         public string? Stage { get; set; } = "Pending";
         /// <summary>Spare, Repair, or empty for both.</summary>
         public string? SourceType { get; set; }
@@ -488,6 +507,12 @@ namespace EncryptzBL.DTO_s
         public DateTime? DespatchedAt { get; set; }
         public string? DespatchedByName { get; set; }
         public bool AddedLater { get; set; }
+        /// <summary>When, why and by whom it was cancelled (59_Cancel_Despatch.sql); null while it stands.</summary>
+        public DateTime? CancelledAt { get; set; }
+        public string? CancelReason { get; set; }
+        public string? CancelledByName { get; set; }
+        /// <summary>Cancelling a despatch is switched on (Settings › Sales).</summary>
+        public bool CancelEnabled { get; set; }
         public int TotalCount { get; set; }
     }
 
@@ -552,6 +577,10 @@ namespace EncryptzBL.DTO_s
         public string? InstallationStatusColor { get; set; }
         public string? AssignedTechnicians { get; set; }
         public DateTime CreatedAt { get; set; }
+        /// <summary>When, why and by whom it was cancelled (59_Cancel_Despatch.sql); null while it stands.</summary>
+        public DateTime? CancelledAt { get; set; }
+        public string? CancelReason { get; set; }
+        public string? CancelledByName { get; set; }
         public int TotalCount { get; set; }
     }
 
@@ -568,6 +597,11 @@ namespace EncryptzBL.DTO_s
         public string? CustomerEmail { get; set; }
         /// <summary>The bill's billing address, shown beside the delivery address; null before 43_Delivery_Address.sql.</summary>
         public string? BillingAddress { get; set; }
+        /// <summary>Cancelling a despatch is switched on (Settings › Sales).</summary>
+        public bool CancelEnabled { get; set; }
+        /// <summary>Cancelled: the despatch the bill went out with afterwards.</summary>
+        public int? LaterDespatchId { get; set; }
+        public string? LaterDespatchNo { get; set; }
     }
 
     public class DespatchUnitDetailDto

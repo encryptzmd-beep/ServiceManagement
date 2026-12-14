@@ -149,3 +149,12 @@ table.units {
 
 /* an open dropdown is not cut off by its card */
 .card:has(.ac.open) { overflow: visible; }
+
+/* cancel: the button, and how a cancelled despatch reads */
+.btn-outline.danger { border-color: #e3a9a9; color: #b42318; &:hover:not(:disabled) { background: #fdecec; } }
+.cancel-chip { display: inline-block; margin-left: 8px; padding: 3px 9px; border-radius: 20px; background: #fdecec; color: #b42318; font-size: 12px; font-weight: 600; vertical-align: middle; }
+.cancel-banner {
+  margin-bottom: 14px; padding: 12px 14px; border: 1px solid #f0c4c4; border-radius: 10px; background: #fdecec; color: #8f1d14;
+  font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere;
+}
+.later-link { padding: 0; border: none; background: none; color: #1b4a7a; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }

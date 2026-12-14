@@ -55,6 +55,13 @@ namespace EncryptzBL.Infrastructure.Sales.Modules
         Task<ApiResponse> AddServiceDespatchDetails(ServiceDespatchCreateDto dto, int userId);
         Task<ApiResponse> AddDespatchDetails(int despatchId, DespatchDetailsDto dto, int userId);
 
+        // cancelling a despatch saved by mistake (59_Cancel_Despatch.sql)
+        /// <summary>Changes nothing: Data says whether the despatch can be cancelled, and every reason when it cannot.</summary>
+        Task<ApiResponse<DespatchCancelResultDto>> CheckCancelDespatch(int despatchId);
+        Task<ApiResponse<DespatchCancelResultDto>> CancelDespatch(int despatchId, DespatchCancelDto dto, int userId);
+        Task<ApiResponse<DespatchCancelResultDto>> CheckCancelServiceDespatch(int serviceDespatchId);
+        Task<ApiResponse<DespatchCancelResultDto>> CancelServiceDespatch(int serviceDespatchId, DespatchCancelDto dto, int userId);
+
         // documents of a bill (PDF), shared by the Sales Order and Despatch screens
         Task<ApiResponse<List<SalesDocumentDto>>> GetDocuments(int salesOrderId);
         Task<ApiResponse<int>> SaveDocument(int salesOrderId, int? despatchId, string? documentType, string? fileName, byte[] content, int userId);

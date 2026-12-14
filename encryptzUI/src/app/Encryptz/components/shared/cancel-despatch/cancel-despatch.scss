@@ -1,0 +1,31 @@
+.cd-overlay {
+  position: fixed; inset: 0; z-index: 1150; display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: rgba(15, 45, 74, 0.45);
+}
+.cd-box {
+  width: 100%; max-width: 470px; max-height: calc(100vh - 32px); overflow-y: auto; padding: 20px;
+  background: #fff; color: #1a2332; border-radius: 12px; font-size: 13.5px;
+  h3 { margin: 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+  p { margin: 4px 0 12px; color: #5a6578; }
+  ul { margin: 0 0 14px; padding: 12px 14px 12px 30px; background: #f5f7fb; border-radius: 8px; line-height: 1.75; }
+  label { display: block; margin-bottom: 5px; font-weight: 600; }
+  textarea {
+    width: 100%; min-height: 64px; padding: 9px 11px; resize: vertical; font: inherit; color: inherit;
+    border: 1px solid #cbd5e1; border-radius: 8px; outline: none;
+    &:focus { border-color: #4a7ab5; }
+  }
+}
+.cd-req { color: #d42b2b; }
+.cd-wait { padding: 14px 0; color: #5a6578; }
+.cd-err { margin-top: 10px; padding: 9px 11px; border-radius: 8px; background: #fdecec; color: #b42318; line-height: 1.45; }
+.cd-btns {
+  display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px;
+  button {
+    min-height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #1b4a7a;
+    font: inherit; font-weight: 600; cursor: pointer;
+    &:hover:not(:disabled) { background: #f5f7fa; }
+    &:disabled { opacity: 0.55; cursor: not-allowed; }
+    &.red { background: #d42b2b; border-color: #d42b2b; color: #fff; &:hover:not(:disabled) { background: #b92323; } }
+  }
+}
+@media (max-width: 480px) { .cd-btns button { flex: 1 1 0; min-height: 44px; } }
