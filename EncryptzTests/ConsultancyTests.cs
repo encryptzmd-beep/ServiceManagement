@@ -140,8 +140,9 @@ namespace EncryptzTests
                 Assert.True(head >= 0, method.Name + " was not found");
                 var next = source.IndexOf("\n        public ", head, StringComparison.Ordinal);
                 var body = source.Substring(head, (next < 0 ? source.Length : next) - head);
-                Assert.True(body.Contains("GuardedTenant(userId, companyId,") || body.Contains("GuardedCompany(userId, companyId,"),
-                    method.Name + " does not go through GuardedTenant or GuardedCompany");
+                Assert.True(body.Contains("GuardedTenant(userId, companyId,") || body.Contains("GuardedCompany(userId, companyId,")
+                            || body.Contains("ConsultancyTenant(userId, companyId,"),
+                    method.Name + " does not go through GuardedTenant, ConsultancyTenant or GuardedCompany");
             }
         }
 
@@ -286,7 +287,8 @@ namespace EncryptzTests
             var source = File.ReadAllText(Path.Combine(Root(), "EncryptzBL", "Infrastructure", "Jobs", "JobsService.Consultancy.cs"));
 
             Assert.Contains("catch (SqlException ex) when (ex.Number == 2812 || ex.Number == 208)", source);
-            Assert.Contains("_users!.GetApplicationDatabase(userId, companyId, HiringAccess.ModuleKey)", source);
+            // the database of the application of the request: Job Consultancy or HR & Payroll
+            Assert.Contains("_users!.GetApplicationDatabase(userId, companyId, HiringAccess.ModuleKeyOf(App))", source);
         }
 
         private sealed class FakeConsultancy : IConsultancyService

@@ -174,6 +174,8 @@ export interface JobPostingView {
   isVerified?: boolean;
   /** How well it fits the person's preferences (0 = not at all). Only the search fills it. */
   matchScore?: number;
+  /** Who posted it: Employer (the company itself) or Recruiter (an agency for a client); '' when not known. */
+  postedVia?: 'Employer' | 'Recruiter' | '';
 }
 
 /** A company looked at the person's profile or resume for one of its jobs. */

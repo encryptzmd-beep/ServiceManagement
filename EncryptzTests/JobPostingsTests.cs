@@ -271,10 +271,13 @@ namespace EncryptzTests
                 var next = source.IndexOf("\n        public ", start, StringComparison.Ordinal);
                 var body = source.Substring(start, (next < 0 ? source.Length : next) - start);
 
-                Assert.True(body.Contains("GuardedCompany(userId, companyId,"), method.Name + " does not go through GuardedCompany");
+                // GuardedPosting is GuardedCompany plus the check that the job is of the application of the request
+                Assert.True(body.Contains("GuardedCompany(userId, companyId,") || body.Contains("GuardedPosting(userId, companyId, postingId,"),
+                    method.Name + " does not go through GuardedCompany or GuardedPosting");
             }
 
-            Assert.Contains("HiringAccess.Refusal(membership, modules)", source);
+            Assert.Contains("HiringAccess.Refusal(membership, modules, App)", source);
+            Assert.Contains("=> GuardedCompany(userId, companyId, what, async companyName =>\n                await PostingIsOurs(companyId, postingId)", source.Replace("\r\n", "\n"));
             Assert.Contains("_users.GetModules(userId, companyId)", source);
             Assert.Contains("_users.GetUserCompanies(userId)", source);
         }

@@ -45,6 +45,8 @@ namespace EncryptzAPI.SrvInjection
             services.AddScoped<PersonalDbHelper>();                                 // Personal DB executor (personal applications)
             services.AddScoped<INotificationService, NotificationService>();      // notifications of every application (MainDB)
             services.AddSingleton<INotificationPush, HubNotificationPush>();        // ... sent at once to the open pages (SignalR)
+            services.AddHttpContextAccessor();
+            services.AddScoped<EncryptzBL.Common.Jobs.IHiringAppContext, EncryptzAPI.Middleware.HttpHiringAppContext>(); // Job Consultancy or HR & Payroll (X-Hiring-App)
             services.AddScoped<IJobsService, JobsService>();                        // Job Portal (personal application, Personal DB)
             services.AddScoped<IJobPostingsService, JobsService>();                 // Job Portal: jobs as a person uses them
             services.AddScoped<ICompanyJobsService, JobsService>();                 // Job Portal: the jobs and applicants of a company

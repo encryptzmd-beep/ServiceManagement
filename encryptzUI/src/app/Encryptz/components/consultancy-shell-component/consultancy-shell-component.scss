@@ -13,6 +13,18 @@
   .crm-side.collapsed .cz-badge { position: static; min-width: 20px; padding: 1px 6px; font-size: 11px; line-height: 16px; }
 }
 
+/* HR & Payroll: the name of a group, and an entry whose page is not made yet */
+.nav-section-title {
+  padding: 12px 16px 4px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #7f93a8;
+}
+.crm-side.collapsed .nav-section-title { display: none; }
+.nav-item.soon { opacity: .45; cursor: default; }
+.nav-item.soon:hover { background: transparent; }
+
+@media (max-width: 768px) {
+  .crm-side.collapsed .nav-section-title { display: block; }
+}
+
 /* a page prints without the menu and the bars */
 @media print {
   app-header, app-footer, .crm-side, .crm-backdrop { display: none !important; }

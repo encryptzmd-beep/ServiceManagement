@@ -25,18 +25,23 @@ namespace EncryptzBL.Infrastructure.Jobs
         private readonly IAuthService? _users;
         private readonly IConnectionResolver? _tenants;
         private readonly INotificationService? _notices;
+        private readonly IHiringAppContext? _hiringApp;
+
+        /// <summary>The application the request works in: Job Consultancy unless the API says HR &amp; Payroll.</summary>
+        private HiringApp App => _hiringApp?.Current ?? HiringApp.Consultancy;
 
         /// <param name="users">The user master (main database). Without it a profile starts empty.</param>
         /// <param name="tenants">Finds the company's own database (Job Consultancy keeps its data there).</param>
         /// <param name="notices">The notifications of every application (main database). Without it nobody is told.</param>
         public JobsService(PersonalDbHelper db, ILogger<JobsService> logger, IAuthService? users = null, IConnectionResolver? tenants = null,
-            INotificationService? notices = null) : base(db)
+            INotificationService? notices = null, IHiringAppContext? hiringApp = null) : base(db)
         {
             _personal = db;
             _logger = logger;
             _users = users;
             _tenants = tenants;
             _notices = notices;
+            _hiringApp = hiringApp;
         }
 
         /// <summary>

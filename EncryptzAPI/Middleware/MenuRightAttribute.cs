@@ -60,16 +60,20 @@ namespace EncryptzAPI.Middleware
             var userId = MainIdentity.UserId(user);
             var platformAdmin = user.FindFirst("PlatformAdmin")?.Value == "true";
             int? locationId = int.TryParse(user.FindFirst("LocationId")?.Value, out var loc) && loc > 0 ? loc : null;
-            var module = MenuRightRules.ModuleOf(need.MenuPath);
+            // a page of Job Consultancy that HR & Payroll shares is judged by the HR menu (/hr/...)
+            var app = HttpHiringAppContext.Of(context.HttpContext);
+            var menuPath = EncryptzBL.Common.Jobs.HiringAccess.MenuPathFor(need.MenuPath, app);
+            var orMenuPath = need.OrMenuPath == null ? null : EncryptzBL.Common.Jobs.HiringAccess.MenuPathFor(need.OrMenuPath, app);
+            var module = MenuRightRules.ModuleOf(menuPath);
             var rights = await _rights.GetRights(userId, companyId, module, platformAdmin, locationId);
 
             // each path is judged by its own module: usable = in the plan and the right is granted
-            var paths = new List<(string Path, UserMenuRights Rights)> { (need.MenuPath, rights) };
-            if (need.OrMenuPath != null)
+            var paths = new List<(string Path, UserMenuRights Rights)> { (menuPath, rights) };
+            if (orMenuPath != null)
             {
-                var orModule = MenuRightRules.ModuleOf(need.OrMenuPath);
+                var orModule = MenuRightRules.ModuleOf(orMenuPath);
                 var orRights = orModule == module ? rights : await _rights.GetRights(userId, companyId, orModule, platformAdmin, locationId);
-                paths.Add((need.OrMenuPath, orRights));
+                paths.Add((orMenuPath, orRights));
             }
 
             var outside = paths.Select(x => x.Rights.OutsidePlan.Contains(MenuRightRules.NormalizePath(x.Path))).ToList();

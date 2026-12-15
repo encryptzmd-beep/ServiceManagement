@@ -130,7 +130,7 @@
           @if ((p.matchScore ?? 0) > 0) {
             <span class="jb-match"><span class="material-icons" aria-hidden="true">auto_awesome</span>Matches your preferences</span>
           }
-          <div class="jb-company">{{ p.companyName }}</div>
+          <div class="jb-company">{{ p.companyName }} <app-job-source [postedVia]="p.postedVia" /></div>
           <div class="jb-meta">
             <span><span class="material-icons" aria-hidden="true">place</span>{{ p.city }}</span>
             <span><span class="material-icons" aria-hidden="true">schedule</span>{{ p.employmentType }}</span>

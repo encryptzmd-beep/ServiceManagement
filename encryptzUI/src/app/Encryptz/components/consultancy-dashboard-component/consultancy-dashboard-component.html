@@ -10,12 +10,12 @@
     <header class="db-head">
       <div class="db-head-text">
         <h1>{{ greeting() }}</h1>
-        <p class="db-sub">Here is how your consultancy stands today.</p>
+        <p class="db-sub">Here is how your {{ isHr ? 'hiring' : 'consultancy' }} stands today.</p>
       </div>
       <div class="db-head-actions cd-actions">
-        <a class="db-btn" routerLink="/consultancy/candidates"><span class="material-icons" aria-hidden="true">search</span>Find candidates</a>
-        <a appRight="create" appRightMenu="/consultancy/our-candidates" class="db-btn" routerLink="/consultancy/our-candidates" [queryParams]="{ add: 1 }"><span class="material-icons" aria-hidden="true">person_add</span>Add candidate</a>
-        <a appRight="create" appRightMenu="/consultancy/postings" class="db-btn primary" routerLink="/consultancy/postings" [queryParams]="{ new: 1 }"><span class="material-icons" aria-hidden="true">add</span>Post a job</a>
+        <a class="db-btn" [routerLink]="base + '/candidates'"><span class="material-icons" aria-hidden="true">search</span>Find candidates</a>
+        @if (!isHr) { <a appRight="create" appRightMenu="/consultancy/our-candidates" class="db-btn" routerLink="/consultancy/our-candidates" [queryParams]="{ add: 1 }"><span class="material-icons" aria-hidden="true">person_add</span>Add candidate</a> }
+        <a appRight="create" [appRightMenu]="base + '/postings'" class="db-btn primary" [routerLink]="base + '/postings'" [queryParams]="{ new: 1 }"><span class="material-icons" aria-hidden="true">add</span>Post a job</a>
       </div>
     </header>
 
@@ -70,7 +70,7 @@
         <section class="db-card" aria-labelledby="cd-pipe-title">
           <div class="db-card-head">
             <h2 id="cd-pipe-title">Hiring pipeline</h2>
-            <a routerLink="/consultancy/reports/jobs">Job performance</a>
+            @if (!isHr) { <a routerLink="/consultancy/reports/jobs">Job performance</a> }
           </div>
           @if (pipelineTotal()) {
             <div class="cd-pipe">
@@ -91,7 +91,7 @@
         <section class="db-card" aria-labelledby="cd-jobs-title">
           <div class="db-card-head">
             <h2 id="cd-jobs-title">Open jobs</h2>
-            <a routerLink="/consultancy/postings">Manage jobs</a>
+            <a [routerLink]="base + '/postings'">Manage jobs</a>
           </div>
           @if (postings() === null) {
             <div class="db-loading"><span class="jp-spinner" aria-hidden="true"></span></div>
@@ -99,7 +99,7 @@
             <ul class="db-list">
               @for (p of busyJobs(); track p.postingId) {
                 <li>
-                  <a class="db-item cd-job" routerLink="/consultancy/postings" [queryParams]="{ job: p.postingId }">
+                  <a class="db-item cd-job" [routerLink]="base + '/postings'" [queryParams]="{ job: p.postingId }">
                     <span class="db-item-text">
                       <span class="db-item-title">{{ p.title }}@if (p.isVerified) { <app-verified-badge [compact]="true" hint="Job verified by Encryptz" /> }</span>
                       <span class="db-item-meta">{{ p.city }}@if (suitable()[p.postingId]) { · <span class="cd-suitable">{{ suitable()[p.postingId] }} suitable candidates</span> }</span>
@@ -113,7 +113,7 @@
                   </a>
                 </li>
               } @empty {
-                <li class="db-empty">No open job. <a appRight="create" appRightMenu="/consultancy/postings" routerLink="/consultancy/postings" [queryParams]="{ new: 1 }">Post a job</a>: Encryptz checks it, and then it is on Job Portal.</li>
+                <li class="db-empty">No open job. <a appRight="create" [appRightMenu]="base + '/postings'" [routerLink]="base + '/postings'" [queryParams]="{ new: 1 }">Post a job</a>: Encryptz checks it, and then it is on Job Portal.</li>
               }
             </ul>
           }
@@ -123,7 +123,7 @@
         <section class="db-card" aria-labelledby="cd-latest-title">
           <div class="db-card-head">
             <h2 id="cd-latest-title">Latest applicants</h2>
-            <a routerLink="/consultancy/postings">All jobs</a>
+            <a [routerLink]="base + '/postings'">All jobs</a>
           </div>
           @if (board() === null) {
             <div class="db-loading"><span class="jp-spinner" aria-hidden="true"></span></div>
@@ -131,7 +131,7 @@
             <ul class="db-list">
               @for (a of board()!.latest; track a.applicationId) {
                 <li>
-                  <a class="db-item cd-latest" routerLink="/consultancy/postings" [queryParams]="{ job: a.postingId }">
+                  <a class="db-item cd-latest" [routerLink]="base + '/postings'" [queryParams]="{ job: a.postingId }">
                     <span class="db-logo round" aria-hidden="true">{{ initial(a.fullName) }}</span>
                     <span class="db-item-text">
                       <span class="db-item-title">{{ a.fullName || 'Applicant' }}@if (a.isVerified) { <app-verified-badge [compact]="true" hint="Person verified by Encryptz" /> }</span>
@@ -141,7 +141,7 @@
                   </a>
                 </li>
               } @empty {
-                <li class="db-empty">Nobody has applied yet. Share your open jobs, or <a routerLink="/consultancy/candidates">invite candidates</a> to apply.</li>
+                <li class="db-empty">Nobody has applied yet. Share your open jobs, or <a [routerLink]="base + '/candidates'">invite candidates</a> to apply.</li>
               }
             </ul>
           }
@@ -161,7 +161,7 @@
               @for (i of board()!.interviews; track i.applicationId) {
                 @let when = interviewParts(i.interviewAt);
                 <li>
-                  <a class="db-item db-interview cd-interview" routerLink="/consultancy/postings" [queryParams]="{ job: i.postingId }">
+                  <a class="db-item db-interview cd-interview" [routerLink]="base + '/postings'" [queryParams]="{ job: i.postingId }">
                     <span class="db-date" aria-hidden="true"><span>{{ when.month }}</span><strong>{{ when.day }}</strong></span>
                     <span class="db-item-text">
                       <span class="db-item-title">{{ i.fullName || 'Applicant' }}</span>
@@ -178,7 +178,7 @@
         </section>
 
         <!-- ═══════════ FEES ═══════════ -->
-        @if (feeTotal()) {
+        @if (feeTotal() && !isHr) {
           <section class="db-card" aria-labelledby="cd-fees-title">
             <div class="db-card-head">
               <h2 id="cd-fees-title">Fees</h2>
@@ -196,6 +196,7 @@
         }
 
         <!-- ═══════════ THE BUSINESS ═══════════ -->
+        @if (!isHr) {
         <section class="db-card tight" aria-label="Your business">
           <a class="db-stat" routerLink="/consultancy/clients">
             <span class="material-icons" aria-hidden="true">handshake</span>
@@ -213,6 +214,7 @@
             <strong>{{ placements()?.total ?? '–' }}</strong>
           </a>
         </section>
+        }
 
         @if (board(); as b) {
           @if (b.rejectedThisMonth) {

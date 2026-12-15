@@ -1,4 +1,5 @@
 using System.Data;
+using Microsoft.Data.SqlClient;
 using EncryptzBL.Common.Jobs;
 using EncryptzBL.DTO_s;
 
@@ -45,6 +46,33 @@ namespace EncryptzBL.Infrastructure.Jobs
             MatchScore = r.Table.Columns.Contains("MatchScore") && r["MatchScore"] != DBNull.Value ? Convert.ToInt32(r["MatchScore"]) : 0
         };
 
+        /// <summary>
+        /// Fills in who posted each job (a direct employer or a recruiter, PersonalDB 30), with one
+        /// look-up for the whole list. A Personal DB from before that script leaves it empty: no badge.
+        /// </summary>
+        private async Task<List<JobPostingViewDto>> WithSources(List<JobPostingViewDto> items)
+        {
+            if (items.Count == 0) return items;
+            try
+            {
+                var dt = await GetDataTableAsync("jobs.sp_Posting_Source_List", new[]
+                {
+                    In("@PostingIds", string.Join(",", items.Select(i => i.PostingId).Distinct()))
+                });
+                var sources = (dt?.Rows.Cast<DataRow>() ?? Enumerable.Empty<DataRow>())
+                    .ToDictionary(r => Convert.ToInt32(r["PostingId"]), r => r["PostedVia"]?.ToString() ?? "");
+                foreach (var item in items)
+                    item.PostedVia = sources.TryGetValue(item.PostingId, out var via) ? via : "";
+            }
+            catch (SqlException ex) when (ex.Number == 2812)
+            {
+                // the procedure is not there yet: the jobs show without a badge
+            }
+            return items;
+        }
+
+        private async Task<JobPostingViewDto> WithSource(JobPostingViewDto item) => (await WithSources(new List<JobPostingViewDto> { item }))[0];
+
         public Task<ApiResponse<JobPostingSearchResultDto>> SearchPostings(
             int userId, string? query, string? city, string? employmentType, string? workMode, int? page, string? sort = null)
             => Guarded(userId, "searching jobs", async () =>
@@ -67,7 +95,7 @@ namespace EncryptzBL.Infrastructure.Jobs
                 var result = new JobPostingSearchResultDto { Page = pageNumber, PageSize = JobPostingRules.PageSize };
                 if (dt != null && dt.Rows.Count > 0)
                 {
-                    result.Items = dt.Rows.Cast<DataRow>().Select(PostingView).ToList();
+                    result.Items = await WithSources(dt.Rows.Cast<DataRow>().Select(PostingView).ToList());
                     result.Total = Convert.ToInt32(dt.Rows[0]["TotalCount"]);
                 }
 
@@ -85,7 +113,7 @@ namespace EncryptzBL.Infrastructure.Jobs
 
                 return dt == null || dt.Rows.Count == 0
                     ? ApiResponse<JobPostingViewDto>.Fail(NotFound)
-                    : ApiResponse<JobPostingViewDto>.Ok(PostingView(dt.Rows[0]));
+                    : ApiResponse<JobPostingViewDto>.Ok(await WithSource(PostingView(dt.Rows[0])));
             });
 
         public Task<ApiResponse<int>> Apply(int userId, int postingId, string? note)
@@ -176,7 +204,7 @@ namespace EncryptzBL.Infrastructure.Jobs
                 var dt = await GetDataTableAsync("jobs.sp_Saved_ListMine", new[] { In("@UserId", userId) });
 
                 return ApiResponse<List<JobPostingViewDto>>.Ok(
-                    dt == null ? new List<JobPostingViewDto>() : dt.Rows.Cast<DataRow>().Select(PostingView).ToList());
+                    dt == null ? new List<JobPostingViewDto>() : await WithSources(dt.Rows.Cast<DataRow>().Select(PostingView).ToList()));
             });
     }
 }

@@ -49,7 +49,7 @@ namespace EncryptzBL.Infrastructure.Jobs
         };
 
         public Task<ApiResponse<OwnCandidateDto>> GetOwnCandidate(int userId, int companyId, int candidateId)
-            => GuardedTenant(userId, companyId, "reading a candidate of the company", async (_, tenant) =>
+            => ConsultancyTenant(userId, companyId, "reading a candidate of the company", async (_, tenant) =>
             {
                 var dt = await tenant.ExecuteDataTableAsync("consult.sp_OwnCandidate_Get", new[]
                 {
@@ -59,7 +59,7 @@ namespace EncryptzBL.Infrastructure.Jobs
                 return dt.Rows.Count == 0 ? ApiResponse<OwnCandidateDto>.Fail(NotFound) : ApiResponse<OwnCandidateDto>.Ok(OwnCandidateRow(dt.Rows[0]));
             });
         public Task<ApiResponse<OwnCandidateListDto>> GetOwnCandidates(int userId, int companyId, string? query, int? page)
-            => GuardedTenant(userId, companyId, "reading the company's candidates", async (_, tenant) =>
+            => ConsultancyTenant(userId, companyId, "reading the company's candidates", async (_, tenant) =>
             {
                 var pageNumber = JobPostingRules.Page(page);
                 var dt = await tenant.ExecuteDataTableAsync("consult.sp_OwnCandidate_List", new[]
@@ -81,7 +81,7 @@ namespace EncryptzBL.Infrastructure.Jobs
             });
 
         public Task<ApiResponse<List<OwnCandidateDuplicateDto>>> FindDuplicates(int userId, int companyId, int candidateId, string? email, string? phone)
-            => GuardedTenant(userId, companyId, "looking for the same candidate", async (_, tenant) =>
+            => ConsultancyTenant(userId, companyId, "looking for the same candidate", async (_, tenant) =>
             {
                 var emailKey = ConsultancyRules.EmailKey(email);
                 var phoneKey = ConsultancyRules.PhoneKey(phone);
@@ -107,7 +107,7 @@ namespace EncryptzBL.Infrastructure.Jobs
             });
 
         public Task<ApiResponse<int>> SaveOwnCandidate(int userId, int companyId, OwnCandidateDto dto)
-            => GuardedTenant(userId, companyId, "saving a candidate of the company", async (_, tenant) =>
+            => ConsultancyTenant(userId, companyId, "saving a candidate of the company", async (_, tenant) =>
             {
                 var problem = ConsultancyRules.OwnCandidateProblem(dto);
                 if (problem != null)
@@ -135,7 +135,7 @@ namespace EncryptzBL.Infrastructure.Jobs
             });
 
         public Task<ApiResponse<bool>> DeleteOwnCandidate(int userId, int companyId, int candidateId)
-            => GuardedTenant(userId, companyId, "removing a candidate of the company", async (_, tenant) =>
+            => ConsultancyTenant(userId, companyId, "removing a candidate of the company", async (_, tenant) =>
                 AsFlag(TenantAnswer(await tenant.ExecuteDataTableAsync("consult.sp_OwnCandidate_Delete", new[]
                 {
                     In("@CompanyId", companyId),
@@ -143,7 +143,7 @@ namespace EncryptzBL.Infrastructure.Jobs
                 }))));
 
         public Task<ApiResponse<int>> SaveOwnCandidateResume(int userId, int companyId, int candidateId, JobUpload? file)
-            => GuardedTenant(userId, companyId, "saving the resume of a candidate of the company", async (_, tenant) =>
+            => ConsultancyTenant(userId, companyId, "saving the resume of a candidate of the company", async (_, tenant) =>
             {
                 if (file != null)
                 {
@@ -165,7 +165,7 @@ namespace EncryptzBL.Infrastructure.Jobs
             });
 
         public Task<ApiResponse<JobFileContent>> GetOwnCandidateResume(int userId, int companyId, int candidateId)
-            => GuardedTenant(userId, companyId, "reading the resume of a candidate of the company", async (_, tenant) =>
+            => ConsultancyTenant(userId, companyId, "reading the resume of a candidate of the company", async (_, tenant) =>
             {
                 var dt = await tenant.ExecuteDataTableAsync("consult.sp_OwnCandidate_Resume_Get", new[]
                 {

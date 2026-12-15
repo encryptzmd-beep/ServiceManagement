@@ -15,6 +15,7 @@ import { initial } from '../../Services/job-labels';
 import { jobsMenu } from '../personal-shell-component/jobs-menu';
 import { PersonalShellComponent } from '../personal-shell-component/personal-shell-component';
 import { VerifiedBadgeComponent } from '../verified-badge-component/verified-badge-component';
+import { hiringAppOfRoute, hiringBase } from '../shared/hiring-app';
 
 /** A job that can be put into a message. */
 interface ShareableJob { postingId: number; title: string; city: string; }
@@ -47,6 +48,8 @@ export class MessagesComponent implements OnDestroy {
   private router = inject(Router);
 
   readonly side: MessageSide = this.route.snapshot.data['side'] === 'company' ? 'company' : 'person';
+  /** The company side lives in Job Consultancy (/consultancy) or HR & Payroll (/hr). */
+  readonly base = hiringBase(hiringAppOfRoute(this.route));
   readonly menu = computed(() => jobsMenu(this.alerts.unread()));
 
   loading = signal(true);

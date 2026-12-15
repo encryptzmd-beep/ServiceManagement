@@ -179,6 +179,25 @@ export const routes: Routes = [
       { path: 'reports/:report', loadComponent: () => import('./Encryptz/components/consultancy-reports-component/consultancy-reports-component').then(m => m.ConsultancyReportsComponent), canActivate: [authGuard], data: { title: 'Job Consultancy Reports' } },
     ],
   },
+  // HR & Payroll (commercial application, key PAYROLL). Its recruitment pages are those of Job
+  // Consultancy in the frame of HR & Payroll: their calls say X-Hiring-App: HR (hiring-app.ts), so
+  // the API checks HR & Payroll and its jobs show on Job Portal as "Direct employer". The other
+  // entries of its menu have no page yet.
+  { path: 'hr', redirectTo: 'hr/dashboard', pathMatch: 'full' },
+  {
+    path: 'hr',
+    canActivate: [authGuard],
+    data: { hiringApp: 'hr' },
+    loadComponent: () => import('./Encryptz/components/consultancy-shell-component/consultancy-shell-component')
+      .then(m => m.ConsultancyShellComponent),
+    children: [
+      { path: 'dashboard', loadComponent: () => import('./Encryptz/components/consultancy-dashboard-component/consultancy-dashboard-component').then(m => m.ConsultancyDashboardComponent), canActivate: [authGuard], data: { title: 'HR & Payroll' } },
+      { path: 'postings', loadComponent: () => import('./Encryptz/components/hiring-component/hiring-component').then(m => m.HiringComponent), canActivate: [authGuard], data: { title: 'HR & Payroll' } },
+      { path: 'candidates', loadComponent: () => import('./Encryptz/components/consultancy-candidates-component/consultancy-candidates-component').then(m => m.ConsultancyCandidatesComponent), canActivate: [authGuard], data: { title: 'HR & Payroll' } },
+      { path: 'candidates/:key', loadComponent: () => import('./Encryptz/components/consultancy-candidates-component/consultancy-candidates-component').then(m => m.ConsultancyCandidatesComponent), canActivate: [authGuard], data: { title: 'HR & Payroll', page: true } },
+      { path: 'messages', loadComponent: () => import('./Encryptz/components/messages-component/messages-component').then(m => m.MessagesComponent), canActivate: [authGuard], data: { title: 'HR & Payroll', side: 'company' } },
+    ],
+  },
   // CRM Lead Management. Works on the company database after select-branch + set-scope, like
   // Service, but has its own shell (top navigation) instead of the main layout. Pages are filled in
   // by the CRM screens; until then each is a one-line placeholder component.

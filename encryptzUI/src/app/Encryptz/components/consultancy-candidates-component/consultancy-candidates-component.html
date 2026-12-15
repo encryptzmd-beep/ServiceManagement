@@ -2,7 +2,7 @@
 
   <!-- ═══════════ ONE CANDIDATE ON A PAGE OF ITS OWN (opened in a new tab) ═══════════ -->
   <nav class="cd-page-crumbs" aria-label="Breadcrumb">
-    <a routerLink="/consultancy/candidates"><span class="material-icons" aria-hidden="true">arrow_back</span>Candidates</a>
+    <a [routerLink]="base + '/candidates'"><span class="material-icons" aria-hidden="true">arrow_back</span>Candidates</a>
   </nav>
   @if (open(); as c) {
     <div class="jp-card cd-page">
@@ -12,7 +12,7 @@
     <div class="jp-card jb-empty">
       <span class="material-icons">person_off</span>
       <p>{{ pageMissing() }}</p>
-      <a class="jp-btn" routerLink="/consultancy/candidates">Search candidates</a>
+      <a class="jp-btn" [routerLink]="base + '/candidates'">Search candidates</a>
     </div>
   } @else {
     <div class="jp-state"><span class="jp-spinner" aria-hidden="true"></span><p>Loading…</p></div>
@@ -28,10 +28,12 @@
   <div class="cd-tabs" role="group" aria-label="Show">
     <button type="button" [class.on]="!filter.pool" (click)="setPool(false)"><span class="material-icons" aria-hidden="true">travel_explore</span>Search all</button>
     <button type="button" [class.on]="filter.pool" (click)="setPool(true)"><span class="material-icons" aria-hidden="true">bookmarks</span>My pool</button>
-    <a routerLink="/consultancy/our-candidates" title="People you added yourself: only your company sees them"><span class="material-icons" aria-hidden="true">badge</span>Our candidates</a>
+    @if (!isHr) { <a routerLink="/consultancy/our-candidates" title="People you added yourself: only your company sees them"><span class="material-icons" aria-hidden="true">badge</span>Our candidates</a> }
   </div>
+  @if (!isHr) {
   <a appRight="create" appRightMenu="/consultancy/our-candidates" class="jp-btn primary cd-add-candidate" routerLink="/consultancy/our-candidates" [queryParams]="{ add: 1 }"
      title="Add a person you met outside Job Portal: only your company sees them"><span class="material-icons" aria-hidden="true">person_add</span>Add candidate</a>
+  }
 </div>
 
 <form class="jp-card cd-search" (ngSubmit)="search()" role="search">
@@ -184,7 +186,7 @@
     <article class="jp-card jb-card cd-card">
       <div class="cd-avatar" [attr.data-tone]="tone(c.fullName)" aria-hidden="true">{{ initials(c.fullName) || '?' }}</div>
       <div class="jb-card-main">
-        <h2><a class="jb-title" [routerLink]="['/consultancy/candidates', c.candidateKey]" target="_blank" rel="noopener" title="Opens the profile in a new tab">{{ c.fullName }}</a>@if (c.isVerified) { <app-verified-badge hint="Person verified by Encryptz" /> }</h2>
+        <h2><a class="jb-title" [routerLink]="[base + '/candidates', c.candidateKey]" target="_blank" rel="noopener" title="Opens the profile in a new tab">{{ c.fullName }}</a>@if (c.isVerified) { <app-verified-badge hint="Person verified by Encryptz" /> }</h2>
         <div class="jb-company">{{ c.headline }}</div>
         <div class="jb-meta">
           @if (c.city) { <span><span class="material-icons" aria-hidden="true">place</span>{{ c.city }}</span> }
@@ -205,7 +207,7 @@
       </div>
       <div class="jb-card-side">
         @if (c.inPool) { <span [class]="stageClass(c.stage)">{{ stageLabel(c.stage) }}</span> }
-        <a class="jp-btn" [routerLink]="['/consultancy/candidates', c.candidateKey]" target="_blank" rel="noopener" title="Opens the profile in a new tab">View profile<span class="material-icons" aria-hidden="true">open_in_new</span></a>
+        <a class="jp-btn" [routerLink]="[base + '/candidates', c.candidateKey]" target="_blank" rel="noopener" title="Opens the profile in a new tab">View profile<span class="material-icons" aria-hidden="true">open_in_new</span></a>
       </div>
     </article>
   } @empty {
@@ -257,7 +259,7 @@
     @if (pageMode) {
       <div class="cd-head-actions">
         <button class="jp-btn" (click)="message()" [disabled]="messaging()"><span class="material-icons" aria-hidden="true">chat_bubble_outline</span>Message</button>
-        <button appRight="create" appRightMenu="/consultancy/placements" class="jp-btn" (click)="recordPlacement()"><span class="material-icons" aria-hidden="true">verified</span>Record a placement</button>
+        @if (!isHr) { <button appRight="create" appRightMenu="/consultancy/placements" class="jp-btn" (click)="recordPlacement()"><span class="material-icons" aria-hidden="true">verified</span>Record a placement</button> }
       </div>
     } @else {
       <button class="jp-close" (click)="close()" aria-label="Close"><span class="material-icons">close</span></button>
@@ -284,9 +286,9 @@
       </div>
       <div class="cd-pool-actions">
         @if (c.inPool) {
-          <button appRight="delete" appRightMenu="/consultancy/candidates" class="jp-btn ghost" (click)="removeFromPool()" [disabled]="poolBusy()">Remove from pool</button>
+          <button appRight="delete" [appRightMenu]="base + '/candidates'" class="jp-btn ghost" (click)="removeFromPool()" [disabled]="poolBusy()">Remove from pool</button>
         }
-        <button appRight="edit" appRightMenu="/consultancy/candidates" class="jp-btn primary" (click)="saveToPool()" [disabled]="poolBusy()">{{ c.inPool ? 'Save' : 'Save to my pool' }}</button>
+        <button appRight="edit" [appRightMenu]="base + '/candidates'" class="jp-btn primary" (click)="saveToPool()" [disabled]="poolBusy()">{{ c.inPool ? 'Save' : 'Save to my pool' }}</button>
       </div>
     </section>
 
@@ -304,7 +306,7 @@
           </label>
         </div>
         <div class="cd-pool-actions">
-          <button appRight="create" appRightMenu="/consultancy/candidates" class="jp-btn" (click)="invite()" [disabled]="inviting()"><span class="material-icons" aria-hidden="true">send</span>{{ inviting() ? 'Sending…' : 'Send invitation' }}</button>
+          <button appRight="create" [appRightMenu]="base + '/candidates'" class="jp-btn" (click)="invite()" [disabled]="inviting()"><span class="material-icons" aria-hidden="true">send</span>{{ inviting() ? 'Sending…' : 'Send invitation' }}</button>
         </div>
         @for (t of invited(); track $index) {
           <p class="cd-invited"><span class="material-icons" aria-hidden="true">check_circle</span>Invitation sent for <strong>{{ t }}</strong>. {{ pg.profile.fullName }} is told now.</p>
@@ -396,7 +398,7 @@
   @if (!pageMode) {
     <div class="jp-dialog-foot">
       <button class="jp-btn" (click)="message()" [disabled]="messaging()"><span class="material-icons" aria-hidden="true">chat_bubble_outline</span>Message</button>
-      <button appRight="create" appRightMenu="/consultancy/placements" class="jp-btn" (click)="recordPlacement()"><span class="material-icons" aria-hidden="true">verified</span>Record a placement</button>
+      @if (!isHr) { <button appRight="create" appRightMenu="/consultancy/placements" class="jp-btn" (click)="recordPlacement()"><span class="material-icons" aria-hidden="true">verified</span>Record a placement</button> }
       <span class="jb-grow"></span>
       <button class="jp-btn ghost" (click)="close()">Close</button>
     </div>

@@ -38,6 +38,8 @@ namespace EncryptzBL.DTO_s
         public int Shortlisted { get; set; }
         public int Rejected { get; set; }
         public int Hired { get; set; }
+        /// <summary>Employer (HR &amp; Payroll) or Recruiter (Job Consultancy), PersonalDB 30.</summary>
+        public string PostedVia { get; set; } = "";
     }
 
     /// <summary>A job as a person sees it. The description is filled only when one job is opened.</summary>
@@ -66,6 +68,8 @@ namespace EncryptzBL.DTO_s
         public bool IsVerified { get; set; }
         /// <summary>How well it fits the person's preferences: job 3, location 2, working mode 1 (0 = not at all).</summary>
         public int MatchScore { get; set; }
+        /// <summary>Who posted it: Employer (a direct employer) or Recruiter (a recruitment agency); '' when not known.</summary>
+        public string PostedVia { get; set; } = "";
     }
 
     /// <summary>An open job in the sitemap of the public job pages.</summary>

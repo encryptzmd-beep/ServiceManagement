@@ -1,0 +1,8 @@
+:host { display: contents; }
+
+.js-badge {
+  display: inline-block; vertical-align: middle; white-space: nowrap;
+  padding: 1px 8px; border-radius: 10px; border: 1px solid #c9a14a;
+  background: #fdf6e7; color: #8a5a00; font-size: 11px; font-weight: 600; line-height: 16px;
+}
+.js-badge.employer { border-color: #1b4a7a; background: #eef4fa; color: #1b4a7a; }
