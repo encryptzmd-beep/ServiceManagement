@@ -14,6 +14,9 @@ export const SITE_URL = new InjectionToken<string>('SITE_URL', {
 
 export const SITE_NAME = 'Encryptz Jobs';
 
+/** The picture a shared link shows (public/share-card.jpg). The logo stays for search engines (organization()). */
+export const SHARE_IMAGE = { path: '/share-card.jpg', width: 1200, height: 630 } as const;
+
 export interface SeoPage {
   title: string;
   description: string;
@@ -68,12 +71,16 @@ export class SeoService {
     this.tag('property', 'og:description', description);
     this.tag('property', 'og:url', url);
     this.tag('property', 'og:locale', 'en_IN');
-    this.tag('property', 'og:image', this.url('/logo.png'));
+    // the picture of a shared link (WhatsApp, Facebook, LinkedIn): 1200 x 630, under 300 KB or WhatsApp leaves it out
+    this.tag('property', 'og:image', this.url(SHARE_IMAGE.path));
+    this.tag('property', 'og:image:type', 'image/jpeg');
+    this.tag('property', 'og:image:width', String(SHARE_IMAGE.width));
+    this.tag('property', 'og:image:height', String(SHARE_IMAGE.height));
     this.tag('property', 'og:image:alt', SITE_NAME);
-    this.tag('name', 'twitter:card', 'summary');
+    this.tag('name', 'twitter:card', 'summary_large_image');
     this.tag('name', 'twitter:title', page.title);
     this.tag('name', 'twitter:description', description);
-    this.tag('name', 'twitter:image', this.url('/logo.png'));
+    this.tag('name', 'twitter:image', this.url(SHARE_IMAGE.path));
 
     this.canonical(url);
     this.jsonLd(page.jsonLd);
@@ -82,7 +89,7 @@ export class SeoService {
   /** Leaving a public page: nothing of it stays for the next page of the app. */
   clear(): void {
     for (const selector of ['name="description"', 'name="robots"', 'property="og:type"', 'property="og:site_name"', 'property="og:title"',
-      'property="og:description"', 'property="og:url"', 'property="og:image"', 'property="og:locale"', 'property="og:image:alt"',
+      'property="og:description"', 'property="og:url"', 'property="og:image"', 'property="og:image:type"', 'property="og:image:width"', 'property="og:image:height"', 'property="og:locale"', 'property="og:image:alt"',
       'name="twitter:card"', 'name="twitter:title"', 'name="twitter:description"', 'name="twitter:image"']) {
       this.meta.removeTag(selector);
     }
