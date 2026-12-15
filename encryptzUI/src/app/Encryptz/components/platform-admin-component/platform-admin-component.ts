@@ -37,6 +37,7 @@ import { OnlinePaymentSettingsComponent, RAZORPAY_KEYS } from './online-payment-
 import { PlatformStepUpService } from '../../Platform/platform-step-up';
 import { sendWithCode } from '../../Platform/tenants/tenant-helpers';
 import { TenantApplicationsComponent } from '../../Platform/tenants/tenant-applications';
+import { TenantOpenDialogComponent } from '../../Platform/tenants/tenant-open-dialog';
 import { AppChip, chipLabel, chipTone, parseApplications } from '../../Platform/tenants/tenant-applications-helpers';
 
 type Tab = PlatformTab;
@@ -75,8 +76,8 @@ const SETTING_GROUPS: { id: string; title: string; help: string; keys: string[] 
     keys: ['GoogleClientId', 'GoogleClientSecret', 'GoogleSignUpVerifyLater', 'PlatformGoogleSignIn'] },
   { id: 'console', title: 'Platform console sign-in', help: 'How often the platform console asks for the e-mailed sign-in code.',
     keys: ['PlatformTrustBrowserDays'] },
-  { id: 'support', title: 'Support tickets', help: 'Who hears of new tickets, client replies and resolved tickets by e-mail. The headset in the console works without these.',
-    keys: ['SupportEmails', 'SupportMailbox'] },
+  { id: 'support', title: 'Support tickets', help: 'Who hears of new tickets, client replies and resolved tickets by e-mail, and whether support may open a tenant that has not given access. The headset in the console works without these.',
+    keys: ['SupportEmails', 'SupportMailbox', 'SupportAccessOverride'] },
   { id: 'wallet', title: 'Wallet and credits', help: 'Credits for new people and for inviting friends.',
     keys: ['WelcomeCredits', 'ReferralCredits', 'WalletStartedAt'] },
   { id: 'backups', title: 'Backups and subscriptions', help: 'Kept by the system; shown for reference.',
@@ -94,7 +95,7 @@ const SECTION_TABS: Tab[] =['companies', 'applications', 'verification', 'projec
  */
 @Component({
   selector: 'app-platform-admin-component',
-  imports: [OnlinePaymentSettingsComponent, TenantPickerComponent, AppToastComponent, CommonModule, FormsModule, VerificationPanelComponent, PlatformAdminsPanelComponent, LoginAdsPanelComponent, ScrollIntoViewOn, EscapeClose, ApplicationPlansComponent, TenantApplicationsComponent],
+  imports: [OnlinePaymentSettingsComponent, TenantPickerComponent, AppToastComponent, CommonModule, FormsModule, VerificationPanelComponent, PlatformAdminsPanelComponent, LoginAdsPanelComponent, ScrollIntoViewOn, EscapeClose, ApplicationPlansComponent, TenantApplicationsComponent, TenantOpenDialogComponent],
   templateUrl: './platform-admin-component.html',
   styleUrl: './platform-admin-component.scss',
 })
@@ -116,6 +117,12 @@ export class PlatformAdminComponent implements OnInit {
   /** The console's own tenant page (plans, database, suspend, delete, support access…) can be opened. */
   canOpenTenant(): boolean { return this.console && this.ctx.can('tenants.view'); }
   canDeleteTenant(): boolean { return this.canOpenTenant() && this.ctx.can('tenants.delete'); }
+  /** Open the tenant as support (MainDB 55/86): an active tenant, for tenants.support. */
+  canSupportOpen(c: PlatformCompany): boolean {
+    return this.canOpenTenant() && this.ctx.can('tenants.support') && c.isActive && (c.status || 'Active') === 'Active';
+  }
+  /** The tenant whose Open tenant dialog is shown. */
+  readonly supportOpen = signal<PlatformCompany | null>(null);
   /** The tenant page; with action 'delete' it opens its delete box (code typed, backup first). */
   openTenant(company: PlatformCompany, action?: 'delete'): void {
     this.router.navigate(['/platform/tenants', company.companyId], { queryParams: action ? { from: 'tenants', action } : { from: 'tenants' } });
@@ -334,6 +341,10 @@ export class PlatformAdminComponent implements OnInit {
     SupportEmails: {
       label: 'E-mail support tickets',
       help: 'true = new tickets, client replies and resolved tickets are e-mailed to the support mailbox, and the client gets an e-mail when the ticket is received, answered and resolved. Needs the mail server. false = no support e-mails (the headset and the client bell still work).',
+    },
+    SupportAccessOverride: {
+      label: 'Open a tenant without its consent',
+      help: 'true = a platform user with the permission "Open a tenant without its consent" may open a tenant that has not given support access: read-only or full, 1 to 4 hours, with a reason and the e-mailed code. The tenant is not told and does not see it; it ends by itself and every request is logged in the console. false (default) = only a tenant that gave access can be opened.',
     },
     SupportMailbox: {
       label: 'Support mailbox',

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mock: Ticket audit (created by, resolve reason, reopen on assign)</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Plus Jakarta Sans","Segoe UI",Arial,sans-serif; background:#e6ebf2; color:#1f2937; font-size:14px; }
+  header.doc { background:#0f2d4a; color:#fff; padding:14px 28px; }
+  header.doc h1 { margin:0; font-size:18px; }
+  header.doc p { margin:4px 0 0; opacity:.85; font-size:13px; }
+  .row { display:flex; flex-wrap:wrap; gap:28px; padding:24px 28px; align-items:flex-start; }
+  figure { margin:0; }
+  figure.desk { width:980px; max-width:100%; }
+  figure.ph { width:390px; max-width:100%; }
+  figcaption { font-weight:700; color:#0f2d4a; margin-bottom:8px; }
+  figcaption small { display:block; font-weight:400; color:#5a6578; }
+  .pop { background:#fff; border-radius:12px; overflow:hidden; border:1px solid #c9d3e0; }
+  .ph .pop { border-radius:14px; }
+  .ph-head { background:#1b4a7a; color:#fff; padding:14px 18px; display:flex; align-items:center; gap:12px; }
+  .ph-head .ic { width:36px; height:36px; border-radius:8px; background:rgba(255,255,255,.15); display:grid; place-items:center; font-weight:700; }
+  .ph-head b { font-size:16px; display:block; }
+  .ph-head span { font-size:12px; opacity:.85; }
+  .ph-head .x { margin-left:auto; width:32px; height:32px; border-radius:8px; background:rgba(255,255,255,.15); display:grid; place-items:center; }
+  .tabs { display:flex; gap:4px; border-bottom:1px solid #e2e8f0; padding:0 14px; overflow:hidden; white-space:nowrap; }
+  .tabs span { padding:12px 12px; color:#475569; font-weight:600; font-size:13px; }
+  .tabs .on { color:#1b4a7a; border-bottom:2px solid #1b4a7a; }
+  .body { padding:18px; background:#f5f7fb; }
+  .card { background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:16px; }
+  .card h3 { margin:0 0 12px; font-size:15px; }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px 20px; }
+  .ph .grid { grid-template-columns:1fr 1fr; }
+  .lb { font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase; letter-spacing:.03em; }
+  .vl { margin-top:3px; }
+  .new { outline:2px dashed #d42b2b; outline-offset:4px; border-radius:4px; }
+  .pill { display:inline-block; font-size:12px; font-weight:600; padding:2px 10px; border-radius:20px; }
+  .p-done { background:#e8f5ee; color:#1e7a45; }
+  .p-prog { background:#fbeedd; color:#a85b00; }
+  .p-med { background:#fff7e0; color:#a16207; }
+  .who { display:flex; align-items:center; gap:6px; }
+  .role { font-size:11px; font-weight:600; padding:1px 8px; border-radius:10px; background:#e8eef5; color:#1b4a7a; }
+  .foot { display:flex; justify-content:flex-end; gap:10px; padding:12px 18px; border-top:1px solid #e2e8f0; background:#fff; }
+  .btn { min-height:40px; padding:0 16px; border-radius:8px; border:1px solid #d5dde8; background:#fff; color:#1b4a7a; font:600 13px inherit; font-family:inherit; display:inline-flex; align-items:center; }
+  .btn.p { background:#1b4a7a; border-color:#1b4a7a; color:#fff; }
+  .btn.g { background:#1e7a45; border-color:#1e7a45; color:#fff; }
+  .btn.dis { opacity:.45; }
+  .note { font-size:12px; color:#d42b2b; margin:6px 0 0; }
+  .shade { background:rgba(15,45,74,.45); padding:40px 20px; display:grid; place-items:center; }
+  .ph .shade { padding:60px 12px; display:block; }
+  .ph .dlg { width:100%; }
+  .dlg { background:#fff; border-radius:12px; width:460px; max-width:100%; overflow:hidden; }
+  .dlg h4 { margin:0; padding:16px 18px; border-bottom:1px solid #e2e8f0; font-size:16px; }
+  .dlg .in { padding:16px 18px; }
+  .dlg p { margin:0 0 12px; color:#475569; }
+  textarea { width:100%; min-height:90px; border:1px solid #cbd5e1; border-radius:8px; padding:10px; font:14px inherit; font-family:inherit; resize:none; }
+  .req { color:#d42b2b; }
+  .err { background:#fdecec; border:1px solid #efc4c4; color:#c81e1e; border-radius:8px; padding:10px 12px; font-size:13px; }
+  .cm { display:flex; gap:10px; padding:12px 0; border-bottom:1px solid #eef1f5; }
+  .cm:last-child { border-bottom:0; }
+  .av { width:34px; height:34px; border-radius:50%; background:#e8eef5; color:#1b4a7a; display:grid; place-items:center; font-weight:700; font-size:12px; flex:none; }
+  .cm .h { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .cm .t { color:#64748b; font-size:12px; }
+  .cm .tx { margin:4px 0 0; }
+  .stc { font-size:12px; font-weight:600; color:#1b4a7a; }
+  .set { display:flex; align-items:flex-start; gap:14px; padding:14px 0; border-bottom:1px solid #eef1f5; }
+  .set:last-child { border-bottom:0; }
+  .sw { width:42px; height:24px; border-radius:12px; background:#cbd5e1; position:relative; flex:none; margin-top:2px; }
+  .sw::after { content:""; position:absolute; left:3px; top:3px; width:18px; height:18px; border-radius:50%; background:#fff; }
+  .set b { display:block; }
+  .set small { color:#64748b; }
+  .legend { padding:0 28px; color:#5a6578; font-size:13px; }
+  .legend span { outline:2px dashed #d42b2b; outline-offset:2px; padding:0 4px; }
+</style>
+</head>
+<body>
+<header class="doc"><h1>Ticket audit: who created it, why it was resolved, reopen on assign</h1>
+<p>Ticket detail popup. Changes only: "Created by" on Overview, a reason on Mark Resolved, every status change on Comments, and one tenant setting (off by default).</p></header>
+<p class="legend">New or changed parts are marked <span>like this</span>.</p>
+
+<!-- ============ 1. OVERVIEW DESKTOP ============ -->
+<div class="row">
+<figure class="desk"><figcaption>1. Overview: Created by<small>Desktop. Shows the login that registered the ticket, with its role. Older tickets show "—".</small></figcaption>
+<div class="pop">
+  <div class="ph-head"><div class="ic">&#9776;</div><div><b>CMP-20261215-0078</b><span>No cooling</span></div><div class="x">&#10005;</div></div>
+  <div class="tabs"><span class="on">Overview</span><span>Customer</span><span>Product</span><span>Location</span><span>Technicians 1</span><span>Spares 0</span><span>Repairs</span><span>Comments 4</span><span>Photos</span></div>
+  <div class="body"><div class="card"><h3>Ticket Information</h3>
+    <div class="grid">
+      <div><div class="lb">Ticket #</div><div class="vl">CMP-20261215-0078</div></div>
+      <div><div class="lb">Status</div><div class="vl"><span class="pill p-prog">In Progress</span></div></div>
+      <div><div class="lb">Priority</div><div class="vl"><span class="pill p-med">Medium</span></div></div>
+      <div><div class="lb">Created</div><div class="vl">15/12/2026, 11:20:04 am</div></div>
+      <div class="new"><div class="lb">Created by</div><div class="vl who">Anjali Menon <span class="role">Office staff</span></div></div>
+      <div><div class="lb">Brand / Model</div><div class="vl">Voltas / 185V</div></div>
+      <div><div class="lb">SLA deadline</div><div class="vl">16/12/2026, 11:20:04 am</div></div>
+      <div><div class="lb">Category</div><div class="vl">—</div></div>
+      <div><div class="lb">Preferred</div><div class="vl">— · Any</div></div>
+    </div></div></div>
+  <div class="foot"><span class="btn">Close</span><span class="btn g">&#10003;&nbsp; Mark Resolved</span><span class="btn p">Refresh</span></div>
+</div></figure>
+
+<!-- ============ 1b. OVERVIEW PHONE ============ -->
+<figure class="ph"><figcaption>1. Overview at 390px<small>Same field, two columns.</small></figcaption>
+<div class="pop">
+  <div class="ph-head"><div><b>CMP-20261215-0078</b><span>No cooling</span></div><div class="x">&#10005;</div></div>
+  <div class="tabs"><span class="on">Overview</span><span>Customer</span><span>Product</span></div>
+  <div class="body"><div class="card"><h3>Ticket Information</h3>
+    <div class="grid">
+      <div><div class="lb">Status</div><div class="vl"><span class="pill p-prog">In Progress</span></div></div>
+      <div><div class="lb">Priority</div><div class="vl"><span class="pill p-med">Medium</span></div></div>
+      <div><div class="lb">Created</div><div class="vl">15/12/2026, 11:20 am</div></div>
+      <div class="new"><div class="lb">Created by</div><div class="vl">Anjali Menon<br><span class="role">Office staff</span></div></div>
+    </div></div></div>
+  <div class="foot"><span class="btn">Close</span><span class="btn g">Mark Resolved</span></div>
+</div></figure>
+</div>
+
+<!-- ============ 2. RESOLVE DIALOG ============ -->
+<div class="row">
+<figure class="desk" style="width:560px"><figcaption>2. Mark Resolved: reason required<small>Replaces today's yes/no question. "Resolve" stays off until a reason is typed. The reason is saved on the timeline with the login's name.</small></figcaption>
+<div class="pop"><div class="shade"><div class="dlg new">
+  <h4>Mark this ticket as resolved?</h4>
+  <div class="in">
+    <p>CMP-20261215-0078 · No cooling</p>
+    <div class="lb">Reason <span class="req">*</span></div>
+    <textarea placeholder="What was done, or why it is resolved without a visit"></textarea>
+    <p class="note">Enter a reason to resolve the ticket.</p>
+  </div>
+  <div class="foot"><span class="btn">Cancel</span><span class="btn g dis">Resolve</span></div>
+</div></div></div></figure>
+
+<figure class="desk" style="width:560px"><figcaption>3. Refused: no technician (setting on only)<small>When "Resolve needs a technician" is on and no technician finished work on the ticket. Also refused by the server.</small></figcaption>
+<div class="pop"><div class="shade"><div class="dlg new">
+  <h4>Mark this ticket as resolved?</h4>
+  <div class="in">
+    <div class="err">No technician has worked on this ticket. Assign a technician and complete the job first.</div>
+  </div>
+  <div class="foot"><span class="btn">Close</span></div>
+</div></div></div></figure>
+
+<figure class="ph"><figcaption>2. Mark Resolved at 390px</figcaption>
+<div class="pop"><div class="shade"><div class="dlg new">
+  <h4>Mark this ticket as resolved?</h4>
+  <div class="in">
+    <div class="lb">Reason <span class="req">*</span></div>
+    <textarea>Customer called: unit working after power reset.</textarea>
+  </div>
+  <div class="foot"><span class="btn">Cancel</span><span class="btn g">Resolve</span></div>
+</div></div></div></figure>
+</div>
+
+<!-- ============ 4. COMMENTS ============ -->
+<div class="row">
+<figure class="desk"><figcaption>4. Comments &amp; Timeline: every status change<small>Status changes without a remark are now listed too. Registration and the reopen on assign are written here.</small></figcaption>
+<div class="pop">
+  <div class="tabs"><span>Overview</span><span>Customer</span><span>Technicians 1</span><span class="on">Comments 4</span><span>Photos</span></div>
+  <div class="body"><div class="card"><h3>Comments &amp; Timeline</h3>
+    <div class="cm new"><div class="av">GN</div><div><div class="h"><b>Goutam S Nayar</b><span class="role">Manager</span><span class="t">15/12/2026, 2:31 pm</span></div><div class="stc">Status: In Progress</div><p class="tx">Reopened: technician Pradeep assigned</p></div></div>
+    <div class="cm"><div class="av">GN</div><div><div class="h"><b>Goutam S Nayar</b><span class="role">Manager</span><span class="t">15/12/2026, 2:31 pm</span></div><p class="tx">Assigned to Pradeep</p></div></div>
+    <div class="cm new"><div class="av">AM</div><div><div class="h"><b>Anjali Menon</b><span class="role">Office staff</span><span class="t">15/12/2026, 11:21 am</span></div><div class="stc">Status: Work Completed</div><p class="tx">Customer called: unit working after power reset.</p></div></div>
+    <div class="cm new"><div class="av">AM</div><div><div class="h"><b>Anjali Menon</b><span class="role">Office staff</span><span class="t">15/12/2026, 11:20 am</span></div><div class="stc">Status: New</div><p class="tx">Ticket registered</p></div></div>
+  </div></div>
+</div></figure>
+
+<figure class="ph"><figcaption>4. Comments at 390px</figcaption>
+<div class="pop">
+  <div class="tabs"><span>Technicians 1</span><span class="on">Comments 4</span></div>
+  <div class="body"><div class="card">
+    <div class="cm new"><div class="av">GN</div><div><div class="h"><b>Goutam S Nayar</b><span class="t">2:31 pm</span></div><div class="stc">Status: In Progress</div><p class="tx">Reopened: technician Pradeep assigned</p></div></div>
+    <div class="cm new"><div class="av">AM</div><div><div class="h"><b>Anjali Menon</b><span class="t">11:21 am</span></div><div class="stc">Status: Work Completed</div><p class="tx">Customer called: unit working after power reset.</p></div></div>
+    <div class="cm new"><div class="av">AM</div><div><div class="h"><b>Anjali Menon</b><span class="t">11:20 am</span></div><div class="stc">Status: New</div><p class="tx">Ticket registered</p></div></div>
+  </div></div>
+</div></figure>
+</div>
+
+<!-- ============ 5. SETTING ============ -->
+<div class="row">
+<figure class="desk" style="width:640px"><figcaption>5. Tenant setting (off by default)<small>In the tenant's ticket settings. Off: today's behaviour (any open ticket can be resolved with a reason).</small></figcaption>
+<div class="pop"><div class="body"><div class="card"><h3>Tickets</h3>
+  <div class="set new"><div class="sw"></div><div><b>Resolve needs a technician</b><small>Mark Resolved is refused until a technician has completed work on the ticket.</small></div></div>
+</div></div></div></figure>
+</div>
+</body>
+</html>

@@ -476,7 +476,10 @@ namespace EncryptzBL.Infrastructure.Dashboard.Modules
                 LocationAddress = row["LocationAddress"]?.ToString()!,
                 Latitude = row["Latitude"] != DBNull.Value ? Convert.ToDecimal(row["Latitude"]) : (decimal?)null,
                 Longitude = row["Longitude"] != DBNull.Value ? Convert.ToDecimal(row["Longitude"]) : (decimal?)null,
-                ClosedAt = row["ClosedAt"] != DBNull.Value ? Convert.ToDateTime(row["ClosedAt"]) : (DateTime?)null
+                ClosedAt = row["ClosedAt"] != DBNull.Value ? Convert.ToDateTime(row["ClosedAt"]) : (DateTime?)null,
+                // a company database without 60_Complaint_Audit.sql has no such columns
+                CreatedByName = TextOrNull(row, "CreatedByName"),
+                CreatedByRole = TextOrNull(row, "CreatedByRole")
             };
         }
 
@@ -576,9 +579,13 @@ namespace EncryptzBL.Infrastructure.Dashboard.Modules
                 PostedByRole = row["PostedByRole"]?.ToString()!,
                 PostedBy = row["PostedBy"]?.ToString()!,
                 PostedAt = Convert.ToDateTime(row["PostedAt"]),
-                IsInternal = Convert.ToBoolean(row["IsInternal"])
+                IsInternal = Convert.ToBoolean(row["IsInternal"]),
+                StatusName = TextOrNull(row, "StatusName")
             };
         }
+
+        private static string? TextOrNull(DataRow row, string column)
+            => row.Table.Columns.Contains(column) && row[column] != DBNull.Value ? row[column]?.ToString() : null;
 
         private SparePartDropdownModel MapSparePartDropdown(DataRow row)
         {

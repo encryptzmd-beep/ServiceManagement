@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiResult, PLATFORM_API } from './platform-session';
-import type { SupportAccessView, SupportTicketDetail } from '../Services/company-support-service';
+import type { SupportAccessOverrideRequest, SupportAccessView, SupportTicketDetail } from '../Services/company-support-service';
 import type { ConnectionTestResult, PlatformProject } from '../Services/platform-service';
 
 export interface PlatformUser {
@@ -804,6 +804,11 @@ export class PlatformConsoleApi {
   /** A one-time code for a support tab (tenants.support and the e-mailed code). */
   openSupportAccess(companyId: number): Observable<ApiResult<string>> {
     return this.http.post<ApiResult<string>>(`${PLATFORM_API}/support-access/${companyId}/open`, {});
+  }
+
+  /** Opens a tenant without its consent (MainDB 86: tenants.support.override, the e-mailed code): a one-time code for the tab. */
+  overrideSupportAccess(companyId: number, req: SupportAccessOverrideRequest): Observable<ApiResult<string>> {
+    return this.http.post<ApiResult<string>>(`${PLATFORM_API}/support-access/${companyId}/override`, req);
   }
 
   supportFile(fileId: number): Observable<Blob> {

@@ -671,6 +671,8 @@
   </table>
   <h3>Numbering</h3>
   <p>The ticket number is unique in the company: prefix (default <code>CMP</code>), optional date and a running number padded to 4 digits. Set in Settings › General Settings › Complaint.</p>
+  <h3>Who registered it</h3>
+  <p>Every new ticket keeps who registered it: the staff member's login for Register Ticket, the customer's own login for the customer portal and the quick complaint link. It shows as <strong>Created by</strong> in the ticket window, and the first line of Comments &amp; Timeline is "Ticket registered" with that name. Tickets registered before this change show "—".</p>
   <h3>When it is refused</h3>
   <p>If the ticket cannot be saved, the reason from the server is shown on the screen and nothing is registered.</p>
   <div class="test"><h4>Test</h4><ul>
@@ -680,6 +682,8 @@
     <li>Type part of a product in Product / model: the matching products drop down; pick one: brand and model are filled.</li>
     <li>Type a brand and model that are not in the product master: the ticket shows them exactly as typed.</li>
     <li>The new ticket has the next number and status New, and shows on the dashboard.</li>
+    <li>Open the new ticket: Overview shows Created by with your name and role; Comments shows "Ticket registered" by you.</li>
+    <li>Register a ticket from the customer portal: Created by shows the customer.</li>
     <li>Change the prefix to SRV: the next ticket starts with SRV.</li>
   </ul></div>
 </section>
@@ -689,25 +693,33 @@
   <p>Opened from any ticket list. Tabs:</p>
   <table>
     <tr><th>Tab</th><th>What it holds and what can be done</th></tr>
-    <tr><td>Overview</td><td>Subject, priority (Critical, High, Medium, Low), description, nature of the job, category, brand, model, preferred date and time slot (Morning 9–12, Afternoon 12–4, Evening 4–7). <strong>Edit</strong> and save.</td></tr>
+    <tr><td>Overview</td><td>Subject, priority (Critical, High, Medium, Low), <strong>Created by</strong> (who registered the ticket, with their role), description, nature of the job, category, brand, model, preferred date and time slot (Morning 9–12, Afternoon 12–4, Evening 4–7). <strong>Edit</strong> and save.</td></tr>
     <tr><td>Customer</td><td>Name, mobile, alternate phone, e-mail, home location on the map (drag the pin or search), address, city, state, PIN, landmark. <strong>View Full Profile</strong>.</td></tr>
     <tr><td>Product</td><td>Product name, model, serial, purchase date, warranty expiry. A product typed here can be created and linked to the customer ("Product created and linked").</td></tr>
     <tr><td>Location</td><td>The service location on the map and the complete address.</td></tr>
     <tr><td>Technicians</td><td>Every assignment: <strong>Assign Technician</strong>, <strong>Start</strong>, <strong>Complete</strong> (work done required, parts used, remarks), <strong>Reassign</strong>, remove, <strong>Work as technician</strong> (for a technician without a login: the back office does the steps for them). Opened from the Tickets list, the window has <strong>Add technician</strong> instead of Assign Technician: choose the technician (those already on the job are not offered), the role (Primary, or Supporting when someone is already on the job), the visit date and a note, then <strong>Add technician</strong>; the new technician appears in the list and gets the job in their work orders. Needs the Create right of Assign. <strong>Complete</strong> needs the minimum completion photos of Settings › Service Workflow (upload them in the Photos tab first).</td></tr>
     <tr><td>Spares</td><td>Spare requests of the ticket (part, quantity, urgency, status); delete a request that is still pending.</td></tr>
     <tr><td>Repairs</td><td>Repair requests: serial, date, images, status.</td></tr>
-    <tr><td>Comments</td><td>Comments and the timeline of every change, with who and when; <strong>Post</strong> a comment or an internal note.</td></tr>
+    <tr><td>Comments</td><td>Comments and the timeline of every change, with who and when; <strong>Post</strong> a comment or an internal note. Every change of status is listed, with "Status: ..." under the name, also when no remark was given.</td></tr>
     <tr><td>Photos</td><td>Photos by type (from Settings › Service Workflow); upload JPG, PNG or WEBP.</td></tr>
     <tr><td>Payments</td><td>Payments of the ticket; <strong>Record Payment</strong> (see Collecting payment); download the receipt.</td></tr>
   </table>
   <h3>Closing from the window</h3>
-  <p>"Mark this ticket as completed/resolved?" closes a service ticket; "Mark this installation job as completed?" closes an installation. A technician must be assigned first, and an open assignment must be completed or removed first.</p>
+  <p><strong>Mark Resolved</strong> (a service ticket) or <strong>Mark Completed</strong> (an installation) sets the ticket to Work Completed:</p>
+  <ol class="steps">
+    <li>An open technician assignment must be completed or removed first.</li>
+    <li>A box asks for the <strong>reason</strong> (required): what was done, or why the ticket is resolved without a visit. <strong>Resolve</strong> stays off until a reason is typed.</li>
+    <li>The reason is saved on Comments &amp; Timeline with your name and "Status: Work Completed".</li>
+    <li>When <strong>Resolve needs a technician</strong> is switched on (Settings › General Settings › Service Workflow, off by default), a ticket on which no technician completed work is refused: "No technician has worked on this ticket. Assign a technician and complete the job first."</li>
+  </ol>
   <div class="test"><h4>Test</h4><ul>
     <li>Tickets list › open a ticket with one technician › Technicians › Add technician: choose a second technician as Supporting and add. Both show in the list; the second sees the job in their work orders. The first technician is not offered in the list.</li>
     <li>Technicians › Complete with no photo while the minimum is 1: refused with "Upload at least one service photo before completing the work order".</li>
     <li>Try to complete a ticket with no technician: "Assign a technician first".</li>
     <li>Complete an assignment without "work done": refused.</li>
     <li>Every edit shows in Comments &amp; Timeline with the user's name.</li>
+    <li>Mark Resolved: Resolve stays off until a reason is typed. Type a reason and resolve: the ticket is Work Completed and Comments shows the reason, your name and "Status: Work Completed" at the right time.</li>
+    <li>Switch on Resolve needs a technician; Mark Resolved on a ticket no technician completed: refused with "No technician has worked on this ticket...". Switch it off again: the same ticket can be resolved with a reason.</li>
   </ul></div>
 </section>
 
@@ -724,10 +736,12 @@
     <tr><td>Closed</td><td>The ticket is finished.</td><td>Back office, or the customer's Confirm &amp; Close.</td></tr>
     <tr><td>Cancelled</td><td>Withdrawn; no more work.</td><td>Back office or the customer (before completion).</td></tr>
   </table>
+  <p><strong>Opened again</strong>: assigning a technician to a Work Completed or Closed ticket (from the ticket window or the dashboard) sets it back to InProgress. Comments shows "Reopened: technician ... assigned" with who did it.</p>
   <p><strong>SLA</strong>: each priority has a target time to complete: Critical 4 hours, High 12, Medium 24, Low 48. A ticket past its SLA deadline shows as breached in the lists and the SLA report.</p>
   <div class="test"><h4>Test</h4><ul>
     <li>Walk one ticket through every status; the timeline shows each step.</li>
     <li>A Critical ticket open more than 4 hours shows SLA breached.</li>
+    <li>Open a Work Completed ticket › Technicians › Add technician: the ticket becomes InProgress and Comments shows "Reopened: technician ... assigned". The dashboard counts it as in progress, no longer as completed.</li>
   </ul></div>
 </section>
 
@@ -944,7 +958,7 @@
     <tr><th>Tab</th><th>Settings</th></tr>
     <tr><td>Complaint</td><td>Ticket number prefix (CMP), number padding (4), include the date.</td></tr>
     <tr><td>Sales</td><td>Sales order number prefix (SO; the setting Sales.InvoicePrefix, INV before script 46), padding, include the date, next number; despatch prefix (DSP), next number; inter-state (IGST) by default. <strong>Allow Cancelling Despatch</strong> (off by default): a person with the Delete right of Despatch can cancel a despatch (see Cancelling a despatch).</td></tr>
-    <tr><td>Service Workflow</td><td><strong>Minimum completion photos</strong> (default 1; 0 = none). It holds for every way a job is completed: the technician's work order, and Complete on the Tickets and Assign screens, also for administrators and managers and the <strong>photo types</strong> offered (Before, After, Part, Signature, Other). An empty box shows the value the system uses ("Default: 1", "Default: Before,After,..."). A number setting (minimum photos, running numbers, padding) must be a whole number of 0 or more: a blank or wrong number is refused with "... must be a whole number of 0 or more" and nothing is saved.</td></tr>
+    <tr><td>Service Workflow</td><td><strong>Minimum completion photos</strong> (default 1; 0 = none). It holds for every way a job is completed: the technician's work order, and Complete on the Tickets and Assign screens, also for administrators and managers and the <strong>photo types</strong> offered (Before, After, Part, Signature, Other). <strong>Resolve needs a technician</strong> (off by default): Mark Resolved is refused until a technician has completed work on the ticket (see The ticket window). An empty box shows the value the system uses ("Default: 1", "Default: Before,After,..."). A number setting (minimum photos, running numbers, padding) must be a whole number of 0 or more: a blank or wrong number is refused with "... must be a whole number of 0 or more" and nothing is saved.</td></tr>
     <tr><td>Payments</td><td><strong>Default service charge</strong> (zero or more; the minimum a technician may charge) and <strong>UPI configurations</strong>: add a UPI ID (name@bank) with a display name, set one as default (its QR is shown to collect), remove.</td></tr>
   </table>
   <p class="muted">Print settings are not here: they are the company's, under the gear on the workspace page.</p>
@@ -1738,6 +1752,7 @@
     <tr><td>Tenant health</td><td>tenants.view</td><td>Last activity and use of every tenant, the tenants at risk, and on a tenant's page its last 30 days. See "Tenant health and usage".</td></tr>
     <tr><td>Support tickets</td><td>support.tickets</td><td>The companies' Help requests: reply, internal notes, status, priority and who has each one. See "Support tickets".</td></tr>
     <tr><td>Support access</td><td>tenants.view (see) / tenants.support (open)</td><td>Open a company that gave support access, in a new tab, working as its administrator; read-only access saves nothing. See "Support access".</td></tr>
+    <tr><td>Open without consent</td><td>tenants.support.override</td><td>Open a tenant that has not given access (when the setting is on): 1 to 4 hours with a reason; the tenant is not told. See "Support access".</td></tr>
     <tr><td>Platform users</td><td>platformusers.manage</td><td>Staff of the console and their permissions; old Platform Admin administrators were copied in with the same e-mail and password.</td></tr>
     <tr><td>Audit log</td><td>audit.view</td><td>Everything done in the console.</td></tr>
     <tr><td>Documentation</td><td>any platform user</td><td>This document and the database schema.</td></tr>
@@ -2452,8 +2467,8 @@
 
 <section id="pc-support-access" data-app="Platform console">
   <h2>90. Platform console: support access (open a tenant)</h2>
-  <p class="where">Platform console › a tenant's page › Support access card, and beside a support ticket; seeing it needs tenants.view, opening needs tenants.support and the e-mailed code</p>
-  <p>Lets the team see a company's problem on its own screens, only when an administrator of that company has given access from Help, and only until the time they chose.</p>
+  <p class="where">Platform console › a tenant's page › <strong>Open tenant</strong> (top right) and the Support access card; Tenants › ⋯ › <strong>Open the tenant as support…</strong>; beside a support ticket. Seeing it needs tenants.view, opening needs tenants.support and the e-mailed code; opening without consent needs tenants.support.override and the setting below.</p>
+  <p>Lets the team see a company's problem on its own screens. Normally only when an administrator of that company has given access from Help, and only until the time they chose. When a tenant calls and has not given access, a trusted platform user can open it without consent (see "Opening a tenant without its consent").</p>
   <ol class="steps">
     <li>The card shows whether the company has given access now: <strong>Read-only</strong> or <strong>Full</strong>, until when, who gave it and from which ticket. Without access it says so; there is no way around it.</li>
     <li>Press <strong>Open the company</strong> and type the e-mailed code. A <strong>new tab</strong> opens the company as the administrator who gave the access: choose the application and the branch as they would. The tab has a dark strip: "Support session: you work as … until …" and <strong>End session</strong>.</li>
@@ -2461,6 +2476,15 @@
     <li>In a <strong>read-only</strong> session every Save is refused with "This support session is read-only". Outside the applications only the company's settings pages open; the administrator's own wallet, messages, job profile, profile and password never open. Support sessions are not counted in Tenant health.</li>
     <li>When the access ends (by the company, or its time runs out), the next step of the tab shows "Support session ended".</li>
     <li>Every request is recorded: on the card under <strong>History and every request</strong>, on the company's Help page, and opening is in the platform audit log as <strong>tenant.support.open</strong>. The administrator who gave the access gets a bell message when it is opened.</li>
+  </ol>
+  <h3>Opening a tenant without its consent</h3>
+  <p>Off until <strong>Platform settings › Support tickets › Open a tenant without its consent</strong> is true, and only for platform users given the permission <strong>Open a tenant without its consent</strong> (give it to as few people as possible).</p>
+  <ol class="steps">
+    <li>On the tenant's page press <strong>Open tenant</strong> (or Tenants › ⋯ › Open the tenant as support…). If the tenant has given access, the dialog shows it and <strong>Open the tenant</strong> works as above.</li>
+    <li>If it has not, the dialog says so and shows a red box <strong>Open without the tenant's consent</strong>. Choose <strong>Read-only</strong> or <strong>Full</strong> (Full can change settings, add users and save), <strong>1, 2 or 4 hours</strong>, the support ticket number if there is one, and write the <strong>reason</strong> (at least 10 characters; kept in the console and the audit log).</li>
+    <li>Press <strong>Open without consent</strong> and type the e-mailed code. A new support tab opens, working as the tenant's <strong>main administrator</strong> (the first administrator of the tenant).</li>
+    <li>The tenant is <strong>not told</strong>: no bell message, no e-mail, no strip on their pages, and their Help › Support access does not show this access or its requests. It ends by itself after the hours chosen. (If the tenant gives support access themselves meanwhile, their access replaces this one and the support tab ends.)</li>
+    <li>It is in the platform audit log as <strong>tenant.support.override</strong>, and in the card's history as "opened without consent by …". A suspended, inactive or deleted tenant cannot be opened.</li>
   </ol>
   <div class="test"><h4>Test</h4><ul>
     <li>With a support tab open, the company administrator presses End access now: the support tab shows "Support session ended" at its next step, and the administrator's own tabs stay signed in.</li>
@@ -2472,6 +2496,12 @@
     <li>End the access in the company: the support tab shows "Support session ended" at its next click. Opening again says there is no access.</li>
     <li>Your own company sign-in in another tab of the same browser stays signed in throughout.</li>
     <li>A platform user without tenants.support sees the card but not the Open button.</li>
+    <li>Open tenant on a tenant without access, with the setting off: the dialog says opening without consent is switched off (for a user with the permission) and offers no button.</li>
+    <li>Switch the setting on and give yourself the permission. Without a reason, Open without consent is refused. With read-only for 1 hour and a reason: the code is asked, the support tab opens, a save is refused.</li>
+    <li>As the tenant's administrator, while it is open: no bell message, no e-mail, no strip at the top of the pages, and Help › Support access shows no access and none of its requests.</li>
+    <li>Open it again with Full: change a setting and add a user in the support tab; both save, and the log lists them.</li>
+    <li>While the tenant has given access, opening without consent is not offered: Open the tenant is.</li>
+    <li>On a 390px phone the Open tenant button and the dialog fit the width.</li>
   </ul></div>
 </section>
 
@@ -2645,6 +2675,8 @@
     <tr><td>2026-12-14</td><td>Tickets on a phone: the lists of the Dashboard (tiles, Active Assignments, SLA Breached, spare requests) and All Tickets show as cards instead of a table; a tile no longer opens the menu over the list. Dashboard: an assigned ticket offers Reassign, and Complete on an assignment opens the Complete tab.</td></tr>
     <tr><td>2026-12-14</td><td>Dashboard, SLA Breached: the right customer name on every ticket, and Assign opens with that ticket chosen. Needs company script 58 (58_Dashboard_Customer_Name).</td></tr>
     <tr><td>2026-12-14</td><td>Cancel despatch: a sales, spare part or repaired part despatch made by mistake can be cancelled with a reason; the bill or request can be despatched again. Off until Allow Cancelling Despatch is ticked (Operations › Settings › General Settings › Sales). Needs company script 59 (59_Cancel_Despatch).</td></tr>
+    <tr><td>2026-12-15</td><td>Open tenant: a button on every tenant page (and Tenants › ⋯) opens the tenant as support. When the tenant has not given access, a platform user with the new permission "Open a tenant without its consent" can open it anyway: read-only or full, 1 to 4 hours, with a reason and the e-mailed code; the tenant is not told and does not see it (no bell, e-mail, strip or Help entry); it ends by itself, and every request is logged in the console. Off until Platform settings › Support tickets › Open a tenant without its consent is true. Needs main script 86.</td></tr>
+    <tr><td>2026-12-15</td><td>Ticket audit: every new ticket keeps who registered it (Created by in the ticket window, "Ticket registered" on its timeline); Mark Resolved asks for a reason; the new setting Resolve needs a technician (Service Workflow, off by default) refuses Mark Resolved until a technician completed work; assigning a technician to a Work Completed or Closed ticket opens it again; Comments lists every status change, at the right time. Needs company script 60 (60_Complaint_Audit).</td></tr>
   </table>
 </section>
 

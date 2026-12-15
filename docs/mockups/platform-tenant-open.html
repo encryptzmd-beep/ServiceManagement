@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Open a tenant (support, with or without the tenant's consent)</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI", Arial, sans-serif; background:#EEF2F7; color:#0F1B3D; font-size:13px; }
+  header.doc { background:#0f2d4a; color:#fff; padding:14px 28px; }
+  header.doc h1 { margin:0; font-size:18px; }
+  header.doc p { margin:4px 0 0; opacity:.85; }
+  .step { padding:20px 28px 6px; font-size:14px; font-weight:700; color:#0f2d4a; }
+  .step small { display:block; font-weight:400; color:#5A6578; font-size:12px; margin-top:2px; }
+  .screen { margin:8px 28px 26px; background:#F5F7FB; border:1px solid #DCE3EC; border-radius:10px; padding:20px 24px; }
+  .phone { width:390px; padding:14px; }
+  .back { color:#1b4a7a; font-size:12.5px; margin-bottom:10px; }
+  .hero { background:#fff; border:1px solid #DCE3EC; border-top:3px solid #1b4a7a; border-radius:10px; padding:14px 18px; display:flex; gap:14px; align-items:center; }
+  .av { width:44px; height:44px; border-radius:9px; background:#1b4a7a; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; flex-shrink:0; }
+  .hero h2 { margin:0; font-size:20px; }
+  .meta { color:#5A6578; font-size:12px; margin-top:3px; }
+  .right { margin-left:auto; display:flex; flex-direction:column; gap:8px; align-items:flex-end; }
+  .pills { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+  .pill { border:1px solid #DCE3EC; border-radius:12px; padding:2px 10px; font-size:11.5px; background:#fff; }
+  .ok { background:#e8f5ee; color:#1E7A45; border-color:#cfe9da; }
+  .navy { background:#eef3f9; color:#1b4a7a; border-color:#d3e0ee; }
+  .warn { background:#FEF3C7; color:#92400E; border-color:#f5d9a8; }
+  .bad { background:#fdecec; color:#d42b2b; border-color:#f6caca; }
+  .tabs { display:flex; gap:2px; margin:14px 0 0; border-bottom:1px solid #DCE3EC; overflow-x:auto; }
+  .tabs span { padding:9px 14px; color:#5A6578; white-space:nowrap; border-bottom:2px solid transparent; }
+  .tabs span.on { color:#1b4a7a; font-weight:600; border-bottom-color:#1b4a7a; }
+  .btn { border:1px solid #DCE3EC; background:#fff; border-radius:7px; padding:6px 12px; font-size:12.5px; color:#0F1B3D; display:inline-flex; gap:6px; align-items:center; white-space:nowrap; }
+  .btn.navy { background:#1b4a7a; color:#fff; border-color:#1b4a7a; }
+  .btn.red { background:#d42b2b; color:#fff; border-color:#d42b2b; }
+  .btn.ghost-red { color:#d42b2b; border-color:#f6caca; }
+  .btn.sm { padding:3px 9px; font-size:12px; }
+  .muted { color:#5A6578; }
+  .small { font-size:12px; }
+  table { width:100%; border-collapse:collapse; background:#fff; border:1px solid #DCE3EC; border-radius:10px; }
+  th, td { padding:9px 10px; border-bottom:1px solid #EEF1F5; text-align:left; vertical-align:middle; }
+  th { font-size:11px; color:#5A6578; text-transform:uppercase; letter-spacing:.04em; background:#F7F9FC; }
+  td small { display:block; color:#5A6578; }
+  .lnk { color:#1b4a7a; font-weight:600; }
+  .overlay { background:rgba(15,27,61,.35); border-radius:10px; padding:30px; display:flex; justify-content:center; }
+  .phone .overlay { padding:10px 0; }
+  .dlg { background:#fff; border-radius:10px; border:1px solid #DCE3EC; width:520px; max-width:100%; }
+  .dlg h3 { margin:0; padding:14px 18px; border-bottom:1px solid #EEF1F5; font-size:15px; }
+  .dlg .body { padding:14px 18px; }
+  .dlg .foot { padding:12px 18px; border-top:1px solid #EEF1F5; display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; }
+  .box { border:1px solid #DCE3EC; border-radius:8px; padding:10px 12px; margin-bottom:12px; }
+  .box.okb { background:#f3faf6; border-color:#cfe9da; }
+  .box.warnb { background:#fdf6f6; border-color:#f6caca; }
+  .box b { display:block; margin-bottom:3px; }
+  label.f { display:block; font-weight:600; margin:10px 0 4px; }
+  .seg { display:flex; gap:6px; flex-wrap:wrap; }
+  .seg span { border:1px solid #DCE3EC; border-radius:7px; padding:6px 12px; background:#fff; }
+  .seg span.on { border-color:#1b4a7a; background:#eef3f9; color:#1b4a7a; font-weight:600; }
+  .inp { border:1px solid #DCE3EC; border-radius:7px; padding:7px 10px; width:100%; background:#fff; color:#5A6578; }
+  .ta { height:60px; }
+  .req { color:#d42b2b; }
+  .strip { background:#d42b2b; color:#fff; padding:8px 14px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; border-radius:8px 8px 0 0; }
+  .strip .btn { margin-left:auto; }
+  .app { background:#fff; border:1px solid #DCE3EC; border-radius:8px; }
+  .app .top { background:#0f2d4a; color:#fff; padding:8px 14px; display:flex; justify-content:space-between; }
+  .app .content { padding:16px; color:#5A6578; height:70px; }
+  .help-strip { background:#fff; border:1px solid #f6caca; border-left:4px solid #d42b2b; border-radius:8px; padding:12px 14px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  .help-strip .t { flex:1; min-width:220px; }
+  .help-strip b { display:block; }
+  .phone .hero { flex-wrap:wrap; }
+  .phone .right { margin-left:0; align-items:flex-start; width:100%; }
+  .phone .pills { justify-content:flex-start; }
+  .phone .help-strip .btn { width:100%; justify-content:center; }
+  .phone .dlg .foot .btn { flex:1; justify-content:center; }
+</style>
+</head>
+<body>
+<header class="doc">
+  <h1>Platform console › Open a tenant (support)</h1>
+  <p>"Open tenant" is on every tenant page and in the Tenants list. If the tenant has given support access, it opens at once (as today). If not, a platform user with the new permission "Open a tenant without its consent" can still open it: a reason is required, it lasts 1 to 4 hours, the e-mailed code is asked, the tenant is not told and does not see it (it ends by itself), and every request is logged in the console. Read-only saves nothing; Full can change settings, add users and so on, working as the tenant's main administrator.</p>
+</header>
+
+<!-- 1 -->
+<div class="step">1. Tenant page: "Open tenant" in the header
+  <small>Shown to those with "Open a tenant with support access" (tenants.support). Beside it, a pill when a support session is on.</small></div>
+<div class="screen">
+  <div class="back">← Tenants</div>
+  <div class="hero">
+    <div class="av">MH</div>
+    <div><h2>Meera Home Appliances</h2><div class="meta"># DEMOOV3 · key mha-3f9c · Kozhikode · since 28 Sep 2026 · partner Direct</div></div>
+    <div class="right">
+      <div class="pills"><span class="pill ok">● Active</span><span class="pill navy">Managed</span><span class="pill ok">Database ready</span></div>
+      <span class="btn navy">▶ Open tenant</span>
+    </div>
+  </div>
+  <div class="tabs"><span class="on">Overview</span><span>Subscriptions</span><span>Users and contacts</span><span>Support tickets</span><span>Database and server</span><span>Payments</span><span>History</span></div>
+</div>
+
+<!-- 2 -->
+<div class="step">2. Tenants list: "Open" on each row
+  <small>The same dialog opens from the row. Deleted, suspended or inactive tenants show no Open.</small></div>
+<div class="screen">
+  <table>
+    <tr><th>Tenant</th><th>City</th><th>Status</th><th>Users</th><th>Support access</th><th></th></tr>
+    <tr><td><span class="lnk">Meera Home Appliances</span><small>DEMOOV3</small></td><td>Kozhikode</td><td><span class="pill ok">Active</span></td><td>3 of 5</td><td class="muted">Off</td><td><span class="btn sm">▶ Open</span> <span class="btn sm">⋯</span></td></tr>
+    <tr><td><span class="lnk">Thomas Electronics</span><small>TEL01</small></td><td>Thrissur</td><td><span class="pill ok">Active</span></td><td>8 of 10</td><td><span class="pill ok">Full until 4:30 PM</span></td><td><span class="btn sm">▶ Open</span> <span class="btn sm">⋯</span></td></tr>
+    <tr><td><span class="lnk">Anitha Cool Care</span><small>ACC22</small></td><td>Kochi</td><td><span class="pill bad">Suspended</span></td><td>2 of 3</td><td class="muted">—</td><td><span class="btn sm">⋯</span></td></tr>
+  </table>
+</div>
+
+<!-- 3 -->
+<div class="step">3a. Dialog when the tenant has given access
+  <small>As today: Open asks the e-mailed code, then a new tab opens.</small></div>
+<div class="screen">
+  <div class="overlay"><div class="dlg">
+    <h3>Open Thomas Electronics</h3>
+    <div class="body">
+      <div class="box okb"><b>Full access until 4:30 PM, given by Jacob Thomas for SR-0142.</b>
+        <span class="muted small">The tab works as Jacob Thomas, with his rights. Every request is recorded for the tenant.</span></div>
+    </div>
+    <div class="foot"><span class="btn">Cancel</span><span class="btn navy">Open the tenant</span></div>
+  </div></div>
+</div>
+
+<div class="step">3b. Dialog when the tenant has not given access
+  <small>With the permission "Open a tenant without its consent" (tenants.support.override): mode, hours, ticket and reason; the reason is required. Without that permission, only the first box shows ("Ask the tenant to give access from Help").</small></div>
+<div class="screen">
+  <div class="overlay"><div class="dlg">
+    <h3>Open Meera Home Appliances</h3>
+    <div class="body">
+      <div class="box"><b>The tenant has not given support access.</b>
+        <span class="muted small">Ask the administrator to give it from Help (?) — or open it without consent below.</span></div>
+      <div class="box warnb"><b style="color:#d42b2b">Open without the tenant's consent</b>
+        <span class="small">The tenant is not told and does not see it. It ends by itself after the hours chosen. Every request is logged in the console.</span></div>
+      <label class="f">Access</label>
+      <div class="seg"><span class="on">Read-only (look, cannot save)</span><span>Full (change settings, add users…)</span></div>
+      <label class="f">For</label>
+      <div class="seg"><span class="on">1 hour</span><span>2 hours</span><span>4 hours</span></div>
+      <label class="f">Support ticket (optional)</label>
+      <div class="inp">SR-0151 · Invoice print is blank</div>
+      <label class="f">Reason <span class="req">*</span></label>
+      <div class="inp ta">Customer called (Meera, 98470 12345): invoice print is blank; checking the print settings.</div>
+      <p class="muted small">The tab works as Meera Nair (main administrator).</p>
+    </div>
+    <div class="foot"><span class="btn">Cancel</span><span class="btn red">Open without consent</span></div>
+  </div></div>
+</div>
+
+<!-- 4 -->
+<div class="step">4. The support tab
+  <small>A red strip on every page of the tab: who, mode, until when, and End.</small></div>
+<div class="screen">
+  <div class="app">
+    <div class="strip"><b>Support session</b><span>Meera Home Appliances · Read-only · until 3:40 PM · opened without consent by Arun K.</span><span class="btn sm">End session</span></div>
+    <div class="top"><span>Encryptz · Dashboard</span><span>Meera Nair ▾</span></div>
+    <div class="content">The tenant's own screens, as Meera Nair. In read-only, Save is refused with "Read-only support session".</div>
+  </div>
+</div>
+
+<!-- 5 -->
+<div class="step">5. Tenant side: nothing is shown
+  <small>An access opened without consent is not shown to the tenant: no bell, no e-mail, no strip, nothing on the Help page. It ends by itself after 1 to 4 hours.</small></div>
+
+<!-- 6 -->
+<div class="step">6. Platform console on a 390px phone
+  <small>The header button goes under the pills; the dialog fills the width.</small></div>
+<div class="screen phone">
+  <div class="hero">
+    <div class="av">MH</div>
+    <div><h2 style="font-size:17px">Meera Home Appliances</h2><div class="meta"># DEMOOV3 · Kozhikode</div></div>
+    <div class="right">
+      <div class="pills"><span class="pill ok">● Active</span><span class="pill navy">Managed</span></div>
+      <span class="btn navy">▶ Open tenant</span>
+    </div>
+  </div>
+  <div class="overlay"><div class="dlg">
+    <h3>Open Meera Home Appliances</h3>
+    <div class="body">
+      <div class="box warnb"><b style="color:#d42b2b">Open without the tenant's consent</b><span class="small">The tenant is not told and does not see it.</span></div>
+      <label class="f">Access</label><div class="seg"><span class="on">Read-only</span><span>Full</span></div>
+      <label class="f">For</label><div class="seg"><span class="on">1 h</span><span>2 h</span><span>4 h</span></div>
+      <label class="f">Reason <span class="req">*</span></label><div class="inp ta">Customer called: invoice print is blank.</div>
+    </div>
+    <div class="foot"><span class="btn">Cancel</span><span class="btn red">Open without consent</span></div>
+  </div></div>
+</div>
+</body>
+</html>

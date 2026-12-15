@@ -19,6 +19,7 @@ import { addDays, backupSize, cycleEnd, daysLeft, deleteProblem, deleteStepLabel
 import { TenantUsageComponent } from '../health/tenant-usage';
 import { TenantBackupsComponent } from './tenant-backups';
 import { TenantSupportAccessComponent } from './tenant-support-access';
+import { TenantOpenDialogComponent } from './tenant-open-dialog';
 import { TenantDatabaseComponent } from './tenant-database';
 import { BranchPlans, allowedUsers, andList, bareBranches, branchOfSub, headOfficeOf, missingAt, plansByBranch } from './tenant-branch-plans';
 
@@ -45,7 +46,7 @@ type Panel =
 @Component({
   selector: 'app-platform-tenant',
   standalone: true,
-  imports: [FormsModule, RouterLink, TenantUsageComponent, TenantBackupsComponent, TenantSupportAccessComponent, TenantDatabaseComponent],
+  imports: [FormsModule, RouterLink, TenantUsageComponent, TenantBackupsComponent, TenantSupportAccessComponent, TenantDatabaseComponent, TenantOpenDialogComponent],
   templateUrl: './platform-tenant.html',
   styleUrl: './platform-tenant.scss',
 })
@@ -79,6 +80,14 @@ export class PlatformTenantComponent implements OnInit {
   readonly gone = computed(() => ['Deleting', 'Deleted'].includes(this.detail()?.company.status ?? ''));
   readonly canChange = computed(() => { this.session.me(); return this.session.has('subscriptions.change') && !this.gone(); });
   readonly canEdit = computed(() => { this.session.me(); return this.session.has('tenants.edit') && !this.gone(); });
+  /** Open tenant (support, MainDB 55/86): an active tenant, for tenants.support. */
+  readonly canOpenTenant = computed(() => {
+    this.session.me();
+    const c = this.detail()?.company;
+    return this.session.has('tenants.support') && !!c && c.isActive && (c.status || 'Active') === 'Active';
+  });
+  /** The Open tenant dialog is shown. */
+  readonly opening = signal(false);
   readonly canInvite = computed(() => { this.session.me(); return this.session.has('tenants.create') && !this.gone(); });
   readonly canExtend = computed(() => { this.session.me(); return this.session.has('subscriptions.extend') && !this.gone(); });
   readonly canSuspend = computed(() => { this.session.me(); return this.session.has('tenants.suspend') && !this.gone(); });

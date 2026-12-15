@@ -4,7 +4,7 @@
   @if (v.current; as c) {
     <div class="tb-restore" data-status="Restored">
       <span><strong>{{ mode(c.mode) === 'full' ? 'Full' : 'Read-only' }} access until {{ c.endsAt | date: 'd MMM, h:mm a' }}</strong>,
-        given by {{ c.grantedByName }}@if (c.ticketNo) { for {{ c.ticketNo }} }.</span>
+        @if (c.kind === 'Override') { opened without consent by {{ c.overrideByName }}. Reason: {{ c.reason }} } @else { given by {{ c.grantedByName }}@if (c.ticketNo) { for {{ c.ticketNo }} }. }</span>
       <span class="tb-muted">The session works as {{ c.grantedByName }}, with their rights. Every request is recorded for the company.
         @if (c.lastOpenedAt) { Last opened by {{ c.lastOpenedByName }} at {{ c.lastOpenedAt | date: 'h:mm a' }}. }</span>
       @if (session.has('tenants.support')) {
@@ -21,7 +21,7 @@
       <summary class="tb-link">History and every request ({{ v.log.length }} in 30 days)</summary>
       <ul class="tsa-list">
         @for (g of v.grants; track g.grantId) {
-          <li>{{ g.createdAt | date: 'd MMM y, h:mm a' }}: {{ mode(g.mode) }} for {{ g.hours }} h by {{ g.grantedByName }}@if (g.ticketNo) { ({{ g.ticketNo }}) },
+          <li>{{ g.createdAt | date: 'd MMM y, h:mm a' }}: {{ mode(g.mode) }} for {{ g.hours }} h @if (g.kind === 'Override') { opened without consent by {{ g.overrideByName }} ({{ g.reason }}) } @else { by {{ g.grantedByName }}@if (g.ticketNo) { ({{ g.ticketNo }}) } },
             opened {{ g.openCount }} times@if (g.endedAt) { · {{ g.endReason === 'Replaced' ? 'replaced' : 'ended by ' + g.endedByName }} at {{ g.endedAt | date: 'h:mm a' }} }</li>
         }
       </ul>

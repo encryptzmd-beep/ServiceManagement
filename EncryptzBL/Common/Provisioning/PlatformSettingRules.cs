@@ -71,6 +71,8 @@ namespace EncryptzBL.Common.Provisioning
         public const string SupportMailbox = "SupportMailbox";
         /// <summary>true = support tickets are e-mailed to the mailbox and the client (off by default).</summary>
         public const string SupportEmails = "SupportEmails";
+        /// <summary>true = a platform user with tenants.support.override may open a tenant without its consent (MainDB 86; off by default).</summary>
+        public const string SupportAccessOverride = "SupportAccessOverride";
 
         /// <summary>Days a browser stays trusted after the sign-in code (MainDB 65); 0 = always ask the code (default), at most 90.</summary>
         public const string PlatformTrustBrowserDays = "PlatformTrustBrowserDays";
@@ -189,6 +191,7 @@ namespace EncryptzBL.Common.Provisioning
                 case GoogleSignUpVerifyLater:
                 case PlatformGoogleSignIn:
                 case SupportEmails:
+                case SupportAccessOverride:
                 case SignupChoosePlans:
                     if (text.Length == 0) return ("false", null);
                     return bool.TryParse(text, out var mobileOtp)

@@ -2654,6 +2654,9 @@ namespace EncryptzBL.DTO_s
                 public decimal? Latitude { get; set; }
                 public decimal? Longitude { get; set; }
                 public DateTime? ClosedAt { get; set; }
+                /// <summary>The login that registered the ticket; empty on tickets made before 60_Complaint_Audit.sql.</summary>
+                public string? CreatedByName { get; set; }
+                public string? CreatedByRole { get; set; }
             }
 
             public class CustomerResponseModel
@@ -2739,6 +2742,8 @@ namespace EncryptzBL.DTO_s
                 public string PostedBy { get; set; } = null!;
                 public DateTime PostedAt { get; set; }
                 public bool IsInternal { get; set; }
+                /// <summary>The status the ticket moved to with this entry; null for a plain comment.</summary>
+                public string? StatusName { get; set; }
             }
 
             public class SparePartDropdownModel

@@ -32,6 +32,10 @@ import { DialogService } from '../../Services/dialog-service';
 import { statusText } from '../shared/sales-input-rules';
 import { activeOnly } from '../shared/active-technicians';
 
+/** The API's refusal when "Resolve needs a technician" is on (ComplaintResolveRules.NoTechnicianWork). */
+export const NO_TECHNICIAN_WORK =
+  'No technician has worked on this ticket. Assign a technician and complete the job first.';
+
 declare var L: any;
 
 export type ComplaintPopupTab = 'overview' | 'customer' | 'product' | 'location' | 'assignments' | 'spare' | 'repair' | 'comments' | 'images' | 'payment';
@@ -830,12 +834,34 @@ nextImage()   { if (this.imagePage()   < this.imageTotalPages())   this.imagePag
     });
   }
 
-  async markComplaintResolved() {
+  // ═══════════════ MARK RESOLVED (with a reason) ═══════════════
+  /** The Mark Resolved box is open. */
+  resolveOpen = signal(false);
+  /** The reason typed in it (required; saved on the timeline). */
+  resolveReason = signal('');
+  /** The API's refusal, shown in the box. */
+  resolveError = signal('');
+  /** Refused because no technician worked on it: the box only says why. */
+  resolveBlocked = computed(() => this.resolveError() === NO_TECHNICIAN_WORK);
+
+  markComplaintResolved() {
     if (this.assignments().some(a => !['completed', 'removed'].includes(String(a.Status ?? '').toLowerCase()))) {
       this.showMessage('Complete or remove the open technician assignment first', 'error');
       return;
     }
-    if (!(await this.dialog.confirm(this.isInstallation() ? 'Mark this installation job as completed?' : 'Mark this ticket as completed/resolved?'))) return;
+    this.resolveReason.set('');
+    this.resolveError.set('');
+    this.resolveOpen.set(true);
+  }
+
+  closeResolve() {
+    if (this.saving()) return;
+    this.resolveOpen.set(false);
+  }
+
+  confirmResolve() {
+    const reason = this.resolveReason().trim();
+    if (!reason) { this.resolveError.set(`Enter a reason to resolve the ${this.jobNoun()}.`); return; }
     this.saving.set(true);
     // the id of "WorkCompleted" is looked up: it used to be sent as 5, which is another
     // status ("Assigned") in this tenant's database
@@ -847,21 +873,26 @@ nextImage()   { if (this.imagePage()   < this.imageTotalPages())   this.imagePag
           this.showMessage("Status 'WorkCompleted' is not configured", 'error');
           return;
         }
-        this.api.updateComplaintStatus(this.complaintId, workCompleted, 'Manually resolved via detail popup').subscribe({
+        this.api.updateComplaintStatus(this.complaintId, workCompleted, reason).subscribe({
           next: (r: any) => {
             this.saving.set(false);
             if (r?.Success ?? r?.success) {
+              this.resolveOpen.set(false);
               this.showMessage(this.isInstallation() ? 'Installation job completed' : 'Ticket resolved', 'success');
               this.loadAllData();
               this.refreshed.emit();
             } else {
-              this.showMessage(r?.Message || r?.message || 'Failed to resolve', 'error');
+              this.resolveError.set(r?.Message || r?.message || 'Failed to resolve');
             }
           },
-          error: () => { this.saving.set(false); this.showMessage(`Error completing ${this.jobNoun()}`, 'error'); }
+          // a refusal comes back as 400 with the reason in the body
+          error: (e: any) => {
+            this.saving.set(false);
+            this.resolveError.set(e?.error?.message || e?.error?.Message || `Error completing ${this.jobNoun()}`);
+          }
         });
       },
-      error: () => { this.saving.set(false); this.showMessage(`Error completing ${this.jobNoun()}`, 'error'); }
+      error: () => { this.saving.set(false); this.resolveError.set(`Error completing ${this.jobNoun()}`); }
     });
   }
 
