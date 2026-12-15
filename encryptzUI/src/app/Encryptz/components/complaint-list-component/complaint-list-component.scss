@@ -116,6 +116,7 @@
 
 /* Close a ticket from the list */
 .close-btn .material-icons { color: #067647; }
+.cancel-btn .material-icons { color: #d42b2b; }
 .close-overlay { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px; background: rgba(15, 27, 61, .45); }
 .close-box {
   width: min(440px, 100%); background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 12px 32px rgba(15, 40, 90, .18);

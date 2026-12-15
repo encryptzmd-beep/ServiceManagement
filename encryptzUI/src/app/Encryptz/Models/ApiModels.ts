@@ -1590,3 +1590,22 @@ export interface AddCommentResponse {
 
 // Sales Order -> Despatch -> Installation -> Warranty
 export * from './SalesModels';
+
+/** What cancelling a ticket does (GET complaint/{id}/cancel-check) or did (POST complaint/{id}/cancel). */
+export interface CancelTicketResult {
+  success: boolean;
+  message: string;
+  /** work is on the ticket (a technician In Progress or Completed, a visit, photo, part or payment): cancelling needs a yes */
+  workStarted: boolean;
+  /** made by this despatch: refused, the despatch is cancelled instead */
+  despatchNo?: string | null;
+  complaintNumber?: string | null;
+  subject?: string | null;
+  customerName?: string | null;
+  statusName?: string | null;
+  technicians?: string | null;
+  visits: number;
+  photos: number;
+  parts: number;
+  payments: number;
+}

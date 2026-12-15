@@ -1113,6 +1113,16 @@ closeTicket(complaintId: number, reason?: string): Observable<M.ApiResponse> {
   return this.http.post<M.ApiResponse>(`${this.api}/complaint/${complaintId}/close`, { reason: reason?.trim() || null });
 }
 
+/** What cancelling the ticket would do: the refusal, or the work already on it (changes nothing). */
+cancelTicketCheck(complaintId: number): Observable<M.CancelTicketResult> {
+  return this.http.get<M.CancelTicketResult>(`${this.api}/complaint/${complaintId}/cancel-check`);
+}
+
+/** Cancels a ticket with a reason; a ticket with work on it needs confirmWorkStarted. */
+cancelTicket(complaintId: number, reason: string, confirmWorkStarted: boolean): Observable<M.CancelTicketResult> {
+  return this.http.post<M.CancelTicketResult>(`${this.api}/complaint/${complaintId}/cancel`, { reason: reason.trim(), confirmWorkStarted });
+}
+
 setComplaintHold(complaintId: number, reason?: string): Observable<any> {
   return this.http.post(`${this.api}/complaint/${complaintId}/hold`, { reason: reason || null });
 }

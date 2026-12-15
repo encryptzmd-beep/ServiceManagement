@@ -740,11 +740,20 @@
 }
 
 .cd-footer {
-  display: flex; justify-content: flex-end; gap: 10px;
+  display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap;
   padding: 14px 22px;
   border-top: 1px solid #e5e7eb;
   background: #fff;
   flex-shrink: 0;
+}
+/* Cancel ticket: red outline, so it is not mistaken for a save */
+.cd-btn-cancel-ticket {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 9px 16px; border: 1.5px solid #d42b2b; border-radius: 10px;
+  background: #fff; color: #d42b2b; font-size: 13px; font-weight: 700; cursor: pointer;
+  .material-icons { font-size: 17px; }
+  &:hover:not(:disabled) { background: #fdecec; }
+  &:disabled { opacity: .5; cursor: default; }
 }
 .cd-btn-save.primary {
   background: #1B4A7A;

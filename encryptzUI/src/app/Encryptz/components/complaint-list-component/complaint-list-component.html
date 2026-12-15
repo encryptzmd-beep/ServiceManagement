@@ -160,6 +160,12 @@
                       <span class="material-icons">task_alt</span><span class="ph">Close</span>
                     </button>
                   }
+                  @if (isOpen(c)) {
+                    <button appRight="edit" appRightMenu="/complaints/list" class="fx-action-btn cancel-btn" (click)="askCancel(c, $event)"
+                      title="Cancel ticket" [attr.aria-label]="'Cancel ticket ' + c.complaintNumber">
+                      <span class="material-icons">block</span><span class="ph">Cancel</span>
+                    </button>
+                  }
                   <button class="fx-action-btn" (click)="openComplaintDetails(c.complaintId, $event, 'assignments')"
                     title="Job card: download or share" [attr.aria-label]="'Job cards of ' + c.complaintNumber">
                     <span class="material-icons">assignment_ind</span><span class="ph">Job card</span>
@@ -209,6 +215,11 @@
       </div>
     </div>
   </div>
+}
+
+@if (cancelling(); as t) {
+  <app-cancel-ticket-dialog [complaintId]="t.complaintId" [complaintNumber]="t.complaintNumber"
+    (cancelled)="onCancelled($event)" (dismissed)="cancelling.set(null)" />
 }
 
 @if (unassigning(); as u) {

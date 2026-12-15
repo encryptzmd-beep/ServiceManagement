@@ -18,6 +18,7 @@ import { AdSlotComponent } from '../ad-slot-component/ad-slot-component';
 import { EscapeClose } from '../shared/escape-close';
 import { ToastService } from '../../Services/toast-service';
 import { RightsService } from '../../Services/rights-service';
+import { CancelTicketDialog } from '../shared/cancel-ticket/cancel-ticket-dialog';
 
 /** A ticket can be closed from the list once its work is completed (the same rule as the server). */
 export function canCloseTicket(statusName: string | null | undefined): boolean {
@@ -27,7 +28,7 @@ export function canCloseTicket(statusName: string | null | undefined): boolean {
 @Component({
   selector: 'app-complaint-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, ComplaintDetailPopupComponent, AppRightDirective, AdSlotComponent, EscapeClose],
+  imports: [CommonModule, FormsModule, RouterModule, ComplaintDetailPopupComponent, AppRightDirective, AdSlotComponent, EscapeClose, CancelTicketDialog],
   templateUrl: './complaint-list-component.html',
   styleUrls: ['./complaint-list-component.scss'],
 })
@@ -121,6 +122,21 @@ confirmClose(): void {
       this.closeError.set(err?.error?.message || 'The ticket could not be closed. Please try again.');
     },
   });
+}
+
+// ── Cancel a ticket from the list: the dialog asks the reason (and a yes when work has started) ──
+/** The ticket being cancelled; null when the box is shut. */
+cancelling = signal<ComplaintListItem | null>(null);
+
+askCancel(c: ComplaintListItem, event?: Event): void {
+  event?.stopPropagation();
+  this.cancelling.set(c);
+}
+
+onCancelled(number: string): void {
+  this.cancelling.set(null);
+  this.toasts.flash(number + ' cancelled');
+  this.load();
 }
 
 // ── The ticket window: changes allowed with the edit right of Tickets, as on the dashboard ──

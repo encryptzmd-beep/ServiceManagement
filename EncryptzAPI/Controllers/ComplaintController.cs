@@ -120,6 +120,17 @@ namespace EncryptzAPI.Controllers
             return Ok(result);
         }
 
+        // 🔹 CANCEL: what cancelling would do (the confirmation box), then the cancel itself; back office only
+        [MenuRight("/complaints/list", MenuRightKind.Edit)]
+        [HttpGet("{id}/cancel-check")]
+        public async Task<IActionResult> CancelCheck(int id)
+            => Ok(await _svc.CancelTicket(id, GetUserId(), null, false, checkOnly: true));
+
+        [MenuRight("/complaints/list", MenuRightKind.Edit)]
+        [HttpPost("{id}/cancel")]
+        public async Task<IActionResult> Cancel(int id, [FromBody] CancelTicketDto? dto)
+            => Ok(await _svc.CancelTicket(id, GetUserId(), dto?.Reason, dto?.ConfirmWorkStarted ?? false, checkOnly: false));
+
         // 🔹 SET HOLD STATUS
         [MenuRight("/complaints/list", MenuRightKind.Edit, AllowTechnician = true)]
         [HttpPost("{id}/hold")]

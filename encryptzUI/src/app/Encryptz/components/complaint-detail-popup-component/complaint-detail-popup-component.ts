@@ -31,6 +31,7 @@ import { environment } from '../../../../environments/environment';
 import { DialogService } from '../../Services/dialog-service';
 import { statusText } from '../shared/sales-input-rules';
 import { activeOnly } from '../shared/active-technicians';
+import { CancelTicketDialog } from '../shared/cancel-ticket/cancel-ticket-dialog';
 
 /** The API's refusal when "Resolve needs a technician" is on (ComplaintResolveRules.NoTechnicianWork). */
 export const NO_TECHNICIAN_WORK =
@@ -43,7 +44,7 @@ export type ComplaintPopupTab = 'overview' | 'customer' | 'product' | 'location'
 @Component({
   selector: 'app-complaint-detail-popup',
   standalone: true,
-  imports: [UppercaseInputDirective, AppToastComponent, AppRightDirective, CommonModule, FormsModule, SerialNumbersComponent, JobCardActionsComponent],
+  imports: [UppercaseInputDirective, AppToastComponent, AppRightDirective, CommonModule, FormsModule, SerialNumbersComponent, JobCardActionsComponent, CancelTicketDialog],
   templateUrl: './complaint-detail-popup-component.html',
   styleUrls: ['./complaint-detail-popup-component.scss']
 })
@@ -1263,4 +1264,12 @@ nextImage()   { if (this.imagePage()   < this.imageTotalPages())   this.imagePag
   }
   refresh() { this.loadAllData(); this.refreshed.emit(); }
   close()   { this.destroyMaps(); this.closed.emit(); }
+
+  // ── Cancel ticket: the shared dialog; the window stays open showing the ticket as Cancelled
+  cancellingTicket = signal(false);
+  onTicketCancelled(number: string) {
+    this.cancellingTicket.set(false);
+    this.showMessage(number + ' cancelled', 'success');
+    this.refresh();
+  }
 }
