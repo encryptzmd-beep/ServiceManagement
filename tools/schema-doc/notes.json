@@ -136,7 +136,7 @@
     "CompanyJoinRequests": { "_": "From the original single-company service database; join requests are managed in MainDB." },
     "Customers": { "_": "The company's customers (customer master): name, phone, address, GST, location." },
     "CustomerServiceRequests": { "_": "Service requests raised by customers from the customer portal or the quick-complaint page, before they become tickets." },
-    "Complaints": { "_": "Service tickets (complaints / jobs): customer, product, category, job type, status, technician, dates, charges." },
+    "Complaints": { "_": "Service tickets (complaints / jobs): customer, product, category, job type, status, technician, dates, charges.", "CreatedBy": "UserId of the login that registered the ticket: office staff, or the customer's own login from the portal / quick complaint. Empty on tickets made before script 60." },
     "ComplaintCategories": { "_": "Ticket categories (editable master)." },
     "ComplaintStatuses": { "_": "Ticket statuses and their order (editable master; open, assigned, in progress, closed, ...)." },
     "ComplaintTimeline": { "_": "Everything that happened to a ticket, in order: created, assigned, status changes, notes." },

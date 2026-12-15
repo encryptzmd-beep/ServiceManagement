@@ -1,5 +1,6 @@
 using Microsoft.Data.SqlClient;
 using EncryptzBL.Common;
+using EncryptzBL.Common.Service;
 using EncryptzBL.DTO_s;
 using System.Data;
 
@@ -187,8 +188,32 @@ namespace EncryptzBL.Infrastructure.Complients.Modules
         public async Task<ApiResponse> UpdateStatus(int id, int userId, ComplaintUpdateStatusDto dto)
         {
             // an id that is not a status of this database would only fail on the foreign key
-            if (!(await GetStatuses()).Any(s => s.StatusId == dto.StatusId))
+            var target = (await GetStatuses()).FirstOrDefault(s => s.StatusId == dto.StatusId);
+            if (target == null)
                 return new ApiResponse(false, "Unknown ticket status");
+
+            // resolved by hand: a reason, and (when the tenant asks for it) a technician's completed work
+            if (string.Equals(target.StatusName, ComplaintResolveRules.WorkCompleted, StringComparison.OrdinalIgnoreCase))
+            {
+                var check = await GetDataTableByQueryAsync(
+                    @"SELECT (SELECT TOP 1 SettingValue FROM dbo.SystemSettings WHERE SettingKey = @Setting) AS NeedsTechnician,
+                             (SELECT COUNT(*) FROM dbo.TechnicianAssignments
+                              WHERE ComplaintId = @ComplaintId AND Status = 'Completed') AS CompletedAssignments",
+                    new[]
+                    {
+                        SqlParameterHelper.Input("@Setting", ComplaintResolveRules.NeedsTechnicianSetting),
+                        SqlParameterHelper.Input("@ComplaintId", id)
+                    });
+                var row = check.Rows[0];
+                var problem = ComplaintResolveRules.Problem(
+                    dto.Remarks,
+                    ComplaintResolveRules.IsOn(row["NeedsTechnician"] == DBNull.Value ? null : row["NeedsTechnician"].ToString()),
+                    Convert.ToInt32(row["CompletedAssignments"]));
+                if (problem != null)
+                    return new ApiResponse(false, problem);
+                dto.Remarks = dto.Remarks!.Trim();
+                if (dto.Remarks.Length > 500) dto.Remarks = dto.Remarks[..500];
+            }
 
             var parameters = new[]
             {

@@ -1029,7 +1029,7 @@ namespace EncryptzBL.Infrastructure.Customer.Modules
         //    }
 
 
-        public async Task<ApiResponse<dynamic>> CreatePublicQuickComplaint(PublicQuickComplaintRequest_Dto dto, bool enteredByStaff = false)
+        public async Task<ApiResponse<dynamic>> CreatePublicQuickComplaint(PublicQuickComplaintRequest_Dto dto, bool enteredByStaff = false, int? createdBy = null)
         {
             var invalid = InputSanitizer.Validate(
                 ("Full name", dto.FullName), ("Subject", dto.Subject), ("Description", dto.Description),
@@ -1085,9 +1085,12 @@ namespace EncryptzBL.Infrastructure.Customer.Modules
                     SqlParameterHelper.Input("@ImageBase64", dto.ImageBase64 ?? (object)DBNull.Value),
                     SqlParameterHelper.Input("@ImageName", dto.ImageName ?? (object)DBNull.Value),
                     SqlParameterHelper.Input("@ContentType", dto.ContentType ?? (object)DBNull.Value)
-                };
+                }.ToList();
+                // the office login that registers it (Created by); without one the ticket is the customer's own
+                if (createdBy is > 0)
+                    parameters.Add(SqlParameterHelper.Input("@CreatedBy", createdBy.Value));
 
-                var dt = await GetDataTableAsync("sp_QuickComplaint_Create", parameters);
+                var dt = await GetDataTableAsync("sp_QuickComplaint_Create", parameters.ToArray());
                 if (dt != null && dt.Rows.Count > 0)
                 {
                     var row = dt.Rows[0];

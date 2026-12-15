@@ -66,7 +66,7 @@ namespace EncryptzTests
         public void Staff_add_a_new_customer_without_an_email_code()
         {
             var controller = File.ReadAllText(Path.Combine(Root(), "EncryptzAPI", "Controllers", "StaffComplaintController.cs"));
-            Assert.Contains("CreatePublicQuickComplaint(dto, enteredByStaff: true)", controller);
+            Assert.Contains("CreatePublicQuickComplaint(dto, enteredByStaff: true, createdBy: User.GetTenantUserId())", controller);
             var service = File.ReadAllText(Path.Combine(Root(), "EncryptzBL", "Infrastructure", "Customer", "Modules", "CustomerService.cs"));
             Assert.Contains("RegisterCustomerByStaff(", service);
         }

@@ -141,6 +141,10 @@
               <div class="cd-detail"><span class="cd-lbl">Priority</span>
                 <span class="cd-val"><span class="priority-badge" [ngClass]="priorityClass(complaintData()?.Priority)">{{ display(complaintData()?.Priority) }}</span></span></div>
               <div class="cd-detail"><span class="cd-lbl">Created</span><span class="cd-val">{{ formatDateTime(complaintData()?.CreatedAt) }}</span></div>
+              <div class="cd-detail"><span class="cd-lbl">Created by</span>
+                <span class="cd-val created-by">{{ display(complaintData()?.CreatedByName) }}
+                  @if (complaintData()?.CreatedByName && complaintData()?.CreatedByRole) { <span class="created-by-role">{{ complaintData()?.CreatedByRole }}</span> }
+                </span></div>
               <div class="cd-detail"><span class="cd-lbl">Category</span><span class="cd-val">{{ display(complaintData()?.Category || productData()?.ProductCategory) }}</span></div>
               <div class="cd-detail"><span class="cd-lbl">Brand / Model</span><span class="cd-val">{{ display(complaintData()?.BrandName || productData()?.Brand) }} / {{ display(complaintData()?.ModelNumber || productData()?.ModelNumber) }}</span></div>
               <div class="cd-detail"><span class="cd-lbl">Preferred</span><span class="cd-val">{{ formatDate(complaintData()?.PreferredDate) }} · {{ display(complaintData()?.PreferredTimeSlot, 'Any') }}</span></div>
@@ -926,6 +930,7 @@
                     <span class="comment-time">{{ formatDateTime(c.PostedAt) }}</span>
                     @if (c.IsInternal) { <span class="internal-tag">Internal</span> }
                   </div>
+                  @if (c.StatusName) { <div class="comment-status">Status: {{ statusText(c.StatusName) }}</div> }
                   <p class="comment-text">{{ display(c.Comment, '(empty)') }}</p>
                 </div>
               </div>
@@ -1266,6 +1271,38 @@
         }
       </div>
     }
+  </div>
+}
+
+@if (resolveOpen()) {
+  <div class="rs-overlay">
+    <div class="rs-box" role="dialog" aria-modal="true" aria-labelledby="rs-title">
+      <h4 id="rs-title">{{ isInstallation() ? 'Mark this installation job as completed?' : 'Mark this ticket as resolved?' }}</h4>
+      <div class="rs-body">
+        @if (resolveBlocked()) {
+          <div class="rs-error">{{ resolveError() }}</div>
+        } @else {
+          <p class="rs-sub">{{ display(complaintData()?.ComplaintNumber) }} · {{ display(complaintData()?.Subject) }}</p>
+          <label class="rs-lbl" for="rs-reason">Reason <span class="rs-req">*</span></label>
+          <textarea id="rs-reason" rows="4" class="cd-textarea" maxlength="500"
+                    placeholder="What was done, or why it is resolved without a visit"
+                    [ngModel]="resolveReason()" (ngModelChange)="resolveReason.set($event); resolveError.set('')"></textarea>
+          @if (resolveError()) { <p class="rs-note">{{ resolveError() }}</p> }
+          @else if (!resolveReason().trim()) { <p class="rs-note">Enter a reason to resolve the {{ jobNoun() }}.</p> }
+        }
+      </div>
+      <div class="rs-foot">
+        @if (resolveBlocked()) {
+          <button class="cd-btn-cancel" (click)="closeResolve()">Close</button>
+        } @else {
+          <button class="cd-btn-cancel" (click)="closeResolve()" [disabled]="saving()">Cancel</button>
+          <button class="cd-btn-save green" (click)="confirmResolve()" [disabled]="saving() || !resolveReason().trim()">
+            @if (saving()) { <span class="mini-spinner white"></span> }
+            {{ isInstallation() ? 'Complete' : 'Resolve' }}
+          </button>
+        }
+      </div>
+    </div>
   </div>
 }
 

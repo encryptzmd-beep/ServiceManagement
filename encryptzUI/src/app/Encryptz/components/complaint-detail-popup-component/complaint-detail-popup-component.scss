@@ -1181,3 +1181,41 @@
   display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px;
   @media (max-width: 600px) { grid-template-columns: 1fr; }
 }
+
+/* ═══════════════ CREATED BY · STATUS ON THE TIMELINE ═══════════════ */
+.created-by { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.created-by-role {
+  font-size: 11px; font-weight: 600;
+  padding: 1px 8px; border-radius: 10px;
+  background: #e8eef5; color: #1b4a7a;
+}
+.comment-status { font-size: 12px; font-weight: 600; color: #1b4a7a; margin-top: 2px; }
+
+/* ═══════════════ MARK RESOLVED: reason box ═══════════════ */
+.rs-overlay {
+  position: fixed; inset: 0;
+  background: rgba(15, 45, 74, .45);
+  z-index: 2000;
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px;
+}
+.rs-box {
+  width: 460px; max-width: 100%;
+  background: #fff; border-radius: 12px; overflow: hidden;
+  box-shadow: 0 20px 50px rgba(15, 45, 74, .3);
+  h4 { margin: 0; padding: 16px 18px; border-bottom: 1px solid #e5e7eb; font-size: 16px; color: #1f2937; }
+}
+.rs-body { padding: 16px 18px; }
+.rs-sub { margin: 0 0 12px; color: #4b5563; font-size: 13px; overflow-wrap: anywhere; }
+.rs-lbl { display: block; font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: .03em; margin-bottom: 6px; }
+.rs-req { color: #d42b2b; }
+.rs-note { margin: 6px 0 0; font-size: 12px; color: #d42b2b; }
+.rs-error {
+  background: #fdecec; border: 1px solid #efc4c4; color: #c81e1e;
+  border-radius: 8px; padding: 10px 12px; font-size: 13px;
+}
+.rs-foot {
+  display: flex; justify-content: flex-end; gap: 10px;
+  padding: 12px 18px; border-top: 1px solid #e5e7eb;
+  button { min-height: 40px; }
+}

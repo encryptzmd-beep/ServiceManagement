@@ -58,6 +58,7 @@ namespace EncryptzBL.Infrastructure.Customer.Modules
         Task<ApiResponse<int>> AddProduct(int userId, ProductCreate_Dto dto);
         Task<ApiResponse<dynamic>> CreateQuickComplaint(int userId, QuickComplaintRequest_Dto request);
         /// <param name="enteredByStaff">Office staff register it (Register Ticket): a new customer needs no e-mail and no e-mail code.</param>
-        Task<ApiResponse<dynamic>> CreatePublicQuickComplaint(PublicQuickComplaintRequest_Dto dto, bool enteredByStaff = false);
+        /// <param name="createdBy">The office login that registers it (the ticket's Created by); null = the customer's own login.</param>
+        Task<ApiResponse<dynamic>> CreatePublicQuickComplaint(PublicQuickComplaintRequest_Dto dto, bool enteredByStaff = false, int? createdBy = null);
     }
 }
