@@ -133,12 +133,17 @@ export interface SupportAccessGrant {
   createdAt: string; endsAt: string; endedAt: string | null; endReason: 'Ended' | 'Replaced' | null;
   grantedByName: string | null; endedByName: string | null; openCount: number; lastOpenedAt: string | null; lastOpenedByName: string | null;
   isActive: boolean;
+  /** Given by the tenant, or Override: opened by Encryptz support without a request (MainDB 86). */
+  kind?: 'Given' | 'Override'; reason?: string | null; overrideByName?: string | null;
 }
+
+/** Platform console: open a tenant without its consent (MainDB 86). */
+export interface SupportAccessOverrideRequest { mode: 'ReadOnly' | 'Full'; hours: number; ticketId: number | null; reason: string; }
 
 export interface SupportAccessLogRow { logId: number; grantId: number; at: string; method: string; path: string; statusCode: number; platformUserName: string | null; }
 
 /** The access of a company: the current one, and for its administrators (canManage) the history and the log. */
-export interface SupportAccessView { current: SupportAccessGrant | null; canManage: boolean; grants: SupportAccessGrant[]; log: SupportAccessLogRow[]; }
+export interface SupportAccessView { current: SupportAccessGrant | null; canManage: boolean; grants: SupportAccessGrant[]; log: SupportAccessLogRow[]; overrideOn?: boolean; }
 
 /** "read-only" or "full". */
 export function supportModeText(mode: string): string { return mode === 'Full' ? 'full' : 'read-only'; }

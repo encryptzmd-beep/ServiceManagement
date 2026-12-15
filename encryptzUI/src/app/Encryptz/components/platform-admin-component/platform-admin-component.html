@@ -189,6 +189,9 @@
                             (click)="$event.stopPropagation(); rowMenu.set(rowMenu() === c.companyId ? null : c.companyId)">⋯</button>
                     @if (rowMenu() === c.companyId) {
                       <span class="pa-menu" role="menu" (click)="$event.stopPropagation()">
+                        @if (canSupportOpen(c)) {
+                          <button type="button" role="menuitem" (click)="rowMenu.set(null); supportOpen.set(c)">Open the tenant as support…</button>
+                        }
                         @if (!isGone(c)) {
                           <button type="button" role="menuitem" (click)="rowMenu.set(null); openApplications(c)">Applications…</button>
                           <button type="button" role="menuitem" (click)="rowMenu.set(null); openAdministrators(c)">Administrators…</button>
@@ -209,6 +212,10 @@
         </tbody>
       </table>
     </div>
+  }
+
+  @if (supportOpen(); as so) {
+    <app-tenant-open-dialog [companyId]="so.companyId" [companyName]="so.companyName" (closed)="supportOpen.set(null)" />
   }
 
   <!-- ═══════════ COMPANIES (old place, company login) ═══════════ -->

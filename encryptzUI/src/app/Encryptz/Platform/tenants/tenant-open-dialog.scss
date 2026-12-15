@@ -1,0 +1,32 @@
+@use '../console' as c;
+
+// under the e-mailed code dialog (z-index 1000), above the page
+.tod-backdrop { position: fixed; inset: 0; z-index: 900; display: grid; place-items: center; padding: 16px; background: rgba(15, 27, 61, 0.35); }
+.tod { @include c.card;
+  & { width: 100%; max-width: 540px; max-height: calc(100vh - 32px); display: flex; flex-direction: column; color: c.$ink; font-size: 13.5px; }
+  h2 { margin: 0; padding: 14px 18px; border-bottom: 1px solid c.$line; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; } }
+.tod-body { padding: 14px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+.tod-foot { padding: 12px 18px; border-top: 1px solid c.$line; display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.tod-muted { margin: 0; color: c.$muted; }
+.tod-error { @include c.notice('red'); margin: 0; }
+.tod-box { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border: 1px solid c.$field-line; border-radius: 8px;
+  span { color: c.$muted; font-size: 12.5px; overflow-wrap: anywhere; } }
+.tod-ok { background: c.$green-tint; border-color: c.$green-line; }
+.tod-warn { background: c.$red-tint; border-color: c.$red-line; strong { color: c.$brand-red; } span { color: c.$ink; } }
+.tod-seg { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px;
+  legend { width: 100%; padding: 0; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: c.$label; }
+  label { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 12px; border: 1px solid c.$field-line;
+    border-radius: 8px; background: #fff; cursor: pointer;
+    &.on { border-color: c.$navy; background: c.$tint; color: c.$navy; font-weight: 600; } } }
+.tod-field { @include c.field; & { font-size: 13px; font-weight: 600; color: c.$label; } textarea { resize: vertical; } }
+.tod-req { color: c.$brand-red; }
+.tod-btn { @include c.button; min-height: 36px; padding: 6px 14px; font-size: 13px; }
+.tod-primary { @include c.primary; min-height: 36px; padding: 6px 14px; font-size: 13px; }
+.tod-danger { @include c.button; min-height: 36px; padding: 6px 14px; font-size: 13px; background: c.$brand-red; border-color: c.$brand-red; color: #fff;
+  &:hover:not(:disabled) { background: c.$brand-red-dark; } }
+
+@media (max-width: 480px) {
+  .tod-backdrop { padding: 8px; }
+  .tod-foot > button { flex: 1; }
+  .tod-seg label { flex: 1 1 auto; justify-content: center; }
+}

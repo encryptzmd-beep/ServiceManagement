@@ -134,11 +134,13 @@ namespace EncryptzTests
             public readonly List<(string Method, string Path, int Status)> Logged = new();
             public Task<SupportAccessCheck?> Check(int grantId) => Task.FromResult(Answer);
             public Task Log(SupportSession s, string method, string path, int statusCode) { Logged.Add((method, path, statusCode)); return Task.CompletedTask; }
-            public Task<ApiResponse<SupportAccessView>> ForCompany(int companyId, bool withHistory) => throw new NotSupportedException();
+            public Task<ApiResponse<SupportAccessView>> ForCompany(int companyId, bool withHistory, bool forTenant = false) => throw new NotSupportedException();
             public Task<ApiResponse<int>> Grant(int companyId, int userId, SupportAccessGrantRequest req) => throw new NotSupportedException();
             public Task<ApiResponse<int>> End(int companyId, int userId) => throw new NotSupportedException();
             public Task<ApiResponse<string>> Open(int companyId, PlatformCaller caller) => throw new NotSupportedException();
             public Task<SupportAccessRedeemed?> Redeem(string code) => throw new NotSupportedException();
+            public Task<(ApiResponse<string> Result, List<SupportAccessAdmin> Admins)> Override(int companyId, SupportAccessOverrideRequest req, PlatformCaller caller) => throw new NotSupportedException();
+            public Task<bool> OverrideOn() => Task.FromResult(false);
         }
 
         private static async Task<(HttpContext Ctx, bool Called)> Run(FakeAccess access, string method, string path, IEnumerable<Claim> claims)

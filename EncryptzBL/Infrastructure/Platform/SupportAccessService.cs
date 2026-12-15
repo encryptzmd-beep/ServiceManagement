@@ -10,11 +10,16 @@ namespace EncryptzBL.Infrastructure.Platform
     /// <summary>Support access (MainDB 55): given by a company administrator, opened by a platform user with tenants.support.</summary>
     public interface ISupportAccessService
     {
-        Task<ApiResponse<SupportAccessView>> ForCompany(int companyId, bool withHistory);
+        /// <summary>A company's access; forTenant leaves out the accesses support opened without consent (the tenant does not see them).</summary>
+        Task<ApiResponse<SupportAccessView>> ForCompany(int companyId, bool withHistory, bool forTenant = false);
         Task<ApiResponse<int>> Grant(int companyId, int userId, SupportAccessGrantRequest req);
         Task<ApiResponse<int>> End(int companyId, int userId);
         /// <summary>A one-time code for a support tab of the company's current access (audited).</summary>
         Task<ApiResponse<string>> Open(int companyId, PlatformCaller caller);
+        /// <summary>Opens a tenant without its consent (MainDB 86): a new access and the one-time code of its tab. The tenant is not told.</summary>
+        Task<(ApiResponse<string> Result, List<SupportAccessAdmin> Admins)> Override(int companyId, SupportAccessOverrideRequest req, PlatformCaller caller);
+        /// <summary>Whether the setting SupportAccessOverride is on.</summary>
+        Task<bool> OverrideOn();
         Task<SupportAccessRedeemed?> Redeem(string code);
         /// <summary>Whether the access of a session is still on (kept 10 seconds; an end is seen within that).</summary>
         Task<SupportAccessCheck?> Check(int grantId);
@@ -27,14 +32,49 @@ namespace EncryptzBL.Infrastructure.Platform
         private static readonly ConcurrentDictionary<int, (SupportAccessCheck? Check, DateTime At)> Checks = new();
         private static readonly TimeSpan CheckFor = TimeSpan.FromSeconds(10);
 
-        public SupportAccessService(MainDbHelper db) : base(db) { }
+        private readonly PlatformSettingsReader? _settings;
 
-        public async Task<ApiResponse<SupportAccessView>> ForCompany(int companyId, bool withHistory)
+        public SupportAccessService(MainDbHelper db, PlatformSettingsReader? settings = null) : base(db) => _settings = settings;
+
+        public async Task<bool> OverrideOn()
+        {
+            if (_settings == null) return false;
+            var all = await _settings.ReadAll();
+            return all.TryGetValue(EncryptzBL.Common.Provisioning.PlatformSettingRules.SupportAccessOverride, out var v)
+                && bool.TryParse((v ?? "").Trim(), out var on) && on;
+        }
+
+        public async Task<(ApiResponse<string> Result, List<SupportAccessAdmin> Admins)> Override(int companyId, SupportAccessOverrideRequest req, PlatformCaller caller)
+        {
+            req ??= new();
+            if (SupportAccessRules.OverrideProblem(req.Mode, req.Hours, req.Reason) is { } problem)
+                return (ApiResponse<string>.Fail(problem), new());
+            var code = SupportAccessRules.NewCode();
+            var ds = await GetDataSetAsync("sp_SupportAccess_Override", new[]
+            {
+                SqlParameterHelper.Input("@CompanyId", companyId),
+                SqlParameterHelper.Input("@PlatformUserId", caller.PlatformUserId),
+                SqlParameterHelper.Input("@Mode", req.Mode),
+                SqlParameterHelper.Input("@Hours", req.Hours),
+                SqlParameterHelper.Input("@TicketId", req.TicketId is > 0 ? req.TicketId : null),
+                SqlParameterHelper.Input("@Reason", (req.Reason ?? "").Trim()),
+                new SqlParameter("@CodeHash", SqlDbType.Binary, 32) { Value = SupportAccessRules.Hash(code) },
+                SqlParameterHelper.Input("@Ip", caller.Ip)
+            });
+            var result = TenantDeleteService.Result(ds.Tables[0], "GrantId");
+            if (!result.Success) return (ApiResponse<string>.Fail(result.Message), new());
+            var admins = ds.Tables.Count > 1 ? ds.Tables[1].ToList<SupportAccessAdmin>() : new();
+            Checks.Clear();
+            return (ApiResponse<string>.Ok(code, result.Message), admins);
+        }
+
+        public async Task<ApiResponse<SupportAccessView>> ForCompany(int companyId, bool withHistory, bool forTenant = false)
         {
             var ds = await GetDataSetAsync("sp_SupportAccess_ForCompany", new[]
             {
                 SqlParameterHelper.Input("@CompanyId", companyId),
-                SqlParameterHelper.Input("@WithLog", withHistory)
+                SqlParameterHelper.Input("@WithLog", withHistory),
+                SqlParameterHelper.Input("@ForTenant", forTenant)
             });
             var grants = ds.Tables.Count > 0 ? ds.Tables[0].ToList<SupportAccessGrantRow>() : new();
             return ApiResponse<SupportAccessView>.Ok(new SupportAccessView

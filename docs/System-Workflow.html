@@ -1738,6 +1738,7 @@
     <tr><td>Tenant health</td><td>tenants.view</td><td>Last activity and use of every tenant, the tenants at risk, and on a tenant's page its last 30 days. See "Tenant health and usage".</td></tr>
     <tr><td>Support tickets</td><td>support.tickets</td><td>The companies' Help requests: reply, internal notes, status, priority and who has each one. See "Support tickets".</td></tr>
     <tr><td>Support access</td><td>tenants.view (see) / tenants.support (open)</td><td>Open a company that gave support access, in a new tab, working as its administrator; read-only access saves nothing. See "Support access".</td></tr>
+    <tr><td>Open without consent</td><td>tenants.support.override</td><td>Open a tenant that has not given access (when the setting is on): 1 to 4 hours with a reason; the tenant is not told. See "Support access".</td></tr>
     <tr><td>Platform users</td><td>platformusers.manage</td><td>Staff of the console and their permissions; old Platform Admin administrators were copied in with the same e-mail and password.</td></tr>
     <tr><td>Audit log</td><td>audit.view</td><td>Everything done in the console.</td></tr>
     <tr><td>Documentation</td><td>any platform user</td><td>This document and the database schema.</td></tr>
@@ -2452,8 +2453,8 @@
 
 <section id="pc-support-access" data-app="Platform console">
   <h2>90. Platform console: support access (open a tenant)</h2>
-  <p class="where">Platform console › a tenant's page › Support access card, and beside a support ticket; seeing it needs tenants.view, opening needs tenants.support and the e-mailed code</p>
-  <p>Lets the team see a company's problem on its own screens, only when an administrator of that company has given access from Help, and only until the time they chose.</p>
+  <p class="where">Platform console › a tenant's page › <strong>Open tenant</strong> (top right) and the Support access card; Tenants › ⋯ › <strong>Open the tenant as support…</strong>; beside a support ticket. Seeing it needs tenants.view, opening needs tenants.support and the e-mailed code; opening without consent needs tenants.support.override and the setting below.</p>
+  <p>Lets the team see a company's problem on its own screens. Normally only when an administrator of that company has given access from Help, and only until the time they chose. When a tenant calls and has not given access, a trusted platform user can open it without consent (see "Opening a tenant without its consent").</p>
   <ol class="steps">
     <li>The card shows whether the company has given access now: <strong>Read-only</strong> or <strong>Full</strong>, until when, who gave it and from which ticket. Without access it says so; there is no way around it.</li>
     <li>Press <strong>Open the company</strong> and type the e-mailed code. A <strong>new tab</strong> opens the company as the administrator who gave the access: choose the application and the branch as they would. The tab has a dark strip: "Support session: you work as … until …" and <strong>End session</strong>.</li>
@@ -2461,6 +2462,15 @@
     <li>In a <strong>read-only</strong> session every Save is refused with "This support session is read-only". Outside the applications only the company's settings pages open; the administrator's own wallet, messages, job profile, profile and password never open. Support sessions are not counted in Tenant health.</li>
     <li>When the access ends (by the company, or its time runs out), the next step of the tab shows "Support session ended".</li>
     <li>Every request is recorded: on the card under <strong>History and every request</strong>, on the company's Help page, and opening is in the platform audit log as <strong>tenant.support.open</strong>. The administrator who gave the access gets a bell message when it is opened.</li>
+  </ol>
+  <h3>Opening a tenant without its consent</h3>
+  <p>Off until <strong>Platform settings › Support tickets › Open a tenant without its consent</strong> is true, and only for platform users given the permission <strong>Open a tenant without its consent</strong> (give it to as few people as possible).</p>
+  <ol class="steps">
+    <li>On the tenant's page press <strong>Open tenant</strong> (or Tenants › ⋯ › Open the tenant as support…). If the tenant has given access, the dialog shows it and <strong>Open the tenant</strong> works as above.</li>
+    <li>If it has not, the dialog says so and shows a red box <strong>Open without the tenant's consent</strong>. Choose <strong>Read-only</strong> or <strong>Full</strong> (Full can change settings, add users and save), <strong>1, 2 or 4 hours</strong>, the support ticket number if there is one, and write the <strong>reason</strong> (at least 10 characters; kept in the console and the audit log).</li>
+    <li>Press <strong>Open without consent</strong> and type the e-mailed code. A new support tab opens, working as the tenant's <strong>main administrator</strong> (the first administrator of the tenant).</li>
+    <li>The tenant is <strong>not told</strong>: no bell message, no e-mail, no strip on their pages, and their Help › Support access does not show this access or its requests. It ends by itself after the hours chosen. (If the tenant gives support access themselves meanwhile, their access replaces this one and the support tab ends.)</li>
+    <li>It is in the platform audit log as <strong>tenant.support.override</strong>, and in the card's history as "opened without consent by …". A suspended, inactive or deleted tenant cannot be opened.</li>
   </ol>
   <div class="test"><h4>Test</h4><ul>
     <li>With a support tab open, the company administrator presses End access now: the support tab shows "Support session ended" at its next step, and the administrator's own tabs stay signed in.</li>
@@ -2472,6 +2482,12 @@
     <li>End the access in the company: the support tab shows "Support session ended" at its next click. Opening again says there is no access.</li>
     <li>Your own company sign-in in another tab of the same browser stays signed in throughout.</li>
     <li>A platform user without tenants.support sees the card but not the Open button.</li>
+    <li>Open tenant on a tenant without access, with the setting off: the dialog says opening without consent is switched off (for a user with the permission) and offers no button.</li>
+    <li>Switch the setting on and give yourself the permission. Without a reason, Open without consent is refused. With read-only for 1 hour and a reason: the code is asked, the support tab opens, a save is refused.</li>
+    <li>As the tenant's administrator, while it is open: no bell message, no e-mail, no strip at the top of the pages, and Help › Support access shows no access and none of its requests.</li>
+    <li>Open it again with Full: change a setting and add a user in the support tab; both save, and the log lists them.</li>
+    <li>While the tenant has given access, opening without consent is not offered: Open the tenant is.</li>
+    <li>On a 390px phone the Open tenant button and the dialog fit the width.</li>
   </ul></div>
 </section>
 
@@ -2645,6 +2661,7 @@
     <tr><td>2026-12-14</td><td>Tickets on a phone: the lists of the Dashboard (tiles, Active Assignments, SLA Breached, spare requests) and All Tickets show as cards instead of a table; a tile no longer opens the menu over the list. Dashboard: an assigned ticket offers Reassign, and Complete on an assignment opens the Complete tab.</td></tr>
     <tr><td>2026-12-14</td><td>Dashboard, SLA Breached: the right customer name on every ticket, and Assign opens with that ticket chosen. Needs company script 58 (58_Dashboard_Customer_Name).</td></tr>
     <tr><td>2026-12-14</td><td>Cancel despatch: a sales, spare part or repaired part despatch made by mistake can be cancelled with a reason; the bill or request can be despatched again. Off until Allow Cancelling Despatch is ticked (Operations › Settings › General Settings › Sales). Needs company script 59 (59_Cancel_Despatch).</td></tr>
+    <tr><td>2026-12-15</td><td>Open tenant: a button on every tenant page (and Tenants › ⋯) opens the tenant as support. When the tenant has not given access, a platform user with the new permission "Open a tenant without its consent" can open it anyway: read-only or full, 1 to 4 hours, with a reason and the e-mailed code; the tenant is not told and does not see it (no bell, e-mail, strip or Help entry); it ends by itself, and every request is logged in the console. Off until Platform settings › Support tickets › Open a tenant without its consent is true. Needs main script 86.</td></tr>
   </table>
 </section>
 

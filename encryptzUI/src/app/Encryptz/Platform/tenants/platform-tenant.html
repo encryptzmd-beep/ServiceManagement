@@ -32,7 +32,13 @@
         }
         @if (!d.company.isActive) { <span class="td-pill" data-tone="bad">Inactive</span> }
       </div>
+      @if (canOpenTenant()) {
+        <button type="button" class="td-open" (click)="opening.set(true)"><span class="material-icons" aria-hidden="true">open_in_new</span>Open tenant</button>
+      }
     </header>
+    @if (opening()) {
+      <app-tenant-open-dialog [companyId]="d.company.companyId" [companyName]="d.company.companyName" (closed)="opening.set(false)" />
+    }
 
     <div class="td-alerts">
       @if (d.company.status === 'Deleted') {

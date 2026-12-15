@@ -61,6 +61,23 @@ namespace EncryptzBL.Common.Platform
              : hours is < 1 or > 24 ? "Access is given for 1 to 24 hours."
              : null;
 
+        /// <summary>Kinds of access (MainDB 86): given by the tenant, or opened by support without consent.</summary>
+        public const string Given = "Given", Override = "Override";
+        /// <summary>Opening without consent lasts at most this many hours.</summary>
+        public const int MaxOverrideHours = 4;
+        public const int MinReason = 10, MaxReason = 500;
+
+        /// <summary>Why a tenant cannot be opened without its consent, or null.</summary>
+        public static string? OverrideProblem(string? mode, int hours, string? reason)
+        {
+            var why = (reason ?? "").Trim();
+            return !IsMode(mode) ? "Choose read-only or full access."
+                 : hours < 1 || hours > MaxOverrideHours ? $"Open it for 1 to {MaxOverrideHours} hours."
+                 : why.Length < MinReason ? $"Write why the tenant is opened (at least {MinReason} characters)."
+                 : why.Length > MaxReason ? $"The reason is up to {MaxReason} characters."
+                 : null;
+        }
+
         /// <summary>A new one-time code for a support tab: 32 random bytes, URL-safe.</summary>
         public static string NewCode()
             => Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');

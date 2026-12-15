@@ -47,7 +47,8 @@ namespace EncryptzAPI.Controllers
         {
             var (companyId, _, isAdmin) = await Caller();
             if (companyId <= 0) return Ok(ApiResponse<SupportAccessView>.Fail("Choose a company first."));
-            return Ok(await _access.ForCompany(companyId, isAdmin));
+            // the accesses support opened without consent are not shown to the tenant (MainDB 86)
+            return Ok(await _access.ForCompany(companyId, isAdmin, forTenant: true));
         }
 
         [HttpPost]
@@ -79,15 +80,38 @@ namespace EncryptzAPI.Controllers
     {
         private readonly ISupportAccessService _access;
 
-        public PlatformSupportAccessController(ISupportAccessService access) => _access = access;
+        public PlatformSupportAccessController(ISupportAccessService access)
+        {
+            _access = access;
+        }
 
         [HttpGet("{companyId:int}")]
         [PlatformPermission("tenants.view")]
-        public async Task<IActionResult> Get(int companyId) => Ok(await _access.ForCompany(companyId, true));
+        public async Task<IActionResult> Get(int companyId)
+        {
+            var view = await _access.ForCompany(companyId, true);
+            if (view.Data != null) view.Data.OverrideOn = await _access.OverrideOn();
+            return Ok(view);
+        }
 
         [HttpPost("{companyId:int}/open")]
         [PlatformPermission("tenants.support")]
         [PlatformStepUp]
         public async Task<IActionResult> Open(int companyId) => Ok(await _access.Open(companyId, HttpContext.Caller()));
+
+        /// <summary>
+        /// Opens a tenant that has not given access (MainDB 86): tenants.support.override, the e-mailed code and
+        /// the setting SupportAccessOverride; read-only or full for 1 to 4 hours with a reason. The tenant's
+        /// tenant is not told and does not see this access; it is audited and shown in the console only.
+        /// </summary>
+        [HttpPost("{companyId:int}/override")]
+        [PlatformPermission("tenants.support.override")]
+        [PlatformStepUp]
+        public async Task<IActionResult> Override(int companyId, [FromBody] SupportAccessOverrideRequest req)
+        {
+            var (result, _) = await _access.Override(companyId, req, HttpContext.Caller());
+            return Ok(result);
+        }
+
     }
 }

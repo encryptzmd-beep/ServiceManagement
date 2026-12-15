@@ -1,0 +1,58 @@
+<div class="tod-backdrop" (click)="close()">
+  <section class="tod" role="dialog" aria-modal="true" aria-labelledby="tod-title" (click)="$event.stopPropagation()" (keydown.escape)="close()">
+    <h2 id="tod-title">Open {{ companyName() || 'the tenant' }}</h2>
+    <div class="tod-body">
+      @if (error()) { <p class="tod-error" role="alert">{{ error() }}</p> }
+      @if (!view()) {
+        <p class="tod-muted">Loading…</p>
+      } @else if (view()!.current; as c) {
+        <div class="tod-box tod-ok">
+          <strong>{{ c.mode === 'Full' ? 'Full' : 'Read-only' }} access until {{ c.endsAt | date: 'd MMM, h:mm a' }},
+            @if (c.kind === 'Override') { opened without consent by {{ c.overrideByName }}. } @else { given by {{ c.grantedByName }}@if (c.ticketNo) { for {{ c.ticketNo }} }. }</strong>
+          <span>The tab works as {{ c.grantedByName }}, with their rights. Every request is recorded for the tenant.</span>
+        </div>
+      } @else {
+        <div class="tod-box">
+          <strong>The tenant has not given support access.</strong>
+          <span>Ask an administrator of the tenant to give it from Help (?){{ canOverride() ? ', or open it without consent below' : '' }}.</span>
+        </div>
+        @if (canOverride()) {
+          <div class="tod-box tod-warn">
+            <strong>Open without the tenant's consent</strong>
+            <span>The tenant is not told and does not see it. It ends by itself after the hours chosen. Every request is logged in the console.</span>
+          </div>
+          <fieldset class="tod-seg">
+            <legend>Access</legend>
+            <label [class.on]="mode === 'ReadOnly'"><input type="radio" name="todMode" value="ReadOnly" [(ngModel)]="mode" /> Read-only (look, cannot save)</label>
+            <label [class.on]="mode === 'Full'"><input type="radio" name="todMode" value="Full" [(ngModel)]="mode" /> Full (change settings, add users…)</label>
+          </fieldset>
+          <fieldset class="tod-seg">
+            <legend>For</legend>
+            @for (h of hourChoices; track h) {
+              <label [class.on]="hours === h"><input type="radio" name="todHours" [value]="h" [(ngModel)]="hours" /> {{ h }} {{ h === 1 ? 'hour' : 'hours' }}</label>
+            }
+          </fieldset>
+          <label class="tod-field">Support ticket (optional)
+            <input name="todTicket" [(ngModel)]="ticketNo" maxlength="30" placeholder="For example SR-0151" />
+          </label>
+          <label class="tod-field">Reason <span class="tod-req">*</span>
+            <textarea name="todReason" [(ngModel)]="reason" rows="3" maxlength="460"
+                      placeholder="For example: customer called, invoice print is blank; checking the print settings."></textarea>
+          </label>
+        } @else if (session.has('tenants.support.override')) {
+          <p class="tod-muted">Opening without consent is switched off (Platform settings › Support tickets › Open a tenant without its consent).</p>
+        }
+      }
+    </div>
+    <div class="tod-foot">
+      <button type="button" class="tod-btn" (click)="close()">Cancel</button>
+      @if (view()?.current) {
+        @if (session.has('tenants.support')) {
+          <button type="button" class="tod-primary" (click)="open()" [disabled]="busy()">{{ busy() ? 'Opening…' : 'Open the tenant' }}</button>
+        }
+      } @else if (view() && canOverride()) {
+        <button type="button" class="tod-danger" (click)="openWithoutConsent()" [disabled]="busy()">{{ busy() ? 'Opening…' : 'Open without consent' }}</button>
+      }
+    </div>
+  </section>
+</div>
