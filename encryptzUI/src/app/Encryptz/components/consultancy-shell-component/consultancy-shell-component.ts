@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { DashboardStateService } from '../../Services/dashboard-state-service';
 import { MessageAlertsService } from '../../Services/message-alerts-service';
@@ -8,11 +8,16 @@ import { FooterComponent } from '../footer-component/footer-component';
 import { HeaderComponent } from '../header-component/header-component';
 import { CONSULTANCY_REPORTS } from '../consultancy-reports-component/consultancy-insights';
 import { CONSULTANCY_MENU } from '../personal-shell-component/consultancy-menu';
+import { HR_MENU, HrMenuItem } from '../personal-shell-component/hr-menu';
+import { hiringAppName, hiringAppOfRoute, hiringModuleKey } from '../shared/hiring-app';
 
 /** "Our candidates" is opened from the Candidates page, so Candidates stays marked there. */
 const ALSO_ACTIVE: Record<string, string> = { '/consultancy/candidates': '/consultancy/our-candidates' };
 
-/** The frame of the Job Consultancy pages: the header, footer and side menu of the CRM module. */
+/**
+ * The frame of the Job Consultancy pages (/consultancy) and of HR & Payroll (/hr): the header,
+ * footer and side menu of the CRM module. The address says which application it is.
+ */
 import { PlatformNoticesComponent } from '../platform-notices-component/platform-notices-component';
 
 @Component({
@@ -30,10 +35,16 @@ export class ConsultancyShellComponent {
 
   private url = signal(this.path());
 
+  /** Job Consultancy or HR & Payroll, from the route this frame was opened at (app.routes.ts). */
+  readonly app = hiringAppOfRoute(inject(ActivatedRoute));
+  readonly isHr = this.app === 'hr';
+  readonly moduleKey = hiringModuleKey(this.app);
+  readonly appName = hiringAppName(this.app);
+
   /** The menu, with the number of unread messages beside Messages. */
-  readonly menu = computed(() => CONSULTANCY_MENU.map(item => ({
+  readonly menu = computed<HrMenuItem[]>(() => (this.isHr ? HR_MENU : CONSULTANCY_MENU).map(item => ({
     ...item,
-    badge: item.route === '/consultancy/messages' ? this.alerts.unread.company() : 0,
+    badge: item.route?.endsWith('/messages') ? this.alerts.unread.company() : 0,
   })));
 
   /** The Reports group: one sub-menu per report. */

@@ -25,6 +25,7 @@
             <div class="pd-company">
               <span class="jb-company">{{ p.companyName }}</span>
               @if (p.isVerified) { <app-verified-badge label="Verified job" hint="Encryptz checked this job before it was published" /> }
+              <app-job-source [postedVia]="p.postedVia" />
             </div>
             <div class="jb-meta">
               <span><span class="material-icons" aria-hidden="true">place</span>{{ p.city }}</span>

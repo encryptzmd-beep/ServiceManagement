@@ -1,4 +1,5 @@
 import { Component, DestroyRef, Injector, OnDestroy, PLATFORM_ID, RESPONSE_INIT, inject, signal } from '@angular/core';
+import { JobSourceComponent } from '../job-source-component/job-source-component';
 import { isPlatformBrowser } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -26,7 +27,7 @@ const EMPLOYMENT_TYPE: Record<string, string> = {
 @Component({
   selector: 'app-public-job',
   standalone: true,
-  imports: [RouterModule, PublicJobsShellComponent, VerifiedBadgeComponent],
+  imports: [JobSourceComponent, RouterModule, PublicJobsShellComponent, VerifiedBadgeComponent],
   templateUrl: './public-job-component.html',
   styleUrls: [
     '../job-profile-component/job-profile-component.scss',

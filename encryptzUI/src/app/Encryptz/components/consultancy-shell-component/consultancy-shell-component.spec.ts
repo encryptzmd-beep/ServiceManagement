@@ -1,6 +1,6 @@
 import { Component, input, output, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 import { DashboardStateService } from '../../Services/dashboard-state-service';
 import { MessageAlertsService } from '../../Services/message-alerts-service';
 import { FooterComponent } from '../footer-component/footer-component';
@@ -20,13 +20,14 @@ describe('ConsultancyShellComponent', () => {
   const company = signal(0);
   let watched: string[];
 
-  const create = () => {
+  const create = (hr = false) => {
     watched = [];
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       imports: [ConsultancyShellComponent],
       providers: [
         provideRouter([{ path: '**', component: Blank }]),
+        ...(hr ? [{ provide: ActivatedRoute, useValue: { snapshot: { data: { hiringApp: 'hr' }, pathFromRoot: [{ data: {} }, { data: { hiringApp: 'hr' } }] } } }] : []),
         { provide: MessageAlertsService, useValue: { unread: { person: signal(0), company }, watch: (s: string) => watched.push(s) } },
       ],
     });
@@ -101,5 +102,32 @@ describe('ConsultancyShellComponent', () => {
     (el(f).querySelector('.hdr-toggle') as HTMLButtonElement).click();
     f.detectChanges();
     expect(el(f).querySelector('.crm-side.collapsed')).not.toBeNull();
+  });
+
+  describe('as HR & Payroll (/hr)', () => {
+    it('tells the header it is HR & Payroll and has no Reports group', () => {
+      const f = create(true);
+      expect(el(f).querySelector('.hdr-key')!.textContent).toBe('PAYROLL');
+      expect(el(f).querySelector('button.nav-group-header')).toBeNull();
+      expect(el(f).querySelector('aside.crm-side')!.getAttribute('aria-label')).toBe('HR & Payroll');
+    });
+
+    it('opens the four recruitment pages and shows the other menus greyed, in their groups', () => {
+      const f = create(true);
+      const links = Array.from(el(f).querySelectorAll<HTMLAnchorElement>('.crm-side a.nav-item'));
+      expect(links.map(a => a.getAttribute('href'))).toEqual(['/hr/dashboard', '/hr/postings', '/hr/candidates', '/hr/messages']);
+      const soon = Array.from(el(f).querySelectorAll('.crm-side .nav-item.soon .nav-label')).map(e => e.textContent!.trim());
+      expect(soon).toEqual(['Employees', 'Departments', 'Attendance', 'Leave', 'Payroll run', 'Payslips', 'HR Reports', 'HR Settings']);
+      // an entry without a page is not a link
+      expect(el(f).querySelectorAll('.crm-side .nav-item.soon[href]').length).toBe(0);
+      expect(Array.from(el(f).querySelectorAll('.nav-section-title')).map(e => e.textContent!.trim()))
+        .toEqual(['Recruitment', 'HR', 'Payroll', 'More']);
+    });
+
+    it('shows the unread messages beside its Messages', () => {
+      company.set(2);
+      const f = create(true);
+      expect(el(f).querySelector('a[href="/hr/messages"] .cz-badge')!.textContent).toBe('2');
+    });
   });
 });

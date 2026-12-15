@@ -142,6 +142,10 @@
     <li><a href="#jc-placements">Placements</a></li>
     <li><a href="#jc-reports">Consultancy Reports</a></li>
   </ol>
+  <h4>HR &amp; Payroll</h4>
+  <ol>
+    <li><a href="#hr-recruitment">HR &amp; Payroll: recruitment</a></li>
+  </ol>
   <h4>Job Portal and Wallet</h4>
   <ol>
     <li><a href="#jp-dashboard">Job Portal dashboard</a></li>
@@ -201,8 +205,7 @@
     <tr><td>Job Consultancy</td><td>Company</td><td>A recruitment business: job postings, candidates, clients, placements.</td><td>Dashboard, Job Postings, Candidates, Our Candidates, Messages, Clients, Placements, Reports</td></tr>
     <tr><td>Job Portal</td><td>Personal (free)</td><td>A job seeker's profile, jobs, applications, messages.</td><td><code>/apps/jobs</code></td></tr>
     <tr><td>Wallet</td><td>Personal (free)</td><td>Credits and invite link.</td><td><code>/apps/wallet</code></td></tr>
-  </table>
-  <p class="muted">Shown as "Coming soon" (not released yet): Expense Manager, Accounts, Inventory, Payroll, Projects, School. Platform staff release an application in the platform console (Applications).</p>
+  </table>  <p class="muted">Shown as "Coming soon" (not released yet): Expense Manager, Accounts, Inventory, Payroll, Projects, School. Platform staff release an application in the platform console (Applications).</p>
   <h3>Where the data lives</h3>
   <table>
     <tr><th>Database</th><th>One per</th><th>Holds</th></tr>
@@ -1502,7 +1505,7 @@
     <li>Changing an open job sends it to review again; its applications stay.</li>
     <li><strong>Share</strong> copies the public link. <strong>Close</strong>: no more applications, the applications stay. <strong>Reopen</strong>. <strong>Remove</strong> a draft.</li>
   </ol>
-  <p class="muted">A company may have at most 100 jobs that are not closed.</p>
+  <p class="muted">A company may have at most 100 jobs that are not closed. On Job Portal a job of Job Consultancy shows as <strong>Recruiter</strong> (a job of HR &amp; Payroll as Direct employer).</p>
   <h3>Applicants</h3>
   <div class="flow"><span>Applied</span><b>→</b><span>Shortlisted</span><b>→</b><span>Hired</span></div>
   <ul>
@@ -1607,10 +1610,39 @@
   </ul></div>
 </section>
 
+<!-- ═══════════════════════════════ HR & PAYROLL ═══════════════════════════════ -->
+
+<section id="hr-recruitment" data-app="HR &amp; Payroll">
+  <h2>62. HR &amp; Payroll: recruitment</h2>
+  <p class="where">HR &amp; Payroll › Recruitment (<code>/hr/dashboard</code>, <code>/hr/postings</code>, <code>/hr/candidates</code>, <code>/hr/messages</code>)</p>
+  <p>HR &amp; Payroll (it was called Payroll) is where a tenant hires its <strong>own staff</strong>. Its recruitment pages are the same as in Job Consultancy: Recruitment dashboard, Job postings, Candidates and Messages. A job posted here shows on Job Portal as <strong>Direct employer</strong>; a job posted from Job Consultancy shows as <strong>Recruiter</strong>.</p>
+  <h3>The side menu</h3>
+  <ul>
+    <li><strong>Recruitment</strong>: Recruitment dashboard, Job postings, Candidates, Messages. They work as described in Job Consultancy (Consultancy Dashboard, Job Postings and applicants, Candidates, Messages).</li>
+    <li><strong>HR</strong>: Employees, Departments, Attendance, Leave. <strong>Payroll</strong>: Payroll run, Payslips. <strong>More</strong>: HR Reports, HR Settings. These are shown greyed: their pages are not made yet and nothing opens.</li>
+  </ul>
+  <h3>What is different from Job Consultancy</h3>
+  <ul>
+    <li>No clients, no placements, no fees and no "Our candidates": a tenant does not hire for a client here. The job form has no Client field; there is no Record placement button.</li>
+    <li>Each application keeps its own jobs. HR &amp; Payroll lists, edits and shows the applicants of the jobs posted from HR &amp; Payroll only; Job Consultancy those posted from Job Consultancy. The candidate pool and the messages of the tenant are shared by both.</li>
+    <li>Rights: the tenant administrator ticks HR Job Postings, HR Candidates, HR Messages and Recruitment Dashboard (group HR &amp; Payroll) in Users &amp; Roles. The rights on the Job Consultancy menus do not open HR &amp; Payroll's jobs.</li>
+    <li>The bell: a new applicant, a withdrawal, Encryptz's review and a message about a job of HR &amp; Payroll go to the members who may open HR &amp; Payroll, and open its pages.</li>
+  </ul>
+  <p class="muted">HR &amp; Payroll is not released yet: nobody sees it until Encryptz releases it in the platform console and the tenant subscribes to it. Needs main script 87 and Personal DB script 30.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Open HR &amp; Payroll from the apps page: the Recruitment dashboard opens; the HR, Payroll and More menus are greyed and do nothing.</li>
+    <li>Post a job in HR &amp; Payroll and have it approved: on Job Portal it shows a "Direct employer" capsule beside the tenant name, in the list and on the job page.</li>
+    <li>A job posted from Job Consultancy shows "Recruiter"; it is not in HR &amp; Payroll's Job postings.</li>
+    <li>A person applies to the HR job: the applicant is under HR &amp; Payroll › Job postings, and the bell opens /hr/postings.</li>
+    <li>A user with Job Consultancy only cannot open HR &amp; Payroll ("You don't have access to HR &amp; Payroll").</li>
+    <li>At 390px the menu opens as a drawer and the job list fits the screen.</li>
+  </ul></div>
+</section>
+
 <!-- ═══════════════════════════════ JOB PORTAL ═══════════════════════════════ -->
 
 <section id="jp-dashboard" data-app="Job Portal">
-  <h2>62. Job Portal dashboard</h2>
+  <h2>63. Job Portal dashboard</h2>
   <p class="where">Workspace page → Personal → Job Portal (<code>/apps/jobs</code>)</p>
   <ul>
     <li><strong>Profile strength</strong>: what is still missing (name and headline, at least 3 skills, date of birth (needed to apply), work experience) and whether employers can find the person.</li>
@@ -1622,7 +1654,7 @@
 </section>
 
 <section id="jp-profile" data-app="Job Portal">
-  <h2>63. Profile and resume</h2>
+  <h2>64. Profile and resume</h2>
   <p class="where">Job Portal › Profile (<code>/apps/jobs/profile</code>)</p>
   <ul>
     <li>Photo (JPG or PNG), full name, headline, about you, city, <strong>date of birth</strong> (at least 14 years; shows the age, never on the shared link), contact e-mail and phone.</li>
@@ -1643,25 +1675,26 @@
 </section>
 
 <section id="jp-jobs" data-app="Job Portal">
-  <h2>64. Finding and applying for jobs</h2>
+  <h2>65. Finding and applying for jobs</h2>
   <p class="where">Job Portal › Jobs, Saved, Applications; a job page <code>/apps/jobs/job/&lt;id&gt;</code></p>
   <div class="flow"><span>Applied</span><b>→</b><span>Shortlisted</span><b>→</b><span>Hired</span></div>
   <p class="muted">Or Rejected (with the company's reason), or Withdrawn by the person.</p>
   <ol class="steps">
-    <li>Search by job title, skill or company, city, type of employment and working mode; sort <strong>Best match</strong> or <strong>Newest</strong>.</li>
-    <li>Open a job: description, skills needed, details, similar jobs. <strong>Save</strong> it, <strong>Share</strong> it, <strong>Message the company</strong>.</li>
+    <li>Search by job title, skill or company, city, type of employment and working mode; sort <strong>Best match</strong> or <strong>Newest</strong>. Beside the company name a badge says who posted the job: <strong>Direct employer</strong> (the company itself) or <strong>Recruiter</strong> (a recruitment agency hiring for a client).</li>
+    <li>Open a job: the same Direct employer or Recruiter capsule beside the company name; description, skills needed, details, similar jobs. <strong>Save</strong> it, <strong>Share</strong> it, <strong>Message the company</strong>.</li>
     <li><strong>Apply</strong> with an optional note (up to 1,000 characters). Applying needs a name, a headline and a date of birth. "You have already applied" for a second time.</li>
     <li>Follow it under Applications: interview details, the rejection reason. <strong>Withdraw</strong> (asked first): the company no longer sees the profile.</li>
   </ol>
   <div class="test"><h4>Test</h4><ul>
     <li>Apply without a date of birth: refused with what to add.</li>
     <li>A closed job says "No longer takes applications".</li>
+    <li>A job of HR &amp; Payroll shows "Direct employer", a job of Job Consultancy "Recruiter", in the list and on its page (also on the public job pages).</li>
     <li>Withdraw: the application disappears from the company's applicants.</li>
   </ul></div>
 </section>
 
 <section id="jp-messages" data-app="Job Portal">
-  <h2>65. Messages and notifications</h2>
+  <h2>66. Messages and notifications</h2>
   <ul>
     <li><strong>Messages</strong> (<code>/apps/jobs/messages</code>): one conversation per company; up to 2,000 characters; <strong>Block</strong> a company (it cannot write until the person writes again). A person starts at most 20 conversations a day and sends at most 60 messages an hour.</li>
     <li><strong>Notifications</strong> (<code>/apps/jobs/notifications</code>): shortlisted, rejected, hired, interview set or called off, job closed, certificate verified or not, verified tick. They name the company and the job, never who in the company did it.</li>
@@ -1673,7 +1706,7 @@
 </section>
 
 <section id="jp-public" data-app="Job Portal">
-  <h2>66. Public job pages and profile link</h2>
+  <h2>67. Public job pages and profile link</h2>
   <ul>
     <li><strong>Public jobs</strong> (<code>/jobs</code>): anyone can search open jobs by skill, title and city, see the details and apply (signing in or registering first).</li>
     <li><strong>Public job page</strong>: a closed job says it is no longer open and offers the open jobs.</li>
@@ -1698,7 +1731,7 @@
 <!-- ═════════════════════════════════ WALLET ═════════════════════════════════ -->
 
 <section id="wallet" data-app="Wallet">
-  <h2>67. Wallet: credits and invites</h2>
+  <h2>68. Wallet: credits and invites</h2>
   <p class="where">Workspace page → Personal → Wallet (<code>/apps/wallet</code>); the balance also shows as a chip in the header</p>
   <ul>
     <li><strong>Invite a friend</strong>: a personal invite link (<code>/register?inv=…</code>) to copy or share, or an e-mail invite (<strong>Send</strong>; <strong>Resend</strong> if the mail failed). One invite per e-mail.</li>
@@ -1714,7 +1747,7 @@
 <!-- ═══════════════════════════ PLATFORM CONSOLE ═══════════════════════════ -->
 
 <section id="pc-signin" data-app="Platform console">
-  <h2>68. Platform console: sign in and security</h2>
+  <h2>69. Platform console: sign in and security</h2>
   <ol class="steps">
     <li><strong>Sign in</strong> at <code>/platform</code>: e-mail and password, then a 6-digit code e-mailed to the user. Company logins cannot open the console, and a console login cannot open a company.</li>
     <li><strong>Continue with Google</strong> (only when Platform console › Settings › <strong>Platform console: Continue with Google</strong> is true and the Google client ID is set; needs MainDB script 64): under the password form, "OR" and Google's button. It replaces the password only: after picking the Google account, the same 6-digit code is e-mailed to the platform user and must be typed. Only a Google account with the e-mail of an active platform user gets in; it is linked to that platform user the first time. Any other Google account sees "This Google account cannot sign in to the platform console." After Google, <strong>Send a new code</strong> asks to continue with Google again.</li>
@@ -1741,7 +1774,7 @@
 </section>
 
 <section id="pc-sections" data-app="Platform console">
-  <h2>69. Platform console: sections</h2>
+  <h2>70. Platform console: sections</h2>
   <table>
     <tr><th>Section</th><th>Permission</th><th>What it does</th></tr>
     <tr><td>Overview (first page)</td><td>any platform user; each part with its own permission</td><td>The dashboard of the whole platform: what needs attention, the key figures, the trends and the two short lists. See "Overview" below.</td></tr>
@@ -1840,7 +1873,7 @@
 </section>
 
 <section id="pc-verification" data-app="Platform console">
-  <h2>70. Platform console: verification</h2>
+  <h2>71. Platform console: verification</h2>
   <p class="where">Platform console › Content › Verification (<code>/platform/admin?section=verification</code>), permission verification.review</p>
   <p>One page, full width. <strong>Refresh</strong> is at the top right. Under it one box: tabs on the left, search on the right, then one row per item with its buttons at the end of the row. On a phone each item is a card with the buttons under it.</p>
   <ul>
@@ -1864,7 +1897,7 @@
 </section>
 
 <section id="pc-plans" data-app="Platform console">
-  <h2>71. Platform console: plans and prices</h2>
+  <h2>72. Platform console: plans and prices</h2>
   <p class="where">Platform console › Catalogue › Plans and prices (<code>/platform/plans</code>), permission plans.manage</p>
   <p>Sets up what will be sold: the plans of each application, what each plan includes and what it costs. <strong>Nothing here changes a company yet</strong>: companies are put on plans in a later step.</p>
   <ol class="steps">
@@ -1922,7 +1955,7 @@
 </section>
 
 <section id="pc-partners" data-app="Platform console">
-  <h2>72. Platform console: sales partners</h2>
+  <h2>73. Platform console: sales partners</h2>
   <p class="where">Platform console › Catalogue › Sales partners (<code>/platform/partners</code>), permission partners.manage</p>
   <ol class="steps">
     <li>At the top, three totals: <strong>Active partners</strong>, <strong>Companies through partners</strong> and <strong>Self sign-up (Direct)</strong>. They always count every partner, whatever the search.</li>
@@ -1947,7 +1980,7 @@
 </section>
 
 <section id="pc-tenants" data-app="Platform console">
-  <h2>73. Platform console: subscriptions of a tenant</h2>
+  <h2>74. Platform console: subscriptions of a tenant</h2>
   <p class="where">Platform console › Tenants › Subscriptions (<code>/platform/tenants</code>), permission tenants.view to read</p>
   <ol class="steps">
     <li>The list uses the full width of the screen: one table of every tenant with its initials, name, code, city and partner, its <strong>plans</strong> as one chip per application (green paid and active, grey free, amber in grace days, blue on trial, red stopped; the same plan in two branches shows ×2), its billing state with pills for a status other than Active and a database not built yet, users (used of licensed, with a bar that turns red when full) and the <strong>next end</strong> date with how many days are left (red within 7 days). Press a row to open the tenant. On a phone each tenant is a card. Search by name, code, city or tenant key; the tabs <strong>All</strong>, <strong>Managed</strong> and <strong>Unassigned</strong> show how many tenants each holds for the search and partner (MainDB 79). <strong>Show more</strong> loads the next tenants. Opened from Sales partners (the number of companies), the list shows only that partner's tenants under a bar "Partner: name"; ✕ removes the filter.</li>
@@ -2013,7 +2046,7 @@
 </section>
 
 <section id="pc-create-tenant" data-app="Platform console">
-  <h2>74. Platform console: create a tenant</h2>
+  <h2>75. Platform console: create a tenant</h2>
   <p class="where">Platform console › Subscriptions › <strong>Create tenant</strong> (<code>/platform/tenants/new</code>), permission tenants.create</p>
   <p>For a company sold by Encryptz or a partner: the company, its plans and its owner in one go. The steps are in a row at the top (only their numbers on a phone); <strong>Back</strong> and the step names move between them, and <strong>Next</strong> checks the step first.</p>
   <ol class="steps">
@@ -2044,7 +2077,7 @@
 </section>
 
 <section id="pc-enforcement" data-app="Platform console">
-  <h2>75. Platform: limits, grace days and reminders</h2>
+  <h2>76. Platform: limits, grace days and reminders</h2>
   <p>The platform setting <strong>SubscriptionEnforcement</strong> switches the limits on for the whole platform. It is <strong>off (0)</strong> after the update: no company is limited, nobody is signed out, and the screens above can be used to set plans up first. Set it to 1 on the server when the plans are ready. Even then only <strong>Managed</strong> tenants are limited.</p>
   <ul>
     <li><strong>Users</strong>: one more active user than the plan allows is refused, also when two administrators add users at the same moment. A tenant already over its limit lets only its administrators work ("too many users").</li>
@@ -2062,7 +2095,7 @@
 </section>
 
 <section id="pc-dashboard" data-app="Platform console">
-  <h2>76. Platform console: dashboard</h2>
+  <h2>77. Platform console: dashboard</h2>
   <p class="where">Platform console, address <code>/platform/dashboard</code> (not in the sidebar since 2026-12-13), permission tenants.view</p>
   <ol class="steps">
     <li>Choose <strong>Partner</strong>, <strong>Application</strong> and <strong>Plan</strong> to count only those tenants, or leave them on All.</li>
@@ -2081,7 +2114,7 @@
 </section>
 
 <section id="pc-payments" data-app="Platform console">
-  <h2>77. Platform console: payments and GST invoices</h2>
+  <h2>78. Platform console: payments and GST invoices</h2>
   <p class="where">Platform console › Payments and invoices (<code>/platform/invoices</code>; not in the sidebar since 2026-12-13: open it from its address, or from the link on the payment page), permission invoices.view; recording needs payments.record</p>
   <h3>Seller details (once)</h3>
   <ol class="steps">
@@ -2116,7 +2149,7 @@
 </section>
 
 <section id="pc-online-payments" data-app="Platform console">
-  <h2>78. Platform console: online payments</h2>
+  <h2>79. Platform console: online payments</h2>
   <p class="where">Platform console › Billing › Online payments (<code>/platform/online-payments</code>), permission invoices.view; switched on under Settings › Online payments (Razorpay), permission settings.manage</p>
   <p>Customers pay for their plans themselves through <strong>Razorpay</strong>: while creating the business, on their Subscription tab, or with a payment link sent by the team. Off after the update: then nothing about paying online shows anywhere.</p>
   <h3>Switching it on (once)</h3>
@@ -2147,7 +2180,7 @@
 </section>
 
 <section id="pc-upgrades" data-app="Platform console">
-  <h2>79. Platform console: upgrade requests</h2>
+  <h2>80. Platform console: upgrade requests</h2>
   <p class="where">Platform console › Billing › Upgrade requests (<code>/platform/upgrade-requests</code>), permission tenants.view</p>
   <ol class="steps">
     <li>Requests come from two places. <strong>Tenant administrators</strong> send them from their Subscription tab: another plan of an application, or more users, with a note. A <strong>new customer</strong> who chose a paid plan while creating the business makes one for each paid plan, marked <strong>Sign-up</strong>. A paid plan chosen in <strong>Create tenant</strong> makes one too.</li>
@@ -2173,7 +2206,7 @@
 </section>
 
 <section id="pc-scripts" data-app="Platform console">
-  <h2>80. Platform console: database scripts</h2>
+  <h2>81. Platform console: database scripts</h2>
   <p class="where">Platform console › Databases › Database scripts (<code>/platform/scripts</code>), permission scripts.view to look; scripts.edit to write and test, scripts.publish to publish and retire, scripts.run to run on the companies, tenants.database to choose test databases</p>
   <p>Every company has its own database. A change to those databases (a new table, column or procedure) is a <strong>company script</strong>. Instead of running it by hand in each database, it is tried once on a test database, published, and then run on all the companies from this screen. Each company database keeps a list of the scripts it has (its <strong>schema history</strong>), so a script never runs twice on the same database.</p>
   <ol class="steps">
@@ -2237,7 +2270,7 @@
 </section>
 
 <section id="pc-flags" data-app="Platform console">
-  <h2>81. Platform console: feature flags</h2>
+  <h2>82. Platform console: feature flags</h2>
   <p class="where">Platform console, address <code>/platform/flags</code> (not in the sidebar since 2026-12-13), permission settings.manage</p>
   <p>No feature checks a flag yet, so the list is empty. New features are switched off by default through Platform settings instead.</p>
   <p>A new feature ships switched off behind a flag. It is turned on for a test tenant, then a few tenants, then everyone.</p>
@@ -2255,7 +2288,7 @@
 </section>
 
 <section id="pc-delete" data-app="Platform console">
-  <h2>82. Platform console: deleting a tenant</h2>
+  <h2>83. Platform console: deleting a tenant</h2>
   <p class="where">Platform console › Tenants (or Subscriptions) › a tenant › <strong>Danger zone</strong> › Delete the tenant, called the Delete card below (<code>/platform/tenants/:id</code>), permission tenants.delete and the e-mailed code</p>
   <p>Deleting removes the tenant's company database for good, after a checked backup. Only a database the platform built (Create tenant or sign-up) can be deleted from the console; an older company's database is deleted by hand on its server.</p>
   <ol class="steps">
@@ -2281,7 +2314,7 @@
 </section>
 
 <section id="pc-broadcasts" data-app="Platform console">
-  <h2>83. Platform console: broadcasts</h2>
+  <h2>84. Platform console: broadcasts</h2>
   <p class="where">Platform console › Notices › Broadcasts (<code>/platform/broadcasts</code>), permission broadcasts.send</p>
   <p>One message from Encryptz to many users. It is stored once and shows in each user's bell; as a banner it also shows at the top of every company page.</p>
   <ol class="steps">
@@ -2299,7 +2332,7 @@
 </section>
 
 <section id="pc-maintenance" data-app="Platform console">
-  <h2>84. Platform console: maintenance mode</h2>
+  <h2>85. Platform console: maintenance mode</h2>
   <p class="where">Platform console › Databases › Maintenance mode (<code>/platform/maintenance</code>), permission settings.manage and the e-mailed code for every change</p>
   <ol class="steps">
     <li>Warn users first with a broadcast shown as a banner ("Maintenance tonight from 10 to 11 PM").</li>
@@ -2318,7 +2351,7 @@
 </section>
 
 <section id="pc-backups" data-app="Platform console">
-  <h2>85. Platform console: scheduled backups and restore</h2>
+  <h2>86. Platform console: scheduled backups and restore</h2>
   <p class="where">Platform console › Databases › Backups (<code>/platform/backups</code>, settings.manage; Settings need the e-mailed code; Back up now needs tenants.database); the Backups card on a tenant's page (tenants.view; Back up now needs tenants.database; Restore and Use the restored database need tenants.delete and the e-mailed code)</p>
   <p>Every tenant database can be backed up each night, checked, copied off the database server and to Google Drive (encrypted), and kept for weeks, and any good backup can be restored without touching the live database. Off until it is turned on.</p>
   <p>The Backups page starts with a strip (green: all good; amber: some need attention; grey: daily backups off) and four tiles: daily backups on or off and the hour, good backups in the last 26 hours, how many need attention, and the backups of deleted tenants kept. Below are three tabs: <strong>Need attention</strong> (the databases without a good backup from the last 26 hours, the last error, a link to the tenant and <strong>Back up now</strong>), <strong>Backups of deleted tenants</strong> (file, size, when, checked or removed), and <strong>Settings</strong> (Daily backups, Where backups go and Copy to Google Drive, one Save).</p>
@@ -2365,7 +2398,7 @@
 </section>
 
 <section id="pc-ads" data-app="Platform console">
-  <h2>86. Platform console: ads</h2>
+  <h2>87. Platform console: ads</h2>
   <p class="where">Platform console › Notices › Ads (<code>/platform/ads</code>), permission ads.manage</p>
   <p>Ads pay for free plans. They show only to tenants whose plans are managed and whose plan of the open application has <strong>Show ads</strong> ticked (Plans and prices), and only in two fixed places: under the Operations dashboard and under the ticket list. Never in forms, pop-ups, the technician, customer portal or quick-complaint pages, on phones (below 768px) or in print.</p>
   <ol class="steps">
@@ -2381,7 +2414,7 @@
 </section>
 
 <section id="pc-health" data-app="Platform console">
-  <h2>87. Platform console: errors and alerts</h2>
+  <h2>88. Platform console: errors and alerts</h2>
   <p class="where">Platform console › Platform › Errors and alerts (<code>/platform/health</code>), permission health.view (given to everyone who had settings.manage)</p>
   <p>When something goes wrong for a user, the screen shows "Something went wrong on our side … tell support the reference …". That reference finds the request here.</p>
   <ol class="steps">
@@ -2403,7 +2436,7 @@
 </section>
 
 <section id="pc-tenant-health" data-app="Platform console">
-  <h2>88. Platform console: tenant health and usage</h2>
+  <h2>89. Platform console: tenant health and usage</h2>
   <p class="where">Platform console › Tenants › Tenant health (<code>/platform/tenant-health</code>), and the Usage card on a tenant's page; permission tenants.view</p>
   <p>Shows who is using the platform and who has stopped, so sales and support can call a tenant before it leaves. Nothing changes for the tenant: its users are only counted, and its database is only read at night.</p>
   <ol class="steps">
@@ -2450,7 +2483,7 @@
 </section>
 
 <section id="pc-support" data-app="Platform console">
-  <h2>89. Platform console: support tickets</h2>
+  <h2>90. Platform console: support tickets</h2>
   <p class="where">Platform console › Tenants › Support tickets (<code>/platform/support</code>), and the headset button in the top bar; permission support.tickets</p>
   <p>The companies' Help requests come here. The team replies to the customer, keeps internal notes, sets the priority, and decides who has each ticket.</p>
   <ol class="steps">
@@ -2487,7 +2520,7 @@
 </section>
 
 <section id="pc-support-access" data-app="Platform console">
-  <h2>90. Platform console: support access (open a tenant)</h2>
+  <h2>91. Platform console: support access (open a tenant)</h2>
   <p class="where">Platform console › a tenant's page › <strong>Open tenant</strong> (top right) and the Support access card; Tenants › ⋯ › <strong>Open the tenant as support…</strong>; beside a support ticket. Seeing it needs tenants.view, opening needs tenants.support and the e-mailed code; opening without consent needs tenants.support.override and the setting below.</p>
   <p>Lets the team see a company's problem on its own screens. Normally only when an administrator of that company has given access from Help, and only until the time they chose. When a tenant calls and has not given access, a trusted platform user can open it without consent (see "Opening a tenant without its consent").</p>
   <ol class="steps">
@@ -2527,7 +2560,7 @@
 </section>
 
 <section id="pc-docs" data-app="Platform console">
-  <h2>91. Platform console: documentation</h2>
+  <h2>92. Platform console: documentation</h2>
   <p class="where">Platform console › Documentation (<code>/platform/docs</code>), for every platform user</p>
   <ul>
     <li><strong>System workflow</strong> (this document): tabs at the top list the topics of one application (All, General, Operations, Sales, Supply Chain, CRM, Job Consultancy, Job Portal, Wallet, Platform console; the number is how many topics match).</li>
@@ -2543,7 +2576,7 @@
 </section>
 
 <section id="pc-keys" data-app="Platform console">
-  <h2>92. Platform: server keys and passwords</h2>
+  <h2>93. Platform: server keys and passwords</h2>
   <p class="where">On the API server, by the person who deploys it. Not a screen.</p>
   <p>The API needs a few secret values: the database connections, the key that signs company and customer logins (<strong>Jwt:Key</strong>), the key of the platform console logins (<strong>PlatformJwt:Key</strong>) and the key that encrypts the stored database and mail passwords (<strong>Tenant:SecretKey</strong>). They are <strong>never kept in git</strong>. The file <code>EncryptzAPI/appsettings.Example.json</code> lists every setting and what it is for.</p>
   <ol class="steps">
@@ -2565,7 +2598,7 @@
 <!-- ═══════════════════════════════ GENERAL ═══════════════════════════════ -->
 
 <section id="rules" data-app="General">
-  <h2>93. Rules every feature follows</h2>
+  <h2>94. Rules every feature follows</h2>
   <ul>
     <li><strong>Tenancy</strong>: every business row carries CompanyId (and ProjectId / LocationId in the company database). Every query filters on them; a user never sees another company's data.</li>
     <li><strong>Branches</strong>: data entered in a branch belongs to that branch; access to branches is per member.</li>
@@ -2578,7 +2611,7 @@
 </section>
 
 <section id="changelog" data-app="General">
-  <h2>94. Change log</h2>
+  <h2>95. Change log</h2>
   <table>
     <tr><th>Date</th><th>Change</th></tr>
     <tr><td>2026-12-05</td><td>First version: every module, the platform console (with the old Platform Admin moved into it) and the rules.</td></tr>
@@ -2699,6 +2732,7 @@
     <tr><td>2026-12-15</td><td>Open tenant: a button on every tenant page (and Tenants › ⋯) opens the tenant as support. When the tenant has not given access, a platform user with the new permission "Open a tenant without its consent" can open it anyway: read-only or full, 1 to 4 hours, with a reason and the e-mailed code; the tenant is not told and does not see it (no bell, e-mail, strip or Help entry); it ends by itself, and every request is logged in the console. Off until Platform settings › Support tickets › Open a tenant without its consent is true. Needs main script 86.</td></tr>
     <tr><td>2026-12-15</td><td>Ticket audit: every new ticket keeps who registered it (Created by in the ticket window, "Ticket registered" on its timeline); Mark Resolved asks for a reason; the new setting Resolve needs a technician (Service Workflow, off by default) refuses Mark Resolved until a technician completed work; assigning a technician to a Work Completed or Closed ticket opens it again; Comments lists every status change, at the right time. Needs company script 60 (60_Complaint_Audit).</td></tr>
     <tr><td>2026-12-15</td><td>Tickets: <strong>Cancel</strong> on the Tickets list and <strong>Cancel ticket</strong> in the ticket window, with a required reason; a ticket with work started needs a tick to confirm, and its history stays; an installation ticket made by a despatch is cancelled through its despatch; the customer is not informed (Tickets › All Tickets, Cancelling a ticket; Ticket statuses). Needs company script 61 (61_Cancel_Ticket).</td></tr>
+    <tr><td>2026-12-16</td><td>HR &amp; Payroll (Payroll renamed): Recruitment menus (Recruitment dashboard, Job postings, Candidates, Messages) as in Job Consultancy, without clients and placements, and the menus Employees, Departments, Attendance, Leave, Payroll run, Payslips, HR Reports and HR Settings shown greyed (no page yet). Job Portal shows who posted a job: Direct employer (HR &amp; Payroll) or Recruiter (Job Consultancy), as a small capsule beside the company name, in the lists and on the job page. Not released until Encryptz releases HR &amp; Payroll. Needs main script 87 and Personal DB script 30.</td></tr>
   </table>
 </section>
 

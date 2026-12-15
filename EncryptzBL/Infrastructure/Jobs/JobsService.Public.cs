@@ -34,7 +34,7 @@ namespace EncryptzBL.Infrastructure.Jobs
                 var result = new JobPostingSearchResultDto { Page = pageNumber, PageSize = JobPostingRules.PageSize };
                 if (dt != null && dt.Rows.Count > 0)
                 {
-                    result.Items = dt.Rows.Cast<DataRow>().Select(PostingView).ToList();
+                    result.Items = await WithSources(dt.Rows.Cast<DataRow>().Select(PostingView).ToList());
                     result.Total = Convert.ToInt32(dt.Rows[0]["TotalCount"]);
                 }
 
@@ -53,7 +53,7 @@ namespace EncryptzBL.Infrastructure.Jobs
                 // user 0 applied to nothing: only an open job is answered
                 return dt == null || dt.Rows.Count == 0
                     ? ApiResponse<JobPostingViewDto>.Fail(NotFound)
-                    : ApiResponse<JobPostingViewDto>.Ok(PostingView(dt.Rows[0]));
+                    : ApiResponse<JobPostingViewDto>.Ok(await WithSource(PostingView(dt.Rows[0])));
             });
 
         private const int RelatedCount = 6;
@@ -68,7 +68,7 @@ namespace EncryptzBL.Infrastructure.Jobs
                 });
 
                 return ApiResponse<List<JobPostingViewDto>>.Ok(
-                    dt == null ? new List<JobPostingViewDto>() : dt.Rows.Cast<DataRow>().Select(PostingView).ToList());
+                    dt == null ? new List<JobPostingViewDto>() : await WithSources(dt.Rows.Cast<DataRow>().Select(PostingView).ToList()));
             });
 
         // ── a shared profile (script PersonalDB/19) ───────────────────────────

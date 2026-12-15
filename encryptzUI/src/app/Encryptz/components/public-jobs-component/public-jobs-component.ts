@@ -1,4 +1,5 @@
 import { Component, DestroyRef, Injector, OnDestroy, PLATFORM_ID, inject, signal } from '@angular/core';
+import { JobSourceComponent } from '../job-source-component/job-source-component';
 import { isPlatformBrowser } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -24,7 +25,7 @@ import { VerifiedBadgeComponent } from '../verified-badge-component/verified-bad
 @Component({
   selector: 'app-public-jobs',
   standalone: true,
-  imports: [FormsModule, RouterModule, PublicJobsShellComponent, VerifiedBadgeComponent],
+  imports: [JobSourceComponent, FormsModule, RouterModule, PublicJobsShellComponent, VerifiedBadgeComponent],
   templateUrl: './public-jobs-component.html',
   styleUrls: [
     '../job-profile-component/job-profile-component.scss',

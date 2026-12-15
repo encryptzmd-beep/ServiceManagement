@@ -106,7 +106,7 @@
                 <a class="pj-card-link" [routerLink]="path(p)" (click)="pick($event, p)">{{ p.title }}</a>
                 @if (p.isVerified) { <app-verified-badge [compact]="true" hint="Job verified by Encryptz" /> }
               </h2>
-              <div class="pj-card-co">{{ p.companyName }}</div>
+              <div class="pj-card-co">{{ p.companyName }} <app-job-source [postedVia]="p.postedVia" /></div>
               <div class="pj-card-loc">{{ p.city }}@if (p.workMode !== 'On-site') { · {{ p.workMode }} }</div>
               <div class="pj-tags">
                 @if (salaryLabel(p); as pay) { <span>{{ pay }}</span> }
@@ -151,6 +151,7 @@
               <div class="pj-pane-co">
                 {{ s.companyName }}
                 @if (s.isVerified) { <app-verified-badge label="Verified job" hint="Encryptz checked this job before it was published" /> }
+                <app-job-source [postedVia]="s.postedVia" />
               </div>
               <div class="pj-pane-loc">{{ s.city }} · {{ s.workMode }}</div>
               @if (salaryLabel(s); as pay) { <div class="pj-pane-pay">{{ pay }} · {{ s.employmentType }}</div> }

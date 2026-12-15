@@ -25,13 +25,13 @@ import { shareLink } from '../../Services/share-link';
 import { interviewLabel } from '../../Services/job-labels';
 import { ScrollIntoViewOn } from '../shared/scroll-into-view';
 import { EscapeClose } from '../shared/escape-close';
+import { hiringAppOfRoute, hiringBase, hiringRefusal } from '../shared/hiring-app';
 
 /** The API keeps at most this many jobs that are not closed per company (PersonalDB/12). */
 const MAX_NOT_CLOSED = 100;
 const PAGE_SIZE = 20;
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const REFUSED = "You don't have access to Job Consultancy. Ask your administrator";
 
 /**
  * Job Consultancy (commercial application), its first page: the jobs the chosen company
@@ -61,6 +61,12 @@ export class HiringComponent implements OnInit {
   private asked = false;
   private consultancy = inject(ConsultancyService);
   private messages = inject(MessagesService);
+
+  /** Job Consultancy or HR & Payroll (the same page in both; HR & Payroll has no clients or placements). */
+  readonly app = hiringAppOfRoute(this.route);
+  readonly isHr = this.app === 'hr';
+  /** '/consultancy' or '/hr': where the other pages of this application are. */
+  readonly base = hiringBase(this.app);
 
   /** The clients of the consultancy, and which job is for which (known to the company only). */
   clients = signal<ConsultClient[]>([]);
@@ -168,6 +174,7 @@ export class HiringComponent implements OnInit {
 
   /** The clients only add to the page: when they cannot be read, the jobs still show. */
   private loadClients(): void {
+    if (this.isHr) return;
     this.consultancy.getClients().subscribe({ next: res => this.clients.set(res.success ? res.data ?? [] : []), error: () => {} });
     this.consultancy.getPostingClients().subscribe({
       next: res => {
@@ -191,7 +198,7 @@ export class HiringComponent implements OnInit {
       error: err => {
         this.loading.set(false);
         this.postings.set([]);
-        this.unavailable.set(err?.status === 403 ? (err.error?.message || REFUSED) : 'The jobs could not be loaded. Please try again.');
+        this.unavailable.set(err?.status === 403 ? (err.error?.message || hiringRefusal(this.app)) : 'The jobs could not be loaded. Please try again.');
       },
     });
   }
@@ -411,7 +418,7 @@ export class HiringComponent implements OnInit {
     this.messages.startAsCompany({ candidateKey: m.candidateKey, postingId: posting.postingId }).subscribe({
       next: res => {
         this.messaging.set(false);
-        if (res.success && res.data) this.router.navigate(['/consultancy/messages'], { queryParams: { c: res.data } });
+        if (res.success && res.data) this.router.navigate([this.base + '/messages'], { queryParams: { c: res.data } });
         else this.notify(res.message || 'Could not open the conversation', false);
       },
       error: () => { this.messaging.set(false); this.notify('Could not open the conversation. Please try again', false); },
@@ -426,7 +433,7 @@ export class HiringComponent implements OnInit {
 
   /** The whole profile, on its own page in a new tab (the person sees which company opened it). */
   viewMatch(m: CandidateMatch): void {
-    window.open(this.router.serializeUrl(this.router.createUrlTree(['/consultancy/candidates', m.candidateKey])), '_blank', 'noopener');
+    window.open(this.router.serializeUrl(this.router.createUrlTree([this.base + '/candidates', m.candidateKey])), '_blank', 'noopener');
   }
 
   matchSkills(m: CandidateMatch): string[] {
@@ -591,7 +598,7 @@ export class HiringComponent implements OnInit {
     this.messages.startAsCompany({ applicationId: a.applicationId, postingId: posting.postingId }).subscribe({
       next: res => {
         this.messaging.set(false);
-        if (res.success && res.data) this.router.navigate(['/consultancy/messages'], { queryParams: { c: res.data } });
+        if (res.success && res.data) this.router.navigate([this.base + '/messages'], { queryParams: { c: res.data } });
         else this.notify(res.message || 'Could not open the conversation', false);
       },
       error: () => { this.messaging.set(false); this.notify('Could not open the conversation. Please try again', false); },
@@ -601,7 +608,7 @@ export class HiringComponent implements OnInit {
   /** A placement for an applicant who was hired, on the Placements page. */
   recordPlacement(a: JobApplicantPage): void {
     const posting = this.selected();
-    if (!posting) return;
+    if (!posting || this.isHr) return;
     this.router.navigate(['/consultancy/placements'], {
       queryParams: { application: a.applicationId, posting: posting.postingId, name: a.profile.profile.fullName, title: posting.title },
     });

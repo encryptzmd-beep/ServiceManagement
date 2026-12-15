@@ -59,7 +59,7 @@
               <a class="jp-btn" routerLink="/apps/jobs/search">Search jobs</a>
             } @else {
               <p>No messages yet. Open a candidate or an applicant and press <strong>Message</strong>.</p>
-              <a class="jp-btn" routerLink="/consultancy/candidates">Find candidates</a>
+              <a class="jp-btn" [routerLink]="base + '/candidates'">Find candidates</a>
             }
           </div>
         }
@@ -81,7 +81,7 @@
             </p>
           </div>
           @if (side === 'company' && c.candidateKey) {
-            <a class="jp-btn" [routerLink]="['/consultancy/candidates', c.candidateKey]" target="_blank" rel="noopener" title="Opens the profile in a new tab"><span class="material-icons">open_in_new</span><span class="ms-hide-sm">View profile</span></a>
+            <a class="jp-btn" [routerLink]="[base + '/candidates', c.candidateKey]" target="_blank" rel="noopener" title="Opens the profile in a new tab"><span class="material-icons">open_in_new</span><span class="ms-hide-sm">View profile</span></a>
           }
           @if (side === 'person') {
             <button class="jp-btn ghost" type="button" (click)="toggleBlock()" [title]="c.blockedByPerson ? 'Let this company write to you again' : 'Stop this company writing to you'">
@@ -152,7 +152,7 @@
               </button>
               <textarea name="draft" [(ngModel)]="draft" (keydown)="onKey($event)" rows="1" maxlength="2000"
                         placeholder="Write a message…  (Enter to send, Shift+Enter for a new line)" aria-label="Message"></textarea>
-              <button appRight="create" appRightMenu="/consultancy/messages" [appRightOff]="side !== 'company'" class="ms-send" type="submit" [disabled]="sending() || (!draft.trim() && !attached())" aria-label="Send">
+              <button appRight="create" [appRightMenu]="base + '/messages'" [appRightOff]="side !== 'company'" class="ms-send" type="submit" [disabled]="sending() || (!draft.trim() && !attached())" aria-label="Send">
                 <span class="material-icons">send</span>
               </button>
             </div>

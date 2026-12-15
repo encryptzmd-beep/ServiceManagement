@@ -1,6 +1,6 @@
 import { AppRightDirective } from '../shared/app-right/app-right';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { Router, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../Auth/auth-service';
 import { CompanyDashboard, CompanyJobsService, CompanyPosting } from '../../Services/company-jobs-service';
 import { ConsultancyService, PlacementList } from '../../Services/consultancy-service';
@@ -8,14 +8,15 @@ import { MessageAlertsService } from '../../Services/message-alerts-service';
 import { initial, interviewLabel, interviewParts, isWebLink } from '../../Services/job-labels';
 import { attentionItems } from '../consultancy-reports-component/consultancy-insights';
 import { VerifiedBadgeComponent } from '../verified-badge-component/verified-badge-component';
-
-const REFUSED = "You don't have access to Job Consultancy. Ask your administrator";
+import { hiringAppOfRoute, hiringBase, hiringRefusal } from '../shared/hiring-app';
 
 /** One small card of the dashboard. */
 interface DashCard { key: string; label: string; icon: string; value: string; link: string; hint: string; }
 
 /**
- * Job Consultancy, the first page (/consultancy/dashboard): how the business stands. The
+ * Job Consultancy, the first page (/consultancy/dashboard): how the business stands. HR & Payroll
+ * opens it as its Recruitment dashboard (/hr/dashboard): the jobs, applicants, interviews and
+ * messages only, without clients, placements and fees. The
  * jobs and their applicants, the coming interviews, the latest applicants, the placements
  * and fees, the clients, the company's own candidates and unread messages. Every part is
  * read on its own: one that cannot be read stays empty and the rest of the page shows.
@@ -38,6 +39,11 @@ export class ConsultancyDashboardComponent implements OnInit {
   private jobs = inject(CompanyJobsService);
   private consultancy = inject(ConsultancyService);
   private messageAlerts = inject(MessageAlertsService);
+
+  readonly app = hiringAppOfRoute(inject(ActivatedRoute));
+  readonly isHr = this.app === 'hr';
+  /** '/consultancy' or '/hr': where the other pages of this application are. */
+  readonly base = hiringBase(this.app);
 
   readonly initial = initial;
   readonly interviewLabel = interviewLabel;
@@ -66,18 +72,21 @@ export class ConsultancyDashboardComponent implements OnInit {
     const pl = this.placements();
     const n = (v: number | null | undefined) => (v === null || v === undefined ? '–' : String(v));
     const open = posts?.filter(p => p.status === 'Open') ?? null;
-    return [
-      { key: 'jobs', label: 'Open jobs', icon: 'work_outline', value: n(open?.length), link: '/consultancy/postings',
+    const base = this.base;
+    const cards: DashCard[] = [
+      { key: 'jobs', label: 'Open jobs', icon: 'work_outline', value: n(open?.length), link: base + '/postings',
         hint: posts ? `${posts.filter(p => p.status === 'InReview').length} in review · ${posts.filter(p => p.status === 'Draft').length} drafts` : '' },
-      { key: 'new', label: 'New applicants', icon: 'person_add_alt', value: n(b?.newThisWeek), link: '/consultancy/postings', hint: 'In the last 7 days' },
-      { key: 'shortlisted', label: 'Shortlisted', icon: 'star_outline', value: n(posts ? posts.reduce((s, p) => s + p.shortlisted, 0) : null), link: '/consultancy/postings', hint: 'Across all jobs' },
-      { key: 'interview', label: 'Interviews', icon: 'event_available', value: n(b?.interviewsThisWeek), link: '/consultancy/postings', hint: 'In the next 7 days' },
-      { key: 'hired', label: 'Hired', icon: 'emoji_events', value: n(b?.hiredThisMonth), link: '/consultancy/postings', hint: 'Applicants marked hired, this month' },
+      { key: 'new', label: 'New applicants', icon: 'person_add_alt', value: n(b?.newThisWeek), link: base + '/postings', hint: 'In the last 7 days' },
+      { key: 'shortlisted', label: 'Shortlisted', icon: 'star_outline', value: n(posts ? posts.reduce((s, p) => s + p.shortlisted, 0) : null), link: base + '/postings', hint: 'Across all jobs' },
+      { key: 'interview', label: 'Interviews', icon: 'event_available', value: n(b?.interviewsThisWeek), link: base + '/postings', hint: 'In the next 7 days' },
+      { key: 'hired', label: 'Hired', icon: 'emoji_events', value: n(b?.hiredThisMonth), link: base + '/postings', hint: 'Applicants marked hired, this month' },
       { key: 'placements', label: 'Placements', icon: 'verified', value: n(pl?.thisMonth), link: '/consultancy/placements', hint: pl ? `${pl.total} in all` : 'This month' },
       { key: 'fees', label: 'Fees due', icon: 'payments', value: pl ? this.money(pl.feeOutstanding) : '–', link: '/consultancy/placements',
         hint: pl ? `${this.money(pl.feePaidThisYear)} paid this year` : '' },
-      { key: 'messages', label: 'Unread messages', icon: 'chat_bubble_outline', value: String(this.unreadMessages()), link: '/consultancy/messages', hint: 'From candidates' },
+      { key: 'messages', label: 'Unread messages', icon: 'chat_bubble_outline', value: String(this.unreadMessages()), link: base + '/messages', hint: 'From candidates' },
     ];
+    // HR & Payroll hires for itself: no placements and no fees
+    return this.isHr ? cards.filter(c => c.key !== 'placements' && c.key !== 'fees') : cards;
   });
 
   /** What should be done next, the most urgent first. */
@@ -88,7 +97,7 @@ export class ConsultancyDashboardComponent implements OnInit {
     suitable: this.suitable(),
     unreadMessages: this.unreadMessages(),
     today: new Date(),
-  }));
+  }).map(a => ({ ...a, link: a.link.replace(/^\/consultancy(?=\/|$)/, this.base) })));
 
   readonly urgentCount = computed(() => this.attention().filter(a => a.level === 'high').length);
 
@@ -143,16 +152,10 @@ export class ConsultancyDashboardComponent implements OnInit {
       },
       error: err => {
         this.postings.set([]);
-        this.unavailable.set(err?.status === 403 ? (err.error?.message || REFUSED) : '');
+        this.unavailable.set(err?.status === 403 ? (err.error?.message || hiringRefusal(this.app)) : '');
       },
     });
     this.jobs.getDashboard().subscribe({ next: res => this.board.set(res.success && res.data ? res.data : this.empty()), error: () => this.board.set(this.empty()) });
-    this.consultancy.getPlacements().subscribe({ next: res => this.placements.set(res.success ? res.data ?? null : null), error: () => {} });
-    this.consultancy.getClients().subscribe({
-      next: res => this.activeClients.set(res.success ? (res.data ?? []).filter(c => c.isActive).length : null),
-      error: () => {},
-    });
-    this.consultancy.getOwnCandidates('', 1).subscribe({ next: res => this.ownCandidates.set(res.success ? res.data?.total ?? 0 : null), error: () => {} });
     this.consultancy.getPostingMatchCounts().subscribe({
       next: res => {
         const map: Record<number, number> = {};
@@ -162,6 +165,13 @@ export class ConsultancyDashboardComponent implements OnInit {
       error: () => {},
     });
     this.messageAlerts.watch('company');
+    if (this.isHr) return;
+    this.consultancy.getPlacements().subscribe({ next: res => this.placements.set(res.success ? res.data ?? null : null), error: () => {} });
+    this.consultancy.getClients().subscribe({
+      next: res => this.activeClients.set(res.success ? (res.data ?? []).filter(c => c.isActive).length : null),
+      error: () => {},
+    });
+    this.consultancy.getOwnCandidates('', 1).subscribe({ next: res => this.ownCandidates.set(res.success ? res.data?.total ?? 0 : null), error: () => {} });
   }
 
   private empty(): CompanyDashboard {

@@ -1,4 +1,5 @@
 using System.Data;
+using Microsoft.Data.SqlClient;
 using EncryptzBL.Common.Jobs;
 using EncryptzBL.DTO_s;
 
@@ -9,8 +10,8 @@ namespace EncryptzBL.Infrastructure.Jobs
     {
         /// <summary>
         /// The way in for everything a company does: the guard of a person first, then whether
-        /// this person may use Job Consultancy for this company right now (HiringAccess, read
-        /// from the main database). The work gets the name of the company as the main database has it.
+        /// this person may use the application of the request (Job Consultancy or HR &amp; Payroll)
+        /// for this company right now (HiringAccess, read from the main database). The work gets the name of the company as the main database has it.
         /// </summary>
         private Task<ApiResponse<T>> GuardedCompany<T>(int userId, int companyId, string what, Func<string, Task<ApiResponse<T>>> work)
             => Guarded(userId, what, async () =>
@@ -21,12 +22,38 @@ namespace EncryptzBL.Infrastructure.Jobs
                 var membership = HiringAccess.Membership((await _users.GetUserCompanies(userId))?.Data, companyId);
                 var modules = membership == null ? null : (await _users.GetModules(userId, companyId))?.Data;
 
-                var refusal = HiringAccess.Refusal(membership, modules);
+                var refusal = HiringAccess.Refusal(membership, modules, App);
                 if (refusal != null)
                     return ApiResponse<T>.Fail(refusal);
 
                 return await work(membership!.CompanyName.Trim());
             }, personal: false);   // Job Consultancy has its own release and subscription (HiringAccess)
+
+        /// <summary>
+        /// The same guard for the work on one job: the job must belong to the application of the
+        /// request (a job of Job Consultancy is not changed from HR &amp; Payroll, nor the other way).
+        /// Any other job is "not found".
+        /// </summary>
+        private Task<ApiResponse<T>> GuardedPosting<T>(int userId, int companyId, int postingId, string what, Func<string, Task<ApiResponse<T>>> work)
+            => GuardedCompany(userId, companyId, what, async companyName =>
+                await PostingIsOurs(companyId, postingId) ? await work(companyName) : ApiResponse<T>.Fail(NotFound));
+
+        /// <summary>Whether the job of the company was posted from the application of the request.</summary>
+        private async Task<bool> PostingIsOurs(int companyId, int postingId)
+        {
+            try
+            {
+                var dt = await GetDataTableAsync("jobs.sp_Company_Posting_Source", new[] { In("@CompanyId", companyId), In("@PostingId", postingId) });
+                // no such job of the company: the procedures that follow answer "not found" themselves
+                if (dt == null || dt.Rows.Count == 0) return true;
+                return string.Equals(dt.Rows[0]["PostedVia"]?.ToString(), HiringAccess.PostedViaOf(App), StringComparison.OrdinalIgnoreCase);
+            }
+            catch (SqlException ex) when (ex.Number == 2812)
+            {
+                // a Personal DB from before script 30: every job is Job Consultancy's
+                return App == HiringApp.Consultancy;
+            }
+        }
 
         private static CompanyPostingDto CompanyPosting(DataRow r)
         {
@@ -54,7 +81,8 @@ namespace EncryptzBL.Infrastructure.Jobs
                 Applied = Count("Applied"),
                 Shortlisted = Count("Shortlisted"),
                 Rejected = Count("Rejected"),
-                Hired = Count("Hired")
+                Hired = Count("Hired"),
+                PostedVia = r.Table.Columns.Contains("PostedVia") ? r["PostedVia"]?.ToString() ?? "" : ""
             };
         }
 
@@ -63,14 +91,18 @@ namespace EncryptzBL.Infrastructure.Jobs
         public Task<ApiResponse<List<CompanyPostingDto>>> GetCompanyPostings(int userId, int companyId)
             => GuardedCompany(userId, companyId, "reading the jobs of a company", async _ =>
             {
-                var dt = await GetDataTableAsync("jobs.sp_Company_Posting_List", new[] { In("@CompanyId", companyId) });
+                var dt = await GetDataTableAsync("jobs.sp_Company_Posting_List", new[]
+                {
+                    In("@CompanyId", companyId),
+                    In("@PostedVia", HiringAccess.PostedViaOf(App))
+                });
 
                 return ApiResponse<List<CompanyPostingDto>>.Ok(
                     dt == null ? new List<CompanyPostingDto>() : dt.Rows.Cast<DataRow>().Select(CompanyPosting).ToList());
             });
 
         public Task<ApiResponse<CompanyPostingDto>> GetCompanyPosting(int userId, int companyId, int postingId)
-            => GuardedCompany(userId, companyId, "reading a job of a company", async _ =>
+            => GuardedPosting(userId, companyId, postingId, "reading a job of a company", async _ =>
             {
                 var dt = await GetDataTableAsync("jobs.sp_Company_Posting_Get", new[]
                 {
@@ -106,12 +138,13 @@ namespace EncryptzBL.Infrastructure.Jobs
                     In("@SalaryMax", dto.SalaryMax),
                     In("@Skills", dto.Skills),
                     In("@Description", dto.Description),
-                    Date("@ClosesOn", dto.ClosesOn)
+                    Date("@ClosesOn", dto.ClosesOn),
+                    In("@PostedVia", HiringAccess.PostedViaOf(App))
                 })));
             });
 
         public Task<ApiResponse<bool>> SetCompanyPostingStatus(int userId, int companyId, int postingId, string? status)
-            => GuardedCompany(userId, companyId, "changing the state of a job", async _ =>
+            => GuardedPosting(userId, companyId, postingId, "changing the state of a job", async _ =>
             {
                 var move = JobPostingRules.InList(JobPostingRules.PostingMoves, status);
                 if (move == null)
@@ -126,7 +159,7 @@ namespace EncryptzBL.Infrastructure.Jobs
             });
 
         public Task<ApiResponse<bool>> DeleteCompanyPosting(int userId, int companyId, int postingId)
-            => GuardedCompany(userId, companyId, "removing a job", async _ =>
+            => GuardedPosting(userId, companyId, postingId, "removing a job", async _ =>
                 AsFlag(Answer(await GetDataTableAsync("jobs.sp_Company_Posting_Delete", new[]
                 {
                     In("@CompanyId", companyId),
@@ -136,7 +169,7 @@ namespace EncryptzBL.Infrastructure.Jobs
         // ── applicants ────────────────────────────────────────────────────────
 
         public Task<ApiResponse<List<JobApplicantDto>>> GetApplicants(int userId, int companyId, int postingId)
-            => GuardedCompany(userId, companyId, "reading the applicants of a job", async _ =>
+            => GuardedPosting(userId, companyId, postingId, "reading the applicants of a job", async _ =>
             {
                 var dt = await GetDataTableAsync("jobs.sp_Company_Applicant_List", new[]
                 {
@@ -169,7 +202,7 @@ namespace EncryptzBL.Infrastructure.Jobs
             });
 
         public Task<ApiResponse<JobApplicantPageDto>> GetApplicant(int userId, int companyId, int postingId, int applicationId)
-            => GuardedCompany(userId, companyId, "reading an applicant", async _ =>
+            => GuardedPosting(userId, companyId, postingId, "reading an applicant", async _ =>
             {
                 var ds = await GetDataSetAsync("jobs.sp_Company_Applicant_Get", new[]
                 {
@@ -210,7 +243,7 @@ namespace EncryptzBL.Infrastructure.Jobs
             });
 
         public Task<ApiResponse<JobFileContent>> GetApplicantResume(int userId, int companyId, int postingId, int applicationId)
-            => GuardedCompany(userId, companyId, "reading the resume of an applicant", async _ =>
+            => GuardedPosting(userId, companyId, postingId, "reading the resume of an applicant", async _ =>
             {
                 var dt = await GetDataTableAsync("jobs.sp_Company_Applicant_Resume", new[]
                 {
@@ -228,7 +261,7 @@ namespace EncryptzBL.Infrastructure.Jobs
             });
 
         public Task<ApiResponse<bool>> SetApplicantStatus(int userId, int companyId, int postingId, int applicationId, string? status, string? reason = null)
-            => GuardedCompany(userId, companyId, "changing the state of an application", async _ =>
+            => GuardedPosting(userId, companyId, postingId, "changing the state of an application", async _ =>
             {
                 var state = JobPostingRules.InList(JobPostingRules.ApplicantStates, status);
                 if (state == null)
@@ -252,7 +285,11 @@ namespace EncryptzBL.Infrastructure.Jobs
         public Task<ApiResponse<CompanyDashboardDto>> GetCompanyDashboard(int userId, int companyId)
             => GuardedCompany(userId, companyId, "reading the dashboard", async _ =>
             {
-                var ds = await GetDataSetAsync("jobs.sp_Company_Dashboard", new[] { In("@CompanyId", companyId) });
+                var ds = await GetDataSetAsync("jobs.sp_Company_Dashboard", new[]
+                {
+                    In("@CompanyId", companyId),
+                    In("@PostedVia", HiringAccess.PostedViaOf(App))
+                });
                 var board = new CompanyDashboardDto();
                 if (ds == null || ds.Tables.Count < 3)
                     return ApiResponse<CompanyDashboardDto>.Ok(board);
@@ -293,7 +330,7 @@ namespace EncryptzBL.Infrastructure.Jobs
             });
 
         public Task<ApiResponse<bool>> SetApplicantInterview(int userId, int companyId, int postingId, int applicationId, JobInterviewRequest? req)
-            => GuardedCompany(userId, companyId, "setting an interview", async _ =>
+            => GuardedPosting(userId, companyId, postingId, "setting an interview", async _ =>
             {
                 var at = req?.At;
                 string? mode = null, place = null, note = null;

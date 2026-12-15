@@ -17,6 +17,7 @@ import {
   TALENT_STAGES,
   TalentStage,
 } from '../../Services/consultancy-service';
+import { hiringAppOfRoute, hiringBase, hiringRefusal } from '../shared/hiring-app';
 import { JOB_WORK_MODES, JobEducation, JobSkill } from '../../Services/jobs-service';
 import { MessagesService } from '../../Services/messages-service';
 import { VerifiedBadgeComponent } from '../verified-badge-component/verified-badge-component';
@@ -57,6 +58,12 @@ export class ConsultancyCandidatesComponent implements OnInit {
   private auth = inject(AuthService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+
+  /** Job Consultancy or HR & Payroll: HR & Payroll has no own candidates and no placements. */
+  readonly app = hiringAppOfRoute(this.route);
+  readonly isHr = this.app === 'hr';
+  /** '/consultancy' or '/hr': where the other pages of this application are. */
+  readonly base = hiringBase(this.app);
   private messages = inject(MessagesService);
 
   readonly stages = TALENT_STAGES;
@@ -160,7 +167,7 @@ export class ConsultancyCandidatesComponent implements OnInit {
         if (ask !== this.asked) return;
         this.loading.set(false);
         this.searching.set(false);
-        this.unavailable.set(err?.status === 403 ? (err.error?.message || "You don't have access to Job Consultancy. Ask your administrator") : 'The candidates could not be loaded. Please try again.');
+        this.unavailable.set(err?.status === 403 ? (err.error?.message || hiringRefusal(this.app)) : 'The candidates could not be loaded. Please try again.');
       },
     });
   }
@@ -373,7 +380,7 @@ export class ConsultancyCandidatesComponent implements OnInit {
     this.messages.startAsCompany({ candidateKey: c.candidateKey }).subscribe({
       next: res => {
         this.messaging.set(false);
-        if (res.success && res.data) this.router.navigate(['/consultancy/messages'], { queryParams: { c: res.data } });
+        if (res.success && res.data) this.router.navigate([this.base + '/messages'], { queryParams: { c: res.data } });
         else this.panelError.set(res.message || 'Could not open the conversation');
       },
       error: () => { this.messaging.set(false); this.panelError.set('Could not open the conversation. Please try again'); },

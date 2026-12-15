@@ -64,7 +64,7 @@ namespace EncryptzBL.Infrastructure.Jobs
                 if (_tenants == null)
                     return ApiResponse<T>.Fail(PersonalDbHelper.NotAvailable);
 
-                var database = await _users!.GetApplicationDatabase(userId, companyId, HiringAccess.ModuleKey);
+                var database = await _users!.GetApplicationDatabase(userId, companyId, HiringAccess.ModuleKeyOf(App));
                 if (database == null || !database.Success || string.IsNullOrEmpty(database.Data))
                     return ApiResponse<T>.Fail(database?.Message ?? PersonalDbHelper.NotAvailable);
 
@@ -80,12 +80,18 @@ namespace EncryptzBL.Infrastructure.Jobs
                 }
             });
 
+        /// <summary>The pages only Job Consultancy has (clients, placements, its own candidates): refused to HR &amp; Payroll.</summary>
+        private Task<ApiResponse<T>> ConsultancyTenant<T>(int userId, int companyId, string what, Func<string, SqlDbHelper, Task<ApiResponse<T>>> work)
+            => App == HiringApp.Consultancy
+                ? GuardedTenant(userId, companyId, what, work)
+                : Task.FromResult(ApiResponse<T>.Fail(HiringAccess.ConsultancyOnly));
+
         private static (bool Success, string Message, int Id) TenantAnswer(DataTable? dt) => Answer(dt);
 
         // ── clients (company database) ────────────────────────────────────────
 
         public Task<ApiResponse<List<ConsultClientDto>>> GetClients(int userId, int companyId)
-            => GuardedTenant(userId, companyId, "reading the clients", async (_, tenant) =>
+            => ConsultancyTenant(userId, companyId, "reading the clients", async (_, tenant) =>
             {
                 var dt = await tenant.ExecuteDataTableAsync("consult.sp_Client_List", new[] { In("@CompanyId", companyId) });
                 var clients = dt.Rows.Cast<DataRow>().Select(r => new ConsultClientDto
@@ -124,7 +130,7 @@ namespace EncryptzBL.Infrastructure.Jobs
             });
 
         public Task<ApiResponse<int>> SaveClient(int userId, int companyId, ConsultClientDto dto)
-            => GuardedTenant(userId, companyId, "saving a client", async (_, tenant) =>
+            => ConsultancyTenant(userId, companyId, "saving a client", async (_, tenant) =>
             {
                 var problem = ConsultancyRules.ClientProblem(dto);
                 if (problem != null)
@@ -146,7 +152,7 @@ namespace EncryptzBL.Infrastructure.Jobs
             });
 
         public Task<ApiResponse<bool>> DeleteClient(int userId, int companyId, int clientId)
-            => GuardedTenant(userId, companyId, "removing a client", async (_, tenant) =>
+            => ConsultancyTenant(userId, companyId, "removing a client", async (_, tenant) =>
                 AsFlag(TenantAnswer(await tenant.ExecuteDataTableAsync("consult.sp_Client_Delete", new[]
                 {
                     In("@CompanyId", companyId),
@@ -154,7 +160,7 @@ namespace EncryptzBL.Infrastructure.Jobs
                 }))));
 
         public Task<ApiResponse<List<PostingClientDto>>> GetPostingClients(int userId, int companyId)
-            => GuardedTenant(userId, companyId, "reading the clients of the jobs", async (_, tenant) =>
+            => ConsultancyTenant(userId, companyId, "reading the clients of the jobs", async (_, tenant) =>
             {
                 var dt = await tenant.ExecuteDataTableAsync("consult.sp_PostingClient_List", new[] { In("@CompanyId", companyId) });
 
@@ -167,7 +173,7 @@ namespace EncryptzBL.Infrastructure.Jobs
             });
 
         public Task<ApiResponse<bool>> SetPostingClient(int userId, int companyId, int postingId, int? clientId)
-            => GuardedTenant(userId, companyId, "linking a job to a client", async (_, tenant) =>
+            => ConsultancyTenant(userId, companyId, "linking a job to a client", async (_, tenant) =>
             {
                 // only a job of this company (Job Portal) can be linked
                 var job = await GetDataTableAsync("jobs.sp_Company_Posting_Get", new[] { In("@CompanyId", companyId), In("@PostingId", postingId) });
@@ -258,7 +264,9 @@ namespace EncryptzBL.Infrastructure.Jobs
                     result.Total = Convert.ToInt32(dt.Rows[0]["TotalCount"]);
                 }
 
-                await AddOwnCandidates(tenant, companyId, req, result);
+                // the candidates a consultancy added itself are a page of Job Consultancy only
+                if (App == HiringApp.Consultancy)
+                    await AddOwnCandidates(tenant, companyId, req, result);
                 return ApiResponse<CandidateSearchResultDto>.Ok(result);
             });
 
@@ -497,7 +505,7 @@ namespace EncryptzBL.Infrastructure.Jobs
         // ── placements (company database) ─────────────────────────────────────
 
         public Task<ApiResponse<PlacementListDto>> GetPlacements(int userId, int companyId)
-            => GuardedTenant(userId, companyId, "reading the placements", async (_, tenant) =>
+            => ConsultancyTenant(userId, companyId, "reading the placements", async (_, tenant) =>
             {
                 var ds = await tenant.ExecuteDataSetAsync("consult.sp_Placement_List", new[] { In("@CompanyId", companyId) });
                 var list = new PlacementListDto();
@@ -535,7 +543,7 @@ namespace EncryptzBL.Infrastructure.Jobs
             });
 
         public Task<ApiResponse<int>> SavePlacement(int userId, int companyId, PlacementSaveRequest req)
-            => GuardedTenant(userId, companyId, "saving a placement", async (_, tenant) =>
+            => ConsultancyTenant(userId, companyId, "saving a placement", async (_, tenant) =>
             {
                 var problem = ConsultancyRules.PlacementProblem(req);
                 if (problem != null)
@@ -597,7 +605,7 @@ namespace EncryptzBL.Infrastructure.Jobs
             });
 
         public Task<ApiResponse<bool>> DeletePlacement(int userId, int companyId, int placementId)
-            => GuardedTenant(userId, companyId, "removing a placement", async (_, tenant) =>
+            => ConsultancyTenant(userId, companyId, "removing a placement", async (_, tenant) =>
                 AsFlag(TenantAnswer(await tenant.ExecuteDataTableAsync("consult.sp_Placement_Delete", new[]
                 {
                     In("@CompanyId", companyId),

@@ -1,7 +1,7 @@
 <div class="crm-layout cz-frame">
-  <app-header moduleKey="JOBCONSULTANCY" (toggleSidebar)="dash.toggleSidebar()" />
+  <app-header [moduleKey]="moduleKey" (toggleSidebar)="dash.toggleSidebar()" />
 
-  <aside class="crm-side" [class.collapsed]="!dash.sidebarOpen()" [class.mobile-open]="dash.sidebarOpen()" aria-label="Job Consultancy">
+  <aside class="crm-side" [class.collapsed]="!dash.sidebarOpen()" [class.mobile-open]="dash.sidebarOpen()" [attr.aria-label]="appName">
     <div class="side-header">
       <span class="side-brand"></span>
       <button type="button" class="side-toggle" (click)="dash.toggleSidebar()" title="Toggle sidebar">
@@ -12,6 +12,13 @@
     <nav class="side-nav">
       <div class="nav-section">
         @for (item of menu(); track item.label) {
+          @if (item.section) { <div class="nav-section-title">{{ item.section }}</div> }
+          @if (!item.route) {
+            <span class="nav-item soon" [title]="item.label + ' (not available yet)'" aria-disabled="true">
+              <span class="material-icons nav-icon">{{ item.icon }}</span>
+              <span class="nav-label">{{ item.label }}</span>
+            </span>
+          } @else {
           <a class="nav-item" [routerLink]="item.route" [class.active]="isActive(item.route)"
              [attr.aria-current]="isActive(item.route) ? 'page' : null" [title]="item.label">
             <span class="material-icons nav-icon">{{ item.icon }}</span>
@@ -20,7 +27,9 @@
               <span class="cz-badge" [attr.aria-label]="item.badge + ' unread'">{{ item.badge > 99 ? '99+' : item.badge }}</span>
             }
           </a>
+          }
         }
+        @if (!isHr) {
         <div class="nav-group" [class.expanded]="reportsOpen()">
           <button type="button" class="nav-item nav-group-header" [class.active]="reportsActive()" title="Reports"
                   [attr.aria-expanded]="reportsOpen()" (click)="toggleReports()">
@@ -40,6 +49,7 @@
             </div>
           }
         </div>
+        }
       </div>
 
       <div class="side-footer">

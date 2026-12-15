@@ -8,6 +8,7 @@ import { MenuItem, ModuleDto } from '../../Models/ApiModels';
  */
 export const MODULE_HOME: Record<string, string> = {
   JOBCONSULTANCY: '/consultancy/dashboard',
+  PAYROLL: '/hr/dashboard',
 };
 
 /** Where opening a module goes: its first page, or the branch step of the module. */
