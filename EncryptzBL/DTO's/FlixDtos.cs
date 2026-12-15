@@ -396,6 +396,31 @@ namespace EncryptzBL.DTO_s
         public string? Reason { get; set; }
     }
 
+    /// <summary>Cancel a ticket: a reason, and a yes when work has already started.</summary>
+    public class CancelTicketDto
+    {
+        public string? Reason { get; set; }
+        public bool ConfirmWorkStarted { get; set; }
+    }
+
+    /// <summary>What cancelling a ticket does (or did): the refusal, the work already on it.</summary>
+    public class CancelTicketResult
+    {
+        public bool Success { get; set; }
+        public string Message { get; set; } = "";
+        public bool WorkStarted { get; set; }
+        public string? DespatchNo { get; set; }
+        public string? ComplaintNumber { get; set; }
+        public string? Subject { get; set; }
+        public string? CustomerName { get; set; }
+        public string? StatusName { get; set; }
+        public string? Technicians { get; set; }
+        public int Visits { get; set; }
+        public int Photos { get; set; }
+        public int Parts { get; set; }
+        public int Payments { get; set; }
+    }
+
     /// <summary>Close from the Tickets list: an optional remark for the timeline.</summary>
     public class CloseTicketDto
     {

@@ -1341,6 +1341,11 @@
     <button class="cd-btn-save primary" (click)="refresh()">
       <span class="material-icons">refresh</span> Refresh
     </button>
+    @if (!viewOnly && complaintData() && jobOpen()) {
+      <button appRight="edit" appRightMenu="/complaints/list" class="cd-btn-cancel-ticket" (click)="cancellingTicket.set(true)" [disabled]="saving()">
+        <span class="material-icons">block</span> Cancel ticket
+      </button>
+    }
 
     @if (!viewOnly && complaintData() && jobOpen()) {
       <button class="cd-btn-save green" (click)="markComplaintResolved()" [disabled]="saving()">
@@ -1348,3 +1353,8 @@
       </button>
     }</div>
 </div>
+
+@if (cancellingTicket()) {
+  <app-cancel-ticket-dialog [complaintId]="complaintId" [complaintNumber]="complaintData()?.ComplaintNumber ?? ''"
+    (cancelled)="onTicketCancelled($event)" (dismissed)="cancellingTicket.set(false)" />
+}

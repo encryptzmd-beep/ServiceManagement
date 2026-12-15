@@ -642,10 +642,31 @@
   <ul>
     <li>Tabs: <strong>Installation</strong> (jobs raised by a despatch), <strong>Service</strong> (everything else), <strong>All</strong>, each with its count.</li>
     <li>Filters: status, priority, search, dates. Paged list: ticket number, subject, customer, product, job / warranty, priority, status, SLA, created.</li>
-    <li>Row actions: <strong>View</strong> (opens the ticket window), <strong>Assign</strong>, <strong>Assignment</strong>, and <strong>Close</strong> (green tick) on a ticket whose work is completed. On a phone each ticket is a card with the same values and buttons.</li>
+    <li>Row actions: <strong>View</strong> (opens the ticket window), <strong>Assign</strong>, <strong>Assignment</strong>, <strong>Close</strong> (green tick) on a ticket whose work is completed, and <strong>Cancel</strong> (red "block" sign) on an open ticket (see Cancelling a ticket below). On a phone each ticket is a card with the same values and buttons.</li>
     <li><strong>Close</strong>: a box shows the ticket, its subject and customer, and an optional remark (for example "Customer confirmed by phone"); <strong>Close ticket</strong> makes it Closed, the remark goes in its timeline (or "Closed from the Tickets list"), and the list is read again. Only a <strong>Work Completed</strong> (or Pending Confirmation) ticket can be closed this way, and only by someone with the edit right of the Tickets list; technicians cannot. Any other ticket is refused with its status.</li>
     <li>The <strong>ticket window</strong> opened from the list (View) can change the ticket, as from the dashboard, for someone with the edit right of Tickets: edit the ticket, customer, product and location, add technicians, photos, spares and payments. <strong>Assign</strong> and <strong>Reassign</strong> in it open the Assign screen with the ticket chosen; <strong>Unassign</strong> asks for an optional reason, takes the technician off and puts the work order on hold. With only the view right of Tickets the window is read-only.</li>
   </ul>
+  <h3>Cancelling a ticket</h3>
+  <p>A ticket that is not Work Completed, Closed or Cancelled can be cancelled by someone with the edit right of Tickets: <strong>Cancel</strong> on its row in the list, or <strong>Cancel ticket</strong> at the bottom of the ticket window. Technicians cannot.</p>
+  <ol class="steps">
+    <li>A box shows the ticket, its subject and customer, and asks for the <strong>reason</strong> (required). <strong>Cancel ticket</strong> stays off until a reason is typed. <strong>Back</strong> closes the box and changes nothing.</li>
+    <li>When work has already started (a technician In Progress or Completed, a site visit, a photo, a spare or repair request, or a payment), the box lists that work in orange. Tick <strong>"I understand that work has started..."</strong> before Cancel ticket works.</li>
+    <li>The ticket becomes <strong>Cancelled</strong>. Comments &amp; Timeline shows "Cancelled: &lt;reason&gt;" with your name and time, plus "(work had started)" when it had.</li>
+    <li>Every technician still on the job is taken off (the job leaves their work orders) and is free again if it was their only job. The ticket's schedule is switched off.</li>
+    <li>Nothing is deleted: visits, photos, parts and payments stay on the ticket as its history.</li>
+    <li>The customer is <strong>not</strong> informed (no SMS or e-mail).</li>
+    <li>An <strong>installation ticket made by a despatch</strong> cannot be cancelled here. The box says which despatch made it: cancel that despatch instead (Supply Chain › Despatches), which cancels its ticket.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Tickets list: a New, Assigned, In Progress or On Hold ticket shows the red Cancel; a Work Completed, Closed or Cancelled ticket does not.</li>
+    <li>Cancel a New ticket: Cancel ticket stays off until a reason is typed. Cancel with "Duplicate ticket": the list shows it as Cancelled, and Comments shows "Cancelled: Duplicate ticket" with your name.</li>
+    <li>Cancel an Assigned ticket: the technician no longer has the job in their work orders.</li>
+    <li>Cancel an In Progress ticket: the box lists the technician and the work done; Cancel ticket stays off until the tick box is ticked. After cancelling, its photos and payments are still in the ticket window, and Comments ends with "(work had started)".</li>
+    <li>Click Cancel on an installation ticket made by a despatch: the box says "This installation ticket was made by despatch DSP-...", with no Cancel ticket button.</li>
+    <li>A user without the edit right of Tickets sees Cancel greyed with "You do not have permission for this", and the API refuses.</li>
+    <li>Open the ticket window: Cancel ticket is at the bottom; cancel from there, the window shows Cancelled and the list is read again.</li>
+    <li>On a 390px phone the Cancel button is on the card and the box fits the screen.</li>
+  </ul></div>
   <div class="test"><h4>Test</h4><ul>
     <li>A despatch creates a ticket that is listed under Installation, not Service.</li>
     <li>Tickets of another branch are not listed.</li>
@@ -734,7 +755,7 @@
     <tr><td>OnHold</td><td>Waiting, for example for a spare or a repair; with a reason.</td><td>Technician or back office.</td></tr>
     <tr><td>WorkCompleted</td><td>The work is done (photos, notes, payment).</td><td>Complete.</td></tr>
     <tr><td>Closed</td><td>The ticket is finished.</td><td>Back office, or the customer's Confirm &amp; Close.</td></tr>
-    <tr><td>Cancelled</td><td>Withdrawn; no more work.</td><td>Back office or the customer (before completion).</td></tr>
+    <tr><td>Cancelled</td><td>Withdrawn; no more work. The history stays.</td><td>Back office (Cancel on the Tickets list or in the ticket window, with a reason), a cancelled despatch for its installation ticket, or the customer (before a technician is assigned).</td></tr>
   </table>
   <p><strong>Opened again</strong>: assigning a technician to a Work Completed or Closed ticket (from the ticket window or the dashboard) sets it back to InProgress. Comments shows "Reopened: technician ... assigned" with who did it.</p>
   <p><strong>SLA</strong>: each priority has a target time to complete: Critical 4 hours, High 12, Medium 24, Low 48. A ticket past its SLA deadline shows as breached in the lists and the SLA report.</p>
@@ -2677,6 +2698,7 @@
     <tr><td>2026-12-14</td><td>Cancel despatch: a sales, spare part or repaired part despatch made by mistake can be cancelled with a reason; the bill or request can be despatched again. Off until Allow Cancelling Despatch is ticked (Operations › Settings › General Settings › Sales). Needs company script 59 (59_Cancel_Despatch).</td></tr>
     <tr><td>2026-12-15</td><td>Open tenant: a button on every tenant page (and Tenants › ⋯) opens the tenant as support. When the tenant has not given access, a platform user with the new permission "Open a tenant without its consent" can open it anyway: read-only or full, 1 to 4 hours, with a reason and the e-mailed code; the tenant is not told and does not see it (no bell, e-mail, strip or Help entry); it ends by itself, and every request is logged in the console. Off until Platform settings › Support tickets › Open a tenant without its consent is true. Needs main script 86.</td></tr>
     <tr><td>2026-12-15</td><td>Ticket audit: every new ticket keeps who registered it (Created by in the ticket window, "Ticket registered" on its timeline); Mark Resolved asks for a reason; the new setting Resolve needs a technician (Service Workflow, off by default) refuses Mark Resolved until a technician completed work; assigning a technician to a Work Completed or Closed ticket opens it again; Comments lists every status change, at the right time. Needs company script 60 (60_Complaint_Audit).</td></tr>
+    <tr><td>2026-12-15</td><td>Tickets: <strong>Cancel</strong> on the Tickets list and <strong>Cancel ticket</strong> in the ticket window, with a required reason; a ticket with work started needs a tick to confirm, and its history stays; an installation ticket made by a despatch is cancelled through its despatch; the customer is not informed (Tickets › All Tickets, Cancelling a ticket; Ticket statuses). Needs company script 61 (61_Cancel_Ticket).</td></tr>
   </table>
 </section>
 

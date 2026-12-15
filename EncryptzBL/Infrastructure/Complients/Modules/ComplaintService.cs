@@ -174,6 +174,48 @@ namespace EncryptzBL.Infrastructure.Complients.Modules
             return result.Success ? new ApiResponse(true, "Ticket closed") : result;
         }
 
+        /// <summary>
+        /// Cancels a ticket with a reason (sp_Complaint_Cancel, 61_Cancel_Ticket.sql). A ticket with work
+        /// on it needs confirmWorkStarted; one made by a despatch is refused. checkOnly changes nothing:
+        /// it tells the confirmation box what cancelling would do.
+        /// </summary>
+        public async Task<CancelTicketResult> CancelTicket(int id, int userId, string? reason, bool confirmWorkStarted, bool checkOnly)
+        {
+            reason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+            if (reason is { Length: > 450 }) reason = reason[..450];
+
+            var dt = await GetDataTableAsync("sp_Complaint_Cancel", new[]
+            {
+                SqlParameterHelper.Input("@ComplaintId", id),
+                SqlParameterHelper.Input("@Reason", (object?)reason ?? DBNull.Value),
+                SqlParameterHelper.Input("@ActionBy", userId),
+                SqlParameterHelper.Input("@ConfirmWorkStarted", confirmWorkStarted),
+                SqlParameterHelper.Input("@CheckOnly", checkOnly)
+            });
+            if (dt.Rows.Count == 0)
+                return new CancelTicketResult { Message = "The ticket could not be cancelled." };
+
+            var r = dt.Rows[0];
+            string? Text(string c) => r[c] == DBNull.Value ? null : r[c].ToString();
+            int Num(string c) => r[c] == DBNull.Value ? 0 : Convert.ToInt32(r[c]);
+            return new CancelTicketResult
+            {
+                Success = Convert.ToBoolean(r["Success"]),
+                Message = Text("Message") ?? "",
+                WorkStarted = r["WorkStarted"] != DBNull.Value && Convert.ToBoolean(r["WorkStarted"]),
+                DespatchNo = Text("DespatchNo"),
+                ComplaintNumber = Text("ComplaintNumber"),
+                Subject = Text("Subject"),
+                CustomerName = Text("CustomerName"),
+                StatusName = Text("StatusName"),
+                Technicians = Text("Technicians"),
+                Visits = Num("Visits"),
+                Photos = Num("Photos"),
+                Parts = Num("Parts"),
+                Payments = Num("Payments"),
+            };
+        }
+
         public async Task<ApiResponse> UpdateStatusByName(int id, int userId, string statusName, string? remarks)
         {
             var status = (await GetStatuses())

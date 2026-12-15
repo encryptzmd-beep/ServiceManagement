@@ -1,0 +1,50 @@
+<div class="ct-overlay" (click)="dismiss()" (escapeClose)="dismiss()">
+  <div class="ct-box" role="dialog" aria-modal="true" aria-labelledby="ct-title" (click)="$event.stopPropagation()">
+    <h2 id="ct-title">Cancel ticket {{ number() }}?</h2>
+
+    @if (loading()) {
+      <p class="ct-what">Checking the ticket…</p>
+    } @else if (check(); as c) {
+      @if (c.subject || c.customerName) {
+        <p class="ct-what">{{ c.subject }}@if (c.subject && c.customerName) { · }{{ c.customerName }}</p>
+      }
+
+      @if (refused()) {
+        <p class="ct-error" role="alert">{{ c.message }}</p>
+      } @else {
+        @if (c.workStarted) {
+          <div class="ct-warn">
+            <b>Work has already started on this ticket.</b>
+            <ul>
+              @if (c.technicians) { <li>Technician: {{ c.technicians }}</li> }
+              @if (workDone()) { <li>{{ workDone() }}</li> }
+            </ul>
+            Cancelling stops the technician's job. Everything already recorded stays in the ticket's history.
+          </div>
+        } @else {
+          <p class="ct-note">The ticket is kept with its history and shown as Cancelled. No more work or technicians can be added. The customer is not informed.</p>
+        }
+
+        <label for="ct-reason">Reason <span class="ct-req">*</span></label>
+        <textarea id="ct-reason" rows="3" maxlength="450" [(ngModel)]="reason" [class.bad]="tried() && !reason.trim()"
+          placeholder="Why is the ticket cancelled?" [disabled]="saving()"></textarea>
+
+        @if (c.workStarted) {
+          <label class="ct-check">
+            <input type="checkbox" [(ngModel)]="confirmed" [disabled]="saving()">
+            <span>I understand that work has started and want to cancel this ticket.</span>
+          </label>
+        }
+      }
+    }
+
+    @if (error()) { <p class="ct-error" role="alert">{{ error() }}</p> }
+
+    <div class="ct-actions">
+      <button type="button" class="ct-back" (click)="dismiss()" [disabled]="saving()">Back</button>
+      @if (check()?.success) {
+        <button type="button" class="ct-ok" (click)="submit()" [disabled]="!canSubmit()">{{ saving() ? 'Cancelling…' : 'Cancel ticket' }}</button>
+      }
+    </div>
+  </div>
+</div>

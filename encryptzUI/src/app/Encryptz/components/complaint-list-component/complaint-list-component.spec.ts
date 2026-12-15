@@ -14,6 +14,7 @@ describe('ComplaintListComponent (Tickets)', () => {
   let unassign: any;
   let unassigned: any[];
   let held: any[];
+  let cancelledTickets: any[];
 
   const create = () => {
     TestBed.resetTestingModule();
@@ -21,7 +22,7 @@ describe('ComplaintListComponent (Tickets)', () => {
       imports: [ComplaintListComponent],
       providers: [
         provideRouter([]),
-        { provide: ApiService, useValue: { getComplaintStatuses: () => of([]), getComplaints, closeTicket: (id: number, reason?: string) => closeTicket(id, reason), unAssignTechnician: (p: any) => unassign(p), setComplaintHold: (id: number, r?: string) => { held.push({ id, r }); return of({ success: true }); } } },
+        { provide: ApiService, useValue: { getComplaintStatuses: () => of([]), getComplaints, closeTicket: (id: number, reason?: string) => closeTicket(id, reason), unAssignTechnician: (p: any) => unassign(p), setComplaintHold: (id: number, r?: string) => { held.push({ id, r }); return of({ success: true }); }, cancelTicketCheck: (id: number) => of({ success: true, message: 'ok', workStarted: false, complaintNumber: 'TKT-00' + id, visits: 0, photos: 0, parts: 0, payments: 0 }), cancelTicket: (id: number, reason: string, yes: boolean) => { cancelledTickets.push({ id, reason, yes }); return of({ success: true, message: 'cancelled', workStarted: false, complaintNumber: 'TKT-00' + id, visits: 0, photos: 0, parts: 0, payments: 0 }); } } },
         { provide: RightsService, useValue: { can: () => canEdit } },
       ],
     });
@@ -35,6 +36,7 @@ describe('ComplaintListComponent (Tickets)', () => {
     closed = [];
     unassigned = [];
     held = [];
+    cancelledTickets = [];
     unassign = (p: any) => { unassigned.push(p); return of({ success: true, message: 'Unassigned' }); };
     canEdit = true;
     closeTicket = (id: number, reason?: string) => { closed.push({ id, reason }); return of({ success: true, message: 'Ticket closed' }); };
@@ -140,6 +142,48 @@ describe('ComplaintListComponent (Tickets)', () => {
       closeButtons(f)[0].click();
       f.detectChanges();
       expect((f.nativeElement as HTMLElement).querySelector('.close-box')).toBeNull();
+    });
+  });
+
+  describe('Cancel from the list', () => {
+    const row = (id: number, statusName: string) => ({ complaintId: id, complaintNumber: 'TKT-00' + id, subject: 'AC not cooling', customerName: 'Rahul Nair', statusName, statusColor: '#059669', priority: 'Medium' });
+    const withRows = (...rows: any[]) => {
+      getComplaints = (filter: any) => { asked.push({ ...filter }); return of({ items: rows, totalCount: rows.length, totalPages: 1, pageNumber: 1, pageSize: 20 }); };
+    };
+    const cancelButtons = (f: any) => Array.from((f.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.cancel-btn'));
+
+    it('shows Cancel on open tickets only (not completed, closed or cancelled)', () => {
+      withRows(row(1, 'New'), row(2, 'InProgress'), row(3, 'OnHold'), row(4, 'WorkCompleted'), row(5, 'Closed'), row(6, 'Cancelled'));
+      expect(cancelButtons(create()).length).toBe(3);
+    });
+
+    it('asks the reason, cancels and reads the list again', () => {
+      withRows(row(2, 'New'));
+      const f = create();
+      cancelButtons(f)[0].click();
+      f.detectChanges();
+      const el = f.nativeElement as HTMLElement;
+      expect(el.querySelector('#ct-title')!.textContent).toContain('TKT-002');
+      expect(cancelledTickets).toEqual([]);
+      const ta = el.querySelector('#ct-reason') as HTMLTextAreaElement;
+      ta.value = 'Duplicate ticket';
+      ta.dispatchEvent(new Event('input'));
+      f.detectChanges();
+      const reads = asked.length;
+      (el.querySelector('.ct-ok') as HTMLButtonElement).click();
+      f.detectChanges();
+      expect(cancelledTickets).toEqual([{ id: 2, reason: 'Duplicate ticket', yes: false }]);
+      expect(el.querySelector('.ct-box')).toBeNull();
+      expect(asked.length).toBe(reads + 1);
+    });
+
+    it('without the edit right the Cancel button does nothing', () => {
+      canEdit = false;
+      withRows(row(2, 'New'));
+      const f = create();
+      cancelButtons(f)[0].click();
+      f.detectChanges();
+      expect((f.nativeElement as HTMLElement).querySelector('.ct-box')).toBeNull();
     });
   });
 

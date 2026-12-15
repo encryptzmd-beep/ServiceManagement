@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Cancel ticket</title>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: #f4f6f9; color: #1a2332; font-size: 13.5px; }
+  h1.mock { margin: 0; padding: 14px 24px; background: #0f2d4a; color: #fff; font-size: 16px; font-weight: 600; }
+  .step { padding: 18px 24px 26px; border-bottom: 1px dashed #c5cfdb; }
+  .step > h2 { margin: 0 0 4px; font-size: 15px; color: #1b4a7a; }
+  .step > p.hint { margin: 0 0 14px; color: #5a6a7e; font-size: 12.5px; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 11.5px; letter-spacing: .04em; color: #5a6a7e; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; text-transform: uppercase; }
+  td { padding: 10px 12px; border-bottom: 1px solid #eef2f6; vertical-align: middle; }
+  .num { font-family: Consolas, monospace; color: #1b4a7a; font-weight: 600; font-size: 12.5px; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11.5px; }
+  .p-new { background: #e8eef5; color: #1b4a7a; }
+  .p-prog { background: #fff4e5; color: #b54708; }
+  .p-cxl { background: #f1f3f6; color: #5a6a7e; }
+  .p-inst { background: #e8eef5; color: #1b4a7a; }
+  .acts { display: flex; gap: 6px; }
+  .ib { width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; color: #1b4a7a; }
+  .ib .material-icons { font-size: 17px; }
+  .ib.cxl { color: #d42b2b; }
+  .ib.cxl.focus { outline: 2px solid #d42b2b; outline-offset: 1px; }
+  .row-cxl td { color: #8a96a6; }
+  .stage { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; }
+  .backdrop { background: rgba(15, 27, 61, .45); padding: 28px; border-radius: 12px; display: grid; place-items: center; }
+  .box { width: 440px; max-width: 100%; background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 12px 32px rgba(15,40,90,.18); display: flex; flex-direction: column; gap: 8px; }
+  .box h3 { margin: 0; font-size: 17px; font-weight: 600; }
+  .what { margin: 0; font-size: 13px; color: #5a6a7e; }
+  .note { margin: 4px 0 0; padding: 8px 10px; border-radius: 8px; background: #e8eef5; color: #1b4a7a; font-size: 12.5px; line-height: 1.4; }
+  .warn { margin: 4px 0 0; padding: 8px 10px; border-radius: 8px; background: #fff4e5; color: #93370d; font-size: 12.5px; line-height: 1.45; }
+  .warn ul { margin: 4px 0 0; padding-left: 18px; }
+  .err { margin: 0; padding: 8px 10px; border-radius: 8px; background: #fdecec; color: #b42318; font-size: 13px; }
+  label { margin-top: 6px; font-size: 13px; font-weight: 600; color: #33415c; }
+  .req { color: #d42b2b; }
+  .ta { min-height: 64px; padding: 8px 10px; border: 1px solid #dce3ec; border-radius: 9px; font-size: 13.5px; color: #1a2332; }
+  .ta.empty { color: #9aa6b5; }
+  .ta.bad { border-color: #d42b2b; }
+  .chk { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: #33415c; margin-top: 4px; }
+  .chk .material-icons { font-size: 18px; color: #1b4a7a; }
+  .chk .material-icons.off { color: #9aa6b5; }
+  .btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .b { padding: 8px 16px; border-radius: 9px; font-size: 13px; font-weight: 600; border: 1px solid #e2e8f0; background: #fff; color: #33415c; }
+  .b.red { background: #d42b2b; border-color: #d42b2b; color: #fff; }
+  .b.red.dis { opacity: .45; }
+  .tl { list-style: none; margin: 0; padding: 14px 16px; }
+  .tl li { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid #eef2f6; }
+  .tl .dot { width: 10px; height: 10px; border-radius: 50%; background: #1b4a7a; margin-top: 4px; flex: none; }
+  .tl .dot.r { background: #d42b2b; }
+  .tl b { font-weight: 600; }
+  .tl small { color: #5a6a7e; display: block; }
+  .phone { width: 390px; border: 1px solid #c5cfdb; border-radius: 18px; background: #f4f6f9; padding: 12px; }
+  .pcard { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+  .pcard .top { display: flex; justify-content: space-between; }
+  .pcard .acts { margin-top: 4px; }
+  .phone .backdrop { padding: 16px 10px; margin-top: 12px; }
+  .phone .box { width: 100%; }
+</style>
+</head>
+<body>
+<h1 class="mock">Mock: Cancel a ticket (Tickets list and ticket window)</h1>
+
+<div class="step">
+  <h2>1. Tickets list: a new Cancel ticket action</h2>
+  <p class="hint">A red "block" icon, shown only to users who can edit Tickets, on tickets that are not Work Completed, Closed or Cancelled. Not shown on installation tickets made by a despatch: those are cancelled from the despatch.</p>
+  <div class="card">
+    <table>
+      <tr><th>Ticket #</th><th>Subject</th><th>Customer</th><th>Job / Warranty</th><th>Status</th><th>Created</th><th>Actions</th></tr>
+      <tr>
+        <td class="num">CMP-20261207-0012</td><td>AC not cooling</td><td>Ramesh Pillai</td><td>Service</td>
+        <td><span class="pill p-new">New</span></td><td>07 Dec 2026</td>
+        <td><div class="acts"><span class="ib"><span class="material-icons">visibility</span></span><span class="ib"><span class="material-icons">person_add</span></span><span class="ib cxl focus" title="Cancel ticket"><span class="material-icons">block</span></span></div></td>
+      </tr>
+      <tr>
+        <td class="num">CMP-20261210-0016</td><td>Water leaking from indoor unit</td><td>Anitha Varghese</td><td>Service</td>
+        <td><span class="pill p-prog">In Progress</span></td><td>10 Dec 2026</td>
+        <td><div class="acts"><span class="ib"><span class="material-icons">visibility</span></span><span class="ib"><span class="material-icons">person_add</span></span><span class="ib cxl" title="Cancel ticket"><span class="material-icons">block</span></span></div></td>
+      </tr>
+      <tr>
+        <td class="num">CMP-20261214-0015</td><td>New Installation - Hamster 1.85 _ 3 Star</td><td>Arya Hareendranath</td><td><span class="pill p-inst">Installation</span></td>
+        <td><span class="pill p-new">New</span></td><td>14 Dec 2026</td>
+        <td><div class="acts"><span class="ib"><span class="material-icons">visibility</span></span><span class="ib"><span class="material-icons">person_add</span></span></div></td>
+      </tr>
+      <tr class="row-cxl">
+        <td class="num">CMP-20261205-0011</td><td>Remote not working</td><td>Suresh Babu</td><td>Service</td>
+        <td><span class="pill p-cxl">Cancelled</span></td><td>05 Dec 2026</td>
+        <td><div class="acts"><span class="ib"><span class="material-icons">visibility</span></span></div></td>
+      </tr>
+    </table>
+  </div>
+</div>
+
+<div class="step">
+  <h2>2. Cancel a New / Assigned / On Hold ticket: a reason is required</h2>
+  <p class="hint">The same box opens from the list and from the ticket window. The button stays off until a reason is typed.</p>
+  <div class="stage">
+    <div class="backdrop">
+      <div class="box">
+        <h3>Cancel ticket CMP-20261207-0012?</h3>
+        <p class="what">AC not cooling · Ramesh Pillai</p>
+        <p class="note">The ticket is kept with its history and shown as Cancelled. No more work or technicians can be added. The customer is not informed.</p>
+        <label>Reason <span class="req">*</span></label>
+        <div class="ta">Customer fixed it themselves, no visit needed</div>
+        <div class="btns"><span class="b">Back</span><span class="b red">Cancel ticket</span></div>
+      </div>
+    </div>
+    <div class="backdrop">
+      <div class="box">
+        <h3>Cancel ticket CMP-20261207-0012?</h3>
+        <p class="what">AC not cooling · Ramesh Pillai</p>
+        <p class="note">The ticket is kept with its history and shown as Cancelled. No more work or technicians can be added. The customer is not informed.</p>
+        <label>Reason <span class="req">*</span></label>
+        <div class="ta empty bad">Why is the ticket cancelled?</div>
+        <p class="err">Please give a reason for cancelling.</p>
+        <div class="btns"><span class="b">Back</span><span class="b red dis">Cancel ticket</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="step">
+  <h2>3. Cancel an In Progress ticket: an extra confirmation</h2>
+  <p class="hint">The box lists the work already done. The button is off until "I understand" is ticked and a reason is typed. Visits, photos, parts and payments are kept on the ticket.</p>
+  <div class="backdrop" style="display:inline-grid">
+    <div class="box">
+      <h3>Cancel ticket CMP-20261210-0016?</h3>
+      <p class="what">Water leaking from indoor unit · Anitha Varghese</p>
+      <div class="warn"><b>Work has already started on this ticket.</b>
+        <ul><li>Technician: Joseph Mathew (In Progress)</li><li>1 site visit, 2 photos, 1 spare part request, 1 payment</li></ul>
+        Cancelling stops the technician's job. Everything already recorded stays in the ticket's history.</div>
+      <label>Reason <span class="req">*</span></label>
+      <div class="ta">Customer replaced the unit with another brand</div>
+      <div class="chk"><span class="material-icons">check_box</span><span>I understand that work has started and want to cancel this ticket.</span></div>
+      <div class="btns"><span class="b">Back</span><span class="b red">Cancel ticket</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="step">
+  <h2>4. Refused: an installation ticket made by a despatch</h2>
+  <p class="hint">Shown if the ticket window or the API is asked to cancel it (the list does not show the icon).</p>
+  <div class="backdrop" style="display:inline-grid">
+    <div class="box">
+      <h3>Cancel ticket CMP-20261214-0015?</h3>
+      <p class="err">This installation ticket was made by despatch DSP-20261214-0009. Cancel the despatch instead (Sales › Despatches).</p>
+      <div class="btns"><span class="b">Back</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="step">
+  <h2>5. Ticket window: status and history after cancelling</h2>
+  <p class="hint">Status shows Cancelled; the technician's assignment is cancelled; the timeline keeps who cancelled it, when and why.</p>
+  <div class="card" style="max-width:560px">
+    <ul class="tl">
+      <li><span class="dot r"></span><div><b>Cancelled</b> by Leema Leo · 15 Dec 2026, 11:42<small>Reason: Customer replaced the unit with another brand (work had started)</small></div></li>
+      <li><span class="dot"></span><div><b>In Progress</b> by Joseph Mathew · 11 Dec 2026, 10:05<small>Reached site</small></div></li>
+      <li><span class="dot"></span><div><b>Assigned</b> by Leema Leo · 10 Dec 2026, 16:20<small>Joseph Mathew</small></div></li>
+      <li><span class="dot"></span><div><b>New</b> registered by Leema Leo · 10 Dec 2026, 15:58</div></li>
+    </ul>
+  </div>
+</div>
+
+<div class="step">
+  <h2>6. Phone (390px)</h2>
+  <p class="hint">Card view: the Cancel icon sits with the other actions; the box fills the width.</p>
+  <div class="phone">
+    <div class="pcard">
+      <div class="top"><span class="num">CMP-20261210-0016</span><span class="pill p-prog">In Progress</span></div>
+      <div>Water leaking from indoor unit</div>
+      <div style="color:#5a6a7e">Anitha Varghese · 10 Dec 2026</div>
+      <div class="acts"><span class="ib"><span class="material-icons">visibility</span></span><span class="ib"><span class="material-icons">person_add</span></span><span class="ib cxl"><span class="material-icons">block</span></span></div>
+    </div>
+    <div class="backdrop">
+      <div class="box">
+        <h3>Cancel ticket CMP-20261210-0016?</h3>
+        <p class="what">Water leaking from indoor unit · Anitha Varghese</p>
+        <div class="warn"><b>Work has already started on this ticket.</b><ul><li>Technician: Joseph Mathew</li><li>1 visit, 2 photos, 1 part, 1 payment</li></ul></div>
+        <label>Reason <span class="req">*</span></label>
+        <div class="ta">Customer replaced the unit</div>
+        <div class="chk"><span class="material-icons">check_box</span><span>I understand that work has started.</span></div>
+        <div class="btns"><span class="b">Back</span><span class="b red">Cancel ticket</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
