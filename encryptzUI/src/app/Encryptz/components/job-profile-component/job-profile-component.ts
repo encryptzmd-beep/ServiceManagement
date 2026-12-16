@@ -6,14 +6,21 @@ import { RouterModule } from '@angular/router';
 import { Observable } from 'rxjs';
 import { ApiResponse } from '../../Models/ApiModels';
 import {
+  JOB_GENDERS,
+  JOB_LANGUAGE_LEVELS,
+  JOB_MARITAL_STATUSES,
+  JobAchievement,
   JobCertificate,
   JobEducation,
   JobExperience,
   JobInterests,
+  JobLanguage,
+  JobLanguageLevel,
   JobPreferences,
   JobProfilePage,
   JobProfileShare,
   JobProfileView,
+  JobProject,
   JobSkill,
   JobSocialLink,
   JobWorkMode,
@@ -26,11 +33,19 @@ import { VerifiedBadgeComponent } from '../verified-badge-component/verified-bad
 import { SOCIAL_PLATFORMS, SocialPlatform, platformOf } from './social-platforms';
 import { ScrollIntoViewOn } from '../shared/scroll-into-view';
 import { EscapeClose } from '../shared/escape-close';
+import { RESUME_TEMPLATES, ResumeEntry, ResumeTemplate, isResumeTemplate, resumeOf } from '../shared/resume/resume-model';
+import {
+  ContentLine, ContentSection, ResumeChoices, ResumeSection, applyChoices, changeCount, contentOf, freshChoices,
+  isHidden, isOn, setEdit, setHidden, setOn, undoEdit,
+} from '../shared/resume/resume-choices';
+import { ResumePdfService } from '../shared/resume/resume-pdf';
+import { ResumePreviewComponent } from '../shared/resume/resume-preview';
 
-type DialogKind = 'profile' | 'preferences' | 'interests' | 'social' | 'experience' | 'education' | 'skill' | 'certificate';
+type DialogKind = 'profile' | 'preferences' | 'interests' | 'social' | 'experience' | 'education' | 'skill' | 'certificate'
+  | 'languages' | 'project' | 'achievement' | 'personal';
 /** The lists of words typed into a box and shown as chips. */
 type ListKind = 'jobs' | 'locations' | 'interests' | 'hobbies';
-type RowKind = 'experience' | 'education' | 'skill' | 'certificate';
+type RowKind = 'experience' | 'education' | 'skill' | 'certificate' | 'project' | 'achievement';
 
 interface Dialog {
   kind: DialogKind;
@@ -46,6 +61,7 @@ const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 const MAX_PREFERENCES = 10;
 const MAX_INTERESTS = 15;
 const MAX_SOCIAL_LINKS = 10;
+const MAX_LANGUAGES = 10;
 /** The box each list is typed into, how many it takes, and what the limit says. */
 const LISTS: Record<ListKind, { box: string; max: number; tooMany: string }> = {
   jobs: { box: 'jobInput', max: MAX_PREFERENCES, tooMany: 'Choose at most 10 preferred jobs' },
@@ -61,6 +77,8 @@ const NO_PREFERENCES: JobPreferences = { jobs: [], locations: [], workModes: [],
 const NO_INTERESTS: JobInterests = { interests: [], hobbies: [] };
 const HTTPS_LINK = /^https:\/\/[^\s"<>]+$/i;
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+/** The resume layout chosen last, kept on this device only. */
+const RESUME_TEMPLATE_KEY = 'ez.jobs.resumeTemplate';
 
 /**
  * Job Portal, phase 1: the person's own profile. Everything is read and written through
@@ -69,7 +87,7 @@ const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 @Component({
   selector: 'app-job-profile-component',
   standalone: true,
-  imports: [AppToastComponent, CommonModule, FormsModule, RouterModule, PersonalShellComponent, VerifiedBadgeComponent, ScrollIntoViewOn, EscapeClose],
+  imports: [AppToastComponent, CommonModule, FormsModule, RouterModule, PersonalShellComponent, VerifiedBadgeComponent, ScrollIntoViewOn, EscapeClose, ResumePreviewComponent],
   templateUrl: './job-profile-component.html',
   styleUrl: './job-profile-component.scss',
 })
@@ -97,6 +115,38 @@ export class JobProfileComponent implements OnInit, OnDestroy {
 
   resumeError = signal('');
   resumeBusy = signal(false);
+
+  /** The Create resume dialog. */
+  private resumePdf = inject(ResumePdfService);
+  readonly resumeTemplates = RESUME_TEMPLATES;
+  resumeOpen = signal(false);
+  resumeTemplate = signal<ResumeTemplate>(savedResumeTemplate());
+  resumeMaking = signal(false);
+  /** Template or Content (and Preview on a phone). */
+  resumeTab = signal<'template' | 'content' | 'preview'>('template');
+  /** What is switched off, hidden or changed for this resume only: the profile stays as it is. */
+  resumeChoices = signal<ResumeChoices>(freshChoices());
+  /** The line being changed in the Content tab, with the words typed so far. */
+  resumeEditing = signal<{ key: string; value: string | ResumeEntry } | null>(null);
+  /** The resume as the profile gives it. */
+  readonly resumeData = computed(() => { const pg = this.page(); return pg ? resumeOf(pg) : null; });
+  /** The two column layout has a place for the profile photo, when there is one. */
+  readonly resumePhotoPlace = computed(() => this.resumeTemplate() === 'two-column' && !!this.photoUrl());
+  /** The resume shown and downloaded: the profile with the changes of the Content tab. */
+  readonly resumeFinal = computed(() => {
+    const d = this.resumeData();
+    return d ? applyChoices(d, this.resumeChoices(), this.resumePhotoPlace()) : null;
+  });
+  /** The photo the resume shows: two column only, a photo on the profile, and the Photo switch on. */
+  readonly resumePhoto = computed(() => (this.resumeFinal()?.showPhoto ? this.photoUrl() : ''));
+  readonly resumeContent = computed<ContentSection[]>(() => {
+    const d = this.resumeData();
+    return d ? contentOf(d, this.resumePhotoPlace()) : [];
+  });
+  readonly resumeChanges = computed(() => changeCount(this.resumeChoices()));
+  readonly languageLevels = JOB_LANGUAGE_LEVELS;
+  readonly genders = JOB_GENDERS;
+  readonly maritalStatuses = JOB_MARITAL_STATUSES;
 
   suggestions = signal<string[]>([]);
   toast = signal<{ text: string; ok: boolean } | null>(null);
@@ -366,7 +416,56 @@ export class JobProfileComponent implements OnInit, OnDestroy {
     this.open('education', row ? 'Edit education' : 'Add education', {
       educationId: row?.educationId ?? 0, institution: row?.institution ?? '', course: row?.course ?? '',
       fieldOfStudy: row?.fieldOfStudy ?? '', startYear: row?.startYear ?? null, endYear: row?.endYear ?? null,
+      grade: row?.grade ?? '',
     });
+  }
+
+  openProject(row?: JobProject): void {
+    this.open('project', row ? 'Edit project' : 'Add project', {
+      projectId: row?.projectId ?? 0, title: row?.title ?? '', role: row?.role ?? '',
+      startMonth: this.monthOf(row?.startMonth), endMonth: this.monthOf(row?.endMonth),
+      running: row ? !!row.startMonth && !row.endMonth : false, description: row?.description ?? '', url: row?.url ?? '',
+    });
+  }
+
+  openAchievement(row?: JobAchievement): void {
+    this.open('achievement', row ? 'Edit achievement' : 'Add achievement', {
+      achievementId: row?.achievementId ?? 0, title: row?.title ?? '', year: row?.year ?? null, description: row?.description ?? '',
+    });
+  }
+
+  /** The whole list of languages is edited and saved at once. */
+  openLanguages(): void {
+    const list = this.page()?.languages ?? [];
+    this.open('languages', 'Languages', { languages: list.map(l => ({ name: l.name, level: l.level })), name: '', level: 'Fluent' });
+  }
+
+  addLanguage(model: any): void {
+    const name = String(model.name ?? '').trim();
+    this.formError.set('');
+    if (!name) return;
+    if (model.languages.some((l: JobLanguage) => l.name.toLowerCase() === name.toLowerCase())) { this.formError.set('This language is in the list already'); return; }
+    if (model.languages.length >= MAX_LANGUAGES) { this.formError.set('Add at most 10 languages'); return; }
+    model.languages.push({ name, level: model.level as JobLanguageLevel });
+    model.name = '';
+  }
+
+  removeLanguage(model: any, index: number): void {
+    model.languages.splice(index, 1);
+    this.formError.set('');
+  }
+
+  openPersonal(): void {
+    const pd = this.page()?.personalDetails;
+    this.open('personal', 'Personal details', {
+      gender: pd?.gender ?? '', maritalStatus: pd?.maritalStatus ?? '', nationality: pd?.nationality ?? '', address: pd?.address ?? '',
+    });
+  }
+
+  /** "Jan 2024 – Mar 2024", "Jan 2024 – Present", or '' with no months. */
+  projectDates(p: JobProject): string {
+    if (!p.startMonth) return '';
+    return `${this.monthLabel(p.startMonth)} – ${p.endMonth ? this.monthLabel(p.endMonth) : 'Present'}`;
   }
 
   openSkill(row?: JobSkill): void {
@@ -591,7 +690,43 @@ export class JobProfileComponent implements OnInit, OnDestroy {
         if (!t(m.institution) || !t(m.course)) return 'Enter the institution and the course';
         return this.api.saveEducation({
           educationId: m.educationId, institution: t(m.institution), course: t(m.course), fieldOfStudy: t(m.fieldOfStudy),
-          startYear: this.yearOf(m.startYear), endYear: this.yearOf(m.endYear),
+          startYear: this.yearOf(m.startYear), endYear: this.yearOf(m.endYear), grade: t(m.grade),
+        });
+
+      case 'project': {
+        if (!t(m.title)) return 'Enter the title of the project';
+        if (t(m.url) && !this.isLink(t(m.url))) return 'The link must be a full address that starts with https://';
+        const start = t(m.startMonth), end = m.running ? '' : t(m.endMonth);
+        if (start && !MONTH.test(start)) return 'Enter the start month as YYYY-MM, for example 2019-04';
+        if (end && !MONTH.test(end)) return 'Enter the end month as YYYY-MM, for example 2019-04';
+        if (end && !start) return 'Enter the start month too';
+        if (start && end && end < start) return 'The end month cannot be before the start month';
+        return this.api.saveProject({
+          projectId: m.projectId, title: t(m.title), role: t(m.role),
+          startMonth: start ? `${start}-01` : null, endMonth: end ? `${end}-01` : null,
+          description: t(m.description), url: t(m.url),
+        });
+      }
+
+      case 'achievement': {
+        if (!t(m.title)) return 'Enter the achievement';
+        const year = t(m.year);
+        if (year && !(/^\d{4}$/.test(year) && +year >= 1950 && +year <= new Date().getFullYear() + 1)) return 'Enter a valid year';
+        return this.api.saveAchievement({
+          achievementId: m.achievementId, title: t(m.title), year: year ? Number(year) : null, description: t(m.description),
+        });
+      }
+
+      case 'languages':
+        if (t(m.name)) {
+          this.addLanguage(m);
+          if (this.formError()) return this.formError();
+        }
+        return this.api.saveLanguages(m.languages.map((l: JobLanguage) => ({ name: t(l.name), level: l.level })));
+
+      case 'personal':
+        return this.api.savePersonalDetails({
+          gender: t(m.gender), maritalStatus: t(m.maritalStatus), nationality: t(m.nationality), address: t(m.address),
         });
 
       case 'skill':
@@ -630,6 +765,8 @@ export class JobProfileComponent implements OnInit, OnDestroy {
       kind === 'experience' ? this.api.deleteExperience(id)
       : kind === 'education' ? this.api.deleteEducation(id)
       : kind === 'skill' ? this.api.deleteSkill(id)
+      : kind === 'project' ? this.api.deleteProject(id)
+      : kind === 'achievement' ? this.api.deleteAchievement(id)
       : this.api.deleteCertificate(id);
 
     call.subscribe({
@@ -734,20 +871,102 @@ export class JobProfileComponent implements OnInit, OnDestroy {
 
   // ── resume made from the profile ──────────────────────────────────────────
 
-  /**
-   * Opens the print window of the browser with the resume view ("Save as PDF" makes the
-   * file). The page title is the name the browser proposes for the file.
-   */
-  downloadResume(): void {
-    const name = (this.page()?.profile.fullName ?? '').trim();
-    if (!name) { this.notify('Add your name to the profile first', false); return; }
+  /** Opens Create resume: a name is needed, the rest of the profile may still be empty. */
+  openResume(): void {
+    if (!this.resumeData()?.name) { this.notify('Add your name to the profile first', false); return; }
+    // every opening starts from the profile: the changes of last time are gone
+    this.resumeChoices.set(freshChoices());
+    this.resumeEditing.set(null);
+    this.resumeTab.set('template');
+    this.resumeOpen.set(true);
+  }
 
-    const title = document.title;
-    document.title = `${name} - Resume`;
+  closeResume(): void {
+    if (this.resumeMaking()) return;
+    this.resumeOpen.set(false);
+    this.resumeEditing.set(null);
+  }
+
+  // ── the Content tab: changes for this resume only ─────────────────────────
+
+  sectionOn(id: ResumeSection): boolean { return isOn(this.resumeChoices(), id); }
+
+  toggleSection(id: ResumeSection): void {
+    this.resumeChoices.update(c => setOn(c, id, !isOn(c, id)));
+  }
+
+  lineHidden(key: string): boolean { return isHidden(this.resumeChoices(), key); }
+
+  toggleLine(key: string): void {
+    this.resumeChoices.update(c => setHidden(c, key, !isHidden(c, key)));
+    if (this.resumeEditing()?.key === key) this.resumeEditing.set(null);
+  }
+
+  lineEdited(key: string): boolean { return key in this.resumeChoices().edits; }
+
+  /** What a line shows now: the changed words, or those of the profile. */
+  lineLabel(line: ContentLine): string {
+    const e = this.resumeChoices().edits[line.key];
+    if (e === undefined) return line.label;
+    if (typeof e === 'string') return line.label.includes(': ') && line.key.startsWith('personal:')
+      ? `${line.label.split(': ')[0]}: ${e}` : e;
+    return [e.title, e.place].filter(Boolean).join(' · ');
+  }
+
+  editLine(line: ContentLine): void {
+    const e = this.resumeChoices().edits[line.key] ?? line.original;
+    this.resumeEditing.set({ key: line.key, value: typeof e === 'string' ? e : { ...e } });
+  }
+
+  isEntry(value: string | ResumeEntry): value is ResumeEntry { return typeof value !== 'string'; }
+
+  /** Done: keeps the words typed (the same words as the profile take the change away). */
+  doneLine(line: ContentLine): void {
+    const ed = this.resumeEditing();
+    if (!ed || ed.key !== line.key) return;
+    const value = typeof ed.value === 'string' ? ed.value.trim() : ed.value;
+    // the name cannot be emptied
+    if (line.fixed && (!value || (typeof value === 'string' && !value.trim()))) return;
+    this.resumeChoices.update(c => setEdit(c, line.key, value, line.original));
+    this.resumeEditing.set(null);
+  }
+
+  /** Undo: back to the words of the profile. */
+  undoLine(key: string): void {
+    this.resumeChoices.update(c => undoEdit(c, key));
+    this.resumeEditing.set(null);
+  }
+
+  setPlace(place: string): void {
+    this.resumeChoices.update(c => ({ ...c, place }));
+  }
+
+  /** Reset to profile: every switch, hidden line and change of this resume goes. */
+  resetResume(): void {
+    this.resumeChoices.set(freshChoices());
+    this.resumeEditing.set(null);
+  }
+
+  chooseResumeTemplate(template: ResumeTemplate): void {
+    this.resumeTemplate.set(template);
+    try { localStorage.setItem(RESUME_TEMPLATE_KEY, template); } catch { /* private mode: not remembered */ }
+  }
+
+  /** Makes the PDF in the browser and downloads it; nothing is sent to the server. */
+  async downloadResume(): Promise<void> {
+    const data = this.resumeFinal();
+    if (!data?.name) { this.notify('Add your name to the profile first', false); return; }
+    if (this.resumeMaking()) return;
+
+    this.resumeMaking.set(true);
     try {
-      window.print();
+      await this.resumePdf.download(data, this.resumeTemplate(), this.resumePhoto() || null);
+      this.resumeOpen.set(false);
+      this.notify('Resume downloaded', true);
+    } catch {
+      this.notify('Could not make the PDF. Please try again', false);
     } finally {
-      document.title = title;
+      this.resumeMaking.set(false);
     }
   }
 
@@ -788,18 +1007,6 @@ export class JobProfileComponent implements OnInit, OnDestroy {
   /** "₹6,00,000 per year": grouped the Indian way. */
   ctcLabel(amount: number): string {
     return `₹${amount.toLocaleString('en-IN')} per year`;
-  }
-
-  /** City, e-mail and phone on one line, as resume readers expect them. */
-  contactLine(p: JobProfilePage['profile']): string {
-    return [p.city, p.contactEmail, p.contactPhone].map(v => (v ?? '').trim()).filter(Boolean).join(' | ');
-  }
-
-  skillsLine(skills: JobSkill[]): string {
-    return skills.map(s => {
-      const parts = (s.subSkills ?? []).map(u => `${u.name} ${u.rating}/5`).join(', ');
-      return `${s.skillName} (${this.shownRating(s)}/5${parts ? `: ${parts}` : ''})`;
-    }).join('; ');
   }
 
   /** The same checks the API makes on the name and the size; the API also looks into the file. */
@@ -957,5 +1164,15 @@ export class JobProfileComponent implements OnInit, OnDestroy {
   private notify(text: string, ok: boolean): void {
     this.toast.set({ text: text || (ok ? 'Saved' : 'Something went wrong'), ok });
     setTimeout(() => this.toast.set(null), 3500);
+  }
+}
+
+/** The template chosen last on this device; Classic the first time. */
+function savedResumeTemplate(): ResumeTemplate {
+  try {
+    const saved = localStorage.getItem(RESUME_TEMPLATE_KEY);
+    return isResumeTemplate(saved) ? saved : 'classic';
+  } catch {
+    return 'classic';
   }
 }

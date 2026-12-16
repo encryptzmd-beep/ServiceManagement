@@ -114,6 +114,12 @@ namespace EncryptzTests
             public Task<ApiResponse<bool>> DeleteExperience(int userId, int experienceId) => throw new NotSupportedException();
             public Task<ApiResponse<int>> SaveEducation(int userId, JobEducationDto dto) => throw new NotSupportedException();
             public Task<ApiResponse<bool>> DeleteEducation(int userId, int educationId) => throw new NotSupportedException();
+            public Task<ApiResponse<bool>> SaveLanguages(int userId, SaveJobLanguagesRequest req) => throw new NotSupportedException();
+            public Task<ApiResponse<int>> SaveProject(int userId, JobProjectDto dto) => throw new NotSupportedException();
+            public Task<ApiResponse<bool>> DeleteProject(int userId, int projectId) => throw new NotSupportedException();
+            public Task<ApiResponse<int>> SaveAchievement(int userId, JobAchievementDto dto) => throw new NotSupportedException();
+            public Task<ApiResponse<bool>> DeleteAchievement(int userId, int achievementId) => throw new NotSupportedException();
+            public Task<ApiResponse<bool>> SavePersonalDetails(int userId, JobPersonalDetailsDto dto) => throw new NotSupportedException();
             public Task<ApiResponse<int>> SaveSkill(int userId, JobSkillDto dto) => throw new NotSupportedException();
             public Task<ApiResponse<bool>> DeleteSkill(int userId, int skillId) => throw new NotSupportedException();
             public Task<ApiResponse<List<string>>> SuggestSkills(int userId, string? query) => throw new NotSupportedException();

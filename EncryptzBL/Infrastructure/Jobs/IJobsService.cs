@@ -25,6 +25,14 @@ namespace EncryptzBL.Infrastructure.Jobs
         Task<ApiResponse<int>> SaveEducation(int userId, JobEducationDto dto);
         Task<ApiResponse<bool>> DeleteEducation(int userId, int educationId);
 
+        // the fields a resume needs (PersonalDB 31)
+        Task<ApiResponse<bool>> SaveLanguages(int userId, SaveJobLanguagesRequest req);
+        Task<ApiResponse<int>> SaveProject(int userId, JobProjectDto dto);
+        Task<ApiResponse<bool>> DeleteProject(int userId, int projectId);
+        Task<ApiResponse<int>> SaveAchievement(int userId, JobAchievementDto dto);
+        Task<ApiResponse<bool>> DeleteAchievement(int userId, int achievementId);
+        Task<ApiResponse<bool>> SavePersonalDetails(int userId, JobPersonalDetailsDto dto);
+
         Task<ApiResponse<int>> SaveSkill(int userId, JobSkillDto dto);
         Task<ApiResponse<bool>> DeleteSkill(int userId, int skillId);
         Task<ApiResponse<List<string>>> SuggestSkills(int userId, string? query);

@@ -53,8 +53,8 @@
         </div>
 
         <div class="jp-hero-actions">
-          <button class="jp-btn primary" (click)="downloadResume()" title="A resume made from this profile. In the print window choose 'Save as PDF' to keep a file">
-            <span class="material-icons" aria-hidden="true">print</span>Print resume / PDF
+          <button class="jp-btn primary" (click)="openResume()" title="Make a resume from this profile in one of three templates and download it as a PDF">
+            <span class="material-icons" aria-hidden="true">description</span>Create resume
           </button>
           <button class="jp-btn" (click)="openProfile()"><span class="material-icons" aria-hidden="true">edit</span>Edit profile</button>
         </div>
@@ -165,6 +165,33 @@
           }
         </section>
 
+        <!-- ═══════════ PROJECTS ═══════════ -->
+        @let projects = pg.projects ?? [];
+        <section class="jp-card jp-section">
+          <div class="jp-section-head">
+            <span class="jp-section-icon" data-tone="violet"><span class="material-icons">folder_open</span></span>
+            <h2>Projects</h2>
+            @if (projects.length) { <span class="jp-count">{{ projects.length }}</span> }
+            <button class="jp-btn" (click)="openProject()"><span class="material-icons" aria-hidden="true">add</span>Add</button>
+          </div>
+          @for (r of projects; track r.projectId) {
+            <div class="jp-row">
+              <div class="jp-row-main">
+                <strong>{{ r.title }}</strong> @if (r.role) { <span class="jp-at">{{ r.role }}</span> }
+                @if (projectDates(r); as dates) { <div class="jp-row-sub">{{ dates }}</div> }
+                @if (r.description) { <p class="jp-row-text">{{ r.description }}</p> }
+                @if (safeLink(r.url); as link) { <a class="jp-evidence" [href]="link" target="_blank" rel="noopener noreferrer">{{ shortLink(link) }}</a> }
+              </div>
+              <div class="jp-row-actions">
+                <button class="jp-icon-btn" (click)="openProject(r)" [attr.aria-label]="'Edit ' + r.title" title="Edit"><span class="material-icons">edit</span></button>
+                <button class="jp-icon-btn danger" (click)="remove('project', r.projectId, r.title)" [attr.aria-label]="'Remove ' + r.title" title="Remove"><span class="material-icons">delete_outline</span></button>
+              </div>
+            </div>
+          } @empty {
+            <p class="jp-empty boxed">No projects added yet. A project shows what you built or did, with a link if you have one.</p>
+          }
+        </section>
+
         <!-- ═══════════ EDUCATION ═══════════ -->
         <section class="jp-card jp-section">
           <div class="jp-section-head">
@@ -177,6 +204,7 @@
             <div class="jp-row">
               <div class="jp-row-main">
                 <strong>{{ d.course }}</strong> @if (d.fieldOfStudy) { <span class="jp-at">{{ d.fieldOfStudy }}</span> }
+                @if (d.grade) { <span class="jp-grade">{{ d.grade }}</span> }
                 <div class="jp-row-sub">{{ d.institution }} @if (years(d)) { · {{ years(d) }} }</div>
               </div>
               <div class="jp-row-actions">
@@ -238,6 +266,24 @@
           }
         </section>
 
+        <!-- ═══════════ LANGUAGES ═══════════ -->
+        @let languages = pg.languages ?? [];
+        <section class="jp-card jp-section">
+          <div class="jp-section-head">
+            <span class="jp-section-icon" data-tone="teal"><span class="material-icons">translate</span></span>
+            <h2>Languages</h2>
+            @if (languages.length) { <span class="jp-count">{{ languages.length }}</span> }
+            <button class="jp-btn" (click)="openLanguages()"><span class="material-icons" aria-hidden="true">edit</span>Edit</button>
+          </div>
+          @if (languages.length) {
+            <div class="jp-langs">
+              @for (l of languages; track l.name) { <span class="jp-chip">{{ l.name }} <small>{{ l.level }}</small></span> }
+            </div>
+          } @else {
+            <p class="jp-empty boxed">Add the languages you know and how well, for example Malayalam (Native) or English (Fluent).</p>
+          }
+        </section>
+
         <!-- ═══════════ INTERESTS & HOBBIES ═══════════ -->
         @let ih = interestsOf(pg);
         <section class="jp-card jp-section">
@@ -294,6 +340,53 @@
             <p class="jp-empty boxed">No certificates added yet.</p>
           }
           <p class="jp-note">A certificate with a file is checked by Encryptz. "Verified" is shown to the companies you apply to; a change sends it to be checked again.</p>
+        </section>
+
+        <!-- ═══════════ ACHIEVEMENTS ═══════════ -->
+        @let achievements = pg.achievements ?? [];
+        <section class="jp-card jp-section">
+          <div class="jp-section-head">
+            <span class="jp-section-icon" data-tone="amber"><span class="material-icons">emoji_events</span></span>
+            <h2>Achievements</h2>
+            @if (achievements.length) { <span class="jp-count">{{ achievements.length }}</span> }
+            <button class="jp-btn" (click)="openAchievement()"><span class="material-icons" aria-hidden="true">add</span>Add</button>
+          </div>
+          @for (a of achievements; track a.achievementId) {
+            <div class="jp-row">
+              <div class="jp-row-main">
+                <strong>{{ a.title }}</strong> @if (a.year) { <span class="jp-at">{{ a.year }}</span> }
+                @if (a.description) { <p class="jp-row-text">{{ a.description }}</p> }
+              </div>
+              <div class="jp-row-actions">
+                <button class="jp-icon-btn" (click)="openAchievement(a)" [attr.aria-label]="'Edit ' + a.title" title="Edit"><span class="material-icons">edit</span></button>
+                <button class="jp-icon-btn danger" (click)="remove('achievement', a.achievementId, a.title)" [attr.aria-label]="'Remove ' + a.title" title="Remove"><span class="material-icons">delete_outline</span></button>
+              </div>
+            </div>
+          } @empty {
+            <p class="jp-empty boxed">No achievements added yet. Add an award, a rank or a result you are proud of.</p>
+          }
+        </section>
+
+        <!-- ═══════════ PERSONAL DETAILS (only the person and their resume) ═══════════ -->
+        @let pd = pg.personalDetails;
+        <section class="jp-card jp-section">
+          <div class="jp-section-head">
+            <span class="jp-section-icon" data-tone="pink"><span class="material-icons">badge</span></span>
+            <h2>Personal details</h2>
+            <button class="jp-btn" (click)="openPersonal()"><span class="material-icons" aria-hidden="true">edit</span>Edit</button>
+          </div>
+          @if (pd && (pd.gender || pd.maritalStatus || pd.nationality || pd.address)) {
+            <dl class="jp-facts-list">
+              @if (pd.gender) { <div><dt>Gender</dt><dd>{{ pd.gender }}</dd></div> }
+              @if (pd.nationality) { <div><dt>Nationality</dt><dd>{{ pd.nationality }}</dd></div> }
+              @if (pd.maritalStatus) { <div><dt>Marital status</dt><dd>{{ pd.maritalStatus }}</dd></div> }
+              @if (pg.profile.dateOfBirth) { <div><dt>Date of birth</dt><dd>{{ dayLabel(pg.profile.dateOfBirth) }}</dd></div> }
+              @if (pd.address) { <div class="wide"><dt>Address</dt><dd>{{ pd.address }}</dd></div> }
+            </dl>
+          } @else {
+            <p class="jp-empty boxed">Gender, nationality, marital status and address, for resumes that ask for them.</p>
+          }
+          <p class="jp-private"><span class="material-icons" aria-hidden="true">lock</span>Only you see these. They go on your resume only when you switch on "Personal details and declaration" in Create resume. Employers and your shared link never show them.</p>
         </section>
 
         <!-- ═══════════ RESUME ═══════════ -->
@@ -417,81 +510,131 @@
   @if (toast(); as t) { <app-toast [text]="t.text" [kind]="t.ok ? 'success' : 'error'" /> }
 </app-personal-shell>
 
-<!-- ═══════════ RESUME MADE FROM THE PROFILE (print only) ═══════════
-     One column, standard headings, plain text, no picture and no table: the form
-     that resume-reading software (ATS) takes apart without loss. -->
-@if (page(); as pg) {
-  <article class="jp-cv">
-    <header>
-      <h1>{{ pg.profile.fullName }}</h1>
-      @if (pg.profile.headline) { <p class="jp-cv-headline">{{ pg.profile.headline }}</p> }
-      @if (contactLine(pg.profile); as contact) { <p class="jp-cv-contact">{{ contact }}</p> }
-      @for (l of linksOf(pg); track l.url) { <p class="jp-cv-contact">{{ l.platform }}: {{ shortLink(l.url) }}</p> }
-    </header>
+<!-- ═══════════ CREATE RESUME ═══════════
+     The resume is made from the profile in the browser: pick a template, look at it, download a PDF. -->
+@if (resumeOpen() && resumeData(); as data) {
+  <div class="jp-overlay" (escapeClose)="closeResume()">
+    <div class="jp-dialog jp-resume-dialog" role="dialog" aria-modal="true" aria-labelledby="jp-resume-title">
+      <div class="jp-dialog-head">
+        <h3 id="jp-resume-title">Create resume</h3>
+        <button class="jp-close" (click)="closeResume()" aria-label="Close"><span class="material-icons">close</span></button>
+      </div>
 
-    @if (pg.profile.summary) {
-      <section>
-        <h2>Professional Summary</h2>
-        <p class="jp-cv-text">{{ pg.profile.summary }}</p>
-      </section>
-    }
+      <div class="jp-resume-tabs" role="tablist">
+        <button type="button" role="tab" class="jp-resume-tab" [class.on]="resumeTab() === 'template'" [attr.aria-selected]="resumeTab() === 'template'" (click)="resumeTab.set('template')">Template</button>
+        <button type="button" role="tab" class="jp-resume-tab" [class.on]="resumeTab() === 'content'" [attr.aria-selected]="resumeTab() === 'content'" (click)="resumeTab.set('content')">
+          Content @if (resumeChanges()) { <span class="jp-count">{{ resumeChanges() }}</span> }
+        </button>
+        <button type="button" role="tab" class="jp-resume-tab phone-only" [class.on]="resumeTab() === 'preview'" [attr.aria-selected]="resumeTab() === 'preview'" (click)="resumeTab.set('preview')">Preview</button>
+      </div>
 
-    @if (pg.experience.length) {
-      <section>
-        <h2>Work Experience</h2>
-        @for (e of pg.experience; track e.experienceId) {
-          <div class="jp-cv-item">
-            <h3>{{ e.title }}</h3>
-            <p class="jp-cv-line">{{ e.organisation }}</p>
-            <p class="jp-cv-dates">{{ monthLabel(e.startMonth) }} – {{ e.endMonth ? monthLabel(e.endMonth) : 'Present' }}</p>
-            @if (e.description) { <p class="jp-cv-text">{{ e.description }}</p> }
+      <div class="jp-resume-body" [attr.data-tab]="resumeTab()">
+        <div class="jp-resume-pick">
+        @if (resumeTab() !== 'content') {
+          <div class="jp-resume-label" id="jp-resume-templates">Template</div>
+          <div class="jp-resume-templates" role="radiogroup" aria-labelledby="jp-resume-templates">
+            @for (t of resumeTemplates; track t.id) {
+              <button type="button" class="jp-resume-template" role="radio" [attr.aria-checked]="resumeTemplate() === t.id"
+                      [class.on]="resumeTemplate() === t.id" [attr.data-template]="t.id" (click)="chooseResumeTemplate(t.id)">
+                <span class="jp-resume-thumb" [attr.data-template]="t.id" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                <span class="jp-resume-name">
+                  <b>{{ t.name }}</b>
+                  <small>{{ t.hint }}</small>
+                </span>
+              </button>
+            }
+          </div>
+
+          <p class="jp-resume-note">The resume uses what is on your profile. Open <b>Content</b> to hide a line or change the words for this resume only.</p>
+        } @else {
+          @if (resumeChanges()) {
+            <div class="jp-resume-changes">
+              <span><b>{{ resumeChanges() }} {{ resumeChanges() === 1 ? 'change' : 'changes' }}</b> for this resume only. Your profile stays as it is.</span>
+              <button type="button" class="jp-link-btn" (click)="resetResume()">Reset to profile</button>
+            </div>
+          } @else {
+            <p class="jp-resume-note">Switch a section off, hide a line with the eye, or change its words with the pencil. Only this resume changes; nothing is saved to your profile.</p>
+          }
+          <div class="jp-content">
+            @for (sec of resumeContent(); track sec.id) {
+              @let on = sec.fixed || sectionOn(sec.id);
+              <div class="jp-content-sec" [class.off]="!on" [attr.data-section]="sec.id">
+                <div class="jp-content-head">
+                  <span class="jp-content-title">{{ sec.title }} @if (sec.note) { <small>{{ sec.note }}</small> }</span>
+                  @if (sec.fixed) {
+                    <small class="jp-content-always">Always shown</small>
+                  } @else {
+                    <button type="button" class="jp-toggle" role="switch" [attr.aria-checked]="on" [class.on]="on"
+                            [attr.aria-label]="sec.title" (click)="toggleSection(sec.id)"><i></i></button>
+                  }
+                </div>
+                @if (on) {
+                  @for (line of sec.lines; track line.key) {
+                    @let hidden = lineHidden(line.key);
+                    @let ed = resumeEditing();
+                    @if (ed && ed.key === line.key) {
+                      <div class="jp-content-edit" [attr.data-key]="line.key">
+                        @if (isEntry(ed.value)) {
+                          <input class="jp-input" [(ngModel)]="ed.value.title" aria-label="Title" maxlength="200" />
+                          <input class="jp-input" [(ngModel)]="ed.value.place" aria-label="Place" maxlength="200" />
+                          <input class="jp-input" [(ngModel)]="ed.value.dates" aria-label="Dates" maxlength="100" />
+                          <textarea class="jp-input" rows="3" [(ngModel)]="ed.value.text" aria-label="Details" maxlength="2000"></textarea>
+                        } @else if (line.long) {
+                          <textarea class="jp-input" rows="4" [ngModel]="ed.value" (ngModelChange)="ed.value = $event" [attr.aria-label]="sec.title" maxlength="2000"></textarea>
+                        } @else {
+                          <input class="jp-input" [ngModel]="ed.value" (ngModelChange)="ed.value = $event" [attr.aria-label]="sec.title" maxlength="300" (keydown.enter)="doneLine(line)" />
+                        }
+                        <div class="jp-content-edit-foot">
+                          <button type="button" class="jp-btn ghost" (click)="undoLine(line.key)">Undo</button>
+                          <button type="button" class="jp-btn primary" (click)="doneLine(line)">Done</button>
+                        </div>
+                      </div>
+                    } @else {
+                      <div class="jp-content-line" [class.hidden]="hidden" [class.edited]="lineEdited(line.key)" [attr.data-key]="line.key">
+                        <span class="jp-content-text">{{ lineLabel(line) }}</span>
+                        @if (lineEdited(line.key)) { <small class="jp-content-tag">changed</small> }
+                        @if (!hidden) {
+                          <button type="button" class="jp-icon-btn jp-content-pen" (click)="editLine(line)" aria-label="Change for this resume" title="Change for this resume"><span class="material-icons">edit</span></button>
+                        }
+                        @if (!line.fixed) {
+                          <button type="button" class="jp-icon-btn jp-content-eye" (click)="toggleLine(line.key)"
+                                  [attr.aria-label]="hidden ? 'Show' : 'Hide'" [title]="hidden ? 'Show' : 'Hide'">
+                            <span class="material-icons">{{ hidden ? 'visibility_off' : 'visibility' }}</span>
+                          </button>
+                        }
+                      </div>
+                    }
+                  }
+                  @if (sec.id === 'personal') {
+                    @if (!sec.lines.length) {
+                      <p class="jp-content-empty">No personal details on your profile. The declaration is still added.</p>
+                    }
+                    <label class="jp-content-place">Place under the declaration
+                      <input class="jp-input" [ngModel]="resumeChoices().place ?? data.declaration?.place ?? ''" (ngModelChange)="setPlace($event)" maxlength="60" />
+                    </label>
+                  }
+                }
+              </div>
+            }
           </div>
         }
-      </section>
-    }
+        </div>
 
-    @if (pg.education.length) {
-      <section>
-        <h2>Education</h2>
-        @for (d of pg.education; track d.educationId) {
-          <div class="jp-cv-item">
-            <h3>{{ d.fieldOfStudy ? d.course + ', ' + d.fieldOfStudy : d.course }}</h3>
-            <p class="jp-cv-line">{{ d.institution }}</p>
-            @if (years(d)) { <p class="jp-cv-dates">{{ years(d) }}</p> }
-          </div>
-        }
-      </section>
-    }
+        <div class="jp-resume-preview">
+          @if (resumeFinal(); as final) {
+            <app-resume-preview [data]="final" [template]="resumeTemplate()" [photoUrl]="resumePhoto()" />
+          }
+        </div>
+      </div>
 
-    @if (pg.skills.length) {
-      <section>
-        <h2>Skills</h2>
-        <p class="jp-cv-text">{{ skillsLine(pg.skills) }}</p>
-      </section>
-    }
-
-    @if (pg.certificates.length) {
-      <section>
-        <h2>Certifications</h2>
-        @for (c of pg.certificates; track c.certificateId) {
-          <div class="jp-cv-item">
-            <h3>{{ c.title }}</h3>
-            @if (c.issuer) { <p class="jp-cv-line">{{ c.issuer }}</p> }
-            @if (c.issuedOn) { <p class="jp-cv-dates">{{ dayLabel(c.issuedOn) }}</p> }
-          </div>
-        }
-      </section>
-    }
-
-    @let cvInterests = interestsOf(pg);
-    @if (cvInterests.interests.length || cvInterests.hobbies.length) {
-      <section>
-        <h2>Interests</h2>
-        @if (cvInterests.interests.length) { <p class="jp-cv-text">{{ cvInterests.interests.join(', ') }}</p> }
-        @if (cvInterests.hobbies.length) { <p class="jp-cv-text">Hobbies: {{ cvInterests.hobbies.join(', ') }}</p> }
-      </section>
-    }
-  </article>
+      <div class="jp-dialog-foot">
+        <button class="jp-btn ghost" (click)="closeResume()" [disabled]="resumeMaking()">Cancel</button>
+        <button class="jp-btn primary" (click)="downloadResume()" [disabled]="resumeMaking()">
+          <span class="material-icons" aria-hidden="true">download</span>{{ resumeMaking() ? 'Making the PDF…' : 'Download PDF' }}
+        </button>
+      </div>
+    </div>
+  </div>
 }
 
 <!-- ═══════════ DIALOG ═══════════ -->
@@ -693,6 +836,101 @@
                 <input class="jp-input" name="endYear" type="number" min="1950" max="2100" [(ngModel)]="d.model.endYear" />
               </label>
             </div>
+            <label>Grade
+              <input class="jp-input" name="grade" [(ngModel)]="d.model.grade" maxlength="20" placeholder="78% or 8.4 CGPA" />
+              <small>As on your marks card. Leave it empty if you prefer not to show it.</small>
+            </label>
+          }
+
+          @case ('project') {
+            <label>Project title *
+              <input class="jp-input" name="projectTitle" [(ngModel)]="d.model.title" maxlength="200" placeholder="Billing app for a retail shop" />
+            </label>
+            <label>Your role
+              <input class="jp-input" name="projectRole" [(ngModel)]="d.model.role" maxlength="200" placeholder="Team lead" />
+            </label>
+            <div class="jp-two">
+              <label>Started
+                <input class="jp-input" name="projectStart" type="month" placeholder="YYYY-MM" [(ngModel)]="d.model.startMonth" />
+              </label>
+              <label>Ended
+                <input class="jp-input" name="projectEnd" type="month" placeholder="YYYY-MM" [(ngModel)]="d.model.endMonth" [disabled]="d.model.running" />
+              </label>
+            </div>
+            <label class="jp-check">
+              <input type="checkbox" name="running" [(ngModel)]="d.model.running" /> Still running
+            </label>
+            <label>What it is and what you did
+              <textarea class="jp-input" name="projectDescription" rows="3" [(ngModel)]="d.model.description" maxlength="2000"></textarea>
+            </label>
+            <label>Link
+              <input class="jp-input" name="projectUrl" type="url" [(ngModel)]="d.model.url" maxlength="400" placeholder="https://github.com/your-name/project" />
+            </label>
+          }
+
+          @case ('achievement') {
+            <label>Achievement *
+              <input class="jp-input" name="achievementTitle" [(ngModel)]="d.model.title" maxlength="200" placeholder="Best Employee of the Year" />
+            </label>
+            <label>Year
+              <input class="jp-input" name="achievementYear" type="number" min="1950" max="2100" [(ngModel)]="d.model.year" />
+            </label>
+            <label>Details
+              <textarea class="jp-input" name="achievementDescription" rows="3" [(ngModel)]="d.model.description" maxlength="500"></textarea>
+            </label>
+          }
+
+          @case ('languages') {
+            <div class="jp-field">
+              <label for="jp-lang">Language</label>
+              <div class="jp-add">
+                <input id="jp-lang" class="jp-input" name="languageName" [(ngModel)]="d.model.name" maxlength="50"
+                       placeholder="Malayalam" (keydown.enter)="addLanguage(d.model); $event.preventDefault()" />
+                <select class="jp-input jp-lang-level" name="languageLevel" [(ngModel)]="d.model.level" aria-label="Level">
+                  @for (lv of languageLevels; track lv) { <option [value]="lv">{{ lv }}</option> }
+                </select>
+                <button type="button" class="jp-btn" (click)="addLanguage(d.model)">Add</button>
+              </div>
+              <small>Up to 10 languages.</small>
+            </div>
+            @if (d.model.languages.length) {
+              <ul class="jp-lang-list">
+                @for (l of d.model.languages; track l.name; let i = $index) {
+                  <li>
+                    <strong>{{ l.name }}</strong>
+                    <select class="jp-input" [name]="'level' + i" [(ngModel)]="l.level" [attr.aria-label]="'Level of ' + l.name">
+                      @for (lv of languageLevels; track lv) { <option [value]="lv">{{ lv }}</option> }
+                    </select>
+                    <button type="button" class="jp-icon-btn danger" (click)="removeLanguage(d.model, i)" [attr.aria-label]="'Remove ' + l.name" title="Remove"><span class="material-icons">close</span></button>
+                  </li>
+                }
+              </ul>
+            }
+          }
+
+          @case ('personal') {
+            <p class="jp-private"><span class="material-icons" aria-hidden="true">lock</span>Only you see these. Employers and your shared link never show them.</p>
+            <div class="jp-two">
+              <label>Gender
+                <select class="jp-input" name="gender" [(ngModel)]="d.model.gender">
+                  <option value="">Not given</option>
+                  @for (g of genders; track g) { <option [value]="g">{{ g }}</option> }
+                </select>
+              </label>
+              <label>Marital status
+                <select class="jp-input" name="maritalStatus" [(ngModel)]="d.model.maritalStatus">
+                  <option value="">Not given</option>
+                  @for (g of maritalStatuses; track g) { <option [value]="g">{{ g }}</option> }
+                </select>
+              </label>
+            </div>
+            <label>Nationality
+              <input class="jp-input" name="nationality" [(ngModel)]="d.model.nationality" maxlength="60" placeholder="Indian" />
+            </label>
+            <label>Address
+              <textarea class="jp-input" name="address" rows="3" [(ngModel)]="d.model.address" maxlength="300"></textarea>
+            </label>
+            <small class="jp-hint">Your date of birth comes from your profile.</small>
           }
 
           @case ('skill') {

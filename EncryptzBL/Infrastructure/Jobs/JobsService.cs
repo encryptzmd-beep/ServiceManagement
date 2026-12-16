@@ -179,6 +179,8 @@ namespace EncryptzBL.Infrastructure.Jobs
                 page.Preferences = await ReadPreferences(userId);
                 page.Interests = await ReadInterests(userId);
                 page.SocialLinks = await ReadSocialLinks(userId);
+                // the person's own page only: no company or public page reads these
+                await ReadResumeExtras(userId, page);
                 page.Completeness = JobsRules.Completeness(page);
                 return ApiResponse<JobProfilePageDto>.Ok(page);
             });
@@ -544,7 +546,7 @@ namespace EncryptzBL.Infrastructure.Jobs
                 if (problem != null)
                     return ApiResponse<int>.Fail(problem);
 
-                return AsId(Answer(await GetDataTableAsync("jobs.sp_Education_Save", new[]
+                var saved = AsId(Answer(await GetDataTableAsync("jobs.sp_Education_Save", new[]
                 {
                     In("@UserId", userId),
                     In("@EducationId", dto.EducationId),
@@ -554,6 +556,10 @@ namespace EncryptzBL.Infrastructure.Jobs
                     In("@StartYear", dto.StartYear),
                     In("@EndYear", dto.EndYear)
                 })));
+
+                if (saved.Success && saved.Data > 0)
+                    await SaveGrade(userId, saved.Data, dto.Grade);
+                return saved;
             });
 
         public Task<ApiResponse<bool>> DeleteEducation(int userId, int educationId)

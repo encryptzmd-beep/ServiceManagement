@@ -312,6 +312,7 @@ namespace EncryptzBL.Common.Jobs
             e.Institution = (e.Institution ?? "").Trim();
             e.Course = (e.Course ?? "").Trim();
             e.FieldOfStudy = (e.FieldOfStudy ?? "").Trim();
+            e.Grade = (e.Grade ?? "").Trim();
 
             if (e.Institution.Length == 0 || e.Course.Length == 0)
                 return "Enter the institution and the course";
@@ -325,8 +326,141 @@ namespace EncryptzBL.Common.Jobs
                 return "Enter a valid end year";
             if (e.StartYear.HasValue && e.EndYear.HasValue && e.EndYear < e.StartYear)
                 return "The end year cannot be before the start year";
+            if (e.Grade.Length > MaxGradeLength)
+                return "The grade can have at most 20 characters, for example 78% or 8.4 CGPA";
 
             return null;
+        }
+
+        // ── the fields a resume needs (PersonalDB 31) ─────────────────────────
+
+        public const int MaxGradeLength = 20;
+        public const int MaxLanguages = 10;
+        public const int MaxProjects = 20;
+        public const int MaxAchievements = 20;
+        public static readonly string[] LanguageLevels = { "Native", "Fluent", "Intermediate", "Basic" };
+        public static readonly string[] Genders = { "Male", "Female", "Other", "Prefer not to say" };
+        public static readonly string[] MaritalStatuses = { "Single", "Married", "Other", "Prefer not to say" };
+
+        /// <summary>Tidies the languages (blank names out, a name once) and checks the levels and the limit.</summary>
+        public static string? LanguagesProblem(SaveJobLanguagesRequest? req)
+        {
+            if (req == null)
+                return "Nothing to save";
+
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var tidy = new List<JobLanguageDto>();
+            foreach (var l in req.Languages ?? new List<JobLanguageDto>())
+            {
+                var name = (l?.Name ?? "").Trim();
+                if (name.Length == 0)
+                    continue;
+                if (name.Length > 50)
+                    return "A language can have at most 50 characters";
+                if (!seen.Add(name))
+                    return $"{name} is in the list twice";
+                var level = LanguageLevels.FirstOrDefault(v => string.Equals(v, (l!.Level ?? "").Trim(), StringComparison.OrdinalIgnoreCase));
+                if (level == null)
+                    return $"Choose a level for {name}";
+                tidy.Add(new JobLanguageDto { Name = name, Level = level });
+            }
+
+            if (tidy.Count > MaxLanguages)
+                return "Add at most 10 languages";
+
+            req.Languages = tidy;
+            return null;
+        }
+
+        public static string? ProjectProblem(JobProjectDto? p, DateTime today)
+        {
+            if (p == null)
+                return "Nothing to save";
+
+            p.Title = (p.Title ?? "").Trim();
+            p.Role = (p.Role ?? "").Trim();
+            p.Description = (p.Description ?? "").Trim();
+            p.Url = (p.Url ?? "").Trim();
+
+            if (p.Title.Length == 0)
+                return "Enter the title of the project";
+            if (p.Title.Length > 200 || p.Role.Length > 200)
+                return "The title or the role is too long";
+            if (p.Description.Length > 2000)
+                return "The description is too long";
+            if (p.Url.Length > 400 || (p.Url.Length > 0 && !IsHttpsLink(p.Url)))
+                return "The link must start with https:// and be a full address";
+
+            var thisMonth = new DateTime(today.Year, today.Month, 1);
+            if (p.StartMonth.HasValue)
+            {
+                if (p.StartMonth.Value.Year < FirstYear)
+                    return "Enter a valid start month";
+                p.StartMonth = new DateTime(p.StartMonth.Value.Year, p.StartMonth.Value.Month, 1);
+                if (p.StartMonth > thisMonth)
+                    return "The start cannot be in the future";
+            }
+            if (p.EndMonth.HasValue)
+            {
+                if (!p.StartMonth.HasValue)
+                    return "Enter the start month too";
+                p.EndMonth = new DateTime(p.EndMonth.Value.Year, p.EndMonth.Value.Month, 1);
+                if (p.EndMonth < p.StartMonth)
+                    return "The end cannot be before the start";
+                if (p.EndMonth > thisMonth)
+                    return "The end cannot be in the future. Leave it empty for a running project";
+            }
+
+            return null;
+        }
+
+        public static string? AchievementProblem(JobAchievementDto? a, int currentYear)
+        {
+            if (a == null)
+                return "Nothing to save";
+
+            a.Title = (a.Title ?? "").Trim();
+            a.Description = (a.Description ?? "").Trim();
+
+            if (a.Title.Length == 0)
+                return "Enter the achievement or award";
+            if (a.Title.Length > 200)
+                return "The achievement is too long";
+            if (a.Description.Length > 500)
+                return "The line about it can have at most 500 characters";
+            if (a.Year.HasValue && (a.Year < FirstYear || a.Year > currentYear))
+                return "Enter a valid year";
+
+            return null;
+        }
+
+        public static string? PersonalDetailsProblem(JobPersonalDetailsDto? d)
+        {
+            if (d == null)
+                return "Nothing to save";
+
+            var gender = Pick(d.Gender, Genders);
+            var marital = Pick(d.MaritalStatus, MaritalStatuses);
+            if (gender == null || marital == null)
+                return "Choose a value from the list";
+
+            d.Gender = gender;
+            d.MaritalStatus = marital;
+            d.Nationality = (d.Nationality ?? "").Trim();
+            d.Address = (d.Address ?? "").Trim();
+            if (d.Nationality.Length > 60)
+                return "The nationality can have at most 60 characters";
+            if (d.Address.Length > 300)
+                return "The address can have at most 300 characters";
+
+            return null;
+        }
+
+        /// <summary>The value as the list spells it; '' for an empty one; null for one that is not in the list.</summary>
+        private static string? Pick(string? value, string[] allowed)
+        {
+            var v = (value ?? "").Trim();
+            return v.Length == 0 ? "" : allowed.FirstOrDefault(a => string.Equals(a, v, StringComparison.OrdinalIgnoreCase));
         }
 
         // ── skills ────────────────────────────────────────────────────────────

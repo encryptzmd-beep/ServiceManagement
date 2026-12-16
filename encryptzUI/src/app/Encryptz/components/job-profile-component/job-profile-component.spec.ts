@@ -6,6 +6,7 @@ import { Subject, of, throwError } from 'rxjs';
 import { AuthService } from '../../Auth/auth-service';
 import { JobsService } from '../../Services/jobs-service';
 import { JobProfileComponent } from './job-profile-component';
+import { ResumePdfService } from '../shared/resume/resume-pdf';
 
 describe('JobProfileComponent', () => {
   const page = () => ({
@@ -24,6 +25,8 @@ describe('JobProfileComponent', () => {
   let api: any;
   let alerts: { unread: ReturnType<typeof signal<number>>; refresh: () => void; refreshed: number };
   let calls: any[][];
+  /** What Download PDF was asked to make; fail makes it throw. */
+  let pdf: { made: any[][]; fail: boolean };
 
   const create = () => {
     TestBed.resetTestingModule();
@@ -33,6 +36,7 @@ describe('JobProfileComponent', () => {
         provideRouter([]),
         { provide: JobsService, useValue: api },
         { provide: JobAlertsService, useValue: alerts },
+        { provide: ResumePdfService, useValue: { download: async (...args: any[]) => { if (pdf.fail) throw new Error('no'); pdf.made.push(args); } } },
         { provide: AuthService, useValue: {
           userName: () => 'Leo Joseph',
           currentUser: () => ({ userId: 11, fullName: 'Leo Joseph', individualId: 'EZ-7K4M-2P9Q-XD3Q' }),
@@ -51,6 +55,8 @@ describe('JobProfileComponent', () => {
   beforeEach(() => {
     alerts = { unread: signal(0), refreshed: 0, refresh: () => { alerts.refreshed++; } };
     calls = [];
+    pdf = { made: [], fail: false };
+    localStorage.removeItem('ez.jobs.resumeTemplate');
     api = {
       getPage: () => { calls.push(['getPage']); return of({ success: true, message: '', data: page() }); },
       saveProfile: (p: any) => { calls.push(['saveProfile', p]); return ok(); },
@@ -74,11 +80,16 @@ describe('JobProfileComponent', () => {
       getProfileViews: () => { calls.push(['getProfileViews']); return of({ success: true, message: '', data: [] }); },
       savePhoto: (file: any) => { calls.push(['savePhoto', file]); return ok(7, 'Photo saved'); },
       deletePhoto: () => { calls.push(['deletePhoto']); return ok(true, 'Photo removed'); },
+      saveLanguages: (l: any) => { calls.push(['saveLanguages', l]); return ok(true, 'Languages saved'); },
+      saveProject: (x: any) => { calls.push(['saveProject', x]); return ok(6, 'Project saved'); },
+      deleteProject: (id: number) => { calls.push(['deleteProject', id]); return ok(); },
+      saveAchievement: (x: any) => { calls.push(['saveAchievement', x]); return ok(7, 'Achievement saved'); },
+      deleteAchievement: (id: number) => { calls.push(['deleteAchievement', id]); return ok(); },
+      savePersonalDetails: (x: any) => { calls.push(['savePersonalDetails', x]); return ok(true, 'Personal details saved'); },
     };
     // the test browser has no object URLs
     (URL as any).createObjectURL = () => 'blob:test-photo';
     (URL as any).revokeObjectURL = () => {};
-    if (typeof window.print !== 'function') (window as any).print = () => {};
   });
 
   // ── job preferences ───────────────────────────────────────────────────────
@@ -399,59 +410,350 @@ describe('JobProfileComponent', () => {
 
   // ── resume from the profile ───────────────────────────────────────────────
 
-  it('has a resume of the profile for printing: one column, standard headings, plain text', () => {
-    const fixture = create();
-    const cv = fixture.nativeElement.querySelector('.jp-cv') as HTMLElement;
-    const t = cv.textContent!.replace(/\s+/g, ' ');
+  const openResume = (fixture: any) => {
+    (fixture.nativeElement.querySelector('.jp-hero-actions .jp-btn.primary') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    return fixture.nativeElement.querySelector('.jp-resume-dialog') as HTMLElement | null;
+  };
+  const pickTemplate = (fixture: any, id: string) => {
+    fixture.componentInstance.resumeTab.set('template');
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector(`.jp-resume-template[data-template="${id}"]`) as HTMLButtonElement).click();
+    fixture.detectChanges();
+  };
+  const openContent = (fixture: any) => {
+    (fixture.nativeElement.querySelectorAll('.jp-resume-tab')[1] as HTMLButtonElement).click();
+    fixture.detectChanges();
+  };
+  const section = (fixture: any, id: string) =>
+    fixture.nativeElement.querySelector(`.jp-content-sec[data-section="${id}"]`) as HTMLElement | null;
+  const line = (fixture: any, key: string) =>
+    fixture.nativeElement.querySelector(`.jp-content-line[data-key="${key}"]`) as HTMLElement | null;
+  const previewText = (fixture: any) =>
+    (fixture.nativeElement.querySelector('app-resume-preview').textContent as string).replace(/\s+/g, ' ');
 
-    expect(cv.querySelector('h1')!.textContent!.trim()).toBe('Leo Joseph');
-    expect(Array.from(cv.querySelectorAll('h2')).map(h => h.textContent!.trim()))
-      .toEqual(['Professional Summary', 'Work Experience', 'Education', 'Skills', 'Certifications']);
-    expect(t).toContain('Accountant, 5 years');
-    expect(t).toContain('Kochi | leo@example.com');
-    expect(t).toContain('Clerk');
-    expect(t).toContain('Acme');
-    expect(t).toContain('Apr 2019 – Present');
-    expect(t).toContain('B.Com, Finance');
-    expect(t).toContain('Tally (5/5: GST 4/5); Typing (2/5)');
-    expect(t).toContain('Tally Prime');
-    // nothing a resume reader cannot parse or should not see
-    expect(cv.querySelector('img, table, a, button')).toBeNull();
-    expect(t).not.toContain('Uploaded by you');
+  it('Content: switching a section off and hiding a line take them out of the preview and the PDF, not the profile', async () => {
+    const fixture = create();
+    openResume(fixture);
+    openContent(fixture);
+
+    expect(previewText(fixture)).toContain('Acme');
+    (section(fixture, 'experience')!.querySelector('.jp-toggle') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(previewText(fixture)).not.toContain('Acme');
+
+    expect(previewText(fixture)).toContain('Typing');
+    (line(fixture, 'skills:1')!.querySelector('.jp-content-eye') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(previewText(fixture)).not.toContain('Typing');
+    expect(line(fixture, 'skills:1')!.classList).toContain('hidden');
+    expect(text(fixture)).toContain('2 changes for this resume only');
+
+    await fixture.componentInstance.downloadResume();
+    const data = pdf.made[0][0];
+    expect(data.experience).toEqual([]);
+    expect(data.skills).toEqual(['Tally']);
+    // nothing was saved
+    expect(calls.filter(c => c[0].startsWith('save') || c[0].startsWith('delete'))).toEqual([]);
   });
 
-  it('leaves a section without rows out of the resume', () => {
+  it('Content: the pencil changes the words for this resume only; Undo and Reset to profile take changes back', () => {
+    const fixture = create();
+    openResume(fixture);
+    openContent(fixture);
+
+    (line(fixture, 'headline')!.querySelector('.jp-content-pen') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    fixture.componentInstance.resumeEditing()!.value = 'Senior Accountant';
+    (fixture.nativeElement.querySelector('.jp-content-edit .jp-btn.primary') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(previewText(fixture)).toContain('Senior Accountant');
+    expect(line(fixture, 'headline')!.classList).toContain('edited');
+    expect(fixture.componentInstance.page()!.profile.headline).toBe('Accountant, 5 years');
+
+    (line(fixture, 'headline')!.querySelector('.jp-content-pen') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.jp-content-edit .jp-btn.ghost') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(previewText(fixture)).toContain('Accountant, 5 years');
+
+    (line(fixture, 'skills:0')!.querySelector('.jp-content-eye') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.jp-resume-changes .jp-link-btn') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.resumeChanges()).toBe(0);
+    expect(previewText(fixture)).toContain('Tally');
+  });
+
+  it('Content: the name cannot be hidden or emptied', () => {
+    const fixture = create();
+    openResume(fixture);
+    openContent(fixture);
+
+    expect(line(fixture, 'name')!.querySelector('.jp-content-eye')).toBeNull();
+    expect(section(fixture, 'header')!.querySelector('.jp-toggle')).toBeNull();
+    (line(fixture, 'name')!.querySelector('.jp-content-pen') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    fixture.componentInstance.resumeEditing()!.value = '   ';
+    (fixture.nativeElement.querySelector('.jp-content-edit .jp-btn.primary') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.resumeChanges()).toBe(0);
+    expect(previewText(fixture)).toContain('Leo Joseph');
+  });
+
+  it('Content: personal details and the declaration are off until switched on; closing the dialog forgets the changes', () => {
+    api.getPage = () => of({ success: true, message: '', data: {
+      ...page(), personalDetails: { gender: 'Male', maritalStatus: 'Prefer not to say', nationality: 'Indian', address: 'Kakkanad, Kochi' },
+    } });
+    const fixture = create();
+    openResume(fixture);
+    openContent(fixture);
+
+    expect(previewText(fixture)).not.toContain('Nationality');
+    expect(previewText(fixture)).not.toContain('I hereby declare');
+    (section(fixture, 'personal')!.querySelector('.jp-toggle') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const t = previewText(fixture);
+    expect(t).toContain('Indian');
+    expect(t).toContain('Kakkanad, Kochi');
+    expect(t).not.toContain('Prefer not to say');
+    expect(t).toContain('I hereby declare');
+
+    fixture.componentInstance.closeResume();
+    fixture.detectChanges();
+    openResume(fixture);
+    expect(previewText(fixture)).not.toContain('I hereby declare');
+    expect(fixture.componentInstance.resumeTab()).toBe('template');
+  });
+
+  it('Create resume opens the three templates with a preview of the profile, Classic first', () => {
+    const fixture = create();
+    const dialog = openResume(fixture)!;
+
+    expect(dialog).not.toBeNull();
+    expect(Array.from(dialog.querySelectorAll('.jp-resume-template b')).map(b => b.textContent!.trim()))
+      .toEqual(['Classic', 'Modern', 'Two column']);
+    expect(dialog.querySelector('.jp-resume-template.on')!.getAttribute('data-template')).toBe('classic');
+
+    const preview = dialog.querySelector('app-resume-preview')!;
+    const t = preview.textContent!.replace(/\s+/g, ' ');
+    expect(preview.querySelector('h1')!.textContent!.trim()).toBe('Leo Joseph');
+    expect(Array.from(preview.querySelectorAll('h2')).map(h => h.textContent!.trim()))
+      .toEqual(['Professional Summary', 'Work Experience', 'Education', 'Skills', 'Certifications']);
+    expect(t).toContain('Kochi | leo@example.com');
+    expect(t).toContain('Apr 2019 – Present');
+    expect(t).toContain('B.Com, Finance');
+    expect(t).toContain('Tally, Typing');
+    // the ratings stay on the profile
+    expect(t).not.toContain('5/5');
+  });
+
+  it('leaves a section without rows out of the preview', () => {
     api.getPage = () => of({ success: true, message: '', data: { ...page(), experience: [], certificates: [] } });
     const fixture = create();
-    const headings = Array.from(fixture.nativeElement.querySelectorAll('.jp-cv h2')).map((h: any) => h.textContent.trim());
+    const headings = Array.from(openResume(fixture)!.querySelectorAll('app-resume-preview h2')).map((h: any) => h.textContent.trim());
 
     expect(headings).toEqual(['Professional Summary', 'Education', 'Skills']);
   });
 
-  it('prints the resume under the name of the person, and puts the page title back', () => {
-    const fixture = create();
-    const before = document.title;
-    let titleWhilePrinting = '';
-    const printSpy = vi.spyOn(window, 'print').mockImplementation(() => { titleWhilePrinting = document.title; });
+  it('remembers the template chosen last on this device', () => {
+    let fixture = create();
+    openResume(fixture);
+    pickTemplate(fixture, 'modern');
 
-    fixture.componentInstance.downloadResume();
+    expect(fixture.nativeElement.querySelector('.rp-page').getAttribute('data-template')).toBe('modern');
+    expect(localStorage.getItem('ez.jobs.resumeTemplate')).toBe('modern');
 
-    expect(printSpy).toHaveBeenCalledTimes(1);
-    expect(titleWhilePrinting).toBe('Leo Joseph - Resume');
-    expect(document.title).toBe(before);
-    printSpy.mockRestore();
+    fixture = create();
+    openResume(fixture);
+    expect(fixture.nativeElement.querySelector('.jp-resume-template.on').getAttribute('data-template')).toBe('modern');
   });
 
-  it('does not print a resume without a name', () => {
+  it('downloads the PDF of the chosen template and closes', async () => {
+    const fixture = create();
+    openResume(fixture);
+    pickTemplate(fixture, 'modern');
+
+    await fixture.componentInstance.downloadResume();
+    fixture.detectChanges();
+
+    expect(pdf.made.length).toBe(1);
+    const [data, template, photo] = pdf.made[0];
+    expect(data.name).toBe('Leo Joseph');
+    expect(data.skills).toEqual(['Tally', 'Typing']);
+    expect(template).toBe('modern');
+    expect(photo).toBeNull();
+    expect(fixture.nativeElement.querySelector('.jp-resume-dialog')).toBeNull();
+    expect(fixture.componentInstance.toast()!.text).toBe('Resume downloaded');
+  });
+
+  it('shows the photo in the two column template only, and leaves it out when the Photo switch is off', async () => {
+    api.getPhoto = () => of(new Blob(['x'], { type: 'image/png' }));
+    const fixture = create();
+    openResume(fixture);
+
+    expect(fixture.nativeElement.querySelector('.rp-photo')).toBeNull();
+    openContent(fixture);
+    expect(section(fixture, 'photo')).toBeNull();
+
+    pickTemplate(fixture, 'two-column');
+    expect(fixture.nativeElement.querySelector('.rp-photo').getAttribute('src')).toBe('blob:test-photo');
+
+    openContent(fixture);
+    const toggle = section(fixture, 'photo')!.querySelector('.jp-toggle') as HTMLButtonElement;
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    toggle.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.rp-photo')).toBeNull();
+
+    await fixture.componentInstance.downloadResume();
+    expect(pdf.made[0][2]).toBeNull();
+  });
+
+  it('passes the photo to the two column PDF', async () => {
+    api.getPhoto = () => of(new Blob(['x'], { type: 'image/png' }));
+    const fixture = create();
+    openResume(fixture);
+    pickTemplate(fixture, 'two-column');
+
+    await fixture.componentInstance.downloadResume();
+
+    expect(pdf.made[0][1]).toBe('two-column');
+    expect(pdf.made[0][2]).toBe('blob:test-photo');
+  });
+
+  it('has no Photo switch when the profile has no photo', () => {
+    const fixture = create();
+    openResume(fixture);
+    pickTemplate(fixture, 'two-column');
+    openContent(fixture);
+
+    expect(section(fixture, 'photo')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.rp-photo')).toBeNull();
+  });
+
+  it('keeps the dialog open and says so when the PDF cannot be made', async () => {
+    pdf.fail = true;
+    const fixture = create();
+    openResume(fixture);
+
+    await fixture.componentInstance.downloadResume();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.jp-resume-dialog')).not.toBeNull();
+    expect(fixture.componentInstance.toast()!.text).toBe('Could not make the PDF. Please try again');
+    expect(fixture.componentInstance.resumeMaking()).toBe(false);
+  });
+
+  it('does not make a resume without a name', () => {
     api.getPage = () => of({ success: true, message: '', data: { ...page(), profile: { ...page().profile, fullName: '' } } });
     const fixture = create();
-    const printSpy = vi.spyOn(window, 'print').mockImplementation(() => {});
 
-    fixture.componentInstance.downloadResume();
-
-    expect(printSpy).not.toHaveBeenCalled();
+    expect(openResume(fixture)).toBeNull();
     expect(fixture.componentInstance.toast()!.text).toBe('Add your name to the profile first');
-    printSpy.mockRestore();
+    expect(pdf.made.length).toBe(0);
+  });
+
+  // ── languages, projects, achievements, grade, personal details ────────────
+
+  const dialogEl = (fixture: any) => fixture.nativeElement.querySelector('.jp-dialog:not(.jp-resume-dialog)') as HTMLElement;
+  const saveDialog = (fixture: any) => {
+    (dialogEl(fixture).querySelector('.jp-dialog-foot .jp-btn.primary') as HTMLButtonElement).click();
+    fixture.detectChanges();
+  };
+
+  it('shows the new sections with their rows, and the grade beside the education', () => {
+    api.getPage = () => of({ success: true, message: '', data: {
+      ...page(),
+      education: [{ ...page().education[0], grade: '78%' }],
+      languages: [{ name: 'Malayalam', level: 'Native' }],
+      projects: [{ projectId: 6, title: 'Billing app', role: 'Lead', startMonth: '2024-01-01T00:00:00', endMonth: null, description: 'Built it', url: 'https://github.com/x/y' }],
+      achievements: [{ achievementId: 7, title: 'Best Employee', year: 2023, description: '' }],
+      personalDetails: { gender: '', maritalStatus: 'Single', nationality: 'Indian', address: '' },
+    } });
+    const t = text(create());
+
+    expect(t).toContain('78%');
+    expect(t).toContain('Malayalam Native');
+    expect(t).toContain('Billing app');
+    expect(t).toContain('Jan 2024 – Present');
+    expect(t).toContain('Best Employee');
+    expect(t).toContain('Indian');
+    expect(t).toContain('Only you see these');
+  });
+
+  it('saves a project, refusing a link that is not https and an end before the start', () => {
+    const fixture = create();
+    fixture.componentInstance.openProject();
+    fixture.detectChanges();
+    const m = fixture.componentInstance.dialog()!.model;
+    m.title = 'Billing app'; m.url = 'http://x.com';
+    saveDialog(fixture);
+    expect(fixture.componentInstance.formError()).toBe('The link must be a full address that starts with https://');
+
+    m.url = 'https://github.com/x/y'; m.startMonth = '2024-05'; m.endMonth = '2024-01';
+    saveDialog(fixture);
+    expect(fixture.componentInstance.formError()).toBe('The end month cannot be before the start month');
+
+    m.endMonth = ''; m.running = true;
+    saveDialog(fixture);
+    expect(calls.find(c => c[0] === 'saveProject')![1]).toEqual({
+      projectId: 0, title: 'Billing app', role: '', startMonth: '2024-05-01', endMonth: null, description: '', url: 'https://github.com/x/y',
+    });
+    expect(fixture.componentInstance.dialog()).toBeNull();
+  });
+
+  it('saves an achievement and refuses a year that is not one', () => {
+    const fixture = create();
+    fixture.componentInstance.openAchievement();
+    const m = fixture.componentInstance.dialog()!.model;
+    m.title = 'Best Employee'; m.year = 23;
+    fixture.detectChanges();
+    saveDialog(fixture);
+    expect(fixture.componentInstance.formError()).toBe('Enter a valid year');
+
+    m.year = 2023;
+    saveDialog(fixture);
+    expect(calls.find(c => c[0] === 'saveAchievement')![1]).toEqual({ achievementId: 0, title: 'Best Employee', year: 2023, description: '' });
+  });
+
+  it('saves the languages as one list, once each, taking what is left in the box', () => {
+    const fixture = create();
+    fixture.componentInstance.openLanguages();
+    const m = fixture.componentInstance.dialog()!.model;
+    m.name = 'Malayalam'; m.level = 'Native';
+    fixture.componentInstance.addLanguage(m);
+    m.name = 'malayalam';
+    fixture.componentInstance.addLanguage(m);
+    expect(fixture.componentInstance.formError()).toBe('This language is in the list already');
+    m.name = 'English'; m.level = 'Fluent';
+    fixture.detectChanges();
+    saveDialog(fixture);
+    expect(calls.find(c => c[0] === 'saveLanguages')![1]).toEqual([{ name: 'Malayalam', level: 'Native' }, { name: 'English', level: 'Fluent' }]);
+  });
+
+  it('sends the grade with the education, and saves the personal details', () => {
+    const fixture = create();
+    fixture.componentInstance.openEducation(page().education[0] as any);
+    fixture.componentInstance.dialog()!.model.grade = ' 8.4 CGPA ';
+    fixture.detectChanges();
+    saveDialog(fixture);
+    expect(calls.find(c => c[0] === 'saveEducation')![1].grade).toBe('8.4 CGPA');
+
+    fixture.componentInstance.openPersonal();
+    Object.assign(fixture.componentInstance.dialog()!.model, { gender: 'Female', nationality: ' Indian ' });
+    fixture.detectChanges();
+    saveDialog(fixture);
+    expect(calls.find(c => c[0] === 'savePersonalDetails')![1]).toEqual({ gender: 'Female', maritalStatus: '', nationality: 'Indian', address: '' });
+  });
+
+  it('removes a project and an achievement after the person confirmed', () => {
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const fixture = create();
+    fixture.componentInstance.remove('project', 6, 'Billing app');
+    fixture.componentInstance.remove('achievement', 7, 'Best Employee');
+    expect(calls.filter(c => c[0].startsWith('delete'))).toEqual([['deleteProject', 6], ['deleteAchievement', 7]]);
+    confirmSpy.mockRestore();
   });
 
   it('shows the application name, the person and the Individual ID in the shell', () => {
