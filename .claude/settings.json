@@ -10,7 +10,14 @@
       "ClaudeInChromeDomain(hpanel.hostinger.com)",
       "ClaudeInChromeDomain(mum.hostingervps.com)",
       "mcp__claude-in-chrome__tabs_create_mcp",
-      "ClaudeInChromeDomain(127.0.0.1:8765)"
+      "ClaudeInChromeDomain(127.0.0.1:8765)",
+      "ClaudeInChromeDomain(dashboard.razorpay.com)",
+      "ClaudeInChromeDomain(accounts.razorpay.com)",
+      "mcp__claude-in-chrome__browser_batch",
+      "ClaudeInChromeDomain(localhost:8766)",
+      "ClaudeInChromeDomain(munim.co.in)",
+      "ClaudeInChromeDomain(app.themunim.com)",
+      "ClaudeInChromeDomain(gst.themunim.com)"
     ]
   },
   "hooks": {

@@ -1,0 +1,572 @@
+<header class="top">
+  <h1>Munim (app.themunim.com): competitor study</h1>
+  <p>Input for the Encryptz ERP <b>Accounting Phase 1</b> system requirement analysis. Walked through on 16-12-2026 on a 7-day trial, with one test business and real transactions end to end.</p>
+</header>
+<div class="wrap">
+<nav class="toc">
+  <a href="#scope">1. Scope and test data</a>
+  <a href="#ia">2. How Munim is organised</a>
+  <a href="#onboarding">3. Onboarding a business</a>
+  <a href="#settings">4. Settings</a>
+  <a href="#masters">5. Masters</a>
+  <a href="#sales">6. Sales cycle</a>
+  <a class="sub" href="#sales-flow">Document chain</a>
+  <a class="sub" href="#sales-forms">Common form layout</a>
+  <a class="sub" href="#sales-invoice">Sales invoice</a>
+  <a class="sub" href="#sales-return">Returns and receipts</a>
+  <a class="sub" href="#sales-life">Invoice life cycle</a>
+  <a href="#purchase">7. Purchase cycle and expenses</a>
+  <a href="#accounting">8. Core accounting</a>
+  <a href="#inventory">9. Inventory</a>
+  <a href="#reports">10. Reports</a>
+  <a href="#dashboard">11. Dashboard</a>
+  <a href="#chrome">12. Top bar, help, account</a>
+  <a href="#ux">13. UX patterns to copy</a>
+  <a href="#bugs">14. Problems found</a>
+  <a href="#recommend">15. Recommendations for Phase 1</a>
+  <a href="#gaps">16. Not covered yet</a>
+</nav>
+<main>
+
+<section id="scope">
+<h2>1. Scope and test data</h2>
+<p>Every menu of Munim's Billing &amp; Accounting product was opened. Masters and transactions were created and linked so we could see how documents convert, how balances move, and how reports react. Raw notes, screen by screen: <code>docs/requirements/munim-study/notes.md</code>. The screenshots are in <code>munim-study/img/</code>; click any thumbnail to open it full size.</p>
+<table>
+<tr><th>Item</th><th>Test value</th></tr>
+<tr><td>Business</td><td>Malabar Test Traders, unregistered (without GST), Trader + Wholesale, FMCG, Ernakulam, Kerala. Books from 01-04-2026, FY 2026-27.</td></tr>
+<tr><td>Customer</td><td>Thomas Varghese Stores: 30 days credit, credit limit 50,000 (warn), opening 5,000 Dr.</td></tr>
+<tr><td>Vendor</td><td>Lakshmi Wholesale Distributors: 15 days, opening 12,000 Cr.</td></tr>
+<tr><td>Items</td><td>Kerala Black Pepper 100g (PKT, purchase 80, sale 110, MRP 120, opening 50, GST 5%). Delivery Charges (service, NOS, 100).</td></tr>
+<tr><td>Other masters</td><td>Ledger Office Rent (Indirect Expenses), sub-group Staff Payables, transporter Kerala Road Carriers, unit PKT→PAC, group Groceries, category Spices.</td></tr>
+<tr><td>Transactions</td><td>Q0001 → SO0001 (part) → DC0001 (part) → INV0001 with 500 cash → auto receipt R0001; CN0001 return; PO0001 → approve → bill LWD/481 (part) → P0001; DN0001 return; EXP0001 rent; JV0001; ADJ0001 stock count.</td></tr>
+</table>
+</section>
+
+<section id="ia">
+<h2>2. How Munim is organised</h2>
+<p>One left sidebar, grouped under plain business headings. Each item has a <b>"+"</b> that opens the create form directly; the name opens the list. Items with "›" open a flyout sub-menu.</p>
+<table>
+<tr><th>Group</th><th>Menu items</th></tr>
+<tr><td>Dashboard</td><td>Dashboard</td></tr>
+<tr><td>MASTER</td><td>Account Master › Charts of Account, Account, Bank, Transporter · Party Master › Customer, Vendor · Item Master › Item, Item Group, Item Category, Unit (Barcode Printing when on)</td></tr>
+<tr><td>TRANSACTIONS</td><td>Sales › Sales Invoice, Quotation, Proforma Invoice, Sales Order, Delivery Challan, Sales Return · Purchase › Purchase Bill, Purchase Order, Purchase Return · Expenses</td></tr>
+<tr><td>CORE ACCOUNTING</td><td>Receipt, Payment, Contra Entry, Bank Reconciliation, Journal Voucher</td></tr>
+<tr><td>BUSINESS REVIEW</td><td>Reports</td></tr>
+<tr><td>INVENTORY</td><td>Stock Adjustment, Stock Journal, Job Work › DC Out, DC In</td></tr>
+<tr><td>Footer box</td><td>Live chat (online status), Whatsapp, Try GST Filing (a separate product), Settings</td></tr>
+</table>
+<div class="callout">The menu uses trader words: <i>Customer / Vendor / Expenses / Receipt / Payment</i>, not <i>Sundry Debtors / Vouchers</i>. The accounting groups still exist underneath, Tally-style. Accounting terms appear only in the Chart of Accounts and in reports.</div>
+</section>
+
+<section id="onboarding">
+<h2>3. Onboarding a business</h2>
+<ul>
+<li><b>Create business</b> has two cards:
+  <ul>
+    <li><i>With GST number</i>: a 15-character GSTIN with a live checklist (length, state code, PAN format). Details are fetched from the GST portal, and a manual form opens if the portal is down.</li>
+    <li><i>Without GST</i>: about 9 fields: name, registration type, business type chips, established-from date (this becomes the books start), address, pincode, city, state, mobile, email.</li>
+  </ul></li>
+<li>The financial year is chosen automatically. The user lands straight on the dashboard.</li>
+<li>After that come three popups in a row (an offer, a WhatsApp community QR, "Complete your profile 75%"). This is noisy.</li>
+<li>My Profile: name, email and mobile (each with "Change"). Changing the password needs an OTP sent to the mobile.</li>
+<li>A <b>Setup Guide</b> on the dashboard has six steps with a progress bar: statutory info, import opening data, accounts, items, configure invoice, invoice template.</li>
+</ul>
+{{SHOTS 2-4}}
+</section>
+
+<section id="settings">
+<h2>4. Settings</h2>
+<p>One page of 14 tiles, each with an icon, a title and one line of description. Every settings page has a back arrow and a star (favourite).</p>
+<table>
+<tr><th>Page</th><th>What it holds</th><th></th></tr>
+<tr><td>General Settings</td><td>Three tabs.
+  <ul>
+    <li><b>Inventory</b>: stock mode (normal, batch, lot, serial/IMEI), MRP rules, mfg company, warehouses and stock transfer, job work, consumption, wholesale price, secondary unit.</li>
+    <li><b>Transactions</b>: price history on invoice, party-wise item rate, returns against the previous FY, which party details to show (balance, mobile, address).</li>
+    <li><b>Number format</b>: decimals for qty and rate, Indian or western grouping.</li>
+  </ul></td><td><span class="tag copy">copy</span> Feature switches keep the forms small.</td></tr>
+<tr><td>Company</td><td>Registration type (Regular, Composition, TDS/TCS, Unregistered, Unknown), GSTIN, PAN, organisation type, business and industry type, logo, address, contacts, custom label/value pairs printed on documents, signature image.</td><td></td></tr>
+<tr><td>Printing Templates</td><td>One template per document type: Portrait, Landscape or Thermal, with a gallery of layouts. Colours, copies with captions, pre-printed margins, logo, watermark, e-invoice block. Drawers let you rename, toggle and reorder each header, column and footer label. Bank or UPI details and terms per document. <b>Live preview</b> beside the settings.</td><td><span class="tag copy">copy</span> No designer is needed.</td></tr>
+<tr><td>Series Configuration</td><td>One default series per voucher type (INV, Q, PI, SO, DC, CN, PB, PO, DN, R, P, CTR, JV, GJV, EXP, ADJ, SJ, ST, JWO, JWI). Each series has prefix, suffix, start number, zero padding and round-off. <b>Several series per voucher type</b> are allowed.</td><td><span class="tag copy">copy</span> Series per branch.</td></tr>
+<tr><td>Barcode Settings</td><td>Off by default. Label sheet size, gaps, rows and columns, which lines to print, with a live layout preview.</td><td></td></tr>
+<tr><td>Statutory Information</td><td>Cards for GST, TDS and TCS (Yes/No, Edit, View). TDS: TAN, deductee type, 194Q basis. TCS: section picker.</td><td></td></tr>
+<tr><td>Email Preferences</td><td>Sender emails, each verified by link.</td><td></td></tr>
+<tr><td>User Activities</td><td>An audit log: sentence, module, operation, user, time. "View more" shows field-level changes. Query-builder filter.</td><td><span class="tag copy">copy</span></td></tr>
+<tr><td>Users &amp; Permissions</td><td>Owner card with "Transfer Ownership". Staff count against the plan limit (0/1), invite by mobile/email. <b>No roles</b>: each user gets a tree of module › document › action rights, including Print, Export, WhatsApp, Cancel, Close, Approve/Reject, e-invoice, and <b>"Is Allow Past Date"</b> (back-dating).</td><td><span class="tag copy">copy</span> the action list.<br><span class="tag avoid">avoid</span> no roles.</td></tr>
+<tr><td>Custom Fields</td><td>For Item, Customer, Vendor and Document. Types: text, number, date, option list. Flags: active, compulsory, show in print. At most 7 per entity. Predefined document fields (PO No on invoice, Quotation Ref on PO...).</td><td></td></tr>
+<tr><td>Others</td><td>Notifications (product news), Imported Data log, WhatsApp auto-message switches per document, Missing-a-feature box.</td><td></td></tr>
+</table>
+{{SHOTS 10-31}}
+</section>
+
+<section id="masters">
+<h2>5. Masters</h2>
+<h3>Chart of accounts</h3>
+<ul>
+<li><b>15 fixed primary groups</b> (Tally-like). Each carries its BS/P&amp;L placement and its nature (Assets, Liabilities, Income, Expenses). Users can only <b>add sub-groups</b>; the nature is inherited.</li>
+<li><b>33 system ledgers</b> are seeded. They include walk-in parties <i>Cash Sales</i> and <i>Cash Purchase</i>, GST input and output ledgers, Opening/Closing Stock, Round Off, Discount allowed/received, Wastage, Consumption, and Sales/Purchase Taxable "books". Several are view-only.</li>
+</ul>
+<h3>One ledger form for everything</h3>
+<p>Account, Bank, Customer and Vendor all open the same create form. Its fields change with <b>Under group</b>:</p>
+<ul>
+<li><b>Party groups</b>: registration type and GSTIN fetch, party type (SEZ, deemed export...), contact, PAN, default credit days and payment mode, mailing address, optional bank details, <b>credit limit</b> (by number of due invoices and/or amount, warn or block), opening balance Dr/Cr, status.</li>
+<li><b>Expense/Income groups</b>: nature of transaction (for GST return mapping), description, item type (goods, service, additional service).</li>
+<li><b>Bank group</b>: holder, account number, IFSC, bank name.</li>
+</ul>
+<p>A tick box makes one party both customer and vendor. A customer can have <b>several ship-to addresses</b>. The opening balance is <b>locked after save</b> and needs a "Change" click to edit. The list toolbar has <b>Balance Confirmation</b> letters for the selected parties, plus Import (sample xlsx) and More Report (with/without GSTIN, inactive).</p>
+<h3>Items</h3>
+<ul>
+<li>Units: 45 GST UQC defaults. Every custom unit maps to a UQC.</li>
+<li>Item Group and Item Category are two independent tags.</li>
+<li>The item form is a wide drawer with four sections: Basic (Goods, Service or Additional Service; unit; multi-unit), Inventory &amp; Pricing (stock mode, MRP old/new, purchase and sale price, location, opening qty × rate), Classification (group, category, barcode with auto-generate, SKU, ITC type), Tax &amp; Availability (GST %, cess, negative stock allowed, show in purchase/sales).</li>
+<li>A service item gets a short form with no stock fields.</li>
+<li>Transporter: id, name, vehicle number, mode, vehicle type. Used to fill DC/invoice transport details automatically.</li>
+</ul>
+{{SHOTS 40-65}}
+</section>
+
+<section id="sales">
+<h2>6. Sales cycle</h2>
+<h3 id="sales-flow">Document chain</h3>
+<div class="flow"><span class="box">Quotation Q0001</span><span class="arr">→</span><span class="box">Proforma (optional)</span><span class="arr">→</span><span class="box">Sales Order SO0001</span><span class="arr">→</span><span class="box">Delivery Challan DC0001</span><span class="arr">→</span><span class="box acc">Sales Invoice INV0001</span><span class="arr">→</span><span class="box acc">Receipt R0001</span><span class="arr">/</span><span class="box acc">Sales Return CN0001</span></div>
+<ul>
+<li>Any document can be converted to any later one from the list row ("Create Invoice" is the main button, with the others in ⋮) or from the View page.</li>
+<li>The new form opens prefilled, with a <b>REF. (DOC. NO.)</b> column per line. Extra pending lines can be pulled in with "Add Sales Order Item" or "Add Quotation Item".</li>
+<li><b>Partial conversion</b> works per line:
+  <ul>
+    <li>quotation 20 → order 15: the quotation shows "Partially done";</li>
+    <li>order 15 → challan 10: the order shows "Partially done";</li>
+    <li>challan → invoice: the challan changes from "Unbilled" to "Billed".</li>
+  </ul></li>
+<li>The undelivered order balance (5) shows as <b>Reserved Qty</b> in stock, which lowers the saleable stock shown in item pickers.</li>
+<li>The order can be <b>closed short</b> (Close Sales Order) or cancelled.</li>
+<li>After saving a converted document, the app returns to the <i>source</i> list, not the new document. This is slightly confusing.</li>
+</ul>
+<h3 id="sales-forms">Common form layout (every voucher)</h3>
+<ul>
+<li>Title shows the next number (for example "Create Quotation (Q0001)"), with a star. The top right has Custom Field, Discard and Save.</li>
+<li>Party block:
+  <ul>
+    <li>Customer dropdown showing name, address and <b>balance in red/green</b>.</li>
+    <li>After you pick, mobile, email, billing and shipping addresses fill in. Shipping can be edited with a pencil.</li>
+    <li>The label shows the live balance, for example "Customer (₹5,000.00 Dr)".</li>
+  </ul></li>
+<li>Number: prefix / running number / suffix. Date defaults to today.</li>
+<li>Item grid:
+  <ul>
+    <li>Item search shows <i>Stock | Sales Rate | Purchase Rate</i> and "+ Create new item". There is an edit pencil per row. Focus jumps to Qty. An empty row is always left at the end.</li>
+    <li><b>Show/Hide columns</b> (MRP, Description, Cess, Discount %/₹, Taxable) is remembered per document type.</li>
+  </ul></li>
+<li>Bottom: Special Notes (1000 characters, with a counter), Attach Document (2 MB), and "Want to add Additional Details" (credit terms in days → due date).</li>
+<li>Summary panel: line discount, service charge, Sub Total, any number of <b>charges</b> (ledger, +/−, ₹ or %), discount on subtotal, <b>Auto Round Off</b>, Total.</li>
+<li>Footer: Cancel, Save &amp; Next, Save ▾ (Save &amp; Send, Save &amp; Print). A shortcut bar is always visible (Alt+S/N/P/D/A/R/C), and a keyboard drawer explains it.</li>
+<li>Removing a row asks for confirmation.</li>
+</ul>
+<h3 id="sales-invoice">Sales invoice extras</h3>
+<ul>
+<li><b>Credit ⟷ Cash toggle</b> in the title bar.</li>
+<li><b>Series Name</b> (several invoice series) and <b>Book Name</b> (the sales ledger, for example "Sales Taxable").</li>
+<li>Billing &amp; Shipping section, collapsed by default, with Place of Supply. Transporter details with e-way bill number and date. Distance with a "Check distance" link.</li>
+<li><b>"Is Payment Received?"</b>:
+  <ul>
+    <li>Fields: mode (20 modes, cash to EMI), reference, deposit-to account, amount, "Pay full", and split payments.</li>
+    <li>The summary ends with Amount Received and Balance Amount.</li>
+    <li><b>Saving creates a linked Receipt automatically</b> (R0001).</li>
+  </ul></li>
+<li>Credit terms are filled from the customer master (30 days).</li>
+<li>List:
+  <ul>
+    <li>Status Outstanding / Partially received / ... with an (i) breakdown: received, returned, outstanding.</li>
+    <li>Main action "Create Receipt".</li>
+    <li>⋮ menu: Create Sales Return, Copy Invoice, <b>Invoice History</b> (a mini ledger of invoice, receipts and credit notes), File Attachment, WhatsApp.</li>
+    <li>"More Report" = saved views (this month, last month, outstanding, overdue, partly received, e-invoice / e-way bill generated).</li>
+    <li>Tabs General | <b>Opening</b> (bill-wise opening invoices; blocked in the establishment year).</li>
+  </ul></li>
+</ul>
+<h3 id="sales-return">Returns and receipts</h3>
+<ul>
+<li><b>Sales Return (credit note)</b>:
+  <ul>
+    <li>Picks lines from the invoice, showing invoice number, date and qty. A mandatory <b>Reason</b> uses the GST note reasons (sales return, post-sale discount, deficiency in service, correction, change in POS...). The party balance is shown.</li>
+    <li>Changing the tax rate shows a "GST Rate Difference Alert" that suggests a JV.</li>
+  </ul></li>
+<li><b>Receipt</b>:
+  <ul>
+    <li>Header: party with live balance, date, mode, reference, deposit to, amount, "received in full", "Enable GST on Advance Receipt".</li>
+    <li><b>Outstanding Transactions</b> grid: invoice, dates, original, due, payment, discount, TDS, with "Pay in full" per line. Filters: invoice no., date range, overdue.</li>
+    <li>Footer <b>Amount To Apply / Amount To Credit</b>: the unallocated part stays on account.</li>
+    <li>Status Open/Close.</li>
+  </ul></li>
+</ul>
+{{SHOTS 70-114}}
+<h3 id="sales-life">Invoice life cycle (copy, cash, credit limit, cancel, delete, proforma)</h3>
+<table>
+<tr><th>Action</th><th>What Munim does</th></tr>
+<tr><td>Row menu</td><td>Edit, View, Print, Download, Delete, Copy Invoice, Invoice History, File Attachment, WhatsApp. Only an <b>unsettled</b> invoice also offers Create Sales Return and <b>Cancel Invoice</b>.</td></tr>
+<tr><td>Invoice History</td><td>A drawer with the settlement trail: invoice 1,200, credit note 220, receipt 500, balance 480. Not an audit log.</td></tr>
+<tr><td>Copy Invoice</td><td>New invoice with the next number, same customer, items and rates, today's date.</td></tr>
+<tr><td>Credit ⟷ Cash toggle</td><td>Cash makes the customer <b>optional</b> (walk-in), sets mode Cash, ticks "Pay full" and fills the amount. The saved invoice is "Received" with no due date.</td></tr>
+<tr><td>Credit limit</td><td>"Credit limit is crossed for this customer, you can inform customer about it": Cancel or <b>Continue</b>. A warning only; the audit log notes "created with a warning".</td></tr>
+<tr><td>Stock</td><td><b>Negative stock is allowed with no warning</b> (sold 500 with about 110 in stock).</td></tr>
+<tr><td>Edit</td><td>Banner "receipt will be auto unadjusted"; customer, series and number locked; date, lines and payment editable; ◀ ▶ to the next/previous invoice; More actions.</td></tr>
+<tr><td>Cancel</td><td>Same warning, then status <b>Cancelled</b>; the number stays; menu becomes View / Delete / <b>Recover Invoice</b>.</td></tr>
+<tr><td>Delete</td><td>The row disappears and <b>the number is reused</b> by the next invoice. Only the audit log keeps a snapshot.</td></tr>
+<tr><td>Proforma</td><td>Own series (PI0001), Validity Upto, mobile and e-mail on the form. Menu: Create Invoice / Sales Order / Challan, Cancel. After conversion the PI shows <b>Converted</b> and the invoice has a REF column (PI0001). <b>The 30-day credit terms were not applied</b> (due date = invoice date).</td></tr>
+</table>
+<div class="callout"><b>For us:</b> cancel keeps the number and reverses postings; delete is allowed only for drafts, so invoice numbers never get reused (GST needs an unbroken series). Credit limit: a setting per party, Warn or Block, and the override is logged.</div>
+{{SHOTS 182-196}}
+</section>
+
+<section id="purchase">
+<h2>7. Purchase cycle and expenses</h2>
+<div class="flow"><span class="box">Purchase Order PO0001</span><span class="arr">→</span><span class="box">Approve / Reject</span><span class="arr">→</span><span class="box acc">Purchase Bill LWD/481 (PB0001)</span><span class="arr">→</span><span class="box acc">Payment P0001</span><span class="arr">/</span><span class="box acc">Purchase Return DN0001</span></div>
+<ul>
+<li><b>PO approval</b>: a new PO offers only Approved/Rejected (with a confirm dialog). "Create Bill" appears only after approval.</li>
+<li>Delivery address = our own business address. Credit terms come from the vendor (15 days). Custom fields Quotation No / Quotation Ref hold the vendor's quote.</li>
+<li><b>Purchase bill</b> keeps two numbers:
+  <ul>
+    <li>the vendor's <b>Bill No.</b> (shown in the title and searched in payments);</li>
+    <li>our internal <b>Bill Series No.</b> (PB0001).</li>
+  </ul>
+  It also has a Book Name (Purchase Taxable), PO No. filled automatically, and payment at entry ("Paid from").</li>
+<li><b>Create Bill with AI</b>:
+  <ul>
+    <li>Upload a PDF or image of the bill and "Scan with AI". Results go to a <b>Review AI Bills</b> tab for checking before the bill is created.</li>
+    <li>First comes a rules modal that must be scrolled to the end. Rules: AI items are treated as tax-exclusive; no TDS/TCS; the vendor's GSTIN must be active.</li>
+    <li>It uses a quota of AI credits (10 on trial).</li>
+  </ul></li>
+<li><b>Payment</b> mirrors Receipt. If a line amount goes over the header amount, a prompt offers to <i>set the header to match</i> (Yes/No).</li>
+<li><b>Expense</b>:
+  <ul>
+    <li>Party (any party, including "Cash Purchase"), vendor bill number and date, then lines of <b>Nature of Expense</b> (expense ledgers) with description and amount.</li>
+    <li>A cash expense <b>auto-creates a Payment</b> (P0002).</li>
+  </ul></li>
+</ul>
+{{SHOTS 115-136}}
+</section>
+
+<section id="accounting">
+<h2>8. Core accounting</h2>
+<ul>
+<li><b>Journal Voucher</b>:
+  <ul>
+    <li>Columns: account / description / debit / credit. A new row is added automatically.</li>
+    <li><b>The account's current balance is shown under the row and updates live</b> while you type.</li>
+    <li>A red <b>Difference</b> line shows while the entry is out of balance.</li>
+    <li>Reference number and notes.</li>
+  </ul></li>
+<li><b>Contra Entry</b>: mode (default Cheque), and only cash and bank ledgers can be picked.</li>
+<li><b>Bank Reconciliation</b>: with no bank ledger, it shows an empty state with "Create Bank Account".</li>
+<li>Receipt and Payment: see sections 6 and 7.</li>
+</ul>
+{{SHOTS 140-145}}
+<h3>Bank, contra and reconciliation (with a bank ledger)</h3>
+<ul>
+<li><b>Bank ledger</b>:
+  <ul>
+    <li>Fields: group Bank Accounts, display name, alias, e-mail, mobile, account holder (pre-filled with the business name), account number, IFSC, bank name (typed by hand, not looked up from the IFSC), opening balance, status.</li>
+    <li>There is no account type, OD/CC limit, branch or cheque book.</li>
+  </ul></li>
+<li>Once a bank exists, receipts and payments <b>default to the bank</b> ("Deposit to" / "Paid from").</li>
+<li><b>Contra</b> CTR0001 (cash → bank 10,000):
+  <ul>
+    <li>Only cash and bank ledgers can be picked; an account already used is hidden on the next row.</li>
+    <li>Modes: cheque, net banking, cash, UPI, IMPS, NEFT, RTGS.</li>
+    <li>There was no warning that cash goes negative.</li>
+  </ul></li>
+<li><b>Bank receipt</b> (NEFT) and <b>cheque payment</b>: the cheque mode has <b>no cheque number or cheque date fields</b>, only a reference. Receipts created automatically from a cash invoice can only be viewed.</li>
+<li><b>BRS</b>:
+  <ul>
+    <li>Bank list with balance (9,550 = 10,000 + 550 − 1,000), Import, Import History.</li>
+    <li>Per bank: tabs <b>All / Mapped / Matched / Suggested Matched / Not in Book / Not in Bank</b>, a month filter and "Resync Book".</li>
+    <li>Statement import: Munim template or <b>custom column mapping</b>; XLSX, XLS or CSV up to 5 MB.</li>
+  </ul></li>
+</ul>
+<div class="callout bad"><b>BRS is import-only.</b>
+<ul>
+<li>A row cannot be ticked, and the clear date cannot be entered by hand.</li>
+<li>The clear date is pre-filled with the transaction date even when the row is not reconciled.</li>
+<li>The combined "Reconciliation" view also lists <b>cash</b> transactions.</li>
+<li>The contra row names the bank itself as the account.</li>
+</ul>
+<b>For us:</b> manual reconciliation (tick + clear date) first; statement import with column mapping and auto-matching as the next step. Cheque number, cheque date and cheque status on bank vouchers.</div>
+{{SHOTS 234-245}}
+</section>
+
+<section id="inventory">
+<h2>9. Inventory</h2>
+<ul>
+<li><b>Stock Adjustment</b> works as a <b>stock-take sheet</b>:
+  <ul>
+    <li>All items are listed with their computed stock.</li>
+    <li>The user enters the <b>physical</b> count, and the <b>variation</b> is calculated.</li>
+    <li>The variation is then split into adjustment (+/−), <b>wastage</b> and <b>consumed</b> quantities, each with a comment.</li>
+    <li>The list shows entry date, entered by, and item count.</li>
+  </ul></li>
+<li><b>Stock Journal</b> (SJ0001: 10 pepper → 10 garam masala):
+  <ul>
+    <li>Two grids: Source/Consumption and Destination/Production.</li>
+    <li>The source line shows "Available qty 105" (stock minus reserved) and takes the cost rate.</li>
+    <li><b>The produced line's rate stays 0</b>: the consumed cost is not carried over, so the user must type it.</li>
+  </ul></li>
+<li><b>Job Work</b> (a paid add-on: "7 days left in free trial, contact us for deal"):
+  <ul>
+    <li><b>DC Out</b> (JWO0001): job worker (picked from vendors), process type (Dyeing / Job Work / Repair or typed), delivery date, transporter, <b>expected finished goods</b>, and <b>raw material sent out</b> with batch, expiry and rate.</li>
+    <li><b>DC In</b> (JWI0001): pick the job worker, then "Add DC Out" lists the pending DC Outs. Finished goods are received with a cost; raw material is split into <b>consumed, returned and wastage</b>.</li>
+    <li>A <b>Cost of Goods Calculation</b> modal adds consumption + loss (1,520 + 80 = 1,600).</li>
+    <li><b>Bug</b>: Apply puts the total into the <i>per-unit</i> cost, so the receipt was valued 20 × 1,600 = <b>32,000</b>. Stock on hand on the dashboard jumped to 39,200.</li>
+    <li>Reports track the GST job-work time limits (statutory due date, days remaining).</li>
+  </ul></li>
+</ul>
+{{SHOTS 146-150}}
+{{SHOTS 197-206}}
+<h3>Optional features switched on</h3>
+<p>Serial/IMEI, Warehouse &amp; Stock Transfer, Consumption, Wholesale price and Secondary unit were turned on in Settings (Batch and Lot were already on). Effects:</p>
+<ul>
+<li><b>Item form</b>:
+  <ul>
+    <li>Secondary Unit (required).</li>
+    <li>Stock mode Normal / Batch / Lot / Serial.</li>
+    <li><b>Wholesale price slabs</b> (qty from, qty to, discount on MRP).</li>
+    <li><b>Consumption</b>: a one-level bill of materials.</li>
+    <li>Item location (rack/bin).</li>
+  </ul></li>
+<li><b>Warehouse</b> master:
+  <ul>
+    <li>The default is "Main Location" (the business address).</li>
+    <li>Each warehouse has its <b>own GSTIN</b>, address, contact and a type (Main Location / Warehouse / Retail Outlet / Production Unit / Reseller).</li>
+    <li>This is the closest Munim gets to branches.</li>
+  </ul></li>
+<li><b>Stock Transfer</b>:
+  <ul>
+    <li>A one-line entry bar (from, to, item, batch, qty → Add) fills a grid.</li>
+    <li>It is a single step: there is no in-transit stage and no receiving at the other end.</li>
+    <li>It adds a "Stock Transfer Register" report.</li>
+  </ul></li>
+<li><b>Sales invoice</b>: a warehouse picker in the header (one warehouse per invoice) and a unit dropdown per line.</li>
+<li><b>Item list</b>: tick items to <b>change the GST rate in bulk</b> with a "GST applied from" date (the old MRP is kept in history).</li>
+<li><b>Barcodes</b>:
+  <ul>
+    <li>Assign Barcode: Pending / Assigned tabs; scan or type a code, or press <b>Auto Barcode</b>.</li>
+    <li>Barcode Printing: item + label count make a print queue; the barcode is generated, then Preview.</li>
+  </ul></li>
+</ul>
+{{SHOTS 209-225}}
+</section>
+
+<section id="reports">
+<h2>10. Reports</h2>
+<p>One page with Default and Custom tabs, a search box, and seven cards (about 60 reports):</p>
+<table>
+<tr><th>Family</th><th>Reports</th></tr>
+<tr><td>General</td><td>Sales/purchase summaries and registers, order item-wise and conversion reports, return summaries, expense summary, unbilled challans, item rate card, pending POs, journal register, serial no., job work.</td></tr>
+<tr><td>Financial</td><td>Trial Balance, Balance Sheet, Trading and P&amp;L, Ledger, All Party, Daybook, Invoice-wise P&amp;L.</td></tr>
+<tr><td>Receivable</td><td>Invoice-wise, customer-wise, customer and invoice-wise, outstanding, <b>AR aging</b> (as-of date, aging by due date, bucket interval in days), payment received, pending invoices.</td></tr>
+<tr><td>Payable</td><td>The mirror of receivable (bill-wise, vendor-wise, outstanding, purchase payments).</td></tr>
+<tr><td>Item</td><td>Stock summary (opening, inward, outward, job work, <b>reserved</b>, average rates, <b>saleable</b>, closing), valuation, item sales, low stock, stock register, item by customer/vendor/date, batch/lot, expiry, costing, pending FG/RM.</td></tr>
+<tr><td>Statutory</td><td>TDS, TCS. GST reports appear only for registered businesses.</td></tr>
+</table>
+<p>The same controls appear on every report:</p>
+<ul>
+<li>Period presets (today, yesterday, last 7/30/90 days, last month, week/month/quarter/year to date, current FY) or custom dates.</li>
+<li>Export.</li>
+<li>Star (favourite).</li>
+<li>A <b>report-switcher drawer</b>.</li>
+<li>A query-builder filter that can be <b>saved as a custom report</b>.</li>
+<li>Grid tools: column chooser, density, full screen, and drag-to-group in the stock summary.</li>
+</ul>
+<div class="callout"><b>Drill-down:</b> Trial Balance group › sub-group › ledger opens the <b>Ledger Report</b>, which has a running balance and a link from each voucher number. Trial Balance views: default, with sub-groups, hide zero balances, all accounts. Final accounts are in classic T-format.</div>
+{{SHOTS 151-163}}
+<h3>All 50 reports opened</h3>
+<ul>
+<li>Every report uses the same grid: Export, period, "drag here to set row groups", More Filter, a Grand Total row and a record count.</li>
+<li>Some reports first open a <b>parameter modal</b> (Stock Register: dates + item; Customer Wise Pending Invoice: dates + customer). In that modal the customer list also shows vendors.</li>
+<li><b>Custom Reports</b>: pick a built-in report, then use the Filters drawer (field, condition, value, AND/OR) and "Save Custom Report". It is a saved filter, not a report designer.</li>
+<li>Useful ideas:
+  <ul>
+    <li><b>AR aging</b> with an as-of date, aging by invoice date or due date, and a bucket interval in days.</li>
+    <li>Item Costing Analyze with a <b>cost method</b> selector and full movement columns (purchase, return, production, sale, challan, adjustment, wastage, consumed).</li>
+    <li>Pending RM register with <b>job-work compliance date and alert status</b>.</li>
+    <li>TCS report labelled Form 27EQ.</li>
+  </ul></li>
+</ul>
+<div class="callout bad"><b>Reports disagree with each other</b> because returns and journals are counted in some and not in others:
+<table>
+<tr><th>Figure</th><th>Report</th><th>Shows</th></tr>
+<tr><td>INV0001 outstanding</td><td>Receivable, invoice-wise</td><td>480</td></tr>
+<tr><td>INV0001 outstanding</td><td>Customer-wise pending invoice</td><td>700 (return ignored)</td></tr>
+<tr><td>INV0001 profit</td><td>Invoice-wise P&amp;L</td><td>400 (return ignored)</td></tr>
+<tr><td>PB0001 outstanding</td><td>Bill-wise payable</td><td>3,800</td></tr>
+<tr><td>PB0001 outstanding</td><td>Vendor-wise, bill and vendor-wise</td><td>4,200 (return ignored)</td></tr>
+<tr><td>Outward stock value</td><td>Stock valuation (average cost)</td><td>at the sales rate 110, not cost 80</td></tr>
+<tr><td>Stock register qty</td><td>Stock register</td><td>no in/out sign; the total 159 adds inward and outward</td></tr>
+<tr><td>AR aging</td><td>Aging detail</td><td>opening 5,000 not aged; a 30-day invoice shown in the 16-30 bucket on day 0</td></tr>
+</table>
+<b>For us:</b> one outstanding engine (bill-wise allocations) and one stock ledger feed every report, and a test checks that the report totals agree.</div>
+{{SHOTS 173-181}}
+</section>
+
+<section id="dashboard">
+<h2>11. Dashboard</h2>
+<ul>
+<li>Widgets, each with a period filter:
+  <ul>
+    <li>Business operations (sale, purchase, expenses).</li>
+    <li>Revenue projections (receivable and payable compared with last month).</li>
+    <li>Quick access tiles.</li>
+    <li>Income and stock on hand.</li>
+    <li>Cash and bank collected and balance.</li>
+    <li>Receivable and payable counts.</li>
+    <li>Top items.</li>
+    <li>Low stock.</li>
+    <li>Expiring items.</li>
+  </ul></li>
+<li>Right rail: offer banner, setup guide, help tiles, star feedback, social links, <b>Recent Activity</b> (who did what, for example "Payment P0002 was auto created from Expense EXP0001").</li>
+<li>See section 14: several figures are misleading.</li>
+</ul>
+{{SHOTS 137-139}}
+</section>
+
+<section id="chrome">
+<h2>12. Top bar, help, account</h2>
+<ul>
+<li><b>Business + FY pill</b> (one control): switch business (F1), pick or <b>create</b> a financial year.</li>
+<li>Trial counter + Buy Now.</li>
+<li><b>Global search</b> finds modules and reports by name, but not records.</li>
+<li><b>Quick Draft</b>: a sticky note.</li>
+<li>Desktop app download. "Missing feature" box. Notifications.</li>
+<li><b>Keyboard shortcuts</b> for every module (Alt+Shift+letter), and <b>F2 = set entry date</b> (a default date for back-dated batch entry).</li>
+<li><b>Need help</b> menu: schedule a meeting, email, WhatsApp, live chat, phone numbers. Every empty list also shows the help strip (demo, chat, video, email, WhatsApp, docs).</li>
+<li>Profile: role, a <b>Support PIN</b> with a copy button (identifies the account to support), My Companies (All / Own / <b>Managed</b>: an accountant can manage clients' books; subscription status per business), Billing &amp; Plans (businesses 3, users 1+1, add-ons, AI credits, subscription invoices).</li>
+<li>"Try GST Filing" opens a separate product (Munim GST) with the same login, for CA-style GST return filing for many clients.</li>
+<li><b>Notifications</b>: product news and how-to articles only. There are no business alerts (dues, low stock, expiry).</li>
+<li><b>Missing a feature?</b> (also the bulb icon in the top bar):
+  <ul>
+    <li>A public request board: post a feature or bug with a file, vote, comment, status.</li>
+    <li>A <b>Roadmap</b> tab: Pipeline / In Development / Done.</li>
+    <li>The most-voted open requests: <b>WhatsApp payment-due reminder (43), salesman on invoice (32), WhatsApp notifications (25), UPI QR code on the bill (24), reverse charge (23), bill-by-bill outstanding (17)</b>.</li>
+  </ul></li>
+<li><b>Bulk Invoice Update</b> (Alt+Ctrl+B): for export invoices not yet in GSTR-1, fill the port number, shipping bill number and date in bulk.</li>
+<li><b>Audit log</b> (Settings › User Activities):
+  <ul>
+    <li>Each row: activity, module, operation (create, update, delete, cancel, print), user, time.</li>
+    <li>Delete and update rows have "View More" with a field snapshot.</li>
+    <li>It logged a "print" we never did.</li>
+  </ul></li>
+<li><b>Phone (390 px)</b>:
+  <ul>
+    <li>The app is responsive: hamburger menu and a fixed bottom bar (date, Sales, Purchase).</li>
+    <li>Forms become one column.</li>
+    <li>The invoice item grid becomes an "Add Item" card (item, MRP, qty, unit, rate, amount), with sticky Save buttons.</li>
+  </ul></li>
+</ul>
+{{SHOTS 164-172}}
+{{SHOTS 207-208}}
+{{SHOTS 226-233}}
+</section>
+
+<section id="ux">
+<h2>13. UX patterns worth copying</h2>
+<table>
+<tr><th>Pattern</th><th>Why it helps</th></tr>
+<tr><td>"+" next to every menu item</td><td>Create in one click from anywhere.</td></tr>
+<tr><td>Live party balance in labels, pickers and the JV row</td><td>The user sees the effect before saving.</td></tr>
+<tr><td>Convert from the list row, REF column, partial-status badges</td><td>The document chain is visible without reports.</td></tr>
+<tr><td>Payment at invoice and cash expense create the receipt/payment voucher</td><td>A counter sale is one screen.</td></tr>
+<tr><td>Allocation grid with Amount to Apply / Amount to Credit</td><td>Bill-wise settlement and on-account money in one place.</td></tr>
+<tr><td>Prompt to sync the header amount with the line amounts</td><td>Fixes a common mismatch instead of only showing an error.</td></tr>
+<tr><td>Feature switches in settings (batch, lot, serial, warehouse, job work)</td><td>Small businesses see small forms.</td></tr>
+<tr><td>One ledger form driven by the group's nature</td><td>One screen to learn, the right fields each time.</td></tr>
+<tr><td>Opening balance locked after save</td><td>Prevents silent changes to opening figures.</td></tr>
+<tr><td>Stock-take sheet with wastage and consumed split</td><td>Matches how shops actually count stock.</td></tr>
+<tr><td>Report drill-down, report switcher, saved filters as custom reports</td><td>Fewer report screens to build; users make their own.</td></tr>
+<tr><td>Same grid everywhere (column chooser, density, filters, More Report views)</td><td>Learn once.</td></tr>
+<tr><td>Empty states with purpose, CTA and help</td><td>A new user is never stuck.</td></tr>
+<tr><td>Shortcut bar on every form + F2 entry date</td><td>Fast data entry for accountants.</td></tr>
+<tr><td>Action-level permissions incl. back-dating, print, export, approve</td><td>Fine control without many roles.</td></tr>
+<tr><td>Audit log with field-level changes</td><td>Trust and support.</td></tr>
+</table>
+</section>
+
+<section id="bugs">
+<h2>14. Problems found (lessons for us)</h2>
+<div class="callout bad"><b>Returns undo settlements.</b> Making a credit note against INV0001 removed Receipt R0001's allocation: the receipt went back to "Open" and the invoice showed outstanding 980 instead of 480. The same happened on the purchase side (DN0001 unlinked P0001). The user has to re-allocate by hand. <b>We must keep existing allocations and recalculate the outstanding amount from all links.</b></div>
+<table>
+<tr><th>#</th><th>Problem</th><th>Our rule</th></tr>
+<tr><td>1</td><td>The credit note took the item's GST rate (5%) on an unregistered business whose invoice had no tax (231 instead of 220). Changing it raised a "difference" alert.</td><td>A return copies tax from the source line, never from the item master.</td></tr>
+<tr><td>2</td><td>Trial balance shows "Difference in opening balance 3,000" and nothing stopped it.</td><td>Opening balances must balance, or the difference must be posted visibly to a named suspense ledger with a warning on the dashboard.</td></tr>
+<tr><td>3</td><td>Bill-wise opening invoices are blocked in the first year. The vendor's 12,000 opening never shows in the payment allocation grid.</td><td>Allow bill-wise openings at go-live.</td></tr>
+<tr><td>4</td><td>Dashboard: "Total Expenses" includes purchases; receivable/payable ignore opening balances (480 shown, 5,400 real); cash balance −17,500 with no warning.</td><td>Dashboard figures must equal the report figures; warn on negative cash.</td></tr>
+<tr><td>5</td><td>Daybook totals do not balance (one line per party, not both sides).</td><td>The daybook shows full double entry.</td></tr>
+<tr><td>6</td><td>Balance sheet placed Current Assets on the liabilities side and the loss on the assets side.</td><td>A fixed side per group nature; a loss shown as a deduction from capital.</td></tr>
+<tr><td>7</td><td>The challan's REF showed the quotation number, not the order. The service line defaulted to qty 1 on the return while goods defaulted to 0.</td><td>The reference is the direct parent; consistent defaults.</td></tr>
+<tr><td>8</td><td>The SO did not take the customer's credit days (the invoice did). The unit showed as PKT on one screen and PAC on another.</td><td>Defaults behave the same on every document.</td></tr>
+<tr><td>9</td><td>Picking an expense ledger pastes the ledger description into the line, and typing mixes into it. Escape in a drawer dropdown closes the drawer and loses data.</td><td>Never overwrite user text; Escape closes only the dropdown.</td></tr>
+<tr><td>10</td><td>Three popups right after sign-up; promo banners on the dashboard.</td><td>No popups during onboarding.</td></tr>
+<tr><td>11</td><td>No roles, a staff limit of 1 on the plan, no branch dimension (only optional warehouses).</td><td>Roles + per-user overrides; <b>branch on every voucher</b> (see below).</td></tr>
+<tr><td>12</td><td>Reports give different outstanding, profit and stock values for the same document (see section 10).</td><td>One outstanding engine and one stock ledger; reconciliation tests.</td></tr>
+<tr><td>13</td><td>Stock valuation values outward stock at the sales rate.</td><td>Outward stock is valued at cost (average or FIFO), never at the selling price.</td></tr>
+<tr><td>14</td><td>Job work DC In: the cost calculator writes the total into the per-unit cost (32,000 instead of 1,600).</td><td>Cost is calculated per unit and shown as both unit and total before saving.</td></tr>
+<tr><td>15</td><td>Stock journal: the produced item gets rate 0 unless typed.</td><td>The produced item takes the consumed cost by default.</td></tr>
+<tr><td>16</td><td>A deleted invoice frees its number for reuse.</td><td>No delete after posting; cancel keeps the number (unbroken GST series).</td></tr>
+<tr><td>17</td><td>Negative stock is allowed silently; the credit limit is only a warning.</td><td>Settings: negative stock Allow / Warn / Block; credit limit Warn / Block per party.</td></tr>
+<tr><td>18</td><td>An invoice converted from a proforma did not take the customer's credit days.</td><td>All defaults come from the party on every conversion.</td></tr>
+<tr><td>19</td><td>Two units both called "PACKS" (PKT and PAC).</td><td>The unit list is seeded with unique UQC codes and names.</td></tr>
+<tr><td>20</td><td>The audit log showed a print that never happened.</td><td>The audit log records only real user actions.</td></tr>
+<tr><td>21</td><td>BRS cannot be done by hand; the clear date is pre-filled; cash rows appear in the combined view.</td><td>Manual tick with a clear date; only bank ledgers; the clear date stays empty until reconciled.</td></tr>
+<tr><td>22</td><td>Cheque mode has no cheque number or cheque date.</td><td>Cheque number, cheque date and status (issued, cleared, bounced) on bank vouchers.</td></tr>
+</table>
+</section>
+
+<section id="recommend">
+<h2>15. Recommendations for Encryptz Accounting Phase 1</h2>
+<h3>Take as-is (proven, simple)</h3>
+<ul>
+<li>Fixed primary groups plus user sub-groups; seeded system ledgers including walk-in Cash Sales and Cash Purchase.</li>
+<li>One ledger form driven by group nature; party = customer and/or vendor; credit days, credit limit (warn or block), several ship-to addresses; opening balance locked after save.</li>
+<li>Series configuration per voucher type with several series (we bind a series to a branch).</li>
+<li>The common voucher layout: party block with live balance, item grid with column chooser, charges, round off, notes, attachment, shortcut bar.</li>
+<li>Line-level document conversion with statuses (Pending, Partially done, Closed), short-close and cancel.</li>
+<li>Payment at invoice entry creating a linked receipt; the receipt/payment allocation grid with Amount to Apply / On account.</li>
+<li>JV with live balances and a running difference.</li>
+<li>Stock-take adjustment with wastage and consumed; reserved and saleable qty.</li>
+<li>The report set and the report chrome: period presets, drill-down TB › ledger › voucher, saved filters as custom reports, switcher drawer.</li>
+<li>Action-level permissions (print, export, approve, cancel, back-date) and a field-level audit log.</li>
+</ul>
+<h3>Do better than Munim</h3>
+<ul>
+<li><b>Multi-tenant, multi-branch</b>: tenant and branch on every master and voucher row; branch picker in the top bar; branch-wise and consolidated reports; series per branch.</li>
+<li><b>Roles</b> (Owner, Accountant, Billing clerk, Viewer) with per-user overrides, instead of setting every user by hand.</li>
+<li><b>Allocations survive returns, edits and cancellations</b>; outstanding is always calculated from links.</li>
+<li><b>Opening balances</b> must balance, or a suspense difference is shown; bill-wise openings are allowed at go-live.</li>
+<li>Returns copy tax and rates from the source document.</li>
+<li>Dashboard figures come from the same queries as the reports.</li>
+<li>A true double-entry daybook; a fixed balance sheet layout.</li>
+<li>Global search that also finds records (party, voucher number, amount).</li>
+<li>After converting a document, open the new document (with "Back to source").</li>
+<li>Business notifications (dues, low stock, expiry) next to the product news.</li>
+<li>Stock transfer between branches with a <b>receive</b> step (in transit until the other branch accepts it).</li>
+</ul>
+<h3>What Munim's own users ask for (their request board)</h3>
+<p>Payment-due reminders and notifications on WhatsApp, a salesman on the invoice, a UPI QR code on the printed bill, reverse charge, and bill-by-bill outstanding. These are cheap to plan in from the start.</p>
+<h3>Decide for Phase 1 scope</h3>
+<ul>
+<li>GST: registered businesses, HSN/SAC, tax on lines, GSTR reports. Munim hides all of this for unregistered businesses; we still need to study a registered business.</li>
+<li>E-invoice and e-way bill, TDS/TCS, AI bill scanning, WhatsApp sending, barcode printing, job work: Phase 1 or later?</li>
+<li>PO approval, and approvals on other vouchers.</li>
+<li>Bank reconciliation (statement import or manual tick).</li>
+</ul>
+</section>
+
+<section id="gaps">
+<h2>16. Not covered yet</h2>
+<ul>
+<li><b>Bank statement import</b>: the screen was opened but no statement was uploaded, so Munim's auto-matching (Mapped, Suggested Matched) was not seen. <i>Needs a sample statement file from the user, if wanted.</i></li>
+<li><b>GST-registered business</b>: no GSTIN was used. Tax lines, HSN, e-invoice, e-way bill, GST JV and GSTR reports were not seen. <i>Needs a registered test business (user decision).</i></li>
+<li>Not opened on purpose: print/PDF/export output (it would open the print dialog or download a file), WhatsApp sending, staff invitation, AI bill upload, the Munim GST product.</li>
+<li>Test data left in the trial: INV0002 (cash), INV0003 (from PI0001), PI0001, item Garam Masala, SJ0001, JWO0001, JWI0001, warehouse Kakkanad Godown, ST0001, CTR0001, R0003, P0003. The optional features stay switched on.</li>
+</ul>
+</section>
+
+</main>
+</div>

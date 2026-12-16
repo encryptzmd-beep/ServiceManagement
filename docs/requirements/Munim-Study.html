@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Munim study: input for Encryptz Accounting Phase 1</title>
+<style>
+:root { --navy:#1b4a7a; --side:#0f2d4a; --red:#d42b2b; --ink:#1f2937; --mute:#5b6676; --line:#d9e0e8; --bg:#f4f6f9; --ok:#1d7a46; --warn:#b26a00; }
+* { box-sizing: border-box; }
+body { margin:0; font-family: "Segoe UI", Roboto, Arial, sans-serif; color:var(--ink); background:var(--bg); line-height:1.5; font-size:15px; }
+header.top { background:var(--side); color:#fff; padding:22px 32px; }
+header.top h1 { margin:0 0 4px; font-size:24px; }
+header.top p { margin:0; color:#c9d6e4; }
+.wrap { display:flex; align-items:flex-start; }
+nav.toc { width:260px; flex:0 0 260px; position:sticky; top:0; max-height:100vh; overflow:auto; background:#fff; border-right:1px solid var(--line); padding:16px 14px; font-size:14px; }
+nav.toc a { display:block; color:var(--navy); text-decoration:none; padding:3px 6px; border-radius:4px; }
+nav.toc a:hover { background:#e8eef5; }
+nav.toc a.sub { padding-left:18px; color:var(--mute); }
+main { flex:1; min-width:0; padding:24px 32px 60px; }
+section { background:#fff; border:1px solid var(--line); border-radius:6px; padding:20px 24px; margin-bottom:20px; }
+h2 { color:var(--navy); margin:0 0 12px; font-size:20px; border-bottom:2px solid var(--navy); padding-bottom:6px; }
+h3 { color:var(--side); margin:18px 0 8px; font-size:16px; }
+p, li { max-width:110ch; }
+table { border-collapse:collapse; width:100%; margin:10px 0; font-size:14px; }
+th, td { border:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
+th { background:#e8eef5; color:var(--side); }
+.tag { display:inline-block; font-size:12px; padding:1px 7px; border-radius:10px; border:1px solid; margin-right:4px; }
+.tag.copy { color:var(--ok); border-color:var(--ok); }
+.tag.avoid { color:var(--red); border-color:var(--red); }
+.tag.note { color:var(--warn); border-color:var(--warn); }
+.callout { border-left:4px solid var(--navy); background:#eef3f8; padding:10px 14px; margin:12px 0; }
+.callout.bad { border-color:var(--red); background:#fbeeee; }
+.flow { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:10px 0; }
+.flow .box { border:1px solid var(--navy); color:var(--navy); background:#fff; padding:6px 10px; border-radius:4px; font-size:13px; }
+.flow .box.acc { background:var(--navy); color:#fff; }
+.flow .arr { color:var(--mute); }
+.shots { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:10px; margin:12px 0 4px; }
+.shot { display:block; text-decoration:none; color:var(--mute); font-size:12px; border:1px solid var(--line); border-radius:4px; overflow:hidden; background:#fafbfc; }
+.shot img { width:100%; height:100px; object-fit:cover; object-position:top; display:block; border-bottom:1px solid var(--line); }
+.shot span { display:block; padding:4px 6px; }
+code { background:#eef1f5; padding:1px 4px; border-radius:3px; font-size:13px; }
+@media (max-width: 900px) { .wrap { display:block; } nav.toc { position:static; width:auto; max-height:none; border-right:0; border-bottom:1px solid var(--line); } main { padding:16px; } section { padding:16px; } }
+@media print {
+  @page { size: A4; margin: 12mm 10mm; }
+  body { background:#fff; font-size:11.5px; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  header.top { padding:14px 18px; }
+  .wrap { display:block; }
+  nav.toc { position:static; width:auto; max-height:none; border:1px solid var(--line); columns:2; padding:10px 14px; margin:12px 0; page-break-after:always; }
+  main { padding:0; }
+  section { border:0; padding:0; margin:0 0 14px; break-before:page; }
+  section:first-of-type { break-before:auto; }
+  h2, h3 { break-after:avoid; }
+  table, .callout, tr { break-inside:avoid; }
+  table { font-size:10.5px; }
+  .shots { grid-template-columns:repeat(3, 1fr); gap:6px; }
+  .shot { break-inside:avoid; }
+  .shot img { height:auto; object-fit:contain; }
+  .shot span { font-size:9.5px; padding:2px 4px; }
+}
+
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Munim (app.themunim.com): competitor study</h1>
+  <p>Input for the Encryptz ERP <b>Accounting Phase 1</b> system requirement analysis. Walked through on 16-12-2026 on a 7-day trial, with one test business and real transactions end to end.</p>
+</header>
+<div class="wrap">
+<nav class="toc">
+  <a href="#scope">1. Scope and test data</a>
+  <a href="#ia">2. How Munim is organised</a>
+  <a href="#onboarding">3. Onboarding a business</a>
+  <a href="#settings">4. Settings</a>
+  <a href="#masters">5. Masters</a>
+  <a href="#sales">6. Sales cycle</a>
+  <a class="sub" href="#sales-flow">Document chain</a>
+  <a class="sub" href="#sales-forms">Common form layout</a>
+  <a class="sub" href="#sales-invoice">Sales invoice</a>
+  <a class="sub" href="#sales-return">Returns and receipts</a>
+  <a class="sub" href="#sales-life">Invoice life cycle</a>
+  <a href="#purchase">7. Purchase cycle and expenses</a>
+  <a href="#accounting">8. Core accounting</a>
+  <a href="#inventory">9. Inventory</a>
+  <a href="#reports">10. Reports</a>
+  <a href="#dashboard">11. Dashboard</a>
+  <a href="#chrome">12. Top bar, help, account</a>
+  <a href="#ux">13. UX patterns to copy</a>
+  <a href="#bugs">14. Problems found</a>
+  <a href="#recommend">15. Recommendations for Phase 1</a>
+  <a href="#gaps">16. Not covered yet</a>
+</nav>
+<main>
+
+<section id="scope">
+<h2>1. Scope and test data</h2>
+<p>Every menu of Munim's Billing &amp; Accounting product was opened. Masters and transactions were created and linked so we could see how documents convert, how balances move, and how reports react. Raw notes, screen by screen: <code>docs/requirements/munim-study/notes.md</code>. The screenshots are in <code>munim-study/img/</code>; click any thumbnail to open it full size.</p>
+<table>
+<tr><th>Item</th><th>Test value</th></tr>
+<tr><td>Business</td><td>Malabar Test Traders, unregistered (without GST), Trader + Wholesale, FMCG, Ernakulam, Kerala. Books from 01-04-2026, FY 2026-27.</td></tr>
+<tr><td>Customer</td><td>Thomas Varghese Stores: 30 days credit, credit limit 50,000 (warn), opening 5,000 Dr.</td></tr>
+<tr><td>Vendor</td><td>Lakshmi Wholesale Distributors: 15 days, opening 12,000 Cr.</td></tr>
+<tr><td>Items</td><td>Kerala Black Pepper 100g (PKT, purchase 80, sale 110, MRP 120, opening 50, GST 5%). Delivery Charges (service, NOS, 100).</td></tr>
+<tr><td>Other masters</td><td>Ledger Office Rent (Indirect Expenses), sub-group Staff Payables, transporter Kerala Road Carriers, unit PKT→PAC, group Groceries, category Spices.</td></tr>
+<tr><td>Transactions</td><td>Q0001 → SO0001 (part) → DC0001 (part) → INV0001 with 500 cash → auto receipt R0001; CN0001 return; PO0001 → approve → bill LWD/481 (part) → P0001; DN0001 return; EXP0001 rent; JV0001; ADJ0001 stock count.</td></tr>
+</table>
+</section>
+
+<section id="ia">
+<h2>2. How Munim is organised</h2>
+<p>One left sidebar, grouped under plain business headings. Each item has a <b>"+"</b> that opens the create form directly; the name opens the list. Items with "›" open a flyout sub-menu.</p>
+<table>
+<tr><th>Group</th><th>Menu items</th></tr>
+<tr><td>Dashboard</td><td>Dashboard</td></tr>
+<tr><td>MASTER</td><td>Account Master › Charts of Account, Account, Bank, Transporter · Party Master › Customer, Vendor · Item Master › Item, Item Group, Item Category, Unit (Barcode Printing when on)</td></tr>
+<tr><td>TRANSACTIONS</td><td>Sales › Sales Invoice, Quotation, Proforma Invoice, Sales Order, Delivery Challan, Sales Return · Purchase › Purchase Bill, Purchase Order, Purchase Return · Expenses</td></tr>
+<tr><td>CORE ACCOUNTING</td><td>Receipt, Payment, Contra Entry, Bank Reconciliation, Journal Voucher</td></tr>
+<tr><td>BUSINESS REVIEW</td><td>Reports</td></tr>
+<tr><td>INVENTORY</td><td>Stock Adjustment, Stock Journal, Job Work › DC Out, DC In</td></tr>
+<tr><td>Footer box</td><td>Live chat (online status), Whatsapp, Try GST Filing (a separate product), Settings</td></tr>
+</table>
+<div class="callout">The menu uses trader words: <i>Customer / Vendor / Expenses / Receipt / Payment</i>, not <i>Sundry Debtors / Vouchers</i>. The accounting groups still exist underneath, Tally-style. Accounting terms appear only in the Chart of Accounts and in reports.</div>
+</section>
+
+<section id="onboarding">
+<h2>3. Onboarding a business</h2>
+<ul>
+<li><b>Create business</b> has two cards:
+  <ul>
+    <li><i>With GST number</i>: a 15-character GSTIN with a live checklist (length, state code, PAN format). Details are fetched from the GST portal, and a manual form opens if the portal is down.</li>
+    <li><i>Without GST</i>: about 9 fields: name, registration type, business type chips, established-from date (this becomes the books start), address, pincode, city, state, mobile, email.</li>
+  </ul></li>
+<li>The financial year is chosen automatically. The user lands straight on the dashboard.</li>
+<li>After that come three popups in a row (an offer, a WhatsApp community QR, "Complete your profile 75%"). This is noisy.</li>
+<li>My Profile: name, email and mobile (each with "Change"). Changing the password needs an OTP sent to the mobile.</li>
+<li>A <b>Setup Guide</b> on the dashboard has six steps with a progress bar: statutory info, import opening data, accounts, items, configure invoice, invoice template.</li>
+</ul>
+<div class="shots"><a class="shot" href="munim-study/img/02-dashboard-popup.jpg" target="_blank"><img src="munim-study/img/02-dashboard-popup.jpg" alt="dashboard popup" loading="lazy"><span>2. dashboard popup</span></a><a class="shot" href="munim-study/img/03-profile-prompt.jpg" target="_blank"><img src="munim-study/img/03-profile-prompt.jpg" alt="profile prompt" loading="lazy"><span>3. profile prompt</span></a><a class="shot" href="munim-study/img/04-my-profile.jpg" target="_blank"><img src="munim-study/img/04-my-profile.jpg" alt="my profile" loading="lazy"><span>4. my profile</span></a></div>
+</section>
+
+<section id="settings">
+<h2>4. Settings</h2>
+<p>One page of 14 tiles, each with an icon, a title and one line of description. Every settings page has a back arrow and a star (favourite).</p>
+<table>
+<tr><th>Page</th><th>What it holds</th><th></th></tr>
+<tr><td>General Settings</td><td>Three tabs.
+  <ul>
+    <li><b>Inventory</b>: stock mode (normal, batch, lot, serial/IMEI), MRP rules, mfg company, warehouses and stock transfer, job work, consumption, wholesale price, secondary unit.</li>
+    <li><b>Transactions</b>: price history on invoice, party-wise item rate, returns against the previous FY, which party details to show (balance, mobile, address).</li>
+    <li><b>Number format</b>: decimals for qty and rate, Indian or western grouping.</li>
+  </ul></td><td><span class="tag copy">copy</span> Feature switches keep the forms small.</td></tr>
+<tr><td>Company</td><td>Registration type (Regular, Composition, TDS/TCS, Unregistered, Unknown), GSTIN, PAN, organisation type, business and industry type, logo, address, contacts, custom label/value pairs printed on documents, signature image.</td><td></td></tr>
+<tr><td>Printing Templates</td><td>One template per document type: Portrait, Landscape or Thermal, with a gallery of layouts. Colours, copies with captions, pre-printed margins, logo, watermark, e-invoice block. Drawers let you rename, toggle and reorder each header, column and footer label. Bank or UPI details and terms per document. <b>Live preview</b> beside the settings.</td><td><span class="tag copy">copy</span> No designer is needed.</td></tr>
+<tr><td>Series Configuration</td><td>One default series per voucher type (INV, Q, PI, SO, DC, CN, PB, PO, DN, R, P, CTR, JV, GJV, EXP, ADJ, SJ, ST, JWO, JWI). Each series has prefix, suffix, start number, zero padding and round-off. <b>Several series per voucher type</b> are allowed.</td><td><span class="tag copy">copy</span> Series per branch.</td></tr>
+<tr><td>Barcode Settings</td><td>Off by default. Label sheet size, gaps, rows and columns, which lines to print, with a live layout preview.</td><td></td></tr>
+<tr><td>Statutory Information</td><td>Cards for GST, TDS and TCS (Yes/No, Edit, View). TDS: TAN, deductee type, 194Q basis. TCS: section picker.</td><td></td></tr>
+<tr><td>Email Preferences</td><td>Sender emails, each verified by link.</td><td></td></tr>
+<tr><td>User Activities</td><td>An audit log: sentence, module, operation, user, time. "View more" shows field-level changes. Query-builder filter.</td><td><span class="tag copy">copy</span></td></tr>
+<tr><td>Users &amp; Permissions</td><td>Owner card with "Transfer Ownership". Staff count against the plan limit (0/1), invite by mobile/email. <b>No roles</b>: each user gets a tree of module › document › action rights, including Print, Export, WhatsApp, Cancel, Close, Approve/Reject, e-invoice, and <b>"Is Allow Past Date"</b> (back-dating).</td><td><span class="tag copy">copy</span> the action list.<br><span class="tag avoid">avoid</span> no roles.</td></tr>
+<tr><td>Custom Fields</td><td>For Item, Customer, Vendor and Document. Types: text, number, date, option list. Flags: active, compulsory, show in print. At most 7 per entity. Predefined document fields (PO No on invoice, Quotation Ref on PO...).</td><td></td></tr>
+<tr><td>Others</td><td>Notifications (product news), Imported Data log, WhatsApp auto-message switches per document, Missing-a-feature box.</td><td></td></tr>
+</table>
+<div class="shots"><a class="shot" href="munim-study/img/10-settings-home.jpg" target="_blank"><img src="munim-study/img/10-settings-home.jpg" alt="settings home" loading="lazy"><span>10. settings home</span></a><a class="shot" href="munim-study/img/11-settings-general-inventory.jpg" target="_blank"><img src="munim-study/img/11-settings-general-inventory.jpg" alt="settings general inventory" loading="lazy"><span>11. settings general inventory</span></a><a class="shot" href="munim-study/img/12-settings-general-transactions.jpg" target="_blank"><img src="munim-study/img/12-settings-general-transactions.jpg" alt="settings general transactions" loading="lazy"><span>12. settings general transactions</span></a><a class="shot" href="munim-study/img/13-settings-number-format.jpg" target="_blank"><img src="munim-study/img/13-settings-number-format.jpg" alt="settings number format" loading="lazy"><span>13. settings number format</span></a><a class="shot" href="munim-study/img/14-company-edit-top.jpg" target="_blank"><img src="munim-study/img/14-company-edit-top.jpg" alt="company edit top" loading="lazy"><span>14. company edit top</span></a><a class="shot" href="munim-study/img/15-company-edit-bottom.jpg" target="_blank"><img src="munim-study/img/15-company-edit-bottom.jpg" alt="company edit bottom" loading="lazy"><span>15. company edit bottom</span></a><a class="shot" href="munim-study/img/16-print-templates.jpg" target="_blank"><img src="munim-study/img/16-print-templates.jpg" alt="print templates" loading="lazy"><span>16. print templates</span></a><a class="shot" href="munim-study/img/17-print-header-labels.jpg" target="_blank"><img src="munim-study/img/17-print-header-labels.jpg" alt="print header labels" loading="lazy"><span>17. print header labels</span></a><a class="shot" href="munim-study/img/18-series-list.jpg" target="_blank"><img src="munim-study/img/18-series-list.jpg" alt="series list" loading="lazy"><span>18. series list</span></a><a class="shot" href="munim-study/img/19-series-edit.jpg" target="_blank"><img src="munim-study/img/19-series-edit.jpg" alt="series edit" loading="lazy"><span>19. series edit</span></a><a class="shot" href="munim-study/img/20-barcode-settings.jpg" target="_blank"><img src="munim-study/img/20-barcode-settings.jpg" alt="barcode settings" loading="lazy"><span>20. barcode settings</span></a><a class="shot" href="munim-study/img/21-statutory.jpg" target="_blank"><img src="munim-study/img/21-statutory.jpg" alt="statutory" loading="lazy"><span>21. statutory</span></a><a class="shot" href="munim-study/img/22-tds-settings.jpg" target="_blank"><img src="munim-study/img/22-tds-settings.jpg" alt="tds settings" loading="lazy"><span>22. tds settings</span></a><a class="shot" href="munim-study/img/23-tcs-settings.jpg" target="_blank"><img src="munim-study/img/23-tcs-settings.jpg" alt="tcs settings" loading="lazy"><span>23. tcs settings</span></a><a class="shot" href="munim-study/img/24-email-preference.jpg" target="_blank"><img src="munim-study/img/24-email-preference.jpg" alt="email preference" loading="lazy"><span>24. email preference</span></a><a class="shot" href="munim-study/img/25-user-activities.jpg" target="_blank"><img src="munim-study/img/25-user-activities.jpg" alt="user activities" loading="lazy"><span>25. user activities</span></a><a class="shot" href="munim-study/img/26-grid-filter-drawer.jpg" target="_blank"><img src="munim-study/img/26-grid-filter-drawer.jpg" alt="grid filter drawer" loading="lazy"><span>26. grid filter drawer</span></a><a class="shot" href="munim-study/img/27-users-permissions.jpg" target="_blank"><img src="munim-study/img/27-users-permissions.jpg" alt="users permissions" loading="lazy"><span>27. users permissions</span></a><a class="shot" href="munim-study/img/28-add-staff.jpg" target="_blank"><img src="munim-study/img/28-add-staff.jpg" alt="add staff" loading="lazy"><span>28. add staff</span></a><a class="shot" href="munim-study/img/29-whatsapp-setup.jpg" target="_blank"><img src="munim-study/img/29-whatsapp-setup.jpg" alt="whatsapp setup" loading="lazy"><span>29. whatsapp setup</span></a><a class="shot" href="munim-study/img/30-custom-fields-item.jpg" target="_blank"><img src="munim-study/img/30-custom-fields-item.jpg" alt="custom fields item" loading="lazy"><span>30. custom fields item</span></a><a class="shot" href="munim-study/img/31-custom-field-add.jpg" target="_blank"><img src="munim-study/img/31-custom-field-add.jpg" alt="custom field add" loading="lazy"><span>31. custom field add</span></a></div>
+</section>
+
+<section id="masters">
+<h2>5. Masters</h2>
+<h3>Chart of accounts</h3>
+<ul>
+<li><b>15 fixed primary groups</b> (Tally-like). Each carries its BS/P&amp;L placement and its nature (Assets, Liabilities, Income, Expenses). Users can only <b>add sub-groups</b>; the nature is inherited.</li>
+<li><b>33 system ledgers</b> are seeded. They include walk-in parties <i>Cash Sales</i> and <i>Cash Purchase</i>, GST input and output ledgers, Opening/Closing Stock, Round Off, Discount allowed/received, Wastage, Consumption, and Sales/Purchase Taxable "books". Several are view-only.</li>
+</ul>
+<h3>One ledger form for everything</h3>
+<p>Account, Bank, Customer and Vendor all open the same create form. Its fields change with <b>Under group</b>:</p>
+<ul>
+<li><b>Party groups</b>: registration type and GSTIN fetch, party type (SEZ, deemed export...), contact, PAN, default credit days and payment mode, mailing address, optional bank details, <b>credit limit</b> (by number of due invoices and/or amount, warn or block), opening balance Dr/Cr, status.</li>
+<li><b>Expense/Income groups</b>: nature of transaction (for GST return mapping), description, item type (goods, service, additional service).</li>
+<li><b>Bank group</b>: holder, account number, IFSC, bank name.</li>
+</ul>
+<p>A tick box makes one party both customer and vendor. A customer can have <b>several ship-to addresses</b>. The opening balance is <b>locked after save</b> and needs a "Change" click to edit. The list toolbar has <b>Balance Confirmation</b> letters for the selected parties, plus Import (sample xlsx) and More Report (with/without GSTIN, inactive).</p>
+<h3>Items</h3>
+<ul>
+<li>Units: 45 GST UQC defaults. Every custom unit maps to a UQC.</li>
+<li>Item Group and Item Category are two independent tags.</li>
+<li>The item form is a wide drawer with four sections: Basic (Goods, Service or Additional Service; unit; multi-unit), Inventory &amp; Pricing (stock mode, MRP old/new, purchase and sale price, location, opening qty × rate), Classification (group, category, barcode with auto-generate, SKU, ITC type), Tax &amp; Availability (GST %, cess, negative stock allowed, show in purchase/sales).</li>
+<li>A service item gets a short form with no stock fields.</li>
+<li>Transporter: id, name, vehicle number, mode, vehicle type. Used to fill DC/invoice transport details automatically.</li>
+</ul>
+<div class="shots"><a class="shot" href="munim-study/img/40-chart-of-accounts.jpg" target="_blank"><img src="munim-study/img/40-chart-of-accounts.jpg" alt="chart of accounts" loading="lazy"><span>40. chart of accounts</span></a><a class="shot" href="munim-study/img/41-coa-add-subgroup.jpg" target="_blank"><img src="munim-study/img/41-coa-add-subgroup.jpg" alt="coa add subgroup" loading="lazy"><span>41. coa add subgroup</span></a><a class="shot" href="munim-study/img/42-account-empty-state.jpg" target="_blank"><img src="munim-study/img/42-account-empty-state.jpg" alt="account empty state" loading="lazy"><span>42. account empty state</span></a><a class="shot" href="munim-study/img/43-account-default-list.jpg" target="_blank"><img src="munim-study/img/43-account-default-list.jpg" alt="account default list" loading="lazy"><span>43. account default list</span></a><a class="shot" href="munim-study/img/44-account-create-party.jpg" target="_blank"><img src="munim-study/img/44-account-create-party.jpg" alt="account create party" loading="lazy"><span>44. account create party</span></a><a class="shot" href="munim-study/img/45-account-create-expense.jpg" target="_blank"><img src="munim-study/img/45-account-create-expense.jpg" alt="account create expense" loading="lazy"><span>45. account create expense</span></a><a class="shot" href="munim-study/img/46-account-list-general.jpg" target="_blank"><img src="munim-study/img/46-account-list-general.jpg" alt="account list general" loading="lazy"><span>46. account list general</span></a><a class="shot" href="munim-study/img/47-import-dialog.jpg" target="_blank"><img src="munim-study/img/47-import-dialog.jpg" alt="import dialog" loading="lazy"><span>47. import dialog</span></a><a class="shot" href="munim-study/img/48-bank-create.jpg" target="_blank"><img src="munim-study/img/48-bank-create.jpg" alt="bank create" loading="lazy"><span>48. bank create</span></a><a class="shot" href="munim-study/img/49-transporter-drawer.jpg" target="_blank"><img src="munim-study/img/49-transporter-drawer.jpg" alt="transporter drawer" loading="lazy"><span>49. transporter drawer</span></a><a class="shot" href="munim-study/img/50-transporter-list.jpg" target="_blank"><img src="munim-study/img/50-transporter-list.jpg" alt="transporter list" loading="lazy"><span>50. transporter list</span></a><a class="shot" href="munim-study/img/51-customer-credit-limit.jpg" target="_blank"><img src="munim-study/img/51-customer-credit-limit.jpg" alt="customer credit limit" loading="lazy"><span>51. customer credit limit</span></a><a class="shot" href="munim-study/img/52-customer-list.jpg" target="_blank"><img src="munim-study/img/52-customer-list.jpg" alt="customer list" loading="lazy"><span>52. customer list</span></a><a class="shot" href="munim-study/img/53-customer-edit.jpg" target="_blank"><img src="munim-study/img/53-customer-edit.jpg" alt="customer edit" loading="lazy"><span>53. customer edit</span></a><a class="shot" href="munim-study/img/54-customer-ship-addresses.jpg" target="_blank"><img src="munim-study/img/54-customer-ship-addresses.jpg" alt="customer ship addresses" loading="lazy"><span>54. customer ship addresses</span></a><a class="shot" href="munim-study/img/55-balance-confirmation.jpg" target="_blank"><img src="munim-study/img/55-balance-confirmation.jpg" alt="balance confirmation" loading="lazy"><span>55. balance confirmation</span></a><a class="shot" href="munim-study/img/56-vendor-list.jpg" target="_blank"><img src="munim-study/img/56-vendor-list.jpg" alt="vendor list" loading="lazy"><span>56. vendor list</span></a><a class="shot" href="munim-study/img/57-unit-custom.jpg" target="_blank"><img src="munim-study/img/57-unit-custom.jpg" alt="unit custom" loading="lazy"><span>57. unit custom</span></a><a class="shot" href="munim-study/img/58-unit-default-uqc.jpg" target="_blank"><img src="munim-study/img/58-unit-default-uqc.jpg" alt="unit default uqc" loading="lazy"><span>58. unit default uqc</span></a><a class="shot" href="munim-study/img/59-unit-create.jpg" target="_blank"><img src="munim-study/img/59-unit-create.jpg" alt="unit create" loading="lazy"><span>59. unit create</span></a><a class="shot" href="munim-study/img/60-item-create-basic.jpg" target="_blank"><img src="munim-study/img/60-item-create-basic.jpg" alt="item create basic" loading="lazy"><span>60. item create basic</span></a><a class="shot" href="munim-study/img/61-item-create-pricing.jpg" target="_blank"><img src="munim-study/img/61-item-create-pricing.jpg" alt="item create pricing" loading="lazy"><span>61. item create pricing</span></a><a class="shot" href="munim-study/img/62-item-create-classification.jpg" target="_blank"><img src="munim-study/img/62-item-create-classification.jpg" alt="item create classification" loading="lazy"><span>62. item create classification</span></a><a class="shot" href="munim-study/img/63-item-create-tax.jpg" target="_blank"><img src="munim-study/img/63-item-create-tax.jpg" alt="item create tax" loading="lazy"><span>63. item create tax</span></a><a class="shot" href="munim-study/img/64-item-list.jpg" target="_blank"><img src="munim-study/img/64-item-list.jpg" alt="item list" loading="lazy"><span>64. item list</span></a><a class="shot" href="munim-study/img/65-service-create.jpg" target="_blank"><img src="munim-study/img/65-service-create.jpg" alt="service create" loading="lazy"><span>65. service create</span></a></div>
+</section>
+
+<section id="sales">
+<h2>6. Sales cycle</h2>
+<h3 id="sales-flow">Document chain</h3>
+<div class="flow"><span class="box">Quotation Q0001</span><span class="arr">→</span><span class="box">Proforma (optional)</span><span class="arr">→</span><span class="box">Sales Order SO0001</span><span class="arr">→</span><span class="box">Delivery Challan DC0001</span><span class="arr">→</span><span class="box acc">Sales Invoice INV0001</span><span class="arr">→</span><span class="box acc">Receipt R0001</span><span class="arr">/</span><span class="box acc">Sales Return CN0001</span></div>
+<ul>
+<li>Any document can be converted to any later one from the list row ("Create Invoice" is the main button, with the others in ⋮) or from the View page.</li>
+<li>The new form opens prefilled, with a <b>REF. (DOC. NO.)</b> column per line. Extra pending lines can be pulled in with "Add Sales Order Item" or "Add Quotation Item".</li>
+<li><b>Partial conversion</b> works per line:
+  <ul>
+    <li>quotation 20 → order 15: the quotation shows "Partially done";</li>
+    <li>order 15 → challan 10: the order shows "Partially done";</li>
+    <li>challan → invoice: the challan changes from "Unbilled" to "Billed".</li>
+  </ul></li>
+<li>The undelivered order balance (5) shows as <b>Reserved Qty</b> in stock, which lowers the saleable stock shown in item pickers.</li>
+<li>The order can be <b>closed short</b> (Close Sales Order) or cancelled.</li>
+<li>After saving a converted document, the app returns to the <i>source</i> list, not the new document. This is slightly confusing.</li>
+</ul>
+<h3 id="sales-forms">Common form layout (every voucher)</h3>
+<ul>
+<li>Title shows the next number (for example "Create Quotation (Q0001)"), with a star. The top right has Custom Field, Discard and Save.</li>
+<li>Party block:
+  <ul>
+    <li>Customer dropdown showing name, address and <b>balance in red/green</b>.</li>
+    <li>After you pick, mobile, email, billing and shipping addresses fill in. Shipping can be edited with a pencil.</li>
+    <li>The label shows the live balance, for example "Customer (₹5,000.00 Dr)".</li>
+  </ul></li>
+<li>Number: prefix / running number / suffix. Date defaults to today.</li>
+<li>Item grid:
+  <ul>
+    <li>Item search shows <i>Stock | Sales Rate | Purchase Rate</i> and "+ Create new item". There is an edit pencil per row. Focus jumps to Qty. An empty row is always left at the end.</li>
+    <li><b>Show/Hide columns</b> (MRP, Description, Cess, Discount %/₹, Taxable) is remembered per document type.</li>
+  </ul></li>
+<li>Bottom: Special Notes (1000 characters, with a counter), Attach Document (2 MB), and "Want to add Additional Details" (credit terms in days → due date).</li>
+<li>Summary panel: line discount, service charge, Sub Total, any number of <b>charges</b> (ledger, +/−, ₹ or %), discount on subtotal, <b>Auto Round Off</b>, Total.</li>
+<li>Footer: Cancel, Save &amp; Next, Save ▾ (Save &amp; Send, Save &amp; Print). A shortcut bar is always visible (Alt+S/N/P/D/A/R/C), and a keyboard drawer explains it.</li>
+<li>Removing a row asks for confirmation.</li>
+</ul>
+<h3 id="sales-invoice">Sales invoice extras</h3>
+<ul>
+<li><b>Credit ⟷ Cash toggle</b> in the title bar.</li>
+<li><b>Series Name</b> (several invoice series) and <b>Book Name</b> (the sales ledger, for example "Sales Taxable").</li>
+<li>Billing &amp; Shipping section, collapsed by default, with Place of Supply. Transporter details with e-way bill number and date. Distance with a "Check distance" link.</li>
+<li><b>"Is Payment Received?"</b>:
+  <ul>
+    <li>Fields: mode (20 modes, cash to EMI), reference, deposit-to account, amount, "Pay full", and split payments.</li>
+    <li>The summary ends with Amount Received and Balance Amount.</li>
+    <li><b>Saving creates a linked Receipt automatically</b> (R0001).</li>
+  </ul></li>
+<li>Credit terms are filled from the customer master (30 days).</li>
+<li>List:
+  <ul>
+    <li>Status Outstanding / Partially received / ... with an (i) breakdown: received, returned, outstanding.</li>
+    <li>Main action "Create Receipt".</li>
+    <li>⋮ menu: Create Sales Return, Copy Invoice, <b>Invoice History</b> (a mini ledger of invoice, receipts and credit notes), File Attachment, WhatsApp.</li>
+    <li>"More Report" = saved views (this month, last month, outstanding, overdue, partly received, e-invoice / e-way bill generated).</li>
+    <li>Tabs General | <b>Opening</b> (bill-wise opening invoices; blocked in the establishment year).</li>
+  </ul></li>
+</ul>
+<h3 id="sales-return">Returns and receipts</h3>
+<ul>
+<li><b>Sales Return (credit note)</b>:
+  <ul>
+    <li>Picks lines from the invoice, showing invoice number, date and qty. A mandatory <b>Reason</b> uses the GST note reasons (sales return, post-sale discount, deficiency in service, correction, change in POS...). The party balance is shown.</li>
+    <li>Changing the tax rate shows a "GST Rate Difference Alert" that suggests a JV.</li>
+  </ul></li>
+<li><b>Receipt</b>:
+  <ul>
+    <li>Header: party with live balance, date, mode, reference, deposit to, amount, "received in full", "Enable GST on Advance Receipt".</li>
+    <li><b>Outstanding Transactions</b> grid: invoice, dates, original, due, payment, discount, TDS, with "Pay in full" per line. Filters: invoice no., date range, overdue.</li>
+    <li>Footer <b>Amount To Apply / Amount To Credit</b>: the unallocated part stays on account.</li>
+    <li>Status Open/Close.</li>
+  </ul></li>
+</ul>
+<div class="shots"><a class="shot" href="munim-study/img/70-quotation-empty.jpg" target="_blank"><img src="munim-study/img/70-quotation-empty.jpg" alt="quotation empty" loading="lazy"><span>70. quotation empty</span></a><a class="shot" href="munim-study/img/71-quotation-customer.jpg" target="_blank"><img src="munim-study/img/71-quotation-customer.jpg" alt="quotation customer" loading="lazy"><span>71. quotation customer</span></a><a class="shot" href="munim-study/img/72-quotation-item-dropdown.jpg" target="_blank"><img src="munim-study/img/72-quotation-item-dropdown.jpg" alt="quotation item dropdown" loading="lazy"><span>72. quotation item dropdown</span></a><a class="shot" href="munim-study/img/73-quotation-rows.jpg" target="_blank"><img src="munim-study/img/73-quotation-rows.jpg" alt="quotation rows" loading="lazy"><span>73. quotation rows</span></a><a class="shot" href="munim-study/img/74-quotation-columns-menu.jpg" target="_blank"><img src="munim-study/img/74-quotation-columns-menu.jpg" alt="quotation columns menu" loading="lazy"><span>74. quotation columns menu</span></a><a class="shot" href="munim-study/img/75-quotation-discount-charges.jpg" target="_blank"><img src="munim-study/img/75-quotation-discount-charges.jpg" alt="quotation discount charges" loading="lazy"><span>75. quotation discount charges</span></a><a class="shot" href="munim-study/img/76-quotation-save-dropdown.jpg" target="_blank"><img src="munim-study/img/76-quotation-save-dropdown.jpg" alt="quotation save dropdown" loading="lazy"><span>76. quotation save dropdown</span></a><a class="shot" href="munim-study/img/77-quotation-list.jpg" target="_blank"><img src="munim-study/img/77-quotation-list.jpg" alt="quotation list" loading="lazy"><span>77. quotation list</span></a><a class="shot" href="munim-study/img/78-quotation-row-actions.jpg" target="_blank"><img src="munim-study/img/78-quotation-row-actions.jpg" alt="quotation row actions" loading="lazy"><span>78. quotation row actions</span></a><a class="shot" href="munim-study/img/79-quotation-view.jpg" target="_blank"><img src="munim-study/img/79-quotation-view.jpg" alt="quotation view" loading="lazy"><span>79. quotation view</span></a><a class="shot" href="munim-study/img/80-quotation-view-more-actions.jpg" target="_blank"><img src="munim-study/img/80-quotation-view-more-actions.jpg" alt="quotation view more actions" loading="lazy"><span>80. quotation view more actions</span></a><a class="shot" href="munim-study/img/81-so-from-quotation.jpg" target="_blank"><img src="munim-study/img/81-so-from-quotation.jpg" alt="so from quotation" loading="lazy"><span>81. so from quotation</span></a><a class="shot" href="munim-study/img/82-so-additional-details.jpg" target="_blank"><img src="munim-study/img/82-so-additional-details.jpg" alt="so additional details" loading="lazy"><span>82. so additional details</span></a><a class="shot" href="munim-study/img/83-quotation-more-report.jpg" target="_blank"><img src="munim-study/img/83-quotation-more-report.jpg" alt="quotation more report" loading="lazy"><span>83. quotation more report</span></a><a class="shot" href="munim-study/img/84-grid-column-search.jpg" target="_blank"><img src="munim-study/img/84-grid-column-search.jpg" alt="grid column search" loading="lazy"><span>84. grid column search</span></a><a class="shot" href="munim-study/img/85-grid-column-chooser.jpg" target="_blank"><img src="munim-study/img/85-grid-column-chooser.jpg" alt="grid column chooser" loading="lazy"><span>85. grid column chooser</span></a><a class="shot" href="munim-study/img/86-sales-menu.jpg" target="_blank"><img src="munim-study/img/86-sales-menu.jpg" alt="sales menu" loading="lazy"><span>86. sales menu</span></a><a class="shot" href="munim-study/img/87-so-list-actions.jpg" target="_blank"><img src="munim-study/img/87-so-list-actions.jpg" alt="so list actions" loading="lazy"><span>87. so list actions</span></a><a class="shot" href="munim-study/img/88-dc-from-so.jpg" target="_blank"><img src="munim-study/img/88-dc-from-so.jpg" alt="dc from so" loading="lazy"><span>88. dc from so</span></a><a class="shot" href="munim-study/img/89-dc-transporter.jpg" target="_blank"><img src="munim-study/img/89-dc-transporter.jpg" alt="dc transporter" loading="lazy"><span>89. dc transporter</span></a><a class="shot" href="munim-study/img/90-so-partially-done.jpg" target="_blank"><img src="munim-study/img/90-so-partially-done.jpg" alt="so partially done" loading="lazy"><span>90. so partially done</span></a><a class="shot" href="munim-study/img/91-dc-list-actions.jpg" target="_blank"><img src="munim-study/img/91-dc-list-actions.jpg" alt="dc list actions" loading="lazy"><span>91. dc list actions</span></a><a class="shot" href="munim-study/img/92-invoice-from-dc.jpg" target="_blank"><img src="munim-study/img/92-invoice-from-dc.jpg" alt="invoice from dc" loading="lazy"><span>92. invoice from dc</span></a><a class="shot" href="munim-study/img/93-invoice-payment-terms.jpg" target="_blank"><img src="munim-study/img/93-invoice-payment-terms.jpg" alt="invoice payment terms" loading="lazy"><span>93. invoice payment terms</span></a><a class="shot" href="munim-study/img/94-invoice-shortcuts-drawer.jpg" target="_blank"><img src="munim-study/img/94-invoice-shortcuts-drawer.jpg" alt="invoice shortcuts drawer" loading="lazy"><span>94. invoice shortcuts drawer</span></a><a class="shot" href="munim-study/img/95-invoice-billing-shipping.jpg" target="_blank"><img src="munim-study/img/95-invoice-billing-shipping.jpg" alt="invoice billing shipping" loading="lazy"><span>95. invoice billing shipping</span></a><a class="shot" href="munim-study/img/96-dc-billed.jpg" target="_blank"><img src="munim-study/img/96-dc-billed.jpg" alt="dc billed" loading="lazy"><span>96. dc billed</span></a><a class="shot" href="munim-study/img/97-invoice-row-actions.jpg" target="_blank"><img src="munim-study/img/97-invoice-row-actions.jpg" alt="invoice row actions" loading="lazy"><span>97. invoice row actions</span></a><a class="shot" href="munim-study/img/98-invoice-more-report.jpg" target="_blank"><img src="munim-study/img/98-invoice-more-report.jpg" alt="invoice more report" loading="lazy"><span>98. invoice more report</span></a><a class="shot" href="munim-study/img/99-invoice-history.jpg" target="_blank"><img src="munim-study/img/99-invoice-history.jpg" alt="invoice history" loading="lazy"><span>99. invoice history</span></a><a class="shot" href="munim-study/img/100-invoice-view.jpg" target="_blank"><img src="munim-study/img/100-invoice-view.jpg" alt="invoice view" loading="lazy"><span>100. invoice view</span></a><a class="shot" href="munim-study/img/101-invoice-view-more-actions.jpg" target="_blank"><img src="munim-study/img/101-invoice-view-more-actions.jpg" alt="invoice view more actions" loading="lazy"><span>101. invoice view more actions</span></a><a class="shot" href="munim-study/img/102-sales-return-reasons.jpg" target="_blank"><img src="munim-study/img/102-sales-return-reasons.jpg" alt="sales return reasons" loading="lazy"><span>102. sales return reasons</span></a><a class="shot" href="munim-study/img/103-remove-row-confirm.jpg" target="_blank"><img src="munim-study/img/103-remove-row-confirm.jpg" alt="remove row confirm" loading="lazy"><span>103. remove row confirm</span></a><a class="shot" href="munim-study/img/104-return-gst-bug.jpg" target="_blank"><img src="munim-study/img/104-return-gst-bug.jpg" alt="return gst bug" loading="lazy"><span>104. return gst bug</span></a><a class="shot" href="munim-study/img/105-gst-diff-alert.jpg" target="_blank"><img src="munim-study/img/105-gst-diff-alert.jpg" alt="gst diff alert" loading="lazy"><span>105. gst diff alert</span></a><a class="shot" href="munim-study/img/106-sales-return-list.jpg" target="_blank"><img src="munim-study/img/106-sales-return-list.jpg" alt="sales return list" loading="lazy"><span>106. sales return list</span></a><a class="shot" href="munim-study/img/107-opening-tab-disabled.jpg" target="_blank"><img src="munim-study/img/107-opening-tab-disabled.jpg" alt="opening tab disabled" loading="lazy"><span>107. opening tab disabled</span></a><a class="shot" href="munim-study/img/108-history-after-return.jpg" target="_blank"><img src="munim-study/img/108-history-after-return.jpg" alt="history after return" loading="lazy"><span>108. history after return</span></a><a class="shot" href="munim-study/img/109-receipt-unlinked.jpg" target="_blank"><img src="munim-study/img/109-receipt-unlinked.jpg" alt="receipt unlinked" loading="lazy"><span>109. receipt unlinked</span></a><a class="shot" href="munim-study/img/110-receipt-edit.jpg" target="_blank"><img src="munim-study/img/110-receipt-edit.jpg" alt="receipt edit" loading="lazy"><span>110. receipt edit</span></a><a class="shot" href="munim-study/img/111-receipt-more-actions.jpg" target="_blank"><img src="munim-study/img/111-receipt-more-actions.jpg" alt="receipt more actions" loading="lazy"><span>111. receipt more actions</span></a><a class="shot" href="munim-study/img/112-receipt-closed.jpg" target="_blank"><img src="munim-study/img/112-receipt-closed.jpg" alt="receipt closed" loading="lazy"><span>112. receipt closed</span></a><a class="shot" href="munim-study/img/113-empty-state-proforma.jpg" target="_blank"><img src="munim-study/img/113-empty-state-proforma.jpg" alt="empty state proforma" loading="lazy"><span>113. empty state proforma</span></a><a class="shot" href="munim-study/img/114-proforma-create.jpg" target="_blank"><img src="munim-study/img/114-proforma-create.jpg" alt="proforma create" loading="lazy"><span>114. proforma create</span></a></div>
+<h3 id="sales-life">Invoice life cycle (copy, cash, credit limit, cancel, delete, proforma)</h3>
+<table>
+<tr><th>Action</th><th>What Munim does</th></tr>
+<tr><td>Row menu</td><td>Edit, View, Print, Download, Delete, Copy Invoice, Invoice History, File Attachment, WhatsApp. Only an <b>unsettled</b> invoice also offers Create Sales Return and <b>Cancel Invoice</b>.</td></tr>
+<tr><td>Invoice History</td><td>A drawer with the settlement trail: invoice 1,200, credit note 220, receipt 500, balance 480. Not an audit log.</td></tr>
+<tr><td>Copy Invoice</td><td>New invoice with the next number, same customer, items and rates, today's date.</td></tr>
+<tr><td>Credit ⟷ Cash toggle</td><td>Cash makes the customer <b>optional</b> (walk-in), sets mode Cash, ticks "Pay full" and fills the amount. The saved invoice is "Received" with no due date.</td></tr>
+<tr><td>Credit limit</td><td>"Credit limit is crossed for this customer, you can inform customer about it": Cancel or <b>Continue</b>. A warning only; the audit log notes "created with a warning".</td></tr>
+<tr><td>Stock</td><td><b>Negative stock is allowed with no warning</b> (sold 500 with about 110 in stock).</td></tr>
+<tr><td>Edit</td><td>Banner "receipt will be auto unadjusted"; customer, series and number locked; date, lines and payment editable; ◀ ▶ to the next/previous invoice; More actions.</td></tr>
+<tr><td>Cancel</td><td>Same warning, then status <b>Cancelled</b>; the number stays; menu becomes View / Delete / <b>Recover Invoice</b>.</td></tr>
+<tr><td>Delete</td><td>The row disappears and <b>the number is reused</b> by the next invoice. Only the audit log keeps a snapshot.</td></tr>
+<tr><td>Proforma</td><td>Own series (PI0001), Validity Upto, mobile and e-mail on the form. Menu: Create Invoice / Sales Order / Challan, Cancel. After conversion the PI shows <b>Converted</b> and the invoice has a REF column (PI0001). <b>The 30-day credit terms were not applied</b> (due date = invoice date).</td></tr>
+</table>
+<div class="callout"><b>For us:</b> cancel keeps the number and reverses postings; delete is allowed only for drafts, so invoice numbers never get reused (GST needs an unbroken series). Credit limit: a setting per party, Warn or Block, and the override is logged.</div>
+<div class="shots"><a class="shot" href="munim-study/img/182-invoice-actions-menu.jpg" target="_blank"><img src="munim-study/img/182-invoice-actions-menu.jpg" alt="invoice actions menu" loading="lazy"><span>182. invoice actions menu</span></a><a class="shot" href="munim-study/img/183-invoice-history.jpg" target="_blank"><img src="munim-study/img/183-invoice-history.jpg" alt="invoice history" loading="lazy"><span>183. invoice history</span></a><a class="shot" href="munim-study/img/184-copy-invoice.jpg" target="_blank"><img src="munim-study/img/184-copy-invoice.jpg" alt="copy invoice" loading="lazy"><span>184. copy invoice</span></a><a class="shot" href="munim-study/img/185-cash-toggle.jpg" target="_blank"><img src="munim-study/img/185-cash-toggle.jpg" alt="cash toggle" loading="lazy"><span>185. cash toggle</span></a><a class="shot" href="munim-study/img/186-cash-invoice-saved.jpg" target="_blank"><img src="munim-study/img/186-cash-invoice-saved.jpg" alt="cash invoice saved" loading="lazy"><span>186. cash invoice saved</span></a><a class="shot" href="munim-study/img/187-big-credit-invoice.jpg" target="_blank"><img src="munim-study/img/187-big-credit-invoice.jpg" alt="big credit invoice" loading="lazy"><span>187. big credit invoice</span></a><a class="shot" href="munim-study/img/188-credit-limit-warning.jpg" target="_blank"><img src="munim-study/img/188-credit-limit-warning.jpg" alt="credit limit warning" loading="lazy"><span>188. credit limit warning</span></a><a class="shot" href="munim-study/img/189-negative-stock-saved.jpg" target="_blank"><img src="munim-study/img/189-negative-stock-saved.jpg" alt="negative stock saved" loading="lazy"><span>189. negative stock saved</span></a><a class="shot" href="munim-study/img/190-cancel-dialog.jpg" target="_blank"><img src="munim-study/img/190-cancel-dialog.jpg" alt="cancel dialog" loading="lazy"><span>190. cancel dialog</span></a><a class="shot" href="munim-study/img/191-cancelled-actions.jpg" target="_blank"><img src="munim-study/img/191-cancelled-actions.jpg" alt="cancelled actions" loading="lazy"><span>191. cancelled actions</span></a><a class="shot" href="munim-study/img/192-delete-dialog.jpg" target="_blank"><img src="munim-study/img/192-delete-dialog.jpg" alt="delete dialog" loading="lazy"><span>192. delete dialog</span></a><a class="shot" href="munim-study/img/193-edit-invoice.jpg" target="_blank"><img src="munim-study/img/193-edit-invoice.jpg" alt="edit invoice" loading="lazy"><span>193. edit invoice</span></a><a class="shot" href="munim-study/img/194-proforma-saved.jpg" target="_blank"><img src="munim-study/img/194-proforma-saved.jpg" alt="proforma saved" loading="lazy"><span>194. proforma saved</span></a><a class="shot" href="munim-study/img/195-proforma-menu.png" target="_blank"><img src="munim-study/img/195-proforma-menu.png" alt="proforma menu" loading="lazy"><span>195. proforma menu</span></a><a class="shot" href="munim-study/img/196-proforma-to-invoice.jpg" target="_blank"><img src="munim-study/img/196-proforma-to-invoice.jpg" alt="proforma to invoice" loading="lazy"><span>196. proforma to invoice</span></a></div>
+</section>
+
+<section id="purchase">
+<h2>7. Purchase cycle and expenses</h2>
+<div class="flow"><span class="box">Purchase Order PO0001</span><span class="arr">→</span><span class="box">Approve / Reject</span><span class="arr">→</span><span class="box acc">Purchase Bill LWD/481 (PB0001)</span><span class="arr">→</span><span class="box acc">Payment P0001</span><span class="arr">/</span><span class="box acc">Purchase Return DN0001</span></div>
+<ul>
+<li><b>PO approval</b>: a new PO offers only Approved/Rejected (with a confirm dialog). "Create Bill" appears only after approval.</li>
+<li>Delivery address = our own business address. Credit terms come from the vendor (15 days). Custom fields Quotation No / Quotation Ref hold the vendor's quote.</li>
+<li><b>Purchase bill</b> keeps two numbers:
+  <ul>
+    <li>the vendor's <b>Bill No.</b> (shown in the title and searched in payments);</li>
+    <li>our internal <b>Bill Series No.</b> (PB0001).</li>
+  </ul>
+  It also has a Book Name (Purchase Taxable), PO No. filled automatically, and payment at entry ("Paid from").</li>
+<li><b>Create Bill with AI</b>:
+  <ul>
+    <li>Upload a PDF or image of the bill and "Scan with AI". Results go to a <b>Review AI Bills</b> tab for checking before the bill is created.</li>
+    <li>First comes a rules modal that must be scrolled to the end. Rules: AI items are treated as tax-exclusive; no TDS/TCS; the vendor's GSTIN must be active.</li>
+    <li>It uses a quota of AI credits (10 on trial).</li>
+  </ul></li>
+<li><b>Payment</b> mirrors Receipt. If a line amount goes over the header amount, a prompt offers to <i>set the header to match</i> (Yes/No).</li>
+<li><b>Expense</b>:
+  <ul>
+    <li>Party (any party, including "Cash Purchase"), vendor bill number and date, then lines of <b>Nature of Expense</b> (expense ledgers) with description and amount.</li>
+    <li>A cash expense <b>auto-creates a Payment</b> (P0002).</li>
+  </ul></li>
+</ul>
+<div class="shots"><a class="shot" href="munim-study/img/115-purchase-menu.jpg" target="_blank"><img src="munim-study/img/115-purchase-menu.jpg" alt="purchase menu" loading="lazy"><span>115. purchase menu</span></a><a class="shot" href="munim-study/img/116-po-create.jpg" target="_blank"><img src="munim-study/img/116-po-create.jpg" alt="po create" loading="lazy"><span>116. po create</span></a><a class="shot" href="munim-study/img/117-po-item-added.jpg" target="_blank"><img src="munim-study/img/117-po-item-added.jpg" alt="po item added" loading="lazy"><span>117. po item added</span></a><a class="shot" href="munim-study/img/118-po-actions-before-approval.jpg" target="_blank"><img src="munim-study/img/118-po-actions-before-approval.jpg" alt="po actions before approval" loading="lazy"><span>118. po actions before approval</span></a><a class="shot" href="munim-study/img/119-po-approve-confirm.jpg" target="_blank"><img src="munim-study/img/119-po-approve-confirm.jpg" alt="po approve confirm" loading="lazy"><span>119. po approve confirm</span></a><a class="shot" href="munim-study/img/120-po-actions-after-approval.jpg" target="_blank"><img src="munim-study/img/120-po-actions-after-approval.jpg" alt="po actions after approval" loading="lazy"><span>120. po actions after approval</span></a><a class="shot" href="munim-study/img/121-bill-from-po.jpg" target="_blank"><img src="munim-study/img/121-bill-from-po.jpg" alt="bill from po" loading="lazy"><span>121. bill from po</span></a><a class="shot" href="munim-study/img/122-bill-summary.jpg" target="_blank"><img src="munim-study/img/122-bill-summary.jpg" alt="bill summary" loading="lazy"><span>122. bill summary</span></a><a class="shot" href="munim-study/img/123-bill-list.jpg" target="_blank"><img src="munim-study/img/123-bill-list.jpg" alt="bill list" loading="lazy"><span>123. bill list</span></a><a class="shot" href="munim-study/img/124-ai-bill-notes.jpg" target="_blank"><img src="munim-study/img/124-ai-bill-notes.jpg" alt="ai bill notes" loading="lazy"><span>124. ai bill notes</span></a><a class="shot" href="munim-study/img/125-ai-bill-upload.jpg" target="_blank"><img src="munim-study/img/125-ai-bill-upload.jpg" alt="ai bill upload" loading="lazy"><span>125. ai bill upload</span></a><a class="shot" href="munim-study/img/126-bill-row-actions.jpg" target="_blank"><img src="munim-study/img/126-bill-row-actions.jpg" alt="bill row actions" loading="lazy"><span>126. bill row actions</span></a><a class="shot" href="munim-study/img/127-bill-more-report.jpg" target="_blank"><img src="munim-study/img/127-bill-more-report.jpg" alt="bill more report" loading="lazy"><span>127. bill more report</span></a><a class="shot" href="munim-study/img/128-review-ai-bills.jpg" target="_blank"><img src="munim-study/img/128-review-ai-bills.jpg" alt="review ai bills" loading="lazy"><span>128. review ai bills</span></a><a class="shot" href="munim-study/img/129-payment-create.jpg" target="_blank"><img src="munim-study/img/129-payment-create.jpg" alt="payment create" loading="lazy"><span>129. payment create</span></a><a class="shot" href="munim-study/img/130-payment-sync-prompt.jpg" target="_blank"><img src="munim-study/img/130-payment-sync-prompt.jpg" alt="payment sync prompt" loading="lazy"><span>130. payment sync prompt</span></a><a class="shot" href="munim-study/img/131-purchase-return-reasons.jpg" target="_blank"><img src="munim-study/img/131-purchase-return-reasons.jpg" alt="purchase return reasons" loading="lazy"><span>131. purchase return reasons</span></a><a class="shot" href="munim-study/img/132-purchase-return.jpg" target="_blank"><img src="munim-study/img/132-purchase-return.jpg" alt="purchase return" loading="lazy"><span>132. purchase return</span></a><a class="shot" href="munim-study/img/133-payment-unlinked.jpg" target="_blank"><img src="munim-study/img/133-payment-unlinked.jpg" alt="payment unlinked" loading="lazy"><span>133. payment unlinked</span></a><a class="shot" href="munim-study/img/134-expense-create.jpg" target="_blank"><img src="munim-study/img/134-expense-create.jpg" alt="expense create" loading="lazy"><span>134. expense create</span></a><a class="shot" href="munim-study/img/135-expense-nature.jpg" target="_blank"><img src="munim-study/img/135-expense-nature.jpg" alt="expense nature" loading="lazy"><span>135. expense nature</span></a><a class="shot" href="munim-study/img/136-expense-list.jpg" target="_blank"><img src="munim-study/img/136-expense-list.jpg" alt="expense list" loading="lazy"><span>136. expense list</span></a></div>
+</section>
+
+<section id="accounting">
+<h2>8. Core accounting</h2>
+<ul>
+<li><b>Journal Voucher</b>:
+  <ul>
+    <li>Columns: account / description / debit / credit. A new row is added automatically.</li>
+    <li><b>The account's current balance is shown under the row and updates live</b> while you type.</li>
+    <li>A red <b>Difference</b> line shows while the entry is out of balance.</li>
+    <li>Reference number and notes.</li>
+  </ul></li>
+<li><b>Contra Entry</b>: mode (default Cheque), and only cash and bank ledgers can be picked.</li>
+<li><b>Bank Reconciliation</b>: with no bank ledger, it shows an empty state with "Create Bank Account".</li>
+<li>Receipt and Payment: see sections 6 and 7.</li>
+</ul>
+<div class="shots"><a class="shot" href="munim-study/img/140-contra-create.jpg" target="_blank"><img src="munim-study/img/140-contra-create.jpg" alt="contra create" loading="lazy"><span>140. contra create</span></a><a class="shot" href="munim-study/img/141-contra-account-list.jpg" target="_blank"><img src="munim-study/img/141-contra-account-list.jpg" alt="contra account list" loading="lazy"><span>141. contra account list</span></a><a class="shot" href="munim-study/img/142-jv-create.jpg" target="_blank"><img src="munim-study/img/142-jv-create.jpg" alt="jv create" loading="lazy"><span>142. jv create</span></a><a class="shot" href="munim-study/img/143-jv-balanced.jpg" target="_blank"><img src="munim-study/img/143-jv-balanced.jpg" alt="jv balanced" loading="lazy"><span>143. jv balanced</span></a><a class="shot" href="munim-study/img/144-jv-list.jpg" target="_blank"><img src="munim-study/img/144-jv-list.jpg" alt="jv list" loading="lazy"><span>144. jv list</span></a><a class="shot" href="munim-study/img/145-brs-empty.jpg" target="_blank"><img src="munim-study/img/145-brs-empty.jpg" alt="brs empty" loading="lazy"><span>145. brs empty</span></a></div>
+<h3>Bank, contra and reconciliation (with a bank ledger)</h3>
+<ul>
+<li><b>Bank ledger</b>:
+  <ul>
+    <li>Fields: group Bank Accounts, display name, alias, e-mail, mobile, account holder (pre-filled with the business name), account number, IFSC, bank name (typed by hand, not looked up from the IFSC), opening balance, status.</li>
+    <li>There is no account type, OD/CC limit, branch or cheque book.</li>
+  </ul></li>
+<li>Once a bank exists, receipts and payments <b>default to the bank</b> ("Deposit to" / "Paid from").</li>
+<li><b>Contra</b> CTR0001 (cash → bank 10,000):
+  <ul>
+    <li>Only cash and bank ledgers can be picked; an account already used is hidden on the next row.</li>
+    <li>Modes: cheque, net banking, cash, UPI, IMPS, NEFT, RTGS.</li>
+    <li>There was no warning that cash goes negative.</li>
+  </ul></li>
+<li><b>Bank receipt</b> (NEFT) and <b>cheque payment</b>: the cheque mode has <b>no cheque number or cheque date fields</b>, only a reference. Receipts created automatically from a cash invoice can only be viewed.</li>
+<li><b>BRS</b>:
+  <ul>
+    <li>Bank list with balance (9,550 = 10,000 + 550 − 1,000), Import, Import History.</li>
+    <li>Per bank: tabs <b>All / Mapped / Matched / Suggested Matched / Not in Book / Not in Bank</b>, a month filter and "Resync Book".</li>
+    <li>Statement import: Munim template or <b>custom column mapping</b>; XLSX, XLS or CSV up to 5 MB.</li>
+  </ul></li>
+</ul>
+<div class="callout bad"><b>BRS is import-only.</b>
+<ul>
+<li>A row cannot be ticked, and the clear date cannot be entered by hand.</li>
+<li>The clear date is pre-filled with the transaction date even when the row is not reconciled.</li>
+<li>The combined "Reconciliation" view also lists <b>cash</b> transactions.</li>
+<li>The contra row names the bank itself as the account.</li>
+</ul>
+<b>For us:</b> manual reconciliation (tick + clear date) first; statement import with column mapping and auto-matching as the next step. Cheque number, cheque date and cheque status on bank vouchers.</div>
+<div class="shots"><a class="shot" href="munim-study/img/234-bank-ledger-form.jpg" target="_blank"><img src="munim-study/img/234-bank-ledger-form.jpg" alt="bank ledger form" loading="lazy"><span>234. bank ledger form</span></a><a class="shot" href="munim-study/img/235-brs-bank-list.jpg" target="_blank"><img src="munim-study/img/235-brs-bank-list.jpg" alt="brs bank list" loading="lazy"><span>235. brs bank list</span></a><a class="shot" href="munim-study/img/236-contra-form.jpg" target="_blank"><img src="munim-study/img/236-contra-form.jpg" alt="contra form" loading="lazy"><span>236. contra form</span></a><a class="shot" href="munim-study/img/237-contra-list.jpg" target="_blank"><img src="munim-study/img/237-contra-list.jpg" alt="contra list" loading="lazy"><span>237. contra list</span></a><a class="shot" href="munim-study/img/238-bank-receipt-neft.jpg" target="_blank"><img src="munim-study/img/238-bank-receipt-neft.jpg" alt="bank receipt neft" loading="lazy"><span>238. bank receipt neft</span></a><a class="shot" href="munim-study/img/239-cheque-payment.jpg" target="_blank"><img src="munim-study/img/239-cheque-payment.jpg" alt="cheque payment" loading="lazy"><span>239. cheque payment</span></a><a class="shot" href="munim-study/img/240-brs-row-menu.jpg" target="_blank"><img src="munim-study/img/240-brs-row-menu.jpg" alt="brs row menu" loading="lazy"><span>240. brs row menu</span></a><a class="shot" href="munim-study/img/241-brs-bank-view.jpg" target="_blank"><img src="munim-study/img/241-brs-bank-view.jpg" alt="brs bank view" loading="lazy"><span>241. brs bank view</span></a><a class="shot" href="munim-study/img/242-brs-month-filter.jpg" target="_blank"><img src="munim-study/img/242-brs-month-filter.jpg" alt="brs month filter" loading="lazy"><span>242. brs month filter</span></a><a class="shot" href="munim-study/img/243-brs-statement-import.jpg" target="_blank"><img src="munim-study/img/243-brs-statement-import.jpg" alt="brs statement import" loading="lazy"><span>243. brs statement import</span></a><a class="shot" href="munim-study/img/244-brs-import-type.jpg" target="_blank"><img src="munim-study/img/244-brs-import-type.jpg" alt="brs import type" loading="lazy"><span>244. brs import type</span></a><a class="shot" href="munim-study/img/245-brs-all-accounts.jpg" target="_blank"><img src="munim-study/img/245-brs-all-accounts.jpg" alt="brs all accounts" loading="lazy"><span>245. brs all accounts</span></a></div>
+</section>
+
+<section id="inventory">
+<h2>9. Inventory</h2>
+<ul>
+<li><b>Stock Adjustment</b> works as a <b>stock-take sheet</b>:
+  <ul>
+    <li>All items are listed with their computed stock.</li>
+    <li>The user enters the <b>physical</b> count, and the <b>variation</b> is calculated.</li>
+    <li>The variation is then split into adjustment (+/−), <b>wastage</b> and <b>consumed</b> quantities, each with a comment.</li>
+    <li>The list shows entry date, entered by, and item count.</li>
+  </ul></li>
+<li><b>Stock Journal</b> (SJ0001: 10 pepper → 10 garam masala):
+  <ul>
+    <li>Two grids: Source/Consumption and Destination/Production.</li>
+    <li>The source line shows "Available qty 105" (stock minus reserved) and takes the cost rate.</li>
+    <li><b>The produced line's rate stays 0</b>: the consumed cost is not carried over, so the user must type it.</li>
+  </ul></li>
+<li><b>Job Work</b> (a paid add-on: "7 days left in free trial, contact us for deal"):
+  <ul>
+    <li><b>DC Out</b> (JWO0001): job worker (picked from vendors), process type (Dyeing / Job Work / Repair or typed), delivery date, transporter, <b>expected finished goods</b>, and <b>raw material sent out</b> with batch, expiry and rate.</li>
+    <li><b>DC In</b> (JWI0001): pick the job worker, then "Add DC Out" lists the pending DC Outs. Finished goods are received with a cost; raw material is split into <b>consumed, returned and wastage</b>.</li>
+    <li>A <b>Cost of Goods Calculation</b> modal adds consumption + loss (1,520 + 80 = 1,600).</li>
+    <li><b>Bug</b>: Apply puts the total into the <i>per-unit</i> cost, so the receipt was valued 20 × 1,600 = <b>32,000</b>. Stock on hand on the dashboard jumped to 39,200.</li>
+    <li>Reports track the GST job-work time limits (statutory due date, days remaining).</li>
+  </ul></li>
+</ul>
+<div class="shots"><a class="shot" href="munim-study/img/146-stock-adjust.jpg" target="_blank"><img src="munim-study/img/146-stock-adjust.jpg" alt="stock adjust" loading="lazy"><span>146. stock adjust</span></a><a class="shot" href="munim-study/img/147-stock-adjust-list.jpg" target="_blank"><img src="munim-study/img/147-stock-adjust-list.jpg" alt="stock adjust list" loading="lazy"><span>147. stock adjust list</span></a><a class="shot" href="munim-study/img/148-stock-journal.jpg" target="_blank"><img src="munim-study/img/148-stock-journal.jpg" alt="stock journal" loading="lazy"><span>148. stock journal</span></a><a class="shot" href="munim-study/img/149-job-work-menu.jpg" target="_blank"><img src="munim-study/img/149-job-work-menu.jpg" alt="job work menu" loading="lazy"><span>149. job work menu</span></a><a class="shot" href="munim-study/img/150-dc-out.jpg" target="_blank"><img src="munim-study/img/150-dc-out.jpg" alt="dc out" loading="lazy"><span>150. dc out</span></a></div>
+<div class="shots"><a class="shot" href="munim-study/img/197-stock-journal.jpg" target="_blank"><img src="munim-study/img/197-stock-journal.jpg" alt="stock journal" loading="lazy"><span>197. stock journal</span></a><a class="shot" href="munim-study/img/198-stock-journal-list.jpg" target="_blank"><img src="munim-study/img/198-stock-journal-list.jpg" alt="stock journal list" loading="lazy"><span>198. stock journal list</span></a><a class="shot" href="munim-study/img/199-dc-out.jpg" target="_blank"><img src="munim-study/img/199-dc-out.jpg" alt="dc out" loading="lazy"><span>199. dc out</span></a><a class="shot" href="munim-study/img/200-dc-out-list.jpg" target="_blank"><img src="munim-study/img/200-dc-out-list.jpg" alt="dc out list" loading="lazy"><span>200. dc out list</span></a><a class="shot" href="munim-study/img/201-dc-in-pending-dc-out.jpg" target="_blank"><img src="munim-study/img/201-dc-in-pending-dc-out.jpg" alt="dc in pending dc out" loading="lazy"><span>201. dc in pending dc out</span></a><a class="shot" href="munim-study/img/202-dc-in-applied.jpg" target="_blank"><img src="munim-study/img/202-dc-in-applied.jpg" alt="dc in applied" loading="lazy"><span>202. dc in applied</span></a><a class="shot" href="munim-study/img/203-dc-in-consumed-wastage.jpg" target="_blank"><img src="munim-study/img/203-dc-in-consumed-wastage.jpg" alt="dc in consumed wastage" loading="lazy"><span>203. dc in consumed wastage</span></a><a class="shot" href="munim-study/img/204-cost-of-goods-calc.jpg" target="_blank"><img src="munim-study/img/204-cost-of-goods-calc.jpg" alt="cost of goods calc" loading="lazy"><span>204. cost of goods calc</span></a><a class="shot" href="munim-study/img/205-dc-in-cost-bug.png" target="_blank"><img src="munim-study/img/205-dc-in-cost-bug.png" alt="dc in cost bug" loading="lazy"><span>205. dc in cost bug</span></a><a class="shot" href="munim-study/img/206-dc-in-list.jpg" target="_blank"><img src="munim-study/img/206-dc-in-list.jpg" alt="dc in list" loading="lazy"><span>206. dc in list</span></a></div>
+<h3>Optional features switched on</h3>
+<p>Serial/IMEI, Warehouse &amp; Stock Transfer, Consumption, Wholesale price and Secondary unit were turned on in Settings (Batch and Lot were already on). Effects:</p>
+<ul>
+<li><b>Item form</b>:
+  <ul>
+    <li>Secondary Unit (required).</li>
+    <li>Stock mode Normal / Batch / Lot / Serial.</li>
+    <li><b>Wholesale price slabs</b> (qty from, qty to, discount on MRP).</li>
+    <li><b>Consumption</b>: a one-level bill of materials.</li>
+    <li>Item location (rack/bin).</li>
+  </ul></li>
+<li><b>Warehouse</b> master:
+  <ul>
+    <li>The default is "Main Location" (the business address).</li>
+    <li>Each warehouse has its <b>own GSTIN</b>, address, contact and a type (Main Location / Warehouse / Retail Outlet / Production Unit / Reseller).</li>
+    <li>This is the closest Munim gets to branches.</li>
+  </ul></li>
+<li><b>Stock Transfer</b>:
+  <ul>
+    <li>A one-line entry bar (from, to, item, batch, qty → Add) fills a grid.</li>
+    <li>It is a single step: there is no in-transit stage and no receiving at the other end.</li>
+    <li>It adds a "Stock Transfer Register" report.</li>
+  </ul></li>
+<li><b>Sales invoice</b>: a warehouse picker in the header (one warehouse per invoice) and a unit dropdown per line.</li>
+<li><b>Item list</b>: tick items to <b>change the GST rate in bulk</b> with a "GST applied from" date (the old MRP is kept in history).</li>
+<li><b>Barcodes</b>:
+  <ul>
+    <li>Assign Barcode: Pending / Assigned tabs; scan or type a code, or press <b>Auto Barcode</b>.</li>
+    <li>Barcode Printing: item + label count make a print queue; the barcode is generated, then Preview.</li>
+  </ul></li>
+</ul>
+<div class="shots"><a class="shot" href="munim-study/img/209-settings-turned-on.jpg" target="_blank"><img src="munim-study/img/209-settings-turned-on.jpg" alt="settings turned on" loading="lazy"><span>209. settings turned on</span></a><a class="shot" href="munim-study/img/210-item-secondary-unit.jpg" target="_blank"><img src="munim-study/img/210-item-secondary-unit.jpg" alt="item secondary unit" loading="lazy"><span>210. item secondary unit</span></a><a class="shot" href="munim-study/img/211-item-stock-modes.jpg" target="_blank"><img src="munim-study/img/211-item-stock-modes.jpg" alt="item stock modes" loading="lazy"><span>211. item stock modes</span></a><a class="shot" href="munim-study/img/212-wholesale-slab.jpg" target="_blank"><img src="munim-study/img/212-wholesale-slab.jpg" alt="wholesale slab" loading="lazy"><span>212. wholesale slab</span></a><a class="shot" href="munim-study/img/213-consumption-bom.jpg" target="_blank"><img src="munim-study/img/213-consumption-bom.jpg" alt="consumption bom" loading="lazy"><span>213. consumption bom</span></a><a class="shot" href="munim-study/img/214-dashboard-stock-inflated.jpg" target="_blank"><img src="munim-study/img/214-dashboard-stock-inflated.jpg" alt="dashboard stock inflated" loading="lazy"><span>214. dashboard stock inflated</span></a><a class="shot" href="munim-study/img/215-sidebar-warehouse.jpg" target="_blank"><img src="munim-study/img/215-sidebar-warehouse.jpg" alt="sidebar warehouse" loading="lazy"><span>215. sidebar warehouse</span></a><a class="shot" href="munim-study/img/216-warehouse-list.jpg" target="_blank"><img src="munim-study/img/216-warehouse-list.jpg" alt="warehouse list" loading="lazy"><span>216. warehouse list</span></a><a class="shot" href="munim-study/img/217-warehouse-form.jpg" target="_blank"><img src="munim-study/img/217-warehouse-form.jpg" alt="warehouse form" loading="lazy"><span>217. warehouse form</span></a><a class="shot" href="munim-study/img/218-stock-transfer-form.jpg" target="_blank"><img src="munim-study/img/218-stock-transfer-form.jpg" alt="stock transfer form" loading="lazy"><span>218. stock transfer form</span></a><a class="shot" href="munim-study/img/219-stock-transfer-lines.jpg" target="_blank"><img src="munim-study/img/219-stock-transfer-lines.jpg" alt="stock transfer lines" loading="lazy"><span>219. stock transfer lines</span></a><a class="shot" href="munim-study/img/220-stock-transfer-list.jpg" target="_blank"><img src="munim-study/img/220-stock-transfer-list.jpg" alt="stock transfer list" loading="lazy"><span>220. stock transfer list</span></a><a class="shot" href="munim-study/img/221-invoice-warehouse-unit.jpg" target="_blank"><img src="munim-study/img/221-invoice-warehouse-unit.jpg" alt="invoice warehouse unit" loading="lazy"><span>221. invoice warehouse unit</span></a><a class="shot" href="munim-study/img/222-bulk-gst-rate.jpg" target="_blank"><img src="munim-study/img/222-bulk-gst-rate.jpg" alt="bulk gst rate" loading="lazy"><span>222. bulk gst rate</span></a><a class="shot" href="munim-study/img/223-barcode-printing.jpg" target="_blank"><img src="munim-study/img/223-barcode-printing.jpg" alt="barcode printing" loading="lazy"><span>223. barcode printing</span></a><a class="shot" href="munim-study/img/224-barcode-queue.jpg" target="_blank"><img src="munim-study/img/224-barcode-queue.jpg" alt="barcode queue" loading="lazy"><span>224. barcode queue</span></a><a class="shot" href="munim-study/img/225-assign-barcode.jpg" target="_blank"><img src="munim-study/img/225-assign-barcode.jpg" alt="assign barcode" loading="lazy"><span>225. assign barcode</span></a></div>
+</section>
+
+<section id="reports">
+<h2>10. Reports</h2>
+<p>One page with Default and Custom tabs, a search box, and seven cards (about 60 reports):</p>
+<table>
+<tr><th>Family</th><th>Reports</th></tr>
+<tr><td>General</td><td>Sales/purchase summaries and registers, order item-wise and conversion reports, return summaries, expense summary, unbilled challans, item rate card, pending POs, journal register, serial no., job work.</td></tr>
+<tr><td>Financial</td><td>Trial Balance, Balance Sheet, Trading and P&amp;L, Ledger, All Party, Daybook, Invoice-wise P&amp;L.</td></tr>
+<tr><td>Receivable</td><td>Invoice-wise, customer-wise, customer and invoice-wise, outstanding, <b>AR aging</b> (as-of date, aging by due date, bucket interval in days), payment received, pending invoices.</td></tr>
+<tr><td>Payable</td><td>The mirror of receivable (bill-wise, vendor-wise, outstanding, purchase payments).</td></tr>
+<tr><td>Item</td><td>Stock summary (opening, inward, outward, job work, <b>reserved</b>, average rates, <b>saleable</b>, closing), valuation, item sales, low stock, stock register, item by customer/vendor/date, batch/lot, expiry, costing, pending FG/RM.</td></tr>
+<tr><td>Statutory</td><td>TDS, TCS. GST reports appear only for registered businesses.</td></tr>
+</table>
+<p>The same controls appear on every report:</p>
+<ul>
+<li>Period presets (today, yesterday, last 7/30/90 days, last month, week/month/quarter/year to date, current FY) or custom dates.</li>
+<li>Export.</li>
+<li>Star (favourite).</li>
+<li>A <b>report-switcher drawer</b>.</li>
+<li>A query-builder filter that can be <b>saved as a custom report</b>.</li>
+<li>Grid tools: column chooser, density, full screen, and drag-to-group in the stock summary.</li>
+</ul>
+<div class="callout"><b>Drill-down:</b> Trial Balance group › sub-group › ledger opens the <b>Ledger Report</b>, which has a running balance and a link from each voucher number. Trial Balance views: default, with sub-groups, hide zero balances, all accounts. Final accounts are in classic T-format.</div>
+<div class="shots"><a class="shot" href="munim-study/img/151-reports-home.jpg" target="_blank"><img src="munim-study/img/151-reports-home.jpg" alt="reports home" loading="lazy"><span>151. reports home</span></a><a class="shot" href="munim-study/img/152-trial-balance.jpg" target="_blank"><img src="munim-study/img/152-trial-balance.jpg" alt="trial balance" loading="lazy"><span>152. trial balance</span></a><a class="shot" href="munim-study/img/153-report-switcher.jpg" target="_blank"><img src="munim-study/img/153-report-switcher.jpg" alt="report switcher" loading="lazy"><span>153. report switcher</span></a><a class="shot" href="munim-study/img/154-tb-drilldown.jpg" target="_blank"><img src="munim-study/img/154-tb-drilldown.jpg" alt="tb drilldown" loading="lazy"><span>154. tb drilldown</span></a><a class="shot" href="munim-study/img/155-ledger-report.jpg" target="_blank"><img src="munim-study/img/155-ledger-report.jpg" alt="ledger report" loading="lazy"><span>155. ledger report</span></a><a class="shot" href="munim-study/img/156-date-presets.jpg" target="_blank"><img src="munim-study/img/156-date-presets.jpg" alt="date presets" loading="lazy"><span>156. date presets</span></a><a class="shot" href="munim-study/img/157-filter-builder.jpg" target="_blank"><img src="munim-study/img/157-filter-builder.jpg" alt="filter builder" loading="lazy"><span>157. filter builder</span></a><a class="shot" href="munim-study/img/158-balance-sheet.jpg" target="_blank"><img src="munim-study/img/158-balance-sheet.jpg" alt="balance sheet" loading="lazy"><span>158. balance sheet</span></a><a class="shot" href="munim-study/img/159-trading-pl.jpg" target="_blank"><img src="munim-study/img/159-trading-pl.jpg" alt="trading pl" loading="lazy"><span>159. trading pl</span></a><a class="shot" href="munim-study/img/160-daybook.jpg" target="_blank"><img src="munim-study/img/160-daybook.jpg" alt="daybook" loading="lazy"><span>160. daybook</span></a><a class="shot" href="munim-study/img/161-ar-aging.jpg" target="_blank"><img src="munim-study/img/161-ar-aging.jpg" alt="ar aging" loading="lazy"><span>161. ar aging</span></a><a class="shot" href="munim-study/img/162-stock-summary.jpg" target="_blank"><img src="munim-study/img/162-stock-summary.jpg" alt="stock summary" loading="lazy"><span>162. stock summary</span></a><a class="shot" href="munim-study/img/163-custom-reports.jpg" target="_blank"><img src="munim-study/img/163-custom-reports.jpg" alt="custom reports" loading="lazy"><span>163. custom reports</span></a></div>
+<h3>All 50 reports opened</h3>
+<ul>
+<li>Every report uses the same grid: Export, period, "drag here to set row groups", More Filter, a Grand Total row and a record count.</li>
+<li>Some reports first open a <b>parameter modal</b> (Stock Register: dates + item; Customer Wise Pending Invoice: dates + customer). In that modal the customer list also shows vendors.</li>
+<li><b>Custom Reports</b>: pick a built-in report, then use the Filters drawer (field, condition, value, AND/OR) and "Save Custom Report". It is a saved filter, not a report designer.</li>
+<li>Useful ideas:
+  <ul>
+    <li><b>AR aging</b> with an as-of date, aging by invoice date or due date, and a bucket interval in days.</li>
+    <li>Item Costing Analyze with a <b>cost method</b> selector and full movement columns (purchase, return, production, sale, challan, adjustment, wastage, consumed).</li>
+    <li>Pending RM register with <b>job-work compliance date and alert status</b>.</li>
+    <li>TCS report labelled Form 27EQ.</li>
+  </ul></li>
+</ul>
+<div class="callout bad"><b>Reports disagree with each other</b> because returns and journals are counted in some and not in others:
+<table>
+<tr><th>Figure</th><th>Report</th><th>Shows</th></tr>
+<tr><td>INV0001 outstanding</td><td>Receivable, invoice-wise</td><td>480</td></tr>
+<tr><td>INV0001 outstanding</td><td>Customer-wise pending invoice</td><td>700 (return ignored)</td></tr>
+<tr><td>INV0001 profit</td><td>Invoice-wise P&amp;L</td><td>400 (return ignored)</td></tr>
+<tr><td>PB0001 outstanding</td><td>Bill-wise payable</td><td>3,800</td></tr>
+<tr><td>PB0001 outstanding</td><td>Vendor-wise, bill and vendor-wise</td><td>4,200 (return ignored)</td></tr>
+<tr><td>Outward stock value</td><td>Stock valuation (average cost)</td><td>at the sales rate 110, not cost 80</td></tr>
+<tr><td>Stock register qty</td><td>Stock register</td><td>no in/out sign; the total 159 adds inward and outward</td></tr>
+<tr><td>AR aging</td><td>Aging detail</td><td>opening 5,000 not aged; a 30-day invoice shown in the 16-30 bucket on day 0</td></tr>
+</table>
+<b>For us:</b> one outstanding engine (bill-wise allocations) and one stock ledger feed every report, and a test checks that the report totals agree.</div>
+<div class="shots"><a class="shot" href="munim-study/img/173-so-conversion.jpg" target="_blank"><img src="munim-study/img/173-so-conversion.jpg" alt="so conversion" loading="lazy"><span>173. so conversion</span></a><a class="shot" href="munim-study/img/174-invoice-pl.jpg" target="_blank"><img src="munim-study/img/174-invoice-pl.jpg" alt="invoice pl" loading="lazy"><span>174. invoice pl</span></a><a class="shot" href="munim-study/img/175-pending-invoice-dialog.jpg" target="_blank"><img src="munim-study/img/175-pending-invoice-dialog.jpg" alt="pending invoice dialog" loading="lazy"><span>175. pending invoice dialog</span></a><a class="shot" href="munim-study/img/176-stock-register-dialog.jpg" target="_blank"><img src="munim-study/img/176-stock-register-dialog.jpg" alt="stock register dialog" loading="lazy"><span>176. stock register dialog</span></a><a class="shot" href="munim-study/img/177-stock-register.jpg" target="_blank"><img src="munim-study/img/177-stock-register.jpg" alt="stock register" loading="lazy"><span>177. stock register</span></a><a class="shot" href="munim-study/img/178-ar-aging.jpg" target="_blank"><img src="munim-study/img/178-ar-aging.jpg" alt="ar aging" loading="lazy"><span>178. ar aging</span></a><a class="shot" href="munim-study/img/179-custom-reports.jpg" target="_blank"><img src="munim-study/img/179-custom-reports.jpg" alt="custom reports" loading="lazy"><span>179. custom reports</span></a><a class="shot" href="munim-study/img/180-custom-report-filter.jpg" target="_blank"><img src="munim-study/img/180-custom-report-filter.jpg" alt="custom report filter" loading="lazy"><span>180. custom report filter</span></a><a class="shot" href="munim-study/img/181-pending-invoice.jpg" target="_blank"><img src="munim-study/img/181-pending-invoice.jpg" alt="pending invoice" loading="lazy"><span>181. pending invoice</span></a></div>
+</section>
+
+<section id="dashboard">
+<h2>11. Dashboard</h2>
+<ul>
+<li>Widgets, each with a period filter:
+  <ul>
+    <li>Business operations (sale, purchase, expenses).</li>
+    <li>Revenue projections (receivable and payable compared with last month).</li>
+    <li>Quick access tiles.</li>
+    <li>Income and stock on hand.</li>
+    <li>Cash and bank collected and balance.</li>
+    <li>Receivable and payable counts.</li>
+    <li>Top items.</li>
+    <li>Low stock.</li>
+    <li>Expiring items.</li>
+  </ul></li>
+<li>Right rail: offer banner, setup guide, help tiles, star feedback, social links, <b>Recent Activity</b> (who did what, for example "Payment P0002 was auto created from Expense EXP0001").</li>
+<li>See section 14: several figures are misleading.</li>
+</ul>
+<div class="shots"><a class="shot" href="munim-study/img/137-dashboard-top.jpg" target="_blank"><img src="munim-study/img/137-dashboard-top.jpg" alt="dashboard top" loading="lazy"><span>137. dashboard top</span></a><a class="shot" href="munim-study/img/138-dashboard-middle.jpg" target="_blank"><img src="munim-study/img/138-dashboard-middle.jpg" alt="dashboard middle" loading="lazy"><span>138. dashboard middle</span></a><a class="shot" href="munim-study/img/139-dashboard-activity.jpg" target="_blank"><img src="munim-study/img/139-dashboard-activity.jpg" alt="dashboard activity" loading="lazy"><span>139. dashboard activity</span></a></div>
+</section>
+
+<section id="chrome">
+<h2>12. Top bar, help, account</h2>
+<ul>
+<li><b>Business + FY pill</b> (one control): switch business (F1), pick or <b>create</b> a financial year.</li>
+<li>Trial counter + Buy Now.</li>
+<li><b>Global search</b> finds modules and reports by name, but not records.</li>
+<li><b>Quick Draft</b>: a sticky note.</li>
+<li>Desktop app download. "Missing feature" box. Notifications.</li>
+<li><b>Keyboard shortcuts</b> for every module (Alt+Shift+letter), and <b>F2 = set entry date</b> (a default date for back-dated batch entry).</li>
+<li><b>Need help</b> menu: schedule a meeting, email, WhatsApp, live chat, phone numbers. Every empty list also shows the help strip (demo, chat, video, email, WhatsApp, docs).</li>
+<li>Profile: role, a <b>Support PIN</b> with a copy button (identifies the account to support), My Companies (All / Own / <b>Managed</b>: an accountant can manage clients' books; subscription status per business), Billing &amp; Plans (businesses 3, users 1+1, add-ons, AI credits, subscription invoices).</li>
+<li>"Try GST Filing" opens a separate product (Munim GST) with the same login, for CA-style GST return filing for many clients.</li>
+<li><b>Notifications</b>: product news and how-to articles only. There are no business alerts (dues, low stock, expiry).</li>
+<li><b>Missing a feature?</b> (also the bulb icon in the top bar):
+  <ul>
+    <li>A public request board: post a feature or bug with a file, vote, comment, status.</li>
+    <li>A <b>Roadmap</b> tab: Pipeline / In Development / Done.</li>
+    <li>The most-voted open requests: <b>WhatsApp payment-due reminder (43), salesman on invoice (32), WhatsApp notifications (25), UPI QR code on the bill (24), reverse charge (23), bill-by-bill outstanding (17)</b>.</li>
+  </ul></li>
+<li><b>Bulk Invoice Update</b> (Alt+Ctrl+B): for export invoices not yet in GSTR-1, fill the port number, shipping bill number and date in bulk.</li>
+<li><b>Audit log</b> (Settings › User Activities):
+  <ul>
+    <li>Each row: activity, module, operation (create, update, delete, cancel, print), user, time.</li>
+    <li>Delete and update rows have "View More" with a field snapshot.</li>
+    <li>It logged a "print" we never did.</li>
+  </ul></li>
+<li><b>Phone (390 px)</b>:
+  <ul>
+    <li>The app is responsive: hamburger menu and a fixed bottom bar (date, Sales, Purchase).</li>
+    <li>Forms become one column.</li>
+    <li>The invoice item grid becomes an "Add Item" card (item, MRP, qty, unit, rate, amount), with sticky Save buttons.</li>
+  </ul></li>
+</ul>
+<div class="shots"><a class="shot" href="munim-study/img/164-quick-draft.jpg" target="_blank"><img src="munim-study/img/164-quick-draft.jpg" alt="quick draft" loading="lazy"><span>164. quick draft</span></a><a class="shot" href="munim-study/img/165-global-search.jpg" target="_blank"><img src="munim-study/img/165-global-search.jpg" alt="global search" loading="lazy"><span>165. global search</span></a><a class="shot" href="munim-study/img/166-company-fy-switcher.jpg" target="_blank"><img src="munim-study/img/166-company-fy-switcher.jpg" alt="company fy switcher" loading="lazy"><span>166. company fy switcher</span></a><a class="shot" href="munim-study/img/167-need-help.jpg" target="_blank"><img src="munim-study/img/167-need-help.jpg" alt="need help" loading="lazy"><span>167. need help</span></a><a class="shot" href="munim-study/img/168-profile-menu.jpg" target="_blank"><img src="munim-study/img/168-profile-menu.jpg" alt="profile menu" loading="lazy"><span>168. profile menu</span></a><a class="shot" href="munim-study/img/169-keyboard-shortcuts.jpg" target="_blank"><img src="munim-study/img/169-keyboard-shortcuts.jpg" alt="keyboard shortcuts" loading="lazy"><span>169. keyboard shortcuts</span></a><a class="shot" href="munim-study/img/170-my-companies.jpg" target="_blank"><img src="munim-study/img/170-my-companies.jpg" alt="my companies" loading="lazy"><span>170. my companies</span></a><a class="shot" href="munim-study/img/171-billing-plans.jpg" target="_blank"><img src="munim-study/img/171-billing-plans.jpg" alt="billing plans" loading="lazy"><span>171. billing plans</span></a><a class="shot" href="munim-study/img/172-munim-gst.jpg" target="_blank"><img src="munim-study/img/172-munim-gst.jpg" alt="munim gst" loading="lazy"><span>172. munim gst</span></a></div>
+<div class="shots"><a class="shot" href="munim-study/img/207-user-activities.jpg" target="_blank"><img src="munim-study/img/207-user-activities.jpg" alt="user activities" loading="lazy"><span>207. user activities</span></a><a class="shot" href="munim-study/img/208-audit-delete-snapshot.jpg" target="_blank"><img src="munim-study/img/208-audit-delete-snapshot.jpg" alt="audit delete snapshot" loading="lazy"><span>208. audit delete snapshot</span></a></div>
+<div class="shots"><a class="shot" href="munim-study/img/226-bulk-invoice-update.jpg" target="_blank"><img src="munim-study/img/226-bulk-invoice-update.jpg" alt="bulk invoice update" loading="lazy"><span>226. bulk invoice update</span></a><a class="shot" href="munim-study/img/227-feature-requests.jpg" target="_blank"><img src="munim-study/img/227-feature-requests.jpg" alt="feature requests" loading="lazy"><span>227. feature requests</span></a><a class="shot" href="munim-study/img/228-feature-roadmap.jpg" target="_blank"><img src="munim-study/img/228-feature-roadmap.jpg" alt="feature roadmap" loading="lazy"><span>228. feature roadmap</span></a><a class="shot" href="munim-study/img/229-feature-popup.jpg" target="_blank"><img src="munim-study/img/229-feature-popup.jpg" alt="feature popup" loading="lazy"><span>229. feature popup</span></a><a class="shot" href="munim-study/img/230-notifications.jpg" target="_blank"><img src="munim-study/img/230-notifications.jpg" alt="notifications" loading="lazy"><span>230. notifications</span></a><a class="shot" href="munim-study/img/231-mobile-390.jpg" target="_blank"><img src="munim-study/img/231-mobile-390.jpg" alt="mobile 390" loading="lazy"><span>231. mobile 390</span></a><a class="shot" href="munim-study/img/232-mobile-invoice.png" target="_blank"><img src="munim-study/img/232-mobile-invoice.png" alt="mobile invoice" loading="lazy"><span>232. mobile invoice</span></a><a class="shot" href="munim-study/img/233-mobile-item-modal.png" target="_blank"><img src="munim-study/img/233-mobile-item-modal.png" alt="mobile item modal" loading="lazy"><span>233. mobile item modal</span></a></div>
+</section>
+
+<section id="ux">
+<h2>13. UX patterns worth copying</h2>
+<table>
+<tr><th>Pattern</th><th>Why it helps</th></tr>
+<tr><td>"+" next to every menu item</td><td>Create in one click from anywhere.</td></tr>
+<tr><td>Live party balance in labels, pickers and the JV row</td><td>The user sees the effect before saving.</td></tr>
+<tr><td>Convert from the list row, REF column, partial-status badges</td><td>The document chain is visible without reports.</td></tr>
+<tr><td>Payment at invoice and cash expense create the receipt/payment voucher</td><td>A counter sale is one screen.</td></tr>
+<tr><td>Allocation grid with Amount to Apply / Amount to Credit</td><td>Bill-wise settlement and on-account money in one place.</td></tr>
+<tr><td>Prompt to sync the header amount with the line amounts</td><td>Fixes a common mismatch instead of only showing an error.</td></tr>
+<tr><td>Feature switches in settings (batch, lot, serial, warehouse, job work)</td><td>Small businesses see small forms.</td></tr>
+<tr><td>One ledger form driven by the group's nature</td><td>One screen to learn, the right fields each time.</td></tr>
+<tr><td>Opening balance locked after save</td><td>Prevents silent changes to opening figures.</td></tr>
+<tr><td>Stock-take sheet with wastage and consumed split</td><td>Matches how shops actually count stock.</td></tr>
+<tr><td>Report drill-down, report switcher, saved filters as custom reports</td><td>Fewer report screens to build; users make their own.</td></tr>
+<tr><td>Same grid everywhere (column chooser, density, filters, More Report views)</td><td>Learn once.</td></tr>
+<tr><td>Empty states with purpose, CTA and help</td><td>A new user is never stuck.</td></tr>
+<tr><td>Shortcut bar on every form + F2 entry date</td><td>Fast data entry for accountants.</td></tr>
+<tr><td>Action-level permissions incl. back-dating, print, export, approve</td><td>Fine control without many roles.</td></tr>
+<tr><td>Audit log with field-level changes</td><td>Trust and support.</td></tr>
+</table>
+</section>
+
+<section id="bugs">
+<h2>14. Problems found (lessons for us)</h2>
+<div class="callout bad"><b>Returns undo settlements.</b> Making a credit note against INV0001 removed Receipt R0001's allocation: the receipt went back to "Open" and the invoice showed outstanding 980 instead of 480. The same happened on the purchase side (DN0001 unlinked P0001). The user has to re-allocate by hand. <b>We must keep existing allocations and recalculate the outstanding amount from all links.</b></div>
+<table>
+<tr><th>#</th><th>Problem</th><th>Our rule</th></tr>
+<tr><td>1</td><td>The credit note took the item's GST rate (5%) on an unregistered business whose invoice had no tax (231 instead of 220). Changing it raised a "difference" alert.</td><td>A return copies tax from the source line, never from the item master.</td></tr>
+<tr><td>2</td><td>Trial balance shows "Difference in opening balance 3,000" and nothing stopped it.</td><td>Opening balances must balance, or the difference must be posted visibly to a named suspense ledger with a warning on the dashboard.</td></tr>
+<tr><td>3</td><td>Bill-wise opening invoices are blocked in the first year. The vendor's 12,000 opening never shows in the payment allocation grid.</td><td>Allow bill-wise openings at go-live.</td></tr>
+<tr><td>4</td><td>Dashboard: "Total Expenses" includes purchases; receivable/payable ignore opening balances (480 shown, 5,400 real); cash balance −17,500 with no warning.</td><td>Dashboard figures must equal the report figures; warn on negative cash.</td></tr>
+<tr><td>5</td><td>Daybook totals do not balance (one line per party, not both sides).</td><td>The daybook shows full double entry.</td></tr>
+<tr><td>6</td><td>Balance sheet placed Current Assets on the liabilities side and the loss on the assets side.</td><td>A fixed side per group nature; a loss shown as a deduction from capital.</td></tr>
+<tr><td>7</td><td>The challan's REF showed the quotation number, not the order. The service line defaulted to qty 1 on the return while goods defaulted to 0.</td><td>The reference is the direct parent; consistent defaults.</td></tr>
+<tr><td>8</td><td>The SO did not take the customer's credit days (the invoice did). The unit showed as PKT on one screen and PAC on another.</td><td>Defaults behave the same on every document.</td></tr>
+<tr><td>9</td><td>Picking an expense ledger pastes the ledger description into the line, and typing mixes into it. Escape in a drawer dropdown closes the drawer and loses data.</td><td>Never overwrite user text; Escape closes only the dropdown.</td></tr>
+<tr><td>10</td><td>Three popups right after sign-up; promo banners on the dashboard.</td><td>No popups during onboarding.</td></tr>
+<tr><td>11</td><td>No roles, a staff limit of 1 on the plan, no branch dimension (only optional warehouses).</td><td>Roles + per-user overrides; <b>branch on every voucher</b> (see below).</td></tr>
+<tr><td>12</td><td>Reports give different outstanding, profit and stock values for the same document (see section 10).</td><td>One outstanding engine and one stock ledger; reconciliation tests.</td></tr>
+<tr><td>13</td><td>Stock valuation values outward stock at the sales rate.</td><td>Outward stock is valued at cost (average or FIFO), never at the selling price.</td></tr>
+<tr><td>14</td><td>Job work DC In: the cost calculator writes the total into the per-unit cost (32,000 instead of 1,600).</td><td>Cost is calculated per unit and shown as both unit and total before saving.</td></tr>
+<tr><td>15</td><td>Stock journal: the produced item gets rate 0 unless typed.</td><td>The produced item takes the consumed cost by default.</td></tr>
+<tr><td>16</td><td>A deleted invoice frees its number for reuse.</td><td>No delete after posting; cancel keeps the number (unbroken GST series).</td></tr>
+<tr><td>17</td><td>Negative stock is allowed silently; the credit limit is only a warning.</td><td>Settings: negative stock Allow / Warn / Block; credit limit Warn / Block per party.</td></tr>
+<tr><td>18</td><td>An invoice converted from a proforma did not take the customer's credit days.</td><td>All defaults come from the party on every conversion.</td></tr>
+<tr><td>19</td><td>Two units both called "PACKS" (PKT and PAC).</td><td>The unit list is seeded with unique UQC codes and names.</td></tr>
+<tr><td>20</td><td>The audit log showed a print that never happened.</td><td>The audit log records only real user actions.</td></tr>
+<tr><td>21</td><td>BRS cannot be done by hand; the clear date is pre-filled; cash rows appear in the combined view.</td><td>Manual tick with a clear date; only bank ledgers; the clear date stays empty until reconciled.</td></tr>
+<tr><td>22</td><td>Cheque mode has no cheque number or cheque date.</td><td>Cheque number, cheque date and status (issued, cleared, bounced) on bank vouchers.</td></tr>
+</table>
+</section>
+
+<section id="recommend">
+<h2>15. Recommendations for Encryptz Accounting Phase 1</h2>
+<h3>Take as-is (proven, simple)</h3>
+<ul>
+<li>Fixed primary groups plus user sub-groups; seeded system ledgers including walk-in Cash Sales and Cash Purchase.</li>
+<li>One ledger form driven by group nature; party = customer and/or vendor; credit days, credit limit (warn or block), several ship-to addresses; opening balance locked after save.</li>
+<li>Series configuration per voucher type with several series (we bind a series to a branch).</li>
+<li>The common voucher layout: party block with live balance, item grid with column chooser, charges, round off, notes, attachment, shortcut bar.</li>
+<li>Line-level document conversion with statuses (Pending, Partially done, Closed), short-close and cancel.</li>
+<li>Payment at invoice entry creating a linked receipt; the receipt/payment allocation grid with Amount to Apply / On account.</li>
+<li>JV with live balances and a running difference.</li>
+<li>Stock-take adjustment with wastage and consumed; reserved and saleable qty.</li>
+<li>The report set and the report chrome: period presets, drill-down TB › ledger › voucher, saved filters as custom reports, switcher drawer.</li>
+<li>Action-level permissions (print, export, approve, cancel, back-date) and a field-level audit log.</li>
+</ul>
+<h3>Do better than Munim</h3>
+<ul>
+<li><b>Multi-tenant, multi-branch</b>: tenant and branch on every master and voucher row; branch picker in the top bar; branch-wise and consolidated reports; series per branch.</li>
+<li><b>Roles</b> (Owner, Accountant, Billing clerk, Viewer) with per-user overrides, instead of setting every user by hand.</li>
+<li><b>Allocations survive returns, edits and cancellations</b>; outstanding is always calculated from links.</li>
+<li><b>Opening balances</b> must balance, or a suspense difference is shown; bill-wise openings are allowed at go-live.</li>
+<li>Returns copy tax and rates from the source document.</li>
+<li>Dashboard figures come from the same queries as the reports.</li>
+<li>A true double-entry daybook; a fixed balance sheet layout.</li>
+<li>Global search that also finds records (party, voucher number, amount).</li>
+<li>After converting a document, open the new document (with "Back to source").</li>
+<li>Business notifications (dues, low stock, expiry) next to the product news.</li>
+<li>Stock transfer between branches with a <b>receive</b> step (in transit until the other branch accepts it).</li>
+</ul>
+<h3>What Munim's own users ask for (their request board)</h3>
+<p>Payment-due reminders and notifications on WhatsApp, a salesman on the invoice, a UPI QR code on the printed bill, reverse charge, and bill-by-bill outstanding. These are cheap to plan in from the start.</p>
+<h3>Decide for Phase 1 scope</h3>
+<ul>
+<li>GST: registered businesses, HSN/SAC, tax on lines, GSTR reports. Munim hides all of this for unregistered businesses; we still need to study a registered business.</li>
+<li>E-invoice and e-way bill, TDS/TCS, AI bill scanning, WhatsApp sending, barcode printing, job work: Phase 1 or later?</li>
+<li>PO approval, and approvals on other vouchers.</li>
+<li>Bank reconciliation (statement import or manual tick).</li>
+</ul>
+</section>
+
+<section id="gaps">
+<h2>16. Not covered yet</h2>
+<ul>
+<li><b>Bank statement import</b>: the screen was opened but no statement was uploaded, so Munim's auto-matching (Mapped, Suggested Matched) was not seen. <i>Needs a sample statement file from the user, if wanted.</i></li>
+<li><b>GST-registered business</b>: no GSTIN was used. Tax lines, HSN, e-invoice, e-way bill, GST JV and GSTR reports were not seen. <i>Needs a registered test business (user decision).</i></li>
+<li>Not opened on purpose: print/PDF/export output (it would open the print dialog or download a file), WhatsApp sending, staff invitation, AI bill upload, the Munim GST product.</li>
+<li>Test data left in the trial: INV0002 (cash), INV0003 (from PI0001), PI0001, item Garam Masala, SJ0001, JWO0001, JWI0001, warehouse Kakkanad Godown, ST0001, CTR0001, R0003, P0003. The optional features stay switched on.</li>
+</ul>
+</section>
+
+</main>
+</div>
+
+</body>
+</html>
