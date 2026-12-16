@@ -84,6 +84,33 @@ namespace EncryptzAPI.Controllers
         public async Task<IActionResult> DeleteEducation(int id)
             => Ok(await _jobs.DeleteEducation(Caller(), id));
 
+        // ── the fields a resume needs ─────────────────────────────────────────
+
+        [HttpPost("languages")]
+        public async Task<IActionResult> SaveLanguages([FromBody] SaveJobLanguagesRequest req)
+            => Ok(await _jobs.SaveLanguages(Caller(), req));
+
+        [HttpPost("projects")]
+        public async Task<IActionResult> SaveProject([FromBody] JobProjectDto dto)
+            => Ok(await _jobs.SaveProject(Caller(), dto));
+
+        [HttpDelete("projects/{id:int}")]
+        public async Task<IActionResult> DeleteProject(int id)
+            => Ok(await _jobs.DeleteProject(Caller(), id));
+
+        [HttpPost("achievements")]
+        public async Task<IActionResult> SaveAchievement([FromBody] JobAchievementDto dto)
+            => Ok(await _jobs.SaveAchievement(Caller(), dto));
+
+        [HttpDelete("achievements/{id:int}")]
+        public async Task<IActionResult> DeleteAchievement(int id)
+            => Ok(await _jobs.DeleteAchievement(Caller(), id));
+
+        /// <summary>Only the person reads these back (GET profile); no other endpoint returns them.</summary>
+        [HttpPost("personal-details")]
+        public async Task<IActionResult> SavePersonalDetails([FromBody] JobPersonalDetailsDto dto)
+            => Ok(await _jobs.SavePersonalDetails(Caller(), dto));
+
         // ── skills ────────────────────────────────────────────────────────────
 
         [HttpPost("skills")]

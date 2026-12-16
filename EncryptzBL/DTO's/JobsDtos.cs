@@ -38,6 +38,8 @@ namespace EncryptzBL.DTO_s
         public string FieldOfStudy { get; set; } = "";
         public int? StartYear { get; set; }
         public int? EndYear { get; set; }
+        /// <summary>Percentage or CGPA as on the marks card ("78%", "8.4 CGPA"); '' for none. PersonalDB 31.</summary>
+        public string Grade { get; set; } = "";
     }
 
     public class JobSkillDto
@@ -99,6 +101,12 @@ namespace EncryptzBL.DTO_s
         public JobPreferencesDto Preferences { get; set; } = new();
         public JobInterestsDto Interests { get; set; } = new();
         public List<JobSocialLinkDto> SocialLinks { get; set; } = new();
+        /// <summary>The person's own page only (PersonalDB 31); empty wherever a company reads a profile.</summary>
+        public List<JobLanguageDto> Languages { get; set; } = new();
+        public List<JobProjectDto> Projects { get; set; } = new();
+        public List<JobAchievementDto> Achievements { get; set; } = new();
+        /// <summary>The person's own page only: null wherever anybody else reads a profile.</summary>
+        public JobPersonalDetailsDto? PersonalDetails { get; set; }
         /// <summary>0 to 100.</summary>
         public int Completeness { get; set; }
     }
@@ -112,6 +120,55 @@ namespace EncryptzBL.DTO_s
         public List<string> WorkModes { get; set; } = new();
         /// <summary>Per year, in rupees; null = not said.</summary>
         public int? ExpectedCtc { get; set; }
+    }
+
+    /// <summary>A language the person knows. Level: Native, Fluent, Intermediate or Basic.</summary>
+    public class JobLanguageDto
+    {
+        public string Name { get; set; } = "";
+        public string Level { get; set; } = "";
+    }
+
+    /// <summary>The languages, saved as one list (they replace what was there).</summary>
+    public class SaveJobLanguagesRequest
+    {
+        public List<JobLanguageDto> Languages { get; set; } = new();
+    }
+
+    /// <summary>A project. The months are optional; no end month with a start = still running.</summary>
+    public class JobProjectDto
+    {
+        public int ProjectId { get; set; }
+        public string Title { get; set; } = "";
+        public string Role { get; set; } = "";
+        public DateTime? StartMonth { get; set; }
+        public DateTime? EndMonth { get; set; }
+        public string Description { get; set; } = "";
+        /// <summary>https:// only; '' for none.</summary>
+        public string Url { get; set; } = "";
+    }
+
+    /// <summary>An achievement or award.</summary>
+    public class JobAchievementDto
+    {
+        public int AchievementId { get; set; }
+        public string Title { get; set; } = "";
+        public int? Year { get; set; }
+        public string Description { get; set; } = "";
+    }
+
+    /// <summary>
+    /// Details some resumes carry. Only the person reads them (and their resume, when they ask);
+    /// no company, consultancy or public page is ever given them. The date of birth stays on the profile.
+    /// </summary>
+    public class JobPersonalDetailsDto
+    {
+        /// <summary>'', Male, Female, Other or Prefer not to say.</summary>
+        public string Gender { get; set; } = "";
+        /// <summary>'', Single, Married, Other or Prefer not to say.</summary>
+        public string MaritalStatus { get; set; } = "";
+        public string Nationality { get; set; } = "";
+        public string Address { get; set; } = "";
     }
 
     /// <summary>What the person likes to do. Both lists are optional.</summary>

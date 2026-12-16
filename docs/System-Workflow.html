@@ -1659,10 +1659,24 @@
   <ul>
     <li>Photo (JPG or PNG), full name, headline, about you, city, <strong>date of birth</strong> (at least 14 years; shows the age, never on the shared link), contact e-mail and phone.</li>
     <li><strong>Job preferences</strong>: up to 10 preferred jobs and 10 locations, working mode, expected CTC (yearly).</li>
-    <li><strong>Experience</strong>: organisation, title, started and ended (YYYY-MM) or "I work here now", what you did. <strong>Education</strong>: institution, course, field, years.</li>
+    <li><strong>Experience</strong>: organisation, title, started and ended (YYYY-MM) or "I work here now", what you did. <strong>Education</strong>: institution, course, field, years and an optional <strong>grade</strong> as on the marks card (for example 78% or 8.4 CGPA, up to 20 characters), shown beside the course.</li>
+    <li><strong>Projects</strong> (after Experience, up to 20): title, your role, started and ended (YYYY-MM, or "Still running"), what it is, a link (https:// only).</li>
+    <li><strong>Languages</strong> (up to 10): each with a level, Native, Fluent, Intermediate or Basic. The whole list is edited in one dialog; the same language cannot be added twice.</li>
+    <li><strong>Achievements</strong> (after Certificates, up to 20): the award or result, the year, details.</li>
+    <li><strong>Personal details</strong>: gender, marital status, nationality and address (all optional; the date of birth comes from the profile). <strong>Only the person sees them</strong>: they are never shown to employers, Job Consultancy or on the shared link, and go on a resume only when the person switches them on in Create resume.</li>
     <li><strong>Skills</strong> from the skill catalogue, with sub-skills and an optional proof link (https://).</li>
     <li><strong>Certificates</strong>: title, issued by, issued on, file (PDF, JPG or PNG, up to 5 MB). A certificate with a file waits for Encryptz to verify it (Uploaded → Verified or Rejected with a note). Changing it sends it back to Uploaded.</li>
-    <li><strong>Resume</strong>: PDF, DOC or DOCX. <strong>Print resume / PDF</strong> builds one from the profile.</li>
+    <li><strong>Resume</strong>: upload your own file (PDF, DOC or DOCX, up to 5 MB).</li>
+    <li><strong>Create resume</strong> (button beside Edit profile) makes a resume from the profile, nothing is typed again:
+      <ol>
+        <li>Choose a template: <strong>Classic</strong> (one column, plain, best for job sites that read resumes by software), <strong>Modern</strong> (navy header and headings, skills as small tags) or <strong>Two column</strong> (contact, skills and interests in a navy side column).</li>
+        <li>The preview beside the list shows page 1 as it will look. The template chosen last is remembered on that computer or phone.</li>
+        <li>Only <strong>Two column</strong> shows the photo, and only when the profile has one. The <strong>Photo</strong> switch on the Content tab leaves it out.</li>
+        <li><strong>Content</strong> tab: every section of the resume with a switch, and every line with an eye (hide the line) and a pencil (change its words, then Done; Undo goes back to the profile's words). The name can be changed but not hidden. <strong>Personal details and declaration</strong> is off at first; switched on, the resume ends with the personal details and the declaration ("I hereby declare…", the place, today's date and the name); the place comes from the city and can be changed. "Prefer not to say" is never printed.</li>
+        <li>These changes are for this resume only: the profile is not changed and nothing is saved. A note says how many changes there are, with <strong>Reset to profile</strong>. They stay when switching templates and are gone when the dialog is closed.</li>
+        <li><strong>Download PDF</strong> saves "&lt;name&gt; - Resume.pdf" (A4). It is made in the browser: nothing is sent or saved on the server, and the uploaded resume is not changed.</li>
+      </ol>
+      Sections with nothing in them are left out; skills show their names only, without the 1–5 ratings. The words in the PDF are real text (can be selected and read by job sites). A name is needed: without one the page says "Add your name to the profile first". Letters outside English and Western European (for example Malayalam) come out as "?" in the PDF.</li>
     <li>Interests and hobbies (up to 15 each), up to 10 links.</li>
     <li><strong>Let employers find you</strong>: needs a name and a headline. When off, companies cannot find the profile.</li>
     <li><strong>Verified tick</strong>: Encryptz can verify the person; changing the name or the date of birth takes the tick away.</li>
@@ -1671,6 +1685,17 @@
     <li>Upload a resume as .txt: refused.</li>
     <li>Edit a verified certificate: it goes back to waiting.</li>
     <li>Switch "find you" off: the person disappears from Job Consultancy search.</li>
+    <li>Create resume: each of the three templates shows the profile in the preview; Download PDF saves a file named after the person; open it and select a line of text.</li>
+    <li>Create resume with a long profile (many jobs): the PDF has two pages and no job is cut between them.</li>
+    <li>Two column with a profile photo: the photo is in the preview and the PDF; switch Photo off on the Content tab: it is gone. Classic and Modern never show it.</li>
+    <li>Add a project with an http:// link: refused; with https:// and "Still running": shown as "Jan 2024 – Present". Edit and remove it.</li>
+    <li>Languages: add the same language twice: refused with "This language is in the list already"; a language left in the box is added on Save.</li>
+    <li>Achievement with the year 23: refused with "Enter a valid year". Education grade 78%: shown beside the course and in the resume dates.</li>
+    <li>Personal details: fill them in, then open the shared link and an employer's view of the profile: none of them are shown.</li>
+    <li>Create resume › Content: hide the phone, change the headline, switch Projects off: the preview and the PDF follow; the profile still shows the old headline. Close and open Create resume again: everything is back.</li>
+    <li>Switch Personal details and declaration on: the details and the declaration are at the end of the preview and the PDF; a "Prefer not to say" value is left out.</li>
+    <li>Clear the name and press Create resume: refused with "Add your name to the profile first".</li>
+    <li>On a phone (390px): the tabs are Template, Content and Preview; the templates are a row of three, the Content list and the preview fit the width, Download PDF at the bottom.</li>
   </ul></div>
 </section>
 
@@ -2734,6 +2759,8 @@
     <tr><td>2026-12-15</td><td>Tickets: <strong>Cancel</strong> on the Tickets list and <strong>Cancel ticket</strong> in the ticket window, with a required reason; a ticket with work started needs a tick to confirm, and its history stays; an installation ticket made by a despatch is cancelled through its despatch; the customer is not informed (Tickets › All Tickets, Cancelling a ticket; Ticket statuses). Needs company script 61 (61_Cancel_Ticket).</td></tr>
     <tr><td>2026-12-16</td><td>Public job pages: a shared link (WhatsApp, Facebook, LinkedIn) shows the Encryptz Jobs picture as a large image instead of the logo.</td></tr>
     <tr><td>2026-12-16</td><td>HR &amp; Payroll (Payroll renamed): Recruitment menus (Recruitment dashboard, Job postings, Candidates, Messages) as in Job Consultancy, without clients and placements, and the menus Employees, Departments, Attendance, Leave, Payroll run, Payslips, HR Reports and HR Settings shown greyed (no page yet). Job Portal shows who posted a job: Direct employer (HR &amp; Payroll) or Recruiter (Job Consultancy), as a small capsule beside the company name, in the lists and on the job page. Not released until Encryptz releases HR &amp; Payroll. Needs main script 87 and Personal DB script 30.</td></tr>
+    <tr><td>2026-12-16</td><td>Job Portal › Profile: new sections Projects, Languages, Achievements and Personal details (private), and a grade on each education. Create resume has a Content tab: switch sections off, hide a line or change its words for that resume only (the profile is not changed), and an optional Personal details and declaration section. The Show my photo tick is now the Photo switch. Needs Personal DB script 31.</td></tr>
+    <tr><td>2026-12-16</td><td>Job Portal › Profile: Create resume (instead of Print resume / PDF). Three templates, Classic, Modern and Two column, with a preview, and Download PDF made in the browser as real text. The profile photo is shown in Two column only, when there is one, with Show my photo to leave it out. No database change.</td></tr>
   </table>
 </section>
 

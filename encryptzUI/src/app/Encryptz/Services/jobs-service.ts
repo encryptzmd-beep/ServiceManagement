@@ -46,6 +46,47 @@ export interface JobEducation {
   fieldOfStudy: string;
   startYear?: number | null;
   endYear?: number | null;
+  /** Percentage or CGPA as on the marks card ("78%", "8.4 CGPA"); '' for none. */
+  grade?: string;
+}
+
+export type JobLanguageLevel = 'Native' | 'Fluent' | 'Intermediate' | 'Basic';
+export const JOB_LANGUAGE_LEVELS: JobLanguageLevel[] = ['Native', 'Fluent', 'Intermediate', 'Basic'];
+
+export interface JobLanguage {
+  name: string;
+  level: JobLanguageLevel;
+}
+
+export interface JobProject {
+  projectId: number;
+  title: string;
+  role: string;
+  /** First day of the month (ISO date), or null. */
+  startMonth?: string | null;
+  /** null with a start month = still running. */
+  endMonth?: string | null;
+  description: string;
+  /** https:// only; '' for none. */
+  url: string;
+}
+
+export interface JobAchievement {
+  achievementId: number;
+  title: string;
+  year?: number | null;
+  description: string;
+}
+
+export const JOB_GENDERS = ['Male', 'Female', 'Other', 'Prefer not to say'] as const;
+export const JOB_MARITAL_STATUSES = ['Single', 'Married', 'Other', 'Prefer not to say'] as const;
+
+/** Only the person sees these (their page and their resume); '' = not given. */
+export interface JobPersonalDetails {
+  gender: string;
+  maritalStatus: string;
+  nationality: string;
+  address: string;
 }
 
 export type JobSkillLevel = 'Beginner' | 'Intermediate' | 'Expert';
@@ -124,6 +165,11 @@ export interface JobProfilePage {
   education: JobEducation[];
   skills: JobSkill[];
   certificates: JobCertificate[];
+  /** The fields a resume needs (PersonalDB 31); missing from an older API. */
+  languages?: JobLanguage[] | null;
+  projects?: JobProject[] | null;
+  achievements?: JobAchievement[] | null;
+  personalDetails?: JobPersonalDetails | null;
   resume?: JobFileInfo | null;
   /** 0 to 100. */
   completeness: number;
@@ -281,6 +327,30 @@ export class JobsService {
 
   deleteEducation(id: number): Observable<ApiResponse<boolean>> {
     return this.http.delete<ApiResponse<boolean>>(`${this.api}/education/${id}`);
+  }
+
+  saveLanguages(languages: JobLanguage[]): Observable<ApiResponse<boolean>> {
+    return this.http.post<ApiResponse<boolean>>(`${this.api}/languages`, { languages });
+  }
+
+  saveProject(project: JobProject): Observable<ApiResponse<number>> {
+    return this.http.post<ApiResponse<number>>(`${this.api}/projects`, project);
+  }
+
+  deleteProject(id: number): Observable<ApiResponse<boolean>> {
+    return this.http.delete<ApiResponse<boolean>>(`${this.api}/projects/${id}`);
+  }
+
+  saveAchievement(achievement: JobAchievement): Observable<ApiResponse<number>> {
+    return this.http.post<ApiResponse<number>>(`${this.api}/achievements`, achievement);
+  }
+
+  deleteAchievement(id: number): Observable<ApiResponse<boolean>> {
+    return this.http.delete<ApiResponse<boolean>>(`${this.api}/achievements/${id}`);
+  }
+
+  savePersonalDetails(details: JobPersonalDetails): Observable<ApiResponse<boolean>> {
+    return this.http.post<ApiResponse<boolean>>(`${this.api}/personal-details`, details);
   }
 
   saveSkill(skill: JobSkill): Observable<ApiResponse<number>> {

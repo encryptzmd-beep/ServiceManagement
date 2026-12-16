@@ -823,7 +823,8 @@ $soft: 0 1px 2px rgba(20, 40, 90, 0.04), 0 6px 20px rgba(20, 40, 90, 0.06);
   align-items: center;
   justify-content: center;
   padding: 16px;
-  z-index: 50;
+  /* above the top bar of the shell (950), so a tall dialog is not hidden under it */
+  z-index: 1000;
 }
 
 .jp-dialog {
@@ -942,56 +943,341 @@ textarea.jp-input { resize: vertical; line-height: 1.5; }
   .jp-two { grid-template-columns: 1fr; }
 }
 
-/* ── resume made from the profile: on paper only ──
-   One column of plain text in a font every reader has, standard headings, no picture,
-   no table, nothing floated: resume-reading software (ATS) reads it top to bottom. */
-.jp-cv { display: none; }
+/* ── Create resume: templates at the side, the page beside them ── */
+.jp-resume-dialog { max-width: 1040px; }
 
-/* a named page: the global print rule (styles.scss) turns every other print to A4 landscape */
-@page resume { size: A4 portrait; margin: 16mm 18mm; }
+.jp-resume-body {
+  display: grid;
+  grid-template-columns: 290px minmax(0, 1fr);
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
 
-@media print {
-  app-personal-shell, .jp-overlay { display: none !important; }
+.jp-resume-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  border-right: 1px solid $line;
+  overflow-y: auto;
+}
 
-  .jp-cv {
-    display: block;
-    page: resume;
-    font-family: Arial, Helvetica, sans-serif;
-    font-size: 10.5pt;
-    line-height: 1.45;
-    color: #111;
+.jp-resume-label { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: $muted; }
+
+.jp-resume-templates { display: flex; flex-direction: column; gap: 10px; }
+
+.jp-resume-template {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid $line;
+  border-radius: 12px;
+  background: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover { border-color: #b9c8db; }
+  &.on { border-color: $accent; box-shadow: inset 0 0 0 1px $accent; background: #f3f7fc; }
+  &:focus-visible { outline: 2px solid $accent; outline-offset: 2px; }
+}
+
+.jp-resume-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  b { font-size: 14px; color: $ink; }
+  small { font-size: 12px; line-height: 1.4; color: $muted; }
+}
+
+/* a small drawing of each layout */
+.jp-resume-thumb {
+  flex: 0 0 46px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 46px;
+  height: 64px;
+  padding: 6px 5px;
+  border: 1px solid #d5dde8;
+  border-radius: 3px;
+  background: #fff;
+
+  i { display: block; height: 3px; border-radius: 1px; background: #c9d2de; }
+  i:first-child { width: 70%; height: 5px; background: #555; }
+
+  &[data-template='modern'] { padding-top: 0; i:first-child { margin: 0 -5px 3px; width: auto; height: 14px; background: #1b4a7a; } }
+  &[data-template='two-column'] { padding-left: 21px; box-shadow: inset 16px 0 0 #0f2d4a; }
+}
+
+.jp-resume-note { margin: auto 0 0; font-size: 12px; line-height: 1.45; color: $muted; }
+
+/* ── Template | Content tabs ── */
+.jp-resume-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 18px;
+  border-bottom: 1px solid $line;
+}
+
+.jp-resume-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: $muted;
+  cursor: pointer;
+
+  &.on { color: $accent; border-bottom-color: $accent; }
+  &:focus-visible { outline: 2px solid $accent; outline-offset: -2px; }
+  &.phone-only { display: none; }
+}
+
+.jp-resume-body[data-tab='content'] { grid-template-columns: 380px minmax(0, 1fr); }
+.jp-resume-body[data-tab='content'] .jp-resume-note { margin: 0; }
+
+.jp-resume-changes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding: 9px 12px;
+  border: 1px solid #f3d9a4;
+  border-radius: 10px;
+  background: #fff8e8;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: $text;
+}
+
+.jp-link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: $accent;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.jp-content { display: flex; flex-direction: column; gap: 10px; }
+
+.jp-content-sec {
+  border: 1px solid $line;
+  border-radius: 12px;
+  background: #fff;
+
+  &.off .jp-content-title { color: $faint; }
+}
+
+.jp-content-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+}
+
+.jp-content-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: $ink;
+
+  small { margin-left: 6px; font-size: 11px; font-weight: 500; color: $muted; }
+}
+
+.jp-content-always { font-size: 11.5px; color: $muted; }
+
+/* a section switch */
+.jp-toggle {
+  position: relative;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #d1d5db;
+  cursor: pointer;
+  transition: background 0.2s;
+
+  i {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
     background: #fff;
-
-    header { padding-bottom: 10pt; border-bottom: 1.5pt solid #1b4a7a; }
-
-    h1 { font-size: 22pt; font-weight: 700; letter-spacing: -0.01em; line-height: 1.15; color: #111; }
-
-    .jp-cv-headline { margin-top: 3pt; font-size: 12pt; color: #1b4a7a; }
-    .jp-cv-contact { margin-top: 5pt; font-size: 10pt; color: #333; }
-
-    section { margin-top: 14pt; }
-
-    h2 {
-      margin-bottom: 6pt;
-      padding-bottom: 3pt;
-      border-bottom: 0.5pt solid #b8c2cc;
-      font-size: 10.5pt;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: #1b4a7a;
-      break-after: avoid;
-    }
-
-    .jp-cv-item { margin-top: 8pt; break-inside: avoid; &:first-of-type { margin-top: 0; } }
-
-    h3 { font-size: 11pt; font-weight: 700; color: #111; }
-
-    .jp-cv-line { color: #222; }
-    .jp-cv-dates { font-size: 9.5pt; color: #555; }
-    .jp-cv-text { margin-top: 3pt; white-space: pre-line; overflow-wrap: anywhere; }
-    section > .jp-cv-text { margin-top: 0; }
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    transition: transform 0.2s;
   }
+
+  &.on { background: $navy; }
+  &.on i { transform: translateX(16px); }
+  &:focus-visible { outline: 2px solid rgba(27, 74, 122, 0.4); outline-offset: 2px; }
+}
+
+.jp-content-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px 4px 12px;
+  border-top: 1px solid $hair;
+
+  .jp-icon-btn { flex: 0 0 auto; }
+  &.hidden .jp-content-text { color: $faint; text-decoration: line-through; }
+  &.edited .jp-content-text { color: $ink; }
+}
+
+.jp-content-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: $text;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jp-content-tag {
+  flex: 0 0 auto;
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #fff1dd;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #b45309;
+}
+
+.jp-content-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-top: 1px solid $hair;
+  background: #f7f9fc;
+
+  .jp-input { font-size: 13px; }
+}
+
+.jp-content-edit-foot { display: flex; justify-content: flex-end; gap: 6px; }
+
+.jp-content-empty { margin: 0; padding: 8px 12px; border-top: 1px solid $hair; font-size: 12px; color: $muted; }
+
+.jp-content-place {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px 12px;
+  border-top: 1px solid $hair;
+  font-size: 12px;
+  color: $muted;
+}
+
+/* ── the new profile cards ── */
+.jp-grade {
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #ddf7ec;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #0b7a55;
+}
+
+.jp-langs { display: flex; flex-wrap: wrap; gap: 6px; }
+.jp-langs .jp-chip small { margin-left: 2px; color: $muted; font-weight: 500; }
+
+.jp-facts-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 20px;
+  margin: 0;
+
+  div.wide { grid-column: 1 / -1; }
+  dt { font-size: 11.5px; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; color: $muted; }
+  dd { margin: 2px 0 0; font-size: 13.5px; color: $ink; white-space: pre-line; overflow-wrap: anywhere; }
+}
+
+.jp-private {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 12px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: $muted;
+
+  .material-icons { font-size: 15px; }
+}
+
+.jp-lang-level { flex: 0 0 130px; }
+
+.jp-lang-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li { display: flex; align-items: center; gap: 8px; }
+  strong { flex: 1 1 auto; min-width: 0; font-size: 13.5px; color: $ink; overflow-wrap: anywhere; }
+  select { flex: 0 0 140px; }
+}
+
+.jp-resume-preview {
+  min-width: 0;
+  padding: 22px;
+  overflow-y: auto;
+  background: #e9edf3;
+
+  app-resume-preview { max-width: 560px; margin: 0 auto; }
+}
+
+/* a phone: the dialog takes the screen, the templates are a row of three */
+@media (max-width: 640px) {
+  .jp-overlay:has(.jp-resume-dialog) { padding: 0; }
+
+  .jp-resume-dialog { max-width: none; height: 100%; max-height: none; border-radius: 0; }
+
+  .jp-resume-body { display: flex; flex-direction: column; overflow-y: auto; }
+
+  .jp-resume-pick { padding: 12px; gap: 8px; border-right: 0; overflow: visible; }
+  .jp-resume-label, .jp-resume-note, .jp-resume-name small, .jp-resume-thumb { display: none; }
+  .jp-resume-templates { flex-direction: row; gap: 8px; }
+  .jp-resume-template { flex: 1 1 0; justify-content: center; padding: 9px 4px; text-align: center; b { font-size: 12.5px; } }
+
+  .jp-resume-preview { flex: 1 0 auto; padding: 12px; overflow: visible; }
+
+  .jp-resume-tabs { padding: 0 8px; }
+  .jp-resume-tab { flex: 1 1 0; justify-content: center; padding: 10px 6px; }
+  .jp-resume-tab.phone-only { display: inline-flex; }
+  .jp-resume-body[data-tab='content'] .jp-resume-note { display: block; }
+  .jp-resume-body[data-tab='content'] .jp-resume-preview { display: none; }
+  .jp-resume-body[data-tab='preview'] .jp-resume-pick { display: none; }
+  .jp-facts-list { grid-template-columns: 1fr; }
+  .jp-lang-level { flex-basis: 110px; }
+  .jp-lang-list select { flex-basis: 120px; }
+
+  .jp-dialog-foot .jp-btn { flex: 1 1 0; justify-content: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {
