@@ -224,6 +224,19 @@ export const routes: Routes = [
       { path: 'settings', loadComponent: () => import('./Encryptz/components/crm-settings-component/crm-settings-component').then(m => m.CrmSettingsComponent), canActivate: [authGuard], data: { title: 'CRM Settings' } },
     ],
   },
+  // Finance (application ACCOUNTS): its own shell with the collapsed icon menu. Page 1: Finance Settings.
+  { path: 'finance', redirectTo: 'finance/settings', pathMatch: 'full' },
+  {
+    path: 'finance',
+    canActivate: [authGuard],
+    canActivateChild: [scopeGuard],
+    loadComponent: () => import('./Encryptz/components/finance-shell-component/finance-shell-component')
+      .then(m => m.FinanceShellComponent),
+    children: [
+      { path: 'settings', redirectTo: 'settings/general', pathMatch: 'full' },
+      ...['settings/:tab'].map(path => ({ path, loadComponent: () => import('./Encryptz/components/finance-settings-component/finance-settings-component').then(m => m.FinanceSettingsComponent), canActivate: [authGuard], data: { title: 'Finance Settings' } })),
+    ],
+  },
   // Protected routes (with layout)
   {
     path: '',

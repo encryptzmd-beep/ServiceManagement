@@ -210,6 +210,7 @@ namespace EncryptzAPI.SrvInjection
             services.AddScoped<IPaymentService, PaymentService>();
             services.AddScoped<ISalesService, SalesService>();                      // sales order -> despatch -> warranty
             services.AddScoped<ICrmService, CrmService>();                          // CRM lead management (company database, schema crm)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceService, EncryptzBL.Infrastructure.Finance.FinanceService>();   // Finance (company database, schema fin)
 
             return services;
         }

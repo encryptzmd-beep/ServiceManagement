@@ -1,0 +1,195 @@
+using System;
+using System.Collections.Generic;
+
+namespace EncryptzBL.DTO_s
+{
+    // =========================================================================
+    // Finance › Finance Settings (page 1): ProjectDB/62_Finance_Foundation.sql
+    // =========================================================================
+
+    /// <summary>Who is asking: only the owner (company admin) changes Finance Settings.</summary>
+    public class FinanceMeDto
+    {
+        public int UserId { get; set; }
+        public bool IsOwner { get; set; }
+        public bool Enabled { get; set; }
+    }
+
+    public class FinanceSettingsDto
+    {
+        /// <summary>Key → value, e.g. "Stock.Negative" → "Warn".</summary>
+        public Dictionary<string, string> Values { get; set; } = new();
+        public List<FinancialYearDto> Years { get; set; } = new();
+        public string? LastChangedBy { get; set; }
+        public DateTime? LastChangedAt { get; set; }
+    }
+
+    /// <summary>The settings of one tab to save (only keys that are sent are changed).</summary>
+    public class FinanceSettingsSaveDto
+    {
+        public Dictionary<string, string> Values { get; set; } = new();
+    }
+
+    public class FinancialYearDto
+    {
+        public int FinYearId { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public DateTime StartDate { get; set; }
+        public DateTime EndDate { get; set; }
+        public bool IsBooksStartYear { get; set; }
+    }
+
+    public class FinanceBranchDto
+    {
+        public int LocationId { get; set; }
+        public string LocationName { get; set; } = string.Empty;
+        /// <summary>Short code used in voucher numbers (HO, CLT); dbo.Locations.LocationCode.</summary>
+        public string? LocationCode { get; set; }
+        public bool IsActive { get; set; }
+        public bool IsHeadOffice { get; set; }
+        public string? GSTIN { get; set; }
+        /// <summary>1 Regular, 2 Composition, 3 Unregistered.</summary>
+        public int? GstRegType { get; set; }
+        public string? LegalName { get; set; }
+        public string? TradeName { get; set; }
+        public string? StateCode { get; set; }
+        public string? InvoiceAddress { get; set; }
+        public string? InvoicePin { get; set; }
+    }
+
+    public class CostCentreDto
+    {
+        public int CostCentreId { get; set; }
+        public int LocationId { get; set; }
+        public string? Code { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public bool IsDefault { get; set; }
+        public bool IsActive { get; set; } = true;
+    }
+
+    public class FinProjectDto
+    {
+        public int FinProjectId { get; set; }
+        public int CostCentreId { get; set; }
+        public int LocationId { get; set; }
+        public string? Code { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public int? CustomerLedgerId { get; set; }
+        public DateTime? StartDate { get; set; }
+        public DateTime? EndDate { get; set; }
+        /// <summary>1 Active, 2 Closed.</summary>
+        public int Status { get; set; } = 1;
+        public bool IsDefault { get; set; }
+        public bool IsActive { get; set; } = true;
+    }
+
+    public class FinanceStructureDto
+    {
+        public List<FinanceBranchDto> Branches { get; set; } = new();
+        public List<CostCentreDto> CostCentres { get; set; } = new();
+        public List<FinProjectDto> Projects { get; set; } = new();
+    }
+
+    public class VoucherSeriesDto
+    {
+        public int SeriesId { get; set; }
+        public int VoucherTypeId { get; set; }
+        public string VoucherTypeName { get; set; } = string.Empty;
+        public int LocationId { get; set; }
+        public string LocationName { get; set; } = string.Empty;
+        public string? LocationCode { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string? PrefixText { get; set; }
+        public string? SuffixText { get; set; }
+        public string? Separator { get; set; }
+        public bool IncludeBranch { get; set; }
+        /// <summary>0 none, 1 27-28, 2 2027-28, 3 2728.</summary>
+        public int FyFormat { get; set; }
+        public bool IncludeMonth { get; set; }
+        public string PartOrder { get; set; } = "P,B,Y,M,N,S";
+        public int Digits { get; set; } = 4;
+        public int StartNo { get; set; } = 1;
+        /// <summary>0 never, 1 yearly, 2 monthly.</summary>
+        public int RestartOn { get; set; } = 1;
+        /// <summary>1 automatic, 2 automatic + manual override, 3 manual.</summary>
+        public int Method { get; set; } = 1;
+        public bool RenumberOn { get; set; } = true;
+        public bool PreventDuplicate { get; set; } = true;
+        public string? AllowedRoleIds { get; set; }
+        public bool IsDefault { get; set; }
+        public bool IsActive { get; set; } = true;
+        public int LastNo { get; set; }
+        /// <summary>Filled by the API: the next number as it will look today.</summary>
+        public string NextNumber { get; set; } = string.Empty;
+    }
+
+    public class UserSeriesDefaultDto
+    {
+        public int UserId { get; set; }
+        public int VoucherTypeId { get; set; }
+        public int LocationId { get; set; }
+        public int? SeriesId { get; set; }
+        public string? FullName { get; set; }
+    }
+
+    public class VoucherSeriesListDto
+    {
+        public List<VoucherSeriesDto> Series { get; set; } = new();
+        public List<UserSeriesDefaultDto> UserDefaults { get; set; } = new();
+        public List<VoucherTypeDto> Types { get; set; } = new();
+        public List<FinanceUserDto> Users { get; set; } = new();
+        public List<FinanceRoleDto> Roles { get; set; } = new();
+    }
+
+    public class FinanceUserDto
+    {
+        public int UserId { get; set; }
+        public string FullName { get; set; } = string.Empty;
+    }
+
+    public class FinanceRoleDto
+    {
+        public int RoleId { get; set; }
+        public string RoleName { get; set; } = string.Empty;
+    }
+
+    public class VoucherTypeDto
+    {
+        public int VoucherTypeId { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string ShortCode { get; set; } = string.Empty;
+    }
+
+    /// <summary>The number a series would give, and whether it fits the GST limit.</summary>
+    public class SeriesPreviewDto
+    {
+        public string NextNumber { get; set; } = string.Empty;
+        public int Length { get; set; }
+        public int LongestLength { get; set; }
+        public int MaxLength { get; set; }
+        public string? Problem { get; set; }
+    }
+
+    public class ApprovalRuleDto
+    {
+        public int ApprovalRuleId { get; set; }
+        public int VoucherTypeId { get; set; }
+        public string VoucherTypeName { get; set; } = string.Empty;
+        public int LocationId { get; set; }
+        public decimal MinAmount { get; set; }
+        public int ApproverRoleId { get; set; }
+        public bool IsActive { get; set; } = true;
+    }
+
+    public class FinanceAuditDto
+    {
+        public long AuditId { get; set; }
+        public string EntityName { get; set; } = string.Empty;
+        public int EntityId { get; set; }
+        public string Action { get; set; } = string.Empty;
+        /// <summary>JSON [{ "field", "old", "new" }].</summary>
+        public string Changes { get; set; } = "[]";
+        public string? UserName { get; set; }
+        public DateTime At { get; set; }
+    }
+}

@@ -146,6 +146,10 @@
   <ol>
     <li><a href="#hr-recruitment">HR &amp; Payroll: recruitment</a></li>
   </ol>
+  <h4>Finance</h4>
+  <ol>
+    <li><a href="#fin-settings">Finance: menu and Finance Settings</a></li>
+  </ol>
   <h4>Job Portal and Wallet</h4>
   <ol>
     <li><a href="#jp-dashboard">Job Portal dashboard</a></li>
@@ -1641,6 +1645,42 @@
 
 <!-- ═══════════════════════════════ JOB PORTAL ═══════════════════════════════ -->
 
+<section id="fin-settings" data-app="Finance">
+  <h2>62a. Finance: menu and Finance Settings</h2>
+  <p class="where">Finance › Settings › Finance Settings (<code>/finance/settings/general</code> … <code>/finance/settings/approvals</code>)</p>
+  <p>Finance is the accounting application (like Tally). It is built page by page; this is the first page. The application is not released yet: the platform team switches it on for a tenant. Nothing here changes Operations, Sales or CRM.</p>
+  <h3>The Finance menu</h3>
+  <ul>
+    <li>The side menu starts <strong>collapsed</strong>: only the icons (Gateway, Vouchers, Inventory, Banking, Masters, Reports, GST &amp; TDS, Audit, Settings).</li>
+    <li>Click an icon: its pages open beside it. Arrow keys move, Enter opens, Esc or a click outside closes. Pages not built yet are grey with <em>Soon</em>.</li>
+    <li><strong>» Expand</strong> at the bottom keeps the full menu open; the choice is remembered in this browser. On a phone the menu button opens the full menu as a drawer.</li>
+  </ul>
+  <h3>The toolbar (same on every Finance page)</h3>
+  <p>New (Alt+N) · Edit (Alt+E) · Save (Ctrl+A) · Print (Alt+P) · Deactivate (Alt+D) · Previous (PgUp) · Next (PgDn) · Find (Ctrl+F). The keys are shown on the buttons. Buttons that do not apply are grey. While editing, Edit becomes Discard (Esc does the same).</p>
+  <h3>Finance Settings</h3>
+  <p>Seven tabs, Alt+1 … Alt+7. Each tab is saved on its own. Only the <strong>owner</strong> (tenant administrator) can change anything; everyone else sees the page read only. Every change is recorded: History shows who, when, and each field old → new.</p>
+  <ol>
+    <li><strong>General</strong>: books start date, the financial years, quantity and rate decimals, invoice rounding, the date of a new voucher (today or last used). Finance on/off: switching on comes with the switch-on wizard (later page); the owner can switch it off here.</li>
+    <li><strong>Branches &amp; GST</strong>: one row per branch: branch code (used in voucher numbers, at most 5), GSTIN (checked at once, state filled from it), registration, legal and trade name, invoice address, PIN, head office (one per tenant). New branches are added in the Branches page and appear here.</li>
+    <li><strong>Cost centres &amp; projects</strong>: the tree Branch › Cost centre › Project. Every branch has a default cost centre General with a default project General. New on a branch adds a cost centre, on a cost centre adds a project. A default cannot be deactivated. A closed project takes no new vouchers.</li>
+    <li><strong>Inventory</strong>: stock reduces on Invoice or Despatch, negative stock Allow / Warn / Block, costing weighted average or FIFO, batches / expiry / serials allowed.</li>
+    <li><strong>Parties &amp; credit</strong>: credit limit Warn or Block, default credit days, overdue warning.</li>
+    <li><strong>Numbering</strong>: the number series of every voucher type per branch; a type can have many (B2B, Retail, Counter 1 …). A number is built from parts: prefix, branch code, financial year (27-28, 2027-28, 2728 or none), month, number (3–6 digits), suffix, with a separator; the parts are dragged into order (or Ctrl+← / Ctrl+→). The next number is shown live. <strong>A series whose longest number can be over 16 characters cannot be saved</strong> (GST rule). Restart yearly, monthly or never; method automatic, automatic with override or manual; renumbering on/off; one default per type and branch; which roles may use it; a person can get their own default series.</li>
+    <li><strong>Approvals &amp; printing</strong>: approvals on/off with rules (voucher type, branch, amount above, approving role); UPI ID and payee name for the QR on invoices.</li>
+  </ol>
+  <p class="muted">Phone: the tabs are a dropdown, the forms one column, the series list cards.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Open Finance: the menu shows icons only; click Settings: the sub-menu opens; Esc closes it; » keeps the full menu open after a reload.</li>
+    <li>General: change Quantity decimals; Save lights up; Ctrl+A saves; History shows old → new.</li>
+    <li>Sign in as a user who is not the owner: every field is read only and Save stays grey.</li>
+    <li>Branches: Edit a branch, type a GSTIN with a wrong last character: "check digit does not match", Save refused. A correct GSTIN fills the state.</li>
+    <li>Cost centres: on a branch press New, save "Service": it appears with its own project General. The default General cannot be deactivated.</li>
+    <li>Numbering: Sales, Edit, include the branch code and year 27-28: the next number shows over 16 characters and Save is refused; year 2728 saves (INV/HO/2728/0001).</li>
+    <li>Add a second Sales series "Retail" for the same branch; make it the default of one user.</li>
+    <li>Phone (390px): the tab dropdown works, series show as cards, the menu opens as a drawer.</li>
+  </ul></div>
+</section>
+
 <section id="jp-dashboard" data-app="Job Portal">
   <h2>63. Job Portal dashboard</h2>
   <p class="where">Workspace page → Personal → Job Portal (<code>/apps/jobs</code>)</p>
@@ -2734,6 +2774,7 @@
     <tr><td>2026-12-15</td><td>Tickets: <strong>Cancel</strong> on the Tickets list and <strong>Cancel ticket</strong> in the ticket window, with a required reason; a ticket with work started needs a tick to confirm, and its history stays; an installation ticket made by a despatch is cancelled through its despatch; the customer is not informed (Tickets › All Tickets, Cancelling a ticket; Ticket statuses). Needs company script 61 (61_Cancel_Ticket).</td></tr>
     <tr><td>2026-12-16</td><td>Public job pages: a shared link (WhatsApp, Facebook, LinkedIn) shows the Encryptz Jobs picture as a large image instead of the logo.</td></tr>
     <tr><td>2026-12-16</td><td>HR &amp; Payroll (Payroll renamed): Recruitment menus (Recruitment dashboard, Job postings, Candidates, Messages) as in Job Consultancy, without clients and placements, and the menus Employees, Departments, Attendance, Leave, Payroll run, Payslips, HR Reports and HR Settings shown greyed (no page yet). Job Portal shows who posted a job: Direct employer (HR &amp; Payroll) or Recruiter (Job Consultancy), as a small capsule beside the company name, in the lists and on the job page. Not released until Encryptz releases HR &amp; Payroll. Needs main script 87 and Personal DB script 30.</td></tr>
+    <tr><td>2026-12-18</td><td>Finance (new application, not released yet): the Finance menu (collapsed icons with sub-menus, Expand to keep it open), the shared toolbar with Tally keys, and Finance Settings with seven tabs (general, branches &amp; GST, cost centres &amp; projects, inventory, parties, numbering with up to 16-character GST numbers, approvals &amp; printing).</td></tr>
   </table>
 </section>
 

@@ -65,6 +65,33 @@ describe('TransactionToolbarComponent', () => {
     expect(f.nativeElement.textContent).toContain('SO-0012');
     expect(f.nativeElement.textContent).toContain('Billed');
   });
+
+  it('with keys on (Finance), Ctrl+A saves, Alt+N is New and the keys are shown on the buttons', () => {
+    const f = create({ mode: 'edit', canSave: true, canNew: true, keys: true, cancelLabel: 'Deactivate' });
+    let saved = 0, made = 0;
+    f.componentInstance.save.subscribe(() => saved++);
+    f.componentInstance.newDoc.subscribe(() => made++);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', ctrlKey: true }));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', altKey: true }));
+    expect(saved).toBe(1);
+    expect(made).toBe(1);
+    expect(btn(f, 'save')!.textContent).toContain('Ctrl+A');
+    expect(btn(f, 'cancel')!.textContent).toContain('Deactivate');
+  });
+
+  it('without keys (Sales Order, Quotation) the keys do nothing and are not shown', () => {
+    const f = create({ mode: 'edit', canSave: true });
+    let saved = 0;
+    f.componentInstance.save.subscribe(() => saved++);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', ctrlKey: true }));
+    expect(saved).toBe(0);
+    expect(btn(f, 'save')!.textContent).not.toContain('Ctrl+A');
+  });
+
+  it('print can be switched off', () => {
+    const f = create({ mode: 'view', canPrint: false });
+    expect(btn(f, 'print')!.disabled).toBe(true);
+  });
 });
 
 describe('TransactionFindComponent', () => {

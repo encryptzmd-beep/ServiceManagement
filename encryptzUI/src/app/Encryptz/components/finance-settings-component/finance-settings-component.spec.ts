@@ -1,0 +1,164 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { FinanceService } from '../../Services/finance-service';
+import { FinanceSettingsComponent } from './finance-settings-component';
+import { formatNumber, gstinProblem, longestNumberLength, seriesProblem } from './finance-rules';
+
+const series = (over: Record<string, unknown> = {}) => ({
+  seriesId: 11, voucherTypeId: 1, voucherTypeName: 'Sales', locationId: 5, locationName: 'HO – Kochi', locationCode: 'HO', name: 'B2B',
+  prefixText: 'INV', suffixText: '', separator: '/', includeBranch: true, fyFormat: 3, includeMonth: false, partOrder: 'P,B,Y,M,N,S',
+  digits: 4, startNo: 1, restartOn: 1, method: 1, renumberOn: true, preventDuplicate: true, allowedRoleIds: null, isDefault: true,
+  isActive: true, lastNo: 0, nextNumber: 'INV/HO/2728/0001', ...over,
+});
+
+describe('finance rules (same as FinanceRules.cs)', () => {
+  const f = { prefixText: 'INV', separator: '/', includeBranch: true, branchCode: 'HO', fyFormat: 3, includeMonth: false, partOrder: 'P,B,Y,M,N,S', digits: 4 };
+
+  it('builds the number from its parts in their order', () => {
+    expect(formatNumber(f, 1, new Date(2027, 5, 1))).toBe('INV/HO/2728/0001');
+    expect(formatNumber({ ...f, partOrder: 'N,P,B,Y,M,S' }, 7, new Date(2027, 5, 1))).toBe('0007/INV/HO/2728');
+    expect(formatNumber({ ...f, fyFormat: 1 }, 1, new Date(2028, 1, 1))).toBe('INV/HO/27-28/0001');
+  });
+
+  it('blocks a series whose longest number is over 16 characters', () => {
+    expect(longestNumberLength(f)).toBe(16);
+    expect(seriesProblem(f)).toBeNull();
+    expect(seriesProblem({ ...f, fyFormat: 1 })).toContain('17 characters');
+    expect(seriesProblem({ ...f, prefixText: 'IN V' })).toContain('letters, digits');
+  });
+
+  it('checks the GSTIN check digit', () => {
+    expect(gstinProblem('27AAPFU0939F1ZV')).toBeNull();
+    expect(gstinProblem('27AAPFU0939F1ZX')).toBe('GSTIN check digit does not match.');
+    expect(gstinProblem('')).toBeNull();
+    expect(gstinProblem('99AAPFU0939F1ZV')).toContain('state code');
+  });
+});
+
+describe('FinanceSettingsComponent', () => {
+  const ok = (data: any) => of({ success: true, message: '', data });
+  let api: any;
+
+  const create = (isOwner = true) => {
+    api.me = () => ok({ userId: 1, isOwner, enabled: false });
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [FinanceSettingsComponent],
+      providers: [provideRouter([]), { provide: FinanceService, useValue: api }],
+    });
+    const fixture = TestBed.createComponent(FinanceSettingsComponent);
+    fixture.detectChanges();
+    return fixture;
+  };
+  const btn = (f: any, name: string) => (f.nativeElement as HTMLElement).querySelector(`[data-tb="${name}"]`) as HTMLButtonElement | null;
+
+  beforeEach(() => {
+    api = {
+      getSettings: () => ok({ values: { 'Finance.Enabled': '0', 'Qty.Decimals': '2', 'Books.StartDate': '2027-04-01', 'Stock.Negative': 'Warn' },
+        years: [{ finYearId: 1, name: '2027-28', startDate: '2027-04-01', endDate: '2028-03-31', isBooksStartYear: true }] }),
+      getStructure: () => ok({
+        branches: [{ locationId: 5, locationName: 'HO – Kochi', locationCode: 'HO', isActive: true, isHeadOffice: true, gstin: '27AAPFU0939F1ZV', stateCode: '27', gstRegType: 1 }],
+        costCentres: [{ costCentreId: 2, locationId: 5, name: 'General', isDefault: true, isActive: true }],
+        projects: [{ finProjectId: 3, costCentreId: 2, locationId: 5, name: 'General', status: 1, isDefault: true, isActive: true }],
+      }),
+      getSeries: () => ok({ series: [series()], userDefaults: [], types: [{ voucherTypeId: 1, name: 'Sales' }], users: [], roles: [{ roleId: 2, roleName: 'Accountant' }] }),
+      getApprovalRules: () => ok([]),
+      saveSettings: vi.fn(() => ok(1)),
+      saveSeries: vi.fn(() => ok(11)),
+      saveCostCentre: vi.fn(() => ok(9)),
+      getAudit: () => ok([]),
+    };
+  });
+
+  it('opens on General; Save comes on only after a change and sends only the changed key', () => {
+    const f = create();
+    const el = f.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Books start date');
+    expect(el.textContent).toContain('2027-28');
+    expect(btn(f, 'save')!.disabled).toBe(true);
+
+    f.componentInstance.set('Qty.Decimals', '3');
+    f.detectChanges();
+    expect(btn(f, 'save')!.disabled).toBe(false);
+    btn(f, 'save')!.click();
+    expect(api.saveSettings).toHaveBeenCalledWith({ 'Qty.Decimals': '3' });
+  });
+
+  it('Ctrl+A saves the tab', () => {
+    const f = create();
+    f.componentInstance.set('Qty.Decimals', '4');
+    f.detectChanges();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', ctrlKey: true, bubbles: true }));
+    expect(api.saveSettings).toHaveBeenCalledWith({ 'Qty.Decimals': '4' });
+  });
+
+  it('is read only for someone who is not the owner', () => {
+    const f = create(false);
+    f.componentInstance.set('Qty.Decimals', '3');
+    f.detectChanges();
+    expect(btn(f, 'save')!.disabled).toBe(true);
+    expect(f.componentInstance.dirty()).toBe(false);
+    expect((f.nativeElement as HTMLElement).textContent).toContain('Read only');
+  });
+
+  it('numbering: a series that can pass 16 characters is not saved', () => {
+    const f = create();
+    const c = f.componentInstance;
+    c.tab.set('numbering');
+    c.seriesId.set(11);
+    f.detectChanges();
+    c.onEdit();
+    c.patchSeries({ fyFormat: 1 });
+    f.detectChanges();
+    expect(c.preview()!.problem).toContain('17 characters');
+    expect((f.nativeElement as HTMLElement).textContent).toContain('17 characters');
+    c.onSave();
+    expect(api.saveSeries).not.toHaveBeenCalled();
+
+    c.patchSeries({ fyFormat: 3 });
+    expect(c.preview()!.next).toMatch(/^INV\/HO\/\d{4}\/0001$/);
+    c.onSave();
+    expect(api.saveSeries).toHaveBeenCalled();
+  });
+
+  it('numbering: the parts can be reordered from the keyboard', () => {
+    const f = create();
+    const c = f.componentInstance;
+    c.tab.set('numbering');
+    c.seriesId.set(11);
+    c.onEdit();
+    c.movePart('N', -1);
+    expect(c.seriesForm()!.partOrder).toBe('P,B,Y,N,M,S');
+  });
+
+  it('cost centres: New on a branch makes a cost centre; the default one cannot be deactivated', () => {
+    const f = create();
+    const c = f.componentInstance;
+    c.tab.set('costs');
+    c.node.set({ kind: 'cc', id: 2 });
+    f.detectChanges();
+    expect(c.canCancel()).toBe(false);
+
+    c.node.set({ kind: 'branch', id: 5 });
+    c.onNew();
+    expect(c.ccForm()!.locationId).toBe(5);
+    c.patchCc({ name: 'Service' });
+    c.onSave();
+    expect(api.saveCostCentre).toHaveBeenCalledWith(expect.objectContaining({ costCentreId: 0, locationId: 5, name: 'Service' }));
+  });
+
+  it('branches: a wrong GSTIN is shown and not saved', () => {
+    api.saveBranch = vi.fn(() => ok(5));
+    const f = create();
+    const c = f.componentInstance;
+    c.tab.set('branches');
+    c.branchId.set(5);
+    c.onEdit();
+    c.patchBranch({ gstin: '27AAPFU0939F1ZX' });
+    f.detectChanges();
+    expect((f.nativeElement as HTMLElement).textContent).toContain('GSTIN check digit does not match');
+    c.onSave();
+    expect(api.saveBranch).not.toHaveBeenCalled();
+  });
+});

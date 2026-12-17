@@ -34,7 +34,7 @@ Left tab list (keyboard: Alt+1 … Alt+7, Ctrl+A save, Esc back). Each tab saves
 6. **Numbering** (AVM-05, AVM-06, AVM-07)
    - Number parts built visually: prefix text, separator (/ - . none), branch code on/off, financial year format (27-28 / 2027-28 / 2728 / none), month on/off, digits (3–6), suffix text; parts reordered by drag and drop.
    - A grid of series per voucher type and branch: name, start no, restart (yearly / monthly / never), method (Automatic / Automatic with manual override / Manual), renumbering ON/OFF, prevent duplicates, default.
-   - Live preview of the next number (`INV/HO/27-28/0001`); the longest possible number over 16 characters blocks Save.
+   - Live preview of the next number (`INV/HO/2728/0001`); the longest possible number over 16 characters blocks Save.
    - Add series: any number per voucher type and branch (e.g. Sales: B2B, Retail, Export, Service, Counter 1, Counter 2), each with its own number sequence.
    - Default series per branch, and optionally per user (counter staff always bill in their own series).
    - On the Sales Invoice the series is chosen in the header (Alt+S cycles series); the number follows that series.
@@ -61,7 +61,7 @@ All tables in the tenant DB, schema `fin`, with `CompanyId INT NOT NULL`, `Proje
 | InvoiceAddress | NVARCHAR(500) NULL | |
 | InvoicePin | VARCHAR(10) NULL | |
 | IsHeadOffice | BIT NOT NULL DEFAULT 0 | one per tenant (filtered unique index) |
-| BranchCode | VARCHAR(5) NULL | short code used in voucher numbers (HO, CLT); unique per tenant; edited in Branches & GST |
+| (existing) LocationCode | | the short branch code used in voucher numbers (HO, CLT); at most 5 for Finance (checked by the API), unique per tenant; edited in Branches & GST. No new column. |
 
 ### fin.Setting
 
@@ -131,7 +131,7 @@ Read once per request and cached in the API per tenant (cleared on save).
 | PrefixText | NVARCHAR(10) NULL | e.g. INV |
 | SuffixText | NVARCHAR(10) NULL | |
 | Separator | NCHAR(1) NULL | '/', '-', '.', or NULL = none |
-| IncludeBranch | BIT | uses the branch code (new column dbo.Locations.BranchCode VARCHAR(5)) |
+| IncludeBranch | BIT | uses the branch code (dbo.Locations.LocationCode) |
 | FyFormat | TINYINT | 0 none, 1 '27-28', 2 '2027-28', 3 '2728' |
 | IncludeMonth | BIT | 'MM' |
 | PartOrder | VARCHAR(20) | order of parts, default 'P,B,Y,M,N,S' (Prefix, Branch, Year, Month, Number, Suffix); changed by drag and drop |
@@ -189,7 +189,7 @@ Read once per request and cached in the API per tenant (cleared on save).
 
 ## API
 
-`GET/PUT api/finance/settings/{tab}`, `GET/POST/PUT api/finance/structure/cost-centres|projects`, `GET/POST/PUT api/finance/series`, `GET api/finance/series/{id}/preview`. Owner permission `Finance.Settings`; all scoped by tenant and branch access.
+`GET/PUT api/finance/settings/{tab}`, `GET/POST/PUT api/finance/structure/cost-centres|projects`, `GET/POST/PUT api/finance/series`, `GET api/finance/series/{id}/preview`. Owner only (tenant administrator, decided from the token); everyone with Finance can read; all scoped by tenant and branch access.
 
 ## Tests
 

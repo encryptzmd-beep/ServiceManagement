@@ -1,0 +1,123 @@
+using System.Security.Claims;
+using EncryptzAPI.Middleware;
+using EncryptzBL.Common;
+using EncryptzBL.Common.Tenant;
+using EncryptzBL.DTO_s;
+using EncryptzBL.Infrastructure.Finance;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace EncryptzAPI.Controllers
+{
+    /// <summary>
+    /// Finance (application ACCOUNTS). Page 1: Finance Settings. The person and the company come from
+    /// the token, never from the request. Everyone with Finance may read; only the owner (company admin)
+    /// changes settings.
+    ///   GET  api/finance/me
+    ///   GET  api/finance/settings              PUT api/finance/settings
+    ///   GET  api/finance/structure             branches, cost centres, projects
+    ///   PUT  api/finance/branches/{id}         GST details and code of a branch
+    ///   POST api/finance/cost-centres          POST api/finance/projects
+    ///   GET  api/finance/series                POST api/finance/series     POST api/finance/series/preview
+    ///   POST api/finance/series/user-default
+    ///   GET  api/finance/approval-rules        POST api/finance/approval-rules
+    ///   GET  api/finance/audit/{entity}?id=
+    /// </summary>
+    [ApiController]
+    [Route("api/finance")]
+    [Authorize]
+    [AppModule("ACCOUNTS")]
+    public class FinanceController : ControllerBase
+    {
+        public const string OwnerOnly = "Only the owner (company admin) can change Finance Settings.";
+
+        private readonly IFinanceService _finance;
+        private readonly TenantContext _tenant;
+
+        public FinanceController(IFinanceService finance, TenantContext tenant)
+        {
+            _finance = finance;
+            _tenant = tenant;
+        }
+
+        private int Caller() => User.GetTenantUserId();
+        private int Company() => _tenant.CompanyId;
+        private string? Ip() => HttpContext.Connection.RemoteIpAddress?.ToString();
+
+        /// <summary>Decided by the token's role, never by the request.</summary>
+        private bool IsOwner() => ModuleAccess.IsCompanyAdminRole(User.FindFirst(ClaimTypes.Role)?.Value);
+
+        private IActionResult Refused() => StatusCode(StatusCodes.Status403Forbidden, ApiResponse<object>.Fail(OwnerOnly));
+
+        [HttpGet("me")]
+        public async Task<IActionResult> Me()
+        {
+            var settings = await _finance.GetSettings(Company());
+            return Ok(ApiResponse<FinanceMeDto>.Ok(new FinanceMeDto
+            {
+                UserId = Caller(),
+                IsOwner = IsOwner(),
+                Enabled = settings.Success && settings.Data!.Values.GetValueOrDefault("Finance.Enabled") == "1",
+            }));
+        }
+
+        [HttpGet("settings")]
+        public async Task<IActionResult> GetSettings()
+        {
+            // new branches get their cost centre, project and series the first time the page opens
+            await _finance.EnsureDefaults(Company(), Caller());
+            return Ok(await _finance.GetSettings(Company()));
+        }
+
+        [HttpPut("settings")]
+        public async Task<IActionResult> SaveSettings([FromBody] FinanceSettingsSaveDto dto)
+            => IsOwner() ? Ok(await _finance.SaveSettings(Company(), Caller(), Ip(), dto)) : Refused();
+
+        [HttpGet("structure")]
+        public async Task<IActionResult> GetStructure([FromQuery] bool includeInactive = false)
+            => Ok(await _finance.GetStructure(Company(), includeInactive));
+
+        [HttpPut("branches/{id:int}")]
+        public async Task<IActionResult> SaveBranch(int id, [FromBody] FinanceBranchDto dto)
+        {
+            if (!IsOwner()) return Refused();
+            dto.LocationId = id;
+            return Ok(await _finance.SaveBranch(Company(), Caller(), Ip(), dto));
+        }
+
+        [HttpPost("cost-centres")]
+        public async Task<IActionResult> SaveCostCentre([FromBody] CostCentreDto dto)
+            => IsOwner() ? Ok(await _finance.SaveCostCentre(Company(), Caller(), Ip(), dto)) : Refused();
+
+        [HttpPost("projects")]
+        public async Task<IActionResult> SaveProject([FromBody] FinProjectDto dto)
+            => IsOwner() ? Ok(await _finance.SaveProject(Company(), Caller(), Ip(), dto)) : Refused();
+
+        [HttpGet("series")]
+        public async Task<IActionResult> GetSeries() => Ok(await _finance.GetSeries(Company()));
+
+        /// <summary>The number a series would give today; changes nothing.</summary>
+        [HttpPost("series/preview")]
+        public IActionResult PreviewSeries([FromBody] VoucherSeriesDto dto)
+            => Ok(ApiResponse<SeriesPreviewDto>.Ok(_finance.PreviewSeries(dto, TimeHelper.IndianNow)));
+
+        [HttpPost("series")]
+        public async Task<IActionResult> SaveSeries([FromBody] VoucherSeriesDto dto)
+            => IsOwner() ? Ok(await _finance.SaveSeries(Company(), Caller(), Ip(), dto)) : Refused();
+
+        [HttpPost("series/user-default")]
+        public async Task<IActionResult> SaveUserSeriesDefault([FromBody] UserSeriesDefaultDto dto)
+            => IsOwner() ? Ok(await _finance.SaveUserSeriesDefault(Company(), dto)) : Refused();
+
+        [HttpGet("approval-rules")]
+        public async Task<IActionResult> GetApprovalRules() => Ok(await _finance.GetApprovalRules(Company()));
+
+        [HttpPost("approval-rules")]
+        public async Task<IActionResult> SaveApprovalRule([FromBody] ApprovalRuleDto dto)
+            => IsOwner() ? Ok(await _finance.SaveApprovalRule(Company(), Caller(), Ip(), dto)) : Refused();
+
+        [HttpGet("audit/{entity}")]
+        public async Task<IActionResult> GetAudit(string entity, [FromQuery] int? id = null)
+            => Ok(await _finance.GetAudit(Company(), entity, id));
+    }
+}

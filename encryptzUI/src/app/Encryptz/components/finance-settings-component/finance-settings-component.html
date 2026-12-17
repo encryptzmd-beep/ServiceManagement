@@ -1,0 +1,432 @@
+<div class="fs-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" [mode]="toolbarMode()" [label]="selectedLabel()" caption="Finance › Settings › Finance Settings"
+      [canNew]="canNew()" [canEdit]="canEdit()" [canSave]="canSave()" [canCancel]="canCancel()" [cancelLabel]="cancelLabel()"
+      [canPrint]="canPrint()" [canDiscard]="!settingsTab() || dirty()" [busy]="busy() || loading()"
+      [previousId]="position().prev" [nextId]="position().next"
+      (newDoc)="onNew()" (edit)="onEdit()" (discard)="onDiscard()" (save)="onSave()" (print)="onPrint()"
+      (cancelDoc)="onCancelDoc()" (previous)="onPrevious()" (next)="onNext()" (find)="onFind()">
+      <span class="tb-chips">
+        <span class="pill" [class.ok]="financeOn()" [class.warn]="!financeOn()">Finance: {{ financeOn() ? 'ON' : 'OFF' }}</span>
+        @if (!isOwner() && !loading()) { <span class="pill navyp">Read only</span> }
+      </span>
+    </app-transaction-toolbar>
+  </div>
+
+  <div class="body">
+    <!-- tabs: a list on a computer, a strip on a tablet, a dropdown on a phone -->
+    <nav class="tabs" aria-label="Finance Settings tabs">
+      @for (t of tabs; track t.id; let i = $index) {
+        <button type="button" class="tab" [class.on]="tab() === t.id" (click)="goTab(t.id)" [attr.aria-current]="tab() === t.id ? 'page' : null">
+          <span class="material-icons tab-ic" aria-hidden="true">{{ t.icon }}</span>
+          <span class="tab-txt">{{ t.label }}<small>{{ t.hint }}</small></span>
+          <kbd>Alt+{{ i + 1 }}</kbd>
+        </button>
+      }
+    </nav>
+    <select class="tab-dd" [ngModel]="tab()" (ngModelChange)="goTab($event)" aria-label="Tab">
+      @for (t of tabs; track t.id) { <option [value]="t.id">{{ t.label }}</option> }
+    </select>
+
+    <section class="content">
+      @if (loading()) {
+        <div class="state">Loading…</div>
+      } @else if (error()) {
+        <div class="state err">{{ error() }} <button type="button" class="btn sm" (click)="load()">Try again</button></div>
+      } @else {
+        @switch (tab()) {
+
+          <!-- ═════════ 1. General ═════════ -->
+          @case ('general') {
+            <h2>General</h2><div class="sub">Basic rules for the whole business.</div>
+            <div class="card"><h3>Books</h3>
+              <div class="grid">
+                <div><label class="f" for="booksStart">Books start date</label>
+                  <input id="booksStart" class="inp" type="date" [disabled]="!isOwner()" [ngModel]="val('Books.StartDate')" (ngModelChange)="set('Books.StartDate', $event)" />
+                  @if (val('Books.StartDate')) { <div class="hint">Finance starts here. Openings are entered as on this date.</div> } @else { <div class="hint e">Not set yet: choose the date Finance starts from (openings are entered as on this date).</div> }</div>
+                <div><label class="f">Financial year</label><div class="inp ro">April – March</div></div>
+                <div><label class="f">Finance</label>
+                  <div class="inp ro flex">{{ financeOn() ? 'On' : 'Off' }}
+                    @if (financeOn() && isOwner()) { <button type="button" class="btn sm danger" (click)="switchOff()">Switch off</button> }
+                    @else if (!financeOn()) { <button type="button" class="btn sm" disabled title="Comes with the Switch-on wizard">Open switch-on wizard</button> }
+                  </div>
+                  <div class="hint">Switching on is done in the wizard (openings must balance first).</div></div>
+              </div>
+              <div class="table-wrap"><table class="list">
+                <thead><tr><th>Year</th><th>From</th><th>To</th><th>Status</th></tr></thead>
+                <tbody>
+                  @for (y of years(); track y.finYearId) {
+                    <tr><td>{{ y.name }}</td><td>{{ y.startDate | date: 'dd-MM-yyyy' }}</td><td>{{ y.endDate | date: 'dd-MM-yyyy' }}</td>
+                      <td>@if (y.isBooksStartYear && val('Books.StartDate')) { <span class="pill ok">Books start</span> }</td></tr>
+                  } @empty { <tr><td colspan="4" class="muted">No financial year yet.</td></tr> }
+                </tbody>
+              </table></div>
+            </div>
+            <div class="card"><h3>Numbers and dates</h3>
+              <div class="grid">
+                <div><label class="f">Quantity decimals</label>
+                  <div class="seg" role="radiogroup">@for (o of ['0','2','3','4']; track o) { <button type="button" [class.on]="val('Qty.Decimals') === o" [disabled]="!isOwner()" (click)="set('Qty.Decimals', o)">{{ o }}</button> }</div></div>
+                <div><label class="f">Rate decimals</label>
+                  <div class="seg" role="radiogroup">@for (o of ['2','3','4']; track o) { <button type="button" [class.on]="val('Rate.Decimals') === o" [disabled]="!isOwner()" (click)="set('Rate.Decimals', o)">{{ o }}</button> }</div></div>
+                <div><label class="f">Invoice rounding</label>
+                  <div class="seg" role="radiogroup">@for (o of [['0','None'],['0.5','0.50'],['1','1.00']]; track o[0]) { <button type="button" [class.on]="val('Invoice.Rounding') === o[0]" [disabled]="!isOwner()" (click)="set('Invoice.Rounding', o[0])">{{ o[1] }}</button> }</div></div>
+                <div><label class="f">New voucher date</label>
+                  <div class="seg" role="radiogroup">@for (o of [['Today','Today'],['LastUsed','Last used date']]; track o[0]) { <button type="button" [class.on]="val('Voucher.DateDefault') === o[0]" [disabled]="!isOwner()" (click)="set('Voucher.DateDefault', o[0])">{{ o[1] }}</button> }</div>
+                  <div class="hint">Tally users often prefer "Last used date".</div></div>
+              </div>
+            </div>
+          }
+
+          <!-- ═════════ 2. Branches & GST ═════════ -->
+          @case ('branches') {
+            <div class="head-row"><div><h2>Branches &amp; GST</h2><div class="sub">One row per branch. The state comes from the GSTIN.</div></div>
+              <input class="inp find-box" type="search" placeholder="Find branch, code or GSTIN…" [ngModel]="search()" (ngModelChange)="search.set($event)" /></div>
+            <div class="table-wrap"><table class="list">
+              <thead><tr><th>Branch</th><th>Code</th><th>Head office</th><th>GSTIN</th><th>State</th><th>Registration</th><th>Legal name</th><th>Trade name</th><th>Invoice address</th></tr></thead>
+              <tbody>
+                @for (b of branches(); track b.locationId) {
+                  <tr [class.sel]="branchId() === b.locationId" (click)="selectBranch(b.locationId)" (dblclick)="onEdit()">
+                    <td><b>{{ b.locationName }}</b>@if (!b.isActive) { <span class="pill">Inactive</span> }</td>
+                    <td class="mono">{{ b.locationCode || '—' }}</td>
+                    <td>@if (b.isHeadOffice) { <span class="pill ok">Head office</span> }</td>
+                    <td class="mono">{{ b.gstin || '—' }}@if (b.gstin && gstinProblem(b.gstin)) { <div class="hint e">{{ gstinProblem(b.gstin) }}</div> }</td>
+                    <td>{{ stateName(b.stateCode) }}</td><td>{{ regName(b.gstRegType) }}</td>
+                    <td>{{ b.legalName || '—' }}</td><td>{{ b.tradeName || '—' }}</td>
+                    <td class="wrap">{{ b.invoiceAddress || '—' }}@if (b.invoicePin) { , {{ b.invoicePin }} }</td>
+                  </tr>
+                } @empty { <tr><td colspan="9" class="muted">No branch found.</td></tr> }
+              </tbody>
+            </table></div>
+
+            @if (branchForm(); as b) {
+              <div class="card edit-panel"><h3>Branch · {{ b.locationName }}</h3>
+                <div class="grid">
+                  <div><label class="f" for="bCode">Branch code</label>
+                    <input id="bCode" name="code" class="inp mono" maxlength="5" [ngModel]="b.locationCode" (ngModelChange)="patchBranch({ locationCode: $event?.toUpperCase() })" />
+                    <div class="hint">Used in voucher numbers, e.g. HO, CLT (at most 5).</div></div>
+                  <div><label class="f" for="bGstin">GSTIN</label>
+                    <input id="bGstin" class="inp mono" maxlength="15" [class.err]="!!gstinProblem(b.gstin)" [ngModel]="b.gstin" (ngModelChange)="patchBranch({ gstin: $event?.toUpperCase() })" />
+                    @if (gstinProblem(b.gstin); as p) { <div class="hint e">{{ p }}</div> } @else { <div class="hint">Leave empty when the branch is unregistered.</div> }</div>
+                  <div><label class="f" for="bState">State</label>
+                    <select id="bState" class="inp" [ngModel]="b.stateCode" (ngModelChange)="patchBranch({ stateCode: $event })">
+                      <option [ngValue]="null">—</option>
+                      @for (s of states | keyvalue; track s.key) { <option [ngValue]="s.key">{{ s.key }} {{ s.value }}</option> }
+                    </select></div>
+                  <div><label class="f">Registration</label>
+                    <div class="seg">@for (o of [[1,'Regular'],[2,'Composition'],[3,'Unregistered']]; track o[0]) { <button type="button" [class.on]="b.gstRegType === o[0]" (click)="patchBranch({ gstRegType: +o[0] })">{{ o[1] }}</button> }</div></div>
+                  <div><label class="f" for="bLegal">Legal name</label><input id="bLegal" class="inp" maxlength="200" [ngModel]="b.legalName" (ngModelChange)="patchBranch({ legalName: $event })" /></div>
+                  <div><label class="f" for="bTrade">Trade name</label><input id="bTrade" class="inp" maxlength="200" [ngModel]="b.tradeName" (ngModelChange)="patchBranch({ tradeName: $event })" /></div>
+                  <div class="span2"><label class="f" for="bAddr">Invoice address</label><input id="bAddr" class="inp" maxlength="500" [ngModel]="b.invoiceAddress" (ngModelChange)="patchBranch({ invoiceAddress: $event })" /></div>
+                  <div><label class="f" for="bPin">PIN</label><input id="bPin" class="inp mono" maxlength="6" inputmode="numeric" [ngModel]="b.invoicePin" (ngModelChange)="patchBranch({ invoicePin: $event })" /></div>
+                  <div><label class="f">Head office</label>
+                    <label class="check"><input type="checkbox" [ngModel]="b.isHeadOffice" (ngModelChange)="patchBranch({ isHeadOffice: $event })" [disabled]="!!nodeBranch(b.locationId)?.isHeadOffice" /> This branch is the head office</label>
+                    <div class="hint">One per tenant; choosing it here moves the mark.</div></div>
+                </div>
+              </div>
+            } @else if (branchId() != null) {
+              <div class="foot-line"><span class="muted">Press Edit (Alt+E) or double-click a row to change it.</span>
+                <button type="button" class="link" (click)="showHistory('Branch', branchId()!)">History</button></div>
+            }
+            <div class="note">Branches with the same GSTIN send stock by delivery challan; different GSTINs by tax invoice: CGST + SGST in the same state, IGST across states. New branches are added in the Branches page; they appear here automatically.</div>
+          }
+
+          <!-- ═════════ 3. Cost centres & projects ═════════ -->
+          @case ('costs') {
+            <div class="head-row"><div><h2>Cost centres &amp; projects</h2><div class="sub">Branch › Cost centre › Project. Every voucher line carries all three.</div></div>
+              <div class="r"><span class="pill navyp">{{ counts().branches }} branches · {{ counts().ccs }} cost centres · {{ counts().projects }} projects</span>
+                <label class="check"><input type="checkbox" [ngModel]="showClosed()" (ngModelChange)="showClosed.set($event)" /> Show closed</label></div></div>
+            <div class="split">
+              <div class="card tree">
+                <input class="inp find-box" type="search" placeholder="Find cost centre or project…" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+                <div class="tree-list" role="tree">
+                  @for (n of nodes(); track n.kind + n.id) {
+                    <div class="n" role="treeitem" tabindex="0" [class.l1]="n.level === 1" [class.l2]="n.level === 2" [class.sel]="node()?.kind === n.kind && node()?.id === n.id"
+                      [class.inactive]="!n.isActive" (click)="selectNode(n)" (keydown.enter)="selectNode(n)" (dblclick)="onEdit()">
+                      <span class="ic" [class.b]="n.kind === 'branch'" [class.c]="n.kind === 'cc'" [class.p]="n.kind === 'project'">{{ n.kind === 'branch' ? 'B' : n.kind === 'cc' ? 'C' : 'P' }}</span>
+                      @if (n.kind === 'branch') { <b>{{ n.label }}</b> } @else { {{ n.label }} }
+                      @if (n.isDefault) { <span class="pill">default</span> }
+                      <span class="muted">{{ n.note }}</span>
+                    </div>
+                  } @empty { <div class="muted">Nothing found.</div> }
+                </div>
+                @if (isOwner()) {
+                  <div class="tree-actions">
+                    <button type="button" class="btn sm" [disabled]="mode() !== 'view'" (click)="newCostCentre()">+ Cost centre</button>
+                    <button type="button" class="btn sm" [disabled]="mode() !== 'view'" (click)="newProject()">+ Project</button>
+                  </div>
+                }
+              </div>
+
+              <div class="card" [class.edit-panel]="mode() !== 'view'">
+                @if (ccForm(); as c) {
+                  <h3>{{ c.costCentreId ? 'Cost centre · ' + c.name : 'New cost centre' }}</h3>
+                  <div class="grid">
+                    <div><label class="f" for="ccName">Name <span class="req">*</span></label><input id="ccName" class="inp" maxlength="100" [ngModel]="c.name" (ngModelChange)="patchCc({ name: $event })" /></div>
+                    <div><label class="f" for="ccCode">Code</label><input id="ccCode" class="inp mono" maxlength="20" [ngModel]="c.code" (ngModelChange)="patchCc({ code: $event })" /></div>
+                    <div><label class="f">Branch</label><div class="inp ro">{{ branchName(c.locationId) }}</div></div>
+                  </div>
+                  @if (!c.costCentreId) { <div class="hint">A new cost centre gets its own default project "General".</div> }
+                } @else if (projectForm(); as p) {
+                  <h3>{{ p.finProjectId ? 'Project · ' + p.name : 'New project' }}</h3>
+                  <div class="grid">
+                    <div><label class="f" for="pName">Name <span class="req">*</span></label><input id="pName" class="inp" maxlength="150" [ngModel]="p.name" (ngModelChange)="patchProject({ name: $event })" /></div>
+                    <div><label class="f" for="pCode">Code</label><input id="pCode" class="inp mono" maxlength="20" [ngModel]="p.code" (ngModelChange)="patchProject({ code: $event })" /></div>
+                    <div><label class="f" for="pCc">Cost centre</label>
+                      <select id="pCc" class="inp" [ngModel]="p.costCentreId" (ngModelChange)="patchProject({ costCentreId: +$event })" [disabled]="p.isDefault">
+                        @for (c of activeCostCentres(); track c.costCentreId) { <option [ngValue]="c.costCentreId">{{ ccPath(c.costCentreId) }}</option> }
+                      </select><div class="hint">The branch comes from the cost centre.</div></div>
+                    <div><label class="f" for="pStart">Start date</label><input id="pStart" class="inp" type="date" [ngModel]="p.startDate" (ngModelChange)="patchProject({ startDate: $event || null })" /></div>
+                    <div><label class="f" for="pEnd">End date</label><input id="pEnd" class="inp" type="date" [ngModel]="p.endDate" (ngModelChange)="patchProject({ endDate: $event || null })" /></div>
+                    <div><label class="f">Status</label>
+                      <div class="seg"><button type="button" [class.on]="p.status === 1" (click)="patchProject({ status: 1 })">Active</button><button type="button" [class.on]="p.status === 2" [disabled]="p.isDefault" (click)="patchProject({ status: 2 })">Closed</button></div>
+                      <div class="hint">Closed: no new vouchers, old ones stay.</div></div>
+                  </div>
+                  <div class="hint">The customer of a project is linked once ledgers exist (Masters).</div>
+                } @else if (selectedNode(); as n) {
+                  @switch (n.kind) {
+                    @case ('branch') {
+                      <h3>Branch · {{ n.label }}</h3>
+                      <div class="muted">{{ n.note }}. Choose "+ Cost centre" (Alt+N) to add one to this branch.</div>
+                    }
+                    @case ('cc') {
+                      @if (nodeCostCentre(n.id); as c) {
+                        <h3>Cost centre · {{ c.name }} @if (c.isDefault) { <span class="pill">default</span> }</h3>
+                        <dl class="ro-list"><dt>Code</dt><dd>{{ c.code || '—' }}</dd><dt>Branch</dt><dd>{{ branchName(c.locationId) }}</dd><dt>Status</dt><dd>{{ c.isActive ? 'Active' : 'Inactive' }}</dd></dl>
+                        <button type="button" class="link" (click)="showHistory('CostCentre', c.costCentreId)">History</button>
+                      }
+                    }
+                    @case ('project') {
+                      @if (nodeProject(n.id); as p) {
+                        <h3>Project · {{ p.name }} @if (p.isDefault) { <span class="pill">default</span> }</h3>
+                        <dl class="ro-list"><dt>Code</dt><dd>{{ p.code || '—' }}</dd><dt>Cost centre</dt><dd>{{ ccPath(p.costCentreId) }}</dd>
+                          <dt>Start</dt><dd>{{ (p.startDate | date: 'dd-MM-yyyy') || '—' }}</dd><dt>End</dt><dd>{{ (p.endDate | date: 'dd-MM-yyyy') || '—' }}</dd>
+                          <dt>Status</dt><dd>{{ !p.isActive ? 'Inactive' : p.status === 2 ? 'Closed' : 'Active' }}</dd></dl>
+                        <button type="button" class="link" (click)="showHistory('Project', p.finProjectId)">History</button>
+                      }
+                    }
+                  }
+                }
+                <div class="note">On vouchers the picker shows <b>Branch › Cost centre › Project</b>. With only one project in the business the picker is hidden.</div>
+              </div>
+            </div>
+          }
+
+          <!-- ═════════ 4. Inventory ═════════ -->
+          @case ('inventory') {
+            <h2>Inventory</h2><div class="sub">How stock moves and is valued.</div>
+            <div class="card"><h3>Stock</h3>
+              <div class="row"><div class="t"><b>Stock reduces on</b><small>Shops: Invoice. Businesses that despatch before billing: Despatch (the invoice made from it will not reduce stock again).</small></div>
+                <div class="seg">@for (o of ['Invoice','Despatch']; track o) { <button type="button" [class.on]="val('Stock.ReduceOn') === o" [disabled]="!isOwner()" (click)="set('Stock.ReduceOn', o)">{{ o }}</button> }</div></div>
+              <div class="row"><div class="t"><b>Negative stock</b><small>What happens when a sale takes stock below zero.</small></div>
+                <div class="seg">@for (o of ['Allow','Warn','Block']; track o) { <button type="button" [class.on]="val('Stock.Negative') === o" [disabled]="!isOwner()" (click)="set('Stock.Negative', o)">{{ o }}</button> }</div></div>
+              <div class="row"><div class="t"><b>Default costing</b><small>Each item can override.</small></div>
+                <div class="seg">@for (o of [['Average','Weighted average'],['FIFO','FIFO']]; track o[0]) { <button type="button" [class.on]="val('Stock.Costing') === o[0]" [disabled]="!isOwner()" (click)="set('Stock.Costing', o[0])">{{ o[1] }}</button> }</div></div>
+              <div class="row"><div class="t"><b>Batches, expiry, serial numbers</b><small>Allowed; switched on per item in the item master.</small></div>
+                <button type="button" class="sw" role="switch" [attr.aria-checked]="on('Stock.TrackingAllowed')" [class.on]="on('Stock.TrackingAllowed')" [disabled]="!isOwner()" (click)="set('Stock.TrackingAllowed', !on('Stock.TrackingAllowed'))" aria-label="Batches, expiry, serial numbers"></button></div>
+            </div>
+          }
+
+          <!-- ═════════ 5. Parties & credit ═════════ -->
+          @case ('parties') {
+            <h2>Parties &amp; credit</h2><div class="sub">Credit rules for customers and suppliers.</div>
+            <div class="card"><h3>Credit</h3>
+              <div class="row"><div class="t"><b>Credit limit exceeded</b><small>On Sales Invoice when the party's balance + this bill is above the limit.</small></div>
+                <div class="seg">@for (o of ['Warn','Block']; track o) { <button type="button" [class.on]="val('Party.CreditLimitMode') === o" [disabled]="!isOwner()" (click)="set('Party.CreditLimitMode', o)">{{ o }}</button> }</div></div>
+              <div class="row"><div class="t"><b>Default credit days</b><small>For new parties.</small></div>
+                <input class="inp num" type="number" min="0" max="365" [disabled]="!isOwner()" [ngModel]="val('Party.DefaultCreditDays')" (ngModelChange)="set('Party.DefaultCreditDays', $event ?? '')" aria-label="Default credit days" /></div>
+              <div class="row"><div class="t"><b>Warn about overdue bills on invoice</b></div>
+                <button type="button" class="sw" role="switch" [attr.aria-checked]="on('Party.OverdueWarning')" [class.on]="on('Party.OverdueWarning')" [disabled]="!isOwner()" (click)="set('Party.OverdueWarning', !on('Party.OverdueWarning'))" aria-label="Warn about overdue bills"></button></div>
+            </div>
+          }
+
+          <!-- ═════════ 6. Numbering ═════════ -->
+          @case ('numbering') {
+            <div class="head-row"><div><h2>Numbering</h2><div class="sub">Number series per voucher type and branch. A type can have any number of series.</div></div>
+              <div class="r filters">
+                <select class="inp" [ngModel]="typeFilter()" (ngModelChange)="typeFilter.set(+$event)" aria-label="Voucher type" [disabled]="mode() !== 'view'">
+                  <option [ngValue]="0">Type: All</option>
+                  @for (t of seriesList().types; track t.voucherTypeId) { <option [ngValue]="t.voucherTypeId">{{ t.name }}</option> }
+                </select>
+                <select class="inp" [ngModel]="branchFilter()" (ngModelChange)="branchFilter.set(+$event)" aria-label="Branch" [disabled]="mode() !== 'view'">
+                  <option [ngValue]="0">Branch: All</option>
+                  @for (b of branchesForSeries(); track b.locationId) { <option [ngValue]="b.locationId">{{ b.locationName }}</option> }
+                </select>
+                <input class="inp find-box" type="search" placeholder="Find series…" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+                @if (isOwner()) { <button type="button" class="btn sm navy" [disabled]="mode() !== 'view'" (click)="newSeries()">+ Add series</button> }
+              </div></div>
+
+            <div class="table-wrap series-table"><table class="list">
+              <thead><tr><th>Voucher type</th><th>Series</th><th>Branch</th><th>Next number</th><th>Restart</th><th>Method</th><th>Renumbering</th><th>Default</th></tr></thead>
+              <tbody>
+                @for (s of series(); track s.seriesId) {
+                  <tr [class.sel]="seriesId() === s.seriesId" [class.inactive]="!s.isActive" (click)="selectSeries(s.seriesId)" (dblclick)="onEdit()">
+                    <td>{{ s.voucherTypeName }}</td><td><b>{{ s.name }}</b>@if (!s.isActive) { <span class="pill">Inactive</span> }</td>
+                    <td>{{ s.locationName }}</td><td class="mono">{{ s.nextNumber }}</td><td>{{ restartName(s.restartOn) }}</td>
+                    <td>{{ methodName(s.method) }}</td><td>{{ s.renumberOn ? 'On' : 'Off' }}</td><td>@if (s.isDefault) { ✔ }</td>
+                  </tr>
+                } @empty { <tr><td colspan="8" class="muted">No series found.</td></tr> }
+              </tbody>
+            </table></div>
+            <!-- phone: series as cards -->
+            <div class="series-cards">
+              @for (s of series(); track s.seriesId) {
+                <button type="button" class="scard" [class.sel]="seriesId() === s.seriesId" (click)="selectSeries(s.seriesId)">
+                  <span class="h">{{ s.voucherTypeName }} · {{ s.name }} @if (s.isDefault) { <span class="pill ok">Default</span> }</span>
+                  <span class="m mono">{{ s.nextNumber }}</span>
+                  <span class="m">{{ s.locationName }} · {{ restartName(s.restartOn) }} · {{ methodName(s.method) }}</span>
+                </button>
+              }
+            </div>
+
+            @if (panelSeries(); as s) {
+              <div class="card" [class.edit-panel]="mode() !== 'view'">
+                <h3>{{ s.seriesId ? 'Series · ' + s.voucherTypeName + ' › ' + s.name : 'New series' }}</h3>
+                @let editing = mode() !== 'view';
+                <label class="f">Number parts @if (editing) { <span class="muted">(drag to change the order, or Ctrl+← / Ctrl+→ · click to switch a part on/off)</span> }</label>
+                <div class="parts">
+                  @for (p of parts(); track p.code; let last = $last) {
+                    <button type="button" class="part" [class.off]="!p.on" [attr.data-part]="p.code" [disabled]="!editing"
+                      [attr.draggable]="editing" (dragstart)="dragPart.set(p.code)" (dragover)="$event.preventDefault()" (drop)="dropPart(p.code)"
+                      (click)="togglePart(p.code)" (keydown.control.arrowleft)="movePart(p.code, -1, $event)" (keydown.control.arrowright)="movePart(p.code, 1, $event)">
+                      <small>{{ p.name }}</small>{{ p.value || '·' }}
+                    </button>
+                    @if (!last && s.separator) { <i>{{ s.separator }}</i> }
+                  }
+                </div>
+
+                <div class="grid">
+                  @if (!s.seriesId) {
+                    <div><label class="f" for="sType">Voucher type</label>
+                      <select id="sType" class="inp" [ngModel]="s.voucherTypeId" (ngModelChange)="patchSeries({ voucherTypeId: +$event })">
+                        @for (t of seriesList().types; track t.voucherTypeId) { <option [ngValue]="t.voucherTypeId">{{ t.name }}</option> }
+                      </select></div>
+                    <div><label class="f" for="sBranch">Branch</label>
+                      <select id="sBranch" class="inp" [ngModel]="s.locationId" (ngModelChange)="patchSeries({ locationId: +$event })">
+                        @for (b of branchesForSeries(); track b.locationId) { <option [ngValue]="b.locationId">{{ b.locationName }}</option> }
+                      </select></div>
+                  }
+                  <div><label class="f" for="sName">Series name <span class="req">*</span></label><input id="sName" class="inp" maxlength="60" [disabled]="!editing" [ngModel]="s.name" (ngModelChange)="patchSeries({ name: $event })" placeholder="e.g. B2B, Retail, Counter 1" /></div>
+                  <div><label class="f" for="sPrefix">Prefix text</label><input id="sPrefix" name="prefix" class="inp mono" maxlength="10" [disabled]="!editing" [ngModel]="s.prefixText" (ngModelChange)="patchSeries({ prefixText: $event })" /></div>
+                  <div><label class="f">Separator</label>
+                    <div class="seg">@for (o of [['/','/'],['-','-'],['.','.'],['','None']]; track o[0]) { <button type="button" [class.on]="(s.separator || '') === o[0]" [disabled]="!editing" (click)="patchSeries({ separator: o[0] || null })">{{ o[1] }}</button> }</div></div>
+                  <div><label class="f">Branch code</label>
+                    <div class="seg"><button type="button" [class.on]="s.includeBranch" [disabled]="!editing" (click)="patchSeries({ includeBranch: true })">Include</button><button type="button" [class.on]="!s.includeBranch" [disabled]="!editing" (click)="patchSeries({ includeBranch: false })">Leave out</button></div>
+                    <div class="hint">Code of the branch: {{ s.locationCode || 'none yet (set it in Branches & GST)' }}</div></div>
+                  <div><label class="f">Financial year format</label>
+                    <div class="seg">@for (o of [[1,'27-28'],[2,'2027-28'],[3,'2728'],[0,'None']]; track o[0]) { <button type="button" [class.on]="s.fyFormat === o[0]" [disabled]="!editing" (click)="patchSeries({ fyFormat: +o[0] })">{{ o[1] }}</button> }</div></div>
+                  <div><label class="f">Month</label>
+                    <div class="seg"><button type="button" [class.on]="s.includeMonth" [disabled]="!editing" (click)="patchSeries({ includeMonth: true })">Include</button><button type="button" [class.on]="!s.includeMonth" [disabled]="!editing" (click)="patchSeries({ includeMonth: false })">Leave out</button></div></div>
+                  <div><label class="f">Number digits</label>
+                    <div class="seg">@for (o of [3,4,5,6]; track o) { <button type="button" [class.on]="s.digits === o" [disabled]="!editing" (click)="patchSeries({ digits: o })">{{ o }}</button> }</div></div>
+                  <div><label class="f" for="sStart">Start number</label><input id="sStart" class="inp num" type="number" min="1" [disabled]="!editing" [ngModel]="s.startNo" (ngModelChange)="patchSeries({ startNo: +$event })" /></div>
+                  <div><label class="f" for="sSuffix">Suffix text</label><input id="sSuffix" name="suffix" class="inp mono" maxlength="10" [disabled]="!editing" [ngModel]="s.suffixText" (ngModelChange)="patchSeries({ suffixText: $event })" /></div>
+                  <div><label class="f">Restart numbering</label>
+                    <div class="seg">@for (o of [[1,'Every year'],[2,'Every month'],[0,'Never']]; track o[0]) { <button type="button" [class.on]="s.restartOn === o[0]" [disabled]="!editing" (click)="patchSeries({ restartOn: +o[0] })">{{ o[1] }}</button> }</div></div>
+                  <div><label class="f">Method</label>
+                    <div class="seg">@for (o of [[1,'Automatic'],[2,'Automatic + override'],[3,'Manual']]; track o[0]) { <button type="button" [class.on]="s.method === o[0]" [disabled]="!editing" (click)="patchSeries({ method: +o[0] })">{{ o[1] }}</button> }</div></div>
+                  <div><label class="f">Renumbering</label>
+                    <div class="row tight"><button type="button" class="sw" role="switch" [class.on]="s.renumberOn" [attr.aria-checked]="s.renumberOn" [disabled]="!editing" (click)="patchSeries({ renumberOn: !s.renumberOn })" aria-label="Renumbering"></button>
+                      <small class="muted">On: insert, drag &amp; drop and resequence are allowed for this series (with permission).</small></div></div>
+                  <div><label class="f">Prevent duplicate numbers</label>
+                    <button type="button" class="sw" role="switch" [class.on]="s.preventDuplicate" [attr.aria-checked]="s.preventDuplicate" [disabled]="!editing" (click)="patchSeries({ preventDuplicate: !s.preventDuplicate })" aria-label="Prevent duplicate numbers"></button></div>
+                  <div><label class="f">Default series</label>
+                    <label class="check"><input type="checkbox" [disabled]="!editing || (!!selectedSeries()?.isDefault && !!s.seriesId)" [ngModel]="s.isDefault" (ngModelChange)="patchSeries({ isDefault: $event })" /> Default of {{ s.voucherTypeName }} at {{ s.locationName }}</label></div>
+                  <div class="span2"><label class="f">Who may use it</label>
+                    @if (editing) {
+                      <div class="roles">@for (r of seriesList().roles; track r.roleId) {
+                        <label class="check"><input type="checkbox" [ngModel]="roleAllowed(r.roleId)" (ngModelChange)="toggleRole(r.roleId, $event)" /> {{ r.roleName }}</label>
+                      }</div>
+                      <div class="hint">None ticked: all roles.</div>
+                    } @else { <div class="inp ro">{{ roleNames(s.allowedRoleIds) }}</div> }
+                  </div>
+                </div>
+
+                @if (preview(); as pv) {
+                  <div class="preview-row">
+                    <span>Next number:</span><span class="prev">{{ pv.next }}</span>
+                    @if (pv.problem) { <span class="pill bad">{{ pv.problem }}</span> }
+                    @else { <span class="pill ok">Up to {{ pv.longest }} of {{ gstMax }} characters · GST limit OK</span> }
+                  </div>
+                }
+
+                @if (s.seriesId && !editing) {
+                  <div class="users-row">
+                    <label class="f">Default for users</label>
+                    <div class="muted">{{ seriesUsers().length ? seriesUsers().join(', ') : 'Nobody has this series as their own default; users of the branch get the branch default.' }}</div>
+                    @if (isOwner()) {
+                      <div class="inline">
+                        <select class="inp" [ngModel]="defaultUserId()" (ngModelChange)="defaultUserId.set(+$event)" aria-label="User">
+                          <option [ngValue]="0">Choose a user…</option>
+                          @for (u of seriesList().users; track u.userId) { <option [ngValue]="u.userId">{{ u.fullName }}</option> }
+                        </select>
+                        <button type="button" class="btn sm" [disabled]="!defaultUserId() || busy()" (click)="setUserDefault()">Make it their default</button>
+                      </div>
+                    }
+                    <button type="button" class="link" (click)="showHistory('VoucherSeries', s.seriesId)">History</button>
+                  </div>
+                }
+              </div>
+            }
+            <div class="note">Back-dated entry is controlled per user in Users &amp; Permissions: "Back-date vouchers" and the number of days allowed.</div>
+          }
+
+          <!-- ═════════ 7. Approvals & printing ═════════ -->
+          @case ('approvals') {
+            <h2>Approvals &amp; printing</h2><div class="sub">Who approves big vouchers, and what is printed on invoices.</div>
+            <div class="card"><h3>Approvals</h3>
+              <div class="row"><div class="t"><b>Approvals</b><small>When on, vouchers matching a rule wait for approval before they post.</small></div>
+                <button type="button" class="sw" role="switch" [class.on]="on('Approval.Enabled')" [attr.aria-checked]="on('Approval.Enabled')" [disabled]="!isOwner()" (click)="set('Approval.Enabled', !on('Approval.Enabled'))" aria-label="Approvals"></button></div>
+              <div class="table-wrap"><table class="list">
+                <thead><tr><th>Voucher type</th><th>Branch</th><th>Amount above</th><th>Approved by role</th><th></th></tr></thead>
+                <tbody>
+                  @for (r of rules(); track $index; let i = $index) {
+                    @if (r.isActive) {
+                      <tr>
+                        <td><select class="inp" [disabled]="!isOwner()" [ngModel]="r.voucherTypeId" (ngModelChange)="editRule(i, { voucherTypeId: +$event })" aria-label="Voucher type">
+                          @for (t of seriesList().types; track t.voucherTypeId) { <option [ngValue]="t.voucherTypeId">{{ t.name }}</option> }</select></td>
+                        <td><select class="inp" [disabled]="!isOwner()" [ngModel]="r.locationId" (ngModelChange)="editRule(i, { locationId: +$event })" aria-label="Branch">
+                          <option [ngValue]="0">All branches</option>
+                          @for (b of branchesForSeries(); track b.locationId) { <option [ngValue]="b.locationId">{{ b.locationName }}</option> }</select></td>
+                        <td><input class="inp num" type="number" min="0" [disabled]="!isOwner()" [ngModel]="r.minAmount" (ngModelChange)="editRule(i, { minAmount: +$event })" aria-label="Amount above" /></td>
+                        <td><select class="inp" [disabled]="!isOwner()" [ngModel]="r.approverRoleId" (ngModelChange)="editRule(i, { approverRoleId: +$event })" aria-label="Approved by role">
+                          @for (ro of seriesList().roles; track ro.roleId) { <option [ngValue]="ro.roleId">{{ ro.roleName }}</option> }</select></td>
+                        <td>@if (isOwner()) { <button type="button" class="btn sm danger" (click)="removeRule(i)" title="Remove the rule">✕</button> }</td>
+                      </tr>
+                    }
+                  } @empty { <tr><td colspan="5" class="muted">No rules. New (Alt+N) adds one.</td></tr> }
+                </tbody>
+              </table></div>
+              @if (isOwner()) { <button type="button" class="btn sm" (click)="addRule()">+ Add rule</button> }
+            </div>
+            <div class="card"><h3>Printing</h3>
+              <div class="grid">
+                <div><label class="f" for="upiId">UPI ID</label><input id="upiId" class="inp mono" maxlength="100" [disabled]="!isOwner()" [ngModel]="val('Print.UpiId')" (ngModelChange)="set('Print.UpiId', $event ?? '')" placeholder="name@bank" />
+                  <div class="hint">A QR for this UPI ID is printed on invoices.</div></div>
+                <div><label class="f" for="upiName">Payee name</label><input id="upiName" class="inp" maxlength="100" [disabled]="!isOwner()" [ngModel]="val('Print.UpiName')" (ngModelChange)="set('Print.UpiName', $event ?? '')" /></div>
+              </div>
+              <div class="hint">Print templates per voucher type are chosen in Print Templates (comes with the invoice pages).</div>
+            </div>
+          }
+        }
+
+        @if (history(); as h) {
+          <div class="card history">
+            <h3>History <button type="button" class="link" (click)="history.set(null)">Close</button></h3>
+            @for (a of h; track a.auditId) {
+              <div class="hrow"><span class="muted">{{ a.at | date: 'dd-MM-yyyy HH:mm' }} · {{ a.userName || 'Unknown' }} · {{ a.action === 'C' ? 'Created' : a.action === 'D' ? 'Deactivated' : 'Changed' }}</span>
+                @for (c of changesOf(a); track $index) { <div>{{ c.field }}: <s>{{ c.old }}</s> → <b>{{ c.new }}</b></div> }</div>
+            } @empty { <div class="muted">No changes recorded yet.</div> }
+          </div>
+        }
+      }
+    </section>
+  </div>
+
+  @if (settingsTab() && !loading()) {
+    <div class="footer">
+      <span class="l">@if (lastChanged().by) { Last changed by {{ lastChanged().by }}, {{ lastChanged().at | date: 'dd-MM-yyyy HH:mm' }} · } <button type="button" class="link" (click)="showHistory('Setting')">History</button></span>
+      @if (dirty()) { <span class="pill warn">Not saved · Ctrl+A</span> }
+    </div>
+  }
+</div>

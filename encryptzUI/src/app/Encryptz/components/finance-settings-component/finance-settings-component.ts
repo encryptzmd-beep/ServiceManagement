@@ -1,0 +1,773 @@
+import { ChangeDetectionStrategy, Component, ElementRef, HostListener, computed, inject, signal } from '@angular/core';
+import { DatePipe, KeyValuePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Observable, forkJoin } from 'rxjs';
+import { ApiResponse } from '../../Models/ApiModels';
+import {
+  ApprovalRuleDto, CostCentreDto, FinanceAuditDto, FinanceBranchDto, FinanceStructureDto, FinancialYearDto, FinProjectDto,
+  VoucherSeriesDto, VoucherSeriesListDto,
+} from '../../Models/FinanceModels';
+import { FinanceService } from '../../Services/finance-service';
+import { ToastService } from '../../Services/toast-service';
+import { TransactionMode, TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
+import {
+  GST_NUMBER_MAX, PART_NAMES, PartCode, STATES, formatNumber, gstinProblem, longestNumberLength, partOrderOf, partValues, seriesProblem,
+} from './finance-rules';
+
+export type FinanceTab = 'general' | 'branches' | 'costs' | 'inventory' | 'parties' | 'numbering' | 'approvals';
+
+export const FINANCE_TABS: { id: FinanceTab; label: string; icon: string; hint: string }[] = [
+  { id: 'general', label: 'General', icon: 'tune', hint: 'Books, years, decimals' },
+  { id: 'branches', label: 'Branches & GST', icon: 'store', hint: 'GSTIN, codes, addresses' },
+  { id: 'costs', label: 'Cost centres & projects', icon: 'account_tree', hint: 'Branch › centre › project' },
+  { id: 'inventory', label: 'Inventory', icon: 'inventory_2', hint: 'Stock rules, costing' },
+  { id: 'parties', label: 'Parties & credit', icon: 'groups', hint: 'Credit limit, days' },
+  { id: 'numbering', label: 'Numbering', icon: 'pin', hint: 'Number series' },
+  { id: 'approvals', label: 'Approvals & printing', icon: 'verified', hint: 'Approvals, UPI QR' },
+];
+
+/** The setting keys each settings tab saves. */
+const TAB_KEYS: Partial<Record<FinanceTab, string[]>> = {
+  general: ['Books.StartDate', 'Qty.Decimals', 'Rate.Decimals', 'Invoice.Rounding', 'Voucher.DateDefault'],
+  inventory: ['Stock.ReduceOn', 'Stock.Negative', 'Stock.Costing', 'Stock.TrackingAllowed'],
+  parties: ['Party.CreditLimitMode', 'Party.DefaultCreditDays', 'Party.OverdueWarning'],
+  approvals: ['Approval.Enabled', 'Print.UpiId', 'Print.UpiName'],
+};
+
+/** A node of the cost-centre tree. */
+export interface TreeNode { kind: 'branch' | 'cc' | 'project'; id: number; level: number; label: string; note: string; isDefault: boolean; isActive: boolean; }
+
+const EMPTY_STRUCTURE: FinanceStructureDto = { branches: [], costCentres: [], projects: [] };
+const EMPTY_SERIES: VoucherSeriesListDto = { series: [], userDefaults: [], types: [], users: [], roles: [] };
+
+/**
+ * Finance › Settings › Finance Settings: seven tabs, each saved on its own (Ctrl+A), every change audited by the API.
+ * Only the owner (company admin) changes anything; everyone else sees the page read only.
+ */
+@Component({
+  selector: 'app-finance-settings',
+  standalone: true,
+  imports: [FormsModule, DatePipe, KeyValuePipe, TransactionToolbarComponent],
+  templateUrl: './finance-settings-component.html',
+  styleUrl: './finance-settings-component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class FinanceSettingsComponent {
+  private api = inject(FinanceService);
+  private toasts = inject(ToastService);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  private host = inject(ElementRef<HTMLElement>);
+
+  readonly tabs = FINANCE_TABS;
+  readonly states = STATES;
+  readonly partNames = PART_NAMES;
+  readonly gstMax = GST_NUMBER_MAX;
+  readonly gstinProblem = gstinProblem;
+
+  readonly tab = signal<FinanceTab>('general');
+  readonly loading = signal(true);
+  readonly busy = signal(false);
+  readonly isOwner = signal(false);
+  readonly error = signal('');
+
+  // ── settings tabs ──
+  readonly saved = signal<Record<string, string>>({});
+  readonly draft = signal<Record<string, string>>({});
+  readonly years = signal<FinancialYearDto[]>([]);
+  readonly lastChanged = signal<{ by?: string | null; at?: string | null }>({});
+
+  // ── records ──
+  readonly structure = signal<FinanceStructureDto>(EMPTY_STRUCTURE);
+  readonly showClosed = signal(false);
+  readonly seriesList = signal<VoucherSeriesListDto>(EMPTY_SERIES);
+  readonly rules = signal<ApprovalRuleDto[]>([]);
+  readonly rulesDirty = signal(false);
+
+  /** View or edit of the record tabs (branches, costs, numbering). */
+  readonly mode = signal<TransactionMode>('view');
+  readonly search = signal('');
+
+  readonly branchId = signal<number | null>(null);
+  readonly branchForm = signal<FinanceBranchDto | null>(null);
+
+  readonly node = signal<{ kind: TreeNode['kind']; id: number } | null>(null);
+  readonly ccForm = signal<CostCentreDto | null>(null);
+  readonly projectForm = signal<FinProjectDto | null>(null);
+
+  readonly typeFilter = signal<number>(0);
+  readonly branchFilter = signal<number>(0);
+  readonly seriesId = signal<number | null>(null);
+  readonly seriesForm = signal<VoucherSeriesDto | null>(null);
+  readonly defaultUserId = signal<number>(0);
+  readonly dragPart = signal<PartCode | null>(null);
+
+  readonly history = signal<FinanceAuditDto[] | null>(null);
+
+  readonly tabLabel = computed(() => this.tabs.find(t => t.id === this.tab())?.label ?? '');
+  readonly financeOn = computed(() => this.saved()['Finance.Enabled'] === '1');
+  readonly settingsTab = computed(() => !!TAB_KEYS[this.tab()]);
+  readonly recordTab = computed(() => ['branches', 'costs', 'numbering'].includes(this.tab()));
+
+  readonly dirty = computed(() => {
+    const keys = TAB_KEYS[this.tab()] ?? [];
+    const changed = keys.some(k => (this.draft()[k] ?? '') !== (this.saved()[k] ?? ''));
+    return changed || (this.tab() === 'approvals' && this.rulesDirty());
+  });
+
+  // ── toolbar ──
+  readonly toolbarMode = computed<TransactionMode>(() => {
+    // a settings tab is shown as Editing only once something is changed
+    if (this.settingsTab()) return this.isOwner() && this.dirty() ? 'edit' : 'view';
+    // a new record is edited like an existing one (the toolbar then offers Discard)
+    return this.mode() === 'new' ? 'edit' : this.mode();
+  });
+  readonly selectedLabel = computed(() => {
+    switch (this.tab()) {
+      case 'branches': return this.branches().find(b => b.locationId === this.branchId())?.locationName ?? '';
+      case 'costs': return this.nodes().find(n => n.kind === this.node()?.kind && n.id === this.node()?.id)?.label ?? '';
+      case 'numbering': { const s = this.selectedSeries(); return s ? `${s.voucherTypeName} › ${s.name}` : ''; }
+      default: return this.tabs.find(t => t.id === this.tab())?.label ?? '';
+    }
+  });
+  readonly canNew = computed(() => this.isOwner() && (this.tab() === 'costs' || this.tab() === 'numbering' || this.tab() === 'approvals'));
+  readonly canEdit = computed(() => this.isOwner() && this.recordTab() && this.hasSelection());
+  readonly canSave = computed(() => {
+    if (!this.isOwner()) return false;
+    if (this.settingsTab()) return this.dirty();
+    return this.mode() !== 'view';
+  });
+  readonly canCancel = computed(() => {
+    if (!this.isOwner()) return false;
+    if (this.tab() === 'costs') {
+      const n = this.selectedNode();
+      return !!n && n.kind !== 'branch' && n.isActive && !n.isDefault;
+    }
+    if (this.tab() === 'numbering') { const s = this.selectedSeries(); return !!s && s.isActive && !s.isDefault; }
+    return false;
+  });
+  readonly cancelLabel = computed(() => 'Deactivate');
+  readonly canPrint = computed(() => this.recordTab());
+  readonly position = computed(() => {
+    const ids = this.recordIds();
+    const at = ids.indexOf(this.currentRecordId() ?? -1);
+    return { prev: at > 0 ? ids[at - 1] : null, next: at >= 0 && at < ids.length - 1 ? ids[at + 1] : null };
+  });
+
+  // ── branches ──
+  readonly branches = computed(() => {
+    const q = this.search().trim().toLowerCase();
+    return this.structure().branches.filter(b => !q || `${b.locationName} ${b.locationCode ?? ''} ${b.gstin ?? ''}`.toLowerCase().includes(q));
+  });
+
+  // ── tree ──
+  readonly nodes = computed<TreeNode[]>(() => {
+    const s = this.structure();
+    const q = this.search().trim().toLowerCase();
+    const closed = this.showClosed();
+    const out: TreeNode[] = [];
+    for (const b of s.branches) {
+      const ccs = s.costCentres.filter(c => c.locationId === b.locationId && (closed || c.isActive));
+      const branchNode: TreeNode = { kind: 'branch', id: b.locationId, level: 0, label: b.locationName, note: `${ccs.length} cost centre${ccs.length === 1 ? '' : 's'}`, isDefault: false, isActive: b.isActive };
+      const children: TreeNode[] = [];
+      for (const c of ccs) {
+        const ps = s.projects.filter(p => p.costCentreId === c.costCentreId && (closed || (p.isActive && p.status === 1)));
+        const ccNode: TreeNode = { kind: 'cc', id: c.costCentreId, level: 1, label: c.name, note: c.isActive ? `${ps.length} project${ps.length === 1 ? '' : 's'}` : 'Inactive', isDefault: c.isDefault, isActive: c.isActive };
+        const pNodes = ps.map<TreeNode>(p => ({ kind: 'project', id: p.finProjectId, level: 2, label: p.name, note: !p.isActive ? 'Inactive' : p.status === 2 ? 'Closed' : 'Active', isDefault: p.isDefault, isActive: p.isActive }));
+        const keep = (n: TreeNode) => !q || n.label.toLowerCase().includes(q);
+        const visibleP = pNodes.filter(keep);
+        if (keep(ccNode) || visibleP.length) children.push(ccNode, ...(keep(ccNode) && !q ? pNodes : visibleP));
+      }
+      if (!q || branchNode.label.toLowerCase().includes(q) || children.length) out.push(branchNode, ...children);
+    }
+    return out;
+  });
+  readonly counts = computed(() => {
+    const s = this.structure();
+    return { branches: s.branches.length, ccs: s.costCentres.filter(c => c.isActive).length, projects: s.projects.filter(p => p.isActive).length };
+  });
+  readonly selectedNode = computed(() => this.nodes().find(n => n.kind === this.node()?.kind && n.id === this.node()?.id) ?? null);
+  readonly activeCostCentres = computed(() => this.structure().costCentres.filter(c => c.isActive));
+
+  // ── numbering ──
+  readonly series = computed(() => {
+    const q = this.search().trim().toLowerCase();
+    return this.seriesList().series.filter(s =>
+      (!this.typeFilter() || s.voucherTypeId === this.typeFilter()) &&
+      (!this.branchFilter() || s.locationId === this.branchFilter()) &&
+      (!q || `${s.voucherTypeName} ${s.name} ${s.nextNumber}`.toLowerCase().includes(q)));
+  });
+  readonly selectedSeries = computed(() => this.seriesList().series.find(s => s.seriesId === this.seriesId()) ?? null);
+  /** The series shown in the panel: the form while editing, else the selected one. */
+  readonly panelSeries = computed(() => this.seriesForm() ?? this.selectedSeries());
+  readonly parts = computed(() => {
+    const s = this.panelSeries();
+    if (!s) return [];
+    const values = partValues(this.formatOf(s), Math.max(s.lastNo + 1, s.startNo), new Date());
+    return partOrderOf(s.partOrder).map(code => ({ code, name: PART_NAMES[code], value: values[code], on: this.partOn(s, code) }));
+  });
+  readonly preview = computed(() => {
+    const s = this.panelSeries();
+    if (!s) return null;
+    const f = this.formatOf(s);
+    const next = formatNumber(f, Math.max(s.lastNo + 1, s.startNo), new Date());
+    const longest = longestNumberLength(f);
+    let problem = seriesProblem(f);
+    if (!problem && s.includeBranch && !(s.locationCode ?? '').trim()) problem = `Give ${s.locationName} a branch code first (Branches & GST).`;
+    return { next, length: next.length, longest, problem };
+  });
+  readonly seriesUsers = computed(() => {
+    const s = this.panelSeries();
+    if (!s) return [];
+    const list = this.seriesList();
+    return list.userDefaults
+      .filter(d => d.voucherTypeId === s.voucherTypeId && d.locationId === s.locationId && d.seriesId === s.seriesId)
+      .map(d => d.fullName || list.users.find(u => u.userId === d.userId)?.fullName || `User ${d.userId}`);
+  });
+  readonly branchesForSeries = computed(() => this.structure().branches.filter(b => b.isActive));
+
+  constructor() {
+    this.route.paramMap.subscribe(p => {
+      const t = p.get('tab') as FinanceTab | null;
+      this.tab.set(this.tabs.some(x => x.id === t) ? t! : 'general');
+      this.resetRecordState();
+    });
+    this.load();
+  }
+
+  // ── loading ──
+
+  load(): void {
+    this.loading.set(true);
+    this.error.set('');
+    forkJoin({
+      me: this.api.me(),
+      settings: this.api.getSettings(),
+      structure: this.api.getStructure(true),
+      series: this.api.getSeries(),
+      rules: this.api.getApprovalRules(),
+    }).subscribe({
+      next: r => {
+        this.loading.set(false);
+        if (!r.settings.success || !r.settings.data) { this.error.set(r.settings.message || 'Finance Settings could not be opened.'); return; }
+        this.isOwner.set(!!r.me.data?.isOwner);
+        this.applySettings(r.settings.data.values, r.settings.data.years, r.settings.data.lastChangedBy, r.settings.data.lastChangedAt);
+        if (r.structure.success && r.structure.data) this.structure.set(r.structure.data);
+        if (r.series.success && r.series.data) this.seriesList.set({ ...EMPTY_SERIES, ...r.series.data });
+        if (r.rules.success && r.rules.data) this.rules.set(r.rules.data);
+        this.selectFirst();
+      },
+      error: e => { this.loading.set(false); this.error.set(e?.error?.message || 'Finance Settings could not be opened.'); },
+    });
+  }
+
+  private applySettings(values: Record<string, string>, years?: FinancialYearDto[], by?: string | null, at?: string | null): void {
+    this.saved.set({ ...values });
+    this.draft.set({ ...values });
+    if (years) this.years.set(years);
+    this.lastChanged.set({ by, at });
+  }
+
+  private reloadSettings(): void {
+    this.api.getSettings().subscribe(r => {
+      if (r.success && r.data) this.applySettings(r.data.values, r.data.years, r.data.lastChangedBy, r.data.lastChangedAt);
+    });
+  }
+
+  private reloadStructure(): void {
+    this.api.getStructure(true).subscribe(r => { if (r.success && r.data) this.structure.set(r.data); });
+  }
+
+  private reloadSeries(): void {
+    this.api.getSeries().subscribe(r => { if (r.success && r.data) this.seriesList.set({ ...EMPTY_SERIES, ...r.data }); });
+  }
+
+  // ── tabs ──
+
+  goTab(id: FinanceTab): void {
+    if (id === this.tab()) return;
+    if (!this.confirmLeave()) return;
+    this.router.navigate(['/finance/settings', id]);
+  }
+
+  private confirmLeave(): boolean {
+    const unsaved = (this.settingsTab() && this.dirty()) || (this.recordTab() && this.mode() !== 'view');
+    if (unsaved && !confirm('Leave without saving the changes?')) return false;
+    if (this.settingsTab()) this.draft.set({ ...this.saved() });
+    if (this.tab() === 'approvals') this.reloadRules();
+    return true;
+  }
+
+  private resetRecordState(): void {
+    this.mode.set('view');
+    this.search.set('');
+    this.branchForm.set(null);
+    this.ccForm.set(null);
+    this.projectForm.set(null);
+    this.seriesForm.set(null);
+    this.history.set(null);
+    this.selectFirst();
+  }
+
+  private selectFirst(): void {
+    if (this.branchId() == null) this.branchId.set(this.structure().branches[0]?.locationId ?? null);
+    if (this.node() == null && this.structure().branches.length) this.node.set({ kind: 'branch', id: this.structure().branches[0].locationId });
+    if (this.seriesId() == null) this.seriesId.set(this.seriesList().series[0]?.seriesId ?? null);
+  }
+
+  // ── settings tabs ──
+
+  val(key: string): string { return this.draft()[key] ?? ''; }
+  set(key: string, value: string | number | boolean): void {
+    if (!this.isOwner()) return;
+    const v = typeof value === 'boolean' ? (value ? '1' : '0') : String(value);
+    this.draft.update(d => ({ ...d, [key]: v }));
+  }
+  on(key: string): boolean { return this.val(key) === '1'; }
+
+  private saveSettingsTab(): void {
+    const keys = TAB_KEYS[this.tab()] ?? [];
+    const changed: Record<string, string> = {};
+    for (const k of keys) if ((this.draft()[k] ?? '') !== (this.saved()[k] ?? '')) changed[k] = this.draft()[k] ?? '';
+    const rules = this.tab() === 'approvals' && this.rulesDirty() ? this.rules() : [];
+    const calls: Observable<ApiResponse<number>>[] = [];
+    if (Object.keys(changed).length) calls.push(this.api.saveSettings(changed));
+    for (const r of rules) calls.push(this.api.saveApprovalRule(r));
+    if (!calls.length) return;
+    this.run(forkJoin(calls), () => {
+      this.toasts.flash('Saved');
+      this.reloadSettings();
+      if (rules.length) this.reloadRules();
+    });
+  }
+
+  /** Switching Finance off (switching on is done in the switch-on wizard). */
+  switchOff(): void {
+    if (!this.isOwner() || !this.financeOn()) return;
+    if (!confirm('Switch Finance off? Users can no longer open Finance until it is switched on again.')) return;
+    this.run(this.api.saveSettings({ 'Finance.Enabled': '0' }), () => { this.toasts.flash('Finance switched off'); this.reloadSettings(); });
+  }
+
+  // ── approvals ──
+
+  private reloadRules(): void {
+    this.rulesDirty.set(false);
+    this.api.getApprovalRules().subscribe(r => { if (r.success && r.data) this.rules.set(r.data); });
+  }
+
+  addRule(): void {
+    if (!this.isOwner()) return;
+    const type = this.seriesList().types[0]?.voucherTypeId ?? 1;
+    const role = this.seriesList().roles[0]?.roleId ?? 0;
+    this.rules.update(list => [...list, { approvalRuleId: 0, voucherTypeId: type, locationId: 0, minAmount: 0, approverRoleId: role, isActive: true }]);
+    this.rulesDirty.set(true);
+  }
+
+  editRule(i: number, patch: Partial<ApprovalRuleDto>): void {
+    this.rules.update(list => list.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+    this.rulesDirty.set(true);
+  }
+
+  removeRule(i: number): void {
+    const r = this.rules()[i];
+    if (r.approvalRuleId === 0) this.rules.update(list => list.filter((_, j) => j !== i));
+    else this.editRule(i, { isActive: false });
+    this.rulesDirty.set(true);
+  }
+
+  // ── record tabs: selection ──
+
+  private hasSelection(): boolean {
+    switch (this.tab()) {
+      case 'branches': return this.branchId() != null;
+      case 'costs': { const n = this.selectedNode(); return !!n && n.kind !== 'branch'; }
+      case 'numbering': return this.selectedSeries() != null;
+      default: return false;
+    }
+  }
+
+  private recordIds(): number[] {
+    switch (this.tab()) {
+      case 'branches': return this.branches().map(b => b.locationId);
+      case 'numbering': return this.series().map(s => s.seriesId);
+      case 'costs': return this.nodes().map((_, i) => i);
+      default: return [];
+    }
+  }
+
+  private currentRecordId(): number | null {
+    switch (this.tab()) {
+      case 'branches': return this.branchId();
+      case 'numbering': return this.seriesId();
+      case 'costs': { const i = this.nodes().findIndex(n => n.kind === this.node()?.kind && n.id === this.node()?.id); return i < 0 ? null : i; }
+      default: return null;
+    }
+  }
+
+  private moveTo(id: number | null): void {
+    if (id == null || this.mode() !== 'view') return;
+    this.history.set(null);
+    if (this.tab() === 'branches') this.branchId.set(id);
+    if (this.tab() === 'numbering') this.seriesId.set(id);
+    if (this.tab() === 'costs') { const n = this.nodes()[id]; if (n) this.node.set({ kind: n.kind, id: n.id }); }
+    setTimeout(() => this.host.nativeElement.querySelector('.sel')?.scrollIntoView({ block: 'nearest' }));
+  }
+
+  selectBranch(id: number): void { if (this.mode() === 'view') { this.branchId.set(id); this.history.set(null); } }
+  selectNode(n: TreeNode): void { if (this.mode() === 'view') { this.node.set({ kind: n.kind, id: n.id }); this.history.set(null); } }
+  selectSeries(id: number): void { if (this.mode() === 'view') { this.seriesId.set(id); this.history.set(null); } }
+
+  // ── toolbar actions ──
+
+  onNew(): void {
+    if (!this.canNew()) return;
+    if (this.tab() === 'approvals') { this.addRule(); return; }
+    if (this.mode() !== 'view') return;
+    if (this.tab() === 'costs') {
+      const n = this.selectedNode();
+      if (!n || n.kind === 'branch') this.newCostCentre(); else this.newProject();
+    }
+    if (this.tab() === 'numbering') this.newSeries();
+  }
+
+  onEdit(): void {
+    if (!this.canEdit() || this.mode() !== 'view') return;
+    if (this.tab() === 'branches') {
+      const b = this.structure().branches.find(x => x.locationId === this.branchId());
+      if (!b) return;
+      this.branchForm.set({ ...b, gstRegType: b.gstRegType ?? 1 });
+    }
+    if (this.tab() === 'costs') {
+      const n = this.selectedNode();
+      if (n?.kind === 'cc') this.ccForm.set({ ...this.structure().costCentres.find(c => c.costCentreId === n.id)! });
+      if (n?.kind === 'project') {
+        const p = this.structure().projects.find(x => x.finProjectId === n.id)!;
+        this.projectForm.set({ ...p, startDate: p.startDate?.slice(0, 10) ?? null, endDate: p.endDate?.slice(0, 10) ?? null });
+      }
+    }
+    if (this.tab() === 'numbering') { const s = this.selectedSeries(); if (s) this.seriesForm.set({ ...s }); }
+    this.mode.set('edit');
+    this.focusFirst();
+  }
+
+  onDiscard(): void {
+    if (this.settingsTab()) { this.draft.set({ ...this.saved() }); if (this.tab() === 'approvals') this.reloadRules(); return; }
+    this.mode.set('view');
+    this.branchForm.set(null);
+    this.ccForm.set(null);
+    this.projectForm.set(null);
+    this.seriesForm.set(null);
+  }
+
+  onSave(): void {
+    if (!this.canSave() || this.busy()) return;
+    if (this.settingsTab()) { this.saveSettingsTab(); return; }
+    if (this.tab() === 'branches') this.saveBranch();
+    if (this.tab() === 'costs') this.saveNode();
+    if (this.tab() === 'numbering') this.saveSeries();
+  }
+
+  onCancelDoc(): void {
+    if (!this.canCancel()) return;
+    if (this.tab() === 'costs') {
+      const n = this.selectedNode()!;
+      if (!confirm(`Deactivate ${n.label}?${n.kind === 'cc' ? ' Its projects are closed too.' : ''}`)) return;
+      if (n.kind === 'cc') {
+        const cc = this.structure().costCentres.find(c => c.costCentreId === n.id)!;
+        this.run(this.api.saveCostCentre({ ...cc, isActive: false }), () => { this.toasts.flash('Deactivated'); this.reloadStructure(); });
+      } else {
+        const p = this.structure().projects.find(x => x.finProjectId === n.id)!;
+        this.run(this.api.saveProject({ ...p, isActive: false }), () => { this.toasts.flash('Deactivated'); this.reloadStructure(); });
+      }
+    }
+    if (this.tab() === 'numbering') {
+      const s = this.selectedSeries()!;
+      if (!confirm(`Deactivate the series ${s.name}? Vouchers already numbered in it stay as they are.`)) return;
+      this.run(this.api.saveSeries({ ...s, isActive: false }), () => { this.toasts.flash('Deactivated'); this.reloadSeries(); });
+    }
+  }
+
+  onPrint(): void { window.print(); }
+  onPrevious(): void { this.moveTo(this.position().prev); }
+  onNext(): void { this.moveTo(this.position().next); }
+  onFind(): void { (this.host.nativeElement.querySelector('.find-box') as HTMLInputElement | null)?.focus(); }
+
+  /** Alt+1 … Alt+7 jump to a tab; Esc leaves editing. */
+  @HostListener('document:keydown', ['$event'])
+  onKey(e: KeyboardEvent): void {
+    if (e.altKey && !e.ctrlKey && /^[1-7]$/.test(e.key)) {
+      e.preventDefault();
+      this.goTab(this.tabs[Number(e.key) - 1].id);
+      return;
+    }
+    if (e.key !== 'Escape' || !this.isOwner()) return;
+    // Esc = Discard (shown on the button): leaves editing, or undoes the unsaved changes of a settings tab
+    if (this.recordTab() && this.mode() !== 'view') { e.preventDefault(); this.onDiscard(); }
+    else if (this.settingsTab() && this.dirty()) { e.preventDefault(); this.onDiscard(); }
+  }
+
+  // ── branches ──
+
+  private saveBranch(): void {
+    const b = this.branchForm();
+    if (!b) return;
+    const problem = gstinProblem(b.gstin);
+    if (problem) { this.toasts.flash(problem, 'error'); return; }
+    this.run(this.api.saveBranch({ ...b, gstin: (b.gstin ?? '').trim().toUpperCase() || null }), () => {
+      this.toasts.flash('Branch saved');
+      this.onDiscard();
+      this.reloadStructure();
+      this.reloadSeries();
+    });
+  }
+
+  patchBranch(patch: Partial<FinanceBranchDto>): void {
+    this.branchForm.update(b => {
+      if (!b) return b;
+      const next = { ...b, ...patch };
+      if (patch.gstin !== undefined) {
+        const g = (patch.gstin ?? '').trim().toUpperCase();
+        if (g.length >= 2 && STATES[g.slice(0, 2)]) next.stateCode = g.slice(0, 2);
+      }
+      return next;
+    });
+  }
+
+  stateName(code?: string | null): string { return code ? `${code} ${STATES[code] ?? ''}`.trim() : '—'; }
+  regName(t?: number | null): string { return t === 2 ? 'Composition' : t === 3 ? 'Unregistered' : t === 1 ? 'Regular' : '—'; }
+
+  // ── cost centres and projects ──
+
+  newCostCentre(): void {
+    if (!this.isOwner() || this.mode() !== 'view') return;
+    const n = this.selectedNode();
+    const locationId = n?.kind === 'branch' ? n.id
+      : n?.kind === 'cc' ? this.structure().costCentres.find(c => c.costCentreId === n.id)?.locationId
+      : n?.kind === 'project' ? this.structure().projects.find(p => p.finProjectId === n.id)?.locationId
+      : this.structure().branches[0]?.locationId;
+    if (!locationId) return;
+    this.ccForm.set({ costCentreId: 0, locationId, code: '', name: '', isDefault: false, isActive: true });
+    this.mode.set('new');
+    this.focusFirst();
+  }
+
+  newProject(): void {
+    if (!this.isOwner() || this.mode() !== 'view') return;
+    const n = this.selectedNode();
+    let ccId = n?.kind === 'cc' ? n.id : n?.kind === 'project' ? this.structure().projects.find(p => p.finProjectId === n.id)?.costCentreId : undefined;
+    if (!ccId && n?.kind === 'branch') ccId = this.activeCostCentres().find(c => c.locationId === n.id && c.isDefault)?.costCentreId;
+    ccId ??= this.activeCostCentres()[0]?.costCentreId;
+    if (!ccId) return;
+    const cc = this.structure().costCentres.find(c => c.costCentreId === ccId)!;
+    this.projectForm.set({ finProjectId: 0, costCentreId: ccId, locationId: cc.locationId, code: '', name: '', status: 1, isDefault: false, isActive: true, startDate: null, endDate: null });
+    this.mode.set('new');
+    this.focusFirst();
+  }
+
+  private saveNode(): void {
+    const cc = this.ccForm();
+    const p = this.projectForm();
+    if (cc) {
+      this.run(this.api.saveCostCentre(cc), r => {
+        this.toasts.flash('Cost centre saved');
+        this.onDiscard();
+        this.node.set({ kind: 'cc', id: r.data ?? cc.costCentreId });
+        this.reloadStructure();
+      });
+    } else if (p) {
+      if (p.startDate && p.endDate && p.endDate < p.startDate) { this.toasts.flash('The end date is before the start date.', 'error'); return; }
+      this.run(this.api.saveProject(p), r => {
+        this.toasts.flash('Project saved');
+        this.onDiscard();
+        this.node.set({ kind: 'project', id: r.data ?? p.finProjectId });
+        this.reloadStructure();
+      });
+    }
+  }
+
+  ccPath(ccId: number): string {
+    const cc = this.structure().costCentres.find(c => c.costCentreId === ccId);
+    const b = this.structure().branches.find(x => x.locationId === cc?.locationId);
+    return cc ? `${b?.locationName ?? ''} › ${cc.name}` : '';
+  }
+
+  branchName(id: number): string { return this.structure().branches.find(b => b.locationId === id)?.locationName ?? ''; }
+  nodeCostCentre = (id: number) => this.structure().costCentres.find(c => c.costCentreId === id) ?? null;
+  nodeProject = (id: number) => this.structure().projects.find(p => p.finProjectId === id) ?? null;
+  nodeBranch = (id: number) => this.structure().branches.find(b => b.locationId === id) ?? null;
+
+  patchCc(patch: Partial<CostCentreDto>): void { this.ccForm.update(c => (c ? { ...c, ...patch } : c)); }
+  patchProject(patch: Partial<FinProjectDto>): void {
+    this.projectForm.update(p => {
+      if (!p) return p;
+      const next = { ...p, ...patch };
+      if (patch.costCentreId) next.locationId = this.structure().costCentres.find(c => c.costCentreId === patch.costCentreId)?.locationId ?? p.locationId;
+      return next;
+    });
+  }
+
+  // ── numbering ──
+
+  formatOf(s: VoucherSeriesDto) {
+    return {
+      prefixText: s.prefixText, suffixText: s.suffixText, separator: s.separator, includeBranch: s.includeBranch, branchCode: s.locationCode,
+      fyFormat: s.fyFormat, includeMonth: s.includeMonth, partOrder: s.partOrder, digits: s.digits,
+    };
+  }
+
+  private partOn(s: VoucherSeriesDto, code: PartCode): boolean {
+    switch (code) {
+      case 'P': return !!(s.prefixText ?? '').trim();
+      case 'B': return s.includeBranch;
+      case 'Y': return s.fyFormat > 0;
+      case 'M': return s.includeMonth;
+      case 'N': return true;
+      case 'S': return !!(s.suffixText ?? '').trim();
+    }
+  }
+
+  newSeries(): void {
+    if (!this.isOwner() || this.mode() !== 'view') return;
+    const base = this.selectedSeries();
+    const typeId = this.typeFilter() || base?.voucherTypeId || this.seriesList().types[0]?.voucherTypeId || 1;
+    const locationId = this.branchFilter() || base?.locationId || this.branchesForSeries()[0]?.locationId || 0;
+    const branch = this.structure().branches.find(b => b.locationId === locationId);
+    const type = this.seriesList().types.find(t => t.voucherTypeId === typeId);
+    this.seriesForm.set({
+      seriesId: 0, voucherTypeId: typeId, voucherTypeName: type?.name ?? '', locationId, locationName: branch?.locationName ?? '',
+      locationCode: branch?.locationCode ?? null, name: '', prefixText: '', suffixText: '', separator: '/', includeBranch: false,
+      fyFormat: 0, includeMonth: false, partOrder: 'P,B,Y,M,N,S', digits: 4, startNo: 1, restartOn: 1, method: 1, renumberOn: true,
+      preventDuplicate: true, allowedRoleIds: null, isDefault: false, isActive: true, lastNo: 0, nextNumber: '',
+    });
+    this.mode.set('new');
+    this.focusFirst();
+  }
+
+  patchSeries(patch: Partial<VoucherSeriesDto>): void {
+    this.seriesForm.update(s => {
+      if (!s) return s;
+      const next = { ...s, ...patch };
+      if (patch.locationId !== undefined) {
+        const b = this.structure().branches.find(x => x.locationId === patch.locationId);
+        next.locationName = b?.locationName ?? ''; next.locationCode = b?.locationCode ?? null;
+      }
+      if (patch.voucherTypeId !== undefined) next.voucherTypeName = this.seriesList().types.find(t => t.voucherTypeId === patch.voucherTypeId)?.name ?? '';
+      return next;
+    });
+  }
+
+  /** Click on a part switches it on/off (the number is always on; prefix and suffix are switched on by typing). */
+  togglePart(code: PartCode): void {
+    const s = this.seriesForm();
+    if (!s) return;
+    if (code === 'B') this.patchSeries({ includeBranch: !s.includeBranch });
+    if (code === 'Y') this.patchSeries({ fyFormat: s.fyFormat > 0 ? 0 : 3 });
+    if (code === 'M') this.patchSeries({ includeMonth: !s.includeMonth });
+    if (code === 'P' || code === 'S') this.focusField(code === 'P' ? 'prefix' : 'suffix');
+  }
+
+  /** Drag and drop of the parts, or Ctrl+← / Ctrl+→ on a focused part. */
+  dropPart(target: PartCode): void {
+    const from = this.dragPart();
+    this.dragPart.set(null);
+    if (!from || from === target) return;
+    const order = partOrderOf(this.seriesForm()?.partOrder).filter(p => p !== from);
+    order.splice(order.indexOf(target), 0, from);
+    this.patchSeries({ partOrder: order.join(',') });
+  }
+
+  movePart(code: PartCode, step: number, e?: Event): void {
+    e?.preventDefault();
+    const order = partOrderOf(this.seriesForm()?.partOrder);
+    const at = order.indexOf(code);
+    const to = at + step;
+    if (!this.seriesForm() || to < 0 || to >= order.length) return;
+    [order[at], order[to]] = [order[to], order[at]];
+    this.patchSeries({ partOrder: order.join(',') });
+    setTimeout(() => (this.host.nativeElement.querySelector(`[data-part="${code}"]`) as HTMLElement | null)?.focus());
+  }
+
+  roleAllowed(roleId: number): boolean {
+    const ids = (this.panelSeries()?.allowedRoleIds ?? '').split(',').filter(Boolean);
+    return ids.includes(String(roleId));
+  }
+
+  toggleRole(roleId: number, on: boolean): void {
+    const ids = new Set((this.seriesForm()?.allowedRoleIds ?? '').split(',').filter(Boolean));
+    if (on) ids.add(String(roleId)); else ids.delete(String(roleId));
+    this.patchSeries({ allowedRoleIds: ids.size ? [...ids].sort((a, b) => +a - +b).join(',') : null });
+  }
+
+  roleNames(ids?: string | null): string {
+    const list = (ids ?? '').split(',').filter(Boolean);
+    if (!list.length) return 'All roles';
+    return list.map(id => this.seriesList().roles.find(r => r.roleId === +id)?.roleName ?? `Role ${id}`).join(', ');
+  }
+
+  private saveSeries(): void {
+    const s = this.seriesForm();
+    if (!s) return;
+    const p = this.preview();
+    if (p?.problem) { this.toasts.flash(p.problem, 'error'); return; }
+    this.run(this.api.saveSeries(s), r => {
+      this.toasts.flash('Series saved');
+      this.onDiscard();
+      this.seriesId.set(r.data ?? s.seriesId);
+      this.reloadSeries();
+    });
+  }
+
+  /** Makes the shown series the default of a person for its type and branch (saved at once). */
+  setUserDefault(): void {
+    const s = this.selectedSeries();
+    const userId = this.defaultUserId();
+    if (!s || !userId || !this.isOwner()) return;
+    this.run(this.api.saveUserSeriesDefault({ userId, voucherTypeId: s.voucherTypeId, locationId: s.locationId, seriesId: s.seriesId }), () => {
+      this.toasts.flash('Default series set');
+      this.defaultUserId.set(0);
+      this.reloadSeries();
+    });
+  }
+
+  restartName(v: number): string { return v === 2 ? 'Monthly' : v === 1 ? 'Yearly' : 'Never'; }
+  methodName(v: number): string { return v === 2 ? 'Automatic + override' : v === 3 ? 'Manual' : 'Automatic'; }
+
+  // ── history ──
+
+  showHistory(entity: string, id?: number): void {
+    this.api.getAudit(entity, id).subscribe(r => this.history.set(r.success && r.data ? r.data : []));
+  }
+
+  changesOf(a: FinanceAuditDto): { field: string; old: string; new: string }[] {
+    try {
+      return (JSON.parse(a.changes || '[]') as { field: string; old: unknown; new: unknown }[])
+        .map(c => ({ field: c.field, old: c.old == null ? '—' : String(c.old), new: c.new == null ? '—' : String(c.new) }));
+    } catch { return []; }
+  }
+
+  // ── helpers ──
+
+  private run<T>(call: Observable<ApiResponse<T> | ApiResponse<T>[]>, done: (r: ApiResponse<T>) => void): void {
+    this.busy.set(true);
+    call.subscribe({
+      next: res => {
+        this.busy.set(false);
+        const list = Array.isArray(res) ? res : [res];
+        const failed = list.find(x => !x.success);
+        if (failed) { this.toasts.flash(failed.message || 'Not saved.', 'error'); return; }
+        done(list[list.length - 1]);
+      },
+      error: e => { this.busy.set(false); this.toasts.flash(e?.error?.message || 'Not saved.', 'error'); },
+    });
+  }
+
+  private focusFirst(): void {
+    setTimeout(() => (this.host.nativeElement.querySelector('.edit-panel input:not([disabled]), .edit-panel select:not([disabled])') as HTMLElement | null)?.focus());
+  }
+
+  private focusField(name: string): void {
+    setTimeout(() => (this.host.nativeElement.querySelector(`[name="${name}"]`) as HTMLElement | null)?.focus());
+  }
+
+}

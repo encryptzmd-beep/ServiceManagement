@@ -17,6 +17,7 @@ describe('moduleLanding', () => {
 
   it('keeps the first pages of CRM and Operations', () => {
     expect(moduleLanding('CRM', 'Manager')).toBe('/crm/dashboard');
+    expect(moduleLanding('ACCOUNTS', 'CompanyAdmin')).toBe('/finance/settings');
     expect(moduleLanding('SERVICE', 'Admin')).toBe('/complaints/dashboard');
   });
 });

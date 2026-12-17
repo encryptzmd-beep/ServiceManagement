@@ -39,9 +39,9 @@ Branch: `feature/accounting-phase-1`.
 
 ### Database and engine
 - [ ] **F0.1 Schema `fin` + tenancy columns.** Create schema `fin`. Pattern for every table: `CompanyId`, `ProjectId` (tenancy constant), `LocationId`, plus RLS. Script `ProjectDB/62_Finance_Foundation.sql` (additive, re-runnable). Fold it into `New_Tenant_Database.sql`.
-- [m] **F0.2 Organisation tables.** `fin.CostCentre`, `fin.Project` (`FinProjectId`), `fin.FinancialYear`. New `dbo.Locations` columns: GSTIN, StateCode, invoice address, IsHeadOffice.
-- [m] **F0.3 Defaults on onboarding.** New tenants get HO branch, General cost centre and General project (tenant provisioning). For existing tenants, a script adds one default cost centre and project per existing branch. Existing data is not changed (D9).
-- [m] **F0.4 Finance settings table + API.** `fin.Setting` (key/value, typed). Keys:
+- [x] **F0.2 Organisation tables.** _(done 2026-12-18)_ `fin.CostCentre`, `fin.Project` (`FinProjectId`), `fin.FinancialYear`. New `dbo.Locations` columns: GSTIN, StateCode, invoice address, IsHeadOffice.
+- [x] **F0.3 Defaults on onboarding.** _(done 2026-12-18)_ New tenants get HO branch, General cost centre and General project (tenant provisioning). For existing tenants, a script adds one default cost centre and project per existing branch. Existing data is not changed (D9).
+- [x] **F0.4 Finance settings table + API.** _(done 2026-12-18)_ `fin.Setting` (key/value, typed). Keys:
   - Finance on/off (default off)
   - books start date
   - stock reduces on Invoice/Despatch (D13)
@@ -50,7 +50,7 @@ Branch: `feature/accounting-phase-1`.
   - default costing Avg/FIFO
   - approvals on/off
   - UPI ID
-- [m] **F0.4b Numbering configuration (AVM-05, AVM-07).** Per voucher type and series: method Automatic / Automatic with manual override / Manual / None; prefix, suffix, width, start number, restart (yearly/monthly/never), branch; renumbering ON/OFF (AVM-06); prevent duplicates. Back-dated creation only for users with the back-date permission and within their back-dated days (AVM-07). Screen inside Finance Settings › Numbering.
+- [~] **F0.4b Numbering configuration (AVM-05, AVM-07).** Per voucher type and series: method Automatic / Automatic with manual override / Manual / None; prefix, suffix, width, start number, restart (yearly/monthly/never), branch; renumbering ON/OFF (AVM-06); prevent duplicates. Back-dated creation only for users with the back-date permission and within their back-dated days (AVM-07). Screen inside Finance Settings › Numbering.
 - [ ] **F0.5 Voucher core tables.**
   - Voucher and its parts: `fin.VoucherType`, `VoucherTypeColumn`, `VoucherSeries`, `Voucher`, `VoucherItem`, `VoucherItemBatch`, `VoucherItemSerial`, `VoucherCharge`, `VoucherLedgerEntry`, `VoucherGst`, `VoucherExtra`.
   - Generated rows: `Posting`, `StockMove`, `BillRef`, `BillAllocation`, `LedgerMonthBalance`, `StockMonthBalance`, `CostRecalcQueue`.
@@ -80,7 +80,7 @@ Branch: `feature/accounting-phase-1`.
 - [ ] **F0.11 Finance shell + keyboard service.** Finance layout and a global key map: F4–F9, Ctrl+F8/F9, Alt+C, Ctrl+A, Esc, Alt+D, Alt+2, F2, Alt+F2, Ctrl+K. A key help overlay (`?`). Focus rules: Esc closes only the topmost popup.
 - [ ] **F0.12 Shared pickers.** Project picker ("HO › Service › ABC AMC"; hidden when there is only one), ledger picker with live balance, item picker with stock, all with Alt+C inline create. Keyboard-only.
 - [ ] **F0.13 Shared grid.** Keyboard grid with virtual scroll and server paging, column chooser, saved views, Excel export, print. 📱 card mode.
-- [m] 📱 **F0.14 Screen: Finance Settings.** Mock → build. Tabs:
+- [x] 📱 **F0.14 Screen: Finance Settings.** _(done 2026-12-18)_ Mock → build. Tabs:
   - General: on/off, books start, FY
   - Structure: branches + GSTIN, cost centres, projects (tree with add/edit)
   - Inventory: stock reduces on, negative stock, costing

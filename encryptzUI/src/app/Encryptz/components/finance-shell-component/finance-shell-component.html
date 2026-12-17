@@ -1,0 +1,54 @@
+<div class="fin-layout">
+  <app-header (toggleSidebar)="toggleMenu()" />
+
+  <aside class="fin-side" [class.pinned]="pinned()" [class.drawer-open]="drawerOpen()" aria-label="Finance menu">
+    <!-- collapsed: icons only; pinned (or the phone drawer): every group with its pages -->
+    <nav class="rail">
+      @for (g of menu; track g.id) {
+        <button type="button" class="ri" [class.on]="activeGroup() === g.id" [class.open]="flyout()?.id === g.id"
+          [attr.aria-expanded]="flyout()?.id === g.id" [title]="g.label" (click)="openGroup(g)">
+          <span class="material-icons">{{ g.icon }}</span>
+          <span class="ri-label">{{ g.label }}</span>
+        </button>
+        <div class="tree-items">
+          @for (i of g.items; track i.label) {
+            @if (i.path) {
+              <a class="ti" [routerLink]="i.path" routerLinkActive="active">{{ i.label }}</a>
+            } @else {
+              <span class="ti soon" title="Not built yet">{{ i.label }} <small>Soon</small></span>
+            }
+          }
+        </div>
+      }
+      <button type="button" class="ri pin" (click)="togglePin()" [title]="pinned() ? 'Collapse the menu' : 'Keep the menu open'">
+        <span class="material-icons">{{ pinned() ? 'keyboard_double_arrow_left' : 'keyboard_double_arrow_right' }}</span>
+        <span class="ri-label">{{ pinned() ? 'Collapse' : 'Expand' }}</span>
+      </button>
+    </nav>
+
+    @if (flyout(); as g) {
+      <div class="fly" role="menu" [attr.aria-label]="g.label" (keydown)="flyKey($event)">
+        <div class="fh">{{ g.label }}</div>
+        @for (i of g.items; track i.label) {
+          @if (i.path) {
+            <a class="fi" role="menuitem" [routerLink]="i.path" routerLinkActive="on" (click)="closeFlyout()">
+              {{ i.label }} @if (i.key) { <kbd>{{ i.key }}</kbd> }
+            </a>
+          } @else {
+            <span class="fi soon" title="Not built yet">{{ i.label }} <small>Soon</small></span>
+          }
+        }
+        <div class="fk">↑ ↓ move · Enter open · Esc close</div>
+      </div>
+    }
+  </aside>
+
+  @if (drawerOpen()) {
+    <div class="fin-backdrop" (click)="drawerOpen.set(false)"></div>
+  }
+
+  <main class="fin-main" [class.pinned]="pinned()">
+    <div class="fin-content"><app-platform-notices [checklist]="false" /><router-outlet /></div>
+    <app-footer />
+  </main>
+</div>

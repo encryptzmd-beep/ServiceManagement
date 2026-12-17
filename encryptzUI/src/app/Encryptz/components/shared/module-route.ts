@@ -29,6 +29,7 @@ const OFFICE_ROLES = ['Admin', 'CompanyAdmin', 'ServiceManager', 'Manager'];
 export function moduleLanding(moduleKey: string, role: string, menus: Pick<MenuItem, 'menuPath'>[] = []): string {
   const key = (moduleKey || '').toUpperCase();
   if (key === 'CRM') return '/crm/dashboard';
+  if (key === 'ACCOUNTS') return '/finance/settings';
 
   const pages = FIRST_PAGES[key];
   if (!pages) return landingRouteForRole(role);

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, computed, input, output } from '@angular/core';
 
 export type TransactionMode = 'new' | 'view' | 'edit';
 
@@ -32,6 +32,16 @@ export class TransactionToolbarComponent {
   /** Offer the PDF download of a saved document. */
   canPdf = input(false);
   pdfBusy = input(false);
+  /** Finance screens: the Tally-style keys work and are shown on the buttons. Off elsewhere (no change for them). */
+  keys = input(false);
+  /** The word of the cancel button, e.g. "Deactivate". */
+  cancelLabel = input('Cancel');
+  /** Print is offered (off on pages with nothing to print). */
+  canPrint = input(true);
+  /** A small line above the label (Finance: the breadcrumb). */
+  caption = input('');
+  /** Discard is offered (off when nothing has changed). */
+  canDiscard = input(true);
 
   newDoc = output<void>();
   edit = output<void>();
@@ -46,10 +56,38 @@ export class TransactionToolbarComponent {
 
   readonly saveOn = computed(() => !this.busy() && this.mode() !== 'view' && this.canSave());
   readonly editOn = computed(() => !this.busy() && this.canEdit());
-  readonly printOn = computed(() => !this.busy() && this.mode() !== 'new');
+  readonly printOn = computed(() => !this.busy() && this.canPrint() && this.mode() !== 'new');
   /** The PDF is of what is saved, so not while it is being changed. */
   readonly pdfOn = computed(() => !this.busy() && !this.pdfBusy() && this.mode() === 'view');
   readonly cancelOn = computed(() => !this.busy() && this.mode() === 'view' && this.canCancel());
   readonly previousOn = computed(() => !this.busy() && this.previousId() != null);
   readonly nextOn = computed(() => !this.busy() && this.nextId() != null);
+
+  /** The key of each button, shown when keys() is on. */
+  static readonly KEYS = { new: 'Alt+N', edit: 'Alt+E', save: 'Ctrl+A', print: 'Alt+P', cancel: 'Alt+D', previous: 'PgUp', next: 'PgDn', find: 'Ctrl+F' } as const;
+  readonly k = TransactionToolbarComponent.KEYS;
+
+  /** Title with the key, e.g. "Save (Ctrl+A)". */
+  tip(text: string, key: keyof typeof TransactionToolbarComponent.KEYS): string {
+    return this.keys() ? `${text} (${TransactionToolbarComponent.KEYS[key]})` : text;
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  onKey(e: KeyboardEvent): void {
+    if (!this.keys() || this.busy() || e.defaultPrevented) return;
+    const key = e.key.toLowerCase();
+    const fire = (ok: boolean, run: () => void) => { e.preventDefault(); if (ok) run(); };
+    if (e.ctrlKey && !e.altKey && key === 'a') return fire(this.saveOn(), () => this.save.emit());
+    if (e.ctrlKey && !e.altKey && key === 'f') return fire(true, () => this.find.emit());
+    if (e.altKey && !e.ctrlKey) {
+      if (key === 'n') return fire(this.canNew(), () => this.newDoc.emit());
+      if (key === 'e') return fire(this.mode() === 'view' && this.editOn(), () => this.edit.emit());
+      if (key === 'p') return fire(this.printOn(), () => this.print.emit());
+      if (key === 'd') return fire(this.cancelOn(), () => this.cancelDoc.emit());
+    }
+    // PgUp / PgDn move between records, but not while typing in a field
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement | null)?.tagName ?? '');
+    if (!typing && !e.ctrlKey && !e.altKey && key === 'pageup') return fire(this.previousOn(), () => this.previous.emit());
+    if (!typing && !e.ctrlKey && !e.altKey && key === 'pagedown') return fire(this.nextOn(), () => this.next.emit());
+  }
 }

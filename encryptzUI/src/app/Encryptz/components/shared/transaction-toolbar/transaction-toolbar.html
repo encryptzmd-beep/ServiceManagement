@@ -1,48 +1,49 @@
-<div class="tb" role="toolbar" aria-label="Document actions">
+<div class="tb" [class.ribbon]="keys()" role="toolbar" aria-label="Document actions">
   <div class="tb-group">
-    <button type="button" class="tb-btn" data-tb="new" [disabled]="busy() || !canNew()" (click)="newDoc.emit()" title="New">
-      <span class="material-icons" aria-hidden="true">add</span><span class="tb-text">New</span>
+    <button type="button" class="tb-btn" data-tb="new" [disabled]="busy() || !canNew()" (click)="newDoc.emit()" [title]="tip('New', 'new')">
+      <span class="material-icons" aria-hidden="true">add</span><span class="tb-text">New</span>@if (keys()) {<kbd class="tb-key">{{ k.new }}</kbd>}
     </button>
     @if (mode() === 'edit') {
-      <button type="button" class="tb-btn" data-tb="discard" [disabled]="busy()" (click)="discard.emit()" title="Discard the changes">
-        <span class="material-icons" aria-hidden="true">undo</span><span class="tb-text">Discard</span>
+      <button type="button" class="tb-btn" data-tb="discard" [disabled]="busy() || !canDiscard()" (click)="discard.emit()" title="Discard the changes">
+        <span class="material-icons" aria-hidden="true">undo</span><span class="tb-text">Discard</span>@if (keys()) {<kbd class="tb-key">Esc</kbd>}
       </button>
     } @else if (mode() === 'view') {
-      <button type="button" class="tb-btn" data-tb="edit" [disabled]="!editOn()" (click)="edit.emit()" [title]="editLabel()">
-        <span class="material-icons" aria-hidden="true">edit</span><span class="tb-text">{{ editLabel() }}</span>
+      <button type="button" class="tb-btn" data-tb="edit" [disabled]="!editOn()" (click)="edit.emit()" [title]="tip(editLabel(), 'edit')">
+        <span class="material-icons" aria-hidden="true">edit</span><span class="tb-text">{{ editLabel() }}</span>@if (keys()) {<kbd class="tb-key">{{ k.edit }}</kbd>}
       </button>
     }
-    <button type="button" class="tb-btn primary" data-tb="save" [disabled]="!saveOn()" (click)="save.emit()" title="Save">
-      <span class="material-icons" aria-hidden="true">save</span><span class="tb-text">Save</span>
+    <button type="button" class="tb-btn primary" data-tb="save" [disabled]="!saveOn()" (click)="save.emit()" [title]="tip('Save', 'save')">
+      <span class="material-icons" aria-hidden="true">save</span><span class="tb-text">Save</span>@if (keys()) {<kbd class="tb-key">{{ k.save }}</kbd>}
     </button>
-    <button type="button" class="tb-btn" data-tb="print" [disabled]="!printOn()" (click)="print.emit()" title="Print">
-      <span class="material-icons" aria-hidden="true">print</span><span class="tb-text">Print</span>
+    <button type="button" class="tb-btn" data-tb="print" [disabled]="!printOn()" (click)="print.emit()" [title]="tip('Print', 'print')">
+      <span class="material-icons" aria-hidden="true">print</span><span class="tb-text">Print</span>@if (keys()) {<kbd class="tb-key">{{ k.print }}</kbd>}
     </button>
     @if (canPdf()) {
       <button type="button" class="tb-btn" data-tb="pdf" [disabled]="!pdfOn()" (click)="downloadPdf.emit()" title="Download as PDF" aria-label="Download as PDF">
         <span class="material-icons" aria-hidden="true">picture_as_pdf</span><span class="tb-text">{{ pdfBusy() ? 'Preparing…' : 'PDF' }}</span>
       </button>
     }
-    <button type="button" class="tb-btn danger" data-tb="cancel" [disabled]="!cancelOn()" (click)="cancelDoc.emit()" title="Cancel (void) this document">
-      <span class="material-icons" aria-hidden="true">block</span><span class="tb-text">Cancel</span>
+    <button type="button" class="tb-btn danger" data-tb="cancel" [disabled]="!cancelOn()" (click)="cancelDoc.emit()" [title]="keys() ? tip(cancelLabel(), 'cancel') : 'Cancel (void) this document'">
+      <span class="material-icons" aria-hidden="true">block</span><span class="tb-text">{{ cancelLabel() }}</span>@if (keys()) {<kbd class="tb-key">{{ k.cancel }}</kbd>}
     </button>
   </div>
 
   <div class="tb-group">
-    <button type="button" class="tb-btn icon" data-tb="previous" [disabled]="!previousOn()" (click)="previous.emit()" title="Previous" aria-label="Previous">
-      <span class="material-icons" aria-hidden="true">chevron_left</span>
+    <button type="button" class="tb-btn icon" data-tb="previous" [disabled]="!previousOn()" (click)="previous.emit()" [title]="tip('Previous', 'previous')" aria-label="Previous">
+      <span class="material-icons" aria-hidden="true">chevron_left</span>@if (keys()) {<span class="tb-text">Previous</span><kbd class="tb-key">{{ k.previous }}</kbd>}
     </button>
-    <button type="button" class="tb-btn icon" data-tb="next" [disabled]="!nextOn()" (click)="next.emit()" title="Next" aria-label="Next">
-      <span class="material-icons" aria-hidden="true">chevron_right</span>
+    <button type="button" class="tb-btn icon" data-tb="next" [disabled]="!nextOn()" (click)="next.emit()" [title]="tip('Next', 'next')" aria-label="Next">
+      <span class="material-icons" aria-hidden="true">chevron_right</span>@if (keys()) {<span class="tb-text">Next</span><kbd class="tb-key">{{ k.next }}</kbd>}
     </button>
-    <button type="button" class="tb-btn" data-tb="find" [disabled]="busy()" (click)="find.emit()" title="Find a document">
-      <span class="material-icons" aria-hidden="true">search</span><span class="tb-text">Find</span>
+    <button type="button" class="tb-btn" data-tb="find" [disabled]="busy()" (click)="find.emit()" [title]="keys() ? tip('Find', 'find') : 'Find a document'">
+      <span class="material-icons" aria-hidden="true">search</span><span class="tb-text">Find</span>@if (keys()) {<kbd class="tb-key">{{ k.find }}</kbd>}
     </button>
   </div>
 
   <div class="tb-doc">
+    @if (caption()) { <span class="tb-caption">{{ caption() }}</span> }
     <span class="tb-no">{{ label() || 'New' }}</span>
     @if (status()) { <span class="tb-status" [attr.data-status]="status()">{{ status() }}</span> }
-    @if (mode() === 'edit') { <span class="tb-editing">Editing</span> }
+    <span class="tb-badges">@if (mode() === 'edit') { <span class="tb-editing">Editing</span> }<ng-content /></span>
   </div>
 </div>

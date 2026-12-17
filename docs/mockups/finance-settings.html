@@ -252,10 +252,10 @@
     <div class="content">
       <table style="border:1px solid #DCE3EC">
         <tr><th>Voucher type</th><th>Series</th><th>Branch</th><th>Next number</th><th>Restart</th><th>Method</th><th>Renumbering</th><th>Default</th></tr>
-        <tr class="sel"><td>Sales Invoice</td><td><b>B2B</b></td><td>HO – Kochi</td><td class="mono">INV/HO/27-28/0001</td><td>Yearly</td><td>Automatic</td><td><span class="sw on"></span></td><td>✔</td></tr>
-        <tr><td>Sales Invoice</td><td><b>Retail</b></td><td>HO – Kochi</td><td class="mono">RT/HO/27-28/0001</td><td>Yearly</td><td>Automatic</td><td><span class="sw on"></span></td><td></td></tr>
-        <tr><td>Sales Invoice</td><td><b>Service</b></td><td>HO – Kochi</td><td class="mono">SRV/HO/27-28/0001</td><td>Yearly</td><td>Automatic</td><td><span class="sw on"></span></td><td></td></tr>
-        <tr><td>Sales Invoice</td><td><b>Counter 2</b> <span class="pill navyp">default for Rahul</span></td><td>HO – Kochi</td><td class="mono">C2/HO/27-28/0001</td><td>Yearly</td><td>Automatic</td><td><span class="sw on"></span></td><td></td></tr>
+        <tr class="sel"><td>Sales Invoice</td><td><b>B2B</b></td><td>HO – Kochi</td><td class="mono">INV/HO/2728/0001</td><td>Yearly</td><td>Automatic</td><td><span class="sw on"></span></td><td>✔</td></tr>
+        <tr><td>Sales Invoice</td><td><b>Retail</b></td><td>HO – Kochi</td><td class="mono">RT/HO/2728/0001</td><td>Yearly</td><td>Automatic</td><td><span class="sw on"></span></td><td></td></tr>
+        <tr><td>Sales Invoice</td><td><b>Service</b></td><td>HO – Kochi</td><td class="mono">SRV/HO/2728/0001</td><td>Yearly</td><td>Automatic</td><td><span class="sw on"></span></td><td></td></tr>
+        <tr><td>Sales Invoice</td><td><b>Counter 2</b> <span class="pill navyp">default for Rahul</span></td><td>HO – Kochi</td><td class="mono">C2/HO/2728/0001</td><td>Yearly</td><td>Automatic</td><td><span class="sw on"></span></td><td></td></tr>
         <tr><td>Purchase</td><td><b>Main</b></td><td>HO – Kochi</td><td class="mono">PI/0001</td><td>Yearly</td><td>Automatic + override</td><td><span class="sw"></span></td><td>✔</td></tr>
         <tr><td>Receipt</td><td><b>Main</b></td><td>HO – Kochi</td><td class="mono">RV/0001</td><td>Yearly</td><td>Automatic</td><td><span class="sw on"></span></td><td>✔</td></tr>
         <tr><td>Payment</td><td><b>Main</b></td><td>HO – Kochi</td><td class="mono">PV/0001</td><td>Yearly</td><td>Automatic</td><td><span class="sw on"></span></td><td>✔</td></tr>
@@ -264,13 +264,13 @@
       <div class="card" style="margin-top:14px">
         <h3>Series · Sales Invoice › B2B</h3>
         <label class="f">Number parts <span class="muted" style="font-weight:400">(drag to change the order · click to switch a part on/off)</span></label>
-        <div class="parts"><span class="part"><small>Prefix</small>INV</span><i>/</i><span class="part"><small>Branch code</small>HO</span><i>/</i><span class="part"><small>Financial year</small>27-28</span><i>/</i><span class="part off"><small>Month</small>12</span><span class="part"><small>Number</small>0001</span><span class="part off"><small>Suffix</small></span></div>
+        <div class="parts"><span class="part"><small>Prefix</small>INV</span><i>/</i><span class="part"><small>Branch code</small>HO</span><i>/</i><span class="part"><small>Financial year</small>2728</span><i>/</i><span class="part off"><small>Month</small>12</span><span class="part"><small>Number</small>0001</span><span class="part off"><small>Suffix</small></span></div>
         <div class="grid" style="margin-top:12px">
           <div><label class="f">Series name</label><div class="inp">B2B</div></div>
           <div><label class="f">Prefix text</label><div class="inp focus mono">INV</div></div>
           <div><label class="f">Separator</label><div class="seg"><span class="on">/</span><span>-</span><span>.</span><span>None</span></div></div>
           <div><label class="f">Branch code</label><div class="seg"><span class="on">Include</span><span>Leave out</span></div><div class="hint">Code from the branch: HO, CLT, CBE</div></div>
-          <div><label class="f">Financial year format</label><div class="seg"><span class="on">27-28</span><span>2027-28</span><span>2728</span><span>None</span></div></div>
+          <div><label class="f">Financial year format</label><div class="seg"><span>27-28</span><span>2027-28</span><span class="on">2728</span><span>None</span></div><div class="hint">27-28 makes this number 17 characters: too long for GST</div></div>
           <div><label class="f">Month</label><div class="seg"><span>Include (12)</span><span class="on">Leave out</span></div></div>
           <div><label class="f">Number digits</label><div class="seg"><span>3</span><span class="on">4</span><span>5</span><span>6</span></div><div class="hint">Zero padded: 0001</div></div>
           <div><label class="f">Start number</label><div class="inp">1</div></div>
@@ -282,7 +282,7 @@
           <div><label class="f">Default for users</label><div class="inp">All users of HO – Kochi</div><div class="hint">Or pick users: their invoices start in this series.</div></div>
           <div><label class="f">Who may use it</label><div class="inp">All roles</div></div>
         </div>
-        <div style="margin-top:12px;display:flex;gap:16px;align-items:center;flex-wrap:wrap"><span>Next number:</span><span class="prev">INV/HO/27-28/0001</span><span class="pill ok">16 of 16 characters · GST limit OK</span><span class="pill bad">Over 16 (e.g. 5 digits): Save is blocked</span></div>
+        <div style="margin-top:12px;display:flex;gap:16px;align-items:center;flex-wrap:wrap"><span>Next number:</span><span class="prev">INV/HO/2728/0001</span><span class="pill ok">16 of 16 characters · GST limit OK</span><span class="pill bad">Over 16 (e.g. year as 27-28): Save is blocked</span></div>
       </div>
       <div class="note">Back-dated entry (AVM-07) is controlled per user in Users &amp; Permissions: "Back-date vouchers" and the number of days allowed.</div>
     </div>
@@ -356,8 +356,8 @@
     <div class="ptb"><span class=""><i>＋</i>New</span><span class=""><i>✎</i>Edit</span><span class="dis"><i>💾</i>Save</span><span class=""><i>🖨</i>Print</span><span class=""><i>✕</i>Delete</span><span class=""><i>‹</i>Prev</span><span class=""><i>›</i>Next</span><span class=""><i>🔍</i>Find</span></div>
     <div class="pc">
       <div class="dd">Numbering <span>▾</span></div>
-      <div class="scard"><div class="h">Sales Invoice · B2B <span class="pill ok">Default</span></div><div class="m mono" style="font-family:Consolas,monospace;color:#1b4a7a">INV/HO/27-28/0001</div><div class="m">Yearly · Automatic · Renumbering on</div></div>
-      <div class="scard"><div class="h">Sales Invoice · Retail</div><div class="m" style="font-family:Consolas,monospace;color:#1b4a7a">RT/HO/27-28/0001</div><div class="m">Yearly · Automatic · Renumbering on</div></div>
+      <div class="scard"><div class="h">Sales Invoice · B2B <span class="pill ok">Default</span></div><div class="m mono" style="font-family:Consolas,monospace;color:#1b4a7a">INV/HO/2728/0001</div><div class="m">Yearly · Automatic · Renumbering on</div></div>
+      <div class="scard"><div class="h">Sales Invoice · Retail</div><div class="m" style="font-family:Consolas,monospace;color:#1b4a7a">RT/HO/2728/0001</div><div class="m">Yearly · Automatic · Renumbering on</div></div>
       <div class="scard"><div class="h">Purchase · Main <span class="pill ok">Default</span></div><div class="m" style="font-family:Consolas,monospace;color:#1b4a7a">PI/0001</div><div class="m">Yearly · Automatic + override · Renumbering off</div></div>
       <div class="scard"><div class="h">Receipt · Main <span class="pill ok">Default</span></div><div class="m" style="font-family:Consolas,monospace;color:#1b4a7a">RV/0001</div><div class="m">Yearly · Automatic · Renumbering on</div></div>
       <span class="btn navy" style="width:100%;justify-content:center">+ Add series</span>
