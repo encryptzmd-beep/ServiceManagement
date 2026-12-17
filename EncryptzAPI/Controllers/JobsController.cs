@@ -167,6 +167,18 @@ namespace EncryptzAPI.Controllers
             return Ok(await _jobs.SaveResume(Caller(), upload));
         }
 
+        /// <summary>Reads a resume to fill the profile: the file sent, or the resume on the profile. Nothing is saved.</summary>
+        [HttpPost("resume/read")]
+        [RequestSizeLimit(UploadLimit)]
+        public async Task<IActionResult> ReadResume(IFormFile? file)
+        {
+            var (upload, problem) = await ReadAsync(file);
+            if (problem != null)
+                return Ok(ApiResponse<ResumeReadDto>.Fail(problem));
+
+            return Ok(await _jobs.ReadResume(Caller(), upload));
+        }
+
         [HttpDelete("resume")]
         public async Task<IActionResult> DeleteResume()
             => Ok(await _jobs.DeleteResume(Caller()));

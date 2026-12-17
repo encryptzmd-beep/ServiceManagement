@@ -182,6 +182,7 @@ namespace EncryptzBL.Infrastructure.Jobs
                 // the person's own page only: no company or public page reads these
                 await ReadResumeExtras(userId, page);
                 page.Completeness = JobsRules.Completeness(page);
+                page.IsNew = JobsRules.IsEmptyProfile(page);
                 return ApiResponse<JobProfilePageDto>.Ok(page);
             });
 

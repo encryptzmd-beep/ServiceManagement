@@ -416,6 +416,11 @@
             <p class="jp-empty boxed">No resume uploaded yet. PDF, DOC or DOCX, up to 5 MB.</p>
           }
           @if (resumeError()) { <div class="jp-error">{{ resumeError() }}</div> }
+          <div class="jp-import-entry">
+            <button type="button" class="jp-btn" (click)="openImport('update')" title="Read a resume and choose what to take into your profile">
+              <span class="material-icons" aria-hidden="true">upload_file</span>Update profile from resume
+            </button>
+          </div>
         </section>
       </div>
 
@@ -633,6 +638,254 @@
           <span class="material-icons" aria-hidden="true">download</span>{{ resumeMaking() ? 'Making the PDF…' : 'Download PDF' }}
         </button>
       </div>
+    </div>
+  </div>
+}
+
+<!-- ═══════════ FILL FROM A RESUME ═══════════
+     The resume is read on the server; what was read is shown here and saved only on Save. -->
+@if (importStep(); as step) {
+  <div class="jp-overlay" (escapeClose)="closeImport()">
+    <div class="jp-dialog jp-import-dialog" [class.wide]="step === 'review' || step === 'saving'" role="dialog" aria-modal="true" aria-labelledby="jp-import-title">
+      <div class="jp-dialog-head">
+        <h3 id="jp-import-title">
+          @switch (step) {
+            @case ('choose') { Set up your profile }
+            @case ('review') { {{ importMode === 'first' ? 'Check your details' : 'Update profile from resume' }} }
+            @case ('saving') { {{ importMode === 'first' ? 'Check your details' : 'Update profile from resume' }} }
+            @default { {{ importMode === 'first' ? 'Fill from my resume' : 'Update profile from resume' }} }
+          }
+        </h3>
+        <button class="jp-close" (click)="closeImport()" aria-label="Close" [disabled]="step === 'saving' || step === 'reading'"><span class="material-icons">close</span></button>
+      </div>
+
+      @switch (step) {
+        @case ('choose') {
+          <div class="jp-dialog-body">
+            <p class="jp-import-lead">Welcome{{ page()?.profile?.fullName ? ', ' + page()!.profile.fullName.split(' ')[0] : '' }}. Have a resume ready? We can read it and fill your profile for you. You check everything before it is saved.</p>
+            <div class="jp-import-choices">
+              <button type="button" class="jp-import-choice" (click)="importStep.set('upload')">
+                <span class="jp-import-choice-ic material-icons" aria-hidden="true">upload_file</span>
+                <b>Fill from my resume</b>
+                <span>Upload a PDF or Word file. We read your details, work, education and skills.</span>
+              </button>
+              <button type="button" class="jp-import-choice" (click)="fillMyself()">
+                <span class="jp-import-choice-ic material-icons" aria-hidden="true">edit</span>
+                <b>Fill it in myself</b>
+                <span>Start with an empty profile and add each part yourself.</span>
+              </button>
+            </div>
+          </div>
+        }
+
+        @case ('which') {
+          <div class="jp-dialog-body">
+            <div class="jp-import-choices one">
+              <button type="button" class="jp-import-choice" (click)="readStoredResume()">
+                <b>Read my uploaded resume</b><span>{{ page()?.resume?.fileName }}</span>
+              </button>
+              <button type="button" class="jp-import-choice" (click)="importStep.set('upload')">
+                <b>Upload a new resume</b><span>PDF or Word (.docx), up to 5 MB</span>
+              </button>
+            </div>
+            @if (importError()) { <div class="jp-error">{{ importError() }}</div> }
+          </div>
+          <div class="jp-dialog-foot"><button class="jp-btn" (click)="closeImport()">Cancel</button></div>
+        }
+
+        @case ('upload') {
+          <div class="jp-dialog-body">
+            <label class="jp-import-drop" (dragover)="$event.preventDefault()" (drop)="onImportDrop($event)">
+              <span class="material-icons" aria-hidden="true">upload_file</span>
+              <b>Choose your resume</b>
+              <span>or drop it here · PDF or Word (.docx), up to 5 MB</span>
+              <input type="file" accept=".pdf,.docx" hidden (change)="onImportPicked($event)" />
+            </label>
+            <label class="jp-check"><input type="checkbox" [(ngModel)]="importKeepFile" />Also keep this file as my resume, so companies can download it</label>
+            @if (importError()) {
+              <div class="jp-error">{{ importError() }}</div>
+              @if (importMode === 'first') { <button type="button" class="jp-btn primary jp-import-self" (click)="fillMyself()">Fill it in myself</button> }
+            }
+          </div>
+          <div class="jp-dialog-foot">
+            @if (importMode === 'first') { <button class="jp-btn" (click)="importStep.set('choose')">Back</button> }
+            @else { <button class="jp-btn" (click)="closeImport()">Cancel</button> }
+          </div>
+        }
+
+        @case ('reading') {
+          <div class="jp-dialog-body">
+            <b class="jp-import-reading">Reading {{ importFileName() }}…</b>
+            <div class="jp-import-bar" aria-hidden="true"><i></i></div>
+            <small>This takes a few seconds.</small>
+          </div>
+        }
+
+        @default {
+          @if (importPlan(); as plan) {
+            <div class="jp-dialog-body jp-import-review">
+              <p class="jp-import-info">
+                @if (plan.mode === 'first') {
+                  We read these from <b>{{ plan.fileName }}</b>. Please check each part and correct anything that is wrong. Nothing is saved until you press <b>Save to profile</b>.
+                } @else {
+                  Tick what you want to take from <b>{{ plan.fileName }}</b>. Unticked parts of your profile stay as they are. You can correct any value before saving.
+                }
+              </p>
+
+              <!-- about you -->
+              @if (plan.about.length) {
+                <h4>About you</h4>
+                @if (plan.mode === 'first') {
+                  <div class="jp-two">
+                    @for (r of plan.about; track r.key) {
+                      <label [class.jp-import-wide]="r.key === 'summary'">{{ r.label }}{{ r.key === 'fullName' || r.key === 'dateOfBirth' ? ' *' : '' }}
+                        @if (r.key === 'summary') {
+                          <textarea class="jp-input" rows="3" maxlength="2000" [(ngModel)]="r.value" (ngModelChange)="r.take = true"></textarea>
+                        } @else if (r.key === 'dateOfBirth') {
+                          <input class="jp-input" type="date" min="1900-01-01" [max]="latestBirthDate" [(ngModel)]="r.value" (ngModelChange)="r.take = true" />
+                          @if (!r.value) { <small>Not in the resume: enter it here.</small> }
+                        } @else {
+                          <input class="jp-input" [class.unsure]="r.unsure" maxlength="200" [(ngModel)]="r.value" (ngModelChange)="r.take = true" [placeholder]="r.value ? '' : 'Not found'" />
+                        }
+                      </label>
+                    }
+                  </div>
+                } @else {
+                  <div class="jp-import-cmp">
+                    <span class="h"></span><span class="h">Field</span><span class="h">On your profile</span><span class="h">From the resume</span>
+                    @for (r of plan.about; track r.key) {
+                      <input type="checkbox" [(ngModel)]="r.take" [attr.aria-label]="'Take ' + r.label" />
+                      <span class="lbl">{{ r.label }}</span>
+                      <span class="now">{{ r.now || 'empty' }}</span>
+                      @if (r.key === 'dateOfBirth') {
+                        <input class="jp-input" type="date" min="1900-01-01" [max]="latestBirthDate" [(ngModel)]="r.value" (ngModelChange)="r.take = !!r.value" />
+                      } @else {
+                        <input class="jp-input" [class.unsure]="r.unsure" [(ngModel)]="r.value" [attr.maxlength]="r.key === 'summary' ? 2000 : 200" />
+                      }
+                    }
+                  </div>
+                }
+              }
+
+              <!-- work -->
+              <h4>Work experience <span class="cnt">{{ plan.experience.length }} found</span></h4>
+              @for (e of plan.experience; track $index; let i = $index) {
+                <div class="jp-import-item" [class.unsure]="e.unsure && !e.have" [class.off]="!e.take">
+                  @if (plan.mode === 'update') { <input type="checkbox" [(ngModel)]="e.take" [disabled]="e.have" aria-label="Take this job" /> }
+                  <div class="main">
+                    @if (e.editing) {
+                      <div class="jp-two">
+                        <label>Title<input class="jp-input" maxlength="200" [(ngModel)]="e.title" /></label>
+                        <label>Organisation<input class="jp-input" maxlength="200" [(ngModel)]="e.organisation" /></label>
+                        <label>Start<input class="jp-input" type="month" [(ngModel)]="e.start" /></label>
+                        <label>End<input class="jp-input" type="month" [(ngModel)]="e.end" [disabled]="e.current" /></label>
+                      </div>
+                      <label class="jp-check"><input type="checkbox" [(ngModel)]="e.current" />I work here now</label>
+                      <label>Description<textarea class="jp-input" rows="3" maxlength="2000" [(ngModel)]="e.description"></textarea></label>
+                    } @else {
+                      <b>{{ e.title || 'Title?' }} · {{ e.organisation || 'Organisation?' }}</b>
+                      <span>{{ e.start ? monthLabel(e.start + '-01') : 'Start month?' }} – {{ e.current ? 'now' : (e.end ? monthLabel(e.end + '-01') : '') }}</span>
+                    }
+                  </div>
+                  @if (e.have) { <span class="jp-import-flag have">{{ plan.mode === 'first' ? 'Saved' : 'Already on profile' }}</span> }
+                  @else {
+                    @if (plan.mode === 'update') { <span class="jp-import-flag new">New</span> }
+                    <button type="button" class="jp-icon-btn" (click)="e.editing = !e.editing" [attr.aria-label]="e.editing ? 'Done' : 'Edit'"><span class="material-icons">{{ e.editing ? 'check' : 'edit' }}</span></button>
+                    @if (plan.mode === 'first') { <button type="button" class="jp-icon-btn danger" (click)="removeImportRow(plan.experience, i)" aria-label="Remove"><span class="material-icons">close</span></button> }
+                  }
+                </div>
+              }
+              <button type="button" class="jp-import-add" (click)="addImportExperience()">+ Add work</button>
+
+              <!-- education -->
+              <h4>Education <span class="cnt">{{ plan.education.length }} found</span></h4>
+              @for (e of plan.education; track $index; let i = $index) {
+                <div class="jp-import-item" [class.unsure]="e.unsure && !e.have" [class.off]="!e.take">
+                  @if (plan.mode === 'update') { <input type="checkbox" [(ngModel)]="e.take" [disabled]="e.have" aria-label="Take this education" /> }
+                  <div class="main">
+                    @if (e.editing) {
+                      <div class="jp-two">
+                        <label>Course<input class="jp-input" maxlength="200" [(ngModel)]="e.course" /></label>
+                        <label>Institution<input class="jp-input" maxlength="200" [(ngModel)]="e.institution" /></label>
+                        <label>Field of study<input class="jp-input" maxlength="200" [(ngModel)]="e.fieldOfStudy" /></label>
+                        <label>Grade<input class="jp-input" maxlength="20" [(ngModel)]="e.grade" /></label>
+                        <label>Start year<input class="jp-input" type="number" min="1950" [(ngModel)]="e.startYear" /></label>
+                        <label>End year<input class="jp-input" type="number" min="1950" [(ngModel)]="e.endYear" /></label>
+                      </div>
+                    } @else {
+                      <b>{{ e.course || 'Course?' }} · {{ e.institution || 'Institution?' }}</b>
+                      <span>{{ e.startYear ? e.startYear + ' – ' : '' }}{{ e.endYear || '' }}{{ e.grade ? ' · ' + e.grade : '' }}</span>
+                    }
+                  </div>
+                  @if (e.have) { <span class="jp-import-flag have">{{ plan.mode === 'first' ? 'Saved' : 'Already on profile' }}</span> }
+                  @else {
+                    @if (plan.mode === 'update') { <span class="jp-import-flag new">New</span> }
+                    <button type="button" class="jp-icon-btn" (click)="e.editing = !e.editing" [attr.aria-label]="e.editing ? 'Done' : 'Edit'"><span class="material-icons">{{ e.editing ? 'check' : 'edit' }}</span></button>
+                    @if (plan.mode === 'first') { <button type="button" class="jp-icon-btn danger" (click)="removeImportRow(plan.education, i)" aria-label="Remove"><span class="material-icons">close</span></button> }
+                  }
+                </div>
+              }
+              <button type="button" class="jp-import-add" (click)="addImportEducation()">+ Add education</button>
+
+              <!-- skills -->
+              <h4>Skills <span class="cnt">{{ plan.skills.length }} found</span></h4>
+              <div class="jp-chips">
+                @for (sk of plan.skills; track sk.name; let i = $index) {
+                  @if (sk.have) { <span class="jp-chip have">{{ sk.name }} · {{ plan.mode === 'first' ? 'saved' : 'on profile' }}</span> }
+                  @else if (plan.mode === 'first') {
+                    <span class="jp-chip">{{ sk.name }}<button type="button" (click)="removeImportRow(plan.skills, i)" [attr.aria-label]="'Remove ' + sk.name">✕</button></span>
+                  } @else {
+                    <label class="jp-chip pick"><input type="checkbox" [(ngModel)]="sk.take" />{{ sk.name }}</label>
+                  }
+                }
+              </div>
+              <div class="jp-add">
+                <input class="jp-input" [(ngModel)]="importSkill" maxlength="300" placeholder="Add a skill" (keydown.enter)="addImportSkill(); $event.preventDefault()" />
+                <button type="button" class="jp-btn" (click)="addImportSkill()">Add</button>
+              </div>
+              <small>Skills are added at rating 3 of 5: you can change the rating on your profile afterwards.</small>
+
+              <!-- languages -->
+              @if (plan.languages.length) {
+                <h4>Languages <span class="cnt">{{ plan.languages.length }} found</span></h4>
+                @for (l of plan.languages; track l.name; let i = $index) {
+                  <div class="jp-import-item small" [class.off]="!l.take">
+                    @if (plan.mode === 'update') { <input type="checkbox" [(ngModel)]="l.take" [disabled]="l.have" [attr.aria-label]="'Take ' + l.name" /> }
+                    <div class="main"><b>{{ l.name }}</b></div>
+                    @if (l.have) { <span class="jp-import-flag have">{{ plan.mode === 'first' ? 'Saved' : 'Already on profile' }}</span> }
+                    @else {
+                      <select class="jp-input jp-import-level" [(ngModel)]="l.level" [attr.aria-label]="'Level of ' + l.name">
+                        @for (lv of languageLevels; track lv) { <option [value]="lv">{{ lv }}</option> }
+                      </select>
+                      @if (plan.mode === 'first') { <button type="button" class="jp-icon-btn danger" (click)="removeImportRow(plan.languages, i)" aria-label="Remove"><span class="material-icons">close</span></button> }
+                    }
+                  </div>
+                }
+              }
+
+              <!-- links -->
+              @if (plan.links.length) {
+                <h4>Links <span class="cnt">{{ plan.links.length }} found</span></h4>
+                @for (l of plan.links; track l.name; let i = $index) {
+                  <div class="jp-import-item small" [class.off]="!l.take">
+                    @if (plan.mode === 'update') { <input type="checkbox" [(ngModel)]="l.take" [disabled]="l.have" aria-label="Take this link" /> }
+                    <div class="main"><span class="jp-import-link">{{ l.name }}</span></div>
+                    @if (l.have) { <span class="jp-import-flag have">{{ plan.mode === 'first' ? 'Saved' : 'Already on profile' }}</span> }
+                    @else if (plan.mode === 'first') { <button type="button" class="jp-icon-btn danger" (click)="removeImportRow(plan.links, i)" aria-label="Remove"><span class="material-icons">close</span></button> }
+                  </div>
+                }
+              }
+            </div>
+            <div class="jp-dialog-foot jp-import-foot">
+              @if (importError()) { <div class="jp-error">{{ importError() }}</div> }
+              <button class="jp-btn" (click)="importBack()" [disabled]="step === 'saving'">Back</button>
+              <button class="jp-btn primary" (click)="saveImport()" [disabled]="step === 'saving'">
+                {{ step === 'saving' ? 'Saving…' : plan.mode === 'first' ? 'Save to profile' : 'Update profile (' + importChanges() + ')' }}
+              </button>
+            </div>
+          }
+        }
+      }
     </div>
   </div>
 }

@@ -14,6 +14,7 @@ import {
 } from '../../Services/consultancy-service';
 import { ScrollIntoViewOn } from '../shared/scroll-into-view';
 import { EscapeClose } from '../shared/escape-close';
+import { CandidateKey, fillCandidate } from '../shared/resume/resume-import';
 
 const REFUSED = "You don't have access to Job Consultancy. Ask your administrator";
 
@@ -64,6 +65,13 @@ export class OwnCandidatesComponent implements OnInit {
   duplicates = signal<OwnCandidateDuplicate[]>([]);
   /** A resume chosen in the form: sent once the candidate is saved. */
   resumeFile: File | null = null;
+
+  /** Fill the form from a resume: the fields it filled, and its other values the recruiter may take with "Use". */
+  resumeReading = signal(false);
+  resumeReadName = signal('');
+  resumeFilled = signal<CandidateKey[]>([]);
+  resumeSuggestions = signal<Partial<Record<CandidateKey, string>>>({});
+  resumeReadError = signal('');
 
   toast = signal<{ text: string; ok: boolean } | null>(null);
 
@@ -134,6 +142,10 @@ export class OwnCandidatesComponent implements OnInit {
     this.formError.set('');
     this.duplicates.set([]);
     this.resumeFile = null;
+    this.resumeReadName.set('');
+    this.resumeFilled.set([]);
+    this.resumeSuggestions.set({});
+    this.resumeReadError.set('');
     this.form.set(f);
   }
 
@@ -157,6 +169,70 @@ export class OwnCandidatesComponent implements OnInit {
     this.form.set(null);
     this.query = d.phone || d.email || d.fullName;
     this.search();
+  }
+
+  // ── fill the form from a resume ───────────────────────────────────────────
+
+  /** A resume chosen in the strip: read, the form filled, and the file kept to be saved with the candidate. */
+  onResumeToRead(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+    input.value = '';
+    if (file) this.readResume(file);
+  }
+
+  /** The resume already stored for the candidate (Edit). */
+  readStoredResume(): void {
+    this.readResume(null);
+  }
+
+  private readResume(file: File | null): void {
+    const f = this.form();
+    if (!f || this.resumeReading()) return;
+    if (file) {
+      const extension = (file.name.match(/\.[^.\\/]+$/)?.[0] ?? '').toLowerCase();
+      if (!['.pdf', '.docx', '.doc'].includes(extension)) { this.resumeReadError.set('A resume must be a PDF, DOC or DOCX file'); return; }
+      if (file.size > 5 * 1024 * 1024) { this.resumeReadError.set('The file is larger than 5 MB'); return; }
+    }
+
+    this.resumeReadError.set('');
+    this.resumeReading.set(true);
+    this.api.readOwnCandidateResume(file, file ? 0 : f.candidateId).subscribe({
+      next: res => {
+        this.resumeReading.set(false);
+        if (!res.success || !res.data) { this.resumeReadError.set(res.message || 'Could not read the file'); return; }
+        const { filled, suggestions } = fillCandidate(f, res.data);
+        this.resumeFilled.set(filled);
+        this.resumeSuggestions.set(suggestions);
+        this.resumeReadName.set(res.data.fileName);
+        // a new file goes with the candidate, as if chosen in the Resume field
+        if (file) this.resumeFile = file;
+        this.form.set({ ...f });
+        if (filled.includes('email') || filled.includes('phone')) this.checkDuplicates();
+      },
+      error: err => {
+        this.resumeReading.set(false);
+        this.resumeReadError.set(err?.status === 413 ? 'The file is larger than 5 MB' : 'Could not read the file. Please try again');
+      },
+    });
+  }
+
+  /** "Use": the resume's value replaces the one in the form. */
+  useSuggestion(key: CandidateKey): void {
+    const f = this.form();
+    const value = this.resumeSuggestions()[key];
+    if (!f || value === undefined) return;
+    (f as any)[key] = value;
+    const rest = { ...this.resumeSuggestions() };
+    delete rest[key];
+    this.resumeSuggestions.set(rest);
+    this.resumeFilled.update(list => [...list, key]);
+    this.form.set({ ...f });
+    if (key === 'email' || key === 'phone') this.checkDuplicates();
+  }
+
+  fromResume(key: CandidateKey): boolean {
+    return this.resumeFilled().includes(key);
   }
 
   onResumePicked(event: Event): void {

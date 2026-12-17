@@ -109,6 +109,8 @@ namespace EncryptzBL.DTO_s
         public JobPersonalDetailsDto? PersonalDetails { get; set; }
         /// <summary>0 to 100.</summary>
         public int Completeness { get; set; }
+        /// <summary>No profile is saved yet: the first visit. The page asks how to start (from a resume or by hand).</summary>
+        public bool IsNew { get; set; }
     }
 
     /// <summary>What the person is looking for. All of it is optional.</summary>
@@ -236,6 +238,61 @@ namespace EncryptzBL.DTO_s
     public class SetJobVisibilityRequest
     {
         public bool IsVisible { get; set; }
+    }
+
+    /// <summary>
+    /// What was read from a resume (ResumeReader): a proposal the person checks and corrects
+    /// before anything is saved. Empty values were not found.
+    /// </summary>
+    public class ResumeReadDto
+    {
+        public string FileName { get; set; } = "";
+        public string FullName { get; set; } = "";
+        public string Headline { get; set; } = "";
+        public string Summary { get; set; } = "";
+        public string City { get; set; } = "";
+        public string Email { get; set; } = "";
+        public string Phone { get; set; } = "";
+        public DateTime? DateOfBirth { get; set; }
+        /// <summary>The years of work, overlapping jobs counted once; null when no period was found.</summary>
+        public decimal? ExperienceYears { get; set; }
+        public List<ResumeExperienceDto> Experience { get; set; } = new();
+        public List<ResumeEducationDto> Education { get; set; } = new();
+        public List<string> Skills { get; set; } = new();
+        public List<ResumeLanguageDto> Languages { get; set; } = new();
+        public List<string> Links { get; set; } = new();
+        /// <summary>The fields the reader was not sure of ("headline"): the page marks them.</summary>
+        public List<string> Unsure { get; set; } = new();
+    }
+
+    public class ResumeExperienceDto
+    {
+        public string Title { get; set; } = "";
+        public string Organisation { get; set; } = "";
+        public DateTime? StartMonth { get; set; }
+        public DateTime? EndMonth { get; set; }
+        public bool IsCurrent { get; set; }
+        public string Description { get; set; } = "";
+        /// <summary>The title, the organisation or the start was a guess.</summary>
+        public bool Unsure { get; set; }
+    }
+
+    public class ResumeEducationDto
+    {
+        public string Course { get; set; } = "";
+        public string Institution { get; set; } = "";
+        public string FieldOfStudy { get; set; } = "";
+        public int? StartYear { get; set; }
+        public int? EndYear { get; set; }
+        public string Grade { get; set; } = "";
+        public bool Unsure { get; set; }
+    }
+
+    public class ResumeLanguageDto
+    {
+        public string Name { get; set; } = "";
+        /// <summary>One of JobsRules.LanguageLevels; Fluent when the resume does not say.</summary>
+        public string Level { get; set; } = "Fluent";
     }
 
     /// <summary>A file as it is stored and as it is given back to its owner.</summary>

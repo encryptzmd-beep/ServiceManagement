@@ -128,6 +128,7 @@ namespace EncryptzTests
             public Task<ApiResponse<bool>> DeleteCertificate(int userId, int certificateId) => throw new NotSupportedException();
             public Task<ApiResponse<int>> SaveResume(int userId, JobUpload? file) => throw new NotSupportedException();
             public Task<ApiResponse<bool>> DeleteResume(int userId) => throw new NotSupportedException();
+            public Task<ApiResponse<ResumeReadDto>> ReadResume(int userId, JobUpload? file) => throw new NotSupportedException();
             public Task<ApiResponse<bool>> SavePreferences(int userId, JobPreferencesDto dto) => throw new NotSupportedException();
             public Task<ApiResponse<bool>> SaveInterests(int userId, JobInterestsDto dto) => throw new NotSupportedException();
             public Task<ApiResponse<bool>> SaveSocialLinks(int userId, SaveJobSocialLinksRequest req) => throw new NotSupportedException();

@@ -40,6 +40,9 @@ import {
 } from '../shared/resume/resume-choices';
 import { ResumePdfService } from '../shared/resume/resume-pdf';
 import { ResumePreviewComponent } from '../shared/resume/resume-preview';
+import {
+  ImportPlan, changeCountOf, educationOf, experienceOf, importPlan, languagesOf, linksOf, planProblem, profileOf,
+} from '../shared/resume/resume-import';
 
 type DialogKind = 'profile' | 'preferences' | 'interests' | 'social' | 'experience' | 'education' | 'skill' | 'certificate'
   | 'languages' | 'project' | 'achievement' | 'personal';
@@ -79,6 +82,10 @@ const HTTPS_LINK = /^https:\/\/[^\s"<>]+$/i;
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 /** The resume layout chosen last, kept on this device only. */
 const RESUME_TEMPLATE_KEY = 'ez.jobs.resumeTemplate';
+/** Set once the person answered "how do you want to start?": the question is not asked again on this device. */
+const START_ASKED_KEY = 'ez.jobs.startAsked';
+
+type ImportStep = 'choose' | 'which' | 'upload' | 'reading' | 'review' | 'saving';
 
 /**
  * Job Portal, phase 1: the person's own profile. Everything is read and written through
@@ -144,6 +151,20 @@ export class JobProfileComponent implements OnInit, OnDestroy {
     return d ? contentOf(d, this.resumePhotoPlace()) : [];
   });
   readonly resumeChanges = computed(() => changeCount(this.resumeChoices()));
+
+  /** Fill the profile from a resume: the step shown, null when closed. */
+  importStep = signal<ImportStep | null>(null);
+  importMode: 'first' | 'update' = 'first';
+  importPlan = signal<ImportPlan | null>(null);
+  importError = signal('');
+  importFileName = signal('');
+  /** The new file is also stored as the profile's resume. */
+  importKeepFile = true;
+  importSkill = '';
+  private importFile: File | null = null;
+  private startOffered = false;
+  /** Read on every check: the ticks change inside the plan, which a computed would not see. */
+  importChanges(): number { const plan = this.importPlan(); return plan ? changeCountOf(plan) : 0; }
   readonly languageLevels = JOB_LANGUAGE_LEVELS;
   readonly genders = JOB_GENDERS;
   readonly maritalStatuses = JOB_MARITAL_STATUSES;
@@ -252,6 +273,7 @@ export class JobProfileComponent implements OnInit, OnDestroy {
         if (res.success && res.data) {
           this.unavailable.set('');
           this.page.set(res.data);
+          this.offerStart(res.data);
         } else {
           this.page.set(null);
           this.unavailable.set(res.message || 'This application is not available right now');
@@ -812,6 +834,192 @@ export class JobProfileComponent implements OnInit, OnDestroy {
       next: res => { this.notify(res.message, res.success); this.load(); },
       error: () => this.notify('Could not remove it. Please try again', false),
     });
+  }
+
+  // ── fill the profile from a resume ────────────────────────────────────────
+
+  /** The first visit (nothing on the profile yet): ask once how to start. */
+  private offerStart(page: JobProfilePage): void {
+    if (this.startOffered || !page.isNew) return;
+    this.startOffered = true;
+    let asked = false;
+    try { asked = localStorage.getItem(START_ASKED_KEY) === '1'; } catch { /* private mode: ask */ }
+    if (!asked) this.openImport('first');
+  }
+
+  private rememberStartAsked(): void {
+    try { localStorage.setItem(START_ASKED_KEY, '1'); } catch { /* nothing to keep */ }
+  }
+
+  openImport(mode: 'first' | 'update'): void {
+    this.importMode = mode;
+    this.importError.set('');
+    this.importPlan.set(null);
+    this.importFile = null;
+    this.importFileName.set('');
+    this.importKeepFile = true;
+    this.importSkill = '';
+    this.importStep.set(mode === 'first' ? 'choose' : this.page()?.resume ? 'which' : 'upload');
+  }
+
+  /** "Fill it in myself": the empty profile, as before. */
+  fillMyself(): void {
+    this.rememberStartAsked();
+    this.importStep.set(null);
+  }
+
+  closeImport(): void {
+    const step = this.importStep();
+    if (step === 'saving' || step === 'reading') return;
+    if (this.importMode === 'first') this.rememberStartAsked();
+    this.importStep.set(null);
+  }
+
+  /** Back from the review to the choice of the file. */
+  importBack(): void {
+    this.importError.set('');
+    this.importStep.set(this.importMode === 'update' && this.page()?.resume ? 'which' : 'upload');
+  }
+
+  onImportPicked(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (file) this.readImport(file);
+  }
+
+  onImportDrop(event: DragEvent): void {
+    event.preventDefault();
+    const file = event.dataTransfer?.files?.[0];
+    if (file) this.readImport(file);
+  }
+
+  /** Reads the resume already on the profile. */
+  readStoredResume(): void {
+    this.readImport(null);
+  }
+
+  private readImport(file: File | null): void {
+    if (file) {
+      const problem = this.fileProblem(file, 'resume');
+      if (problem) { this.importError.set(problem); return; }
+    }
+    const page = this.page();
+    if (!page) return;
+
+    this.importError.set('');
+    this.importFile = file;
+    this.importFileName.set(file?.name ?? page.resume?.fileName ?? '');
+    this.importStep.set('reading');
+
+    this.api.readResume(file).subscribe({
+      next: res => {
+        if (!res.success || !res.data) {
+          this.importError.set(res.message || 'Could not read the file');
+          this.importStep.set('upload');
+          return;
+        }
+        this.importPlan.set(importPlan(this.page() ?? page, res.data, this.importMode));
+        this.importStep.set('review');
+      },
+      error: err => {
+        this.importError.set(err?.status === 413 ? 'The file is larger than 5 MB' : 'Could not read the file. Please try again');
+        this.importStep.set('upload');
+      },
+    });
+  }
+
+  addImportExperience(): void {
+    this.importPlan()?.experience.push({ title: '', organisation: '', start: '', end: '', current: false, description: '', take: true, have: false, unsure: false, editing: true });
+  }
+
+  addImportEducation(): void {
+    this.importPlan()?.education.push({ course: '', institution: '', fieldOfStudy: '', startYear: null, endYear: null, grade: '', take: true, have: false, unsure: false, editing: true });
+  }
+
+  addImportSkill(): void {
+    const plan = this.importPlan();
+    const names = this.importSkill.split(',').map(x => x.trim()).filter(x => x.length > 0 && x.length <= 100);
+    for (const name of names)
+      if (plan && !plan.skills.some(sk => sk.name.toLowerCase() === name.toLowerCase())) plan.skills.push({ name, take: true, have: false });
+    this.importSkill = '';
+  }
+
+  removeImportRow<T>(list: T[], index: number): void {
+    list.splice(index, 1);
+  }
+
+  /**
+   * Saves what is ticked, one part after the other, through the usual endpoints (the same
+   * checks as the profile's own dialogs). A part that is saved is marked, so after a refusal
+   * the person corrects it and saves again without making anything twice.
+   */
+  saveImport(): void {
+    const plan = this.importPlan();
+    const page = this.page();
+    if (!plan || !page || this.importStep() === 'saving') return;
+
+    const problem = planProblem(plan, new Date());
+    if (problem) { this.importError.set(problem); return; }
+    this.importError.set('');
+
+    type Step = { what: string; call: () => Observable<ApiResponse<unknown>>; done: () => void };
+    const steps: Step[] = [];
+
+    if (plan.about.some(r => r.take)) {
+      steps.push({
+        what: 'About you', call: () => this.api.saveProfile(profileOf(page, plan)),
+        done: () => plan.about.forEach(r => { if (r.take) { r.now = r.value; r.take = false; } }),
+      });
+    }
+    for (const row of plan.experience.filter(x => x.take && !x.have))
+      steps.push({ what: row.title || 'Work', call: () => this.api.saveExperience(experienceOf(row)), done: () => { row.have = true; row.editing = false; } });
+    for (const row of plan.education.filter(x => x.take && !x.have))
+      steps.push({ what: row.course || 'Education', call: () => this.api.saveEducation(educationOf(row)), done: () => { row.have = true; row.editing = false; } });
+    for (const row of plan.skills.filter(x => x.take && !x.have))
+      steps.push({ what: row.name, call: () => this.api.saveSkill({ skillId: 0, skillName: row.name, rating: 3, subSkills: [] }), done: () => { row.have = true; } });
+    if (plan.languages.some(x => x.take && !x.have)) {
+      const list = languagesOf(page, plan);
+      steps.push({ what: 'Languages', call: () => this.api.saveLanguages(list), done: () => plan.languages.forEach(l => { if (l.take) l.have = true; }) });
+    }
+    if (plan.links.some(x => x.take && !x.have)) {
+      const urls = linksOf(page, plan);
+      steps.push({ what: 'Links', call: () => this.api.saveSocialLinks(urls), done: () => plan.links.forEach(l => { if (l.take) l.have = true; }) });
+    }
+    if (this.importFile && this.importKeepFile) {
+      const file = this.importFile;
+      steps.push({ what: 'Resume file', call: () => this.api.saveResume(file), done: () => { this.importFile = null; } });
+    }
+
+    if (steps.length === 0) { this.importError.set('Tick at least one thing to take from the resume'); return; }
+
+    this.importStep.set('saving');
+    const run = (i: number): void => {
+      if (i >= steps.length) {
+        this.rememberStartAsked();
+        this.importStep.set(null);
+        this.notify(this.importMode === 'first' ? 'Your profile is filled from your resume' : 'Your profile is updated from your resume', true);
+        this.load();
+        return;
+      }
+      const step = steps[i];
+      step.call().subscribe({
+        next: res => {
+          if (!res.success) return this.importStopped(step.what, res.message);
+          step.done();
+          run(i + 1);
+        },
+        error: () => this.importStopped(step.what, 'Could not save. Please try again'),
+      });
+    };
+    run(0);
+  }
+
+  /** A part was refused: what is saved stays saved (and marked), the rest waits for a correction. */
+  private importStopped(what: string, message: string): void {
+    this.importError.set(`${what}: ${message || 'could not be saved'}`);
+    this.importStep.set('review');
+    this.load();
   }
 
   // ── photo ─────────────────────────────────────────────────────────────────

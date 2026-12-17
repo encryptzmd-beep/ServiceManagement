@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Fill the profile from a resume (Job Portal profile, Our candidates)</title>
+<style>
+  :root { --navy:#1b4a7a; --side:#0f2d4a; --red:#d42b2b; --ink:#141b34; --text:#3b4357; --muted:#6b7489; --line:#e4e8f0; --ok:#1e7b46; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI", Arial, sans-serif; background:#EEF2F7; color:var(--ink); }
+  header.doc { background:var(--side); color:#fff; padding:16px 28px; }
+  header.doc h1 { margin:0; font-size:19px; }
+  header.doc p { margin:5px 0 0; font-size:13px; opacity:.85; }
+  h2.part { margin:0; padding:26px 28px 0; font-size:18px; color:var(--navy); border-top:1px solid #d8dfe9; margin-top:18px; }
+  h3.sec { margin:0; padding:18px 28px 0; font-size:15px; color:var(--side); }
+  h3.sec small { display:block; font-weight:400; font-size:13px; color:var(--muted); margin-top:3px; }
+  .row { display:flex; flex-wrap:wrap; gap:26px; padding:14px 28px 10px; align-items:flex-start; }
+  .tag { font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin-bottom:6px; }
+
+  .btn { height:38px; padding:0 16px; border-radius:10px; border:1px solid var(--line); background:#fff; font:inherit; font-size:13.5px; font-weight:600; color:var(--text); display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
+  .btn.primary { background:var(--navy); border-color:var(--navy); color:#fff; }
+  .btn.sm { height:30px; padding:0 10px; font-size:12.5px; border-radius:8px; }
+  .callout { outline:2px dashed var(--red); outline-offset:3px; }
+
+  .overlay { background:rgba(15,45,74,.45); padding:22px; border-radius:8px; }
+  .dialog { background:#fff; border-radius:16px; overflow:hidden; box-shadow:0 24px 56px rgba(20,40,90,.24); }
+  .dhead { display:flex; align-items:center; justify-content:space-between; padding:13px 16px 13px 22px; background:#eef3f8; border-bottom:1px solid var(--line); }
+  .dhead h3 { margin:0; font-size:17px; font-weight:600; }
+  .x { color:var(--muted); font-size:18px; }
+  .dbody { padding:18px 22px; }
+  .dfoot { display:flex; justify-content:flex-end; gap:8px; padding:12px 18px; border-top:1px solid var(--line); }
+  .note { font-size:12.5px; color:var(--muted); line-height:1.5; }
+  .info { background:#f3f7fc; border:1px solid #d7e3f1; border-radius:10px; padding:10px 12px; font-size:13px; color:var(--text); line-height:1.45; }
+  .warn { background:#fff4f4; border:1px solid #f1c9c9; border-radius:10px; padding:10px 12px; font-size:13px; color:#8a1f1f; line-height:1.45; }
+
+  /* choice cards */
+  .choices { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:14px; }
+  .choice { border:1px solid var(--line); border-radius:14px; padding:16px; }
+  .choice.on { border:2px solid var(--navy); background:#f3f7fc; padding:15px; }
+  .choice .ic { width:40px; height:40px; border-radius:10px; background:#e7f0ff; color:var(--navy); display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:700; }
+  .choice b { display:block; margin-top:10px; font-size:15px; }
+  .choice span { display:block; margin-top:4px; font-size:12.5px; color:var(--muted); line-height:1.45; }
+
+  /* drop zone */
+  .drop { border:2px dashed #b9c8da; border-radius:14px; padding:26px 16px; text-align:center; background:#fafcfe; }
+  .drop .big { font-size:30px; color:var(--navy); }
+  .drop b { display:block; margin-top:6px; font-size:15px; }
+  .drop span { display:block; margin-top:4px; font-size:12.5px; color:var(--muted); }
+  .check { display:flex; gap:8px; align-items:flex-start; font-size:13px; color:var(--text); margin-top:12px; }
+  .box { width:16px; height:16px; border:1.5px solid var(--navy); border-radius:4px; background:var(--navy); flex:0 0 16px; margin-top:1px; color:#fff; font-size:11px; text-align:center; line-height:14px; }
+  .box.off { background:#fff; }
+  .bar { height:6px; border-radius:3px; background:#e4e8f0; overflow:hidden; margin-top:10px; }
+  .bar i { display:block; height:100%; width:60%; background:var(--navy); }
+
+  /* preview form */
+  .pv h4 { margin:16px 0 8px; font-size:13px; text-transform:uppercase; letter-spacing:.05em; color:var(--navy); display:flex; align-items:center; gap:8px; }
+  .pv h4:first-child { margin-top:0; }
+  .pv h4 .cnt { font-weight:400; text-transform:none; letter-spacing:0; color:var(--muted); font-size:12px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px 14px; }
+  .fld label { display:block; font-size:12px; color:var(--muted); margin-bottom:3px; }
+  .inp { height:36px; border:1px solid var(--line); border-radius:8px; padding:0 10px; font-size:13.5px; display:flex; align-items:center; background:#fff; color:var(--ink); }
+  .inp.empty { color:#9aa3b5; font-style:italic; }
+  .inp.check-me { border-color:#e0a1a1; background:#fffafa; }
+  .ta { min-height:58px; border:1px solid var(--line); border-radius:8px; padding:8px 10px; font-size:13px; color:var(--ink); line-height:1.45; }
+  .item { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px; display:flex; gap:10px; align-items:flex-start; }
+  .item .main { flex:1; min-width:0; }
+  .item b { font-size:13.5px; display:block; }
+  .item span { font-size:12.5px; color:var(--muted); display:block; margin-top:2px; }
+  .item .acts { display:flex; gap:4px; }
+  .ib { width:30px; height:30px; border-radius:8px; border:1px solid var(--line); display:flex; align-items:center; justify-content:center; font-size:13px; color:var(--muted); background:#fff; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { border:1px solid #c9d6e6; color:var(--navy); border-radius:999px; padding:4px 10px; font-size:12.5px; background:#fff; }
+  .chip i { font-style:normal; color:var(--muted); margin-left:4px; }
+  .add { font-size:12.5px; color:var(--navy); font-weight:600; }
+  .flag { font-size:11px; font-weight:600; padding:2px 7px; border-radius:999px; }
+  .flag.new { background:#e6f4ec; color:var(--ok); }
+  .flag.have { background:#eef1f6; color:var(--muted); }
+  .flag.chk { background:#fdeaea; color:#a12424; }
+
+  /* compare rows (update later) */
+  .cmp { display:grid; grid-template-columns:24px 120px 1fr 1fr; gap:8px 12px; align-items:center; font-size:13px; }
+  .cmp .h { font-size:11.5px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+  .cmp .now { color:var(--muted); }
+  .cmp .res { color:var(--ink); font-weight:600; }
+
+  /* phone frame */
+  .phone { width:390px; border:1px solid #cfd8e3; border-radius:22px; background:#fff; overflow:hidden; box-shadow:0 6px 18px rgba(0,0,0,.08); }
+  .phone .bar-top { height:22px; background:var(--side); }
+  .phone .dialog { border-radius:0; box-shadow:none; }
+  .phone .dbody { padding:14px; }
+  .phone .grid2 { grid-template-columns:1fr; }
+  .phone .choices { grid-template-columns:1fr; }
+  .phone .dfoot { position:sticky; bottom:0; background:#fff; }
+  .phone .dfoot .btn { flex:1; justify-content:center; }
+  .phone .cmp { grid-template-columns:22px 1fr; }
+  .phone .cmp .lbl { grid-column:2; font-weight:600; }
+  .phone .cmp .now, .phone .cmp .res { grid-column:2; }
+  .phone .cmp .h { display:none; }
+
+  /* page bits */
+  .card { background:#fff; border:1px solid #edf0f6; border-radius:16px; padding:16px 20px; }
+  .card h5 { margin:0 0 10px; font-size:15px; }
+  .file { display:flex; align-items:center; gap:10px; border:1px solid var(--line); border-radius:10px; padding:10px 12px; font-size:13px; }
+  .file .nm { flex:1; }
+  .file .nm small { display:block; color:var(--muted); }
+  .lbls label { display:block; font-size:12.5px; color:var(--muted); margin:10px 0 3px; }
+  .strip { display:flex; align-items:center; gap:10px; background:#f3f7fc; border:1px solid #d7e3f1; border-radius:10px; padding:10px 12px; font-size:13px; }
+  .strip .t { flex:1; }
+  .from { font-size:11px; color:var(--ok); font-weight:600; margin-left:6px; }
+  .suggest { font-size:12px; color:var(--text); margin-top:4px; }
+  .suggest b { color:var(--ink); }
+  .suggest a { color:var(--navy); font-weight:600; text-decoration:none; margin-left:6px; }
+</style>
+</head>
+<body>
+
+<header class="doc">
+  <h1>Mock: Fill the profile from a resume</h1>
+  <p>Job Portal &gt; My profile (first visit and later), and Job Consultancy &gt; Our candidates (add and edit). The resume (PDF or Word .docx) is read on our own server: no AI service, nothing leaves the server. What is read is always shown first; nothing is saved until the user presses Save.</p>
+</header>
+
+<!-- ═════════════ PART A ═════════════ -->
+<h2 class="part">A. Job Portal: My profile, first visit</h2>
+
+<h3 class="sec">A1. How do you want to start?
+  <small>Shown once, on the first visit (no profile saved yet). "Fill it in myself" closes it and opens the empty profile as today. The person's name, e-mail and mobile already come from their account.</small></h3>
+<div class="row">
+  <div style="width:620px">
+    <div class="tag">Desktop</div>
+    <div class="overlay"><div class="dialog">
+      <div class="dhead"><h3>Set up your profile</h3><span class="x">✕</span></div>
+      <div class="dbody">
+        <div class="note" style="font-size:13.5px;color:var(--text)">Welcome, Anjali. Have a resume ready? We can read it and fill your profile for you. You check everything before it is saved.</div>
+        <div class="choices">
+          <div class="choice on"><div class="ic">⇪</div><b>Fill from my resume</b><span>Upload a PDF or Word file. We read your details, work, education and skills.</span></div>
+          <div class="choice"><div class="ic">✎</div><b>Fill it in myself</b><span>Start with an empty profile and add each part yourself.</span></div>
+        </div>
+      </div>
+      <div class="dfoot"><button class="btn">Fill it in myself</button><button class="btn primary">Upload my resume</button></div>
+    </div></div>
+  </div>
+  <div>
+    <div class="tag">390px phone</div>
+    <div class="phone"><div class="bar-top"></div><div class="dialog">
+      <div class="dhead"><h3>Set up your profile</h3><span class="x">✕</span></div>
+      <div class="dbody">
+        <div class="note" style="font-size:13.5px;color:var(--text)">Welcome, Anjali. Have a resume ready? We can read it and fill your profile for you.</div>
+        <div class="choices">
+          <div class="choice on"><div class="ic">⇪</div><b>Fill from my resume</b><span>PDF or Word file.</span></div>
+          <div class="choice"><div class="ic">✎</div><b>Fill it in myself</b><span>Start with an empty profile.</span></div>
+        </div>
+      </div>
+      <div class="dfoot"><button class="btn">Myself</button><button class="btn primary">Upload resume</button></div>
+    </div></div>
+  </div>
+</div>
+
+<h3 class="sec">A2. Upload the resume
+  <small>PDF or Word (.docx), up to 5 MB. While it is read a bar shows. When nothing can be read (a scanned picture, an old .doc file, a locked PDF) the message on the right shows and the person fills the profile in themselves.</small></h3>
+<div class="row">
+  <div style="width:560px">
+    <div class="tag">Desktop</div>
+    <div class="overlay"><div class="dialog">
+      <div class="dhead"><h3>Fill from my resume</h3><span class="x">✕</span></div>
+      <div class="dbody">
+        <div class="drop"><div class="big">⇪</div><b>Choose your resume</b><span>or drop it here · PDF or Word (.docx), up to 5 MB</span></div>
+        <div class="check"><span class="box">✓</span><span>Also keep this file as my resume, so companies can download it</span></div>
+      </div>
+      <div class="dfoot"><button class="btn">Back</button></div>
+    </div></div>
+  </div>
+  <div style="width:340px">
+    <div class="tag">Reading</div>
+    <div class="dialog"><div class="dbody">
+      <div style="font-size:14px;font-weight:600">Reading Anjali_Menon_CV.pdf…</div>
+      <div class="bar"><i></i></div>
+      <div class="note" style="margin-top:8px">This takes a few seconds.</div>
+    </div></div>
+    <div class="tag" style="margin-top:16px">Could not be read</div>
+    <div class="dialog"><div class="dbody">
+      <div class="warn">We could not read any text in this file. It may be a scanned picture or an old Word (.doc) file. Try a PDF or .docx, or fill your profile in yourself.</div>
+      <div style="display:flex;gap:8px;margin-top:12px"><button class="btn sm">Try another file</button><button class="btn sm primary">Fill it in myself</button></div>
+    </div></div>
+  </div>
+</div>
+
+<h3 class="sec">A3. Check what we read, correct it, save
+  <small>Every field can be changed here. Each work, education, project or language entry can be edited (✎) or removed (✕); "+ Add" adds one the reader missed. Fields the reader was not sure of have a red border. Save writes the profile in one go; Back returns to the upload.</small></h3>
+<div class="row">
+  <div style="width:760px">
+    <div class="tag">Desktop</div>
+    <div class="overlay"><div class="dialog">
+      <div class="dhead"><h3>Check your details</h3><span class="x">✕</span></div>
+      <div class="dbody pv">
+        <div class="info" style="margin-bottom:14px">We read these from <b>Anjali_Menon_CV.pdf</b>. Please check each part and correct anything that is wrong. Nothing is saved until you press <b>Save to profile</b>.</div>
+
+        <h4>About you</h4>
+        <div class="grid2">
+          <div class="fld"><label>Full name</label><div class="inp">Anjali Menon</div></div>
+          <div class="fld"><label>Headline</label><div class="inp check-me">Senior Accountant</div></div>
+          <div class="fld"><label>E-mail</label><div class="inp">anjali.menon@example.invalid</div></div>
+          <div class="fld"><label>Mobile</label><div class="inp">+91 98470 00000</div></div>
+          <div class="fld"><label>City</label><div class="inp">Kochi</div></div>
+          <div class="fld"><label>Date of birth</label><div class="inp empty">Not found</div></div>
+        </div>
+        <div class="fld" style="margin-top:10px"><label>Summary</label><div class="ta">Chartered accountant with 7 years in audit and GST compliance for trading and manufacturing firms.</div></div>
+
+        <h4>Work experience <span class="cnt">2 found</span></h4>
+        <div class="item"><div class="main"><b>Senior Accountant · Malabar Traders Pvt Ltd</b><span>Jun 2021 – now · Kochi</span></div><div class="acts"><span class="ib">✎</span><span class="ib">✕</span></div></div>
+        <div class="item"><div class="main"><b>Audit Assistant · Varghese &amp; Co</b><span>Jul 2018 – May 2021</span></div><div class="acts"><span class="ib">✎</span><span class="ib">✕</span></div></div>
+        <div class="add">+ Add work</div>
+
+        <h4>Education <span class="cnt">2 found</span></h4>
+        <div class="item"><div class="main"><b>CA · Institute of Chartered Accountants of India</b><span>2015 – 2018</span></div><div class="acts"><span class="ib">✎</span><span class="ib">✕</span></div></div>
+        <div class="item"><div class="main"><b>B.Com · St. Teresa's College, Ernakulam</b><span>2012 – 2015 · 82%</span></div><div class="acts"><span class="ib">✎</span><span class="ib">✕</span></div></div>
+        <div class="add">+ Add education</div>
+
+        <h4>Skills <span class="cnt">6 found</span></h4>
+        <div class="chips"><span class="chip">Tally Prime<i>✕</i></span><span class="chip">GST<i>✕</i></span><span class="chip">Audit<i>✕</i></span><span class="chip">MS Excel<i>✕</i></span><span class="chip">TDS<i>✕</i></span><span class="chip">Zoho Books<i>✕</i></span><span class="chip" style="border-style:dashed">+ Add</span></div>
+
+        <h4>Languages <span class="cnt">3 found</span></h4>
+        <div class="chips"><span class="chip">English<i>✕</i></span><span class="chip">Malayalam<i>✕</i></span><span class="chip">Hindi<i>✕</i></span></div>
+
+        <h4>Links <span class="cnt">1 found</span></h4>
+        <div class="item"><div class="main"><b>LinkedIn</b><span>linkedin.com/in/anjali-menon</span></div><div class="acts"><span class="ib">✕</span></div></div>
+        <div class="note">Skills are added at rating 3 of 5: you can change the rating on your profile afterwards.</div>
+      </div>
+      <div class="dfoot"><button class="btn">Back</button><button class="btn primary">Save to profile</button></div>
+    </div></div>
+  </div>
+  <div>
+    <div class="tag">390px phone</div>
+    <div class="phone"><div class="bar-top"></div><div class="dialog">
+      <div class="dhead"><h3>Check your details</h3><span class="x">✕</span></div>
+      <div class="dbody pv">
+        <div class="info" style="margin-bottom:12px">Read from <b>Anjali_Menon_CV.pdf</b>. Correct anything that is wrong, then save.</div>
+        <h4>About you</h4>
+        <div class="grid2">
+          <div class="fld"><label>Full name</label><div class="inp">Anjali Menon</div></div>
+          <div class="fld"><label>Headline</label><div class="inp check-me">Senior Accountant</div></div>
+          <div class="fld"><label>E-mail</label><div class="inp">anjali.menon@example.invalid</div></div>
+          <div class="fld"><label>Mobile</label><div class="inp">+91 98470 00000</div></div>
+        </div>
+        <h4>Work experience <span class="cnt">2 found</span></h4>
+        <div class="item"><div class="main"><b>Senior Accountant</b><span>Malabar Traders Pvt Ltd · Jun 2021 – now</span></div><div class="acts"><span class="ib">✎</span><span class="ib">✕</span></div></div>
+        <div class="item"><div class="main"><b>Audit Assistant</b><span>Varghese &amp; Co · Jul 2018 – May 2021</span></div><div class="acts"><span class="ib">✎</span><span class="ib">✕</span></div></div>
+        <h4>Skills <span class="cnt">6 found</span></h4>
+        <div class="chips"><span class="chip">Tally Prime<i>✕</i></span><span class="chip">GST<i>✕</i></span><span class="chip">Audit<i>✕</i></span><span class="chip">MS Excel<i>✕</i></span><span class="chip">+ Add</span></div>
+        <div class="note" style="margin-top:10px">… Education, Languages, Links below</div>
+      </div>
+      <div class="dfoot"><button class="btn">Back</button><button class="btn primary">Save</button></div>
+    </div></div>
+  </div>
+</div>
+
+<!-- ═════════════ PART B ═════════════ -->
+<h2 class="part">B. Job Portal: update the profile later from a resume</h2>
+
+<h3 class="sec">B1. New button on the Resume card
+  <small>"Update profile from resume" reads the resume already uploaded, or asks for a new file. Available any time, not only on the first visit.</small></h3>
+<div class="row">
+  <div style="width:520px">
+    <div class="tag">Desktop (existing Resume card)</div>
+    <div class="card">
+      <h5>Resume</h5>
+      <div class="file"><span style="font-size:20px;color:var(--navy)">▤</span><div class="nm">Anjali_Menon_CV.pdf<small>212 KB · uploaded 10 Dec 2026</small></div><button class="btn sm">Replace</button><button class="btn sm">Remove</button></div>
+      <div style="margin-top:10px"><button class="btn sm callout">⇪ Update profile from resume</button></div>
+    </div>
+  </div>
+  <div style="width:380px">
+    <div class="tag">Which file?</div>
+    <div class="dialog">
+      <div class="dhead"><h3>Update profile from resume</h3><span class="x">✕</span></div>
+      <div class="dbody">
+        <div class="choices" style="grid-template-columns:1fr;margin-top:0">
+          <div class="choice on" style="padding:12px 15px"><b style="margin-top:0">Read my uploaded resume</b><span>Anjali_Menon_CV.pdf</span></div>
+          <div class="choice" style="padding:13px 16px"><b style="margin-top:0">Upload a new resume</b><span>PDF or Word (.docx), up to 5 MB</span></div>
+        </div>
+      </div>
+      <div class="dfoot"><button class="btn">Cancel</button><button class="btn primary">Read</button></div>
+    </div>
+  </div>
+</div>
+
+<h3 class="sec">B2. Choose what to change
+  <small>The profile already has data, so it is never overwritten without a tick. A field is ticked only where the profile is empty; where both have a value the profile stays unless the person ticks it. Entries already on the profile (same company and role, same course) show "Already on profile" and are not added again.</small></h3>
+<div class="row">
+  <div style="width:760px">
+    <div class="tag">Desktop</div>
+    <div class="overlay"><div class="dialog">
+      <div class="dhead"><h3>Update profile from resume</h3><span class="x">✕</span></div>
+      <div class="dbody pv">
+        <div class="info" style="margin-bottom:14px">Tick what you want to take from the resume. Unticked parts of your profile stay as they are. You can correct any value before saving.</div>
+        <h4>About you</h4>
+        <div class="cmp">
+          <span></span><span class="h">Field</span><span class="h">On your profile</span><span class="h">From the resume</span>
+          <span class="box">✓</span><span class="lbl">Headline</span><span class="now"><i>empty</i></span><span class="res">Senior Accountant</span>
+          <span class="box off"></span><span class="lbl">City</span><span class="now">Thrissur</span><span class="res">Kochi</span>
+          <span class="box off"></span><span class="lbl">Summary</span><span class="now">Accountant with 6 years…</span><span class="res">Chartered accountant with 7 years…</span>
+        </div>
+        <h4>Work experience</h4>
+        <div class="item"><span class="box" style="margin-top:3px">✓</span><div class="main"><b>Senior Accountant · Malabar Traders Pvt Ltd</b><span>Jun 2021 – now</span></div><span class="flag new">New</span><span class="ib">✎</span></div>
+        <div class="item"><span class="box off" style="margin-top:3px"></span><div class="main"><b>Audit Assistant · Varghese &amp; Co</b><span>Jul 2018 – May 2021</span></div><span class="flag have">Already on profile</span></div>
+        <h4>Skills</h4>
+        <div class="chips"><span class="chip">✓ Zoho Books <span class="flag new">New</span></span><span class="chip">✓ TDS <span class="flag new">New</span></span><span class="chip" style="color:var(--muted)">Tally Prime · already on profile</span></div>
+      </div>
+      <div class="dfoot"><button class="btn">Cancel</button><button class="btn primary">Update profile (3 changes)</button></div>
+    </div></div>
+  </div>
+  <div>
+    <div class="tag">390px phone</div>
+    <div class="phone"><div class="bar-top"></div><div class="dialog">
+      <div class="dhead"><h3>Update from resume</h3><span class="x">✕</span></div>
+      <div class="dbody pv">
+        <h4>About you</h4>
+        <div class="cmp">
+          <span class="box">✓</span><span class="lbl">Headline</span><span class="now">Now: <i>empty</i></span><span class="res">Resume: Senior Accountant</span>
+          <span class="box off"></span><span class="lbl">City</span><span class="now">Now: Thrissur</span><span class="res">Resume: Kochi</span>
+        </div>
+        <h4>Work experience</h4>
+        <div class="item"><span class="box" style="margin-top:3px">✓</span><div class="main"><b>Senior Accountant</b><span>Malabar Traders · Jun 2021 – now</span></div><span class="flag new">New</span></div>
+        <h4>Skills</h4>
+        <div class="chips"><span class="chip">✓ Zoho Books</span><span class="chip">✓ TDS</span></div>
+      </div>
+      <div class="dfoot"><button class="btn">Cancel</button><button class="btn primary">Update (3)</button></div>
+    </div></div>
+  </div>
+</div>
+
+<!-- ═════════════ PART C ═════════════ -->
+<h2 class="part">C. Job Consultancy: Our candidates</h2>
+
+<h3 class="sec">C1. Add candidate: fill the form from a resume
+  <small>A strip at the top of the existing Add candidate form. Choosing a resume fills the empty fields of the form (marked "from resume") and attaches the file as the candidate's resume. The form itself is the preview: the recruiter corrects it and presses Add candidate as today. The duplicate check (same phone or e-mail) still runs.</small></h3>
+<div class="row">
+  <div style="width:560px">
+    <div class="tag">Desktop</div>
+    <div class="overlay"><div class="dialog">
+      <div class="dhead"><h3>Add candidate</h3><span class="x">✕</span></div>
+      <div class="dbody lbls">
+        <div class="strip callout"><span style="font-size:18px;color:var(--navy)">⇪</span><span class="t"><b>Have their resume?</b> Fill this form from it.</span><button class="btn sm primary">Choose resume</button></div>
+        <div class="info" style="margin-top:10px">Filled from <b>Rahul_Nair_Resume.docx</b>. Check the fields marked "from resume".</div>
+        <label>Full name * <span class="from">from resume</span></label><div class="inp">Rahul Nair</div>
+        <label>Headline <span class="from">from resume</span></label><div class="inp">Service Technician – HVAC</div>
+        <div class="grid2">
+          <div><label>Phone <span class="from">from resume</span></label><div class="inp">+91 94460 00000</div></div>
+          <div><label>E-mail <span class="from">from resume</span></label><div class="inp">rahul.nair@example.invalid</div></div>
+          <div><label>City <span class="from">from resume</span></label><div class="inp">Kozhikode</div></div>
+          <div><label>Experience (years) <span class="from">from resume</span></label><div class="inp">5.5</div></div>
+        </div>
+        <label>Skills <span class="from">from resume</span></label><div class="inp">HVAC, VRF, Chiller maintenance, AutoCAD</div>
+        <label>Resume</label><div class="file"><span style="color:var(--navy)">▤</span><div class="nm">Rahul_Nair_Resume.docx<small>48 KB</small></div></div>
+        <div class="note" style="margin-top:8px">Stage, Where you met them and Notes are filled by you, as today.</div>
+      </div>
+      <div class="dfoot"><button class="btn">Cancel</button><button class="btn primary">Add candidate</button></div>
+    </div></div>
+  </div>
+  <div>
+    <div class="tag">390px phone</div>
+    <div class="phone"><div class="bar-top"></div><div class="dialog">
+      <div class="dhead"><h3>Add candidate</h3><span class="x">✕</span></div>
+      <div class="dbody lbls">
+        <div class="strip"><span class="t"><b>Have their resume?</b></span><button class="btn sm primary">Choose</button></div>
+        <label>Full name * <span class="from">from resume</span></label><div class="inp">Rahul Nair</div>
+        <label>Phone <span class="from">from resume</span></label><div class="inp">+91 94460 00000</div>
+        <label>Experience (years) <span class="from">from resume</span></label><div class="inp">5.5</div>
+        <label>Skills <span class="from">from resume</span></label><div class="inp">HVAC, VRF, Chiller…</div>
+      </div>
+      <div class="dfoot"><button class="btn">Cancel</button><button class="btn primary">Add candidate</button></div>
+    </div></div>
+  </div>
+</div>
+
+<h3 class="sec">C2. Edit candidate: update from a resume
+  <small>Same strip on Edit ("Update from resume": the uploaded resume or a new file). Empty fields are filled; a field that already has a different value is not changed, the resume's value shows under it with "Use". Skills from the resume that are missing are added to the list.</small></h3>
+<div class="row">
+  <div style="width:560px">
+    <div class="tag">Desktop</div>
+    <div class="overlay"><div class="dialog">
+      <div class="dhead"><h3>Edit candidate</h3><span class="x">✕</span></div>
+      <div class="dbody lbls">
+        <div class="strip"><span style="font-size:18px;color:var(--navy)">⇪</span><span class="t"><b>Update from resume</b> · Rahul_Nair_Resume.docx</span><button class="btn sm">New file</button><button class="btn sm primary">Read</button></div>
+        <label>Headline <span class="from">from resume</span></label><div class="inp">Service Technician – HVAC</div>
+        <label>City</label><div class="inp">Calicut</div>
+        <div class="suggest">Resume says <b>Kozhikode</b><a>Use</a></div>
+        <label>Experience (years)</label><div class="inp">4</div>
+        <div class="suggest">Resume says <b>5.5</b><a>Use</a></div>
+        <label>Skills</label><div class="inp">HVAC, VRF, <b style="color:var(--ok)">&nbsp;Chiller maintenance, AutoCAD</b></div>
+        <div class="note" style="margin-top:4px">2 skills added from the resume.</div>
+      </div>
+      <div class="dfoot"><button class="btn">Cancel</button><button class="btn primary">Save</button></div>
+    </div></div>
+  </div>
+</div>
+
+<div style="height:40px"></div>
+</body>
+</html>

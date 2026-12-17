@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse } from '../Models/ApiModels';
 import { JobProfilePage } from './jobs-service';
+import type { ResumeRead } from '../components/shared/resume/resume-import';
 
 // ── Job Consultancy: candidates, clients and placements of the chosen company ──
 // Nothing here carries a company or a user: the API takes both from the login.
@@ -302,6 +303,14 @@ export class ConsultancyService {
     const form = new FormData();
     form.append('file', file, file.name);
     return this.http.post<ApiResponse<number>>(`${this.api}/own-candidates/${id}/resume`, form);
+  }
+
+  /** Reads a resume to fill the form: the file given, or (no file) the stored resume of candidate id. Nothing is saved. */
+  readOwnCandidateResume(file: File | null, id = 0): Observable<ApiResponse<ResumeRead>> {
+    const form = new FormData();
+    if (file) form.append('file', file, file.name);
+    const query = id > 0 ? `?id=${id}` : '';
+    return this.http.post<ApiResponse<ResumeRead>>(`${this.api}/own-candidates/resume/read${query}`, form);
   }
 
   deleteOwnCandidateResume(id: number): Observable<ApiResponse<number>> {

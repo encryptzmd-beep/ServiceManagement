@@ -43,6 +43,8 @@ namespace EncryptzBL.Infrastructure.Jobs
 
         Task<ApiResponse<int>> SaveResume(int userId, JobUpload? file);
         Task<ApiResponse<bool>> DeleteResume(int userId);
+        /// <summary>What a resume says (the file given, or the resume on the profile when none is given). Nothing is saved.</summary>
+        Task<ApiResponse<ResumeReadDto>> ReadResume(int userId, JobUpload? file);
 
         Task<ApiResponse<int>> SavePhoto(int userId, JobUpload? file);
         Task<ApiResponse<bool>> DeletePhoto(int userId);

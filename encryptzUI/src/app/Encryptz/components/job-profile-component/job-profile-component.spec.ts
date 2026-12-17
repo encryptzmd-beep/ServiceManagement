@@ -1154,4 +1154,124 @@ describe('JobProfileComponent', () => {
     expect(box.checked).toBe(false);
     expect(text(fixture)).toContain('Add your name and a headline before you switch this on');
   });
+
+  // ── fill the profile from a resume ────────────────────────────────────────
+
+  const emptyPage = () => ({
+    profile: { fullName: 'Anjali Menon', headline: '', summary: '', city: '', contactEmail: 'anjali@example.invalid', contactPhone: '', dateOfBirth: null, isVisible: false },
+    experience: [], education: [], skills: [], certificates: [], languages: [], socialLinks: [], resume: null, completeness: 10, isNew: true,
+  });
+  const readData = () => ({
+    fileName: 'Anjali_CV.pdf', fullName: 'Anjali Menon', headline: 'Senior Accountant', summary: 'Chartered accountant.', city: 'Kochi',
+    email: '', phone: '+91 98470 12345', dateOfBirth: '1995-03-12T00:00:00', experienceYears: 5,
+    experience: [{ title: 'Senior Accountant', organisation: 'Malabar Traders Pvt Ltd', startMonth: '2021-06-01T00:00:00', endMonth: null, isCurrent: true, description: 'GST', unsure: false }],
+    education: [{ course: 'B.Com', institution: 'St. Teresa\'s College', fieldOfStudy: '', startYear: 2012, endYear: 2015, grade: '82%', unsure: false }],
+    skills: ['Tally Prime', 'GST'], languages: [{ name: 'Malayalam', level: 'Native' }], links: [], unsure: ['headline'],
+  });
+
+  describe('fill from a resume', () => {
+    beforeEach(() => {
+      localStorage.removeItem('ez.jobs.startAsked');
+      api.getPage = () => { calls.push(['getPage']); return of({ success: true, message: '', data: emptyPage() }); };
+      api.readResume = (file: any) => { calls.push(['readResume', file]); return ok(readData(), ''); };
+      api.saveSocialLinks = (x: any) => { calls.push(['saveSocialLinks', x]); return ok(); };
+    });
+    afterEach(() => localStorage.removeItem('ez.jobs.startAsked'));
+
+    it('asks once on the first visit how to start; "Fill it in myself" is remembered', () => {
+      let fixture = create();
+      expect(text(fixture)).toContain('Set up your profile');
+      expect(text(fixture)).toContain('Fill from my resume');
+
+      fixture.componentInstance.fillMyself();
+      fixture.detectChanges();
+      expect(text(fixture)).not.toContain('Set up your profile');
+
+      fixture = create();
+      expect(text(fixture)).not.toContain('Set up your profile');
+    });
+
+    it('is not asked on a profile that has data', () => {
+      api.getPage = () => of({ success: true, message: '', data: page() });
+      const fixture = create();
+      expect(fixture.componentInstance.importStep()).toBeNull();
+    });
+
+    it('reads the resume, shows it, and saves every part with the file', () => {
+      const fixture = create();
+      const c = fixture.componentInstance;
+      const file = new File([new Uint8Array(10)], 'Anjali_CV.pdf');
+
+      c.importStep.set('upload');
+      c.onImportPicked({ target: { files: [file], value: 'x' } } as any);
+      fixture.detectChanges();
+      expect(calls.find(x => x[0] === 'readResume')?.[1]).toBe(file);
+      expect(c.importStep()).toBe('review');
+      expect(text(fixture)).toContain('Check your details');
+      expect(text(fixture)).toContain('Malabar Traders Pvt Ltd');
+
+      calls = [];
+      c.saveImport();
+      const names = calls.map(x => x[0]);
+      expect(names).toEqual(['saveProfile', 'saveExperience', 'saveEducation', 'saveSkill', 'saveSkill', 'saveLanguages', 'saveResume', 'getPage']);
+      expect(calls[0][1]).toEqual(expect.objectContaining({ headline: 'Senior Accountant', city: 'Kochi', dateOfBirth: '1995-03-12', contactEmail: 'anjali@example.invalid' }));
+      expect(calls[1][1]).toEqual({ experienceId: 0, title: 'Senior Accountant', organisation: 'Malabar Traders Pvt Ltd', description: 'GST', startMonth: '2021-06-01', endMonth: null });
+      expect(calls[3][1]).toEqual({ skillId: 0, skillName: 'Tally Prime', rating: 3, subSkills: [] });
+      expect(c.importStep()).toBeNull();
+      expect(localStorage.getItem('ez.jobs.startAsked')).toBe('1');
+    });
+
+    it('stops at a refusal and does not make a saved part twice on the next save', () => {
+      const fixture = create();
+      const c = fixture.componentInstance;
+      c.importStep.set('upload');
+      c.onImportPicked({ target: { files: [new File([new Uint8Array(10)], 'cv.docx')], value: 'x' } } as any);
+
+      let refuse = true;
+      api.saveEducation = (e: any) => { calls.push(['saveEducation', e]); return refuse ? refused('Enter a valid end year') : ok(2); };
+      calls = [];
+      c.saveImport();
+      expect(c.importStep()).toBe('review');
+      expect(c.importError()).toBe('B.Com: Enter a valid end year');
+
+      refuse = false;
+      calls = [];
+      c.saveImport();
+      expect(calls.map(x => x[0])).toEqual(['saveEducation', 'saveSkill', 'saveSkill', 'saveLanguages', 'saveResume', 'getPage']);
+    });
+
+    it('shows why a file cannot be read and offers to fill it in by hand', () => {
+      api.readResume = () => refused('We could not read any text in this file.');
+      const fixture = create();
+      const c = fixture.componentInstance;
+      c.importStep.set('upload');
+      c.onImportPicked({ target: { files: [new File([new Uint8Array(10)], 'scan.pdf')], value: 'x' } } as any);
+      fixture.detectChanges();
+      expect(c.importStep()).toBe('upload');
+      expect(text(fixture)).toContain('We could not read any text in this file.');
+      expect(text(fixture)).toContain('Fill it in myself');
+    });
+
+    it('update: the Resume card reads the uploaded resume and only ticked parts are saved', () => {
+      api.getPage = () => { calls.push(['getPage']); return of({ success: true, message: '', data: page() }); };
+      const fixture = create();
+      const c = fixture.componentInstance;
+
+      c.openImport('update');
+      expect(c.importStep()).toBe('which');
+      c.readStoredResume();
+      expect(calls.find(x => x[0] === 'readResume')?.[1]).toBeNull();
+      const plan = c.importPlan()!;
+      // the profile has a headline: the resume's is offered, not ticked
+      expect(plan.about.find(r => r.key === 'headline')?.take).toBe(false);
+      plan.skills.forEach(sk => (sk.take = false));
+      plan.languages.forEach(l => (l.take = false));
+      plan.education.forEach(e => (e.take = false));
+      plan.about.forEach(r => (r.take = false));
+
+      calls = [];
+      c.saveImport();
+      expect(calls.map(x => x[0])).toEqual(['saveExperience', 'getPage']);
+    });
+  });
 });
