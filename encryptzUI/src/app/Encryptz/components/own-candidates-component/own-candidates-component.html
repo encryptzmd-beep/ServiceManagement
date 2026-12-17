@@ -93,18 +93,40 @@
       <form class="jp-dialog-body" (ngSubmit)="save()">
         <p class="oc-private"><span class="material-icons" aria-hidden="true">lock</span>Only your company sees this candidate. It is never on Job Portal.</p>
 
-        <label>Full name *
+        <div class="oc-strip">
+          <span class="material-icons" aria-hidden="true">upload_file</span>
+          <span class="oc-strip-text">
+            @if (resumeReading()) { Reading the resume… }
+            @else if (resumeReadName()) { Filled from <b>{{ resumeReadName() }}</b>. Check the fields marked "from resume". }
+            @else if (f.candidateId) { <b>Update from resume</b>{{ f.hasResume && f.resumeName ? ' · ' + f.resumeName : '' }} }
+            @else { <b>Have their resume?</b> Fill this form from it. }
+          </span>
+          @if (f.candidateId && f.hasResume) {
+            <button type="button" class="jp-btn small primary" (click)="readStoredResume()" [disabled]="resumeReading()">Read</button>
+          }
+          <label class="jp-btn small" [class.primary]="!f.candidateId || !f.hasResume" [class.disabled]="resumeReading()">
+            {{ f.candidateId && f.hasResume ? 'New file' : 'Choose resume' }}
+            <input type="file" accept=".pdf,.docx" hidden [disabled]="resumeReading()" (change)="onResumeToRead($event)" />
+          </label>
+        </div>
+        @if (resumeReadError()) { <div class="jp-error">{{ resumeReadError() }}</div> }
+
+        <label>Full name * @if (fromResume('fullName')) { <span class="oc-from">from resume</span> }
           <input class="jp-input" name="fullName" [(ngModel)]="f.fullName" maxlength="200" autocomplete="off" />
+          @if (resumeSuggestions().fullName; as v) { <small class="oc-suggest">Resume says <b>{{ v }}</b> <button type="button" class="jb-link" (click)="useSuggestion('fullName')">Use</button></small> }
         </label>
-        <label>Headline
+        <label>Headline @if (fromResume('headline')) { <span class="oc-from">from resume</span> }
           <input class="jp-input" name="headline" [(ngModel)]="f.headline" maxlength="200" placeholder="Accountant, 5 years" />
+          @if (resumeSuggestions().headline; as v) { <small class="oc-suggest">Resume says <b>{{ v }}</b> <button type="button" class="jb-link" (click)="useSuggestion('headline')">Use</button></small> }
         </label>
         <div class="jp-two">
-          <label>Phone
+          <label>Phone @if (fromResume('phone')) { <span class="oc-from">from resume</span> }
             <input class="jp-input" name="phone" [(ngModel)]="f.phone" maxlength="30" inputmode="tel" (blur)="checkDuplicates()" />
+            @if (resumeSuggestions().phone; as v) { <small class="oc-suggest">Resume says <b>{{ v }}</b> <button type="button" class="jb-link" (click)="useSuggestion('phone')">Use</button></small> }
           </label>
-          <label>E-mail
+          <label>E-mail @if (fromResume('email')) { <span class="oc-from">from resume</span> }
             <input class="jp-input" name="email" type="email" [(ngModel)]="f.email" maxlength="256" (blur)="checkDuplicates()" />
+            @if (resumeSuggestions().email; as v) { <small class="oc-suggest">Resume says <b>{{ v }}</b> <button type="button" class="jb-link" (click)="useSuggestion('email')">Use</button></small> }
           </label>
         </div>
         <small class="oc-hint">An e-mail or a phone is needed. Each can belong to one candidate only.</small>
@@ -118,14 +140,16 @@
         }
 
         <div class="jp-two">
-          <label>City
+          <label>City @if (fromResume('city')) { <span class="oc-from">from resume</span> }
             <input class="jp-input" name="city" [(ngModel)]="f.city" maxlength="100" />
+            @if (resumeSuggestions().city; as v) { <small class="oc-suggest">Resume says <b>{{ v }}</b> <button type="button" class="jb-link" (click)="useSuggestion('city')">Use</button></small> }
           </label>
-          <label>Experience (years)
+          <label>Experience (years) @if (fromResume('experience')) { <span class="oc-from">from resume</span> }
             <input class="jp-input" name="experience" [(ngModel)]="f.experience" inputmode="decimal" placeholder="e.g. 3.5" />
+            @if (resumeSuggestions().experience; as v) { <small class="oc-suggest">Resume says <b>{{ v }}</b> <button type="button" class="jb-link" (click)="useSuggestion('experience')">Use</button></small> }
           </label>
         </div>
-        <label>Skills
+        <label>Skills @if (fromResume('skills')) { <span class="oc-from">from resume</span> }
           <input class="jp-input" name="skills" [(ngModel)]="f.skills" maxlength="1000" placeholder="Tally, GST, TDS (comma separated)" />
         </label>
         <label>Looking for
@@ -149,7 +173,8 @@
         </label>
         <label>Resume (PDF or Word, up to 5 MB)
           <input class="jp-input oc-file" type="file" name="resume" accept=".pdf,.doc,.docx" (change)="onResumePicked($event)" />
-          @if (f.hasResume && f.resumeName) { <small>Now: {{ f.resumeName }}. A new file replaces it.</small> }
+          @if (resumeReadName() && resumeFile) { <small>{{ resumeReadName() }} (from the resume above) is saved with the candidate.</small> }
+          @else if (f.hasResume && f.resumeName) { <small>Now: {{ f.resumeName }}. A new file replaces it.</small> }
         </label>
 
         @if (formError()) { <div class="jp-error" [scrollIntoViewOn]="formError()">{{ formError() }}</div> }

@@ -80,6 +80,31 @@ namespace EncryptzAPI.Controllers
         public async Task<IActionResult> DeleteResume(int id)
             => Answer(await _candidates.SaveOwnCandidateResume(Caller(), Company(), id, null));
 
+        /// <summary>
+        /// Reads a resume to fill the candidate form: the file sent, or (with an id and no file) the
+        /// candidate's stored resume. Nothing is saved, so the right to see the page (View) is enough.
+        /// </summary>
+        [MenuRight("/consultancy/our-candidates", MenuRightKind.View)]
+        [HttpPost("resume/read")]
+        [RequestSizeLimit(UploadLimit)]
+        public async Task<IActionResult> ReadResume([FromQuery] int? id, IFormFile? file)
+        {
+            JobUpload? upload = null;
+            if (file != null)
+            {
+                if (file.Length <= 0)
+                    return Ok(ApiResponse<ResumeReadDto>.Fail("Choose a file"));
+                if (file.Length > JobsRules.MaxFileBytes)
+                    return Ok(ApiResponse<ResumeReadDto>.Fail("The file is larger than 5 MB"));
+
+                using var memory = new MemoryStream((int)file.Length);
+                await file.CopyToAsync(memory);
+                upload = new JobUpload(file.FileName ?? "", memory.ToArray());
+            }
+
+            return Answer(await _candidates.ReadOwnCandidateResume(Caller(), Company(), id ?? 0, upload));
+        }
+
         /// <summary>The resume, always as a download the browser must not sniff.</summary>
         [HttpGet("{id:int}/resume")]
         public async Task<IActionResult> GetResume(int id)

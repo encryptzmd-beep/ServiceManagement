@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse } from '../Models/ApiModels';
+import type { ResumeRead } from '../components/shared/resume/resume-import';
 
 // ── Job Portal (personal application): the profile of the person who is logged in ──
 // Nothing here carries a user id: the API takes the user from the login.
@@ -173,6 +174,8 @@ export interface JobProfilePage {
   resume?: JobFileInfo | null;
   /** 0 to 100. */
   completeness: number;
+  /** Nothing beyond the account's name, e-mail and phone yet: the page asks how to start. */
+  isNew?: boolean;
 }
 
 /** The fields of a certificate that are sent (the file travels next to them). */
@@ -389,6 +392,13 @@ export class JobsService {
     const form = new FormData();
     form.append('file', file, file.name);
     return this.http.post<ApiResponse<number>>(`${this.api}/resume`, form);
+  }
+
+  /** Reads a resume to fill the profile: the file given, or the resume on the profile. Nothing is saved. */
+  readResume(file?: File | null): Observable<ApiResponse<ResumeRead>> {
+    const form = new FormData();
+    if (file) form.append('file', file, file.name);
+    return this.http.post<ApiResponse<ResumeRead>>(`${this.api}/resume/read`, form);
   }
 
   deleteResume(): Observable<ApiResponse<boolean>> {

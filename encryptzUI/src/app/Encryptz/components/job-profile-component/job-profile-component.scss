@@ -1299,3 +1299,124 @@ textarea.jp-input { resize: vertical; line-height: 1.5; }
 
 /* a line of help under a field (date of birth: why and who sees it, UX-013) */
 .jp-hint { display: block; margin-top: 4px; font-size: 11.5px; font-weight: 400; color: #64748b; }
+
+/* ── Fill the profile from a resume ── */
+.jp-import-entry { margin-top: 10px; }
+.jp-import-dialog { max-width: 560px; }
+.jp-import-dialog.wide { max-width: 820px; }
+.jp-import-lead { margin: 0; font-size: 13.5px; line-height: 1.55; color: $text; }
+.jp-import-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  &.one { grid-template-columns: 1fr; }
+}
+.jp-import-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid $line;
+  border-radius: 14px;
+  background: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  b { font-size: 14.5px; color: $ink; }
+  span { font-size: 12.5px; color: $muted; line-height: 1.45; }
+  &:hover, &:focus-visible { border-color: $accent; background: #f3f7fc; outline: none; }
+}
+.jp-import-choice-ic {
+  width: 38px; height: 38px; margin-bottom: 6px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 10px; background: $tint; color: $accent; font-size: 20px !important;
+}
+.jp-import-drop {
+  display: flex !important;
+  align-items: center;
+  text-align: center;
+  gap: 4px !important;
+  padding: 26px 16px;
+  border: 2px dashed #b9c8da;
+  border-radius: 14px;
+  background: #fafcfe;
+  cursor: pointer;
+  .material-icons { font-size: 30px; color: $accent; }
+  b { font-size: 15px; color: $ink; }
+  span { font-size: 12.5px; color: $muted; font-weight: 400; }
+  &:hover { border-color: $accent; }
+}
+.jp-import-self { align-self: flex-start; }
+.jp-import-reading { font-size: 14px; color: $ink; }
+.jp-import-bar {
+  height: 6px; border-radius: 3px; background: $line; overflow: hidden;
+  i { display: block; height: 100%; width: 40%; background: $accent; animation: jp-import-slide 1.2s ease-in-out infinite; }
+}
+@keyframes jp-import-slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+
+.jp-import-review {
+  gap: 10px;
+  h4 {
+    margin: 10px 0 0; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.05em; color: $accent;
+    .cnt { font-weight: 400; text-transform: none; letter-spacing: 0; color: $muted; margin-left: 6px; }
+  }
+  .jp-import-wide { grid-column: 1 / -1; }
+  .jp-input.unsure { border-color: #e0a1a1; background: #fffafa; }
+}
+.jp-import-info {
+  margin: 0; padding: 10px 12px; border: 1px solid #d7e3f1; border-radius: 10px; background: #f3f7fc;
+  font-size: 13px; line-height: 1.45; color: $text;
+}
+.jp-import-cmp {
+  display: grid;
+  grid-template-columns: 22px 110px minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 8px 12px;
+  align-items: center;
+  font-size: 13px;
+  .h { font-size: 11.5px; font-weight: 600; color: $muted; text-transform: uppercase; letter-spacing: 0.04em; }
+  .lbl { font-weight: 500; color: $ink; }
+  .now { color: $muted; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  input[type='checkbox'] { width: 15px; height: 15px; accent-color: $navy; }
+}
+.jp-import-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid $line;
+  border-radius: 10px;
+  > input[type='checkbox'] { width: 15px; height: 15px; margin-top: 3px; accent-color: $navy; }
+  .main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+  .main > b { font-size: 13.5px; color: $ink; }
+  .main > span { font-size: 12.5px; color: $muted; margin-top: -6px; }
+  &.small { align-items: center; padding: 6px 12px; }
+  &.unsure { border-color: #e0a1a1; }
+  &.off { opacity: 0.65; }
+}
+.jp-import-flag {
+  flex: 0 0 auto; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; margin-top: 2px;
+  &.new { background: #e6f4ec; color: #1e7b46; }
+  &.have { background: $hair; color: $muted; }
+}
+.jp-import-level { width: auto; padding: 5px 8px; }
+.jp-import-link { font-size: 13px; color: $text; overflow-wrap: anywhere; }
+.jp-import-add { align-self: flex-start; border: none; background: none; padding: 0; font: inherit; font-size: 12.5px; font-weight: 600; color: $accent; cursor: pointer; }
+.jp-chip.have { color: $muted; background: $hair; }
+.jp-dialog-body label.jp-chip.pick { flex-direction: row; align-items: center; gap: 6px; font-size: 12.5px; cursor: pointer; input { margin: 0; accent-color: $navy; } }
+.jp-import-foot {
+  flex-wrap: wrap;
+  align-items: center;
+  .jp-error { flex: 1 1 100%; margin: 0 0 4px; }
+}
+
+@media (max-width: 640px) {
+  .jp-import-choices { grid-template-columns: 1fr; }
+  .jp-import-cmp {
+    grid-template-columns: 22px minmax(0, 1fr);
+    .h { display: none; }
+    .lbl, .now, .jp-input { grid-column: 2; }
+    .now::before { content: 'Now: '; }
+  }
+  .jp-import-foot .jp-btn { flex: 1 1 0; justify-content: center; }
+}

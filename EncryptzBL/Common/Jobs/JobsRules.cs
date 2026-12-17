@@ -627,6 +627,20 @@ namespace EncryptzBL.Common.Jobs
 
         // ── completeness ──────────────────────────────────────────────────────
 
+        /// <summary>
+        /// Nothing beyond what is started from the user master (name, e-mail, phone): no headline,
+        /// summary, work, education, skill, certificate or resume. The page then asks how to start.
+        /// </summary>
+        public static bool IsEmptyProfile(JobProfilePageDto? page)
+            => page != null
+               && string.IsNullOrWhiteSpace(page.Profile.Headline)
+               && string.IsNullOrWhiteSpace(page.Profile.Summary)
+               && page.Experience.Count == 0
+               && page.Education.Count == 0
+               && page.Skills.Count == 0
+               && page.Certificates.Count == 0
+               && page.Resume == null;
+
         /// <summary>How complete the profile is, 0 to 100.</summary>
         public static int Completeness(JobProfilePageDto? page)
         {
