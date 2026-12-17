@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Finance › Finance Settings</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI", Arial, sans-serif; background:#EEF2F7; color:#0F1B3D; font-size:13px; }
+  header.doc { background:#0f2d4a; color:#fff; padding:14px 28px; }
+  header.doc h1 { margin:0; font-size:18px; }
+  header.doc p { margin:4px 0 0; opacity:.85; }
+  .step { padding:20px 28px 6px; font-size:14px; font-weight:700; color:#0f2d4a; }
+  .step small { display:block; font-weight:400; color:#5A6578; font-size:12px; margin-top:2px; }
+  .frame { margin:8px 28px 26px; border:1px solid #DCE3EC; border-radius:10px; overflow:hidden; display:flex; background:#F5F7FB; min-height:560px; }
+  .tablet { width:768px; }
+  .phone { width:390px; display:block; min-height:0; }
+  .side { width:220px; background:#0f2d4a; color:#c9d6e4; padding:10px 0; flex-shrink:0; }
+  .side .app { color:#fff; font-weight:700; padding:6px 16px 12px; font-size:14px; border-bottom:1px solid #1d4266; }
+  .side .g { padding:10px 16px 4px; font-size:10.5px; text-transform:uppercase; letter-spacing:.06em; color:#7f97b2; }
+  .side .i { padding:6px 16px 6px 22px; }
+  .side .i.on { background:#1b4a7a; color:#fff; border-left:3px solid #d42b2b; padding-left:19px; }
+  .main { flex:1; display:flex; flex-direction:column; min-width:0; }
+  .topbar { background:#fff; border-bottom:1px solid #DCE3EC; padding:8px 18px; display:flex; gap:12px; align-items:center; }
+  .topbar .crumb { color:#5A6578; }
+  .topbar .crumb b { color:#0F1B3D; }
+  .topbar .r { margin-left:auto; display:flex; gap:8px; align-items:center; }
+  .kbd { font-family:Consolas, monospace; font-size:11px; border:1px solid #c8d2de; border-bottom-width:2px; border-radius:4px; padding:0 5px; background:#fff; color:#1b4a7a; }
+  .pill { border:1px solid #DCE3EC; border-radius:12px; padding:2px 10px; font-size:11.5px; background:#fff; }
+  .ok { background:#e8f5ee; color:#1E7A45; border-color:#cfe9da; }
+  .navyp { background:#eef3f9; color:#1b4a7a; border-color:#d3e0ee; }
+  .warn { background:#FEF3C7; color:#92400E; border-color:#f5d9a8; }
+  .bad { background:#fdecec; color:#d42b2b; border-color:#f6caca; }
+  .body { display:flex; flex:1; min-height:0; }
+  .tabs { width:210px; background:#fff; border-right:1px solid #DCE3EC; padding:10px 0; flex-shrink:0; }
+  .tabs div { padding:9px 16px; display:flex; justify-content:space-between; color:#33425c; }
+  .tabs div.on { background:#eef3f9; color:#1b4a7a; font-weight:600; border-left:3px solid #1b4a7a; padding-left:13px; }
+  .content { flex:1; padding:18px 22px; overflow:hidden; }
+  h2 { margin:0 0 2px; font-size:17px; }
+  .sub { color:#5A6578; margin-bottom:14px; }
+  .card { background:#fff; border:1px solid #DCE3EC; border-radius:10px; padding:14px 16px; margin-bottom:14px; }
+  .card h3 { margin:0 0 10px; font-size:13.5px; color:#0f2d4a; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:12px 18px; }
+  label.f { display:block; font-weight:600; margin:0 0 4px; font-size:12px; color:#33425c; }
+  .inp { border:1px solid #DCE3EC; border-radius:7px; padding:7px 10px; width:100%; background:#fff; color:#0F1B3D; min-height:32px; }
+  .inp.focus { border-color:#1b4a7a; box-shadow:0 0 0 2px #d3e0ee; }
+  .inp.err { border-color:#d42b2b; }
+  .hint { font-size:11.5px; color:#5A6578; margin-top:3px; }
+  .hint.e { color:#d42b2b; }
+  .seg { display:flex; gap:6px; flex-wrap:wrap; }
+  .seg span { border:1px solid #DCE3EC; border-radius:7px; padding:6px 12px; background:#fff; }
+  .seg span.on { border-color:#1b4a7a; background:#eef3f9; color:#1b4a7a; font-weight:600; }
+  .sw { display:inline-block; width:34px; height:18px; border-radius:9px; background:#c8d2de; position:relative; vertical-align:middle; }
+  .sw::after { content:""; position:absolute; top:2px; left:2px; width:14px; height:14px; border-radius:50%; background:#fff; }
+  .sw.on { background:#1b4a7a; }
+  .sw.on::after { left:18px; }
+  .row { display:flex; gap:10px; align-items:center; padding:8px 0; border-bottom:1px solid #EEF1F5; }
+  .row:last-child { border-bottom:0; }
+  .row .t { flex:1; }
+  .row .t small { display:block; color:#5A6578; }
+  .btn { border:1px solid #DCE3EC; background:#fff; border-radius:7px; padding:6px 12px; font-size:12.5px; color:#0F1B3D; display:inline-flex; gap:6px; align-items:center; white-space:nowrap; }
+  .btn.navy { background:#1b4a7a; color:#fff; border-color:#1b4a7a; }
+  .btn.sm { padding:3px 9px; font-size:12px; }
+  .footer { border-top:1px solid #DCE3EC; background:#fff; padding:10px 22px; display:flex; gap:8px; align-items:center; }
+  .footer .l { color:#5A6578; font-size:12px; }
+  .footer .r { margin-left:auto; display:flex; gap:8px; }
+  table { width:100%; border-collapse:collapse; background:#fff; }
+  th, td { padding:8px 10px; border-bottom:1px solid #EEF1F5; text-align:left; vertical-align:middle; white-space:nowrap; }
+  th { font-size:11px; color:#5A6578; text-transform:uppercase; letter-spacing:.04em; background:#F7F9FC; }
+  td.mono { font-family:Consolas, monospace; color:#1b4a7a; }
+  tr.sel td { background:#eef3f9; }
+  .tree { font-size:13px; }
+  .tree .n { padding:6px 8px; border-radius:6px; display:flex; gap:8px; align-items:center; }
+  .tree .n.sel { background:#eef3f9; outline:1px solid #d3e0ee; }
+  .tree .l1 { padding-left:22px; }
+  .tree .l2 { padding-left:44px; }
+  .tree .ic { width:18px; height:18px; border-radius:4px; display:inline-flex; align-items:center; justify-content:center; font-size:10px; color:#fff; flex-shrink:0; }
+  .b { background:#0f2d4a; } .c { background:#1b4a7a; } .p { background:#5d7fa3; }
+  .tree .muted { color:#5A6578; font-size:11.5px; margin-left:auto; }
+  .split { display:grid; grid-template-columns:minmax(320px, 1fr) minmax(320px, 1fr); gap:14px; }
+  .note { background:#f7f9fc; border-left:3px solid #1b4a7a; padding:8px 12px; color:#33425c; font-size:12px; border-radius:0 6px 6px 0; }
+  .prev { font-family:Consolas, monospace; font-size:15px; color:#1b4a7a; background:#eef3f9; border:1px dashed #9db4cd; padding:8px 12px; border-radius:7px; display:inline-block; }
+  /* phone */
+  .phone .ptop { background:#0f2d4a; color:#fff; padding:10px 14px; display:flex; gap:10px; align-items:center; }
+  .phone .ptop b { font-size:14px; }
+  .phone .pc { padding:12px; }
+  .phone .dd { border:1px solid #1b4a7a; border-radius:7px; padding:8px 10px; background:#fff; display:flex; justify-content:space-between; color:#1b4a7a; font-weight:600; margin-bottom:12px; }
+  .phone .card { padding:12px; }
+  .phone .grid { grid-template-columns:1fr; }
+  .phone .pfoot { position:sticky; bottom:0; background:#fff; border-top:1px solid #DCE3EC; padding:10px 12px; display:flex; gap:8px; }
+  .phone .pfoot .btn { flex:1; justify-content:center; }
+  .scard { border:1px solid #DCE3EC; border-radius:8px; padding:10px 12px; margin-bottom:8px; background:#fff; }
+  .scard .h { display:flex; justify-content:space-between; font-weight:600; }
+  .scard .m { color:#5A6578; font-size:12px; margin-top:3px; }
+  .phones { display:flex; gap:24px; flex-wrap:wrap; margin:8px 28px 26px; }
+  .phones .frame { margin:0; }
+
+  .tb { position:sticky; top:0; z-index:2; background:#fff; border-bottom:1px solid #DCE3EC; padding:6px 14px; display:flex; gap:4px; align-items:center; flex-wrap:wrap; }
+  .tb .x { border:1px solid transparent; border-radius:6px; padding:5px 9px; display:inline-flex; gap:5px; align-items:center; color:#0F1B3D; font-size:12.5px; }
+  .tb .x:hover { border-color:#DCE3EC; }
+  .tb .x.dis { color:#b3bccb; }
+  .tb .x.dis .kbd { color:#b3bccb; border-color:#e2e7ee; }
+  .tb .x.pri { background:#1b4a7a; color:#fff; }
+  .tb .x.pri .kbd { background:#1b4a7a; color:#fff; border-color:#5d7fa3; }
+  .tb .x.del { color:#d42b2b; }
+  .tb .sep { width:1px; height:20px; background:#DCE3EC; margin:0 4px; }
+  .tb .mode { margin-left:auto; font-size:11.5px; }
+  .ptb { display:flex; justify-content:space-between; background:#fff; border-bottom:1px solid #DCE3EC; padding:4px 6px; position:sticky; top:0; }
+  .ptb span { display:flex; flex-direction:column; align-items:center; font-size:10px; color:#0F1B3D; padding:3px 4px; min-width:38px; }
+  .ptb span i { font-style:normal; font-size:15px; }
+  .ptb span.dis { color:#b3bccb; }
+  .ptb span.pri { color:#1b4a7a; font-weight:700; }
+
+  .rail { width:64px; background:#0f2d4a; flex-shrink:0; display:flex; flex-direction:column; align-items:center; padding:8px 0; gap:2px; }
+  .rail .logo { width:36px; height:36px; border-radius:8px; background:#1b4a7a; color:#fff; font-weight:700; display:flex; align-items:center; justify-content:center; margin-bottom:8px; }
+  .rail .ri { width:56px; padding:7px 0 5px; border-radius:8px; color:#9fb3c8; display:flex; flex-direction:column; align-items:center; gap:2px; }
+  .rail .ri span { font-size:9.5px; text-align:center; line-height:1.1; }
+  .rail .ri.on { background:#1b4a7a; color:#fff; box-shadow:inset 3px 0 0 #d42b2b; }
+  .rail .ri.exp { margin-top:auto; font-size:16px; }
+  .fly { width:220px; background:#fff; border-right:1px solid #DCE3EC; box-shadow:4px 0 10px rgba(15,45,74,.08); padding:10px 0; flex-shrink:0; }
+  .fly .fh { padding:4px 16px 8px; font-weight:700; color:#0f2d4a; border-bottom:1px solid #EEF1F5; margin-bottom:4px; }
+  .fly .fi { padding:8px 16px; display:flex; justify-content:space-between; align-items:center; color:#33425c; }
+  .fly .fi b { color:#1b4a7a; border:1px solid #d3e0ee; border-radius:4px; width:18px; height:18px; display:inline-flex; align-items:center; justify-content:center; font-size:13px; }
+  .fly .fi.on { background:#eef3f9; color:#1b4a7a; font-weight:600; }
+  .fly .fk { padding:10px 16px 0; font-size:11px; color:#5A6578; border-top:1px solid #EEF1F5; margin-top:8px; }
+  .parts { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  .part { border:1px solid #1b4a7a; background:#eef3f9; color:#1b4a7a; border-radius:7px; padding:4px 10px; font-family:Consolas, monospace; font-weight:600; cursor:grab; display:flex; flex-direction:column; align-items:center; min-width:62px; }
+  .part small { font-family:"Segoe UI", Arial, sans-serif; font-weight:400; font-size:10px; color:#5A6578; }
+  .part.off { border-style:dashed; border-color:#c8d2de; background:#fff; color:#b3bccb; }
+  .parts i { font-style:normal; color:#5A6578; font-weight:700; }
+</style>
+</head>
+<body>
+<header class="doc">
+  <h1>Finance › Settings › Finance Settings (Page 1)</h1>
+  <p><b>Fixed toolbar on every page</b> (shared with Sales Order and Quotation): New, Edit, Save, Print, Cancel/Delete, Previous, Next, Find; buttons that do not apply in the current tab or mode are greyed out. One page with seven tabs. Owner only. Each tab saves on its own (Ctrl+A); every change is written to the audit. Keyboard: Alt+1 … Alt+7 jump to a tab, Tab / Shift+Tab move between fields, Esc goes back. Nothing here is visible to other users until Finance is switched on.</p>
+</header>
+
+<!-- ============ 1. General ============ -->
+<div class="step">1. Desktop · General tab, side menu collapsed<small>The side menu is collapsed by default: only the main icons. Clicking an icon (or Alt + its letter) opens its sub-menu beside it, like Munim, with "+" for quick create; the sub-menu closes when a page is opened or on Esc. "»" at the bottom pins the full menu open (remembered per user). Books start date, financial years, decimals, rounding, voucher date default.</small></div>
+<div class="frame">
+  <div class="rail"><div class="logo">ez</div><div class="ri"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg><span>Gateway</span></div><div class="ri"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h4"/></svg><span>Vouchers</span></div><div class="ri"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg><span>Inventory</span></div><div class="ri"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-6 9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/></svg><span>Banking</span></div><div class="ri"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7a3 3 0 013 3v13a2 2 0 00-2-2H4zM20 4h-5a3 3 0 00-3 3"/></svg><span>Masters</span></div><div class="ri"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Reports</span></div><div class="ri"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19L19 5"/><circle cx="7" cy="7" r="2"/><circle cx="17" cy="17" r="2"/></svg><span>GST &amp; TDS</span></div><div class="ri"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Audit</span></div><div class="ri on"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg><span>Settings</span></div><div class="ri exp" title="Expand menu (Ctrl+B)">»<span>Expand</span></div></div><div class="fly"><div class="fh">Settings</div><div class="fi on">Finance Settings</div><div class="fi">Users &amp; Permissions<b>+</b></div><div class="fi">Print Templates<b>+</b></div><div class="fi">Tally Import</div><div class="fi">Switch-on Wizard</div><div class="fk">↑ ↓ move · Enter open · + quick create · Esc close</div></div>
+  <div class="main">
+    <div class="topbar"><span class="crumb">Finance › Settings › <b>Finance Settings</b></span>
+      <div class="r"><span class="pill navyp">Branch: All</span><span class="pill warn">Finance: OFF</span><span class="kbd">?</span> keys</div></div>
+    <div class="tb"><span class="x dis">+ New <span class="kbd">Alt+N</span></span><span class="x dis">✎ Edit <span class="kbd">Alt+E</span></span><span class="x pri">💾 Save <span class="kbd">Ctrl+A</span></span><span class="sep"></span><span class="x dis">🖨 Print <span class="kbd">Alt+P</span></span><span class="x dis del">✕ Cancel / Delete <span class="kbd">Alt+D</span></span><span class="sep"></span><span class="x dis">‹ Previous <span class="kbd">PgUp</span></span><span class="x dis">Next › <span class="kbd">PgDn</span></span><span class="x dis">🔍 Find <span class="kbd">Ctrl+F</span></span><span class="mode pill warn">Editing · General</span></div>
+    <div class="body">
+      <div class="tabs">
+        <div class="on">General <span class="kbd">Alt+1</span></div>
+        <div>Branches &amp; GST <span class="kbd">Alt+2</span></div>
+        <div>Cost centres &amp; projects <span class="kbd">Alt+3</span></div>
+        <div>Inventory <span class="kbd">Alt+4</span></div>
+        <div>Parties &amp; credit <span class="kbd">Alt+5</span></div>
+        <div>Numbering <span class="kbd">Alt+6</span></div>
+        <div>Approvals &amp; printing <span class="kbd">Alt+7</span></div>
+      </div>
+      <div class="content">
+        <h2>General</h2><div class="sub">Basic rules for the whole business.</div>
+        <div class="card"><h3>Books</h3>
+          <div class="grid">
+            <div><label class="f">Books start date</label><div class="inp focus">01-04-2027</div><div class="hint">Finance starts here. Openings are entered as on this date.</div></div>
+            <div><label class="f">Financial year</label><div class="inp">April – March</div></div>
+            <div><label class="f">Finance</label><div class="inp" style="display:flex;justify-content:space-between;align-items:center">Off <span class="btn sm">Open switch-on wizard</span></div><div class="hint">Switching on is done in the wizard (openings must balance first).</div></div>
+          </div>
+          <table style="margin-top:12px;border:1px solid #EEF1F5">
+            <tr><th>Year</th><th>From</th><th>To</th><th>Status</th></tr>
+            <tr><td>2027-28</td><td>01-04-2027</td><td>31-03-2028</td><td><span class="pill ok">Current · books start</span></td></tr>
+          </table>
+        </div>
+        <div class="card"><h3>Numbers and dates</h3>
+          <div class="grid">
+            <div><label class="f">Quantity decimals</label><div class="seg"><span>0</span><span class="on">2</span><span>3</span><span>4</span></div></div>
+            <div><label class="f">Rate decimals</label><div class="seg"><span class="on">2</span><span>3</span><span>4</span></div></div>
+            <div><label class="f">Invoice rounding</label><div class="seg"><span>None</span><span>0.50</span><span class="on">1.00</span></div></div>
+            <div><label class="f">New voucher date</label><div class="seg"><span class="on">Today</span><span>Last used date</span></div><div class="hint">Tally users often prefer "Last used date".</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="footer"><span class="l">Last changed by Anil Kumar, 16-12-2026 14:20 · <u>History</u></span></div>
+  </div>
+</div>
+
+<!-- ============ 2. Branches & GST ============ -->
+<div class="step">2. Desktop · Branches &amp; GST tab<small>One row per existing branch. State comes from the GSTIN. A wrong GSTIN is shown at once.</small></div>
+<div class="frame" style="min-height:0">
+  <div class="main">
+    <div class="topbar"><span class="crumb">Finance › Settings › Finance Settings › <b>Branches &amp; GST</b></span></div>
+    <div class="tb"><span class="x dis">+ New <span class="kbd">Alt+N</span></span><span class="x ">✎ Edit <span class="kbd">Alt+E</span></span><span class="x dis">💾 Save <span class="kbd">Ctrl+A</span></span><span class="sep"></span><span class="x ">🖨 Print <span class="kbd">Alt+P</span></span><span class="x dis del">✕ Cancel / Delete <span class="kbd">Alt+D</span></span><span class="sep"></span><span class="x ">‹ Previous <span class="kbd">PgUp</span></span><span class="x ">Next › <span class="kbd">PgDn</span></span><span class="x ">🔍 Find <span class="kbd">Ctrl+F</span></span><span class="mode pill navyp">Viewing · HO – Kochi</span></div>
+    <div class="content">
+      <table style="border:1px solid #DCE3EC">
+        <tr><th>Branch</th><th>Code</th><th>Head office</th><th>GSTIN</th><th>State</th><th>Registration</th><th>Legal name</th><th>Trade name</th><th>Invoice address</th></tr>
+        <tr class="sel"><td><b>HO – Kochi</b></td><td class="mono">HO</td><td><span class="sw on"></span></td><td class="mono">32AABCM1234F1Z5</td><td>32 Kerala</td><td>Regular</td><td>Malabar Traders Pvt Ltd</td><td>Malabar Traders</td><td>MG Road, Ernakulam 682016</td></tr>
+        <tr><td><b>Calicut</b></td><td class="mono">CLT</td><td><span class="sw"></span></td><td class="mono">32AABCM1234F2Z4</td><td>32 Kerala</td><td>Regular</td><td>Malabar Traders Pvt Ltd</td><td>Malabar Traders</td><td>Mavoor Road, Kozhikode 673004</td></tr>
+        <tr><td><b>Coimbatore</b></td><td class="mono">CBE</td><td><span class="sw"></span></td><td><div class="inp err mono" style="min-height:0;padding:3px 8px">33AABCM1234F1Z9</div><div class="hint e">GSTIN check digit does not match</div></td><td>33 Tamil Nadu</td><td>Regular</td><td>Malabar Traders Pvt Ltd</td><td>Malabar Traders</td><td>Avinashi Road, 641018</td></tr>
+        <tr><td><b>Kannur outlet</b></td><td class="mono">KNR</td><td><span class="sw"></span></td><td class="muted">—</td><td>32 Kerala</td><td>Unregistered</td><td>—</td><td>—</td><td>—</td></tr>
+      </table>
+      <div class="note" style="margin-top:12px">Branches with the same GSTIN send stock by delivery challan; different GSTINs by tax invoice: CGST + SGST in the same state, IGST across states. New branches are added in the existing Branches page; they appear here automatically.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 3. Cost centres & projects ============ -->
+<div class="step">3. Desktop · Cost centres &amp; projects tab<small>Tree on the left, details on the right. Insert adds a child of the selected node, F2 renames, Del deactivates.</small></div>
+<div class="frame" style="min-height:0">
+  <div class="main">
+    <div class="topbar"><span class="crumb">Finance › Settings › Finance Settings › <b>Cost centres &amp; projects</b></span>
+      <div class="r"><span class="pill navyp">4 branches · 6 cost centres · 9 projects</span><span class="btn sm">Show closed</span></div></div>
+    <div class="tb"><span class="x ">+ New <span class="kbd">Alt+N</span></span><span class="x ">✎ Edit <span class="kbd">Alt+E</span></span><span class="x pri">💾 Save <span class="kbd">Ctrl+A</span></span><span class="sep"></span><span class="x ">🖨 Print <span class="kbd">Alt+P</span></span><span class="x  del">✕ Cancel / Delete <span class="kbd">Alt+D</span></span><span class="sep"></span><span class="x ">‹ Previous <span class="kbd">PgUp</span></span><span class="x ">Next › <span class="kbd">PgDn</span></span><span class="x ">🔍 Find <span class="kbd">Ctrl+F</span></span><span class="mode pill warn">Editing · Project ABC Hospital AMC 2027</span></div>
+    <div class="content">
+      <div class="split">
+        <div class="card tree">
+          <div class="inp" style="margin-bottom:8px;color:#5A6578">Search cost centre or project…</div>
+          <div class="n"><span class="ic b">B</span><b>HO – Kochi</b><span class="muted">3 cost centres</span></div>
+          <div class="n l1"><span class="ic c">C</span>General <span class="pill" style="margin-left:6px">default</span><span class="muted">1 project</span></div>
+          <div class="n l2"><span class="ic p">P</span>General <span class="pill" style="margin-left:6px">default</span></div>
+          <div class="n l1"><span class="ic c">C</span>Service<span class="muted">3 projects</span></div>
+          <div class="n l2 sel"><span class="ic p">P</span><b>ABC Hospital AMC 2027</b><span class="muted">Active</span></div>
+          <div class="n l2"><span class="ic p">P</span>XYZ Building wiring<span class="muted">Active</span></div>
+          <div class="n l2"><span class="ic p">P</span>Walk-in service<span class="muted">Active</span></div>
+          <div class="n l1"><span class="ic c">C</span>Trading<span class="muted">1 project</span></div>
+          <div class="n"><span class="ic b">B</span><b>Calicut</b><span class="muted">1 cost centre</span></div>
+          <div class="n l1"><span class="ic c">C</span>General <span class="pill" style="margin-left:6px">default</span></div>
+          <div class="n"><span class="ic b">B</span><b>Coimbatore</b><span class="muted">1 cost centre</span></div>
+          <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap"><span class="btn sm">+ Cost centre <span class="kbd">Ins</span></span><span class="btn sm">+ Project <span class="kbd">Ins</span></span><span class="btn sm">Rename <span class="kbd">F2</span></span></div>
+        </div>
+        <div class="card">
+          <h3>Project · ABC Hospital AMC 2027</h3>
+          <div class="grid">
+            <div><label class="f">Name <span style="color:#d42b2b">*</span></label><div class="inp focus">ABC Hospital AMC 2027</div></div>
+            <div><label class="f">Code</label><div class="inp">ABC-AMC-27</div></div>
+            <div><label class="f">Cost centre</label><div class="inp">HO – Kochi › Service</div><div class="hint">Branch comes from the cost centre.</div></div>
+            <div><label class="f">Customer (optional)</label><div class="inp">ABC Hospital, Kochi</div></div>
+            <div><label class="f">Start date</label><div class="inp">01-04-2027</div></div>
+            <div><label class="f">End date</label><div class="inp">31-03-2028</div></div>
+            <div><label class="f">Status</label><div class="seg"><span class="on">Active</span><span>Closed</span></div><div class="hint">Closed: no new vouchers, old ones stay.</div></div>
+          </div>
+          <div class="note" style="margin-top:12px">On vouchers the picker shows <b>HO › Service › ABC Hospital AMC 2027</b>. With only one project in the business the picker is hidden.</div>
+          
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 4. Numbering ============ -->
+<div class="step" id="n">4. Desktop · Numbering tab (AVM-05, AVM-06)<small>Series per voucher type and branch. The selected series opens in the panel below with a live preview of the next number.</small></div>
+<div class="frame" style="min-height:0">
+  <div class="main">
+    <div class="topbar"><span class="crumb">Finance › Settings › Finance Settings › <b>Numbering</b></span>
+      <div class="r"><span class="inp" style="width:170px;min-height:0;padding:4px 8px">Type: All</span><span class="inp" style="width:170px;min-height:0;padding:4px 8px">Branch: HO – Kochi</span><span class="btn sm navy">+ Add series</span></div></div>
+    <div class="tb"><span class="x ">+ New <span class="kbd">Alt+N</span></span><span class="x ">✎ Edit <span class="kbd">Alt+E</span></span><span class="x dis">💾 Save <span class="kbd">Ctrl+A</span></span><span class="sep"></span><span class="x ">🖨 Print <span class="kbd">Alt+P</span></span><span class="x  del">✕ Cancel / Delete <span class="kbd">Alt+D</span></span><span class="sep"></span><span class="x ">‹ Previous <span class="kbd">PgUp</span></span><span class="x ">Next › <span class="kbd">PgDn</span></span><span class="x ">🔍 Find <span class="kbd">Ctrl+F</span></span><span class="mode pill navyp">Viewing · Sales Invoice › B2B</span></div>
+    <div class="content">
+      <table style="border:1px solid #DCE3EC">
+        <tr><th>Voucher type</th><th>Series</th><th>Branch</th><th>Next number</th><th>Restart</th><th>Method</th><th>Renumbering</th><th>Default</th></tr>
+        <tr class="sel"><td>Sales Invoice</td><td><b>B2B</b></td><td>HO – Kochi</td><td class="mono">INV/HO/27-28/0001</td><td>Yearly</td><td>Automatic</td><td><span class="sw on"></span></td><td>✔</td></tr>
+        <tr><td>Sales Invoice</td><td><b>Retail</b></td><td>HO – Kochi</td><td class="mono">RT/HO/27-28/0001</td><td>Yearly</td><td>Automatic</td><td><span class="sw on"></span></td><td></td></tr>
+        <tr><td>Sales Invoice</td><td><b>Service</b></td><td>HO – Kochi</td><td class="mono">SRV/HO/27-28/0001</td><td>Yearly</td><td>Automatic</td><td><span class="sw on"></span></td><td></td></tr>
+        <tr><td>Sales Invoice</td><td><b>Counter 2</b> <span class="pill navyp">default for Rahul</span></td><td>HO – Kochi</td><td class="mono">C2/HO/27-28/0001</td><td>Yearly</td><td>Automatic</td><td><span class="sw on"></span></td><td></td></tr>
+        <tr><td>Purchase</td><td><b>Main</b></td><td>HO – Kochi</td><td class="mono">PI/0001</td><td>Yearly</td><td>Automatic + override</td><td><span class="sw"></span></td><td>✔</td></tr>
+        <tr><td>Receipt</td><td><b>Main</b></td><td>HO – Kochi</td><td class="mono">RV/0001</td><td>Yearly</td><td>Automatic</td><td><span class="sw on"></span></td><td>✔</td></tr>
+        <tr><td>Payment</td><td><b>Main</b></td><td>HO – Kochi</td><td class="mono">PV/0001</td><td>Yearly</td><td>Automatic</td><td><span class="sw on"></span></td><td>✔</td></tr>
+        <tr><td>Journal</td><td><b>Main</b></td><td>HO – Kochi</td><td class="mono">JV/0001</td><td>Never</td><td>Manual</td><td><span class="sw"></span></td><td>✔</td></tr>
+      </table>
+      <div class="card" style="margin-top:14px">
+        <h3>Series · Sales Invoice › B2B</h3>
+        <label class="f">Number parts <span class="muted" style="font-weight:400">(drag to change the order · click to switch a part on/off)</span></label>
+        <div class="parts"><span class="part"><small>Prefix</small>INV</span><i>/</i><span class="part"><small>Branch code</small>HO</span><i>/</i><span class="part"><small>Financial year</small>27-28</span><i>/</i><span class="part off"><small>Month</small>12</span><span class="part"><small>Number</small>0001</span><span class="part off"><small>Suffix</small></span></div>
+        <div class="grid" style="margin-top:12px">
+          <div><label class="f">Series name</label><div class="inp">B2B</div></div>
+          <div><label class="f">Prefix text</label><div class="inp focus mono">INV</div></div>
+          <div><label class="f">Separator</label><div class="seg"><span class="on">/</span><span>-</span><span>.</span><span>None</span></div></div>
+          <div><label class="f">Branch code</label><div class="seg"><span class="on">Include</span><span>Leave out</span></div><div class="hint">Code from the branch: HO, CLT, CBE</div></div>
+          <div><label class="f">Financial year format</label><div class="seg"><span class="on">27-28</span><span>2027-28</span><span>2728</span><span>None</span></div></div>
+          <div><label class="f">Month</label><div class="seg"><span>Include (12)</span><span class="on">Leave out</span></div></div>
+          <div><label class="f">Number digits</label><div class="seg"><span>3</span><span class="on">4</span><span>5</span><span>6</span></div><div class="hint">Zero padded: 0001</div></div>
+          <div><label class="f">Start number</label><div class="inp">1</div></div>
+          <div><label class="f">Suffix text</label><div class="inp"></div></div>
+          <div><label class="f">Restart numbering</label><div class="seg"><span class="on">Every year</span><span>Every month</span><span>Never</span></div></div>
+          <div><label class="f">Method</label><div class="seg"><span class="on">Automatic</span><span>Automatic + override</span><span>Manual</span></div></div>
+          <div><label class="f">Renumbering (AVM-06)</label><div class="row" style="padding:4px 0;border:0"><span class="sw on"></span><span class="t"><small>On: insert, drag &amp; drop and resequence are allowed for this series (with permission).</small></span></div></div>
+          <div><label class="f">Prevent duplicate numbers</label><span class="sw on"></span></div>
+          <div><label class="f">Default for users</label><div class="inp">All users of HO – Kochi</div><div class="hint">Or pick users: their invoices start in this series.</div></div>
+          <div><label class="f">Who may use it</label><div class="inp">All roles</div></div>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:16px;align-items:center;flex-wrap:wrap"><span>Next number:</span><span class="prev">INV/HO/27-28/0001</span><span class="pill ok">16 of 16 characters · GST limit OK</span><span class="pill bad">Over 16 (e.g. 5 digits): Save is blocked</span></div>
+      </div>
+      <div class="note">Back-dated entry (AVM-07) is controlled per user in Users &amp; Permissions: "Back-date vouchers" and the number of days allowed.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 5. Tablet: Inventory ============ -->
+<div class="step">5. Tablet (768px) · Inventory and Parties tabs<small>Tabs become a top strip; cards stack.</small></div>
+<div class="frame tablet" style="display:block;min-height:0">
+  <div class="topbar"><span class="crumb">Finance Settings › <b>Inventory</b></span></div>
+    <div class="tb"><span class="x dis">+ New <span class="kbd">Alt+N</span></span><span class="x dis">✎ Edit <span class="kbd">Alt+E</span></span><span class="x pri">💾 Save <span class="kbd">Ctrl+A</span></span><span class="sep"></span><span class="x dis">🖨 Print <span class="kbd">Alt+P</span></span><span class="x dis del">✕ Cancel / Delete <span class="kbd">Alt+D</span></span><span class="sep"></span><span class="x dis">‹ Previous <span class="kbd">PgUp</span></span><span class="x dis">Next › <span class="kbd">PgDn</span></span><span class="x dis">🔍 Find <span class="kbd">Ctrl+F</span></span><span class="mode pill warn">Editing · Inventory</span></div>
+  <div style="display:flex;gap:2px;background:#fff;border-bottom:1px solid #DCE3EC;overflow:hidden;white-space:nowrap">
+    <span style="padding:9px 12px;color:#5A6578">General</span><span style="padding:9px 12px;color:#5A6578">Branches &amp; GST</span><span style="padding:9px 12px;color:#5A6578">Cost centres</span><span style="padding:9px 12px;color:#1b4a7a;font-weight:600;border-bottom:2px solid #1b4a7a">Inventory</span><span style="padding:9px 12px;color:#5A6578">Parties</span><span style="padding:9px 12px;color:#5A6578">Numbering ›</span>
+  </div>
+  <div class="content">
+    <div class="card"><h3>Stock</h3>
+      <div class="row"><div class="t"><b>Stock reduces on</b><small>Shops: Invoice. Businesses that despatch before billing: Despatch (the invoice made from it will not reduce stock again).</small></div><div class="seg"><span class="on">Invoice</span><span>Despatch</span></div></div>
+      <div class="row"><div class="t"><b>Negative stock</b><small>What happens when a sale takes stock below zero.</small></div><div class="seg"><span>Allow</span><span class="on">Warn</span><span>Block</span></div></div>
+      <div class="row"><div class="t"><b>Default costing</b><small>Each item can override.</small></div><div class="seg"><span class="on">Weighted average</span><span>FIFO</span></div></div>
+      <div class="row"><div class="t"><b>Batches, expiry, serial numbers</b><small>Allowed; switched on per item in the item master.</small></div><span class="sw on"></span></div>
+    </div>
+    <div class="card"><h3>Parties &amp; credit</h3>
+      <div class="row"><div class="t"><b>Credit limit exceeded</b><small>On Sales Invoice when the party's balance + this bill is above the limit.</small></div><div class="seg"><span class="on">Warn</span><span>Block</span></div></div>
+      <div class="row"><div class="t"><b>Default credit days</b><small>For new parties.</small></div><div class="inp" style="width:80px">30</div></div>
+      <div class="row"><div class="t"><b>Warn about overdue bills on invoice</b></div><span class="sw on"></span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 6. Phone ============ -->
+<div class="step">6. Phone (390px) · General, Cost centres &amp; projects, Numbering<small>The tab list is a dropdown; the tree is an indented list; series are cards; Save is fixed at the bottom.</small></div>
+<div class="phones">
+  <div class="frame phone">
+    <div class="ptop">☰ <b>Finance Settings</b></div>
+    <div class="ptb"><span class="dis"><i>＋</i>New</span><span class="dis"><i>✎</i>Edit</span><span class="pri"><i>💾</i>Save</span><span class="dis"><i>🖨</i>Print</span><span class="dis"><i>✕</i>Delete</span><span class="dis"><i>‹</i>Prev</span><span class="dis"><i>›</i>Next</span><span class="dis"><i>🔍</i>Find</span></div>
+    <div class="pc">
+      <div class="dd">General <span>▾</span></div>
+      <div class="card"><h3>Books</h3>
+        <label class="f">Books start date</label><div class="inp">01-04-2027</div>
+        <label class="f" style="margin-top:10px">Financial year</label><div class="inp">April – March</div>
+        <label class="f" style="margin-top:10px">Finance</label><div class="inp">Off · Open switch-on wizard</div>
+      </div>
+      <div class="card"><h3>Numbers and dates</h3>
+        <label class="f">Quantity decimals</label><div class="seg"><span>0</span><span class="on">2</span><span>3</span><span>4</span></div>
+        <label class="f" style="margin-top:10px">Invoice rounding</label><div class="seg"><span>None</span><span>0.50</span><span class="on">1.00</span></div>
+        <label class="f" style="margin-top:10px">New voucher date</label><div class="seg"><span class="on">Today</span><span>Last used</span></div>
+      </div>
+    </div>
+    
+  </div>
+  <div class="frame phone">
+    <div class="ptop">☰ <b>Finance Settings</b></div>
+    <div class="ptb"><span class=""><i>＋</i>New</span><span class=""><i>✎</i>Edit</span><span class="dis"><i>💾</i>Save</span><span class=""><i>🖨</i>Print</span><span class=""><i>✕</i>Delete</span><span class=""><i>‹</i>Prev</span><span class=""><i>›</i>Next</span><span class=""><i>🔍</i>Find</span></div>
+    <div class="pc">
+      <div class="dd">Cost centres &amp; projects <span>▾</span></div>
+      <div class="card tree" style="padding:8px">
+        <div class="n"><span class="ic b">B</span><b>HO – Kochi</b></div>
+        <div class="n l1"><span class="ic c">C</span>General</div>
+        <div class="n l2"><span class="ic p">P</span>General</div>
+        <div class="n l1"><span class="ic c">C</span>Service</div>
+        <div class="n l2 sel"><span class="ic p">P</span><b>ABC Hospital AMC 2027</b></div>
+        <div class="n l2"><span class="ic p">P</span>XYZ Building wiring</div>
+        <div class="n"><span class="ic b">B</span><b>Calicut</b></div>
+        <div class="n l1"><span class="ic c">C</span>General</div>
+      </div>
+      <div style="display:flex;gap:8px"><span class="btn" style="flex:1;justify-content:center">+ Cost centre</span><span class="btn" style="flex:1;justify-content:center">+ Project</span></div>
+    </div>
+  </div>
+  <div class="frame phone">
+    <div class="ptop">☰ <b>Finance Settings</b></div>
+    <div class="ptb"><span class=""><i>＋</i>New</span><span class=""><i>✎</i>Edit</span><span class="dis"><i>💾</i>Save</span><span class=""><i>🖨</i>Print</span><span class=""><i>✕</i>Delete</span><span class=""><i>‹</i>Prev</span><span class=""><i>›</i>Next</span><span class=""><i>🔍</i>Find</span></div>
+    <div class="pc">
+      <div class="dd">Numbering <span>▾</span></div>
+      <div class="scard"><div class="h">Sales Invoice · B2B <span class="pill ok">Default</span></div><div class="m mono" style="font-family:Consolas,monospace;color:#1b4a7a">INV/HO/27-28/0001</div><div class="m">Yearly · Automatic · Renumbering on</div></div>
+      <div class="scard"><div class="h">Sales Invoice · Retail</div><div class="m" style="font-family:Consolas,monospace;color:#1b4a7a">RT/HO/27-28/0001</div><div class="m">Yearly · Automatic · Renumbering on</div></div>
+      <div class="scard"><div class="h">Purchase · Main <span class="pill ok">Default</span></div><div class="m" style="font-family:Consolas,monospace;color:#1b4a7a">PI/0001</div><div class="m">Yearly · Automatic + override · Renumbering off</div></div>
+      <div class="scard"><div class="h">Receipt · Main <span class="pill ok">Default</span></div><div class="m" style="font-family:Consolas,monospace;color:#1b4a7a">RV/0001</div><div class="m">Yearly · Automatic · Renumbering on</div></div>
+      <span class="btn navy" style="width:100%;justify-content:center">+ Add series</span>
+    </div>
+  </div>
+</div>
+</body>
+</html>

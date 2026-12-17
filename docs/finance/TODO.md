@@ -5,6 +5,7 @@ Branch: `feature/accounting-phase-1`.
 
 ## How this list is used
 
+- **Page by page only (user rule):** before any screen is built, its feature list, table design and mock (desktop, tablet, 390px) are shown and approved. One page at a time.
 - Every task follows the project flow in `CLAUDE.md`: analysis → "go" (and mock approval for a screen) → build → tests → dev DB → docs (schema workbook + System-Workflow.html) → browser check (desktop + 390px where listed) → report.
 - When a milestone starts, its code-level plan is written to `docs/superpowers/plans/YYYY-MM-DD-finance-mN-<name>.md`, and the tasks below are linked to it.
 - Status marks, updated by Claude as work moves:
@@ -12,6 +13,8 @@ Branch: `feature/accounting-phase-1`.
   - `[~]` in progress
   - `[m]` mock approved
   - `[x]` done (only after the browser check passed, with the date)
+- **Side menu collapsed by default** (user rule): icon rail with the main groups only; clicking an icon opens its sub-menu beside it (Munim-style flyout) with "+" quick create; Esc or opening a page closes it; "»" pins the full menu, remembered per user.
+- **Fixed toolbar on every page** (user rule, reuse the shared `transaction-toolbar` of Sales Order / Quotation): New (Alt+N), Edit (Alt+E), Save (Ctrl+A), Print (Alt+P), Cancel/Delete (Alt+D), Previous (PgUp), Next (PgDn), Find (Ctrl+F); buttons not relevant to the page or mode are disabled; mode shown (New / Viewing / Editing).
 - Every screen must have: Tally keys (D6), full keyboard operation, the project picker (D10), branch/cost-centre/project filters on reports, audit (8.5), permissions (8.9), and the theme.
 - 📱 = must work at 390px.
 - Go-live for real tenants only after M7 (D17).
@@ -36,9 +39,9 @@ Branch: `feature/accounting-phase-1`.
 
 ### Database and engine
 - [ ] **F0.1 Schema `fin` + tenancy columns.** Create schema `fin`. Pattern for every table: `CompanyId`, `ProjectId` (tenancy constant), `LocationId`, plus RLS. Script `ProjectDB/62_Finance_Foundation.sql` (additive, re-runnable). Fold it into `New_Tenant_Database.sql`.
-- [ ] **F0.2 Organisation tables.** `fin.CostCentre`, `fin.Project` (`FinProjectId`), `fin.FinancialYear`. New `dbo.Locations` columns: GSTIN, StateCode, invoice address, IsHeadOffice.
-- [ ] **F0.3 Defaults on onboarding.** New tenants get HO branch, General cost centre and General project (tenant provisioning). For existing tenants, a script adds one default cost centre and project per existing branch. Existing data is not changed (D9).
-- [ ] **F0.4 Finance settings table + API.** `fin.Setting` (key/value, typed). Keys:
+- [m] **F0.2 Organisation tables.** `fin.CostCentre`, `fin.Project` (`FinProjectId`), `fin.FinancialYear`. New `dbo.Locations` columns: GSTIN, StateCode, invoice address, IsHeadOffice.
+- [m] **F0.3 Defaults on onboarding.** New tenants get HO branch, General cost centre and General project (tenant provisioning). For existing tenants, a script adds one default cost centre and project per existing branch. Existing data is not changed (D9).
+- [m] **F0.4 Finance settings table + API.** `fin.Setting` (key/value, typed). Keys:
   - Finance on/off (default off)
   - books start date
   - stock reduces on Invoice/Despatch (D13)
@@ -47,7 +50,7 @@ Branch: `feature/accounting-phase-1`.
   - default costing Avg/FIFO
   - approvals on/off
   - UPI ID
-- [ ] **F0.4b Numbering configuration (AVM-05, AVM-07).** Per voucher type and series: method Automatic / Automatic with manual override / Manual / None; prefix, suffix, width, start number, restart (yearly/monthly/never), branch; renumbering ON/OFF (AVM-06); prevent duplicates. Back-dated creation only for users with the back-date permission and within their back-dated days (AVM-07). Screen inside Finance Settings › Numbering.
+- [m] **F0.4b Numbering configuration (AVM-05, AVM-07).** Per voucher type and series: method Automatic / Automatic with manual override / Manual / None; prefix, suffix, width, start number, restart (yearly/monthly/never), branch; renumbering ON/OFF (AVM-06); prevent duplicates. Back-dated creation only for users with the back-date permission and within their back-dated days (AVM-07). Screen inside Finance Settings › Numbering.
 - [ ] **F0.5 Voucher core tables.**
   - Voucher and its parts: `fin.VoucherType`, `VoucherTypeColumn`, `VoucherSeries`, `Voucher`, `VoucherItem`, `VoucherItemBatch`, `VoucherItemSerial`, `VoucherCharge`, `VoucherLedgerEntry`, `VoucherGst`, `VoucherExtra`.
   - Generated rows: `Posting`, `StockMove`, `BillRef`, `BillAllocation`, `LedgerMonthBalance`, `StockMonthBalance`, `CostRecalcQueue`.
@@ -77,7 +80,7 @@ Branch: `feature/accounting-phase-1`.
 - [ ] **F0.11 Finance shell + keyboard service.** Finance layout and a global key map: F4–F9, Ctrl+F8/F9, Alt+C, Ctrl+A, Esc, Alt+D, Alt+2, F2, Alt+F2, Ctrl+K. A key help overlay (`?`). Focus rules: Esc closes only the topmost popup.
 - [ ] **F0.12 Shared pickers.** Project picker ("HO › Service › ABC AMC"; hidden when there is only one), ledger picker with live balance, item picker with stock, all with Alt+C inline create. Keyboard-only.
 - [ ] **F0.13 Shared grid.** Keyboard grid with virtual scroll and server paging, column chooser, saved views, Excel export, print. 📱 card mode.
-- [ ] 📱 **F0.14 Screen: Finance Settings.** Mock → build. Tabs:
+- [m] 📱 **F0.14 Screen: Finance Settings.** Mock → build. Tabs:
   - General: on/off, books start, FY
   - Structure: branches + GSTIN, cost centres, projects (tree with add/edit)
   - Inventory: stock reduces on, negative stock, costing
@@ -152,7 +155,7 @@ Branch: `feature/accounting-phase-1`.
 - [ ] **F2.4 Screen: Journal (F7).** Dr/Cr lines with a running difference and live balances, a project per line, bill-wise on party lines.
 - [ ] **F2.5 Screen: Contra (F4).** Cash ↔ bank, bank ↔ bank, cheque details.
 - [ ] **F2.6 Voucher list / register screen.** Per type and all types. Filters: date, branch, cost centre, project, party, amount, status. Chronological by number. Bulk print and export.
-- [ ] **F2.6b Screen: Renumber Vouchers (Alt+N) (AVM-06/08/09/10/11/20/21/22/24).**
+- [ ] **F2.6b Screen: Renumber Vouchers (Ctrl+Alt+N) (AVM-06/08/09/10/11/20/21/22/24).**
   - Automatic renumbering ON/OFF per voucher type and series (AVM-06); with OFF numbers never move.
   - Insert a missing voucher between existing ones (Ctrl+I); later numbers shift automatically (AVM-08, AVM-09).
   - Drag and drop a voucher within its series (AVM-10), or type a target sequence number (AVM-11).
