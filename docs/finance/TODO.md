@@ -70,6 +70,8 @@ Branch: `feature/accounting-phase-1`.
   - Settings
   - Plan feature flag, branch subscription gating (D20)
 - [ ] **F0.10 Roles and action permissions.** Seed roles Owner, Accountant, Billing clerk, Viewer. Actions per voucher type: create, edit posted, delete, cancel, print, export, approve, back-date. Masters: create, alter, delete. Per-user overrides. Per-user back-dated days (D5).
+  - Advanced operations are separate permissions, off for every role except Owner (and Accountant where noted) (AVM-04): renumber / insert / drag-drop, finalize and lock sequence, unlock (Owner only), voucher type conversion, bulk conversion, duplicate to dates, recurring schedules, batch undo, edit in a GST-filed month, delete.
+  - Every setting and permission belongs to one tenant (one business = one database), so each business keeps its own configuration independently (AVM-30); numbering and stock settings may also differ per branch where the setting says so.
 
 ### Shared UI
 - [ ] **F0.11 Finance shell + keyboard service.** Finance layout and a global key map: F4–F9, Ctrl+F8/F9, Alt+C, Ctrl+A, Esc, Alt+D, Alt+2, F2, Alt+F2, Ctrl+K. A key help overlay (`?`). Focus rules: Esc closes only the topmost popup.
@@ -301,6 +303,7 @@ e-Invoice, e-Way bill, multi-currency, budgets, cheque printing, WhatsApp remind
 ## Change log
 
 - 2026-12-17: list created from the approved design.
+- 2026-12-17: section B (AVM-04, AVM-30): advanced operations as separate permissions; settings and permissions per business.
 - 2026-12-17: settlement against invoices and returns; edits/cancels after payment move the excess to On Account.
 - 2026-12-17: sales to suppliers and purchase from customers (party role Customer/Supplier/Both, set-off).
 - 2026-12-17: validation and rectification section D (AVM-15..19, 23): chronological check, red marking, error filter, finalize blocked on errors, rectification draft, finalize and sequence lock.

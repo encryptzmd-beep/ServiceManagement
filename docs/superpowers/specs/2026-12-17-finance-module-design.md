@@ -90,6 +90,7 @@ The user chose A ("I also prefer Tally").
 | D26 | Chronological validation (AVM section D): a higher number must not have an earlier date within a series; errors in red and an error filter; finalize blocked while errors remain; rectification drafts saved and resumable; finalize & sequence lock up to a date/number (Owner unlock, audited). Table fin.SequenceLock. |
 | D27 | Any party ledger can be used on both sides: sales to a supplier and purchase from a customer. Party role Customer / Supplier / Both decides only the default group and pickers ordering; set-off journal for receivable vs payable. |
 | D28 | Receipt/Payment settle against invoices/bills **and** returns (credit/debit notes) and advances. When a settled document is edited down, cancelled or deleted, the payment/receipt is untouched; its allocation is reduced or removed and the excess becomes On Account, listed in an Unadjusted report and a Gateway warning for the accountant to clear. |
+| D29 | AVM section B: advanced operations (renumber, lock/unlock, conversion, bulk, duplicate, recurring, batch undo, GST-month edit, delete) are separate permissions, Owner-only by default (AVM-04). Settings and permissions are per business = per tenant DB (AVM-30). |
 | D12 | Header totals and line fields are typed columns (not EAV/JSON). Batch and serial are child tables of the item line. Charges are their own table. Voucher-type column layout is configuration. Tenant custom fields via a definition + value table. |
 
 ## 8. The design
