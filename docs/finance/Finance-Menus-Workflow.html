@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Encryptz Finance: menus and workflow</title>
+<style>
+  :root { --navy:#1b4a7a; --side:#0f2d4a; --red:#d42b2b; --ink:#1f2937; --mute:#5b6676; --line:#d9e0e8; --bg:#f4f6f9; }
+  * { box-sizing:border-box; }
+  @page { size:A4; margin:14mm 12mm; }
+  body { margin:0; font-family:"Segoe UI", Roboto, Arial, sans-serif; color:var(--ink); font-size:12.5px; line-height:1.45; }
+  header { background:var(--side); color:#fff; padding:18px 22px; }
+  header h1 { margin:0 0 4px; font-size:22px; }
+  header p { margin:0; color:#c9d6e4; }
+  main { padding:6px 4px; }
+  h2 { color:var(--navy); border-bottom:2px solid var(--navy); padding-bottom:4px; margin:22px 0 10px; font-size:17px; }
+  h3 { color:var(--side); margin:14px 0 6px; font-size:14px; }
+  table { width:100%; border-collapse:collapse; margin:4px 0 10px; page-break-inside:auto; }
+  tr { page-break-inside:avoid; }
+  th, td { border:1px solid var(--line); padding:5px 7px; text-align:left; vertical-align:top; }
+  th { background:var(--navy); color:#fff; font-weight:600; }
+  td.k { white-space:nowrap; font-family:Consolas, monospace; color:var(--red); font-weight:600; }
+  .grp { background:#e8eef5; font-weight:700; color:var(--side); }
+  .note { background:var(--bg); border-left:4px solid var(--navy); padding:8px 12px; margin:8px 0; }
+  .flow { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin:6px 0 4px; }
+  .flow span { border:1px solid var(--navy); color:var(--navy); padding:3px 8px; border-radius:3px; background:#fff; font-weight:600; }
+  .flow b { color:var(--mute); }
+  ol, ul { margin:4px 0 8px 20px; padding:0; }
+  .tree { font-family:Consolas, monospace; background:var(--bg); padding:8px 12px; border:1px solid var(--line); white-space:pre; }
+  .pb { page-break-before:always; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Encryptz Finance: menus and workflow</h1>
+  <p>Accounting Phase 1, for review before development · 17 Dec 2026 · Design: docs/superpowers/specs/2026-12-17-finance-module-design.md</p>
+</header>
+<main>
+
+<h2>1. Structure of a tenant</h2>
+<div class="tree">Tenant (one database)
+ └─ Branch            (HO created on onboarding; GSTIN per branch)
+     └─ Cost Centre   (General created on onboarding)
+         └─ Project   (General created on onboarding)</div>
+<div class="note">Every voucher line carries branch, cost centre and project. With one project the picker is hidden and the default is used; with more than one the user must choose. Choosing a project fills its cost centre and branch.</div>
+
+<h2>2. Menu list</h2>
+<p>A new application tab <b>Finance</b>. Menu groups in the sidebar, in this order. "Key" is the keyboard shortcut (Tally keys).</p>
+<table>
+<tr><th style="width:24%">Menu</th><th style="width:9%">Key</th><th>What it does</th><th style="width:16%">Who uses it</th></tr>
+
+<tr><td colspan="4" class="grp">Gateway</td></tr>
+<tr><td>Gateway (Finance home)</td><td class="k">Alt+G</td><td>Search everything (ledger, item, voucher no, amount, report), voucher keys, recent vouchers, cash / bank / receivable / payable figures, warnings.</td><td>All</td></tr>
+
+<tr><td colspan="4" class="grp">Vouchers</td></tr>
+<tr><td>Sales Invoice</td><td class="k">F8</td><td>Bill to a customer: items, GST, charges, round off, payment at entry, UPI QR print. Several number series.</td><td>Billing clerk, Accountant</td></tr>
+<tr><td>Purchase</td><td class="k">F9</td><td>Supplier bill: items, batch/serial, GST, freight and other charges.</td><td>Accountant</td></tr>
+<tr><td>Receipt</td><td class="k">F6</td><td>Money received; adjust against bills (bill-wise), advance, on account; cheque details.</td><td>Billing clerk, Accountant</td></tr>
+<tr><td>Payment</td><td class="k">F5</td><td>Money paid; adjust against bills; TDS deduction; cheque details.</td><td>Accountant</td></tr>
+<tr><td>Journal</td><td class="k">F7</td><td>Adjustments, provisions, expense splits across projects.</td><td>Accountant</td></tr>
+<tr><td>Contra</td><td class="k">F4</td><td>Cash deposit / withdrawal, bank to bank.</td><td>Accountant</td></tr>
+<tr><td>Credit Note (Sales return)</td><td class="k">Ctrl+F8</td><td>Return or rebate to a customer, from the invoice; tax copied from the invoice.</td><td>Accountant</td></tr>
+<tr><td>Debit Note (Purchase return)</td><td class="k">Ctrl+F9</td><td>Return to a supplier, from the bill.</td><td>Accountant</td></tr>
+<tr><td>Proforma Invoice</td><td class="k">Alt+F8</td><td>Advance quotation-style invoice; converts to a Sales Invoice.</td><td>Billing clerk</td></tr>
+<tr><td>Delivery Note (DC)</td><td class="k">Alt+F6</td><td>Goods sent before the bill (when the setting is "stock reduces on Despatch").</td><td>Store</td></tr>
+<tr><td>Purchase Order</td><td class="k">Alt+F4</td><td>Order to a supplier; approval when switched on; pending quantity tracked.</td><td>Purchase</td></tr>
+<tr><td>Receipt Note (GRN)</td><td class="k">Alt+F9</td><td>Goods received before the bill.</td><td>Store</td></tr>
+<tr><td>Renumber Vouchers</td><td class="k">Alt+N</td><td>A series in number order: insert a missing voucher in between (Ctrl+I), drag and drop, move to a typed number, or resequence by date. Preview old → new numbers, then Finalize; Undo before finalizing. Works only when renumbering is ON for the series.</td><td>Owner, Accountant</td></tr>
+<tr><td>Convert Voucher Type</td><td class="k">Ctrl+T</td><td>Change the type of one voucher, or many selected in the register (bulk), e.g. Payment → Journal. Postings, amounts, allocations and project stay the same; preview first; old type and number in the audit.</td><td>Accountant</td></tr>
+<tr><td>Duplicate / Recurring Vouchers</td><td class="k">Alt+R</td><td>Copy one or many vouchers to chosen dates, or schedule recurring entries (rent, AMC bills). Preview and warnings before posting; undo a whole batch in one click.</td><td>Accountant</td></tr>
+<tr><td>Voucher Register</td><td class="k">Alt+V</td><td>All vouchers by type, date, branch, project, party, amount; open, print, export.</td><td>All</td></tr>
+
+<tr><td colspan="4" class="grp">Inventory</td></tr>
+<tr><td>Stock Journal / Manufacturing</td><td class="k">Alt+F7</td><td>Consume components and produce an item (from the BOM).</td><td>Store, Accountant</td></tr>
+<tr><td>Physical Stock</td><td class="k">Ctrl+F7</td><td>Stock take: counted vs book, wastage, adjustment.</td><td>Store</td></tr>
+<tr><td>Godown Transfer</td><td class="k"></td><td>Move stock between godowns of a branch.</td><td>Store</td></tr>
+<tr><td>Branch Transfer Out / In</td><td class="k"></td><td>Send stock to another branch (in transit until received). Different GSTIN: tax invoice with CGST+SGST or IGST.</td><td>Store</td></tr>
+<tr><td>Job Work Out / In</td><td class="k"></td><td>Material to a job worker and finished goods back.</td><td>Store</td></tr>
+<tr><td>Material to Project</td><td class="k"></td><td>Issue stock to a project; cost goes to that project.</td><td>Store</td></tr>
+
+<tr><td colspan="4" class="grp">Banking</td></tr>
+<tr><td>Bank Reconciliation</td><td class="k">Alt+B</td><td>Tick cleared entries with the clear date, or import the bank statement and auto-match.</td><td>Accountant</td></tr>
+<tr><td>Cheque Register</td><td class="k"></td><td>Cheques issued and received: cleared, pending, bounced.</td><td>Accountant</td></tr>
+
+<tr><td colspan="4" class="grp">Masters</td></tr>
+<tr><td>Groups</td><td class="k"></td><td>Tally's primary groups (fixed) plus your sub-groups.</td><td>Accountant</td></tr>
+<tr><td>Ledgers</td><td class="k">Alt+C (anywhere)</td><td>Customers, suppliers, banks, expenses, taxes: one form whose fields follow the group.</td><td>Accountant</td></tr>
+<tr><td>Items</td><td class="k">Alt+C (anywhere)</td><td>Stock items linked to products / spare parts: unit, HSN, GST, costing, batch / expiry / serial.</td><td>Accountant, Store</td></tr>
+<tr><td>Item Groups, Units, Price Lists</td><td class="k"></td><td>Item grouping, units with UQC codes, rate lists.</td><td>Accountant</td></tr>
+<tr><td>Godowns</td><td class="k"></td><td>Stock locations per branch.</td><td>Accountant</td></tr>
+<tr><td>BOM</td><td class="k"></td><td>Components of a manufactured item.</td><td>Accountant</td></tr>
+<tr><td>Cost Centres &amp; Projects</td><td class="k"></td><td>Tree: Branch › Cost Centre › Project.</td><td>Owner, Accountant</td></tr>
+<tr><td>HSN / GST Rates, TDS Sections</td><td class="k"></td><td>Tax masters with rate history.</td><td>Accountant</td></tr>
+<tr><td>Salesman</td><td class="k"></td><td>Salesman on invoices and reports.</td><td>Accountant</td></tr>
+<tr><td>Opening Balances</td><td class="k"></td><td>Ledger, party bill-wise and stock openings on the books start date; difference warning.</td><td>Owner, Accountant</td></tr>
+
+<tr><td colspan="4" class="grp">Reports</td></tr>
+<tr><td>Accounts</td><td class="k">Ctrl+R</td><td>Daybook, Ledger, Trial Balance, Profit &amp; Loss, Balance Sheet, Cash/Bank Book, Group Summary.</td><td>Accountant, Owner, Viewer</td></tr>
+<tr><td>Outstanding</td><td class="k"></td><td>Receivables, Payables (bill-wise, ageing), Party Statement.</td><td>All</td></tr>
+<tr><td>Registers</td><td class="k"></td><td>Sales, Purchase, Credit / Debit Note registers.</td><td>Accountant</td></tr>
+<tr><td>Inventory</td><td class="k"></td><td>Stock Summary, Item Ledger, Godown, Batch / Expiry, Serial Tracking, Movement, Reorder, Ageing.</td><td>Store, Accountant</td></tr>
+<tr><td>Profit</td><td class="k"></td><td>Gross Profit by invoice / item / project; Cost Centre and Project statements.</td><td>Owner</td></tr>
+
+<tr><td colspan="4" class="grp">GST &amp; TDS</td></tr>
+<tr><td>GSTR-1</td><td class="k"></td><td>Per GSTIN; JSON and Excel export; error list.</td><td>Accountant</td></tr>
+<tr><td>GSTR-3B</td><td class="k"></td><td>Per GSTIN summary for payment.</td><td>Accountant</td></tr>
+<tr><td>GSTR-2A / GSTR-2B Reconciliation</td><td class="k"></td><td>Import the GSTR-2A / 2B JSON from the GST portal; match with purchase bills (GSTIN, invoice no, date, taxable, tax); Matched / Mismatch / Missing in books / Missing in 2B; fix or accept; ITC eligible figure for GSTR-3B.</td><td>Accountant</td></tr>
+<tr><td>HSN Summary, GST Amendments</td><td class="k"></td><td>HSN-wise totals; changes made after a month was marked filed.</td><td>Accountant</td></tr>
+<tr><td>Mark Return Filed</td><td class="k"></td><td>Mark a month filed per GSTIN.</td><td>Accountant</td></tr>
+<tr><td>TDS (26Q)</td><td class="k"></td><td>Deductee-wise and section-wise TDS, challans.</td><td>Accountant</td></tr>
+<tr><td>TCS (27EQ)</td><td class="k"></td><td>TCS collected on sales (by section, e.g. 206C), party-wise, challans; TCS added on the invoice when the party/item is TCS-applicable.</td><td>Accountant</td></tr>
+
+<tr><td colspan="4" class="grp">Audit &amp; control</td></tr>
+<tr><td>Audit Trail</td><td class="k"></td><td>Every change: who, when, old value, new value.</td><td>Owner</td></tr>
+<tr><td>Deleted Vouchers</td><td class="k"></td><td>Full copy of deleted vouchers, read only.</td><td>Owner</td></tr>
+<tr><td>Chronological Errors</td><td class="k"></td><td>Vouchers whose date does not follow their number, shown in red with the reason; open a rectification draft to fix them; finalize and lock the sequence once clean.</td><td>Owner, Accountant</td></tr>
+<tr><td>Voucher Number Gaps</td><td class="k"></td><td>Missing numbers per series with the reason.</td><td>Owner, Accountant</td></tr>
+<tr><td>Approvals</td><td class="k"></td><td>Vouchers waiting for approval (when switched on).</td><td>Owner</td></tr>
+
+<tr><td colspan="4" class="grp">Settings &amp; tools</td></tr>
+<tr><td>Finance Settings</td><td class="k"></td><td>On/off, books start, numbering per type and series (automatic / manual override / manual, prefix, restart, renumbering on/off), financial year, GSTIN per branch, stock reduces on Invoice / Despatch, negative stock, credit limit, costing, numbering series, approvals, print templates, UPI.</td><td>Owner</td></tr>
+<tr><td>Users &amp; Permissions</td><td class="k"></td><td>Roles Owner / Accountant / Billing clerk / Viewer; per-user overrides; back-dated days.</td><td>Owner</td></tr>
+<tr><td>Tally Import</td><td class="k"></td><td>Import masters, opening balances and bill-wise outstanding from Tally XML or Excel.</td><td>Owner</td></tr>
+<tr><td>Switch-on Wizard</td><td class="k"></td><td>Step-by-step setup to start Finance for a tenant.</td><td>Owner</td></tr>
+</table>
+
+<h3>Common keys on every screen</h3>
+<table>
+<tr><th style="width:18%">Key</th><th>Action</th><th style="width:18%">Key</th><th>Action</th></tr>
+<tr><td class="k">Ctrl+A</td><td>Save</td><td class="k">Esc</td><td>Back / close (only the top popup)</td></tr>
+<tr><td class="k">Alt+C</td><td>Create a master from any picker</td><td class="k">Ctrl+Enter</td><td>Alter the selected master</td></tr>
+<tr><td class="k">Alt+2</td><td>Duplicate voucher</td><td class="k">Alt+D</td><td>Delete (with permission)</td></tr>
+<tr><td class="k">F2</td><td>Change date</td><td class="k">Alt+F2</td><td>Change report period</td></tr>
+<tr><td class="k">Ctrl+K</td><td>Search everything</td><td class="k">Alt+P</td><td>Print</td></tr>
+<tr><td class="k">Ctrl+I</td><td>Insert a voucher before the current one (numbers shift)</td><td class="k">Alt+N</td><td>Renumber the series</td></tr>
+<tr><td class="k">Page Up / Down</td><td>Previous / next voucher (number order)</td><td class="k">?</td><td>Key help</td></tr>
+</table>
+
+<h2 class="pb">3. Workflows</h2>
+
+<h3>3.1 Switch Finance on for a tenant (once)</h3>
+<div class="flow"><span>Settings: books start date</span><b>→</b><span>Branches + GSTIN</span><b>→</b><span>Cost centres + projects</span><b>→</b><span>Customer sync to ledgers</span><b>→</b><span>Tally import or type openings</span><b>→</b><span>Difference = 0</span><b>→</b><span>Finance ON</span></div>
+<ol>
+<li>Owner sets the books start date and financial year.</li>
+<li>Owner enters the GSTIN and state of each branch; adds cost centres and projects if more than the defaults are needed.</li>
+<li>Existing ERP customers become ledgers under Sundry Debtors automatically.</li>
+<li>Masters and openings come from Tally (XML / Excel) or are typed: ledgers, party bills with due dates, stock with batches / serials.</li>
+<li>The openings must balance; any difference sits in Suspense with a warning on the Gateway.</li>
+<li>Finance is switched on; the Finance menu appears for users of subscribed branches.</li>
+</ol>
+
+<h3>3.2 Purchase cycle</h3>
+<div class="flow"><span>Purchase Order</span><b>→</b><span>(Approval, if on)</span><b>→</b><span>Receipt Note (optional)</span><b>→</b><span>Purchase (F9)</span><b>→</b><span>Payment (F5)</span><b>→</b><span>Debit Note if returned</span></div>
+<ol>
+<li>PO lists items and quantities; pending quantity is tracked line by line; short-close or cancel what will not come.</li>
+<li>Goods in: Receipt Note (stock in) or directly the Purchase bill. A bill made from a Receipt Note does not add stock twice.</li>
+<li>Purchase bill: supplier invoice no and date, items with batch / serial, GST by place of supply, freight and other charges. Posts: Purchase Dr, Input GST Dr, Supplier Cr; stock in at cost.</li>
+<li>Payment adjusts against the bill (bill-wise), deducts TDS where applicable.</li>
+<li>Return: Debit Note from the bill; tax copied from the bill; earlier payments stay linked.</li>
+</ol>
+
+<h3>3.3 Sales cycle</h3>
+<div class="flow"><span>CRM Quotation</span><b>→</b><span>Sales Order (ERP)</span><b>→</b><span>Despatch (ERP)</span><b>→</b><span>Sales Invoice (F8)</span><b>→</b><span>Receipt (F6)</span><b>→</b><span>Credit Note if returned</span></div>
+<ol>
+<li>The customer box accepts any party: customers and also suppliers (a sale to a supplier). The same works the other way in purchases. A party who is both sees one statement, and receivable and payable can be set off.</li>
+<li>Shops: Sales Invoice directly (F8). Businesses with orders: Sales Order → Despatch → <b>Make Invoice</b>; Pending Invoices opens the new invoice.</li>
+<li>Setting "Stock reduces on": <b>Invoice</b> (default) or <b>Despatch</b>. With Despatch, the invoice made from it does not reduce stock again.</li>
+<li>Invoice: series (e.g. HO/B2B, HO/RT), customer with balance and credit limit check (warn or block), salesman, ship-to, place of supply → CGST+SGST or IGST, serials picked from stock, round off, payment at entry, print with UPI QR.</li>
+<li>Posts: Customer Dr, Sales Cr, Output GST Cr; stock out at cost (average or FIFO), never at selling price.</li>
+<li>Receipt adjusts against the invoice; partial receipts leave the balance outstanding.</li>
+<li>Return: Credit Note from the invoice; tax and rate copied; receipts stay linked; stock back in.</li>
+</ol>
+
+<h3>3.4 Editing any entry (like Tally)</h3>
+<div class="flow"><span>Open voucher</span><b>→</b><span>Change</span><b>→</b><span>Ctrl+A</span><b>→</b><span>Old version saved to audit</span><b>→</b><span>Ledgers, stock, outstanding re-posted</span><b>→</b><span>Stock cost recalculated from that date</span></div>
+<ul>
+<li>Any date, any voucher, by a user with "Edit posted vouchers". No period lock. Optional per-user limit on back-dated days.</li>
+<li>Example: purchase → sold → payment made → purchase rate edited. Stock value, cost of goods sold, profit and the supplier's outstanding all update; the payment stays linked; if the bill becomes smaller than what was paid, the extra moves to On Account.</li>
+<li>In a month marked GST-filed, a warning is shown and the change is listed under GST Amendments.</li>
+<li><b>Renumbering</b> (when ON for the series in Settings › Numbering): open Renumber Vouchers, then insert a missing bill in between (Ctrl+I), drag and drop, move a bill to a typed number, or resequence by date. Vouchers whose date is out of order for their number are shown in <span style="color:#d42b2b;font-weight:700">red</span>; a filter shows only those. Corrections are kept as a draft that can be resumed later. A preview shows every old → new number with warnings (GST-filed month, invoices already printed or sent). Finalize applies it, and is blocked while red errors remain; Undo reverses it before finalizing. After a clean check the Owner can lock the sequence up to a date: those numbers are frozen and renumbering is off for that range. New vouchers continue from the latest finalized number. Old and new numbers stay in the audit.</li>
+<li>Delete keeps a full copy in the audit; the number is never reused and shows in Voucher Number Gaps.</li>
+<li>Two users on the same voucher: the second gets "changed by X, reload".</li>
+</ul>
+
+<h3>3.5 Money in and out (daily)</h3>
+<ul>
+<li>Receipt (F6) / Payment (F5): pick the party; the grid lists the party's open invoices / bills <b>and</b> returns (credit / debit notes) and advances. Tick what is settled: a return reduces the amount (bill 10,000 − debit note 1,500 = pay 8,500). The rest stays On Account. Cheque no, date, status.</li>
+<li>If a bill is edited down, cancelled or deleted after it was paid, the payment stays exactly as it is; the freed amount moves to <b>On Account</b> and shows in the Unadjusted list for the accountant to clear.</li>
+<li>Contra (F4): cash deposited to bank, withdrawn, bank to bank.</li>
+<li>Expenses: Payment or Journal to an expense ledger; project per line to split a bill across projects.</li>
+<li>Service tickets: payments collected on a ticket become Receipt vouchers automatically.</li>
+</ul>
+
+<h3>3.6 Inventory</h3>
+<ul>
+<li>Manufacturing: BOM → Stock Journal consumes components; the produced item takes the consumed cost.</li>
+<li>Stock take: Physical Stock shows counted vs book; the difference is posted as an adjustment.</li>
+<li>Branch transfer: Out → in transit → In at the receiving branch. Same GSTIN: challan. Different GSTIN: tax invoice, CGST+SGST in the same state, IGST across states.</li>
+<li>Job work: material out to a job worker, finished goods in; pending material report.</li>
+<li>Project material: issue to a project; its cost shows in that project's P&amp;L.</li>
+<li>Negative stock: Allow / Warn / Block (setting).</li>
+</ul>
+
+<h3>3.7 Banking</h3>
+<div class="flow"><span>Bank statement (import) or bank book</span><b>→</b><span>Match / tick with clear date</span><b>→</b><span>BRS: book vs bank balance</span><b>→</b><span>Bounced cheque → reversal</span></div>
+
+<h3>3.8 Month end</h3>
+<div class="flow"><span>BRS</span><b>→</b><span>Stock take</span><b>→</b><span>GSTR-2B reconciliation</span><b>→</b><span>GSTR-1 (per GSTIN)</span><b>→</b><span>GSTR-3B</span><b>→</b><span>Mark filed</span><b>→</b><span>TDS 26Q / TCS 27EQ (quarter)</span><b>→</b><span>P&amp;L by project</span></div>
+
+<h3>3.9 Year end</h3>
+<ul>
+<li>Trial Balance, P&amp;L and Balance Sheet: by branch (each balances), by cost centre, by project, and consolidated.</li>
+<li>No closing entries needed: the new year carries balances forward automatically; the old year stays editable like Tally.</li>
+</ul>
+
+<h3>3.10 Reports: how to read</h3>
+<ul>
+<li><b>Every report works like Excel</b>: switch any column on / off, drag to reorder, sort by any column (Shift for a second sort), filter on every column (value list with tick boxes, text contains, number / date range), totals follow the filter; the layout is saved per user as a view.</li>
+<li>Every report: period (F2 / Alt+F2), branch / cost centre / project / consolidated, column chooser, saved views, Excel / PDF / print.</li>
+<li>Drill down: Trial Balance → group → ledger → voucher; Esc goes back the same way.</li>
+<li>Gateway figures come from the same reports, so they always agree.</li>
+</ul>
+
+<h2>4. Roles</h2>
+<table>
+<tr><th>Role</th><th>Can do</th></tr>
+<tr><td>Owner</td><td>Everything, settings, approvals, audit, delete.</td></tr>
+<tr><td>Accountant</td><td>All vouchers and masters, edit posted, reports, GST, banking.</td></tr>
+<tr><td>Billing clerk</td><td>Sales Invoice, Receipt, Proforma, party create; own vouchers; no delete.</td></tr>
+<tr><td>Viewer</td><td>Reports only.</td></tr>
+</table>
+<p>Per-user overrides add or remove single actions: create, edit posted, delete, cancel, print, export, approve, back-date.</p>
+
+</main>
+</body>
+</html>

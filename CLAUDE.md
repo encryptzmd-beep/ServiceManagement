@@ -27,6 +27,7 @@ A task is **done** only when step 6 has passed. Passing tests or a clean build i
 9. **Live deploy** is a separate step, only when the user asks for it. List the scripts to run, in order.
 
 Replies to the user are in Malayalam; code, UI text and documents stay in English.
+Replies are very short (finding + next step). Questions to the user are asked **one at a time**: ask one, wait for the answer, then the next. Never a numbered batch of questions.
 
 ## VERY STRICT RULES: documentation (never skip, never postpone)
 

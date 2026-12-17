@@ -1,0 +1,309 @@
+# Finance module: master task list
+
+Spec: `docs/superpowers/specs/2026-12-17-finance-module-design.md` (decisions D1–D20).
+Branch: `feature/accounting-phase-1`.
+
+## How this list is used
+
+- Every task follows the project flow in `CLAUDE.md`: analysis → "go" (and mock approval for a screen) → build → tests → dev DB → docs (schema workbook + System-Workflow.html) → browser check (desktop + 390px where listed) → report.
+- When a milestone starts, its code-level plan is written to `docs/superpowers/plans/YYYY-MM-DD-finance-mN-<name>.md`, and the tasks below are linked to it.
+- Status marks, updated by Claude as work moves:
+  - `[ ]` not started
+  - `[~]` in progress
+  - `[m]` mock approved
+  - `[x]` done (only after the browser check passed, with the date)
+- Every screen must have: Tally keys (D6), full keyboard operation, the project picker (D10), branch/cost-centre/project filters on reports, audit (8.5), permissions (8.9), and the theme.
+- 📱 = must work at 390px.
+- Go-live for real tenants only after M7 (D17).
+
+## Progress
+
+| Milestone | Tasks | Done |
+|---|---|---|
+| M0 Foundation | 15 | 0 |
+| M1 Masters | 17 | 0 |
+| M2 Accounting vouchers + core reports | 19 | 0 |
+| M3 Inventory masters, Purchase/Sales cycle, GST | 18 | 0 |
+| M4 Inventory vouchers + costing | 12 | 0 |
+| M5 Statements, GST returns, TDS, banking | 18 | 0 |
+| M6 ERP integration | 8 | 0 |
+| M7 Tally import (go-live point) | 7 | 0 |
+| M8 Performance, phone pass, hardening | 8 | 0 |
+
+---
+
+## M0 Foundation
+
+### Database and engine
+- [ ] **F0.1 Schema `fin` + tenancy columns.** Create schema `fin`. Pattern for every table: `CompanyId`, `ProjectId` (tenancy constant), `LocationId`, plus RLS. Script `ProjectDB/62_Finance_Foundation.sql` (additive, re-runnable). Fold it into `New_Tenant_Database.sql`.
+- [ ] **F0.2 Organisation tables.** `fin.CostCentre`, `fin.Project` (`FinProjectId`), `fin.FinancialYear`. New `dbo.Locations` columns: GSTIN, StateCode, invoice address, IsHeadOffice.
+- [ ] **F0.3 Defaults on onboarding.** New tenants get HO branch, General cost centre and General project (tenant provisioning). For existing tenants, a script adds one default cost centre and project per existing branch. Existing data is not changed (D9).
+- [ ] **F0.4 Finance settings table + API.** `fin.Setting` (key/value, typed). Keys:
+  - Finance on/off (default off)
+  - books start date
+  - stock reduces on Invoice/Despatch (D13)
+  - negative stock Allow/Warn/Block
+  - credit limit Warn/Block
+  - default costing Avg/FIFO
+  - approvals on/off
+  - UPI ID
+- [ ] **F0.4b Numbering configuration (AVM-05, AVM-07).** Per voucher type and series: method Automatic / Automatic with manual override / Manual / None; prefix, suffix, width, start number, restart (yearly/monthly/never), branch; renumbering ON/OFF (AVM-06); prevent duplicates. Back-dated creation only for users with the back-date permission and within their back-dated days (AVM-07). Screen inside Finance Settings › Numbering.
+- [ ] **F0.5 Voucher core tables.**
+  - Voucher and its parts: `fin.VoucherType`, `VoucherTypeColumn`, `VoucherSeries`, `Voucher`, `VoucherItem`, `VoucherItemBatch`, `VoucherItemSerial`, `VoucherCharge`, `VoucherLedgerEntry`, `VoucherGst`, `VoucherExtra`.
+  - Generated rows: `Posting`, `StockMove`, `BillRef`, `BillAllocation`, `LedgerMonthBalance`, `StockMonthBalance`, `CostRecalcQueue`.
+  - Indexes as in spec 8.7.
+- [ ] **F0.6 Posting engine procs.** `fin.sp_Voucher_Save` (create/edit), `fin.sp_Voucher_Delete`, `fin.sp_Voucher_Cancel`. All in one transaction (spec 8.4 steps 1–8). Includes the RowVersion concurrency check, the number series (never reused) and the month-balance deltas.
+  - Tests: save, edit, delete, concurrency, balance always Dr = Cr, numbers never reused.
+- [ ] **F0.7 Audit core.** `fin.VoucherAudit` (JSON snapshot per version), `fin.MasterAudit` (field old/new). Written from the save procs. Records user, time, IP, device.
+- [ ] **F0.8 API skeleton.** `FinanceController` group, `IFinanceService`, DTOs. A Finance-on guard: when Finance is off, the API answers "not enabled". Tenant + branch scope is checked on every call.
+
+### Application, menus, permissions (MainDB)
+- [ ] **F0.9 Finance application + menus.** MainDB script: Finance application. Menu groups:
+  - Gateway
+  - Masters
+  - Vouchers
+  - Banking
+  - Inventory
+  - GST
+  - Reports
+  - Audit
+  - Settings
+  - Plan feature flag, branch subscription gating (D20)
+- [ ] **F0.10 Roles and action permissions.** Seed roles Owner, Accountant, Billing clerk, Viewer. Actions per voucher type: create, edit posted, delete, cancel, print, export, approve, back-date. Masters: create, alter, delete. Per-user overrides. Per-user back-dated days (D5).
+
+### Shared UI
+- [ ] **F0.11 Finance shell + keyboard service.** Finance layout and a global key map: F4–F9, Ctrl+F8/F9, Alt+C, Ctrl+A, Esc, Alt+D, Alt+2, F2, Alt+F2, Ctrl+K. A key help overlay (`?`). Focus rules: Esc closes only the topmost popup.
+- [ ] **F0.12 Shared pickers.** Project picker ("HO › Service › ABC AMC"; hidden when there is only one), ledger picker with live balance, item picker with stock, all with Alt+C inline create. Keyboard-only.
+- [ ] **F0.13 Shared grid.** Keyboard grid with virtual scroll and server paging, column chooser, saved views, Excel export, print. 📱 card mode.
+- [ ] 📱 **F0.14 Screen: Finance Settings.** Mock → build. Tabs:
+  - General: on/off, books start, FY
+  - Structure: branches + GSTIN, cost centres, projects (tree with add/edit)
+  - Inventory: stock reduces on, negative stock, costing
+  - Parties: credit limit mode
+  - Numbering: series per type and branch
+  - Approvals
+  - Printing: templates, UPI
+
+## M1 Masters
+
+- [ ] 📱 **F1.1 Screen: Gateway (Finance home).** Mock → build. Contents:
+  - search-everything box (Ctrl+K: ledgers, items, voucher no, amount, reports)
+  - voucher key list
+  - recent vouchers
+  - quick figures: cash, bank, receivable, payable (from the same report procs)
+  - warnings: opening difference, negative cash, cost recalculation running
+- [ ] **F1.2 Account groups seed.** Tally's 28 primary groups: fixed nature, BS side, gross-profit flag.
+- [ ] 📱 **F1.3 Screen: Groups (list + create/alter).** Tree view, sub-groups, keyboard. Primary groups are not editable.
+- [ ] **F1.4 System ledgers seed.**
+  - Cash, Cash Sales, Cash Purchase, Sales, Purchase
+  - Round Off
+  - Input/Output CGST, SGST, IGST, Cess
+  - TDS Payable
+  - Suspense
+  - P&L A/c
+  - Stock-in-hand
+- [ ] 📱 **F1.5 Screen: Ledger create/alter.** One form whose fields follow the group nature:
+  - Party: GSTIN, registration type, state, PAN, bill-wise, credit days, credit limit + mode, ship-to addresses, TDS section
+  - Bank: account no, IFSC, branch, cheque range
+  - Tax: type, rate
+  - Opening balance per branch (bill-wise for parties)
+  - Inline from any picker (Alt+C)
+  - GSTIN format check and PAN derived from the GSTIN
+- [ ] **F1.5b Party works both ways.** A party ledger has a role Customer / Supplier / Both. Every sales-side voucher (invoice, credit note, receipt, DC, SO) accepts any party ledger, including suppliers (Sundry Creditors); every purchase-side voucher accepts customers too. Selling to a supplier needs no ERP customer record. A party's statement and outstanding show both sides; a set-off journal (receivable vs payable) settles them bill-wise. Tests: sale to a supplier, purchase from a customer, net-off.
+- [ ] 📱 **F1.6 Screen: Ledger list.** Search, group filter, balance column, multi-alter, keyboard open. Export.
+- [ ] **F1.7 Customer → ledger link.** When Finance is switched on: one-time sync of `dbo.Customers` to ledgers under Sundry Debtors (one per customer for the whole tenant, D19). New customers made in the ERP get a ledger on save. Customer screen: new "Finance" tab with balance and statement.
+- [ ] 📱 **F1.8 Screen: Cost centres + projects.** Tree Branch → Cost centre → Project, with create/alter/deactivate. A project's optional customer, start and end dates. A default cannot be deactivated while it is the only one.
+- [ ] **F1.9 Units seed (UQC) + screen.** Unique codes; compound units (Box = 12 Nos).
+- [ ] 📱 **F1.10 Screen: Godowns.** Per branch, default godown, the "In transit" system godown.
+- [ ] **F1.11 HSN/SAC + GST rate master.** HSN list, rate history by date, cess.
+- [ ] **F1.12 TDS sections master** (seeded 194C, 194J, 194H, 194I, 194Q…).
+- [ ] 📱 **F1.13 Screen: Salesman.** Simple master; optional link to a user.
+- [ ] **F1.14 Custom fields.** `fin.CustomField` + values. Screen in Settings to add fields to ledgers, items or voucher types.
+- [ ] 📱 **F1.15 Screen: Opening balances.** Ledger openings by branch, party bill-wise openings with due dates. Live difference shown; an unbalanced difference goes to Suspense with a dashboard warning (D15).
+- [ ] **F1.16 Master audit screen.** History per master with field-by-field compare.
+
+## M2 Accounting vouchers + core reports
+
+- [ ] **F2.1 Voucher shell component.** Mock → build. Header:
+  - type and series
+  - number and date (F2)
+  - project picker
+  - party with balance, credit and overdue
+  - reference
+  Body:
+  - grid by type config
+  - charges, totals, narration, attachments
+  - shortcut bar
+  Behaviour:
+  - Ctrl+A save, Alt+2 duplicate, Alt+D delete, cancel, print, prev/next in document-number order
+  - "changed by X, reload" on a concurrency conflict
+  - warning on edits in a GST-filed month (D5)
+- [ ] 📱 **F2.2 Screen: Receipt (F6).** Ledger entries, bill-wise allocation grid (Against Ref / New Ref / Advance / On Account), cheque no/date/status, instrument, line-level project override.
+- [ ] 📱 **F2.3 Screen: Payment (F5).** Same as Receipt, plus TDS deduction on the line (section, rate, TDS ledger).
+- [ ] **F2.3b Settlement against invoices and returns.**
+  - The Receipt/Payment allocation grid lists the party's open documents on both sides: invoices/bills **and** returns (credit notes, debit notes) and advances, with date, number, due date, original and pending amount.
+  - The user ticks documents and amounts; a return reduces what is paid (bill 10,000 − debit note 1,500 = payment 8,500); anything left is On Account.
+  - When a bill or invoice is edited to a lower amount, cancelled or deleted after it was settled, the payment/receipt itself is **not changed**: the allocation is cut to the new amount (or removed) and the excess becomes **On Account** on that payment.
+  - An "Unadjusted / On account" list (per party, also a Gateway warning) shows these amounts; the accountant clears them later by allocating to another bill, a return or a refund.
+  - Audit records the automatic change of allocation with the reason ("P-0012 cancelled").
+  - Tests: settle with a debit note, edit bill down after payment, cancel bill after payment, delete bill after payment, re-allocate on-account later.
+- [ ] **F2.4 Screen: Journal (F7).** Dr/Cr lines with a running difference and live balances, a project per line, bill-wise on party lines.
+- [ ] **F2.5 Screen: Contra (F4).** Cash ↔ bank, bank ↔ bank, cheque details.
+- [ ] **F2.6 Voucher list / register screen.** Per type and all types. Filters: date, branch, cost centre, project, party, amount, status. Chronological by number. Bulk print and export.
+- [ ] **F2.6b Screen: Renumber Vouchers (Alt+N) (AVM-06/08/09/10/11/20/21/22/24).**
+  - Automatic renumbering ON/OFF per voucher type and series (AVM-06); with OFF numbers never move.
+  - Insert a missing voucher between existing ones (Ctrl+I); later numbers shift automatically (AVM-08, AVM-09).
+  - Drag and drop a voucher within its series (AVM-10), or type a target sequence number (AVM-11).
+  - Chronological resequencing: re-assign numbers in date order for a series and period (AVM-22).
+  - Every rearrangement is first a draft session: impact preview lists old → new number for every affected voucher, with warnings (GST-filed month, printed/sent invoices) (AVM-21); Finalize applies it in one transaction; Undo reverses an unfinalized session step by step or all at once (AVM-24).
+  - After finalize, new vouchers continue from the latest finalized number (AVM-20).
+  - Old → new number in the audit; a voucher can be found by its old number.
+  - Tests: insert in the middle, drag up/down, move to number, date resequence, undo before finalize, concurrency with a user saving a new voucher in the same series.
+- [ ] **F2.6e Chronological validation and rectification (AVM-15/16/17/18/19/23).**
+  - Rule: in a series, a higher number must not have an earlier date (AVM-15).
+  - Vouchers out of order shown in red in the register and in the renumber screen, with the reason ("dated 05-Dec, after No 120 dated 08-Dec") (AVM-16).
+  - Error filter: show only vouchers with chronological errors, per series and period (AVM-23).
+  - Finalize of a renumber session is blocked while errors remain in it (AVM-17).
+  - Rectification draft: corrections (date or number changes) kept as a saved draft that can be left and resumed later, by the same or another permitted user; the books are unchanged until finalized (AVM-18).
+  - Finalize & lock: after a clean validation, numbers up to a chosen date or number are frozen and renumbering is switched off for that range; only the Owner can unlock, logged in the audit (AVM-19).
+  - Tests: detection of every out-of-order case, red marking, finalize blocked, draft resume, lock prevents later moves and inserts in the range.
+- [ ] **F2.6c Voucher type conversion (AVM-03, AVM-12, AVM-14, AVM-25).** Change the type of a voucher; source number freed or kept per setting, destination number taken from the target series or placed at a chosen position (AVM-13 cross-series renumbering) (e.g. Payment ↔ Journal ↔ Contra ↔ Receipt; Sales ↔ another sales type/series) from the voucher (Ctrl+T) or directly from the register, one or many selected at once (bulk). A compatibility matrix decides which types convert; ledger postings, amounts, bill allocations, project/cost centre, narration, attachments and custom fields are kept unchanged; a new number in the target series; old type and number in the audit; preview of what changes and a list of vouchers that cannot convert, with the reason. Tests: postings identical before/after, allocations kept, bulk with mixed compatible/incompatible.
+- [ ] **F2.6d Duplicate and recurring vouchers (AVM-33).** Duplicate one or many vouchers to selected dates; or schedule a recurring entry (daily/weekly/monthly/yearly, end date or count; e.g. rent, AMC billing). Preview list before posting; warnings (closed party, missing rate, GST-filed month, negative stock, duplicate supplier invoice no). Every run is a batch with one-click batch undo (delete all vouchers of the batch, audit kept). Recurring schedules screen with next run, pause, edit; runs by the background worker.
+- [ ] **F2.7 Delete and cancel flow.** Cancel keeps the number with a zero effect. Delete keeps an audit copy and never reuses the number. Shown in a "Deleted vouchers" list with a read-only view.
+- [ ] **F2.8 Voucher history screen.** Versions list and a compare of any two versions, field by field.
+- [ ] **F2.9 Report chrome component.** Every report and list works like Excel (user point 2): column on/off, drag reorder, sort on any column (multi-sort with Shift), per-column filter (tick-box value list, text contains, number/date range), totals follow the filter; layout saved per user as a view; server-side for large data. Period presets (F2 / Alt+F2), branch / cost centre / project / consolidated filter, column chooser, saved views, Excel/PDF, print, drill-down with Esc back.
+- [ ] 📱 **F2.10 Report: Daybook.** Full double entry; voucher type filter; drill to voucher.
+- [ ] 📱 **F2.11 Report: Ledger.** Opening, transactions, running balance, closing. Bill-wise view toggle. Drill to voucher.
+- [ ] 📱 **F2.12 Report: Trial Balance.** Group / ledger levels, opening / period / closing columns, drill TB → group → ledger → voucher. From month balances, under 2 s.
+- [ ] 📱 **F2.13 Report: Cash book / Bank book.**
+- [ ] **F2.14 Tests: report reconciliation.** TB total = sum of ledgers = daybook totals, per project and consolidated. One query engine for dashboard and reports.
+
+## M3 Inventory masters, Purchase/Sales cycle, GST
+
+- [ ] **F3.1 Item master link.** `fin.Item` linked to ProductMaster / SpareParts. Fields:
+  - unit and alt unit
+  - HSN, GST, cess
+  - costing method (Avg/FIFO)
+  - batch, expiry, serial flags
+  - reorder level, MRP, rates
+  Existing product screens get a "Finance" tab when Finance is on.
+- [ ] 📱 **F3.2 Screen: Item create/alter + item list.** Stock column, group filter, Alt+C from pickers.
+- [ ] **F3.3 Screen: Item groups / categories, price lists.**
+- [ ] 📱 **F3.4 Screen: Stock openings.** Item × godown × batch × serial, qty and rate (D15).
+- [ ] **F3.5 GST engine.**
+  - Place of supply → CGST+SGST or IGST (D16)
+  - Registration type of party and branch, reverse charge
+  - Tax-inclusive rates, rounding rules
+  - HSN summary written to `fin.VoucherGst`
+  - Tests for intra/inter-state, RCM, composition, unregistered
+- [ ] **F3.6 Stock engine.** StockMove from vouchers. Negative stock Allow/Warn/Block. Batch/serial checks (no duplicate serial in stock, sold serial must be in stock). Cost queue entry on every change.
+- [ ] 📱 **F3.7 Screen: Purchase Order.** Approval when on. Line-level pending qty, short-close.
+- [ ] **F3.8 Screen: Receipt Note (GRN).** From PO with pending lines; stock in.
+- [ ] 📱 **F3.9 Screen: Purchase (F9).**
+  - Header: supplier invoice no/date, place of supply, RCM
+  - Grid: item, description, godown, qty, free, unit, rate, disc, GST, amount; batch/serial popup on Enter
+  - Charges (freight, packing) with GST and apportioning
+  - Totals: gross, discount, taxable, tax, charges, round off, net
+  - From PO/GRN without double stock
+  - Duplicate supplier invoice no warning
+- [ ] **F3.10 Screen: Debit Note (Ctrl+F9) / Purchase return.** From the bill. Tax and rate copied from the source line, never from the item master. Allocations kept.
+- [ ] 📱 **F3.11 Screen: Quotation link + Proforma.** The CRM quotation stays. Proforma in Finance, convertible to an invoice with all party defaults.
+- [ ] 📱 **F3.12 Screen: Sales Invoice (F8).** New in the ERP (D2).
+  - Several series (D18), salesman, ship-to, place of supply, credit limit check
+  - Grid as Purchase, serials picked from stock
+  - Charges, round off
+  - Payment at entry (a linked receipt)
+  - Stock reduced per setting (D13)
+  - Print with UPI QR
+  - e-invoice / e-way fields hidden (Phase 2)
+- [ ] **F3.13 Screen: Delivery Note (DC).** Stock-out when the setting is Despatch; invoice from DC without a second stock-out.
+- [ ] 📱 **F3.14 Screen: Credit Note (Ctrl+F8) / Sales return.** From the invoice, source tax copied, allocations kept, stock back in.
+- [ ] **F3.15 Print templates.** Invoice (B2B / B2C / export layout), purchase, notes, receipt, payment, DC. Reuse the print template pattern (38_Print_Template.sql). UPI QR on the invoice.
+- [ ] **F3.16 Report: Sales register / Purchase register.** Monthly → voucher drill, GST columns.
+- [ ] 📱 **F3.17 Report: Stock summary + Stock item ledger.** Qty and value by group/item/godown/batch, drill to vouchers, at cost.
+- [ ] **F3.18 Tests: the edit-anything journey.** Purchase → sale → payment → edit the purchase rate and qty: stock value, COGS, outstanding and allocations all correct afterwards.
+
+## M4 Inventory vouchers + costing
+
+- [ ] **F4.1 Costing worker.** API hosted service that drains `CostRecalcQueue` per tenant. Weighted average and FIFO from the date forward, set-based. Rewrites StockMove values and COGS postings, updates month balances. "Stock values updating" banner. Tests with back-dated edits.
+- [ ] **F4.2 Screen: BOM.** Item → components with qty, by-products, scrap %.
+- [ ] **F4.3 Screen: Stock Journal / Manufacturing.** Consumed from the BOM; the produced item takes the consumed cost by default; additional cost lines.
+- [ ] 📱 **F4.4 Screen: Physical Stock / stock take.** Counted vs book; wastage and consumed; adjustment posting.
+- [ ] **F4.5 Screen: Godown transfer** (same branch).
+- [ ] **F4.6 Screen: Branch Transfer Out / In.**
+  - In transit until the receiving branch accepts
+  - Same GSTIN → challan; different GSTIN → tax invoice with CGST+SGST or IGST (D16)
+  - Receive step with shortage handling
+- [ ] **F4.7 Screen: Job Work Out / Job Work In.** Material out to a job worker godown, finished goods in, per-unit cost shown as unit and total before saving, pending material report.
+- [ ] **F4.8 Report: Batch / expiry.** Near-expiry, expired, batch-wise stock.
+- [ ] **F4.9 Report: Serial tracking.** Serial → purchase, sale, customer, warranty; search by serial.
+- [ ] **F4.10 Report: Godown summary, movement analysis, reorder, stock ageing.**
+- [ ] **F4.11 Report: Gross profit by invoice / item / project.**
+- [ ] **F4.12 Project material.** Issue to a project (stock journal or consumption voucher) posts the cost to the project; project material report.
+
+## M5 Final statements, GST returns, TDS, banking
+
+- [ ] 📱 **F5.1 Report: Profit & Loss.** Trading + P&L sections, gross profit; by branch / cost centre / project / consolidated; drill-down.
+- [ ] 📱 **F5.2 Report: Balance Sheet.** Fixed sides per group nature; loss against capital. Branch-wise balances with inter-branch entries; project view shows tagged postings plus a "Common" line (D14).
+- [ ] **F5.3 Inter-branch accounts.** Automatic branch control entries so each branch Balance Sheet balances. Test: branch BS totals agree, consolidated agrees.
+- [ ] 📱 **F5.4 Report: Receivables / Payables.** Bill-wise, ageing buckets, overdue, by branch; party statement print / e-mail.
+- [ ] **F5.5 Report: Cost centre / Project statement.** Income, expense, material, profit per project; compare projects.
+- [ ] **F5.6 GST: GSTR-1.** Per GSTIN (B2B, B2CL, B2CS, CDNR, CDNUR, EXP, HSN, docs). JSON + Excel export. Validation list (missing GSTIN, wrong state).
+- [ ] **F5.7 GST: GSTR-3B.** Per GSTIN with tables 3.1, 3.2, 4, 5. Input from purchases, RCM liability.
+- [ ] **F5.8 GST: Return filed marker + amendments.** Mark a month filed per GSTIN; edits after that are listed under "GST amendments" (D5).
+- [ ] **F5.9 GST: HSN summary report.**
+- [ ] **F5.10 TDS: 26Q report + TDS payable ledger view.** Deductee-wise, section-wise, challan entry.
+- [ ] **F5.10b TCS.** TCS sections master (206C…); TCS on Sales Invoice when party/item is applicable (threshold check); TCS payable ledger; 27EQ report; challan entry.
+- [ ] **F5.7b GSTR-2A / GSTR-2B reconciliation.** Import the portal JSON per GSTIN and month; match with purchase bills on GSTIN + invoice no + date + taxable + tax (fuzzy invoice-no match); results Matched / Mismatch / Missing in books / Missing in 2B; drill to bill, fix, accept with reason; ITC eligible total feeds GSTR-3B table 4. Tests with sample 2B JSON.
+- [ ] 📱 **F5.11 Screen: Bank reconciliation.** Manual tick with clear date (empty until reconciled); statement import (CSV/Excel, mapping saved per bank); auto-match by amount/date/cheque; bank-only ledgers.
+- [ ] **F5.12 Report: Cheque register.** Issued / received, cleared / bounced; bounce entry reverses the receipt.
+- [ ] **F5.13 Report: Voucher number gaps.** Per series; deleted numbers listed with who deleted them.
+- [ ] **F5.14 Screen: Audit trail report.** All changes by user / date / type; filter; export.
+- [ ] **F5.15 Approvals.** Approval queue screen; PO and other types above an amount when switched on; approve/reject with reason.
+- [ ] **F5.16 Dashboard figures.** Gateway figures from the same procs as the reports; negative cash warning; dues, low stock and expiry notifications.
+
+## M6 ERP integration
+
+- [ ] **F6.1 Sales Order → Make Invoice.** Line-level conversion with pending qty and short-close; open the new invoice with "Back to source".
+- [ ] **F6.2 Despatch → Make Invoice / Delivery Note posting.** Despatch posts stock-out only when the setting is Despatch (D13); its invoice does not reduce stock again.
+- [ ] **F6.3 Pending Invoices → opens the Finance invoice.**
+- [ ] **F6.4 Service tickets.** ComplaintPayments → Receipt voucher (after the books start date); spare parts used → stock issue to the ticket's project; service charges → invoice.
+- [ ] **F6.5 SpareParts.StockQuantity sync** from `fin.StockMove` while Finance is on.
+- [ ] **F6.6 Customer screen Finance tab** (balance, statement, outstanding bills).
+- [ ] **F6.7 Customer portal check.** Nothing changes for the portal; optionally show invoices later (Phase 2).
+- [ ] **F6.8 Regression pass.** Sales Order, Despatch, tickets, CRM and customer portal with Finance off and on; NNV unaffected while off.
+
+## M7 Tally import (go-live point)
+
+- [ ] **F7.1 Tally XML parser.** Groups, ledgers (with GST/party details), stock groups, units, godowns, items, cost centres.
+- [ ] **F7.2 Excel templates.** Same masters plus openings; downloadable template; validation report.
+- [ ] 📱 **F7.3 Screen: Import wizard.** Upload, map, preview, errors, import, result; re-run safe (match by name/alias).
+- [ ] **F7.4 Opening balances import.** Ledgers, bill-wise outstanding with due dates, stock with batches/serials.
+- [ ] **F7.5 Import tests** with a real Tally export sample.
+- [ ] **F7.6 Switch-on wizard for a tenant.** Books start date → structure → customer sync → import or type openings → check the difference → switch on.
+- [ ] **F7.7 Go-live checklist + live deploy script list** (on the user's request only).
+
+## M8 Performance, phone pass, hardening
+
+- [ ] **F8.1 Load-test script.** Builds a 500k-voucher tenant on LocalDB; times every report and the save. Targets: report < 2 s, save < 300 ms.
+- [ ] **F8.2 Index and query tuning** from the load test.
+- [ ] **F8.3 390px pass** on every 📱 screen; phone step-form for Sales, Receipt, Payment, Expense.
+- [ ] **F8.4 Keyboard pass.** Every screen usable without a mouse; key help complete.
+- [ ] **F8.5 Security pass.** Tenant/branch scope on every API, permission on every action, RLS on every `fin` table.
+- [ ] **F8.6 Full workflow document.** Finance sections in System-Workflow.html with Test checklists (data-app="Finance").
+- [ ] **F8.7 Schema workbook** complete for all `fin` tables (notes.json).
+- [ ] **F8.8 End-to-end journey.** New tenant → switch on → Tally import → purchase → sale → receipt → edit old purchase → GSTR-1/3B → TB/P&L/BS per project and consolidated all agree.
+
+## Phase 2 (not now)
+
+e-Invoice, e-Way bill, multi-currency, budgets, cheque printing, WhatsApp reminders, import of past Tally vouchers, project budgets and milestone billing, customer portal invoices.
+
+## Change log
+
+- 2026-12-17: list created from the approved design.
+- 2026-12-17: settlement against invoices and returns; edits/cancels after payment move the excess to On Account.
+- 2026-12-17: sales to suppliers and purchase from customers (party role Customer/Supplier/Both, set-off).
+- 2026-12-17: validation and rectification section D (AVM-15..19, 23): chronological check, red marking, error filter, finalize blocked on errors, rectification draft, finalize and sequence lock.
+- 2026-12-17: numbering and reordering section C (AVM-05..11, 13, 20..22, 24): numbering methods, renumbering on/off, insert, drag/drop, move to number, date resequence, preview, finalize/undo sessions, cross-series on conversion.
+- 2026-12-17: added voucher type conversion (single, from register, bulk), duplication to dates and recurring entries with batch undo (AVM-03/12/14/25/33). AVM-01 = F2.1, AVM-02 = F0.11/F8.4.
+- 2026-12-17: added GSTR-2A/2B reconciliation, TCS (Phase 1), Excel-like report columns/sort/filter, renumbering with drag and drop and insert.
