@@ -113,6 +113,11 @@ CREATE TABLE fin.Ledger
     CONSTRAINT CK_fin_Ledger_Credit CHECK (CreditLimit IS NULL OR CreditLimit >= 0)
 );
 GO
+/* 2026-12-19: openings (and later voucher lines) of a ledger by branch only, by cost centre, or by project (page 3) */
+IF COL_LENGTH('fin.Ledger', 'TrackBy') IS NULL
+    ALTER TABLE fin.Ledger ADD TrackBy TINYINT NOT NULL CONSTRAINT DF_fin_Ledger_TrackBy DEFAULT (0)
+        CONSTRAINT CK_fin_Ledger_TrackBy CHECK (TrackBy BETWEEN 0 AND 2);   -- 0 Branch only, 1 Cost centre, 2 Project
+GO
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_fin_Ledger_SystemKey' AND object_id = OBJECT_ID('fin.Ledger'))
     CREATE UNIQUE INDEX UX_fin_Ledger_SystemKey ON fin.Ledger (CompanyId, SystemKey) WHERE SystemKey IS NOT NULL;
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_fin_Ledger_Group' AND object_id = OBJECT_ID('fin.Ledger'))
@@ -394,7 +399,7 @@ BEGIN
     SELECT l.LedgerId, l.GroupId, g.Name AS GroupName, g.LedgerKind, g.Nature, l.Name, l.Alias, l.PartyRole, l.GSTIN, l.GstRegType,
            l.StateCode, l.PAN, l.ContactPerson, l.Mobile, l.Email, l.Address, l.Pin, l.IsBillWise, l.CreditDays, l.CreditLimit,
            l.CreditLimitMode, l.BankName, l.AccountNo, l.Ifsc, l.BankBranch, l.TaxType, l.TaxSide, l.TaxRate, l.CustomerId,
-           l.IsSystem, l.SystemKey, l.Notes, l.IsActive, CONVERT(BIGINT, l.RowVer) AS Version,
+           l.IsSystem, l.SystemKey, l.Notes, l.IsActive, l.TrackBy, CONVERT(BIGINT, l.RowVer) AS Version,
            l.CreatedAt, l.ModifiedAt
     FROM fin.Ledger l
     JOIN fin.AccountGroup g ON g.GroupId = l.GroupId
@@ -443,6 +448,7 @@ CREATE OR ALTER PROCEDURE fin.sp_Ledger_Save
     @TaxType         TINYINT = NULL,
     @TaxSide         TINYINT = NULL,
     @TaxRate         DECIMAL(6,3) = NULL,
+    @TrackBy         TINYINT = 0,
     @Notes           NVARCHAR(500) = NULL,
     @IsActive        BIT = 1,
     @Openings        NVARCHAR(MAX) = NULL,   -- [{ "LocationId", "Amount", "DrCr" }]
@@ -482,10 +488,10 @@ BEGIN
     BEGIN
         INSERT INTO fin.Ledger (CompanyId, GroupId, Name, Alias, PartyRole, GSTIN, GstRegType, StateCode, PAN, ContactPerson, Mobile, Email,
                                 Address, Pin, IsBillWise, CreditDays, CreditLimit, CreditLimitMode, BankName, AccountNo, Ifsc, BankBranch,
-                                TaxType, TaxSide, TaxRate, Notes, IsActive, CreatedBy)
+                                TaxType, TaxSide, TaxRate, TrackBy, Notes, IsActive, CreatedBy)
         VALUES (@CompanyId, @GroupId, @Name, @Alias, @PartyRole, @GSTIN, @GstRegType, @StateCode, @PAN, @ContactPerson, @Mobile, @Email,
                 @Address, @Pin, @IsBillWise, @CreditDays, @CreditLimit, @CreditLimitMode, @BankName, @AccountNo, @Ifsc, @BankBranch,
-                @TaxType, @TaxSide, @TaxRate, @Notes, @IsActive, @UserId);
+                @TaxType, @TaxSide, @TaxRate, ISNULL(@TrackBy, 0), @Notes, @IsActive, @UserId);
         SET @LedgerId = SCOPE_IDENTITY();
     END
     ELSE
@@ -494,7 +500,7 @@ BEGIN
             StateCode = @StateCode, PAN = @PAN, ContactPerson = @ContactPerson, Mobile = @Mobile, Email = @Email, Address = @Address,
             Pin = @Pin, IsBillWise = @IsBillWise, CreditDays = @CreditDays, CreditLimit = @CreditLimit, CreditLimitMode = @CreditLimitMode,
             BankName = @BankName, AccountNo = @AccountNo, Ifsc = @Ifsc, BankBranch = @BankBranch, TaxType = @TaxType, TaxSide = @TaxSide,
-            TaxRate = @TaxRate, Notes = @Notes, IsActive = @IsActive, ModifiedBy = @UserId, ModifiedAt = DATEADD(MINUTE, 330, GETUTCDATE())
+            TaxRate = @TaxRate, TrackBy = ISNULL(@TrackBy, 0), Notes = @Notes, IsActive = @IsActive, ModifiedBy = @UserId, ModifiedAt = DATEADD(MINUTE, 330, GETUTCDATE())
         WHERE LedgerId = @LedgerId;
 
     IF @Openings IS NOT NULL

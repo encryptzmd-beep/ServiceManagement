@@ -30,7 +30,8 @@ export const FINANCE_MENU: FinanceMenuGroup[] = [
       { label: 'Groups', path: '/finance/masters/groups', icon: 'account_tree', hint: "Tally's 28 groups and your own" },
       { label: 'Ledgers', path: '/finance/masters/ledgers', key: 'Alt+L', icon: 'list_alt', hint: 'Parties, bank, tax, income, expense' }, { label: 'Items', key: 'Alt+I' }, { label: 'Item Groups, Units, Price Lists' },
       { label: 'Godowns' }, { label: 'BOM' }, { label: 'Cost Centres & Projects', path: '/finance/settings/costs', icon: 'hub', hint: 'Branch › cost centre › project' },
-      { label: 'HSN / GST Rates, TDS Sections' }, { label: 'Salesman' }, { label: 'Opening Balances' },
+      { label: 'HSN / GST Rates, TDS Sections' }, { label: 'Salesman' },
+      { label: 'Opening Balances', path: '/finance/masters/openings', icon: 'account_balance_wallet', hint: 'Ledger openings, party bills, cost centre split' },
     ],
   },
   {

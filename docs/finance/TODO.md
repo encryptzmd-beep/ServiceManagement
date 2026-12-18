@@ -108,7 +108,7 @@ Branch: `feature/accounting-phase-1`.
   - Suspense
   - P&L A/c
   - Stock-in-hand
-- [~] 📱 **F1.5 Screen: Ledger create/alter.** One form whose fields follow the group nature: _(form done 2026-12-18; still open: TDS section (with TDS masters), cheque range (with banking), Alt+C from pickers (with shared pickers), bill-wise openings (Opening Balances page))_
+- [~] 📱 **F1.5 Screen: Ledger create/alter.** One form whose fields follow the group nature: _(form done 2026-12-18; still open: TDS section (with TDS masters), cheque range (with banking), Alt+C from pickers (with shared pickers), bill-wise openings done 2026-12-19 in Opening Balances)_
   - Party: GSTIN, registration type, state, PAN, bill-wise, credit days, credit limit + mode, ship-to addresses, TDS section
   - Bank: account no, IFSC, branch, cheque range
   - Tax: type, rate
@@ -125,7 +125,7 @@ Branch: `feature/accounting-phase-1`.
 - [ ] **F1.12 TDS sections master** (seeded 194C, 194J, 194H, 194I, 194Q…).
 - [ ] 📱 **F1.13 Screen: Salesman.** Simple master; optional link to a user.
 - [ ] **F1.14 Custom fields.** `fin.CustomField` + values. Screen in Settings to add fields to ledgers, items or voucher types.
-- [ ] 📱 **F1.15 Screen: Opening balances.** Ledger openings by branch, party bill-wise openings with due dates. Live difference shown; an unbalanced difference goes to Suspense with a dashboard warning (D15).
+- [~] 📱 **F1.15 Screen: Opening balances.** Ledger openings by branch, party bill-wise openings with due dates. Live difference shown; an unbalanced difference goes to Suspense with a dashboard warning (D15). _(page done 2026-12-19 with cost centre / project split (Track by on the ledger); still open: the Gateway warning tile (with the Gateway), stock openings (F3.4), Excel import (F7.4))_
 - [ ] **F1.16 Master audit screen.** History per master with field-by-field compare.
 
 ## M2 Accounting vouchers + core reports

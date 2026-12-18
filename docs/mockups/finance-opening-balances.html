@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Finance › Masters › Opening Balances</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 "Segoe UI", Arial, sans-serif; color: #0f1b3d; background: #eef1f5; padding: 20px; }
+  h1 { font-size: 16px; margin: 0 0 4px; } .lead { color: #5a6578; margin: 0 0 16px; font-size: 12.5px; max-width: 1150px; }
+  .cap { font-weight: 700; font-size: 12px; color: #5a6578; margin: 22px 0 8px; text-transform: uppercase; letter-spacing: .04em; }
+  .shell { display: grid; grid-template-columns: 56px minmax(0, 1fr); border: 1px solid #dce3ec; border-radius: 12px; overflow: hidden; background: #f4f6f9; }
+  .rail { background: #0f2d4a; color: #c9d6e4; font-size: 9.5px; text-align: center; padding-top: 10px; }
+  .rail div { padding: 8px 0; } .rail .on { background: #1b4a7a; color: #fff; box-shadow: inset 3px 0 0 #d42b2b; }
+  .tb { display: flex; align-items: center; gap: 4px; background: #fff; border-bottom: 1px solid #dce3ec; padding: 6px 12px; }
+  .tb span { display: inline-flex; flex-direction: column; align-items: center; min-width: 58px; padding: 4px 6px; border-radius: 8px; font-size: 11.5px; color: #1b4a7a; font-weight: 600; }
+  .tb span small { font: 400 9.5px Consolas, monospace; color: #8a96a8; }
+  .tb span.off { color: #b4bfcd; } .tb span.save { background: #1b4a7a; color: #fff; } .tb span.save small { color: #c9d6e4; }
+  .tb .sep { width: 1px; height: 34px; background: #e3e9f1; min-width: 0; padding: 0; margin: 0 4px; }
+  .tb .title { margin-left: auto; text-align: right; align-items: flex-end; } .tb .title b { font-size: 15px; color: #0f1b3d; } .tb .title small { font: 400 11px "Segoe UI"; }
+  .content { padding: 14px; }
+  .strip { display: flex; gap: 12px; align-items: stretch; flex-wrap: wrap; margin-bottom: 12px; }
+  .box { background: #fff; border: 1px solid #dce3ec; border-radius: 12px; padding: 10px 14px; }
+  .box label { display: block; font-size: 11px; color: #5a6578; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .box b { font-size: 16px; } .box a { font-size: 11.5px; color: #1b4a7a; font-weight: 600; margin-left: 6px; }
+  .sel { border: 1px solid #cfd8e3; border-radius: 8px; height: 34px; display: flex; align-items: center; padding: 0 10px; gap: 8px; background: #fff; min-width: 190px; margin-top: 4px; }
+  .sel::after { content: "▾"; margin-left: auto; color: #8a96a8; }
+  .tot { min-width: 150px; } .tot b { font-variant-numeric: tabular-nums; }
+  .diff { border-color: #f0c4c4; background: #fdf3f3; } .diff b { color: #b02424; } .diff small { display: block; color: #b02424; font-size: 11.5px; }
+  .diff.ok { border-color: #c6e5d3; background: #f1f9f4; } .diff.ok b { color: #1e7a45; }
+  .card { background: #fff; border: 1px solid #dce3ec; border-radius: 12px; overflow: hidden; }
+  .tabs { display: flex; gap: 2px; padding: 0 14px; border-bottom: 1px solid #e3e9f1; }
+  .tabs span { padding: 11px 14px; font-weight: 600; color: #5a6578; border-bottom: 3px solid transparent; }
+  .tabs span.on { color: #1b4a7a; border-bottom-color: #d42b2b; } .tabs span.dis { color: #b4bfcd; }
+  .tabs kbd { margin-left: 4px; }
+  .bar { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-bottom: 1px solid #eef1f5; flex-wrap: wrap; }
+  .in { display: flex; align-items: center; gap: 6px; border: 1px solid #cfd8e3; border-radius: 8px; padding: 0 10px; height: 36px; color: #8a96a8; background: #fff; }
+  .in.find { width: 300px; } .in.grp { width: 220px; }
+  .chips { display: inline-flex; border: 1px solid #dce3ec; border-radius: 8px; overflow: hidden; }
+  .chips span { padding: 7px 11px; font-size: 12.5px; color: #33425c; border-right: 1px solid #eef1f5; } .chips span:last-child { border-right: 0; }
+  .chips span.on { background: #1b4a7a; color: #fff; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: #5a6578; font-weight: 700; padding: 9px 14px; background: #f7f9fc; border-bottom: 1px solid #e3e9f1; }
+  th.r, td.r { text-align: right; }
+  td { padding: 7px 14px; border-bottom: 1px solid #f0f3f7; vertical-align: middle; }
+  tr.band td { background: #fbfcfd; font-size: 11px; font-weight: 700; color: #8a96a8; text-transform: uppercase; letter-spacing: .05em; padding: 6px 14px; }
+  tr.cur td { background: #eef3f9; } tr.cur td:first-child { box-shadow: inset 3px 0 0 #d42b2b; }
+  .lg b { font-weight: 600; } .lg small { display: block; color: #8a96a8; font-size: 11.5px; }
+  .grp { color: #5a6578; }
+  .amt { display: inline-block; width: 140px; height: 32px; border: 1px solid #cfd8e3; border-radius: 8px; padding: 6px 10px; text-align: right; font-variant-numeric: tabular-nums; background: #fff; }
+  .amt.focus { border-color: #1b4a7a; box-shadow: 0 0 0 3px rgba(27,74,122,.18); }
+  .amt.ro { background: #f5f7fa; color: #33425c; border-style: dashed; }
+  .amt.z { color: #b4bfcd; }
+  .dc { display: inline-flex; border: 1px solid #cfd8e3; border-radius: 8px; overflow: hidden; height: 32px; }
+  .dc span { width: 36px; display: flex; align-items: center; justify-content: center; font-weight: 600; color: #5a6578; }
+  .dc span.on { background: #1b4a7a; color: #fff; }
+  .dc.ro { opacity: .55; }
+  .tag { font-size: 11px; font-weight: 600; border-radius: 10px; padding: 2px 9px; white-space: nowrap; }
+  .tag.b { background: #f2f4f7; color: #5a6578; } .tag.c { background: #eceffa; color: #33449a; } .tag.p { background: #e9f4ee; color: #1e7a45; }
+  .lnk { color: #1b4a7a; font-weight: 600; font-size: 12px; white-space: nowrap; }
+  .muted { color: #8a96a8; }
+  .foot { display: flex; align-items: center; gap: 14px; padding: 10px 14px; font-size: 11.5px; color: #5a6578; background: #fbfcfd; border-top: 1px solid #eef1f5; flex-wrap: wrap; }
+  .foot b { color: #33425c; } .foot .sp { margin-left: auto; }
+  kbd { font: 500 10.5px Consolas, monospace; border: 1px solid #c8d2de; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; color: #5a6578; background: #fff; }
+  /* split drawer */
+  .two { display: grid; grid-template-columns: minmax(0, 1fr) 470px; gap: 14px; align-items: start; }
+  .drawer { background: #fff; border: 1px solid #9db4cd; box-shadow: 0 0 0 2px #eef3f9; border-radius: 12px; }
+  .drawer h3 { margin: 0; padding: 12px 14px; border-bottom: 1px solid #eef1f5; font-size: 14px; display: flex; gap: 8px; align-items: center; }
+  .drawer h3 small { font-weight: 400; color: #5a6578; font-size: 12px; }
+  .drawer .x { margin-left: auto; color: #8a96a8; font-weight: 400; }
+  .drawer td { padding: 6px 10px; } .drawer th { padding: 8px 10px; }
+  .pick { display: flex; align-items: center; height: 32px; border: 1px solid #cfd8e3; border-radius: 8px; padding: 0 8px; font-size: 12.5px; gap: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pick .m { color: #8a96a8; }
+  .drawer .amt { width: 110px; }
+  .drawer .ftr { display: flex; justify-content: space-between; padding: 10px 14px; border-top: 1px solid #eef1f5; font-size: 12.5px; }
+  .add { color: #1b4a7a; font-weight: 600; font-size: 12.5px; padding: 8px 14px; display: inline-block; }
+  /* ledger form addition */
+  .form { background: #fff; border: 1px solid #dce3ec; border-radius: 12px; padding: 14px 16px; max-width: 900px; }
+  .form h3 { margin: 0 0 10px; font-size: 14px; }
+  .lab { display: block; font-weight: 600; font-size: 12.5px; color: #33425c; margin-bottom: 6px; }
+  .seg { display: inline-flex; border: 1px solid #cfd8e3; border-radius: 9px; padding: 3px; gap: 2px; background: #f5f7fa; }
+  .seg span { padding: 6px 12px; border-radius: 7px; font-weight: 600; color: #33425c; }
+  .seg span.on { background: #1b4a7a; color: #fff; }
+  .hint { font-size: 11.5px; color: #5a6578; margin-top: 6px; }
+  .new { border: 2px dashed #d42b2b; border-radius: 10px; padding: 10px 12px; }
+  .newtag { font-size: 10px; font-weight: 700; color: #d42b2b; text-transform: uppercase; letter-spacing: .05em; }
+  /* phone */
+  .phone { width: 390px; }
+  .phone .content { padding: 10px; }
+  .phone .strip { gap: 8px; } .phone .box { flex: 1 1 100%; } .phone .tot { flex: 1 1 30%; min-width: 0; padding: 8px 10px; } .phone .tot b { font-size: 13.5px; }
+  .phone .sel { min-width: 0; }
+  .pc { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #f0f3f7; }
+  .pc .m { flex: 1; min-width: 0; } .pc .m b { display: block; font-weight: 600; } .pc .m small { color: #8a96a8; font-size: 11.5px; }
+  .pc .v { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; } .pc .v small { color: #8a96a8; font-weight: 600; font-size: 10.5px; margin-left: 2px; } .pc .v.z { color: #b4bfcd; font-weight: 400; }
+  .pc .v.cr { color: #1e7a45; }
+  .phone .tabs span { padding: 10px 9px; font-size: 12.5px; }
+  .phone .in.find { width: 100%; }
+  .phone .chips { width: 100%; overflow: hidden; } .phone .chips span { padding: 6px 8px; font-size: 12px; }
+  .sheet { border-top: 1px solid #dce3ec; background: #fff; padding: 12px; border-radius: 14px 14px 0 0; box-shadow: 0 -6px 16px rgba(15,45,74,.12); }
+  .sheet b { display: block; margin-bottom: 8px; } .sheet .row { display: flex; gap: 8px; } .sheet .amt { flex: 1; width: auto; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+</style>
+</head>
+<body>
+<h1>Finance › Masters › Opening Balances</h1>
+<p class="lead">What every account had on the books start date, per branch. The header shows the books start, the branch, Total Dr, Total Cr and the difference (red until it is 0; until then it sits in Suspense). Tab 1 types the openings straight into the grid like Tally (amount, D or C, Enter). A bill-wise party gets its amount from its bills (Tab 2); a ledger tracked by cost centre or project gets it from its split rows (panel). Stock openings come with Items.</p>
+
+<!-- ═══════════ 1. Ledgers tab ═══════════ -->
+<div class="cap">1 · Desktop: Ledgers tab, typing the openings of branch Koratty</div>
+<div class="shell">
+  <div class="rail"><div>Gateway</div><div>Vouchers</div><div>Inventory</div><div>Banking</div><div class="on">Masters</div><div>Reports</div><div>GST &amp; TDS</div><div>Audit</div><div>Settings</div></div>
+  <div>
+    <div class="tb">
+      <span class="off">＋<br>New<small>Alt+N</small></span><span class="off">✎<br>Edit<small>Alt+E</small></span><span class="save">💾<br>Save<small>Ctrl+A</small></span>
+      <span>⎙<br>Print<small>Alt+P</small></span><span class="off">⊘<br>Deactivate<small>Alt+D</small></span><span class="sep"></span>
+      <span class="off">‹<br>Previous<small>PgUp</small></span><span class="off">›<br>Next<small>PgDn</small></span><span>⌕<br>Find<small>Ctrl+F</small></span>
+      <span class="title"><small>Finance › Masters</small><b>Opening Balances</b></span>
+    </div>
+    <div class="content">
+      <div class="strip">
+        <div class="box"><label>Books start</label><b>01-04-2026</b><a>Change in Finance Settings</a></div>
+        <div class="box"><label>Branch</label><div class="sel">Koratty</div></div>
+        <div class="box tot"><label>Total Dr</label><b>3,82,400.00</b></div>
+        <div class="box tot"><label>Total Cr</label><b>3,79,400.00</b></div>
+        <div class="box tot diff"><label>Difference</label><b>3,000.00 Dr</b><small>Cr side is short · sits in Suspense A/c</small></div>
+      </div>
+      <div class="card">
+        <div class="tabs"><span class="on">Ledgers <kbd>Alt+1</kbd></span><span>Party bills <kbd>Alt+2</kbd></span><span class="dis">Stock <kbd>Alt+3</kbd> · comes with Items</span></div>
+        <div class="bar">
+          <span class="in find">⌕ Find ledger…</span>
+          <span class="chips"><span class="on">All</span><span>With opening</span><span>Without</span><span>Parties</span><span>Bank &amp; cash</span></span>
+          <span class="in grp">☰ <span style="color:#0f1b3d">All groups</span></span>
+        </div>
+        <table>
+          <thead><tr><th>Ledger</th><th>Group</th><th>Track by</th><th class="r">Opening</th><th>Dr / Cr</th><th></th></tr></thead>
+          <tbody>
+            <tr class="band"><td colspan="6">Liabilities</td></tr>
+            <tr><td class="lg"><b>Capital — Leo Joseph</b></td><td class="grp">Capital Account</td><td><span class="tag b">Branch</span></td><td class="r"><span class="amt">3,00,000.00</span></td><td><span class="dc"><span>Dr</span><span class="on">Cr</span></span></td><td></td></tr>
+            <tr><td class="lg"><b>Kerala Electricals Supply</b><small>bill-wise · 3 bills</small></td><td class="grp">Sundry Creditors</td><td><span class="tag b">Branch</span></td><td class="r"><span class="amt ro">45,000.00</span></td><td><span class="dc ro"><span>Dr</span><span class="on">Cr</span></span></td><td><span class="lnk">3 bills ›</span></td></tr>
+            <tr><td class="lg"><b>CGST</b></td><td class="grp">Duties &amp; Taxes</td><td><span class="tag b">Branch</span></td><td class="r"><span class="amt">4,200.00</span></td><td><span class="dc"><span>Dr</span><span class="on">Cr</span></span></td><td></td></tr>
+            <tr><td class="lg"><b>Staff Salary Payable</b></td><td class="grp">Provisions</td><td><span class="tag c">Cost centre</span></td><td class="r"><span class="amt ro">30,200.00</span></td><td><span class="dc ro"><span>Dr</span><span class="on">Cr</span></span></td><td><span class="lnk">2 rows ›</span></td></tr>
+            <tr class="band"><td colspan="6">Assets</td></tr>
+            <tr><td class="lg"><b>Cash</b></td><td class="grp">Cash-in-Hand</td><td><span class="tag b">Branch</span></td><td class="r"><span class="amt">12,400.00</span></td><td><span class="dc"><span class="on">Dr</span><span>Cr</span></span></td><td></td></tr>
+            <tr class="cur"><td class="lg"><b>Federal Bank — Current A/c</b></td><td class="grp">Bank Accounts</td><td><span class="tag b">Branch</span></td><td class="r"><span class="amt focus">1,85,000.00|</span></td><td><span class="dc"><span class="on">Dr</span><span>Cr</span></span></td><td class="muted" style="font-size:11.5px">type D / C · Enter next</td></tr>
+            <tr><td class="lg"><b>ABC Hospital, Kochi</b><small>bill-wise · 2 bills</small></td><td class="grp">Sundry Debtors</td><td><span class="tag p">Project</span></td><td class="r"><span class="amt ro">1,24,500.00</span></td><td><span class="dc ro"><span class="on">Dr</span><span>Cr</span></span></td><td><span class="lnk">2 bills ›</span></td></tr>
+            <tr><td class="lg"><b>Advance to Contractors</b></td><td class="grp">Loans &amp; Advances (Asset)</td><td><span class="tag p">Project</span></td><td class="r"><span class="amt ro">60,500.00</span></td><td><span class="dc ro"><span class="on">Dr</span><span>Cr</span></span></td><td><span class="lnk">3 rows ›</span></td></tr>
+            <tr><td class="lg"><b>Opening Stock</b></td><td class="grp">Stock-in-Hand</td><td><span class="tag b">Branch</span></td><td class="r"><span class="amt ro z">0.00</span></td><td></td><td class="muted" style="font-size:11.5px">from stock openings (with Items)</td></tr>
+            <tr class="band"><td colspan="6">Profit &amp; Loss ledgers (usually no opening) ▸ 14</td></tr>
+          </tbody>
+        </table>
+        <div class="foot"><b>36 ledgers · 9 with an opening</b><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>D</kbd> <kbd>C</kbd> side</span><span><kbd>Enter</kbd> next / open bills</span><span><kbd>Ctrl+A</kbd> save all</span><span class="sp">3 changed rows not saved</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ 2. Split panel ═══════════ -->
+<div class="cap">2 · Desktop: a ledger tracked by project — Enter on "Advance to Contractors" opens its split rows</div>
+<div class="two">
+  <div class="card" style="opacity:.55">
+    <table>
+      <thead><tr><th>Ledger</th><th>Track by</th><th class="r">Opening</th><th>Dr / Cr</th></tr></thead>
+      <tbody>
+        <tr><td class="lg"><b>ABC Hospital, Kochi</b></td><td><span class="tag p">Project</span></td><td class="r"><span class="amt ro">1,24,500.00</span></td><td><span class="dc ro"><span class="on">Dr</span><span>Cr</span></span></td></tr>
+        <tr class="cur"><td class="lg"><b>Advance to Contractors</b></td><td><span class="tag p">Project</span></td><td class="r"><span class="amt ro">60,500.00</span></td><td><span class="dc ro"><span class="on">Dr</span><span>Cr</span></span></td></tr>
+        <tr><td class="lg"><b>Opening Stock</b></td><td><span class="tag b">Branch</span></td><td class="r"><span class="amt ro z">0.00</span></td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="drawer">
+    <h3>Advance to Contractors <small>Koratty · by project</small><span class="x">Esc ✕</span></h3>
+    <table>
+      <thead><tr><th>Cost centre › Project</th><th class="r">Amount</th><th>Dr / Cr</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pick"><span class="m">General ›</span> General</span></td><td class="r"><span class="amt">8,000.00</span></td><td><span class="dc"><span class="on">Dr</span><span>Cr</span></span></td></tr>
+        <tr><td><span class="pick"><span class="m">Service ›</span> ABC Hospital AMC</span></td><td class="r"><span class="amt">40,000.00</span></td><td><span class="dc"><span class="on">Dr</span><span>Cr</span></span></td></tr>
+        <tr class="cur"><td><span class="pick"><span class="m">Projects ›</span> Lakeshore Mall wiring</span></td><td class="r"><span class="amt focus">12,500.00|</span></td><td><span class="dc"><span class="on">Dr</span><span>Cr</span></span></td></tr>
+      </tbody>
+    </table>
+    <span class="add">＋ Add row <kbd>Alt+N</kbd></span>
+    <div class="ftr"><span>3 rows</span><b>Total 60,500.00 Dr</b></div>
+    <div class="ftr" style="border-top:0;padding-top:0;color:#5a6578;font-size:11.5px">The project picker lists this branch's active projects with their cost centre. A cost-centre ledger picks the cost centre only.</div>
+  </div>
+</div>
+
+<!-- ═══════════ 3. Party bills tab ═══════════ -->
+<div class="cap">3 · Desktop: Party bills tab, Kerala Electricals Supply (bill-wise, Koratty)</div>
+<div class="card">
+  <div class="tabs"><span>Ledgers <kbd>Alt+1</kbd></span><span class="on">Party bills <kbd>Alt+2</kbd></span><span class="dis">Stock <kbd>Alt+3</kbd> · comes with Items</span></div>
+  <div class="bar">
+    <span class="in find" style="width:340px;color:#0f1b3d">⌕ Kerala Electricals Supply <span class="muted" style="margin-left:auto">Sundry Creditors · 30 days</span></span>
+    <span class="chips"><span class="on">All parties</span><span>With bills</span><span>Debtors</span><span>Creditors</span></span>
+    <span class="muted" style="margin-left:auto">Party opening at Koratty: <b style="color:#1e7a45">45,000.00 Cr</b></span>
+  </div>
+  <table>
+    <thead><tr><th>Type</th><th>Bill no</th><th>Bill date</th><th>Due date</th><th class="r">Amount</th><th>Dr / Cr</th><th>Overdue on books start</th></tr></thead>
+    <tbody>
+      <tr><td><span class="tag b">Bill</span></td><td><span class="pick" style="width:120px">KES/2025/1184</span></td><td><span class="pick" style="width:110px">12-02-2026</span></td><td><span class="pick" style="width:110px">14-03-2026</span></td><td class="r"><span class="amt">18,500.00</span></td><td><span class="dc"><span>Dr</span><span class="on">Cr</span></span></td><td style="color:#b02424">18 days</td></tr>
+      <tr><td><span class="tag b">Bill</span></td><td><span class="pick" style="width:120px">KES/2025/1302</span></td><td><span class="pick" style="width:110px">05-03-2026</span></td><td><span class="pick" style="width:110px">04-04-2026</span></td><td class="r"><span class="amt">31,500.00</span></td><td><span class="dc"><span>Dr</span><span class="on">Cr</span></span></td><td class="muted">not due</td></tr>
+      <tr class="cur"><td><span class="tag c">Advance</span></td><td><span class="pick" style="width:120px;color:#8a96a8">— on account —</span></td><td><span class="pick" style="width:110px">20-03-2026</span></td><td><span class="pick" style="width:110px;color:#8a96a8">—</span></td><td class="r"><span class="amt focus">5,000.00|</span></td><td><span class="dc"><span class="on">Dr</span><span>Cr</span></span></td><td class="muted">paid in advance</td></tr>
+    </tbody>
+  </table>
+  <span class="add">＋ New bill <kbd>Alt+N</kbd> &nbsp; · &nbsp; copy line above <kbd>Ctrl+D</kbd></span>
+  <div class="foot"><b>3 lines · net 45,000.00 Cr</b><span>Due date = bill date + 30 credit days (can be changed)</span><span>A bill dated after 01-04-2026 is refused</span><span class="sp"><kbd>Ctrl+A</kbd> save</span></div>
+</div>
+
+<!-- ═══════════ 4. Ledger form ═══════════ -->
+<div class="cap">4 · Ledger form (page 2): the new "Track by" setting in the Ledger card</div>
+<div class="form">
+  <h3>Ledger</h3>
+  <div class="row2">
+    <div><span class="lab">Name *</span><div class="pick" style="height:36px">Advance to Contractors</div></div>
+    <div><span class="lab">Group *</span><div class="pick" style="height:36px"><span class="m">Current Assets ›</span> Loans &amp; Advances (Asset)</div></div>
+  </div>
+  <div class="new" style="margin-top:12px">
+    <span class="newtag">New</span>
+    <span class="lab" style="margin-top:4px">Track by</span>
+    <span class="seg"><span>Branch only</span><span>Cost centre</span><span class="on">Project</span></span>
+    <div class="hint">Openings (and later every voucher line) of this ledger carry a cost centre or a project. Project includes its cost centre. With Cost centre or Project, the opening is entered in Opening Balances, not here.</div>
+  </div>
+</div>
+
+<!-- ═══════════ 5. Phone ═══════════ -->
+<div class="cap">5 · Phone (390px): Ledgers as cards; tap opens a sheet to type the amount</div>
+<div class="row2" style="grid-template-columns: 390px 390px; justify-content: start;">
+  <div class="phone"><div class="shell" style="grid-template-columns: 1fr;"><div class="content">
+    <div class="strip">
+      <div class="box"><label>Books start · Branch</label><div class="sel">01-04-2026 · Koratty</div></div>
+      <div class="box tot"><label>Dr</label><b>3,82,400</b></div>
+      <div class="box tot"><label>Cr</label><b>3,79,400</b></div>
+      <div class="box tot diff"><label>Diff</label><b>3,000 Dr</b></div>
+    </div>
+    <div class="card">
+      <div class="tabs"><span class="on">Ledgers</span><span>Party bills</span><span class="dis">Stock</span></div>
+      <div class="bar"><span class="in find">⌕ Find ledger…</span><span class="chips"><span class="on">All</span><span>With</span><span>Without</span><span>Parties</span></span></div>
+      <div class="pc"><span class="m"><b>Capital — Leo Joseph</b><small>Capital Account</small></span><span class="v cr">3,00,000.00<small>Cr</small></span></div>
+      <div class="pc"><span class="m"><b>Kerala Electricals Supply</b><small>Sundry Creditors · 3 bills ›</small></span><span class="v cr">45,000.00<small>Cr</small></span></div>
+      <div class="pc"><span class="m"><b>Cash</b><small>Cash-in-Hand</small></span><span class="v">12,400.00<small>Dr</small></span></div>
+      <div class="pc"><span class="m"><b>Advance to Contractors</b><small>by project · 3 rows ›</small></span><span class="v">60,500.00<small>Dr</small></span></div>
+      <div class="pc"><span class="m"><b>Federal Bank — Current A/c</b><small>Bank Accounts</small></span><span class="v z">0.00</span></div>
+      <div class="sheet"><b>Federal Bank — Current A/c · Koratty</b><div class="row"><span class="amt focus">1,85,000.00|</span><span class="dc"><span class="on">Dr</span><span>Cr</span></span></div><div class="hint">Save keeps the sheet for the next ledger.</div></div>
+    </div>
+  </div></div></div>
+  <div class="phone"><div class="shell" style="grid-template-columns: 1fr;"><div class="content">
+    <div class="card">
+      <div class="tabs"><span>Ledgers</span><span class="on">Party bills</span><span class="dis">Stock</span></div>
+      <div class="bar"><span class="in find" style="color:#0f1b3d">⌕ Kerala Electricals Supply</span></div>
+      <div class="pc"><span class="m"><b>KES/2025/1184</b><small>12-02-2026 · due 14-03-2026 · <span style="color:#b02424">18 days overdue</span></small></span><span class="v cr">18,500.00<small>Cr</small></span></div>
+      <div class="pc"><span class="m"><b>KES/2025/1302</b><small>05-03-2026 · due 04-04-2026</small></span><span class="v cr">31,500.00<small>Cr</small></span></div>
+      <div class="pc"><span class="m"><b>Advance · on account</b><small>20-03-2026</small></span><span class="v">5,000.00<small>Dr</small></span></div>
+      <div class="foot"><b>Net 45,000.00 Cr</b><span class="sp">＋ New bill</span></div>
+    </div>
+  </div></div></div>
+</div>
+</body>
+</html>

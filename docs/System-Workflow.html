@@ -1704,7 +1704,8 @@
     <li>Name (unique), alias, group (Alt+G). The group box is a search: type any part of the group's path (for example "credi" finds Sundry Creditors and its sub-groups), move with ↑ ↓ and press Enter. The fields that follow depend on the group.</li>
     <li><strong>Party</strong> (Sundry Debtors / Creditors and their sub-groups): role Customer, Supplier or <strong>Both</strong> (a supplier you also sell to). a <strong>GST registered</strong> tick: off (the default) hides the GST card and asks only the state (place of supply, which decides IGST or CGST + SGST) in the address card; on shows GSTIN, registration (Regular, Composition or SEZ), state and PAN. The GSTIN is checked at once and fills the state and PAN; a registered party cannot be saved without its GSTIN; contact person, mobile, e-mail, billing address and PIN; any number of ship-to addresses (one default); bill-wise, credit days (default from Finance Settings) and credit limit with Warn or Block.</li>
     <li><strong>Bank</strong>: bank name, account number, IFSC, branch. <strong>Tax</strong>: CGST, SGST, IGST, Cess, TDS, TCS or other; side Both (the default: one ledger for sales and purchases), Output (sales only) or Input (purchases only). There is no rate on a tax ledger: the GST rate comes from the item on the invoice, TDS and TCS from their section.</li>
-    <li><strong>Opening balance</strong> per branch, Dr or Cr, as on the books start date.</li>
+    <li><strong>Track by</strong> (Ledger card): Branch only (the default), Cost centre or Project. With Cost centre or Project the ledger's opening (and later every voucher line) carries a cost centre or a project.</li>
+    <li><strong>Opening balance</strong> per branch, Dr or Cr, as on the books start date. For a bill-wise party, or a ledger tracked by cost centre or project, the opening is the sum of its bills or split rows: it is grey here, with a link "Enter it in Opening Balances". Bill-wise cannot be turned off, and Track by cannot be changed, while the ledger has opening bills or split rows.</li>
     <li>Ctrl+A saves; Esc discards. If someone else saved the same ledger after you opened it, your save is refused: open it again. Deactivate (Alt+D) hides a ledger from pickers; its history stays.</li>
   </ol>
   <p class="muted">Phone: ledgers show as cards with their balance; the form is one column.</p>
@@ -1726,6 +1727,53 @@
     <li>Settings › Roles: make a role "Accountant", tick Finance, then Create on Finance Ledgers only; give it to a user who has no other application. That user signs in, picks the branch and opens Finance (no error). On Ledgers New works and the ledger saves with History "Created · their name"; Edit and Deactivate stay grey. Groups shows Read only. Finance Settings shows Read only.</li>
     <li>Tick Edit on Finance Ledgers for that role: the user can now change and deactivate a ledger.</li>
     <li>Phone (390px): the list shows cards; the form fits one column.</li>
+  </ul></div>
+</section>
+
+<section id="fin-openings" data-app="Finance">
+  <h2>62c. Finance: opening balances</h2>
+  <p class="where">Finance › Masters › Opening Balances (<code>/finance/masters/openings</code>)</p>
+  <p>What every account had on the <strong>books start date</strong> (Finance Settings), per branch, entered once. Parties are entered bill by bill, so receivables, payables and ageing are right from day one. Everyone with Finance can look. Who may change openings is set in <strong>Settings › Roles</strong>: tick Finance, then Edit on <strong>Finance Opening Balances</strong>. The owner always may. Without it the page shows <strong>Read only</strong>. Every change is recorded in the ledger's History (who, when, branch, old → new; bills and split rows listed).</p>
+  <h3>The header</h3>
+  <ul>
+    <li>Books start (with a link to Finance Settings; "Not set" in red until it is chosen), the <strong>branch</strong>, and three totals: <strong>Total Dr</strong>, <strong>Total Cr</strong> and the <strong>Difference</strong>. Difference 0 is green; otherwise it is red and says which side is short: until it is cleared it sits in Suspense A/c.</li>
+    <li>"All branches" adds the branches up and is read only.</li>
+  </ul>
+  <h3>Tab 1: Ledgers (Alt+1)</h3>
+  <ol>
+    <li>Every active ledger in Balance Sheet order: Liabilities, then Assets; the Profit &amp; Loss ledgers are folded at the end (they rarely have an opening; click the band to open it).</li>
+    <li>Type the amount like Tally: <strong>D</strong> or <strong>C</strong> sets the side, <strong>Enter</strong> or ↓ goes to the next row, ↑ to the one above. A new amount starts on the side of its group (assets and expenses Dr; liabilities, capital and income Cr). Changed rows get an orange mark and the footer counts them.</li>
+    <li><strong>Ctrl+A</strong> saves every changed row at once; <strong>Esc</strong> discards them. An amount 0 removes the opening.</li>
+    <li>Find (Ctrl+F), chips All · With opening · Without · Parties · Bank &amp; cash, and a group filter (any part of the group path).</li>
+    <li>Rows that are not typed: a <strong>bill-wise party</strong> shows its bills ("3 bills ›", or "Add bills ›"): Enter or a click opens them in Tab 2. A ledger tracked by <strong>cost centre or project</strong> shows "2 rows ›" (or "Split ›"): it opens the split panel. Opening Stock comes with Items.</li>
+  </ol>
+  <h3>The split panel (cost centre / project)</h3>
+  <ul>
+    <li>One row per cost centre (or cost centre › project): pick it, type the amount, D or C. Only this branch's active cost centres (or projects) are offered, the default "General" first. Enter on the last amount adds a row; Alt+N adds one too.</li>
+    <li>The total of the rows is the ledger's opening at the branch. Ctrl+A saves the panel; Esc closes it (asking first when something changed). A cost centre (or project) can be in one row only.</li>
+  </ul>
+  <h3>Tab 2: Party bills (Alt+2)</h3>
+  <ol>
+    <li>Find a bill-wise party (type any part of the name; "With bills" shows only parties that have bills). PgUp / PgDn go to the previous / next party.</li>
+    <li>Each line: type <strong>Bill</strong> or <strong>Advance</strong> (on account), bill number, bill date, due date, (cost centre or project when the party is tracked by them), amount, Dr / Cr, and how many days it was overdue on the books start.</li>
+    <li>The due date follows the bill date plus the party's credit days until it is changed by hand. A bill dated after the books start is refused; a bill number can be used once per party and branch.</li>
+    <li>Alt+N adds a line; <strong>Ctrl+D</strong> copies the line above with the next number (KES/1184 → KES/1185). Ctrl+A saves; the net of the bills becomes the party's opening at the branch (Tab 1 shows the same).</li>
+  </ol>
+  <h3>Tab 3: Stock</h3>
+  <p>Grey: stock openings (item, godown, batch, quantity, rate) come with Items.</p>
+  <p>Print (Alt+P): the openings of the branch (Debit, Credit, totals and the difference), or the party's bills, inside the tenant letterhead. Excel downloads the grid.</p>
+  <p class="muted">Phone: the ledgers show as cards; a tap opens a sheet at the bottom to type the amount and Dr / Cr and save. Bills show as stacked lines.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Open Opening Balances: the books start, the head office branch and the three totals show; Liabilities come before Assets; the P&amp;L band is folded.</li>
+    <li>Type 1,85,000 on the bank ledger, press D, Enter: the cursor goes to the next row; Total Dr grows; the footer says 1 changed row. Esc: the change is gone.</li>
+    <li>Type an amount on Capital (Cr) and on the bank (Dr) and press Ctrl+A: saved; both ledgers show the opening on the Ledgers page; their History shows "Opening Koratty: — → 1,85,000.00 Dr".</li>
+    <li>Make the totals differ: the Difference box is red and names the short side. Make them equal: it is green.</li>
+    <li>A bill-wise party shows "Add bills ›". Open it: Tab 2 opens with the party. Add two bills and an advance, check the due dates (bill date + credit days) and the overdue column, Ctrl+A: Tab 1 shows the net as the party's opening with "3 bills ›".</li>
+    <li>A bill dated after the books start, or the same bill number twice: refused with a message.</li>
+    <li>Ledgers page: set Track by = Project on "Advance to Contractors", save. In Opening Balances it shows "Split ›"; add a row for General › General and one for another project; Ctrl+A: its opening is the total. Back on the ledger, the opening is grey and Track by cannot be changed (it has split rows).</li>
+    <li>A user whose role has View only on Finance Opening Balances: Read only; the amount boxes are grey. All branches: read only for everyone.</li>
+    <li>Print (Alt+P): the openings with the letterhead and the difference; on Tab 2 the party's bills.</li>
+    <li>Phone (390px): the header totals fit, the ledgers are cards; tapping one opens the sheet; Save keeps it.</li>
   </ul></div>
 </section>
 
@@ -2832,7 +2880,8 @@
     <tr><td>2026-12-19</td><td>Finance tax ledgers: no rate on a tax ledger (the GST rate comes from the item, TDS and TCS from their section). Side can be Both (the default), Output or Input. New tenants get one CGST, SGST, IGST and Cess ledger instead of Input and Output pairs; a database that has the pairs gets them merged when company script 63 runs again (the Input one is removed when it has no opening). A system tax ledger keeps its tax type and side.</td></tr>
     <tr><td>2026-12-18</td><td>Finance rights: Finance Groups and Finance Ledgers are in Settings › Roles (main script 88). Create lets a role add, Edit lets it change, deactivate or activate; the owner always may; the API checks the same ticks. A user who has Finance only is now copied into the tenant database, so an accountant with no other application can open Finance. Finance Settings stays for the owner.</td></tr>
     <tr><td>2026-12-18</td><td>Finance › Ledgers list: new look. Filters sit in the list card header (search, type chips, group box, Show inactive switch, Excel). Each ledger has a coloured initials tile by type, its alias under the name, a coloured type pill, balance with Dr (navy) or Cr (green), a status dot, and a red bar on the selected row. The footer shows how many ledgers are listed and the keys.</td></tr>
-  </table>
+      <tr><td>2026-12-19</td><td>Finance opening balances (new page, Finance › Masters › Opening Balances): openings per branch typed like Tally with Total Dr, Total Cr and the difference; party bills (bills and advances with due dates and ageing); cost centre / project split rows for a ledger set to Track by Cost centre or Project (new setting on the ledger form). Rights: Finance Opening Balances, Edit.</td></tr>
+</table>
 </section>
 
 <footer>Kept in git at docs/System-Workflow.html. Shown in the platform console under Documentation.</footer>

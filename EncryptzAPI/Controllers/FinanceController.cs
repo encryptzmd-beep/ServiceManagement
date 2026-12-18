@@ -64,6 +64,7 @@ namespace EncryptzAPI.Controllers
                 Enabled = settings.Success && settings.Data!.Values.GetValueOrDefault("Finance.Enabled") == "1",
                 Groups = FinanceMenuRightsDto.Of(rights, "/finance/masters/groups"),
                 Ledgers = FinanceMenuRightsDto.Of(rights, "/finance/masters/ledgers"),
+                Openings = FinanceMenuRightsDto.Of(rights, "/finance/masters/openings"),
             }));
         }
 

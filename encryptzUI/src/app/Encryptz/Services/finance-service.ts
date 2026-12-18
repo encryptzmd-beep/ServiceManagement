@@ -6,7 +6,7 @@ import { ApiResponse } from '../Models/ApiModels';
 import {
   ApprovalRuleDto, CostCentreDto, FinanceAuditDto, FinanceBranchDto, FinanceMe, FinanceSettingsDto, FinanceStructureDto,
   FinProjectDto, SeriesPreviewDto, UserSeriesDefaultDto, VoucherSeriesDto, VoucherSeriesListDto,
-  AccountGroupDto, LedgerDto, LedgerPageDto, LedgerQuery,
+  AccountGroupDto, LedgerDto, LedgerPageDto, LedgerQuery, OpeningBillDto, OpeningEntryDto, OpeningGridDto, OpeningSplitDto,
 } from '../Models/FinanceModels';
 
 /** Finance (FinanceController). Tenant, branch and person come from the token. */
@@ -100,5 +100,32 @@ export class FinanceService {
 
   saveLedger(ledger: LedgerDto): Observable<ApiResponse<number>> {
     return this.http.post<ApiResponse<number>>(`${this.base}/ledgers`, ledger);
+  }
+
+  // ── Masters: opening balances (FinanceOpeningsController) ──
+
+  /** locationId null: all branches added up (read only). */
+  getOpenings(locationId: number | null): Observable<ApiResponse<OpeningGridDto>> {
+    return this.http.get<ApiResponse<OpeningGridDto>>(`${this.base}/openings`, { params: locationId ? { locationId } : {} });
+  }
+
+  saveOpenings(locationId: number, rows: OpeningEntryDto[]): Observable<ApiResponse<number>> {
+    return this.http.post<ApiResponse<number>>(`${this.base}/openings`, { locationId, rows });
+  }
+
+  getOpeningSplits(ledgerId: number, locationId: number): Observable<ApiResponse<OpeningSplitDto[]>> {
+    return this.http.get<ApiResponse<OpeningSplitDto[]>>(`${this.base}/openings/${ledgerId}/splits`, { params: { locationId } });
+  }
+
+  saveOpeningSplits(ledgerId: number, locationId: number, rows: OpeningSplitDto[]): Observable<ApiResponse<number>> {
+    return this.http.post<ApiResponse<number>>(`${this.base}/openings/splits`, { ledgerId, locationId, rows });
+  }
+
+  getOpeningBills(ledgerId: number, locationId: number): Observable<ApiResponse<OpeningBillDto[]>> {
+    return this.http.get<ApiResponse<OpeningBillDto[]>>(`${this.base}/openings/${ledgerId}/bills`, { params: { locationId } });
+  }
+
+  saveOpeningBills(ledgerId: number, locationId: number, rows: OpeningBillDto[]): Observable<ApiResponse<number>> {
+    return this.http.post<ApiResponse<number>>(`${this.base}/openings/bills`, { ledgerId, locationId, rows });
   }
 }

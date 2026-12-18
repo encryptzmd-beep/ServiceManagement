@@ -248,6 +248,25 @@ describe('FinanceLedgersComponent', () => {
     expect(el(f).textContent).toContain('keeps its tax type and side');
   });
 
+  it('a bill-wise party or a split ledger gets its opening from Opening Balances, and Track by is saved', async () => {
+    api.getLedger = vi.fn(() => ok(party({ openings: [{ locationId: 5, locationName: 'Koratty', amount: 45000, drCr: 'C', isComputed: true }] })));
+    const f = await create(true, '?open=7');
+    const c = f.componentInstance;
+    c.onEdit();
+    f.detectChanges();
+    expect(c.openingComputed()).toBe(true);
+    expect((f.nativeElement.querySelector('table.openings input') as HTMLInputElement).disabled).toBe(true);
+    expect(f.nativeElement.textContent).toContain('Enter it in Opening Balances');
+    c.setBillWise(false);
+    f.detectChanges();
+    expect(c.openingComputed()).toBe(false);
+    c.setTrackBy(2);
+    f.detectChanges();
+    expect(c.openingComputed()).toBe(true);
+    c.onSave();
+    expect(api.saveLedger).toHaveBeenCalledWith(expect.objectContaining({ ledgerId: 7, isBillWise: false, trackBy: 2 }));
+  });
+
   it('an accountant with Create only adds ledgers but cannot change one', async () => {
     const f = await create({ create: true, edit: false }, '?open=7');
     expect(btn(f, 'new')!.disabled).toBe(false);

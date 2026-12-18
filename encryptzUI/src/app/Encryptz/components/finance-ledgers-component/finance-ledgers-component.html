@@ -151,6 +151,11 @@
                   <label class="check reg-tick"><input type="checkbox" name="registered" [checked]="registered()" [disabled]="!editing()"
                          (change)="setRegistered($any($event.target).checked)" /> GST registered</label></div>
               }
+              <div class="span3"><label class="f">Track by</label>
+                <span class="seg" role="group" aria-label="Track by">
+                  @for (t of trackByOpts; track t.id) { <button type="button" [class.on]="(f.trackBy ?? 0) === t.id" [disabled]="!editing()" (click)="setTrackBy(t.id)">{{ t.name }}</button> }
+                </span>
+                <div class="hint">Openings (and later every voucher line) of this ledger carry a cost centre or a project. Project includes its cost centre. With Cost centre or Project, the opening is entered in Opening Balances, not here.</div></div>
             </div>
           </div>
 
@@ -280,17 +285,21 @@
                   @for (o of f.openings; track o.locationId; let i = $index) {
                     <tr>
                       <td>{{ o.locationName }}</td>
-                      <td class="r"><input class="inp num amt" type="number" min="0" step="0.01" [(ngModel)]="o.amount" (ngModelChange)="touch()" [disabled]="!editing()" [attr.aria-label]="'Opening at ' + o.locationName" /></td>
+                      <td class="r"><input class="inp num amt" type="number" min="0" step="0.01" [(ngModel)]="o.amount" (ngModelChange)="touch()" [disabled]="!editing() || openingComputed()" [attr.aria-label]="'Opening at ' + o.locationName" /></td>
                       <td><span class="seg" role="group" [attr.aria-label]="'Dr or Cr at ' + o.locationName">
-                        <button type="button" [class.on]="o.drCr === 'D'" [disabled]="!editing()" (click)="setDrCr(i, 'D')">Dr</button>
-                        <button type="button" [class.on]="o.drCr === 'C'" [disabled]="!editing()" (click)="setDrCr(i, 'C')">Cr</button>
+                        <button type="button" [class.on]="o.drCr === 'D'" [disabled]="!editing() || openingComputed()" (click)="setDrCr(i, 'D')">Dr</button>
+                        <button type="button" [class.on]="o.drCr === 'C'" [disabled]="!editing() || openingComputed()" (click)="setDrCr(i, 'C')">Cr</button>
                       </span></td>
                     </tr>
                   }
                 </tbody>
               </table>
             </div>
-            @if (kind() === K.party) { <div class="hint">Which bills are pending is entered in Opening Balances (bill-wise).</div> }
+            @if (openingComputed()) {
+              <div class="hint">{{ f.isBillWise ? 'The opening of a bill-wise party is the sum of its open bills.' : 'The opening of this ledger is the sum of its ' + (f.trackBy === 2 ? 'project' : 'cost centre') + ' rows.' }}
+                @if (f.ledgerId) { <a [routerLink]="['/finance/masters/openings']" [queryParams]="{ ledger: f.ledgerId }">Enter it in Opening Balances ›</a> }
+                @else { Save the ledger, then enter it in Opening Balances. }</div>
+            }
           </div>
 
           <div class="card" [class.edit-panel]="editing()">

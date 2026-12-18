@@ -1,0 +1,275 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" [mode]="toolbarMode()" label="Opening Balances" [caption]="caption()"
+      [canNew]="canNew()" [canEdit]="false" [canSave]="canSave()" [canCancel]="false"
+      [canPrint]="true" [canDiscard]="dirty() || !!splitFor()" [busy]="busy() || loading()"
+      [previousId]="position().prev" [nextId]="position().next"
+      (newDoc)="onNew()" (discard)="onDiscard()" (save)="onSave()" (print)="onPrint()"
+      (previous)="onPrevious()" (next)="onNext()" (find)="onFind()">
+      <span class="tb-chips">
+        @if (!editable() && !loading()) { <span class="pill navyp">Read only</span> }
+      </span>
+    </app-transaction-toolbar>
+  </div>
+
+  <section class="content">
+    @if (loading()) {
+      <div class="state">Loading…</div>
+    } @else if (error()) {
+      <div class="state err">{{ error() }}</div>
+    } @else {
+      <!-- ═════════ header strip ═════════ -->
+      <div class="strip">
+        <div class="box start"><label>Books start</label>
+          @if (booksStart()) { <b>{{ dmy(booksStart()) }}</b> } @else { <b class="unset">Not set</b> }
+          <a routerLink="/finance/settings">Change in Finance Settings</a></div>
+        <div class="box"><label for="ob-branch">Branch</label>
+          <select id="ob-branch" class="inp branch" [ngModel]="branchId()" (ngModelChange)="setBranch($event)">
+            @for (b of branches(); track b.locationId) { <option [ngValue]="b.locationId">{{ b.locationName }}</option> }
+            @if (branches().length > 1) { <option [ngValue]="0">All branches (read only)</option> }
+          </select></div>
+        <div class="box tot"><label>Total Dr</label><b>{{ money(sums().dr) }}</b></div>
+        <div class="box tot"><label>Total Cr</label><b>{{ money(sums().cr) }}</b></div>
+        <div class="box tot diff" [class.ok]="!sums().diff"><label>Difference</label>
+          @if (!sums().diff) { <b>0.00</b><small>Dr and Cr agree</small> }
+          @else { <b>{{ money(sums().diff) }} {{ sums().diff > 0 ? 'Dr' : 'Cr' }}</b><small>{{ sums().diff > 0 ? 'Cr' : 'Dr' }} side is short · sits in Suspense A/c</small> }
+        </div>
+      </div>
+
+      <div class="two" [class.with-drawer]="!!splitFor()">
+        <div class="ocard">
+          <div class="tabs" role="tablist">
+            <button type="button" role="tab" [class.on]="tab() === 'ledgers'" [attr.aria-selected]="tab() === 'ledgers'" (click)="setTab('ledgers')">Ledgers <kbd>Alt+1</kbd></button>
+            <button type="button" role="tab" [class.on]="tab() === 'bills'" [attr.aria-selected]="tab() === 'bills'" (click)="setTab('bills')">Party bills <kbd>Alt+2</kbd></button>
+            <button type="button" role="tab" class="dis" disabled title="Comes with Items">Stock <kbd>Alt+3</kbd><span class="soon"> · comes with Items</span></button>
+          </div>
+
+          @if (tab() === 'ledgers') {
+            <!-- ═════════ Tab 1: ledgers ═════════ -->
+            <div class="bar">
+              <span class="find">
+                <span class="material-icons" aria-hidden="true">search</span>
+                <input class="inp find-box" type="search" placeholder="Find ledger…" aria-label="Find ledger" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+              </span>
+              <span class="seg chips" role="group" aria-label="Show">
+                @for (c of chips; track c.id) { <button type="button" [class.on]="chip() === c.id" (click)="chip.set(c.id)">{{ c.name }}</button> }
+              </span>
+              <app-group-picker class="group-dd" [nodes]="tree()" [value]="groupFilter()" allLabel="All groups" placeholder="Group: type to search" label="Group filter" (picked)="groupFilter.set($event)" />
+              <button type="button" class="btn xl" (click)="exportGrid()" [disabled]="!rows().length"><span class="material-icons" aria-hidden="true">download</span>Excel</button>
+            </div>
+
+            <div class="grid-wrap">
+              <table class="list og">
+                <thead><tr><th>Ledger</th><th>Group</th><th>Track by</th><th class="r">Opening</th><th>Dr / Cr</th><th></th></tr></thead>
+                <tbody>
+                  @for (b of bands(); track b.id) {
+                    @if (b.id === 'pl') {
+                      <tr class="band"><td colspan="6"><button type="button" class="band-btn" (click)="plOpen.set(!plOpen())" [attr.aria-expanded]="plOpen()">{{ b.name }} {{ plOpen() ? '▾' : '▸' }} {{ b.rows.length }}</button></td></tr>
+                    } @else {
+                      <tr class="band"><td colspan="6">{{ b.name }}</td></tr>
+                    }
+                    @if (b.id !== 'pl' || plOpen()) {
+                      @for (r of b.rows; track r.ledgerId) {
+                        <tr [class.changed]="isChanged(r)" [class.inactive]="!r.isActive">
+                          <td class="lg"><b>{{ r.name }}</b>
+                            @if (srcOf(r) === 'bills') { <small>bill-wise · {{ r.billCount }} {{ r.billCount === 1 ? 'bill' : 'bills' }}@if (!r.billCount && r.amount) { · <span class="warn">no bills yet</span> }</small> }
+                            @if (!r.isActive) { <small>inactive</small> }
+                          </td>
+                          <td class="grp">{{ r.groupName }}</td>
+                          <td><span class="tag" [class.c]="r.trackBy === 1" [class.p]="r.trackBy === 2">{{ trackTag(r) }}</span></td>
+                          @switch (srcOf(r)) {
+                            @case ('typed') {
+                              <td class="r"><input class="inp amt-in" type="text" inputmode="decimal" autocomplete="off" [attr.data-row]="r.ledgerId"
+                                     [attr.aria-label]="'Opening of ' + r.name" [value]="amountText(r)" [disabled]="!editable()"
+                                     (input)="type(r, $any($event.target).value)" (keydown)="amountKey($event, r)" (focus)="focusAmount($event)" /></td>
+                              <td><span class="dc" role="group" [attr.aria-label]="'Dr or Cr of ' + r.name">
+                                <button type="button" tabindex="-1" [class.on]="sideOf(r) === 'D'" [disabled]="!editable()" (click)="setSide(r, 'D')">Dr</button>
+                                <button type="button" tabindex="-1" [class.on]="sideOf(r) === 'C'" [disabled]="!editable()" (click)="setSide(r, 'C')">Cr</button>
+                              </span></td>
+                              <td class="muted hintc">@if (isChanged(r)) { not saved }</td>
+                            }
+                            @case ('stock') {
+                              <td class="r"><span class="amt-ro z">0.00</span></td><td></td>
+                              <td class="muted hintc">from stock openings (with Items)</td>
+                            }
+                            @default {
+                              <td class="r"><span class="amt-ro" [class.z]="!r.amount">{{ money(r.amount) }}</span></td>
+                              <td>@if (r.amount) { <span class="dc ro"><span [class.on]="r.drCr === 'D'">Dr</span><span [class.on]="r.drCr === 'C'">Cr</span></span> }</td>
+                              <td><button type="button" class="lnk" [attr.data-row]="r.ledgerId" (keydown)="rowKey($event)" (click)="openRow(r)">
+                                @if (srcOf(r) === 'bills') { {{ r.billCount ? r.billCount + (r.billCount === 1 ? ' bill' : ' bills') : 'Add bills' }} › }
+                                @else { {{ r.splitCount ? r.splitCount + (r.splitCount === 1 ? ' row' : ' rows') : 'Split' }} › }
+                              </button></td>
+                            }
+                          }
+                        </tr>
+                      }
+                    }
+                  } @empty {
+                    <tr><td colspan="6" class="state">{{ gridBusy() ? 'Loading…' : 'No ledger matches.' }}</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            <!-- phone: cards, a tap opens the sheet -->
+            <div class="cards">
+              @for (b of bands(); track b.id) {
+                @if (b.id === 'pl') {
+                  <button type="button" class="pband" (click)="plOpen.set(!plOpen())">{{ b.name }} {{ plOpen() ? '▾' : '▸' }} {{ b.rows.length }}</button>
+                } @else { <div class="pband">{{ b.name }}</div> }
+                @if (b.id !== 'pl' || plOpen()) {
+                  @for (r of b.rows; track r.ledgerId) {
+                    <button type="button" class="pc" (click)="tapRow(r)" [class.changed]="isChanged(r)">
+                      <span class="m"><b>{{ r.name }}</b><small>
+                        @switch (srcOf(r)) {
+                          @case ('bills') { {{ r.groupName }} · {{ r.billCount }} {{ r.billCount === 1 ? 'bill' : 'bills' }} › }
+                          @case ('split') { by {{ trackTag(r).toLowerCase() }} · {{ r.splitCount }} rows › }
+                          @case ('stock') { with Items }
+                          @default { {{ r.groupName }} }
+                        }</small></span>
+                      <span class="v" [class.z]="!amountOf(r)" [class.cr]="sideOf(r) === 'C' && amountOf(r)">{{ money(amountOf(r)) }}@if (amountOf(r)) {<small>{{ sideOf(r) === 'C' ? 'Cr' : 'Dr' }}</small>}</span>
+                    </button>
+                  }
+                }
+              } @empty { <div class="state">{{ gridBusy() ? 'Loading…' : 'No ledger matches.' }}</div> }
+            </div>
+
+            <div class="list-foot">
+              <span class="cnt">{{ rows().length }} ledgers · {{ withOpening() }} with an opening</span>
+              <span class="keys"><kbd>↑</kbd> <kbd>↓</kbd> move</span>
+              <span class="keys"><kbd>D</kbd> <kbd>C</kbd> side</span>
+              <span class="keys"><kbd>Enter</kbd> next / open bills</span>
+              <span class="keys"><kbd>Ctrl+A</kbd> save all</span>
+              @if (changed().length) { <span class="unsaved">{{ changed().length }} changed {{ changed().length === 1 ? 'row' : 'rows' }} not saved</span> }
+              @else if (allBranches()) { <span class="unsaved quiet">All branches: choose a branch to type openings.</span> }
+            </div>
+          } @else {
+            <!-- ═════════ Tab 2: party bills ═════════ -->
+            <div class="bar">
+              <div class="pp">
+                <span class="material-icons" aria-hidden="true">search</span>
+                <input class="inp party-box" autocomplete="off" role="combobox" aria-autocomplete="list" aria-label="Party" [attr.aria-expanded]="partyOpen()"
+                       placeholder="Find a bill-wise party…" [value]="partyOpen() ? partyText() : (billParty()?.name ?? '')"
+                       (focus)="partyFocus($event)" (input)="partyTyped($any($event.target).value)" (keydown)="partyKey($event)" (blur)="partyBlur()" />
+                @if (billParty(); as p) { @if (!partyOpen()) { <span class="pp-meta">{{ p.groupName }}{{ p.creditDays ? ' · ' + p.creditDays + ' days' : '' }}</span> } }
+                @if (partyOpen()) {
+                  <div class="pp-list" role="listbox">
+                    @for (p of partyMatches(); track p.ledgerId; let i = $index) {
+                      <div class="pp-opt" role="option" [class.on]="i === partyCursor()" [attr.aria-selected]="i === partyCursor()" (mousedown)="$event.preventDefault(); pickParty(p)">
+                        <b>{{ p.name }}</b><span class="muted">{{ p.groupName }}</span>
+                        @if (p.billCount) { <span class="pill navyp">{{ p.billCount }} {{ p.billCount === 1 ? 'bill' : 'bills' }}</span> }
+                      </div>
+                    } @empty { <div class="pp-none">No bill-wise party matches.</div> }
+                  </div>
+                }
+              </div>
+              <span class="seg chips" role="group" aria-label="Parties">
+                <button type="button" [class.on]="!partyWithBills()" (click)="partyWithBills.set(false)">All parties</button>
+                <button type="button" [class.on]="partyWithBills()" (click)="partyWithBills.set(true)">With bills</button>
+              </span>
+              @if (billParty()) {
+                <span class="popen">Party opening at {{ branch()?.locationName ?? 'all branches' }}:
+                  <b [class.cr]="billTotal().diff < 0">{{ money(billTotal().diff) }} {{ billTotal().diff < 0 ? 'Cr' : billTotal().diff > 0 ? 'Dr' : '' }}</b></span>
+              }
+            </div>
+
+            @if (!billParty()) {
+              <div class="state">Choose a bill-wise party to enter its open bills on the books start.</div>
+            } @else if (allBranches()) {
+              <div class="state">Choose a branch to enter the bills of {{ billParty()!.name }}.</div>
+            } @else {
+              <div class="bills" [class.cc]="billParty()!.trackBy > 0">
+                <div class="bh"><span>Type</span><span>Bill no</span><span>Bill date</span><span>Due date</span>
+                  @if (billParty()!.trackBy > 0) { <span>{{ billParty()!.trackBy === 2 ? 'Cost centre › Project' : 'Cost centre' }}</span> }
+                  <span class="r">Amount</span><span>Dr / Cr</span><span>Overdue on books start</span><span></span></div>
+                @for (b of bills(); track $index; let i = $index) {
+                  <div class="br">
+                    <select class="inp" [attr.data-bill]="i" [ngModel]="b.refType" (ngModelChange)="billType(b, $event)" [disabled]="!editable()" [attr.aria-label]="'Type of line ' + (i + 1)">
+                      <option [ngValue]="1">Bill</option><option [ngValue]="2">Advance</option>
+                    </select>
+                    <input class="inp" maxlength="40" [(ngModel)]="b.billNo" (ngModelChange)="billsTouch()" [disabled]="!editable()" [placeholder]="b.refType === 2 ? 'On account' : 'Bill no'" [attr.aria-label]="'Bill number of line ' + (i + 1)" />
+                    <input class="inp" type="date" [max]="booksStart() ?? ''" [ngModel]="b.billDate" (ngModelChange)="billDate(b, $event)" [disabled]="!editable()" [attr.aria-label]="'Bill date of line ' + (i + 1)" />
+                    <input class="inp" type="date" [ngModel]="b.dueDate" (ngModelChange)="dueDate(b, $event)" [disabled]="!editable() || b.refType === 2" [attr.aria-label]="'Due date of line ' + (i + 1)" />
+                    @if (billParty()!.trackBy > 0) {
+                      <select class="inp" [ngModel]="billKey(b)" (ngModelChange)="billPick(b, $event)" [disabled]="!editable()" [attr.aria-label]="'Cost centre of line ' + (i + 1)">
+                        <option value="">—</option>
+                        @for (o of splitOptions(); track o.key) { <option [value]="o.key">{{ billParty()!.trackBy === 2 ? o.cc + ' › ' + o.name : o.name }}</option> }
+                      </select>
+                    }
+                    <input class="inp amt-in" type="text" inputmode="decimal" autocomplete="off" [(ngModel)]="b.amount" (ngModelChange)="billsTouch()" (keydown)="amountKeyBill($event, b)" (focus)="focusAmount($event)" [disabled]="!editable()" [attr.aria-label]="'Amount of line ' + (i + 1)" />
+                    <span class="dc" role="group" [attr.aria-label]="'Dr or Cr of line ' + (i + 1)">
+                      <button type="button" tabindex="-1" [class.on]="b.drCr === 'D'" [disabled]="!editable()" (click)="billSide(b, 'D')">Dr</button>
+                      <button type="button" tabindex="-1" [class.on]="b.drCr === 'C'" [disabled]="!editable()" (click)="billSide(b, 'C')">Cr</button>
+                    </span>
+                    <span class="od" [class.late]="overdue(b).late">{{ overdue(b).text }}</span>
+                    @if (editable()) { <button type="button" class="x" (click)="removeBill(i)" [attr.aria-label]="'Remove line ' + (i + 1)">×</button> } @else { <span></span> }
+                  </div>
+                } @empty { <div class="state">{{ billsBusy() ? 'Loading…' : 'No open bills. Alt+N adds one.' }}</div> }
+              </div>
+              @if (editable()) {
+                <div class="addl"><button type="button" class="link add" (click)="addBill()">＋ New bill <kbd>Alt+N</kbd></button>
+                  <button type="button" class="link add" (click)="addBill(true)" [disabled]="!bills().length">copy line above <kbd>Ctrl+D</kbd></button></div>
+              }
+              <div class="list-foot">
+                <span class="cnt">{{ bills().length }} {{ bills().length === 1 ? 'line' : 'lines' }} · net {{ money(billTotal().diff) }} {{ billTotal().diff < 0 ? 'Cr' : billTotal().diff > 0 ? 'Dr' : '' }}</span>
+                @if (billParty()!.creditDays) { <span>Due date = bill date + {{ billParty()!.creditDays }} credit days (can be changed)</span> }
+                @if (booksStart()) { <span>A bill dated after {{ dmy(booksStart()) }} is refused</span> }
+                <span class="keys"><kbd>PgUp</kbd> <kbd>PgDn</kbd> party</span>
+                @if (billsDirty()) { <span class="unsaved">Not saved · <kbd>Ctrl+A</kbd> save</span> }
+              </div>
+            }
+          }
+        </div>
+
+        <!-- ═════════ split panel ═════════ -->
+        @if (splitFor(); as s) {
+          <aside class="drawer" role="dialog" [attr.aria-label]="'Split rows of ' + s.name">
+            <h3>{{ s.name }} <small>{{ branch()?.locationName }} · by {{ s.trackBy === 2 ? 'project' : 'cost centre' }}</small>
+              <button type="button" class="x" (click)="closeSplit()" aria-label="Close">Esc ✕</button></h3>
+            <div class="sh"><span>{{ s.trackBy === 2 ? 'Cost centre › Project' : 'Cost centre' }}</span><span class="r">Amount</span><span>Dr / Cr</span><span></span></div>
+            @for (l of splitLines(); track $index; let i = $index) {
+              <div class="sr">
+                <select class="inp" [(ngModel)]="l.key" (ngModelChange)="splitTouch()" [disabled]="!editable()" [attr.aria-label]="'Cost centre of row ' + (i + 1)">
+                  <option value="">—</option>
+                  @for (o of splitOptions(); track o.key) { <option [value]="o.key">{{ s.trackBy === 2 ? o.cc + ' › ' + o.name : o.name }}</option> }
+                </select>
+                <input class="inp amt-in" data-split type="text" inputmode="decimal" autocomplete="off" [(ngModel)]="l.amount" (ngModelChange)="splitTouch()"
+                       (keydown)="splitKey($event, i)" (focus)="focusAmount($event)" [disabled]="!editable()" [attr.aria-label]="'Amount of row ' + (i + 1)" />
+                <span class="dc" role="group" [attr.aria-label]="'Dr or Cr of row ' + (i + 1)">
+                  <button type="button" tabindex="-1" [class.on]="l.drCr === 'D'" [disabled]="!editable()" (click)="splitSide(i, 'D')">Dr</button>
+                  <button type="button" tabindex="-1" [class.on]="l.drCr === 'C'" [disabled]="!editable()" (click)="splitSide(i, 'C')">Cr</button>
+                </span>
+                @if (editable()) { <button type="button" class="x" (click)="removeSplit(i)" [attr.aria-label]="'Remove row ' + (i + 1)">×</button> } @else { <span></span> }
+              </div>
+            }
+            @if (editable()) { <button type="button" class="link add" (click)="addSplit()">＋ Add row <kbd>Alt+N</kbd></button> }
+            <div class="ftr"><span>{{ splitLines().length }} {{ splitLines().length === 1 ? 'row' : 'rows' }}</span>
+              <b>Total {{ money(splitTotal().diff) }} {{ splitTotal().diff < 0 ? 'Cr' : splitTotal().diff > 0 ? 'Dr' : '' }}</b></div>
+            <div class="ftr note-s">Only this branch's active {{ s.trackBy === 2 ? 'projects (with their cost centre)' : 'cost centres' }} are offered. Enter goes to the next row; <kbd>Ctrl+A</kbd> saves.</div>
+            @if (editable()) {
+              <div class="ftr"><button type="button" class="btn" (click)="closeSplit()">Close</button>
+                <button type="button" class="btn navy" (click)="saveSplit()" [disabled]="!splitDirty() || busy()">Save</button></div>
+            }
+          </aside>
+        }
+      </div>
+
+      <!-- ═════════ phone sheet ═════════ -->
+      @if (sheet(); as r) {
+        <div class="sheet-back" (click)="closeSheet()"></div>
+        <div class="sheet" role="dialog" [attr.aria-label]="'Opening of ' + r.name">
+          <b>{{ r.name }} · {{ branch()?.locationName }}</b>
+          <div class="row">
+            <input class="inp amt-in" type="text" inputmode="decimal" autocomplete="off" [value]="sheetDraft().text" (input)="sheetType($any($event.target).value)" (focus)="focusAmount($event)" aria-label="Amount" />
+            <span class="dc" role="group" aria-label="Dr or Cr">
+              <button type="button" [class.on]="sheetDraft().drCr === 'D'" (click)="sheetSide('D')">Dr</button>
+              <button type="button" [class.on]="sheetDraft().drCr === 'C'" (click)="sheetSide('C')">Cr</button>
+            </span>
+          </div>
+          <div class="row end"><button type="button" class="btn" (click)="closeSheet()">Cancel</button><button type="button" class="btn navy" (click)="sheetSave()" [disabled]="busy()">Save</button></div>
+        </div>
+      }
+    }
+  </section>
+</div>

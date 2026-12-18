@@ -53,6 +53,7 @@ namespace EncryptzBL.Common.Finance
             if (l.Alias?.Length > 100) return "The alias is at most 100 characters.";
             l.Notes = Clean(l.Notes);
             if (l.Notes?.Length > 500) return "The notes are at most 500 characters.";
+            if (l.TrackBy is < 0 or > 2) return "Choose Branch only, Cost centre or Project.";
 
             if (kind != LedgerKind.Party)
             {
@@ -164,6 +165,19 @@ namespace EncryptzBL.Common.Finance
             return null;
         }
 
+        /// <summary>The openings of a bill-wise party or of a split ledger come from Opening Balances, not the form.</summary>
+        public static bool OpeningIsComputed(LedgerDto l) => l.IsBillWise || l.TrackBy > 0;
+
+        /// <summary>Bill-wise and Track by stay as they are while opening bills or split rows depend on them.</summary>
+        public static string? DetailProblem(LedgerDto old, LedgerDto dto, int bills, int splits)
+        {
+            if (bills > 0 && !dto.IsBillWise) return "This party has opening bills. Remove them in Opening Balances before turning bill-wise off.";
+            if (bills > 0 && dto.TrackBy != old.TrackBy) return "This party has opening bills. Remove them in Opening Balances before changing Track by.";
+            if (splits > 0 && dto.TrackBy != old.TrackBy) return "This ledger has opening split rows. Remove them in Opening Balances before changing Track by.";
+            if (splits > 0 && dto.IsBillWise) return "This ledger has opening split rows. Remove them in Opening Balances before making it bill-wise.";
+            return null;
+        }
+
         /// <summary>The audit text (old -> new) of a ledger; old is null for a new one.</summary>
         public static string Changes(LedgerDto? o, LedgerDto n) => FinanceRules.Changes(new (string, object?, object?)[]
         {
@@ -175,13 +189,15 @@ namespace EncryptzBL.Common.Finance
             ("Credit limit", o?.CreditLimit, n.CreditLimit), ("Credit limit check", o?.CreditLimitMode, n.CreditLimitMode),
             ("Bank", o?.BankName, n.BankName), ("Account number", o?.AccountNo, n.AccountNo), ("IFSC", o?.Ifsc?.Trim(), n.Ifsc),
             ("Bank branch", o?.BankBranch, n.BankBranch), ("Tax type", o?.TaxType, n.TaxType), ("Tax side", o?.TaxSide, n.TaxSide),
-            ("Rate", o?.TaxRate, n.TaxRate), ("Notes", o?.Notes, n.Notes), ("Active", o?.IsActive, n.IsActive),
+            ("Rate", o?.TaxRate, n.TaxRate), ("Track by", TrackByText(o), TrackByText(n)), ("Notes", o?.Notes, n.Notes), ("Active", o?.IsActive, n.IsActive),
             ("Opening", OpeningText(o), OpeningText(n)), ("Ship-to", AddressText(o), AddressText(n)),
         });
 
         private static string? OpeningText(LedgerDto? l) => l == null ? null : string.Join("; ", l.Openings
             .Where(x => x.Amount > 0).OrderBy(x => x.LocationId)
             .Select(x => $"{x.LocationId}: {x.Amount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)} {(x.DrCr == "C" ? "Cr" : "Dr")}"));
+
+        private static string? TrackByText(LedgerDto? l) => l == null ? null : l.TrackBy switch { 1 => "Cost centre", 2 => "Project", _ => "Branch only" };
 
         private static string? AddressText(LedgerDto? l) => l == null ? null : string.Join("; ", l.Addresses
             .OrderBy(a => a.Label).Select(a => $"{a.Label}: {a.Address}{(a.Pin == null ? "" : " " + a.Pin)}"));

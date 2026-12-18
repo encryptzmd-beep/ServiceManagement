@@ -238,6 +238,8 @@ export const routes: Routes = [
       // Masters (page 2). A ledger opens in the same page: /finance/masters/ledgers?open=12 (or ?open=new).
       { path: 'masters', redirectTo: 'masters/ledgers', pathMatch: 'full' },
       { path: 'masters/ledgers', loadComponent: () => import('./Encryptz/components/finance-ledgers-component/finance-ledgers-component').then(m => m.FinanceLedgersComponent), canActivate: [authGuard], data: { title: 'Ledgers' } },
+      // Opening balances (page 3): ?branch=1&ledger=12 opens that ledger's bills or split rows.
+      { path: 'masters/openings', loadComponent: () => import('./Encryptz/components/finance-openings-component/finance-openings-component').then(m => m.FinanceOpeningsComponent), canActivate: [authGuard], data: { title: 'Opening Balances' } },
       { path: 'masters/groups', loadComponent: () => import('./Encryptz/components/finance-groups-component/finance-groups-component').then(m => m.FinanceGroupsComponent), canActivate: [authGuard], data: { title: 'Groups' } },
     ],
   },

@@ -17,6 +17,8 @@ namespace EncryptzBL.DTO_s
         /// <summary>What the caller may do on Finance › Groups and Finance › Ledgers (MainDB 88). The save checks the same.</summary>
         public FinanceMenuRightsDto Groups { get; set; } = new();
         public FinanceMenuRightsDto Ledgers { get; set; } = new();
+        /// <summary>Finance › Opening Balances (MainDB 89): Edit saves openings, split rows and party bills.</summary>
+        public FinanceMenuRightsDto Openings { get; set; } = new();
     }
 
     /// <summary>Add (Create) and change or deactivate (Edit) on one Finance page.</summary>

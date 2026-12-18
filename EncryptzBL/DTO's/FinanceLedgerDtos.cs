@@ -71,6 +71,8 @@ namespace EncryptzBL.DTO_s
         public decimal Amount { get; set; }
         /// <summary>D or C.</summary>
         public string DrCr { get; set; } = "D";
+        /// <summary>The sum of the party's bills or the ledger's split rows (Opening Balances); not typed on the form.</summary>
+        public bool IsComputed { get; set; }
     }
 
     public class PartyAddressDto
@@ -121,6 +123,8 @@ namespace EncryptzBL.DTO_s
         /// <summary>1 Output (sales), 2 Input (purchases).</summary>
         public int? TaxSide { get; set; }
         public decimal? TaxRate { get; set; }
+        /// <summary>Openings (and later voucher lines) by 0 branch only, 1 cost centre, 2 project.</summary>
+        public int TrackBy { get; set; }
         public int? CustomerId { get; set; }
         public bool IsSystem { get; set; }
         public string? SystemKey { get; set; }

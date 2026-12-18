@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListene
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject, debounceTime, firstValueFrom, forkJoin } from 'rxjs';
 import {
   AccountGroupDto, FinanceAuditDto, FinanceBranchDto, LEDGER_KIND, LedgerDto, LedgerPageDto, LedgerRowDto, PartyAddressDto,
@@ -19,6 +19,7 @@ import {
   initials, ledgerTone, ledgerType, mobileText, money, panOfGstin, sortRows,
 } from './finance-masters';
 import { GroupPickerComponent } from './group-picker';
+import { TRACK_BY } from '../finance-openings-component/openings-rules';
 import { FinancePrintDoc, FinancePrintService, PrintBlock } from '../finance-shell-component/finance-print';
 
 const PAGE = 200;
@@ -28,7 +29,7 @@ function blankLedger(groupId: number): LedgerDto {
   return {
     ledgerId: 0, groupId, ledgerKind: 0, nature: 0, name: '', alias: null, partyRole: null, gstin: null, gstRegType: null, stateCode: null, pan: null,
     creditDays: null, creditLimit: null, creditLimitMode: null, taxType: null, taxSide: null, taxRate: null, notes: null,
-    isBillWise: false, isSystem: false, isActive: true,
+    isBillWise: false, isSystem: false, isActive: true, trackBy: 0,
     openings: [], addresses: [],
   };
 }
@@ -42,7 +43,7 @@ function blankLedger(groupId: number): LedgerDto {
 @Component({
   selector: 'app-finance-ledgers',
   standalone: true,
-  imports: [FormsModule, DatePipe, TransactionToolbarComponent, FinanceHistoryComponent, GroupPickerComponent],
+  imports: [FormsModule, DatePipe, RouterLink, TransactionToolbarComponent, FinanceHistoryComponent, GroupPickerComponent],
   templateUrl: './finance-ledgers-component.html',
   styleUrls: ['../finance-shell-component/finance-page.scss', './finance-ledgers-component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -63,6 +64,7 @@ export class FinanceLedgersComponent {
   readonly taxTypes = TAX_TYPES;
   readonly taxSides = TAX_SIDES;
   readonly natures = NATURES;
+  readonly trackByOpts = TRACK_BY;
   readonly states = Object.entries(STATES).map(([code, name]) => ({ code, name }));
   readonly balanceText = balanceText;
   readonly ledgerType = ledgerType;
@@ -139,6 +141,8 @@ export class FinanceLedgersComponent {
     this.rev();
     return (this.form()?.openings ?? []).reduce((s, o) => s + (o.drCr === 'C' ? -1 : 1) * (+o.amount || 0), 0);
   });
+  /** A bill-wise party or a split ledger: its openings come from Opening Balances (bills / split rows), not this form. */
+  readonly openingComputed = computed(() => { this.rev(); const f = this.form(); return !!f && (f.isBillWise || (f.trackBy ?? 0) > 0); });
   readonly defaultLimitMode = computed(() => this.settings()['Party.CreditLimitMode'] || 'Warn');
   /** The "GST registered" tick: Regular, Composition or SEZ. Off = unregistered; the GST card is hidden. */
   readonly registered = computed(() => {
@@ -382,6 +386,7 @@ export class FinanceLedgersComponent {
 
   setRole(id: number): void { const f = this.form(); if (f && this.editing()) { f.partyRole = id; this.touch(); } }
   setBillWise(on: boolean): void { const f = this.form(); if (f && this.editing()) { f.isBillWise = on; this.touch(); } }
+  setTrackBy(t: number): void { const f = this.form(); if (f && this.editing()) { f.trackBy = t; this.touch(); } }
   setLimitMode(m: number | null): void { const f = this.form(); if (f && this.editing()) { f.creditLimitMode = m; this.touch(); } }
   setTaxType(id: number): void { const f = this.form(); if (f && this.editing()) { f.taxType = id; this.touch(); } }
   setTaxSide(id: number): void { const f = this.form(); if (f && this.editing()) { f.taxSide = id; this.touch(); } }

@@ -115,8 +115,21 @@ namespace EncryptzBL.Infrastructure.Finance
             l.GSTIN = l.GSTIN?.Trim(); l.PAN = l.PAN?.Trim(); l.Ifsc = l.Ifsc?.Trim(); l.StateCode = l.StateCode?.Trim();
             l.Openings = ds.Tables[1].ToList<LedgerOpeningDto>();
             l.Addresses = ds.Tables[2].ToList<PartyAddressDto>();
+            // a bill-wise party or a split ledger: its openings are the sum of its bills / split rows (Opening Balances)
+            foreach (var o in l.Openings) o.IsComputed = LedgerRules.OpeningIsComputed(l);
             foreach (var a in l.Addresses) { a.GSTIN = a.GSTIN?.Trim(); a.StateCode = a.StateCode?.Trim(); }
             return l;
+        }
+
+        /// <summary>Bills and split rows of the ledger (script 64); none while 64 has not run.</summary>
+        private async Task<(int Bills, int Splits)> DetailCount(int companyId, int ledgerId)
+        {
+            try
+            {
+                var dt = await GetDataTableAsync("fin.sp_Opening_DetailCount", new[] { In("@CompanyId", companyId), In("@LedgerId", ledgerId) });
+                return dt.Rows.Count == 0 ? (0, 0) : (Convert.ToInt32(dt.Rows[0]["Bills"]), Convert.ToInt32(dt.Rows[0]["Splits"]));
+            }
+            catch (SqlException ex) when (ex.Number == 2812 || ex.Number == 208) { return (0, 0); }
         }
 
         public Task<ApiResponse<int>> SaveLedger(int companyId, int userId, string? ip, LedgerDto dto) => Guard(async () =>
@@ -136,6 +149,15 @@ namespace EncryptzBL.Infrastructure.Finance
             if (old == null) dto.IsActive = true;
             if (LedgerRules.Prepare(dto, group.LedgerKind) is { } problem) return ApiResponse<int>.Fail(problem);
 
+            // openings of a bill-wise party or a split ledger are kept as they are: Opening Balances writes them
+            if (old != null)
+            {
+                var (bills, splits) = await DetailCount(companyId, old.LedgerId);
+                if (LedgerRules.DetailProblem(old, dto, bills, splits) is { } detail) return ApiResponse<int>.Fail(detail);
+                if (LedgerRules.OpeningIsComputed(old) || LedgerRules.OpeningIsComputed(dto)) dto.Openings = old.Openings;
+            }
+            else if (LedgerRules.OpeningIsComputed(dto)) dto.Openings = new();
+
             var openings = JsonSerializer.Serialize(dto.Openings.Where(o => o.Amount > 0)
                 .Select(o => new { o.LocationId, o.Amount, o.DrCr }));
             var addresses = JsonSerializer.Serialize(dto.Addresses
@@ -150,7 +172,7 @@ namespace EncryptzBL.Infrastructure.Finance
                 In("@IsBillWise", dto.IsBillWise), In("@CreditDays", dto.CreditDays), In("@CreditLimit", dto.CreditLimit),
                 In("@CreditLimitMode", dto.CreditLimitMode), In("@BankName", dto.BankName), In("@AccountNo", dto.AccountNo),
                 In("@Ifsc", dto.Ifsc), In("@BankBranch", dto.BankBranch), In("@TaxType", dto.TaxType), In("@TaxSide", dto.TaxSide),
-                In("@TaxRate", dto.TaxRate), In("@Notes", dto.Notes), In("@IsActive", dto.IsActive),
+                In("@TaxRate", dto.TaxRate), In("@TrackBy", dto.TrackBy), In("@Notes", dto.Notes), In("@IsActive", dto.IsActive),
                 In("@Openings", openings), In("@Addresses", addresses), In("@UserId", userId),
             }));
             if (!a.Ok) return ApiResponse<int>.Fail(a.Message);

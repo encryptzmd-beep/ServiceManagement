@@ -2,7 +2,7 @@
 
 /** Add (create) and change or deactivate (edit) on one Finance page: the same rights the save is checked against. */
 export interface FinanceRights { create: boolean; edit: boolean; }
-export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; }
+export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; }
 
 export interface FinancialYearDto { finYearId: number; name: string; startDate: string; endDate: string; isBooksStartYear: boolean; }
 
@@ -171,7 +171,8 @@ export interface LedgerRowDto {
 
 export interface LedgerPageDto { rows: LedgerRowDto[]; hasMore: boolean; }
 
-export interface LedgerOpeningDto { locationId: number; locationName: string; amount: number; drCr: 'D' | 'C' | string; }
+/** isComputed: the sum of the party's bills or the ledger's split rows (Opening Balances), not typed on the form. */
+export interface LedgerOpeningDto { locationId: number; locationName: string; amount: number; drCr: 'D' | 'C' | string; isComputed?: boolean; }
 
 export interface PartyAddressDto {
   addressId: number;
@@ -213,6 +214,8 @@ export interface LedgerDto {
   taxType?: number | null;
   taxSide?: number | null;
   taxRate?: number | null;
+  /** Openings (and later voucher lines) by 0 branch only, 1 cost centre, 2 project. */
+  trackBy?: number;
   customerId?: number | null;
   isSystem: boolean;
   systemKey?: string | null;
@@ -222,4 +225,23 @@ export interface LedgerDto {
   modifiedAt?: string | null;
   openings: LedgerOpeningDto[];
   addresses: PartyAddressDto[];
+}
+
+// ── Masters › Opening Balances (page 3, FinanceOpeningsController) ──
+
+export interface OpeningRowDto {
+  ledgerId: number; name: string; groupId: number; groupName: string; nature: number; ledgerKind: number;
+  isBillWise: boolean; trackBy: number; creditDays?: number | null; systemKey?: string | null; isActive: boolean;
+  amount: number; drCr: string; billCount: number; splitCount: number;
+}
+export interface OpeningGridDto { booksStart?: string | null; rows: OpeningRowDto[]; }
+export interface OpeningEntryDto { ledgerId: number; amount: number; drCr: string; }
+export interface OpeningSplitDto {
+  openingSplitId: number; costCentreId: number; costCentreName?: string | null; finProjectId?: number | null; projectName?: string | null;
+  amount: number; drCr: string;
+}
+export interface OpeningBillDto {
+  openingBillId: number; refType: number; billNo: string; billDate?: string | null; dueDate?: string | null;
+  costCentreId?: number | null; costCentreName?: string | null; finProjectId?: number | null; projectName?: string | null;
+  amount: number; drCr: string; notes?: string | null;
 }
