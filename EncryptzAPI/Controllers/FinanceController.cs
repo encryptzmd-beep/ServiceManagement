@@ -50,15 +50,41 @@ namespace EncryptzAPI.Controllers
         private IActionResult Refused() => StatusCode(StatusCodes.Status403Forbidden, ApiResponse<object>.Fail(OwnerOnly));
 
         [HttpGet("me")]
-        public async Task<IActionResult> Me()
+        public async Task<IActionResult> Me([FromServices] EncryptzBL.Infrastructure.User.Modules.IMenuRightsService menuRights)
         {
             var settings = await _finance.GetSettings(Company());
+            // read as MenuRightFilter reads them, so a screen offers only what the save will allow
+            int? location = int.TryParse(User.FindFirst("LocationId")?.Value, out var loc) && loc > 0 ? loc : null;
+            var rights = await menuRights.GetRights(MainIdentity.UserId(User), Company(), "ACCOUNTS",
+                User.FindFirst("PlatformAdmin")?.Value == "true", location);
             return Ok(ApiResponse<FinanceMeDto>.Ok(new FinanceMeDto
             {
                 UserId = Caller(),
                 IsOwner = IsOwner(),
                 Enabled = settings.Success && settings.Data!.Values.GetValueOrDefault("Finance.Enabled") == "1",
+                Groups = FinanceMenuRightsDto.Of(rights, "/finance/masters/groups"),
+                Ledgers = FinanceMenuRightsDto.Of(rights, "/finance/masters/ledgers"),
             }));
+        }
+
+        /// <summary>The letterhead keys of Settings › Print, which every Finance print is framed in.</summary>
+        public static readonly string[] PrintHeaderKeys =
+        {
+            "Print.CompanyName", "Print.CompanyGSTIN", "Print.CompanyMSME", "Print.CompanyPhone", "Print.CompanyEmail", "Print.CompanyAddress",
+            "Print.CompanyLogo", "Print.HeaderMode", "Print.HeaderText", "Print.HeaderImage", "Print.FooterMode", "Print.FooterText", "Print.FooterImage",
+        };
+
+        /// <summary>
+        /// Read only, for every Finance user: the tenant's letterhead (name, address, GSTIN, logo, header and footer).
+        /// Bank details, terms and the rest of Settings › Print are not sent; changing them stays with the admin.
+        /// </summary>
+        [HttpGet("print-header")]
+        public async Task<IActionResult> PrintHeader([FromServices] EncryptzBL.Infrastructure.Settings.Modules.ISettingsService settings)
+        {
+            var rows = await settings.GetAll("Print");
+            var map = rows.Where(r => PrintHeaderKeys.Contains(r.SettingKey))
+                .ToDictionary(r => r.SettingKey, r => r.SettingValue ?? string.Empty);
+            return Ok(ApiResponse<Dictionary<string, string>>.Ok(map));
         }
 
         [HttpGet("settings")]

@@ -38,10 +38,26 @@ describe('FinanceShellComponent', () => {
     f.detectChanges();
     expect(el.querySelector('.fly')!.textContent).toContain('Finance Settings');
     // pages not built yet are shown, not linked
-    expect(el.querySelector('.fly .fi.soon')!.textContent).toContain('Soon');
+    expect(el.querySelector('.fly .soon')!.textContent).toContain('Print Templates');
+    expect(el.querySelector('.fly .fh')!.textContent).toContain('1 of 5 ready');
+    expect(el.querySelectorAll('.fly a.fi').length).toBe(1);
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     f.detectChanges();
     expect(el.querySelector('.fly')).toBeNull();
+  });
+
+  it('Ctrl+P presses the page\'s Print button instead of printing the screen', () => {
+    const f = create();
+    const el = f.nativeElement as HTMLElement;
+    const btn = document.createElement('button');
+    btn.setAttribute('data-tb', 'print');
+    let pressed = 0;
+    btn.addEventListener('click', () => pressed++);
+    el.appendChild(btn);
+    const ev = new KeyboardEvent('keydown', { key: 'p', ctrlKey: true, cancelable: true });
+    document.dispatchEvent(ev);
+    expect(ev.defaultPrevented).toBe(true);
+    expect(pressed).toBe(1);
   });
 
   it('» pins the full menu and remembers it', () => {

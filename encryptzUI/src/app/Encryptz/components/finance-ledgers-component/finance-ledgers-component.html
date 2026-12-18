@@ -1,0 +1,327 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" [mode]="toolbarMode()" [label]="label()" [caption]="caption()"
+      [canNew]="canAdd()" [canEdit]="canEdit()" [canSave]="canSave()" [canCancel]="canCancel()" [cancelLabel]="cancelLabel()"
+      [canPrint]="true" [canDiscard]="mode() === 'new' || dirty() || editing()" [busy]="busy() || loading()"
+      [previousId]="position().prev" [nextId]="position().next"
+      (newDoc)="onNew()" (edit)="onEdit()" (discard)="onDiscard()" (save)="onSave()" (print)="onPrint()"
+      (cancelDoc)="onCancelDoc()" (previous)="onPrevious()" (next)="onNext()" (find)="onFind()">
+      <span class="tb-chips">
+        @if (view() === 'list') {
+          <span class="pill navyp">{{ rows().length }}{{ hasMore() ? '+' : '' }} ledgers</span>
+        } @else if (form(); as f) {
+          @if (f.isSystem) { <span class="pill sys">System ledger</span> }
+          @if (!f.isActive) { <span class="pill off">Inactive</span> }
+        }
+        @if (readOnly() && !loading()) { <span class="pill navyp">Read only</span> }
+      </span>
+    </app-transaction-toolbar>
+  </div>
+
+  <section class="content">
+    @if (loading()) {
+      <div class="state">Loading…</div>
+    } @else if (error()) {
+      <div class="state err">{{ error() }}</div>
+    } @else if (view() === 'list') {
+      <!-- ═════════ the list ═════════ -->
+      <div class="lcard">
+        <div class="bar">
+          <span class="find">
+            <span class="material-icons" aria-hidden="true">search</span>
+            <input class="inp find-box" type="search" placeholder="Find ledger, alias, GSTIN or mobile…" aria-label="Find ledger"
+                   [ngModel]="search()" (ngModelChange)="onSearch($event)" />
+          </span>
+          <span class="seg chips" role="group" aria-label="Type">
+            @for (c of filters; track c.id) {
+              <button type="button" [class.on]="filter() === c.id" (click)="setFilter(c.id)">{{ c.name }}</button>
+            }
+          </span>
+          <app-group-picker class="group-dd" [nodes]="tree()" [value]="groupFilter()" allLabel="All groups" placeholder="Group: type to search" label="Group filter" (picked)="setGroupFilter($event)" />
+          <label class="tog"><input type="checkbox" role="switch" [checked]="showInactive()" (change)="toggleInactive()" /><span class="sw" aria-hidden="true"></span> Show inactive</label>
+          <button type="button" class="btn xl" (click)="exportList()" [disabled]="!rows().length"><span class="material-icons" aria-hidden="true">download</span>Excel</button>
+        </div>
+
+        <div class="list-table">
+          <table class="list">
+            <thead>
+              <tr>
+                <th (click)="sortBy('name')">Ledger <span class="s">{{ sortMark('name') }}</span></th>
+                <th (click)="sortBy('groupName')">Group <span class="s">{{ sortMark('groupName') }}</span></th>
+                <th (click)="sortBy('type')">Type <span class="s">{{ sortMark('type') }}</span></th>
+                <th (click)="sortBy('gstin')">GSTIN <span class="s">{{ sortMark('gstin') }}</span></th>
+                <th (click)="sortBy('mobile')">Mobile <span class="s">{{ sortMark('mobile') }}</span></th>
+                <th class="r" (click)="sortBy('balance')">Closing balance <span class="s">{{ sortMark('balance') }}</span></th>
+                <th (click)="sortBy('status')">Status <span class="s">{{ sortMark('status') }}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of shown(); track r.ledgerId; let i = $index) {
+                <tr [class.sel]="i === cursor()" [class.inactive]="!r.isActive" (click)="pick(i)" (dblclick)="open(r.ledgerId)">
+                  <td><div class="nm">
+                    <span class="av" [class]="'av ' + ledgerTone(r)" aria-hidden="true">{{ initials(r.name) }}</span>
+                    <span class="nm-t"><button type="button" class="name-link" (click)="open(r.ledgerId)">{{ r.name }}</button>
+                      @if (r.isSystem) { <span class="sys">system</span> }
+                      @if (r.alias) { <small>{{ r.alias }}</small> }</span>
+                  </div></td>
+                  <td class="grp">{{ r.groupName }}</td>
+                  <td><span [class]="'ty ' + ledgerTone(r)">{{ ledgerType(r) }}</span></td>
+                  <td [class.mono]="!!r.gstin" [class.dash]="!r.gstin">{{ r.gstin || '—' }}</td>
+                  <td [class.dash]="!r.mobile">{{ mobileText(r.mobile) || '—' }}</td>
+                  <td class="r"><span class="amt" [class.cr]="r.balance < 0" [class.z]="!r.balance">{{ money(r.balance) }}@if (r.balance) {<small>{{ r.balance > 0 ? 'Dr' : 'Cr' }}</small>}</span></td>
+                  <td><span class="st" [class.off]="!r.isActive">{{ r.isActive ? 'Active' : 'Inactive' }}</span></td>
+                </tr>
+              } @empty {
+                <tr><td colspan="7" class="state">{{ listBusy() ? 'Loading…' : 'No ledger matches.' }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <!-- phone: cards -->
+        <div class="cards">
+          @for (r of shown(); track r.ledgerId; let i = $index) {
+            <button type="button" class="lc" [class.inactive]="!r.isActive" (click)="open(r.ledgerId)">
+              <span [class]="'av ' + ledgerTone(r)" aria-hidden="true">{{ initials(r.name) }}</span>
+              <span class="m"><b>{{ r.name }}@if (r.isSystem) { <span class="sys">system</span> }</b><small>{{ r.groupName }} · {{ ledgerType(r) }}</small></span>
+              <span class="amt" [class.cr]="r.balance < 0" [class.z]="!r.balance">{{ money(r.balance) }}@if (r.balance) {<small>{{ r.balance > 0 ? 'Dr' : 'Cr' }}</small>}</span>
+            </button>
+          } @empty { <div class="state">{{ listBusy() ? 'Loading…' : 'No ledger matches.' }}</div> }
+        </div>
+
+        <div class="list-foot">
+          <span class="cnt">{{ shown().length }}{{ hasMore() ? '+' : '' }} {{ shown().length === 1 ? 'ledger' : 'ledgers' }}</span>
+          <span class="keys"><kbd>↑</kbd> <kbd>↓</kbd> move</span>
+          <span class="keys"><kbd>Enter</kbd> open</span>
+          <span class="keys"><kbd>Alt+N</kbd> new</span>
+          <span class="foot-note">Balances are the openings until vouchers are entered.</span>
+          @if (hasMore()) { <button type="button" class="btn more" (click)="loadList(true)" [disabled]="listBusy()">Load more</button> }
+        </div>
+      </div>
+    } @else if (form(); as f) {
+      <!-- ═════════ the form ═════════ -->
+      <button type="button" class="link back" (click)="backToList()">‹ All ledgers</button>
+      <div class="split">
+        <div class="main" [class.edit-on]="editing()">
+          <div class="card" [class.edit-panel]="editing()">
+            <h3>Ledger</h3>
+            <div class="grid">
+              <div class="span2"><label class="f" for="lg-name">Name <span class="req">*</span></label>
+                <input id="lg-name" class="inp" name="name" maxlength="150" [(ngModel)]="f.name" (ngModelChange)="touch()" [disabled]="!editing()" /></div>
+              <div><label class="f" for="lg-alias">Alias</label>
+                <input id="lg-alias" class="inp" name="alias" maxlength="100" [(ngModel)]="f.alias" (ngModelChange)="touch()" [disabled]="!editing()" /></div>
+              <div class="span2"><label class="f" for="lg-group">Group <span class="req">*</span> <kbd>Alt+G</kbd></label>
+                <div class="gs">
+                  <input id="lg-group" class="inp" name="group" autocomplete="off" role="combobox" aria-autocomplete="list"
+                         [attr.aria-expanded]="groupOpen()" aria-controls="lg-group-list" placeholder="Type to search groups"
+                         [value]="groupOpen() ? groupText() : groupPath()" [disabled]="!editing() || f.isSystem"
+                         (focus)="groupFocus($event)" (input)="groupTyped($any($event.target).value)" (keydown)="groupKey($event)" (blur)="groupBlur()" />
+                  @if (groupOpen()) {
+                    <div id="lg-group-list" class="gs-list" role="listbox">
+                      @for (n of groupMatches(); track n.group.groupId; let i = $index) {
+                        <div class="gs-opt" role="option" [class.on]="i === groupCursor()" [attr.aria-selected]="i === groupCursor()"
+                             (mousedown)="$event.preventDefault(); pickGroup(n)">
+                          <span class="muted">{{ n.path.slice(0, n.path.length - n.group.name.length) }}</span><b>{{ n.group.name }}</b>
+                          @if (n.group.ledgerKind === K.party) { <span class="pill navyp">Party</span> }
+                          @else if (n.group.ledgerKind === K.bank) { <span class="pill navyp">Bank</span> }
+                          @else if (n.group.ledgerKind === K.tax) { <span class="pill navyp">Tax</span> }
+                        </div>
+                      } @empty { <div class="gs-none">No group matches.</div> }
+                      <div class="gs-help"><kbd>↑</kbd> <kbd>↓</kbd> move · <kbd>Enter</kbd> choose · <kbd>Esc</kbd> close</div>
+                    </div>
+                  }
+                </div>
+                <div class="hint">
+                  @switch (kind()) {
+                    @case (K.party) { Party form: customers and suppliers. }
+                    @case (K.bank) { Bank form: account number and IFSC. }
+                    @case (K.tax) { Tax form: tax type and rate. }
+                    @default { {{ natures[group()?.nature ?? 0]?.name ?? '' }} ledger. }
+                  }
+                  @if (f.isSystem) { A system ledger stays in its group; it can be renamed. }
+                </div></div>
+              @if (kind() === K.party) {
+                <div><label class="f">Role</label>
+                  <span class="seg" role="group" aria-label="Role">
+                    @for (r of roles; track r.id) { <button type="button" [class.on]="f.partyRole === r.id" [disabled]="!editing()" (click)="setRole(r.id)">{{ r.name }}</button> }
+                  </span>
+                  <div class="hint">Both: you can buy from and sell to them.</div></div>
+                <div class="span3">
+                  <label class="check reg-tick"><input type="checkbox" name="registered" [checked]="registered()" [disabled]="!editing()"
+                         (change)="setRegistered($any($event.target).checked)" /> GST registered</label></div>
+              }
+            </div>
+          </div>
+
+          @if (kind() === K.party) {
+            @if (registered()) {
+            <div class="card" [class.edit-panel]="editing()">
+              <h3>GST &amp; tax</h3>
+              <div class="grid">
+                <div><label class="f" for="lg-gstin">GSTIN</label>
+                  <input id="lg-gstin" class="inp mono" name="gstin" maxlength="15" [ngModel]="f.gstin" (ngModelChange)="gstinTyped($event)" [disabled]="!editing()"
+                         [class.err]="gstinCheck() && !gstinCheck()!.ok" />
+                  @if (gstinCheck(); as g) { <div class="hint" [class.ok]="g.ok" [class.e]="!g.ok">{{ g.ok ? '✔ ' : '' }}{{ g.text }}</div> }</div>
+                <div><label class="f" for="lg-reg">Registration</label>
+                  <select id="lg-reg" class="inp" name="reg" [(ngModel)]="f.gstRegType" (ngModelChange)="touch()" [disabled]="!editing()">
+                    @for (t of regTypes; track t.id) { <option [ngValue]="t.id">{{ t.name }}</option> }
+                  </select></div>
+                <div><label class="f" for="lg-state">State (place of supply)</label>
+                  <select id="lg-state" class="inp" name="state" [(ngModel)]="f.stateCode" (ngModelChange)="touch()" [disabled]="!editing() || !!gstinCheck()?.ok">
+                    <option [ngValue]="null">—</option>
+                    @for (s of states; track s.code) { <option [ngValue]="s.code">{{ s.code }} {{ s.name }}</option> }
+                  </select></div>
+                <div><label class="f" for="lg-pan">PAN</label>
+                  <input id="lg-pan" class="inp mono" name="pan" maxlength="10" [(ngModel)]="f.pan" (ngModelChange)="touch()" [disabled]="!editing() || !!gstinCheck()?.ok" />
+                  @if (f.gstin) { <div class="hint">Taken from the GSTIN.</div> }</div>
+              </div>
+            </div>
+            }
+
+            <div class="card" [class.edit-panel]="editing()">
+              <h3>Contact &amp; address</h3>
+              <div class="grid">
+                <div><label class="f" for="lg-contact">Contact person</label>
+                  <input id="lg-contact" class="inp" name="contact" maxlength="100" [(ngModel)]="f.contactPerson" (ngModelChange)="touch()" [disabled]="!editing()" /></div>
+                <div><label class="f" for="lg-mobile">Mobile</label>
+                  <input id="lg-mobile" class="inp" name="mobile" inputmode="tel" maxlength="15" [(ngModel)]="f.mobile" (ngModelChange)="touch()" [disabled]="!editing()" /></div>
+                <div><label class="f" for="lg-email">E-mail</label>
+                  <input id="lg-email" class="inp" name="email" type="email" maxlength="150" [(ngModel)]="f.email" (ngModelChange)="touch()" [disabled]="!editing()" /></div>
+                <div class="span2"><label class="f" for="lg-address">Billing address</label>
+                  <input id="lg-address" class="inp" name="address" maxlength="500" [(ngModel)]="f.address" (ngModelChange)="touch()" [disabled]="!editing()" /></div>
+                <div><label class="f" for="lg-pin">PIN</label>
+                  <input id="lg-pin" class="inp" name="pin" inputmode="numeric" maxlength="6" [(ngModel)]="f.pin" (ngModelChange)="touch()" [disabled]="!editing()" /></div>
+                @if (!registered()) {
+                  <div><label class="f" for="lg-state">State (place of supply)</label>
+                    <select id="lg-state" class="inp" name="state" [(ngModel)]="f.stateCode" (ngModelChange)="touch()" [disabled]="!editing()">
+                      <option [ngValue]="null">—</option>
+                      @for (s of states; track s.code) { <option [ngValue]="s.code">{{ s.code }} {{ s.name }}</option> }
+                    </select>
+                    <div class="hint">Decides IGST or CGST + SGST.</div></div>
+                }
+                <div class="span3"><label class="f">Ship-to addresses</label>
+                  @for (a of f.addresses; track $index; let i = $index) {
+                    <div class="addr-row">
+                      <input class="inp a-label" placeholder="Name, e.g. Godown" maxlength="60" [(ngModel)]="a.label" (ngModelChange)="touch()" [disabled]="!editing()" [attr.aria-label]="'Ship-to ' + (i + 1) + ' name'" />
+                      <input class="inp a-addr" placeholder="Address" maxlength="500" [(ngModel)]="a.address" (ngModelChange)="touch()" [disabled]="!editing()" [attr.aria-label]="'Ship-to ' + (i + 1) + ' address'" />
+                      <input class="inp a-pin" placeholder="PIN" maxlength="6" inputmode="numeric" [(ngModel)]="a.pin" (ngModelChange)="touch()" [disabled]="!editing()" [attr.aria-label]="'Ship-to ' + (i + 1) + ' PIN'" />
+                      <label class="check"><input type="radio" name="addr-default" [checked]="a.isDefault" [disabled]="!editing()" (change)="setDefaultAddress(i)" /> Default</label>
+                      @if (editing()) { <button type="button" class="btn sm danger" (click)="removeAddress(i)" [attr.aria-label]="'Remove ship-to ' + (i + 1)">Remove</button> }
+                    </div>
+                  } @empty { <div class="muted">No ship-to address. The billing address is used.</div> }
+                  @if (editing()) { <button type="button" class="btn sm add" (click)="addAddress()">+ Add address</button> }
+                </div>
+              </div>
+            </div>
+
+            <div class="card" [class.edit-panel]="editing()">
+              <h3>Credit &amp; bills</h3>
+              <div class="grid">
+                <div><label class="f">Bill-wise</label>
+                  <span class="seg" role="group" aria-label="Bill-wise">
+                    <button type="button" [class.on]="f.isBillWise" [disabled]="!editing()" (click)="setBillWise(true)">On</button>
+                    <button type="button" [class.on]="!f.isBillWise" [disabled]="!editing()" (click)="setBillWise(false)">Off</button>
+                  </span>
+                  <div class="hint">Payments are matched to bills.</div></div>
+                <div><label class="f" for="lg-days">Credit days</label>
+                  <input id="lg-days" class="inp num" name="creditDays" type="number" min="0" max="365" [(ngModel)]="f.creditDays" (ngModelChange)="touch()" [disabled]="!editing()" /></div>
+                <div><label class="f" for="lg-limit">Credit limit</label>
+                  <input id="lg-limit" class="inp num" name="creditLimit" type="number" min="0" [(ngModel)]="f.creditLimit" (ngModelChange)="touch()" [disabled]="!editing()" />
+                  <span class="seg limit-mode" role="group" aria-label="When over the limit">
+                    <button type="button" [class.on]="f.creditLimitMode == null" [disabled]="!editing()" (click)="setLimitMode(null)">Default ({{ defaultLimitMode() }})</button>
+                    <button type="button" [class.on]="f.creditLimitMode === 1" [disabled]="!editing()" (click)="setLimitMode(1)">Warn</button>
+                    <button type="button" [class.on]="f.creditLimitMode === 2" [disabled]="!editing()" (click)="setLimitMode(2)">Block</button>
+                  </span></div>
+              </div>
+            </div>
+          }
+
+          @if (kind() === K.bank) {
+            <div class="card" [class.edit-panel]="editing()">
+              <h3>Bank</h3>
+              <div class="grid">
+                <div><label class="f" for="lg-bank">Bank name</label>
+                  <input id="lg-bank" class="inp" name="bankName" maxlength="100" [(ngModel)]="f.bankName" (ngModelChange)="touch()" [disabled]="!editing()" /></div>
+                <div><label class="f" for="lg-acc">Account number</label>
+                  <input id="lg-acc" class="inp mono" name="accountNo" maxlength="34" [(ngModel)]="f.accountNo" (ngModelChange)="touch()" [disabled]="!editing()" /></div>
+                <div><label class="f" for="lg-ifsc">IFSC</label>
+                  <input id="lg-ifsc" class="inp mono" name="ifsc" maxlength="11" [(ngModel)]="f.ifsc" (ngModelChange)="touch()" [disabled]="!editing()" /></div>
+                <div><label class="f" for="lg-bbranch">Branch</label>
+                  <input id="lg-bbranch" class="inp" name="bankBranch" maxlength="100" [(ngModel)]="f.bankBranch" (ngModelChange)="touch()" [disabled]="!editing()" /></div>
+              </div>
+            </div>
+          }
+
+          @if (kind() === K.tax) {
+            <div class="card" [class.edit-panel]="editing()">
+              <h3>Tax</h3>
+              <div class="grid">
+                <div class="span2"><label class="f">Tax type</label>
+                  <span class="seg" role="group" aria-label="Tax type">
+                    @for (t of taxTypes; track t.id) { <button type="button" [class.on]="f.taxType === t.id" [disabled]="!editing()" (click)="setTaxType(t.id)">{{ t.name }}</button> }
+                  </span></div>
+                <div><label class="f">Side</label>
+                  <span class="seg" role="group" aria-label="Side">
+                    <button type="button" [class.on]="f.taxSide === 1" [disabled]="!editing()" (click)="setTaxSide(1)">Output</button>
+                    <button type="button" [class.on]="f.taxSide === 2" [disabled]="!editing()" (click)="setTaxSide(2)">Input</button>
+                  </span>
+                  <div class="hint">Output: on sales. Input: on purchases.</div></div>
+                <div><label class="f" for="lg-rate">Rate %</label>
+                  <input id="lg-rate" class="inp num" name="taxRate" type="number" min="0" max="100" step="0.001" [(ngModel)]="f.taxRate" (ngModelChange)="touch()" [disabled]="!editing()" /></div>
+              </div>
+            </div>
+          }
+
+          <div class="card" [class.edit-panel]="editing()">
+            <h3>Opening balance <span class="muted">as on the books start{{ settings()['Books.StartDate'] ? ', ' + (settings()['Books.StartDate'] | date: 'dd-MM-yyyy') : '' }}</span></h3>
+            <div class="table-wrap">
+              <table class="list openings">
+                <thead><tr><th>Branch</th><th class="r">Amount</th><th>Dr / Cr</th></tr></thead>
+                <tbody>
+                  @for (o of f.openings; track o.locationId; let i = $index) {
+                    <tr>
+                      <td>{{ o.locationName }}</td>
+                      <td class="r"><input class="inp num amt" type="number" min="0" step="0.01" [(ngModel)]="o.amount" (ngModelChange)="touch()" [disabled]="!editing()" [attr.aria-label]="'Opening at ' + o.locationName" /></td>
+                      <td><span class="seg" role="group" [attr.aria-label]="'Dr or Cr at ' + o.locationName">
+                        <button type="button" [class.on]="o.drCr === 'D'" [disabled]="!editing()" (click)="setDrCr(i, 'D')">Dr</button>
+                        <button type="button" [class.on]="o.drCr === 'C'" [disabled]="!editing()" (click)="setDrCr(i, 'C')">Cr</button>
+                      </span></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            @if (kind() === K.party) { <div class="hint">Which bills are pending is entered in Opening Balances (bill-wise).</div> }
+          </div>
+
+          <div class="card" [class.edit-panel]="editing()">
+            <h3>Notes</h3>
+            <textarea class="inp" name="notes" maxlength="500" aria-label="Notes" [(ngModel)]="f.notes" (ngModelChange)="touch()" [disabled]="!editing()"></textarea>
+          </div>
+        </div>
+
+        <aside class="side">
+          <div class="card">
+            <h3>Balance</h3>
+            <div class="bal">{{ money(openingTotal()) }} <small>{{ openingTotal() > 0 ? 'Dr' : openingTotal() < 0 ? 'Cr' : '' }} · all branches</small></div>
+            @for (o of f.openings; track o.locationId) {
+              <div class="li"><span>{{ o.locationName }}</span><span>{{ (+o.amount || 0) ? money(+o.amount) + (o.drCr === 'C' ? ' Cr' : ' Dr') : '0.00' }}</span></div>
+            }
+            <div class="hint">The opening until vouchers are entered.</div>
+          </div>
+          <div class="card">
+            <h3>Last vouchers</h3>
+            <div class="muted">No vouchers yet. They show here once vouchers are entered.</div>
+          </div>
+          @if (f.ledgerId) {
+            <div class="card history">
+              <h3>History</h3>
+              <app-finance-history [items]="history()" [changesOf]="historyOf" [empty]="f.isSystem ? 'Created with Finance.' : 'No changes recorded yet.'" />
+            </div>
+          }
+        </aside>
+      </div>
+    }
+  </section>
+</div>

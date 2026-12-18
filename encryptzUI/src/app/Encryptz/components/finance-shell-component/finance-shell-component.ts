@@ -5,7 +5,7 @@ import { filter } from 'rxjs';
 import { FooterComponent } from '../footer-component/footer-component';
 import { HeaderComponent } from '../header-component/header-component';
 import { PlatformNoticesComponent } from '../platform-notices-component/platform-notices-component';
-import { FINANCE_MENU, FinanceMenuGroup, financeGroupOf } from './finance-menu';
+import { FINANCE_MENU, FinanceMenuGroup, FinanceMenuItem, financeGroupOf } from './finance-menu';
 
 /** Remembered per browser: the full menu pinned open. */
 export const FINANCE_PIN_KEY = 'ez.finance.menuPinned';
@@ -62,6 +62,10 @@ export class FinanceShellComponent {
     if (this.flyout()) setTimeout(() => this.flyItems()[0]?.focus());
   }
 
+  /** Built pages (links) and pages not built yet ("Coming soon" chips) of a sub-menu. */
+  readyOf(g: FinanceMenuGroup): FinanceMenuItem[] { return g.items.filter(i => !!i.path); }
+  soonOf(g: FinanceMenuGroup): FinanceMenuItem[] { return g.items.filter(i => !i.path); }
+
   closeFlyout(): void { this.flyout.set(null); }
 
   /** ↑ ↓ move between the sub-menu entries, Esc closes it. */
@@ -75,10 +79,30 @@ export class FinanceShellComponent {
     }
   }
 
+  /** Ctrl+P prints like the toolbar's Print: the page's print document in the letterhead, never the screen. */
+  onPrintKey(e: KeyboardEvent): boolean {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== 'p') return false;
+    e.preventDefault();
+    (this.host.nativeElement.querySelector('[data-tb="print"]:not([disabled])') as HTMLButtonElement | null)?.click();
+    return true;
+  }
+
   @HostListener('document:keydown.escape')
   onEscape(): void {
     if (this.flyout()) this.flyout.set(null);
     else if (this.drawerOpen()) this.drawerOpen.set(false);
+  }
+
+  /** The key of a built menu entry opens it (Alt+L Ledgers). Keys the page itself uses (Alt+N, Alt+E …) are not menu keys. */
+  @HostListener('document:keydown', ['$event'])
+  onMenuKey(e: KeyboardEvent): void {
+    if (this.onPrintKey(e)) return;   // one document keydown listener per component: Angular keeps only the last
+    if (e.defaultPrevented || !e.altKey || e.ctrlKey || e.key.length !== 1) return;
+    const key = `Alt+${e.key.toUpperCase()}`;
+    const item = this.menu.flatMap(g => g.items).find(i => i.path && i.key === key);
+    if (!item) return;
+    e.preventDefault();
+    this.router.navigateByUrl(item.path!);
   }
 
   /** A click outside the menu closes the sub-menu. */

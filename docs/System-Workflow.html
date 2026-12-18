@@ -149,6 +149,7 @@
   <h4>Finance</h4>
   <ol>
     <li><a href="#fin-settings">Finance: menu and Finance Settings</a></li>
+    <li><a href="#fin-ledgers">Finance: groups and ledgers</a></li>
   </ol>
   <h4>Job Portal and Wallet</h4>
   <ol>
@@ -1681,6 +1682,52 @@
   </ul></div>
 </section>
 
+<section id="fin-ledgers" data-app="Finance">
+  <h2>62b. Finance: groups and ledgers</h2>
+  <p class="where">Finance › Masters › Ledgers (<code>/finance/masters/ledgers</code>, Alt+L) and Finance › Masters › Groups (<code>/finance/masters/groups</code>)</p>
+  <p>Ledgers are the accounts every voucher posts to: customers, suppliers, bank, cash, taxes, sales, purchases, income, expenses. Every ledger is in a group. Everyone with Finance can look. Who may add or change them is set in <strong>Settings › Roles</strong>: tick Finance, then on <strong>Finance Groups</strong> and <strong>Finance Ledgers</strong> tick Create (add new) and Edit (change, deactivate or activate). The owner (tenant admin) always may. A page with neither tick shows <strong>Read only</strong>; New, Edit and Deactivate stay grey, and a change sent anyway is refused. Finance Settings stays for the owner only. Every change is recorded in History (who, when, each field old → new).</p>
+  <h3>Groups</h3>
+  <ul>
+    <li>Every tenant starts with Tally's <strong>28 standard groups</strong> (Capital Account, Current Assets, Sundry Debtors, Sundry Creditors, Duties &amp; Taxes, Sales Accounts, Indirect Expenses …). They are locked (padlock): they cannot be renamed, moved or deactivated.</li>
+    <li>Select a group and press <strong>New</strong> (Alt+N) to add your own sub-group under it, e.g. Staff Payables under Sundry Creditors. It takes the nature (asset, liability, income, expense) and the ledger form of the group it is under.</li>
+    <li>Your own sub-group can be renamed, moved under another group of the <strong>same nature</strong>, and deactivated once it has no active ledgers or sub-groups.</li>
+    <li>The list is in four parts: Balance Sheet (Liabilities, Assets) and Profit &amp; Loss (Income, Expenses), each with its number of groups and ledgers. Chips show one nature only. The tree opens folded (first level only); a group opens with its arrow or →, folds with ←; Expand all and Collapse all buttons at the top. A search finds folded groups too. The ledger count is on each row. The side card shows the path and three tiles: ledgers (Open lists them), sub-groups, nature.</li>
+  </ul>
+  <h3>Ledgers: the list</h3>
+  <ul>
+    <li>Find by name, alias, GSTIN or mobile; chips All · Parties · Bank &amp; cash · Tax · Income · Expense; a group filter you type in (any part of the group path; × clears it; the group and its sub-groups); Show inactive; sort on any column; Excel.</li>
+    <li>↑ ↓ move, Enter opens. The closing balance is the opening balance until vouchers are entered.</li>
+    <li>The system ledgers come ready: Cash, Cash Sales, Cash Purchase, Sales, Purchase, Round Off, Discounts, Input and Output CGST / SGST / IGST / Cess, TDS and TCS Payable, Suspense, Profit &amp; Loss A/c, Opening and Closing Stock. They can be renamed but stay in their group and cannot be deactivated.</li>
+  </ul>
+  <h3>Ledgers: the form</h3>
+  <ol>
+    <li>Name (unique), alias, group (Alt+G). The group box is a search: type any part of the group's path (for example "credi" finds Sundry Creditors and its sub-groups), move with ↑ ↓ and press Enter. The fields that follow depend on the group.</li>
+    <li><strong>Party</strong> (Sundry Debtors / Creditors and their sub-groups): role Customer, Supplier or <strong>Both</strong> (a supplier you also sell to). a <strong>GST registered</strong> tick: off (the default) hides the GST card and asks only the state (place of supply, which decides IGST or CGST + SGST) in the address card; on shows GSTIN, registration (Regular, Composition or SEZ), state and PAN. The GSTIN is checked at once and fills the state and PAN; a registered party cannot be saved without its GSTIN; contact person, mobile, e-mail, billing address and PIN; any number of ship-to addresses (one default); bill-wise, credit days (default from Finance Settings) and credit limit with Warn or Block.</li>
+    <li><strong>Bank</strong>: bank name, account number, IFSC, branch. <strong>Tax</strong>: CGST, SGST, IGST, Cess, TDS, TCS or other; Output (sales) or Input (purchases); rate.</li>
+    <li><strong>Opening balance</strong> per branch, Dr or Cr, as on the books start date.</li>
+    <li>Ctrl+A saves; Esc discards. If someone else saved the same ledger after you opened it, your save is refused: open it again. Deactivate (Alt+D) hides a ledger from pickers; its history stays.</li>
+  </ol>
+  <p class="muted">Phone: ledgers show as cards with their balance; the form is one column.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Groups: the 28 standard groups show with a padlock; Edit is grey on them.</li>
+    <li>Select Sundry Creditors, New, name "Staff Payables", Ctrl+A: it appears under Sundry Creditors with Party form. Edit it and try to put it under Indirect Expenses: not offered (other nature).</li>
+    <li>Ledgers: New, group Sundry Creditors: role is Supplier, bill-wise on, credit days from Finance Settings, opening Cr.</li>
+    <li>Print (Alt+P or Ctrl+P) on Ledgers (list or one ledger), Groups and Finance Settings: a print document opens with the tenant's letterhead (logo, name, address, GSTIN, phone, e-mail from Settings › Print, or the header image) and a footer on every page (printed by, date and time, Page X of Y). The screen itself is never printed. A long list repeats the letterhead and table head on each page.</li>
+    <li>Groups: the page opens with the first level only; Expand all shows every group; Collapse all folds them again. Liabilities chip shows only liability groups; fold Current Liabilities with ←, open it with →; Collapse all hides every sub-group.</li>
+    <li>Ledgers list: type "credi" in the group filter, Enter: only Sundry Creditors ledgers (and its sub-groups) are listed; × shows all again.</li>
+    <li>Type a GSTIN with a wrong last character: "check digit does not match", Save refused. A correct one fills the state and PAN.</li>
+    <li>Group box: type "credi": only Sundry Creditors and its sub-groups are listed; ↓ and Enter picks one; Esc closes the list without leaving the form.</li>
+    <li>New party with the GST registered tick off: no GST card, the state is in Contact &amp; address; it saves as unregistered. Tick it: the GST card shows, Registration offers only Regular, Composition and SEZ; Save without a GSTIN is refused.</li>
+    <li>Save a party "Kerala Electricals Supply" with opening 45,000 Cr at one branch: the list shows 45,000.00 Cr. A second ledger with the same name is refused.</li>
+    <li>Open Cash: the group cannot be changed and Deactivate is grey; renaming it works.</li>
+    <li>Change the credit days of a party: History shows old → new. PgUp / PgDn move to the previous / next ledger.</li>
+    <li>Sign in as a user who is not the owner, with no Finance ticks beyond View: Groups and Ledgers show Read only; New, Edit, Deactivate are grey.</li>
+    <li>Settings › Roles: make a role "Accountant", tick Finance, then Create on Finance Ledgers only; give it to a user who has no other application. That user signs in, picks the branch and opens Finance (no error). On Ledgers New works and the ledger saves with History "Created · their name"; Edit and Deactivate stay grey. Groups shows Read only. Finance Settings shows Read only.</li>
+    <li>Tick Edit on Finance Ledgers for that role: the user can now change and deactivate a ledger.</li>
+    <li>Phone (390px): the list shows cards; the form fits one column.</li>
+  </ul></div>
+</section>
+
 <section id="jp-dashboard" data-app="Job Portal">
   <h2>63. Job Portal dashboard</h2>
   <p class="where">Workspace page → Personal → Job Portal (<code>/apps/jobs</code>)</p>
@@ -2775,6 +2822,14 @@
     <tr><td>2026-12-16</td><td>Public job pages: a shared link (WhatsApp, Facebook, LinkedIn) shows the Encryptz Jobs picture as a large image instead of the logo.</td></tr>
     <tr><td>2026-12-16</td><td>HR &amp; Payroll (Payroll renamed): Recruitment menus (Recruitment dashboard, Job postings, Candidates, Messages) as in Job Consultancy, without clients and placements, and the menus Employees, Departments, Attendance, Leave, Payroll run, Payslips, HR Reports and HR Settings shown greyed (no page yet). Job Portal shows who posted a job: Direct employer (HR &amp; Payroll) or Recruiter (Job Consultancy), as a small capsule beside the company name, in the lists and on the job page. Not released until Encryptz releases HR &amp; Payroll. Needs main script 87 and Personal DB script 30.</td></tr>
     <tr><td>2026-12-18</td><td>Finance (new application, not released yet): the Finance menu (collapsed icons with sub-menus, Expand to keep it open), the shared toolbar with Tally keys, and Finance Settings with seven tabs (general, branches &amp; GST, cost centres &amp; projects, inventory, parties, numbering with up to 16-character GST numbers, approvals &amp; printing).</td></tr>
+    <tr><td>2026-12-18</td><td>Finance › Masters: Groups (Tally's 28 standard groups, locked, plus your own sub-groups) and Ledgers (list with search, type chips, group filter, Excel; one form whose fields follow the group: party with GSTIN, roles Customer / Supplier / Both, ship-to addresses and credit; bank; tax; opening balance per branch; system ledgers seeded).</td></tr>
+    <tr><td>2026-12-18</td><td>Finance › Ledgers: the group box is a search (any part of the path, ↑ ↓ Enter); a "GST registered" tick hides the GST card for unregistered parties (the state moves to the address card); Registration offers Regular, Composition and SEZ only.</td></tr>
+    <tr><td>2026-12-18</td><td>Finance: History (ledgers, groups, Finance Settings) is a timeline, newest first: a coloured tag per action (Created green, Changed navy, Deactivated red), who and when, the fields old → new; Created lists only the values entered; more than four fields fold under "Show N more".</td></tr>
+    <tr><td>2026-12-18</td><td>Finance menu: the sub-menu that opens from the icon rail shows the group name with how many pages are ready, each ready page with an icon, a one-line description and its key, the open page marked with a red bar, and pages not built yet as grey "Coming soon" chips.</td></tr>
+    <tr><td>2026-12-18</td><td>Finance › Groups: list in Balance Sheet / Profit &amp; Loss parts by nature, nature chips, fold and open (arrows, ← →, Collapse all), ledger count pills, a side card with path and tiles. Ledgers list: the group filter is a type-to-search box.</td></tr>
+    <tr><td>2026-12-18</td><td>Finance print: Print and Ctrl+P on Ledgers, Groups and Finance Settings make a print document in the tenant's letterhead and footer (page numbers, printed by and when), never the screen. New read-only API GET api/finance/print-header (letterhead keys of Settings › Print only). Groups open folded with Expand all / Collapse all.</td></tr>
+    <tr><td>2026-12-18</td><td>Finance rights: Finance Groups and Finance Ledgers are in Settings › Roles (main script 88). Create lets a role add, Edit lets it change, deactivate or activate; the owner always may; the API checks the same ticks. A user who has Finance only is now copied into the tenant database, so an accountant with no other application can open Finance. Finance Settings stays for the owner.</td></tr>
+    <tr><td>2026-12-18</td><td>Finance › Ledgers list: new look. Filters sit in the list card header (search, type chips, group box, Show inactive switch, Excel). Each ledger has a coloured initials tile by type, its alias under the name, a coloured type pill, balance with Dr (navy) or Cr (green), a status dot, and a red bar on the selected row. The footer shows how many ledgers are listed and the keys.</td></tr>
   </table>
 </section>
 

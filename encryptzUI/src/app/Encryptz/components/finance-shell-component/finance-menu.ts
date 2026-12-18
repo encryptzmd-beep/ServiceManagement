@@ -2,7 +2,8 @@
  * The Finance menu (docs/finance/Finance-Menus-Workflow.html). Finance has no menus in the database:
  * they are fixed here. An item without a path is not built yet; it is shown greyed out as "Soon".
  */
-export interface FinanceMenuItem { label: string; path?: string; key?: string; }
+/** icon (Material icon) and hint (one short line) show in the sub-menu for pages that are built. */
+export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; }
 export interface FinanceMenuGroup { id: string; label: string; icon: string; items: FinanceMenuItem[]; }
 
 export const FINANCE_MENU: FinanceMenuGroup[] = [
@@ -26,8 +27,9 @@ export const FINANCE_MENU: FinanceMenuGroup[] = [
   { id: 'banking', label: 'Banking', icon: 'account_balance', items: [{ label: 'Bank Reconciliation', key: 'Alt+B' }, { label: 'Cheque Register' }] },
   {
     id: 'masters', label: 'Masters', icon: 'menu_book', items: [
-      { label: 'Groups' }, { label: 'Ledgers', key: 'Alt+C' }, { label: 'Items', key: 'Alt+C' }, { label: 'Item Groups, Units, Price Lists' },
-      { label: 'Godowns' }, { label: 'BOM' }, { label: 'Cost Centres & Projects', path: '/finance/settings/costs' },
+      { label: 'Groups', path: '/finance/masters/groups', icon: 'account_tree', hint: "Tally's 28 groups and your own" },
+      { label: 'Ledgers', path: '/finance/masters/ledgers', key: 'Alt+L', icon: 'list_alt', hint: 'Parties, bank, tax, income, expense' }, { label: 'Items', key: 'Alt+I' }, { label: 'Item Groups, Units, Price Lists' },
+      { label: 'Godowns' }, { label: 'BOM' }, { label: 'Cost Centres & Projects', path: '/finance/settings/costs', icon: 'hub', hint: 'Branch › cost centre › project' },
       { label: 'HSN / GST Rates, TDS Sections' }, { label: 'Salesman' }, { label: 'Opening Balances' },
     ],
   },
@@ -49,7 +51,7 @@ export const FINANCE_MENU: FinanceMenuGroup[] = [
   },
   {
     id: 'settings', label: 'Settings', icon: 'settings', items: [
-      { label: 'Finance Settings', path: '/finance/settings' }, { label: 'Users & Permissions' }, { label: 'Print Templates' },
+      { label: 'Finance Settings', path: '/finance/settings', icon: 'tune', hint: 'Books, GST, numbering, approvals' }, { label: 'Users & Permissions' }, { label: 'Print Templates' },
       { label: 'Tally Import' }, { label: 'Switch-on Wizard' },
     ],
   },

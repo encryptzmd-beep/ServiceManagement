@@ -235,6 +235,10 @@ export const routes: Routes = [
     children: [
       { path: 'settings', redirectTo: 'settings/general', pathMatch: 'full' },
       ...['settings/:tab'].map(path => ({ path, loadComponent: () => import('./Encryptz/components/finance-settings-component/finance-settings-component').then(m => m.FinanceSettingsComponent), canActivate: [authGuard], data: { title: 'Finance Settings' } })),
+      // Masters (page 2). A ledger opens in the same page: /finance/masters/ledgers?open=12 (or ?open=new).
+      { path: 'masters', redirectTo: 'masters/ledgers', pathMatch: 'full' },
+      { path: 'masters/ledgers', loadComponent: () => import('./Encryptz/components/finance-ledgers-component/finance-ledgers-component').then(m => m.FinanceLedgersComponent), canActivate: [authGuard], data: { title: 'Ledgers' } },
+      { path: 'masters/groups', loadComponent: () => import('./Encryptz/components/finance-groups-component/finance-groups-component').then(m => m.FinanceGroupsComponent), canActivate: [authGuard], data: { title: 'Groups' } },
     ],
   },
   // Protected routes (with layout)

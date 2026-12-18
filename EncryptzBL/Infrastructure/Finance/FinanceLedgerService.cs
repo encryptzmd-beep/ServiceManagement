@@ -1,0 +1,161 @@
+using System.Data;
+using System.Text.Json;
+using EncryptzBL.Common;
+using EncryptzBL.Common.Finance;
+using EncryptzBL.DTO_s;
+using Microsoft.Data.SqlClient;
+
+namespace EncryptzBL.Infrastructure.Finance
+{
+    /// <summary>Finance › Masters: account groups and ledgers (page 2).</summary>
+    public interface IFinanceLedgerService
+    {
+        Task<ApiResponse<List<AccountGroupDto>>> GetGroups(int companyId, int userId);
+        Task<ApiResponse<int>> SaveGroup(int companyId, int userId, string? ip, AccountGroupDto dto);
+        Task<ApiResponse<LedgerPageDto>> ListLedgers(int companyId, int userId, LedgerQueryDto query);
+        Task<ApiResponse<LedgerDto>> GetLedger(int companyId, int ledgerId);
+        Task<ApiResponse<int>> SaveLedger(int companyId, int userId, string? ip, LedgerDto dto);
+    }
+
+    /// <summary>On the company database (ProjectDB/63_Finance_Ledgers.sql). Every save writes fin.MasterAudit.</summary>
+    public sealed class FinanceLedgerService : BaseRepository, IFinanceLedgerService
+    {
+        public FinanceLedgerService(DbHelper db) : base(db) { }
+
+        private static SqlParameter In(string name, object? value) => SqlParameterHelper.Input(name, value ?? DBNull.Value);
+
+        private static async Task<ApiResponse<T>> Guard<T>(Func<Task<ApiResponse<T>>> work)
+        {
+            try { return await work(); }
+            catch (SqlException ex) when (ex.Number == 2812 || ex.Number == 208) { return ApiResponse<T>.Fail(FinanceService.NotSetUp); }
+            catch (SqlException ex) when (ex.Number == 2627 || ex.Number == 2601) { return ApiResponse<T>.Fail("That name is already used. Choose another."); }
+        }
+
+        private static (bool Ok, string Message, int Id) Answer(DataTable dt)
+        {
+            if (dt.Rows.Count == 0) return (false, "Could not save. Please try again", 0);
+            var r = dt.Rows[0];
+            return (Convert.ToInt32(r["Success"]) == 1, r["Message"]?.ToString() ?? "", r["Id"] == DBNull.Value ? 0 : Convert.ToInt32(r["Id"]));
+        }
+
+        private Task Audit(int companyId, string entity, int id, char action, string changes, int userId, string? ip)
+            => changes == "[]" ? Task.CompletedTask : ExecuteAsync("fin.sp_MasterAudit_Write", new[]
+            {
+                In("@CompanyId", companyId), In("@EntityName", entity), In("@EntityId", id), In("@Action", action.ToString()),
+                In("@Changes", changes), In("@UserId", userId), In("@Ip", ip),
+            });
+
+        /// <summary>The 28 groups and the system ledgers; one cheap read when they are there.</summary>
+        private Task EnsureDefaults(int companyId, int userId)
+            => ExecuteAsync("fin.sp_EnsureLedgerDefaults", new[] { In("@CompanyId", companyId), In("@UserId", userId) });
+
+        // ── groups ───────────────────────────────────────────────────────────
+
+        public Task<ApiResponse<List<AccountGroupDto>>> GetGroups(int companyId, int userId) => Guard(async () =>
+        {
+            await EnsureDefaults(companyId, userId);
+            return ApiResponse<List<AccountGroupDto>>.Ok(await GetListAsync<AccountGroupDto>("fin.sp_Group_List", new[] { In("@CompanyId", companyId) }));
+        });
+
+        public Task<ApiResponse<int>> SaveGroup(int companyId, int userId, string? ip, AccountGroupDto dto) => Guard(async () =>
+        {
+            var name = (dto?.Name ?? "").Trim();
+            if (name.Length == 0) return ApiResponse<int>.Fail("Enter the group name.");
+            if (name.Length > 100) return ApiResponse<int>.Fail("The name is at most 100 characters.");
+            if (dto!.ParentGroupId is not > 0) return ApiResponse<int>.Fail("Choose the group it comes under.");
+
+            var groups = await GetListAsync<AccountGroupDto>("fin.sp_Group_List", new[] { In("@CompanyId", companyId) });
+            var old = groups.FirstOrDefault(g => g.GroupId == dto.GroupId);
+            if (dto.GroupId > 0 && old == null) return ApiResponse<int>.Fail("Group not found.");
+
+            var a = Answer(await GetDataTableAsync("fin.sp_Group_Save", new[]
+            {
+                In("@CompanyId", companyId), In("@GroupId", dto.GroupId), In("@ParentGroupId", dto.ParentGroupId),
+                In("@Name", name), In("@IsActive", dto.IsActive), In("@UserId", userId),
+            }));
+            if (!a.Ok) return ApiResponse<int>.Fail(a.Message);
+            await Audit(companyId, "Group", a.Id, old == null ? 'C' : dto.IsActive ? 'U' : 'D', FinanceRules.Changes(new (string, object?, object?)[]
+            {
+                ("Name", old?.Name, name), ("Under", old?.ParentGroupId, dto.ParentGroupId), ("Active", old?.IsActive, dto.IsActive),
+            }), userId, ip);
+            return ApiResponse<int>.Ok(a.Id, a.Message);
+        });
+
+        // ── ledgers ──────────────────────────────────────────────────────────
+
+        private static readonly HashSet<string> Filters = new(StringComparer.Ordinal) { "party", "bank", "tax", "income", "expense" };
+
+        public Task<ApiResponse<LedgerPageDto>> ListLedgers(int companyId, int userId, LedgerQueryDto q) => Guard(async () =>
+        {
+            q ??= new LedgerQueryDto();
+            if (q.Filter != null && !Filters.Contains(q.Filter)) q.Filter = null;
+            var take = Math.Clamp(q.Take, 1, 1000);
+            if (q.AfterName == null) await EnsureDefaults(companyId, userId);
+            // one more than asked: says whether there is a next page
+            var rows = await GetListAsync<LedgerRowDto>("fin.sp_Ledger_List", new[]
+            {
+                In("@CompanyId", companyId), In("@Search", q.Search?.Trim()), In("@GroupId", q.GroupId), In("@Filter", q.Filter),
+                In("@Inactive", q.Inactive), In("@AfterName", q.AfterName), In("@Take", take + 1),
+            });
+            var page = new LedgerPageDto { HasMore = rows.Count > take, Rows = rows.Take(take).ToList() };
+            return ApiResponse<LedgerPageDto>.Ok(page);
+        });
+
+        public Task<ApiResponse<LedgerDto>> GetLedger(int companyId, int ledgerId) => Guard(async () =>
+        {
+            var l = await Read(companyId, ledgerId);
+            return l == null ? ApiResponse<LedgerDto>.Fail("Ledger not found.") : ApiResponse<LedgerDto>.Ok(l);
+        });
+
+        private async Task<LedgerDto?> Read(int companyId, int ledgerId)
+        {
+            var ds = await GetDataSetAsync("fin.sp_Ledger_Get", new[] { In("@CompanyId", companyId), In("@LedgerId", ledgerId) });
+            var l = ds.Tables[0].ToList<LedgerDto>().FirstOrDefault();
+            if (l == null) return null;
+            l.GSTIN = l.GSTIN?.Trim(); l.PAN = l.PAN?.Trim(); l.Ifsc = l.Ifsc?.Trim(); l.StateCode = l.StateCode?.Trim();
+            l.Openings = ds.Tables[1].ToList<LedgerOpeningDto>();
+            l.Addresses = ds.Tables[2].ToList<PartyAddressDto>();
+            foreach (var a in l.Addresses) { a.GSTIN = a.GSTIN?.Trim(); a.StateCode = a.StateCode?.Trim(); }
+            return l;
+        }
+
+        public Task<ApiResponse<int>> SaveLedger(int companyId, int userId, string? ip, LedgerDto dto) => Guard(async () =>
+        {
+            if (dto == null) return ApiResponse<int>.Fail("Nothing to save.");
+            var groups = await GetListAsync<AccountGroupDto>("fin.sp_Group_List", new[] { In("@CompanyId", companyId) });
+            var group = groups.FirstOrDefault(g => g.GroupId == dto.GroupId && g.IsActive);
+            if (group == null) return ApiResponse<int>.Fail("Choose the group.");
+
+            LedgerDto? old = null;
+            if (dto.LedgerId > 0)
+            {
+                old = await Read(companyId, dto.LedgerId);
+                if (old == null) return ApiResponse<int>.Fail("Ledger not found.");
+                if (old.IsSystem && old.GroupId != dto.GroupId) return ApiResponse<int>.Fail("A system ledger stays in its group.");
+            }
+            if (old == null) dto.IsActive = true;
+            if (LedgerRules.Prepare(dto, group.LedgerKind) is { } problem) return ApiResponse<int>.Fail(problem);
+
+            var openings = JsonSerializer.Serialize(dto.Openings.Where(o => o.Amount > 0)
+                .Select(o => new { o.LocationId, o.Amount, o.DrCr }));
+            var addresses = JsonSerializer.Serialize(dto.Addresses
+                .Select(a => new { a.Label, a.Address, a.Pin, a.StateCode, a.GSTIN, a.IsDefault }));
+
+            var a = Answer(await GetDataTableAsync("fin.sp_Ledger_Save", new[]
+            {
+                In("@CompanyId", companyId), In("@LedgerId", dto.LedgerId), In("@Version", dto.Version), In("@GroupId", dto.GroupId),
+                In("@Name", dto.Name), In("@Alias", dto.Alias), In("@PartyRole", dto.PartyRole), In("@GSTIN", dto.GSTIN),
+                In("@GstRegType", dto.GstRegType), In("@StateCode", dto.StateCode), In("@PAN", dto.PAN), In("@ContactPerson", dto.ContactPerson),
+                In("@Mobile", dto.Mobile), In("@Email", dto.Email), In("@Address", dto.Address), In("@Pin", dto.Pin),
+                In("@IsBillWise", dto.IsBillWise), In("@CreditDays", dto.CreditDays), In("@CreditLimit", dto.CreditLimit),
+                In("@CreditLimitMode", dto.CreditLimitMode), In("@BankName", dto.BankName), In("@AccountNo", dto.AccountNo),
+                In("@Ifsc", dto.Ifsc), In("@BankBranch", dto.BankBranch), In("@TaxType", dto.TaxType), In("@TaxSide", dto.TaxSide),
+                In("@TaxRate", dto.TaxRate), In("@Notes", dto.Notes), In("@IsActive", dto.IsActive),
+                In("@Openings", openings), In("@Addresses", addresses), In("@UserId", userId),
+            }));
+            if (!a.Ok) return ApiResponse<int>.Fail(a.Message);
+            await Audit(companyId, "Ledger", a.Id, old == null ? 'C' : old.IsActive && !dto.IsActive ? 'D' : 'U', LedgerRules.Changes(old, dto), userId, ip);
+            return ApiResponse<int>.Ok(a.Id, a.Message);
+        });
+    }
+}

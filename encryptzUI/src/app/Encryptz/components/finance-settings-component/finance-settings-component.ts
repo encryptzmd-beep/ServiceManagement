@@ -9,6 +9,8 @@ import {
   VoucherSeriesDto, VoucherSeriesListDto,
 } from '../../Models/FinanceModels';
 import { FinanceService } from '../../Services/finance-service';
+import { FinanceHistoryComponent } from '../finance-shell-component/finance-history';
+import { FinancePrintService, screenToBlocks } from '../finance-shell-component/finance-print';
 import { ToastService } from '../../Services/toast-service';
 import { TransactionMode, TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
 import {
@@ -48,7 +50,7 @@ const EMPTY_SERIES: VoucherSeriesListDto = { series: [], userDefaults: [], types
 @Component({
   selector: 'app-finance-settings',
   standalone: true,
-  imports: [FormsModule, DatePipe, KeyValuePipe, TransactionToolbarComponent],
+  imports: [FormsModule, DatePipe, KeyValuePipe, TransactionToolbarComponent, FinanceHistoryComponent],
   templateUrl: './finance-settings-component.html',
   styleUrl: './finance-settings-component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -59,6 +61,7 @@ export class FinanceSettingsComponent {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private host = inject(ElementRef<HTMLElement>);
+  private printer = inject(FinancePrintService);
 
   readonly tabs = FINANCE_TABS;
   readonly states = STATES;
@@ -488,7 +491,12 @@ export class FinanceSettingsComponent {
     }
   }
 
-  onPrint(): void { window.print(); }
+  /** Print (Alt+P): the open tab, as label and value and its tables, inside the tenant's letterhead. Never the screen. */
+  onPrint(): void {
+    const tab = this.tabs.find(t => t.id === this.tab());
+    const root = this.host.nativeElement.querySelector('section.content') as Element | null;
+    this.printer.print({ title: 'Finance Settings · ' + (tab?.label ?? ''), subtitle: tab?.hint, blocks: root ? screenToBlocks(root) : [] });
+  }
   onPrevious(): void { this.moveTo(this.position().prev); }
   onNext(): void { this.moveTo(this.position().next); }
   onFind(): void { (this.host.nativeElement.querySelector('.find-box') as HTMLInputElement | null)?.focus(); }
@@ -738,6 +746,9 @@ export class FinanceSettingsComponent {
   showHistory(entity: string, id?: number): void {
     this.api.getAudit(entity, id).subscribe(r => this.history.set(r.success && r.data ? r.data : []));
   }
+
+  /** For the History timeline (keeps `this`). */
+  readonly historyOf = (a: FinanceAuditDto) => this.changesOf(a);
 
   changesOf(a: FinanceAuditDto): { field: string; old: string; new: string }[] {
     try {

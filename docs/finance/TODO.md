@@ -23,8 +23,8 @@ Branch: `feature/accounting-phase-1`.
 
 | Milestone | Tasks | Done |
 |---|---|---|
-| M0 Foundation | 15 | 0 |
-| M1 Masters | 17 | 0 |
+| M0 Foundation | 15 | 4 |
+| M1 Masters | 17 | 4 |
 | M2 Accounting vouchers + core reports | 19 | 0 |
 | M3 Inventory masters, Purchase/Sales cycle, GST | 18 | 0 |
 | M4 Inventory vouchers + costing | 12 | 0 |
@@ -73,6 +73,7 @@ Branch: `feature/accounting-phase-1`.
   - Settings
   - Plan feature flag, branch subscription gating (D20)
 - [ ] **F0.10 Roles and action permissions.** Seed roles Owner, Accountant, Billing clerk, Viewer. Actions per voucher type: create, edit posted, delete, cancel, print, export, approve, back-date. Masters: create, alter, delete. Per-user overrides. Per-user back-dated days (D5).
+  - [x] Masters, first part (2026-12-18): Finance Groups and Finance Ledgers are menus in Settings › Roles (MainDB 88); Create adds, Edit changes / deactivates; the API checks the same ticks (MenuRight); a Finance-only user is mirrored into the tenant database. Finance Settings stays owner-only.
   - Advanced operations are separate permissions, off for every role except Owner (and Accountant where noted) (AVM-04): renumber / insert / drag-drop, finalize and lock sequence, unlock (Owner only), voucher type conversion, bulk conversion, duplicate to dates, recurring schedules, batch undo, edit in a GST-filed month, delete.
   - Every setting and permission belongs to one tenant (one business = one database), so each business keeps its own configuration independently (AVM-30); numbering and stock settings may also differ per branch where the setting says so.
 
@@ -97,9 +98,9 @@ Branch: `feature/accounting-phase-1`.
   - recent vouchers
   - quick figures: cash, bank, receivable, payable (from the same report procs)
   - warnings: opening difference, negative cash, cost recalculation running
-- [ ] **F1.2 Account groups seed.** Tally's 28 primary groups: fixed nature, BS side, gross-profit flag.
-- [ ] 📱 **F1.3 Screen: Groups (list + create/alter).** Tree view, sub-groups, keyboard. Primary groups are not editable.
-- [ ] **F1.4 System ledgers seed.**
+- [x] **F1.2 Account groups seed.** Tally's 28 primary groups: fixed nature, BS side, gross-profit flag. _(done 2026-12-18)_
+- [x] 📱 **F1.3 Screen: Groups (list + create/alter).** Tree view, sub-groups, keyboard. Primary groups are not editable. _(done 2026-12-18)_
+- [x] **F1.4 System ledgers seed.** _(done 2026-12-18)_
   - Cash, Cash Sales, Cash Purchase, Sales, Purchase
   - Round Off
   - Input/Output CGST, SGST, IGST, Cess
@@ -107,15 +108,15 @@ Branch: `feature/accounting-phase-1`.
   - Suspense
   - P&L A/c
   - Stock-in-hand
-- [ ] 📱 **F1.5 Screen: Ledger create/alter.** One form whose fields follow the group nature:
+- [~] 📱 **F1.5 Screen: Ledger create/alter.** One form whose fields follow the group nature: _(form done 2026-12-18; still open: TDS section (with TDS masters), cheque range (with banking), Alt+C from pickers (with shared pickers), bill-wise openings (Opening Balances page))_
   - Party: GSTIN, registration type, state, PAN, bill-wise, credit days, credit limit + mode, ship-to addresses, TDS section
   - Bank: account no, IFSC, branch, cheque range
   - Tax: type, rate
   - Opening balance per branch (bill-wise for parties)
   - Inline from any picker (Alt+C)
   - GSTIN format check and PAN derived from the GSTIN
-- [ ] **F1.5b Party works both ways.** A party ledger has a role Customer / Supplier / Both. Every sales-side voucher (invoice, credit note, receipt, DC, SO) accepts any party ledger, including suppliers (Sundry Creditors); every purchase-side voucher accepts customers too. Selling to a supplier needs no ERP customer record. A party's statement and outstanding show both sides; a set-off journal (receivable vs payable) settles them bill-wise. Tests: sale to a supplier, purchase from a customer, net-off.
-- [ ] 📱 **F1.6 Screen: Ledger list.** Search, group filter, balance column, multi-alter, keyboard open. Export.
+- [~] **F1.5b Party works both ways.** A party ledger has a role Customer / Supplier / Both. Every sales-side voucher (invoice, credit note, receipt, DC, SO) accepts any party ledger, including suppliers (Sundry Creditors); every purchase-side voucher accepts customers too. Selling to a supplier needs no ERP customer record. A party's statement and outstanding show both sides; a set-off journal (receivable vs payable) settles them bill-wise. Tests: sale to a supplier, purchase from a customer, net-off. _(role Customer / Supplier / Both done 2026-12-18; the voucher side comes with the vouchers)_
+- [x] 📱 **F1.6 Screen: Ledger list.** Search, group filter, balance column, multi-alter, keyboard open. Export. _(done 2026-12-18; multi-alter comes with the shared grid)_
 - [ ] **F1.7 Customer → ledger link.** When Finance is switched on: one-time sync of `dbo.Customers` to ledgers under Sundry Debtors (one per customer for the whole tenant, D19). New customers made in the ERP get a ledger on save. Customer screen: new "Finance" tab with balance and statement.
 - [ ] 📱 **F1.8 Screen: Cost centres + projects.** Tree Branch → Cost centre → Project, with create/alter/deactivate. A project's optional customer, start and end dates. A default cannot be deactivated while it is the only one.
 - [ ] **F1.9 Units seed (UQC) + screen.** Unique codes; compound units (Box = 12 Nos).

@@ -1,0 +1,50 @@
+import { financePrintHtml, letterheadHtml, screenToBlocks } from './finance-print';
+
+const who = { name: 'Login Tenant', address: 'Koratty', phone: '0480 1', printedBy: 'Leo Joseph', printedAt: new Date(2026, 11, 18, 17, 42) };
+const doc = {
+  title: 'Ledgers', subtitle: 'Type: Parties',
+  blocks: [{ kind: 'table' as const, columns: [{ title: 'Ledger' }, { title: 'Balance', right: true }],
+    rows: [{ cells: ['Kerala <Electricals>', '45,000.00 Cr'] }, { cls: 'total', cells: ['1 ledger · Total', '45,000.00 Cr'] }] }],
+};
+
+describe('Finance print frame', () => {
+  it('frames the content in the letterhead from Settings › Print and a footer on every page', () => {
+    const html = financePrintHtml(doc, {
+      'Print.CompanyName': 'ZELOVA TECHNOLOGIES', 'Print.CompanyGSTIN': '32AABCZ1234F1ZT', 'Print.CompanyAddress': 'Infopark\nKoratty',
+      'Print.CompanyEmail': 'accounts@zelova.in',
+    }, who);
+    expect(html).toContain('ZELOVA TECHNOLOGIES');
+    expect(html).toContain('GSTIN <b>32AABCZ1234F1ZT</b>');
+    expect(html).toContain('Infopark, Koratty');
+    expect(html).toContain('<thead><tr><td><div class="lh">');      // the letterhead repeats on each page
+    expect(html).toContain('counter(page)');
+    expect(html).toContain('Printed by Leo Joseph · 18-12-2026 17:42');
+    expect(html).toContain('Kerala &lt;Electricals&gt;');           // text is escaped, never HTML
+    expect(html).toContain('<tr class="total">');
+    expect(html).not.toContain('<script');
+  });
+
+  it('uses the login tenant when Settings › Print is blank, and the header image when chosen', () => {
+    expect(letterheadHtml({}, who)).toContain('Login Tenant');
+    expect(letterheadHtml({}, who)).toContain('class="logo txt">LT<');
+    const img = letterheadHtml({ 'Print.HeaderMode': 'image', 'Print.HeaderImage': 'data:image/png;base64,AAA' }, who);
+    expect(img).toContain('class="banner" src="data:image/png;base64,AAA"');
+    expect(letterheadHtml({ 'Print.HeaderMode': 'image', 'Print.HeaderImage': 'javascript:alert(1)' }, who)).not.toContain('javascript');
+  });
+
+  it('reads a settings screen into fields and tables, never its HTML', () => {
+    const root = document.createElement('div');
+    root.innerHTML = `
+      <div class="card"><h3>Numbers and dates</h3>
+        <div><label class="f">Quantity decimals</label><span class="seg"><button>2</button><button class="on">3</button></span></div>
+        <div><label class="f">Books start date *</label><input value="2026-04-01"></div>
+        <div><label class="f">Finance</label><select><option>Off</option><option selected>On</option></select></div>
+        <button>Save</button>
+        <table><thead><tr><th>Year</th><th>From</th></tr></thead><tbody><tr><td>2026-27</td><td>01-04-2026</td></tr></tbody></table>
+      </div>`;
+    const blocks = screenToBlocks(root);
+    expect(blocks[0]).toEqual({ kind: 'fields', heading: 'Numbers and dates', fields: [
+      ['Quantity decimals', '3'], ['Books start date', '2026-04-01'], ['Finance', 'On']] });
+    expect(blocks[1]).toEqual({ kind: 'table', heading: undefined, columns: [{ title: 'Year' }, { title: 'From' }], rows: [{ cells: ['2026-27', '01-04-2026'] }] });
+  });
+});

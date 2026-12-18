@@ -1,6 +1,8 @@
 // Finance (application ACCOUNTS). Page 1: Finance Settings. Mirrors EncryptzBL/DTO's/FinanceDtos.cs.
 
-export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; }
+/** Add (create) and change or deactivate (edit) on one Finance page: the same rights the save is checked against. */
+export interface FinanceRights { create: boolean; edit: boolean; }
+export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; }
 
 export interface FinancialYearDto { finYearId: number; name: string; startDate: string; endDate: string; isBooksStartYear: boolean; }
 
@@ -114,4 +116,110 @@ export interface FinanceAuditDto {
   changes: string;
   userName?: string | null;
   at: string;
+}
+
+// ── Finance › Masters: groups and ledgers (page 2) ──
+
+/** The form a ledger gets from its group. */
+export const LEDGER_KIND = { other: 0, party: 1, bank: 2, cash: 3, tax: 4, sales: 5, purchase: 6, stock: 7 } as const;
+
+export interface AccountGroupDto {
+  groupId: number;
+  /** 1-28: one of Tally's groups (locked); null: the tenant's own sub-group. */
+  systemNo?: number | null;
+  parentGroupId?: number | null;
+  name: string;
+  /** 1 Asset, 2 Liability, 3 Income, 4 Expense. */
+  nature: number;
+  ledgerKind: number;
+  affectsGrossProfit: boolean;
+  isSystem: boolean;
+  sortOrder: number;
+  isActive: boolean;
+  ledgerCount: number;
+}
+
+export interface LedgerQuery {
+  search?: string;
+  groupId?: number | null;
+  /** party, bank, tax, income, expense */
+  filter?: string | null;
+  inactive?: boolean;
+  afterName?: string | null;
+  take?: number;
+}
+
+export interface LedgerRowDto {
+  ledgerId: number;
+  name: string;
+  alias?: string | null;
+  groupId: number;
+  groupName: string;
+  ledgerKind: number;
+  nature: number;
+  partyRole?: number | null;
+  gstin?: string | null;
+  mobile?: string | null;
+  taxType?: number | null;
+  taxSide?: number | null;
+  taxRate?: number | null;
+  isSystem: boolean;
+  isActive: boolean;
+  /** Dr is plus, Cr is minus. */
+  balance: number;
+}
+
+export interface LedgerPageDto { rows: LedgerRowDto[]; hasMore: boolean; }
+
+export interface LedgerOpeningDto { locationId: number; locationName: string; amount: number; drCr: 'D' | 'C' | string; }
+
+export interface PartyAddressDto {
+  addressId: number;
+  label: string;
+  address: string;
+  pin?: string | null;
+  stateCode?: string | null;
+  gstin?: string | null;
+  isDefault: boolean;
+}
+
+export interface LedgerDto {
+  ledgerId: number;
+  version?: number | null;
+  groupId: number;
+  groupName?: string | null;
+  ledgerKind: number;
+  nature: number;
+  name: string;
+  alias?: string | null;
+  partyRole?: number | null;
+  gstin?: string | null;
+  gstRegType?: number | null;
+  stateCode?: string | null;
+  pan?: string | null;
+  contactPerson?: string | null;
+  mobile?: string | null;
+  email?: string | null;
+  address?: string | null;
+  pin?: string | null;
+  isBillWise: boolean;
+  creditDays?: number | null;
+  creditLimit?: number | null;
+  creditLimitMode?: number | null;
+  bankName?: string | null;
+  accountNo?: string | null;
+  ifsc?: string | null;
+  bankBranch?: string | null;
+  taxType?: number | null;
+  taxSide?: number | null;
+  taxRate?: number | null;
+  customerId?: number | null;
+  isSystem: boolean;
+  systemKey?: string | null;
+  notes?: string | null;
+  isActive: boolean;
+  createdAt?: string | null;
+  modifiedAt?: string | null;
+  openings: LedgerOpeningDto[];
+  addresses: PartyAddressDto[];
 }

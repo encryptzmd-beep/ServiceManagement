@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Finance print (tenant header and footer)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 "Segoe UI", Arial, sans-serif; color: #0f1b3d; background: #8a96a8; padding: 20px; }
+  .intro { background: #fff; border-radius: 10px; padding: 14px 18px; max-width: 1100px; margin-bottom: 18px; }
+  .intro h1 { font-size: 16px; margin: 0 0 4px; } .intro p { margin: 4px 0; color: #33425c; font-size: 12.5px; }
+  .row { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+  .cap { color: #fff; font-weight: 700; font-size: 12px; margin: 0 0 6px; text-transform: uppercase; letter-spacing: .04em; }
+  .a4 { width: 595px; min-height: 842px; background: #fff; box-shadow: 0 6px 20px rgba(0,0,0,.25); padding: 28px 30px 22px; display: flex; flex-direction: column; font: 9pt Arial, sans-serif; color: #111827; }
+  .lh { display: flex; gap: 12px; align-items: center; padding-bottom: 10px; border-bottom: 2px solid #1b4a7a; }
+  .logo { width: 46px; height: 46px; border-radius: 8px; background: #0f2d4a; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; }
+  .lh .n { font-size: 13pt; font-weight: 700; color: #0f2d4a; } .lh .a { font-size: 8pt; color: #4b5563; }
+  .lh .r { margin-left: auto; text-align: right; font-size: 8pt; color: #4b5563; } .lh .r b { color: #111827; }
+  .tt { display: flex; justify-content: space-between; align-items: flex-end; margin: 12px 0 8px; }
+  .tt h2 { margin: 0; font-size: 12pt; color: #0f2d4a; } .tt .f { font-size: 8pt; color: #4b5563; text-align: right; }
+  table { width: 100%; border-collapse: collapse; }
+  th { background: #1b4a7a; color: #fff; padding: 5px 6px; text-align: left; font-size: 8pt; }
+  td { padding: 4px 6px; border-bottom: 1px solid #e5e7eb; font-size: 8.5pt; }
+  tbody tr:nth-child(even) td { background: #f8fafc; }
+  .r { text-align: right; } .mono { font-family: Consolas, monospace; font-size: 8pt; }
+  .tot td { font-weight: 700; border-top: 1.5px solid #1b4a7a; background: #fff !important; }
+  .grow { flex: 1; }
+  .ft { border-top: 1px solid #cbd5e1; padding-top: 6px; display: flex; justify-content: space-between; font-size: 7.5pt; color: #6b7280; margin-top: 12px; }
+  dl { display: grid; grid-template-columns: 110px 1fr 110px 1fr; gap: 5px 10px; margin: 0 0 12px; font-size: 8.5pt; } dt { color: #6b7280; } dd { margin: 0; font-weight: 600; }
+  .sec { font-size: 9pt; font-weight: 700; color: #1b4a7a; margin: 10px 0 5px; border-bottom: 1px solid #e5e7eb; padding-bottom: 3px; }
+  .lvl1 { padding-left: 18px; } .lvl2 { padding-left: 34px; } .b { font-weight: 700; }
+  .nat td { background: #eef3f9 !important; font-weight: 700; color: #1b4a7a; }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Finance print: every print inside the tenant's header and footer</h1>
+  <p>Print (Alt+P) never prints the screen. It opens a print document: <b>header</b> = the tenant's logo, name, address, GSTIN, phone and e-mail from Settings › Print (or the letterhead image when the tenant chose one); <b>title</b> of what is printed with its filters; the <b>content</b>; <b>footer</b> on every page = printed by, date and time, page X of Y. The header and the table head repeat on each page. Same frame for the ledger list, one ledger, groups and Finance Settings; later for vouchers and reports.</p>
+</div>
+<div class="row">
+  <div>
+    <div class="cap">Ledger list (filters: Parties, Sundry Creditors)</div>
+    <div class="a4">
+      <div class="lh"><span class="logo">ZT</span><div><div class="n">ZELOVA TECHNOLOGIES</div><div class="a">2nd Floor, Infopark Phase 2, Koratty, Thrissur, Kerala 680308</div></div>
+        <div class="r">GSTIN <b>32AABCZ1234F1ZT</b><br>+91 480 273 4400<br>accounts@zelova.in</div></div>
+      <div class="tt"><h2>Ledgers</h2><div class="f">Type: Parties · Group: Sundry Creditors<br>Branch: all · As on 18-12-2026</div></div>
+      <table>
+        <thead><tr><th>Ledger</th><th>Group</th><th>Type</th><th>GSTIN</th><th>Mobile</th><th class="r">Balance</th></tr></thead>
+        <tbody>
+          <tr><td>Anand Hardware Stores</td><td>Sundry Creditors</td><td>Party · Supplier</td><td>—</td><td>94470 55120</td><td class="r">0.00</td></tr>
+          <tr><td>Cash Purchase</td><td>Sundry Creditors</td><td>Party · Supplier</td><td>—</td><td>—</td><td class="r">0.00</td></tr>
+          <tr><td>Kerala Electricals Supply</td><td>Sundry Creditors</td><td>Party · Both</td><td class="mono">32AABCZ1234F1ZT</td><td>—</td><td class="r">45,000.00 Cr</td></tr>
+          <tr class="tot"><td colspan="5">3 ledgers · Total</td><td class="r">45,000.00 Cr</td></tr>
+        </tbody>
+      </table>
+      <div class="grow"></div>
+      <div class="ft"><span>Printed by Leo Joseph · 18-12-2026 17:42</span><span>Encryptz ERP</span><span>Page 1 of 1</span></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="cap">One ledger (from the form)</div>
+    <div class="a4">
+      <div class="lh"><span class="logo">ZT</span><div><div class="n">ZELOVA TECHNOLOGIES</div><div class="a">2nd Floor, Infopark Phase 2, Koratty, Thrissur, Kerala 680308</div></div>
+        <div class="r">GSTIN <b>32AABCZ1234F1ZT</b><br>+91 480 273 4400<br>accounts@zelova.in</div></div>
+      <div class="tt"><h2>Ledger · Kerala Electricals Supply</h2><div class="f">Sundry Creditors · Active</div></div>
+      <div class="sec">Ledger</div>
+      <dl><dt>Name</dt><dd>Kerala Electricals Supply</dd><dt>Alias</dt><dd>KES</dd><dt>Group</dt><dd>Current Liabilities › Sundry Creditors</dd><dt>Role</dt><dd>Both</dd></dl>
+      <div class="sec">GST &amp; tax</div>
+      <dl><dt>GSTIN</dt><dd class="mono">32AABCZ1234F1ZT</dd><dt>Registration</dt><dd>Regular</dd><dt>State</dt><dd>32 Kerala</dd><dt>PAN</dt><dd>AABCZ1234F</dd></dl>
+      <div class="sec">Contact &amp; credit</div>
+      <dl><dt>Mobile</dt><dd>—</dd><dt>E-mail</dt><dd>—</dd><dt>Bill-wise</dt><dd>Yes</dd><dt>Credit days</dt><dd>30</dd></dl>
+      <div class="sec">Opening balance</div>
+      <table><thead><tr><th>Branch</th><th class="r">Amount</th><th>Dr / Cr</th></tr></thead>
+        <tbody><tr><td>Koratty</td><td class="r">45,000.00</td><td>Cr</td></tr><tr class="tot"><td>Total</td><td class="r">45,000.00</td><td>Cr</td></tr></tbody></table>
+      <div class="grow"></div>
+      <div class="ft"><span>Printed by Leo Joseph · 18-12-2026 17:43</span><span>Encryptz ERP</span><span>Page 1 of 1</span></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="cap">Groups</div>
+    <div class="a4">
+      <div class="lh"><span class="logo">ZT</span><div><div class="n">ZELOVA TECHNOLOGIES</div><div class="a">2nd Floor, Infopark Phase 2, Koratty, Thrissur, Kerala 680308</div></div>
+        <div class="r">GSTIN <b>32AABCZ1234F1ZT</b><br>+91 480 273 4400<br>accounts@zelova.in</div></div>
+      <div class="tt"><h2>Account groups</h2><div class="f">All natures · 29 groups</div></div>
+      <table><thead><tr><th>Group</th><th>Under</th><th class="r">Ledgers</th></tr></thead>
+        <tbody>
+          <tr class="nat"><td colspan="3">Liabilities</td></tr>
+          <tr><td class="b">Capital Account</td><td>—</td><td class="r">0</td></tr>
+          <tr><td class="lvl1">Reserves &amp; Surplus</td><td>Capital Account</td><td class="r">1</td></tr>
+          <tr><td class="b">Current Liabilities</td><td>—</td><td class="r">0</td></tr>
+          <tr><td class="lvl1">Sundry Creditors</td><td>Current Liabilities</td><td class="r">3</td></tr>
+          <tr><td class="lvl2">Staff Payables (own)</td><td>Sundry Creditors</td><td class="r">0</td></tr>
+          <tr class="nat"><td colspan="3">Assets</td></tr>
+          <tr><td class="b">Current Assets</td><td>—</td><td class="r">0</td></tr>
+        </tbody></table>
+      <div class="grow"></div>
+      <div class="ft"><span>Printed by Leo Joseph · 18-12-2026 17:44</span><span>Encryptz ERP</span><span>Page 1 of 1</span></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Finance › Masters › Groups (revised look)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 "Segoe UI", Arial, sans-serif; color: #0f1b3d; background: #eef1f5; padding: 20px; }
+  h1 { font-size: 16px; margin: 0 0 4px; } .lead { color: #5a6578; margin: 0 0 16px; font-size: 12.5px; max-width: 1100px; }
+  .cap { font-weight: 700; font-size: 12px; color: #5a6578; margin: 18px 0 8px; text-transform: uppercase; letter-spacing: .04em; }
+  .page { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+  .card { background: #fff; border: 1px solid #dce3ec; border-radius: 12px; }
+  .bar { display: flex; gap: 10px; align-items: center; padding: 14px 16px; border-bottom: 1px solid #eef1f5; flex-wrap: wrap; }
+  .find { display: flex; align-items: center; gap: 6px; border: 1px solid #dce3ec; border-radius: 8px; padding: 7px 10px; width: 300px; color: #8a96a8; }
+  .chips { display: inline-flex; border: 1px solid #dce3ec; border-radius: 8px; overflow: hidden; }
+  .chips span { padding: 6px 11px; font-size: 12.5px; color: #33425c; border-right: 1px solid #eef1f5; } .chips span:last-child { border-right: 0; }
+  .chips span.on { background: #1b4a7a; color: #fff; font-weight: 600; }
+  .chips small { color: #8a96a8; margin-left: 3px; } .chips .on small { color: #c9d6e4; }
+  .lnk { margin-left: auto; color: #1b4a7a; font-size: 12px; font-weight: 600; }
+  .list { padding: 6px 10px 10px; }
+  .sh { display: flex; align-items: center; gap: 8px; margin: 12px 6px 4px; font-size: 10.5px; font-weight: 700; color: #8a96a8; text-transform: uppercase; letter-spacing: .06em; }
+  .sh::after { content: ""; flex: 1; height: 1px; background: #eef1f5; }
+  .nh { display: flex; align-items: center; gap: 8px; margin: 8px 0 2px; padding: 6px 10px; border-radius: 8px; font-weight: 700; font-size: 12.5px; }
+  .nh small { font-weight: 500; color: #5a6578; margin-left: auto; }
+  .nh.l { background: #f7f1ea; color: #7a4a1b; } .nh.a { background: #eaf0f7; color: #1b4a7a; } .nh.i { background: #e9f4ee; color: #1e7a45; } .nh.e { background: #fbeeee; color: #b02424; }
+  .r { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; border-radius: 8px; position: relative; }
+  .r:hover { background: #f5f8fb; }
+  .r.sel { background: #eef3f9; box-shadow: inset 3px 0 0 #d42b2b; }
+  .r .tw { width: 16px; color: #8a96a8; font-size: 11px; text-align: center; }
+  .r .g { position: absolute; top: 0; bottom: 0; width: 1px; background: #e3e9f1; }
+  .b { width: 22px; height: 22px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; flex: none; }
+  .b.l { background: #f3e6d8; color: #7a4a1b; } .b.a { background: #dde7f2; color: #1b4a7a; } .b.i { background: #dcefe3; color: #1e7a45; } .b.e { background: #f8dede; color: #b02424; }
+  .nm { font-size: 13px; } .r.p .nm { font-weight: 700; }
+  .lock { color: #b4bfcd; font-size: 11px; }
+  .own { font-size: 10.5px; font-weight: 700; color: #1e7a45; background: #e3f3ea; border-radius: 10px; padding: 1px 8px; }
+  .cnt { margin-left: auto; min-width: 28px; text-align: center; font-size: 11.5px; font-weight: 700; color: #1b4a7a; background: #eef3f9; border-radius: 10px; padding: 1px 8px; }
+  .cnt.z { background: none; color: #c0c8d4; font-weight: 400; }
+  .foot { padding: 10px 16px; border-top: 1px solid #eef1f5; font-size: 11.5px; color: #5a6578; display: flex; gap: 12px; flex-wrap: wrap; background: #fbfcfd; border-radius: 0 0 12px 12px; }
+  kbd { font: 500 10.5px Consolas, monospace; border: 1px solid #c8d2de; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; color: #5a6578; background: #fff; }
+  /* side */
+  .sd { padding: 16px; }
+  .sd .top { display: flex; gap: 12px; align-items: center; }
+  .sd .bb { width: 42px; height: 42px; border-radius: 10px; font-size: 16px; }
+  .sd h2 { margin: 0; font-size: 16px; } .crumb { color: #5a6578; font-size: 11.5px; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 14px 0; }
+  .tile { border: 1px solid #eef1f5; border-radius: 10px; padding: 8px 10px; background: #fbfcfd; }
+  .tile b { display: block; font-size: 17px; } .tile span { font-size: 11px; color: #5a6578; } .tile a { font-size: 11px; color: #1b4a7a; font-weight: 600; }
+  dl { display: grid; grid-template-columns: 100px 1fr; gap: 8px 12px; margin: 0 0 12px; font-size: 12.5px; } dt { color: #5a6578; } dd { margin: 0; }
+  .ok { color: #1e7a45; font-weight: 600; }
+  .note { display: flex; gap: 8px; background: #f5f8fb; border: 1px solid #e3e9f1; border-radius: 8px; padding: 10px 12px; font-size: 12px; color: #33425c; }
+  .phone { width: 390px; }
+  .phone .page { grid-template-columns: 1fr; }
+  .phone .find { width: 100%; } .phone .chips { width: 100%; overflow: hidden; } .phone .chips span { padding: 6px 8px; font-size: 12px; }
+</style>
+</head>
+<body>
+<h1>Finance › Masters › Groups: revised look</h1>
+<p class="lead">The groups are split under Balance Sheet (Liabilities, Assets) and Profit &amp; Loss (Income, Expenses), each with a coloured band and its count. Nature chips filter; a group with sub-groups folds with ▸ / ▾ (Expand all / Collapse all). Guide lines show the levels. The nature column goes (the band says it); the ledger count is a pill, a dash when 0. Standard groups keep a small lock; your own are "own" in green. The side card leads with the group, its path, and three tiles: ledgers (with Open), sub-groups, nature.</p>
+
+<div class="cap">Desktop</div>
+<div class="page">
+  <div class="card">
+    <div class="bar">
+      <span class="find">⌕ Find group…</span>
+      <span class="chips"><span class="on">All <small>29</small></span><span>Liabilities <small>13</small></span><span>Assets <small>10</small></span><span>Income <small>3</small></span><span>Expenses <small>3</small></span></span>
+      <span class="lnk">Collapse all</span>
+    </div>
+    <div class="list">
+      <div class="sh">Balance Sheet</div>
+      <div class="nh l">Liabilities <small>13 groups · 15 ledgers</small></div>
+      <div class="r p sel"><span class="tw">▾</span><span class="b l">L</span><span class="nm">Capital Account</span><span class="lock">🔒</span><span class="cnt z">—</span></div>
+      <div class="r" style="padding-left:34px"><span class="g" style="left:18px"></span><span class="tw"></span><span class="b l">L</span><span class="nm">Reserves &amp; Surplus</span><span class="lock">🔒</span><span class="cnt">1</span></div>
+      <div class="r p"><span class="tw">▸</span><span class="b l">L</span><span class="nm">Loans (Liability)</span><span class="lock">🔒</span><span class="cnt z">—</span></div>
+      <div class="r p"><span class="tw">▾</span><span class="b l">L</span><span class="nm">Current Liabilities</span><span class="lock">🔒</span><span class="cnt z">—</span></div>
+      <div class="r" style="padding-left:34px"><span class="g" style="left:18px"></span><span class="tw"></span><span class="b l">L</span><span class="nm">Duties &amp; Taxes</span><span class="lock">🔒</span><span class="cnt">10</span></div>
+      <div class="r" style="padding-left:34px"><span class="g" style="left:18px"></span><span class="tw">▾</span><span class="b l">L</span><span class="nm">Sundry Creditors</span><span class="lock">🔒</span><span class="cnt">3</span></div>
+      <div class="r" style="padding-left:58px"><span class="g" style="left:18px"></span><span class="g" style="left:42px"></span><span class="tw"></span><span class="b l">L</span><span class="nm">Staff Payables</span><span class="own">own</span><span class="cnt z">—</span></div>
+      <div class="nh a">Assets <small>10 groups · 3 ledgers</small></div>
+      <div class="r p"><span class="tw"></span><span class="b a">A</span><span class="nm">Fixed Assets</span><span class="lock">🔒</span><span class="cnt z">—</span></div>
+      <div class="r p"><span class="tw">▸</span><span class="b a">A</span><span class="nm">Current Assets</span><span class="lock">🔒</span><span class="cnt z">—</span></div>
+      <div class="sh">Profit &amp; Loss</div>
+      <div class="nh i">Income <small>3 groups · 1 ledger</small></div>
+      <div class="r p"><span class="tw"></span><span class="b i">I</span><span class="nm">Sales Accounts</span><span class="lock">🔒</span><span class="cnt">1</span></div>
+      <div class="nh e">Expenses <small>3 groups · 3 ledgers</small></div>
+      <div class="r p"><span class="tw"></span><span class="b e">E</span><span class="nm">Indirect Expenses</span><span class="lock">🔒</span><span class="cnt">3</span></div>
+    </div>
+    <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>←</kbd> <kbd>→</kbd> fold / open</span><span><kbd>Alt+N</kbd> sub-group under the selected one</span></div>
+  </div>
+
+  <div class="card sd">
+    <div class="top"><span class="b l bb">L</span><div><h2>Capital Account 🔒</h2><div class="crumb">Liabilities › Capital Account</div></div></div>
+    <div class="tiles">
+      <div class="tile"><b>0</b><span>Ledgers</span><br><a>Open ›</a></div>
+      <div class="tile"><b>1</b><span>Sub-groups</span></div>
+      <div class="tile"><b style="font-size:13px;padding-top:4px">Liability</b><span>Nature</span></div>
+    </div>
+    <dl><dt>Ledger form</dt><dd>Others</dd><dt>Gross profit</dt><dd>No</dd><dt>Status</dt><dd class="ok">● Active</dd></dl>
+    <div class="note">🔒 <span>A standard group cannot be renamed, moved or deactivated. Add your own sub-group under it (Alt+N).</span></div>
+  </div>
+</div>
+
+<div class="cap">Phone (390px)</div>
+<div class="phone"><div class="page"><div class="card">
+  <div class="bar"><span class="find">⌕ Find group…</span>
+    <span class="chips"><span class="on">All</span><span>Liab.</span><span>Assets</span><span>Income</span><span>Exp.</span></span></div>
+  <div class="list">
+    <div class="sh">Balance Sheet</div>
+    <div class="nh l">Liabilities <small>13 · 15 ledgers</small></div>
+    <div class="r p sel"><span class="tw">▾</span><span class="b l">L</span><span class="nm">Capital Account</span><span class="lock">🔒</span><span class="cnt z">—</span></div>
+    <div class="r" style="padding-left:34px"><span class="g" style="left:18px"></span><span class="tw"></span><span class="b l">L</span><span class="nm">Reserves &amp; Surplus</span><span class="lock">🔒</span><span class="cnt">1</span></div>
+    <div class="r" style="padding-left:34px"><span class="g" style="left:18px"></span><span class="tw">▾</span><span class="b l">L</span><span class="nm">Sundry Creditors</span><span class="lock">🔒</span><span class="cnt">3</span></div>
+    <div class="r" style="padding-left:58px"><span class="g" style="left:18px"></span><span class="g" style="left:42px"></span><span class="tw"></span><span class="b l">L</span><span class="nm">Staff Payables</span><span class="own">own</span><span class="cnt z">—</span></div>
+  </div>
+</div></div></div>
+</body>
+</html>

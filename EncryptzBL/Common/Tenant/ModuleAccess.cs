@@ -24,7 +24,7 @@ namespace EncryptzBL.Common.Tenant
         public const string ServiceModuleKey = "SERVICE";
 
         /// <summary>The modules that work in the company's own database, which mirrors their members (sp_Company_GetUsersForSync).</summary>
-        private static readonly string[] MirroredModules = { ServiceModuleKey, "CRM", "SALES", "SUPPLYCHAIN" };
+        private static readonly string[] MirroredModules = { ServiceModuleKey, "CRM", "SALES", "SUPPLYCHAIN", "ACCOUNTS" };
 
         public static bool MirrorsMembers(string? moduleKey)
             => MirroredModules.Contains(moduleKey ?? "", StringComparer.OrdinalIgnoreCase);

@@ -1,0 +1,96 @@
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { FinanceAuditDto } from '../../Models/FinanceModels';
+
+export interface HistoryChange { field: string; old: string; new: string; }
+
+/** Fields shown before "Show N more". */
+export const HISTORY_FIELDS = 4;
+
+interface Entry {
+  id: number; kind: 'c' | 'u' | 'd'; action: string; who: string; at: string;
+  changes: HistoryChange[]; hidden: number;
+}
+
+/**
+ * The History timeline of every Finance page (approved mock docs/mockups/finance-groups-ledgers.html, step 2c):
+ * newest first, a coloured tag per action, who and when, the fields old → new. A "Created" entry lists only the
+ * values entered. More than four fields fold under "Show N more".
+ */
+@Component({
+  selector: 'app-finance-history',
+  standalone: true,
+  imports: [DatePipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="hx">
+      @for (e of entries(); track e.id) {
+        <div class="he" [class.c]="e.kind === 'c'" [class.d]="e.kind === 'd'">
+          <div class="hh"><span class="act">{{ e.action }}</span><span class="who">{{ e.who }}</span><span class="when">{{ e.at | date: 'dd-MM-yyyy HH:mm' }}</span></div>
+          @if (e.changes.length) {
+            <div class="hc">
+              @for (c of e.changes; track $index) {
+                <div class="hf"><span class="k">{{ c.field }}</span>
+                  @if (e.kind === 'c') { <b>{{ c.new }}</b> } @else { <span><s>{{ c.old }}</s><span class="ar">→</span><b>{{ c.new }}</b></span> }
+                </div>
+              }
+              @if (e.hidden) { <button type="button" class="more" (click)="expand(e.id)">Show {{ e.hidden }} more ▾</button> }
+            </div>
+          }
+        </div>
+      } @empty { <div class="muted none">{{ empty() }}</div> }
+    </div>
+  `,
+  styles: [`
+    :host { display: block; }
+    .hx { position: relative; padding-left: 18px; }
+    .hx:has(.he)::before { content: ""; position: absolute; left: 5px; top: 6px; bottom: 6px; width: 2px; background: #e3e9f1; }
+    .none { margin-left: -18px; font-size: 12.5px; }
+    .he { position: relative; margin-bottom: 14px; }
+    .he:last-child { margin-bottom: 0; }
+    .he::before { content: ""; position: absolute; left: -17px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: #1b4a7a;
+      border: 2px solid #fff; box-shadow: 0 0 0 1px #1b4a7a; }
+    .he.c::before { background: #1e7a45; box-shadow: 0 0 0 1px #1e7a45; }
+    .he.d::before { background: #d42b2b; box-shadow: 0 0 0 1px #d42b2b; }
+    .hh { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; }
+    .act { font-weight: 700; font-size: 11px; padding: 1px 7px; border-radius: 10px; background: #e7eef7; color: #1b4a7a; }
+    .he.c .act { background: #e3f3ea; color: #1e7a45; }
+    .he.d .act { background: #fbe9e9; color: #d42b2b; }
+    .who { font-weight: 600; color: #33425c; }
+    .when { color: #8a96a8; margin-left: auto; }
+    .hc { margin-top: 6px; background: #f8fafc; border: 1px solid #eef1f5; border-radius: 8px; padding: 6px 10px; }
+    .hf { display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 8px; padding: 3px 0; font-size: 12px; overflow-wrap: anywhere; }
+    .k { color: #5a6578; }
+    s { color: #9aa5b5; }
+    b { color: #0f1b3d; }
+    .ar { color: #9aa5b5; margin: 0 4px; }
+    .more { background: none; border: 0; padding: 4px 0 0; font: inherit; font-size: 11.5px; color: #1b4a7a; font-weight: 600; cursor: pointer; }
+    .more:hover { text-decoration: underline; }
+  `],
+})
+export class FinanceHistoryComponent {
+  /** The audit rows, newest first (as the API returns them). */
+  readonly items = input<FinanceAuditDto[] | null>(null);
+  /** Turns one audit row into fields with names, not ids. */
+  readonly changesOf = input.required<(a: FinanceAuditDto) => HistoryChange[]>();
+  readonly empty = input('No changes recorded yet.');
+
+  private readonly open = signal<ReadonlySet<number>>(new Set());
+
+  readonly entries = computed<Entry[]>(() => {
+    const of = this.changesOf();
+    const open = this.open();
+    return (this.items() ?? []).map(a => {
+      const kind = a.action === 'C' ? 'c' : a.action === 'D' ? 'd' : 'u';
+      let changes = of(a);
+      if (kind === 'c') changes = changes.filter(c => c.new !== '—' && c.new !== '');
+      const hidden = open.has(a.auditId) ? 0 : Math.max(0, changes.length - HISTORY_FIELDS);
+      return {
+        id: a.auditId, kind, action: kind === 'c' ? 'Created' : kind === 'd' ? 'Deactivated' : 'Changed',
+        who: a.userName || 'Unknown', at: a.at, changes: hidden ? changes.slice(0, HISTORY_FIELDS) : changes, hidden,
+      };
+    });
+  });
+
+  expand(id: number): void { this.open.set(new Set([...this.open(), id])); }
+}

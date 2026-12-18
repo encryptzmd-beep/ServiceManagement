@@ -6,6 +6,7 @@ import { ApiResponse } from '../Models/ApiModels';
 import {
   ApprovalRuleDto, CostCentreDto, FinanceAuditDto, FinanceBranchDto, FinanceMe, FinanceSettingsDto, FinanceStructureDto,
   FinProjectDto, SeriesPreviewDto, UserSeriesDefaultDto, VoucherSeriesDto, VoucherSeriesListDto,
+  AccountGroupDto, LedgerDto, LedgerPageDto, LedgerQuery,
 } from '../Models/FinanceModels';
 
 /** Finance (FinanceController). Tenant, branch and person come from the token. */
@@ -16,6 +17,11 @@ export class FinanceService {
 
   me(): Observable<ApiResponse<FinanceMe>> {
     return this.http.get<ApiResponse<FinanceMe>>(`${this.base}/me`);
+  }
+
+  /** The tenant's letterhead (Settings › Print) every Finance print is framed in. Read only. */
+  getPrintHeader(): Observable<ApiResponse<Record<string, string>>> {
+    return this.http.get<ApiResponse<Record<string, string>>>(`${this.base}/print-header`);
   }
 
   getSettings(): Observable<ApiResponse<FinanceSettingsDto>> {
@@ -70,5 +76,29 @@ export class FinanceService {
 
   getAudit(entity: string, id?: number): Observable<ApiResponse<FinanceAuditDto[]>> {
     return this.http.get<ApiResponse<FinanceAuditDto[]>>(`${this.base}/audit/${entity}`, { params: id != null ? { id } : {} });
+  }
+
+  // ── Masters: groups and ledgers (FinanceLedgersController) ──
+
+  getGroups(): Observable<ApiResponse<AccountGroupDto[]>> {
+    return this.http.get<ApiResponse<AccountGroupDto[]>>(`${this.base}/groups`);
+  }
+
+  saveGroup(group: Partial<AccountGroupDto>): Observable<ApiResponse<number>> {
+    return this.http.post<ApiResponse<number>>(`${this.base}/groups`, group);
+  }
+
+  listLedgers(q: LedgerQuery): Observable<ApiResponse<LedgerPageDto>> {
+    const params: Record<string, string | number | boolean> = {};
+    for (const [k, v] of Object.entries(q)) if (v !== null && v !== undefined && v !== '') params[k] = v as string | number | boolean;
+    return this.http.get<ApiResponse<LedgerPageDto>>(`${this.base}/ledgers`, { params });
+  }
+
+  getLedger(id: number): Observable<ApiResponse<LedgerDto>> {
+    return this.http.get<ApiResponse<LedgerDto>>(`${this.base}/ledgers/${id}`);
+  }
+
+  saveLedger(ledger: LedgerDto): Observable<ApiResponse<number>> {
+    return this.http.post<ApiResponse<number>>(`${this.base}/ledgers`, ledger);
   }
 }

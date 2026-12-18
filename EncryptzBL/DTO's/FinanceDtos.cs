@@ -1,3 +1,4 @@
+using EncryptzBL.Common.Tenant;
 using System;
 using System.Collections.Generic;
 
@@ -13,6 +14,26 @@ namespace EncryptzBL.DTO_s
         public int UserId { get; set; }
         public bool IsOwner { get; set; }
         public bool Enabled { get; set; }
+        /// <summary>What the caller may do on Finance › Groups and Finance › Ledgers (MainDB 88). The save checks the same.</summary>
+        public FinanceMenuRightsDto Groups { get; set; } = new();
+        public FinanceMenuRightsDto Ledgers { get; set; } = new();
+    }
+
+    /// <summary>Add (Create) and change or deactivate (Edit) on one Finance page.</summary>
+    public class FinanceMenuRightsDto
+    {
+        public bool Create { get; set; }
+        public bool Edit { get; set; }
+
+        /// <summary>As MenuRightFilter decides: a page outside the plan is closed; the tenant admin may do all; else the ticks.</summary>
+        public static FinanceMenuRightsDto Of(global::EncryptzBL.Infrastructure.User.Modules.UserMenuRights rights, string path)
+        {
+            var key = MenuRightRules.NormalizePath(path);
+            if (rights.OutsidePlan.Contains(key)) return new();
+            if (rights.FullAccess) return new() { Create = true, Edit = true };
+            rights.Rows.TryGetValue(key, out var row);
+            return new() { Create = MenuRightRules.Has(row, MenuRightKind.Create), Edit = MenuRightRules.Has(row, MenuRightKind.Edit) };
+        }
     }
 
     public class FinanceSettingsDto

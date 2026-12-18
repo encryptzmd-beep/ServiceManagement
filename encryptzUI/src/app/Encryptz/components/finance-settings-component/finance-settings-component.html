@@ -413,10 +413,7 @@
         @if (history(); as h) {
           <div class="card history">
             <h3>History <button type="button" class="link" (click)="history.set(null)">Close</button></h3>
-            @for (a of h; track a.auditId) {
-              <div class="hrow"><span class="muted">{{ a.at | date: 'dd-MM-yyyy HH:mm' }} · {{ a.userName || 'Unknown' }} · {{ a.action === 'C' ? 'Created' : a.action === 'D' ? 'Deactivated' : 'Changed' }}</span>
-                @for (c of changesOf(a); track $index) { <div>{{ c.field }}: <s>{{ c.old }}</s> → <b>{{ c.new }}</b></div> }</div>
-            } @empty { <div class="muted">No changes recorded yet.</div> }
+            <app-finance-history [items]="h" [changesOf]="historyOf" />
           </div>
         }
       }
