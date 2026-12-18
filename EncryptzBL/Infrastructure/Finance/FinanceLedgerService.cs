@@ -131,7 +131,7 @@ namespace EncryptzBL.Infrastructure.Finance
             {
                 old = await Read(companyId, dto.LedgerId);
                 if (old == null) return ApiResponse<int>.Fail("Ledger not found.");
-                if (old.IsSystem && old.GroupId != dto.GroupId) return ApiResponse<int>.Fail("A system ledger stays in its group.");
+                if (LedgerRules.SystemProblem(old, dto) is { } locked) return ApiResponse<int>.Fail(locked);
             }
             if (old == null) dto.IsActive = true;
             if (LedgerRules.Prepare(dto, group.LedgerKind) is { } problem) return ApiResponse<int>.Fail(problem);

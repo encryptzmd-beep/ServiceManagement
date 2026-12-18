@@ -106,13 +106,34 @@ namespace EncryptzTests
             bank.Ifsc = "FDRL1001452";
             Assert.Contains("IFSC", LedgerRules.Prepare(bank, LedgerKind.Bank));
 
-            var tax = new LedgerDto { Name = "Output CGST 9", TaxType = 1, TaxRate = 9m };
+            // one ledger for sales and purchases unless a side is chosen; no rate (the item gives it)
+            var tax = new LedgerDto { Name = "CGST", TaxType = 1, TaxRate = 9m };
             Assert.Null(LedgerRules.Prepare(tax, LedgerKind.Tax));
-            Assert.Equal(1, tax.TaxSide);
-            tax.TaxType = 7;
+            Assert.Equal(3, tax.TaxSide);
+            Assert.Null(tax.TaxRate);
+            tax.TaxSide = 2;
+            Assert.Null(LedgerRules.Prepare(tax, LedgerKind.Tax));
+            tax.TaxSide = 4;
+            Assert.Equal("Choose Output, Input or Both.", LedgerRules.Prepare(tax, LedgerKind.Tax));
+            tax.TaxSide = 3; tax.TaxType = 7;
             Assert.Equal("Choose the tax type.", LedgerRules.Prepare(tax, LedgerKind.Tax));
-            tax.TaxType = 3; tax.TaxRate = 101m;
-            Assert.Contains("0 to 100", LedgerRules.Prepare(tax, LedgerKind.Tax));
+        }
+
+        [Fact]
+        public void A_system_ledger_keeps_its_group_tax_type_and_side()
+        {
+            var old = new LedgerDto { LedgerId = 5, Name = "CGST", GroupId = 20, TaxType = 1, TaxSide = 3, IsSystem = true };
+            LedgerDto Copy() => new() { LedgerId = 5, Name = "CGST Kerala", GroupId = 20, TaxType = 1, TaxSide = 3 };
+            Assert.Null(LedgerRules.SystemProblem(old, Copy()));   // renaming is fine
+            var moved = Copy(); moved.GroupId = 8;
+            Assert.Equal("A system ledger stays in its group.", LedgerRules.SystemProblem(old, moved));
+            var cess = Copy(); cess.TaxType = 4;
+            Assert.Equal("The tax type and side of a system ledger cannot be changed.", LedgerRules.SystemProblem(old, cess));
+            var side = Copy(); side.TaxSide = 1;
+            Assert.Equal("The tax type and side of a system ledger cannot be changed.", LedgerRules.SystemProblem(old, side));
+            old.IsSystem = false;
+            Assert.Null(LedgerRules.SystemProblem(old, cess));
+            Assert.Null(LedgerRules.SystemProblem(null, cess));
         }
 
         [Fact]
@@ -302,12 +323,24 @@ GO
 INSERT INTO dbo.Locations (CompanyId, ProjectId, LocationName) VALUES (7, 1, N'Kochi'), (7, 1, N'Calicut'), (8, 1, N'Other tenant');");
                 await Exec(cs, Script("62_Finance_Foundation.sql"));
 
-                // twice: still 28 groups and 22 system ledgers per tenant
+                // twice: still 28 groups and 18 system ledgers per tenant
                 await Exec(cs, Script("63_Finance_Ledgers.sql"));
+                // company 8 as seeded before 2026-12-18: Output and Input per GST tax; Input CGST has an opening
+                await Exec(cs, @"
+UPDATE fin.Ledger SET SystemKey = 'OUT_' + SystemKey, Name = N'Output ' + Name, TaxSide = 1 WHERE CompanyId = 8 AND SystemKey IN ('CGST', 'SGST', 'IGST', 'CESS');
+INSERT INTO fin.Ledger (CompanyId, GroupId, Name, TaxType, TaxSide, IsBillWise, IsSystem, SystemKey)
+SELECT 8, GroupId, N'Input ' + SUBSTRING(Name, 8, 10), TaxType, 2, 0, 1, 'IN_' + SUBSTRING(SystemKey, 5, 10) FROM fin.Ledger WHERE CompanyId = 8 AND SystemKey LIKE 'OUT[_]%';
+INSERT INTO fin.LedgerOpening (CompanyId, LedgerId, LocationId, Amount, DrCr)
+SELECT 8, LedgerId, 3, 500, 'D' FROM fin.Ledger WHERE CompanyId = 8 AND SystemKey = 'IN_CGST';");
                 await Exec(cs, Script("63_Finance_Ledgers.sql"));
+                Assert.Equal(18, Convert.ToInt32(await Scalar("SELECT COUNT(*) FROM fin.Ledger WHERE CompanyId = 8 AND IsSystem = 1")));
+                Assert.Equal("CGST|SGST|IGST|Cess", await Scalar("SELECT STRING_AGG(Name, '|') WITHIN GROUP (ORDER BY TaxType) FROM fin.Ledger WHERE CompanyId = 8 AND SystemKey IN ('CGST', 'SGST', 'IGST', 'CESS') AND TaxSide = 3"));
+                Assert.Equal("Input CGST", await Scalar("SELECT Name FROM fin.Ledger WHERE CompanyId = 8 AND IsSystem = 0 AND Name LIKE N'Input%'"));   // kept: it has an opening
+                Assert.Equal(1, Convert.ToInt32(await Scalar("SELECT COUNT(*) FROM fin.Ledger WHERE CompanyId = 8 AND Name LIKE N'Input%'")));
+                Assert.Equal(4, Convert.ToInt32(await Scalar("SELECT COUNT(*) FROM fin.Ledger WHERE CompanyId = 7 AND TaxSide = 3 AND IsSystem = 1")));
                 Assert.Equal(28, Convert.ToInt32(await Scalar("SELECT COUNT(*) FROM fin.AccountGroup WHERE CompanyId = 7")));
                 Assert.Equal(15, Convert.ToInt32(await Scalar("SELECT COUNT(*) FROM fin.AccountGroup WHERE CompanyId = 7 AND ParentGroupId IS NULL")));
-                Assert.Equal(22, Convert.ToInt32(await Scalar("SELECT COUNT(*) FROM fin.Ledger WHERE CompanyId = 7 AND IsSystem = 1")));
+                Assert.Equal(18, Convert.ToInt32(await Scalar("SELECT COUNT(*) FROM fin.Ledger WHERE CompanyId = 7 AND IsSystem = 1")));
                 Assert.Equal(28, Convert.ToInt32(await Scalar("SELECT COUNT(*) FROM fin.AccountGroup WHERE CompanyId = 8")));
 
                 int G(int systemNo) => Convert.ToInt32(Scalar($"SELECT GroupId FROM fin.AccountGroup WHERE CompanyId = 7 AND SystemNo = {systemNo}").Result);
@@ -351,7 +384,7 @@ INSERT INTO dbo.Locations (CompanyId, ProjectId, LocationName) VALUES (7, 1, N'K
                 Assert.False((await Save($"EXEC fin.sp_Ledger_Save @CompanyId = 7, @LedgerId = {cash}, @Version = {cashVer}, @GroupId = {G(18)}, @Name = N'Cash', @IsActive = 0, @UserId = 5")).Ok);
                 Assert.True((await Save($"EXEC fin.sp_Ledger_Save @CompanyId = 7, @LedgerId = {cash}, @Version = {cashVer}, @GroupId = {G(18)}, @Name = N'Cash in Hand', @UserId = 5")).Ok);
                 await Exec(cs, "EXEC fin.sp_EnsureLedgerDefaults @CompanyId = 7");
-                Assert.Equal(22, Convert.ToInt32(await Scalar("SELECT COUNT(*) FROM fin.Ledger WHERE CompanyId = 7 AND IsSystem = 1")));
+                Assert.Equal(18, Convert.ToInt32(await Scalar("SELECT COUNT(*) FROM fin.Ledger WHERE CompanyId = 7 AND IsSystem = 1")));
 
                 // a group with active ledgers cannot be deactivated
                 await Save($"EXEC fin.sp_Ledger_Save @CompanyId = 7, @GroupId = {staff.Id}, @Name = N'Rajan (driver)', @PartyRole = 2, @UserId = 5");

@@ -146,10 +146,21 @@ namespace EncryptzBL.Common.Finance
         private static string? TaxProblem(LedgerDto l)
         {
             if (l.TaxType == null || !TaxTypes.Contains(l.TaxType.Value)) return "Choose the tax type.";
-            l.TaxSide ??= 1;
-            if (l.TaxSide is not (1 or 2)) return "Choose Output or Input.";
-            if (l.TaxRate is < 0 or > 100) return "The rate is 0 to 100 %.";
-            if (l.TaxRate != null && decimal.Round(l.TaxRate.Value, 3) != l.TaxRate) return "The rate has at most 3 decimals.";
+            // 1 Output (sales), 2 Input (purchases), 3 Both: one ledger for both, as in Tally
+            l.TaxSide ??= 3;
+            if (l.TaxSide is not (1 or 2 or 3)) return "Choose Output, Input or Both.";
+            // no rate on the ledger: GST comes from the item, TDS / TCS from its section
+            l.TaxRate = null;
+            return null;
+        }
+
+        /// <summary>A system ledger may be renamed, but keeps its group, and a tax one its tax type and side.</summary>
+        public static string? SystemProblem(LedgerDto? old, LedgerDto dto)
+        {
+            if (old is not { IsSystem: true }) return null;
+            if (old.GroupId != dto.GroupId) return "A system ledger stays in its group.";
+            if (old.TaxType != null && (old.TaxType != dto.TaxType || old.TaxSide != dto.TaxSide))
+                return "The tax type and side of a system ledger cannot be changed.";
             return null;
         }
 

@@ -41,7 +41,7 @@ describe('finance masters rules', () => {
 
   it('names the type of a ledger and takes the PAN from a GSTIN', () => {
     expect(ledgerType(row({ partyRole: 3 }) as any)).toBe('Party · Both');
-    expect(ledgerType({ ledgerKind: 4, nature: 2, taxType: 1, taxRate: 9 })).toBe('Tax · CGST 9%');
+    expect(ledgerType({ ledgerKind: 4, nature: 2, taxType: 1 })).toBe('Tax · CGST');
     expect(ledgerType({ ledgerKind: 0, nature: 4 })).toBe('Expense');
     expect(panOfGstin('32AAFCK5678M1Z2')).toBe('AAFCK5678M');
   });
@@ -232,6 +232,20 @@ describe('FinanceLedgersComponent', () => {
     expect(c.form()!.gstRegType).toBe(3);
     expect(c.form()!.gstin).toBeNull();
     expect(c.form()!.stateCode).toBe('27');
+  });
+
+  it('a tax ledger has no rate, offers Both, and a system one keeps its type and side', async () => {
+    api.getLedger = vi.fn(() => ok(party({ ledgerId: 7, groupId: 20, ledgerKind: 4, name: 'CGST', partyRole: null, taxType: 1, taxSide: 3, isSystem: true, openings: [] })));
+    const f = await create(true, '?open=7');
+    expect(el(f).querySelector('#lg-rate')).toBeNull();
+    const sides = [...el(f).querySelectorAll('[aria-label="Side"] button')] as HTMLButtonElement[];
+    expect(sides.map(b => b.textContent!.trim())).toEqual(['Both', 'Output', 'Input']);
+    expect(sides[0].classList).toContain('on');
+    btn(f, 'edit')!.click(); f.detectChanges();
+    const types = [...el(f).querySelectorAll('[aria-label="Tax type"] button')] as HTMLButtonElement[];
+    expect(types.every(b => b.disabled)).toBe(true);
+    expect(sides.every(b => b.disabled)).toBe(true);
+    expect(el(f).textContent).toContain('keeps its tax type and side');
   });
 
   it('an accountant with Create only adds ledgers but cannot change one', async () => {

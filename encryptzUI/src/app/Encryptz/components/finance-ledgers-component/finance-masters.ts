@@ -72,14 +72,17 @@ export function balanceText(n: number | null | undefined): string {
 }
 
 /** The Type column: Party · Customer, Bank, Tax · CGST 9%, Sales … */
-export function ledgerType(r: Pick<LedgerRowDto, 'ledgerKind' | 'nature' | 'partyRole' | 'taxType' | 'taxRate'>): string {
+/** Which side a tax ledger is used on: Output (sales), Input (purchases) or Both. */
+export const TAX_SIDES = [{ id: 3, name: 'Both' }, { id: 1, name: 'Output' }, { id: 2, name: 'Input' }];
+
+export function ledgerType(r: Pick<LedgerRowDto, 'ledgerKind' | 'nature' | 'partyRole' | 'taxType'>): string {
   switch (r.ledgerKind) {
     case LEDGER_KIND.party: return `Party · ${PARTY_ROLES.find(p => p.id === r.partyRole)?.name ?? '—'}`;
     case LEDGER_KIND.bank: return 'Bank';
     case LEDGER_KIND.cash: return 'Cash';
     case LEDGER_KIND.tax: {
       const t = TAX_TYPES.find(x => x.id === r.taxType)?.name ?? 'Tax';
-      return r.taxRate ? `Tax · ${t} ${+r.taxRate}%` : `Tax · ${t}`;
+      return `Tax · ${t}`;
     }
     case LEDGER_KIND.sales: return 'Sales';
     case LEDGER_KIND.purchase: return 'Purchase';

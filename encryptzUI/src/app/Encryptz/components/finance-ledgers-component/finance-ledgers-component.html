@@ -136,7 +136,7 @@
                   @switch (kind()) {
                     @case (K.party) { Party form: customers and suppliers. }
                     @case (K.bank) { Bank form: account number and IFSC. }
-                    @case (K.tax) { Tax form: tax type and rate. }
+                    @case (K.tax) { Tax form: tax type and side (output, input or both). }
                     @default { {{ natures[group()?.nature ?? 0]?.name ?? '' }} ledger. }
                   }
                   @if (f.isSystem) { A system ledger stays in its group; it can be renamed. }
@@ -259,16 +259,14 @@
               <div class="grid">
                 <div class="span2"><label class="f">Tax type</label>
                   <span class="seg" role="group" aria-label="Tax type">
-                    @for (t of taxTypes; track t.id) { <button type="button" [class.on]="f.taxType === t.id" [disabled]="!editing()" (click)="setTaxType(t.id)">{{ t.name }}</button> }
+                    @for (t of taxTypes; track t.id) { <button type="button" [class.on]="f.taxType === t.id" [disabled]="!editing() || f.isSystem" (click)="setTaxType(t.id)">{{ t.name }}</button> }
                   </span></div>
                 <div><label class="f">Side</label>
                   <span class="seg" role="group" aria-label="Side">
-                    <button type="button" [class.on]="f.taxSide === 1" [disabled]="!editing()" (click)="setTaxSide(1)">Output</button>
-                    <button type="button" [class.on]="f.taxSide === 2" [disabled]="!editing()" (click)="setTaxSide(2)">Input</button>
+                    @for (s of taxSides; track s.id) { <button type="button" [class.on]="f.taxSide === s.id" [disabled]="!editing() || f.isSystem" (click)="setTaxSide(s.id)">{{ s.name }}</button> }
                   </span>
-                  <div class="hint">Output: on sales. Input: on purchases.</div></div>
-                <div><label class="f" for="lg-rate">Rate %</label>
-                  <input id="lg-rate" class="inp num" name="taxRate" type="number" min="0" max="100" step="0.001" [(ngModel)]="f.taxRate" (ngModelChange)="touch()" [disabled]="!editing()" /></div>
+                  <div class="hint">Both: one ledger for sales and purchases. The rate comes from the item on the invoice.</div></div>
+                @if (f.isSystem) { <div class="span3 hint">A system tax ledger keeps its tax type and side; it can be renamed.</div> }
               </div>
             </div>
           }

@@ -18,7 +18,7 @@ Menu: Finance › Masters › Ledgers (Alt+L) and Finance › Masters › Groups
 - Always: name (unique per tenant), alias, group (picker shows the tree path, e.g. Current Liabilities › Sundry Creditors), notes, active.
 - **Party** (group under Sundry Debtors or Sundry Creditors): role Customer / Supplier / Both (a supplier can also be sold to); a "GST registered" tick (off: no GST card, only the state in the address card; on: GSTIN with check-digit check, registration Regular / Composition / SEZ, state and PAN from the GSTIN); the group box is a search over the group path (↑ ↓ Enter); contact person, mobile, e-mail; billing address + PIN; bill-wise on (default for parties), credit days, credit limit with Warn / Block (default from Finance Settings); ship-to addresses (any number).
 - **Bank** (Bank Accounts / Bank OD): bank name, account number, IFSC, branch.
-- **Tax** (Duties & Taxes): tax type CGST / SGST / IGST / Cess / TDS / TCS / Other, rate.
+- **Tax** (Duties & Taxes): tax type CGST / SGST / IGST / Cess / TDS / TCS / Other; side Both (default), Output or Input. No rate (2026-12-19): GST comes from the item, TDS / TCS from the section.
 - **Others** (sales, purchase, income, expense, assets, liabilities): only the common fields.
 - **Opening balance** per branch: amount and Dr / Cr, as on the books start date (edited here until vouchers exist; bill-wise party openings are entered in the Opening Balances page).
 - Right panel: live closing balance, last 5 vouchers (empty until vouchers exist), History (audit, field old → new).
@@ -76,10 +76,10 @@ Tenant database, schema `fin`, every table with `CompanyId`, audit columns (Crea
 | BankName, AccountNo, Ifsc, BankBranch | NVARCHAR | bank ledgers |
 | TaxType | TINYINT NULL | 1 CGST, 2 SGST, 3 IGST, 4 Cess, 5 TDS, 6 TCS, 9 Other |
 | TaxSide | TINYINT NULL | 1 Output (sales), 2 Input (purchases) |
-| TaxRate | DECIMAL(6,3) NULL | |
+| TaxRate | DECIMAL(6,3) NULL | not used since 2026-12-19 (kept, scripts only add) |
 | CustomerId | INT NULL | link to dbo.Customers (later, when Finance is switched on) |
 | IsSystem | BIT | seeded ledgers |
-| SystemKey | VARCHAR(30) NULL | fixed code of a seeded ledger (CASH, ROUND_OFF, OUT_CGST …) so the engine finds it after a rename |
+| SystemKey | VARCHAR(30) NULL | fixed code of a seeded ledger (CASH, ROUND_OFF, CGST …) so the engine finds it after a rename |
 | Notes | NVARCHAR(500) NULL | |
 | IsActive | BIT | |
 | RowVer | ROWVERSION | a save on an older copy is refused |
@@ -105,7 +105,7 @@ Tenant database, schema `fin`, every table with `CompanyId`, audit columns (Crea
 
 ### Seeded
 - 28 groups with fixed ids, nature, kind and gross-profit flag.
-- System ledgers: Cash (Cash-in-Hand), Cash Sales and Cash Purchase (walk-in parties), Sales, Purchase, Round Off, Discount Allowed, Discount Received, Input / Output CGST, SGST, IGST, Cess, TDS Payable, TCS Payable, Suspense, Profit & Loss A/c, Opening Stock, Closing Stock (Stock-in-Hand).
+- System ledgers: Cash (Cash-in-Hand), Cash Sales and Cash Purchase (walk-in parties), Sales, Purchase, Round Off, Discount Allowed, Discount Received, CGST, SGST, IGST, Cess (one each, side Both), TDS Payable, TCS Payable, Suspense, Profit & Loss A/c, Opening Stock, Closing Stock (Stock-in-Hand).
 - All audit through `fin.MasterAudit` (entity Group, Ledger).
 
 ## API

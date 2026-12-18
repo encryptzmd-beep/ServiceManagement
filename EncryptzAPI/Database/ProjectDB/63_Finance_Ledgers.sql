@@ -15,7 +15,9 @@
 
    Runs AFTER 62_Finance_Foundation.sql. Run in EACH company database (select it in SSMS
    first; no USE on purpose). SAFE TO RE-RUN: only adds; a ledger or group already there
-   is never changed.
+   is never changed, except once (4b): a database seeded before 2026-12-18 with an Output
+   and an Input ledger per GST tax gets one ledger per tax (side Both); an Input ledger with
+   no opening amount is removed. No voucher posts to these yet; live tenants never had them.
    ============================================================================= */
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
@@ -94,8 +96,8 @@ CREATE TABLE fin.Ledger
     Ifsc            CHAR(11)      NULL,
     BankBranch      NVARCHAR(100) NULL,
     TaxType         TINYINT       NULL,                       -- 1 CGST, 2 SGST, 3 IGST, 4 Cess, 5 TDS, 6 TCS, 9 Other
-    TaxSide         TINYINT       NULL,                       -- 1 Output (on sales), 2 Input (on purchases)
-    TaxRate         DECIMAL(6,3)  NULL,
+    TaxSide         TINYINT       NULL,                       -- 1 Output (on sales), 2 Input (on purchases), 3 Both
+    TaxRate         DECIMAL(6,3)  NULL,                       -- not used: the GST rate comes from the item, TDS / TCS from its section
     CustomerId      INT           NULL,                       -- dbo.Customers, linked when Finance is switched on
     IsSystem        BIT           NOT NULL CONSTRAINT DF_fin_Ledger_System DEFAULT (0),
     SystemKey       VARCHAR(30)   NULL,                       -- CASH, ROUND_OFF, OUT_CGST ...: found after a rename
@@ -166,7 +168,7 @@ BEGIN
 
     /* nothing to do: the common case, one cheap read */
     IF (SELECT COUNT(*) FROM fin.AccountGroup WHERE CompanyId = @CompanyId AND SystemNo IS NOT NULL) = 28
-       AND (SELECT COUNT(*) FROM fin.Ledger WHERE CompanyId = @CompanyId AND SystemKey IS NOT NULL) >= 22
+       AND (SELECT COUNT(*) FROM fin.Ledger WHERE CompanyId = @CompanyId AND SystemKey IS NOT NULL) >= 18
         RETURN;
 
     DECLARE @g TABLE (No TINYINT PRIMARY KEY, ParentNo TINYINT NULL, Name NVARCHAR(100), Nature TINYINT, Kind TINYINT, Gp BIT, Sort SMALLINT);
@@ -229,14 +231,11 @@ BEGIN
         ('ROUND_OFF',      8,  N'Round Off',          NULL, NULL, NULL),
         ('DISC_ALLOWED',   8,  N'Discount Allowed',   NULL, NULL, NULL),
         ('DISC_RECEIVED',  9,  N'Discount Received',  NULL, NULL, NULL),
-        ('OUT_CGST',       20, N'Output CGST',        NULL, 1, 1),
-        ('OUT_SGST',       20, N'Output SGST',        NULL, 2, 1),
-        ('OUT_IGST',       20, N'Output IGST',        NULL, 3, 1),
-        ('OUT_CESS',       20, N'Output Cess',        NULL, 4, 1),
-        ('IN_CGST',        20, N'Input CGST',         NULL, 1, 2),
-        ('IN_SGST',        20, N'Input SGST',         NULL, 2, 2),
-        ('IN_IGST',        20, N'Input IGST',         NULL, 3, 2),
-        ('IN_CESS',        20, N'Input Cess',         NULL, 4, 2),
+        -- one GST ledger per tax for sales and purchases (side 3 = Both), as in Tally
+        ('CGST',           20, N'CGST',               NULL, 1, 3),
+        ('SGST',           20, N'SGST',               NULL, 2, 3),
+        ('IGST',           20, N'IGST',               NULL, 3, 3),
+        ('CESS',           20, N'Cess',               NULL, 4, 3),
         ('TDS_PAYABLE',    20, N'TDS Payable',        NULL, 5, 1),
         ('TCS_PAYABLE',    20, N'TCS Payable',        NULL, 6, 1),
         ('SUSPENSE',       15, N'Suspense',           NULL, NULL, NULL),
@@ -518,6 +517,47 @@ BEGIN
     COMMIT TRANSACTION;
 
     SELECT CAST(1 AS BIT) AS Success, N'Ledger saved.' AS Message, @LedgerId AS Id;
+END
+GO
+
+/* -----------------------------------------------------------------------------
+   4b. A database seeded before 2026-12-18 has an Output and an Input ledger per GST tax.
+       They become one ledger per tax (side Both): the Output one takes the key and, unless
+       it was renamed, the plain name; the Input one is removed when it has no opening
+       amount, else kept as an ordinary ledger. No voucher posts to them yet.
+   ----------------------------------------------------------------------------- */
+IF OBJECT_ID('fin.Ledger') IS NOT NULL
+BEGIN
+    DECLARE @pairs TABLE (Tax VARCHAR(10), Label NVARCHAR(20));
+    INSERT INTO @pairs VALUES ('CGST', N'CGST'), ('SGST', N'SGST'), ('IGST', N'IGST'), ('CESS', N'Cess');
+
+    BEGIN TRANSACTION;
+
+    UPDATE o SET SystemKey = p.Tax, TaxSide = 3,
+           Name = CASE WHEN o.Name = N'Output ' + p.Label
+                            AND NOT EXISTS (SELECT 1 FROM fin.Ledger x WHERE x.CompanyId = o.CompanyId AND x.Name = p.Label)
+                       THEN p.Label ELSE o.Name END
+    FROM fin.Ledger o
+    JOIN @pairs p ON o.SystemKey = 'OUT_' + p.Tax
+    WHERE NOT EXISTS (SELECT 1 FROM fin.Ledger x WHERE x.CompanyId = o.CompanyId AND x.SystemKey = p.Tax);
+
+    /* the Input twin: gone when nothing is on it, else an ordinary ledger the tenant can keep or deactivate */
+    DECLARE @gone TABLE (LedgerId INT PRIMARY KEY);
+    INSERT INTO @gone
+    SELECT i.LedgerId
+    FROM fin.Ledger i
+    JOIN @pairs p ON i.SystemKey = 'IN_' + p.Tax
+    WHERE NOT EXISTS (SELECT 1 FROM fin.LedgerOpening o WHERE o.LedgerId = i.LedgerId AND o.Amount <> 0)
+      AND NOT EXISTS (SELECT 1 FROM fin.PartyAddress a WHERE a.LedgerId = i.LedgerId);
+
+    DELETE FROM fin.LedgerOpening WHERE LedgerId IN (SELECT LedgerId FROM @gone);
+    DELETE FROM fin.Ledger WHERE LedgerId IN (SELECT LedgerId FROM @gone);
+
+    UPDATE i SET IsSystem = 0, SystemKey = NULL
+    FROM fin.Ledger i
+    JOIN @pairs p ON i.SystemKey = 'IN_' + p.Tax;
+
+    COMMIT TRANSACTION;
 END
 GO
 

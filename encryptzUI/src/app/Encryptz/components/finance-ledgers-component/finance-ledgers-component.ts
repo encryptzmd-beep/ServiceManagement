@@ -15,7 +15,7 @@ import { TransactionMode, TransactionToolbarComponent } from '../shared/transact
 import { STATES, gstinProblem } from '../finance-settings-component/finance-rules';
 import { exportExcel } from '../crm-reports-component/crm-export';
 import {
-  GST_REG_PICK, GST_REG_TYPES, GroupNode, LEDGER_FILTERS, NATURES, PARTY_ROLES, SortKey, TAX_TYPES, balanceText, groupTree, isGstRegistered,
+  GST_REG_PICK, GST_REG_TYPES, GroupNode, LEDGER_FILTERS, NATURES, PARTY_ROLES, SortKey, TAX_SIDES, TAX_TYPES, balanceText, groupTree, isGstRegistered,
   initials, ledgerTone, ledgerType, mobileText, money, panOfGstin, sortRows,
 } from './finance-masters';
 import { GroupPickerComponent } from './group-picker';
@@ -61,6 +61,7 @@ export class FinanceLedgersComponent {
   readonly roles = PARTY_ROLES;
   readonly regTypes = GST_REG_PICK;
   readonly taxTypes = TAX_TYPES;
+  readonly taxSides = TAX_SIDES;
   readonly natures = NATURES;
   readonly states = Object.entries(STATES).map(([code, name]) => ({ code, name }));
   readonly balanceText = balanceText;
@@ -314,7 +315,7 @@ export class FinanceLedgersComponent {
       l.isBillWise = false;
       l.openings.forEach(o => { if (!o.amount) o.drCr = g.nature === 2 || g.nature === 3 ? 'C' : 'D'; });
     }
-    if (g.ledgerKind === LEDGER_KIND.tax) { l.taxType ??= 1; l.taxSide ??= 1; }
+    if (g.ledgerKind === LEDGER_KIND.tax) { l.taxType ??= 1; l.taxSide ??= 3; }
   }
 
   /** The group is the seeded group (systemNo) or one of its sub-groups. */
@@ -544,7 +545,7 @@ export class FinanceLedgersComponent {
     } else if (k === LEDGER_KIND.bank) {
       blocks.push({ kind: 'fields', heading: 'Bank', fields: [['Bank name', f.bankName ?? ''], ['Account number', f.accountNo ?? ''], ['IFSC', f.ifsc ?? ''], ['Branch', f.bankBranch ?? '']] });
     } else if (k === LEDGER_KIND.tax) {
-      blocks.push({ kind: 'fields', heading: 'Tax', fields: [['Tax type', name(TAX_TYPES, f.taxType)], ['Side', f.taxSide === 2 ? 'Input' : 'Output'], ['Rate %', f.taxRate != null ? String(f.taxRate) : '']] });
+      blocks.push({ kind: 'fields', heading: 'Tax', fields: [['Tax type', name(TAX_TYPES, f.taxType)], ['Side', name(TAX_SIDES, f.taxSide)]] });
     }
     blocks.push({ kind: 'table', heading: 'Opening balance', columns: [{ title: 'Branch' }, { title: 'Amount', right: true }, { title: 'Dr / Cr' }],
       rows: [...f.openings.map(o => ({ cells: [o.locationName ?? '', money(+o.amount || 0), +o.amount ? (o.drCr === 'C' ? 'Cr' : 'Dr') : ''] })),
