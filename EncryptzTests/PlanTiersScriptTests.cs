@@ -148,6 +148,62 @@ WHERE s.State <> N'Cancelled'
   AND NOT EXISTS (SELECT 1 FROM dbo.SubscriptionMenus x WHERE x.SubscriptionId = s.SubscriptionId)"));
         }
 
+        private static string Script90() =>
+            File.ReadAllText(Path.Combine(Root(), "EncryptzAPI", "Database", "MainDB", "90_Fill_Empty_Snapshots.sql")).Replace("\r\n", "\n");
+
+        [Fact]
+        public void Script_90_only_adds_and_leaves_listed_subscriptions_alone()
+        {
+            var s = Script90();
+            Assert.DoesNotMatch(@"(?im)^\s*USE\s", s);
+            Assert.DoesNotMatch(@"(?i)\bDELETE\b|\bDROP\b|\bTRUNCATE\b", s);
+            Assert.Contains("NOT EXISTS (SELECT 1 FROM dbo.SubscriptionMenus x WHERE x.SubscriptionId = s.SubscriptionId)", s);
+            Assert.Contains("s.State <> N'Cancelled'", s);
+            Assert.Contains("dbo.fn_Menu_EffectiveTier(mi.MenuId) <= t.Tier", s);
+            Assert.Contains("c.FreePlanTierId < p.TierId", s);
+            Assert.DoesNotContain("SubscriptionFeatures", s.Substring(s.IndexOf("BEGIN TRANSACTION", StringComparison.Ordinal)));
+        }
+
+        [Fact]
+        public async Task Script_90_fills_an_empty_screen_list_from_the_plan_and_runs_twice()
+        {
+            if (!Db()) return;
+            await using var c = await Open();
+            await using var tx = (SqlTransaction)await c.BeginTransactionAsync();
+            try
+            {
+                // an open subscription of an application with screens, its list emptied; and one that keeps a single screen
+                var empty = await Scalar<int>(c, @"
+SELECT TOP (1) s.SubscriptionId FROM dbo.CompanySubscriptions s
+WHERE s.State <> N'Cancelled' AND EXISTS (SELECT 1 FROM dbo.MenuItems m WHERE m.AppModuleId = s.ModuleId AND m.IsActive = 1)
+ORDER BY s.SubscriptionId", tx);
+                var kept = await Scalar<int>(c, $@"
+SELECT TOP (1) s.SubscriptionId FROM dbo.CompanySubscriptions s
+WHERE s.State <> N'Cancelled' AND s.SubscriptionId <> {empty}
+  AND (SELECT COUNT(*) FROM dbo.SubscriptionMenus x WHERE x.SubscriptionId = s.SubscriptionId) > 1
+ORDER BY s.SubscriptionId", tx);
+                Assert.NotEqual(0, empty);
+                Assert.NotEqual(0, kept);
+                var expected = await Scalar<int>(c, $@"
+SELECT COUNT(*) FROM dbo.CompanySubscriptions s
+JOIN dbo.Plans p ON p.PlanId = s.PlanId JOIN dbo.Companies co ON co.CompanyId = s.CompanyId
+JOIN dbo.MenuItems mi ON mi.AppModuleId = s.ModuleId AND mi.IsActive = 1
+WHERE s.SubscriptionId = {empty}
+  AND dbo.fn_Menu_EffectiveTier(mi.MenuId) <= CASE WHEN p.IsFree = 1 AND co.FreePlanTierId < p.TierId THEN co.FreePlanTierId ELSE p.TierId END", tx);
+                Assert.True(expected > 0);
+                await Exec(c, $@"
+DELETE FROM dbo.SubscriptionMenus WHERE SubscriptionId = {empty};
+DELETE FROM dbo.SubscriptionMenus WHERE SubscriptionId = {kept} AND MenuId <> (SELECT MIN(MenuId) FROM dbo.SubscriptionMenus WHERE SubscriptionId = {kept});", tx);
+
+                await Exec(c, Script90(), tx);
+                await Exec(c, Script90(), tx);
+
+                Assert.Equal(expected, await Scalar<int>(c, $"SELECT COUNT(*) FROM dbo.SubscriptionMenus WHERE SubscriptionId = {empty} AND Source = N'Plan'", tx));
+                Assert.Equal(1, await Scalar<int>(c, $"SELECT COUNT(*) FROM dbo.SubscriptionMenus WHERE SubscriptionId = {kept}", tx));
+            }
+            finally { await tx.RollbackAsync(); }
+        }
+
         [Fact]
         public async Task Script_66_twice_changes_nothing()
         {
