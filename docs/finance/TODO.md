@@ -24,7 +24,7 @@ Branch: `feature/accounting-phase-1`.
 | Milestone | Tasks | Done |
 |---|---|---|
 | M0 Foundation | 15 | 4 |
-| M1 Masters | 17 | 4 |
+| M1 Masters | 17 | 7 |
 | M2 Accounting vouchers + core reports | 19 | 0 |
 | M3 Inventory masters, Purchase/Sales cycle, GST | 18 | 0 |
 | M4 Inventory vouchers + costing | 12 | 0 |
@@ -119,7 +119,7 @@ Branch: `feature/accounting-phase-1`.
 - [x] 📱 **F1.6 Screen: Ledger list.** Search, group filter, balance column, multi-alter, keyboard open. Export. _(done 2026-12-18; multi-alter comes with the shared grid)_
 - [x] **F1.7 Customer → ledger link.** When Finance is switched on: one-time sync of `dbo.Customers` to ledgers under Sundry Debtors (one per customer for the whole tenant, D19). New customers made in the ERP get a ledger on save. Customer screen: new "Finance" tab with balance and statement. _(done 2026-12-19, ProjectDB 66: ledgers for billing customers through Finance Settings › Parties › Create ledgers (owner); others when first used or through Customers › History › Finance › Create ledger; the user types a new name when the name is taken; the customer's contact, GSTIN and PAN follow the customer; Finance tab shows the balance per branch, the statement waits for vouchers)_
 - [x] 📱 **F1.8 Screen: Cost centres + projects.** Tree Branch → Cost centre → Project, with create/alter/deactivate. A project's optional customer, start and end dates. A default cannot be deactivated while it is the only one. _(tree done 2026-12-18 in Finance Settings › Cost centres & projects; project customer (party ledger picker, ProjectDB 65) done 2026-12-19)_
-- [ ] **F1.9 Units seed (UQC) + screen.** Unique codes; compound units (Box = 12 Nos).
+- [x] 📱 **F1.9 Units seed (UQC) + screen.** _(done 2026-12-19, ProjectDB 67 + MainDB 91, page doc docs/finance/pages/04-units.md: 18 common units seeded; every unit maps to a GST UQC with a conversion (1 BAG50 = 50 KGS). Decided with the user: no compound units; an item has a base unit, any number of extra units with a conversion, and a reporting unit for GST returns (designed in the page doc, built with the Items page))_
 - [ ] 📱 **F1.10 Screen: Godowns.** Per branch, default godown, the "In transit" system godown.
 - [ ] **F1.11 HSN/SAC + GST rate master.** HSN list, rate history by date, cess.
 - [ ] **F1.12 TDS sections master** (seeded 194C, 194J, 194H, 194I, 194Q…).

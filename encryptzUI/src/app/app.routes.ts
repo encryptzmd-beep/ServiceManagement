@@ -240,6 +240,8 @@ export const routes: Routes = [
       { path: 'masters/ledgers', loadComponent: () => import('./Encryptz/components/finance-ledgers-component/finance-ledgers-component').then(m => m.FinanceLedgersComponent), canActivate: [authGuard], data: { title: 'Ledgers' } },
       // Opening balances (page 3): ?branch=1&ledger=12 opens that ledger's bills or split rows.
       { path: 'masters/openings', loadComponent: () => import('./Encryptz/components/finance-openings-component/finance-openings-component').then(m => m.FinanceOpeningsComponent), canActivate: [authGuard], data: { title: 'Opening Balances' } },
+      // Units (page 4): units of measure with their GST UQC and conversion.
+      { path: 'masters/units', loadComponent: () => import('./Encryptz/components/finance-units-component/finance-units-component').then(m => m.FinanceUnitsComponent), canActivate: [authGuard], data: { title: 'Units' } },
       { path: 'masters/groups', loadComponent: () => import('./Encryptz/components/finance-groups-component/finance-groups-component').then(m => m.FinanceGroupsComponent), canActivate: [authGuard], data: { title: 'Groups' } },
     ],
   },

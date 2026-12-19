@@ -2,7 +2,7 @@
 
 /** Add (create) and change or deactivate (edit) on one Finance page: the same rights the save is checked against. */
 export interface FinanceRights { create: boolean; edit: boolean; }
-export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; }
+export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; }
 
 export interface FinancialYearDto { finYearId: number; name: string; startDate: string; endDate: string; isBooksStartYear: boolean; }
 
@@ -277,3 +277,17 @@ export interface OpeningBillDto {
   costCentreId?: number | null; costCentreName?: string | null; finProjectId?: number | null; projectName?: string | null;
   amount: number; drCr: string; notes?: string | null;
 }
+
+// ── Finance › Masters › Units (page 4): ProjectDB 67 ──
+
+/** A unit of measure: 1 unit = uqcFactor × the GST UQC. */
+export interface UnitDto {
+  unitId: number; symbol: string; name: string; uqcCode: string; uqcName?: string | null; uqcFactor: number;
+  /** Decimal places of a quantity in this unit: 0 to 4. */
+  decimals: number;
+  /** One of the 18 seeded units: symbol, UQC and conversion locked. */
+  isSystem: boolean; isActive: boolean; version?: number | null;
+}
+
+/** A GST Unique Quantity Code; kind 1 Measure, 2 Quantity. */
+export interface UqcDto { code: string; name: string; kind: number; }

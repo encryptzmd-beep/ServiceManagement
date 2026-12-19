@@ -7,6 +7,7 @@ import {
   ApprovalRuleDto, CostCentreDto, FinanceAuditDto, FinanceBranchDto, FinanceMe, FinanceSettingsDto, FinanceStructureDto,
   FinProjectDto, SeriesPreviewDto, UserSeriesDefaultDto, VoucherSeriesDto, VoucherSeriesListDto,
   AccountGroupDto, CustomerFinanceDto, CustomerFinanceStatusDto, CustomerLedgerResultDto, CustomerLedgerSummaryDto, LedgerDto, LedgerPageDto, LedgerQuery, OpeningBillDto, OpeningEntryDto, OpeningGridDto, OpeningSplitDto,
+  UnitDto, UqcDto,
 } from '../Models/FinanceModels';
 
 /** Finance (FinanceController). Tenant, branch and person come from the token. */
@@ -86,6 +87,20 @@ export class FinanceService {
 
   saveGroup(group: Partial<AccountGroupDto>): Observable<ApiResponse<number>> {
     return this.http.post<ApiResponse<number>>(`${this.base}/groups`, group);
+  }
+
+  // ── Masters: units (FinanceUnitsController) ──
+
+  getUnits(): Observable<ApiResponse<UnitDto[]>> {
+    return this.http.get<ApiResponse<UnitDto[]>>(`${this.base}/units`);
+  }
+
+  getUqcs(): Observable<ApiResponse<UqcDto[]>> {
+    return this.http.get<ApiResponse<UqcDto[]>>(`${this.base}/uqc`);
+  }
+
+  saveUnit(unit: Partial<UnitDto>): Observable<ApiResponse<number>> {
+    return this.http.post<ApiResponse<number>>(`${this.base}/units`, unit);
   }
 
   listLedgers(q: LedgerQuery): Observable<ApiResponse<LedgerPageDto>> {

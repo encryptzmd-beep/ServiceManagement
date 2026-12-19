@@ -1,0 +1,117 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" [mode]="toolbarMode()" [label]="label()" caption="Finance › Masters › Units"
+      [canNew]="canAdd()" [canEdit]="canEdit()" [canSave]="canSave()" [canCancel]="canCancel()" [cancelLabel]="cancelLabel()"
+      [canPrint]="true" [canDiscard]="editing()" [busy]="busy() || loading()"
+      [previousId]="editing() ? null : position().prev" [nextId]="editing() ? null : position().next"
+      (newDoc)="onNew()" (edit)="onEdit()" (discard)="onDiscard()" (save)="onSave()" (print)="onPrint()"
+      (cancelDoc)="onCancelDoc()" (previous)="onPrevious()" (next)="onNext()" (find)="onFind()">
+      <span class="tb-chips">
+        <span class="pill navyp">{{ counts().system }} standard + {{ counts().own }} own</span>
+        @if (readOnly() && !loading()) { <span class="pill navyp">Read only</span> }
+      </span>
+    </app-transaction-toolbar>
+  </div>
+
+  <section class="content">
+    @if (loading()) {
+      <div class="state">Loading…</div>
+    } @else if (error()) {
+      <div class="state err">{{ error() }} <button type="button" class="btn sm" (click)="load()">Try again</button></div>
+    } @else {
+      <div class="split">
+        <div class="card list">
+          <div class="bar">
+            <span class="find"><span class="material-icons" aria-hidden="true">search</span>
+              <input class="find-box" type="search" placeholder="Find unit, name or UQC…" aria-label="Find unit" [ngModel]="search()" (ngModelChange)="search.set($event)" /></span>
+            <span class="chips" role="group" aria-label="Which units">
+              <button type="button" [class.on]="filter() === 'all'" (click)="setFilter('all')">All <small>{{ counts().all }}</small></button>
+              <button type="button" [class.on]="filter() === 'system'" (click)="setFilter('system')">Standard <small>{{ counts().system }}</small></button>
+              <button type="button" [class.on]="filter() === 'own'" (click)="setFilter('own')">Own <small>{{ counts().own }}</small></button>
+            </span>
+            <label class="tog"><input type="checkbox" [ngModel]="showInactive()" (ngModelChange)="showInactive.set($event)" /> Show inactive</label>
+          </div>
+          <div class="head" aria-hidden="true"><span>Symbol</span><span>Formal name</span><span>GST UQC</span><span>1 unit =</span><span class="num">Decimals</span><span>Status</span></div>
+          <div class="rows" role="listbox" aria-label="Units">
+            @for (u of shown(); track u.unitId) {
+              <div class="u" role="option" tabindex="-1" [class.sel]="u.unitId === selectedId()" [class.inactive]="!u.isActive"
+                   [attr.aria-selected]="u.unitId === selectedId()" (click)="select(u.unitId)" (dblclick)="onEdit()">
+                <span class="c-sym"><span class="sym">{{ u.symbol }}</span>
+                  @if (u.isSystem) { <span class="material-icons lock" title="Standard unit: symbol, UQC and conversion locked">lock</span> } @else { <span class="own">own</span> }</span>
+                <span class="c-name">{{ u.name }}@if (u.decimals) { <span class="ph"> · {{ u.decimals }} decimals</span> }</span>
+                <span class="c-uqc"><span class="uqc">{{ u.uqcCode }}</span> <span class="muted">{{ u.uqcName }}</span></span>
+                <span class="c-conv" [class.b]="u.uqcFactor !== 1"><span class="ph">= </span>{{ factor(u.uqcFactor) }} {{ u.uqcCode }}</span>
+                <span class="c-dec num">{{ u.decimals }}</span>
+                <span class="c-st" [class.ok]="u.isActive" [class.off]="!u.isActive">● {{ u.isActive ? 'Active' : 'Inactive' }}</span>
+              </div>
+            } @empty { <div class="muted none">No unit matches.</div> }
+          </div>
+          <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Alt+N</kbd> new</span><span><kbd>Ctrl+F</kbd> find</span></div>
+        </div>
+
+        <aside class="side" [class.on-top]="editing()">
+          @if (editing() && form(); as f) {
+            <div class="card edit-panel">
+              <h3>{{ mode() === 'new' ? 'New unit' : selected()?.symbol }} @if (locked()) { <span class="material-icons lock" aria-hidden="true">lock</span> }</h3>
+              @if (locked()) { <div class="crumb">Standard unit: symbol, UQC and conversion are fixed</div> }
+              <div class="row2">
+                <div>
+                  <label class="f" for="un-symbol">Symbol <span class="req">*</span></label>
+                  <input id="un-symbol" class="inp mono" name="symbol" maxlength="15" autocomplete="off" [disabled]="locked()"
+                         [ngModel]="f.symbol" (ngModelChange)="patch({ symbol: $event })" />
+                </div>
+                <div>
+                  <label class="f" for="un-dec">Decimal places</label>
+                  <select id="un-dec" class="inp" name="decimals" [ngModel]="f.decimals" (ngModelChange)="patch({ decimals: +$event })">
+                    @for (d of [0, 1, 2, 3, 4]; track d) { <option [ngValue]="d">{{ d }}</option> }
+                  </select>
+                </div>
+              </div>
+              <label class="f gap" for="un-name">Formal name <span class="req">*</span></label>
+              <input id="un-name" class="inp" name="unitName" maxlength="60" [ngModel]="f.name" (ngModelChange)="patch({ name: $event })" />
+              <label class="f gap" for="un-uqc">GST UQC <span class="req">*</span></label>
+              <select id="un-uqc" class="inp" name="uqc" [disabled]="locked()" [ngModel]="f.uqcCode" (ngModelChange)="patch({ uqcCode: $event })">
+                <option value="">Choose…</option>
+                @for (q of uqcs(); track q.code) { <option [value]="q.code">{{ q.code }} · {{ q.name }}</option> }
+              </select>
+              <label class="f gap" for="un-factor">Conversion <span class="req">*</span></label>
+              <div class="conv">
+                <span class="eq">1 {{ formSymbol() }} =</span>
+                <input id="un-factor" class="inp" name="factor" type="number" min="0" step="any" inputmode="decimal" [disabled]="locked()"
+                       [ngModel]="f.uqcFactor" (ngModelChange)="setFactor($event)" />
+                <span class="inp ro">{{ f.uqcCode || 'UQC' }}</span>
+              </div>
+              <div class="hint">What one {{ formSymbol() }} is in the UQC. Up to 6 decimals.</div>
+              @if (formError()) { <div class="hint e" role="alert">{{ formError() }}</div> }
+              @if (example()) { <div class="note ex"><span class="material-icons" aria-hidden="true">info</span>{{ example() }}</div> }
+              <div class="btns">
+                <button type="button" class="btn" (click)="onDiscard()">Discard</button>
+                <button type="button" class="btn pri" [disabled]="!canSave() || busy()" (click)="onSave()">Save</button>
+              </div>
+            </div>
+          } @else if (selected(); as u) {
+            <div class="card sd">
+              <h2><span class="sym">{{ u.symbol }}</span> @if (u.isSystem) { <span class="material-icons lock" title="Standard unit">lock</span> } @else { <span class="own">own</span> }</h2>
+              <div class="crumb">{{ u.name }}</div>
+              <div class="big-conv">1 {{ u.symbol }} = <b>{{ factor(u.uqcFactor) }} {{ u.uqcCode }}</b></div>
+              <dl class="ro-list">
+                <dt>GST UQC</dt><dd>{{ uqcLabel(u.uqcCode) }}</dd>
+                <dt>Decimals</dt><dd>{{ u.decimals }}</dd>
+                <dt>Status</dt><dd [class.ok]="u.isActive" [class.off]="!u.isActive">● {{ u.isActive ? 'Active' : 'Inactive' }}</dd>
+                <dt>Used by</dt><dd class="muted">No items yet. Items come with the Items page.</dd>
+              </dl>
+              @if (u.isSystem) {
+                <div class="lock-note"><span class="material-icons" aria-hidden="true">lock</span><span>A standard unit keeps its symbol, UQC and conversion. Its name and decimals can change (Alt+E).</span></div>
+              }
+            </div>
+            <div class="card history">
+              <h3>History</h3>
+              <app-finance-history [items]="history()" [changesOf]="historyOf" />
+            </div>
+          }
+        </aside>
+      </div>
+    }
+  </section>
+</div>

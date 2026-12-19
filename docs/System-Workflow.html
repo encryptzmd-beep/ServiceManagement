@@ -150,6 +150,8 @@
   <ol>
     <li><a href="#fin-settings">Finance: menu and Finance Settings</a></li>
     <li><a href="#fin-ledgers">Finance: groups and ledgers</a></li>
+    <li><a href="#fin-openings">Finance: opening balances</a></li>
+    <li><a href="#fin-units">Finance: units</a></li>
   </ol>
   <h4>Job Portal and Wallet</h4>
   <ol>
@@ -1787,6 +1789,38 @@
   </ul></div>
 </section>
 
+<section id="fin-units" data-app="Finance">
+  <h2>62d. Finance: units</h2>
+  <p class="where">Finance › Masters › Units (<code>/finance/masters/units</code>)</p>
+  <p>The units items are counted in (Nos, Kg, Box, Hours …). Every unit is tied to a <strong>GST UQC</strong> (the code GST returns and e-invoices use) with a <strong>conversion</strong>: what one unit is in that UQC. For example 1 BAG50 = 50 KGS, 1 PKT = 1 PAC, 1 QTL = 100 KGS. GST returns then show the right code and quantity. Everyone with Finance can look. Who may add or change units is set in <strong>Settings › Roles</strong>: tick Finance, then Create and Edit on <strong>Finance Units</strong>. The owner always may. Without it the page shows <strong>Read only</strong>.</p>
+  <h3>The list</h3>
+  <ul>
+    <li>18 common units are ready for every business: NOS, PCS, KG, G, LTR, ML, MTR, SQFT, BOX, PKT, SET, PAIR, DOZ, BAG, ROLL, HRS, DAY, JOB. They show a lock: their symbol, UQC and conversion cannot change; their name and decimal places can, and they can be deactivated.</li>
+    <li>Each row: symbol, formal name, GST UQC, "1 unit =" (the conversion, bold when it is not 1), decimal places, status.</li>
+    <li>Chips All · Standard · Own, Find (symbol, name or UQC), and <strong>Show inactive</strong>.</li>
+    <li>There are no compound units here (such as "Box of 12 Nos"): how many of one unit make another is set on each item, with the Items page.</li>
+  </ul>
+  <h3>Add or change a unit</h3>
+  <ol>
+    <li><strong>New</strong> (Alt+N) opens the form beside the list: Symbol (letters and digits, with . / or -, no spaces; saved in capitals; once per business), Formal name, GST UQC (one of the 45 codes), Conversion (1 symbol = how many of the UQC; more than 0, up to 6 decimals), Decimal places (0 to 4: how a quantity in this unit is typed).</li>
+    <li>Under the form a line shows what GST returns will say: "In GST returns, 10 QTL are reported as 1,000 KGS."</li>
+    <li><strong>Ctrl+A</strong> saves; <strong>Esc</strong> discards. A taken symbol, a conversion of 0, or a symbol with a space is refused with the reason under the form.</li>
+    <li><strong>Edit</strong> (Alt+E, or Enter / double-click on a row) changes a unit; <strong>Deactivate</strong> (Alt+D) hides it (it is never deleted). If someone else saved the same unit meanwhile, the save is refused: open it again.</li>
+    <li>History (on the right) lists every change: who, when, field old → new.</li>
+  </ol>
+  <p>Print (Alt+P): the units as filtered, inside the tenant letterhead.</p>
+  <p class="muted">Phone: each unit is a card (symbol and name, "= 50 KGS" on the right); the form opens above the list.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Open Finance › Masters › Units: the 18 standard units show with a lock, "18 standard + 0 own" in the toolbar.</li>
+    <li>New: QTL, Quintal, UQC KGS, conversion 100, 2 decimals: the line says "10 QTL are reported as 1,000 KGS"; Save: QTL shows as own with "100 KGS" in bold; its History shows Created.</li>
+    <li>New with the symbol BAG (already there), or conversion 0, or "SQ FT" with a space: refused with the reason; nothing saved.</li>
+    <li>Edit KG: symbol, UQC and conversion are grey; change the name to Kilogramme and decimals to 2, Save: saved; History shows Name and Decimals old → new.</li>
+    <li>Deactivate PAIR: it leaves the list; Show inactive shows it as Inactive; Activate brings it back.</li>
+    <li>A user whose role has View only on Finance Units: Read only; New and Edit are off.</li>
+    <li>Phone (390px): the units are cards with the conversion on the right; New opens the form on top.</li>
+  </ul></div>
+</section>
+
 <section id="jp-dashboard" data-app="Job Portal">
   <h2>63. Job Portal dashboard</h2>
   <p class="where">Workspace page → Personal → Job Portal (<code>/apps/jobs</code>)</p>
@@ -2891,6 +2925,7 @@
     <tr><td>2026-12-19</td><td>Finance tax ledgers: no rate on a tax ledger (the GST rate comes from the item, TDS and TCS from their section). Side can be Both (the default), Output or Input. New tenants get one CGST, SGST, IGST and Cess ledger instead of Input and Output pairs; a database that has the pairs gets them merged when company script 63 runs again (the Input one is removed when it has no opening). A system tax ledger keeps its tax type and side.</td></tr>
     <tr><td>2026-12-18</td><td>Finance rights: Finance Groups and Finance Ledgers are in Settings › Roles (main script 88). Create lets a role add, Edit lets it change, deactivate or activate; the owner always may; the API checks the same ticks. A user who has Finance only is now copied into the tenant database, so an accountant with no other application can open Finance. Finance Settings stays for the owner.</td></tr>
     <tr><td>2026-12-18</td><td>Finance › Ledgers list: new look. Filters sit in the list card header (search, type chips, group box, Show inactive switch, Excel). Each ledger has a coloured initials tile by type, its alias under the name, a coloured type pill, balance with Dr (navy) or Cr (green), a status dot, and a red bar on the selected row. The footer shows how many ledgers are listed and the keys.</td></tr>
+      <tr><td>2026-12-19</td><td>Finance units (new page, Finance › Masters › Units; company script 67, main script 91): 18 common units ready, each tied to a GST UQC with a conversion (1 BAG50 = 50 KGS); own units added with Create on Finance Units; no compound units (item-wise conversions come with Items).</td></tr>
       <tr><td>2026-12-19</td><td>Subscriptions with an empty screen list (made before their application had screens, for example Finance) get the screens of their plan (main script 90), so they are not lost when subscriptions are enforced.</td></tr>
       <tr><td>2026-12-19</td><td>Customer ledgers (company script 66): one Finance ledger per customer under Sundry Debtors. Finance Settings › Parties &amp; credit › Customer ledgers (counts, Create ledgers for customers used in billing, names for customers whose name is already a ledger); Customers › History › Finance (ledger, balance per branch, Create ledger); the ledger takes mobile, e-mail, address, PIN and GSTIN from the customer on every customer save, and these are locked on the ledger form.</td></tr>
       <tr><td>2026-12-19</td><td>Finance Settings › Cost centres &amp; projects: a project can have a customer, chosen from the party ledgers (company script 65); shown on the project and in its History.</td></tr>
