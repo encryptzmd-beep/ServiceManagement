@@ -148,6 +148,47 @@ describe('FinanceSettingsComponent', () => {
     expect(api.saveCostCentre).toHaveBeenCalledWith(expect.objectContaining({ costCentreId: 0, locationId: 5, name: 'Service' }));
   });
 
+  it('projects: the customer is searched among party ledgers, picked from the keyboard and can be removed', () => {
+    api.listLedgers = vi.fn(() => ok({ rows: [
+      { ledgerId: 41, name: 'ABC Hospital, Kochi', groupName: 'Sundry Debtors', ledgerKind: 1 },
+      { ledgerId: 42, name: 'Kerala Electricals Supply', groupName: 'Sundry Creditors', ledgerKind: 1 },
+    ], hasMore: false }));
+    api.saveProject = vi.fn(() => ok(12));
+    const f = create();
+    const c = f.componentInstance;
+    c.tab.set('costs');
+    c.node.set({ kind: 'cc', id: 2 });
+    f.detectChanges();
+    c.onNew();
+    c.patchProject({ name: 'ABC Hospital AMC' });
+    f.detectChanges();
+
+    const box = (f.nativeElement as HTMLElement).querySelector('#pCust') as HTMLInputElement;
+    box.dispatchEvent(new FocusEvent('focus'));
+    f.detectChanges();
+    expect(api.listLedgers).toHaveBeenCalledWith(expect.objectContaining({ filter: 'party' }));
+    expect((f.nativeElement as HTMLElement).querySelectorAll('.cs-opt').length).toBe(2);
+
+    box.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    f.detectChanges();
+    expect(c.projectForm()).toEqual(expect.objectContaining({ customerLedgerId: 42, customerName: 'Kerala Electricals Supply' }));
+    expect(c.custOpen()).toBe(false);
+
+    // Esc on an open list closes it and keeps the form
+    box.dispatchEvent(new FocusEvent('focus'));
+    box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(c.custOpen()).toBe(false);
+    expect(c.projectForm()).not.toBeNull();
+
+    c.pickCustomer(null);
+    expect(c.projectForm()!.customerLedgerId).toBeNull();
+    c.pickCustomer(c.custMatches()[1]);
+
+    c.onSave();
+    expect(api.saveProject).toHaveBeenCalledWith(expect.objectContaining({ name: 'ABC Hospital AMC', customerLedgerId: 42 }));
+  });
+
   it('branches: a wrong GSTIN is shown and not saved', () => {
     api.saveBranch = vi.fn(() => ok(5));
     const f = create();

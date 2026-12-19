@@ -181,8 +181,30 @@
                     <div><label class="f">Status</label>
                       <div class="seg"><button type="button" [class.on]="p.status === 1" (click)="patchProject({ status: 1 })">Active</button><button type="button" [class.on]="p.status === 2" [disabled]="p.isDefault" (click)="patchProject({ status: 2 })">Closed</button></div>
                       <div class="hint">Closed: no new vouchers, old ones stay.</div></div>
+                    <div class="span2"><label class="f" for="pCust">Customer</label>
+                      <div class="cs">
+                        <input id="pCust" class="inp" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="pCust-list"
+                               [attr.aria-expanded]="custOpen()" placeholder="Type to search party ledgers (optional)"
+                               [value]="custOpen() ? custText() : (p.customerName ?? '')"
+                               (focus)="custFocus($event)" (input)="custTyped($any($event.target).value)" (keydown)="custKey($event)" (blur)="custBlur()" />
+                        @if (p.customerLedgerId && !custOpen()) {
+                          <button type="button" class="cs-clear" aria-label="Remove the customer" title="Remove the customer" (click)="pickCustomer(null)">
+                            <span class="material-icons" aria-hidden="true">close</span></button>
+                        }
+                        @if (custOpen()) {
+                          <div id="pCust-list" class="cs-list" role="listbox">
+                            @for (l of custMatches(); track l.ledgerId; let i = $index) {
+                              <div class="cs-opt" role="option" [class.on]="i === custCursor()" [attr.aria-selected]="i === custCursor()"
+                                   (mousedown)="$event.preventDefault(); pickCustomer(l)">
+                                <b>{{ l.name }}</b><span class="muted">{{ l.groupName }}</span>
+                              </div>
+                            } @empty { <div class="cs-none">{{ custLoading() ? 'Searching…' : 'No party ledger matches.' }}</div> }
+                            <div class="cs-help"><kbd>↑</kbd> <kbd>↓</kbd> move · <kbd>Enter</kbd> choose · <kbd>Esc</kbd> close</div>
+                          </div>
+                        }
+                      </div>
+                      <div class="hint">Any party ledger (customer, supplier or both). Leave empty for an internal project.</div></div>
                   </div>
-                  <div class="hint">The customer of a project is linked once ledgers exist (Masters).</div>
                 } @else if (selectedNode(); as n) {
                   @switch (n.kind) {
                     @case ('branch') {
@@ -200,6 +222,7 @@
                       @if (nodeProject(n.id); as p) {
                         <h3>Project · {{ p.name }} @if (p.isDefault) { <span class="pill">default</span> }</h3>
                         <dl class="ro-list"><dt>Code</dt><dd>{{ p.code || '—' }}</dd><dt>Cost centre</dt><dd>{{ ccPath(p.costCentreId) }}</dd>
+                          <dt>Customer</dt><dd>{{ p.customerName || '—' }}</dd>
                           <dt>Start</dt><dd>{{ (p.startDate | date: 'dd-MM-yyyy') || '—' }}</dd><dt>End</dt><dd>{{ (p.endDate | date: 'dd-MM-yyyy') || '—' }}</dd>
                           <dt>Status</dt><dd>{{ !p.isActive ? 'Inactive' : p.status === 2 ? 'Closed' : 'Active' }}</dd></dl>
                         <button type="button" class="link" (click)="showHistory('Project', p.finProjectId)">History</button>

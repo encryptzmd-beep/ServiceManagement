@@ -40,6 +40,8 @@ export interface FinProjectDto {
   code?: string | null;
   name: string;
   customerLedgerId?: number | null;
+  /** The customer ledger's name (read only). */
+  customerName?: string | null;
   startDate?: string | null;
   endDate?: string | null;
   /** 1 Active, 2 Closed. */

@@ -139,6 +139,19 @@ namespace EncryptzTests
         }
 
         [Fact]
+        public void Script_65_only_adds_and_the_project_customer_is_checked_and_audited()
+        {
+            var sql = Script("65_Finance_Project_Customer.sql");
+            Assert.DoesNotMatch(@"(?im)^\s*(DROP\s+TABLE|TRUNCATE|ALTER\s+TABLE\s+\S+\s+DROP)", sql);
+            Assert.DoesNotMatch(@"(?im)^\s*USE\s+\[", sql);
+            Assert.Contains("IF OBJECT_ID('fin.FK_fin_Project_CustomerLedger', 'F') IS NULL", sql);
+            Assert.Contains("g.LedgerKind = 1", sql);
+            Assert.Contains("l.CompanyId = @CompanyId", sql);
+            Assert.Contains("l.Name AS CustomerName", sql);
+            Assert.Contains("(\"Customer\", old?.CustomerName, customer)", Source("EncryptzBL", "Infrastructure", "Finance", "FinanceService.cs"));
+        }
+
+        [Fact]
         public void The_menu_row_of_opening_balances_is_added_for_user_rights()
         {
             var sql = Source("EncryptzAPI", "Database", "MainDB", "89_Finance_Opening_Menu.sql");
@@ -230,6 +243,8 @@ INSERT INTO dbo.Locations (CompanyId, ProjectId, LocationName) VALUES (7, 1, N'K
                 await Exec(cs, Script("63_Finance_Ledgers.sql"));
                 await Exec(cs, Script("64_Finance_Openings.sql"));
                 await Exec(cs, Script("64_Finance_Openings.sql"));   // twice: safe to re-run
+                await Exec(cs, Script("65_Finance_Project_Customer.sql"));
+                await Exec(cs, Script("65_Finance_Project_Customer.sql"));
                 await Exec(cs, "EXEC fin.sp_EnsureDefaults @CompanyId = 7; EXEC fin.sp_EnsureDefaults @CompanyId = 8;");
 
                 int G(int systemNo) => Convert.ToInt32(Scalar($"SELECT GroupId FROM fin.AccountGroup WHERE CompanyId = 7 AND SystemNo = {systemNo}").Result);
@@ -313,6 +328,27 @@ INSERT INTO dbo.Locations (CompanyId, ProjectId, LocationName) VALUES (7, 1, N'K
                 // removing every bill removes the opening
                 Assert.True((await Save($"EXEC fin.sp_OpeningBill_Save @CompanyId = 7, @LedgerId = {kes}, @LocationId = 1, @UserId = 5, @Rows = N'[]'")).Ok);
                 Assert.Null(await Opening(kes, 1));
+
+                // the customer of a project (script 65): a party ledger of the tenant, or none
+                async Task<(bool Ok, string Message)> Project(int? customer, int company = 7) => await Save(
+                    $"EXEC fin.sp_Project_Save @CompanyId = {company}, @FinProjectId = 0, @CostCentreId = {cc1}, @Name = N'P {Guid.NewGuid():N}', @CustomerLedgerId = {(customer?.ToString() ?? "NULL")}, @UserId = 5");
+                Assert.True((await Project(abc)).Ok);
+                Assert.True((await Project(kes)).Ok);                                  // a supplier works too
+                Assert.True((await Project(null)).Ok);
+                Assert.Equal("The customer must be an active party ledger.", (await Project(bank)).Message);
+                Assert.False((await Project(abc, company: 8)).Ok);                     // another tenant
+                await Exec(cs, $"UPDATE fin.Ledger SET IsActive = 0 WHERE LedgerId = {kes}");
+                Assert.False((await Project(kes)).Ok);                                 // inactive
+                await using (var c = new SqlConnection(cs))
+                {
+                    await c.OpenAsync();
+                    await using var cmd = new SqlCommand("EXEC fin.sp_Structure_List @CompanyId = 7", c);
+                    await using var r = await cmd.ExecuteReaderAsync();
+                    await r.NextResultAsync();
+                    var names = new List<string>();
+                    while (await r.ReadAsync()) if (!r.IsDBNull(r.GetOrdinal("CustomerName"))) names.Add(r.GetString(r.GetOrdinal("CustomerName")));
+                    Assert.Contains("ABC Hospital, Kochi", names);
+                }
             }
             finally
             {

@@ -20,7 +20,7 @@ Left tab list (keyboard: Alt+1 … Alt+7, Ctrl+A save, Esc back). Each tab saves
 3. **Cost centres & projects**
    - Tree: Branch › Cost centre › Project, with add, rename, deactivate.
    - Defaults (General / General) are marked and cannot be deactivated while they are the only one.
-   - Project: code, name, optional customer, start / end date, status (Active / Closed).
+   - Project: code, name, optional customer (any active party ledger, searched as you type; ProjectDB 65), start / end date, status (Active / Closed).
    - Counts shown: with one project in the tenant, voucher screens hide the picker.
 4. **Inventory**
    - Stock reduces on: Invoice (default) / Despatch.

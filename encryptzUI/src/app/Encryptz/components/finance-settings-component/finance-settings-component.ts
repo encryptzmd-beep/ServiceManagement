@@ -6,7 +6,7 @@ import { Observable, forkJoin } from 'rxjs';
 import { ApiResponse } from '../../Models/ApiModels';
 import {
   ApprovalRuleDto, CostCentreDto, FinanceAuditDto, FinanceBranchDto, FinanceStructureDto, FinancialYearDto, FinProjectDto,
-  VoucherSeriesDto, VoucherSeriesListDto,
+  LedgerRowDto, VoucherSeriesDto, VoucherSeriesListDto,
 } from '../../Models/FinanceModels';
 import { FinanceService } from '../../Services/finance-service';
 import { FinanceHistoryComponent } from '../finance-shell-component/finance-history';
@@ -612,6 +612,63 @@ export class FinanceSettingsComponent {
       const next = { ...p, ...patch };
       if (patch.costCentreId) next.locationId = this.structure().costCentres.find(c => c.costCentreId === patch.costCentreId)?.locationId ?? p.locationId;
       return next;
+    });
+  }
+
+  // ── the customer of a project: any active party ledger, searched on the server ──
+
+  readonly custText = signal('');
+  readonly custOpen = signal(false);
+  readonly custCursor = signal(0);
+  readonly custMatches = signal<LedgerRowDto[]>([]);
+  readonly custLoading = signal(false);
+  private custTimer?: ReturnType<typeof setTimeout>;
+  private custSeq = 0;
+
+  custFocus(e: FocusEvent): void {
+    this.custText.set('');
+    this.custCursor.set(0);
+    this.custOpen.set(true);
+    (e.target as HTMLInputElement).select();
+    this.searchCustomers('');
+  }
+  custTyped(v: string): void {
+    this.custText.set(v);
+    this.custCursor.set(0);
+    this.custOpen.set(true);
+    clearTimeout(this.custTimer);
+    this.custTimer = setTimeout(() => this.searchCustomers(v), 200);
+  }
+  custBlur(): void { this.custOpen.set(false); this.custText.set(''); clearTimeout(this.custTimer); }
+  custKey(e: KeyboardEvent): void {
+    const list = this.custMatches();
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!this.custOpen()) { this.custOpen.set(true); this.searchCustomers(this.custText()); return; }
+      const n = list.length;
+      if (n) this.custCursor.set((this.custCursor() + (e.key === 'ArrowDown' ? 1 : n - 1)) % n);
+    } else if (e.key === 'Enter' && this.custOpen()) {
+      e.preventDefault();
+      const l = list[this.custCursor()];
+      if (l) this.pickCustomer(l);
+    } else if (e.key === 'Escape' && this.custOpen()) {
+      // closes the list only; the next Esc discards the form
+      e.preventDefault();
+      e.stopPropagation();
+      this.custBlur();
+    }
+  }
+  pickCustomer(l: LedgerRowDto | null): void {
+    this.patchProject({ customerLedgerId: l?.ledgerId ?? null, customerName: l?.name ?? null });
+    this.custOpen.set(false);
+    this.custText.set('');
+  }
+  private searchCustomers(q: string): void {
+    const seq = ++this.custSeq;
+    this.custLoading.set(true);
+    this.api.listLedgers({ search: q.trim() || undefined, filter: 'party', take: 20 }).subscribe({
+      next: r => { if (seq === this.custSeq) { this.custMatches.set(r.data?.rows ?? []); this.custLoading.set(false); } },
+      error: () => { if (seq === this.custSeq) { this.custMatches.set([]); this.custLoading.set(false); } },
     });
   }
 

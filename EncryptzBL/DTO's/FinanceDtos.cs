@@ -98,6 +98,8 @@ namespace EncryptzBL.DTO_s
         public string? Code { get; set; }
         public string Name { get; set; } = string.Empty;
         public int? CustomerLedgerId { get; set; }
+        /// <summary>The customer ledger's name (read only; ProjectDB 65).</summary>
+        public string? CustomerName { get; set; }
         public DateTime? StartDate { get; set; }
         public DateTime? EndDate { get; set; }
         /// <summary>1 Active, 2 Closed.</summary>

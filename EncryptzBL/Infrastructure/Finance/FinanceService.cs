@@ -186,14 +186,19 @@ namespace EncryptzBL.Infrastructure.Finance
             var a = Answer(await GetDataTableAsync("fin.sp_Project_Save", new[]
             {
                 In("@CompanyId", companyId), In("@FinProjectId", dto.FinProjectId), In("@CostCentreId", dto.CostCentreId),
-                In("@Code", Clean(dto.Code)), In("@Name", dto.Name.Trim()), In("@CustomerLedgerId", dto.CustomerLedgerId),
+                In("@Code", Clean(dto.Code)), In("@Name", dto.Name.Trim()), In("@CustomerLedgerId", dto.CustomerLedgerId is > 0 ? dto.CustomerLedgerId : null),
                 In("@StartDate", dto.StartDate?.Date), In("@EndDate", dto.EndDate?.Date), In("@Status", dto.Status),
                 In("@IsActive", dto.IsActive), In("@UserId", userId),
             }));
             if (!a.Ok) return ApiResponse<int>.Fail(a.Message);
+            // History shows the customer by name, as the saved row reads it
+            var customer = dto.CustomerLedgerId is > 0
+                ? (await GetStructure(companyId, true)).Data?.Projects.FirstOrDefault(p => p.FinProjectId == a.Id)?.CustomerName
+                : null;
             await Audit(companyId, "Project", a.Id, old == null ? 'C' : dto.IsActive ? 'U' : 'D', FinanceRules.Changes(new (string, object?, object?)[]
             {
                 ("Name", old?.Name, dto.Name.Trim()), ("Code", old?.Code, Clean(dto.Code)), ("Cost centre", old?.CostCentreId, dto.CostCentreId),
+                ("Customer", old?.CustomerName, customer),
                 ("Start", old?.StartDate, dto.StartDate?.Date), ("End", old?.EndDate, dto.EndDate?.Date),
                 ("Status", old?.Status, dto.Status), ("Active", old?.IsActive, dto.IsActive),
             }), userId, ip);
