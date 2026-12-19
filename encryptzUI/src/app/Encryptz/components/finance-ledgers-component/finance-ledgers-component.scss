@@ -112,3 +112,8 @@ table.openings { .amt { width: 160px; display: inline-block; } td { padding: 6px
 .gs-none { padding: 10px 12px; color: #8a96a8; font-size: 12.5px; }
 .gs-help { padding: 6px 12px; font-size: 11.5px; color: #5a6578; border-top: 1px solid #eef1f5; position: sticky; bottom: 0; background: #fff; }
 .reg-tick { font-weight: 600; font-size: 13px; padding: 2px 0; }
+
+/* a customer's ledger (F1.7) */
+.link-note { background: #f3f7fb; border: 1px solid #dfe8f2; border-left: 3px solid #1b4a7a; padding: 10px 14px; color: #33425c; font-size: 12.5px;
+  border-radius: 0 8px 8px 0; margin-bottom: 14px; a { color: #1b4a7a; font-weight: 600; } }
+.lock { margin-left: 6px; font-size: 11.5px; font-weight: 400; color: #5a6578; }

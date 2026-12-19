@@ -165,6 +165,27 @@ namespace EncryptzBL.Common.Finance
             return null;
         }
 
+        /// <summary>
+        /// A customer's ledger (F1.7): mobile, e-mail, address, PIN, GSTIN, state and PAN come from the customer and are
+        /// kept as stored whatever the form sends; the link stays; the group stays a party group. The name and the
+        /// accounting fields are the user's. Null when it may be saved.
+        /// </summary>
+        public static string? CustomerLinkProblem(LedgerDto? old, LedgerDto dto, int newKind)
+        {
+            if (old?.CustomerId is not int customer) { dto.CustomerId = null; return null; }
+            if (newKind != LedgerKind.Party) return "A customer's ledger stays under a party group such as Sundry Debtors.";
+            dto.CustomerId = customer;
+            dto.Mobile = old.Mobile; dto.Email = old.Email; dto.Address = old.Address; dto.Pin = old.Pin;
+            dto.GSTIN = old.GSTIN?.Trim(); dto.StateCode = old.StateCode?.Trim(); dto.PAN = old.PAN?.Trim();
+            if (dto.GSTIN != null && FinanceRules.GstinProblem(dto.GSTIN) is { } bad)
+                return $"The customer's GSTIN is not right ({bad.TrimEnd('.')}). Correct it in Customers, then save the ledger.";
+            // the registration follows the customer's GSTIN: registered kinds need one, unregistered ones have none
+            var registered = dto.GstRegType is 1 or 2 or 5;
+            if (dto.GSTIN != null && !registered) dto.GstRegType = old.GstRegType is 1 or 2 or 5 ? old.GstRegType : 1;
+            if (dto.GSTIN == null && registered) dto.GstRegType = old.GstRegType is 3 or 4 ? old.GstRegType : 3;
+            return null;
+        }
+
         /// <summary>The openings of a bill-wise party or of a split ledger come from Opening Balances, not the form.</summary>
         public static bool OpeningIsComputed(LedgerDto l) => l.IsBillWise || l.TrackBy > 0;
 

@@ -16,6 +16,8 @@ namespace EncryptzAPI.Controllers
     ///   GET  api/finance/groups            POST api/finance/groups
     ///   GET  api/finance/ledgers?search=&amp;groupId=&amp;filter=&amp;inactive=&amp;afterName=&amp;take=
     ///   GET  api/finance/ledgers/{id}      POST api/finance/ledgers
+    ///   GET  api/finance/customer-ledgers  POST api/finance/customer-ledgers/sync (owner)
+    ///   POST api/finance/customers/{id}/ledger  (Finance Settings; the Customers page uses api/party-finance/{id}/finance)
     /// History: GET api/finance/audit/Ledger?id= and api/finance/audit/Group?id= (FinanceController).
     /// </summary>
     [ApiController]
@@ -58,5 +60,27 @@ namespace EncryptzAPI.Controllers
         [MenuRight("/finance/masters/ledgers", MenuRightKind.Save, IdProperty = nameof(LedgerDto.LedgerId))]
         public async Task<IActionResult> SaveLedger([FromBody] LedgerDto dto)
             => Ok(await _ledgers.SaveLedger(Company(), Caller(), Ip(), dto));
+
+        // ── customer ledgers (F1.7): one ledger per customer, contact fields from the customer ──
+
+        /// <summary>Finance Settings › Parties &amp; credit: counts and the billing customers whose name is already a ledger.</summary>
+        [HttpGet("customer-ledgers")]
+        public async Task<IActionResult> CustomerLedgerSummary() => Ok(await _ledgers.GetCustomerLedgerSummary(Company()));
+
+        /// <summary>A ledger for every billing customer that has none; owner only, like the rest of Finance Settings.</summary>
+        [HttpPost("customer-ledgers/sync")]
+        public async Task<IActionResult> SyncCustomerLedgers()
+            => ModuleAccess.IsCompanyAdminRole(User.FindFirst(ClaimTypes.Role)?.Value)
+                ? Ok(await _ledgers.SyncCustomerLedgers(Company(), Caller()))
+                : StatusCode(StatusCodes.Status403Forbidden, ApiResponse<object>.Fail(FinanceController.OwnerOnly));
+
+        /// <summary>
+        /// Finance Settings: the ledger of one customer that needs a name (Create on Finance › Ledgers). A taken name comes back
+        /// with NameTaken. The Customers page (a Sales token) uses CustomerFinanceController instead.
+        /// </summary>
+        [HttpPost("customers/{customerId:int}/ledger")]
+        [MenuRight("/finance/masters/ledgers", MenuRightKind.Create)]
+        public async Task<IActionResult> CreateCustomerLedger(int customerId, [FromBody] CustomerLedgerCreateDto? dto)
+            => Ok(await _ledgers.CreateCustomerLedger(Company(), Caller(), customerId, dto?.Name));
     }
 }

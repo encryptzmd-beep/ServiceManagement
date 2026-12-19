@@ -6,7 +6,7 @@ import { ApiResponse } from '../Models/ApiModels';
 import {
   ApprovalRuleDto, CostCentreDto, FinanceAuditDto, FinanceBranchDto, FinanceMe, FinanceSettingsDto, FinanceStructureDto,
   FinProjectDto, SeriesPreviewDto, UserSeriesDefaultDto, VoucherSeriesDto, VoucherSeriesListDto,
-  AccountGroupDto, LedgerDto, LedgerPageDto, LedgerQuery, OpeningBillDto, OpeningEntryDto, OpeningGridDto, OpeningSplitDto,
+  AccountGroupDto, CustomerFinanceDto, CustomerFinanceStatusDto, CustomerLedgerResultDto, CustomerLedgerSummaryDto, LedgerDto, LedgerPageDto, LedgerQuery, OpeningBillDto, OpeningEntryDto, OpeningGridDto, OpeningSplitDto,
 } from '../Models/FinanceModels';
 
 /** Finance (FinanceController). Tenant, branch and person come from the token. */
@@ -100,6 +100,39 @@ export class FinanceService {
 
   saveLedger(ledger: LedgerDto): Observable<ApiResponse<number>> {
     return this.http.post<ApiResponse<number>>(`${this.base}/ledgers`, ledger);
+  }
+
+  // ── Customer ledgers (F1.7): one ledger per customer ──
+
+  getCustomerLedgerSummary(): Observable<ApiResponse<CustomerLedgerSummaryDto>> {
+    return this.http.get<ApiResponse<CustomerLedgerSummaryDto>>(`${this.base}/customer-ledgers`);
+  }
+
+  /** Owner only: a ledger for every billing customer that has none. */
+  syncCustomerLedgers(): Observable<ApiResponse<number>> {
+    return this.http.post<ApiResponse<number>>(`${this.base}/customer-ledgers/sync`, {});
+  }
+
+  // the Customers page runs with a Sales token: CustomerFinanceController (api/party-finance)
+  private customersBase = `${environment.apiUrl}/api/party-finance`;
+
+  /** Show the Finance tab (Finance on, user may see Finance ledgers) and may the user create a ledger. Never refused. */
+  getCustomerFinanceStatus(): Observable<ApiResponse<CustomerFinanceStatusDto>> {
+    return this.http.get<ApiResponse<CustomerFinanceStatusDto>>(`${this.customersBase}/finance-status`);
+  }
+
+  getCustomerFinance(customerId: number): Observable<ApiResponse<CustomerFinanceDto>> {
+    return this.http.get<ApiResponse<CustomerFinanceDto>>(`${this.customersBase}/${customerId}/finance`);
+  }
+
+  /** From the Customers page. name empty: the customer name; a taken name answers success false with data.nameTaken. */
+  createLedgerForCustomer(customerId: number, name?: string | null): Observable<ApiResponse<CustomerLedgerResultDto>> {
+    return this.http.post<ApiResponse<CustomerLedgerResultDto>>(`${this.customersBase}/${customerId}/finance/ledger`, { name: name ?? null });
+  }
+
+  /** From Finance Settings. name empty: the customer name; a taken name answers success false with data.nameTaken. */
+  createCustomerLedger(customerId: number, name?: string | null): Observable<ApiResponse<CustomerLedgerResultDto>> {
+    return this.http.post<ApiResponse<CustomerLedgerResultDto>>(`${this.base}/customers/${customerId}/ledger`, { name: name ?? null });
   }
 
   // ── Masters: opening balances (FinanceOpeningsController) ──

@@ -125,7 +125,11 @@ namespace EncryptzBL.DTO_s
         public decimal? TaxRate { get; set; }
         /// <summary>Openings (and later voucher lines) by 0 branch only, 1 cost centre, 2 project.</summary>
         public int TrackBy { get; set; }
+        /// <summary>dbo.Customers: set by Finance (Create ledgers, or Create ledger on the customer), never by the form.</summary>
         public int? CustomerId { get; set; }
+        /// <summary>The linked customer, shown on the form; its contact fields come from the customer.</summary>
+        public string? CustomerName { get; set; }
+        public string? CustomerMobile { get; set; }
         public bool IsSystem { get; set; }
         public string? SystemKey { get; set; }
         public string? Notes { get; set; }
@@ -134,5 +138,88 @@ namespace EncryptzBL.DTO_s
         public DateTime? ModifiedAt { get; set; }
         public List<LedgerOpeningDto> Openings { get; set; } = new();
         public List<PartyAddressDto> Addresses { get; set; } = new();
+    }
+
+    // =========================================================================
+    // Customer ledgers (F1.7): ProjectDB/66_Finance_Customer_Ledgers.sql
+    // =========================================================================
+
+    /// <summary>Finance Settings › Parties &amp; credit › Customer ledgers.</summary>
+    public class CustomerLedgerSummaryDto
+    {
+        public int Customers { get; set; }
+        public int WithLedger { get; set; }
+        /// <summary>Billing customers that Create ledgers would make now.</summary>
+        public int Ready { get; set; }
+        /// <summary>Billing customers whose name is already a ledger: the user types another.</summary>
+        public int NeedName { get; set; }
+        /// <summary>Portal / service-only customers: their ledger comes when first used in Finance.</summary>
+        public int OnFirstUse { get; set; }
+        public List<CustomerLedgerClashDto> Clashes { get; set; } = new();
+    }
+
+    public class CustomerLedgerClashDto
+    {
+        public int CustomerId { get; set; }
+        public string CustomerName { get; set; } = string.Empty;
+        public string? MobileNumber { get; set; }
+        public string? City { get; set; }
+        public int TakenByLedgerId { get; set; }
+        public string TakenByName { get; set; } = string.Empty;
+        /// <summary>customer, supplier or ledger.</summary>
+        public string TakenByKind { get; set; } = "ledger";
+        public string? TakenByCity { get; set; }
+    }
+
+    public class CustomerLedgerCreateDto
+    {
+        /// <summary>The ledger's name; empty: the customer's name.</summary>
+        public string? Name { get; set; }
+    }
+
+    /// <summary>The answer of Create ledger. NameTaken: the screen asks for another name.</summary>
+    public class CustomerLedgerResultDto
+    {
+        public int LedgerId { get; set; }
+        public bool NameTaken { get; set; }
+        public string? TakenBy { get; set; }
+    }
+
+    /// <summary>Customers › History: show the Finance tab (Finance on and the user may see Finance ledgers), and may this user create a ledger.</summary>
+    public class CustomerFinanceStatusDto
+    {
+        public bool Visible { get; set; }
+        public bool CanCreate { get; set; }
+    }
+
+    /// <summary>Customers › History › Finance. Ledger is null while the customer has none.</summary>
+    public class CustomerFinanceDto
+    {
+        public CustomerLedgerInfoDto? Ledger { get; set; }
+        public List<CustomerBranchBalanceDto> Branches { get; set; } = new();
+    }
+
+    public class CustomerLedgerInfoDto
+    {
+        public int LedgerId { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string GroupName { get; set; } = string.Empty;
+        public int? PartyRole { get; set; }
+        public bool IsBillWise { get; set; }
+        public int? CreditDays { get; set; }
+        public decimal? CreditLimit { get; set; }
+        public int? CreditLimitMode { get; set; }
+        public bool IsActive { get; set; }
+        /// <summary>Dr is plus, Cr is minus: all branches.</summary>
+        public decimal Balance { get; set; }
+    }
+
+    public class CustomerBranchBalanceDto
+    {
+        public int LocationId { get; set; }
+        public string LocationName { get; set; } = string.Empty;
+        /// <summary>Dr is plus, Cr is minus.</summary>
+        public decimal Opening { get; set; }
+        public decimal Balance { get; set; }
     }
 }

@@ -218,7 +218,10 @@ export interface LedgerDto {
   taxRate?: number | null;
   /** Openings (and later voucher lines) by 0 branch only, 1 cost centre, 2 project. */
   trackBy?: number;
+  /** Set by Finance, never by the form: the contact fields then come from the customer. */
   customerId?: number | null;
+  customerName?: string | null;
+  customerMobile?: string | null;
   isSystem: boolean;
   systemKey?: string | null;
   notes?: string | null;
@@ -228,6 +231,33 @@ export interface LedgerDto {
   openings: LedgerOpeningDto[];
   addresses: PartyAddressDto[];
 }
+
+// ── Customer ledgers (F1.7, FinanceLedgersController) ──
+
+export interface CustomerLedgerClashDto {
+  customerId: number; customerName: string; mobileNumber?: string | null; city?: string | null;
+  takenByLedgerId: number; takenByName: string; takenByKind: 'customer' | 'supplier' | 'ledger'; takenByCity?: string | null;
+}
+
+export interface CustomerLedgerSummaryDto {
+  customers: number; withLedger: number; ready: number; needName: number; onFirstUse: number;
+  clashes: CustomerLedgerClashDto[];
+}
+
+export interface CustomerLedgerResultDto { ledgerId: number; nameTaken: boolean; takenBy?: string | null; }
+
+export interface CustomerLedgerInfoDto {
+  ledgerId: number; name: string; groupName: string; partyRole?: number | null; isBillWise: boolean;
+  creditDays?: number | null; creditLimit?: number | null; creditLimitMode?: number | null; isActive: boolean;
+  /** Dr is plus, Cr is minus: all branches. */
+  balance: number;
+}
+
+export interface CustomerBranchBalanceDto { locationId: number; locationName: string; opening: number; balance: number; }
+
+export interface CustomerFinanceStatusDto { visible: boolean; canCreate: boolean; }
+
+export interface CustomerFinanceDto { ledger: CustomerLedgerInfoDto | null; branches: CustomerBranchBalanceDto[]; }
 
 // ── Masters › Opening Balances (page 3, FinanceOpeningsController) ──
 

@@ -5,7 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Observable, forkJoin } from 'rxjs';
 import { ApiResponse } from '../../Models/ApiModels';
 import {
-  ApprovalRuleDto, CostCentreDto, FinanceAuditDto, FinanceBranchDto, FinanceStructureDto, FinancialYearDto, FinProjectDto,
+  ApprovalRuleDto, CostCentreDto, CustomerLedgerClashDto, CustomerLedgerSummaryDto, FinanceAuditDto, FinanceBranchDto, FinanceStructureDto, FinancialYearDto, FinProjectDto,
   LedgerRowDto, VoucherSeriesDto, VoucherSeriesListDto,
 } from '../../Models/FinanceModels';
 import { FinanceService } from '../../Services/finance-service';
@@ -260,6 +260,7 @@ export class FinanceSettingsComponent {
         if (r.series.success && r.series.data) this.seriesList.set({ ...EMPTY_SERIES, ...r.series.data });
         if (r.rules.success && r.rules.data) this.rules.set(r.rules.data);
         this.selectFirst();
+        this.loadCustomerLedgers();
       },
       error: e => { this.loading.set(false); this.error.set(e?.error?.message || 'Finance Settings could not be opened.'); },
     });
@@ -270,6 +271,64 @@ export class FinanceSettingsComponent {
     this.draft.set({ ...values });
     if (years) this.years.set(years);
     this.lastChanged.set({ by, at });
+  }
+
+  // ── Parties & credit › Customer ledgers (F1.7) ──
+
+  readonly custSummary = signal<CustomerLedgerSummaryDto | null>(null);
+  readonly custNames = signal<Record<number, string>>({});
+  readonly custErrors = signal<Record<number, string>>({});
+  readonly syncing = signal(false);
+
+  loadCustomerLedgers(): void {
+    this.api.getCustomerLedgerSummary().subscribe({
+      next: r => {
+        if (!r.success || !r.data) { this.custSummary.set(null); return; }
+        this.custSummary.set(r.data);
+        // the box starts with the customer's name, so the user only adds what tells them apart
+        const names = { ...this.custNames() };
+        for (const c of r.data.clashes) names[c.customerId] ??= c.customerName;
+        this.custNames.set(names);
+      },
+      error: () => this.custSummary.set(null),
+    });
+  }
+
+  syncCustomerLedgers(): void {
+    if (!this.isOwner() || this.syncing()) return;
+    this.syncing.set(true);
+    this.api.syncCustomerLedgers().subscribe({
+      next: r => {
+        this.syncing.set(false);
+        this.toasts.flash(r.message, r.success ? 'success' : 'error');
+        this.loadCustomerLedgers();
+      },
+      error: e => { this.syncing.set(false); this.toasts.flash(e?.error?.message || 'The ledgers could not be created.', 'error'); },
+    });
+  }
+
+  setCustName(customerId: number, name: string): void {
+    this.custNames.update(n => ({ ...n, [customerId]: name }));
+    this.custErrors.update(e => { const c = { ...e }; delete c[customerId]; return c; });
+  }
+
+  saveCustName(c: CustomerLedgerClashDto): void {
+    if (!this.isOwner()) return;
+    const name = (this.custNames()[c.customerId] ?? '').trim();
+    if (!name) { this.custErrors.update(e => ({ ...e, [c.customerId]: 'Type the ledger name.' })); return; }
+    this.api.createCustomerLedger(c.customerId, name).subscribe({
+      next: r => {
+        if (!r.success) { this.custErrors.update(e => ({ ...e, [c.customerId]: r.data?.nameTaken ? 'This name is used by another ledger.' : r.message })); return; }
+        this.toasts.flash(`Ledger "${name}" created.`);
+        this.loadCustomerLedgers();
+      },
+      error: e => this.custErrors.update(x => ({ ...x, [c.customerId]: e?.error?.message || 'Could not save.' })),
+    });
+  }
+
+  takenByText(c: CustomerLedgerClashDto): string {
+    if (c.takenByKind === 'customer') return c.takenByCity ? `customer, ${c.takenByCity}` : 'another customer';
+    return c.takenByKind === 'supplier' ? 'supplier' : 'ledger made in Finance';
   }
 
   private reloadSettings(): void {

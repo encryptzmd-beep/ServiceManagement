@@ -68,6 +68,7 @@ describe('FinanceSettingsComponent', () => {
       saveSeries: vi.fn(() => ok(11)),
       saveCostCentre: vi.fn(() => ok(9)),
       getAudit: () => ok([]),
+      getCustomerLedgerSummary: () => ok({ customers: 0, withLedger: 0, ready: 0, needName: 0, onFirstUse: 0, clashes: [] }),
     };
   });
 
@@ -201,5 +202,49 @@ describe('FinanceSettingsComponent', () => {
     expect((f.nativeElement as HTMLElement).textContent).toContain('GSTIN check digit does not match');
     c.onSave();
     expect(api.saveBranch).not.toHaveBeenCalled();
+  });
+
+  it('parties: customer ledgers show the counts, create the ready ones and name a clash', () => {
+    const summary = (over: Record<string, unknown> = {}) => ({
+      customers: 12, withLedger: 4, ready: 3, needName: 1, onFirstUse: 4,
+      clashes: [{ customerId: 77, customerName: 'Rahul Nair', mobileNumber: '9847014821', city: 'Edappally', takenByLedgerId: 31,
+                  takenByName: 'Rahul Nair', takenByKind: 'customer', takenByCity: 'Kakkanad' }], ...over,
+    });
+    api.getCustomerLedgerSummary = vi.fn(() => ok(summary()));
+    api.syncCustomerLedgers = vi.fn(() => ok(3));
+    api.createCustomerLedger = vi.fn((_id: number, name: string) => name === 'Rahul Nair'
+      ? of({ success: false, message: 'taken', data: { ledgerId: 0, nameTaken: true } })
+      : ok({ ledgerId: 40, nameTaken: false }));
+    const f = create();
+    const c = f.componentInstance;
+    c.tab.set('parties');
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Customer ledgers');
+    expect(el.textContent).toContain('Create ledgers (3)');
+    expect(el.textContent).toContain('customer, Kakkanad');
+
+    c.syncCustomerLedgers();
+    expect(api.syncCustomerLedgers).toHaveBeenCalled();
+
+    // the box starts with the customer name; the same name is refused, a new one is saved
+    expect(c.custNames()[77]).toBe('Rahul Nair');
+    c.saveCustName(c.custSummary()!.clashes[0]);
+    expect(c.custErrors()[77]).toBe('This name is used by another ledger.');
+    c.setCustName(77, 'Rahul Nair Edappally');
+    expect(c.custErrors()[77]).toBeUndefined();
+    c.saveCustName(c.custSummary()!.clashes[0]);
+    expect(api.createCustomerLedger).toHaveBeenLastCalledWith(77, 'Rahul Nair Edappally');
+  });
+
+  it('parties: only the owner can create customer ledgers', () => {
+    api.getCustomerLedgerSummary = () => ok({ customers: 2, withLedger: 0, ready: 2, needName: 0, onFirstUse: 0, clashes: [] });
+    api.syncCustomerLedgers = vi.fn(() => ok(2));
+    const f = create(false);
+    f.componentInstance.tab.set('parties');
+    f.detectChanges();
+    expect((f.nativeElement as HTMLElement).querySelector('.cust-ledgers h3 button')).toBeNull();
+    f.componentInstance.syncCustomerLedgers();
+    expect(api.syncCustomerLedgers).not.toHaveBeenCalled();
   });
 });

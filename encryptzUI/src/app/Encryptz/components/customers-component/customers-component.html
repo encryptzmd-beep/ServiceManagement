@@ -158,10 +158,55 @@
                     (click)="historyTab.set('orders')">Sales orders <span>{{ h.totalOrders }}</span></button>
             <button type="button" role="tab" class="cu-tab" [class.on]="historyTab() === 'quotations'" [attr.aria-selected]="historyTab() === 'quotations'"
                     (click)="historyTab.set('quotations')">Quotations <span>{{ h.totalQuotations }}</span></button>
+            @if (financeTab()) {
+              <button type="button" role="tab" class="cu-tab" [class.on]="historyTab() === 'finance'" [attr.aria-selected]="historyTab() === 'finance'"
+                      (click)="showFinance()">Finance</button>
+            }
           </div>
 
           <div class="cu-scroll cu-result" role="tabpanel">
             @switch (historyTab()) {
+              @case ('finance') {
+                <div class="cu-fin">
+                  @if (financeLoading()) {
+                    <p class="cu-muted" role="status">Loading…</p>
+                  } @else if (financeError()) {
+                    <p class="cu-error" role="alert">{{ financeError() }}</p>
+                  } @else if (customerFinance(); as cf) {
+                    @if (cf.ledger; as l) {
+                      <div class="cu-lcard">
+                        <div class="cu-tile" aria-hidden="true">{{ initials(l.name) }}</div>
+                        <div class="cu-lt"><b>{{ l.name }}</b>
+                          <small>{{ l.groupName }} · {{ l.partyRole === 2 ? 'Supplier' : l.partyRole === 3 ? 'Customer & supplier' : 'Customer' }}@if (l.isBillWise) { · Bill-wise }@if (l.creditDays != null) { · {{ l.creditDays }} credit days }@if (l.creditLimit != null) { · limit ₹ {{ l.creditLimit | number:'1.2-2' }} ({{ l.creditLimitMode === 2 ? 'Block' : 'Warn' }}) }@if (!l.isActive) { · inactive }</small></div>
+                        <div class="cu-big"><b [class.cu-dr]="l.balance > 0" [class.cu-cr]="l.balance < 0">₹ {{ drCr(l.balance) }}</b><small>{{ l.balance < 0 ? 'payable' : 'receivable' }}, all branches</small></div>
+                        <button type="button" class="fx-page-btn cu-open-fin" (click)="openLedger(l.ledgerId)">Open in Finance ↗</button>
+                      </div>
+                      @if (cf.branches.length) {
+                        <table class="fx-table cu-fin-table">
+                          <thead><tr><th>Branch</th><th class="num">Opening</th><th class="num">Balance</th></tr></thead>
+                          <tbody>
+                            @for (b of cf.branches; track b.locationId) {
+                              <tr><td data-l="Branch">{{ b.locationName }}</td><td class="num" data-l="Opening">{{ drCr(b.opening) }}</td>
+                                  <td class="num" data-l="Balance" [class.cu-dr]="b.balance > 0" [class.cu-cr]="b.balance < 0">{{ drCr(b.balance) }}</td></tr>
+                            }
+                            <tr class="cu-tot"><td>Total</td><td class="num">{{ drCr(l.balance) }}</td><td class="num">{{ drCr(l.balance) }}</td></tr>
+                          </tbody>
+                        </table>
+                      } @else {
+                        <p class="cu-muted">No opening balance in any branch.</p>
+                      }
+                      <p class="cu-note">The statement (invoices, receipts, running balance) appears here once vouchers are in use.</p>
+                    } @else {
+                      <div class="cu-empty"><b>No Finance ledger yet</b>This customer has not been used in Finance.
+                        @if (canCreateLedger()) {
+                          <div><button type="button" class="fx-btn-navy" [disabled]="creatingLedger()" (click)="createLedger()">
+                            {{ creatingLedger() ? 'Creating…' : '+ Create ledger' }}</button></div>
+                        }
+                      </div>
+                    }
+                  }
+                </div>
+              }
               @case ('all') {
                 <table class="fx-table">
                   <thead><tr><th>Date</th><th>Type</th><th>No.</th><th>Details</th><th class="num">Amount</th><th>Status</th><th>Technician</th></tr></thead>
@@ -248,6 +293,29 @@
       </div>
       <div class="cu-dialog-foot">
         <button type="button" class="fx-page-btn" (click)="closeHistory()">Close</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ── Finance: the name for a new ledger, when the customer's name is taken ── -->
+@if (ledgerAsk(); as ask) {
+  <div class="cu-overlay cu-top">
+    <div class="cu-dialog cu-small" role="dialog" aria-modal="true" aria-labelledby="cu-ledger-title" (keydown.escape)="ledgerAsk.set(null)">
+      <div class="cu-dialog-head">
+        <h2 id="cu-ledger-title">Ledger name</h2>
+        <button type="button" class="cu-close" aria-label="Close" (click)="ledgerAsk.set(null)"><span class="material-icons">close</span></button>
+      </div>
+      <div class="cu-dialog-body">
+        <p class="cu-warn-note">{{ ask.problem }}</p>
+        <label class="cu-field wide"><span>Ledger name *</span>
+          <input #ledgerName type="text" maxlength="150" [value]="ask.name" (keydown.enter)="createLedger(ledgerName.value)" autofocus /></label>
+        <p class="cu-muted">Only the ledger's name. The customer's name stays {{ historyFor()?.customerName }}.</p>
+      </div>
+      <div class="cu-dialog-foot">
+        <button type="button" class="fx-page-btn" (click)="ledgerAsk.set(null)">Cancel</button>
+        <button type="button" class="fx-btn-navy" [disabled]="creatingLedger()" (click)="createLedger(ledgerName.value)">
+          {{ creatingLedger() ? 'Creating…' : 'Create ledger' }}</button>
       </div>
     </div>
   </div>

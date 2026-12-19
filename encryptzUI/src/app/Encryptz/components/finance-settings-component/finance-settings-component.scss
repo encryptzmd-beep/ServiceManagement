@@ -174,6 +174,23 @@ table.list { width: 100%; border-collapse: collapse;
 }
 
 /* tablet: the tab list becomes a strip */
+
+/* Parties & credit › Customer ledgers (F1.7) */
+.cust-ledgers {
+  h3 .btn { margin-left: auto; }
+  > .hint { margin: 0 0 12px; }
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .stat { border: 1px solid #eef1f5; border-radius: 8px; padding: 10px 12px; background: #f9fbfd;
+    b { display: block; font-size: 20px; color: #0f2d4a; } small { color: #5a6578; font-size: 11.5px; }
+    &.warn { border-color: #f5d9a8; background: #fffaf0; b { color: #92400e; } } }
+  .clash-scroll { overflow-x: auto; margin-top: 12px; }
+  table.clash { width: 100%; border-collapse: collapse; border: 1px solid #eef1f5;
+    th, td { padding: 8px 10px; border-bottom: 1px solid #eef1f5; text-align: left; vertical-align: middle; }
+    th { font-size: 11px; color: #5a6578; text-transform: uppercase; letter-spacing: .04em; background: #f7f9fc; white-space: nowrap; }
+    td .inp { min-width: 220px; } }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
+
 @media (max-width: 1024px) {
   .body { flex-direction: column; }
   .tabs { width: auto; flex-direction: row; overflow-x: auto; padding: 0; border-right: 0; border-bottom: 1px solid #dce3ec; }
@@ -197,6 +214,16 @@ table.list { width: 100%; border-collapse: collapse;
   .row { flex-wrap: wrap; }
   .card { padding: 12px; }
   .users-row .inline .inp { width: 100%; }
+  .cust-ledgers {
+    .stats { grid-template-columns: 1fr 1fr; }
+    table.clash, table.clash tbody, table.clash tr, table.clash td { display: block; width: 100%; }
+    table.clash { border: 0; }
+    table.clash thead { display: none; }
+    table.clash tr { border: 1px solid #dce3ec; border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; background: #fff; }
+    table.clash td { border: 0; padding: 3px 0; }
+    table.clash td .inp { min-width: 0; }
+    table.clash td .btn { width: 100%; margin-top: 4px; }
+  }
 }
 
 @media print {

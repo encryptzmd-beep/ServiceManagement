@@ -123,6 +123,8 @@ export class FinanceLedgersComponent {
     return f ? this.groups().find(g => g.groupId === f.groupId) ?? null : null;
   });
   readonly kind = computed(() => this.group()?.ledgerKind ?? LEDGER_KIND.other);
+  /** A customer's ledger (F1.7): mobile, e-mail, address, PIN, GSTIN, state and PAN come from the customer. */
+  readonly linked = computed(() => !!this.form()?.customerId);
   readonly groupPath = computed(() => { this.rev(); return this.tree().find(n => n.group.groupId === this.form()?.groupId)?.path ?? ''; });
   readonly editing = computed(() => this.mode() !== 'view');
   readonly dirty = computed(() => {

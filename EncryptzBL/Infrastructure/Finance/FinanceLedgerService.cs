@@ -15,6 +15,12 @@ namespace EncryptzBL.Infrastructure.Finance
         Task<ApiResponse<LedgerPageDto>> ListLedgers(int companyId, int userId, LedgerQueryDto query);
         Task<ApiResponse<LedgerDto>> GetLedger(int companyId, int ledgerId);
         Task<ApiResponse<int>> SaveLedger(int companyId, int userId, string? ip, LedgerDto dto);
+
+        // customer ledgers (F1.7, script 66)
+        Task<ApiResponse<CustomerLedgerSummaryDto>> GetCustomerLedgerSummary(int companyId);
+        Task<ApiResponse<int>> SyncCustomerLedgers(int companyId, int userId);
+        Task<ApiResponse<CustomerLedgerResultDto>> CreateCustomerLedger(int companyId, int userId, int customerId, string? name);
+        Task<ApiResponse<CustomerFinanceDto>> GetCustomerFinance(int companyId, int customerId);
     }
 
     /// <summary>On the company database (ProjectDB/63_Finance_Ledgers.sql). Every save writes fin.MasterAudit.</summary>
@@ -147,6 +153,7 @@ namespace EncryptzBL.Infrastructure.Finance
                 if (LedgerRules.SystemProblem(old, dto) is { } locked) return ApiResponse<int>.Fail(locked);
             }
             if (old == null) dto.IsActive = true;
+            if (LedgerRules.CustomerLinkProblem(old, dto, group.LedgerKind) is { } link) return ApiResponse<int>.Fail(link);
             if (LedgerRules.Prepare(dto, group.LedgerKind) is { } problem) return ApiResponse<int>.Fail(problem);
 
             // openings of a bill-wise party or a split ledger are kept as they are: Opening Balances writes them
@@ -178,6 +185,54 @@ namespace EncryptzBL.Infrastructure.Finance
             if (!a.Ok) return ApiResponse<int>.Fail(a.Message);
             await Audit(companyId, "Ledger", a.Id, old == null ? 'C' : old.IsActive && !dto.IsActive ? 'D' : 'U', LedgerRules.Changes(old, dto), userId, ip);
             return ApiResponse<int>.Ok(a.Id, a.Message);
+        });
+
+        // ── customer ledgers (F1.7) ──────────────────────────────────────────
+        // The procedures write their own audit rows; the contact fields follow the customer (trigger, script 66).
+
+        public Task<ApiResponse<CustomerLedgerSummaryDto>> GetCustomerLedgerSummary(int companyId) => Guard(async () =>
+        {
+            var ds = await GetDataSetAsync("fin.sp_CustomerLedger_Summary", new[] { In("@CompanyId", companyId) });
+            var s = ds.Tables[0].ToList<CustomerLedgerSummaryDto>().FirstOrDefault() ?? new CustomerLedgerSummaryDto();
+            s.Clashes = ds.Tables[1].ToList<CustomerLedgerClashDto>();
+            return ApiResponse<CustomerLedgerSummaryDto>.Ok(s);
+        });
+
+        public Task<ApiResponse<int>> SyncCustomerLedgers(int companyId, int userId) => Guard(async () =>
+        {
+            var a = Answer(await GetDataTableAsync("fin.sp_CustomerLedger_Sync", new[] { In("@CompanyId", companyId), In("@UserId", userId) }));
+            return a.Ok ? ApiResponse<int>.Ok(a.Id, a.Message) : ApiResponse<int>.Fail(a.Message);
+        });
+
+        public Task<ApiResponse<CustomerLedgerResultDto>> CreateCustomerLedger(int companyId, int userId, int customerId, string? name) => Guard(async () =>
+        {
+            name = string.IsNullOrWhiteSpace(name) ? null : name.Trim();
+            if (name?.Length > 150) return ApiResponse<CustomerLedgerResultDto>.Fail("The name is at most 150 characters.");
+            if (customerId <= 0) return ApiResponse<CustomerLedgerResultDto>.Fail("Customer not found.");
+            var dt = await GetDataTableAsync("fin.sp_CustomerLedger_Create", new[]
+            {
+                In("@CompanyId", companyId), In("@CustomerId", customerId), In("@Name", name), In("@UserId", userId),
+            });
+            var a = Answer(dt);
+            var r = dt.Rows.Count == 0 ? null : dt.Rows[0];
+            var result = new CustomerLedgerResultDto
+            {
+                LedgerId = a.Id,
+                NameTaken = r != null && Convert.ToBoolean(r["NameTaken"]),
+                TakenBy = r?["TakenBy"] as string,
+            };
+            return a.Ok ? ApiResponse<CustomerLedgerResultDto>.Ok(result, a.Message)
+                        : new ApiResponse<CustomerLedgerResultDto> { Success = false, Message = a.Message, Data = result };
+        });
+
+        public Task<ApiResponse<CustomerFinanceDto>> GetCustomerFinance(int companyId, int customerId) => Guard(async () =>
+        {
+            var ds = await GetDataSetAsync("fin.sp_CustomerLedger_Get", new[] { In("@CompanyId", companyId), In("@CustomerId", customerId) });
+            return ApiResponse<CustomerFinanceDto>.Ok(new CustomerFinanceDto
+            {
+                Ledger = ds.Tables[0].ToList<CustomerLedgerInfoDto>().FirstOrDefault(),
+                Branches = ds.Tables[1].ToList<CustomerBranchBalanceDto>(),
+            });
         });
     }
 }

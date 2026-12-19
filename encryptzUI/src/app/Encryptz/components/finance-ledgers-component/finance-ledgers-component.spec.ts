@@ -186,6 +186,20 @@ describe('FinanceLedgersComponent', () => {
     expect(c.mode()).toBe('view');
   });
 
+  it('a customer ledger: contact fields are locked and point to the customer; the name stays editable', async () => {
+    api.getLedger = vi.fn(() => ok(party({ ledgerId: 31, name: 'Rahul Nair Edappally', customerId: 77, customerName: 'Rahul Nair', customerMobile: '9847014821' })));
+    const f = await create(true, '?open=31');
+    f.componentInstance.onEdit();
+    f.detectChanges();
+    await f.whenStable();
+    f.detectChanges();
+    expect(el(f).textContent).toContain('Linked to customer');
+    expect(el(f).textContent).toContain('from the customer');
+    for (const n of ['mobile', 'email', 'address', 'pin']) expect((el(f).querySelector(`[name="${n}"]`) as HTMLInputElement).disabled).toBe(true);
+    expect((el(f).querySelector('[name="name"]') as HTMLInputElement).disabled).toBe(false);
+    expect((el(f).querySelector('[name="registered"]') as HTMLInputElement).disabled).toBe(true);
+  });
+
   it('a system ledger keeps its group and cannot be deactivated', async () => {
     api.getLedger = vi.fn(() => ok(party({ ledgerId: 3, name: 'Cash', groupId: 16, ledgerKind: 3, isSystem: true })));
     const f = await create(true, '?open=3');

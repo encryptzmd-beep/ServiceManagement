@@ -261,6 +261,48 @@
               <div class="row"><div class="t"><b>Warn about overdue bills on invoice</b></div>
                 <button type="button" class="sw" role="switch" [attr.aria-checked]="on('Party.OverdueWarning')" [class.on]="on('Party.OverdueWarning')" [disabled]="!isOwner()" (click)="set('Party.OverdueWarning', !on('Party.OverdueWarning'))" aria-label="Warn about overdue bills"></button></div>
             </div>
+            @if (custSummary(); as cs) {
+              <div class="card cust-ledgers">
+                <h3>Customer ledgers
+                  @if (isOwner()) {
+                    <button type="button" class="btn navy" [disabled]="syncing() || cs.ready === 0" (click)="syncCustomerLedgers()">
+                      {{ syncing() ? 'Creating…' : 'Create ledgers' + (cs.ready ? ' (' + cs.ready + ')' : '') }}</button>
+                  }
+                </h3>
+                <p class="hint">One Finance ledger per customer, under Sundry Debtors. Create ledgers makes one for every customer used in billing (a sales order or a quotation); other customers get theirs when first used in Finance. Name, mobile, e-mail, address and GSTIN follow the customer.</p>
+                <div class="stats">
+                  <div class="stat"><b>{{ cs.customers }}</b><small>customers in all</small></div>
+                  <div class="stat"><b>{{ cs.withLedger }}</b><small>have a ledger</small></div>
+                  <div class="stat" [class.warn]="cs.needName > 0"><b>{{ cs.needName }}</b><small>need a ledger name</small></div>
+                  <div class="stat"><b>{{ cs.onFirstUse }}</b><small>portal / service only: ledger when first used</small></div>
+                </div>
+                @if (cs.clashes.length) {
+                  <p class="note">These customers have the same name as a ledger that already exists. Type a name for each and save.</p>
+                  <div class="clash-scroll">
+                    <table class="clash">
+                      <thead><tr><th>Customer</th><th>Mobile</th><th>City</th><th>Name already used by</th><th>Ledger name</th><th><span class="sr">Save</span></th></tr></thead>
+                      <tbody>
+                        @for (c of cs.clashes; track c.customerId) {
+                          <tr>
+                            <td data-l="Customer"><b>{{ c.customerName }}</b></td>
+                            <td data-l="Mobile" class="mono">{{ c.mobileNumber || '—' }}</td>
+                            <td data-l="City">{{ c.city || '—' }}</td>
+                            <td data-l="Used by">{{ c.takenByName }} <small class="muted">({{ takenByText(c) }})</small></td>
+                            <td data-l="Ledger name">
+                              <input class="inp" maxlength="150" [disabled]="!isOwner()" [class.err]="custErrors()[c.customerId]"
+                                     [ngModel]="custNames()[c.customerId]" (ngModelChange)="setCustName(c.customerId, $event)"
+                                     (keydown.enter)="saveCustName(c)" [attr.aria-label]="'Ledger name for ' + c.customerName" />
+                              @if (custErrors()[c.customerId]; as err) { <div class="hint e" role="alert">{{ err }}</div> }
+                            </td>
+                            <td><button type="button" class="btn sm navy" [disabled]="!isOwner()" (click)="saveCustName(c)">Save</button></td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                }
+              </div>
+            }
           }
 
           <!-- ═════════ 6. Numbering ═════════ -->

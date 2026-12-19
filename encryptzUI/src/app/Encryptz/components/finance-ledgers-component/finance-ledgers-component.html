@@ -104,6 +104,10 @@
       <button type="button" class="link back" (click)="backToList()">‹ All ledgers</button>
       <div class="split">
         <div class="main" [class.edit-on]="editing()">
+          @if (linked()) {
+            <div class="link-note" role="note">🔗 Linked to customer <a routerLink="/sales/customers" [queryParams]="{ q: f.customerMobile || f.customerName }">{{ f.customerName }}</a>@if (f.customerMobile) { ({{ f.customerMobile }}) }.
+              Mobile, e-mail, address, PIN and GSTIN come from the customer: change them in Customers.</div>
+          }
           <div class="card" [class.edit-panel]="editing()">
             <h3>Ledger</h3>
             <div class="grid">
@@ -148,7 +152,7 @@
                   </span>
                   <div class="hint">Both: you can buy from and sell to them.</div></div>
                 <div class="span3">
-                  <label class="check reg-tick"><input type="checkbox" name="registered" [checked]="registered()" [disabled]="!editing()"
+                  <label class="check reg-tick"><input type="checkbox" name="registered" [checked]="registered()" [disabled]="!editing() || linked()"
                          (change)="setRegistered($any($event.target).checked)" /> GST registered</label></div>
               }
               <div class="span3"><label class="f">Track by</label>
@@ -165,7 +169,7 @@
               <h3>GST &amp; tax</h3>
               <div class="grid">
                 <div><label class="f" for="lg-gstin">GSTIN</label>
-                  <input id="lg-gstin" class="inp mono" name="gstin" maxlength="15" [ngModel]="f.gstin" (ngModelChange)="gstinTyped($event)" [disabled]="!editing()"
+                  <input id="lg-gstin" class="inp mono" name="gstin" maxlength="15" [ngModel]="f.gstin" (ngModelChange)="gstinTyped($event)" [disabled]="!editing() || linked()"
                          [class.err]="gstinCheck() && !gstinCheck()!.ok" />
                   @if (gstinCheck(); as g) { <div class="hint" [class.ok]="g.ok" [class.e]="!g.ok">{{ g.ok ? '✔ ' : '' }}{{ g.text }}</div> }</div>
                 <div><label class="f" for="lg-reg">Registration</label>
@@ -173,33 +177,33 @@
                     @for (t of regTypes; track t.id) { <option [ngValue]="t.id">{{ t.name }}</option> }
                   </select></div>
                 <div><label class="f" for="lg-state">State (place of supply)</label>
-                  <select id="lg-state" class="inp" name="state" [(ngModel)]="f.stateCode" (ngModelChange)="touch()" [disabled]="!editing() || !!gstinCheck()?.ok">
+                  <select id="lg-state" class="inp" name="state" [(ngModel)]="f.stateCode" (ngModelChange)="touch()" [disabled]="!editing() || linked() || !!gstinCheck()?.ok">
                     <option [ngValue]="null">—</option>
                     @for (s of states; track s.code) { <option [ngValue]="s.code">{{ s.code }} {{ s.name }}</option> }
                   </select></div>
                 <div><label class="f" for="lg-pan">PAN</label>
-                  <input id="lg-pan" class="inp mono" name="pan" maxlength="10" [(ngModel)]="f.pan" (ngModelChange)="touch()" [disabled]="!editing() || !!gstinCheck()?.ok" />
+                  <input id="lg-pan" class="inp mono" name="pan" maxlength="10" [(ngModel)]="f.pan" (ngModelChange)="touch()" [disabled]="!editing() || linked() || !!gstinCheck()?.ok" />
                   @if (f.gstin) { <div class="hint">Taken from the GSTIN.</div> }</div>
               </div>
             </div>
             }
 
             <div class="card" [class.edit-panel]="editing()">
-              <h3>Contact &amp; address</h3>
+              <h3>Contact &amp; address @if (linked()) { <span class="lock">🔒 from the customer</span> }</h3>
               <div class="grid">
                 <div><label class="f" for="lg-contact">Contact person</label>
                   <input id="lg-contact" class="inp" name="contact" maxlength="100" [(ngModel)]="f.contactPerson" (ngModelChange)="touch()" [disabled]="!editing()" /></div>
                 <div><label class="f" for="lg-mobile">Mobile</label>
-                  <input id="lg-mobile" class="inp" name="mobile" inputmode="tel" maxlength="15" [(ngModel)]="f.mobile" (ngModelChange)="touch()" [disabled]="!editing()" /></div>
+                  <input id="lg-mobile" class="inp" name="mobile" inputmode="tel" maxlength="15" [(ngModel)]="f.mobile" (ngModelChange)="touch()" [disabled]="!editing() || linked()" /></div>
                 <div><label class="f" for="lg-email">E-mail</label>
-                  <input id="lg-email" class="inp" name="email" type="email" maxlength="150" [(ngModel)]="f.email" (ngModelChange)="touch()" [disabled]="!editing()" /></div>
+                  <input id="lg-email" class="inp" name="email" type="email" maxlength="150" [(ngModel)]="f.email" (ngModelChange)="touch()" [disabled]="!editing() || linked()" /></div>
                 <div class="span2"><label class="f" for="lg-address">Billing address</label>
-                  <input id="lg-address" class="inp" name="address" maxlength="500" [(ngModel)]="f.address" (ngModelChange)="touch()" [disabled]="!editing()" /></div>
+                  <input id="lg-address" class="inp" name="address" maxlength="500" [(ngModel)]="f.address" (ngModelChange)="touch()" [disabled]="!editing() || linked()" /></div>
                 <div><label class="f" for="lg-pin">PIN</label>
-                  <input id="lg-pin" class="inp" name="pin" inputmode="numeric" maxlength="6" [(ngModel)]="f.pin" (ngModelChange)="touch()" [disabled]="!editing()" /></div>
+                  <input id="lg-pin" class="inp" name="pin" inputmode="numeric" maxlength="6" [(ngModel)]="f.pin" (ngModelChange)="touch()" [disabled]="!editing() || linked()" /></div>
                 @if (!registered()) {
                   <div><label class="f" for="lg-state">State (place of supply)</label>
-                    <select id="lg-state" class="inp" name="state" [(ngModel)]="f.stateCode" (ngModelChange)="touch()" [disabled]="!editing()">
+                    <select id="lg-state" class="inp" name="state" [(ngModel)]="f.stateCode" (ngModelChange)="touch()" [disabled]="!editing() || linked()">
                       <option [ngValue]="null">—</option>
                       @for (s of states; track s.code) { <option [ngValue]="s.code">{{ s.code }} {{ s.name }}</option> }
                     </select>

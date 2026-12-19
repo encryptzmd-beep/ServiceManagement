@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../Services/API/api-service';
+import { FinanceService } from '../../Services/finance-service';
+import { CustomerFinanceDto, CustomerFinanceStatusDto } from '../../Models/FinanceModels';
 import {
   CustomerHistory, CustomerImportResult, CustomerImportRow, CustomerListItem, CustomerMatch, INDIAN_STATES, SalesCustomerSave,
 } from '../../Models/ApiModels';
@@ -88,10 +90,23 @@ export class CustomersComponent implements OnInit {
   // ── history ──
   historyFor = signal<{ customerId: number; customerName: string; mobileNumber: string } | null>(null);
   history = signal<CustomerHistory | null>(null);
-  historyTab = signal<'all' | 'quotations' | 'orders' | 'complaints'>('all');
+  historyTab = signal<'all' | 'quotations' | 'orders' | 'complaints' | 'finance'>('all');
   historyLoading = signal(false);
   historyError = signal('');
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
+  private finance = inject(FinanceService);
+
+  // ── history › Finance (F1.7): only when Finance is on for the tenant and the user has Finance ──
+  financeStatus = signal<CustomerFinanceStatusDto | null>(null);
+  private financeAsked = false;
+  readonly financeTab = computed(() => !!this.financeStatus()?.visible);
+  readonly canCreateLedger = computed(() => !!this.financeStatus()?.canCreate);
+  customerFinance = signal<CustomerFinanceDto | null>(null);
+  financeLoading = signal(false);
+  financeError = signal('');
+  ledgerAsk = signal<{ name: string; problem: string } | null>(null);
+  creatingLedger = signal(false);
 
   /** quotations, sales orders and complaints in one list, newest first (same day: the one made later first) */
   readonly timeline = computed<TimelineItem[]>(() => {
@@ -124,7 +139,12 @@ export class CustomersComponent implements OnInit {
 
   toast = signal<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  ngOnInit(): void { this.load(); }
+  ngOnInit(): void {
+    // Finance › a customer's ledger links here with ?q=<mobile>
+    const q = this.route.snapshot.queryParamMap.get('q');
+    if (q) this.search = q;
+    this.load();
+  }
 
   // ── history: quotations, sales orders, complaints (with technicians) ──
   openHistory(c: { customerId: number; customerName: string; mobileNumber: string }, event?: Event): void {
@@ -135,6 +155,10 @@ export class CustomersComponent implements OnInit {
     this.history.set(null);
     this.historyError.set('');
     this.historyLoading.set(true);
+    this.customerFinance.set(null);
+    this.financeError.set('');
+    this.ledgerAsk.set(null);
+    this.askFinance();
     this.api.customerHistory(c.customerId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: r => {
         this.historyLoading.set(false);
@@ -146,7 +170,67 @@ export class CustomersComponent implements OnInit {
     });
   }
 
-  closeHistory(): void { this.historyFor.set(null); this.history.set(null); }
+  closeHistory(): void { this.historyFor.set(null); this.history.set(null); this.ledgerAsk.set(null); }
+
+  /** Once per page: a user without Finance (or Finance off) never sees the tab. */
+  private askFinance(): void {
+    if (this.financeAsked) return;
+    this.financeAsked = true;
+    this.finance.getCustomerFinanceStatus().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: r => this.financeStatus.set(r?.success ? r.data ?? null : null),
+      error: () => this.financeStatus.set(null),
+    });
+  }
+
+  showFinance(): void {
+    this.historyTab.set('finance');
+    const who = this.historyFor();
+    if (!who || this.customerFinance() || this.financeLoading()) return;
+    this.financeLoading.set(true);
+    this.finance.getCustomerFinance(who.customerId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: r => {
+        this.financeLoading.set(false);
+        if (!r?.success || !r.data) { this.financeError.set(r?.message || 'The Finance details could not be loaded'); return; }
+        this.customerFinance.set(r.data);
+      },
+      error: e => { this.financeLoading.set(false); this.financeError.set(e?.error?.message || 'The Finance details could not be loaded'); },
+    });
+  }
+
+  /** Create ledger: with the customer's name first; a taken name opens the box that asks for another. */
+  createLedger(name?: string): void {
+    const who = this.historyFor();
+    if (!who || this.creatingLedger()) return;
+    if (name !== undefined && !name.trim()) { this.ledgerAsk.set({ name, problem: 'Type the ledger name' }); return; }
+    this.creatingLedger.set(true);
+    this.finance.createLedgerForCustomer(who.customerId, name?.trim() || null).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: r => {
+        this.creatingLedger.set(false);
+        if (!r?.success) {
+          if (r?.data?.nameTaken) this.ledgerAsk.set({ name: name ?? who.customerName, problem: r.message });
+          else this.financeError.set(r?.message || 'The ledger could not be created');
+          return;
+        }
+        this.ledgerAsk.set(null);
+        this.toast.set({ type: 'success', text: r.message || 'Ledger created' });
+        this.customerFinance.set(null);
+        this.showFinance();
+      },
+      error: e => { this.creatingLedger.set(false); this.financeError.set(e?.error?.message || 'The ledger could not be created'); },
+    });
+  }
+
+  openLedger(ledgerId: number): void { this.closeHistory(); this.router.navigate(['/finance/masters/ledgers'], { queryParams: { open: ledgerId } }); }
+
+  /** 48500 -> "48,500.00 Dr"; Cr for a minus */
+  drCr(amount: number): string {
+    const text = Math.abs(amount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return amount === 0 ? '0.00' : text + (amount > 0 ? ' Dr' : ' Cr');
+  }
+
+  initials(name: string): string {
+    return name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  }
 
   openQuotation(id: number): void { this.closeHistory(); this.router.navigate(['/sales/quotations', id]); }
   openOrder(id: number | null | undefined): void { if (!id) return; this.closeHistory(); this.router.navigate(['/sales/orders', id]); }
