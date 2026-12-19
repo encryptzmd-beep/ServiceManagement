@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Finance › Masters › Godowns</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 "Segoe UI", Arial, sans-serif; color: #0f1b3d; background: #eef1f5; padding: 20px; }
+  h1 { font-size: 16px; margin: 0 0 4px; } .lead { color: #5a6578; margin: 0 0 16px; font-size: 12.5px; max-width: 1100px; }
+  .cap { font-weight: 700; font-size: 12px; color: #5a6578; margin: 22px 0 8px; text-transform: uppercase; letter-spacing: .04em; }
+  .frame { background: #f4f6f9; border: 1px solid #dce3ec; border-radius: 12px; overflow: hidden; }
+  .tb { display: flex; align-items: center; gap: 2px; background: #fff; border-bottom: 1px solid #dce3ec; padding: 8px 14px; }
+  .tb .b { display: flex; flex-direction: column; align-items: center; width: 62px; font-size: 11.5px; color: #1b4a7a; font-weight: 600; }
+  .tb .b i { font-style: normal; font-size: 15px; } .tb .b small { font: 9.5px Consolas, monospace; color: #8a96a8; }
+  .tb .b.off { color: #b4bfcd; } .tb .b.red { color: #d42b2b; } .tb .sep { width: 1px; height: 34px; background: #e3e9f1; margin: 0 6px; }
+  .tb .t { margin-left: auto; text-align: right; } .tb .t small { color: #5a6578; font-size: 11px; } .tb .t b { display: block; font-size: 16px; }
+  .pill { display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 10px; padding: 1px 8px; background: #eef3f9; color: #1b4a7a; }
+  .page { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; padding: 16px; }
+  .card { background: #fff; border: 1px solid #dce3ec; border-radius: 12px; }
+  .bar { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-bottom: 1px solid #eef1f5; flex-wrap: wrap; }
+  .find { display: flex; align-items: center; gap: 6px; border: 1px solid #dce3ec; border-radius: 8px; padding: 7px 10px; width: 280px; color: #8a96a8; }
+  .chips { display: inline-flex; border: 1px solid #dce3ec; border-radius: 8px; overflow: hidden; }
+  .chips span { padding: 6px 11px; font-size: 12.5px; color: #33425c; border-right: 1px solid #eef1f5; } .chips span:last-child { border-right: 0; }
+  .chips span.on { background: #1b4a7a; color: #fff; font-weight: 600; } .chips small { color: #8a96a8; margin-left: 3px; } .chips .on small { color: #c9d6e4; }
+  .tog { margin-left: auto; font-size: 12px; color: #5a6578; display: flex; align-items: center; gap: 6px; }
+  .tog i { width: 26px; height: 14px; border-radius: 8px; background: #dce3ec; display: inline-block; position: relative; }
+  .tog i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: #fff; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 10.5px; color: #8a96a8; text-transform: uppercase; letter-spacing: .05em; padding: 9px 12px; border-bottom: 1px solid #eef1f5; font-weight: 700; }
+  td { padding: 8px 12px; border-bottom: 1px solid #f2f4f7; vertical-align: middle; }
+  tr.sel td { background: #eef3f9; } tr.sel td:first-child { box-shadow: inset 3px 0 0 #d42b2b; }
+  .sym { font: 600 12.5px Consolas, monospace; color: #0f1b3d; }
+  .uqc { font: 600 11.5px Consolas, monospace; color: #1b4a7a; background: #eef3f9; border-radius: 5px; padding: 1px 6px; }
+  .muted { color: #5a6578; font-size: 12px; }
+  .lock { color: #b4bfcd; font-size: 11px; } .own { font-size: 10.5px; font-weight: 700; color: #1e7a45; background: #e3f3ea; border-radius: 10px; padding: 1px 8px; }
+  .ok { color: #1e7a45; font-size: 11.5px; font-weight: 600; } .num { text-align: center; }
+  .foot { padding: 10px 14px; font-size: 11.5px; color: #5a6578; display: flex; gap: 12px; flex-wrap: wrap; background: #fbfcfd; border-radius: 0 0 12px 12px; }
+  kbd { font: 500 10.5px Consolas, monospace; border: 1px solid #c8d2de; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; color: #5a6578; background: #fff; }
+  .sd { padding: 16px; } .sd h2 { margin: 0 0 2px; font-size: 15px; } .sd .crumb { color: #5a6578; font-size: 11.5px; margin-bottom: 12px; }
+  label { display: block; font-size: 11.5px; font-weight: 600; color: #33425c; margin: 10px 0 4px; } .req { color: #d42b2b; }
+  .inp { border: 1px solid #c8d2de; border-radius: 8px; padding: 7px 10px; background: #fff; min-height: 33px; }
+  .inp.mono { font-family: Consolas, monospace; } .inp.dis { background: #f4f6f9; color: #5a6578; }
+  .conv { display: grid; grid-template-columns: auto 1fr 1.4fr; gap: 6px; align-items: center; }
+  .conv .eq { font-size: 12.5px; color: #33425c; white-space: nowrap; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .hint { font-size: 11.5px; color: #5a6578; margin-top: 4px; }
+  .note { display: flex; gap: 8px; background: #f5f8fb; border: 1px solid #e3e9f1; border-left: 3px solid #1b4a7a; border-radius: 8px; padding: 9px 11px; font-size: 12px; color: #33425c; margin-top: 12px; }
+  .side2 { margin-top: 12px; padding: 12px 16px; } .side2 h3 { margin: 0 0 8px; font-size: 13px; }
+  .hist { font-size: 12px; color: #33425c; } .hist b { color: #1e7a45; font-size: 11px; background: #e3f3ea; border-radius: 8px; padding: 1px 7px; margin-right: 6px; }
+  .btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  .btn { border: 1px solid #c8d2de; border-radius: 8px; padding: 6px 14px; font-size: 12.5px; background: #fff; color: #33425c; }
+  .btn.pri { background: #1b4a7a; border-color: #1b4a7a; color: #fff; font-weight: 600; }
+  .err { color: #d42b2b; font-size: 11.5px; margin-top: 4px; }
+  /* phone */
+  .phone { width: 390px; }
+  .phone .tb { padding: 6px 8px; overflow: hidden; } .phone .tb .b { width: 44px; font-size: 10px; } .phone .tb .b small { display: none; } .phone .tb .t { display: none; }
+  .phone .page { grid-template-columns: 1fr; padding: 10px; gap: 10px; }
+  .phone .find { width: 100%; } .phone .chips { flex: 1; } .phone .chips span { flex: 1; text-align: center; padding: 6px 4px; }
+  .phone .tog { margin-left: 0; }
+  .pc { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #f2f4f7; }
+  .pc .l { flex: 1; min-width: 0; } .pc .l .muted { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pc .r { text-align: right; font-size: 12px; color: #33425c; } .pc.sel { background: #eef3f9; box-shadow: inset 3px 0 0 #d42b2b; }
+  .grid2 { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+  .star { color: #c58a00; } .kind { font-size: 11px; font-weight: 600; color: #33425c; background: #f0f3f7; border-radius: 10px; padding: 1px 8px; }
+  .sys { font-size: 10.5px; font-weight: 700; color: #5a6578; background: #eef1f5; border-radius: 10px; padding: 1px 8px; }
+  .br { display: flex; align-items: center; gap: 6px; border: 1px solid #c8d2de; border-radius: 8px; padding: 6px 10px; font-weight: 600; color: #1b4a7a; }
+  .chk { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 12.5px; }
+  .chk i { width: 15px; height: 15px; border: 1.5px solid #1b4a7a; border-radius: 3px; font-size: 10px; font-style: normal; display: inline-flex; align-items: center; justify-content: center; }
+  .chk i.on { background: #1b4a7a; color: #fff; }
+  .warn { display: flex; gap: 8px; background: #fff8e6; border: 1px solid #f1dfae; border-left: 3px solid #c58a00; border-radius: 8px; padding: 9px 11px; font-size: 12px; color: #5a4a1a; }
+  .sw { display: inline-block; width: 30px; height: 16px; border-radius: 9px; background: #dce3ec; position: relative; }
+  .sw::after { content: ""; position: absolute; left: 2px; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; }
+</style>
+</head>
+<body>
+<h1>Finance › Masters › Godowns</h1>
+<p class="lead">Godowns of each branch. Every branch starts with "Main godown" (★ default) and its own "In transit" (🔒, used only by branch transfers). More godowns can be added when Multiple godowns is on in Finance Settings. It is off by default: all stock stays in the default godown and vouchers show no godown column. Same layout as Units: the list, and the godown in the side panel.</p>
+
+<div class="cap">Desktop · Multiple godowns on · a new godown being created</div>
+<div class="frame">
+  <div class="tb">
+    <span class="b"><i>＋</i>New<small>Alt+N</small></span><span class="b off"><i>✎</i>Edit<small>Alt+E</small></span><span class="b"><i>💾</i>Save<small>Ctrl+A</small></span><span class="b"><i>⎙</i>Print<small>Alt+P</small></span><span class="b off"><i>⊘</i>Deactivate<small>Alt+D</small></span>
+    <span class="sep"></span><span class="b off"><i>‹</i>Previous<small>PgUp</small></span><span class="b off"><i>›</i>Next<small>PgDn</small></span><span class="b"><i>⌕</i>Find<small>Ctrl+F</small></span>
+    <span class="t"><small>Finance › Masters</small><b>Godowns</b><span class="pill">Koratty · 4 godowns</span></span>
+  </div>
+  <div class="page">
+    <div class="card">
+      <div class="bar">
+        <span class="br">🏢 Koratty ▾</span>
+        <span class="find">⌕ Find godown or address…</span>
+        <span class="chips"><span class="on">All <small>4</small></span><span>Own <small>2</small></span><span>System <small>2</small></span></span>
+        <span class="tog"><i></i> Show inactive</span>
+      </div>
+      <table>
+        <thead><tr><th>Godown</th><th>Type</th><th>Address</th><th class="num">Default</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td><b>Main godown</b> <span class="sys">system</span></td><td><span class="kind">Main</span></td><td class="muted">Branch address</td><td class="num star">★</td><td class="ok">● Active</td></tr>
+          <tr><td><b>Showroom</b> <span class="own">own</span></td><td><span class="kind">Shop</span></td><td class="muted">NH 544, Koratty Junction</td><td class="num"></td><td class="ok">● Active</td></tr>
+          <tr><td><b>In transit</b> <span class="lock">🔒</span></td><td><span class="kind">In transit</span></td><td class="muted">Stock on its way from other branches</td><td class="num"></td><td class="ok">● Active</td></tr>
+          <tr class="sel"><td><b>Joseph Coatings</b> <span class="own">new</span></td><td><span class="kind">Job worker</span></td><td class="muted">Industrial Estate, Angamaly</td><td class="num"></td><td class="muted">not saved</td></tr>
+        </tbody>
+      </table>
+      <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Alt+N</kbd> new</span><span><kbd>Ctrl+F</kbd> find</span></div>
+    </div>
+    <div>
+      <div class="card sd">
+        <h2>New godown</h2>
+        <div class="crumb">Finance › Masters › Godowns · Koratty</div>
+        <label>Name <span class="req">*</span></label><div class="inp">Joseph Coatings</div>
+        <label>Type <span class="req">*</span></label><div class="inp">Job worker ▾</div>
+        <label>Party ledger <span class="req">*</span></label><div class="inp">JOSEPH COATINGS · Sundry Creditors ▾</div>
+        <div class="hint">The job worker who holds this stock. Used by Job Work Out / In.</div>
+        <label>Address</label><div class="inp">Industrial Estate, Angamaly</div>
+        <div class="hint">Leave empty when the godown is at the branch address.</div>
+        <div class="chk"><i></i> Default godown for Koratty</div>
+        <div class="note">ⓘ GSTIN and state come from the branch Koratty (32AABCZ1234F1ZT, Kerala).</div>
+        <div class="btns"><span class="btn">Discard</span><span class="btn pri">Save</span></div>
+      </div>
+      <div class="card side2">
+        <h3>Stock</h3><div class="muted">No stock yet. Stock comes with the Items and stock pages.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="cap">Desktop · Multiple godowns off (the default for every tenant)</div>
+<div class="frame">
+  <div class="tb">
+    <span class="b off"><i>＋</i>New<small>Alt+N</small></span><span class="b off"><i>✎</i>Edit<small>Alt+E</small></span><span class="b off"><i>💾</i>Save<small>Ctrl+A</small></span><span class="b"><i>⎙</i>Print<small>Alt+P</small></span><span class="b off"><i>⊘</i>Deactivate<small>Alt+D</small></span>
+    <span class="sep"></span><span class="b off"><i>‹</i>Previous<small>PgUp</small></span><span class="b off"><i>›</i>Next<small>PgDn</small></span><span class="b"><i>⌕</i>Find<small>Ctrl+F</small></span>
+    <span class="t"><small>Finance › Masters</small><b>Godowns</b><span class="pill">Koratty · 2 godowns</span></span>
+  </div>
+  <div class="page">
+    <div class="card">
+      <div class="bar">
+        <span class="br">🏢 Koratty ▾</span>
+        <span class="find">⌕ Find godown or address…</span>
+        <span class="tog"><i></i> Show inactive</span>
+      </div>
+      <div style="padding:12px 14px 4px"><div class="warn">ⓘ Multiple godowns is off: all stock of the branch is kept in its default godown, and vouchers show no godown column. Turn it on in Finance Settings › Inventory to add godowns.</div></div>
+      <table>
+        <thead><tr><th>Godown</th><th>Type</th><th>Address</th><th class="num">Default</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td><b>Main godown</b> <span class="sys">system</span></td><td><span class="kind">Main</span></td><td class="muted">Branch address</td><td class="num star">★</td><td class="ok">● Active</td></tr>
+          <tr><td><b>In transit</b> <span class="lock">🔒</span></td><td><span class="kind">In transit</span></td><td class="muted">Stock on its way from other branches</td><td class="num"></td><td class="ok">● Active</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card sd">
+      <h2>Finance Settings › Inventory</h2>
+      <div class="crumb">The new switch, in the existing Settings page</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:8px"><div><b>Multiple godowns</b><div class="hint">Keep stock in more than one godown per branch.</div></div><span class="sw"></span></div>
+    </div>
+  </div>
+</div>
+
+<div class="cap">Desktop · the two system godowns open</div>
+<div class="frame">
+  <div class="page" style="grid-template-columns: 1fr 1fr">
+    <div class="card sd">
+      <h2>Main godown <span class="sys">system</span></h2>
+      <div class="crumb">Koratty · the default godown cannot be deactivated</div>
+      <label>Name <span class="req">*</span></label><div class="inp">Main godown</div>
+      <label>Type</label><div class="inp">Main ▾</div>
+      <label>Address</label><div class="inp" style="color:#8a96a8">Branch address</div>
+      <div class="chk"><i class="on">✓</i> Default godown for Koratty</div>
+      <div class="btns"><span class="btn">Discard</span><span class="btn pri">Save</span></div>
+    </div>
+    <div class="card sd">
+      <h2>In transit <span class="lock">🔒</span></h2>
+      <div class="crumb">Koratty · used only by branch transfers; nothing here can change</div>
+      <label>Name</label><div class="inp dis">In transit</div>
+      <label>Type</label><div class="inp dis">In transit</div>
+      <div class="note">ⓘ Stock sent from another branch to Koratty waits here until Koratty receives it.</div>
+    </div>
+  </div>
+</div>
+
+<div class="cap">Refusals (shown under the field)</div>
+<div class="card" style="padding:12px 16px; max-width:760px">
+  <div class="muted">• Name already used in the branch: <span class="err">"Showroom" is already a godown in Koratty.</span></div>
+  <div class="muted">• Job worker without a party: <span class="err">Pick the job worker's ledger.</span></div>
+  <div class="muted">• Deactivate the default: <span class="err">Make another godown the default first.</span></div>
+  <div class="muted">• New while the switch is off: <span class="err">Turn on Multiple godowns in Finance Settings.</span></div>
+  <div class="muted">• Saved by someone else meanwhile: <span class="err">This godown was changed by someone else. Open it again.</span></div>
+</div>
+
+<div class="cap">Phone · 390px</div>
+<div class="grid2">
+  <div class="frame phone">
+    <div class="tb"><span class="b"><i>＋</i>New</span><span class="b off"><i>✎</i>Edit</span><span class="b off"><i>💾</i>Save</span><span class="b"><i>⎙</i>Print</span><span class="b"><i>⌕</i>Find</span></div>
+    <div class="page">
+      <div class="card">
+        <div class="bar">
+          <span class="br" style="width:100%">🏢 Koratty ▾</span>
+          <span class="find">⌕ Find godown…</span>
+          <span class="chips"><span class="on">All</span><span>Own</span><span>System</span></span>
+        </div>
+        <div class="pc sel"><div class="l"><b>Main godown</b> <span class="sys">system</span><span class="muted">Main · Branch address</span></div><div class="r star">★</div></div>
+        <div class="pc"><div class="l"><b>Showroom</b> <span class="own">own</span><span class="muted">Shop · NH 544, Koratty Junction</span></div><div class="r"></div></div>
+        <div class="pc"><div class="l"><b>Joseph Coatings</b> <span class="own">own</span><span class="muted">Job worker · JOSEPH COATINGS</span></div><div class="r"></div></div>
+        <div class="pc"><div class="l"><b>In transit</b> <span class="lock">🔒</span><span class="muted">From other branches</span></div><div class="r"></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="frame phone">
+    <div class="tb"><span class="b"><i>＋</i>New</span><span class="b"><i>↶</i>Discard</span><span class="b"><i>💾</i>Save</span><span class="b off"><i>⎙</i>Print</span><span class="b off"><i>⌕</i>Find</span></div>
+    <div class="page">
+      <div class="card sd">
+        <h2>New godown</h2>
+        <label>Name <span class="req">*</span></label><div class="inp">Back store</div>
+        <label>Type <span class="req">*</span></label><div class="inp">Store ▾</div>
+        <label>Address</label><div class="inp" style="color:#8a96a8">Branch address</div>
+        <div class="chk"><i></i> Default godown for Koratty</div>
+        <div class="btns"><span class="btn">Discard</span><span class="btn pri">Save</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

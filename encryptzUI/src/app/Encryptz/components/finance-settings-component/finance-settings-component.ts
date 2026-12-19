@@ -32,7 +32,7 @@ export const FINANCE_TABS: { id: FinanceTab; label: string; icon: string; hint: 
 /** The setting keys each settings tab saves. */
 const TAB_KEYS: Partial<Record<FinanceTab, string[]>> = {
   general: ['Books.StartDate', 'Qty.Decimals', 'Rate.Decimals', 'Invoice.Rounding', 'Voucher.DateDefault'],
-  inventory: ['Stock.ReduceOn', 'Stock.Negative', 'Stock.Costing', 'Stock.TrackingAllowed'],
+  inventory: ['Stock.ReduceOn', 'Stock.Negative', 'Stock.Costing', 'Stock.TrackingAllowed', 'Stock.MultipleGodowns'],
   parties: ['Party.CreditLimitMode', 'Party.DefaultCreditDays', 'Party.OverdueWarning'],
   approvals: ['Approval.Enabled', 'Print.UpiId', 'Print.UpiName'],
 };

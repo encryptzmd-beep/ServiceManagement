@@ -2,7 +2,7 @@
 
 /** Add (create) and change or deactivate (edit) on one Finance page: the same rights the save is checked against. */
 export interface FinanceRights { create: boolean; edit: boolean; }
-export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; }
+export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; godowns?: FinanceRights; }
 
 export interface FinancialYearDto { finYearId: number; name: string; startDate: string; endDate: string; isBooksStartYear: boolean; }
 
@@ -291,3 +291,20 @@ export interface UnitDto {
 
 /** A GST Unique Quantity Code; kind 1 Measure, 2 Quantity. */
 export interface UqcDto { code: string; name: string; kind: number; }
+
+// ── Finance › Masters › Godowns (page 5): ProjectDB 68 ──
+
+/** A godown of a branch. kind: 1 Main, 2 Store, 3 Shop, 4 Production, 5 Job worker, 9 In transit. */
+export interface GodownDto {
+  godownId: number; locationId: number; locationName?: string | null; name: string; kind: number;
+  /** The job worker's party ledger (kind 5 only). */
+  ledgerId?: number | null; ledgerName?: string | null;
+  /** Empty = the branch address. */
+  address?: string | null;
+  isDefault: boolean; isSystem: boolean; isActive: boolean; version?: number | null;
+}
+
+export interface GodownBranchDto { locationId: number; locationName: string; gstin?: string | null; stateCode?: string | null; isActive: boolean; isHeadOffice: boolean; }
+
+/** The Godowns page: every branch and its godowns; new godowns only when multipleGodowns is on. */
+export interface GodownPageDto { multipleGodowns: boolean; branches: GodownBranchDto[]; godowns: GodownDto[]; }

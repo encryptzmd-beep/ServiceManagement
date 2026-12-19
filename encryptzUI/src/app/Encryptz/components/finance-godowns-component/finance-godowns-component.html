@@ -1,0 +1,144 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" [mode]="toolbarMode()" [label]="label()" caption="Finance › Masters › Godowns"
+      [canNew]="canNew()" [canEdit]="canEdit()" [canSave]="canSave()" [canCancel]="canCancel()" [cancelLabel]="cancelLabel()"
+      [canPrint]="true" [canDiscard]="editing()" [busy]="busy() || loading()"
+      [previousId]="editing() ? null : position().prev" [nextId]="editing() ? null : position().next"
+      (newDoc)="onNew()" (edit)="onEdit()" (discard)="onDiscard()" (save)="onSave()" (print)="onPrint()"
+      (cancelDoc)="onCancelDoc()" (previous)="onPrevious()" (next)="onNext()" (find)="onFind()">
+      <span class="tb-chips">
+        @if (branchName()) { <span class="pill navyp">{{ branchName() }} · {{ counts().all }} godowns</span> }
+        @if (readOnly() && !loading()) { <span class="pill navyp">Read only</span> }
+      </span>
+    </app-transaction-toolbar>
+  </div>
+
+  <section class="content">
+    @if (loading()) {
+      <div class="state">Loading…</div>
+    } @else if (error()) {
+      <div class="state err">{{ error() }} <button type="button" class="btn sm" (click)="load()">Try again</button></div>
+    } @else {
+      <div class="split">
+        <div class="card list">
+          <div class="bar">
+            @if (branches().length > 1) {
+              <label class="br"><span class="material-icons" aria-hidden="true">store</span>
+                <select aria-label="Branch" [disabled]="editing()" [ngModel]="branchId()" (ngModelChange)="setBranch($event)">
+                  @for (b of branches(); track b.locationId) { <option [ngValue]="b.locationId">{{ b.locationName }}{{ b.isActive ? '' : ' (inactive)' }}</option> }
+                </select></label>
+            } @else {
+              <span class="br one"><span class="material-icons" aria-hidden="true">store</span>{{ branchName() }}</span>
+            }
+            <span class="find"><span class="material-icons" aria-hidden="true">search</span>
+              <input class="find-box" type="search" placeholder="Find godown or address…" aria-label="Find godown" [ngModel]="search()" (ngModelChange)="search.set($event)" /></span>
+            @if (multiple()) {
+              <span class="chips" role="group" aria-label="Which godowns">
+                <button type="button" [class.on]="filter() === 'all'" (click)="setFilter('all')">All <small>{{ counts().all }}</small></button>
+                <button type="button" [class.on]="filter() === 'own'" (click)="setFilter('own')">Own <small>{{ counts().own }}</small></button>
+                <button type="button" [class.on]="filter() === 'system'" (click)="setFilter('system')">System <small>{{ counts().system }}</small></button>
+              </span>
+            }
+            <label class="tog"><input type="checkbox" [ngModel]="showInactive()" (ngModelChange)="showInactive.set($event)" /> Show inactive</label>
+          </div>
+          @if (!multiple()) {
+            <div class="warn" role="note"><span class="material-icons" aria-hidden="true">info</span>
+              <span>Multiple godowns is off: all stock of the branch is kept in its default godown, and vouchers show no godown column.
+                Turn it on in <a routerLink="/finance/settings/inventory">Finance Settings › Inventory</a> to add godowns.</span></div>
+          }
+          <div class="head" aria-hidden="true"><span>Godown</span><span>Type</span><span>Address</span><span class="num">Default</span><span>Status</span></div>
+          <div class="rows" role="listbox" aria-label="Godowns">
+            @for (g of shown(); track g.godownId) {
+              <div class="g" role="option" tabindex="-1" [class.sel]="g.godownId === selectedId()" [class.inactive]="!g.isActive"
+                   [attr.aria-selected]="g.godownId === selectedId()" (click)="select(g.godownId)" (dblclick)="onEdit()">
+                <span class="c-name"><b>{{ g.name }}</b>
+                  @if (g.kind === 9) { <span class="material-icons lock" title="Used only by branch transfers">lock</span> }
+                  @else if (g.isSystem) { <span class="sys">system</span> } @else { <span class="own">own</span> }</span>
+                <span class="c-kind"><span class="kind">{{ kindName(g.kind) }}</span>@if (g.ledgerName) { <span class="muted"> · {{ g.ledgerName }}</span> }</span>
+                <span class="c-addr muted">{{ g.kind === 9 ? 'Stock on its way from other branches' : g.address || 'Branch address' }}</span>
+                <span class="c-def num">@if (g.isDefault) { <span class="star" title="Default godown">★</span> }</span>
+                <span class="c-st" [class.ok]="g.isActive" [class.off]="!g.isActive">● {{ g.isActive ? 'Active' : 'Inactive' }}</span>
+              </div>
+            } @empty { <div class="muted none">No godown matches.</div> }
+          </div>
+          <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Alt+N</kbd> new</span><span><kbd>Ctrl+F</kbd> find</span></div>
+        </div>
+
+        <aside class="side" [class.on-top]="editing()">
+          @if (editing() && form(); as f) {
+            <div class="card edit-panel">
+              <h3>{{ mode() === 'new' ? 'New godown' : selected()?.name }} @if (selected()?.isSystem && mode() === 'edit') { <span class="sys">system</span> }</h3>
+              <div class="crumb">Finance › Masters › Godowns · {{ branchName() }}</div>
+              <label class="f" for="gd-name">Name <span class="req">*</span></label>
+              <input id="gd-name" class="inp" name="godownName" maxlength="60" autocomplete="off" [ngModel]="f.name" (ngModelChange)="patch({ name: $event })" />
+              <label class="f gap" for="gd-kind">Type <span class="req">*</span></label>
+              <select id="gd-kind" class="inp" name="kind" [ngModel]="f.kind" (ngModelChange)="setKind($event)">
+                @for (k of kinds; track k.id) { <option [ngValue]="k.id">{{ k.label }}</option> }
+              </select>
+              @if (f.kind === 5) {
+                <label class="f gap" for="gd-party">Party ledger <span class="req">*</span></label>
+                @if (f.ledgerId) {
+                  <div class="picked"><span>{{ f.ledgerName }}</span>
+                    <button type="button" class="x" aria-label="Remove the party" title="Remove the party" (click)="pickParty(null)"><span class="material-icons">close</span></button></div>
+                } @else {
+                  <div class="pick">
+                    <input id="gd-party" class="inp" name="party" autocomplete="off" placeholder="Find the job worker's ledger…" role="combobox"
+                           [attr.aria-expanded]="partyOpen()" [ngModel]="partyText()" (ngModelChange)="partyInput($event)"
+                           (focus)="partyFocus()" (blur)="partyBlur()" (keydown)="partyKey($event)" />
+                    @if (partyOpen()) {
+                      <div class="drop" role="listbox">
+                        @for (l of partyMatches(); track l.ledgerId; let i = $index) {
+                          <div class="opt" role="option" [class.cur]="i === partyCursor()" (mousedown)="$event.preventDefault(); pickParty(l)">
+                            {{ l.name }} <small>{{ l.groupName }}</small></div>
+                        } @empty { <div class="opt muted">No party ledger matches.</div> }
+                      </div>
+                    }
+                  </div>
+                }
+                <div class="hint">The job worker who holds this stock. Used by Job Work Out / In.</div>
+              }
+              <label class="f gap" for="gd-addr">Address</label>
+              <textarea id="gd-addr" class="inp" name="address" rows="2" maxlength="250" placeholder="Branch address" [ngModel]="f.address" (ngModelChange)="patch({ address: $event })"></textarea>
+              <div class="hint">Leave empty when the godown is at the branch address.</div>
+              <label class="chk"><input type="checkbox" name="isDefault" [disabled]="defaultLocked()" [ngModel]="f.isDefault" (ngModelChange)="patch({ isDefault: $event })" />
+                Default godown for {{ branchName() }}</label>
+              @if (defaultLocked()) { <div class="hint">To change the default, open another godown and tick it there.</div> }
+              <div class="note ex"><span class="material-icons" aria-hidden="true">info</span>
+                {{ gstNote() }}</div>
+              @if (formError()) { <div class="hint e" role="alert">{{ formError() }}</div> }
+              <div class="btns">
+                <button type="button" class="btn" (click)="onDiscard()">Discard</button>
+                <button type="button" class="btn pri" [disabled]="!canSave() || busy()" (click)="onSave()">Save</button>
+              </div>
+            </div>
+          } @else if (selected(); as g) {
+            <div class="card sd">
+              <h2>{{ g.name }}
+                @if (g.kind === 9) { <span class="material-icons lock" aria-hidden="true">lock</span> }
+                @else if (g.isSystem) { <span class="sys">system</span> } @else { <span class="own">own</span> }
+                @if (g.isDefault) { <span class="star" title="Default godown">★</span> }</h2>
+              <div class="crumb">{{ branchName() }}{{ g.isDefault ? ' · default godown' : '' }}</div>
+              <dl class="ro-list">
+                <dt>Type</dt><dd>{{ kindName(g.kind) }}</dd>
+                @if (g.ledgerName) { <dt>Job worker</dt><dd>{{ g.ledgerName }}</dd> }
+                <dt>Address</dt><dd>{{ g.kind === 9 ? '—' : g.address || 'Branch address' }}</dd>
+                <dt>Status</dt><dd [class.ok]="g.isActive" [class.off]="!g.isActive">● {{ g.isActive ? 'Active' : 'Inactive' }}</dd>
+                <dt>Stock</dt><dd class="muted">No stock yet. Stock comes with the Items and stock pages.</dd>
+              </dl>
+              @if (g.kind === 9) {
+                <div class="lock-note"><span class="material-icons" aria-hidden="true">lock</span><span>Stock sent from another branch to {{ branchName() }} waits here until {{ branchName() }} receives it. Used only by branch transfers; nothing here can change.</span></div>
+              } @else if (g.isDefault) {
+                <div class="lock-note"><span class="material-icons" aria-hidden="true">star</span><span>The default godown cannot be deactivated. Make another godown the default first.</span></div>
+              }
+            </div>
+            <div class="card history">
+              <h3>History</h3>
+              <app-finance-history [items]="history()" [changesOf]="historyOf" />
+            </div>
+          }
+        </aside>
+      </div>
+    }
+  </section>
+</div>

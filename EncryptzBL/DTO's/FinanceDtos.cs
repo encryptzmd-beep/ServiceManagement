@@ -21,6 +21,8 @@ namespace EncryptzBL.DTO_s
         public FinanceMenuRightsDto Openings { get; set; } = new();
         /// <summary>Finance › Units (MainDB 91): Create adds a unit, Edit changes or deactivates one.</summary>
         public FinanceMenuRightsDto Units { get; set; } = new();
+        /// <summary>Finance › Godowns (MainDB 92): Create adds a godown, Edit changes, makes default or deactivates one.</summary>
+        public FinanceMenuRightsDto Godowns { get; set; } = new();
     }
 
     /// <summary>Add (Create) and change or deactivate (Edit) on one Finance page.</summary>

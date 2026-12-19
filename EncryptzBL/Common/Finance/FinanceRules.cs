@@ -138,6 +138,7 @@ namespace EncryptzBL.Common.Finance
             ["Stock.Negative"] = new[] { "Allow", "Warn", "Block" },
             ["Stock.Costing"] = new[] { "Average", "FIFO" },
             ["Stock.TrackingAllowed"] = new[] { "0", "1" },
+            ["Stock.MultipleGodowns"] = new[] { "0", "1" },
             ["Party.CreditLimitMode"] = new[] { "Warn", "Block" },
             ["Party.DefaultCreditDays"] = null,
             ["Party.OverdueWarning"] = new[] { "0", "1" },

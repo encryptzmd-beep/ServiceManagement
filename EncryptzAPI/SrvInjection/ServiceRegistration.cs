@@ -213,6 +213,7 @@ namespace EncryptzAPI.SrvInjection
             services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceService, EncryptzBL.Infrastructure.Finance.FinanceService>();   // Finance (company database, schema fin)
             services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceLedgerService, EncryptzBL.Infrastructure.Finance.FinanceLedgerService>();   // Finance groups and ledgers
             services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceUnitService, EncryptzBL.Infrastructure.Finance.FinanceUnitService>();       // Finance units
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceGodownService, EncryptzBL.Infrastructure.Finance.FinanceGodownService>();   // Finance godowns
             services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceOpeningService, EncryptzBL.Infrastructure.Finance.FinanceOpeningService>(); // Finance opening balances
 
             return services;

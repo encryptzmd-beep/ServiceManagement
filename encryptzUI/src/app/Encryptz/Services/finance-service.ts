@@ -7,7 +7,7 @@ import {
   ApprovalRuleDto, CostCentreDto, FinanceAuditDto, FinanceBranchDto, FinanceMe, FinanceSettingsDto, FinanceStructureDto,
   FinProjectDto, SeriesPreviewDto, UserSeriesDefaultDto, VoucherSeriesDto, VoucherSeriesListDto,
   AccountGroupDto, CustomerFinanceDto, CustomerFinanceStatusDto, CustomerLedgerResultDto, CustomerLedgerSummaryDto, LedgerDto, LedgerPageDto, LedgerQuery, OpeningBillDto, OpeningEntryDto, OpeningGridDto, OpeningSplitDto,
-  UnitDto, UqcDto,
+  UnitDto, UqcDto, GodownDto, GodownPageDto,
 } from '../Models/FinanceModels';
 
 /** Finance (FinanceController). Tenant, branch and person come from the token. */
@@ -101,6 +101,16 @@ export class FinanceService {
 
   saveUnit(unit: Partial<UnitDto>): Observable<ApiResponse<number>> {
     return this.http.post<ApiResponse<number>>(`${this.base}/units`, unit);
+  }
+
+  // ── Masters: godowns (FinanceGodownsController) ──
+
+  getGodowns(): Observable<ApiResponse<GodownPageDto>> {
+    return this.http.get<ApiResponse<GodownPageDto>>(`${this.base}/godowns`);
+  }
+
+  saveGodown(godown: Partial<GodownDto>): Observable<ApiResponse<number>> {
+    return this.http.post<ApiResponse<number>>(`${this.base}/godowns`, godown);
   }
 
   listLedgers(q: LedgerQuery): Observable<ApiResponse<LedgerPageDto>> {

@@ -242,6 +242,8 @@ export const routes: Routes = [
       { path: 'masters/openings', loadComponent: () => import('./Encryptz/components/finance-openings-component/finance-openings-component').then(m => m.FinanceOpeningsComponent), canActivate: [authGuard], data: { title: 'Opening Balances' } },
       // Units (page 4): units of measure with their GST UQC and conversion.
       { path: 'masters/units', loadComponent: () => import('./Encryptz/components/finance-units-component/finance-units-component').then(m => m.FinanceUnitsComponent), canActivate: [authGuard], data: { title: 'Units' } },
+      // Godowns (page 5): godowns of each branch, one default, a per-branch In transit.
+      { path: 'masters/godowns', loadComponent: () => import('./Encryptz/components/finance-godowns-component/finance-godowns-component').then(m => m.FinanceGodownsComponent), canActivate: [authGuard], data: { title: 'Godowns' } },
       { path: 'masters/groups', loadComponent: () => import('./Encryptz/components/finance-groups-component/finance-groups-component').then(m => m.FinanceGroupsComponent), canActivate: [authGuard], data: { title: 'Groups' } },
     ],
   },

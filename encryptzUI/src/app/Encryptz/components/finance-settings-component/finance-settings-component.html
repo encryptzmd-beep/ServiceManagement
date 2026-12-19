@@ -247,6 +247,8 @@
                 <div class="seg">@for (o of [['Average','Weighted average'],['FIFO','FIFO']]; track o[0]) { <button type="button" [class.on]="val('Stock.Costing') === o[0]" [disabled]="!isOwner()" (click)="set('Stock.Costing', o[0])">{{ o[1] }}</button> }</div></div>
               <div class="row"><div class="t"><b>Batches, expiry, serial numbers</b><small>Allowed; switched on per item in the item master.</small></div>
                 <button type="button" class="sw" role="switch" [attr.aria-checked]="on('Stock.TrackingAllowed')" [class.on]="on('Stock.TrackingAllowed')" [disabled]="!isOwner()" (click)="set('Stock.TrackingAllowed', !on('Stock.TrackingAllowed'))" aria-label="Batches, expiry, serial numbers"></button></div>
+              <div class="row"><div class="t"><b>Multiple godowns</b><small>Keep stock in more than one godown per branch. Off: all stock is in the branch's default godown and vouchers show no godown column. Godowns are added in Finance › Masters › Godowns.</small></div>
+                <button type="button" class="sw" role="switch" [attr.aria-checked]="on('Stock.MultipleGodowns')" [class.on]="on('Stock.MultipleGodowns')" [disabled]="!isOwner()" (click)="set('Stock.MultipleGodowns', !on('Stock.MultipleGodowns'))" aria-label="Multiple godowns"></button></div>
             </div>
           }
 
