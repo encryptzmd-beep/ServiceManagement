@@ -324,7 +324,7 @@ namespace EncryptzBL.Infrastructure.Finance
         });
 
         private static readonly HashSet<string> AuditEntities = new(StringComparer.Ordinal)
-            { "Setting", "Branch", "CostCentre", "Project", "VoucherSeries", "ApprovalRule", "FinancialYear", "Group", "Ledger", "Unit", "Godown" };
+            { "Setting", "Branch", "CostCentre", "Project", "VoucherSeries", "ApprovalRule", "FinancialYear", "Group", "Ledger", "Unit", "Godown", "Salesman" };
 
         public Task<ApiResponse<List<FinanceAuditDto>>> GetAudit(int companyId, string entityName, int? entityId) => Guard(async () =>
         {

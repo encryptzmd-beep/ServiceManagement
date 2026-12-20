@@ -67,6 +67,7 @@ namespace EncryptzAPI.Controllers
                 Openings = FinanceMenuRightsDto.Of(rights, "/finance/masters/openings"),
                 Units = FinanceMenuRightsDto.Of(rights, "/finance/masters/units"),
                 Godowns = FinanceMenuRightsDto.Of(rights, "/finance/masters/godowns"),
+                Salesman = FinanceMenuRightsDto.Of(rights, "/finance/masters/salesman"),
             }));
         }
 

@@ -24,7 +24,7 @@ Branch: `feature/accounting-phase-1`.
 | Milestone | Tasks | Done |
 |---|---|---|
 | M0 Foundation | 15 | 4 |
-| M1 Masters | 17 | 8 |
+| M1 Masters | 17 | 9 |
 | M2 Accounting vouchers + core reports | 19 | 0 |
 | M3 Inventory masters, Purchase/Sales cycle, GST | 18 | 0 |
 | M4 Inventory vouchers + costing | 12 | 0 |
@@ -121,9 +121,9 @@ Branch: `feature/accounting-phase-1`.
 - [x] 📱 **F1.8 Screen: Cost centres + projects.** Tree Branch → Cost centre → Project, with create/alter/deactivate. A project's optional customer, start and end dates. A default cannot be deactivated while it is the only one. _(tree done 2026-12-18 in Finance Settings › Cost centres & projects; project customer (party ledger picker, ProjectDB 65) done 2026-12-19)_
 - [x] 📱 **F1.9 Units seed (UQC) + screen.** _(done 2026-12-19, ProjectDB 67 + MainDB 91, page doc docs/finance/pages/04-units.md: 18 common units seeded; every unit maps to a GST UQC with a conversion (1 BAG50 = 50 KGS). Decided with the user: no compound units; an item has a base unit, any number of extra units with a conversion, and a reporting unit for GST returns (designed in the page doc, built with the Items page))_
 - [x] 📱 **F1.10 Screen: Godowns.** Per branch, default godown, the "In transit" system godown per branch; setting Multiple godowns (off by default); job worker godowns name the party ledger. Page doc `pages/05-godowns.md`. ProjectDB 68, MainDB 92.
-- [ ] **F1.11 HSN/SAC + GST rate master.** HSN list, rate history by date, cess.
+- [ ] **F1.11 HSN/SAC + GST rate master.** HSN list, rate history by date, cess. _(deferred 2026-12-20, needs more planning. Decided so far: one common HSN/SAC master in the **platform console** (MainDB), seeded from the government list (12,000+ codes) and kept up to date by the platform admin; tenants pick from it in Finance and cannot edit it; a rate change is added with an effective date and reaches every tenant; one HSN can have more than one rate (e.g. by sale value per piece, or by description).)_
 - [ ] **F1.12 TDS sections master** (seeded 194C, 194J, 194H, 194I, 194Q…).
-- [ ] 📱 **F1.13 Screen: Salesman.** Simple master; optional link to a user.
+- [x] 📱 **F1.13 Screen: Salesman.** Simple master; optional link to a user. _(done 2026-12-20, ProjectDB 69 + MainDB 93, page doc `pages/06-salesman.md`: salesmen per branch; optional code, mobile, e-mail; optional link to an ERP staff user, once per branch. Targets and commission planned later.)_
 - [ ] **F1.14 Custom fields.** `fin.CustomField` + values. Screen in Settings to add fields to ledgers, items or voucher types.
 - [~] 📱 **F1.15 Screen: Opening balances.** Ledger openings by branch, party bill-wise openings with due dates. Live difference shown; an unbalanced difference goes to Suspense with a dashboard warning (D15). _(page done 2026-12-19 with cost centre / project split (Track by on the ledger); still open: the Gateway warning tile (with the Gateway), stock openings (F3.4), Excel import (F7.4))_
 - [ ] **F1.16 Master audit screen.** History per master with field-by-field compare.

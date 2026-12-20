@@ -2,7 +2,7 @@
 
 /** Add (create) and change or deactivate (edit) on one Finance page: the same rights the save is checked against. */
 export interface FinanceRights { create: boolean; edit: boolean; }
-export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; godowns?: FinanceRights; }
+export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; godowns?: FinanceRights; salesman?: FinanceRights; }
 
 export interface FinancialYearDto { finYearId: number; name: string; startDate: string; endDate: string; isBooksStartYear: boolean; }
 
@@ -308,3 +308,20 @@ export interface GodownBranchDto { locationId: number; locationName: string; gst
 
 /** The Godowns page: every branch and its godowns; new godowns only when multipleGodowns is on. */
 export interface GodownPageDto { multipleGodowns: boolean; branches: GodownBranchDto[]; godowns: GodownDto[]; }
+
+// ── Finance › Masters › Salesman (page 6): ProjectDB 69 ──
+
+/** A salesman of a branch, optionally linked to an ERP staff user. */
+export interface SalesmanDto {
+  salesmanId: number; locationId: number; locationName?: string | null; name: string;
+  /** Short name on reports; unique per branch when given. */
+  code?: string | null; mobile?: string | null; email?: string | null;
+  /** The linked staff user; one salesman per user per branch. */
+  userId?: number | null; userName?: string | null;
+  isActive: boolean; version?: number | null;
+}
+
+export interface SalesmanUserDto { userId: number; fullName: string; email?: string | null; }
+
+/** The Salesman page: every branch, its salesmen and the staff users for the link. */
+export interface SalesmanPageDto { branches: GodownBranchDto[]; salesmen: SalesmanDto[]; users: SalesmanUserDto[]; }

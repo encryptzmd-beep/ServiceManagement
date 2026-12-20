@@ -244,6 +244,8 @@ export const routes: Routes = [
       { path: 'masters/units', loadComponent: () => import('./Encryptz/components/finance-units-component/finance-units-component').then(m => m.FinanceUnitsComponent), canActivate: [authGuard], data: { title: 'Units' } },
       // Godowns (page 5): godowns of each branch, one default, a per-branch In transit.
       { path: 'masters/godowns', loadComponent: () => import('./Encryptz/components/finance-godowns-component/finance-godowns-component').then(m => m.FinanceGodownsComponent), canActivate: [authGuard], data: { title: 'Godowns' } },
+      // Salesman (page 6): salesmen of each branch, optional staff-user link.
+      { path: 'masters/salesman', loadComponent: () => import('./Encryptz/components/finance-salesman-component/finance-salesman-component').then(m => m.FinanceSalesmanComponent), canActivate: [authGuard], data: { title: 'Salesman' } },
       { path: 'masters/groups', loadComponent: () => import('./Encryptz/components/finance-groups-component/finance-groups-component').then(m => m.FinanceGroupsComponent), canActivate: [authGuard], data: { title: 'Groups' } },
     ],
   },

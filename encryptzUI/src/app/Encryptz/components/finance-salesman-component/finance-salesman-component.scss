@@ -1,0 +1,77 @@
+/* Finance › Masters › Salesman: the approved mock docs/mockups/finance-salesman.html. */
+
+.split { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; }
+.card.list { padding: 0; overflow: hidden; }
+
+.bar { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-bottom: 1px solid #eef1f5; flex-wrap: wrap; }
+.find { display: flex; align-items: center; gap: 6px; border: 1px solid #dce3ec; border-radius: 8px; padding: 0 10px; width: 280px; background: #fff;
+  .material-icons { font-size: 18px; color: #8a96a8; }
+  .find-box { border: 0; outline: 0; padding: 8px 0; font: inherit; width: 100%; background: none; }
+  &:focus-within { border-color: #1b4a7a; box-shadow: 0 0 0 2px #d3e0ee; }
+}
+.chips { display: inline-flex; border: 1px solid #dce3ec; border-radius: 8px; overflow: hidden;
+  button { border: 0; border-right: 1px solid #eef1f5; background: #fff; padding: 6px 11px; font: inherit; font-size: 12.5px; color: #33425c; cursor: pointer; white-space: nowrap;
+    &:last-child { border-right: 0; }
+    &:hover { background: #f5f8fb; }
+    &.on { background: #1b4a7a; color: #fff; font-weight: 600; small { color: #c9d6e4; } }
+    small { color: #8a96a8; margin-left: 2px; } }
+}
+.tog { margin-left: auto; font-size: 12px; color: #5a6578; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.br { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #c8d2de; border-radius: 8px; padding: 0 8px; font-weight: 600; color: #1b4a7a; background: #fff;
+  .material-icons { font-size: 17px; }
+  select { border: 0; outline: 0; background: none; font: inherit; font-weight: 600; color: #1b4a7a; padding: 7px 2px; cursor: pointer; }
+  &.one { padding: 7px 10px; }
+}
+
+$cols: minmax(0, 1.4fr) 90px 130px minmax(0, 1.2fr) 90px;
+.head, .s { display: grid; grid-template-columns: $cols; gap: 10px; align-items: center; padding: 0 14px; }
+.head { font-size: 10.5px; color: #8a96a8; text-transform: uppercase; letter-spacing: .05em; font-weight: 700; height: 34px; border-bottom: 1px solid #eef1f5; }
+.rows { max-height: calc(100vh - 290px); overflow-y: auto; }
+.s { min-height: 40px; border-bottom: 1px solid #f2f4f7; cursor: pointer; font-size: 13px;
+  &:hover { background: #f5f8fb; }
+  &.sel { background: #eef3f9; box-shadow: inset 3px 0 0 #d42b2b; }
+  &.inactive { color: #9aa5b5; }
+  > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .c-name { display: flex; align-items: center; gap: 6px; b { overflow: hidden; text-overflow: ellipsis; } }
+  .ph { display: none; }
+}
+.code { font: 600 11.5px Consolas, monospace; color: #1b4a7a; background: #eef3f9; border-radius: 5px; padding: 1px 6px; }
+.user { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #33425c; .material-icons { font-size: 15px; color: #1b4a7a; } }
+.ok { color: #1e7a45; font-weight: 600; font-size: 11.5px; } .off { color: #d42b2b; font-weight: 600; font-size: 11.5px; }
+.none { padding: 14px; }
+.foot { padding: 10px 14px; border-top: 1px solid #eef1f5; font-size: 11.5px; color: #5a6578; display: flex; gap: 12px; flex-wrap: wrap; background: #fbfcfd; }
+
+.side { position: sticky; top: 130px; }
+.edit-panel h3, .sd h2 { margin: 0 0 2px; font-size: 15px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.crumb { color: #5a6578; font-size: 11.5px; margin-bottom: 8px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+label.gap { margin-top: 12px; }
+.btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.btn.pri { background: #1b4a7a; border-color: #1b4a7a; color: #fff; &:disabled { opacity: .5; cursor: default; } }
+.ro-list { display: grid; grid-template-columns: 90px 1fr; gap: 8px 12px; margin: 10px 0 4px; font-size: 12.5px;
+  dt { color: #5a6578; } dd { margin: 0; overflow-wrap: anywhere; } }
+
+@media (max-width: 1024px) {
+  .split { grid-template-columns: 1fr; }
+  .side { position: static; }
+  .side.on-top { order: -1; }
+}
+/* phone: each salesman is a card: name and code, user under it, mobile on the right */
+@media (max-width: 600px) {
+  .br { width: 100%; select { flex: 1; } }
+  .find { width: 100%; }
+  .tog { margin-left: 0; }
+  .head { display: none; }
+  .rows { max-height: none; }
+  .s { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'name mob' 'sub mob'; gap: 2px 10px; padding: 9px 12px;
+    .c-name { grid-area: name; } .c-sub { grid-area: sub; font-size: 12px; } .c-mob { grid-area: mob; font-size: 12.5px; }
+    .c-code, .c-user, .c-st { display: none; }
+    .ph { display: inline; }
+  }
+  .foot { display: none; }
+}
+@media print {
+  .bar, .foot, .side { display: none !important; }
+  .split { display: block; }
+  .rows { max-height: none; overflow: visible; }
+}
