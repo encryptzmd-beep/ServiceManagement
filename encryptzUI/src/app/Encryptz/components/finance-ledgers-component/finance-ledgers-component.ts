@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -25,6 +25,14 @@ import { fieldsFor, optionsOf, valueOf, valueProblem, valueText } from '../finan
 
 const PAGE = 200;
 
+/**
+ * Alt+C from a ledger picker: the Ledger form opens in a popup over the page (ledger-popup.ts).
+ * name: what was typed in the picker; party: the picker wants a party (1 customer → Sundry Debtors, 2 supplier → Sundry Creditors).
+ */
+export interface LedgerPopupRequest { name?: string | null; party?: 1 | 2 | null; from?: string | null; }
+/** Indirect Expenses, Sundry Creditors, Sundry Debtors (seeded groups). */
+const SYS_INDIRECT_EXPENSES = 8, SYS_CREDITORS = 26, SYS_DEBTORS = 27;
+
 /** A new ledger: the fields every form has. */
 function blankLedger(groupId: number): LedgerDto {
   return {
@@ -49,7 +57,7 @@ function blankLedger(groupId: number): LedgerDto {
   styleUrls: ['../finance-shell-component/finance-page.scss', './finance-ledgers-component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class FinanceLedgersComponent {
+export class FinanceLedgersComponent implements OnInit {
   private api = inject(FinanceService);
   private toasts = inject(ToastService);
   private route = inject(ActivatedRoute);
@@ -57,6 +65,13 @@ export class FinanceLedgersComponent {
   private host = inject(ElementRef<HTMLElement>);
   private destroyRef = inject(DestroyRef);
   private printer = inject(FinancePrintService);
+
+  /** Set: the page runs as the Alt+C popup (no list, no address change); Save and use emits created. */
+  readonly popup = input<LedgerPopupRequest | null>(null);
+  /** The saved ledger, as a picker row. */
+  readonly created = output<LedgerRowDto>();
+  /** Closed without saving. */
+  readonly closed = output<void>();
 
   readonly K = LEDGER_KIND;
   readonly filters = LEDGER_FILTERS;
@@ -150,6 +165,10 @@ export class FinanceLedgersComponent {
     this.rev();
     return (this.form()?.openings ?? []).reduce((s, o) => s + (o.drCr === 'C' ? -1 : 1) * (+o.amount || 0), 0);
   });
+  /** Openings plus saved vouchers, all branches (from the API; Dr is plus). */
+  readonly balanceTotal = computed(() => { this.rev(); return (this.form()?.balances ?? []).reduce((s, b) => s + (+b.balance || 0), 0); });
+  /** The page of a voucher type (Journal so far). */
+  voucherLink(type: number): string { return type === 5 ? '/finance/vouchers/journal' : '/finance'; }
   /** A bill-wise party or a split ledger: its openings come from Opening Balances (bills / split rows), not this form. */
   readonly openingComputed = computed(() => { this.rev(); const f = this.form(); return !!f && (f.isBillWise || (f.trackBy ?? 0) > 0); });
   readonly defaultLimitMode = computed(() => this.settings()['Party.CreditLimitMode'] || 'Warn');
@@ -194,6 +213,9 @@ export class FinanceLedgersComponent {
   constructor() {
     this.searchTyped.pipe(debounceTime(250), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadList());
     this.api.getCustomFields().subscribe({ next: r => this.customFields.set(r.success ? r.data ?? [] : []), error: () => this.customFields.set([]) });
+  }
+
+  ngOnInit(): void {
     forkJoin({ me: this.api.me(), groups: this.api.getGroups(), structure: this.api.getStructure(), settings: this.api.getSettings() })
       .subscribe({
         next: r => {
@@ -204,6 +226,7 @@ export class FinanceLedgersComponent {
           this.branches.set((r.structure.data?.branches ?? []).filter(b => b.isActive));
           this.settings.set(r.settings.data?.values ?? {});
           this.loading.set(false);
+          if (this.popup()) { this.startPopup(); return; }
           const g = Number(this.route.snapshot.queryParamMap.get('group'));
           if (g > 0) this.groupFilter.set(g);
           this.loadList();
@@ -325,6 +348,25 @@ export class FinanceLedgersComponent {
     this.applyGroupDefaults(l);
     this.setForm(l, 'new');
     this.history.set(null);
+  }
+
+  /** The popup: a new ledger with the typed name, in the group the picker needs. */
+  private startPopup(): void {
+    const req = this.popup()!;
+    this.view.set('form');
+    if (!this.canAdd()) { this.error.set('You cannot create ledgers. Ask the owner to tick Create on Finance Ledgers in Users & Roles.'); return; }
+    const sys = req.party === 2 ? SYS_CREDITORS : req.party === 1 ? SYS_DEBTORS : SYS_INDIRECT_EXPENSES;
+    const g = this.pickable().find(n => n.group.systemNo === sys)?.group.groupId;
+    if (g) this.groupFilter.set(g);
+    this.startNew();
+    this.groupFilter.set(null);
+    const f = this.form();
+    if (f) {
+      f.name = (req.name ?? '').trim();
+      if (req.party) f.partyRole = req.party;
+      this.original.set(JSON.stringify(f));
+      this.touch();
+    }
   }
 
   /** A party starts with its role (debtors: customer, creditors: supplier), bill-wise on and the default credit days. */
@@ -465,6 +507,7 @@ export class FinanceLedgersComponent {
   }
 
   onDiscard(): void {
+    if (this.popup()) { if (this.confirmLeave()) this.closed.emit(); return; }
     if (this.mode() === 'new') { this.open(null); return; }
     const o = this.original();
     if (o) this.setForm(JSON.parse(o), 'view');
@@ -493,6 +536,15 @@ export class FinanceLedgersComponent {
         if (!r.success) { this.toasts.flash(r.message || 'Not saved.', 'error'); return; }
         this.toasts.flash(r.message || 'Ledger saved.');
         const id = r.data!;
+        if (this.popup()) {
+          const g = this.group();
+          this.created.emit({
+            ledgerId: id, name: body.name.trim(), alias: body.alias ?? null, groupId: body.groupId, groupName: g?.name ?? '', ledgerKind: g?.ledgerKind ?? 0,
+            nature: g?.nature ?? 0, partyRole: body.partyRole ?? null, gstin: body.gstin ?? null, mobile: body.mobile ?? null, isSystem: false, isActive: body.isActive,
+            balance: (body.openings ?? []).reduce((t, o) => t + (o.drCr === 'C' ? -1 : 1) * (+o.amount || 0), 0), trackBy: body.trackBy ?? 0,
+          });
+          return;
+        }
         this.loadList();
         if (f.ledgerId === id) this.loadLedger(id);
         else this.open(id, true);
@@ -618,7 +670,7 @@ export class FinanceLedgersComponent {
   /** Esc = Discard; Alt+G = group; ↑ ↓ Enter move and open in the list. */
   @HostListener('document:keydown', ['$event'])
   onKey(e: KeyboardEvent): void {
-    if (e.defaultPrevented) return;
+    if (e.defaultPrevented || this.popup()) return;
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement | null)?.tagName ?? '');
     if (e.key === 'Escape' && this.view() === 'form' && this.editing()) { e.preventDefault(); this.onDiscard(); return; }
     if (e.altKey && !e.ctrlKey && e.key.toLowerCase() === 'g' && this.view() === 'form' && this.editing()) { e.preventDefault(); this.focusField('group'); return; }
@@ -629,6 +681,14 @@ export class FinanceLedgersComponent {
     if (e.key === 'ArrowDown' && n) { e.preventDefault(); this.cursor.set(Math.min(n - 1, this.cursor() + 1)); this.scrollCursor(); }
     else if (e.key === 'ArrowUp' && n) { e.preventDefault(); this.cursor.set(Math.max(0, this.cursor() - 1)); this.scrollCursor(); }
     else if (e.key === 'Enter' && this.selectedRow()) { e.preventDefault(); this.open(this.selectedRow()!.ledgerId); }
+  }
+
+  /** The popup's keys (its host stops them from reaching the page behind): Ctrl+A save, Esc close, Alt+G group. */
+  popupKey(e: KeyboardEvent): void {
+    const k = e.key.toLowerCase();
+    if (e.ctrlKey && !e.altKey && k === 'a') { e.preventDefault(); this.onSave(); }
+    else if (e.key === 'Escape') { e.preventDefault(); this.onDiscard(); }
+    else if (e.altKey && !e.ctrlKey && k === 'g') { e.preventDefault(); this.focusField('group'); }
   }
 
   // ── history ──
@@ -674,7 +734,7 @@ export class FinanceLedgersComponent {
   // ── helpers ──
 
   private focusFind(): void { setTimeout(() => (this.host.nativeElement.querySelector('.find-box') as HTMLInputElement | null)?.focus()); }
-  private focusFirst(): void { setTimeout(() => (this.host.nativeElement.querySelector('[name="name"]') as HTMLElement | null)?.focus()); }
+  private focusFirst(): void { setTimeout(() => { const el = this.host.nativeElement.querySelector('[name="name"]') as HTMLInputElement | null; el?.focus(); if (this.popup()) el?.setSelectionRange?.(el.value.length, el.value.length); }); }
   private focusField(name: string): void { setTimeout(() => (this.host.nativeElement.querySelector(`[name="${name}"]`) as HTMLElement | null)?.focus()); }
   private scrollCursor(): void {
     setTimeout(() => (this.host.nativeElement.querySelector('tr.sel') as HTMLElement | null)?.scrollIntoView({ block: 'nearest' }));

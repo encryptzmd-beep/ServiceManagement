@@ -1,0 +1,132 @@
+using System.Globalization;
+using EncryptzBL.DTO_s;
+
+namespace EncryptzBL.Common.Finance
+{
+    /// <summary>
+    /// The rules of a voucher (page 9) that do not need the database. fin.sp_Voucher_Save checks the same
+    /// again (and what needs the database: books start, financial year, ledgers, projects, the version).
+    /// </summary>
+    public static class VoucherRules
+    {
+        public const int Journal = 5;
+        public const int MaxLines = 100;
+        public const int StatusSaved = 1;
+        public const int StatusCancelled = 3;
+
+        /// <summary>The series counter period of a date: yearly 2026-27, monthly 2026-12, never ALL.</summary>
+        public static string PeriodKey(int restartOn, DateTime date)
+        {
+            if (restartOn == 2) return date.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+            if (restartOn == 1)
+            {
+                var (start, _) = FinanceRules.FinancialYear(date);
+                return $"{start:yyyy}-{start.AddYears(1):yy}";
+            }
+            return "ALL";
+        }
+
+        /// <summary>The look of a series' numbers, from the series row of fin.sp_Voucher_NewInfo.</summary>
+        public static NumberFormat FormatOf(VoucherSeriesRow s) => new()
+        {
+            PrefixText = s.PrefixText, SuffixText = s.SuffixText, Separator = s.Separator, IncludeBranch = s.IncludeBranch,
+            BranchCode = s.BranchCode, FyFormat = s.FyFormat, IncludeMonth = s.IncludeMonth, PartOrder = s.PartOrder, Digits = s.Digits,
+        };
+
+        /// <summary>The number the next voucher of the series gets on the date (shown as "next: …"; the save decides).</summary>
+        public static string NextNo(VoucherSeriesRow s, IEnumerable<SeriesCounterRow> counters, DateTime date)
+        {
+            var key = PeriodKey(s.RestartOn, date);
+            var last = counters.FirstOrDefault(c => c.SeriesId == s.SeriesId && c.PeriodKey == key)?.LastNo ?? s.StartNo - 1;
+            return FinanceRules.FormatNumber(FormatOf(s), last + 1, date);
+        }
+
+        /// <summary>The date a new voucher starts with: today, or the last date the user used (Finance Settings › General).</summary>
+        public static DateTime DefaultDate(string? setting, DateTime? lastUsed, DateTime today, DateTime? booksStart)
+        {
+            var d = setting == "LastUsed" && lastUsed.HasValue ? lastUsed.Value.Date : today.Date;
+            return booksStart.HasValue && d < booksStart.Value ? booksStart.Value.Date : d;
+        }
+
+        /// <summary>Trims the voucher and its lines; null when it may be sent to the save, else why not.</summary>
+        public static string? Prepare(VoucherDto v)
+        {
+            v.Reference = Clean(v.Reference);
+            v.Narration = Clean(v.Narration);
+            v.ManualNo = Clean(v.ManualNo);
+            if (v.VoucherDate == null) return "Enter the date.";
+            if (v.Reference?.Length > 50) return "The reference is at most 50 characters.";
+            if (v.Narration?.Length > 500) return "The narration is at most 500 characters.";
+            if (v.ManualNo?.Length > 30) return "The number is at most 30 characters.";
+            if (v.ManualNo != null && !System.Text.RegularExpressions.Regex.IsMatch(v.ManualNo, @"^[A-Za-z0-9/\-]+$"))
+                return "The number may use letters, digits, / and - only (GST rule).";
+
+            // an empty line on the screen is not a line
+            v.Lines = (v.Lines ?? new()).Where(l => l.LedgerId > 0 || l.Amount != 0).ToList();
+            if (v.Lines.Count < 2) return "Enter at least two lines.";
+            if (v.Lines.Count > MaxLines) return $"A voucher has at most {MaxLines} lines.";
+            for (var i = 0; i < v.Lines.Count; i++)
+            {
+                var l = v.Lines[i];
+                l.LineNum = i + 1;
+                l.DrCr = (l.DrCr ?? "").Trim().ToUpperInvariant();
+                l.LineNarration = Clean(l.LineNarration);
+                if (l.LedgerId <= 0) return $"Line {i + 1}: choose a ledger.";
+                if (l.DrCr != "D" && l.DrCr != "C") return $"Line {i + 1}: choose Dr or Cr.";
+                if (l.Amount <= 0) return $"Line {i + 1}: enter an amount above zero.";
+                if (decimal.Round(l.Amount, 2) != l.Amount) return $"Line {i + 1}: at most 2 decimals.";
+                if (l.Amount > 999_999_999_999m) return $"Line {i + 1}: the amount is too large.";
+                if (l.LineNarration?.Length > 200) return $"Line {i + 1}: the line narration is at most 200 characters.";
+            }
+            var diff = Difference(v.Lines);
+            if (diff != 0) return $"Debit and credit must be equal: difference {Money(Math.Abs(diff))} {(diff > 0 ? "Dr" : "Cr")}.";
+            v.Amount = v.Lines.Where(l => l.DrCr == "D").Sum(l => l.Amount);
+            return null;
+        }
+
+        /// <summary>Debit minus credit.</summary>
+        public static decimal Difference(IEnumerable<VoucherLineDto> lines)
+            => lines.Sum(l => l.DrCr == "D" ? l.Amount : l.DrCr == "C" ? -l.Amount : 0);
+
+        /// <summary>1,24,500.00: the Indian grouping the screens use.</summary>
+        public static string Money(decimal v) => v.ToString("#,##,##0.00", CultureInfo.GetCultureInfo("en-IN"));
+
+        /// <summary>The lines as fin.sp_Voucher_Save reads them.</summary>
+        public static string LinesJson(IEnumerable<VoucherLineDto> lines)
+            => System.Text.Json.JsonSerializer.Serialize(lines.Select(l => new
+            {
+                ledgerId = l.LedgerId, drCr = l.DrCr, amount = l.Amount, costCentreId = l.CostCentreId, finProjectId = l.FinProjectId,
+                lineNarration = l.LineNarration,
+            }));
+
+        private static string? Clean(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+    }
+
+    /// <summary>A series row of fin.sp_Voucher_NewInfo.</summary>
+    public class VoucherSeriesRow
+    {
+        public int SeriesId { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string? PrefixText { get; set; }
+        public string? SuffixText { get; set; }
+        public string? Separator { get; set; }
+        public bool IncludeBranch { get; set; }
+        public string? BranchCode { get; set; }
+        public int FyFormat { get; set; }
+        public bool IncludeMonth { get; set; }
+        public string? PartOrder { get; set; }
+        public int Digits { get; set; } = 4;
+        public int StartNo { get; set; } = 1;
+        public int RestartOn { get; set; } = 1;
+        public int Method { get; set; } = 1;
+        public bool IsDefault { get; set; }
+        public bool IsUserDefault { get; set; }
+    }
+
+    public class SeriesCounterRow
+    {
+        public int SeriesId { get; set; }
+        public string PeriodKey { get; set; } = "ALL";
+        public int LastNo { get; set; }
+    }
+}

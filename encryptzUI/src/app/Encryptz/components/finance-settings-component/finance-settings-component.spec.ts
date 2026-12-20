@@ -40,8 +40,8 @@ describe('FinanceSettingsComponent', () => {
   const ok = (data: any) => of({ success: true, message: '', data });
   let api: any;
 
-  const create = (isOwner = true) => {
-    api.me = () => ok({ userId: 1, isOwner, enabled: false });
+  const create = (isOwner = true, ledgers = true) => {
+    api.me = () => ok({ userId: 1, isOwner, enabled: false, ledgers: { create: ledgers } });
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       imports: [FinanceSettingsComponent],
@@ -197,7 +197,7 @@ describe('FinanceSettingsComponent', () => {
     box.dispatchEvent(new FocusEvent('focus'));
     f.detectChanges();
     expect(api.listLedgers).toHaveBeenCalledWith(expect.objectContaining({ filter: 'party' }));
-    expect((f.nativeElement as HTMLElement).querySelectorAll('.cs-opt').length).toBe(2);
+    expect((f.nativeElement as HTMLElement).querySelectorAll('.cs-opt:not(.cs-create)').length).toBe(2);
 
     box.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
@@ -275,5 +275,30 @@ describe('FinanceSettingsComponent', () => {
     expect((f.nativeElement as HTMLElement).querySelector('.cust-ledgers h3 button')).toBeNull();
     f.componentInstance.syncCustomerLedgers();
     expect(api.syncCustomerLedgers).not.toHaveBeenCalled();
+  });
+  it('projects: Alt+C in the customer box opens a new customer ledger with the typed name; the saved ledger becomes the customer', () => {
+    api.listLedgers = vi.fn(() => ok({ rows: [], hasMore: false }));
+    api.saveProject = vi.fn(() => ok(12));
+    const f = create();
+    const c = f.componentInstance;
+    c.tab.set('costs'); c.node.set({ kind: 'cc', id: 2 }); f.detectChanges();
+    c.onNew(); c.patchProject({ name: 'Mary Thomas Clinic AMC' }); f.detectChanges();
+    c.custTyped('Mary Thomas Clinic');
+    c.custKey(new KeyboardEvent('keydown', { key: 'c', altKey: true }));
+    expect(c.ledgerAsk()).toEqual({ name: 'Mary Thomas Clinic', party: 1, from: 'Projects · customer' });
+    c.onLedgerCreated({ ledgerId: 55, name: 'Mary Thomas Clinic', groupName: 'Sundry Debtors' } as any);
+    expect(c.ledgerAsk()).toBeNull();
+    c.onSave();
+    expect(api.saveProject).toHaveBeenCalledWith(expect.objectContaining({ name: 'Mary Thomas Clinic AMC', customerLedgerId: 55 }));
+  });
+
+  it('projects: Alt+C without Create on Finance Ledgers opens nothing', () => {
+    api.listLedgers = vi.fn(() => ok({ rows: [], hasMore: false }));
+    const f = create(true, false);
+    const c = f.componentInstance;
+    c.tab.set('costs'); c.node.set({ kind: 'cc', id: 2 }); f.detectChanges();
+    c.onNew(); c.custTyped('Mary');
+    c.custKey(new KeyboardEvent('keydown', { key: 'c', altKey: true }));
+    expect(c.ledgerAsk()).toBeNull();
   });
 });

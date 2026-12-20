@@ -127,7 +127,20 @@ namespace EncryptzBL.Infrastructure.Finance
             foreach (var o in l.Openings) o.IsComputed = LedgerRules.OpeningIsComputed(l);
             foreach (var a in l.Addresses) { a.GSTIN = a.GSTIN?.Trim(); a.StateCode = a.StateCode?.Trim(); }
             l.CustomValues = await _custom.Values(companyId, ledgerId);
+            await ReadActivity(companyId, l);
             return l;
+        }
+
+        /// <summary>The balance per branch with the vouchers, and the last vouchers (script 72); left empty while 72 has not run.</summary>
+        private async Task ReadActivity(int companyId, LedgerDto l)
+        {
+            try
+            {
+                var ds = await GetDataSetAsync("fin.sp_Ledger_Activity", new[] { In("@CompanyId", companyId), In("@LedgerId", l.LedgerId) });
+                l.Balances = ds.Tables[0].ToList<LedgerBranchBalanceDto>();
+                l.LastVouchers = ds.Tables[1].ToList<LedgerVoucherRowDto>();
+            }
+            catch (SqlException ex) when (ex.Number == 2812 || ex.Number == 208) { }
         }
 
         /// <summary>Bills and split rows of the ledger (script 64); none while 64 has not run.</summary>

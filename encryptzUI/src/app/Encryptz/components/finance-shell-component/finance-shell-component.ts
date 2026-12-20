@@ -7,7 +7,7 @@ import { HeaderComponent } from '../header-component/header-component';
 import { PlatformNoticesComponent } from '../platform-notices-component/platform-notices-component';
 import { FinanceMe } from '../../Models/FinanceModels';
 import { FinanceService } from '../../Services/finance-service';
-import { FINANCE_MENU, FinanceMenuGroup, FinanceMenuItem, financeGroupOf } from './finance-menu';
+import { FINANCE_MENU, FinanceMenuGroup, FinanceMenuItem, financeGroupOf, pageOwnsKey } from './finance-menu';
 
 /** Remembered per browser: the full menu pinned open. */
 export const FINANCE_PIN_KEY = 'ez.finance.menuPinned';
@@ -104,8 +104,18 @@ export class FinanceShellComponent {
   @HostListener('document:keydown', ['$event'])
   onMenuKey(e: KeyboardEvent): void {
     if (this.onPrintKey(e)) return;   // one document keydown listener per component: Angular keeps only the last
-    if (e.defaultPrevented || !e.altKey || e.ctrlKey || e.key.length !== 1) return;
+    if (e.defaultPrevented) return;
+    // F7 and the other voucher keys: open the page with a new voucher (on that page, the page itself handles the key)
+    if (/^F\d{1,2}$/.test(e.key) && !e.altKey && !e.ctrlKey && !e.shiftKey && !e.metaKey) {
+      const f = this.menu.flatMap(g => g.items).find(i => i.path && i.key === e.key && this.visible(i));
+      if (!f || this.router.url.split(/[?#]/, 1)[0] === f.path) return;
+      e.preventDefault();
+      this.router.navigateByUrl(f.path + '?open=new');
+      return;
+    }
+    if (!e.altKey || e.ctrlKey || e.key.length !== 1) return;
     const key = `Alt+${e.key.toUpperCase()}`;
+    if (pageOwnsKey(this.router.url, key)) return;
     const item = this.menu.flatMap(g => g.items).find(i => i.path && i.key === key);
     if (!item) return;
     e.preventDefault();

@@ -199,7 +199,11 @@
                                 <b>{{ l.name }}</b><span class="muted">{{ l.groupName }}</span>
                               </div>
                             } @empty { <div class="cs-none">{{ custLoading() ? 'Searching…' : 'No party ledger matches.' }}</div> }
-                            <div class="cs-help"><kbd>↑</kbd> <kbd>↓</kbd> move · <kbd>Enter</kbd> choose · <kbd>Esc</kbd> close</div>
+                            @if (canNewLedger()) {
+                              <div class="cs-opt cs-create" role="option" [class.on]="!custMatches().length && !custLoading()" (mousedown)="$event.preventDefault(); openCreate()">
+                                <b>＋ Create ledger{{ custText().trim() ? ' "' + custText().trim() + '"' : '' }}</b> <kbd>Alt+C</kbd></div>
+                            }
+                            <div class="cs-help"><kbd>↑</kbd> <kbd>↓</kbd> move · <kbd>Enter</kbd> choose · <kbd>Alt+C</kbd> new ledger · <kbd>Esc</kbd> close</div>
                           </div>
                         }
                       </div>
@@ -497,5 +501,8 @@
       <span class="l">@if (lastChanged().by) { Last changed by {{ lastChanged().by }}, {{ lastChanged().at | date: 'dd-MM-yyyy HH:mm' }} · } <button type="button" class="link" (click)="showHistory('Setting')">History</button></span>
       @if (dirty()) { <span class="pill warn">Not saved · Ctrl+A</span> }
     </div>
+  }
+  @if (ledgerAsk(); as a) {
+    <app-ledger-popup [request]="a" (created)="onLedgerCreated($event)" (closed)="onLedgerClosed()" />
   }
 </div>

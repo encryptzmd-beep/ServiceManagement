@@ -79,7 +79,7 @@ describe('FinanceOpeningsComponent', () => {
 
   const create = async (edit = true, query = '') => {
     api = {
-      me: () => ok({ userId: 1, isOwner: false, enabled: true, openings: { create: false, edit } }),
+      me: () => ok({ userId: 1, isOwner: false, enabled: true, openings: { create: false, edit }, ledgers: { create: edit } }),
       getGroups: () => ok([]),
       getStructure: () => ok({
         branches: [{ locationId: 5, locationName: 'Koratty', isActive: true, isHeadOffice: true }, { locationId: 6, locationName: 'Chalakudy', isActive: true, isHeadOffice: false }],
@@ -208,5 +208,25 @@ describe('FinanceOpeningsComponent', () => {
     g.componentInstance.setBranch(0);
     expect(api.getOpenings).toHaveBeenLastCalledWith(null);
     expect(g.componentInstance.editable()).toBe(false);
+  });
+  it('Alt+C opens the new-ledger popup; the saved ledger joins the grid and is shown, and the amounts typed so far stay', async () => {
+    const f = await create();
+    const c = f.componentInstance;
+    const bank = c.rows().find((x: any) => x.ledgerId === 13)!;
+    c.type(bank, '1,85,000');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'c', altKey: true, bubbles: true }));
+    expect(c.ledgerAsk()).toEqual({ name: '', from: 'Opening Balances' });
+    api.getOpenings = vi.fn(() => ok({ booksStart: '2026-04-01T00:00:00', rows: [...ROWS.map(x => ({ ...x })), r({ ledgerId: 17, name: 'Courier Charges', groupName: 'Indirect Expenses', nature: 4 })] }));
+    c.onLedgerCreated({ ledgerId: 17, name: 'Courier Charges' } as any);
+    expect(c.ledgerAsk()).toBeNull();
+    expect(c.plOpen()).toBe(true);
+    expect(c.search()).toBe('Courier Charges');
+    expect(c.changed().map((x: any) => x.ledgerId)).toEqual([13]);
+  });
+
+  it('Alt+C does nothing for someone who cannot change openings or create ledgers', async () => {
+    const c = (await create(false)).componentInstance;
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'c', altKey: true, bubbles: true }));
+    expect(c.ledgerAsk()).toBeNull();
   });
 });

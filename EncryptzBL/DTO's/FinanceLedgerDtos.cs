@@ -54,7 +54,9 @@ namespace EncryptzBL.DTO_s
         public decimal? TaxRate { get; set; }
         public bool IsSystem { get; set; }
         public bool IsActive { get; set; }
-        /// <summary>Dr is plus, Cr is minus (the openings until vouchers exist).</summary>
+        /// <summary>Cost centre (1) or project (2) on its voucher lines; 0 = branch only.</summary>
+        public int TrackBy { get; set; }
+        /// <summary>Dr is plus, Cr is minus: openings plus vouchers (ProjectDB 72).</summary>
         public decimal Balance { get; set; }
     }
 
@@ -140,6 +142,31 @@ namespace EncryptzBL.DTO_s
         public List<PartyAddressDto> Addresses { get; set; } = new();
         /// <summary>Its custom field values (ProjectDB 71). Null on a save: the values are left as they are.</summary>
         public List<CustomValueDto>? CustomValues { get; set; }
+        /// <summary>Read only: the balance per branch (openings plus vouchers) and the last vouchers (ProjectDB 72). Not saved.</summary>
+        public List<LedgerBranchBalanceDto>? Balances { get; set; }
+        public List<LedgerVoucherRowDto>? LastVouchers { get; set; }
+    }
+
+    /// <summary>A ledger at one branch: Dr is plus, Cr is minus.</summary>
+    public class LedgerBranchBalanceDto
+    {
+        public int LocationId { get; set; }
+        public string? LocationName { get; set; }
+        public decimal Opening { get; set; }
+        public decimal Balance { get; set; }
+    }
+
+    /// <summary>One of a ledger's last vouchers (its Balance card).</summary>
+    public class LedgerVoucherRowDto
+    {
+        public int VoucherId { get; set; }
+        public int VoucherTypeId { get; set; }
+        public string? VoucherTypeName { get; set; }
+        public string? VoucherNo { get; set; }
+        public DateTime VoucherDate { get; set; }
+        public string? LocationName { get; set; }
+        public decimal Debit { get; set; }
+        public decimal Credit { get; set; }
     }
 
     // =========================================================================

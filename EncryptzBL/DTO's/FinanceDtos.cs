@@ -27,6 +27,8 @@ namespace EncryptzBL.DTO_s
         public FinanceMenuRightsDto Salesman { get; set; } = new();
         /// <summary>Finance › Audit Trail (MainDB 94): View opens the page. The menu link is hidden without it.</summary>
         public FinanceMenuRightsDto AuditTrail { get; set; } = new();
+        /// <summary>Finance › Journal (MainDB 95): View, Create, Edit, and Delete = cancel a journal.</summary>
+        public FinanceMenuRightsDto Journal { get; set; } = new();
     }
 
     /// <summary>Open (View), add (Create) and change or deactivate (Edit) on one Finance page.</summary>
@@ -35,15 +37,17 @@ namespace EncryptzBL.DTO_s
         public bool View { get; set; }
         public bool Create { get; set; }
         public bool Edit { get; set; }
+        /// <summary>The fourth tick (Delete in Users &amp; Roles): on vouchers it cancels.</summary>
+        public bool Delete { get; set; }
 
         /// <summary>As MenuRightFilter decides: a page outside the plan is closed; the tenant admin may do all; else the ticks.</summary>
         public static FinanceMenuRightsDto Of(global::EncryptzBL.Infrastructure.User.Modules.UserMenuRights rights, string path)
         {
             var key = MenuRightRules.NormalizePath(path);
             if (rights.OutsidePlan.Contains(key)) return new();
-            if (rights.FullAccess) return new() { View = true, Create = true, Edit = true };
+            if (rights.FullAccess) return new() { View = true, Create = true, Edit = true, Delete = true };
             rights.Rows.TryGetValue(key, out var row);
-            return new() { View = MenuRightRules.Has(row, MenuRightKind.View), Create = MenuRightRules.Has(row, MenuRightKind.Create), Edit = MenuRightRules.Has(row, MenuRightKind.Edit) };
+            return new() { View = MenuRightRules.Has(row, MenuRightKind.View), Create = MenuRightRules.Has(row, MenuRightKind.Create), Edit = MenuRightRules.Has(row, MenuRightKind.Edit), Delete = MenuRightRules.Has(row, MenuRightKind.Delete) };
         }
     }
 

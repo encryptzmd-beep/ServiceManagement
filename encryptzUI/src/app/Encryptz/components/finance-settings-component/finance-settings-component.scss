@@ -229,3 +229,6 @@ table.list { width: 100%; border-collapse: collapse;
 @media print {
   .tb-wrap, .tabs, .tab-dd, .footer, .tree-actions, .find-box { display: none !important; }
 }
+
+/* Alt+C: the Create ledger row under the customer matches */
+.cs-opt.cs-create { border-top: 1px solid #eef1f5; background: #f5f8fb; b { color: #1b4a7a; } kbd { margin-left: 6px; } }

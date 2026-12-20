@@ -91,3 +91,6 @@ textarea.inp { resize: vertical; font: inherit; }
   .split { display: block; }
   .rows { max-height: none; overflow: visible; }
 }
+
+/* Alt+C: the Create ledger row under the party matches */
+.drop .opt.create { color: #1b4a7a; font-weight: 600; border-top: 1px solid #eef1f5; background: #f5f8fb; kbd { margin-left: 6px; } }

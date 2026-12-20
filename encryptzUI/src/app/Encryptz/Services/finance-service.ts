@@ -10,6 +10,7 @@ import {
   UnitDto, UqcDto, GodownDto, GodownPageDto, SalesmanDto, SalesmanPageDto,
   AuditTrailPageDto, AuditTrailQuery, AuditTrailUserDto,
   CustomFieldDto, CustomValueDto,
+  VoucherDto, VoucherNewDto, VoucherListQuery, VoucherPageDto, VoucherSavedDto, VoucherAuditDto, LedgerBalanceDto,
 } from '../Models/FinanceModels';
 
 /** Finance (FinanceController). Tenant, branch and person come from the token. */
@@ -233,5 +234,43 @@ export class FinanceService {
   /** Every ledger's custom values (the ledger list's Excel). */
   getCustomValues(): Observable<ApiResponse<CustomValueDto[]>> {
     return this.http.get<ApiResponse<CustomValueDto[]>>(`${this.base}/custom-values`);
+  }
+
+  // ── Vouchers (FinanceVouchersController): Journal first ──
+
+  /** What a new voucher of the type starts with at the caller's branch (series, next numbers, date, last narrations). */
+  newVoucher(type: number, date?: string | null): Observable<ApiResponse<VoucherNewDto>> {
+    const params: Record<string, string | number> = { type };
+    if (date) params['date'] = date;
+    return this.http.get<ApiResponse<VoucherNewDto>>(`${this.base}/vouchers/new`, { params });
+  }
+
+  listVouchers(q: VoucherListQuery): Observable<ApiResponse<VoucherPageDto>> {
+    const params: Record<string, string | number | boolean> = {};
+    for (const [k, v] of Object.entries(q)) if (v !== null && v !== undefined && v !== '') params[k] = v as string | number | boolean;
+    return this.http.get<ApiResponse<VoucherPageDto>>(`${this.base}/vouchers`, { params });
+  }
+
+  getVoucher(id: number): Observable<ApiResponse<VoucherDto>> {
+    return this.http.get<ApiResponse<VoucherDto>>(`${this.base}/vouchers/${id}`);
+  }
+
+  saveVoucher(v: VoucherDto): Observable<ApiResponse<VoucherSavedDto>> {
+    return this.http.post<ApiResponse<VoucherSavedDto>>(`${this.base}/vouchers`, v);
+  }
+
+  cancelVoucher(id: number, body: { version?: number | null; reason: string }): Observable<ApiResponse<number>> {
+    return this.http.post<ApiResponse<number>>(`${this.base}/vouchers/${id}/cancel`, body);
+  }
+
+  voucherHistory(id: number): Observable<ApiResponse<VoucherAuditDto[]>> {
+    return this.http.get<ApiResponse<VoucherAuditDto[]>>(`${this.base}/vouchers/${id}/history`);
+  }
+
+  /** The ledger's balance at the caller's branch, leaving out the voucher being changed. */
+  ledgerBalance(id: number, exclude?: number | null): Observable<ApiResponse<LedgerBalanceDto>> {
+    const params: Record<string, number> = {};
+    if (exclude) params['exclude'] = exclude;
+    return this.http.get<ApiResponse<LedgerBalanceDto>>(`${this.base}/ledgers/${id}/balance`, { params });
   }
 }

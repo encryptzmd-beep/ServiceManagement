@@ -87,16 +87,21 @@ namespace EncryptzBL.Common.Finance
         /// empty are left out together with their separator.
         /// </summary>
         public static string FormatNumber(NumberFormat f, long number, DateTime date, int fyStartMonth = 4)
+            => Compose(f, number.ToString(CultureInfo.InvariantCulture).PadLeft(Math.Clamp(f.Digits, 3, 6), '0'), date, fyStartMonth);
+
+        /// <summary>The number with {N} where the counter goes (the voucher save puts the next number there).</summary>
+        public static string NumberTemplate(NumberFormat f, DateTime date, int fyStartMonth = 4) => Compose(f, "{N}", date, fyStartMonth);
+
+        private static string Compose(NumberFormat f, string numberText, DateTime date, int fyStartMonth)
         {
             var (fyStart, _) = FinancialYear(date, fyStartMonth);
-            var digits = Math.Clamp(f.Digits, 3, 6);
             var values = new Dictionary<string, string>
             {
                 ["P"] = (f.PrefixText ?? "").Trim(),
                 ["B"] = f.IncludeBranch ? (f.BranchCode ?? "").Trim() : "",
                 ["Y"] = FyText(fyStart, f.FyFormat),
                 ["M"] = f.IncludeMonth ? date.ToString("MM", CultureInfo.InvariantCulture) : "",
-                ["N"] = number.ToString(CultureInfo.InvariantCulture).PadLeft(digits, '0'),
+                ["N"] = numberText,
                 ["S"] = (f.SuffixText ?? "").Trim(),
             };
             var order = ValidPartOrder(f.PartOrder) ? f.PartOrder!.Split(',', StringSplitOptions.TrimEntries) : PartCodes;

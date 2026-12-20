@@ -4,7 +4,8 @@ import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { FinanceService } from '../../Services/finance-service';
 import { FINANCE_PIN_KEY, FinanceShellComponent } from './finance-shell-component';
-import { FINANCE_MENU, financeGroupOf } from './finance-menu';
+import { FINANCE_MENU, financeGroupOf, pageOwnsKey } from './finance-menu';
+import { Router } from '@angular/router';
 
 @Component({ selector: 'app-header', standalone: true, template: '' }) class FakeHeader {}
 @Component({ selector: 'app-footer', standalone: true, template: '' }) class FakeFooter {}
@@ -80,6 +81,18 @@ describe('FinanceShellComponent', () => {
     const f = create();
     expect(audit(f.nativeElement)).toBe(true);
     expect(financeGroupOf('/finance/audit/trail')).toBe('audit');
+  });
+
+  it('F7 opens a new journal with View on it; Alt+L stays with a voucher page (its line narration)', () => {
+    rights = { journal: { view: true, create: true, edit: true } };
+    const f = create();
+    const router = TestBed.inject(Router);
+    const go = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F7', cancelable: true }));
+    expect(go).toHaveBeenCalledWith('/finance/vouchers/journal?open=new');
+    expect(pageOwnsKey('/finance/vouchers/journal?open=3', 'Alt+L')).toBe(true);
+    expect(pageOwnsKey('/finance/masters/groups', 'Alt+L')).toBe(false);
+    f.destroy();
   });
 
   it('knows the group of a page', () => {

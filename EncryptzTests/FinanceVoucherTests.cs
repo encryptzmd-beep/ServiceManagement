@@ -1,0 +1,309 @@
+using System.Reflection;
+using System.Text.RegularExpressions;
+using EncryptzAPI.Controllers;
+using EncryptzAPI.Middleware;
+using EncryptzBL.Common.Finance;
+using EncryptzBL.Common.Tenant;
+using EncryptzBL.DTO_s;
+using Microsoft.Data.SqlClient;
+using Xunit;
+
+namespace EncryptzTests
+{
+    /// <summary>The voucher shell and Journal (page 9): the engine of ProjectDB 72 and the menu of MainDB 95.</summary>
+    public class FinanceVoucherTests
+    {
+        private static string Root()
+        {
+            var dir = new DirectoryInfo(AppContext.BaseDirectory);
+            while (dir != null && !Directory.Exists(Path.Combine(dir.FullName, "EncryptzAPI", "Database"))) dir = dir.Parent;
+            return dir!.FullName;
+        }
+
+        private static string Source(params string[] parts) => File.ReadAllText(Path.Combine(new[] { Root() }.Concat(parts).ToArray())).Replace("\r\n", "\n");
+        private static string Script(string file) => Source("EncryptzAPI", "Database", "ProjectDB", file);
+
+        private static VoucherLineDto Line(int ledger, string drCr, decimal amount, string? note = null) => new() { LedgerId = ledger, DrCr = drCr, Amount = amount, LineNarration = note };
+
+        private static VoucherDto Journal(params VoucherLineDto[] lines)
+            => new() { VoucherTypeId = 5, SeriesId = 1, VoucherDate = new DateTime(2026, 12, 20), Lines = lines.ToList() };
+
+        // ── rules ──
+
+        [Fact]
+        public void A_journal_must_balance_and_have_two_real_lines()
+        {
+            var ok = Journal(Line(1, "d", 25000, "  Koratty shop rent "), Line(2, "D", 4350), Line(3, "C", 29350), new VoucherLineDto());
+            ok.Narration = "  Rent and electricity  ";
+            Assert.Null(VoucherRules.Prepare(ok));
+            Assert.Equal(3, ok.Lines.Count);                                   // the empty line on the screen is dropped
+            Assert.Equal(new[] { 1, 2, 3 }, ok.Lines.Select(l => l.LineNum));
+            Assert.Equal(("D", "Koratty shop rent", "Rent and electricity", 29350m), (ok.Lines[0].DrCr, ok.Lines[0].LineNarration, ok.Narration, ok.Amount));
+
+            Assert.Equal("Debit and credit must be equal: difference 4,350.00 Dr.", VoucherRules.Prepare(Journal(Line(1, "D", 29350), Line(2, "C", 25000))));
+            Assert.Equal("Debit and credit must be equal: difference 1,00,000.00 Cr.", VoucherRules.Prepare(Journal(Line(1, "D", 100), Line(2, "C", 100100))));
+            Assert.Equal("Enter at least two lines.", VoucherRules.Prepare(Journal(Line(1, "D", 100))));
+            Assert.Equal("Line 2: choose a ledger.", VoucherRules.Prepare(Journal(Line(1, "D", 100), Line(0, "C", 100))));
+            Assert.Equal("Line 1: choose Dr or Cr.", VoucherRules.Prepare(Journal(Line(1, "X", 100), Line(2, "C", 100))));
+            Assert.Equal("Line 1: enter an amount above zero.", VoucherRules.Prepare(Journal(Line(1, "D", -5), Line(2, "C", 100))));
+            Assert.Equal("Line 1: at most 2 decimals.", VoucherRules.Prepare(Journal(Line(1, "D", 1.005m), Line(2, "C", 1.005m))));
+            Assert.Contains("at most 100 lines", VoucherRules.Prepare(Journal(Enumerable.Range(1, 101).Select(i => Line(i, i % 2 == 0 ? "C" : "D", 10)).ToArray())));
+            var noDate = Journal(Line(1, "D", 1), Line(2, "C", 1));
+            noDate.VoucherDate = null;
+            Assert.Equal("Enter the date.", VoucherRules.Prepare(noDate));
+            var badNo = Journal(Line(1, "D", 1), Line(2, "C", 1));
+            badNo.ManualNo = "JV 12";
+            Assert.Contains("letters, digits", VoucherRules.Prepare(badNo));
+        }
+
+        [Fact]
+        public void The_number_comes_from_the_series_and_its_period()
+        {
+            var s = new VoucherSeriesRow { SeriesId = 4, PrefixText = "JV", Separator = "/", FyFormat = 1, Digits = 4, StartNo = 1, RestartOn = 1, PartOrder = "P,B,Y,M,N,S" };
+            var dec = new DateTime(2026, 12, 20);
+            Assert.Equal("2026-27", VoucherRules.PeriodKey(1, dec));
+            Assert.Equal("2026-27", VoucherRules.PeriodKey(1, new DateTime(2027, 3, 31)));
+            Assert.Equal("2027-28", VoucherRules.PeriodKey(1, new DateTime(2027, 4, 1)));
+            Assert.Equal("2026-12", VoucherRules.PeriodKey(2, dec));
+            Assert.Equal("ALL", VoucherRules.PeriodKey(0, dec));
+            Assert.Equal("JV/26-27/{N}", FinanceRules.NumberTemplate(VoucherRules.FormatOf(s), dec));
+            Assert.Equal("JV/26-27/0012", VoucherRules.NextNo(s, new[] { new SeriesCounterRow { SeriesId = 4, PeriodKey = "2026-27", LastNo = 11 } }, dec));
+            Assert.Equal("JV/27-28/0001", VoucherRules.NextNo(s, new[] { new SeriesCounterRow { SeriesId = 4, PeriodKey = "2026-27", LastNo = 11 } }, new DateTime(2027, 4, 2)));
+            Assert.Equal("JV/26-27/0001", FinanceRules.FormatNumber(VoucherRules.FormatOf(s), 1, dec));   // the same look as Finance Settings › Numbering
+        }
+
+        [Fact]
+        public void A_new_voucher_starts_on_today_or_the_last_date_used_never_before_the_books()
+        {
+            var today = new DateTime(2026, 12, 20);
+            Assert.Equal(today, VoucherRules.DefaultDate("Today", new DateTime(2026, 12, 2), today, null));
+            Assert.Equal(new DateTime(2026, 12, 2), VoucherRules.DefaultDate("LastUsed", new DateTime(2026, 12, 2), today, null));
+            Assert.Equal(today, VoucherRules.DefaultDate("LastUsed", null, today, null));
+            Assert.Equal(new DateTime(2027, 4, 1), VoucherRules.DefaultDate("Today", null, today, new DateTime(2027, 4, 1)));
+        }
+
+        // ── API and scripts ──
+
+        [Fact]
+        public void Every_call_follows_the_Journal_rights_and_the_tenant_and_branch_come_from_the_token()
+        {
+            var type = typeof(FinanceVouchersController);
+            Assert.True(type.GetCustomAttribute<AppModuleAttribute>()!.Accepts("ACCOUNTS"));
+            MenuRightAttribute? Right(string method) => type.GetMethod(method)!.GetCustomAttribute<MenuRightAttribute>();
+            Assert.Equal(MenuRightKind.View, Right("List")!.Right);
+            Assert.Equal(MenuRightKind.View, Right("Get")!.Right);
+            Assert.Equal(MenuRightKind.View, Right("History")!.Right);
+            Assert.Equal(MenuRightKind.Create, Right("NewVoucher")!.Right);
+            Assert.Equal(MenuRightKind.Save, Right("Save")!.Right);
+            Assert.Equal(nameof(VoucherDto.VoucherId), Right("Save")!.IdProperty);
+            Assert.Equal(MenuRightKind.Delete, Right("Cancel")!.Right);
+            Assert.Equal("/finance/vouchers/journal", Right("Save")!.MenuPath);
+            foreach (var m in type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+                foreach (var p in m.GetParameters())
+                    Assert.False(Regex.IsMatch(p.Name!, "user|company|location|branch", RegexOptions.IgnoreCase), $"{m.Name} takes '{p.Name}'");
+            Assert.Contains("Journal = FinanceMenuRightsDto.Of(rights, FinanceVouchersController.JournalMenu)", Source("EncryptzAPI", "Controllers", "FinanceController.cs"));
+            Assert.Contains("IFinanceVoucherService", Source("EncryptzAPI", "SrvInjection", "ServiceRegistration.cs"));
+        }
+
+        [Fact]
+        public void Script_72_only_adds_and_takes_away_only_the_rows_it_makes()
+        {
+            var sql = Script("72_Finance_Vouchers.sql");
+            Assert.DoesNotMatch(@"(?im)^\s*USE\s", sql);
+            Assert.DoesNotMatch(@"(?i)\bDROP\s+(TABLE|COLUMN|INDEX)\b|\bTRUNCATE\b", sql);
+            // the only rows deleted are the generated postings and the lines of the voucher being saved
+            foreach (Match m in Regex.Matches(sql, @"(?i)\bDELETE\s+FROM\s+([\w.]+)"))
+                Assert.Contains(m.Groups[1].Value, new[] { "fin.Posting", "fin.VoucherLedgerEntry" });
+            foreach (var t in new[] { "Voucher", "VoucherLedgerEntry", "Posting", "LedgerMonthBalance", "VoucherAudit" })
+                Assert.Contains($"IF OBJECT_ID('fin.{t}') IS NULL\nCREATE TABLE fin.{t}", sql);
+            Assert.Contains("CONSTRAINT UX_fin_Voucher_No UNIQUE (CompanyId, SeriesId, VoucherNo)", sql);
+            Assert.Contains("WITH (UPDLOCK, HOLDLOCK) WHERE SeriesId = @SeriesId AND PeriodKey = @PeriodKey", sql);
+            Assert.Contains("72_Finance_Vouchers.sql", Source("EncryptzAPI", "EncryptzAPI.csproj"));
+            // the copies keep what script 71's ledger list had
+            Assert.Contains("AND v.Value LIKE N'%' + @Search + N'%'))", sql);
+            Assert.Contains("OR l.GSTIN LIKE @Search + N'%' OR l.Mobile LIKE N'%' + @Search + N'%'", sql);
+        }
+
+        [Fact]
+        public void MainDB_95_adds_the_Journal_menu_and_changes_nothing_else()
+        {
+            var sql = Source("EncryptzAPI", "Database", "MainDB", "95_Finance_Journal_Menu.sql");
+            Assert.Contains("(N'/finance/vouchers/journal', N'Finance Journal'", sql);
+            Assert.DoesNotMatch(@"(?i)\bDELETE\b|\bDROP\b|\bUPDATE\s+dbo\.", sql);
+            Assert.DoesNotMatch(@"(?im)^\s*USE\s", sql);
+        }
+
+        // ── on a real server (LocalDB; only when EZ_LOCALDB_TESTS=1) ─────
+
+        [Fact]
+        public async Task On_a_real_database_the_engine_keeps_the_books_right()
+        {
+            if (Environment.GetEnvironmentVariable("EZ_LOCALDB_TESTS") != "1") return;
+            const string server = @"(localdb)\MSSQLLocalDB";
+            var db = "EZJV_" + Guid.NewGuid().ToString("N")[..8];
+            var master = $"Server={server};Database=master;Integrated Security=true;TrustServerCertificate=true";
+            var cs = $"Server={server};Database={db};Integrated Security=true;TrustServerCertificate=true";
+            async Task Exec(string connection, string sql)
+            {
+                await using var c = new SqlConnection(connection);
+                await c.OpenAsync();
+                foreach (var batch in Regex.Split(sql, @"^\s*GO\s*$", RegexOptions.Multiline).Where(b => b.Trim().Length > 0))
+                {
+                    await using var cmd = new SqlCommand(batch, c) { CommandTimeout = 120 };
+                    await cmd.ExecuteNonQueryAsync();
+                }
+            }
+            async Task<object?> Scalar(string sql)
+            {
+                await using var c = new SqlConnection(cs);
+                await c.OpenAsync();
+                await using var cmd = new SqlCommand(sql, c);
+                return await cmd.ExecuteScalarAsync();
+            }
+            async Task<(bool Ok, string Message, int Id, string? No)> Answer(string sql)
+            {
+                await using var c = new SqlConnection(cs);
+                await c.OpenAsync();
+                await using var cmd = new SqlCommand(sql, c);
+                await using var r = await cmd.ExecuteReaderAsync();
+                Assert.True(await r.ReadAsync());
+                string? no = null;
+                for (var i = 0; i < r.FieldCount; i++) if (r.GetName(i) == "VoucherNo" && !r.IsDBNull(i)) no = r.GetString(i);
+                return (Convert.ToBoolean(r["Success"]), r["Message"].ToString()!, Convert.ToInt32(r["Id"]), no);
+            }
+            string Json(params (int Ledger, string DrCr, decimal Amount, int? Project)[] lines)
+                => "[" + string.Join(",", lines.Select(l => $"{{\"ledgerId\":{l.Ledger},\"drCr\":\"{l.DrCr}\",\"amount\":{l.Amount},\"finProjectId\":{(l.Project?.ToString() ?? "null")}}}")) + "]";
+            Task<(bool Ok, string Message, int Id, string? No)> Save(string lines, string date = "2026-12-20", int id = 0, long? version = null, int company = 7, int location = 1, string? manual = null, int? series = null)
+                => Answer($"EXEC fin.sp_Voucher_Save @CompanyId = {company}, @LocationId = {location}, @VoucherId = {id}, @Version = {(version?.ToString() ?? "NULL")}, "
+                        + $"@VoucherTypeId = 5, @SeriesId = {(series?.ToString() ?? "@s")}, @VoucherDate = '{date}', @PeriodKey = '2026-27', @Template = N'JV/26-27/{{N}}', "
+                        + $"@ManualNo = {(manual == null ? "NULL" : "N'" + manual + "'")}, @Narration = N'Rent', @Lines = N'{lines}', @UserId = 1");
+            async Task<long> Version(int id) => Convert.ToInt64(await Scalar($"SELECT CONVERT(BIGINT, RowVer) FROM fin.Voucher WHERE VoucherId = {id}"));
+            async Task<decimal> Month(int ledger) => Convert.ToDecimal(await Scalar($"SELECT ISNULL(SUM(Debit - Credit), 0) FROM fin.LedgerMonthBalance WHERE LedgerId = {ledger}"));
+            async Task AssertBooksBalance()
+            {
+                Assert.Equal(0m, Convert.ToDecimal(await Scalar("SELECT ISNULL(SUM(Debit - Credit), 0) FROM fin.Posting")));
+                // the month balances are the postings, ledger by ledger
+                Assert.Equal(0, Convert.ToInt32(await Scalar(@"SELECT COUNT(*) FROM fin.LedgerMonthBalance b
+                    FULL JOIN (SELECT CompanyId, LocationId, LedgerId, YEAR(PostDate) * 100 + MONTH(PostDate) AS Ym, SUM(Debit) AS D, SUM(Credit) AS C
+                               FROM fin.Posting GROUP BY CompanyId, LocationId, LedgerId, YEAR(PostDate) * 100 + MONTH(PostDate)) p
+                      ON p.CompanyId = b.CompanyId AND p.LocationId = b.LocationId AND p.LedgerId = b.LedgerId AND p.Ym = b.Ym
+                    WHERE ISNULL(b.Debit, 0) <> ISNULL(p.D, 0) OR ISNULL(b.Credit, 0) <> ISNULL(p.C, 0)")));
+            }
+
+            await Exec(master, $"CREATE DATABASE [{db}]");
+            try
+            {
+                await Exec(cs, @"
+CREATE TABLE dbo.Locations (LocationId INT IDENTITY PRIMARY KEY, CompanyId INT NOT NULL, ProjectId INT NOT NULL, LocationName NVARCHAR(200) NOT NULL,
+                            LocationCode NVARCHAR(50) NULL, IsActive BIT NOT NULL DEFAULT 1);
+CREATE TABLE dbo.Users (UserId INT PRIMARY KEY, FullName NVARCHAR(200), Email NVARCHAR(200) NULL, CompanyId INT NOT NULL, IsActive BIT NULL, UserType NVARCHAR(50) NULL);
+CREATE TABLE dbo.Roles (RoleId INT PRIMARY KEY, RoleName NVARCHAR(50) NOT NULL, CompanyId INT NOT NULL, IsActive BIT NULL);
+GO
+INSERT INTO dbo.Locations (CompanyId, ProjectId, LocationName) VALUES (7, 1, N'Koratty'), (8, 1, N'Other tenant'), (7, 1, N'Aluva');
+INSERT INTO dbo.Users (UserId, FullName, CompanyId, IsActive) VALUES (1, N'Leo Joseph', 7, 1), (2, N'Anu Thomas', 7, 1);");
+                foreach (var s in new[] { "62_Finance_Foundation.sql", "63_Finance_Ledgers.sql", "64_Finance_Openings.sql", "65_Finance_Project_Customer.sql",
+                                          "67_Finance_Units.sql", "68_Finance_Godowns.sql", "69_Finance_Salesman.sql", "70_Finance_Audit_Trail.sql", "71_Finance_Custom_Fields.sql" })
+                    await Exec(cs, Script(s));
+                await Exec(cs, Script("72_Finance_Vouchers.sql"));
+                await Exec(cs, Script("72_Finance_Vouchers.sql"));   // twice: safe to re-run
+                await Exec(cs, @"EXEC fin.sp_EnsureDefaults @CompanyId = 7, @UserId = 1; EXEC fin.sp_EnsureDefaults @CompanyId = 8, @UserId = 1;
+                                 EXEC fin.sp_EnsureLedgerDefaults @CompanyId = 7, @UserId = 1; EXEC fin.sp_EnsureLedgerDefaults @CompanyId = 8, @UserId = 1;
+                                 EXEC fin.sp_BooksStart_Save @CompanyId = 7, @StartDate = '2026-04-01', @UserId = 1;");
+                var debtors = Convert.ToInt32(await Scalar("SELECT GroupId FROM fin.AccountGroup WHERE CompanyId = 7 AND Name = N'Sundry Debtors'"));
+                var expenses = Convert.ToInt32(await Scalar("SELECT GroupId FROM fin.AccountGroup WHERE CompanyId = 7 AND Name = N'Indirect Expenses'"));
+                await Exec(cs, $@"INSERT INTO fin.Ledger (CompanyId, GroupId, Name) VALUES (7, {expenses}, N'Rent Expense'), (7, {debtors}, N'Joseph Medicals');
+                                  INSERT INTO fin.Ledger (CompanyId, GroupId, Name, TrackBy) VALUES (7, {expenses}, N'Site Expenses', 2);
+                                  INSERT INTO fin.Ledger (CompanyId, GroupId, Name, IsActive) VALUES (7, {expenses}, N'Old Expense', 0);");
+                int Id(object? o) => Convert.ToInt32(o);
+                var cash = Id(await Scalar("SELECT LedgerId FROM fin.Ledger WHERE CompanyId = 7 AND SystemKey = 'CASH'"));
+                var rent = Id(await Scalar("SELECT LedgerId FROM fin.Ledger WHERE Name = N'Rent Expense'"));
+                var site = Id(await Scalar("SELECT LedgerId FROM fin.Ledger WHERE Name = N'Site Expenses'"));
+                var old = Id(await Scalar("SELECT LedgerId FROM fin.Ledger WHERE Name = N'Old Expense'"));
+                var theirs = Id(await Scalar("SELECT TOP (1) LedgerId FROM fin.Ledger WHERE CompanyId = 8"));
+                var project = Id(await Scalar("SELECT FinProjectId FROM fin.Project WHERE CompanyId = 7 AND LocationId = 1 AND IsDefault = 1"));
+                var aluvaProject = Id(await Scalar("SELECT FinProjectId FROM fin.Project WHERE CompanyId = 7 AND LocationId = 3 AND IsDefault = 1"));
+                var series = Id(await Scalar("SELECT SeriesId FROM fin.VoucherSeries WHERE CompanyId = 7 AND LocationId = 1 AND VoucherTypeId = 5 AND IsDefault = 1"));
+                Task<(bool Ok, string Message, int Id, string? No)> S(string lines, string date = "2026-12-20", int id = 0, long? version = null, int company = 7, int location = 1, string? manual = null)
+                    => Save(lines, date, id, version, company, location, manual, series);
+                await Exec(cs, "INSERT INTO fin.LedgerOpening (LedgerId, LocationId, CompanyId, Amount, DrCr) VALUES (" + cash + ", 1, 7, 10000, 'D');");
+
+                // save: numbers 1, 2 from the series
+                var first = await S(Json((rent, "D", 2500, null), (cash, "C", 2500, null)));
+                Assert.True(first.Ok, first.Message);
+                Assert.Equal("JV/26-27/0001", first.No);
+                var second = await S(Json((rent, "D", 100, null), (cash, "C", 100, null)));
+                Assert.Equal("JV/26-27/0002", second.No);
+                Assert.Equal(2600m, await Month(rent));
+                Assert.Equal(10000m - 2600m, Convert.ToDecimal(await Scalar($"DECLARE @t TABLE (LedgerId INT, Name NVARCHAR(150), GroupName NVARCHAR(100), TrackBy TINYINT, IsActive BIT, Balance DECIMAL(18,2)); INSERT INTO @t EXEC fin.sp_Ledger_Balance @CompanyId = 7, @LocationId = 1, @LedgerId = {cash}; SELECT Balance FROM @t;")));
+                await AssertBooksBalance();
+
+                // refusals
+                Assert.StartsWith("Debit and credit must be equal", (await S(Json((rent, "D", 10, null), (cash, "C", 9, null)))).Message);
+                Assert.Equal("Line 2: choose a ledger.", (await S(Json((rent, "D", 10, null), (theirs, "C", 10, null)))).Message);   // another tenant's ledger
+                Assert.Equal("Line 1: the ledger is inactive.", (await S(Json((old, "D", 10, null), (cash, "C", 10, null)))).Message);
+                Assert.Equal("Line 1: choose an open project of this branch.", (await S(Json((site, "D", 10, null), (cash, "C", 10, null)))).Message);
+                Assert.Equal("Line 1: choose an open project of this branch.", (await S(Json((site, "D", 10, aluvaProject), (cash, "C", 10, null)))).Message);
+                Assert.Equal("The date is before the books start (01-04-2026).", (await S(Json((rent, "D", 10, null), (cash, "C", 10, null)), date: "2026-03-31")).Message);
+                Assert.Contains("number series", (await Save(Json((rent, "D", 10, null), (cash, "C", 10, null)), location: 3, series: series)).Message);   // Koratty's series at Aluva
+
+                // a tracked ledger: the project brings its cost centre
+                var tracked = await S(Json((site, "D", 700, project), (cash, "C", 700, null)));
+                Assert.True(tracked.Ok, tracked.Message);
+                Assert.NotNull(await Scalar($"SELECT CostCentreId FROM fin.Posting WHERE VoucherId = {tracked.Id} AND LedgerId = {site}"));
+
+                // a change: postings and month balances follow; an old copy is refused, naming who changed it
+                var v1 = await Version(first.Id);
+                var changed = await S(Json((rent, "D", 3000, null), (cash, "C", 3000, null)), id: first.Id, version: v1);
+                Assert.True(changed.Ok, changed.Message);
+                Assert.Equal("JV/26-27/0001", changed.No);                         // the number stays
+                Assert.Equal(3100m, await Month(rent));
+                var stale = await S(Json((rent, "D", 1, null), (cash, "C", 1, null)), id: first.Id, version: v1);
+                Assert.StartsWith("Changed by Leo Joseph at ", stale.Message);
+                Assert.Equal("This voucher belongs to another branch. Switch to that branch to change it.",
+                    (await S(Json((rent, "D", 1, null), (cash, "C", 1, null)), id: first.Id, version: await Version(first.Id), location: 3)).Message);
+                await AssertBooksBalance();
+
+                // cancel: the number stays, the amounts stop counting, no more changes
+                var cancel = await Answer($"EXEC fin.sp_Voucher_Cancel @CompanyId = 7, @LocationId = 1, @VoucherId = {second.Id}, @Version = {await Version(second.Id)}, @Reason = N'Entered twice', @UserId = 2");
+                Assert.True(cancel.Ok, cancel.Message);
+                Assert.Equal(3000m, await Month(rent));
+                Assert.Equal(0, Id(await Scalar($"SELECT COUNT(*) FROM fin.Posting WHERE VoucherId = {second.Id}")));
+                Assert.Equal("A cancelled voucher cannot be changed.", (await S(Json((rent, "D", 1, null), (cash, "C", 1, null)), id: second.Id, version: await Version(second.Id))).Message);
+                Assert.Equal("This voucher is already cancelled.", (await Answer($"EXEC fin.sp_Voucher_Cancel @CompanyId = 7, @LocationId = 1, @VoucherId = {second.Id}, @Version = {await Version(second.Id)}, @Reason = N'x', @UserId = 1")).Message);
+                await AssertBooksBalance();
+
+                // a number is never given again, also after a cancel
+                Assert.Equal("JV/26-27/0004", (await S(Json((rent, "D", 5, null), (cash, "C", 5, null)))).No);
+
+                // a typed number: refused on an automatic series; a duplicate refused on an override series
+                Assert.Equal("This series numbers vouchers automatically.", (await S(Json((rent, "D", 5, null), (cash, "C", 5, null)), manual: "JV-99")).Message);
+                await Exec(cs, $"UPDATE fin.VoucherSeries SET Method = 2 WHERE SeriesId = {series}");
+                var typed = await S(Json((rent, "D", 5, null), (cash, "C", 5, null)), manual: "JV-99");
+                Assert.True(typed.Ok, typed.Message);
+                Assert.Equal(99, Id(await Scalar($"SELECT SeqNo FROM fin.Voucher WHERE VoucherId = {typed.Id}")));
+                Assert.Equal("Number JV-99 is already used in this series.", (await S(Json((rent, "D", 5, null), (cash, "C", 5, null)), manual: "JV-99")).Message);
+
+                // a new financial year is made with its first voucher
+                var april = await S(Json((rent, "D", 5, null), (cash, "C", 5, null)), date: "2027-04-02");
+                Assert.True(april.Ok, april.Message);
+                Assert.Equal("2027-28", await Scalar("SELECT Name FROM fin.FinancialYear WHERE CompanyId = 7 AND StartDate = '2027-04-01'"));
+
+                // previous / next follow the number; the history has every version
+                var ds = await Scalar($"DECLARE @n INT; SELECT @n = (SELECT TOP (1) n.VoucherId FROM fin.Voucher n WHERE n.SeriesId = {series} AND n.SeqNo > 1 ORDER BY n.SeqNo); SELECT @n;");
+                Assert.Equal(second.Id, Id(ds));
+                Assert.Equal("C,U", await Scalar($"SELECT STRING_AGG(Action, ',') WITHIN GROUP (ORDER BY Version) FROM fin.VoucherAudit WHERE VoucherId = {first.Id}"));
+                Assert.Equal("C,X", await Scalar($"SELECT STRING_AGG(Action, ',') WITHIN GROUP (ORDER BY Version) FROM fin.VoucherAudit WHERE VoucherId = {second.Id}"));
+                Assert.Contains("\"ledger\":\"Rent Expense\"", (string)(await Scalar($"SELECT Snapshot FROM fin.VoucherAudit WHERE VoucherId = {first.Id} AND Version = 2"))!);
+
+                // the ledger list counts the vouchers; another tenant sees none of it
+                Assert.Equal(3000m + 5m + 5m + 5m, Convert.ToDecimal(await Scalar($"DECLARE @t TABLE (LedgerId INT, Name NVARCHAR(150), Alias NVARCHAR(100), GroupId INT, GroupName NVARCHAR(100), LedgerKind TINYINT, Nature TINYINT, PartyRole TINYINT, GSTIN CHAR(15), Mobile VARCHAR(15), TaxType TINYINT, TaxSide TINYINT, TaxRate DECIMAL(6,3), IsSystem BIT, IsActive BIT, TrackBy TINYINT, Balance DECIMAL(18,2)); INSERT INTO @t EXEC fin.sp_Ledger_List @CompanyId = 7, @Search = N'Rent Expense'; SELECT Balance FROM @t;")));
+                Assert.Equal(0, Id(await Scalar("SELECT COUNT(*) FROM fin.Voucher WHERE CompanyId = 8")));
+                Assert.False((await Answer($"EXEC fin.sp_Voucher_Cancel @CompanyId = 8, @LocationId = 2, @VoucherId = {first.Id}, @Version = {await Version(first.Id)}, @Reason = N'x', @UserId = 1")).Ok);
+            }
+            finally
+            {
+                await Exec(master, $"ALTER DATABASE [{db}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{db}];");
+            }
+        }
+    }
+}

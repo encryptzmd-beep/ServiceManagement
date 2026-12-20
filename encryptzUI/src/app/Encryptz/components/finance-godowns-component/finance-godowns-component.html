@@ -92,6 +92,10 @@
                           <div class="opt" role="option" [class.cur]="i === partyCursor()" (mousedown)="$event.preventDefault(); pickParty(l)">
                             {{ l.name }} <small>{{ l.groupName }}</small></div>
                         } @empty { <div class="opt muted">No party ledger matches.</div> }
+                        @if (canNewLedger()) {
+                          <div class="opt create" role="option" [class.cur]="!partyMatches().length" (mousedown)="$event.preventDefault(); openCreate()">
+                            ＋ Create ledger{{ partyText().trim() ? ' "' + partyText().trim() + '"' : '' }} <kbd>Alt+C</kbd></div>
+                        }
                       </div>
                     }
                   </div>
@@ -141,4 +145,7 @@
       </div>
     }
   </section>
+  @if (ledgerAsk(); as a) {
+    <app-ledger-popup [request]="a" (created)="onLedgerCreated($event)" (closed)="onLedgerClosed()" />
+  }
 </div>

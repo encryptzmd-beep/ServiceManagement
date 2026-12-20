@@ -1,8 +1,8 @@
 // Finance (application ACCOUNTS). Page 1: Finance Settings. Mirrors EncryptzBL/DTO's/FinanceDtos.cs.
 
 /** Add (create) and change or deactivate (edit) on one Finance page: the same rights the save is checked against. */
-export interface FinanceRights { view?: boolean; create: boolean; edit: boolean; }
-export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; godowns?: FinanceRights; salesman?: FinanceRights; auditTrail?: FinanceRights; }
+export interface FinanceRights { view?: boolean; create: boolean; edit: boolean; /** The fourth tick: cancel a voucher. */ delete?: boolean; }
+export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; godowns?: FinanceRights; salesman?: FinanceRights; auditTrail?: FinanceRights; journal?: FinanceRights; }
 
 export interface FinancialYearDto { finYearId: number; name: string; startDate: string; endDate: string; isBooksStartYear: boolean; }
 
@@ -169,6 +169,8 @@ export interface LedgerRowDto {
   isActive: boolean;
   /** Dr is plus, Cr is minus. */
   balance: number;
+  /** Voucher lines carry 0 nothing, 1 a cost centre, 2 a project. */
+  trackBy?: number;
 }
 
 export interface LedgerPageDto { rows: LedgerRowDto[]; hasMore: boolean; }
@@ -232,7 +234,14 @@ export interface LedgerDto {
   addresses: PartyAddressDto[];
   /** Its custom field values (Finance Settings › Custom fields). Left out on a save: the values stay as they are. */
   customValues?: CustomValueDto[] | null;
+  /** Opening and balance (openings + vouchers) per branch; Dr is plus. Read only. */
+  balances?: LedgerBranchBalanceDto[] | null;
+  /** The ledger's last vouchers. Read only. */
+  lastVouchers?: LedgerVoucherRowDto[] | null;
 }
+
+export interface LedgerBranchBalanceDto { locationId: number; locationName?: string | null; opening: number; balance: number; }
+export interface LedgerVoucherRowDto { voucherId: number; voucherTypeId: number; voucherTypeName?: string | null; voucherNo?: string | null; voucherDate: string; locationName?: string | null; debit: number; credit: number; }
 
 // ── Customer ledgers (F1.7, FinanceLedgersController) ──
 
@@ -362,3 +371,81 @@ export interface CustomFieldDto {
 
 /** A value: number with a dot, date yyyy-MM-dd, Yes/No 1/0. */
 export interface CustomValueDto { customFieldId: number; recordId?: number; value?: string | null; }
+
+// ── Vouchers (page 9, FinanceVouchersController): the shell, first used by Journal ──
+
+export const VOUCHER_TYPE = { journal: 5 } as const;
+/** Status: 1 saved, 3 cancelled. */
+export const VOUCHER_STATUS = { saved: 1, cancelled: 3 } as const;
+
+export interface VoucherLineDto {
+  lineNum: number;
+  ledgerId: number;
+  ledgerName?: string | null;
+  groupName?: string | null;
+  /** The ledger's TrackBy: 1 the line needs a cost centre, 2 a project. */
+  trackBy: number;
+  drCr: 'D' | 'C' | string;
+  amount: number;
+  costCentreId?: number | null;
+  costCentreName?: string | null;
+  finProjectId?: number | null;
+  projectName?: string | null;
+  lineNarration?: string | null;
+}
+
+export interface VoucherDto {
+  voucherId: number;
+  /** The copy that was opened: a save on an older copy is refused. */
+  version?: number | null;
+  voucherTypeId: number;
+  voucherTypeName?: string | null;
+  seriesId: number;
+  seriesName?: string | null;
+  locationId: number;
+  locationName?: string | null;
+  voucherNo?: string | null;
+  /** A typed number (series numbered by hand, or Automatic + override). New vouchers only. */
+  manualNo?: string | null;
+  voucherDate?: string | null;
+  reference?: string | null;
+  narration?: string | null;
+  amount: number;
+  status: number;
+  cancelReason?: string | null;
+  cancelledAt?: string | null;
+  cancelledByName?: string | null;
+  createdAt?: string | null;
+  createdByName?: string | null;
+  modifiedAt?: string | null;
+  modifiedByName?: string | null;
+  previousId?: number | null;
+  nextId?: number | null;
+  lines: VoucherLineDto[];
+}
+
+/** 1 automatic, 2 automatic + override, 3 manual. */
+export interface VoucherSeriesPickDto { seriesId: number; name: string; method: number; nextNo?: string | null; }
+
+export interface VoucherNewDto {
+  voucherTypeId: number;
+  locationId: number;
+  series: VoucherSeriesPickDto[];
+  seriesId?: number | null;
+  voucherDate: string;
+  booksStart?: string | null;
+  narrations: string[];
+}
+
+export interface VoucherListQuery { type: number; from?: string | null; to?: string | null; search?: string | null; cancelled?: boolean; skip?: number; take?: number; }
+
+export interface VoucherRowDto {
+  voucherId: number; voucherDate: string; voucherNo?: string | null; reference?: string | null; narration?: string | null;
+  amount: number; status: number; firstDebit?: string | null; firstCredit?: string | null; lineCount: number;
+}
+export interface VoucherPageDto { rows: VoucherRowDto[]; hasMore: boolean; }
+export interface VoucherSavedDto { voucherId: number; voucherNo?: string | null; }
+/** One version: C created, U changed, X cancelled. Snapshot is the voucher as it then was (JSON). */
+export interface VoucherAuditDto { auditId: number; version: number; action: string; snapshot?: string | null; changedByName?: string | null; changedAt: string; ip?: string | null; }
+/** A ledger's balance at the caller's branch; Dr is plus. */
+export interface LedgerBalanceDto { ledgerId: number; name?: string | null; groupName?: string | null; trackBy: number; isActive: boolean; balance: number; }

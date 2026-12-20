@@ -329,6 +329,53 @@ describe('FinanceLedgersComponent', () => {
     expect(btn(f, 'new')!.disabled).toBe(true);
     expect(el(f).textContent).toContain('Read only');
   });
+
+  const popupOf = async (req: any, rights = true) => {
+    api.me = () => ok({ userId: 1, isOwner: false, enabled: false, ledgers: { create: rights, edit: rights } });
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ imports: [FinanceLedgersComponent], providers: [provideRouter([]), { provide: FinanceService, useValue: api }] });
+    const fixture = TestBed.createComponent(FinanceLedgersComponent);
+    fixture.componentRef.setInput('popup', req);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return fixture;
+  };
+
+  it('as the Alt+C popup starts a new ledger with the typed name in the group the picker needs, and Save and use hands it back', async () => {
+    const f = await popupOf({ name: '  Joseph Engineering Works ', party: 2, from: 'Godowns · job worker' });
+    const c = f.componentInstance;
+    expect(api.listLedgers).not.toHaveBeenCalled();
+    expect(c.form()!.name).toBe('Joseph Engineering Works');
+    expect(c.form()!.groupId).toBe(26);
+    expect(c.form()!.partyRole).toBe(2);
+    expect(el(f).textContent).toContain('from Godowns · job worker');
+    expect(c.dirty()).toBe(false);
+    const got: any[] = [];
+    c.created.subscribe((l: any) => got.push(l));
+    c.popupKey(new KeyboardEvent('keydown', { key: 'a', ctrlKey: true }));
+    expect(api.saveLedger).toHaveBeenCalledWith(expect.objectContaining({ ledgerId: 0, name: 'Joseph Engineering Works', groupId: 26 }));
+    expect(got).toEqual([expect.objectContaining({ ledgerId: 7, name: 'Joseph Engineering Works', groupId: 26, groupName: 'Sundry Creditors', partyRole: 2 })]);
+  });
+
+  it('as the popup puts a customer in Sundry Debtors and any other ledger in Indirect Expenses; Esc closes', async () => {
+    let c = (await popupOf({ name: 'Mary Thomas Clinic', party: 1 })).componentInstance;
+    expect(c.form()!.groupId).toBe(27);
+    expect(c.form()!.partyRole).toBe(1);
+    c = (await popupOf({ name: 'Courier Charges' })).componentInstance;
+    expect(c.form()!.groupId).toBe(8);
+    let closed = 0;
+    c.closed.subscribe(() => closed++);
+    c.popupKey(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(closed).toBe(1);
+    expect(api.saveLedger).not.toHaveBeenCalled();
+  });
+
+  it('as the popup tells someone without Create that they cannot add ledgers', async () => {
+    const f = await popupOf({ name: 'Courier Charges' }, false);
+    expect(f.componentInstance.form()).toBeNull();
+    expect(el(f).textContent).toContain('You cannot create ledgers');
+  });
 });
 
 describe('GroupPickerComponent', () => {

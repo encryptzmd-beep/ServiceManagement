@@ -9,6 +9,9 @@ import {
 import { FinanceService } from '../../Services/finance-service';
 import { ToastService } from '../../Services/toast-service';
 import { TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
+import { LedgerRowDto } from '../../Models/FinanceModels';
+import { LedgerPopupComponent, isCreateKey } from '../finance-ledgers-component/ledger-popup';
+import { LedgerPopupRequest } from '../finance-ledgers-component/finance-ledgers-component';
 import { GroupPickerComponent } from '../finance-ledgers-component/group-picker';
 import { groupAndBelow, groupTree, money } from '../finance-ledgers-component/finance-masters';
 import { FinancePrintDoc, FinancePrintService } from '../finance-shell-component/finance-print';
@@ -35,7 +38,7 @@ interface BillLine extends Omit<OpeningBillDto, 'amount'> { amount: string; auto
 @Component({
   selector: 'app-finance-openings',
   standalone: true,
-  imports: [FormsModule, RouterLink, TransactionToolbarComponent, GroupPickerComponent],
+  imports: [FormsModule, RouterLink, TransactionToolbarComponent, GroupPickerComponent, LedgerPopupComponent],
   templateUrl: './finance-openings-component.html',
   styleUrls: ['../finance-shell-component/finance-page.scss', './finance-openings-component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -59,6 +62,9 @@ export class FinanceOpeningsComponent {
   readonly busy = signal(false);
   readonly error = signal('');
   readonly canWrite = signal(false);
+  /** Alt+C: a ledger not in the list yet, made in the Ledger popup (Create on Finance Ledgers); typed openings stay. */
+  readonly canNewLedger = signal(false);
+  readonly ledgerAsk = signal<LedgerPopupRequest | null>(null);
   readonly groups = signal<AccountGroupDto[]>([]);
   readonly branches = signal<FinanceBranchDto[]>([]);
   readonly costCentres = signal<CostCentreDto[]>([]);
@@ -210,6 +216,7 @@ export class FinanceOpeningsComponent {
       next: r => {
         if (!r.groups.success) { this.error.set(r.groups.message || 'Could not load Finance.'); this.loading.set(false); return; }
         this.canWrite.set(!!r.me.data?.openings?.edit);
+        this.canNewLedger.set(!!r.me.data?.ledgers?.create);
         this.groups.set(r.groups.data ?? []);
         const branches = (r.structure.data?.branches ?? []).filter(b => b.isActive);
         this.branches.set(branches);
@@ -237,6 +244,22 @@ export class FinanceOpeningsComponent {
     else if (src === 'split') this.openSplit(row);
     else { this.search.set(row.name); this.focusRow(row.ledgerId); }
   }
+
+  openCreate(): void {
+    if (!this.canNewLedger()) { this.toasts.flash('You cannot create ledgers. Ask the owner to tick Create on Finance Ledgers in Users & Roles.', 'error'); return; }
+    this.ledgerAsk.set({ name: this.search().trim(), from: 'Opening Balances' });
+  }
+  /** The new ledger joins the grid (the amounts typed so far stay) and its row is found and focused. */
+  onLedgerCreated(l: LedgerRowDto): void {
+    this.ledgerAsk.set(null);
+    this.loadGrid(() => {
+      const row = this.rows().find(x => x.ledgerId === l.ledgerId);
+      if (row && bandOf(row.nature) === 'pl') this.plOpen.set(true);
+      this.search.set(l.name);
+      this.focusRow(l.ledgerId);
+    });
+  }
+  onLedgerClosed(): void { this.ledgerAsk.set(null); }
 
   loadGrid(then?: () => void): void {
     this.gridBusy.set(true);
@@ -655,6 +678,7 @@ export class FinanceOpeningsComponent {
   @HostListener('document:keydown', ['$event'])
   onKey(e: KeyboardEvent): void {
     if (e.defaultPrevented) return;
+    if (isCreateKey(e) && this.tab() === 'ledgers') { e.preventDefault(); this.openCreate(); return; }
     if (e.key === 'Escape') { e.preventDefault(); this.onDiscard(); return; }
     if (e.altKey && !e.ctrlKey && e.key === '1') { e.preventDefault(); this.setTab('ledgers'); return; }
     if (e.altKey && !e.ctrlKey && e.key === '2') { e.preventDefault(); this.setTab('bills'); return; }

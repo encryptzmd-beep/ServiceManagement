@@ -9,6 +9,8 @@ import {
   LedgerRowDto, VoucherSeriesDto, VoucherSeriesListDto,
 } from '../../Models/FinanceModels';
 import { FinanceService } from '../../Services/finance-service';
+import { LedgerPopupComponent, isCreateKey } from '../finance-ledgers-component/ledger-popup';
+import { LedgerPopupRequest } from '../finance-ledgers-component/finance-ledgers-component';
 import { FinanceHistoryComponent } from '../finance-shell-component/finance-history';
 import { FinanceCustomFieldsComponent } from '../finance-custom-fields-component/finance-custom-fields-component';
 import { FinancePrintService, screenToBlocks } from '../finance-shell-component/finance-print';
@@ -52,7 +54,7 @@ const EMPTY_SERIES: VoucherSeriesListDto = { series: [], userDefaults: [], types
 @Component({
   selector: 'app-finance-settings',
   standalone: true,
-  imports: [FormsModule, DatePipe, KeyValuePipe, TransactionToolbarComponent, FinanceHistoryComponent, FinanceCustomFieldsComponent],
+  imports: [FormsModule, DatePipe, KeyValuePipe, TransactionToolbarComponent, FinanceHistoryComponent, FinanceCustomFieldsComponent, LedgerPopupComponent],
   templateUrl: './finance-settings-component.html',
   styleUrl: './finance-settings-component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -267,6 +269,7 @@ export class FinanceSettingsComponent {
         this.loading.set(false);
         if (!r.settings.success || !r.settings.data) { this.error.set(r.settings.message || 'Finance Settings could not be opened.'); return; }
         this.isOwner.set(!!r.me.data?.isOwner);
+        this.canNewLedger.set(!!r.me.data?.ledgers?.create);
         this.applySettings(r.settings.data.values, r.settings.data.years, r.settings.data.lastChangedBy, r.settings.data.lastChangedAt);
         if (r.structure.success && r.structure.data) this.structure.set(r.structure.data);
         if (r.series.success && r.series.data) this.seriesList.set({ ...EMPTY_SERIES, ...r.series.data });
@@ -717,8 +720,21 @@ export class FinanceSettingsComponent {
     this.custTimer = setTimeout(() => this.searchCustomers(v), 200);
   }
   custBlur(): void { this.custOpen.set(false); this.custText.set(''); clearTimeout(this.custTimer); }
+  /** Alt+C in the customer box: the Ledger form in a popup (Create on Finance Ledgers); the project stays as typed. */
+  readonly canNewLedger = signal(false);
+  readonly ledgerAsk = signal<LedgerPopupRequest | null>(null);
+  openCreate(): void {
+    if (!this.canNewLedger()) { this.toasts.flash('You cannot create ledgers. Ask the owner to tick Create on Finance Ledgers in Users & Roles.', 'error'); return; }
+    const name = this.custText().trim();
+    this.custBlur();
+    this.ledgerAsk.set({ name, party: 1, from: 'Projects · customer' });
+  }
+  onLedgerCreated(l: LedgerRowDto): void { this.ledgerAsk.set(null); this.pickCustomer(l); }
+  onLedgerClosed(): void { this.ledgerAsk.set(null); setTimeout(() => (document.getElementById('pCust') as HTMLElement | null)?.focus()); }
+
   custKey(e: KeyboardEvent): void {
     const list = this.custMatches();
+    if (isCreateKey(e)) { e.preventDefault(); e.stopPropagation(); this.openCreate(); return; }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       if (!this.custOpen()) { this.custOpen.set(true); this.searchCustomers(this.custText()); return; }
@@ -728,6 +744,7 @@ export class FinanceSettingsComponent {
       e.preventDefault();
       const l = list[this.custCursor()];
       if (l) this.pickCustomer(l);
+      else if (this.custText().trim() && this.canNewLedger()) this.openCreate();
     } else if (e.key === 'Escape' && this.custOpen()) {
       // closes the list only; the next Esc discards the form
       e.preventDefault();

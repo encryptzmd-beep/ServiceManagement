@@ -4,7 +4,7 @@
  */
 /** icon (Material icon) and hint (one short line) show in the sub-menu for pages that are built. */
 /** right: the FinanceMe rights the link needs View on (hidden without it). */
-export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail'; }
+export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'journal'; }
 export interface FinanceMenuGroup { id: string; label: string; icon: string; items: FinanceMenuItem[]; }
 
 export const FINANCE_MENU: FinanceMenuGroup[] = [
@@ -12,7 +12,7 @@ export const FINANCE_MENU: FinanceMenuGroup[] = [
   {
     id: 'vouchers', label: 'Vouchers', icon: 'receipt_long', items: [
       { label: 'Sales Invoice', key: 'F8' }, { label: 'Purchase', key: 'F9' }, { label: 'Receipt', key: 'F6' },
-      { label: 'Payment', key: 'F5' }, { label: 'Journal', key: 'F7' }, { label: 'Contra', key: 'F4' },
+      { label: 'Payment', key: 'F5' }, { label: 'Journal', path: '/finance/vouchers/journal', key: 'F7', icon: 'receipt_long', hint: 'Adjustments between ledgers, Dr = Cr', right: 'journal' }, { label: 'Contra', key: 'F4' },
       { label: 'Credit Note', key: 'Ctrl+F8' }, { label: 'Debit Note', key: 'Ctrl+F9' }, { label: 'Proforma Invoice', key: 'Alt+F8' },
       { label: 'Delivery Note', key: 'Alt+F6' }, { label: 'Purchase Order', key: 'Alt+F4' }, { label: 'Receipt Note', key: 'Alt+F9' },
       { label: 'Renumber Vouchers', key: 'Ctrl+Alt+N' }, { label: 'Convert Voucher Type', key: 'Ctrl+T' },
@@ -58,6 +58,14 @@ export const FINANCE_MENU: FinanceMenuGroup[] = [
     ],
   },
 ];
+
+/** Keys a page uses itself: the menu leaves them to the page there (Alt+L is the line narration on a voucher, Ledgers elsewhere). */
+export const PAGE_KEYS: { path: string; keys: string[] }[] = [{ path: '/finance/vouchers/', keys: ['Alt+L'] }];
+
+export function pageOwnsKey(url: string, key: string): boolean {
+  const path = (url || '').split(/[?#]/, 1)[0];
+  return PAGE_KEYS.some(p => path.startsWith(p.path) && p.keys.includes(key));
+}
 
 /** The group a page is in (the first group with an item for that path). */
 export function financeGroupOf(url: string): string | null {

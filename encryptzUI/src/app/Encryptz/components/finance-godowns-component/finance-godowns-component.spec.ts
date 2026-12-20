@@ -24,8 +24,8 @@ describe('FinanceGodownsComponent', () => {
   const ok = (data: any) => of({ success: true, message: '', data });
   let api: any;
 
-  const create = (multiple = true, rights: boolean = true) => {
-    api.me = () => ok({ userId: 1, isOwner: false, enabled: true, godowns: { create: rights, edit: rights } });
+  const create = (multiple = true, rights: boolean = true, ledgers = true) => {
+    api.me = () => ok({ userId: 1, isOwner: false, enabled: true, godowns: { create: rights, edit: rights }, ledgers: { create: ledgers } });
     api.getGodowns = vi.fn(() => ok({ multipleGodowns: multiple, branches: BRANCHES, godowns: GODOWNS }));
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
@@ -121,5 +121,26 @@ describe('FinanceGodownsComponent', () => {
     c.onNew();
     c.select(3); c.onEdit();
     expect(c.editing()).toBe(false);
+  });
+  it('Alt+C in the job-worker box opens a new supplier ledger with the typed name; the saved ledger fills the box and the form stays', () => {
+    const f = create();
+    const c = f.componentInstance;
+    c.onNew(); f.detectChanges();
+    c.patch({ name: 'Joseph Works godown', address: 'Angamaly' });
+    c.setKind(5);
+    c.partyInput('Joseph Engineering Works');
+    c.partyKey(new KeyboardEvent('keydown', { key: 'c', altKey: true }));
+    expect(c.ledgerAsk()).toEqual({ name: 'Joseph Engineering Works', party: 2, from: 'Godowns · job worker' });
+    c.onLedgerCreated({ ledgerId: 41, name: 'Joseph Engineering Works', groupName: 'Sundry Creditors' } as any);
+    expect(c.ledgerAsk()).toBeNull();
+    c.onSave();
+    expect(api.saveGodown).toHaveBeenCalledWith(expect.objectContaining({ name: 'Joseph Works godown', address: 'Angamaly', kind: 5, ledgerId: 41 }));
+  });
+
+  it('Alt+C without Create on Finance Ledgers opens nothing', () => {
+    const c = create(true, true, false).componentInstance;
+    c.onNew(); c.setKind(5); c.partyInput('Joseph');
+    c.partyKey(new KeyboardEvent('keydown', { key: 'c', altKey: true }));
+    expect(c.ledgerAsk()).toBeNull();
   });
 });

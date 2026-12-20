@@ -25,7 +25,7 @@ Branch: `feature/accounting-phase-1`.
 |---|---|---|
 | M0 Foundation | 15 | 4 |
 | M1 Masters | 17 | 11 |
-| M2 Accounting vouchers + core reports | 19 | 0 |
+| M2 Accounting vouchers + core reports | 19 | 1 |
 | M3 Inventory masters, Purchase/Sales cycle, GST | 18 | 0 |
 | M4 Inventory vouchers + costing | 12 | 0 |
 | M5 Statements, GST returns, TDS, banking | 18 | 0 |
@@ -51,13 +51,13 @@ Branch: `feature/accounting-phase-1`.
   - approvals on/off
   - UPI ID
 - [~] **F0.4b Numbering configuration (AVM-05, AVM-07).** Per voucher type and series: method Automatic / Automatic with manual override / Manual / None; prefix, suffix, width, start number, restart (yearly/monthly/never), branch; renumbering ON/OFF (AVM-06); prevent duplicates. Back-dated creation only for users with the back-date permission and within their back-dated days (AVM-07). Screen inside Finance Settings › Numbering.
-- [ ] **F0.5 Voucher core tables.**
+- [~] **F0.5 Voucher core tables.** _(first part 2026-12-20, ProjectDB 72: `Voucher`, `VoucherLedgerEntry`, `Posting`, `LedgerMonthBalance`, `VoucherAudit`; item, batch, serial, charge, GST, stock and bill tables come with the inventory and party vouchers)_
   - Voucher and its parts: `fin.VoucherType`, `VoucherTypeColumn`, `VoucherSeries`, `Voucher`, `VoucherItem`, `VoucherItemBatch`, `VoucherItemSerial`, `VoucherCharge`, `VoucherLedgerEntry`, `VoucherGst`, `VoucherExtra`.
   - Generated rows: `Posting`, `StockMove`, `BillRef`, `BillAllocation`, `LedgerMonthBalance`, `StockMonthBalance`, `CostRecalcQueue`.
   - Indexes as in spec 8.7.
-- [ ] **F0.6 Posting engine procs.** `fin.sp_Voucher_Save` (create/edit), `fin.sp_Voucher_Delete`, `fin.sp_Voucher_Cancel`. All in one transaction (spec 8.4 steps 1–8). Includes the RowVersion concurrency check, the number series (never reused) and the month-balance deltas.
+- [~] **F0.6 Posting engine procs.** _(2026-12-20: `sp_Voucher_Save` (create / edit, RowVersion check, series number never reused, FY created on demand, month-balance deltas) and `sp_Voucher_Cancel`, tested on a real database; delete is not offered: a voucher is cancelled, its number kept)_ `fin.sp_Voucher_Save` (create/edit), `fin.sp_Voucher_Delete`, `fin.sp_Voucher_Cancel`. All in one transaction (spec 8.4 steps 1–8). Includes the RowVersion concurrency check, the number series (never reused) and the month-balance deltas.
   - Tests: save, edit, delete, concurrency, balance always Dr = Cr, numbers never reused.
-- [ ] **F0.7 Audit core.** `fin.VoucherAudit` (JSON snapshot per version), `fin.MasterAudit` (field old/new). Written from the save procs. Records user, time, IP, device.
+- [~] **F0.7 Audit core.** _(2026-12-20: `fin.VoucherAudit` JSON snapshot per version (C / U / X) with user, time, IP; device later)_ `fin.VoucherAudit` (JSON snapshot per version), `fin.MasterAudit` (field old/new). Written from the save procs. Records user, time, IP, device.
 - [ ] **F0.8 API skeleton.** `FinanceController` group, `IFinanceService`, DTOs. A Finance-on guard: when Finance is off, the API answers "not enabled". Tenant + branch scope is checked on every call.
 
 ### Application, menus, permissions (MainDB)
@@ -79,7 +79,7 @@ Branch: `feature/accounting-phase-1`.
 
 ### Shared UI
 - [ ] **F0.11 Finance shell + keyboard service.** Finance layout and a global key map: F4–F9, Ctrl+F8/F9, Alt+C, Ctrl+A, Esc, Alt+D, Alt+2, F2, Alt+F2, Ctrl+K. A key help overlay (`?`). Focus rules: Esc closes only the topmost popup.
-- [ ] **F0.12 Shared pickers.** Project picker ("HO › Service › ABC AMC"; hidden when there is only one), ledger picker with live balance, item picker with stock, all with Alt+C inline create. Keyboard-only.
+- [~] **F0.12 Shared pickers.** Project picker ("HO › Service › ABC AMC"; hidden when there is only one), ledger picker with live balance, item picker with stock, all with Alt+C inline create. Keyboard-only. _(2026-12-20: Alt+C ledger create popup done on Journal, Godowns, Projects customer, Opening Balances)_
 - [ ] **F0.13 Shared grid.** Keyboard grid with virtual scroll and server paging, column chooser, saved views, Excel export, print. 📱 card mode.
 - [x] 📱 **F0.14 Screen: Finance Settings.** _(done 2026-12-18)_ Mock → build. Tabs:
   - General: on/off, books start, FY
@@ -108,7 +108,7 @@ Branch: `feature/accounting-phase-1`.
   - Suspense
   - P&L A/c
   - Stock-in-hand
-- [~] 📱 **F1.5 Screen: Ledger create/alter.** One form whose fields follow the group nature: _(form done 2026-12-18; still open: TDS section (with TDS masters), cheque range (with banking), Alt+C from pickers (with shared pickers), bill-wise openings done 2026-12-19 in Opening Balances)_
+- [~] 📱 **F1.5 Screen: Ledger create/alter.** One form whose fields follow the group nature: _(form done 2026-12-18; still open: TDS section (with TDS masters), cheque range (with banking); Alt+C from pickers done 2026-12-20 (popup over the page); bill-wise openings done 2026-12-19 in Opening Balances)_
   - Party: GSTIN, registration type, state, PAN, bill-wise, credit days, credit limit + mode, ship-to addresses, TDS section
   - Bank: account no, IFSC, branch, cheque range
   - Tax: type, rate
@@ -130,7 +130,7 @@ Branch: `feature/accounting-phase-1`.
 
 ## M2 Accounting vouchers + core reports
 
-- [ ] **F2.1 Voucher shell component.** Mock → build. Header:
+- [~] **F2.1 Voucher shell component.** _(2026-12-20: built with Journal: series, number given on save, date F2, branch, reference, lines, totals, narration with last ones, line narration Alt+L, side balance panel, History, cancel with reason, print with letterhead, conflict Reload, prev / next by number, list with period chips, Find, Excel; still open: party with credit / overdue, charges, attachments, Alt+2 duplicate, GST-filed month warning)_ Mock → build. Header:
   - type and series
   - number and date (F2)
   - project picker
@@ -153,7 +153,7 @@ Branch: `feature/accounting-phase-1`.
   - An "Unadjusted / On account" list (per party, also a Gateway warning) shows these amounts; the accountant clears them later by allocating to another bill, a return or a refund.
   - Audit records the automatic change of allocation with the reason ("P-0012 cancelled").
   - Tests: settle with a debit note, edit bill down after payment, cancel bill after payment, delete bill after payment, re-allocate on-account later.
-- [ ] **F2.4 Screen: Journal (F7).** Dr/Cr lines with a running difference and live balances, a project per line, bill-wise on party lines.
+- [x] **F2.4 Screen: Journal (F7).** _(done 2026-12-20; bill-wise on party lines comes with Receipt / Payment, F2.2 and F2.3b)_ Dr/Cr lines with a running difference and live balances, a project per line, bill-wise on party lines.
 - [ ] **F2.5 Screen: Contra (F4).** Cash ↔ bank, bank ↔ bank, cheque details.
 - [ ] **F2.6 Voucher list / register screen.** Per type and all types. Filters: date, branch, cost centre, project, party, amount, status. Chronological by number. Bulk print and export.
 - [ ] **F2.6b Screen: Renumber Vouchers (Ctrl+Alt+N) (AVM-06/08/09/10/11/20/21/22/24).**
@@ -314,3 +314,5 @@ e-Invoice, e-Way bill, multi-currency, budgets, cheque printing, WhatsApp remind
 - 2026-12-17: numbering and reordering section C (AVM-05..11, 13, 20..22, 24): numbering methods, renumbering on/off, insert, drag/drop, move to number, date resequence, preview, finalize/undo sessions, cross-series on conversion.
 - 2026-12-17: added voucher type conversion (single, from register, bulk), duplication to dates and recurring entries with batch undo (AVM-03/12/14/25/33). AVM-01 = F2.1, AVM-02 = F0.11/F8.4.
 - 2026-12-17: added GSTR-2A/2B reconciliation, TCS (Phase 1), Excel-like report columns/sort/filter, renumbering with drag and drop and insert.
+- 2026-12-20: voucher shell and Journal (F2.4) built; first part of F0.5, F0.6, F0.7 (ProjectDB 72, MainDB 95). Ledger balances include saved vouchers.
+- 2026-12-20: Alt+C creates a ledger from the ledger boxes (Journal, Godowns job worker, Projects customer, Opening Balances): the full ledger form in a popup, Save and use fills the box. UI only.

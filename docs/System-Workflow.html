@@ -156,6 +156,7 @@
     <li><a href="#fin-salesman">Finance: salesman</a></li>
     <li><a href="#fin-audit-trail">Finance: audit trail</a></li>
     <li><a href="#fin-custom-fields">Finance: custom fields</a></li>
+    <li><a href="#fin-journal">Finance: Journal (voucher screen)</a></li>
   </ol>
   <h4>Job Portal and Wallet</h4>
   <ol>
@@ -1675,7 +1676,7 @@
   <ol>
     <li><strong>General</strong>: books start date, the financial years, quantity and rate decimals, invoice rounding, the date of a new voucher (today or last used). Finance on/off: switching on comes with the switch-on wizard (later page); the owner can switch it off here.</li>
     <li><strong>Branches &amp; GST</strong>: one row per branch: branch code (used in voucher numbers, at most 5), GSTIN (checked at once, state filled from it), registration, legal and trade name, invoice address, PIN, head office (one per tenant). New branches are added in the Branches page and appear here.</li>
-    <li><strong>Cost centres &amp; projects</strong>: the tree Branch › Cost centre › Project. Every branch has a default cost centre General with a default project General. New on a branch adds a cost centre, on a cost centre adds a project. A default cannot be deactivated. A closed project takes no new vouchers. A project can have a <strong>customer</strong>: type in the Customer box to search the party ledgers (customers and suppliers), ↑ ↓ and Enter to choose, × to remove; leave it empty for an internal project. The customer shows on the project and its History.</li>
+    <li><strong>Cost centres &amp; projects</strong>: the tree Branch › Cost centre › Project. Every branch has a default cost centre General with a default project General. New on a branch adds a cost centre, on a cost centre adds a project. A default cannot be deactivated. A closed project takes no new vouchers. A project can have a <strong>customer</strong>: type in the Customer box to search the party ledgers (customers and suppliers), ↑ ↓ and Enter to choose, × to remove; leave it empty for an internal project. A customer without a ledger: <strong>Alt+C</strong> opens the ledger form in a popup (Sundry Debtors, Customer) with the typed name; Save and use makes it the project's customer. The customer shows on the project and its History.</li>
     <li><strong>Inventory</strong>: stock reduces on Invoice or Despatch, negative stock Allow / Warn / Block, costing weighted average or FIFO, batches / expiry / serials allowed, <strong>Multiple godowns</strong> (off by default: all stock in each branch's default godown; on: godowns are added in Finance › Masters › Godowns).</li>
     <li><strong>Parties &amp; credit</strong>: credit limit Warn or Block, default credit days, overdue warning. <strong>Customer ledgers</strong>: every customer gets one Finance ledger for the whole tenant, under Sundry Debtors. The card shows how many customers there are, how many have a ledger, how many need a ledger name, and how many are portal or service only (they get their ledger when first used in Finance). <strong>Create ledgers</strong> (owner) makes a ledger for every customer used in billing (a sales order or a quotation) that has none; pressing it again never makes a second one. A customer whose name is already a ledger is listed with who has the name; type another name in its box and Save.</li>
     <li><strong>Numbering</strong>: the number series of every voucher type per branch; a type can have many (B2B, Retail, Counter 1 …). A number is built from parts: prefix, branch code, financial year (27-28, 2027-28, 2728 or none), month, number (3–6 digits), suffix, with a separator; the parts are dragged into order (or Ctrl+← / Ctrl+→). The next number is shown live. <strong>A series whose longest number can be over 16 characters cannot be saved</strong> (GST rule). Restart yearly, monthly or never; method automatic, automatic with override or manual; renumbering on/off; one default per type and branch; which roles may use it; a person can get their own default series.</li>
@@ -1683,6 +1684,7 @@
   </ol>
   <p class="muted">Phone: the tabs are a dropdown, the forms one column, the series list cards.</p>
   <div class="test"><h4>Test</h4><ul>
+    <li>Projects: New project, type "Mary Thomas Clinic" in Customer, Alt+C: the popup starts in Sundry Debtors as Customer; Save and use: the Customer box shows it and the project form is as typed.</li>
     <li>Open Finance: the menu shows icons only; click Settings: the sub-menu opens; Esc closes it; » keeps the full menu open after a reload.</li>
     <li>General: change Quantity decimals; Save lights up; Ctrl+A saves; History shows old → new.</li>
     <li>Sign in as a user who is not the owner: every field is read only and Save stays grey.</li>
@@ -1710,7 +1712,7 @@
   <h3>Ledgers: the list</h3>
   <ul>
     <li>Find by name, alias, GSTIN or mobile; chips All · Parties · Bank &amp; cash · Tax · Income · Expense; a group filter you type in (any part of the group path; × clears it; the group and its sub-groups); Show inactive; sort on any column; Excel.</li>
-    <li>↑ ↓ move, Enter opens. The closing balance is the opening balance until vouchers are entered.</li>
+    <li>↑ ↓ move, Enter opens. The closing balance is the openings plus the saved vouchers at the branches (see Journal).</li>
     <li>The system ledgers come ready: Cash, Cash Sales, Cash Purchase, Sales, Purchase, Round Off, Discounts, CGST, SGST, IGST and Cess (one ledger each for sales and purchases), TDS and TCS Payable, Suspense, Profit &amp; Loss A/c, Opening and Closing Stock. They can be renamed but stay in their group and cannot be deactivated; a system tax ledger also keeps its tax type and side.</li>
   </ul>
   <h3>Ledgers: the form</h3>
@@ -1724,7 +1726,17 @@
     <li>Ctrl+A saves; Esc discards. If someone else saved the same ledger after you opened it, your save is refused: open it again. Deactivate (Alt+D) hides a ledger from pickers; its history stays.</li>
   </ol>
   <p class="muted">Phone: ledgers show as cards with their balance; the form is one column.</p>
+  <h3>A new ledger from any ledger box (Alt+C)</h3>
+  <ul>
+    <li>Where you pick a ledger (Journal lines, the job worker of a godown, the customer of a project, Opening Balances) and the ledger does not exist yet, press <strong>Alt+C</strong>, or click <strong>+ Create ledger "…"</strong> under the matches (Enter does the same when nothing matches).</li>
+    <li>The full ledger form opens in a <strong>popup</strong> over the page, with the name you typed. A job worker starts in Sundry Creditors as a Supplier, a project customer in Sundry Debtors as a Customer, any other ledger in Indirect Expenses; change the group if needed.</li>
+    <li><strong>Save and use</strong> (Ctrl+A) saves the ledger, closes the popup and puts the ledger in the box you came from. <strong>Close</strong> (Esc) goes back without a ledger. The page behind is never left or reloaded: what you typed there stays.</li>
+    <li>Only for users with Create on Finance Ledgers (and the owner); others see no create row, and Alt+C says they cannot create ledgers. On a phone the popup fills the screen.</li>
+  </ul>
+
   <div class="test"><h4>Test</h4><ul>
+    <li>Alt+C: on a new journal type "Rent Koratty" in a ledger box: "+ Create ledger" shows; Alt+C opens the popup with the name and Indirect Expenses; Ctrl+A: the ledger is on the line, the other lines and the narration are as they were, the journal is not saved. Esc in the popup closes only the popup.</li>
+    <li>Alt+C without Create on Finance Ledgers: no create row; Alt+C shows "You cannot create ledgers".</li>
     <li>Groups: the 28 standard groups show with a padlock; Edit is grey on them.</li>
     <li>Select Sundry Creditors, New, name "Staff Payables", Ctrl+A: it appears under Sundry Creditors with Party form. Edit it and try to put it under Indirect Expenses: not offered (other nature).</li>
     <li>Ledgers: New, group Sundry Creditors: role is Supplier, bill-wise on, credit days from Finance Settings, opening Cr.</li>
@@ -1777,9 +1789,11 @@
   </ol>
   <h3>Tab 3: Stock</h3>
   <p>Grey: stock openings (item, godown, batch, quantity, rate) come with Items.</p>
+  <p>A ledger that is missing: <strong>New ledger</strong> (Alt+C, Ledgers tab) opens the ledger form in a popup. After Save and use the grid shows the new ledger (its section opened) ready for its opening; the amounts typed but not yet saved stay.</p>
   <p>Print (Alt+P): the openings of the branch (Debit, Credit, totals and the difference), or the party's bills, inside the tenant letterhead. Excel downloads the grid.</p>
   <p class="muted">Phone: the ledgers show as cards; a tap opens a sheet at the bottom to type the amount and Dr / Cr and save. Bills show as stacked lines.</p>
   <div class="test"><h4>Test</h4><ul>
+    <li>New ledger: type an amount for one ledger (not saved), Alt+C, name "Courier Charges", Ctrl+A: the grid shows Courier Charges under Profit &amp; loss ledgers, and the amount typed before is still there (1 changed row not saved).</li>
     <li>Open Opening Balances: the books start, the head office branch and the three totals show; Liabilities come before Assets; the P&amp;L band is folded.</li>
     <li>Type 1,85,000 on the bank ledger, press D, Enter: the cursor goes to the next row; Total Dr grows; the footer says 1 changed row. Esc: the change is gone.</li>
     <li>Type an amount on Capital (Cr) and on the bank (Dr) and press Ctrl+A: saved; both ledgers show the opening on the Ledgers page; their History shows "Opening Koratty: — → 1,85,000.00 Dr".</li>
@@ -1852,7 +1866,7 @@
       <ul>
         <li><strong>Name</strong>: once per branch; the same name in another branch is fine.</li>
         <li><strong>Type</strong>.</li>
-        <li><strong>Party ledger</strong>: for a Job worker godown only, and then required. Type a few letters and pick the job worker's ledger from the party ledgers.</li>
+        <li><strong>Party ledger</strong>: for a Job worker godown only, and then required. Type a few letters and pick the job worker's ledger from the party ledgers. A new job worker: <strong>Alt+C</strong> opens the ledger form in a popup (Sundry Creditors, Supplier) with the typed name; Save and use fills the box and the godown form stays as typed.</li>
         <li><strong>Address</strong>: leave it empty when the godown is at the branch address.</li>
         <li><strong>Default godown for this branch</strong>.</li>
       </ul>
@@ -1865,6 +1879,7 @@
   <p>Print (Alt+P): the godowns of the branch as filtered, inside the tenant letterhead.</p>
   <p class="muted">Phone: each godown is a card (name, type and job worker, ★ on the right); the form opens above the list.</p>
   <div class="test"><h4>Test</h4><ul>
+    <li>Job worker godown: type "Joseph Engineering Works" in Party ledger, Alt+C: the popup starts in Sundry Creditors as Supplier; Save and use: the box shows the new ledger, the name and address of the godown are kept.</li>
     <li><strong>Seeded godowns</strong>: open Finance › Masters › Godowns. Each branch shows Main godown (★, system) and In transit (lock). The yellow note says Multiple godowns is off, and New is off.</li>
     <li><strong>Switch on</strong>: in Finance Settings › Inventory, turn Multiple godowns on and Save. Back on Godowns: the note is gone and New is on.</li>
     <li><strong>New godowns</strong>:
@@ -2017,6 +2032,63 @@
     <li><strong>Audit</strong>: Finance › Audit › Audit Trail, master Custom field, lists the changes; Open goes to this tab.</li>
     <li><strong>Read only</strong>: a user who is not the owner sees the list but New, Edit and the arrows are off.</li>
     <li><strong>Phone (390px)</strong>: the fields are cards and the More details card fits the ledger form.</li>
+  </ul></div>
+</section>
+<section id="fin-journal" data-app="Finance">
+  <h2>62i. Finance: Journal (the voucher screen)</h2>
+  <p class="where">Finance › Vouchers › Journal (<code>/finance/vouchers/journal</code>, F7 anywhere in Finance opens a new journal)</p>
+  <p>A journal moves amounts between ledgers without cash or bank: provisions, depreciation, adjustments, an advance netted with a discount. It is the first voucher on the shared voucher screen; Payment, Receipt, Contra, Sales and Purchase will use the same screen later.</p>
+  <p>Rights (Users &amp; Roles › Finance Journal): <strong>View</strong> opens the list, <strong>Create</strong> enters new journals, <strong>Edit</strong> changes saved ones, the fourth tick (<strong>Delete</strong>) cancels them. The owner has all four. Finance must be switched on to save.</p>
+  <h3>Entering a journal</h3>
+  <ol>
+    <li>Press <strong>F7</strong> (or New, Alt+N). The header shows the <strong>Series</strong> (the user's or the branch's default Journal series), the <strong>Number</strong> it will get ("next: JV/26-27/0012"; the number is given only on save), the <strong>Date</strong> (F2), the <strong>Branch</strong> (from the branch picker at the top, read only) and an optional <strong>Reference</strong>. A series numbered by hand asks for the number.</li>
+    <li>On each line: type <strong>D</strong> or <strong>C</strong> (also Dr, By, Cr, To; Space switches), then the <strong>ledger</strong>: type any part of its name, alias or group, ↑ ↓ and Enter pick it. Inactive ledgers are not offered. Its group and balance show under it.</li>
+    <li>A ledger tracked by <strong>cost centre</strong> or <strong>project</strong> asks for one of the voucher's branch (the default is filled in). Other ledgers show a dash.</li>
+    <li>Type the <strong>amount</strong> in Debit or Credit (typing in the other column switches the side). Enter goes to the next line; on the last line a new line is offered with the <strong>difference</strong>, on the side that balances it.</li>
+    <li>A ledger that does not exist yet: <strong>Alt+C</strong> in the ledger box creates it in a popup and puts it on the line (see Ledgers, "A new ledger from any ledger box").</li>
+    <li><strong>Alt+L</strong> opens the <strong>line narration</strong> of the line (optional, up to 200 characters, printed and searched).</li>
+    <li>When debit equals credit, Enter goes to the <strong>Narration</strong> of the whole voucher (up to 500 characters). The last narrations are offered as chips; ↑ in an empty box picks the previous one.</li>
+    <li><strong>Save</strong> (Ctrl+A). The message names the number ("JV/26-27/0012 saved.") and the voucher opens, read only.</li>
+  </ol>
+  <h3>Rules</h3>
+  <ul>
+    <li>Save is refused until <strong>debit = credit</strong> ("Debit and credit must be equal: difference 500.00 Dr."), with at least two lines (at most 100), a ledger and an amount on every used line, and the cost centre or project a ledger needs. Empty lines are left out.</li>
+    <li>The date: not before the books start, at most one year ahead. A date in a new financial year creates that year.</li>
+    <li>The number comes from the series and is <strong>never reused</strong>, not even after a cancel. Two people saving at the same moment get two different numbers.</li>
+    <li>A journal belongs to its branch: it is listed and opened only at that branch.</li>
+    <li>Two people changing the same journal: the second save is refused with "Changed by (name) at 15:20. Reload to see the latest." and a <strong>Reload</strong> button.</li>
+    <li><strong>Cancel</strong> (Alt+D) asks for a reason. The journal keeps its number, shows a red Cancelled banner and its amounts no longer count in any balance. A cancelled journal cannot be changed.</li>
+  </ul>
+  <h3>The side panel</h3>
+  <ul>
+    <li>The ledger of the line the cursor is on: its <strong>balance at the branch</strong> (without this voucher), what <strong>this voucher</strong> does to it, and the balance <strong>after saving</strong>.</li>
+    <li><strong>History</strong>: Created, every Changed (only what changed: date, reference, amount, each line, narration) and Cancelled with the reason, with who and when.</li>
+  </ul>
+  <h3>The list</h3>
+  <ul>
+    <li>Chips <strong>Today</strong>, <strong>This month</strong> (the start), <strong>This FY</strong>, <strong>From – To</strong>; <strong>Find</strong> searches number, reference, narration, line narration, ledger and amount; <strong>Show cancelled</strong> adds the cancelled ones (struck through).</li>
+    <li>Columns: Date, Number, Ledgers ("Advance to Contractors → Federal Bank + 1 more"), Amount, Narration, Status. Newest number first; Load more under the list. ↑ ↓ move, Enter opens. Previous / Next (PgUp / PgDn) on an open journal follow the number order.</li>
+    <li><strong>Excel</strong> and <strong>Print</strong> take every journal of the filters. Print of a journal (Alt+P): the tenant letterhead, number, date, branch, reference, the lines with cost centre / project and line narration, the totals, the amount in words and the narration.</li>
+  </ul>
+  <h3>Ledger balances</h3>
+  <ul>
+    <li>Finance › Masters › Ledgers: the closing balance in the list and the ledger's <strong>Balance</strong> card are now the openings plus the saved vouchers (cancelled ones left out), per branch. The <strong>Last vouchers</strong> card lists the ledger's last five vouchers; a click opens the journal.</li>
+    <li>The Finance tab of a customer shows the same balance.</li>
+  </ul>
+  <p class="muted">Phone: the list is cards (number, date, ledgers, narration, amount); on the form each line is a card with Dr / Cr, ledger, project and the two amount boxes, "+ Add line" under the lines, and the totals stay at the bottom of the screen.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li><strong>New</strong>: press F7 on any Finance page; a new journal opens with the next number, today's date and the branch.</li>
+    <li><strong>Enter</strong>: D Advance to Contractors (project General) 5,000; C Federal Bank 5,500; Enter offers line 3 Dr 500; pick Discount Allowed; Alt+L "Early payment discount"; narration; Ctrl+A saves as the next number.</li>
+    <li><strong>New ledger</strong>: type a name that does not exist, Alt+C, Save and use: the ledger is on the line and the journal keeps its other lines.</li>
+    <li><strong>Refusals</strong>: change the credit to 6,000 and save: "Debit and credit must be equal: difference 500.00 Dr."; a tracked ledger without its project is refused; a single line is refused.</li>
+    <li><strong>Balance</strong>: the side panel of Federal Bank shows its balance, 5,500.00 Cr for this voucher and the balance after saving; after saving, the ledger list and the ledger's Balance card show the new balance and the journal under Last vouchers.</li>
+    <li><strong>Edit</strong>: Alt+E, change an amount on both sides, save: History shows Changed with the old and new lines.</li>
+    <li><strong>Conflict</strong>: open the same journal for editing in two browsers; save in one, then in the other: "Changed by … Reload to see the latest." with Reload.</li>
+    <li><strong>Cancel</strong>: Alt+D asks for the reason; after cancelling the red banner shows who, when and why; Edit and Cancel are off; the ledger balances drop back; the number stays used (the next journal gets the next number).</li>
+    <li><strong>List</strong>: This month lists the journal; the cancelled one shows only with Show cancelled; Find by narration, reference or amount; Excel and Print.</li>
+    <li><strong>Rights</strong>: a role with View only sees the list but New, Edit and Cancel are off; without View the menu link is hidden; without the fourth tick Cancel is off.</li>
+    <li><strong>Other branch</strong>: switch the branch picker to another branch: the journals of Koratty are not listed there.</li>
+    <li><strong>Phone (390px)</strong>: the list is cards, each line is a card, "+ Add line" adds one and the totals bar stays at the bottom.</li>
   </ul></div>
 </section>
 <section id="jp-dashboard" data-app="Job Portal">
@@ -3123,6 +3195,8 @@
     <tr><td>2026-12-19</td><td>Finance tax ledgers: no rate on a tax ledger (the GST rate comes from the item, TDS and TCS from their section). Side can be Both (the default), Output or Input. New tenants get one CGST, SGST, IGST and Cess ledger instead of Input and Output pairs; a database that has the pairs gets them merged when company script 63 runs again (the Input one is removed when it has no opening). A system tax ledger keeps its tax type and side.</td></tr>
     <tr><td>2026-12-18</td><td>Finance rights: Finance Groups and Finance Ledgers are in Settings › Roles (main script 88). Create lets a role add, Edit lets it change, deactivate or activate; the owner always may; the API checks the same ticks. A user who has Finance only is now copied into the tenant database, so an accountant with no other application can open Finance. Finance Settings stays for the owner.</td></tr>
     <tr><td>2026-12-18</td><td>Finance › Ledgers list: new look. Filters sit in the list card header (search, type chips, group box, Show inactive switch, Excel). Each ledger has a coloured initials tile by type, its alias under the name, a coloured type pill, balance with Dr (navy) or Cr (green), a status dot, and a red bar on the selected row. The footer shows how many ledgers are listed and the keys.</td></tr>
+      <tr><td>2026-12-20</td><td>Finance: a new ledger from any ledger box with Alt+C (or "+ Create ledger" under the matches) on Journal lines, the job worker of a godown, the customer of a project and Opening Balances (New ledger). The full ledger form opens in a popup with the typed name and a starting group (supplier, customer or Indirect Expenses); Save and use puts the ledger in the box; the page behind keeps what was typed. Needs Create on Finance Ledgers. No database change.</td></tr>
+      <tr><td>2026-12-20</td><td>Finance Journal (new page, Finance › Vouchers › Journal, F7; company script 72, main script 95): the shared voucher screen, first used by Journal. Series and number given on save (never reused), date, branch, reference; Dr / Cr lines with ledger search, balance, cost centre or project, line narration (Alt+L); narration with the last ones offered; save only when debit = credit; edit with a conflict check; cancel with a reason keeps the number; every version in History; list with period chips, Find, Show cancelled, Excel and Print. Ledger balances (list, Balance card, customer Finance tab) now include saved vouchers; the ledger form lists its last vouchers. Rights: Finance Journal (View, Create, Edit, and the fourth tick to cancel).</td></tr>
       <tr><td>2026-12-20</td><td>Finance custom fields (new tab, Finance Settings › Custom fields, Alt+8; company script 71): the owner adds the tenant's own fields on ledgers (Text, Number, Date, List, Yes / No; all ledgers or one group and its sub-groups; required), up to 20 active, in the order of the list. The ledger form fills them in a More details card, saved with the ledger and listed in its History; Find and Excel of the ledger list include them; changes are in the Audit Trail (Custom field).</td></tr>
       <tr><td>2026-12-20</td><td>Finance audit trail (new page, Finance › Audit › Audit Trail; company script 70, main script 94): every change to a Finance master in one list, newest first, with date chips, master, user, action and Find filters, Load more, Excel and Print; a change shows each field old → new, a link to the record and its other changes. Read only. The owner always sees it; others need View on Finance Audit Trail (the menu link is hidden without it).</td></tr>
       <tr><td>2026-12-20</td><td>Finance salesman (new page, Finance › Masters › Salesman; company script 69, main script 93): salesmen of each branch with an optional code, mobile, e-mail and an optional link to an ERP staff user (one salesman per user per branch). Rights: Finance Salesman, Create and Edit. HSN / GST rates and TDS sections are put off: they will come from one common list in the platform console.</td></tr>

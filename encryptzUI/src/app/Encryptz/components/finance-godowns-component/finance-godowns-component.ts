@@ -5,6 +5,8 @@ import { forkJoin } from 'rxjs';
 import { FinanceAuditDto, GodownBranchDto, GodownDto, LedgerRowDto } from '../../Models/FinanceModels';
 import { FinanceService } from '../../Services/finance-service';
 import { ToastService } from '../../Services/toast-service';
+import { LedgerPopupComponent, isCreateKey } from '../finance-ledgers-component/ledger-popup';
+import { LedgerPopupRequest } from '../finance-ledgers-component/finance-ledgers-component';
 import { FinanceHistoryComponent } from '../finance-shell-component/finance-history';
 import { FinancePrintService, PrintRow } from '../finance-shell-component/finance-print';
 import { TransactionMode, TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
@@ -47,7 +49,7 @@ export function godownProblem(f: GodownForm, godowns: GodownDto[], branchName: s
 @Component({
   selector: 'app-finance-godowns',
   standalone: true,
-  imports: [FormsModule, RouterLink, TransactionToolbarComponent, FinanceHistoryComponent],
+  imports: [FormsModule, RouterLink, TransactionToolbarComponent, FinanceHistoryComponent, LedgerPopupComponent],
   templateUrl: './finance-godowns-component.html',
   styleUrls: ['../finance-shell-component/finance-page.scss', './finance-godowns-component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -82,6 +84,9 @@ export class FinanceGodownsComponent {
   // the job worker's ledger picker
   readonly partyText = signal('');
   readonly partyOpen = signal(false);
+  /** Alt+C in the party box: the Ledger form in a popup (Create on Finance Ledgers). */
+  readonly canNewLedger = signal(false);
+  readonly ledgerAsk = signal<LedgerPopupRequest | null>(null);
   readonly partyMatches = signal<LedgerRowDto[]>([]);
   readonly partyCursor = signal(0);
   private partySeq = 0;
@@ -132,6 +137,7 @@ export class FinanceGodownsComponent {
         this.loading.set(false);
         if (!r.page.success || !r.page.data) { this.error.set(r.page.message || 'Could not load the godowns.'); return; }
         this.canAdd.set(!!r.me.data?.godowns?.create);
+        this.canNewLedger.set(!!r.me.data?.ledgers?.create);
         this.canChange.set(!!r.me.data?.godowns?.edit);
         const d = r.page.data;
         this.multiple.set(d.multipleGodowns);
@@ -251,6 +257,7 @@ export class FinanceGodownsComponent {
   partyBlur(): void { setTimeout(() => this.partyOpen.set(false), 120); }
   partyKey(e: KeyboardEvent): void {
     const list = this.partyMatches();
+    if (isCreateKey(e)) { e.preventDefault(); e.stopPropagation(); this.openCreate(); return; }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       if (!this.partyOpen()) { this.partyFocus(); return; }
@@ -260,6 +267,7 @@ export class FinanceGodownsComponent {
       e.preventDefault();
       const l = list[this.partyCursor()];
       if (l) this.pickParty(l);
+      else if (this.partyText().trim() && this.canNewLedger()) this.openCreate();
     } else if (e.key === 'Escape' && this.partyOpen()) {
       e.preventDefault();
       e.stopPropagation();
@@ -271,6 +279,15 @@ export class FinanceGodownsComponent {
     this.partyOpen.set(false);
     this.partyText.set('');
   }
+  /** Alt+C: a new party ledger (a job worker starts as a supplier) in a popup; the godown form stays as typed. */
+  openCreate(): void {
+    if (!this.canNewLedger()) { this.toasts.flash('You cannot create ledgers. Ask the owner to tick Create on Finance Ledgers in Users & Roles.', 'error'); return; }
+    this.partyOpen.set(false);
+    this.ledgerAsk.set({ name: this.partyText().trim(), party: 2, from: 'Godowns · job worker' });
+  }
+  onLedgerCreated(l: LedgerRowDto): void { this.ledgerAsk.set(null); this.pickParty(l); }
+  onLedgerClosed(): void { this.ledgerAsk.set(null); setTimeout(() => (document.getElementById('gd-party') as HTMLElement | null)?.focus()); }
+
   private searchParties(q: string): void {
     const seq = ++this.partySeq;
     this.api.listLedgers({ search: q.trim() || undefined, filter: 'party', take: 20 }).subscribe({

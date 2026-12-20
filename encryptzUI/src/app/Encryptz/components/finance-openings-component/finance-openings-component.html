@@ -56,7 +56,8 @@
                 @for (c of chips; track c.id) { <button type="button" [class.on]="chip() === c.id" (click)="chip.set(c.id)">{{ c.name }}</button> }
               </span>
               <app-group-picker class="group-dd" [nodes]="tree()" [value]="groupFilter()" allLabel="All groups" placeholder="Group: type to search" label="Group filter" (picked)="groupFilter.set($event)" />
-              <button type="button" class="btn xl" (click)="exportGrid()" [disabled]="!rows().length"><span class="material-icons" aria-hidden="true">download</span>Excel</button>
+              @if (canNewLedger()) { <button type="button" class="btn xl" (click)="openCreate()" title="A ledger not in the list yet"><span class="material-icons" aria-hidden="true">add</span>New ledger <kbd>Alt+C</kbd></button> }
+              <button type="button" class="btn" [class.xl]="!canNewLedger()" (click)="exportGrid()" [disabled]="!rows().length"><span class="material-icons" aria-hidden="true">download</span>Excel</button>
             </div>
 
             <div class="grid-wrap">
@@ -272,4 +273,7 @@
       }
     }
   </section>
+  @if (ledgerAsk(); as a) {
+    <app-ledger-popup [request]="a" (created)="onLedgerCreated($event)" (closed)="onLedgerClosed()" />
+  }
 </div>

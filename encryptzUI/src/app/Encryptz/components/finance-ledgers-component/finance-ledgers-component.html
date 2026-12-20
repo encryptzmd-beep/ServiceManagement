@@ -1,4 +1,12 @@
-<div class="fp-page">
+<div class="fp-page" [class.in-popup]="!!popup()">
+  @if (popup(); as req) {
+    <div class="pop-head">
+      <h2 id="lp-title">New ledger</h2>
+      @if (req.from) { <span class="pill navyp">from {{ req.from }}</span> }
+      <span class="pop-keys"><kbd>Ctrl+A</kbd> save and use · <kbd>Esc</kbd> close</span>
+      <button type="button" class="pop-x" aria-label="Close" title="Close (Esc)" (click)="onDiscard()"><span class="material-icons">close</span></button>
+    </div>
+  } @else {
   <div class="tb-wrap">
     <app-transaction-toolbar
       [keys]="true" [mode]="toolbarMode()" [label]="label()" [caption]="caption()"
@@ -18,6 +26,7 @@
       </span>
     </app-transaction-toolbar>
   </div>
+  }
 
   <section class="content">
     @if (loading()) {
@@ -95,13 +104,13 @@
           <span class="keys"><kbd>↑</kbd> <kbd>↓</kbd> move</span>
           <span class="keys"><kbd>Enter</kbd> open</span>
           <span class="keys"><kbd>Alt+N</kbd> new</span>
-          <span class="foot-note">Balances are the openings until vouchers are entered.</span>
+          <span class="foot-note">Balances: openings plus saved vouchers at your branches.</span>
           @if (hasMore()) { <button type="button" class="btn more" (click)="loadList(true)" [disabled]="listBusy()">Load more</button> }
         </div>
       </div>
     } @else if (form(); as f) {
       <!-- ═════════ the form ═════════ -->
-      <button type="button" class="link back" (click)="backToList()">‹ All ledgers</button>
+      @if (!popup()) { <button type="button" class="link back" (click)="backToList()">‹ All ledgers</button> }
       <div class="split">
         <div class="main" [class.edit-on]="editing()">
           @if (linked()) {
@@ -345,16 +354,31 @@
         <aside class="side">
           <div class="card">
             <h3>Balance</h3>
-            <div class="bal">{{ money(openingTotal()) }} <small>{{ openingTotal() > 0 ? 'Dr' : openingTotal() < 0 ? 'Cr' : '' }} · all branches</small></div>
-            @for (o of f.openings; track o.locationId) {
-              <div class="li"><span>{{ o.locationName }}</span><span>{{ (+o.amount || 0) ? money(+o.amount) + (o.drCr === 'C' ? ' Cr' : ' Dr') : '0.00' }}</span></div>
+            @if (f.balances?.length) {
+              <div class="bal">{{ money(balanceTotal()) }} <small>{{ balanceTotal() > 0 ? 'Dr' : balanceTotal() < 0 ? 'Cr' : '' }} · all branches</small></div>
+              @for (b of f.balances; track b.locationId) {
+                <div class="li"><span>{{ b.locationName }}</span><span>{{ balanceText(b.balance) }}</span></div>
+              }
+              <div class="hint">Openings plus saved vouchers (cancelled ones left out).</div>
+            } @else {
+              <div class="bal">{{ money(openingTotal()) }} <small>{{ openingTotal() > 0 ? 'Dr' : openingTotal() < 0 ? 'Cr' : '' }} · all branches</small></div>
+              @for (o of f.openings; track o.locationId) {
+                <div class="li"><span>{{ o.locationName }}</span><span>{{ (+o.amount || 0) ? money(+o.amount) + (o.drCr === 'C' ? ' Cr' : ' Dr') : '0.00' }}</span></div>
+              }
+              <div class="hint">The opening; no voucher yet.</div>
             }
-            <div class="hint">The opening until vouchers are entered.</div>
           </div>
+          @if (!popup()) {
           <div class="card">
             <h3>Last vouchers</h3>
-            <div class="muted">No vouchers yet. They show here once vouchers are entered.</div>
+            @for (v of f.lastVouchers ?? []; track v.voucherId) {
+              <a class="lv" [routerLink]="voucherLink(v.voucherTypeId)" [queryParams]="{ open: v.voucherId }">
+                <span class="lv-m"><b>{{ v.voucherNo }}</b><small>{{ v.voucherDate | date: 'dd-MM-yyyy' }} · {{ v.voucherTypeName }}@if (v.locationName) { · {{ v.locationName }} }</small></span>
+                <span class="lv-a">{{ v.debit ? money(v.debit) + ' Dr' : money(v.credit) + ' Cr' }}</span>
+              </a>
+            } @empty { <div class="muted">No vouchers yet. They show here once vouchers are entered.</div> }
           </div>
+          }
           @if (f.ledgerId) {
             <div class="card history">
               <h3>History</h3>
@@ -365,4 +389,11 @@
       </div>
     }
   </section>
+  @if (popup()) {
+    <div class="pop-foot">
+      <span class="muted">Saved, it is put into the box you came from.</span>
+      <button type="button" class="btn" (click)="onDiscard()">Close</button>
+      <button type="button" class="btn navy" (click)="onSave()" [disabled]="busy() || !canSave()">Save and use</button>
+    </div>
+  }
 </div>

@@ -248,6 +248,7 @@ export const routes: Routes = [
       // Audit (page 7): read only; needs View on Finance Audit Trail (the page says so without it).
       { path: 'audit/trail', loadComponent: () => import('./Encryptz/components/finance-audit-trail-component/finance-audit-trail-component').then(m => m.FinanceAuditTrailComponent), canActivate: [authGuard], data: { title: 'Audit Trail' } },
       { path: 'masters/salesman', loadComponent: () => import('./Encryptz/components/finance-salesman-component/finance-salesman-component').then(m => m.FinanceSalesmanComponent), canActivate: [authGuard], data: { title: 'Salesman' } },
+      { path: 'vouchers/journal', loadComponent: () => import('./Encryptz/components/finance-vouchers-component/finance-voucher-component').then(m => m.FinanceVoucherComponent), canActivate: [authGuard], data: { title: 'Journal', voucherType: 5, typeName: 'Journal' } },
       { path: 'masters/groups', loadComponent: () => import('./Encryptz/components/finance-groups-component/finance-groups-component').then(m => m.FinanceGroupsComponent), canActivate: [authGuard], data: { title: 'Groups' } },
     ],
   },

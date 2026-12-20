@@ -31,7 +31,7 @@ interface Entry {
             <div class="hc">
               @for (c of e.changes; track $index) {
                 <div class="hf"><span class="k">{{ c.field }}</span>
-                  @if (e.kind === 'c') { <b>{{ c.new }}</b> } @else { <span><s>{{ c.old }}</s><span class="ar">→</span><b>{{ c.new }}</b></span> }
+                  @if (e.kind === 'c' || c.old === '') { <b>{{ c.new }}</b> } @else { <span><s>{{ c.old }}</s><span class="ar">→</span><b>{{ c.new }}</b></span> }
                 </div>
               }
               @if (e.hidden) { <button type="button" class="more" (click)="expand(e.id)">Show {{ e.hidden }} more ▾</button> }
@@ -69,7 +69,7 @@ interface Entry {
   `],
 })
 export class FinanceHistoryComponent {
-  /** The audit rows, newest first (as the API returns them). */
+  /** The audit rows, newest first (as the API returns them). Action C created, U changed, D deactivated, X cancelled (a voucher). */
   readonly items = input<FinanceAuditDto[] | null>(null);
   /** Turns one audit row into fields with names, not ids. */
   readonly changesOf = input.required<(a: FinanceAuditDto) => HistoryChange[]>();
@@ -81,12 +81,12 @@ export class FinanceHistoryComponent {
     const of = this.changesOf();
     const open = this.open();
     return (this.items() ?? []).map(a => {
-      const kind = a.action === 'C' ? 'c' : a.action === 'D' ? 'd' : 'u';
+      const kind = a.action === 'C' ? 'c' : a.action === 'D' || a.action === 'X' ? 'd' : 'u';
       let changes = of(a);
       if (kind === 'c') changes = changes.filter(c => c.new !== '—' && c.new !== '');
       const hidden = open.has(a.auditId) ? 0 : Math.max(0, changes.length - HISTORY_FIELDS);
       return {
-        id: a.auditId, kind, action: kind === 'c' ? 'Created' : kind === 'd' ? 'Deactivated' : 'Changed',
+        id: a.auditId, kind, action: kind === 'c' ? 'Created' : a.action === 'X' ? 'Cancelled' : kind === 'd' ? 'Deactivated' : 'Changed',
         who: a.userName || 'Unknown', at: a.at, changes: hidden ? changes.slice(0, HISTORY_FIELDS) : changes, hidden,
       };
     });

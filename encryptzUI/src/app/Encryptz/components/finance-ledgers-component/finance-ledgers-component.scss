@@ -67,6 +67,11 @@ table.list {
   .bal { font-size: 22px; font-weight: 700; margin-bottom: 6px; small { font-size: 12px; color: #5a6578; font-weight: 500; } }
   .li { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #eef1f5; font-size: 12.5px; }
 }
+.lv { display: flex; justify-content: space-between; gap: 8px; padding: 7px 0; border-bottom: 1px solid #eef1f5; text-decoration: none; color: #0f1b3d; font-size: 12.5px;
+  .lv-m { min-width: 0; b { display: block; font-family: Consolas, monospace; color: #1b4a7a; } small { color: #5a6578; font-size: 11px; } }
+  .lv-a { font-family: Consolas, monospace; white-space: nowrap; align-self: center; }
+  &:hover b { text-decoration: underline; }
+}
 .limit-mode { margin-top: 6px; button { padding: 4px 10px; font-size: 12px; } }
 .addr-row { display: grid; grid-template-columns: 160px minmax(0, 1fr) 100px auto auto; gap: 8px; align-items: center; margin-bottom: 8px; }
 .add { margin-top: 2px; }
@@ -117,3 +122,18 @@ table.openings { .amt { width: 160px; display: inline-block; } td { padding: 6px
 .link-note { background: #f3f7fb; border: 1px solid #dfe8f2; border-left: 3px solid #1b4a7a; padding: 10px 14px; color: #33425c; font-size: 12.5px;
   border-radius: 0 8px 8px 0; margin-bottom: 14px; a { color: #1b4a7a; font-weight: 600; } }
 .lock { margin-left: 6px; font-size: 11.5px; font-weight: 400; color: #5a6578; }
+
+/* Alt+C: the form inside the ledger popup (ledger-popup.ts) */
+.fp-page.in-popup { min-height: 0; height: 100%; background: #f5f7fb;
+  .content { overflow: auto; padding: 16px 18px; flex: 1; }
+  .side { position: static; }
+}
+.pop-head { display: flex; align-items: center; gap: 10px; padding: 12px 18px; background: #fff; border-bottom: 1px solid #dce3ec;
+  h2 { margin: 0; font-size: 16px; }
+  .pop-keys { margin-left: auto; font-size: 11.5px; color: #5a6578; }
+  .pop-x { border: 0; background: none; cursor: pointer; color: #5a6578; display: inline-flex; padding: 4px; &:hover { color: #d42b2b; } }
+}
+.pop-foot { display: flex; align-items: center; gap: 8px; padding: 12px 18px; background: #fff; border-top: 1px solid #dce3ec;
+  .muted { margin-right: auto; }
+}
+@media (max-width: 600px) { .pop-head .pop-keys, .pop-foot .muted { display: none; } .pop-foot { justify-content: flex-end; } }

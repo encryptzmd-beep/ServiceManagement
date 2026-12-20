@@ -1,0 +1,178 @@
+using System.Data;
+using EncryptzBL.Common;
+using EncryptzBL.Common.Finance;
+using EncryptzBL.DTO_s;
+using Microsoft.Data.SqlClient;
+
+namespace EncryptzBL.Infrastructure.Finance
+{
+    /// <summary>Vouchers (page 9): the shell's data, first used by Journal. Every voucher is of the caller's branch.</summary>
+    public interface IFinanceVoucherService
+    {
+        Task<ApiResponse<VoucherNewDto>> NewVoucher(int companyId, int locationId, int userId, int voucherTypeId, DateTime? date);
+        Task<ApiResponse<VoucherPageDto>> List(int companyId, int locationId, VoucherListQueryDto q);
+        Task<ApiResponse<VoucherDto>> Get(int companyId, int locationId, int voucherId);
+        Task<ApiResponse<VoucherSavedDto>> Save(int companyId, int locationId, int userId, string? ip, VoucherDto dto);
+        Task<ApiResponse<int>> Cancel(int companyId, int locationId, int userId, string? ip, int voucherId, VoucherCancelDto dto);
+        Task<ApiResponse<List<VoucherAuditDto>>> History(int companyId, int locationId, int voucherId);
+        Task<ApiResponse<LedgerBalanceDto>> LedgerBalance(int companyId, int locationId, int ledgerId, int? excludeVoucherId);
+    }
+
+    /// <summary>On the company database (ProjectDB/72_Finance_Vouchers.sql). The save writes fin.VoucherAudit itself.</summary>
+    public sealed class FinanceVoucherService : BaseRepository, IFinanceVoucherService
+    {
+        public const string NotOn = "Finance is not switched on. The owner switches it on in Finance Settings › General.";
+        public const string NoBranch = "Choose a branch at the top of the screen first.";
+
+        private readonly IFinanceService _finance;
+
+        public FinanceVoucherService(DbHelper db, IFinanceService finance) : base(db) { _finance = finance; }
+
+        private static SqlParameter In(string name, object? value) => SqlParameterHelper.Input(name, value ?? DBNull.Value);
+
+        private static async Task<ApiResponse<T>> Guard<T>(Func<Task<ApiResponse<T>>> work)
+        {
+            try { return await work(); }
+            catch (SqlException ex) when (ex.Number == 2812 || ex.Number == 208) { return ApiResponse<T>.Fail(FinanceService.NotSetUp); }
+            catch (SqlException ex) when (ex.Number == 2627 || ex.Number == 2601) { return ApiResponse<T>.Fail("That number is already used in this series. Save again for the next one."); }
+        }
+
+        private async Task<bool> FinanceOn(int companyId)
+        {
+            var s = await _finance.GetSettings(companyId);
+            return s.Success && s.Data!.Values.GetValueOrDefault("Finance.Enabled") == "1";
+        }
+
+        private static DateTime Today() => DateTime.UtcNow.AddMinutes(330).Date;
+
+        public Task<ApiResponse<VoucherNewDto>> NewVoucher(int companyId, int locationId, int userId, int voucherTypeId, DateTime? date) => Guard(async () =>
+        {
+            if (locationId <= 0) return ApiResponse<VoucherNewDto>.Fail(NoBranch);
+            var ds = await GetDataSetAsync("fin.sp_Voucher_NewInfo", new[]
+            {
+                In("@CompanyId", companyId), In("@LocationId", locationId), In("@VoucherTypeId", voucherTypeId), In("@UserId", userId),
+            });
+            var series = ds.Tables[0].ToList<VoucherSeriesRow>();
+            var counters = ds.Tables[1].ToList<SeriesCounterRow>();
+            var info = ds.Tables[2].Rows[0];
+            DateTime? books = info["BooksStart"] == DBNull.Value ? null : Convert.ToDateTime(info["BooksStart"]);
+            DateTime? last = info["LastDate"] == DBNull.Value ? null : Convert.ToDateTime(info["LastDate"]);
+            var day = date?.Date ?? VoucherRules.DefaultDate(info["DateDefault"]?.ToString(), last, Today(), books);
+
+            var narrations = (await GetDataTableAsync("fin.sp_Voucher_Narrations", new[]
+            {
+                In("@CompanyId", companyId), In("@LocationId", locationId), In("@VoucherTypeId", voucherTypeId),
+            })).AsEnumerable().Select(r => r["Narration"]?.ToString() ?? "").Where(n => n.Length > 0).ToList();
+
+            return ApiResponse<VoucherNewDto>.Ok(new VoucherNewDto
+            {
+                VoucherTypeId = voucherTypeId,
+                LocationId = locationId,
+                VoucherDate = day,
+                BooksStart = books,
+                Series = series.Select(s => new VoucherSeriesPickDto
+                {
+                    SeriesId = s.SeriesId, Name = s.Name, Method = s.Method, NextNo = s.Method == 3 ? null : VoucherRules.NextNo(s, counters, day),
+                }).ToList(),
+                SeriesId = (series.FirstOrDefault(s => s.IsUserDefault) ?? series.FirstOrDefault(s => s.IsDefault) ?? series.FirstOrDefault())?.SeriesId,
+                Narrations = narrations,
+            });
+        });
+
+        public Task<ApiResponse<VoucherPageDto>> List(int companyId, int locationId, VoucherListQueryDto q) => Guard(async () =>
+        {
+            if (locationId <= 0) return ApiResponse<VoucherPageDto>.Fail(NoBranch);
+            var take = Math.Clamp(q.Take, 1, 1000);
+            var rows = await GetListAsync<VoucherRowDto>("fin.sp_Voucher_List", new[]
+            {
+                In("@CompanyId", companyId), In("@LocationId", locationId), In("@VoucherTypeId", q.Type), In("@From", q.From?.Date),
+                In("@To", q.To?.Date), In("@Search", q.Search?.Trim()), In("@Cancelled", q.Cancelled), In("@Skip", Math.Max(0, q.Skip)), In("@Take", take),
+            });
+            return ApiResponse<VoucherPageDto>.Ok(new VoucherPageDto { HasMore = rows.Count > take, Rows = rows.Take(take).ToList() });
+        });
+
+        private async Task<VoucherDto?> Read(int companyId, int voucherId)
+        {
+            var ds = await GetDataSetAsync("fin.sp_Voucher_Get", new[] { In("@CompanyId", companyId), In("@VoucherId", voucherId) });
+            var v = ds.Tables[0].ToList<VoucherDto>().FirstOrDefault();
+            if (v == null) return null;
+            v.Lines = ds.Tables[1].ToList<VoucherLineDto>();
+            return v;
+        }
+
+        public Task<ApiResponse<VoucherDto>> Get(int companyId, int locationId, int voucherId) => Guard(async () =>
+        {
+            var v = await Read(companyId, voucherId);
+            // a voucher of another branch is not shown here: the branch at the top decides
+            if (v == null || v.LocationId != locationId) return ApiResponse<VoucherDto>.Fail("Voucher not found in this branch.");
+            return ApiResponse<VoucherDto>.Ok(v);
+        });
+
+        public Task<ApiResponse<VoucherSavedDto>> Save(int companyId, int locationId, int userId, string? ip, VoucherDto dto) => Guard(async () =>
+        {
+            if (dto == null) return ApiResponse<VoucherSavedDto>.Fail("Nothing to save.");
+            if (locationId <= 0) return ApiResponse<VoucherSavedDto>.Fail(NoBranch);
+            if (!await FinanceOn(companyId)) return ApiResponse<VoucherSavedDto>.Fail(NotOn);
+            if (dto.VoucherTypeId != VoucherRules.Journal) return ApiResponse<VoucherSavedDto>.Fail("Only Journal can be saved for now.");
+            if (VoucherRules.Prepare(dto) is { } problem) return ApiResponse<VoucherSavedDto>.Fail(problem);
+            var date = dto.VoucherDate!.Value.Date;
+
+            // the number's look comes from the series (a change keeps its number; the save ignores these then)
+            var ds = await GetDataSetAsync("fin.sp_Voucher_NewInfo", new[]
+            {
+                In("@CompanyId", companyId), In("@LocationId", locationId), In("@VoucherTypeId", dto.VoucherTypeId), In("@UserId", userId),
+            });
+            var series = ds.Tables[0].ToList<VoucherSeriesRow>().FirstOrDefault(s => s.SeriesId == dto.SeriesId);
+            if (series == null && dto.VoucherId == 0) return ApiResponse<VoucherSavedDto>.Fail("Choose a number series of this branch (Finance Settings › Numbering).");
+            var template = series == null ? "{N}" : FinanceRules.NumberTemplate(VoucherRules.FormatOf(series), date);
+            var period = series == null ? "ALL" : VoucherRules.PeriodKey(series.RestartOn, date);
+
+            var dt = await GetDataTableAsync("fin.sp_Voucher_Save", new[]
+            {
+                In("@CompanyId", companyId), In("@LocationId", locationId), In("@VoucherId", dto.VoucherId), In("@Version", dto.Version),
+                In("@VoucherTypeId", dto.VoucherTypeId), In("@SeriesId", dto.SeriesId), In("@VoucherDate", date), In("@PeriodKey", period),
+                In("@Template", template), In("@ManualNo", dto.VoucherId == 0 ? dto.ManualNo : null), In("@Reference", dto.Reference),
+                In("@Narration", dto.Narration), In("@Lines", VoucherRules.LinesJson(dto.Lines)), In("@UserId", userId), In("@Ip", ip),
+            });
+            if (dt.Rows.Count == 0) return ApiResponse<VoucherSavedDto>.Fail("Could not save. Please try again");
+            var r = dt.Rows[0];
+            if (Convert.ToInt32(r["Success"]) != 1) return ApiResponse<VoucherSavedDto>.Fail(r["Message"]?.ToString() ?? "");
+            return ApiResponse<VoucherSavedDto>.Ok(new VoucherSavedDto { VoucherId = Convert.ToInt32(r["Id"]), VoucherNo = r["VoucherNo"]?.ToString() },
+                r["Message"]?.ToString() ?? "");
+        });
+
+        public Task<ApiResponse<int>> Cancel(int companyId, int locationId, int userId, string? ip, int voucherId, VoucherCancelDto dto) => Guard(async () =>
+        {
+            if (locationId <= 0) return ApiResponse<int>.Fail(NoBranch);
+            var reason = dto?.Reason?.Trim();
+            if (string.IsNullOrEmpty(reason)) return ApiResponse<int>.Fail("Type why the voucher is cancelled.");
+            if (reason.Length > 200) return ApiResponse<int>.Fail("The reason is at most 200 characters.");
+            var dt = await GetDataTableAsync("fin.sp_Voucher_Cancel", new[]
+            {
+                In("@CompanyId", companyId), In("@LocationId", locationId), In("@VoucherId", voucherId), In("@Version", dto!.Version),
+                In("@Reason", reason), In("@UserId", userId), In("@Ip", ip),
+            });
+            if (dt.Rows.Count == 0) return ApiResponse<int>.Fail("Could not cancel. Please try again");
+            var r = dt.Rows[0];
+            return Convert.ToInt32(r["Success"]) == 1 ? ApiResponse<int>.Ok(voucherId, r["Message"]?.ToString() ?? "") : ApiResponse<int>.Fail(r["Message"]?.ToString() ?? "");
+        });
+
+        public Task<ApiResponse<List<VoucherAuditDto>>> History(int companyId, int locationId, int voucherId) => Guard(async () =>
+        {
+            var v = await Read(companyId, voucherId);
+            if (v == null || v.LocationId != locationId) return ApiResponse<List<VoucherAuditDto>>.Fail("Voucher not found in this branch.");
+            return ApiResponse<List<VoucherAuditDto>>.Ok(await GetListAsync<VoucherAuditDto>("fin.sp_Voucher_History",
+                new[] { In("@CompanyId", companyId), In("@VoucherId", voucherId) }));
+        });
+
+        public Task<ApiResponse<LedgerBalanceDto>> LedgerBalance(int companyId, int locationId, int ledgerId, int? excludeVoucherId) => Guard(async () =>
+        {
+            if (locationId <= 0) return ApiResponse<LedgerBalanceDto>.Fail(NoBranch);
+            var b = (await GetListAsync<LedgerBalanceDto>("fin.sp_Ledger_Balance", new[]
+            {
+                In("@CompanyId", companyId), In("@LocationId", locationId), In("@LedgerId", ledgerId), In("@ExcludeVoucherId", excludeVoucherId),
+            })).FirstOrDefault();
+            return b == null ? ApiResponse<LedgerBalanceDto>.Fail("Ledger not found.") : ApiResponse<LedgerBalanceDto>.Ok(b);
+        });
+    }
+}
