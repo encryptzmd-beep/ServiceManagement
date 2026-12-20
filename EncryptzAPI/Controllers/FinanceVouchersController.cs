@@ -11,8 +11,9 @@ namespace EncryptzAPI.Controllers
     /// <summary>
     /// Vouchers (page 9): the shell, first used by Journal. The company, the person and the branch come from
     /// the token (the branch chosen at the top of the screen); a voucher of another branch is not shown or changed.
-    /// Rights on Finance › Journal (MainDB 95): View reads, Create adds, Edit changes, the fourth tick (Delete)
-    /// cancels. The tenant admin always may.
+    /// Rights on Finance › Journal (MainDB 95) for api/finance/vouchers, and on Finance › Contra (MainDB 96) for
+    /// api/finance/vouchers/contra: View reads, Create adds, Edit changes, the fourth tick (Delete) cancels. A voucher
+    /// of another type is not shown or changed through a page's endpoints. The tenant admin always may.
     ///   GET  api/finance/vouchers/new?type=5&amp;date=      series, next number, default date, last narrations
     ///   GET  api/finance/vouchers?type=5&amp;from&amp;to&amp;search&amp;cancelled&amp;skip
     ///   GET  api/finance/vouchers/{id}                  POST api/finance/vouchers
@@ -26,6 +27,7 @@ namespace EncryptzAPI.Controllers
     public class FinanceVouchersController : ControllerBase
     {
         public const string JournalMenu = "/finance/vouchers/journal";
+        public const string ContraMenu = "/finance/vouchers/contra";
 
         private readonly IFinanceVoucherService _vouchers;
         private readonly TenantContext _tenant;
@@ -41,32 +43,72 @@ namespace EncryptzAPI.Controllers
         private int Branch() => _tenant.LocationId;
         private string? Ip() => HttpContext.Connection.RemoteIpAddress?.ToString();
 
+        // ── Journal (type 5): rights on Finance › Journal ──
+
         [HttpGet("vouchers/new")]
         [MenuRight(JournalMenu, MenuRightKind.Create)]
-        public async Task<IActionResult> NewVoucher([FromQuery] int type = VoucherRules.Journal, [FromQuery] DateTime? date = null)
-            => Ok(await _vouchers.NewVoucher(Company(), Branch(), Caller(), type, date));
+        public Task<IActionResult> NewVoucher([FromQuery] DateTime? date = null) => New(VoucherRules.Journal, date);
 
         [HttpGet("vouchers")]
         [MenuRight(JournalMenu, MenuRightKind.View)]
-        public async Task<IActionResult> List([FromQuery] VoucherListQueryDto q) => Ok(await _vouchers.List(Company(), Branch(), q));
+        public Task<IActionResult> List([FromQuery] VoucherListQueryDto q) => ListOf(VoucherRules.Journal, q);
 
         [HttpGet("vouchers/{id:int}")]
         [MenuRight(JournalMenu, MenuRightKind.View)]
-        public async Task<IActionResult> Get(int id) => Ok(await _vouchers.Get(Company(), Branch(), id));
+        public Task<IActionResult> Get(int id) => GetOf(VoucherRules.Journal, id);
 
         [HttpGet("vouchers/{id:int}/history")]
         [MenuRight(JournalMenu, MenuRightKind.View)]
-        public async Task<IActionResult> History(int id) => Ok(await _vouchers.History(Company(), Branch(), id));
+        public Task<IActionResult> History(int id) => HistoryOf(VoucherRules.Journal, id);
 
         /// <summary>Create for a new voucher, Edit for a change (by VoucherId).</summary>
         [HttpPost("vouchers")]
         [MenuRight(JournalMenu, MenuRightKind.Save, IdProperty = nameof(VoucherDto.VoucherId))]
-        public async Task<IActionResult> Save([FromBody] VoucherDto dto) => Ok(await _vouchers.Save(Company(), Branch(), Caller(), Ip(), dto));
+        public Task<IActionResult> Save([FromBody] VoucherDto dto) => SaveOf(VoucherRules.Journal, dto);
 
         /// <summary>The fourth tick of Finance › Journal (Delete in Users &amp; Roles) cancels.</summary>
         [HttpPost("vouchers/{id:int}/cancel")]
         [MenuRight(JournalMenu, MenuRightKind.Delete)]
-        public async Task<IActionResult> Cancel(int id, [FromBody] VoucherCancelDto dto) => Ok(await _vouchers.Cancel(Company(), Branch(), Caller(), Ip(), id, dto));
+        public Task<IActionResult> Cancel(int id, [FromBody] VoucherCancelDto dto) => CancelOf(VoucherRules.Journal, id, dto);
+
+        // ── Contra (type 6, page 10): rights on Finance › Contra ──
+
+        [HttpGet("vouchers/contra/new")]
+        [MenuRight(ContraMenu, MenuRightKind.Create)]
+        public Task<IActionResult> ContraNew([FromQuery] DateTime? date = null) => New(VoucherRules.Contra, date);
+
+        [HttpGet("vouchers/contra")]
+        [MenuRight(ContraMenu, MenuRightKind.View)]
+        public Task<IActionResult> ContraList([FromQuery] VoucherListQueryDto q) => ListOf(VoucherRules.Contra, q);
+
+        [HttpGet("vouchers/contra/{id:int}")]
+        [MenuRight(ContraMenu, MenuRightKind.View)]
+        public Task<IActionResult> ContraGet(int id) => GetOf(VoucherRules.Contra, id);
+
+        [HttpGet("vouchers/contra/{id:int}/history")]
+        [MenuRight(ContraMenu, MenuRightKind.View)]
+        public Task<IActionResult> ContraHistory(int id) => HistoryOf(VoucherRules.Contra, id);
+
+        [HttpPost("vouchers/contra")]
+        [MenuRight(ContraMenu, MenuRightKind.Save, IdProperty = nameof(VoucherDto.VoucherId))]
+        public Task<IActionResult> ContraSave([FromBody] VoucherDto dto) => SaveOf(VoucherRules.Contra, dto);
+
+        [HttpPost("vouchers/contra/{id:int}/cancel")]
+        [MenuRight(ContraMenu, MenuRightKind.Delete)]
+        public Task<IActionResult> ContraCancel(int id, [FromBody] VoucherCancelDto dto) => CancelOf(VoucherRules.Contra, id, dto);
+
+        // the type comes from the route (its right was checked), never from the caller
+        private async Task<IActionResult> New(int type, DateTime? date) => Ok(await _vouchers.NewVoucher(Company(), Branch(), Caller(), type, date));
+        private async Task<IActionResult> ListOf(int type, VoucherListQueryDto q)
+        {
+            q ??= new VoucherListQueryDto();
+            q.Type = type;
+            return Ok(await _vouchers.List(Company(), Branch(), q));
+        }
+        private async Task<IActionResult> GetOf(int type, int id) => Ok(await _vouchers.Get(Company(), Branch(), type, id));
+        private async Task<IActionResult> HistoryOf(int type, int id) => Ok(await _vouchers.History(Company(), Branch(), type, id));
+        private async Task<IActionResult> SaveOf(int type, VoucherDto dto) => Ok(await _vouchers.Save(Company(), Branch(), Caller(), Ip(), type, dto));
+        private async Task<IActionResult> CancelOf(int type, int id, VoucherCancelDto dto) => Ok(await _vouchers.Cancel(Company(), Branch(), Caller(), Ip(), type, id, dto));
 
         [HttpGet("ledgers/{id:int}/balance")]
         public async Task<IActionResult> LedgerBalance(int id, [FromQuery] int? exclude = null)

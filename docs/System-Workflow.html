@@ -157,6 +157,7 @@
     <li><a href="#fin-audit-trail">Finance: audit trail</a></li>
     <li><a href="#fin-custom-fields">Finance: custom fields</a></li>
     <li><a href="#fin-journal">Finance: Journal (voucher screen)</a></li>
+    <li><a href="#fin-contra">Finance: Contra (cash and bank)</a></li>
   </ol>
   <h4>Job Portal and Wallet</h4>
   <ol>
@@ -2091,6 +2092,33 @@
     <li><strong>Phone (390px)</strong>: the list is cards, each line is a card, "+ Add line" adds one and the totals bar stays at the bottom.</li>
   </ul></div>
 </section>
+
+<section id="fin-contra" data-app="Finance">
+  <h2>62j. Finance: Contra (cash and bank)</h2>
+  <p class="where">Finance › Vouchers › Contra (<code>/finance/vouchers/contra</code>, F4 anywhere in Finance opens a new contra)</p>
+  <p>A contra moves money between the tenant's own cash and bank accounts: cash deposited in a bank, cash withdrawn from a bank, a transfer from one bank account to another. It uses the same screen as Journal (see Journal): series, number given on save, date, Dr / Cr lines, narration, edit, cancel with a reason, History, list, Excel and Print work the same way.</p>
+  <p>Rights (Users &amp; Roles › Finance Contra): <strong>View</strong>, <strong>Create</strong>, <strong>Edit</strong>, and the fourth tick (<strong>Delete</strong>) to cancel. They are separate from the Journal rights. The owner has all four.</p>
+  <h3>What is different from Journal</h3>
+  <ul>
+    <li>Only <strong>cash and bank ledgers</strong> are offered (Cash-in-Hand, Bank Accounts, Bank OD A/c and their sub-groups). Any other ledger is refused on saving: "Contra takes only cash and bank ledgers. Use Journal, Payment or Receipt for …".</li>
+    <li>A <strong>bank line</strong> can carry its <strong>instrument</strong> (optional): the type (Cheque, NEFT, RTGS, IMPS, UPI, Other), the cheque number or UTR (up to 30 characters) and the date, which starts as the voucher date. A number typed without a type is saved as Other. A cash line has none. The instrument shows under the ledger, is printed, and <strong>Find</strong> finds a contra by its cheque number or UTR.</li>
+    <li><strong>Alt+C</strong> in a ledger box opens the ledger form in Bank Accounts (a new bank account). A ledger saved there in another group is not put on the line.</li>
+    <li>Typical entries: cash withdrawn: Dr Cash, Cr Bank with Cheque (self); cash deposited: Dr Bank, Cr Cash with the deposit slip; transfer: Dr SBI, Cr Federal Bank with NEFT and the UTR.</li>
+    <li>Cheque status (cleared, bounced) comes later with Bank reconciliation.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li><strong>New</strong>: press F4 on any Finance page (also on the Contra list): a new contra opens with the next CV number.</li>
+    <li><strong>Ledgers</strong>: the ledger list shows only cash and bank ledgers.</li>
+    <li><strong>Withdrawal</strong>: Dr Main Cash 5,000; Cr Federal Bank 5,000; Cheque 000231 (the date fills with the voucher date); Ctrl+A saves as CV/0001; the cheque shows under Federal Bank.</li>
+    <li><strong>Edit</strong>: change the cheque number to 000232: History shows the line with the old and new cheque.</li>
+    <li><strong>Find</strong>: type 000232 in the list: only that contra is listed.</li>
+    <li><strong>Print</strong>: the letterhead, the lines with [Cheque 000232 · date], the total, the amount in words and the narration.</li>
+    <li><strong>Cancel</strong> (Alt+D) with a reason: the red banner and History Cancelled; the balances drop back.</li>
+    <li><strong>Journal unchanged</strong>: the Journal list shows only journals, and a contra cannot be opened from the Journal page.</li>
+    <li><strong>Rights</strong>: without View on Finance Contra the menu link is hidden and the page says so; Journal rights alone do not open Contra.</li>
+    <li><strong>Phone (390px)</strong>: lines are cards; the instrument boxes stack under the bank ledger.</li>
+  </ul></div>
+</section>
 <section id="jp-dashboard" data-app="Job Portal">
   <h2>63. Job Portal dashboard</h2>
   <p class="where">Workspace page → Personal → Job Portal (<code>/apps/jobs</code>)</p>
@@ -3195,6 +3223,7 @@
     <tr><td>2026-12-19</td><td>Finance tax ledgers: no rate on a tax ledger (the GST rate comes from the item, TDS and TCS from their section). Side can be Both (the default), Output or Input. New tenants get one CGST, SGST, IGST and Cess ledger instead of Input and Output pairs; a database that has the pairs gets them merged when company script 63 runs again (the Input one is removed when it has no opening). A system tax ledger keeps its tax type and side.</td></tr>
     <tr><td>2026-12-18</td><td>Finance rights: Finance Groups and Finance Ledgers are in Settings › Roles (main script 88). Create lets a role add, Edit lets it change, deactivate or activate; the owner always may; the API checks the same ticks. A user who has Finance only is now copied into the tenant database, so an accountant with no other application can open Finance. Finance Settings stays for the owner.</td></tr>
     <tr><td>2026-12-18</td><td>Finance › Ledgers list: new look. Filters sit in the list card header (search, type chips, group box, Show inactive switch, Excel). Each ledger has a coloured initials tile by type, its alias under the name, a coloured type pill, balance with Dr (navy) or Cr (green), a status dot, and a red bar on the selected row. The footer shows how many ledgers are listed and the keys.</td></tr>
+      <tr><td>2026-12-20</td><td>Finance Contra (new page, Finance › Vouchers › Contra, F4; company script 73, main script 96): cash and bank transfers on the voucher screen. Only cash and bank ledgers; a bank line takes its instrument (Cheque, NEFT, RTGS, IMPS, UPI, Other) with cheque number or UTR and date, printed and found by Find. Alt+C opens a new bank account. Rights: Finance Contra (View, Create, Edit, and the fourth tick to cancel). The voucher toolbar button is now just "Cancel".</td></tr>
       <tr><td>2026-12-20</td><td>Finance: a new ledger from any ledger box with Alt+C (or "+ Create ledger" under the matches) on Journal lines, the job worker of a godown, the customer of a project and Opening Balances (New ledger). The full ledger form opens in a popup with the typed name and a starting group (supplier, customer or Indirect Expenses); Save and use puts the ledger in the box; the page behind keeps what was typed. Needs Create on Finance Ledgers. No database change.</td></tr>
       <tr><td>2026-12-20</td><td>Finance Journal (new page, Finance › Vouchers › Journal, F7; company script 72, main script 95): the shared voucher screen, first used by Journal. Series and number given on save (never reused), date, branch, reference; Dr / Cr lines with ledger search, balance, cost centre or project, line narration (Alt+L); narration with the last ones offered; save only when debit = credit; edit with a conflict check; cancel with a reason keeps the number; every version in History; list with period chips, Find, Show cancelled, Excel and Print. Ledger balances (list, Balance card, customer Finance tab) now include saved vouchers; the ledger form lists its last vouchers. Rights: Finance Journal (View, Create, Edit, and the fourth tick to cancel).</td></tr>
       <tr><td>2026-12-20</td><td>Finance custom fields (new tab, Finance Settings › Custom fields, Alt+8; company script 71): the owner adds the tenant's own fields on ledgers (Text, Number, Date, List, Yes / No; all ledgers or one group and its sub-groups; required), up to 20 active, in the order of the list. The ledger form fills them in a More details card, saved with the ledger and listed in its History; Find and Excel of the ledger list include them; changes are in the Audit Trail (Custom field).</td></tr>

@@ -1,4 +1,4 @@
-import { FinanceAuditDto, VoucherAuditDto, VoucherDto, VoucherLineDto, VoucherRowDto } from '../../Models/FinanceModels';
+import { FinanceAuditDto, INSTRUMENTS, VoucherAuditDto, VoucherDto, VoucherLineDto, VoucherRowDto } from '../../Models/FinanceModels';
 import { money } from '../finance-ledgers-component/finance-masters';
 
 /** The rules of the voucher screen (page 9). The API checks every one of them again. */
@@ -79,8 +79,24 @@ export function toSave(v: VoucherDto): VoucherDto {
     costCentreId: l.trackBy === 1 ? l.costCentreId ?? null : null,
     finProjectId: l.trackBy === 2 ? l.finProjectId ?? null : null,
     lineNarration: (l.lineNarration ?? '').trim() || null,
+    ...instrumentOf(l),
   }));
   return { ...v, reference: (v.reference ?? '').trim() || null, narration: (v.narration ?? '').trim() || null, manualNo: (v.manualNo ?? '').trim() || null, lines };
+}
+
+/** A bank line keeps its instrument (no number and no type: none); other lines never carry one. */
+export function instrumentOf(l: VoucherLineDto): Pick<VoucherLineDto, 'instrumentType' | 'instrumentNo' | 'instrumentDate'> {
+  const no = (l.instrumentNo ?? '').trim() || null;
+  const type = l.instrumentType || null;
+  if (l.ledgerKind !== 2 || (!no && !type)) return { instrumentType: null, instrumentNo: null, instrumentDate: null };
+  return { instrumentType: type, instrumentNo: no, instrumentDate: l.instrumentDate ? ymd(l.instrumentDate) : null };
+}
+
+/** "Cheque 000231 · 20-12-2026" */
+export function instrumentText(l: Pick<VoucherLineDto, 'instrumentType' | 'instrumentNo' | 'instrumentDate'>): string {
+  if (!l.instrumentType && !l.instrumentNo) return '';
+  const name = INSTRUMENTS.find(x => x.id === l.instrumentType)?.name ?? 'Other';
+  return [name + (l.instrumentNo ? ' ' + l.instrumentNo : ''), l.instrumentDate ? dmy(l.instrumentDate) : ''].filter(Boolean).join(' · ');
 }
 
 /** The list's Ledgers column: "Rent Expense → Federal Bank + 1 more". */
@@ -121,7 +137,8 @@ export function periodRange(p: Period, today: Date, range: { from: string; to: s
 
 // ── History: each version is a snapshot; a change is the difference with the version before ──
 
-interface SnapLine { lineNum: number; ledger?: string; drCr?: string; amount?: number; costCentre?: string | null; project?: string | null; lineNarration?: string | null; }
+interface SnapLine { lineNum: number; ledger?: string; drCr?: string; amount?: number; costCentre?: string | null; project?: string | null; lineNarration?: string | null;
+  instrument?: string | null; instrumentNo?: string | null; instrumentDate?: string | null; }
 interface Snap { voucherNo?: string; voucherDate?: string; reference?: string | null; narration?: string | null; amount?: number; lines?: SnapLine[]; reason?: string; }
 
 function parse(s: string | null | undefined): Snap {
@@ -135,6 +152,7 @@ export function snapLineText(l: SnapLine | undefined): string {
     `${l.drCr === 'C' ? 'Cr' : 'Dr'} ${l.ledger ?? ''} ${money(+(l.amount ?? 0))}`,
     l.project || l.costCentre || '',
     l.lineNarration ? '✎ ' + l.lineNarration : '',
+    l.instrument || l.instrumentNo ? [l.instrument ?? 'Other', l.instrumentNo ?? '', l.instrumentDate ? dmy(l.instrumentDate) : ''].filter(Boolean).join(' ') : '',
   ].filter(Boolean).join(' · ');
 }
 

@@ -236,35 +236,37 @@ export class FinanceService {
     return this.http.get<ApiResponse<CustomValueDto[]>>(`${this.base}/custom-values`);
   }
 
-  // ── Vouchers (FinanceVouchersController): Journal first ──
+  // ── Vouchers (FinanceVouchersController): Journal at vouchers, Contra at vouchers/contra (each with its own right) ──
+
+  private vouchersUrl(type: number): string { return type === 6 ? `${this.base}/vouchers/contra` : `${this.base}/vouchers`; }
 
   /** What a new voucher of the type starts with at the caller's branch (series, next numbers, date, last narrations). */
   newVoucher(type: number, date?: string | null): Observable<ApiResponse<VoucherNewDto>> {
     const params: Record<string, string | number> = { type };
     if (date) params['date'] = date;
-    return this.http.get<ApiResponse<VoucherNewDto>>(`${this.base}/vouchers/new`, { params });
+    return this.http.get<ApiResponse<VoucherNewDto>>(`${this.vouchersUrl(type)}/new`, { params });
   }
 
   listVouchers(q: VoucherListQuery): Observable<ApiResponse<VoucherPageDto>> {
     const params: Record<string, string | number | boolean> = {};
     for (const [k, v] of Object.entries(q)) if (v !== null && v !== undefined && v !== '') params[k] = v as string | number | boolean;
-    return this.http.get<ApiResponse<VoucherPageDto>>(`${this.base}/vouchers`, { params });
+    return this.http.get<ApiResponse<VoucherPageDto>>(this.vouchersUrl(q.type), { params });
   }
 
-  getVoucher(id: number): Observable<ApiResponse<VoucherDto>> {
-    return this.http.get<ApiResponse<VoucherDto>>(`${this.base}/vouchers/${id}`);
+  getVoucher(id: number, type = 5): Observable<ApiResponse<VoucherDto>> {
+    return this.http.get<ApiResponse<VoucherDto>>(`${this.vouchersUrl(type)}/${id}`);
   }
 
   saveVoucher(v: VoucherDto): Observable<ApiResponse<VoucherSavedDto>> {
-    return this.http.post<ApiResponse<VoucherSavedDto>>(`${this.base}/vouchers`, v);
+    return this.http.post<ApiResponse<VoucherSavedDto>>(this.vouchersUrl(v.voucherTypeId), v);
   }
 
-  cancelVoucher(id: number, body: { version?: number | null; reason: string }): Observable<ApiResponse<number>> {
-    return this.http.post<ApiResponse<number>>(`${this.base}/vouchers/${id}/cancel`, body);
+  cancelVoucher(id: number, body: { version?: number | null; reason: string }, type = 5): Observable<ApiResponse<number>> {
+    return this.http.post<ApiResponse<number>>(`${this.vouchersUrl(type)}/${id}/cancel`, body);
   }
 
-  voucherHistory(id: number): Observable<ApiResponse<VoucherAuditDto[]>> {
-    return this.http.get<ApiResponse<VoucherAuditDto[]>>(`${this.base}/vouchers/${id}/history`);
+  voucherHistory(id: number, type = 5): Observable<ApiResponse<VoucherAuditDto[]>> {
+    return this.http.get<ApiResponse<VoucherAuditDto[]>>(`${this.vouchersUrl(type)}/${id}/history`);
   }
 
   /** The ledger's balance at the caller's branch, leaving out the voucher being changed. */

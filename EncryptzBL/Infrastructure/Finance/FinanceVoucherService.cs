@@ -11,14 +11,15 @@ namespace EncryptzBL.Infrastructure.Finance
     {
         Task<ApiResponse<VoucherNewDto>> NewVoucher(int companyId, int locationId, int userId, int voucherTypeId, DateTime? date);
         Task<ApiResponse<VoucherPageDto>> List(int companyId, int locationId, VoucherListQueryDto q);
-        Task<ApiResponse<VoucherDto>> Get(int companyId, int locationId, int voucherId);
-        Task<ApiResponse<VoucherSavedDto>> Save(int companyId, int locationId, int userId, string? ip, VoucherDto dto);
-        Task<ApiResponse<int>> Cancel(int companyId, int locationId, int userId, string? ip, int voucherId, VoucherCancelDto dto);
-        Task<ApiResponse<List<VoucherAuditDto>>> History(int companyId, int locationId, int voucherId);
+        // type: the voucher type of the page (its menu right was checked); a voucher of another type is refused
+        Task<ApiResponse<VoucherDto>> Get(int companyId, int locationId, int type, int voucherId);
+        Task<ApiResponse<VoucherSavedDto>> Save(int companyId, int locationId, int userId, string? ip, int type, VoucherDto dto);
+        Task<ApiResponse<int>> Cancel(int companyId, int locationId, int userId, string? ip, int type, int voucherId, VoucherCancelDto dto);
+        Task<ApiResponse<List<VoucherAuditDto>>> History(int companyId, int locationId, int type, int voucherId);
         Task<ApiResponse<LedgerBalanceDto>> LedgerBalance(int companyId, int locationId, int ledgerId, int? excludeVoucherId);
     }
 
-    /// <summary>On the company database (ProjectDB/72_Finance_Vouchers.sql). The save writes fin.VoucherAudit itself.</summary>
+    /// <summary>On the company database (ProjectDB/72_Finance_Vouchers.sql, 73_Finance_Contra.sql). The save writes fin.VoucherAudit itself.</summary>
     public sealed class FinanceVoucherService : BaseRepository, IFinanceVoucherService
     {
         public const string NotOn = "Finance is not switched on. The owner switches it on in Finance Settings › General.";
@@ -100,20 +101,27 @@ namespace EncryptzBL.Infrastructure.Finance
             return v;
         }
 
-        public Task<ApiResponse<VoucherDto>> Get(int companyId, int locationId, int voucherId) => Guard(async () =>
+        public const string NotFound = "Voucher not found in this branch.";
+
+        public Task<ApiResponse<VoucherDto>> Get(int companyId, int locationId, int type, int voucherId) => Guard(async () =>
         {
             var v = await Read(companyId, voucherId);
-            // a voucher of another branch is not shown here: the branch at the top decides
-            if (v == null || v.LocationId != locationId) return ApiResponse<VoucherDto>.Fail("Voucher not found in this branch.");
+            // a voucher of another branch is not shown here: the branch at the top decides; nor one of another type
+            if (v == null || v.LocationId != locationId || v.VoucherTypeId != type) return ApiResponse<VoucherDto>.Fail(NotFound);
             return ApiResponse<VoucherDto>.Ok(v);
         });
 
-        public Task<ApiResponse<VoucherSavedDto>> Save(int companyId, int locationId, int userId, string? ip, VoucherDto dto) => Guard(async () =>
+        public Task<ApiResponse<VoucherSavedDto>> Save(int companyId, int locationId, int userId, string? ip, int type, VoucherDto dto) => Guard(async () =>
         {
             if (dto == null) return ApiResponse<VoucherSavedDto>.Fail("Nothing to save.");
             if (locationId <= 0) return ApiResponse<VoucherSavedDto>.Fail(NoBranch);
             if (!await FinanceOn(companyId)) return ApiResponse<VoucherSavedDto>.Fail(NotOn);
-            if (dto.VoucherTypeId != VoucherRules.Journal) return ApiResponse<VoucherSavedDto>.Fail("Only Journal can be saved for now.");
+            if (dto.VoucherTypeId != type || !VoucherRules.IsOpen(type)) return ApiResponse<VoucherSavedDto>.Fail("This voucher type cannot be saved here.");
+            if (dto.VoucherId > 0)
+            {
+                var old = await Read(companyId, dto.VoucherId);
+                if (old == null || old.VoucherTypeId != type) return ApiResponse<VoucherSavedDto>.Fail(NotFound);
+            }
             if (VoucherRules.Prepare(dto) is { } problem) return ApiResponse<VoucherSavedDto>.Fail(problem);
             var date = dto.VoucherDate!.Value.Date;
 
@@ -141,9 +149,11 @@ namespace EncryptzBL.Infrastructure.Finance
                 r["Message"]?.ToString() ?? "");
         });
 
-        public Task<ApiResponse<int>> Cancel(int companyId, int locationId, int userId, string? ip, int voucherId, VoucherCancelDto dto) => Guard(async () =>
+        public Task<ApiResponse<int>> Cancel(int companyId, int locationId, int userId, string? ip, int type, int voucherId, VoucherCancelDto dto) => Guard(async () =>
         {
             if (locationId <= 0) return ApiResponse<int>.Fail(NoBranch);
+            var v = await Read(companyId, voucherId);
+            if (v == null || v.LocationId != locationId || v.VoucherTypeId != type) return ApiResponse<int>.Fail(NotFound);
             var reason = dto?.Reason?.Trim();
             if (string.IsNullOrEmpty(reason)) return ApiResponse<int>.Fail("Type why the voucher is cancelled.");
             if (reason.Length > 200) return ApiResponse<int>.Fail("The reason is at most 200 characters.");
@@ -157,10 +167,10 @@ namespace EncryptzBL.Infrastructure.Finance
             return Convert.ToInt32(r["Success"]) == 1 ? ApiResponse<int>.Ok(voucherId, r["Message"]?.ToString() ?? "") : ApiResponse<int>.Fail(r["Message"]?.ToString() ?? "");
         });
 
-        public Task<ApiResponse<List<VoucherAuditDto>>> History(int companyId, int locationId, int voucherId) => Guard(async () =>
+        public Task<ApiResponse<List<VoucherAuditDto>>> History(int companyId, int locationId, int type, int voucherId) => Guard(async () =>
         {
             var v = await Read(companyId, voucherId);
-            if (v == null || v.LocationId != locationId) return ApiResponse<List<VoucherAuditDto>>.Fail("Voucher not found in this branch.");
+            if (v == null || v.LocationId != locationId || v.VoucherTypeId != type) return ApiResponse<List<VoucherAuditDto>>.Fail(NotFound);
             return ApiResponse<List<VoucherAuditDto>>.Ok(await GetListAsync<VoucherAuditDto>("fin.sp_Voucher_History",
                 new[] { In("@CompanyId", companyId), In("@VoucherId", voucherId) }));
         });

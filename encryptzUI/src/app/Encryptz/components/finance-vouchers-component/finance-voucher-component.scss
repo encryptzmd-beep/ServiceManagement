@@ -70,6 +70,12 @@ table.list {
   b { display: block; padding-top: 7px; }
   small { display: block; color: #5a6578; font-size: 11px; margin-top: 2px; }
   .ln { display: block; font-size: 11.5px; color: #33425c; margin-top: 3px; font-style: italic; }
+  .ins { display: flex; gap: 6px; align-items: center; margin-top: 3px; font-size: 11.5px; color: #33425c; flex-wrap: wrap; }
+  .ins-t { font: 700 10.5px Consolas, monospace; color: #1b4a7a; background: #eef3f9; border-radius: 5px; padding: 1px 6px; }
+  .ins-ed { display: grid; grid-template-columns: 120px minmax(0, 1fr) 140px; gap: 6px; margin-top: 6px; }
+  .ins-ed .inp { min-height: 30px; padding: 4px 8px; font-size: 12px; }
+  .ins-ed .inp.mono { text-transform: none; }
+  @media (max-width: 600px) { .ins-ed { grid-template-columns: 1fr 1fr; } .ins-ed .mono { grid-column: span 2; } }
   .ln-in { margin-top: 4px; min-height: 28px !important; font-size: 12px; font-style: italic; }
 }
 .dc { font: 700 12px Consolas, monospace; color: #1b4a7a; background: #eef3f9; border: 1px solid #d3e0ee; border-radius: 6px; padding: 6px 0; width: 44px;

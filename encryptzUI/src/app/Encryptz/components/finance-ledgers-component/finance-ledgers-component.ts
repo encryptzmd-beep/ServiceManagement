@@ -29,9 +29,9 @@ const PAGE = 200;
  * Alt+C from a ledger picker: the Ledger form opens in a popup over the page (ledger-popup.ts).
  * name: what was typed in the picker; party: the picker wants a party (1 customer → Sundry Debtors, 2 supplier → Sundry Creditors).
  */
-export interface LedgerPopupRequest { name?: string | null; party?: 1 | 2 | null; from?: string | null; }
+export interface LedgerPopupRequest { name?: string | null; party?: 1 | 2 | null; from?: string | null; /** Contra: a new bank account. */ bank?: boolean; }
 /** Indirect Expenses, Sundry Creditors, Sundry Debtors (seeded groups). */
-const SYS_INDIRECT_EXPENSES = 8, SYS_CREDITORS = 26, SYS_DEBTORS = 27;
+const SYS_INDIRECT_EXPENSES = 8, SYS_BANK_ACCOUNTS = 16, SYS_CREDITORS = 26, SYS_DEBTORS = 27;
 
 /** A new ledger: the fields every form has. */
 function blankLedger(groupId: number): LedgerDto {
@@ -355,7 +355,7 @@ export class FinanceLedgersComponent implements OnInit {
     const req = this.popup()!;
     this.view.set('form');
     if (!this.canAdd()) { this.error.set('You cannot create ledgers. Ask the owner to tick Create on Finance Ledgers in Users & Roles.'); return; }
-    const sys = req.party === 2 ? SYS_CREDITORS : req.party === 1 ? SYS_DEBTORS : SYS_INDIRECT_EXPENSES;
+    const sys = req.party === 2 ? SYS_CREDITORS : req.party === 1 ? SYS_DEBTORS : req.bank ? SYS_BANK_ACCOUNTS : SYS_INDIRECT_EXPENSES;
     const g = this.pickable().find(n => n.group.systemNo === sys)?.group.groupId;
     if (g) this.groupFilter.set(g);
     this.startNew();

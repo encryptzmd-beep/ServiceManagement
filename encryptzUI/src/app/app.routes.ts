@@ -249,6 +249,7 @@ export const routes: Routes = [
       { path: 'audit/trail', loadComponent: () => import('./Encryptz/components/finance-audit-trail-component/finance-audit-trail-component').then(m => m.FinanceAuditTrailComponent), canActivate: [authGuard], data: { title: 'Audit Trail' } },
       { path: 'masters/salesman', loadComponent: () => import('./Encryptz/components/finance-salesman-component/finance-salesman-component').then(m => m.FinanceSalesmanComponent), canActivate: [authGuard], data: { title: 'Salesman' } },
       { path: 'vouchers/journal', loadComponent: () => import('./Encryptz/components/finance-vouchers-component/finance-voucher-component').then(m => m.FinanceVoucherComponent), canActivate: [authGuard], data: { title: 'Journal', voucherType: 5, typeName: 'Journal' } },
+      { path: 'vouchers/contra', loadComponent: () => import('./Encryptz/components/finance-vouchers-component/finance-voucher-component').then(m => m.FinanceVoucherComponent), canActivate: [authGuard], data: { title: 'Contra', voucherType: 6, typeName: 'Contra' } },
       { path: 'masters/groups', loadComponent: () => import('./Encryptz/components/finance-groups-component/finance-groups-component').then(m => m.FinanceGroupsComponent), canActivate: [authGuard], data: { title: 'Groups' } },
     ],
   },

@@ -70,6 +70,7 @@ namespace EncryptzAPI.Controllers
                 Salesman = FinanceMenuRightsDto.Of(rights, "/finance/masters/salesman"),
                 AuditTrail = FinanceMenuRightsDto.Of(rights, FinanceAuditTrailController.Menu),
                 Journal = FinanceMenuRightsDto.Of(rights, FinanceVouchersController.JournalMenu),
+                Contra = FinanceMenuRightsDto.Of(rights, FinanceVouchersController.ContraMenu),
             }));
         }
 

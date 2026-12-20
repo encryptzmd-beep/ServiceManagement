@@ -10,6 +10,11 @@ namespace EncryptzBL.Common.Finance
     public static class VoucherRules
     {
         public const int Journal = 5;
+        public const int Contra = 6;
+        /// <summary>The voucher types that can be saved so far.</summary>
+        public static bool IsOpen(int type) => type == Journal || type == Contra;
+        /// <summary>A bank line's instrument: 1 Cheque, 2 NEFT, 3 RTGS, 4 IMPS, 5 UPI, 9 Other.</summary>
+        public static readonly int[] Instruments = { 1, 2, 3, 4, 5, 9 };
         public const int MaxLines = 100;
         public const int StatusSaved = 1;
         public const int StatusCancelled = 3;
@@ -71,12 +76,17 @@ namespace EncryptzBL.Common.Finance
                 l.LineNum = i + 1;
                 l.DrCr = (l.DrCr ?? "").Trim().ToUpperInvariant();
                 l.LineNarration = Clean(l.LineNarration);
+                l.InstrumentNo = Clean(l.InstrumentNo);
+                if (l.InstrumentType == 0) l.InstrumentType = null;
+                if (l.InstrumentType == null && l.InstrumentNo == null) l.InstrumentDate = null;
                 if (l.LedgerId <= 0) return $"Line {i + 1}: choose a ledger.";
                 if (l.DrCr != "D" && l.DrCr != "C") return $"Line {i + 1}: choose Dr or Cr.";
                 if (l.Amount <= 0) return $"Line {i + 1}: enter an amount above zero.";
                 if (decimal.Round(l.Amount, 2) != l.Amount) return $"Line {i + 1}: at most 2 decimals.";
                 if (l.Amount > 999_999_999_999m) return $"Line {i + 1}: the amount is too large.";
                 if (l.LineNarration?.Length > 200) return $"Line {i + 1}: the line narration is at most 200 characters.";
+                if (l.InstrumentType != null && !Instruments.Contains(l.InstrumentType.Value)) return $"Line {i + 1}: choose the instrument: Cheque, NEFT, RTGS, IMPS, UPI or Other.";
+                if (l.InstrumentNo?.Length > 30) return $"Line {i + 1}: the cheque number or UTR is at most 30 characters.";
             }
             var diff = Difference(v.Lines);
             if (diff != 0) return $"Debit and credit must be equal: difference {Money(Math.Abs(diff))} {(diff > 0 ? "Dr" : "Cr")}.";
@@ -96,7 +106,8 @@ namespace EncryptzBL.Common.Finance
             => System.Text.Json.JsonSerializer.Serialize(lines.Select(l => new
             {
                 ledgerId = l.LedgerId, drCr = l.DrCr, amount = l.Amount, costCentreId = l.CostCentreId, finProjectId = l.FinProjectId,
-                lineNarration = l.LineNarration,
+                lineNarration = l.LineNarration, instrumentType = l.InstrumentType, instrumentNo = l.InstrumentNo,
+                instrumentDate = l.InstrumentDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             }));
 
         private static string? Clean(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();

@@ -2,7 +2,7 @@
 
 /** Add (create) and change or deactivate (edit) on one Finance page: the same rights the save is checked against. */
 export interface FinanceRights { view?: boolean; create: boolean; edit: boolean; /** The fourth tick: cancel a voucher. */ delete?: boolean; }
-export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; godowns?: FinanceRights; salesman?: FinanceRights; auditTrail?: FinanceRights; journal?: FinanceRights; }
+export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; godowns?: FinanceRights; salesman?: FinanceRights; auditTrail?: FinanceRights; journal?: FinanceRights; contra?: FinanceRights; }
 
 export interface FinancialYearDto { finYearId: number; name: string; startDate: string; endDate: string; isBooksStartYear: boolean; }
 
@@ -374,7 +374,11 @@ export interface CustomValueDto { customFieldId: number; recordId?: number; valu
 
 // ── Vouchers (page 9, FinanceVouchersController): the shell, first used by Journal ──
 
-export const VOUCHER_TYPE = { journal: 5 } as const;
+export const VOUCHER_TYPE = { journal: 5, contra: 6 } as const;
+/** A bank line's instrument (ProjectDB 73). */
+export const INSTRUMENTS: { id: number; name: string }[] = [
+  { id: 1, name: 'Cheque' }, { id: 2, name: 'NEFT' }, { id: 3, name: 'RTGS' }, { id: 4, name: 'IMPS' }, { id: 5, name: 'UPI' }, { id: 9, name: 'Other' },
+];
 /** Status: 1 saved, 3 cancelled. */
 export const VOUCHER_STATUS = { saved: 1, cancelled: 3 } as const;
 
@@ -392,6 +396,13 @@ export interface VoucherLineDto {
   finProjectId?: number | null;
   projectName?: string | null;
   lineNarration?: string | null;
+  /** The ledger's kind (2 bank, 3 cash): an instrument goes on a bank line. */
+  ledgerKind?: number | null;
+  /** A bank line's instrument: 1 Cheque, 2 NEFT, 3 RTGS, 4 IMPS, 5 UPI, 9 Other. */
+  instrumentType?: number | null;
+  /** The cheque number or UTR (up to 30). */
+  instrumentNo?: string | null;
+  instrumentDate?: string | null;
 }
 
 export interface VoucherDto {

@@ -51,6 +51,13 @@ namespace EncryptzBL.DTO_s
         public int? FinProjectId { get; set; }
         public string? ProjectName { get; set; }
         public string? LineNarration { get; set; }
+        /// <summary>The ledger's kind (2 bank, 3 cash), read only: an instrument goes on a bank line.</summary>
+        public int? LedgerKind { get; set; }
+        /// <summary>A bank line's instrument: 1 Cheque, 2 NEFT, 3 RTGS, 4 IMPS, 5 UPI, 9 Other (ProjectDB 73).</summary>
+        public int? InstrumentType { get; set; }
+        /// <summary>The cheque number or UTR.</summary>
+        public string? InstrumentNo { get; set; }
+        public DateTime? InstrumentDate { get; set; }
     }
 
     /// <summary>What a new voucher of a type starts with at the caller's branch.</summary>

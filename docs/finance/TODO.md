@@ -154,7 +154,7 @@ Branch: `feature/accounting-phase-1`.
   - Audit records the automatic change of allocation with the reason ("P-0012 cancelled").
   - Tests: settle with a debit note, edit bill down after payment, cancel bill after payment, delete bill after payment, re-allocate on-account later.
 - [x] **F2.4 Screen: Journal (F7).** _(done 2026-12-20; bill-wise on party lines comes with Receipt / Payment, F2.2 and F2.3b)_ Dr/Cr lines with a running difference and live balances, a project per line, bill-wise on party lines.
-- [ ] **F2.5 Screen: Contra (F4).** Cash ↔ bank, bank ↔ bank, cheque details.
+- [x] **F2.5 Screen: Contra (F4).** Cash ↔ bank, bank ↔ bank, cheque details. _(done 2026-12-20, ProjectDB 73, MainDB 96: instrument type, cheque no / UTR, date on bank lines; cheque status with bank reconciliation)_
 - [ ] **F2.6 Voucher list / register screen.** Per type and all types. Filters: date, branch, cost centre, project, party, amount, status. Chronological by number. Bulk print and export.
 - [ ] **F2.6b Screen: Renumber Vouchers (Ctrl+Alt+N) (AVM-06/08/09/10/11/20/21/22/24).**
   - Automatic renumbering ON/OFF per voucher type and series (AVM-06); with OFF numbers never move.
@@ -316,3 +316,4 @@ e-Invoice, e-Way bill, multi-currency, budgets, cheque printing, WhatsApp remind
 - 2026-12-17: added GSTR-2A/2B reconciliation, TCS (Phase 1), Excel-like report columns/sort/filter, renumbering with drag and drop and insert.
 - 2026-12-20: voucher shell and Journal (F2.4) built; first part of F0.5, F0.6, F0.7 (ProjectDB 72, MainDB 95). Ledger balances include saved vouchers.
 - 2026-12-20: Alt+C creates a ledger from the ledger boxes (Journal, Godowns job worker, Projects customer, Opening Balances): the full ledger form in a popup, Save and use fills the box. UI only.
+- 2026-12-20: Contra (F2.5) built on the voucher shell (ProjectDB 73, MainDB 96); voucher toolbar Cancel label shortened.

@@ -5,7 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, debounceTime, firstValueFrom, forkJoin } from 'rxjs';
 import {
-  CostCentreDto, FinProjectDto, FinanceAuditDto, FinanceBranchDto, FinanceRights, LedgerPageDto, LedgerRowDto, VOUCHER_STATUS, VoucherDto, VoucherLineDto,
+  CostCentreDto, FinProjectDto, FinanceAuditDto, FinanceBranchDto, FinanceRights, INSTRUMENTS, LedgerPageDto, LedgerRowDto, VOUCHER_STATUS, VOUCHER_TYPE, VoucherDto, VoucherLineDto,
   VoucherNewDto, VoucherPageDto, VoucherRowDto, VoucherSeriesPickDto,
 } from '../../Models/FinanceModels';
 import { ApiResponse } from '../../Models/ApiModels';
@@ -21,19 +21,19 @@ import { amountInWords } from '../shared/document-print/document-print';
 import { money } from '../finance-ledgers-component/finance-masters';
 import {
   LINE_NARRATION_MAX, MAX_LINES, NARRATION_MAX, PERIODS, Period, Side, blankLine, dmy, ledgersText, lineUsed, offeredLine, periodRange, round2,
-  sideOf, sideText, toSave, totals, voucherHistory, voucherProblem, ymd,
+  instrumentText, sideOf, sideText, toSave, totals, voucherHistory, voucherProblem, ymd,
 } from './voucher-rules';
 
 const PAGE = 100;
 /** The FinanceMe right of each voucher type (route data voucherType). */
-const RIGHT_OF: Record<number, 'journal'> = { 5: 'journal' };
+const RIGHT_OF: Record<number, 'journal' | 'contra'> = { 5: 'journal', 6: 'contra' };
 
 /**
  * Finance › Vouchers: the voucher shell (approved mock docs/mockups/finance-journal.html), first used by Journal (F7).
  * The list (period chips, Find, Show cancelled, Excel) and one voucher form: header (series, number given on save,
  * date, branch, reference), Dr / Cr lines with the ledger's balance and its cost centre or project, line narration
  * (Alt+L), a narration for the whole voucher, running totals. Save only when debit = credit. Cancel keeps the number.
- * Keys: F7 / Alt+N new, Alt+E edit, Ctrl+A save, Esc discard, Alt+D cancel, Alt+P print, PgUp/PgDn, Ctrl+F, F2 date.
+ * Keys: F7 (Journal) or F4 (Contra) / Alt+N new, Alt+E edit, Ctrl+A save, Esc discard, Alt+D cancel, Alt+P print, PgUp/PgDn, Ctrl+F, F2 date.
  */
 @Component({
   selector: 'app-finance-voucher',
@@ -62,9 +62,15 @@ export class FinanceVoucherComponent {
   readonly LINE_NARRATION_MAX = LINE_NARRATION_MAX;
   readonly CANCELLED = VOUCHER_STATUS.cancelled;
 
-  /** The voucher type of this page (route data). Only Journal is built so far. */
+  /** The voucher type of this page (route data): Journal (5) or Contra (6). */
   readonly type: number = Number(this.route.snapshot.data['voucherType'] ?? 5);
   readonly typeName: string = String(this.route.snapshot.data['typeName'] ?? 'Journal');
+  /** Contra: only cash and bank ledgers, and a bank line carries its instrument (cheque, NEFT …). */
+  readonly isContra = this.type === VOUCHER_TYPE.contra;
+  readonly instruments = INSTRUMENTS;
+  readonly instrumentText = instrumentText;
+  /** The key of a new voucher of this type (Tally's): F7 Journal, F4 Contra. */
+  readonly newKey: string = this.isContra ? 'F4' : 'F7';
 
   readonly loading = signal(true);
   readonly busy = signal(false);
@@ -275,7 +281,7 @@ export class FinanceVoucherComponent {
     let all: LedgerRowDto[] = [];
     let after: string | null = null;
     for (let i = 0; i < 20; i++) {
-      const r: ApiResponse<LedgerPageDto> | null = await firstValueFrom(this.api.listLedgers({ take: 1000, afterName: after })).catch(() => null);
+      const r: ApiResponse<LedgerPageDto> | null = await firstValueFrom(this.api.listLedgers({ take: 1000, afterName: after, filter: this.isContra ? 'bank' : null })).catch(() => null);
       if (!r?.success || !r.data) break;
       all = all.concat(r.data.rows);
       if (!r.data.hasMore || !r.data.rows.length) break;
@@ -299,7 +305,7 @@ export class FinanceVoucherComponent {
 
   private loadVoucher(id: number, edit = false): void {
     this.busy.set(true);
-    this.api.getVoucher(id).subscribe({
+    this.api.getVoucher(id, this.type).subscribe({
       next: r => {
         this.busy.set(false);
         if (!r.success || !r.data) { this.toasts.flash(r.message || 'Voucher not found.', 'error'); this.open(null); return; }
@@ -499,6 +505,9 @@ export class FinanceVoucherComponent {
     l.ledgerName = r.name;
     l.groupName = r.groupName;
     l.trackBy = r.trackBy ?? 0;
+    l.ledgerKind = r.ledgerKind ?? null;
+    // the instrument stays only on a bank line
+    if (l.ledgerKind !== 2) { l.instrumentType = null; l.instrumentNo = null; l.instrumentDate = null; }
     l.costCentreId = null; l.costCentreName = null; l.finProjectId = null; l.projectName = null;
     // the branch's default cost centre / project is offered
     const opts = this.trackOptions(l);
@@ -511,6 +520,20 @@ export class FinanceVoucherComponent {
     this.focusLine(i, l.trackBy ? 'track' : 'amount');
   }
 
+  /** "CHEQUE" and "000231 · 20-12-2026" of a saved bank line. */
+  insName(l: VoucherLineDto): string { return (INSTRUMENTS.find(x => x.id === l.instrumentType)?.name ?? 'Other').toUpperCase(); }
+  insRest(l: VoucherLineDto): string { return [l.instrumentNo ?? '', l.instrumentDate ? dmy(l.instrumentDate) : ''].filter(Boolean).join(' · '); }
+
+  /** The instrument of a bank line (Contra): typing a number or a type fills the date with the voucher date. */
+  setInstrument(i: number, patch: Partial<VoucherLineDto>): void {
+    const f = this.form();
+    const l = f?.lines[i];
+    if (!f || !l) return;
+    Object.assign(l, patch);
+    if ((l.instrumentType || (l.instrumentNo ?? '').trim()) && !l.instrumentDate) l.instrumentDate = f.voucherDate;
+    this.touch();
+  }
+
   // ── Alt+C: a new ledger in a popup; the voucher stays as it is behind it ──
 
   openCreate(i: number): void {
@@ -519,11 +542,16 @@ export class FinanceVoucherComponent {
     const typed = this.pickLine() === i ? this.pickText().trim() : '';
     this.pickLine.set(-1);
     this.cur.set(i);
-    this.ledgerAsk.set({ line: i, req: { name: typed, from: `${this.typeName} · line ${i + 1}` } });
+    this.ledgerAsk.set({ line: i, req: { name: typed, from: `${this.typeName} · line ${i + 1}`, bank: this.isContra } });
   }
   onLedgerCreated(r: LedgerRowDto): void {
     const at = this.ledgerAsk()?.line ?? this.cur();
     this.ledgerAsk.set(null);
+    if (this.isContra && r.ledgerKind !== 2 && r.ledgerKind !== 3) {
+      this.toasts.flash(`${r.name} is saved, but Contra takes only cash and bank ledgers.`, 'error');
+      this.focusLine(at, 'ledger');
+      return;
+    }
     this.ledgers.set([...this.ledgers().filter(l => l.ledgerId !== r.ledgerId), r].sort((a, b) => a.name.localeCompare(b.name)));
     if (this.form()?.lines[at]) this.pickLedger(at, r);
   }
@@ -655,7 +683,7 @@ export class FinanceVoucherComponent {
     if (!f || this.busy()) return;
     if (!reason) { this.toasts.flash('Enter the reason for cancelling.', 'error'); return; }
     this.busy.set(true);
-    this.api.cancelVoucher(f.voucherId, { version: f.version, reason }).subscribe({
+    this.api.cancelVoucher(f.voucherId, { version: f.version, reason }, this.type).subscribe({
       next: r => {
         this.busy.set(false);
         if (!r.success) { const m = r.message || 'Not cancelled.'; if (/^Changed by /.test(m)) this.conflict.set(m); this.toasts.flash(m, 'error'); return; }
@@ -691,7 +719,7 @@ export class FinanceVoucherComponent {
     const t = totals(used);
     const rows: PrintRow[] = used.map(l => ({ cells: [
       String(l.lineNum), l.drCr === 'C' ? 'Cr' : 'Dr',
-      [l.ledgerName ?? '', this.trackText(l) ? `(${this.trackText(l)})` : '', l.lineNarration ? `— ${l.lineNarration}` : ''].filter(Boolean).join(' '),
+      [l.ledgerName ?? '', this.trackText(l) ? `(${this.trackText(l)})` : '', instrumentText(l) ? `[${instrumentText(l)}]` : '', l.lineNarration ? `— ${l.lineNarration}` : ''].filter(Boolean).join(' '),
       l.drCr === 'C' ? '' : money(+l.amount), l.drCr === 'C' ? money(+l.amount) : '',
     ] }));
     rows.push({ cls: 'total', cells: ['', '', 'Total', money(t.dr), money(t.cr)] });
@@ -725,7 +753,7 @@ export class FinanceVoucherComponent {
   // ── history ──
 
   private loadHistory(id: number): void {
-    this.api.voucherHistory(id).subscribe(r => {
+    this.api.voucherHistory(id, this.type).subscribe(r => {
       const h = voucherHistory(r.success && r.data ? r.data : []);
       this.historyChanges = h.changes;
       this.history.set(h.items);
@@ -738,7 +766,7 @@ export class FinanceVoucherComponent {
   onKey(e: KeyboardEvent): void {
     if (e.defaultPrevented) return;
     const plain = !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey;
-    if (plain && e.key === 'F7') { e.preventDefault(); this.onNew(); return; }
+    if (plain && e.key === this.newKey) { e.preventDefault(); this.onNew(); return; }
     if (this.cancelAsk()) {
       if (e.key === 'Escape') { e.preventDefault(); this.cancelAsk.set(false); }
       return;

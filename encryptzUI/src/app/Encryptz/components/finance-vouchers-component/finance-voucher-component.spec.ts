@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { FinanceService } from '../../Services/finance-service';
 import { FinanceVoucherComponent } from './finance-voucher-component';
@@ -153,7 +153,7 @@ describe('FinanceVoucherComponent (Journal)', () => {
     expect(api.cancelVoucher).not.toHaveBeenCalled();
     c.cancelReason.set('Entered twice');
     c.confirmCancel();
-    expect(api.cancelVoucher).toHaveBeenCalledWith(12, { version: 900, reason: 'Entered twice' });
+    expect(api.cancelVoucher).toHaveBeenCalledWith(12, { version: 900, reason: 'Entered twice' }, 5);
   });
 
   it('a cancelled voucher shows the banner and cannot be changed', async () => {
@@ -173,7 +173,7 @@ describe('FinanceVoucherComponent (Journal)', () => {
     c.setAmount(0, 'C', 1200);
     c.pickLine.set(1); c.pickText.set('Water Charges');
     c.ledgerKey(1, new KeyboardEvent('keydown', { key: 'c', altKey: true }));
-    expect(c.ledgerAsk()).toEqual({ line: 1, req: { name: 'Water Charges', from: 'Journal · line 2' } });
+    expect(c.ledgerAsk()).toEqual({ line: 1, req: { name: 'Water Charges', from: 'Journal · line 2', bank: false } });
     c.onLedgerCreated({ ledgerId: 77, name: 'Water Charges', groupId: 3, groupName: 'Indirect Expenses', ledgerKind: 0, nature: 4, isSystem: false, isActive: true, balance: 0, trackBy: 0 } as any);
     expect(c.ledgerAsk()).toBeNull();
     expect(c.ledgers().some(l => l.ledgerId === 77)).toBe(true);
@@ -190,4 +190,89 @@ describe('FinanceVoucherComponent (Journal)', () => {
     c.ledgerKey(0, new KeyboardEvent('keydown', { key: 'c', altKey: true }));
     expect(c.ledgerAsk()).toBeNull();
   });
+
+  describe('as Contra', () => {
+    const BANKS = [
+      { ledgerId: 28, name: 'Federal Bank — Current A/c', groupName: 'Bank Accounts', groupId: 16, ledgerKind: 2, nature: 1, isSystem: false, isActive: true, balance: 185000, trackBy: 0 },
+      { ledgerId: 1, name: 'Main Cash', groupName: 'Cash-in-Hand', groupId: 18, ledgerKind: 3, nature: 1, isSystem: true, isActive: true, balance: 12400, trackBy: 0 },
+    ];
+    const contra = async (rights: any = { view: true, create: true, edit: true, delete: true }) => {
+      api.me = () => ok({ userId: 1, isOwner: false, enabled: true, journal: { view: true, create: true, edit: true, delete: true }, contra: rights, ledgers: { create: true } });
+      api.listLedgers = vi.fn(() => ok({ rows: BANKS, hasMore: false }));
+      api.newVoucher = vi.fn(() => ok({ ...NEW_INFO, voucherTypeId: 6, series: [{ seriesId: 6, name: 'Main', method: 1, nextNo: 'CV/0001' }], seriesId: 6 }));
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [FinanceVoucherComponent],
+        providers: [provideRouter([]), { provide: FinanceService, useValue: api },
+          { provide: ActivatedRoute, useValue: { snapshot: { data: { voucherType: 6, typeName: 'Contra' } }, queryParamMap: of(convertToParamMap({})) } }],
+      });
+      const fixture = TestBed.createComponent(FinanceVoucherComponent);
+      fixture.detectChanges();
+      await new Promise(r => setTimeout(r));
+      fixture.detectChanges();
+      return fixture;
+    };
+
+    it('lists contras, offers only cash and bank, and saves a self cheque on the bank line', async () => {
+      const f = await contra();
+      const c = f.componentInstance;
+      expect(api.newVoucher).toHaveBeenCalledWith(6);
+      expect(api.listVouchers).toHaveBeenCalledWith(expect.objectContaining({ type: 6 }));
+      expect(api.listLedgers).toHaveBeenCalledWith(expect.objectContaining({ filter: 'bank' }));
+      expect(c.newKey).toBe('F4');
+      (c as any).openFromRoute('new'); f.detectChanges();
+      expect(el(f).textContent).toContain('Cash / bank ledger');
+      c.pickLedger(0, c.ledgers().find(l => l.ledgerId === 1)!);
+      c.setAmount(0, 'D', 5000);
+      c.pickLedger(1, c.ledgers().find(l => l.ledgerId === 28)!);
+      c.setAmount(1, 'C', 5000);
+      f.detectChanges();
+      // the instrument boxes are on the bank line only
+      expect(el(f).querySelector('[name="insNo1"]')).not.toBeNull();
+      expect(el(f).querySelector('[name="insNo0"]')).toBeNull();
+      c.setInstrument(1, { instrumentNo: '000231' });
+      expect(c.form()!.lines[1].instrumentDate).toBe('2026-12-20');   // the voucher date
+      c.setInstrument(1, { instrumentType: 1 });
+      c.onSave();
+      expect(api.saveVoucher).toHaveBeenCalledWith(expect.objectContaining({ voucherTypeId: 6, lines: [
+        expect.objectContaining({ ledgerId: 1, instrumentNo: null, instrumentType: null }),
+        expect.objectContaining({ ledgerId: 28, instrumentType: 1, instrumentNo: '000231', instrumentDate: '2026-12-20' }),
+      ] }));
+    });
+
+    it('opens and cancels through the Contra calls and shows the cheque', async () => {
+      const saved = { ...structuredClone(SAVED), voucherTypeId: 6, voucherNo: 'CV/0001', lines: [
+        { lineNum: 1, ledgerId: 1, ledgerName: 'Main Cash', groupName: 'Cash-in-Hand', ledgerKind: 3, trackBy: 0, drCr: 'D', amount: 5000 },
+        { lineNum: 2, ledgerId: 28, ledgerName: 'Federal Bank — Current A/c', groupName: 'Bank Accounts', ledgerKind: 2, trackBy: 0, drCr: 'C', amount: 5000,
+          instrumentType: 1, instrumentNo: '000231', instrumentDate: '2026-12-20T00:00:00' },
+      ] };
+      api.getVoucher = vi.fn(() => ok(saved));
+      const f = await contra();
+      const c = f.componentInstance;
+      (c as any).openFromRoute('12'); f.detectChanges();
+      expect(api.getVoucher).toHaveBeenCalledWith(12, 6);
+      expect(el(f).querySelector('.ins')!.textContent).toContain('CHEQUE');
+      expect(el(f).querySelector('.ins')!.textContent).toContain('000231 · 20-12-2026');
+    });
+
+    it('a new ledger from Alt+C starts in Bank Accounts, and one that is not cash or bank is not put on the line', async () => {
+      const f = await contra();
+      const c = f.componentInstance;
+      (c as any).openFromRoute('new'); f.detectChanges();
+      c.pickLine.set(0); c.pickText.set('SBI Current');
+      c.ledgerKey(0, new KeyboardEvent('keydown', { key: 'c', altKey: true }));
+      expect(c.ledgerAsk()!.req).toEqual(expect.objectContaining({ name: 'SBI Current', bank: true }));
+      c.onLedgerCreated({ ledgerId: 90, name: 'Rent', groupName: 'Indirect Expenses', ledgerKind: 0 } as any);
+      expect(c.form()!.lines[0].ledgerId).toBe(0);
+      c.openCreate(0);
+      c.onLedgerCreated({ ledgerId: 91, name: 'SBI Current', groupName: 'Bank Accounts', ledgerKind: 2 } as any);
+      expect(c.form()!.lines[0].ledgerId).toBe(91);
+    });
+
+    it('without View on Finance Contra the page says so', async () => {
+      const f = await contra({ view: false, create: false, edit: false, delete: false });
+      expect(el(f).textContent).toContain('You do not have View on Finance › Contra');
+    });
+  });
 });
+

@@ -10,7 +10,8 @@ using Xunit;
 
 namespace EncryptzTests
 {
-    /// <summary>The voucher shell and Journal (page 9): the engine of ProjectDB 72 and the menu of MainDB 95.</summary>
+    /// <summary>The voucher shell and Journal (page 9): the engine of ProjectDB 72 and the menu of MainDB 95;
+    /// Contra and the instrument of a bank line (page 10): ProjectDB 73 and MainDB 96.</summary>
     public class FinanceVoucherTests
     {
         private static string Root()
@@ -82,7 +83,72 @@ namespace EncryptzTests
             Assert.Equal(new DateTime(2027, 4, 1), VoucherRules.DefaultDate("Today", null, today, new DateTime(2027, 4, 1)));
         }
 
+        [Fact]
+        public void An_instrument_is_trimmed_checked_and_sent_with_its_line()
+        {
+            var v = Journal(Line(1, "D", 500), new VoucherLineDto { LedgerId = 2, DrCr = "C", Amount = 500, InstrumentType = 1, InstrumentNo = "  000231 ", InstrumentDate = new DateTime(2026, 12, 19) });
+            v.VoucherTypeId = VoucherRules.Contra;
+            Assert.Null(VoucherRules.Prepare(v));
+            Assert.Equal("000231", v.Lines[1].InstrumentNo);
+            var json = VoucherRules.LinesJson(v.Lines);
+            Assert.Contains("\"instrumentType\":1,\"instrumentNo\":\"000231\",\"instrumentDate\":\"2026-12-19\"", json);
+            Assert.Contains("\"instrumentType\":null", json);
+
+            var none = Journal(Line(1, "D", 5), new VoucherLineDto { LedgerId = 2, DrCr = "C", Amount = 5, InstrumentType = 0, InstrumentDate = new DateTime(2026, 12, 19) });
+            Assert.Null(VoucherRules.Prepare(none));
+            Assert.Null(none.Lines[1].InstrumentType);
+            Assert.Null(none.Lines[1].InstrumentDate);                       // a date alone is no instrument
+            Assert.Equal("Line 2: choose the instrument: Cheque, NEFT, RTGS, IMPS, UPI or Other.",
+                VoucherRules.Prepare(Journal(Line(1, "D", 5), new VoucherLineDto { LedgerId = 2, DrCr = "C", Amount = 5, InstrumentType = 7 })));
+            Assert.Equal("Line 2: the cheque number or UTR is at most 30 characters.",
+                VoucherRules.Prepare(Journal(Line(1, "D", 5), new VoucherLineDto { LedgerId = 2, DrCr = "C", Amount = 5, InstrumentNo = new string('9', 31) })));
+            Assert.True(VoucherRules.IsOpen(5) && VoucherRules.IsOpen(6) && !VoucherRules.IsOpen(4));
+        }
+
         // ── API and scripts ──
+
+        [Fact]
+        public void Contra_has_its_own_endpoints_and_rights_and_the_type_comes_from_the_route()
+        {
+            var type = typeof(FinanceVouchersController);
+            MenuRightAttribute? Right(string method) => type.GetMethod(method)!.GetCustomAttribute<MenuRightAttribute>();
+            foreach (var (m, kind) in new[] { ("ContraList", MenuRightKind.View), ("ContraGet", MenuRightKind.View), ("ContraHistory", MenuRightKind.View),
+                                              ("ContraNew", MenuRightKind.Create), ("ContraSave", MenuRightKind.Save), ("ContraCancel", MenuRightKind.Delete) })
+            {
+                Assert.Equal(kind, Right(m)!.Right);
+                Assert.Equal("/finance/vouchers/contra", Right(m)!.MenuPath);
+                Assert.Null(Right(m)!.OrMenuPath);
+            }
+            Assert.Equal(nameof(VoucherDto.VoucherId), Right("ContraSave")!.IdProperty);
+            // the Journal endpoints take no type from the caller
+            Assert.DoesNotContain(type.GetMethod("NewVoucher")!.GetParameters(), p => p.Name == "type");
+            var src = Source("EncryptzAPI", "Controllers", "FinanceVouchersController.cs");
+            Assert.Contains("q.Type = type;", src);
+            Assert.Contains("Contra = FinanceMenuRightsDto.Of(rights, FinanceVouchersController.ContraMenu)", Source("EncryptzAPI", "Controllers", "FinanceController.cs"));
+            // the service refuses a voucher of another type on every call by id
+            var svc = Source("EncryptzBL", "Infrastructure", "Finance", "FinanceVoucherService.cs");
+            Assert.Equal(3, Regex.Matches(svc, @"v\.VoucherTypeId != type").Count);
+            Assert.Contains("old.VoucherTypeId != type", svc);
+            Assert.Contains("dto.VoucherTypeId != type", svc);
+        }
+
+        [Fact]
+        public void Script_73_only_adds_and_MainDB_96_adds_the_Contra_menu()
+        {
+            var sql = Script("73_Finance_Contra.sql");
+            Assert.DoesNotMatch(@"(?im)^\s*USE\s", sql);
+            Assert.DoesNotMatch(@"(?i)\bDROP\s+(TABLE|COLUMN|INDEX)\b|\bTRUNCATE\b", sql);
+            foreach (Match m in Regex.Matches(sql, @"(?i)\bDELETE\s+FROM\s+([\w.]+)"))
+                Assert.Contains(m.Groups[1].Value, new[] { "fin.Posting", "fin.VoucherLedgerEntry" });
+            foreach (var c in new[] { "InstrumentType", "InstrumentNo", "InstrumentDate" })
+                Assert.Contains($"IF COL_LENGTH('fin.VoucherLedgerEntry', '{c}') IS NULL", sql);
+            Assert.Contains("WITH (UPDLOCK, HOLDLOCK) WHERE SeriesId = @SeriesId AND PeriodKey = @PeriodKey", sql);   // the number lock is kept
+            Assert.Contains("73_Finance_Contra.sql", Source("EncryptzAPI", "EncryptzAPI.csproj"));
+            var main = Source("EncryptzAPI", "Database", "MainDB", "96_Finance_Contra_Menu.sql");
+            Assert.Contains("(N'/finance/vouchers/contra', N'Finance Contra'", main);
+            Assert.DoesNotMatch(@"(?i)\bDELETE\b|\bDROP\b|\bUPDATE\s+dbo\.", main);
+            Assert.DoesNotMatch(@"(?im)^\s*USE\s", main);
+        }
 
         [Fact]
         public void Every_call_follows_the_Journal_rights_and_the_tenant_and_branch_come_from_the_token()
@@ -206,6 +272,8 @@ INSERT INTO dbo.Users (UserId, FullName, CompanyId, IsActive) VALUES (1, N'Leo J
                     await Exec(cs, Script(s));
                 await Exec(cs, Script("72_Finance_Vouchers.sql"));
                 await Exec(cs, Script("72_Finance_Vouchers.sql"));   // twice: safe to re-run
+                await Exec(cs, Script("73_Finance_Contra.sql"));
+                await Exec(cs, Script("73_Finance_Contra.sql"));
                 await Exec(cs, @"EXEC fin.sp_EnsureDefaults @CompanyId = 7, @UserId = 1; EXEC fin.sp_EnsureDefaults @CompanyId = 8, @UserId = 1;
                                  EXEC fin.sp_EnsureLedgerDefaults @CompanyId = 7, @UserId = 1; EXEC fin.sp_EnsureLedgerDefaults @CompanyId = 8, @UserId = 1;
                                  EXEC fin.sp_BooksStart_Save @CompanyId = 7, @StartDate = '2026-04-01', @UserId = 1;");
@@ -299,6 +367,44 @@ INSERT INTO dbo.Users (UserId, FullName, CompanyId, IsActive) VALUES (1, N'Leo J
                 Assert.Equal(3000m + 5m + 5m + 5m, Convert.ToDecimal(await Scalar($"DECLARE @t TABLE (LedgerId INT, Name NVARCHAR(150), Alias NVARCHAR(100), GroupId INT, GroupName NVARCHAR(100), LedgerKind TINYINT, Nature TINYINT, PartyRole TINYINT, GSTIN CHAR(15), Mobile VARCHAR(15), TaxType TINYINT, TaxSide TINYINT, TaxRate DECIMAL(6,3), IsSystem BIT, IsActive BIT, TrackBy TINYINT, Balance DECIMAL(18,2)); INSERT INTO @t EXEC fin.sp_Ledger_List @CompanyId = 7, @Search = N'Rent Expense'; SELECT Balance FROM @t;")));
                 Assert.Equal(0, Id(await Scalar("SELECT COUNT(*) FROM fin.Voucher WHERE CompanyId = 8")));
                 Assert.False((await Answer($"EXEC fin.sp_Voucher_Cancel @CompanyId = 8, @LocationId = 2, @VoucherId = {first.Id}, @Version = {await Version(first.Id)}, @Reason = N'x', @UserId = 1")).Ok);
+
+                // ── Contra (script 73): only cash and bank; an instrument only on a bank line ──
+                var banks = Id(await Scalar("SELECT GroupId FROM fin.AccountGroup WHERE CompanyId = 7 AND Name = N'Bank Accounts'"));
+                await Exec(cs, $"INSERT INTO fin.Ledger (CompanyId, GroupId, Name) VALUES (7, {banks}, N'Federal Bank'), (7, {banks}, N'SBI Current');");
+                var federal = Id(await Scalar("SELECT LedgerId FROM fin.Ledger WHERE Name = N'Federal Bank'"));
+                var sbi = Id(await Scalar("SELECT LedgerId FROM fin.Ledger WHERE Name = N'SBI Current'"));
+                var cvSeries = Id(await Scalar("SELECT SeriesId FROM fin.VoucherSeries WHERE CompanyId = 7 AND LocationId = 1 AND VoucherTypeId = 6 AND IsDefault = 1"));
+                Task<(bool Ok, string Message, int Id, string? No)> Contra(string lines, int id = 0, long? version = null)
+                    => Answer($"EXEC fin.sp_Voucher_Save @CompanyId = 7, @LocationId = 1, @VoucherId = {id}, @Version = {(version?.ToString() ?? "NULL")}, @VoucherTypeId = 6, "
+                            + $"@SeriesId = {cvSeries}, @VoucherDate = '2026-12-20', @PeriodKey = '2026-27', @Template = N'CV/{{N}}', @Lines = N'{lines}', @UserId = 1");
+                string Cheque(int ledger, string drCr, decimal amount, string no, int type = 1, string? date = null)
+                    => $"{{\"ledgerId\":{ledger},\"drCr\":\"{drCr}\",\"amount\":{amount},\"instrumentType\":{type},\"instrumentNo\":\"{no}\",\"instrumentDate\":{(date == null ? "null" : "\"" + date + "\"")}}}";
+                string Plain(int ledger, string drCr, decimal amount) => $"{{\"ledgerId\":{ledger},\"drCr\":\"{drCr}\",\"amount\":{amount}}}";
+
+                var withdrawn = await Contra($"[{Plain(cash, "D", 5000)},{Cheque(federal, "C", 5000, "000231")}]");
+                Assert.True(withdrawn.Ok, withdrawn.Message);
+                Assert.Equal("CV/0001", withdrawn.No);
+                // the cheque date starts as the voucher date; the cash line has none
+                Assert.Equal("1|000231|2026-12-20", await Scalar($"SELECT CONCAT(InstrumentType, '|', InstrumentNo, '|', CONVERT(CHAR(10), InstrumentDate, 23)) FROM fin.VoucherLedgerEntry WHERE VoucherId = {withdrawn.Id} AND LedgerId = {federal}"));
+                Assert.Equal(0, Id(await Scalar($"SELECT COUNT(*) FROM fin.VoucherLedgerEntry WHERE VoucherId = {withdrawn.Id} AND LedgerId = {cash} AND (InstrumentType IS NOT NULL OR InstrumentDate IS NOT NULL)")));
+                Assert.Equal("Contra takes only cash and bank ledgers. Use Journal, Payment or Receipt for Rent Expense.",
+                    (await Contra($"[{Plain(rent, "D", 10)},{Plain(cash, "C", 10)}]")).Message);
+                Assert.Equal("Line 1: a cheque or transfer goes on a bank ledger only.",
+                    (await Contra($"[{Cheque(cash, "D", 10, "77")},{Plain(federal, "C", 10)}]")).Message);
+                // bank to bank by NEFT; a number alone is Other
+                var neft = await Contra($"[{Cheque(sbi, "D", 200000, "FDRLH26354812345", 2, "2026-12-19")},{Cheque(federal, "C", 200000, "UTR-1", 0)}]");
+                Assert.True(neft.Ok, neft.Message);
+                Assert.Equal("9", (await Scalar($"SELECT InstrumentType FROM fin.VoucherLedgerEntry WHERE VoucherId = {neft.Id} AND LedgerId = {federal}"))!.ToString());
+                // a change of the cheque number is in the snapshot (History)
+                var recheque = await Contra($"[{Plain(cash, "D", 5000)},{Cheque(federal, "C", 5000, "000232")}]", withdrawn.Id, await Version(withdrawn.Id));
+                Assert.True(recheque.Ok, recheque.Message);
+                Assert.Contains("\"instrumentNo\":\"000232\"", (string)(await Scalar($"SELECT Snapshot FROM fin.VoucherAudit WHERE VoucherId = {withdrawn.Id} AND Version = 2"))!);
+                // Find matches the cheque number; Journal still lists only journals
+                Assert.Equal(withdrawn.Id, Id(await Scalar($"DECLARE @t TABLE (VoucherId INT, VoucherDate DATE, VoucherNo NVARCHAR(30), Reference NVARCHAR(50), Narration NVARCHAR(500), Amount DECIMAL(18,2), Status TINYINT, FirstDebit NVARCHAR(150), FirstCredit NVARCHAR(150), LineCount INT); INSERT INTO @t EXEC fin.sp_Voucher_List @CompanyId = 7, @LocationId = 1, @VoucherTypeId = 6, @Search = N'000232'; SELECT TOP (1) VoucherId FROM @t;")));
+                Assert.Equal(0, Id(await Scalar($"SELECT COUNT(*) FROM fin.Voucher WHERE VoucherTypeId = 5 AND VoucherId IN ({withdrawn.Id}, {neft.Id})")));
+                // a journal may still carry a cheque on a bank line, and none on other lines
+                Assert.True((await S($"[{Plain(rent, "D", 10)},{Cheque(federal, "C", 10, "000240")}]")).Ok);
+                await AssertBooksBalance();
             }
             finally
             {

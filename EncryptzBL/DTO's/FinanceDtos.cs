@@ -29,6 +29,8 @@ namespace EncryptzBL.DTO_s
         public FinanceMenuRightsDto AuditTrail { get; set; } = new();
         /// <summary>Finance › Journal (MainDB 95): View, Create, Edit, and Delete = cancel a journal.</summary>
         public FinanceMenuRightsDto Journal { get; set; } = new();
+        /// <summary>Finance › Contra (MainDB 96): View, Create, Edit, and Delete = cancel a contra.</summary>
+        public FinanceMenuRightsDto Contra { get; set; } = new();
     }
 
     /// <summary>Open (View), add (Create) and change or deactivate (Edit) on one Finance page.</summary>

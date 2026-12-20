@@ -1,5 +1,5 @@
 import {
-  blankLine, dmy, ledgersText, offeredLine, periodRange, sideOf, sideText, toSave, totals, voucherHistory, voucherProblem,
+  blankLine, dmy, instrumentOf, instrumentText, ledgersText, snapLineText, offeredLine, periodRange, sideOf, sideText, toSave, totals, voucherHistory, voucherProblem,
 } from './voucher-rules';
 import { VoucherDto } from '../../Models/FinanceModels';
 
@@ -65,4 +65,17 @@ describe('voucher rules', () => {
     expect(h.changes.get(1)!.map(c => c.field)).toContain('Narration');
     expect(h.changes.get(3)).toEqual([{ field: 'Reason', old: '', new: 'Entered twice' }]);
   });
+  it('keeps an instrument only on a bank line, and writes it as "Cheque 000231 · 20-12-2026"', () => {
+    const bank = line(1, 28, 'C', 5000, { ledgerKind: 2, instrumentType: 1, instrumentNo: ' 000231 ', instrumentDate: '2026-12-20T00:00:00' });
+    expect(instrumentOf(bank)).toEqual({ instrumentType: 1, instrumentNo: '000231', instrumentDate: '2026-12-20' });
+    expect(instrumentOf({ ...bank, ledgerKind: 3 })).toEqual({ instrumentType: null, instrumentNo: null, instrumentDate: null });   // cash: none
+    expect(instrumentOf({ ...bank, instrumentType: null, instrumentNo: '  ' })).toEqual({ instrumentType: null, instrumentNo: null, instrumentDate: null });
+    expect(toSave(voucher([line(1, 1, 'D', 5000, { ledgerKind: 3, instrumentNo: 'x' }), bank])).lines.map(l => l.instrumentNo)).toEqual([null, '000231']);
+    expect(instrumentText({ instrumentType: 1, instrumentNo: '000231', instrumentDate: '2026-12-20' })).toBe('Cheque 000231 · 20-12-2026');
+    expect(instrumentText({ instrumentType: null, instrumentNo: 'Deposit slip 4471', instrumentDate: null })).toBe('Other Deposit slip 4471');
+    expect(instrumentText({ instrumentType: null, instrumentNo: null })).toBe('');
+    expect(snapLineText({ lineNum: 2, ledger: 'Federal Bank', drCr: 'C', amount: 5000, instrument: 'Cheque', instrumentNo: '000232', instrumentDate: '2026-12-20' }))
+      .toBe('Cr Federal Bank 5,000.00 · Cheque 000232 20-12-2026');
+  });
 });
+

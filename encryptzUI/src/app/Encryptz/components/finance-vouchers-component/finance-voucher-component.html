@@ -2,7 +2,7 @@
   <div class="tb-wrap">
     <app-transaction-toolbar
       [keys]="true" [mode]="toolbarMode()" [label]="label()" [caption]="caption()"
-      [canNew]="canAdd()" [canEdit]="canEdit()" [canSave]="canSave()" [canCancel]="canCancel()" cancelLabel="Cancel voucher"
+      [canNew]="canAdd()" [canEdit]="canEdit()" [canSave]="canSave()" [canCancel]="canCancel()" cancelLabel="Cancel"
       [canPrint]="view() === 'list' || (!!form() && !isNew())" [canDiscard]="mode() === 'new' || dirty() || editing()" [busy]="busy() || loading()"
       [previousId]="position().prev" [nextId]="position().next"
       (newDoc)="onNew()" (edit)="onEdit()" (discard)="onDiscard()" (save)="onSave()" (print)="onPrint()"
@@ -28,7 +28,7 @@
         <div class="bar">
           <span class="find">
             <span class="material-icons" aria-hidden="true">search</span>
-            <input class="inp find-box" type="search" placeholder="Find number, reference, ledger, narration, amount…" aria-label="Find voucher"
+            <input class="inp find-box" type="search" [placeholder]="isContra ? 'Find number, cheque / UTR, ledger, narration, amount…' : 'Find number, reference, ledger, narration, amount…'" aria-label="Find voucher"
                    [ngModel]="search()" (ngModelChange)="onSearch($event)" />
           </span>
           <span class="seg chips" role="group" aria-label="Period">
@@ -63,7 +63,7 @@
                   <td class="st-c">@if (r.status === CANCELLED) { <span class="st off">⊘ Cancelled</span> } @else { <span class="st">Saved</span> }</td>
                 </tr>
               } @empty {
-                <tr><td colspan="6" class="state">{{ listBusy() ? 'Loading…' : 'No voucher in this period.' + (canAdd() ? ' Press F7 for a new ' + typeName.toLowerCase() + '.' : '') }}</td></tr>
+                <tr><td colspan="6" class="state">{{ listBusy() ? 'Loading…' : 'No voucher in this period.' + (canAdd() ? ' Press ' + newKey + ' for a new ' + typeName.toLowerCase() + '.' : '') }}</td></tr>
               }
             </tbody>
           </table>
@@ -84,7 +84,7 @@
           <span class="cnt">{{ rows().length }}{{ hasMore() ? '+' : '' }} {{ rows().length === 1 ? 'voucher' : 'vouchers' }}</span>
           <span class="keys"><kbd>↑</kbd> <kbd>↓</kbd> move</span>
           <span class="keys"><kbd>Enter</kbd> open</span>
-          <span class="keys"><kbd>F7</kbd> new {{ typeName.toLowerCase() }}</span>
+          <span class="keys"><kbd>{{ newKey }}</kbd> new {{ typeName.toLowerCase() }}</span>
           <span class="foot-note">Newest number first.</span>
           @if (hasMore()) { <button type="button" class="btn more" (click)="loadList(true)" [disabled]="listBusy()">Load more</button> }
         </div>
@@ -141,7 +141,7 @@
           <div class="card lines-card" [class.edit-panel]="editing()">
             <div class="lines" role="table" aria-label="Lines">
               <div class="lh" role="row">
-                <span class="c-n">#</span><span class="c-s">Dr / Cr</span><span class="c-l">Ledger</span><span class="c-t">Cost centre / Project</span>
+                <span class="c-n">#</span><span class="c-s">Dr / Cr</span><span class="c-l">{{ isContra ? 'Cash / bank ledger' : 'Ledger' }}</span><span class="c-t">Cost centre / Project</span>
                 <span class="c-a">Debit</span><span class="c-a">Credit</span><span class="c-x"></span>
               </div>
               @for (l of lines(); track $index; let i = $index) {
@@ -181,6 +181,19 @@
                       <input class="inp ln-in" [attr.name]="'ln' + i" [maxlength]="LINE_NARRATION_MAX" placeholder="Line narration (optional)"
                              [(ngModel)]="l.lineNarration" (ngModelChange)="touch()" [attr.aria-label]="'Line ' + (i + 1) + ' narration'" />
                     } @else if (l.lineNarration) { <span class="ln">✎ {{ l.lineNarration }}</span> }
+                    @if (isContra && editing() && l.ledgerKind === 2) {
+                      <span class="ins-ed">
+                        <select class="inp" [attr.name]="'insType' + i" [ngModel]="l.instrumentType ?? null" (ngModelChange)="setInstrument(i, { instrumentType: $event })"
+                                [attr.aria-label]="'Line ' + (i + 1) + ' instrument'">
+                          <option [ngValue]="null">Instrument…</option>
+                          @for (o of instruments; track o.id) { <option [ngValue]="o.id">{{ o.name }}</option> }
+                        </select>
+                        <input class="inp mono" [attr.name]="'insNo' + i" maxlength="30" placeholder="Cheque no / UTR" [ngModel]="l.instrumentNo ?? ''"
+                               (ngModelChange)="setInstrument(i, { instrumentNo: $event })" [attr.aria-label]="'Line ' + (i + 1) + ' cheque number or UTR'" />
+                        <input class="inp" type="date" [attr.name]="'insDate' + i" [ngModel]="l.instrumentDate ? ymd(l.instrumentDate) : ''"
+                               (ngModelChange)="setInstrument(i, { instrumentDate: $event || null })" [attr.aria-label]="'Line ' + (i + 1) + ' instrument date'" />
+                      </span>
+                    } @else if (instrumentText(l)) { <span class="ins"><span class="ins-t">{{ insName(l) }}</span> {{ insRest(l) }}</span> }
                   </span>
                   <span class="c-t">
                     @if (l.trackBy) {
