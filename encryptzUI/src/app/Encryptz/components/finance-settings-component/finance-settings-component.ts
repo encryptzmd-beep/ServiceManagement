@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, HostListener, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, HostListener, computed, inject, signal, viewChild } from '@angular/core';
 import { DatePipe, KeyValuePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -10,6 +10,7 @@ import {
 } from '../../Models/FinanceModels';
 import { FinanceService } from '../../Services/finance-service';
 import { FinanceHistoryComponent } from '../finance-shell-component/finance-history';
+import { FinanceCustomFieldsComponent } from '../finance-custom-fields-component/finance-custom-fields-component';
 import { FinancePrintService, screenToBlocks } from '../finance-shell-component/finance-print';
 import { ToastService } from '../../Services/toast-service';
 import { TransactionMode, TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
@@ -17,7 +18,7 @@ import {
   GST_NUMBER_MAX, PART_NAMES, PartCode, STATES, formatNumber, gstinProblem, longestNumberLength, partOrderOf, partValues, seriesProblem,
 } from './finance-rules';
 
-export type FinanceTab = 'general' | 'branches' | 'costs' | 'inventory' | 'parties' | 'numbering' | 'approvals';
+export type FinanceTab = 'general' | 'branches' | 'costs' | 'inventory' | 'parties' | 'numbering' | 'approvals' | 'custom';
 
 export const FINANCE_TABS: { id: FinanceTab; label: string; icon: string; hint: string }[] = [
   { id: 'general', label: 'General', icon: 'tune', hint: 'Books, years, decimals' },
@@ -27,6 +28,7 @@ export const FINANCE_TABS: { id: FinanceTab; label: string; icon: string; hint: 
   { id: 'parties', label: 'Parties & credit', icon: 'groups', hint: 'Credit limit, days' },
   { id: 'numbering', label: 'Numbering', icon: 'pin', hint: 'Number series' },
   { id: 'approvals', label: 'Approvals & printing', icon: 'verified', hint: 'Approvals, UPI QR' },
+  { id: 'custom', label: 'Custom fields', icon: 'extension', hint: 'Your own fields on ledgers' },
 ];
 
 /** The setting keys each settings tab saves. */
@@ -44,13 +46,13 @@ const EMPTY_STRUCTURE: FinanceStructureDto = { branches: [], costCentres: [], pr
 const EMPTY_SERIES: VoucherSeriesListDto = { series: [], userDefaults: [], types: [], users: [], roles: [] };
 
 /**
- * Finance › Settings › Finance Settings: seven tabs, each saved on its own (Ctrl+A), every change audited by the API.
+ * Finance › Settings › Finance Settings: eight tabs, each saved on its own (Ctrl+A), every change audited by the API.
  * Only the owner (company admin) changes anything; everyone else sees the page read only.
  */
 @Component({
   selector: 'app-finance-settings',
   standalone: true,
-  imports: [FormsModule, DatePipe, KeyValuePipe, TransactionToolbarComponent, FinanceHistoryComponent],
+  imports: [FormsModule, DatePipe, KeyValuePipe, TransactionToolbarComponent, FinanceHistoryComponent, FinanceCustomFieldsComponent],
   templateUrl: './finance-settings-component.html',
   styleUrl: './finance-settings-component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -70,6 +72,9 @@ export class FinanceSettingsComponent {
   readonly gstinProblem = gstinProblem;
 
   readonly tab = signal<FinanceTab>('general');
+  /** The Custom fields tab keeps its own list and form; the toolbar below hands its actions to it. */
+  readonly cf = viewChild(FinanceCustomFieldsComponent);
+  readonly customTab = computed(() => this.tab() === 'custom');
   readonly loading = signal(true);
   readonly busy = signal(false);
   readonly isOwner = signal(false);
@@ -121,12 +126,14 @@ export class FinanceSettingsComponent {
 
   // ── toolbar ──
   readonly toolbarMode = computed<TransactionMode>(() => {
+    if (this.customTab()) return this.cf()?.toolbarMode() ?? 'view';
     // a settings tab is shown as Editing only once something is changed
     if (this.settingsTab()) return this.isOwner() && this.dirty() ? 'edit' : 'view';
     // a new record is edited like an existing one (the toolbar then offers Discard)
     return this.mode() === 'new' ? 'edit' : this.mode();
   });
   readonly selectedLabel = computed(() => {
+    if (this.customTab()) return this.cf()?.label() ?? 'Custom fields';
     switch (this.tab()) {
       case 'branches': return this.branches().find(b => b.locationId === this.branchId())?.locationName ?? '';
       case 'costs': return this.nodes().find(n => n.kind === this.node()?.kind && n.id === this.node()?.id)?.label ?? '';
@@ -134,14 +141,16 @@ export class FinanceSettingsComponent {
       default: return this.tabs.find(t => t.id === this.tab())?.label ?? '';
     }
   });
-  readonly canNew = computed(() => this.isOwner() && (this.tab() === 'costs' || this.tab() === 'numbering' || this.tab() === 'approvals'));
-  readonly canEdit = computed(() => this.isOwner() && this.recordTab() && this.hasSelection());
+  readonly canNew = computed(() => this.customTab() ? !!this.cf()?.canNew() : this.isOwner() && (this.tab() === 'costs' || this.tab() === 'numbering' || this.tab() === 'approvals'));
+  readonly canEdit = computed(() => this.customTab() ? !!this.cf()?.canEdit() : this.isOwner() && this.recordTab() && this.hasSelection());
   readonly canSave = computed(() => {
+    if (this.customTab()) return !!this.cf()?.canSave();
     if (!this.isOwner()) return false;
     if (this.settingsTab()) return this.dirty();
     return this.mode() !== 'view';
   });
   readonly canCancel = computed(() => {
+    if (this.customTab()) return !!this.cf()?.canCancel();
     if (!this.isOwner()) return false;
     if (this.tab() === 'costs') {
       const n = this.selectedNode();
@@ -150,9 +159,12 @@ export class FinanceSettingsComponent {
     if (this.tab() === 'numbering') { const s = this.selectedSeries(); return !!s && s.isActive && !s.isDefault; }
     return false;
   });
-  readonly cancelLabel = computed(() => 'Deactivate');
-  readonly canPrint = computed(() => this.recordTab());
+  readonly cancelLabel = computed(() => this.customTab() ? this.cf()?.cancelLabel() ?? 'Deactivate' : 'Deactivate');
+  readonly canPrint = computed(() => this.recordTab() || this.customTab());
+  /** Discard on the toolbar: a settings tab once changed, a record tab or Custom fields while editing. */
+  readonly canDiscard = computed(() => this.customTab() ? !!this.cf()?.editing() : !this.settingsTab() || this.dirty());
   readonly position = computed(() => {
+    if (this.customTab()) return this.cf()?.position() ?? { prev: null, next: null };
     const ids = this.recordIds();
     const at = ids.indexOf(this.currentRecordId() ?? -1);
     return { prev: at > 0 ? ids[at - 1] : null, next: at >= 0 && at < ids.length - 1 ? ids[at + 1] : null };
@@ -354,7 +366,7 @@ export class FinanceSettingsComponent {
   }
 
   private confirmLeave(): boolean {
-    const unsaved = (this.settingsTab() && this.dirty()) || (this.recordTab() && this.mode() !== 'view');
+    const unsaved = (this.settingsTab() && this.dirty()) || (this.recordTab() && this.mode() !== 'view') || (this.customTab() && !!this.cf()?.editing());
     if (unsaved && !confirm('Leave without saving the changes?')) return false;
     if (this.settingsTab()) this.draft.set({ ...this.saved() });
     if (this.tab() === 'approvals') this.reloadRules();
@@ -484,6 +496,7 @@ export class FinanceSettingsComponent {
 
   onNew(): void {
     if (!this.canNew()) return;
+    if (this.customTab()) { this.cf()?.onNew(); return; }
     if (this.tab() === 'approvals') { this.addRule(); return; }
     if (this.mode() !== 'view') return;
     if (this.tab() === 'costs') {
@@ -494,6 +507,7 @@ export class FinanceSettingsComponent {
   }
 
   onEdit(): void {
+    if (this.customTab()) { this.cf()?.onEdit(); return; }
     if (!this.canEdit() || this.mode() !== 'view') return;
     if (this.tab() === 'branches') {
       const b = this.structure().branches.find(x => x.locationId === this.branchId());
@@ -514,6 +528,7 @@ export class FinanceSettingsComponent {
   }
 
   onDiscard(): void {
+    if (this.customTab()) { this.cf()?.onDiscard(); return; }
     if (this.settingsTab()) { this.draft.set({ ...this.saved() }); if (this.tab() === 'approvals') this.reloadRules(); return; }
     this.mode.set('view');
     this.branchForm.set(null);
@@ -523,6 +538,7 @@ export class FinanceSettingsComponent {
   }
 
   onSave(): void {
+    if (this.customTab()) { this.cf()?.onSave(); return; }
     if (!this.canSave() || this.busy()) return;
     if (this.settingsTab()) { this.saveSettingsTab(); return; }
     if (this.tab() === 'branches') this.saveBranch();
@@ -531,6 +547,7 @@ export class FinanceSettingsComponent {
   }
 
   onCancelDoc(): void {
+    if (this.customTab()) { this.cf()?.onCancelDoc(); return; }
     if (!this.canCancel()) return;
     if (this.tab() === 'costs') {
       const n = this.selectedNode()!;
@@ -556,21 +573,22 @@ export class FinanceSettingsComponent {
     const root = this.host.nativeElement.querySelector('section.content') as Element | null;
     this.printer.print({ title: 'Finance Settings · ' + (tab?.label ?? ''), subtitle: tab?.hint, blocks: root ? screenToBlocks(root) : [] });
   }
-  onPrevious(): void { this.moveTo(this.position().prev); }
-  onNext(): void { this.moveTo(this.position().next); }
+  onPrevious(): void { if (this.customTab()) this.cf()?.onPrevious(); else this.moveTo(this.position().prev); }
+  onNext(): void { if (this.customTab()) this.cf()?.onNext(); else this.moveTo(this.position().next); }
   onFind(): void { (this.host.nativeElement.querySelector('.find-box') as HTMLInputElement | null)?.focus(); }
 
-  /** Alt+1 … Alt+7 jump to a tab; Esc leaves editing. */
+  /** Alt+1 … Alt+8 jump to a tab; Esc leaves editing. */
   @HostListener('document:keydown', ['$event'])
   onKey(e: KeyboardEvent): void {
-    if (e.altKey && !e.ctrlKey && /^[1-7]$/.test(e.key)) {
+    if (e.altKey && !e.ctrlKey && /^[1-8]$/.test(e.key)) {
       e.preventDefault();
       this.goTab(this.tabs[Number(e.key) - 1].id);
       return;
     }
     if (e.key !== 'Escape' || !this.isOwner()) return;
     // Esc = Discard (shown on the button): leaves editing, or undoes the unsaved changes of a settings tab
-    if (this.recordTab() && this.mode() !== 'view') { e.preventDefault(); this.onDiscard(); }
+    if (this.customTab() && this.cf()?.editing()) { e.preventDefault(); this.onDiscard(); }
+    else if (this.recordTab() && this.mode() !== 'view') { e.preventDefault(); this.onDiscard(); }
     else if (this.settingsTab() && this.dirty()) { e.preventDefault(); this.onDiscard(); }
   }
 

@@ -155,6 +155,7 @@
     <li><a href="#fin-godowns">Finance: godowns</a></li>
     <li><a href="#fin-salesman">Finance: salesman</a></li>
     <li><a href="#fin-audit-trail">Finance: audit trail</a></li>
+    <li><a href="#fin-custom-fields">Finance: custom fields</a></li>
   </ol>
   <h4>Job Portal and Wallet</h4>
   <ol>
@@ -1670,7 +1671,7 @@
   <h3>The toolbar (same on every Finance page)</h3>
   <p>New (Alt+N) · Edit (Alt+E) · Save (Ctrl+A) · Print (Alt+P) · Deactivate (Alt+D) · Previous (PgUp) · Next (PgDn) · Find (Ctrl+F). The keys are shown on the buttons. Buttons that do not apply are grey. While editing, Edit becomes Discard (Esc does the same).</p>
   <h3>Finance Settings</h3>
-  <p>Seven tabs, Alt+1 … Alt+7. Each tab is saved on its own. Only the <strong>owner</strong> (tenant administrator) can change anything; everyone else sees the page read only. Every change is recorded: History shows who, when, and each field old → new.</p>
+  <p>Eight tabs, Alt+1 … Alt+8 (the eighth, Custom fields, is described in its own section). Each tab is saved on its own. Only the <strong>owner</strong> (tenant administrator) can change anything; everyone else sees the page read only. Every change is recorded: History shows who, when, and each field old → new.</p>
   <ol>
     <li><strong>General</strong>: books start date, the financial years, quantity and rate decimals, invoice rounding, the date of a new voucher (today or last used). Finance on/off: switching on comes with the switch-on wizard (later page); the owner can switch it off here.</li>
     <li><strong>Branches &amp; GST</strong>: one row per branch: branch code (used in voucher numbers, at most 5), GSTIN (checked at once, state filled from it), registration, legal and trade name, invoice address, PIN, head office (one per tenant). New branches are added in the Branches page and appear here.</li>
@@ -1971,6 +1972,51 @@
     <li><strong>Excel and Print</strong>: the file and the print list the same rows as the screen.</li>
     <li><strong>No right</strong>: a user without View on Finance Audit Trail does not see the menu link; opening the address shows the no-access message. Tick View in Settings › Roles: the page opens.</li>
     <li><strong>Phone (390px)</strong>: the changes are cards; a tap opens the change; Back returns to the list.</li>
+  </ul></div>
+</section>
+<section id="fin-custom-fields" data-app="Finance">
+  <h2>62h. Finance: custom fields</h2>
+  <p class="where">Finance › Settings › Finance Settings › Custom fields (<code>/finance/settings/custom</code>, Alt+8)</p>
+  <p>The tenant's own fields on ledgers, for details the standard form does not have: a drug licence number, a licence expiry date, a delivery route, a KYC tick. They are filled in on the ledger form in a <strong>More details</strong> card. Items and vouchers will get custom fields later.</p>
+  <p>Only the <strong>owner</strong> adds or changes custom fields; everyone else sees the list read only. Every change is kept in the field's History and in Finance › Audit › Audit Trail (master type Custom field).</p>
+  <h3>Adding a field</h3>
+  <ol>
+    <li>Press <strong>New</strong> (Alt+N). Type the <strong>Label</strong> (up to 40 characters, not the same as another field).</li>
+    <li>Choose the <strong>Type</strong>: Text, Number, Date, List or Yes / No. For a List, type the options one per line.</li>
+    <li>Choose <strong>For</strong>: All ledgers, or the ledgers under one group (its sub-groups are included). For example Drug licence no for Sundry Debtors only.</li>
+    <li>Switch on <strong>Required</strong> when a ledger must not be saved without it.</li>
+    <li><strong>Save</strong> (Ctrl+A). The field is added at the end of the list.</li>
+  </ol>
+  <h3>Rules</h3>
+  <ul>
+    <li><strong>Up to 20</strong> active fields. Deactivate one to add another.</li>
+    <li>The <strong>order</strong> of the list (the ↑ ↓ arrows) is the order on the ledger form.</li>
+    <li>Once a ledger has a value, the <strong>type</strong> is fixed (the other types are greyed, with a lock note).</li>
+    <li>A list <strong>option</strong> that a ledger uses cannot be removed; the message names the option and how many ledgers use it. New options can always be added.</li>
+    <li>A field is never deleted: <strong>Deactivate</strong> (Alt+D) takes it off the ledger form and keeps the values. Activate brings it back with them.</li>
+    <li>A field made <strong>Required</strong> later: older ledgers are asked for it when they are next saved. Deactivating or activating a ledger does not ask for it.</li>
+  </ul>
+  <h3>On the ledger form</h3>
+  <ul>
+    <li>Finance › Masters › Ledgers: a ledger shows a <strong>More details</strong> card under the Ledger card with the fields of its group and the fields for all ledgers. With none, the card is not shown. Changing the group changes the fields shown.</li>
+    <li>Text and Number are typed; Date has a date picker; List is a drop-down; Yes / No are two buttons. A required field has a red star; saving without it says "Enter (label)."</li>
+    <li>The values are saved with the ledger and listed in its <strong>History</strong> (for example Route — → Koratty town).</li>
+    <li><strong>Find</strong> on the ledger list also finds a ledger by a custom value (a licence number, a route).</li>
+    <li><strong>Excel</strong> of the ledger list has one column per active field; the ledger's <strong>Print</strong> has a More details part.</li>
+  </ul>
+  <p class="muted">Phone: each field is a card (label and type, where it is for under it, the status on the right); the form opens above the list.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li><strong>Add</strong>: as the owner add Drug licence no (Text, Sundry Debtors, Required), Licence expiry (Date, Sundry Debtors), Route (List: Koratty town, Chalakudy; All ledgers) and KYC verified (Yes / No, Sundry Creditors). The pill shows 4 of 20 fields.</li>
+    <li><strong>Refusals</strong>: a second field named "route" is refused; a List with no options is refused.</li>
+    <li><strong>Ledger form</strong>: a debtor shows Drug licence no, Licence expiry and Route; a bank ledger shows only Route; a creditor shows Route and KYC verified.</li>
+    <li><strong>Required</strong>: saving the debtor with Drug licence no empty says "Enter Drug licence no."; with a value it saves, and History lists the new values.</li>
+    <li><strong>Find</strong>: typing the licence number in Find on the ledger list shows that debtor.</li>
+    <li><strong>Locks</strong>: on Drug licence no (used by a ledger) the other types are greyed; removing the option Chalakudy while a ledger uses it is refused with the option's name.</li>
+    <li><strong>Order</strong>: moving Route up puts it first on the ledger form.</li>
+    <li><strong>Deactivate</strong>: a deactivated field leaves the ledger form; Show inactive lists it; Activate brings it back with its values.</li>
+    <li><strong>Audit</strong>: Finance › Audit › Audit Trail, master Custom field, lists the changes; Open goes to this tab.</li>
+    <li><strong>Read only</strong>: a user who is not the owner sees the list but New, Edit and the arrows are off.</li>
+    <li><strong>Phone (390px)</strong>: the fields are cards and the More details card fits the ledger form.</li>
   </ul></div>
 </section>
 <section id="jp-dashboard" data-app="Job Portal">
@@ -3077,6 +3123,7 @@
     <tr><td>2026-12-19</td><td>Finance tax ledgers: no rate on a tax ledger (the GST rate comes from the item, TDS and TCS from their section). Side can be Both (the default), Output or Input. New tenants get one CGST, SGST, IGST and Cess ledger instead of Input and Output pairs; a database that has the pairs gets them merged when company script 63 runs again (the Input one is removed when it has no opening). A system tax ledger keeps its tax type and side.</td></tr>
     <tr><td>2026-12-18</td><td>Finance rights: Finance Groups and Finance Ledgers are in Settings › Roles (main script 88). Create lets a role add, Edit lets it change, deactivate or activate; the owner always may; the API checks the same ticks. A user who has Finance only is now copied into the tenant database, so an accountant with no other application can open Finance. Finance Settings stays for the owner.</td></tr>
     <tr><td>2026-12-18</td><td>Finance › Ledgers list: new look. Filters sit in the list card header (search, type chips, group box, Show inactive switch, Excel). Each ledger has a coloured initials tile by type, its alias under the name, a coloured type pill, balance with Dr (navy) or Cr (green), a status dot, and a red bar on the selected row. The footer shows how many ledgers are listed and the keys.</td></tr>
+      <tr><td>2026-12-20</td><td>Finance custom fields (new tab, Finance Settings › Custom fields, Alt+8; company script 71): the owner adds the tenant's own fields on ledgers (Text, Number, Date, List, Yes / No; all ledgers or one group and its sub-groups; required), up to 20 active, in the order of the list. The ledger form fills them in a More details card, saved with the ledger and listed in its History; Find and Excel of the ledger list include them; changes are in the Audit Trail (Custom field).</td></tr>
       <tr><td>2026-12-20</td><td>Finance audit trail (new page, Finance › Audit › Audit Trail; company script 70, main script 94): every change to a Finance master in one list, newest first, with date chips, master, user, action and Find filters, Load more, Excel and Print; a change shows each field old → new, a link to the record and its other changes. Read only. The owner always sees it; others need View on Finance Audit Trail (the menu link is hidden without it).</td></tr>
       <tr><td>2026-12-20</td><td>Finance salesman (new page, Finance › Masters › Salesman; company script 69, main script 93): salesmen of each branch with an optional code, mobile, e-mail and an optional link to an ERP staff user (one salesman per user per branch). Rights: Finance Salesman, Create and Edit. HSN / GST rates and TDS sections are put off: they will come from one common list in the platform console.</td></tr>
       <tr><td>2026-12-19</td><td>Finance godowns (new page, Finance › Masters › Godowns; company script 68, main script 92): every branch has a default Main godown and its own In transit (locked, for branch transfers); new setting Finance Settings › Inventory › Multiple godowns (off by default) lets a tenant add Store, Shop, Production and Job worker godowns (a job worker godown names the party ledger); the default moves with a tick and is never deactivated. Rights: Finance Godowns, Create and Edit.</td></tr>
@@ -3085,7 +3132,7 @@
       <tr><td>2026-12-19</td><td>Customer ledgers (company script 66): one Finance ledger per customer under Sundry Debtors. Finance Settings › Parties &amp; credit › Customer ledgers (counts, Create ledgers for customers used in billing, names for customers whose name is already a ledger); Customers › History › Finance (ledger, balance per branch, Create ledger); the ledger takes mobile, e-mail, address, PIN and GSTIN from the customer on every customer save, and these are locked on the ledger form.</td></tr>
       <tr><td>2026-12-19</td><td>Finance Settings › Cost centres &amp; projects: a project can have a customer, chosen from the party ledgers (company script 65); shown on the project and in its History.</td></tr>
       <tr><td>2026-12-19</td><td>Finance opening balances (new page, Finance › Masters › Opening Balances): openings per branch typed like Tally with Total Dr, Total Cr and the difference; party bills (bills and advances with due dates and ageing); cost centre / project split rows for a ledger set to Track by Cost centre or Project (new setting on the ledger form). Rights: Finance Opening Balances, Edit.</td></tr>
-</table>
+  </table>
 </section>
 
 <footer>Kept in git at docs/System-Workflow.html. Shown in the platform console under Documentation.</footer>

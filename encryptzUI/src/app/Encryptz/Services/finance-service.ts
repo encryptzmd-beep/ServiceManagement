@@ -9,6 +9,7 @@ import {
   AccountGroupDto, CustomerFinanceDto, CustomerFinanceStatusDto, CustomerLedgerResultDto, CustomerLedgerSummaryDto, LedgerDto, LedgerPageDto, LedgerQuery, OpeningBillDto, OpeningEntryDto, OpeningGridDto, OpeningSplitDto,
   UnitDto, UqcDto, GodownDto, GodownPageDto, SalesmanDto, SalesmanPageDto,
   AuditTrailPageDto, AuditTrailQuery, AuditTrailUserDto,
+  CustomFieldDto, CustomValueDto,
 } from '../Models/FinanceModels';
 
 /** Finance (FinanceController). Tenant, branch and person come from the token. */
@@ -213,5 +214,24 @@ export class FinanceService {
 
   getAuditTrailUsers(): Observable<ApiResponse<AuditTrailUserDto[]>> {
     return this.http.get<ApiResponse<AuditTrailUserDto[]>>(`${this.base}/audit-trail/users`);
+  }
+
+  // ── Settings › Custom fields (page 8): the owner changes them; the values are saved with the ledger ──
+
+  getCustomFields(): Observable<ApiResponse<CustomFieldDto[]>> {
+    return this.http.get<ApiResponse<CustomFieldDto[]>>(`${this.base}/custom-fields`);
+  }
+
+  saveCustomField(field: Partial<CustomFieldDto>): Observable<ApiResponse<number>> {
+    return this.http.post<ApiResponse<number>>(`${this.base}/custom-fields`, field);
+  }
+
+  moveCustomField(customFieldId: number, direction: -1 | 1): Observable<ApiResponse<number>> {
+    return this.http.post<ApiResponse<number>>(`${this.base}/custom-fields/move`, { customFieldId, direction });
+  }
+
+  /** Every ledger's custom values (the ledger list's Excel). */
+  getCustomValues(): Observable<ApiResponse<CustomValueDto[]>> {
+    return this.http.get<ApiResponse<CustomValueDto[]>>(`${this.base}/custom-values`);
   }
 }

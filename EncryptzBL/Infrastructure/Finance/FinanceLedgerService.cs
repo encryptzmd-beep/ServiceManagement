@@ -26,7 +26,9 @@ namespace EncryptzBL.Infrastructure.Finance
     /// <summary>On the company database (ProjectDB/63_Finance_Ledgers.sql). Every save writes fin.MasterAudit.</summary>
     public sealed class FinanceLedgerService : BaseRepository, IFinanceLedgerService
     {
-        public FinanceLedgerService(DbHelper db) : base(db) { }
+        private readonly IFinanceCustomFieldService _custom;
+
+        public FinanceLedgerService(DbHelper db, IFinanceCustomFieldService custom) : base(db) { _custom = custom; }
 
         private static SqlParameter In(string name, object? value) => SqlParameterHelper.Input(name, value ?? DBNull.Value);
 
@@ -124,6 +126,7 @@ namespace EncryptzBL.Infrastructure.Finance
             // a bill-wise party or a split ledger: its openings are the sum of its bills / split rows (Opening Balances)
             foreach (var o in l.Openings) o.IsComputed = LedgerRules.OpeningIsComputed(l);
             foreach (var a in l.Addresses) { a.GSTIN = a.GSTIN?.Trim(); a.StateCode = a.StateCode?.Trim(); }
+            l.CustomValues = await _custom.Values(companyId, ledgerId);
             return l;
         }
 
@@ -156,6 +159,12 @@ namespace EncryptzBL.Infrastructure.Finance
             if (LedgerRules.CustomerLinkProblem(old, dto, group.LedgerKind) is { } link) return ApiResponse<int>.Fail(link);
             if (LedgerRules.Prepare(dto, group.LedgerKind) is { } problem) return ApiResponse<int>.Fail(problem);
 
+            // custom fields (script 71): the group's active fields, checked before anything is saved; null = left as they are
+            var customFields = dto.CustomValues == null ? new List<CustomFieldDto>() : CustomFieldRules.FieldsFor(dto.GroupId, await _custom.Fields(companyId), groups);
+            var customValues = new List<CustomValueDto>();
+            if (dto.CustomValues != null && CustomFieldRules.PrepareValues(dto.CustomValues, customFields, out customValues) is { } customProblem)
+                return ApiResponse<int>.Fail(customProblem);
+
             // openings of a bill-wise party or a split ledger are kept as they are: Opening Balances writes them
             if (old != null)
             {
@@ -183,7 +192,14 @@ namespace EncryptzBL.Infrastructure.Finance
                 In("@Openings", openings), In("@Addresses", addresses), In("@UserId", userId),
             }));
             if (!a.Ok) return ApiResponse<int>.Fail(a.Message);
-            await Audit(companyId, "Ledger", a.Id, old == null ? 'C' : old.IsActive && !dto.IsActive ? 'D' : 'U', LedgerRules.Changes(old, dto), userId, ip);
+            var changes = LedgerRules.Changes(old, dto);
+            if (customValues.Count > 0)
+            {
+                var saved = await _custom.SaveValues(companyId, userId, a.Id, customValues);
+                if (!saved.Ok) return ApiResponse<int>.Fail("The ledger is saved, but not its More details: " + saved.Message);
+                changes = CustomFieldRules.Merge(changes, FinanceRules.Changes(CustomFieldRules.ValueChanges(customFields, old?.CustomValues ?? new(), customValues)));
+            }
+            await Audit(companyId, "Ledger", a.Id, old == null ? 'C' : old.IsActive && !dto.IsActive ? 'D' : 'U', changes, userId, ip);
             return ApiResponse<int>.Ok(a.Id, a.Message);
         });
 

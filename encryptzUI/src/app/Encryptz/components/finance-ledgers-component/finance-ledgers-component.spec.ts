@@ -103,7 +103,42 @@ describe('FinanceLedgersComponent', () => {
       getLedger: vi.fn((id: number) => ok(party({ ledgerId: id }))),
       saveLedger: vi.fn(() => ok(7)),
       getAudit: () => ok([]),
+      getCustomFields: () => ok([]),
+      getCustomValues: () => ok([]),
     };
+  });
+
+  const cf = (o: Record<string, unknown>) => ({ customFieldId: 1, entity: 'Ledger', label: 'Drug licence no', kind: 1, options: null, groupId: null,
+    isRequired: false, sortOrder: 1, isActive: true, usedBy: 0, version: 1, ...o });
+
+  it('shows More details by group, refuses an empty required field and saves the values', async () => {
+    api.getCustomFields = () => ok([
+      cf({ customFieldId: 1, label: 'Drug licence no', groupId: 26, isRequired: true, sortOrder: 1 }),
+      cf({ customFieldId: 2, label: 'Route', kind: 4, options: 'Koratty town\nChalakudy', sortOrder: 2 }),
+      cf({ customFieldId: 3, label: 'KYC verified', kind: 5, groupId: 27, sortOrder: 3 }),
+    ]);
+    api.getLedger = vi.fn((id: number) => ok(party({ ledgerId: id, customValues: [{ customFieldId: 2, recordId: id, value: 'Chalakudy' }] })));
+    const f = await create(true, '?open=7');
+    const c = f.componentInstance;
+    // a creditor (group 26): its own field and the field of all ledgers, not the debtors' field
+    expect(c.moreFields().map((x: any) => x.label)).toEqual(['Drug licence no', 'Route']);
+    expect(el(f).textContent).toContain('More details');
+    expect((el(f).querySelector('select[name="cf2"]') as HTMLSelectElement).value).toBe('Chalakudy');
+    c.onEdit();
+    c.onSave();
+    expect(api.saveLedger).not.toHaveBeenCalled();
+    c.setCustomValue(1, ' KL-TSR-20B-11872 ');
+    c.onSave();
+    expect(api.saveLedger).toHaveBeenCalledWith(expect.objectContaining({ ledgerId: 7, customValues: [
+      { customFieldId: 1, recordId: 7, value: 'KL-TSR-20B-11872' }, { customFieldId: 2, recordId: 7, value: 'Chalakudy' }] }));
+  });
+
+  it('leaves the More details alone when a ledger is deactivated', async () => {
+    api.getCustomFields = () => ok([cf({ isRequired: true })]);
+    const f = await create(true, '?open=7');
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    f.componentInstance.onCancelDoc();
+    expect(api.saveLedger).toHaveBeenCalledWith(expect.objectContaining({ isActive: false, customValues: null }));
   });
 
   it('lists the ledgers with type, GSTIN and balance', async () => {

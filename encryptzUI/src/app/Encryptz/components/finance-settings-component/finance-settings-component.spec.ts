@@ -69,7 +69,36 @@ describe('FinanceSettingsComponent', () => {
       saveCostCentre: vi.fn(() => ok(9)),
       getAudit: () => ok([]),
       getCustomerLedgerSummary: () => ok({ customers: 0, withLedger: 0, ready: 0, needName: 0, onFirstUse: 0, clashes: [] }),
+      getCustomFields: () => ok([{ customFieldId: 4, entity: 'Ledger', label: 'Route', kind: 4, options: 'Koratty town', groupId: null, isRequired: false, sortOrder: 1, isActive: true, usedBy: 2, version: 1 }]),
+      getGroups: () => ok([]),
+      saveCustomField: vi.fn(() => ok(5)),
     };
+  });
+
+  it('hands the toolbar to the Custom fields tab', () => {
+    const f = create();
+    const c = f.componentInstance;
+    c.tab.set('custom');
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Route');
+    expect(c.selectedLabel()).toBe('Route');
+    expect(btn(f, 'new')!.disabled).toBe(false);
+    c.onNew();
+    f.detectChanges();
+    expect(el.textContent).toContain('New custom field');
+    expect(c.toolbarMode()).toBe('edit');
+    expect(c.canDiscard()).toBe(true);
+    c.onDiscard();
+    expect(c.toolbarMode()).toBe('view');
+  });
+
+  it('shows Custom fields read only to everyone but the owner', () => {
+    const f = create(false);
+    f.componentInstance.tab.set('custom');
+    f.detectChanges();
+    expect(f.componentInstance.canNew()).toBe(false);
+    expect(f.componentInstance.canEdit()).toBe(false);
   });
 
   it('opens on General; Save comes on only after a change and sends only the changed key', () => {

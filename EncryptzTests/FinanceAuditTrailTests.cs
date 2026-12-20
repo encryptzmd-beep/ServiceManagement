@@ -69,10 +69,10 @@ namespace EncryptzTests
         [Fact]
         public void Every_master_with_a_history_is_in_the_trail()
         {
-            foreach (var e in new[] { "Setting", "Branch", "CostCentre", "Project", "VoucherSeries", "ApprovalRule", "FinancialYear", "Group", "Ledger", "Unit", "Godown", "Salesman" })
+            foreach (var e in new[] { "Setting", "Branch", "CostCentre", "Project", "VoucherSeries", "ApprovalRule", "FinancialYear", "Group", "Ledger", "Unit", "Godown", "Salesman", "CustomField" })
             {
                 Assert.Contains(e, AuditTrailRules.Entities);
-                Assert.Contains($"WHEN '{e}'", Script("70_Finance_Audit_Trail.sql"));
+                Assert.Contains($"WHEN '{e}'", Script(e == "CustomField" ? "71_Finance_Custom_Fields.sql" : "70_Finance_Audit_Trail.sql"));
             }
             Assert.Contains("new(AuditTrailRules.Entities, StringComparer.Ordinal)", Source("EncryptzBL", "Infrastructure", "Finance", "FinanceService.cs"));
         }

@@ -11,7 +11,7 @@ namespace EncryptzBL.Common.Finance
 
         /// <summary>The masters whose changes are written to fin.MasterAudit (the same list as their History).</summary>
         public static readonly IReadOnlyList<string> Entities = new[]
-            { "Setting", "Branch", "CostCentre", "Project", "VoucherSeries", "ApprovalRule", "FinancialYear", "Group", "Ledger", "Unit", "Godown", "Salesman" };
+            { "Setting", "Branch", "CostCentre", "Project", "VoucherSeries", "ApprovalRule", "FinancialYear", "Group", "Ledger", "Unit", "Godown", "Salesman", "CustomField" };
 
         /// <summary>
         /// Fills the defaults (the last 30 days, 100 rows) and checks the filters. Returns the problem, or null.

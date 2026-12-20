@@ -230,6 +230,8 @@ export interface LedgerDto {
   modifiedAt?: string | null;
   openings: LedgerOpeningDto[];
   addresses: PartyAddressDto[];
+  /** Its custom field values (Finance Settings › Custom fields). Left out on a save: the values stay as they are. */
+  customValues?: CustomValueDto[] | null;
 }
 
 // ── Customer ledgers (F1.7, FinanceLedgersController) ──
@@ -347,3 +349,16 @@ export interface AuditTrailQuery {
 }
 
 export interface AuditTrailUserDto { userId: number; userName: string; }
+
+// ── Finance Settings › Custom fields (page 8) ──
+
+/** kind: 1 Text, 2 Number, 3 Date, 4 List, 5 Yes/No. options: the list, one per line. groupId null = every ledger. */
+export interface CustomFieldDto {
+  customFieldId: number; entity?: string; label: string; kind: number; options?: string | null;
+  groupId?: number | null; groupName?: string | null; isRequired: boolean; sortOrder: number; isActive: boolean;
+  /** Ledgers with a value: the type is locked and used options stay. */
+  usedBy?: number; version?: number | null;
+}
+
+/** A value: number with a dot, date yyyy-MM-dd, Yes/No 1/0. */
+export interface CustomValueDto { customFieldId: number; recordId?: number; value?: string | null; }

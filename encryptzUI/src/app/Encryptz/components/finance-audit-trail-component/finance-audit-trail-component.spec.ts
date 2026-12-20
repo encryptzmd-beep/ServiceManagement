@@ -111,5 +111,6 @@ describe('FinanceAuditTrailComponent', () => {
     expect(auditChanges('not json')).toEqual([]);
     expect(recordLink({ entityName: 'Ledger', entityId: 12, recordName: 'Main Cash' })).toEqual({ path: '/finance/masters/ledgers', query: { open: 12 }, label: 'Masters › Ledgers' });
     expect(recordLink({ entityName: 'Setting', entityId: 1, recordName: 'Party.DefaultCreditDays' })!.path).toBe('/finance/settings/parties');
+    expect(recordLink({ entityName: 'CustomField', entityId: 3, recordName: 'Route' })!.path).toBe('/finance/settings/custom');
   });
 });

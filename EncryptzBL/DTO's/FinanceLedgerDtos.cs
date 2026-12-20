@@ -138,6 +138,8 @@ namespace EncryptzBL.DTO_s
         public DateTime? ModifiedAt { get; set; }
         public List<LedgerOpeningDto> Openings { get; set; } = new();
         public List<PartyAddressDto> Addresses { get; set; } = new();
+        /// <summary>Its custom field values (ProjectDB 71). Null on a save: the values are left as they are.</summary>
+        public List<CustomValueDto>? CustomValues { get; set; }
     }
 
     // =========================================================================

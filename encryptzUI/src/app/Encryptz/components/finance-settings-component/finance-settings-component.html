@@ -3,7 +3,7 @@
     <app-transaction-toolbar
       [keys]="true" [mode]="toolbarMode()" [label]="selectedLabel()" caption="Finance › Settings › Finance Settings"
       [canNew]="canNew()" [canEdit]="canEdit()" [canSave]="canSave()" [canCancel]="canCancel()" [cancelLabel]="cancelLabel()"
-      [canPrint]="canPrint()" [canDiscard]="!settingsTab() || dirty()" [busy]="busy() || loading()"
+      [canPrint]="canPrint()" [canDiscard]="canDiscard()" [busy]="busy() || loading()"
       [previousId]="position().prev" [nextId]="position().next"
       (newDoc)="onNew()" (edit)="onEdit()" (discard)="onDiscard()" (save)="onSave()" (print)="onPrint()"
       (cancelDoc)="onCancelDoc()" (previous)="onPrevious()" (next)="onNext()" (find)="onFind()">
@@ -474,6 +474,11 @@
               </div>
               <div class="hint">Print templates per voucher type are chosen in Print Templates (comes with the invoice pages).</div>
             </div>
+          }
+
+          <!-- ═════════ 8. Custom fields ═════════ -->
+          @case ('custom') {
+            <app-finance-custom-fields [owner]="isOwner()" />
           }
         }
 

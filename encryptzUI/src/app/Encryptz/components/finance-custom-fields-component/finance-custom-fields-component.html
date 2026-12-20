@@ -1,0 +1,93 @@
+<h2>Custom fields</h2>
+<div class="sub">Your own fields on ledgers, filled in on the ledger form under More details. Up to {{ max }} active fields; the order here is the order on the form.</div>
+
+@if (loading()) {
+  <div class="state">Loading…</div>
+} @else if (error()) {
+  <div class="state err">{{ error() }} <button type="button" class="btn sm" (click)="load()">Try again</button></div>
+} @else {
+  <div class="cf-split">
+    <div class="card list">
+      <div class="bar">
+        <span class="chips"><span class="on">Ledgers</span><span class="later">Items · later</span><span class="later">Vouchers · later</span></span>
+        <span class="pill navyp">{{ activeCount() }} of {{ max }} fields</span>
+        <label class="tog"><input type="checkbox" [ngModel]="showInactive()" (ngModelChange)="showInactive.set($event)" /> Show inactive</label>
+      </div>
+      <div class="head" aria-hidden="true"><span>Order</span><span>Label</span><span>Type</span><span>For</span><span>Required</span><span>Used by</span><span>Status</span></div>
+      <div class="rows" role="listbox" aria-label="Custom fields">
+        @for (f of shown(); track f.customFieldId; let first = $first; let last = $last) {
+          <div class="r" role="option" tabindex="-1" [class.sel]="f.customFieldId === selectedId()" [class.inactive]="!f.isActive"
+               [attr.aria-selected]="f.customFieldId === selectedId()" (click)="select(f.customFieldId)" (dblclick)="onEdit()">
+            <span class="c-mv">
+              <button type="button" class="mv" title="Move up" aria-label="Move up" [disabled]="first || !owner() || editing()" (click)="move(f, -1, $event)">↑</button>
+              <button type="button" class="mv" title="Move down" aria-label="Move down" [disabled]="last || !owner() || editing()" (click)="move(f, 1, $event)">↓</button>
+            </span>
+            <span class="c-label"><b>{{ f.label }}</b> <span class="kind ph">{{ kindName(f.kind) }}</span></span>
+            <span class="c-kind"><span class="kind">{{ kindName(f.kind) }}</span></span>
+            <span class="c-for">{{ forText(f) }}</span>
+            <span class="c-req">{{ f.isRequired ? 'Yes' : 'No' }}</span>
+            <span class="c-used muted">{{ usedText(f.usedBy) }}</span>
+            <span class="c-st" [class.ok]="f.isActive" [class.off]="!f.isActive">● {{ f.isActive ? 'Active' : 'Inactive' }}</span>
+            <span class="c-sub ph muted">{{ forText(f) }}{{ f.isRequired ? ' · required' : '' }}{{ f.usedBy ? ' · ' + usedText(f.usedBy) : '' }}</span>
+          </div>
+        } @empty {
+          <div class="muted none">No custom field yet.{{ owner() ? ' Press Alt+N to add one, for example "Drug licence no".' : '' }}</div>
+        }
+      </div>
+      <div class="foot"><span><kbd>Alt+N</kbd> new</span><span><kbd>Alt+E</kbd> edit</span><span><kbd>PgUp</kbd> <kbd>PgDn</kbd> move</span></div>
+    </div>
+
+    <aside class="side" [class.on-top]="editing()">
+      @if (editing() && form(); as f) {
+        <div class="card edit-panel">
+          <h3>{{ mode() === 'new' ? 'New custom field' : selected()?.label }}</h3>
+          <label class="f" for="cf-label">Label <span class="req">*</span></label>
+          <input id="cf-label" class="inp" name="cfLabel" maxlength="40" autocomplete="off" placeholder="e.g. Drug licence no" [ngModel]="f.label" (ngModelChange)="patch({ label: $event })" />
+          <label class="f gap">Type</label>
+          <span class="seg" role="group" aria-label="Type">
+            @for (k of kinds; track k.id) {
+              <button type="button" [class.on]="f.kind === k.id" [disabled]="f.usedBy > 0 && f.kind !== k.id" (click)="patch({ kind: k.id })">{{ k.name }}</button>
+            }
+          </span>
+          @if (f.usedBy > 0) { <div class="hint">🔒 The type is fixed: {{ usedText(f.usedBy) }} {{ f.usedBy === 1 ? 'has' : 'have' }} a value.</div> }
+          @if (f.kind === 4) {
+            <label class="f gap" for="cf-options">Options <span class="req">*</span> <span class="muted">one per line</span></label>
+            <textarea id="cf-options" class="inp" name="cfOptions" rows="5" maxlength="1000" [ngModel]="f.options" (ngModelChange)="patch({ options: $event })"></textarea>
+            @if (f.usedBy > 0) { <div class="hint">An option that a ledger uses cannot be removed.</div> }
+          }
+          <label class="f gap" for="cf-for">For</label>
+          <select id="cf-for" class="inp" name="cfFor" [ngModel]="f.groupId" (ngModelChange)="patch({ groupId: $event })">
+            <option [ngValue]="null">All ledgers</option>
+            @for (n of groupOptions(); track n.group.groupId) { <option [ngValue]="n.group.groupId">Ledgers under {{ n.path }}</option> }
+          </select>
+          <div class="hint">A group includes its sub-groups.</div>
+          <div class="req-row">
+            <button type="button" class="sw" role="switch" aria-label="Required" [attr.aria-checked]="f.isRequired" [class.on]="f.isRequired" (click)="patch({ isRequired: !f.isRequired })"></button>
+            <span><b>Required</b><small>The ledger cannot be saved without it.</small></span>
+          </div>
+          @if (f.isRequired && f.customFieldId) { <div class="note">Ledgers saved before this was required are asked for it when they are next saved.</div> }
+          @if (formError()) { <div class="hint e" role="alert">{{ formError() }}</div> }
+          <div class="btns">
+            <button type="button" class="btn" (click)="onDiscard()">Discard</button>
+            <button type="button" class="btn pri" [disabled]="!canSave() || busy()" (click)="onSave()">Save</button>
+          </div>
+        </div>
+      } @else if (selected(); as s) {
+        <div class="card sd">
+          <h2>{{ s.label }} <span class="kind">{{ kindName(s.kind) }}</span></h2>
+          <dl class="ro-list">
+            <dt>For</dt><dd>{{ forText(s) }}</dd>
+            @if (s.kind === 4) { <dt>Options</dt><dd>{{ (s.options ?? '').split('\n').join(', ') }}</dd> }
+            <dt>Required</dt><dd>{{ s.isRequired ? 'Yes' : 'No' }}</dd>
+            <dt>Used by</dt><dd>{{ usedText(s.usedBy) }}</dd>
+            <dt>Status</dt><dd [class.ok]="s.isActive" [class.off]="!s.isActive">● {{ s.isActive ? 'Active' : 'Inactive' }}</dd>
+          </dl>
+        </div>
+        <div class="card history">
+          <h3>History</h3>
+          <app-finance-history [items]="history()" [changesOf]="historyOf" />
+        </div>
+      }
+    </aside>
+  </div>
+}

@@ -24,7 +24,7 @@ Branch: `feature/accounting-phase-1`.
 | Milestone | Tasks | Done |
 |---|---|---|
 | M0 Foundation | 15 | 4 |
-| M1 Masters | 17 | 10 |
+| M1 Masters | 17 | 11 |
 | M2 Accounting vouchers + core reports | 19 | 0 |
 | M3 Inventory masters, Purchase/Sales cycle, GST | 18 | 0 |
 | M4 Inventory vouchers + costing | 12 | 0 |
@@ -124,7 +124,7 @@ Branch: `feature/accounting-phase-1`.
 - [ ] **F1.11 HSN/SAC + GST rate master.** HSN list, rate history by date, cess. _(deferred 2026-12-20, needs more planning. Decided so far: one common HSN/SAC master in the **platform console** (MainDB), seeded from the government list (12,000+ codes) and kept up to date by the platform admin; tenants pick from it in Finance and cannot edit it; a rate change is added with an effective date and reaches every tenant; one HSN can have more than one rate (e.g. by sale value per piece, or by description).)_
 - [ ] **F1.12 TDS sections master** (seeded 194C, 194J, 194H, 194I, 194Q…).
 - [x] 📱 **F1.13 Screen: Salesman.** Simple master; optional link to a user. _(done 2026-12-20, ProjectDB 69 + MainDB 93, page doc `pages/06-salesman.md`: salesmen per branch; optional code, mobile, e-mail; optional link to an ERP staff user, once per branch. Targets and commission planned later.)_
-- [ ] **F1.14 Custom fields.** `fin.CustomField` + values. Screen in Settings to add fields to ledgers, items or voucher types.
+- [x] **F1.14 Custom fields.** `fin.CustomField` + `fin.CustomFieldValue` (ProjectDB 71). Finance Settings › Custom fields (owner only), ledgers only for now; the ledger form fills them under More details. Items and voucher types later. See pages/08-custom-fields.md.
 - [~] 📱 **F1.15 Screen: Opening balances.** Ledger openings by branch, party bill-wise openings with due dates. Live difference shown; an unbalanced difference goes to Suspense with a dashboard warning (D15). _(page done 2026-12-19 with cost centre / project split (Track by on the ledger); still open: the Gateway warning tile (with the Gateway), stock openings (F3.4), Excel import (F7.4))_
 - [x] **F1.16 Master audit screen.** History per master with field-by-field compare. Built as Finance › Audit › Audit Trail (2026-12-20): every master change newest first, filters, Load more, Excel, Print; owner plus View on Finance Audit Trail (ProjectDB 70, MainDB 94). Page doc: `pages/07-audit-trail.md`.
 

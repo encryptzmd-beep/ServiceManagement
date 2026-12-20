@@ -15,6 +15,7 @@ export const AUDIT_MASTERS: { key: string; label: string }[] = [
   { key: 'Project', label: 'Project' }, { key: 'VoucherSeries', label: 'Voucher series' }, { key: 'ApprovalRule', label: 'Approval rule' },
   { key: 'FinancialYear', label: 'Financial year' }, { key: 'Group', label: 'Group' }, { key: 'Ledger', label: 'Ledger' },
   { key: 'Unit', label: 'Unit' }, { key: 'Godown', label: 'Godown' }, { key: 'Salesman', label: 'Salesman' },
+  { key: 'CustomField', label: 'Custom field' },
 ];
 
 export const AUDIT_ACTIONS: Record<string, string> = { C: 'Created', U: 'Changed', D: 'Deactivated' };
@@ -81,6 +82,7 @@ export function recordLink(r: Pick<AuditTrailRowDto, 'entityName' | 'entityId' |
     case 'Unit': return { path: '/finance/masters/units', label: 'Masters › Units' };
     case 'Godown': return { path: '/finance/masters/godowns', label: 'Masters › Godowns' };
     case 'Salesman': return { path: '/finance/masters/salesman', label: 'Masters › Salesman' };
+    case 'CustomField': return { path: '/finance/settings/custom', label: 'Finance Settings › Custom fields' };
     default: return null;
   }
 }

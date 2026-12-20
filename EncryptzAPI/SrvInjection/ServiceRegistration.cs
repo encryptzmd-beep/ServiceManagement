@@ -216,6 +216,7 @@ namespace EncryptzAPI.SrvInjection
             services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceGodownService, EncryptzBL.Infrastructure.Finance.FinanceGodownService>();   // Finance godowns
             services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceSalesmanService, EncryptzBL.Infrastructure.Finance.FinanceSalesmanService>(); // Finance salesmen
             services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceAuditTrailService, EncryptzBL.Infrastructure.Finance.FinanceAuditTrailService>(); // Finance audit trail
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceCustomFieldService, EncryptzBL.Infrastructure.Finance.FinanceCustomFieldService>(); // Finance custom fields
             services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceOpeningService, EncryptzBL.Infrastructure.Finance.FinanceOpeningService>(); // Finance opening balances
 
             return services;

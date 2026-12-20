@@ -5,7 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject, debounceTime, firstValueFrom, forkJoin } from 'rxjs';
 import {
-  AccountGroupDto, FinanceAuditDto, FinanceBranchDto, LEDGER_KIND, LedgerDto, LedgerPageDto, LedgerRowDto, PartyAddressDto,
+  AccountGroupDto, CustomFieldDto, FinanceAuditDto, FinanceBranchDto, LEDGER_KIND, LedgerDto, LedgerPageDto, LedgerRowDto, PartyAddressDto,
 } from '../../Models/FinanceModels';
 import { FinanceService } from '../../Services/finance-service';
 import { ApiResponse } from '../../Models/ApiModels';
@@ -21,6 +21,7 @@ import {
 import { GroupPickerComponent } from './group-picker';
 import { TRACK_BY } from '../finance-openings-component/openings-rules';
 import { FinancePrintDoc, FinancePrintService, PrintBlock } from '../finance-shell-component/finance-print';
+import { fieldsFor, optionsOf, valueOf, valueProblem, valueText } from '../finance-custom-fields-component/custom-fields';
 
 const PAGE = 200;
 
@@ -83,6 +84,10 @@ export class FinanceLedgersComponent {
   readonly groups = signal<AccountGroupDto[]>([]);
   readonly branches = signal<FinanceBranchDto[]>([]);
   readonly settings = signal<Record<string, string>>({});
+  /** The tenant's custom fields (Finance Settings › Custom fields): the form's More details. */
+  readonly customFields = signal<CustomFieldDto[]>([]);
+  readonly optionsOf = optionsOf;
+  readonly valueText = valueText;
 
   // ── list ──
   readonly rows = signal<LedgerRowDto[]>([]);
@@ -123,6 +128,8 @@ export class FinanceLedgersComponent {
     return f ? this.groups().find(g => g.groupId === f.groupId) ?? null : null;
   });
   readonly kind = computed(() => this.group()?.ledgerKind ?? LEDGER_KIND.other);
+  /** The custom fields of the ledger's group (or of all ledgers), in their order. */
+  readonly moreFields = computed(() => { this.rev(); const f = this.form(); return f ? fieldsFor(f.groupId, this.customFields(), this.groups()) : []; });
   /** A customer's ledger (F1.7): mobile, e-mail, address, PIN, GSTIN, state and PAN come from the customer. */
   readonly linked = computed(() => !!this.form()?.customerId);
   readonly groupPath = computed(() => { this.rev(); return this.tree().find(n => n.group.groupId === this.form()?.groupId)?.path ?? ''; });
@@ -186,6 +193,7 @@ export class FinanceLedgersComponent {
 
   constructor() {
     this.searchTyped.pipe(debounceTime(250), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadList());
+    this.api.getCustomFields().subscribe({ next: r => this.customFields.set(r.success ? r.data ?? [] : []), error: () => this.customFields.set([]) });
     forkJoin({ me: this.api.me(), groups: this.api.getGroups(), structure: this.api.getStructure(), settings: this.api.getSettings() })
       .subscribe({
         next: r => {
@@ -244,7 +252,16 @@ export class FinanceLedgersComponent {
   }
 
   async exportList(): Promise<void> {
-    const rows = this.shown().map(r => ({
+    // one column per active custom field, filled from every ledger's values
+    const fields = this.customFields().filter(c => c.isActive).sort((a, b) => a.sortOrder - b.sortOrder);
+    const values = new Map<string, string>();
+    if (fields.length) {
+      const r = await firstValueFrom(this.api.getCustomValues()).catch(() => null);
+      for (const v of r?.data ?? []) values.set(`${v.recordId}:${v.customFieldId}`, v.value ?? '');
+    }
+    const extra = (id: number) => Object.fromEntries(fields.map(c => ['cf' + c.customFieldId, valueText(c, values.get(`${id}:${c.customFieldId}`))]));
+    const rows: Record<string, string | number>[] = this.shown().map(r => ({
+      ...extra(r.ledgerId),
       name: r.name, alias: r.alias ?? '', group: r.groupName, type: ledgerType(r), gstin: r.gstin ?? '', mobile: r.mobile ?? '',
       debit: r.balance > 0 ? r.balance : 0, credit: r.balance < 0 ? -r.balance : 0, status: r.isActive ? 'Active' : 'Inactive',
     }));
@@ -257,6 +274,7 @@ export class FinanceLedgersComponent {
         { key: 'name', title: 'Ledger' }, { key: 'alias', title: 'Alias' }, { key: 'group', title: 'Group' }, { key: 'type', title: 'Type' },
         { key: 'gstin', title: 'GSTIN' }, { key: 'mobile', title: 'Mobile' }, { key: 'debit', title: 'Balance Dr', kind: 'money' },
         { key: 'credit', title: 'Balance Cr', kind: 'money' }, { key: 'status', title: 'Status' },
+        ...fields.map(c => ({ key: 'cf' + c.customFieldId, title: c.label })),
       ],
     });
   }
@@ -290,6 +308,7 @@ export class FinanceLedgersComponent {
   private setForm(l: LedgerDto, mode: TransactionMode): void {
     l.openings = l.openings ?? [];
     l.addresses = l.addresses ?? [];
+    l.customValues = l.customValues ?? [];
     l.gstRegType ??= null; l.stateCode ??= null; l.creditLimitMode ??= null; l.taxType ??= null; l.taxSide ??= null;
     if (l.gstRegType == null && l.gstin) l.gstRegType = 1;
     this.form.set(l);
@@ -392,6 +411,17 @@ export class FinanceLedgersComponent {
   setLimitMode(m: number | null): void { const f = this.form(); if (f && this.editing()) { f.creditLimitMode = m; this.touch(); } }
   setTaxType(id: number): void { const f = this.form(); if (f && this.editing()) { f.taxType = id; this.touch(); } }
   setTaxSide(id: number): void { const f = this.form(); if (f && this.editing()) { f.taxSide = id; this.touch(); } }
+  /** More details: the value of a custom field on the form. */
+  customValue(id: number): string { this.rev(); return valueOf(this.form()?.customValues, id); }
+  setCustomValue(id: number, v: unknown): void {
+    const f = this.form();
+    if (!f || !this.editing()) return;
+    const value = v == null ? '' : typeof v === 'boolean' ? (v ? '1' : '0') : String(v);
+    const list = (f.customValues ?? []).filter(x => x.customFieldId !== id);
+    f.customValues = [...list, { customFieldId: id, recordId: f.ledgerId, value }];
+    this.touch();
+  }
+
   setDrCr(i: number, v: 'D' | 'C'): void { const f = this.form(); if (f && this.editing()) { f.openings[i].drCr = v; this.touch(); } }
 
   /** The GSTIN fills the state and the PAN, and sets the registration to Regular. */
@@ -449,8 +479,14 @@ export class FinanceLedgersComponent {
     if (this.kind() === LEDGER_KIND.party && this.registered() && !f.gstin?.trim()) {
       this.toasts.flash('Enter the GSTIN, or untick "GST registered".', 'error'); this.focusField('gstin'); return;
     }
+    for (const c of this.moreFields()) {
+      const problem = valueProblem(c, this.customValue(c.customFieldId));
+      if (problem) { this.toasts.flash(problem, 'error'); this.focusField('cf' + c.customFieldId); return; }
+    }
     this.busy.set(true);
-    const body: LedgerDto = { ...f, openings: f.openings.map(o => ({ ...o, amount: +o.amount || 0 })) };
+    // only the fields the group has are sent; the API checks them again and keeps the others as they are
+    const customValues = this.moreFields().map(c => ({ customFieldId: c.customFieldId, recordId: f.ledgerId, value: this.customValue(c.customFieldId).trim() || null }));
+    const body: LedgerDto = { ...f, customValues, openings: f.openings.map(o => ({ ...o, amount: +o.amount || 0 })) };
     this.api.saveLedger(body).subscribe({
       next: r => {
         this.busy.set(false);
@@ -475,7 +511,8 @@ export class FinanceLedgersComponent {
       const on = !l.isActive;
       if (!confirm(`${on ? 'Activate' : 'Deactivate'} ${l.name}?${on ? '' : ' It is hidden from pickers; its history stays.'}`)) return;
       this.busy.set(true);
-      this.api.saveLedger({ ...l, isActive: on }).subscribe({
+      // customValues null: the More details stay as they are (a required field added later does not block this)
+      this.api.saveLedger({ ...l, isActive: on, customValues: null }).subscribe({
         next: s => {
           this.busy.set(false);
           if (!s.success) { this.toasts.flash(s.message || 'Not saved.', 'error'); return; }
@@ -557,6 +594,8 @@ export class FinanceLedgersComponent {
     blocks.push({ kind: 'table', heading: 'Opening balance', columns: [{ title: 'Branch' }, { title: 'Amount', right: true }, { title: 'Dr / Cr' }],
       rows: [...f.openings.map(o => ({ cells: [o.locationName ?? '', money(+o.amount || 0), +o.amount ? (o.drCr === 'C' ? 'Cr' : 'Dr') : ''] })),
         { cls: 'total', cells: ['Total', money(Math.abs(this.openingTotal())), this.openingTotal() < 0 ? 'Cr' : this.openingTotal() > 0 ? 'Dr' : ''] }] });
+    const more = this.moreFields();
+    if (more.length) blocks.push({ kind: 'fields', heading: 'More details', fields: more.map(c => [c.label, valueText(c, this.customValue(c.customFieldId))] as [string, string]) });
     if (f.notes) blocks.push({ kind: 'fields', heading: 'Notes', fields: [['Notes', f.notes]] });
     return { title: 'Ledger · ' + f.name, subtitle: [this.group()?.name, f.isActive ? 'Active' : 'Inactive'].filter(Boolean).join(' · '), blocks };
   }

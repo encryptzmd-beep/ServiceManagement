@@ -163,6 +163,36 @@
             </div>
           </div>
 
+          @if (moreFields().length) {
+            <div class="card more" [class.edit-panel]="editing()">
+              <h3>More details <span class="muted">your own fields · Finance Settings › Custom fields</span></h3>
+              <div class="grid">
+                @for (c of moreFields(); track c.customFieldId) {
+                  <div [class.span2]="c.kind === 1"><label class="f" [attr.for]="'cf' + c.customFieldId">{{ c.label }} @if (c.isRequired) { <span class="req">*</span> }</label>
+                    @switch (c.kind) {
+                      @case (2) { <input class="inp num" type="text" inputmode="decimal" maxlength="30" [id]="'cf' + c.customFieldId" [attr.name]="'cf' + c.customFieldId" [ngModel]="customValue(c.customFieldId)" (ngModelChange)="setCustomValue(c.customFieldId, $event)" [disabled]="!editing()" /> }
+                      @case (3) { <input class="inp" type="date" [id]="'cf' + c.customFieldId" [attr.name]="'cf' + c.customFieldId" [ngModel]="customValue(c.customFieldId)" (ngModelChange)="setCustomValue(c.customFieldId, $event)" [disabled]="!editing()" /> }
+                      @case (4) {
+                        <select class="inp" [id]="'cf' + c.customFieldId" [attr.name]="'cf' + c.customFieldId" [ngModel]="customValue(c.customFieldId)" (ngModelChange)="setCustomValue(c.customFieldId, $event)" [disabled]="!editing()">
+                          <option value="">—</option>
+                          @for (o of optionsOf(c.options); track o) { <option [value]="o">{{ o }}</option> }
+                          @if (customValue(c.customFieldId) && !optionsOf(c.options).includes(customValue(c.customFieldId))) { <option [value]="customValue(c.customFieldId)">{{ customValue(c.customFieldId) }}</option> }
+                        </select>
+                      }
+                      @case (5) {
+                        <span class="seg" role="group" [attr.aria-label]="c.label">
+                          <button type="button" [attr.name]="'cf' + c.customFieldId" [class.on]="customValue(c.customFieldId) === '1'" [disabled]="!editing()" (click)="setCustomValue(c.customFieldId, '1')">Yes</button>
+                          <button type="button" [class.on]="customValue(c.customFieldId) === '0'" [disabled]="!editing()" (click)="setCustomValue(c.customFieldId, '0')">No</button>
+                        </span>
+                      }
+                      @default { <input class="inp" maxlength="200" autocomplete="off" [id]="'cf' + c.customFieldId" [attr.name]="'cf' + c.customFieldId" [ngModel]="customValue(c.customFieldId)" (ngModelChange)="setCustomValue(c.customFieldId, $event)" [disabled]="!editing()" /> }
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+          }
+
           @if (kind() === K.party) {
             @if (registered()) {
             <div class="card" [class.edit-panel]="editing()">
