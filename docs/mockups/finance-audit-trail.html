@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Finance › Audit › Audit Trail</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 "Segoe UI", Arial, sans-serif; color: #0f1b3d; background: #eef1f5; padding: 20px; }
+  h1 { font-size: 16px; margin: 0 0 4px; } .lead { color: #5a6578; margin: 0 0 16px; font-size: 12.5px; max-width: 1100px; }
+  .cap { font-weight: 700; font-size: 12px; color: #5a6578; margin: 22px 0 8px; text-transform: uppercase; letter-spacing: .04em; }
+  .frame { background: #f4f6f9; border: 1px solid #dce3ec; border-radius: 12px; overflow: hidden; }
+  .tb { display: flex; align-items: center; gap: 2px; background: #fff; border-bottom: 1px solid #dce3ec; padding: 8px 14px; }
+  .tb .b { display: flex; flex-direction: column; align-items: center; width: 62px; font-size: 11.5px; color: #1b4a7a; font-weight: 600; }
+  .tb .b i { font-style: normal; font-size: 15px; } .tb .b small { font: 9.5px Consolas, monospace; color: #8a96a8; }
+  .tb .b.off { color: #b4bfcd; } .tb .b.red { color: #d42b2b; } .tb .sep { width: 1px; height: 34px; background: #e3e9f1; margin: 0 6px; }
+  .tb .t { margin-left: auto; text-align: right; } .tb .t small { color: #5a6578; font-size: 11px; } .tb .t b { display: block; font-size: 16px; }
+  .pill { display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 10px; padding: 1px 8px; background: #eef3f9; color: #1b4a7a; }
+  .page { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; padding: 16px; }
+  .card { background: #fff; border: 1px solid #dce3ec; border-radius: 12px; }
+  .bar { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-bottom: 1px solid #eef1f5; flex-wrap: wrap; }
+  .find { display: flex; align-items: center; gap: 6px; border: 1px solid #dce3ec; border-radius: 8px; padding: 7px 10px; width: 280px; color: #8a96a8; }
+  .chips { display: inline-flex; border: 1px solid #dce3ec; border-radius: 8px; overflow: hidden; }
+  .chips span { padding: 6px 11px; font-size: 12.5px; color: #33425c; border-right: 1px solid #eef1f5; } .chips span:last-child { border-right: 0; }
+  .chips span.on { background: #1b4a7a; color: #fff; font-weight: 600; } .chips small { color: #8a96a8; margin-left: 3px; } .chips .on small { color: #c9d6e4; }
+  .tog { margin-left: auto; font-size: 12px; color: #5a6578; display: flex; align-items: center; gap: 6px; }
+  .tog i { width: 26px; height: 14px; border-radius: 8px; background: #dce3ec; display: inline-block; position: relative; }
+  .tog i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: #fff; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 10.5px; color: #8a96a8; text-transform: uppercase; letter-spacing: .05em; padding: 9px 12px; border-bottom: 1px solid #eef1f5; font-weight: 700; }
+  td { padding: 8px 12px; border-bottom: 1px solid #f2f4f7; vertical-align: middle; }
+  tr.sel td { background: #eef3f9; } tr.sel td:first-child { box-shadow: inset 3px 0 0 #d42b2b; }
+  .sym { font: 600 12.5px Consolas, monospace; color: #0f1b3d; }
+  .uqc { font: 600 11.5px Consolas, monospace; color: #1b4a7a; background: #eef3f9; border-radius: 5px; padding: 1px 6px; }
+  .muted { color: #5a6578; font-size: 12px; }
+  .lock { color: #b4bfcd; font-size: 11px; } .own { font-size: 10.5px; font-weight: 700; color: #1e7a45; background: #e3f3ea; border-radius: 10px; padding: 1px 8px; }
+  .ok { color: #1e7a45; font-size: 11.5px; font-weight: 600; } .num { text-align: center; }
+  .foot { padding: 10px 14px; font-size: 11.5px; color: #5a6578; display: flex; gap: 12px; flex-wrap: wrap; background: #fbfcfd; border-radius: 0 0 12px 12px; }
+  kbd { font: 500 10.5px Consolas, monospace; border: 1px solid #c8d2de; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; color: #5a6578; background: #fff; }
+  .sd { padding: 16px; } .sd h2 { margin: 0 0 2px; font-size: 15px; } .sd .crumb { color: #5a6578; font-size: 11.5px; margin-bottom: 12px; }
+  label { display: block; font-size: 11.5px; font-weight: 600; color: #33425c; margin: 10px 0 4px; } .req { color: #d42b2b; }
+  .inp { border: 1px solid #c8d2de; border-radius: 8px; padding: 7px 10px; background: #fff; min-height: 33px; }
+  .inp.mono { font-family: Consolas, monospace; } .inp.dis { background: #f4f6f9; color: #5a6578; }
+  .conv { display: grid; grid-template-columns: auto 1fr 1.4fr; gap: 6px; align-items: center; }
+  .conv .eq { font-size: 12.5px; color: #33425c; white-space: nowrap; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .hint { font-size: 11.5px; color: #5a6578; margin-top: 4px; }
+  .note { display: flex; gap: 8px; background: #f5f8fb; border: 1px solid #e3e9f1; border-left: 3px solid #1b4a7a; border-radius: 8px; padding: 9px 11px; font-size: 12px; color: #33425c; margin-top: 12px; }
+  .side2 { margin-top: 12px; padding: 12px 16px; } .side2 h3 { margin: 0 0 8px; font-size: 13px; }
+  .hist { font-size: 12px; color: #33425c; } .hist b { color: #1e7a45; font-size: 11px; background: #e3f3ea; border-radius: 8px; padding: 1px 7px; margin-right: 6px; }
+  .btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  .btn { border: 1px solid #c8d2de; border-radius: 8px; padding: 6px 14px; font-size: 12.5px; background: #fff; color: #33425c; }
+  .btn.pri { background: #1b4a7a; border-color: #1b4a7a; color: #fff; font-weight: 600; }
+  .err { color: #d42b2b; font-size: 11.5px; margin-top: 4px; }
+  /* phone */
+  .phone { width: 390px; }
+  .phone .tb { padding: 6px 8px; overflow: hidden; } .phone .tb .b { width: 44px; font-size: 10px; } .phone .tb .b small { display: none; } .phone .tb .t { display: none; }
+  .phone .page { grid-template-columns: 1fr; padding: 10px; gap: 10px; }
+  .phone .find { width: 100%; } .phone .chips { flex: 1; } .phone .chips span { flex: 1; text-align: center; padding: 6px 4px; }
+  .phone .tog { margin-left: 0; }
+  .pc { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #f2f4f7; }
+  .pc .l { flex: 1; min-width: 0; } .pc .l .muted { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pc .r { text-align: right; font-size: 12px; color: #33425c; } .pc.sel { background: #eef3f9; box-shadow: inset 3px 0 0 #d42b2b; }
+  .grid2 { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+  .page.w { grid-template-columns: minmax(0, 1fr) 380px; }
+  .act { font-size: 10.5px; font-weight: 700; border-radius: 10px; padding: 1px 8px; }
+  .act.c { color: #1e7a45; background: #e3f3ea; } .act.u { color: #1b4a7a; background: #eef3f9; } .act.d { color: #d42b2b; background: #fdecec; }
+  .typ { font-size: 11px; font-weight: 600; color: #33425c; background: #f0f3f7; border-radius: 10px; padding: 1px 8px; }
+  .sel2 { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #dce3ec; border-radius: 8px; padding: 6px 10px; font-size: 12.5px; color: #33425c; background: #fff; }
+  .cmp { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12.5px; }
+  .cmp th { font-size: 10.5px; padding: 6px 8px; } .cmp td { padding: 7px 8px; border-bottom: 1px solid #f2f4f7; vertical-align: top; }
+  .old { color: #8a96a8; text-decoration: line-through; } .new { color: #0f1b3d; font-weight: 600; }
+  .lnk { color: #1b4a7a; font-weight: 600; font-size: 12.5px; }
+  .more { text-align: center; padding: 10px; } .more span { border: 1px solid #c8d2de; border-radius: 8px; padding: 6px 16px; font-size: 12.5px; color: #1b4a7a; font-weight: 600; background: #fff; }
+  .mini { font-size: 12px; color: #33425c; padding: 6px 0; border-bottom: 1px solid #f2f4f7; display: flex; justify-content: space-between; gap: 8px; }
+</style>
+</head>
+<body>
+<h1>Finance › Audit › Audit Trail</h1>
+<p class="lead">Every change to a Finance master in one list, newest first: who changed what, when, and each field old → new. Read only. The owner always sees it; others need View on "Finance Audit Trail" in Settings › Roles. Voucher edits and deletes join this page with the vouchers.</p>
+
+<div class="cap">Desktop · a change open</div>
+<div class="frame">
+  <div class="tb">
+    <span class="b off"><i>＋</i>New<small>Alt+N</small></span><span class="b off"><i>✎</i>Edit<small>Alt+E</small></span><span class="b off"><i>💾</i>Save<small>Ctrl+A</small></span><span class="b"><i>⎙</i>Print<small>Alt+P</small></span><span class="b off"><i>⊘</i>Deactivate<small>Alt+D</small></span>
+    <span class="sep"></span><span class="b"><i>‹</i>Previous<small>PgUp</small></span><span class="b"><i>›</i>Next<small>PgDn</small></span><span class="b"><i>⌕</i>Find<small>Ctrl+F</small></span>
+    <span class="t"><small>Finance › Audit</small><b>Audit Trail</b><span class="pill">Last 30 days · 46 changes</span></span>
+  </div>
+  <div class="page w">
+    <div class="card">
+      <div class="bar">
+        <span class="chips"><span>Today</span><span>7 days</span><span class="on">30 days</span><span>This FY</span></span>
+        <span class="sel2">📅 20-11-2026 – 20-12-2026</span>
+        <span class="sel2">All masters ▾</span>
+        <span class="sel2">All users ▾</span>
+        <span class="sel2">All actions ▾</span>
+        <span class="find" style="width:220px">⌕ Find record or field…</span>
+        <span class="tog" style="margin-left:auto">⤓ Excel</span>
+      </div>
+      <table>
+        <thead><tr><th>When</th><th>User</th><th>Master</th><th>Record</th><th>Action</th><th>What changed</th></tr></thead>
+        <tbody>
+          <tr><td class="muted">20-12-2026 14:23</td><td>Leo Joseph</td><td><span class="typ">Salesman</span></td><td><b>Deepa Menon</b></td><td><span class="act u">Changed</span></td><td class="muted">Mobile</td></tr>
+          <tr class="sel"><td class="muted">19-12-2026 17:31</td><td>Leo Joseph</td><td><span class="typ">Godown</span></td><td><b>Back store</b></td><td><span class="act u">Changed</span></td><td class="muted">Default</td></tr>
+          <tr><td class="muted">19-12-2026 17:31</td><td>Leo Joseph</td><td><span class="typ">Godown</span></td><td><b>Joseph Coatings</b></td><td><span class="act c">Created</span></td><td class="muted">Name, Type + 3 more</td></tr>
+          <tr><td class="muted">19-12-2026 17:30</td><td>Leo Joseph</td><td><span class="typ">Setting</span></td><td><b>Multiple godowns</b></td><td><span class="act u">Changed</span></td><td class="muted">Stock.MultipleGodowns</td></tr>
+          <tr><td class="muted">19-12-2026 12:10</td><td>Nisha Varghese</td><td><span class="typ">Ledger</span></td><td><b>Federal Bank</b></td><td><span class="act u">Changed</span></td><td class="muted">IFSC, Account no</td></tr>
+          <tr><td class="muted">19-12-2026 11:02</td><td>Leo Joseph</td><td><span class="typ">Unit</span></td><td><b>PAIR</b></td><td><span class="act d">Deactivated</span></td><td class="muted">Active</td></tr>
+          <tr><td class="muted">18-12-2026 20:34</td><td>Leo Joseph</td><td><span class="typ">Setting</span></td><td><b>Books start date</b></td><td><span class="act u">Changed</span></td><td class="muted">Books.StartDate</td></tr>
+        </tbody>
+      </table>
+      <div class="more"><span>Load more</span></div>
+      <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Ctrl+F</kbd> find</span></div>
+    </div>
+    <div>
+      <div class="card sd">
+        <h2>Back store <span class="typ">Godown</span></h2>
+        <div class="crumb"><span class="act u">Changed</span> by Leo Joseph · 19-12-2026 17:31 · from 127.0.0.1</div>
+        <table class="cmp">
+          <thead><tr><th>Field</th><th>Old</th><th>New</th></tr></thead>
+          <tbody><tr><td>Default</td><td class="old">No</td><td class="new">Yes</td></tr></tbody>
+        </table>
+        <div style="margin-top:12px"><span class="lnk">↗ Open in Finance › Masters › Godowns</span></div>
+      </div>
+      <div class="card side2">
+        <h3>Other changes of Back store</h3>
+        <div class="mini"><span><span class="act c">Created</span> Name, Type + 2 more</span><span class="muted">19-12 17:31</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="cap">Without the right</div>
+<div class="card" style="padding:12px 16px; max-width:760px">
+  <div class="muted">A user without View on Finance Audit Trail: the menu item is hidden, and opening the address shows <span class="err">You do not have access to the Audit Trail. Ask the owner to tick Finance Audit Trail in Settings › Roles.</span></div>
+</div>
+
+<div class="cap">Phone · 390px</div>
+<div class="grid2">
+  <div class="frame phone">
+    <div class="tb"><span class="b off"><i>＋</i>New</span><span class="b off"><i>✎</i>Edit</span><span class="b"><i>⎙</i>Print</span><span class="b"><i>⌕</i>Find</span></div>
+    <div class="page">
+      <div class="card">
+        <div class="bar">
+          <span class="chips"><span>Today</span><span>7 d</span><span class="on">30 d</span><span>FY</span></span>
+          <span class="sel2" style="width:100%">All masters ▾</span>
+          <span class="find">⌕ Find record or field…</span>
+        </div>
+        <div class="pc"><div class="l"><b>Deepa Menon</b> <span class="typ">Salesman</span><span class="muted">Leo Joseph · 20-12 14:23</span></div><div class="r"><span class="act u">Changed</span></div></div>
+        <div class="pc sel"><div class="l"><b>Back store</b> <span class="typ">Godown</span><span class="muted">Leo Joseph · 19-12 17:31</span></div><div class="r"><span class="act u">Changed</span></div></div>
+        <div class="pc"><div class="l"><b>Joseph Coatings</b> <span class="typ">Godown</span><span class="muted">Leo Joseph · 19-12 17:31</span></div><div class="r"><span class="act c">Created</span></div></div>
+        <div class="pc"><div class="l"><b>PAIR</b> <span class="typ">Unit</span><span class="muted">Leo Joseph · 19-12 11:02</span></div><div class="r"><span class="act d">Deactivated</span></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="frame phone">
+    <div class="tb"><span class="b"><i>‹</i>Back</span><span class="b"><i>⎙</i>Print</span></div>
+    <div class="page">
+      <div class="card sd">
+        <h2>Back store <span class="typ">Godown</span></h2>
+        <div class="crumb"><span class="act u">Changed</span> by Leo Joseph · 19-12-2026 17:31</div>
+        <table class="cmp"><thead><tr><th>Field</th><th>Old</th><th>New</th></tr></thead>
+          <tbody><tr><td>Default</td><td class="old">No</td><td class="new">Yes</td></tr></tbody></table>
+        <div style="margin-top:12px"><span class="lnk">↗ Open in Godowns</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

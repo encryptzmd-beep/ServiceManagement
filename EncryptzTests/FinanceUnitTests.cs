@@ -98,7 +98,7 @@ namespace EncryptzTests
             foreach (var m in type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
                 foreach (var p in m.GetParameters())
                     Assert.False(Regex.IsMatch(p.Name!, "user|company", RegexOptions.IgnoreCase), $"{m.Name} takes '{p.Name}'");
-            Assert.Contains("\"Unit\"", Source("EncryptzBL", "Infrastructure", "Finance", "FinanceService.cs"));   // its History can be read
+            Assert.Contains("Unit", EncryptzBL.Common.Finance.AuditTrailRules.Entities);   // its History can be read
             Assert.Contains("Units = FinanceMenuRightsDto.Of(rights, \"/finance/masters/units\")", Source("EncryptzAPI", "Controllers", "FinanceController.cs"));
         }
 

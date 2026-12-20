@@ -5,6 +5,8 @@ import { filter } from 'rxjs';
 import { FooterComponent } from '../footer-component/footer-component';
 import { HeaderComponent } from '../header-component/header-component';
 import { PlatformNoticesComponent } from '../platform-notices-component/platform-notices-component';
+import { FinanceMe } from '../../Models/FinanceModels';
+import { FinanceService } from '../../Services/finance-service';
 import { FINANCE_MENU, FinanceMenuGroup, FinanceMenuItem, financeGroupOf } from './finance-menu';
 
 /** Remembered per browser: the full menu pinned open. */
@@ -33,8 +35,11 @@ export class FinanceShellComponent {
   readonly pinned = signal(this.readPinned());
   readonly drawerOpen = signal(false);
   readonly activeGroup = signal(financeGroupOf(this.router.url));
+  /** The caller's Finance rights: a link with a right is shown only with View on it (the page and the API check again). */
+  readonly me = signal<FinanceMe | null>(null);
 
   constructor() {
+    inject(FinanceService).me().pipe(takeUntilDestroyed()).subscribe({ next: r => this.me.set(r.data ?? null), error: () => this.me.set(null) });
     this.router.events
       .pipe(filter(e => e instanceof NavigationEnd), takeUntilDestroyed(inject(DestroyRef)))
       .subscribe(() => {
@@ -63,7 +68,9 @@ export class FinanceShellComponent {
   }
 
   /** Built pages (links) and pages not built yet ("Coming soon" chips) of a sub-menu. */
-  readyOf(g: FinanceMenuGroup): FinanceMenuItem[] { return g.items.filter(i => !!i.path); }
+  readyOf(g: FinanceMenuGroup): FinanceMenuItem[] { return g.items.filter(i => !!i.path && this.visible(i)); }
+  /** Shown to everyone, unless the item needs a right the caller lacks. */
+  visible(i: FinanceMenuItem): boolean { return !i.right || !!this.me()?.[i.right]?.view; }
   soonOf(g: FinanceMenuGroup): FinanceMenuItem[] { return g.items.filter(i => !i.path); }
 
   closeFlyout(): void { this.flyout.set(null); }

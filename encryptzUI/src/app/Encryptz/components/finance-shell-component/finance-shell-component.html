@@ -12,9 +12,9 @@
         </button>
         <div class="tree-items">
           @for (i of g.items; track i.label) {
-            @if (i.path) {
+            @if (i.path && visible(i)) {
               <a class="ti" [routerLink]="i.path" routerLinkActive="active">{{ i.label }}</a>
-            } @else {
+            } @else if (!i.path) {
               <span class="ti soon" title="Not built yet">{{ i.label }} <small>Soon</small></span>
             }
           }
@@ -29,7 +29,7 @@
     @if (flyout(); as g) {
       <div class="fly" role="menu" [attr.aria-label]="g.label" (keydown)="flyKey($event)">
         <div class="fh"><span class="ic"><span class="material-icons" aria-hidden="true">{{ g.icon }}</span></span>
-          <span><b>{{ g.label }}</b><small>{{ readyOf(g).length }} of {{ g.items.length }} ready</small></span></div>
+          <span><b>{{ g.label }}</b><small>{{ readyOf(g).length }} of {{ readyOf(g).length + soonOf(g).length }} ready</small></span></div>
         <div class="fb">
           @for (i of readyOf(g); track i.label) {
             <a class="fi" role="menuitem" [routerLink]="i.path" routerLinkActive="on" (click)="closeFlyout()">

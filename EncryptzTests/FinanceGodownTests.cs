@@ -100,7 +100,7 @@ namespace EncryptzTests
             foreach (var m in type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
                 foreach (var p in m.GetParameters())
                     Assert.False(Regex.IsMatch(p.Name!, "user|company", RegexOptions.IgnoreCase), $"{m.Name} takes '{p.Name}'");
-            Assert.Contains("\"Godown\"", Source("EncryptzBL", "Infrastructure", "Finance", "FinanceService.cs"));
+            Assert.Contains("Godown", EncryptzBL.Common.Finance.AuditTrailRules.Entities);
             Assert.Contains("Godowns = FinanceMenuRightsDto.Of(rights, \"/finance/masters/godowns\")", Source("EncryptzAPI", "Controllers", "FinanceController.cs"));
             Assert.Null(FinanceRules.SettingProblem("Stock.MultipleGodowns", "1"));
             Assert.NotNull(FinanceRules.SettingProblem("Stock.MultipleGodowns", "2"));

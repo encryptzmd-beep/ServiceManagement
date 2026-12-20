@@ -1,8 +1,8 @@
 // Finance (application ACCOUNTS). Page 1: Finance Settings. Mirrors EncryptzBL/DTO's/FinanceDtos.cs.
 
 /** Add (create) and change or deactivate (edit) on one Finance page: the same rights the save is checked against. */
-export interface FinanceRights { create: boolean; edit: boolean; }
-export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; godowns?: FinanceRights; salesman?: FinanceRights; }
+export interface FinanceRights { view?: boolean; create: boolean; edit: boolean; }
+export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; godowns?: FinanceRights; salesman?: FinanceRights; auditTrail?: FinanceRights; }
 
 export interface FinancialYearDto { finYearId: number; name: string; startDate: string; endDate: string; isBooksStartYear: boolean; }
 
@@ -325,3 +325,25 @@ export interface SalesmanUserDto { userId: number; fullName: string; email?: str
 
 /** The Salesman page: every branch, its salesmen and the staff users for the link. */
 export interface SalesmanPageDto { branches: GodownBranchDto[]; salesmen: SalesmanDto[]; users: SalesmanUserDto[]; }
+
+// ── Finance › Audit › Audit Trail (page 7) ──
+
+/** One change of a Finance master. action: C created, U changed, D deactivated. */
+export interface AuditTrailRowDto {
+  auditId: number; entityName: string; entityId: number; action: string;
+  /** JSON [{ field, old, new }]. */
+  changes: string;
+  userId?: number | null; userName?: string | null; at: string; ip?: string | null;
+  /** The record's name now, or "#id" when it cannot be found. */
+  recordName: string;
+}
+
+export interface AuditTrailPageDto { rows: AuditTrailRowDto[]; hasMore: boolean; }
+
+/** The filters. Dates as yyyy-MM-dd; to is the last day included. */
+export interface AuditTrailQuery {
+  from: string; to: string; entity?: string | null; userId?: number | null; action?: string | null; search?: string | null;
+  beforeId?: number | null; take?: number;
+}
+
+export interface AuditTrailUserDto { userId: number; userName: string; }

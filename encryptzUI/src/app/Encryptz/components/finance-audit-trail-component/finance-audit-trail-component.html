@@ -1,0 +1,118 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" mode="view" label="Audit Trail" caption="Finance › Audit"
+      [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="false" cancelLabel="Deactivate"
+      [canPrint]="!denied() && rows().length > 0" [canDiscard]="false" [busy]="loading()"
+      [previousId]="position().prev" [nextId]="position().next"
+      (print)="onPrint()" (previous)="onPrevious()" (next)="onNext()" (find)="onFind()">
+      <span class="tb-chips">
+        @if (!denied() && !loading()) { <span class="pill navyp">{{ rangeText() }} · {{ countText() }}</span> }
+      </span>
+    </app-transaction-toolbar>
+  </div>
+
+  <section class="content">
+    @if (denied()) {
+      <div class="card denied" role="alert">
+        <span class="material-icons" aria-hidden="true">lock</span>
+        You do not have access to the Audit Trail. Ask the owner to tick <b>Finance Audit Trail</b> in Settings › Roles.
+      </div>
+    } @else {
+      <div class="split" [class.phone-open]="phoneOpen()">
+        <div class="card list">
+          <div class="bar">
+            <span class="chips" role="group" aria-label="Date range">
+              <button type="button" [class.on]="range() === 'today'" (click)="setRange('today')">Today</button>
+              <button type="button" [class.on]="range() === '7'" (click)="setRange('7')">7 days</button>
+              <button type="button" [class.on]="range() === '30'" (click)="setRange('30')">30 days</button>
+              <button type="button" [class.on]="range() === 'fy'" (click)="setRange('fy')">This FY</button>
+            </span>
+            <span class="dates">
+              <input type="date" aria-label="From" [ngModel]="from()" (ngModelChange)="setDates($event, to())" />
+              <span>–</span>
+              <input type="date" aria-label="To" [ngModel]="to()" (ngModelChange)="setDates(from(), $event)" />
+            </span>
+            <select class="sel" aria-label="Master" [ngModel]="entity()" (ngModelChange)="setEntity($event)">
+              <option value="">All masters</option>
+              @for (m of masters; track m.key) { <option [value]="m.key">{{ m.label }}</option> }
+            </select>
+            <select class="sel hide-ph" aria-label="User" [ngModel]="userId()" (ngModelChange)="setUser($event)">
+              <option [ngValue]="null">All users</option>
+              @for (u of users(); track u.userId) { <option [ngValue]="u.userId">{{ u.userName }}</option> }
+            </select>
+            <select class="sel hide-ph" aria-label="Action" [ngModel]="action()" (ngModelChange)="setAction($event)">
+              <option value="">All actions</option>
+              <option value="C">Created</option><option value="U">Changed</option><option value="D">Deactivated</option>
+            </select>
+            <span class="find"><span class="material-icons" aria-hidden="true">search</span>
+              <input class="find-box" type="search" placeholder="Find record or field…" aria-label="Find record or field" [ngModel]="search()" (ngModelChange)="setSearch($event)" /></span>
+            <button type="button" class="btn sm xl hide-ph" [disabled]="!rows().length" (click)="exportList()"><span class="material-icons" aria-hidden="true">download</span>Excel</button>
+          </div>
+
+          @if (loading()) {
+            <div class="state">Loading…</div>
+          } @else if (error()) {
+            <div class="state err">{{ error() }} <button type="button" class="btn sm" (click)="load()">Try again</button></div>
+          } @else {
+            <div class="head" aria-hidden="true"><span>When</span><span>User</span><span>Master</span><span>Record</span><span>Action</span><span>What changed</span></div>
+            <div class="rows" role="listbox" aria-label="Changes">
+              @for (r of rows(); track r.auditId) {
+                <div class="r" role="option" tabindex="-1" [class.sel]="r.auditId === selectedId()" [attr.aria-selected]="r.auditId === selectedId()" (click)="select(r.auditId)">
+                  <span class="c-when">{{ when(r.at) }}</span>
+                  <span class="c-user">{{ r.userName || '—' }}</span>
+                  <span class="c-mst"><span class="tag">{{ masterLabel(r.entityName) }}</span></span>
+                  <span class="c-rec"><b>{{ recordText(r) }}</b> <span class="tag ph">{{ masterLabel(r.entityName) }}</span></span>
+                  <span class="c-act"><span class="act" [class]="'act ' + r.action.toLowerCase()">{{ actionText(r.action) }}</span></span>
+                  <span class="c-sum muted">{{ summary(r) }}</span>
+                  <span class="c-sub ph muted">{{ r.userName || '—' }} · {{ short(r.at) }}</span>
+                </div>
+              } @empty {
+                <div class="muted none">No change in {{ rangeText() === 'Today' ? 'today' : rangeText().toLowerCase() }}{{ entity() || userId() || action() || search().trim() ? ' for these filters' : '' }}.</div>
+              }
+              @if (hasMore()) {
+                <div class="more"><button type="button" class="btn" [disabled]="more()" (click)="load(true)">{{ more() ? 'Loading…' : 'Load more' }}</button></div>
+              }
+            </div>
+            <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Ctrl+F</kbd> find</span></div>
+          }
+        </div>
+
+        <aside class="side">
+          @if (selected(); as s) {
+            <button type="button" class="btn back" (click)="back()"><span class="material-icons" aria-hidden="true">chevron_left</span>Back</button>
+            <div class="card sd">
+              <h2>{{ recordText(s) }} <span class="tag">{{ masterLabel(s.entityName) }}</span></h2>
+              <div class="crumb"><span [class]="'act ' + s.action.toLowerCase()">{{ actionText(s.action) }}</span>
+                by {{ s.userName || 'unknown' }} · {{ when(s.at) }}@if (s.ip) { · from {{ s.ip }} }</div>
+              @if (changes().length) {
+                <table class="cmp">
+                  <thead><tr><th>Field</th><th>Old</th><th>New</th></tr></thead>
+                  <tbody>
+                    @for (c of changes(); track $index) {
+                      <tr><td>{{ c.field }}</td><td><span class="old">{{ c.old }}</span></td><td><span class="new">{{ c.new }}</span></td></tr>
+                    }
+                  </tbody>
+                </table>
+              }
+              @if (link(); as l) {
+                <a class="open" [routerLink]="l.path" [queryParams]="l.query ?? null"><span class="material-icons" aria-hidden="true">open_in_new</span>Open in {{ l.label }}</a>
+              }
+            </div>
+            <div class="card others">
+              <h3>Other changes of {{ recordText(s) }}</h3>
+              @for (o of others(); track o.auditId) {
+                <button type="button" class="o" (click)="openOther(o)">
+                  <span [class]="'act ' + o.action.toLowerCase()">{{ actionText(o.action) }}</span>
+                  <span class="t">{{ summary(o) }}</span><span class="muted">{{ short(o.at) }}</span>
+                </button>
+              } @empty { <div class="muted">No other change.</div> }
+            </div>
+          } @else if (!loading()) {
+            <div class="card muted">Pick a change to see what was changed.</div>
+          }
+        </aside>
+      </div>
+    }
+  </section>
+</div>

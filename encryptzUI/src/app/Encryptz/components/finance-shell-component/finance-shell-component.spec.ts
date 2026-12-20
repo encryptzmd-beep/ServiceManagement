@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { Component, NO_ERRORS_SCHEMA } from '@angular/core';
 import { provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { FinanceService } from '../../Services/finance-service';
 import { FINANCE_PIN_KEY, FinanceShellComponent } from './finance-shell-component';
 import { FINANCE_MENU, financeGroupOf } from './finance-menu';
 
@@ -9,9 +11,11 @@ import { FINANCE_MENU, financeGroupOf } from './finance-menu';
 @Component({ selector: 'app-platform-notices', standalone: true, template: '' }) class FakeNotices {}
 
 describe('FinanceShellComponent', () => {
+  let rights: any = {};
   const create = () => {
     TestBed.resetTestingModule();
-    TestBed.configureTestingModule({ imports: [FinanceShellComponent], providers: [provideRouter([])] });
+    TestBed.configureTestingModule({ imports: [FinanceShellComponent], providers: [provideRouter([]),
+      { provide: FinanceService, useValue: { me: () => of({ success: true, message: '', data: { userId: 1, isOwner: false, enabled: true, ...rights } }) } }] });
     TestBed.overrideComponent(FinanceShellComponent, {
       set: { imports: [FakeHeader, FakeFooter, FakeNotices], schemas: [NO_ERRORS_SCHEMA] },
     });
@@ -20,7 +24,7 @@ describe('FinanceShellComponent', () => {
     return f;
   };
 
-  beforeEach(() => localStorage.removeItem(FINANCE_PIN_KEY));
+  beforeEach(() => { localStorage.removeItem(FINANCE_PIN_KEY); rights = {}; });
 
   it('starts collapsed: icons only, no sub-menu open', () => {
     const f = create();
@@ -67,6 +71,15 @@ describe('FinanceShellComponent', () => {
     expect((f.nativeElement as HTMLElement).querySelector('.fin-side.pinned')).not.toBeNull();
     expect(localStorage.getItem(FINANCE_PIN_KEY)).toBe('1');
     expect(create().componentInstance.pinned()).toBe(true);
+  });
+
+  it('shows the Audit Trail link only with View on it', () => {
+    const audit = (el: HTMLElement) => Array.from(el.querySelectorAll('a.ti')).some(a => a.textContent?.includes('Audit Trail'));
+    expect(audit(create().nativeElement)).toBe(false);
+    rights = { auditTrail: { view: true, create: false, edit: false } };
+    const f = create();
+    expect(audit(f.nativeElement)).toBe(true);
+    expect(financeGroupOf('/finance/audit/trail')).toBe('audit');
   });
 
   it('knows the group of a page', () => {

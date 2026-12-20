@@ -3,7 +3,8 @@
  * they are fixed here. An item without a path is not built yet; it is shown greyed out as "Soon".
  */
 /** icon (Material icon) and hint (one short line) show in the sub-menu for pages that are built. */
-export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; }
+/** right: the FinanceMe rights the link needs View on (hidden without it). */
+export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail'; }
 export interface FinanceMenuGroup { id: string; label: string; icon: string; items: FinanceMenuItem[]; }
 
 export const FINANCE_MENU: FinanceMenuGroup[] = [
@@ -47,7 +48,7 @@ export const FINANCE_MENU: FinanceMenuGroup[] = [
   },
   {
     id: 'audit', label: 'Audit', icon: 'visibility', items: [
-      { label: 'Audit Trail' }, { label: 'Deleted Vouchers' }, { label: 'Chronological Errors' }, { label: 'Voucher Number Gaps' }, { label: 'Approvals' },
+      { label: 'Audit Trail', path: '/finance/audit/trail', icon: 'history', hint: 'Who changed which master, old → new', right: 'auditTrail' }, { label: 'Deleted Vouchers' }, { label: 'Chronological Errors' }, { label: 'Voucher Number Gaps' }, { label: 'Approvals' },
     ],
   },
   {

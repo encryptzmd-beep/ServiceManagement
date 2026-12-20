@@ -154,6 +154,7 @@
     <li><a href="#fin-units">Finance: units</a></li>
     <li><a href="#fin-godowns">Finance: godowns</a></li>
     <li><a href="#fin-salesman">Finance: salesman</a></li>
+    <li><a href="#fin-audit-trail">Finance: audit trail</a></li>
   </ol>
   <h4>Job Portal and Wallet</h4>
   <ol>
@@ -1932,6 +1933,46 @@
   </ul></div>
 </section>
 
+<section id="fin-audit-trail" data-app="Finance">
+  <h2>62g. Finance: audit trail</h2>
+  <p class="where">Finance › Audit › Audit Trail (<code>/finance/audit/trail</code>)</p>
+  <p>Every change to a Finance master in one list, newest first: who changed what, when, and each field from old to new. The masters are settings, branches, cost centres, projects, voucher series, approval rules, financial years, groups, ledgers, units, godowns and salesmen. The page is <strong>read only</strong>: nothing can be changed here. Voucher edits and deletes will join this page with the vouchers.</p>
+  <p>The <strong>owner</strong> always sees it. Anyone else needs <strong>View</strong> on <strong>Finance Audit Trail</strong> in <strong>Settings › Roles</strong>; nobody has it until the owner ticks it. Without it the menu link is hidden, and opening the address says "You do not have access to the Audit Trail".</p>
+  <h3>The list</h3>
+  <ul>
+    <li><strong>Each row</strong>: date and time, user, master type, the record's name, the action (Created, Changed or Deactivated) and the changed fields ("+ n more" when there are many).</li>
+    <li><strong>Dates</strong>: the last 30 days at first. The chips Today, 7 days, 30 days and This FY (from 1 April) change it, or type a From and To date.</li>
+    <li><strong>Filters</strong>: master type, user, action, and <strong>Find</strong>, which searches the record's name and the changed fields and values.</li>
+    <li><strong>Load more</strong> under the list shows the next 100 older changes.</li>
+    <li><strong>Excel</strong> and <strong>Print</strong> (Alt+P) take the rows as filtered; Print is inside the tenant letterhead.</li>
+  </ul>
+  <h3>One change</h3>
+  <ol>
+    <li>Click a row (or move with ↑ ↓ and PgUp / PgDn). The panel on the right shows the record, the action, who, when and from which IP.</li>
+    <li>A table lists each field: the old value struck through and the new value.</li>
+    <li><strong>Open in …</strong> goes to the record's page: a ledger opens itself; a setting opens its tab of Finance Settings; the other masters open their list.</li>
+    <li><strong>Other changes of</strong> the record shows its last 5 changes; a click opens one.</li>
+  </ol>
+  <p class="muted">Phone: each change is a card (record and type, the user and time under it, the action on the right). A tap opens the change in place of the list; Back returns.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li><strong>List</strong>: open Finance › Audit › Audit Trail as the owner. The newest change is at the top and open on the right; the toolbar shows "Last 30 days" and the number of changes.</li>
+    <li><strong>A change</strong>: change a salesman's mobile in Finance › Masters › Salesman, then come back. The change is at the top with Mobile old → new, your name, the time and the IP.</li>
+    <li><strong>Filters</strong>:
+      <ul>
+        <li>Master Godown: only godown changes.</li>
+        <li>Action Deactivated: only deactivations.</li>
+        <li>A user: only that user's changes.</li>
+        <li>Find a ledger's name, then a changed value (for example a mobile number): the matching changes only.</li>
+        <li>Today: only today's changes; This FY: from 1 April.</li>
+      </ul></li>
+    <li><strong>Load more</strong>: with more than 100 changes, Load more adds the older ones under the list without repeating any.</li>
+    <li><strong>Open</strong>: on a ledger change, Open in Masters › Ledgers opens that ledger.</li>
+    <li><strong>Other changes</strong>: a record changed several times lists its other changes; a click opens one.</li>
+    <li><strong>Excel and Print</strong>: the file and the print list the same rows as the screen.</li>
+    <li><strong>No right</strong>: a user without View on Finance Audit Trail does not see the menu link; opening the address shows the no-access message. Tick View in Settings › Roles: the page opens.</li>
+    <li><strong>Phone (390px)</strong>: the changes are cards; a tap opens the change; Back returns to the list.</li>
+  </ul></div>
+</section>
 <section id="jp-dashboard" data-app="Job Portal">
   <h2>63. Job Portal dashboard</h2>
   <p class="where">Workspace page → Personal → Job Portal (<code>/apps/jobs</code>)</p>
@@ -3036,6 +3077,7 @@
     <tr><td>2026-12-19</td><td>Finance tax ledgers: no rate on a tax ledger (the GST rate comes from the item, TDS and TCS from their section). Side can be Both (the default), Output or Input. New tenants get one CGST, SGST, IGST and Cess ledger instead of Input and Output pairs; a database that has the pairs gets them merged when company script 63 runs again (the Input one is removed when it has no opening). A system tax ledger keeps its tax type and side.</td></tr>
     <tr><td>2026-12-18</td><td>Finance rights: Finance Groups and Finance Ledgers are in Settings › Roles (main script 88). Create lets a role add, Edit lets it change, deactivate or activate; the owner always may; the API checks the same ticks. A user who has Finance only is now copied into the tenant database, so an accountant with no other application can open Finance. Finance Settings stays for the owner.</td></tr>
     <tr><td>2026-12-18</td><td>Finance › Ledgers list: new look. Filters sit in the list card header (search, type chips, group box, Show inactive switch, Excel). Each ledger has a coloured initials tile by type, its alias under the name, a coloured type pill, balance with Dr (navy) or Cr (green), a status dot, and a red bar on the selected row. The footer shows how many ledgers are listed and the keys.</td></tr>
+      <tr><td>2026-12-20</td><td>Finance audit trail (new page, Finance › Audit › Audit Trail; company script 70, main script 94): every change to a Finance master in one list, newest first, with date chips, master, user, action and Find filters, Load more, Excel and Print; a change shows each field old → new, a link to the record and its other changes. Read only. The owner always sees it; others need View on Finance Audit Trail (the menu link is hidden without it).</td></tr>
       <tr><td>2026-12-20</td><td>Finance salesman (new page, Finance › Masters › Salesman; company script 69, main script 93): salesmen of each branch with an optional code, mobile, e-mail and an optional link to an ERP staff user (one salesman per user per branch). Rights: Finance Salesman, Create and Edit. HSN / GST rates and TDS sections are put off: they will come from one common list in the platform console.</td></tr>
       <tr><td>2026-12-19</td><td>Finance godowns (new page, Finance › Masters › Godowns; company script 68, main script 92): every branch has a default Main godown and its own In transit (locked, for branch transfers); new setting Finance Settings › Inventory › Multiple godowns (off by default) lets a tenant add Store, Shop, Production and Job worker godowns (a job worker godown names the party ledger); the default moves with a tick and is never deactivated. Rights: Finance Godowns, Create and Edit.</td></tr>
       <tr><td>2026-12-19</td><td>Finance units (new page, Finance › Masters › Units; company script 67, main script 91): 18 common units ready, each tied to a GST UQC with a conversion (1 BAG50 = 50 KGS); own units added with Create on Finance Units; no compound units (item-wise conversions come with Items).</td></tr>

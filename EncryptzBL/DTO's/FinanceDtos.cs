@@ -25,11 +25,14 @@ namespace EncryptzBL.DTO_s
         public FinanceMenuRightsDto Godowns { get; set; } = new();
         /// <summary>Finance › Salesman (MainDB 93): Create adds a salesman, Edit changes or deactivates one.</summary>
         public FinanceMenuRightsDto Salesman { get; set; } = new();
+        /// <summary>Finance › Audit Trail (MainDB 94): View opens the page. The menu link is hidden without it.</summary>
+        public FinanceMenuRightsDto AuditTrail { get; set; } = new();
     }
 
-    /// <summary>Add (Create) and change or deactivate (Edit) on one Finance page.</summary>
+    /// <summary>Open (View), add (Create) and change or deactivate (Edit) on one Finance page.</summary>
     public class FinanceMenuRightsDto
     {
+        public bool View { get; set; }
         public bool Create { get; set; }
         public bool Edit { get; set; }
 
@@ -38,9 +41,9 @@ namespace EncryptzBL.DTO_s
         {
             var key = MenuRightRules.NormalizePath(path);
             if (rights.OutsidePlan.Contains(key)) return new();
-            if (rights.FullAccess) return new() { Create = true, Edit = true };
+            if (rights.FullAccess) return new() { View = true, Create = true, Edit = true };
             rights.Rows.TryGetValue(key, out var row);
-            return new() { Create = MenuRightRules.Has(row, MenuRightKind.Create), Edit = MenuRightRules.Has(row, MenuRightKind.Edit) };
+            return new() { View = MenuRightRules.Has(row, MenuRightKind.View), Create = MenuRightRules.Has(row, MenuRightKind.Create), Edit = MenuRightRules.Has(row, MenuRightKind.Edit) };
         }
     }
 

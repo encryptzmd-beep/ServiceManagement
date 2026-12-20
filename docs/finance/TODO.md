@@ -24,7 +24,7 @@ Branch: `feature/accounting-phase-1`.
 | Milestone | Tasks | Done |
 |---|---|---|
 | M0 Foundation | 15 | 4 |
-| M1 Masters | 17 | 9 |
+| M1 Masters | 17 | 10 |
 | M2 Accounting vouchers + core reports | 19 | 0 |
 | M3 Inventory masters, Purchase/Sales cycle, GST | 18 | 0 |
 | M4 Inventory vouchers + costing | 12 | 0 |
@@ -126,7 +126,7 @@ Branch: `feature/accounting-phase-1`.
 - [x] 📱 **F1.13 Screen: Salesman.** Simple master; optional link to a user. _(done 2026-12-20, ProjectDB 69 + MainDB 93, page doc `pages/06-salesman.md`: salesmen per branch; optional code, mobile, e-mail; optional link to an ERP staff user, once per branch. Targets and commission planned later.)_
 - [ ] **F1.14 Custom fields.** `fin.CustomField` + values. Screen in Settings to add fields to ledgers, items or voucher types.
 - [~] 📱 **F1.15 Screen: Opening balances.** Ledger openings by branch, party bill-wise openings with due dates. Live difference shown; an unbalanced difference goes to Suspense with a dashboard warning (D15). _(page done 2026-12-19 with cost centre / project split (Track by on the ledger); still open: the Gateway warning tile (with the Gateway), stock openings (F3.4), Excel import (F7.4))_
-- [ ] **F1.16 Master audit screen.** History per master with field-by-field compare.
+- [x] **F1.16 Master audit screen.** History per master with field-by-field compare. Built as Finance › Audit › Audit Trail (2026-12-20): every master change newest first, filters, Load more, Excel, Print; owner plus View on Finance Audit Trail (ProjectDB 70, MainDB 94). Page doc: `pages/07-audit-trail.md`.
 
 ## M2 Accounting vouchers + core reports
 

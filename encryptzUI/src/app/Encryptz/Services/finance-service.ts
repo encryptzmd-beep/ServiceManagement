@@ -8,6 +8,7 @@ import {
   FinProjectDto, SeriesPreviewDto, UserSeriesDefaultDto, VoucherSeriesDto, VoucherSeriesListDto,
   AccountGroupDto, CustomerFinanceDto, CustomerFinanceStatusDto, CustomerLedgerResultDto, CustomerLedgerSummaryDto, LedgerDto, LedgerPageDto, LedgerQuery, OpeningBillDto, OpeningEntryDto, OpeningGridDto, OpeningSplitDto,
   UnitDto, UqcDto, GodownDto, GodownPageDto, SalesmanDto, SalesmanPageDto,
+  AuditTrailPageDto, AuditTrailQuery, AuditTrailUserDto,
 } from '../Models/FinanceModels';
 
 /** Finance (FinanceController). Tenant, branch and person come from the token. */
@@ -195,5 +196,22 @@ export class FinanceService {
 
   saveOpeningBills(ledgerId: number, locationId: number, rows: OpeningBillDto[]): Observable<ApiResponse<number>> {
     return this.http.post<ApiResponse<number>>(`${this.base}/openings/bills`, { ledgerId, locationId, rows });
+  }
+
+  // ── Audit › Audit Trail (page 7): needs View on Finance Audit Trail ──
+
+  getAuditTrail(q: AuditTrailQuery): Observable<ApiResponse<AuditTrailPageDto>> {
+    const params: Record<string, string | number> = { from: q.from, to: q.to };
+    if (q.entity) params['entity'] = q.entity;
+    if (q.userId) params['userId'] = q.userId;
+    if (q.action) params['action'] = q.action;
+    if (q.search?.trim()) params['search'] = q.search.trim();
+    if (q.beforeId) params['beforeId'] = q.beforeId;
+    if (q.take) params['take'] = q.take;
+    return this.http.get<ApiResponse<AuditTrailPageDto>>(`${this.base}/audit-trail`, { params });
+  }
+
+  getAuditTrailUsers(): Observable<ApiResponse<AuditTrailUserDto[]>> {
+    return this.http.get<ApiResponse<AuditTrailUserDto[]>>(`${this.base}/audit-trail/users`);
   }
 }
