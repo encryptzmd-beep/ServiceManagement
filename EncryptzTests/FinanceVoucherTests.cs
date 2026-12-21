@@ -11,7 +11,8 @@ using Xunit;
 namespace EncryptzTests
 {
     /// <summary>The voucher shell and Journal (page 9): the engine of ProjectDB 72 and the menu of MainDB 95;
-    /// Contra and the instrument of a bank line (page 10): ProjectDB 73 and MainDB 96.</summary>
+    /// Contra and the instrument of a bank line (page 10): ProjectDB 73 and MainDB 96;
+    /// Receipt and bill-wise allocation (page 11): ProjectDB 74 and MainDB 97.</summary>
     public class FinanceVoucherTests
     {
         private static string Root()
@@ -102,10 +103,93 @@ namespace EncryptzTests
                 VoucherRules.Prepare(Journal(Line(1, "D", 5), new VoucherLineDto { LedgerId = 2, DrCr = "C", Amount = 5, InstrumentType = 7 })));
             Assert.Equal("Line 2: the cheque number or UTR is at most 30 characters.",
                 VoucherRules.Prepare(Journal(Line(1, "D", 5), new VoucherLineDto { LedgerId = 2, DrCr = "C", Amount = 5, InstrumentNo = new string('9', 31) })));
-            Assert.True(VoucherRules.IsOpen(5) && VoucherRules.IsOpen(6) && !VoucherRules.IsOpen(4));
+            Assert.True(VoucherRules.IsOpen(5) && VoucherRules.IsOpen(6) && VoucherRules.IsOpen(3) && !VoucherRules.IsOpen(4));
+        }
+
+        private static VoucherDto Receipt(VoucherLineDto receivedIn, params VoucherLineDto[] lines)
+            => new() { VoucherTypeId = VoucherRules.Receipt, SeriesId = 1, VoucherDate = new DateTime(2026, 12, 21), Lines = new[] { receivedIn }.Concat(lines).ToList() };
+
+        [Fact]
+        public void A_receipt_names_its_lines_after_the_header_and_its_allocations_add_up()
+        {
+            var party = Line(9, "C", 15000);
+            party.Allocations = new()
+            {
+                new BillAllocationDto { AllocType = 1, OpeningBillId = 4, RefNo = "ignored", Amount = 12500, DueDate = new DateTime(2027, 1, 1) },
+                new BillAllocationDto { AllocType = 4, Amount = 2500, RefNo = " x " },
+                new BillAllocationDto(),                                                     // an empty row on the screen
+            };
+            var ok = Receipt(new VoucherLineDto { LedgerId = 2, DrCr = "D", Amount = 15350, InstrumentType = 1, InstrumentNo = "458812", DrawnOn = "  South Indian Bank " },
+                             party, Line(11, "C", 350));
+            Assert.Null(VoucherRules.Prepare(ok));
+            Assert.Equal(2, party.Allocations.Count);
+            Assert.Null(party.Allocations[0].RefNo);                                         // Against: the bill's own number
+            Assert.Null(party.Allocations[0].DueDate);
+            Assert.Null(party.Allocations[1].RefNo);
+            Assert.Equal("South Indian Bank", ok.Lines[0].DrawnOn);
+            var json = VoucherRules.LinesJson(ok.Lines);
+            Assert.Contains("\"drawnOn\":\"South Indian Bank\"", json);
+            Assert.Contains("\"allocations\":[{\"allocType\":1,\"refNo\":null,\"dueDate\":null,\"openingBillId\":4,\"againstAllocationId\":null,\"amount\":12500}", json);
+
+            Assert.Equal("Received in", VoucherRules.Label(3, 1));
+            Assert.Equal("Line 2", VoucherRules.Label(3, 3));
+            Assert.Equal("Line 3", VoucherRules.Label(5, 3));
+            Assert.Equal("Choose where the money is received: a cash or bank ledger.", VoucherRules.Prepare(Receipt(new VoucherLineDto { DrCr = "D" }, Line(9, "C", 5))));
+            Assert.Equal("Enter who the money is received from.", VoucherRules.Prepare(Receipt(Line(2, "D", 5))));
+            Assert.Equal("Line 1: enter an amount above zero.", VoucherRules.Prepare(Receipt(Line(2, "D", 5), Line(9, "C", -5))));
+
+            VoucherLineDto Party(params BillAllocationDto[] a) { var l = Line(9, "C", 15000); l.Allocations = a.ToList(); return l; }
+            Assert.Equal("Allocate 15,000.00 on line 1: 2,500.00 is left.",
+                VoucherRules.Prepare(Receipt(Line(2, "D", 15000), Party(new BillAllocationDto { AllocType = 1, OpeningBillId = 4, Amount = 12500 }))));
+            Assert.Equal("Allocate 15,000.00 on line 1: 100.00 too much.",
+                VoucherRules.Prepare(Receipt(Line(2, "D", 15000), Party(new BillAllocationDto { AllocType = 3, Amount = 15100 }))));
+            Assert.Equal("Line 1: choose the bill it is against.",
+                VoucherRules.Prepare(Receipt(Line(2, "D", 15000), Party(new BillAllocationDto { AllocType = 1, Amount = 15000 }))));
+            Assert.Equal("Line 1: type the number of the new reference.",
+                VoucherRules.Prepare(Receipt(Line(2, "D", 15000), Party(new BillAllocationDto { AllocType = 2, Amount = 15000 }))));
+            Assert.Equal("Reference NR-1 is typed twice.",
+                VoucherRules.Prepare(Receipt(Line(2, "D", 15000), Party(new BillAllocationDto { AllocType = 2, RefNo = "NR-1", Amount = 5000 }, new BillAllocationDto { AllocType = 2, RefNo = "nr-1", Amount = 10000 }))));
+            Assert.Equal("Line 1: choose Against ref, New ref, Advance or On account.",
+                VoucherRules.Prepare(Receipt(Line(2, "D", 15000), Party(new BillAllocationDto { AllocType = 7, Amount = 15000 }))));
         }
 
         // ── API and scripts ──
+
+        [Fact]
+        public void Receipt_has_its_own_endpoints_and_rights()
+        {
+            var type = typeof(FinanceVouchersController);
+            MenuRightAttribute? Right(string method) => type.GetMethod(method)!.GetCustomAttribute<MenuRightAttribute>();
+            foreach (var (m, kind) in new[] { ("ReceiptList", MenuRightKind.View), ("ReceiptGet", MenuRightKind.View), ("ReceiptHistory", MenuRightKind.View),
+                                              ("ReceiptOpenBills", MenuRightKind.View), ("ReceiptNew", MenuRightKind.Create), ("ReceiptSave", MenuRightKind.Save),
+                                              ("ReceiptCancel", MenuRightKind.Delete) })
+            {
+                Assert.Equal(kind, Right(m)!.Right);
+                Assert.Equal("/finance/vouchers/receipt", Right(m)!.MenuPath);
+            }
+            Assert.Contains("Receipt = FinanceMenuRightsDto.Of(rights, FinanceVouchersController.ReceiptMenu)", Source("EncryptzAPI", "Controllers", "FinanceController.cs"));
+        }
+
+        [Fact]
+        public void Script_74_only_adds_and_MainDB_97_adds_the_Receipt_menu()
+        {
+            var sql = Script("74_Finance_Receipt.sql");
+            Assert.DoesNotMatch(@"(?im)^\s*USE\s", sql);
+            Assert.DoesNotMatch(@"(?i)\bDROP\s+(TABLE|COLUMN|INDEX)\b|\bTRUNCATE\b", sql);
+            foreach (Match m in Regex.Matches(sql, @"(?i)\bDELETE\s+FROM\s+([\w.]+)"))
+                Assert.Contains(m.Groups[1].Value, new[] { "fin.Posting", "fin.VoucherLedgerEntry", "fin.BillAllocation", "fin.OpeningBill" });
+            Assert.Contains("IF COL_LENGTH('fin.VoucherLedgerEntry', 'DrawnOn') IS NULL", sql);
+            Assert.Contains("IF OBJECT_ID('fin.BillAllocation') IS NULL\nCREATE TABLE fin.BillAllocation", sql);
+            Assert.Contains("fin.OpeningBill b WITH (UPDLOCK, HOLDLOCK)", sql);                // a settled bill is locked while it is changed
+            Assert.Contains("WITH (UPDLOCK, HOLDLOCK) WHERE SeriesId = @SeriesId AND PeriodKey = @PeriodKey", sql);
+            // the opening bills are no longer deleted all at once: only those not kept
+            Assert.Contains("AND OpeningBillId NOT IN (SELECT KeepId FROM @r WHERE KeepId IS NOT NULL)", sql);
+            Assert.Contains("74_Finance_Receipt.sql", Source("EncryptzAPI", "EncryptzAPI.csproj"));
+            var main = Source("EncryptzAPI", "Database", "MainDB", "97_Finance_Receipt_Menu.sql");
+            Assert.Contains("(N'/finance/vouchers/receipt', N'Finance Receipt'", main);
+            Assert.DoesNotMatch(@"(?i)\bDELETE\b|\bDROP\b|\bUPDATE\s+dbo\.", main);
+            Assert.DoesNotMatch(@"(?im)^\s*USE\s", main);
+        }
 
         [Fact]
         public void Contra_has_its_own_endpoints_and_rights_and_the_type_comes_from_the_route()
@@ -274,6 +358,8 @@ INSERT INTO dbo.Users (UserId, FullName, CompanyId, IsActive) VALUES (1, N'Leo J
                 await Exec(cs, Script("72_Finance_Vouchers.sql"));   // twice: safe to re-run
                 await Exec(cs, Script("73_Finance_Contra.sql"));
                 await Exec(cs, Script("73_Finance_Contra.sql"));
+                await Exec(cs, Script("74_Finance_Receipt.sql"));
+                await Exec(cs, Script("74_Finance_Receipt.sql"));
                 await Exec(cs, @"EXEC fin.sp_EnsureDefaults @CompanyId = 7, @UserId = 1; EXEC fin.sp_EnsureDefaults @CompanyId = 8, @UserId = 1;
                                  EXEC fin.sp_EnsureLedgerDefaults @CompanyId = 7, @UserId = 1; EXEC fin.sp_EnsureLedgerDefaults @CompanyId = 8, @UserId = 1;
                                  EXEC fin.sp_BooksStart_Save @CompanyId = 7, @StartDate = '2026-04-01', @UserId = 1;");
@@ -400,10 +486,107 @@ INSERT INTO dbo.Users (UserId, FullName, CompanyId, IsActive) VALUES (1, N'Leo J
                 Assert.True(recheque.Ok, recheque.Message);
                 Assert.Contains("\"instrumentNo\":\"000232\"", (string)(await Scalar($"SELECT Snapshot FROM fin.VoucherAudit WHERE VoucherId = {withdrawn.Id} AND Version = 2"))!);
                 // Find matches the cheque number; Journal still lists only journals
-                Assert.Equal(withdrawn.Id, Id(await Scalar($"DECLARE @t TABLE (VoucherId INT, VoucherDate DATE, VoucherNo NVARCHAR(30), Reference NVARCHAR(50), Narration NVARCHAR(500), Amount DECIMAL(18,2), Status TINYINT, FirstDebit NVARCHAR(150), FirstCredit NVARCHAR(150), LineCount INT); INSERT INTO @t EXEC fin.sp_Voucher_List @CompanyId = 7, @LocationId = 1, @VoucherTypeId = 6, @Search = N'000232'; SELECT TOP (1) VoucherId FROM @t;")));
+                Assert.Equal(withdrawn.Id, Id(await Scalar($"DECLARE @t TABLE (VoucherId INT, VoucherDate DATE, VoucherNo NVARCHAR(30), Reference NVARCHAR(50), Narration NVARCHAR(500), Amount DECIMAL(18,2), Status TINYINT, FirstDebit NVARCHAR(150), FirstCredit NVARCHAR(150), LineCount INT, InstrumentType TINYINT, InstrumentNo NVARCHAR(30)); INSERT INTO @t EXEC fin.sp_Voucher_List @CompanyId = 7, @LocationId = 1, @VoucherTypeId = 6, @Search = N'000232'; SELECT TOP (1) VoucherId FROM @t;")));
                 Assert.Equal(0, Id(await Scalar($"SELECT COUNT(*) FROM fin.Voucher WHERE VoucherTypeId = 5 AND VoucherId IN ({withdrawn.Id}, {neft.Id})")));
                 // a journal may still carry a cheque on a bank line, and none on other lines
                 Assert.True((await S($"[{Plain(rent, "D", 10)},{Cheque(federal, "C", 10, "000240")}]")).Ok);
+                await AssertBooksBalance();
+
+                // ── Receipt (script 74): bill-wise allocation against opening bills, advances, cancel and edit ──
+                await Exec(cs, $@"INSERT INTO fin.Ledger (CompanyId, GroupId, Name, IsBillWise, CreditDays) VALUES (7, {debtors}, N'Ravi Traders', 1, 30);
+                                  INSERT INTO fin.Ledger (CompanyId, GroupId, Name) VALUES (7, {debtors}, N'Walk-in Party');");
+                var ravi = Id(await Scalar("SELECT LedgerId FROM fin.Ledger WHERE Name = N'Ravi Traders'"));
+                var walkin = Id(await Scalar("SELECT LedgerId FROM fin.Ledger WHERE Name = N'Walk-in Party'"));
+                var interest = rent;
+                var bills = await Answer($@"EXEC fin.sp_OpeningBill_Save @CompanyId = 7, @LedgerId = {ravi}, @LocationId = 1, @UserId = 1,
+                    @Rows = N'[{{""RefType"":1,""BillNo"":""INV-0412"",""BillDate"":""2026-03-12"",""DueDate"":""2026-04-11"",""Amount"":12500,""DrCr"":""D""}},
+                               {{""RefType"":1,""BillNo"":""INV-0448"",""BillDate"":""2026-03-20"",""DueDate"":""2026-04-19"",""Amount"":15000,""DrCr"":""D""}}]'");
+                Assert.True(bills.Ok, bills.Message);
+                var inv412 = Id(await Scalar("SELECT OpeningBillId FROM fin.OpeningBill WHERE BillNo = N'INV-0412'"));
+                var inv448 = Id(await Scalar("SELECT OpeningBillId FROM fin.OpeningBill WHERE BillNo = N'INV-0448'"));
+                var rvSeries = Id(await Scalar("SELECT SeriesId FROM fin.VoucherSeries WHERE CompanyId = 7 AND LocationId = 1 AND VoucherTypeId = 3 AND IsDefault = 1"));
+                Task<(bool Ok, string Message, int Id, string? No)> Rv(string lines, int id = 0, long? version = null)
+                    => Answer($"EXEC fin.sp_Voucher_Save @CompanyId = 7, @LocationId = 1, @VoucherId = {id}, @Version = {(version?.ToString() ?? "NULL")}, @VoucherTypeId = 3, "
+                            + $"@SeriesId = {rvSeries}, @VoucherDate = '2026-12-21', @PeriodKey = '2026-27', @Template = N'RV/{{N}}', @Lines = N'{lines}', @UserId = 1");
+                string Party(int ledger, decimal amount, string allocations) => $"{{\"ledgerId\":{ledger},\"drCr\":\"C\",\"amount\":{amount},\"allocations\":[{allocations}]}}";
+                string Against(int bill, decimal amount) => $"{{\"allocType\":1,\"openingBillId\":{bill},\"amount\":{amount}}}";
+                string AgainstRef(int allocation, decimal amount) => $"{{\"allocType\":1,\"againstAllocationId\":{allocation},\"amount\":{amount}}}";
+                string Kind(int type, decimal amount, string? no = null) => $"{{\"allocType\":{type},\"refNo\":{(no == null ? "null" : "\"" + no + "\"")},\"amount\":{amount}}}";
+                async Task<decimal> Pending(int bill) => Convert.ToDecimal(await Scalar($"SELECT b.Amount - ISNULL((SELECT SUM(a.Amount) FROM fin.BillAllocation a WHERE a.OpeningBillId = b.OpeningBillId), 0) FROM fin.OpeningBill b WHERE b.OpeningBillId = {bill}"));
+
+                // 15,000 from Ravi: INV-0412 in full + 2,500 on account; 350 interest; by cheque drawn on another bank
+                var rv1 = await Rv($"[{{\"ledgerId\":{federal},\"drCr\":\"D\",\"amount\":15350,\"instrumentType\":1,\"instrumentNo\":\"458812\",\"drawnOn\":\"South Indian Bank\"}},"
+                                 + $"{Party(ravi, 15000, Against(inv412, 12500) + "," + Kind(4, 2500))},{Plain(interest, "C", 350)}]");
+                Assert.True(rv1.Ok, rv1.Message);
+                Assert.Equal("RV/0001", rv1.No);
+                Assert.Equal(0m, await Pending(inv412));
+                Assert.Equal("South Indian Bank", await Scalar($"SELECT DrawnOn FROM fin.VoucherLedgerEntry WHERE VoucherId = {rv1.Id} AND LineNum = 1"));
+                Assert.Equal(-15000m, await Month(ravi));
+                // the open bills now: INV-0448 only (INV-0412 is settled)
+                await using (var c = new SqlConnection(cs))
+                {
+                    await c.OpenAsync();
+                    await using var cmd = new SqlCommand($"EXEC fin.sp_Party_OpenBills @CompanyId = 7, @LocationId = 1, @LedgerId = {ravi}, @Side = 'D'", c);
+                    await using var r = await cmd.ExecuteReaderAsync();
+                    Assert.True(await r.ReadAsync());
+                    Assert.True(Convert.ToBoolean(r["IsBillWise"]));
+                    Assert.True(await r.NextResultAsync());
+                    var open = new List<string>();
+                    while (await r.ReadAsync()) open.Add($"{r["RefNo"]} {Convert.ToDecimal(r["Pending"]):0.00}");
+                    Assert.Equal(new[] { "INV-0448 15000.00" }, open);
+                }
+                Assert.Contains("\"refNo\":\"INV-0412\"", (string)(await Scalar($"SELECT Snapshot FROM fin.VoucherAudit WHERE VoucherId = {rv1.Id} AND Version = 1"))!);
+
+                // refusals
+                Assert.Equal("INV-0412 has 0.00 pending. You typed 100.00.", (await Rv($"[{Plain(cash, "D", 100)},{Party(ravi, 100, Against(inv412, 100))}]")).Message);
+                Assert.Equal("INV-0448 has 15,000.00 pending. You typed 18,000.00.", (await Rv($"[{Plain(cash, "D", 18000)},{Party(ravi, 18000, Against(inv448, 18000))}]")).Message);
+                Assert.Equal("Allocate 500.00 on line 1: 100.00 is left.", (await Rv($"[{Plain(cash, "D", 500)},{Party(ravi, 500, Against(inv448, 400))}]")).Message);
+                Assert.Equal("Line 1: Walk-in Party is not bill-wise; it posts on account.", (await Rv($"[{Plain(cash, "D", 5)},{Party(walkin, 5, Kind(4, 5))}]")).Message);
+                Assert.Equal("Federal Bank is a bank ledger. Use Contra to move money between cash and bank.", (await Rv($"[{Plain(cash, "D", 5)},{Plain(federal, "C", 5)}]")).Message);
+                Assert.Equal("Choose where the money is received: a cash or bank ledger.", (await Rv($"[{Plain(rent, "D", 5)},{Plain(walkin, "C", 5)}]")).Message);
+                Assert.Equal("Line 1: a cheque or transfer goes on a bank ledger only.", (await Rv($"[{Plain(cash, "D", 5)},{{\"ledgerId\":{walkin},\"drCr\":\"C\",\"amount\":5,\"drawnOn\":\"SBI\"}}]")).Message);
+                Assert.StartsWith("A bill chosen is not an open bill", (await Rv($"[{Plain(cash, "D", 5)},{Party(ravi, 5, AgainstRef(999999, 5))}]")).Message);
+                // a non bill-wise party posts on account without allocations
+                Assert.True((await Rv($"[{Plain(cash, "D", 5)},{Plain(walkin, "C", 5)}]")).Ok);
+
+                // an advance: numbered after the voucher; it cannot be settled by another receipt (same side)
+                var rvAdv = await Rv($"[{Plain(cash, "D", 25000)},{Party(ravi, 25000, Kind(3, 25000))}]");
+                Assert.True(rvAdv.Ok, rvAdv.Message);
+                var adv = Id(await Scalar($"SELECT AllocationId FROM fin.BillAllocation WHERE VoucherId = {rvAdv.Id}"));
+                Assert.Equal("ADV/" + rvAdv.No, await Scalar($"SELECT RefNo FROM fin.BillAllocation WHERE AllocationId = {adv}"));
+                Assert.StartsWith("A bill chosen is not an open bill", (await Rv($"[{Plain(cash, "D", 5)},{Party(ravi, 5, AgainstRef(adv, 5))}]")).Message);
+                // a journal settles part of it (Dr the party against the advance): cancel / remove of the advance is then refused
+                var jvSettle = await S($"[{{\"ledgerId\":{ravi},\"drCr\":\"D\",\"amount\":1000,\"allocations\":[{AgainstRef(adv, 1000)}]}},{Plain(rent, "C", 1000)}]");
+                Assert.True(jvSettle.Ok, jvSettle.Message);
+                Assert.Equal($"ADV/{rvAdv.No} is settled by {jvSettle.No}. Cancel that first.",
+                    (await Answer($"EXEC fin.sp_Voucher_Cancel @CompanyId = 7, @LocationId = 1, @VoucherId = {rvAdv.Id}, @Version = {await Version(rvAdv.Id)}, @Reason = N'x', @UserId = 1")).Message);
+                Assert.Equal($"ADV/{rvAdv.No} is settled by {jvSettle.No}. Cancel that first.",
+                    (await Rv($"[{Plain(cash, "D", 25000)},{Party(ravi, 25000, Kind(4, 25000))}]", rvAdv.Id, await Version(rvAdv.Id))).Message);
+                Assert.Equal($"ADV/{rvAdv.No}: 1,000.00 is settled by {jvSettle.No}; the amount cannot go below that.",
+                    (await Rv($"[{Plain(cash, "D", 500)},{Party(ravi, 500, Kind(3, 500, "ADV/" + rvAdv.No))}]", rvAdv.Id, await Version(rvAdv.Id))).Message);
+                // an edit that keeps the advance keeps its id (the journal's link stays)
+                var advEdit = await Rv($"[{Plain(cash, "D", 20000)},{Party(ravi, 20000, Kind(3, 20000, "ADV/" + rvAdv.No))}]", rvAdv.Id, await Version(rvAdv.Id));
+                Assert.True(advEdit.Ok, advEdit.Message);
+                Assert.Equal(adv, Id(await Scalar($"SELECT AllocationId FROM fin.BillAllocation WHERE VoucherId = {rvAdv.Id}")));
+
+                // a settled opening bill cannot be removed from Opening Balances, nor cut below what is settled
+                Assert.Equal("INV-0412 is settled by RV/0001. It cannot be removed.", (await Answer($@"EXEC fin.sp_OpeningBill_Save @CompanyId = 7, @LedgerId = {ravi}, @LocationId = 1, @UserId = 1,
+                    @Rows = N'[{{""RefType"":1,""BillNo"":""INV-0448"",""BillDate"":""2026-03-20"",""Amount"":15000,""DrCr"":""D""}}]'")).Message);
+                Assert.StartsWith("INV-0412: 12,500.00 is settled by RV/0001", (await Answer($@"EXEC fin.sp_OpeningBill_Save @CompanyId = 7, @LedgerId = {ravi}, @LocationId = 1, @UserId = 1,
+                    @Rows = N'[{{""RefType"":1,""BillNo"":""INV-0412"",""BillDate"":""2026-03-12"",""Amount"":100,""DrCr"":""D""}},{{""RefType"":1,""BillNo"":""INV-0448"",""BillDate"":""2026-03-20"",""Amount"":15000,""DrCr"":""D""}}]'")).Message);
+                // an unchanged re-save keeps the ids
+                Assert.True((await Answer($@"EXEC fin.sp_OpeningBill_Save @CompanyId = 7, @LedgerId = {ravi}, @LocationId = 1, @UserId = 1,
+                    @Rows = N'[{{""RefType"":1,""BillNo"":""INV-0412"",""BillDate"":""2026-03-12"",""Amount"":12500,""DrCr"":""D""}},{{""RefType"":1,""BillNo"":""INV-0448"",""BillDate"":""2026-03-20"",""Amount"":15000,""DrCr"":""D""}}]'")).Ok);
+                Assert.Equal(inv412, Id(await Scalar("SELECT OpeningBillId FROM fin.OpeningBill WHERE BillNo = N'INV-0412'")));
+
+                // cancel frees the bill; an edit re-allocates
+                var rv1Edit = await Rv($"[{Plain(federal, "D", 10000)},{Party(ravi, 10000, Against(inv412, 4000) + "," + Against(inv448, 6000))}]", rv1.Id, await Version(rv1.Id));
+                Assert.True(rv1Edit.Ok, rv1Edit.Message);
+                Assert.Equal((8500m, 9000m), (await Pending(inv412), await Pending(inv448)));
+                Assert.True((await Answer($"EXEC fin.sp_Voucher_Cancel @CompanyId = 7, @LocationId = 1, @VoucherId = {rv1.Id}, @Version = {await Version(rv1.Id)}, @Reason = N'Cheque returned', @UserId = 1")).Ok);
+                Assert.Equal((12500m, 15000m), (await Pending(inv412), await Pending(inv448)));
+                // Find matches a bill number settled; the list carries the instrument
+                Assert.Equal(rvAdv.Id, Id(await Scalar($"DECLARE @t TABLE (VoucherId INT, VoucherDate DATE, VoucherNo NVARCHAR(30), Reference NVARCHAR(50), Narration NVARCHAR(500), Amount DECIMAL(18,2), Status TINYINT, FirstDebit NVARCHAR(150), FirstCredit NVARCHAR(150), LineCount INT, InstrumentType TINYINT, InstrumentNo NVARCHAR(30)); INSERT INTO @t EXEC fin.sp_Voucher_List @CompanyId = 7, @LocationId = 1, @VoucherTypeId = 3, @Search = N'ADV/'; SELECT TOP (1) VoucherId FROM @t;")));
                 await AssertBooksBalance();
             }
             finally

@@ -158,6 +158,7 @@
     <li><a href="#fin-custom-fields">Finance: custom fields</a></li>
     <li><a href="#fin-journal">Finance: Journal (voucher screen)</a></li>
     <li><a href="#fin-contra">Finance: Contra (cash and bank)</a></li>
+    <li><a href="#fin-receipt">Finance: Receipt (money received, bill-wise)</a></li>
   </ol>
   <h4>Job Portal and Wallet</h4>
   <ol>
@@ -1786,6 +1787,7 @@
     <li>Find a bill-wise party (type any part of the name; "With bills" shows only parties that have bills). PgUp / PgDn go to the previous / next party.</li>
     <li>Each line: type <strong>Bill</strong> or <strong>Advance</strong> (on account), bill number, bill date, due date, (cost centre or project when the party is tracked by them), amount, Dr / Cr, and how many days it was overdue on the books start.</li>
     <li>The due date follows the bill date plus the party's credit days until it is changed by hand. A bill dated after the books start is refused; a bill number can be used once per party and branch.</li>
+    <li>A bill that a receipt has settled (fully or in part) cannot be removed, moved to the other side, or made smaller than what is settled: the save says which receipt settled it ("INV-0412 is settled by RV/0001. It cannot be removed."). Cancel or change that receipt first. Other changes (dates, notes, a larger amount) keep the link.</li>
     <li>Alt+N adds a line; <strong>Ctrl+D</strong> copies the line above with the next number (KES/1184 → KES/1185). Ctrl+A saves; the net of the bills becomes the party's opening at the branch (Tab 1 shows the same).</li>
   </ol>
   <h3>Tab 3: Stock</h3>
@@ -2117,6 +2119,54 @@
     <li><strong>Journal unchanged</strong>: the Journal list shows only journals, and a contra cannot be opened from the Journal page.</li>
     <li><strong>Rights</strong>: without View on Finance Contra the menu link is hidden and the page says so; Journal rights alone do not open Contra.</li>
     <li><strong>Phone (390px)</strong>: lines are cards; the instrument boxes stack under the bank ledger.</li>
+  </ul></div>
+</section>
+
+<section id="fin-receipt" data-app="Finance">
+  <h2>62k. Finance: Receipt (money received, bill-wise)</h2>
+  <p class="where">Finance › Vouchers › Receipt (<code>/finance/vouchers/receipt</code>, F6 anywhere in Finance opens a new receipt)</p>
+  <p>A receipt records money that comes in: a customer pays a bill, an advance is received, interest or a refund comes into the bank. It uses the same screen as Journal (see Journal): series, number given on save, date, reference, narration, edit, cancel with a reason, History, list, Excel and Print work the same way.</p>
+  <p>Rights (Users &amp; Roles › Finance Receipt): <strong>View</strong>, <strong>Create</strong>, <strong>Edit</strong>, and the fourth tick (<strong>Delete</strong>) to cancel. They are separate from the Journal and Contra rights. The owner has all four.</p>
+  <h3>How a receipt is entered</h3>
+  <ol>
+    <li><strong>Received in</strong> (in the header): the cash or bank ledger the money goes into. Only cash and bank ledgers are offered. The one used last at this branch is filled in for the next receipt.</li>
+    <li>For a bank, the <strong>Mode</strong> (Cheque, NEFT, RTGS, IMPS, UPI, Other), the <strong>cheque number or UTR</strong>, its <strong>date</strong> (starts as the voucher date) and, for a cheque, <strong>Drawn on</strong> (the customer's bank). All optional.</li>
+    <li><strong>Received from</strong> lines: who paid (a customer or any other party) or what it is (Interest Received, a refund …), with the amount. A cash or bank ledger is not offered here: that is a Contra. The total of the lines is what goes into the Received in ledger; a receipt always balances.</li>
+    <li>For a <strong>bill-wise party</strong> (Ledger form › Bill-wise on), Enter after the amount (or <strong>Alt+B</strong>) opens the party's <strong>open bills at this branch</strong>, oldest due first: opening bills from Opening Balances and the New refs / Advances of earlier vouchers, with date, due date, days overdue and the amount pending.
+      <ul>
+        <li>Tick a bill: its pending amount is filled in (or what is left of the line, when less). The amount can be lowered; more than the pending is refused ("INV-0448 has 15,000.00 pending. You typed 18,000.00.").</li>
+        <li><strong>+ New ref</strong>: a reference number you type (for example a bill raised outside Finance), with a due date (voucher date + the party's credit days).</li>
+        <li><strong>+ Advance</strong>: money received before a bill; left blank, its number becomes ADV/ and the receipt number.</li>
+        <li><strong>+ On account</strong>, or Enter in the panel: what is left goes on account. With nothing left, Enter or Done closes the panel.</li>
+        <li>The allocations must add up to the line amount, or the receipt is not saved ("Allocate 15,000.00 on line 1: 2,500.00 is left.").</li>
+        <li>After the panel closes, the line shows what it settles: "AGAINST INV-0412 12,500.00 · ON ACCOUNT 2,500.00".</li>
+      </ul></li>
+    <li>A party that is not bill-wise posts on account; no panel opens.</li>
+  </ol>
+  <p>The side panel shows the party's balance, its overdue amount and the oldest overdue bill, and the Received in ledger before and after the receipt.</p>
+  <h3>Change and cancel</h3>
+  <ul>
+    <li>Cancelling a receipt (Alt+D, with a reason) gives its bills back: they are pending again. Changing it allocates again.</li>
+    <li>When a New ref or Advance of this receipt has been settled by a later voucher, the receipt cannot be cancelled, and that reference cannot be removed or made smaller than what is settled ("ADV/RV/0004 is settled by JV/0031. Cancel that first.").</li>
+    <li>Two people settling the last pending of the same bill at the same moment: the second save is refused with the amount still pending.</li>
+  </ul>
+  <p>The list shows date, number, received from (and "+ n more"), received in with the cheque or UTR, amount, narration and status. <strong>Find</strong> also finds a receipt by a bill number it settled, or by the cheque / UTR. Print shows "Received with thanks from …", the amount in words, the mode and the bills settled.</p>
+  <p class="muted">Not yet: Payment (next), TDS on a receipt, receipts against Sales invoices (with Sales), post-dated cheques and cheque status (with banking).</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li><strong>Setup</strong>: a bill-wise party (for example Joseph Engineering Works) with two opening bills in Opening Balances › Party bills.</li>
+    <li><strong>New</strong>: press F6 on any Finance page: a new receipt opens with the next RV number; Received in shows only cash and bank ledgers; Received from shows no cash or bank ledger.</li>
+    <li><strong>Cheque</strong>: Received in Federal Bank, Mode Cheque, number 458812, Drawn on South Indian Bank; the date fills with the voucher date.</li>
+    <li><strong>Bills</strong>: Received from the party, amount more than the first bill; Enter opens the bills with days overdue. Tick the first bill, press Enter: the rest goes On account; Enter again closes. Add Interest Received 350 on a second line: the total shows 350 more. Ctrl+A saves as RV/0001.</li>
+    <li><strong>Pending</strong>: open a new receipt for the same party: the first bill is gone from the list; the second still shows its full amount.</li>
+    <li><strong>Refusals</strong>: type more than a bill's pending (cut back with a message); leave part of the line unallocated (not saved, with the amount left); try a bank ledger as a Received from line (refused: use Contra).</li>
+    <li><strong>Advance</strong>: a receipt with + Advance and no number: saved as ADV/RV/000n.</li>
+    <li><strong>Cancel</strong> RV/0001 with a reason: the first bill is pending again in a new receipt and in Opening Balances it can be changed again.</li>
+    <li><strong>Opening Balances</strong>: while a receipt settles a bill, removing that bill in Party bills is refused, naming the receipt.</li>
+    <li><strong>Find</strong>: type the bill number or the cheque number in the Receipt list: the receipt is listed.</li>
+    <li><strong>Print</strong>: the letterhead, "Received with thanks from …", the lines with the bills settled in braces, the amount in words.</li>
+    <li><strong>Rights</strong>: without View on Finance Receipt the menu link is hidden and the page says so.</li>
+    <li><strong>Journal and Contra unchanged</strong>: both still save and list as before.</li>
+    <li><strong>Phone (390px)</strong>: Received in and the cheque boxes stack; each line is a card with its amount; the bills panel shows each bill as a row with a tick and the amount; the total stays at the bottom.</li>
   </ul></div>
 </section>
 <section id="jp-dashboard" data-app="Job Portal">
@@ -3223,6 +3273,7 @@
     <tr><td>2026-12-19</td><td>Finance tax ledgers: no rate on a tax ledger (the GST rate comes from the item, TDS and TCS from their section). Side can be Both (the default), Output or Input. New tenants get one CGST, SGST, IGST and Cess ledger instead of Input and Output pairs; a database that has the pairs gets them merged when company script 63 runs again (the Input one is removed when it has no opening). A system tax ledger keeps its tax type and side.</td></tr>
     <tr><td>2026-12-18</td><td>Finance rights: Finance Groups and Finance Ledgers are in Settings › Roles (main script 88). Create lets a role add, Edit lets it change, deactivate or activate; the owner always may; the API checks the same ticks. A user who has Finance only is now copied into the tenant database, so an accountant with no other application can open Finance. Finance Settings stays for the owner.</td></tr>
     <tr><td>2026-12-18</td><td>Finance › Ledgers list: new look. Filters sit in the list card header (search, type chips, group box, Show inactive switch, Excel). Each ledger has a coloured initials tile by type, its alias under the name, a coloured type pill, balance with Dr (navy) or Cr (green), a status dot, and a red bar on the selected row. The footer shows how many ledgers are listed and the keys.</td></tr>
+      <tr><td>2026-12-21</td><td>Finance Receipt (new page, Finance › Vouchers › Receipt, F6; company script 74, main script 97): money received into a cash or bank ledger (with mode, cheque / UTR, date and drawn-on bank) from one or more parties or income ledgers. A bill-wise party settles its open bills at the branch (opening bills, New refs and Advances of earlier vouchers): Against ref, New ref, Advance or On account; never more than a bill's pending; cancel gives the bills back. Opening Balances now refuses to remove, turn round or cut a bill below what a receipt settled. Rights: Finance Receipt.</td></tr>
       <tr><td>2026-12-20</td><td>Finance Contra (new page, Finance › Vouchers › Contra, F4; company script 73, main script 96): cash and bank transfers on the voucher screen. Only cash and bank ledgers; a bank line takes its instrument (Cheque, NEFT, RTGS, IMPS, UPI, Other) with cheque number or UTR and date, printed and found by Find. Alt+C opens a new bank account. Rights: Finance Contra (View, Create, Edit, and the fourth tick to cancel). The voucher toolbar button is now just "Cancel".</td></tr>
       <tr><td>2026-12-20</td><td>Finance: a new ledger from any ledger box with Alt+C (or "+ Create ledger" under the matches) on Journal lines, the job worker of a godown, the customer of a project and Opening Balances (New ledger). The full ledger form opens in a popup with the typed name and a starting group (supplier, customer or Indirect Expenses); Save and use puts the ledger in the box; the page behind keeps what was typed. Needs Create on Finance Ledgers. No database change.</td></tr>
       <tr><td>2026-12-20</td><td>Finance Journal (new page, Finance › Vouchers › Journal, F7; company script 72, main script 95): the shared voucher screen, first used by Journal. Series and number given on save (never reused), date, branch, reference; Dr / Cr lines with ledger search, balance, cost centre or project, line narration (Alt+L); narration with the last ones offered; save only when debit = credit; edit with a conflict check; cancel with a reason keeps the number; every version in History; list with period chips, Find, Show cancelled, Excel and Print. Ledger balances (list, Balance card, customer Finance tab) now include saved vouchers; the ledger form lists its last vouchers. Rights: Finance Journal (View, Create, Edit, and the fourth tick to cancel).</td></tr>

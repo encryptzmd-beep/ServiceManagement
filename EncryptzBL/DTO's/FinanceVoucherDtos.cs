@@ -58,6 +58,60 @@ namespace EncryptzBL.DTO_s
         /// <summary>The cheque number or UTR.</summary>
         public string? InstrumentNo { get; set; }
         public DateTime? InstrumentDate { get; set; }
+        /// <summary>The bank a cheque is drawn on (ProjectDB 74), on a bank line.</summary>
+        public string? DrawnOn { get; set; }
+        /// <summary>The ledger is bill-wise (read only): its line may carry allocations.</summary>
+        public bool? IsBillWise { get; set; }
+        /// <summary>How a bill-wise party line settles bills (ProjectDB 74). Empty: on account.</summary>
+        public List<BillAllocationDto> Allocations { get; set; } = new();
+    }
+
+    /// <summary>One allocation of a party line: 1 Against ref, 2 New ref, 3 Advance, 4 On account.</summary>
+    public class BillAllocationDto
+    {
+        public int AllocationId { get; set; }
+        public int LineNum { get; set; }
+        public int AllocType { get; set; }
+        /// <summary>New ref / Advance: its number (an Advance without one gets ADV/&lt;voucher no&gt;). Against: the bill's number, read only.</summary>
+        public string? RefNo { get; set; }
+        public DateTime? RefDate { get; set; }
+        public DateTime? DueDate { get; set; }
+        /// <summary>Against an opening bill (Opening Balances).</summary>
+        public int? OpeningBillId { get; set; }
+        /// <summary>Against a New ref / Advance of an earlier voucher.</summary>
+        public int? AgainstAllocationId { get; set; }
+        public decimal Amount { get; set; }
+        /// <summary>The settled bill's date and due date, read only.</summary>
+        public DateTime? BillDate { get; set; }
+        public DateTime? BillDueDate { get; set; }
+    }
+
+    /// <summary>A party's open references at the caller's branch (fin.sp_Party_OpenBills).</summary>
+    public class PartyOpenBillsDto
+    {
+        public int LedgerId { get; set; }
+        public string? Name { get; set; }
+        public bool IsBillWise { get; set; }
+        public int? CreditDays { get; set; }
+        /// <summary>Pending of the bills past their due date (today).</summary>
+        public decimal Overdue { get; set; }
+        public List<OpenBillDto> Bills { get; set; } = new();
+    }
+
+    public class OpenBillDto
+    {
+        /// <summary>O an opening bill, V a New ref / Advance of a voucher.</summary>
+        public string Source { get; set; } = "O";
+        public int? OpeningBillId { get; set; }
+        public int? AllocationId { get; set; }
+        public string? RefNo { get; set; }
+        public DateTime RefDate { get; set; }
+        public DateTime? DueDate { get; set; }
+        /// <summary>1 bill, 2 new ref, 3 advance.</summary>
+        public int RefKind { get; set; }
+        public string? VoucherNo { get; set; }
+        public decimal Original { get; set; }
+        public decimal Pending { get; set; }
     }
 
     /// <summary>What a new voucher of a type starts with at the caller's branch.</summary>
@@ -106,6 +160,9 @@ namespace EncryptzBL.DTO_s
         public string? FirstDebit { get; set; }
         public string? FirstCredit { get; set; }
         public int LineCount { get; set; }
+        /// <summary>The first instrument of the voucher (Receipt list: CHQ 458812).</summary>
+        public int? InstrumentType { get; set; }
+        public string? InstrumentNo { get; set; }
     }
 
     public class VoucherPageDto

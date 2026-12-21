@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DatePipe } from '@angular/common';
+import { DatePipe, LowerCasePipe, NgTemplateOutlet, UpperCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, debounceTime, firstValueFrom, forkJoin } from 'rxjs';
 import {
-  CostCentreDto, FinProjectDto, FinanceAuditDto, FinanceBranchDto, FinanceRights, INSTRUMENTS, LedgerPageDto, LedgerRowDto, VOUCHER_STATUS, VOUCHER_TYPE, VoucherDto, VoucherLineDto,
-  VoucherNewDto, VoucherPageDto, VoucherRowDto, VoucherSeriesPickDto,
+  ALLOC, BillAllocationDto, CostCentreDto, FinProjectDto, FinanceAuditDto, FinanceBranchDto, FinanceRights, INSTRUMENTS, LedgerPageDto, LedgerRowDto, OpenBillDto,
+  PartyOpenBillsDto, VOUCHER_STATUS, VOUCHER_TYPE, VoucherDto, VoucherLineDto, VoucherNewDto, VoucherPageDto, VoucherRowDto, VoucherSeriesPickDto,
 } from '../../Models/FinanceModels';
 import { ApiResponse } from '../../Models/ApiModels';
 import { FinanceService } from '../../Services/finance-service';
@@ -22,11 +22,14 @@ import { money } from '../finance-ledgers-component/finance-masters';
 import {
   LINE_NARRATION_MAX, MAX_LINES, NARRATION_MAX, PERIODS, Period, Side, blankLine, dmy, ledgersText, lineUsed, offeredLine, periodRange, round2,
   instrumentText, sideOf, sideText, toSave, totals, voucherHistory, voucherProblem, ymd,
+  ALLOC_NAMES, allocOf, allocText, allocTotals, lineLabel, overdueDays, toggleBill, withReceiptTotal,
 } from './voucher-rules';
 
 const PAGE = 100;
 /** The FinanceMe right of each voucher type (route data voucherType). */
-const RIGHT_OF: Record<number, 'journal' | 'contra'> = { 5: 'journal', 6: 'contra' };
+const RIGHT_OF: Record<number, 'journal' | 'contra' | 'receipt'> = { 3: 'receipt', 5: 'journal', 6: 'contra' };
+/** The new-voucher key of each type (Tally's). */
+const KEY_OF: Record<number, string> = { 3: 'F6', 5: 'F7', 6: 'F4' };
 
 /**
  * Finance › Vouchers: the voucher shell (approved mock docs/mockups/finance-journal.html), first used by Journal (F7).
@@ -38,7 +41,7 @@ const RIGHT_OF: Record<number, 'journal' | 'contra'> = { 5: 'journal', 6: 'contr
 @Component({
   selector: 'app-finance-voucher',
   standalone: true,
-  imports: [FormsModule, DatePipe, TransactionToolbarComponent, FinanceHistoryComponent, LedgerPopupComponent],
+  imports: [FormsModule, DatePipe, LowerCasePipe, UpperCasePipe, NgTemplateOutlet, TransactionToolbarComponent, FinanceHistoryComponent, LedgerPopupComponent],
   templateUrl: './finance-voucher-component.html',
   styleUrls: ['../finance-shell-component/finance-page.scss', './finance-voucher-component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -69,8 +72,20 @@ export class FinanceVoucherComponent {
   readonly isContra = this.type === VOUCHER_TYPE.contra;
   readonly instruments = INSTRUMENTS;
   readonly instrumentText = instrumentText;
-  /** The key of a new voucher of this type (Tally's): F7 Journal, F4 Contra. */
-  readonly newKey: string = this.isContra ? 'F4' : 'F7';
+  /** Receipt: line 1 is the Received in (cash / bank, in the header); the lines are credits with bill-wise allocation. */
+  readonly isReceipt = this.type === VOUCHER_TYPE.receipt;
+  /** The key of a new voucher of this type (Tally's): F6 Receipt, F7 Journal, F4 Contra. */
+  readonly newKey: string = KEY_OF[this.type] ?? 'F7';
+  readonly ALLOC = ALLOC;
+  readonly ALLOC_NAMES = ALLOC_NAMES;
+  readonly allocText = allocText;
+  readonly allocTotals = allocTotals;
+  readonly lineLabel = (n: number) => lineLabel(this.type, n);
+  /** Receipt: the open bills of each bill-wise party at the branch (without this voucher's own allocations). */
+  readonly bills = signal<ReadonlyMap<number, PartyOpenBillsDto>>(new Map());
+  /** Receipt: the line whose bill-wise panel is open (-1 none). */
+  readonly allocLine = signal(-1);
+  readonly today = new Date();
 
   readonly loading = signal(true);
   readonly busy = signal(false);
@@ -132,7 +147,11 @@ export class FinanceVoucherComponent {
   readonly pickCursor = signal(0);
   readonly pickMatches = computed(() => {
     const words = this.pickText().trim().toLowerCase().split(/\s+/).filter(Boolean);
-    const all = this.ledgers();
+    const line = this.pickLine();
+    // Receipt: the Received in is cash or bank; the lines are anything else (cash to bank is a Contra)
+    const all = this.isReceipt
+      ? this.ledgers().filter(l => (line === 0) === (l.ledgerKind === 2 || l.ledgerKind === 3))
+      : this.ledgers();
     const hit = words.length
       ? all.filter(l => { const t = `${l.name} ${l.alias ?? ''} ${l.groupName}`.toLowerCase(); return words.every(w => t.includes(w)); })
       : all;
@@ -166,8 +185,24 @@ export class FinanceVoucherComponent {
     if (!l || !l.ledgerId) return null;
     const bal = this.balances().get(l.ledgerId);
     const mine = round2(ls.filter(x => x.ledgerId === l.ledgerId).reduce((s, x) => s + (x.drCr === 'C' ? -1 : 1) * (+x.amount || 0), 0));
-    return { line: ls.indexOf(l) + 1, name: l.ledgerName ?? '', balance: bal, mine, after: bal == null ? null : round2(bal + mine) };
+    const party = this.isReceipt ? this.bills().get(l.ledgerId) : undefined;
+    const oldest = party?.bills.filter(b => b.refKind !== ALLOC.advance && overdueDays(b.dueDate, this.today) > 0)
+      .sort((a, b) => ymd(a.dueDate).localeCompare(ymd(b.dueDate)))[0];
+    return {
+      line: ls.indexOf(l) + 1, label: lineLabel(this.type, ls.indexOf(l) + 1), name: l.ledgerName ?? '', balance: bal, mine, after: bal == null ? null : round2(bal + mine),
+      overdue: party?.isBillWise ? +party.overdue : null, oldest: oldest ? `${oldest.refNo} · ${overdueDays(oldest.dueDate, this.today)} days` : null,
+    };
   });
+  /** Receipt: the Received in ledger, before and after this voucher. */
+  readonly receivedIn = computed(() => {
+    this.rev();
+    const h = this.isReceipt ? this.lines()[0] : null;
+    if (!h?.ledgerId) return null;
+    const bal = this.balances().get(h.ledgerId);
+    return { name: h.ledgerName ?? '', balance: bal, after: bal == null ? null : round2(bal + (+h.amount || 0)) };
+  });
+  /** Receipt: the lines below the header, with their index in the voucher. */
+  readonly bodyLines = computed(() => this.lines().map((l, i) => ({ l, i })).filter(x => !this.isReceipt || x.i > 0));
 
   // ── toolbar ──
   readonly toolbarMode = computed<TransactionMode>(() => this.view() === 'list' ? 'view' : this.mode() === 'new' ? 'edit' : this.mode());
@@ -288,6 +323,8 @@ export class FinanceVoucherComponent {
       after = r.data.rows[r.data.rows.length - 1].name;
     }
     this.ledgers.set(all.filter(l => l.isActive));
+    // a new receipt opened before the ledgers came: its Received in is filled now
+    if (this.editing() && this.fillLastIn(this.form())) { this.touch(); this.loadBalance(this.form()!.lines[0].ledgerId); }
   }
 
   // ── form ──
@@ -311,7 +348,7 @@ export class FinanceVoucherComponent {
         if (!r.success || !r.data) { this.toasts.flash(r.message || 'Voucher not found.', 'error'); this.open(null); return; }
         const v = r.data;
         v.voucherDate = ymd(v.voucherDate);
-        v.lines = (v.lines ?? []).map(l => ({ ...l, amount: +l.amount }));
+        v.lines = (v.lines ?? []).map(l => ({ ...l, amount: +l.amount, allocations: (l.allocations ?? []).map(a => ({ ...a, amount: +a.amount })) }));
         this.setForm(v, edit && v.status !== VOUCHER_STATUS.cancelled ? 'edit' : 'view');
         const at = this.rows().findIndex(x => x.voucherId === id);
         if (at >= 0) this.cursor.set(at);
@@ -327,9 +364,11 @@ export class FinanceVoucherComponent {
     this.mode.set(mode);
     this.cur.set(0);
     this.narrOpen.set(new Set(v.lines.map((l, i) => l.lineNarration ? i : -1).filter(i => i >= 0)));
+    this.allocLine.set(-1);
     this.rev.update(x => x + 1);
     this.loadBalances();
-    if (mode !== 'view') this.focusLine(0, 'side');
+    if (this.isReceipt) { this.bills.set(new Map()); v.lines.slice(1).filter(l => l.ledgerId && (l.isBillWise || l.ledgerKind === 1)).forEach(l => this.loadBills(l.ledgerId)); }
+    if (mode !== 'view') this.focusLine(this.isReceipt && v.lines[0]?.ledgerId ? 1 : 0, this.isReceipt ? 'ledger' : 'side');
   }
 
   private startNew(): void {
@@ -344,11 +383,22 @@ export class FinanceVoucherComponent {
       voucherNo: null, manualNo: null, voucherDate: ymd(info.voucherDate), reference: null, narration: null, amount: 0, status: VOUCHER_STATUS.saved,
       lines: [blankLine(1, 'D'), blankLine(2, 'C')],
     };
+    // Receipt: the cash / bank last received in at this branch comes first
+    this.fillLastIn(v);
     this.setForm(v, 'new');
     this.history.set([]);
   }
 
-  touch(): void { this.rev.update(x => x + 1); }
+  touch(): void { const f = this.form(); if (f && this.isReceipt && this.editing()) withReceiptTotal(f); this.rev.update(x => x + 1); }
+  private lastInKey(loc: number): string { return `fin.receipt.in.${loc}`; }
+  /** A new receipt starts with the cash / bank last received in at its branch (once the ledgers are there). */
+  private fillLastIn(v: VoucherDto | null): boolean {
+    if (!this.isReceipt || !v || v.voucherId || v.lines[0]?.ledgerId) return false;
+    const last = this.ledgers().find(l => l.ledgerId === Number(localStorage.getItem(this.lastInKey(v.locationId))) && (l.ledgerKind === 2 || l.ledgerKind === 3));
+    if (!last) return false;
+    Object.assign(v.lines[0], { ledgerId: last.ledgerId, ledgerName: last.name, groupName: last.groupName, trackBy: last.trackBy ?? 0, ledgerKind: last.ledgerKind });
+    return true;
+  }
 
   /** The date changed on a new voucher: the next number of that period (the FY or month the series restarts on). */
   dateChanged(v: string): void {
@@ -388,7 +438,7 @@ export class FinanceVoucherComponent {
     const f = this.form();
     if (!f || !this.editing()) return;
     const l = f.lines[i];
-    l.drCr = side;
+    l.drCr = this.isReceipt ? 'C' : side;
     l.amount = v === null || v === '' ? 0 : +v;
     this.touch();
   }
@@ -400,8 +450,10 @@ export class FinanceVoucherComponent {
     e.preventDefault();
     const f = this.form();
     if (!f) return;
+    // Receipt: a bill-wise party's amount opens its bills
+    if (this.isReceipt && this.isBillWise(f.lines[i]) && (+f.lines[i].amount || 0) > 0) { this.openAlloc(i); return; }
     if (i < f.lines.length - 1) { this.focusLine(i + 1, 'ledger'); return; }
-    if (this.sum().diff === 0 && f.lines.filter(lineUsed).length >= 2) { this.focusNarration(); return; }
+    if (!this.isReceipt && this.sum().diff === 0 && f.lines.filter(lineUsed).length >= 2) { this.focusNarration(); return; }
     this.addLine();
   }
 
@@ -409,7 +461,7 @@ export class FinanceVoucherComponent {
     const f = this.form();
     if (!f || !this.editing()) return;
     if (f.lines.length >= MAX_LINES) { this.toasts.flash(`A voucher has at most ${MAX_LINES} lines.`, 'error'); return; }
-    f.lines = [...f.lines, offeredLine(f.lines.filter(lineUsed))];
+    f.lines = [...f.lines, this.isReceipt ? blankLine(f.lines.length + 1, 'C') : offeredLine(f.lines.filter(lineUsed))];
     f.lines.forEach((l, n) => l.lineNum = n + 1);
     this.touch();
     this.focusLine(f.lines.length - 1, 'ledger');
@@ -418,8 +470,10 @@ export class FinanceVoucherComponent {
   removeLine(i: number): void {
     const f = this.form();
     if (!f || !this.editing()) return;
+    if (this.isReceipt && i === 0) return;
     f.lines = f.lines.filter((_, n) => n !== i);
-    if (f.lines.length < 2) f.lines.push(offeredLine(f.lines));
+    if (f.lines.length < 2) f.lines.push(this.isReceipt ? blankLine(2, 'C') : offeredLine(f.lines));
+    if (this.allocLine() === i) this.allocLine.set(-1);
     f.lines.forEach((l, n) => l.lineNum = n + 1);
     this.narrOpen.set(new Set(f.lines.map((l, n) => l.lineNarration ? n : -1).filter(n => n >= 0)));
     this.cur.set(Math.min(this.cur(), f.lines.length - 1));
@@ -507,7 +561,12 @@ export class FinanceVoucherComponent {
     l.trackBy = r.trackBy ?? 0;
     l.ledgerKind = r.ledgerKind ?? null;
     // the instrument stays only on a bank line
-    if (l.ledgerKind !== 2) { l.instrumentType = null; l.instrumentNo = null; l.instrumentDate = null; }
+    if (l.ledgerKind !== 2) { l.instrumentType = null; l.instrumentNo = null; l.instrumentDate = null; l.drawnOn = null; }
+    // another party: its allocations go
+    l.allocations = [];
+    l.isBillWise = null;
+    if (this.isReceipt && i === 0) localStorage.setItem(this.lastInKey(f.locationId), String(r.ledgerId));
+    if (this.isReceipt && i > 0 && r.ledgerKind === 1) this.loadBills(r.ledgerId);
     l.costCentreId = null; l.costCentreName = null; l.finProjectId = null; l.projectName = null;
     // the branch's default cost centre / project is offered
     const opts = this.trackOptions(l);
@@ -517,8 +576,18 @@ export class FinanceVoucherComponent {
     this.pickText.set('');
     this.touch();
     this.loadBalance(r.ledgerId);
+    // Receipt line 1 has no amount box: a bank goes on to its mode, cash to the first party line
+    if (this.isReceipt && i === 0) {
+      if (l.ledgerKind === 2) this.focusField('insType0');
+      else if (f.lines.length > 1) this.focusLine(1, 'ledger');
+      else this.addLine();
+      return;
+    }
     this.focusLine(i, l.trackBy ? 'track' : 'amount');
   }
+
+  /** "CHQ", "NEFT" … for the Receipt list. */
+  insShort(type: number | null | undefined): string { return type === 1 ? 'CHQ' : (INSTRUMENTS.find(x => x.id === type)?.name ?? '').toUpperCase(); }
 
   /** "CHEQUE" and "000231 · 20-12-2026" of a saved bank line. */
   insName(l: VoucherLineDto): string { return (INSTRUMENTS.find(x => x.id === l.instrumentType)?.name ?? 'Other').toUpperCase(); }
@@ -542,13 +611,21 @@ export class FinanceVoucherComponent {
     const typed = this.pickLine() === i ? this.pickText().trim() : '';
     this.pickLine.set(-1);
     this.cur.set(i);
-    this.ledgerAsk.set({ line: i, req: { name: typed, from: `${this.typeName} · line ${i + 1}`, bank: this.isContra } });
+    this.ledgerAsk.set({ line: i, req: { name: typed, from: `${this.typeName} · ${lineLabel(this.type, i + 1).toLowerCase()}`, bank: this.isContra || (this.isReceipt && i === 0) } });
   }
   onLedgerCreated(r: LedgerRowDto): void {
     const at = this.ledgerAsk()?.line ?? this.cur();
     this.ledgerAsk.set(null);
-    if (this.isContra && r.ledgerKind !== 2 && r.ledgerKind !== 3) {
-      this.toasts.flash(`${r.name} is saved, but Contra takes only cash and bank ledgers.`, 'error');
+    const cashBank = r.ledgerKind === 2 || r.ledgerKind === 3;
+    if ((this.isContra || (this.isReceipt && at === 0)) && !cashBank) {
+      this.toasts.flash(`${r.name} is saved, but ${this.isContra ? 'Contra takes' : 'Received in takes'} only cash and bank ledgers.`, 'error');
+      if (this.isReceipt) this.ledgers.set([...this.ledgers().filter(l => l.ledgerId !== r.ledgerId), r].sort((a, b) => a.name.localeCompare(b.name)));
+      this.focusLine(at, 'ledger');
+      return;
+    }
+    if (this.isReceipt && at > 0 && cashBank) {
+      this.toasts.flash(`${r.name} is saved. A cash or bank ledger goes on a Contra, not on a receipt line.`, 'error');
+      this.ledgers.set([...this.ledgers().filter(l => l.ledgerId !== r.ledgerId), r].sort((a, b) => a.name.localeCompare(b.name)));
       this.focusLine(at, 'ledger');
       return;
     }
@@ -559,6 +636,99 @@ export class FinanceVoucherComponent {
     const at = this.ledgerAsk()?.line ?? this.cur();
     this.ledgerAsk.set(null);
     this.focusLine(at, 'ledger');
+  }
+
+  // ── Receipt: bill-wise allocation (Enter after the amount or Alt+B opens the party's bills) ──
+
+  private loadBills(ledgerId: number): void {
+    const vid = this.form()?.voucherId || null;
+    this.api.openBills(ledgerId, vid).subscribe(r => {
+      if (!r.success || !r.data) return;
+      const m = new Map(this.bills());
+      m.set(ledgerId, { ...r.data, overdue: +r.data.overdue, bills: r.data.bills.map(b => ({ ...b, original: +b.original, pending: +b.pending })) });
+      this.bills.set(m);
+      this.touch();
+    });
+  }
+  isBillWise(l: VoucherLineDto | undefined): boolean { return !!l?.ledgerId && (!!this.bills().get(l.ledgerId)?.isBillWise || !!l.isBillWise); }
+  /** The bills shown in the panel: the open ones, plus any this line settles that are no longer listed. */
+  billsOf(l: VoucherLineDto): OpenBillDto[] { this.rev(); return this.bills().get(l.ledgerId)?.bills ?? []; }
+  allocFor(l: VoucherLineDto, b: OpenBillDto): BillAllocationDto | undefined { return allocOf(l, b); }
+  /** Allocations that are not a listed bill: New ref, Advance, On account (and an Against whose bill is not listed). */
+  extraAllocs(l: VoucherLineDto): BillAllocationDto[] {
+    this.rev();
+    const bills = this.billsOf(l);
+    return (l.allocations ?? []).filter(a => a.allocType !== ALLOC.against || !bills.some(b => allocOf({ allocations: [a] }, b)));
+  }
+  overdueDays(due: string | null | undefined): number { return overdueDays(due, this.today); }
+
+  openAlloc(i = this.cur()): void {
+    const l = this.form()?.lines[i];
+    if (!this.isReceipt || !l || i === 0) return;
+    if (!this.isBillWise(l)) { if (l.ledgerId) this.toasts.flash(`${l.ledgerName} is not bill-wise: the amount posts on account.`); return; }
+    this.allocLine.set(i);
+    this.cur.set(i);
+    setTimeout(() => (this.host.nativeElement.querySelector('.alloc input, .alloc button.tk') as HTMLElement | null)?.focus());
+  }
+  closeAlloc(): void {
+    const i = this.allocLine();
+    if (i < 0) return;
+    this.allocLine.set(-1);
+    const f = this.form();
+    if (!f) return;
+    if (i < f.lines.length - 1) this.focusLine(i + 1, 'ledger'); else this.addLine();
+  }
+  /** Tick a bill; a ticked bill's amount box takes the focus, so Enter then puts the rest on account. */
+  toggleBill(i: number, b: OpenBillDto, e?: Event): void {
+    const l = this.form()?.lines[i];
+    if (!l || !this.editing()) return;
+    toggleBill(l, b);
+    this.touch();
+    const row = (e?.target as HTMLElement | null)?.closest('tr');
+    if (row) setTimeout(() => (row.querySelector('input') as HTMLInputElement | null)?.select());
+  }
+  setAllocAmount(i: number, a: BillAllocationDto, v: number | string | null, pending?: number, box?: HTMLInputElement): void {
+    if (!this.editing()) return;
+    let n = v === null || v === '' ? 0 : round2(+v);
+    if (pending != null && n > pending) {
+      this.toasts.flash(`${a.refNo ?? 'This bill'} has ${money(pending)} pending. You typed ${money(n)}.`, 'error');
+      n = pending;
+      // the box keeps what was typed when the bound amount does not change: show the cut amount
+      if (box) setTimeout(() => (box.value = String(n)));
+    }
+    a.amount = n;
+    this.touch();
+  }
+  setAllocRef(a: BillAllocationDto, patch: Partial<BillAllocationDto>): void { Object.assign(a, patch); this.touch(); }
+  /** + New ref / Advance / On account: the amount is what is left of the line. */
+  addAlloc(i: number, type: number): void {
+    const l = this.form()?.lines[i];
+    if (!l || !this.editing()) return;
+    if (type === ALLOC.onAccount) { const had = (l.allocations ?? []).find(a => a.allocType === ALLOC.onAccount); if (had) { had.amount = round2(had.amount + Math.max(0, allocTotals(l).left)); this.touch(); return; } }
+    const left = Math.max(0, allocTotals(l).left);
+    const due = type === ALLOC.newRef ? this.dueOf(l) : null;
+    l.allocations = [...(l.allocations ?? []), { allocType: type, amount: left, refNo: null, dueDate: due }];
+    this.touch();
+    setTimeout(() => (this.host.nativeElement.querySelector('.alloc .x-row:last-of-type input') as HTMLElement | null)?.focus());
+  }
+  removeAlloc(i: number, a: BillAllocationDto): void {
+    const l = this.form()?.lines[i];
+    if (!l || !this.editing()) return;
+    l.allocations = (l.allocations ?? []).filter(x => x !== a);
+    this.touch();
+  }
+  /** Enter in the panel: what is left goes on account; with nothing left the panel closes. */
+  allocEnter(i: number, e: Event): void {
+    e.preventDefault();
+    const l = this.form()?.lines[i];
+    if (!l) return;
+    if (allocTotals(l).left > 0) { this.addAlloc(i, ALLOC.onAccount); return; }
+    if (allocTotals(l).left === 0) this.closeAlloc();
+  }
+  private dueOf(l: VoucherLineDto): string {
+    const d = new Date((this.form()?.voucherDate || ymd(new Date())) + 'T00:00:00');
+    d.setDate(d.getDate() + (this.bills().get(l.ledgerId)?.creditDays ?? 0));
+    return ymd(d);
   }
 
   // ── balances ──
@@ -719,7 +889,8 @@ export class FinanceVoucherComponent {
     const t = totals(used);
     const rows: PrintRow[] = used.map(l => ({ cells: [
       String(l.lineNum), l.drCr === 'C' ? 'Cr' : 'Dr',
-      [l.ledgerName ?? '', this.trackText(l) ? `(${this.trackText(l)})` : '', instrumentText(l) ? `[${instrumentText(l)}]` : '', l.lineNarration ? `— ${l.lineNarration}` : ''].filter(Boolean).join(' '),
+      [l.ledgerName ?? '', this.trackText(l) ? `(${this.trackText(l)})` : '', instrumentText(l) ? `[${instrumentText(l)}${l.drawnOn ? ' · ' + l.drawnOn : ''}]` : '',
+       allocText(l) ? `{${allocText(l)}}` : '', l.lineNarration ? `— ${l.lineNarration}` : ''].filter(Boolean).join(' '),
       l.drCr === 'C' ? '' : money(+l.amount), l.drCr === 'C' ? money(+l.amount) : '',
     ] }));
     rows.push({ cls: 'total', cells: ['', '', 'Total', money(t.dr), money(t.cr)] });
@@ -728,6 +899,10 @@ export class FinanceVoucherComponent {
       { kind: 'table', columns: [{ title: '#' }, { title: 'Dr / Cr' }, { title: 'Particulars' }, { title: 'Debit', right: true }, { title: 'Credit', right: true }], rows },
       { kind: 'note', text: 'Amount in words: ' + amountInWords(t.dr) },
     ];
+    if (this.isReceipt && used.length > 1) {
+      const from = used.slice(1).map(l => l.ledgerName).filter(Boolean).join(', ');
+      blocks.splice(1, 0, { kind: 'note', text: `Received with thanks from ${from} the sum of ${money(t.dr)} in ${used[0].ledgerName ?? ''}${instrumentText(used[0]) ? ' by ' + instrumentText(used[0]) : ''}${used[0].drawnOn ? ', drawn on ' + used[0].drawnOn : ''}.` });
+    }
     if (f.narration) blocks.push({ kind: 'fields', fields: [['Narration', f.narration]] });
     if (this.cancelled()) blocks.unshift({ kind: 'note', text: `CANCELLED by ${f.cancelledByName ?? ''} on ${dmy(f.cancelledAt)} · Reason: ${f.cancelReason ?? ''}` });
     return { title: `${this.typeName} · ${f.voucherNo ?? ''}`, subtitle: [dmy(f.voucherDate), this.cancelled() ? 'Cancelled' : ''].filter(Boolean).join(' · '), blocks };
@@ -754,7 +929,7 @@ export class FinanceVoucherComponent {
 
   private loadHistory(id: number): void {
     this.api.voucherHistory(id, this.type).subscribe(r => {
-      const h = voucherHistory(r.success && r.data ? r.data : []);
+      const h = voucherHistory(r.success && r.data ? r.data : [], this.type);
       this.historyChanges = h.changes;
       this.history.set(h.items);
     });
@@ -771,6 +946,8 @@ export class FinanceVoucherComponent {
       if (e.key === 'Escape') { e.preventDefault(); this.cancelAsk.set(false); }
       return;
     }
+    if (this.allocLine() >= 0 && e.key === 'Escape') { e.preventDefault(); this.closeAlloc(); return; }
+    if (this.isReceipt && this.view() === 'form' && e.altKey && !e.ctrlKey && e.key.toLowerCase() === 'b') { e.preventDefault(); this.openAlloc(); return; }
     if (this.view() === 'form' && this.editing()) {
       if (isCreateKey(e)) { e.preventDefault(); this.openCreate(this.cur()); return; }
       if (plain && e.key === 'F2') { e.preventDefault(); this.focusField('voucherDate'); return; }

@@ -71,6 +71,7 @@ namespace EncryptzAPI.Controllers
                 AuditTrail = FinanceMenuRightsDto.Of(rights, FinanceAuditTrailController.Menu),
                 Journal = FinanceMenuRightsDto.Of(rights, FinanceVouchersController.JournalMenu),
                 Contra = FinanceMenuRightsDto.Of(rights, FinanceVouchersController.ContraMenu),
+                Receipt = FinanceMenuRightsDto.Of(rights, FinanceVouchersController.ReceiptMenu),
             }));
         }
 

@@ -274,5 +274,115 @@ describe('FinanceVoucherComponent (Journal)', () => {
       expect(el(f).textContent).toContain('You do not have View on Finance › Contra');
     });
   });
-});
 
+  describe('as Receipt', () => {
+    const RLEDGERS = [
+      { ledgerId: 28, name: 'Federal Bank — Current A/c', groupName: 'Bank Accounts', groupId: 16, ledgerKind: 2, nature: 1, isSystem: false, isActive: true, balance: 128500, trackBy: 0 },
+      { ledgerId: 1, name: 'Main Cash', groupName: 'Cash-in-Hand', groupId: 18, ledgerKind: 3, nature: 1, isSystem: true, isActive: true, balance: 12400, trackBy: 0 },
+      { ledgerId: 60, name: 'Ravi Traders', groupName: 'Sundry Debtors', groupId: 20, ledgerKind: 1, nature: 1, isSystem: false, isActive: true, balance: 37500, trackBy: 0 },
+      { ledgerId: 61, name: 'Interest Received', groupName: 'Indirect Incomes', groupId: 21, ledgerKind: 0, nature: 3, isSystem: false, isActive: true, balance: -3240, trackBy: 0 },
+    ];
+    const BILLS = { ledgerId: 60, name: 'Ravi Traders', isBillWise: true, creditDays: 30, overdue: 27500, bills: [
+      { source: 'O', openingBillId: 4, refNo: 'INV-0412', refDate: '2026-09-12T00:00:00', dueDate: '2026-10-12T00:00:00', refKind: 1, original: 12500, pending: 12500 },
+      { source: 'O', openingBillId: 5, refNo: 'INV-0448', refDate: '2026-11-02T00:00:00', dueDate: '2026-12-02T00:00:00', refKind: 1, original: 15000, pending: 15000 },
+    ] };
+    const receipt = async (rights: any = { view: true, create: true, edit: true, delete: true }) => {
+      api.me = () => ok({ userId: 1, isOwner: false, enabled: true, receipt: rights, ledgers: { create: true } });
+      api.listLedgers = vi.fn(() => ok({ rows: RLEDGERS, hasMore: false }));
+      api.openBills = vi.fn(() => ok(structuredClone(BILLS)));
+      api.newVoucher = vi.fn(() => ok({ ...NEW_INFO, voucherTypeId: 3, series: [{ seriesId: 3, name: 'Main', method: 1, nextNo: 'RV/0007' }], seriesId: 3 }));
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [FinanceVoucherComponent],
+        providers: [provideRouter([]), { provide: FinanceService, useValue: api },
+          { provide: ActivatedRoute, useValue: { snapshot: { data: { voucherType: 3, typeName: 'Receipt' } }, queryParamMap: of(convertToParamMap({})) } }],
+      });
+      const fixture = TestBed.createComponent(FinanceVoucherComponent);
+      fixture.detectChanges();
+      await new Promise(r => setTimeout(r));
+      fixture.detectChanges();
+      return fixture;
+    };
+    beforeEach(() => localStorage.removeItem('fin.receipt.in.1'));
+
+    it('Received in offers only cash and bank, the lines anything else; a cheque with drawn on; bills settled and the rest on account', async () => {
+      const f = await receipt();
+      const c = f.componentInstance;
+      expect(c.newKey).toBe('F6');
+      expect(api.listLedgers).toHaveBeenCalledWith(expect.objectContaining({ filter: null }));
+      (c as any).openFromRoute('new'); f.detectChanges();
+      expect(el(f).textContent).toContain('Received in');
+      c.pickLine.set(0);
+      expect(c.pickMatches().map(m => m.ledgerId)).toEqual([28, 1]);
+      c.pickLine.set(1);
+      expect(c.pickMatches().map(m => m.ledgerId)).toEqual([60, 61]);
+
+      c.pickLedger(0, RLEDGERS[0] as any);
+      expect(localStorage.getItem('fin.receipt.in.1')).toBe('28');
+      f.detectChanges();
+      expect(el(f).querySelector('[name="drawnOn0"]')).not.toBeNull();
+      c.setInstrument(0, { instrumentType: 1, instrumentNo: '458812' });
+      c.form()!.lines[0].drawnOn = 'South Indian Bank'; c.touch();
+
+      c.pickLedger(1, RLEDGERS[2] as any);
+      expect(api.openBills).toHaveBeenCalledWith(60, null);
+      c.setAmount(1, 'C', 15000);
+      c.amountEnter(1, new Event('keydown'));                       // a bill-wise party: Enter opens its bills
+      f.detectChanges();
+      expect(c.allocLine()).toBe(1);
+      expect(el(f).querySelector('.alloc')!.textContent).toContain('INV-0412');
+      expect(el(f).querySelector('.alloc')!.textContent).toContain('days');
+      c.toggleBill(1, c.billsOf(c.form()!.lines[1])[0]);
+      expect(c.form()!.lines[1].allocations![0]).toEqual(expect.objectContaining({ allocType: 1, openingBillId: 4, amount: 12500 }));
+      c.allocEnter(1, new Event('keydown'));                        // the rest on account
+      expect(c.form()!.lines[1].allocations![1]).toEqual(expect.objectContaining({ allocType: 4, amount: 2500 }));
+      c.allocEnter(1, new Event('keydown'));                        // nothing left: closes
+      expect(c.allocLine()).toBe(-1);
+
+      c.addLine();
+      c.pickLedger(2, RLEDGERS[3] as any);
+      c.setAmount(2, 'C', 350);
+      expect(c.form()!.lines[0].amount).toBe(15350);               // the Received in carries the total
+      c.onSave();
+      expect(api.saveVoucher).toHaveBeenCalledWith(expect.objectContaining({ voucherTypeId: 3, lines: [
+        expect.objectContaining({ ledgerId: 28, drCr: 'D', amount: 15350, instrumentType: 1, instrumentNo: '458812', drawnOn: 'South Indian Bank', allocations: [] }),
+        expect.objectContaining({ ledgerId: 60, drCr: 'C', amount: 15000, allocations: [
+          { allocType: 1, amount: 12500, refNo: null, dueDate: null, openingBillId: 4, againstAllocationId: null },
+          { allocType: 4, amount: 2500, refNo: null, dueDate: null, openingBillId: null, againstAllocationId: null },
+        ] }),
+        expect.objectContaining({ ledgerId: 61, drCr: 'C', amount: 350 }),
+      ] }));
+    });
+
+    it('refuses an amount above a bill\'s pending and a line that is not fully allocated', async () => {
+      const f = await receipt();
+      const c = f.componentInstance;
+      (c as any).openFromRoute('new'); f.detectChanges();
+      c.pickLedger(0, RLEDGERS[1] as any);
+      c.pickLedger(1, RLEDGERS[2] as any);
+      c.setAmount(1, 'C', 15000);
+      c.openAlloc(1);
+      c.toggleBill(1, c.billsOf(c.form()!.lines[1])[0]);
+      const a = c.form()!.lines[1].allocations![0];
+      c.setAllocAmount(1, a, 18000, 12500);
+      expect(a.amount).toBe(12500);                                 // cut to the pending
+      c.onSave();
+      expect(api.saveVoucher).not.toHaveBeenCalled();
+      expect((c as any).toasts.items?.() ?? true).toBeTruthy();
+    });
+
+    it('the list shows who paid and where it was received, with the cheque', async () => {
+      api.listVouchers = vi.fn(() => ok({ rows: [{ voucherId: 6, voucherDate: '2026-12-21T00:00:00', voucherNo: 'RV/0006', amount: 15350, status: 1,
+        firstDebit: 'Federal Bank', firstCredit: 'Ravi Traders', lineCount: 3, instrumentType: 1, instrumentNo: '458812' }], hasMore: false }));
+      const f = await receipt();
+      expect(el(f).textContent).toContain('Received from');
+      expect(el(f).textContent).toContain('Ravi Traders + 1 more');
+      expect(el(f).textContent).toContain('CHQ 458812');
+    });
+
+    it('without View on Finance Receipt the page says so', async () => {
+      const f = await receipt({ view: false, create: false, edit: false, delete: false });
+      expect(el(f).textContent).toContain('You do not have View on Finance › Receipt');
+    });
+  });
+});

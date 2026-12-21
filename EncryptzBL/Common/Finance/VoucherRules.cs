@@ -11,8 +11,15 @@ namespace EncryptzBL.Common.Finance
     {
         public const int Journal = 5;
         public const int Contra = 6;
+        /// <summary>Receipt (page 11): line 1 is the cash / bank ledger it is received in (Dr), the others are credits.</summary>
+        public const int Receipt = 3;
         /// <summary>The voucher types that can be saved so far.</summary>
-        public static bool IsOpen(int type) => type == Journal || type == Contra;
+        public static bool IsOpen(int type) => type == Journal || type == Contra || type == Receipt;
+        /// <summary>Allocation types of a bill-wise line.</summary>
+        public const int AgainstRef = 1, NewRef = 2, Advance = 3, OnAccount = 4;
+
+        /// <summary>How a line is named in a message: on a Receipt line 1 is "Received in" and the next is "Line 1".</summary>
+        public static string Label(int type, int lineNum) => type == Receipt ? (lineNum == 1 ? "Received in" : $"Line {lineNum - 1}") : $"Line {lineNum}";
         /// <summary>A bank line's instrument: 1 Cheque, 2 NEFT, 3 RTGS, 4 IMPS, 5 UPI, 9 Other.</summary>
         public static readonly int[] Instruments = { 1, 2, 3, 4, 5, 9 };
         public const int MaxLines = 100;
@@ -67,30 +74,64 @@ namespace EncryptzBL.Common.Finance
                 return "The number may use letters, digits, / and - only (GST rule).";
 
             // an empty line on the screen is not a line
-            v.Lines = (v.Lines ?? new()).Where(l => l.LedgerId > 0 || l.Amount != 0).ToList();
-            if (v.Lines.Count < 2) return "Enter at least two lines.";
-            if (v.Lines.Count > MaxLines) return $"A voucher has at most {MaxLines} lines.";
+            var receipt = v.VoucherTypeId == Receipt;
+            // a Receipt's first line is its header (Received in) and is kept even while empty
+            v.Lines = (v.Lines ?? new()).Where((l, i) => (receipt && i == 0) || l.LedgerId > 0 || l.Amount != 0).ToList();
+            if (receipt && (v.Lines.Count == 0 || v.Lines[0].LedgerId <= 0)) return "Choose where the money is received: a cash or bank ledger.";
+            if (v.Lines.Count < 2) return receipt ? "Enter who the money is received from." : "Enter at least two lines.";
+            if (v.Lines.Count > MaxLines + (receipt ? 1 : 0)) return $"A voucher has at most {MaxLines} lines.";
             for (var i = 0; i < v.Lines.Count; i++)
             {
                 var l = v.Lines[i];
                 l.LineNum = i + 1;
+                var at = Label(v.VoucherTypeId, i + 1);
                 l.DrCr = (l.DrCr ?? "").Trim().ToUpperInvariant();
                 l.LineNarration = Clean(l.LineNarration);
                 l.InstrumentNo = Clean(l.InstrumentNo);
+                l.DrawnOn = Clean(l.DrawnOn);
                 if (l.InstrumentType == 0) l.InstrumentType = null;
                 if (l.InstrumentType == null && l.InstrumentNo == null) l.InstrumentDate = null;
-                if (l.LedgerId <= 0) return $"Line {i + 1}: choose a ledger.";
-                if (l.DrCr != "D" && l.DrCr != "C") return $"Line {i + 1}: choose Dr or Cr.";
-                if (l.Amount <= 0) return $"Line {i + 1}: enter an amount above zero.";
-                if (decimal.Round(l.Amount, 2) != l.Amount) return $"Line {i + 1}: at most 2 decimals.";
-                if (l.Amount > 999_999_999_999m) return $"Line {i + 1}: the amount is too large.";
-                if (l.LineNarration?.Length > 200) return $"Line {i + 1}: the line narration is at most 200 characters.";
-                if (l.InstrumentType != null && !Instruments.Contains(l.InstrumentType.Value)) return $"Line {i + 1}: choose the instrument: Cheque, NEFT, RTGS, IMPS, UPI or Other.";
-                if (l.InstrumentNo?.Length > 30) return $"Line {i + 1}: the cheque number or UTR is at most 30 characters.";
+                if (l.LedgerId <= 0) return $"{at}: choose a ledger.";
+                if (l.DrCr != "D" && l.DrCr != "C") return $"{at}: choose Dr or Cr.";
+                if (l.Amount <= 0) return $"{at}: enter an amount above zero.";
+                if (decimal.Round(l.Amount, 2) != l.Amount) return $"{at}: at most 2 decimals.";
+                if (l.Amount > 999_999_999_999m) return $"{at}: the amount is too large.";
+                if (l.LineNarration?.Length > 200) return $"{at}: the line narration is at most 200 characters.";
+                if (l.InstrumentType != null && !Instruments.Contains(l.InstrumentType.Value)) return $"{at}: choose the instrument: Cheque, NEFT, RTGS, IMPS, UPI or Other.";
+                if (l.InstrumentNo?.Length > 30) return $"{at}: the cheque number or UTR is at most 30 characters.";
+                if (l.DrawnOn?.Length > 40) return $"{at}: the bank the cheque is drawn on is at most 40 characters.";
+                if (AllocationProblem(l, at) is { } bad) return bad;
             }
             var diff = Difference(v.Lines);
             if (diff != 0) return $"Debit and credit must be equal: difference {Money(Math.Abs(diff))} {(diff > 0 ? "Dr" : "Cr")}.";
             v.Amount = v.Lines.Where(l => l.DrCr == "D").Sum(l => l.Amount);
+            return null;
+        }
+
+        /// <summary>Trims a line's allocations; null when they are fine, else why not. Their total is the line amount.</summary>
+        public static string? AllocationProblem(VoucherLineDto l, string at)
+        {
+            l.Allocations = (l.Allocations ?? new()).Where(a => a.Amount != 0 || a.OpeningBillId > 0 || a.AgainstAllocationId > 0 || !string.IsNullOrWhiteSpace(a.RefNo)).ToList();
+            if (l.Allocations.Count == 0) return null;
+            foreach (var a in l.Allocations)
+            {
+                a.RefNo = Clean(a.RefNo);
+                if (a.OpeningBillId <= 0) a.OpeningBillId = null;
+                if (a.AgainstAllocationId <= 0) a.AgainstAllocationId = null;
+                if (a.AllocType is < AgainstRef or > OnAccount) return $"{at}: choose Against ref, New ref, Advance or On account.";
+                if (a.Amount <= 0 || decimal.Round(a.Amount, 2) != a.Amount) return $"{at}: every bill-wise row needs an amount above zero (2 decimals).";
+                if (a.AllocType == AgainstRef && (a.OpeningBillId == null) == (a.AgainstAllocationId == null)) return $"{at}: choose the bill it is against.";
+                if (a.AllocType != AgainstRef) { a.OpeningBillId = null; a.AgainstAllocationId = null; }
+                if (a.AllocType is AgainstRef or OnAccount) a.RefNo = null;
+                if (a.AllocType != NewRef) a.DueDate = null;
+                if (a.AllocType == NewRef && a.RefNo == null) return $"{at}: type the number of the new reference.";
+                if (a.RefNo?.Length > 40) return $"{at}: a reference number is at most 40 characters.";
+            }
+            var total = l.Allocations.Sum(a => a.Amount);
+            if (total != l.Amount)
+                return $"Allocate {Money(l.Amount)} on {char.ToLowerInvariant(at[0])}{at[1..]}: {Money(Math.Abs(l.Amount - total))} {(total < l.Amount ? "is left" : "too much")}.";
+            var dup = l.Allocations.Where(a => a.RefNo != null).GroupBy(a => a.RefNo!, StringComparer.OrdinalIgnoreCase).FirstOrDefault(g => g.Count() > 1);
+            if (dup != null) return $"Reference {dup.Key} is typed twice.";
             return null;
         }
 
@@ -107,7 +148,12 @@ namespace EncryptzBL.Common.Finance
             {
                 ledgerId = l.LedgerId, drCr = l.DrCr, amount = l.Amount, costCentreId = l.CostCentreId, finProjectId = l.FinProjectId,
                 lineNarration = l.LineNarration, instrumentType = l.InstrumentType, instrumentNo = l.InstrumentNo,
-                instrumentDate = l.InstrumentDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                instrumentDate = l.InstrumentDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), drawnOn = l.DrawnOn,
+                allocations = (l.Allocations ?? new()).Select(a => new
+                {
+                    allocType = a.AllocType, refNo = a.RefNo, dueDate = a.DueDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    openingBillId = a.OpeningBillId, againstAllocationId = a.AgainstAllocationId, amount = a.Amount,
+                }),
             }));
 
         private static string? Clean(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();

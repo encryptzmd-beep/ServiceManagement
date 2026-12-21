@@ -4,14 +4,14 @@
  */
 /** icon (Material icon) and hint (one short line) show in the sub-menu for pages that are built. */
 /** right: the FinanceMe rights the link needs View on (hidden without it). */
-export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'journal' | 'contra'; }
+export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'journal' | 'contra' | 'receipt'; }
 export interface FinanceMenuGroup { id: string; label: string; icon: string; items: FinanceMenuItem[]; }
 
 export const FINANCE_MENU: FinanceMenuGroup[] = [
   { id: 'gateway', label: 'Gateway', icon: 'home', items: [{ label: 'Gateway (Finance home)', key: 'Alt+G' }] },
   {
     id: 'vouchers', label: 'Vouchers', icon: 'receipt_long', items: [
-      { label: 'Sales Invoice', key: 'F8' }, { label: 'Purchase', key: 'F9' }, { label: 'Receipt', key: 'F6' },
+      { label: 'Sales Invoice', key: 'F8' }, { label: 'Purchase', key: 'F9' }, { label: 'Receipt', path: '/finance/vouchers/receipt', key: 'F6', icon: 'call_received', hint: 'Money received: from a customer, against bills', right: 'receipt' },
       { label: 'Payment', key: 'F5' }, { label: 'Journal', path: '/finance/vouchers/journal', key: 'F7', icon: 'receipt_long', hint: 'Adjustments between ledgers, Dr = Cr', right: 'journal' }, { label: 'Contra', path: '/finance/vouchers/contra', key: 'F4', icon: 'sync_alt', hint: 'Cash and bank: deposit, withdrawal, transfer', right: 'contra' },
       { label: 'Credit Note', key: 'Ctrl+F8' }, { label: 'Debit Note', key: 'Ctrl+F9' }, { label: 'Proforma Invoice', key: 'Alt+F8' },
       { label: 'Delivery Note', key: 'Alt+F6' }, { label: 'Purchase Order', key: 'Alt+F4' }, { label: 'Receipt Note', key: 'Alt+F9' },

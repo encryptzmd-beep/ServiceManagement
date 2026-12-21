@@ -2,7 +2,7 @@
 
 /** Add (create) and change or deactivate (edit) on one Finance page: the same rights the save is checked against. */
 export interface FinanceRights { view?: boolean; create: boolean; edit: boolean; /** The fourth tick: cancel a voucher. */ delete?: boolean; }
-export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; godowns?: FinanceRights; salesman?: FinanceRights; auditTrail?: FinanceRights; journal?: FinanceRights; contra?: FinanceRights; }
+export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; godowns?: FinanceRights; salesman?: FinanceRights; auditTrail?: FinanceRights; journal?: FinanceRights; contra?: FinanceRights; receipt?: FinanceRights; }
 
 export interface FinancialYearDto { finYearId: number; name: string; startDate: string; endDate: string; isBooksStartYear: boolean; }
 
@@ -374,7 +374,9 @@ export interface CustomValueDto { customFieldId: number; recordId?: number; valu
 
 // ── Vouchers (page 9, FinanceVouchersController): the shell, first used by Journal ──
 
-export const VOUCHER_TYPE = { journal: 5, contra: 6 } as const;
+export const VOUCHER_TYPE = { receipt: 3, journal: 5, contra: 6 } as const;
+/** Allocation of a bill-wise line (ProjectDB 74). */
+export const ALLOC = { against: 1, newRef: 2, advance: 3, onAccount: 4 } as const;
 /** A bank line's instrument (ProjectDB 73). */
 export const INSTRUMENTS: { id: number; name: string }[] = [
   { id: 1, name: 'Cheque' }, { id: 2, name: 'NEFT' }, { id: 3, name: 'RTGS' }, { id: 4, name: 'IMPS' }, { id: 5, name: 'UPI' }, { id: 9, name: 'Other' },
@@ -403,6 +405,35 @@ export interface VoucherLineDto {
   /** The cheque number or UTR (up to 30). */
   instrumentNo?: string | null;
   instrumentDate?: string | null;
+  /** The bank a cheque is drawn on (Receipt). */
+  drawnOn?: string | null;
+  /** Read only: the ledger is bill-wise. */
+  isBillWise?: boolean | null;
+  /** How a bill-wise party line settles bills; empty = on account. */
+  allocations?: BillAllocationDto[];
+}
+
+/** 1 Against ref (an opening bill or a New ref / Advance of a voucher), 2 New ref, 3 Advance, 4 On account. */
+export interface BillAllocationDto {
+  allocationId?: number;
+  lineNum?: number;
+  allocType: number;
+  refNo?: string | null;
+  refDate?: string | null;
+  dueDate?: string | null;
+  openingBillId?: number | null;
+  againstAllocationId?: number | null;
+  amount: number;
+  billDate?: string | null;
+  billDueDate?: string | null;
+}
+
+/** A party's open references at the branch (Receipt: bills the party owes). */
+export interface PartyOpenBillsDto { ledgerId: number; name?: string | null; isBillWise: boolean; creditDays?: number | null; overdue: number; bills: OpenBillDto[]; }
+/** Source O an opening bill, V a New ref / Advance of a voucher. RefKind 1 bill, 2 new ref, 3 advance. */
+export interface OpenBillDto {
+  source: string; openingBillId?: number | null; allocationId?: number | null; refNo?: string | null; refDate: string; dueDate?: string | null;
+  refKind: number; voucherNo?: string | null; original: number; pending: number;
 }
 
 export interface VoucherDto {
@@ -453,6 +484,7 @@ export interface VoucherListQuery { type: number; from?: string | null; to?: str
 export interface VoucherRowDto {
   voucherId: number; voucherDate: string; voucherNo?: string | null; reference?: string | null; narration?: string | null;
   amount: number; status: number; firstDebit?: string | null; firstCredit?: string | null; lineCount: number;
+  instrumentType?: number | null; instrumentNo?: string | null;
 }
 export interface VoucherPageDto { rows: VoucherRowDto[]; hasMore: boolean; }
 export interface VoucherSavedDto { voucherId: number; voucherNo?: string | null; }

@@ -28,7 +28,7 @@
         <div class="bar">
           <span class="find">
             <span class="material-icons" aria-hidden="true">search</span>
-            <input class="inp find-box" type="search" [placeholder]="isContra ? 'Find number, cheque / UTR, ledger, narration, amount…' : 'Find number, reference, ledger, narration, amount…'" aria-label="Find voucher"
+            <input class="inp find-box" type="search" [placeholder]="isReceipt ? 'Find number, party, bill no, cheque / UTR, amount…' : isContra ? 'Find number, cheque / UTR, ledger, narration, amount…' : 'Find number, reference, ledger, narration, amount…'" aria-label="Find voucher"
                    [ngModel]="search()" (ngModelChange)="onSearch($event)" />
           </span>
           <span class="seg chips" role="group" aria-label="Period">
@@ -50,20 +50,29 @@
         <div class="list-table">
           <table class="list">
             <thead>
-              <tr><th class="w-date">Date</th><th class="w-no">Number</th><th>Ledgers</th><th class="r w-amt">Amount</th><th>Narration</th><th class="w-st">Status</th></tr>
+              @if (isReceipt) {
+                <tr><th class="w-date">Date</th><th class="w-no">Number</th><th>Received from</th><th>Received in</th><th class="r w-amt">Amount</th><th>Narration</th><th class="w-st">Status</th></tr>
+              } @else {
+                <tr><th class="w-date">Date</th><th class="w-no">Number</th><th>Ledgers</th><th class="r w-amt">Amount</th><th>Narration</th><th class="w-st">Status</th></tr>
+              }
             </thead>
             <tbody>
               @for (r of rows(); track r.voucherId; let i = $index) {
                 <tr [class.sel]="i === cursor()" [class.cx]="r.status === CANCELLED" (click)="pick(i)" (dblclick)="open(r.voucherId)">
                   <td>{{ dmy(r.voucherDate) }}</td>
                   <td><button type="button" class="name-link mono" (click)="open(r.voucherId)">{{ r.voucherNo }}</button></td>
+                  @if (isReceipt) {
+                    <td class="led-t">{{ r.firstCredit }}@if (r.lineCount > 2) { <span class="muted"> + {{ r.lineCount - 2 }} more</span> }</td>
+                    <td class="led-t">{{ r.firstDebit }}@if (r.instrumentNo) { <span class="muted"> · {{ insShort(r.instrumentType) }} {{ r.instrumentNo }}</span> }</td>
+                  } @else {
                   <td class="led-t">{{ ledgersText(r).text }}@if (ledgersText(r).more) { <span class="muted"> + {{ ledgersText(r).more }} more</span> }</td>
+                  }
                   <td class="r"><span class="amt">{{ money(r.amount) }}</span></td>
                   <td class="nar-t" [title]="r.narration || ''">{{ r.narration || '—' }}</td>
                   <td class="st-c">@if (r.status === CANCELLED) { <span class="st off">⊘ Cancelled</span> } @else { <span class="st">Saved</span> }</td>
                 </tr>
               } @empty {
-                <tr><td colspan="6" class="state">{{ listBusy() ? 'Loading…' : 'No voucher in this period.' + (canAdd() ? ' Press ' + newKey + ' for a new ' + typeName.toLowerCase() + '.' : '') }}</td></tr>
+                <tr><td [attr.colspan]="isReceipt ? 7 : 6" class="state">{{ listBusy() ? 'Loading…' : 'No voucher in this period.' + (canAdd() ? ' Press ' + newKey + ' for a new ' + typeName.toLowerCase() + '.' : '') }}</td></tr>
               }
             </tbody>
           </table>
@@ -135,9 +144,147 @@
               <div><label class="f" for="v-ref">Reference</label>
                 <input id="v-ref" class="inp" name="reference" maxlength="50" [(ngModel)]="f.reference" (ngModelChange)="touch()" [disabled]="!editing()" /></div>
             </div>
+            @if (isReceipt && f.lines[0]; as h) {
+              <div class="rin" (focusin)="focusOn(0)">
+                <div class="rin-l led"><label class="f">Received in <span class="req">*</span></label>
+                  @if (editing()) {
+                    <ng-container *ngTemplateOutlet="ledgerBox; context: { $implicit: 0, l: h }" />
+                  } @else { <b>{{ h.ledgerName }}</b> }
+                  @if (h.ledgerId) { <small>{{ h.groupName }}@if (balanceOf(h.ledgerId) !== null) { · {{ sideText(balanceOf(h.ledgerId)!) }} }</small> }
+                </div>
+                @if (h.ledgerKind === 2) {
+                  @if (editing()) {
+                    <div><label class="f" for="r-mode">Mode</label>
+                      <select id="r-mode" class="inp" name="insType0" [ngModel]="h.instrumentType ?? null" (ngModelChange)="setInstrument(0, { instrumentType: $event })">
+                        <option [ngValue]="null">—</option>
+                        @for (o of instruments; track o.id) { <option [ngValue]="o.id">{{ o.name }}</option> }
+                      </select></div>
+                    <div><label class="f" for="r-no">Cheque no / UTR</label>
+                      <input id="r-no" class="inp mono" name="insNo0" maxlength="30" [ngModel]="h.instrumentNo ?? ''" (ngModelChange)="setInstrument(0, { instrumentNo: $event })" /></div>
+                    <div><label class="f" for="r-date">{{ h.instrumentType === 1 ? 'Cheque date' : 'Date' }}</label>
+                      <input id="r-date" class="inp" type="date" name="insDate0" [ngModel]="h.instrumentDate ? ymd(h.instrumentDate) : ''" (ngModelChange)="setInstrument(0, { instrumentDate: $event || null })" /></div>
+                    <div><label class="f" for="r-drawn">Drawn on</label>
+                      <input id="r-drawn" class="inp" name="drawnOn0" maxlength="40" placeholder="Bank of the cheque" [(ngModel)]="h.drawnOn" (ngModelChange)="touch()" /></div>
+                  } @else if (instrumentText(h) || h.drawnOn) {
+                    <div class="rin-ro"><label class="f">Mode</label><span class="ins"><span class="ins-t">{{ insName(h) }}</span> {{ insRest(h) }}@if (h.drawnOn) { · {{ h.drawnOn }} }</span></div>
+                  }
+                }
+              </div>
+            }
           </div>
 
           <!-- the lines -->
+          @if (isReceipt) {
+          <div class="card lines-card rc" [class.edit-panel]="editing()">
+            <div class="lines" role="table" aria-label="Received from">
+              <div class="lh" role="row"><span class="c-n">#</span><span class="c-l">Received from</span><span class="c-t">Cost centre / Project</span><span class="c-a">Amount</span><span class="c-x"></span></div>
+              @for (x of bodyLines(); track x.i) {
+                @let l = x.l; @let i = x.i;
+                <div class="lr" role="row" [class.cur]="editing() && i === cur()" (focusin)="focusOn(i)">
+                  <span class="c-n muted">{{ i }}</span>
+                  <span class="c-l led">
+                    @if (editing()) {
+                      <ng-container *ngTemplateOutlet="ledgerBox; context: { $implicit: i, l: l }" />
+                    } @else { <b>{{ l.ledgerName }}</b> }
+                    @if (l.ledgerId) {
+                      <small>{{ l.groupName }}@if (balanceOf(l.ledgerId) !== null) { · {{ sideText(balanceOf(l.ledgerId)!) }} }@if (bills().get(l.ledgerId)?.isBillWise && bills().get(l.ledgerId)!.overdue > 0) { · <span class="od">overdue {{ money(bills().get(l.ledgerId)!.overdue) }}</span> }</small>
+                    }
+                    @if (editing() && narrShown(i)) {
+                      <input class="inp ln-in" [attr.name]="'ln' + i" [maxlength]="LINE_NARRATION_MAX" placeholder="Line narration (optional)"
+                             [(ngModel)]="l.lineNarration" (ngModelChange)="touch()" [attr.aria-label]="lineLabel(i + 1) + ' narration'" />
+                    } @else if (l.lineNarration) { <span class="ln">✎ {{ l.lineNarration }}</span> }
+                    @if (allocLine() !== i && (l.allocations?.length ?? 0) > 0) {
+                      <span class="allocd">
+                        @for (a of l.allocations; track $index) { <span class="at" [class.oa]="a.allocType === ALLOC.onAccount" [class.adv]="a.allocType === ALLOC.advance">{{ ALLOC_NAMES[a.allocType] }}</span> {{ a.refNo }} {{ money(a.amount) }} }
+                        @if (editing()) { <button type="button" class="link sm" (click)="openAlloc(i)">Bills <kbd>Alt+B</kbd></button> }
+                      </span>
+                    } @else if (editing() && allocLine() !== i && isBillWise(l)) {
+                      <span class="allocd"><button type="button" class="link sm" (click)="openAlloc(i)">Bill-wise: choose the bills <kbd>Alt+B</kbd></button></span>
+                    }
+                    @if (allocLine() === i) {
+                      <div class="alloc" role="dialog" [attr.aria-label]="'Bill-wise for ' + l.ledgerName">
+                        <div class="ah"><b>Bill-wise for {{ l.ledgerName }} · {{ branchName() }}</b><span class="muted">Enter: rest on account · Esc closes</span></div>
+                        <div class="at-wrap">
+                          <table class="atab">
+                            <thead><tr><th></th><th>Type</th><th>Ref no</th><th>Date</th><th>Due</th><th class="r">Pending</th><th class="r">This receipt</th><th></th></tr></thead>
+                            <tbody>
+                              @for (b of billsOf(l); track (b.openingBillId ?? 0) + '-' + (b.allocationId ?? 0)) {
+                                @let a = allocFor(l, b);
+                                <tr [class.on]="!!a">
+                                  <td><button type="button" class="tk" [class.on]="!!a" (click)="toggleBill(i, b, $event)" (keydown.enter)="allocEnter(i, $event)" [attr.aria-pressed]="!!a" [attr.aria-label]="'Settle ' + b.refNo">{{ a ? '✓' : '' }}</button></td>
+                                  <td><span class="at" [class.adv]="b.refKind === ALLOC.advance">{{ b.refKind === ALLOC.advance ? 'ADVANCE' : b.refKind === ALLOC.newRef ? 'NEW REF' : 'BILL' }}</span></td>
+                                  <td class="mono">{{ b.refNo }}@if (b.voucherNo) { <small class="muted"> · {{ b.voucherNo }}</small> }</td>
+                                  <td>{{ dmy(b.refDate) }}</td>
+                                  <td>{{ dmy(b.dueDate) || '—' }}@if (overdueDays(b.dueDate) > 0) { <span class="od">{{ overdueDays(b.dueDate) }} days</span> }</td>
+                                  <td class="r"><span class="amt">{{ money(b.pending) }}</span></td>
+                                  <td class="r">@if (a) { <input #billAmt class="inp num" type="number" min="0" step="0.01" [ngModel]="a.amount" (ngModelChange)="setAllocAmount(i, a, $event, b.pending, billAmt)" (keydown.enter)="allocEnter(i, $event)" [attr.aria-label]="b.refNo + ' amount'" /> }</td>
+                                  <td></td>
+                                </tr>
+                              } @empty {
+                                <tr><td colspan="8" class="muted">No open bill of {{ l.ledgerName }} at {{ branchName() }}. Use New ref, Advance or On account.</td></tr>
+                              }
+                              @for (a of extraAllocs(l); track $index) {
+                                <tr class="x-row on">
+                                  <td></td>
+                                  <td><span class="at" [class.oa]="a.allocType === ALLOC.onAccount" [class.adv]="a.allocType === ALLOC.advance">{{ ALLOC_NAMES[a.allocType] | uppercase }}</span></td>
+                                  <td>@if (a.allocType === ALLOC.newRef || a.allocType === ALLOC.advance) {
+                                      <input class="inp mono" maxlength="40" [placeholder]="a.allocType === ALLOC.advance ? 'blank = ADV/number' : 'Ref no'" [ngModel]="a.refNo ?? ''" (ngModelChange)="setAllocRef(a, { refNo: $event })" [attr.aria-label]="ALLOC_NAMES[a.allocType] + ' number'" />
+                                    } @else if (a.allocType === ALLOC.against) { <span class="mono">{{ a.refNo }}</span> } @else { <span class="muted">—</span> }</td>
+                                  <td></td>
+                                  <td>@if (a.allocType === ALLOC.newRef) { <input class="inp" type="date" [ngModel]="a.dueDate ? ymd(a.dueDate) : ''" (ngModelChange)="setAllocRef(a, { dueDate: $event || null })" aria-label="Due date" /> }</td>
+                                  <td></td>
+                                  <td class="r"><input class="inp num" type="number" min="0" step="0.01" [ngModel]="a.amount" (ngModelChange)="setAllocAmount(i, a, $event)" (keydown.enter)="allocEnter(i, $event)" [attr.aria-label]="ALLOC_NAMES[a.allocType] + ' amount'" /></td>
+                                  <td><button type="button" class="xb" (click)="removeAlloc(i, a)" aria-label="Remove row">✕</button></td>
+                                </tr>
+                              }
+                            </tbody>
+                          </table>
+                        </div>
+                        <div class="aadd">
+                          <button type="button" class="addl" (click)="addAlloc(i, ALLOC.newRef)">＋ New ref</button>
+                          <button type="button" class="addl" (click)="addAlloc(i, ALLOC.advance)">＋ Advance</button>
+                          <button type="button" class="addl" (click)="addAlloc(i, ALLOC.onAccount)">＋ On account</button>
+                        </div>
+                        <div class="afoot">
+                          <span>Line amount <b>{{ money(l.amount) }}</b></span><span>Allocated <b>{{ money(allocTotals(l).allocated) }}</b></span>
+                          @if (allocTotals(l).left === 0) { <span class="ok0">✓ 0.00 left</span> } @else { <span class="bad">{{ money(allocTotals(l).left) }} {{ allocTotals(l).left > 0 ? 'left' : 'too much' }}</span> }
+                          <button type="button" class="btn sm pri" (click)="closeAlloc()">Done</button>
+                        </div>
+                      </div>
+                    }
+                  </span>
+                  <span class="c-t">
+                    @if (l.trackBy) {
+                      @if (editing()) {
+                        <select class="inp" [attr.name]="'track' + i" [ngModel]="trackValue(l)" (ngModelChange)="setTrack(i, $event)" [attr.aria-label]="lineLabel(i + 1) + (l.trackBy === 1 ? ' cost centre' : ' project')">
+                          <option [ngValue]="null">{{ l.trackBy === 1 ? 'Cost centre…' : 'Project…' }}</option>
+                          @for (o of trackOptions(l); track o.id) { <option [ngValue]="o.id">{{ o.name }}</option> }
+                        </select>
+                      } @else { <span class="prj">{{ trackText(l) }}</span> }
+                    } @else { <span class="muted dash">—</span> }
+                  </span>
+                  <span class="c-a">
+                    @if (editing()) {
+                      <input class="inp num" type="number" min="0" step="0.01" placeholder="Amount" [attr.name]="'cr' + i" [ngModel]="+l.amount || null" (ngModelChange)="setAmount(i, 'C', $event)"
+                             (keydown.enter)="amountEnter(i, $event)" [attr.aria-label]="lineLabel(i + 1) + ' amount'" />
+                    } @else { <span class="amt">{{ money(l.amount) }}</span> }
+                  </span>
+                  <span class="c-x">@if (editing()) { <button type="button" class="xb" (click)="removeLine(i)" [attr.aria-label]="'Remove ' + lineLabel(i + 1)" title="Remove line">✕</button> }</span>
+                </div>
+              }
+              @if (editing()) {
+                <div class="lr add-r">
+                  <button type="button" class="addl" (click)="addLine()">＋ Add line</button>
+                  <span class="muted hint-k">Received from: a party or income ledger · <kbd>Enter</kbd> after a party's amount opens its bills · <kbd>Alt+C</kbd> new ledger · <kbd>Alt+L</kbd> line narration</span>
+                </div>
+              }
+              <div class="lr tot" role="row">
+                <span class="c-n"></span><span class="c-l">Total received{{ f.lines[0]?.ledgerName ? ' in ' + f.lines[0].ledgerName : '' }}</span><span class="c-t"></span>
+                <span class="c-a"><span class="amt">{{ money(f.lines[0]?.amount ?? 0) }}</span></span><span class="c-x"></span>
+              </div>
+            </div>
+          </div>
+          } @else {
           <div class="card lines-card" [class.edit-panel]="editing()">
             <div class="lines" role="table" aria-label="Lines">
               <div class="lh" role="row">
@@ -155,24 +302,7 @@
                   </span>
                   <span class="c-l led">
                     @if (editing()) {
-                      <span class="lp">
-                        <input #lin class="inp" [attr.name]="'ledger' + i" autocomplete="off" role="combobox" aria-autocomplete="list" [attr.aria-expanded]="pickLine() === i"
-                               [value]="l.ledgerName || ''" placeholder="Type the ledger…" [attr.aria-label]="'Line ' + (i + 1) + ' ledger'"
-                               (focus)="ledgerFocus(i, $event)" (input)="ledgerTyped(i, lin.value)" (blur)="ledgerBlur(i, lin)" (keydown)="ledgerKey(i, $event)" />
-                        @if (pickLine() === i) {
-                          <div class="lp-list" role="listbox">
-                            @for (m of pickMatches(); track m.ledgerId; let k = $index) {
-                              <div class="lp-opt" role="option" [class.on]="k === pickCursor()" (mousedown)="$event.preventDefault(); pickLedger(i, m)">
-                                <b>{{ m.name }}</b><span class="muted">{{ m.groupName }}</span><span class="bal-s">{{ sideText(m.balance) }}</span>
-                              </div>
-                            } @empty { <div class="lp-none">No ledger matches{{ pickText().trim() ? ' "' + pickText().trim() + '"' : '' }}.</div> }
-                            @if (canNewLedger()) {
-                              <div class="lp-create" role="option" [class.on]="!pickMatches().length" (mousedown)="$event.preventDefault(); openCreate(i)">
-                                ＋ Create ledger{{ pickText().trim() ? ' "' + pickText().trim() + '"' : '' }} <kbd>Alt+C</kbd></div>
-                            }
-                          </div>
-                        }
-                      </span>
+                      <ng-container *ngTemplateOutlet="ledgerBox; context: { $implicit: i, l: l }" />
                     } @else { <b>{{ l.ledgerName }}</b> }
                     @if (l.ledgerId) {
                       <small>{{ l.groupName }}@if (balanceOf(l.ledgerId) !== null) { · {{ sideText(balanceOf(l.ledgerId)!) }} }</small>
@@ -241,6 +371,7 @@
               @if (sum().diff === 0) { <span class="ok0">0.00 ✓ balanced</span> } @else { <span class="bad">{{ sideText(sum().diff) }}</span> }
             </div>
           </div>
+          }
 
           <div class="card" [class.edit-panel]="editing()">
             <h3>Narration <span class="next">the whole voucher · up to {{ NARRATION_MAX }} characters · printed and searched</span></h3>
@@ -260,9 +391,13 @@
         <aside class="side">
           <div class="card bal">
             @if (panel(); as p) {
-              <h3>{{ p.name }} <span class="r muted">line {{ p.line }}</span></h3>
+              <h3>{{ p.name }} <span class="r muted">{{ p.label | lowercase }}</span></h3>
               <div class="muted">Balance at {{ branchName() }}{{ isNew() ? '' : ', without this voucher' }}</div>
               <div class="big">{{ p.balance === null || p.balance === undefined ? '…' : sideText(p.balance) }}</div>
+              @if (p.overdue !== null) {
+                <div class="row"><span>Overdue</span><b [class.bad]="p.overdue > 0">{{ money(p.overdue) }}</b></div>
+                @if (p.oldest) { <div class="row"><span>Oldest overdue</span><b>{{ p.oldest }}</b></div> }
+              }
               <div class="row"><span>This voucher</span><b>{{ sideText(cancelled() ? 0 : p.mine) }}</b></div>
               <div class="row"><span>{{ editing() ? 'After saving' : 'With this voucher' }}</span><b>{{ p.after === null ? '…' : sideText(cancelled() ? p.balance! : p.after) }}</b></div>
             } @else {
@@ -270,6 +405,15 @@
               <div class="muted">Choose a ledger on a line: its balance at {{ branchName() }} shows here.</div>
             }
           </div>
+          @if (receivedIn(); as r) {
+            @if (panel()?.line !== 1) {
+              <div class="card bal">
+                <h3>{{ r.name }} <span class="r muted">received in</span></h3>
+                <div class="row"><span>Balance now</span><b>{{ r.balance === null || r.balance === undefined ? '…' : sideText(r.balance) }}</b></div>
+                <div class="row"><span>{{ editing() ? 'After saving' : 'With this voucher' }}</span><b>{{ r.after === null ? '…' : sideText(cancelled() ? r.balance! : r.after) }}</b></div>
+              </div>
+            }
+          }
           <div class="card history">
             <h3>History</h3>
             <app-finance-history [items]="history()" [changesOf]="historyOf" [empty]="isNew() ? 'A new voucher has no history yet.' : 'No changes recorded yet.'" />
@@ -283,8 +427,12 @@
 
       <!-- phone: totals stay in view -->
       @if (editing()) {
+        @if (isReceipt) {
+          <div class="sticky-tot"><span>Received</span><span>{{ money(f.lines[0]?.amount ?? 0) }}</span></div>
+        } @else {
         <div class="sticky-tot"><span>Dr {{ money(sum().dr) }}</span><span>Cr {{ money(sum().cr) }}</span>
           <span [class.ok0]="sum().diff === 0" [class.bad]="sum().diff !== 0">{{ sum().diff === 0 ? '✓ 0.00' : sideText(sum().diff) }}</span></div>
+        }
       }
 
       @if (ledgerAsk(); as a) {
@@ -306,4 +454,26 @@
       }
     }
   </section>
+
+  <!-- the ledger picker of a line (and of a Receipt's Received in, line 0) -->
+  <ng-template #ledgerBox let-i let-l="l">
+                      <span class="lp">
+                        <input #lin class="inp" [attr.name]="'ledger' + i" autocomplete="off" role="combobox" aria-autocomplete="list" [attr.aria-expanded]="pickLine() === i"
+                               [value]="l.ledgerName || ''" [placeholder]="isReceipt && i === 0 ? 'Cash or bank…' : isReceipt ? 'Received from: party or income…' : 'Type the ledger…'" [attr.aria-label]="lineLabel(i + 1) + ' ledger'"
+                               (focus)="ledgerFocus(i, $event)" (input)="ledgerTyped(i, lin.value)" (blur)="ledgerBlur(i, lin)" (keydown)="ledgerKey(i, $event)" />
+                        @if (pickLine() === i) {
+                          <div class="lp-list" role="listbox">
+                            @for (m of pickMatches(); track m.ledgerId; let k = $index) {
+                              <div class="lp-opt" role="option" [class.on]="k === pickCursor()" (mousedown)="$event.preventDefault(); pickLedger(i, m)">
+                                <b>{{ m.name }}</b><span class="muted">{{ m.groupName }}</span><span class="bal-s">{{ sideText(m.balance) }}</span>
+                              </div>
+                            } @empty { <div class="lp-none">No ledger matches{{ pickText().trim() ? ' "' + pickText().trim() + '"' : '' }}.</div> }
+                            @if (canNewLedger()) {
+                              <div class="lp-create" role="option" [class.on]="!pickMatches().length" (mousedown)="$event.preventDefault(); openCreate(i)">
+                                ＋ Create ledger{{ pickText().trim() ? ' "' + pickText().trim() + '"' : '' }} <kbd>Alt+C</kbd></div>
+                            }
+                          </div>
+                        }
+                      </span>
+  </ng-template>
 </div>

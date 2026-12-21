@@ -2,6 +2,7 @@ import {
   blankLine, dmy, instrumentOf, instrumentText, ledgersText, snapLineText, offeredLine, periodRange, sideOf, sideText, toSave, totals, voucherHistory, voucherProblem,
 } from './voucher-rules';
 import { VoucherDto } from '../../Models/FinanceModels';
+import { allocText, allocTotals, cleanAllocations, lineLabel, overdueDays, toggleBill, withReceiptTotal } from './voucher-rules';
 
 const line = (n: number, ledgerId: number, drCr: 'D' | 'C', amount: number, extra: any = {}) =>
   ({ ...blankLine(n, drCr, amount), ledgerId, ledgerName: 'L' + ledgerId, ...extra });
@@ -65,6 +66,12 @@ describe('voucher rules', () => {
     expect(h.changes.get(1)!.map(c => c.field)).toContain('Narration');
     expect(h.changes.get(3)).toEqual([{ field: 'Reason', old: '', new: 'Entered twice' }]);
   });
+  it('History of a receipt names its lines "Received in", "Line 1"', () => {
+    const s = JSON.stringify({ voucherNo: 'RV/0001', voucherDate: '2026-12-21', amount: 15000, narration: null,
+      lines: [{ lineNum: 1, ledger: 'Federal Bank', drCr: 'D', amount: 15000 }, { lineNum: 2, ledger: 'Mary Thomas Clinic', drCr: 'C', amount: 15000 }] });
+    const h = voucherHistory([{ auditId: 1, version: 1, action: 'C', snapshot: s, changedByName: 'Leo Joseph', changedAt: '2026-12-21T09:58:00' }], 3);
+    expect(h.changes.get(1)!.map(c => c.field)).toEqual(['Number', 'Date', 'Reference', 'Amount', 'Received in', 'Line 1', 'Narration']);
+  });
   it('keeps an instrument only on a bank line, and writes it as "Cheque 000231 · 20-12-2026"', () => {
     const bank = line(1, 28, 'C', 5000, { ledgerKind: 2, instrumentType: 1, instrumentNo: ' 000231 ', instrumentDate: '2026-12-20T00:00:00' });
     expect(instrumentOf(bank)).toEqual({ instrumentType: 1, instrumentNo: '000231', instrumentDate: '2026-12-20' });
@@ -77,5 +84,30 @@ describe('voucher rules', () => {
     expect(snapLineText({ lineNum: 2, ledger: 'Federal Bank', drCr: 'C', amount: 5000, instrument: 'Cheque', instrumentNo: '000232', instrumentDate: '2026-12-20' }))
       .toBe('Cr Federal Bank 5,000.00 · Cheque 000232 20-12-2026');
   });
-});
 
+  it('a receipt: line labels after the header, the total on the Received in, bills ticked and allocations cleaned', () => {
+    expect([lineLabel(3, 1), lineLabel(3, 2), lineLabel(5, 2)]).toEqual(['Received in', 'Line 1', 'Line 2']);
+    const r = voucher([line(1, 28, 'D', 0, { ledgerKind: 2 }), line(2, 60, 'D', 15000, { ledgerKind: 1 }), line(3, 61, 'C', 350)], { voucherTypeId: 3 });
+    withReceiptTotal(r);
+    expect([r.lines[0].amount, r.lines[1].drCr]).toEqual([15350, 'C']);
+    const party = r.lines[1];
+    const bill = { source: 'O', openingBillId: 4, refNo: 'INV-0412', refDate: '2026-09-12', dueDate: '2026-10-12', refKind: 1, original: 12500, pending: 12500 };
+    toggleBill(party, bill);
+    expect(allocTotals(party)).toEqual({ allocated: 12500, left: 2500 });
+    expect(voucherProblem(r)).toEqual({ text: 'Allocate 15,000.00 on line 1: 2,500.00 is left.', line: 2 });
+    party.allocations!.push({ allocType: 4, amount: 2500, refNo: 'x' });
+    expect(voucherProblem(r)).toBeNull();
+    expect(allocText(party)).toBe('Against INV-0412 12,500.00 · On account 2,500.00');
+    expect(cleanAllocations(party)).toEqual([
+      { allocType: 1, amount: 12500, refNo: null, dueDate: null, openingBillId: 4, againstAllocationId: null },
+      { allocType: 4, amount: 2500, refNo: null, dueDate: null, openingBillId: null, againstAllocationId: null },
+    ]);
+    toggleBill(party, bill);                                     // untick
+    expect(party.allocations!.length).toBe(1);
+    expect(voucherProblem(voucher([line(1, 0, 'D', 0), line(2, 60, 'C', 5)], { voucherTypeId: 3 }))!.text).toBe('Choose where the money is received: a cash or bank ledger.');
+    expect(voucherProblem(voucher([line(1, 28, 'D', 5, { ledgerKind: 2 }), line(2, 1, 'C', 5, { ledgerKind: 3, ledgerName: 'Main Cash' })], { voucherTypeId: 3 }))!.text)
+      .toBe('Main Cash is a cash ledger. Use Contra to move money between cash and bank.');
+    expect(overdueDays('2026-10-12', new Date(2026, 11, 21))).toBe(70);
+    expect(overdueDays('2027-01-09', new Date(2026, 11, 21))).toBe(0);
+  });
+});

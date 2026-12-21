@@ -144,9 +144,9 @@ Branch: `feature/accounting-phase-1`.
   - Ctrl+A save, Alt+2 duplicate, Alt+D delete, cancel, print, prev/next in document-number order
   - "changed by X, reload" on a concurrency conflict
   - warning on edits in a GST-filed month (D5)
-- [ ] 📱 **F2.2 Screen: Receipt (F6).** Ledger entries, bill-wise allocation grid (Against Ref / New Ref / Advance / On Account), cheque no/date/status, instrument, line-level project override.
+- [x] 📱 **F2.2 Screen: Receipt (F6).** _(done 2026-12-21, ProjectDB 74, MainDB 97: Received in cash / bank with mode, cheque no, date and drawn on; bill-wise panel with Against ref / New ref / Advance / On account; settled opening bills protected; cheque status comes with Banking)_ Ledger entries, bill-wise allocation grid (Against Ref / New Ref / Advance / On Account), cheque no/date/status, instrument, line-level project override.
 - [ ] 📱 **F2.3 Screen: Payment (F5).** Same as Receipt, plus TDS deduction on the line (section, rate, TDS ledger).
-- [ ] **F2.3b Settlement against invoices and returns.**
+- [ ] **F2.3b Settlement against invoices and returns.** _(2026-12-21: the allocation part is built with Receipt: open opening bills, new refs and advances of the party, pending amount, overdue; invoices and returns join when Sales / Purchase vouchers exist)_
   - The Receipt/Payment allocation grid lists the party's open documents on both sides: invoices/bills **and** returns (credit notes, debit notes) and advances, with date, number, due date, original and pending amount.
   - The user ticks documents and amounts; a return reduces what is paid (bill 10,000 − debit note 1,500 = payment 8,500); anything left is On Account.
   - When a bill or invoice is edited to a lower amount, cancelled or deleted after it was settled, the payment/receipt itself is **not changed**: the allocation is cut to the new amount (or removed) and the excess becomes **On Account** on that payment.

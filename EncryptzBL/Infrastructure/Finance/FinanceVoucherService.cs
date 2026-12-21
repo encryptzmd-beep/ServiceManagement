@@ -17,9 +17,11 @@ namespace EncryptzBL.Infrastructure.Finance
         Task<ApiResponse<int>> Cancel(int companyId, int locationId, int userId, string? ip, int type, int voucherId, VoucherCancelDto dto);
         Task<ApiResponse<List<VoucherAuditDto>>> History(int companyId, int locationId, int type, int voucherId);
         Task<ApiResponse<LedgerBalanceDto>> LedgerBalance(int companyId, int locationId, int ledgerId, int? excludeVoucherId);
+        /// <summary>A party's open references at the branch; side D = bills the party owes (settled by a Receipt).</summary>
+        Task<ApiResponse<PartyOpenBillsDto>> OpenBills(int companyId, int locationId, int ledgerId, string side, int? excludeVoucherId);
     }
 
-    /// <summary>On the company database (ProjectDB/72_Finance_Vouchers.sql, 73_Finance_Contra.sql). The save writes fin.VoucherAudit itself.</summary>
+    /// <summary>On the company database (ProjectDB/72_Finance_Vouchers.sql, 73_Finance_Contra.sql, 74_Finance_Receipt.sql). The save writes fin.VoucherAudit itself.</summary>
     public sealed class FinanceVoucherService : BaseRepository, IFinanceVoucherService
     {
         public const string NotOn = "Finance is not switched on. The owner switches it on in Finance Settings › General.";
@@ -98,6 +100,8 @@ namespace EncryptzBL.Infrastructure.Finance
             var v = ds.Tables[0].ToList<VoucherDto>().FirstOrDefault();
             if (v == null) return null;
             v.Lines = ds.Tables[1].ToList<VoucherLineDto>();
+            var allocations = ds.Tables.Count > 2 ? ds.Tables[2].ToList<BillAllocationDto>() : new();
+            foreach (var l in v.Lines) l.Allocations = allocations.Where(a => a.LineNum == l.LineNum).ToList();
             return v;
         }
 
@@ -183,6 +187,23 @@ namespace EncryptzBL.Infrastructure.Finance
                 In("@CompanyId", companyId), In("@LocationId", locationId), In("@LedgerId", ledgerId), In("@ExcludeVoucherId", excludeVoucherId),
             })).FirstOrDefault();
             return b == null ? ApiResponse<LedgerBalanceDto>.Fail("Ledger not found.") : ApiResponse<LedgerBalanceDto>.Ok(b);
+        });
+
+        public Task<ApiResponse<PartyOpenBillsDto>> OpenBills(int companyId, int locationId, int ledgerId, string side, int? excludeVoucherId) => Guard(async () =>
+        {
+            if (locationId <= 0) return ApiResponse<PartyOpenBillsDto>.Fail(NoBranch);
+            side = side == "C" ? "C" : "D";
+            var ds = await GetDataSetAsync("fin.sp_Party_OpenBills", new[]
+            {
+                In("@CompanyId", companyId), In("@LocationId", locationId), In("@LedgerId", ledgerId), In("@Side", side),
+                In("@ExcludeVoucherId", excludeVoucherId is > 0 ? excludeVoucherId : null),
+            });
+            var p = ds.Tables[0].ToList<PartyOpenBillsDto>().FirstOrDefault();
+            if (p == null) return ApiResponse<PartyOpenBillsDto>.Fail("Ledger not found.");
+            p.Bills = ds.Tables[1].ToList<OpenBillDto>();
+            var today = Today();
+            p.Overdue = p.Bills.Where(b => b.RefKind != VoucherRules.Advance && b.DueDate.HasValue && b.DueDate.Value.Date < today).Sum(b => b.Pending);
+            return ApiResponse<PartyOpenBillsDto>.Ok(p);
         });
     }
 }

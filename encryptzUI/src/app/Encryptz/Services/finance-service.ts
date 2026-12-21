@@ -10,7 +10,7 @@ import {
   UnitDto, UqcDto, GodownDto, GodownPageDto, SalesmanDto, SalesmanPageDto,
   AuditTrailPageDto, AuditTrailQuery, AuditTrailUserDto,
   CustomFieldDto, CustomValueDto,
-  VoucherDto, VoucherNewDto, VoucherListQuery, VoucherPageDto, VoucherSavedDto, VoucherAuditDto, LedgerBalanceDto,
+  VoucherDto, VoucherNewDto, VoucherListQuery, VoucherPageDto, VoucherSavedDto, VoucherAuditDto, LedgerBalanceDto, PartyOpenBillsDto,
 } from '../Models/FinanceModels';
 
 /** Finance (FinanceController). Tenant, branch and person come from the token. */
@@ -238,7 +238,16 @@ export class FinanceService {
 
   // ── Vouchers (FinanceVouchersController): Journal at vouchers, Contra at vouchers/contra (each with its own right) ──
 
-  private vouchersUrl(type: number): string { return type === 6 ? `${this.base}/vouchers/contra` : `${this.base}/vouchers`; }
+  private vouchersUrl(type: number): string {
+    return type === 6 ? `${this.base}/vouchers/contra` : type === 3 ? `${this.base}/vouchers/receipt` : `${this.base}/vouchers`;
+  }
+
+  /** The bills a party owes at the caller's branch (a receipt settles them); exclude = the receipt being changed. */
+  openBills(ledgerId: number, exclude?: number | null): Observable<ApiResponse<PartyOpenBillsDto>> {
+    const params: Record<string, number> = {};
+    if (exclude) params['exclude'] = exclude;
+    return this.http.get<ApiResponse<PartyOpenBillsDto>>(`${this.base}/vouchers/receipt/open-bills/${ledgerId}`, { params });
+  }
 
   /** What a new voucher of the type starts with at the caller's branch (series, next numbers, date, last narrations). */
   newVoucher(type: number, date?: string | null): Observable<ApiResponse<VoucherNewDto>> {

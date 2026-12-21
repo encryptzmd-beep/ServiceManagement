@@ -1,4 +1,4 @@
-import { FinanceAuditDto, INSTRUMENTS, VoucherAuditDto, VoucherDto, VoucherLineDto, VoucherRowDto } from '../../Models/FinanceModels';
+import { ALLOC, BillAllocationDto, FinanceAuditDto, INSTRUMENTS, OpenBillDto, VOUCHER_TYPE, VoucherAuditDto, VoucherDto, VoucherLineDto, VoucherRowDto } from '../../Models/FinanceModels';
 import { money } from '../finance-ledgers-component/finance-masters';
 
 /** The rules of the voucher screen (page 9). The API checks every one of them again. */
@@ -56,6 +56,7 @@ export function lineUsed(l: VoucherLineDto): boolean { return l.ledgerId > 0 || 
 export function voucherProblem(v: VoucherDto): { text: string; line?: number } | null {
   if (!v.voucherDate) return { text: 'Enter the date.' };
   if (!v.seriesId) return { text: 'Choose the series.' };
+  if (v.voucherTypeId === VOUCHER_TYPE.receipt) return receiptProblem(v);
   const used = v.lines.filter(lineUsed);
   if (used.length < 2) return { text: 'A voucher needs at least two lines.' };
   if (used.length > MAX_LINES) return { text: `A voucher has at most ${MAX_LINES} lines.` };
@@ -72,14 +73,18 @@ export function voucherProblem(v: VoucherDto): { text: string; line?: number } |
   return null;
 }
 
-/** What is sent: used lines only, numbered 1, 2, 3 … */
+/** What is sent: used lines only, numbered 1, 2, 3 … (a Receipt keeps its first line, the Received in, with the total). */
 export function toSave(v: VoucherDto): VoucherDto {
-  const lines = v.lines.filter(lineUsed).map((l, i) => ({
+  const receipt = v.voucherTypeId === VOUCHER_TYPE.receipt;
+  const src = receipt ? withReceiptTotal(v).lines.filter((l, i) => i === 0 || lineUsed(l)) : v.lines.filter(lineUsed);
+  const lines = src.map((l, i) => ({
     ...l, lineNum: i + 1, amount: round2(+l.amount || 0),
     costCentreId: l.trackBy === 1 ? l.costCentreId ?? null : null,
     finProjectId: l.trackBy === 2 ? l.finProjectId ?? null : null,
     lineNarration: (l.lineNarration ?? '').trim() || null,
     ...instrumentOf(l),
+    drawnOn: l.ledgerKind === 2 ? (l.drawnOn ?? '').trim() || null : null,
+    allocations: cleanAllocations(l),
   }));
   return { ...v, reference: (v.reference ?? '').trim() || null, narration: (v.narration ?? '').trim() || null, manualNo: (v.manualNo ?? '').trim() || null, lines };
 }
@@ -138,7 +143,8 @@ export function periodRange(p: Period, today: Date, range: { from: string; to: s
 // ── History: each version is a snapshot; a change is the difference with the version before ──
 
 interface SnapLine { lineNum: number; ledger?: string; drCr?: string; amount?: number; costCentre?: string | null; project?: string | null; lineNarration?: string | null;
-  instrument?: string | null; instrumentNo?: string | null; instrumentDate?: string | null; }
+  instrument?: string | null; instrumentNo?: string | null; instrumentDate?: string | null; drawnOn?: string | null;
+  allocations?: { type?: string; refNo?: string | null; amount?: number }[] | null; }
 interface Snap { voucherNo?: string; voucherDate?: string; reference?: string | null; narration?: string | null; amount?: number; lines?: SnapLine[]; reason?: string; }
 
 function parse(s: string | null | undefined): Snap {
@@ -153,11 +159,13 @@ export function snapLineText(l: SnapLine | undefined): string {
     l.project || l.costCentre || '',
     l.lineNarration ? '✎ ' + l.lineNarration : '',
     l.instrument || l.instrumentNo ? [l.instrument ?? 'Other', l.instrumentNo ?? '', l.instrumentDate ? dmy(l.instrumentDate) : ''].filter(Boolean).join(' ') : '',
+    l.drawnOn ? 'drawn on ' + l.drawnOn : '',
+    (l.allocations ?? []).map(a => [a.type ?? '', a.refNo ?? '', money(+(a.amount ?? 0))].filter(Boolean).join(' ')).join(', '),
   ].filter(Boolean).join(' · ');
 }
 
 /** The voucher's versions as History rows (newest first), with the fields that changed from the version before. */
-export function voucherHistory(rows: VoucherAuditDto[]): { items: FinanceAuditDto[]; changes: Map<number, { field: string; old: string; new: string }[]> } {
+export function voucherHistory(rows: VoucherAuditDto[], type = 0): { items: FinanceAuditDto[]; changes: Map<number, { field: string; old: string; new: string }[]> } {
   const asc = [...rows].sort((a, b) => a.version - b.version);
   const changes = new Map<number, { field: string; old: string; new: string }[]>();
   let prev: Snap | null = null;
@@ -178,7 +186,7 @@ export function voucherHistory(rows: VoucherAuditDto[]): { items: FinanceAuditDt
       for (let i = 0; i < n; i++) {
         const o = p.lines?.[i], c = s.lines?.[i];
         const ot = o ? snapLineText(o) : '—', ct = c ? snapLineText(c) : '—';
-        if (r.action === 'C' || ot !== ct) list.push({ field: `Line ${i + 1}`, old: ot, new: ct });
+        if (r.action === 'C' || ot !== ct) list.push({ field: lineLabel(type, i + 1), old: ot, new: ct });
       }
       add('Narration', p.narration, s.narration);
       prev = s;
@@ -189,4 +197,97 @@ export function voucherHistory(rows: VoucherAuditDto[]): { items: FinanceAuditDt
     auditId: r.auditId, entityName: 'Voucher', entityId: 0, action: r.action, changes: '', userName: r.changedByName, at: r.changedAt,
   }));
   return { items, changes };
+}
+
+// ── Receipt (page 11): line 1 is where the money is received (cash / bank, Dr); the others are credits ──
+
+/** "Received in", "Line 1", "Line 2" … : a Receipt's first line is its header. */
+export function lineLabel(type: number, lineNum: number): string {
+  return type === VOUCHER_TYPE.receipt ? (lineNum === 1 ? 'Received in' : `Line ${lineNum - 1}`) : `Line ${lineNum}`;
+}
+
+/** The Received in line carries the total of the lines below it. */
+export function withReceiptTotal(v: VoucherDto): VoucherDto {
+  if (v.voucherTypeId !== VOUCHER_TYPE.receipt || !v.lines.length) return v;
+  const total = round2(v.lines.slice(1).filter(lineUsed).reduce((s, l) => s + (+l.amount || 0), 0));
+  v.lines[0].drCr = 'D';
+  v.lines[0].amount = total;
+  v.lines.slice(1).forEach(l => l.drCr = 'C');
+  return v;
+}
+
+/** Allocated so far on a line, and what is left of its amount. */
+export function allocTotals(l: Pick<VoucherLineDto, 'amount' | 'allocations'>): { allocated: number; left: number } {
+  const allocated = round2((l.allocations ?? []).reduce((s, a) => s + (+a.amount || 0), 0));
+  return { allocated, left: round2((+l.amount || 0) - allocated) };
+}
+
+/** The allocation of a bill on the line, if it has one. */
+export function allocOf(l: Pick<VoucherLineDto, 'allocations'>, b: Pick<OpenBillDto, 'openingBillId' | 'allocationId'>): BillAllocationDto | undefined {
+  return (l.allocations ?? []).find(a => a.allocType === ALLOC.against
+    && ((b.openingBillId && a.openingBillId === b.openingBillId) || (b.allocationId && a.againstAllocationId === b.allocationId)));
+}
+
+/** Ticks a bill: its pending, or what is left of the line when that is less. Unticks: removed. */
+export function toggleBill(l: VoucherLineDto, b: OpenBillDto): void {
+  const had = allocOf(l, b);
+  if (had) { l.allocations = (l.allocations ?? []).filter(a => a !== had); return; }
+  const left = allocTotals(l).left;
+  const amount = round2(Math.min(+b.pending, left > 0 ? left : +b.pending));
+  l.allocations = [...(l.allocations ?? []), {
+    allocType: ALLOC.against, openingBillId: b.openingBillId ?? null, againstAllocationId: b.allocationId ?? null, amount,
+    refNo: b.refNo ?? null, billDate: b.refDate, billDueDate: b.dueDate ?? null,
+  }];
+}
+
+/** What is sent: rows with an amount; Against keeps only its bill, New ref its number and due date, Advance its number. */
+export function cleanAllocations(l: VoucherLineDto): BillAllocationDto[] {
+  return (l.allocations ?? []).filter(a => (+a.amount || 0) > 0).map(a => ({
+    allocType: a.allocType, amount: round2(+a.amount),
+    refNo: a.allocType === ALLOC.newRef || a.allocType === ALLOC.advance ? (a.refNo ?? '').trim() || null : null,
+    dueDate: a.allocType === ALLOC.newRef && a.dueDate ? ymd(a.dueDate) : null,
+    openingBillId: a.allocType === ALLOC.against ? a.openingBillId ?? null : null,
+    againstAllocationId: a.allocType === ALLOC.against ? a.againstAllocationId ?? null : null,
+  }));
+}
+
+export const ALLOC_NAMES: Record<number, string> = { 1: 'Against', 2: 'New ref', 3: 'Advance', 4: 'On account' };
+
+/** "Against INV-0412 12,500.00 · On account 2,500.00" */
+export function allocText(l: Pick<VoucherLineDto, 'allocations'>): string {
+  return (l.allocations ?? []).map(a => [ALLOC_NAMES[a.allocType] ?? '', a.allocType === ALLOC.onAccount ? '' : a.refNo ?? '', money(+a.amount)].filter(Boolean).join(' ')).join(' · ');
+}
+
+/** Days past the due date (0 when not due yet). */
+export function overdueDays(due: string | null | undefined, today: Date): number {
+  if (!due) return 0;
+  const d = new Date(ymd(due) + 'T00:00:00');
+  const t = new Date(ymd(today) + 'T00:00:00');
+  return Math.max(0, Math.round((t.getTime() - d.getTime()) / 86400000));
+}
+
+function receiptProblem(v: VoucherDto): { text: string; line?: number } | null {
+  const head = v.lines[0];
+  if (!head?.ledgerId) return { text: 'Choose where the money is received: a cash or bank ledger.', line: 1 };
+  if (head.ledgerKind !== 2 && head.ledgerKind !== 3) return { text: 'Received in must be a cash or bank ledger.', line: 1 };
+  const used = v.lines.slice(1).filter(lineUsed);
+  if (!used.length) return { text: 'Enter who the money is received from.', line: 2 };
+  if (used.length > MAX_LINES) return { text: `A voucher has at most ${MAX_LINES} lines.` };
+  for (const l of used) {
+    const n = v.lines.indexOf(l) + 1;
+    const at = lineLabel(VOUCHER_TYPE.receipt, n);
+    if (!l.ledgerId) return { text: `${at}: choose the ledger.`, line: n };
+    if (l.ledgerKind === 2 || l.ledgerKind === 3) return { text: `${l.ledgerName} is a ${l.ledgerKind === 2 ? 'bank' : 'cash'} ledger. Use Contra to move money between cash and bank.`, line: n };
+    if (!((+l.amount || 0) > 0)) return { text: `${at}: enter the amount.`, line: n };
+    if (l.trackBy === 1 && !l.costCentreId) return { text: `${at}: choose the cost centre of ${l.ledgerName}.`, line: n };
+    if (l.trackBy === 2 && !l.finProjectId) return { text: `${at}: choose the project of ${l.ledgerName}.`, line: n };
+    const allocs = (l.allocations ?? []).filter(a => (+a.amount || 0) > 0);
+    if (allocs.length) {
+      const t = allocTotals({ amount: l.amount, allocations: allocs });
+      if (t.left !== 0) return { text: `Allocate ${money(+l.amount)} on ${at.toLowerCase()}: ${money(Math.abs(t.left))} ${t.left > 0 ? 'is left' : 'too much'}.`, line: n };
+      if (allocs.some(a => a.allocType === ALLOC.newRef && !(a.refNo ?? '').trim())) return { text: `${at}: type the number of the new reference.`, line: n };
+    }
+  }
+  if ((v.narration ?? '').length > NARRATION_MAX) return { text: `The narration has at most ${NARRATION_MAX} characters.` };
+  return null;
 }
