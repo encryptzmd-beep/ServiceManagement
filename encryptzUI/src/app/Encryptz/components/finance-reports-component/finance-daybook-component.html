@@ -2,7 +2,7 @@
   <div class="tb-wrap">
     <app-transaction-toolbar
       [keys]="true" mode="view" label="Daybook" caption="Finance › Reports"
-      [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="canCancelSel()" cancelLabel="Cancel voucher"
+      [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="canCancelSel()" cancelLabel="Cancel"
       [canPrint]="!!report()" [canDiscard]="false" [busy]="busy() || loading()"
       [previousId]="null" [nextId]="null"
       (print)="onPrint()" (cancelDoc)="cancelSelected()" (find)="onFind()">

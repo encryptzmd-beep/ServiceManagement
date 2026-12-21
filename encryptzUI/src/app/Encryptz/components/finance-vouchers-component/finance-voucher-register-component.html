@@ -2,7 +2,7 @@
   <div class="tb-wrap">
     <app-transaction-toolbar
       [keys]="true" mode="view" label="Voucher Register" caption="Finance › Vouchers"
-      [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="canCancelSel()" cancelLabel="Cancel voucher"
+      [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="canCancelSel()" cancelLabel="Cancel"
       [canPrint]="!!months()" [canDiscard]="false" [busy]="busy() || loading()"
       [previousId]="null" [nextId]="null"
       (print)="onPrint()" (cancelDoc)="cancelSelected()" (find)="onFind()">

@@ -7,7 +7,7 @@
   <div class="tb-wrap">
     <app-transaction-toolbar
       [keys]="true" mode="view" label="Ledger" caption="Finance › Reports"
-      [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="canCancelSel() && tab() === 'entries'" cancelLabel="Cancel voucher"
+      [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="canCancelSel() && tab() === 'entries'" cancelLabel="Cancel"
       [canPrint]="!!report()" [canDiscard]="false" [busy]="busy() || loading()"
       [previousId]="position().prev" [nextId]="position().next"
       (print)="onPrint()" (cancelDoc)="cancelSelected()" (previous)="onPrevious()" (next)="onNext()" (find)="onFind()">
