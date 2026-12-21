@@ -1,0 +1,41 @@
+/* Finance › Reports › Profit & Loss: the approved mock docs/mockups/finance-profit-loss.html (on top of the Ledger report's and the Trial Balance's styles). */
+
+.chips .sh { display: none; }
+.strip.pls { grid-template-columns: repeat(5, minmax(0, 1fr)); .grn b { color: #1e7a45; } }
+
+.pl2 { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid #eef1f5;
+  .side { min-width: 0; display: flex; flex-direction: column; } .side:first-child { border-right: 2px solid #d6dde7; }
+  .h { display: flex; justify-content: space-between; gap: 8px; font-size: 10.5px; color: #8a96a8; text-transform: uppercase; letter-spacing: .05em; font-weight: 700; padding: 9px 14px; border-bottom: 1px solid #eef1f5; } }
+
+.pr { display: grid; grid-template-columns: minmax(0, 1fr) 120px 130px; gap: 8px; align-items: center; min-height: 34px; padding: 5px 14px; border-bottom: 1px solid #f2f4f7; font-size: 12.5px; color: #33425c;
+  .n { min-width: 0; overflow-wrap: anywhere; padding-left: calc(var(--ind, 0) * 16px);
+    a { color: inherit; cursor: pointer; } a:hover { text-decoration: underline; color: #1b4a7a; }
+    small { display: block; color: #8a96a8; font-size: 11px; font-weight: 400; } }
+  .a { text-align: right; font: 12.5px Consolas, monospace; white-space: nowrap; }
+  .in { color: #5a6578; } }
+.pr.k-G:not(.inner), .pr.k-stock { font-weight: 700; color: #0f1b3d; .out { font-weight: 600; } cursor: pointer; }
+.pr.k-G.inner { color: #1b4a7a; font-weight: 600; }
+.pr.k-L, .pr.k-S { cursor: pointer; }
+.pr.k-gp { font-weight: 700; color: #1e7a45; background: #f3faf6; }
+.pr.k-np { font-weight: 700; color: #1e7a45; background: #e3f3ea; }
+.pr.loss { color: #d42b2b; background: #fff6f6; }
+.pr.k-sum, .pr.k-total { border-top: 2px solid #d6dde7; font-weight: 700; background: #fbfcfd; .out { font-weight: 700; } }
+.pr.k-total { margin-top: auto; }
+.pr.k-gap { border-bottom-color: transparent; }
+.pr.sel { background: #eef3f9; box-shadow: inset 3px 0 0 #d42b2b; }
+.pr.hit .n { background: #fff7e0; }
+.vert { .pr { grid-template-columns: minmax(0, 1fr) 140px 150px; }
+  .sec { font-size: 10.5px; color: #8a96a8; letter-spacing: .06em; text-transform: uppercase; font-weight: 700; padding: 8px 14px; background: #f6f8fb; border-bottom: 1px solid #eef1f5; } }
+
+$gcols: minmax(0, 1fr) 160px 160px 180px;
+.plc .th.gs, .plc .t.gs { grid-template-columns: $gcols; }
+
+@media (max-width: 1100px) { .pl2 .h span:last-child { display: none; } }
+/* phone: vertical only, one amount column; the strip shows Gross and Nett */
+@media (max-width: 600px) {
+  .chips { .lg { display: none; } .sh { display: inline; } }
+  .strip.pls { grid-template-columns: 1fr 1fr; > div.hide-ph { display: none !important; } > div:nth-child(2) { display: block; } }
+  .vert .pr { grid-template-columns: minmax(0, 1fr) auto; padding: 7px 12px; .in { display: none; } .out { display: block; } }
+  .vert .pr.inner { .in { display: block; } .out { display: none; } }
+  .plc .t.gs { grid-template-columns: minmax(0, 1fr) auto; }
+}

@@ -305,5 +305,90 @@ namespace EncryptzTests
             Assert.DoesNotMatch(@"(?i)\bDELETE\b|\bDROP\b|\bUPDATE\s+dbo\.", main);
             Assert.DoesNotMatch(@"(?im)^\s*USE\s", main);
         }
+        // ---------------------------------------------------------------------
+        // Profit & Loss (page 17)
+        // ---------------------------------------------------------------------
+
+        [Fact]
+        public void The_profit_and_loss_needs_View_on_its_menu_and_takes_the_tenant_and_branch_from_the_token()
+        {
+            var r = typeof(FinanceReportsController).GetMethod("ProfitLoss")!.GetCustomAttribute<MenuRightAttribute>()!;
+            Assert.Equal((MenuRightKind.View, "/finance/reports/profit-loss"), (r.Right, r.MenuPath));
+            Assert.Contains("_reports.ProfitLoss(_tenant.CompanyId, _tenant.LocationId, q)", Source("EncryptzAPI", "Controllers", "FinanceReportsController.cs"));
+            Assert.Contains("ProfitLoss = FinanceMenuRightsDto.Of(rights, FinanceReportsController.ProfitLossMenu)", Source("EncryptzAPI", "Controllers", "FinanceController.cs"));
+            Assert.NotNull(typeof(FinanceMeDto).GetProperty("ProfitLoss"));
+        }
+
+        private static ProfitLossGroupRow Pg(int id, int? parent, string name, int nature, bool gp, int kind = 0, int sort = 0)
+            => new() { GroupId = id, ParentGroupId = parent, Name = name, Nature = nature, AffectsGrossProfit = gp, LedgerKind = kind, SortOrder = sort };
+        private static ProfitLossLedgerRow Pl(int id, string name, int group, decimal dr, decimal cr) => new() { LedgerId = id, Name = name, GroupId = group, IsActive = true, Debit = dr, Credit = cr };
+        private static readonly ProfitLossGroupRow[] PlGroups =
+        {
+            Pg(25, 3, "Stock-in-Hand", 1, false, 7), Pg(14, null, "Sales Accounts", 3, true, 5, 100), Pg(6, null, "Direct Incomes", 3, true, 0, 110),
+            Pg(9, null, "Indirect Incomes", 3, false, 0, 120), Pg(13, null, "Purchase Accounts", 4, true, 6, 130), Pg(5, null, "Direct Expenses", 4, true, 0, 140),
+            Pg(8, null, "Indirect Expenses", 4, false, 0, 150), Pg(40, 8, "Office Expenses", 4, false, 0, 1),
+        };
+
+        [Fact]
+        public void Gross_and_nett_profit_follow_Tally_and_both_sides_agree()
+        {
+            var ledgers = new List<ProfitLossLedgerRow>
+            {
+                new() { LedgerId = 50, Name = "Stock of Spare Parts", GroupId = 25, Stock = true, OpenBal = 38000, CloseBal = 41500 },
+                Pl(60, "Service Charges", 14, 0, 320000), Pl(61, "Spare Parts Sales", 14, 2000, 167000), Pl(62, "AMC Income", 6, 0, 42000),
+                Pl(70, "Spare Parts Purchase", 13, 110000, 0), Pl(71, "Technician Wages", 5, 96000, 0), Pl(72, "Freight Inward", 5, 4500, 0),
+                Pl(80, "Salaries", 8, 120000, 0), Pl(81, "Rent", 8, 60000, 0), Pl(82, "Printing", 40, 6750, 0), Pl(83, "Electricity", 8, 18400, 0),
+                Pl(84, "Discount Allowed", 8, 2500, 0), Pl(85, "Bank Charges", 8, 1180, 0),
+                Pl(90, "Interest Received", 9, 0, 3400), Pl(91, "Discount Received", 9, 0, 1250),
+            };
+            var r = FinanceReportService.BuildProfitLoss(PlGroups, ledgers);
+            Assert.Equal((38000m, 41500m), (r.OpeningStock, r.ClosingStock));
+            Assert.Equal((527000m, 210500m), (r.Sales, r.DirectCost));
+            Assert.Equal(320000m, r.GrossProfit);
+            Assert.Equal(568500m, r.TradingTotal);
+            Assert.Equal((208830m, 4650m, 115820m, 324650m), (r.IndirectExpenses, r.IndirectIncomes, r.NettProfit, r.PlTotal));
+            Assert.Equal(21.98m, r.Margin);
+            Assert.Equal(new[] { "Sales Accounts", "Service Charges", "Spare Parts Sales", "Direct Incomes", "AMC Income" }, r.TradingCr.Select(x => x.Name));
+            Assert.Equal(-165000m, r.TradingCr.Single(x => x.Name == "Spare Parts Sales").Closing);   // a return on the sales side
+            var office = r.PlDr.Single(x => x.Name == "Office Expenses");
+            Assert.Equal((1, 6750m), (office.Level, office.Closing));                                    // a tenant's own sub-group inside its group
+            Assert.Equal(208830m, r.PlDr.Single(x => x.Name == "Indirect Expenses").Closing);
+            Assert.DoesNotContain(r.TradingDr.Concat(r.TradingCr).Concat(r.PlDr).Concat(r.PlCr), x => x.Name == "Stock-in-Hand");
+        }
+
+        [Fact]
+        public void A_loss_shows_on_the_other_side_and_without_sales_there_is_no_margin()
+        {
+            var r = FinanceReportService.BuildProfitLoss(PlGroups, new[] { Pl(81, "Rent", 8, 25000, 0), Pl(84, "Discount Allowed", 8, 500, 0) });
+            Assert.Equal((0m, 0m, -25500m, 25500m, 0m), (r.GrossProfit, r.TradingTotal, r.NettProfit, r.PlTotal, r.Sales));
+            Assert.Null(r.Margin);
+            // a gross loss: purchases above sales, carried to the Profit & Loss part on the left
+            var g = FinanceReportService.BuildProfitLoss(PlGroups, new[] { Pl(60, "Service Charges", 14, 0, 10000), Pl(70, "Purchase", 13, 15000, 0), Pl(90, "Interest", 9, 0, 1000) });
+            Assert.Equal((-5000m, 15000m, -4000m), (g.GrossProfit, g.TradingTotal, g.NettProfit));
+            Assert.Equal(5000m, g.PlTotal);                                                                // left: gross loss 5,000; right: interest 1,000 + nett loss 4,000
+        }
+
+        [Fact]
+        public async Task The_profit_and_loss_refuses_no_branch_and_a_bad_period_before_the_database()
+        {
+            var svc = new FinanceReportService(null!);
+            Assert.Equal(FinanceVoucherService.NoBranch, (await svc.ProfitLoss(7, 0, new ProfitLossQueryDto())).Message);
+            Assert.Equal(FinanceReportService.BadPeriod, (await svc.ProfitLoss(7, 1, new ProfitLossQueryDto { From = new DateTime(2026, 12, 2), To = new DateTime(2026, 12, 1) })).Message);
+        }
+
+        [Fact]
+        public void Script_80_only_adds_a_procedure_and_MainDB_103_adds_the_menu()
+        {
+            var sql = Source("EncryptzAPI", "Database", "ProjectDB", "80_Finance_Profit_Loss.sql");
+            Assert.DoesNotMatch(@"(?im)^\s*USE\s", sql);
+            Assert.DoesNotMatch(@"(?i)\bDROP\s+(TABLE|COLUMN|INDEX)\b|\bTRUNCATE\b|\bALTER\s+TABLE\b|\bCREATE\s+TABLE\s+fin\.|\bDELETE\b|\bUPDATE\s+fin\.|\bINSERT\s+INTO\s+fin\.", sql);
+            Assert.Contains("WHERE b.CompanyId = @CompanyId AND b.LocationId = @LocationId", sql);
+            Assert.Contains("WHERE p.CompanyId = @CompanyId AND p.LocationId = @LocationId", sql);
+            Assert.Contains("80_Finance_Profit_Loss.sql", Source("EncryptzAPI", "EncryptzAPI.csproj"));
+            var main = Source("EncryptzAPI", "Database", "MainDB", "103_Finance_Profit_Loss_Menu.sql");
+            Assert.Contains("(N'/finance/reports/profit-loss', N'Finance Profit Loss'", main);
+            Assert.DoesNotMatch(@"(?i)\bDELETE\b|\bDROP\b|\bUPDATE\s+dbo\.", main);
+            Assert.DoesNotMatch(@"(?im)^\s*USE\s", main);
+        }
     }
 }

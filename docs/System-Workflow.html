@@ -164,6 +164,7 @@
     <li><a href="#fin-daybook">Finance: Daybook (every voucher of a day)</a></li>
     <li><a href="#fin-trial-balance">Finance: Trial Balance (groups and ledgers, Dr and Cr)</a></li>
     <li><a href="#fin-cash-bank">Finance: Cash / Bank book (every cash and bank ledger)</a></li>
+    <li><a href="#fin-profit-loss">Finance: Profit &amp; Loss (gross and nett profit of a period)</a></li>
   </ol>
   <h4>Job Portal and Wallet</h4>
   <ol>
@@ -2362,6 +2363,44 @@
     <li><strong>Phone (390px)</strong>: the page fits without sideways scrolling; each ledger and month shows its closing with Dr / Cr.</li>
   </ul></div>
 </section>
+<section id="fin-profit-loss" data-app="Finance">
+  <h2>62q. Finance: Profit &amp; Loss</h2>
+  <p class="where">Finance › Reports › Profit &amp; Loss (<code>/finance/reports/profit-loss</code>)</p>
+  <p>The Profit &amp; Loss shows whether the branch chosen at the top of the screen made a profit or a loss in a period, laid out like Tally's Profit &amp; Loss A/c. The top part (Trading) gives the <strong>Gross Profit</strong>: sales and direct incomes against purchases and direct expenses, with the opening and closing stock. The lower part gives the <strong>Nett Profit</strong>: the gross profit plus indirect incomes, less indirect expenses.</p>
+  <p>Rights (Users &amp; Roles › Finance Profit Loss): <strong>View</strong> opens it. Opening a ledger needs View on Finance Ledger Report; a new voucher needs Create on that voucher's page. The owner has all of them.</p>
+  <h3>How to read it</h3>
+  <ol>
+    <li>Choose the <strong>Period</strong>: This month, This FY (the default) or From – To (Alt+F2). A period before the books start counts from the books start.</li>
+    <li>The strip shows <strong>Sales and direct incomes</strong>, <strong>Gross Profit</strong>, <strong>Indirect expenses</strong>, <strong>Nett Profit</strong> (or Nett Loss, in red) and the <strong>Nett margin</strong> (nett profit as a percentage of sales; empty without sales).</li>
+    <li>On a desktop the account has two sides. Left (expenses): Opening Stock, purchases and direct expenses, Gross Profit c/o; then indirect expenses and Nett Profit. Right (incomes): sales and direct incomes, Closing Stock, Gross Loss c/o if any; then Gross Profit b/f, indirect incomes and Nett Loss if any. Both sides add up to the same Total.</li>
+    <li>Groups whose ledgers count for the gross profit (Sales Accounts, Purchase Accounts, Direct Incomes, Direct Expenses and the tenant's own groups marked so) go in the Trading part; every other income and expense group goes in the lower part. A sub-group shows inside its group.</li>
+    <li>Stock: until inventory is built, the Opening and Closing Stock are the balances of the ledgers under Stock-in-Hand on the first and last day of the period.</li>
+    <li><strong>Ctrl+V</strong> shows the vertical form (incomes first, deductions in brackets, Gross Profit, then Nett Profit). A phone always shows the vertical form.</li>
+    <li>Cancelled vouchers have no effect.</li>
+  </ol>
+  <h3>Going down (Tally keys, also in the key bar on the right)</h3>
+  <ul>
+    <li><strong>Alt+F5 Detailed</strong> shows the ledgers (and sub-groups) under each group in the inner column.</li>
+    <li>Arrows move up and down a side; left and right go to the other side. <strong>Enter</strong> on a group opens its <strong>Group Summary</strong>: its ledgers and sub-groups with debit, credit and amount. Enter on a sub-group opens it in place; <strong>Esc</strong> (or Backspace) goes up one level, back to the account on the same group.</li>
+    <li><strong>Enter</strong> on a ledger opens its Ledger report for the same period with a navy bar "Profit &amp; Loss"; Enter there opens a voucher. <strong>Esc</strong> comes back step by step to the same ledger.</li>
+    <li><strong>F4 Contra, F5 Payment, F6 Receipt, F7 Journal</strong>: a new voucher; after Save the Profit &amp; Loss shows the new figures.</li>
+    <li><strong>Alt+P</strong> print, <strong>Ctrl+F</strong> find a group or ledger by name or amount (the matches are marked and the first is selected), Excel.</li>
+  </ul>
+  <p>Print is what is on screen in the tenant's letterhead with the branch and period: the two sides side by side (landscape), the vertical form, or the open Group Summary. Excel has the vertical form with numbers as numbers.</p>
+  <p class="muted">Not yet: by cost centre or project, All branches together, two periods side by side, percentage columns, closing stock from the inventory.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li><strong>Open</strong>: Finance › Reports › Profit &amp; Loss: This FY; the strip's Nett Profit equals the account's; both sides end with the same Total.</li>
+    <li><strong>Matches the Trial Balance</strong>: every income and expense ledger's amount in Detailed equals its closing in the Trial Balance for the same period.</li>
+    <li><strong>New entry</strong>: F7, a journal Dr a customer / Cr Sales 40,000: back on the Profit &amp; Loss, Sales and Gross Profit went up by 40,000, the margin changed.</li>
+    <li><strong>Loss</strong>: with expenses higher than incomes, Nett Loss shows in red on the right side and in brackets in the vertical form.</li>
+    <li><strong>Drill</strong>: Enter on Indirect Expenses: its Group Summary; Enter on Rent: its Ledger report; Esc: back on Rent; Esc: back on Indirect Expenses.</li>
+    <li><strong>Stock</strong>: give a Stock-in-Hand ledger an opening balance: Opening and Closing Stock show it, the Gross Profit does not change while it does not move.</li>
+    <li><strong>Periods</strong>: This month counts only this month; From – To from the 15th counts only those days.</li>
+    <li><strong>Print and Excel</strong>: the two sides in landscape, the vertical form and a Group Summary in the letterhead; Excel has the vertical form.</li>
+    <li><strong>Rights</strong>: without View on Finance Profit Loss the menu link is hidden and the page says so; without View on Ledger Report a ledger does not open.</li>
+    <li><strong>Phone (390px)</strong>: the vertical form fits without sideways scrolling; the strip shows Gross and Nett Profit.</li>
+  </ul></div>
+</section>
 
 <section id="jp-dashboard" data-app="Job Portal">
   <h2>63. Job Portal dashboard</h2>
@@ -3468,6 +3507,7 @@
     <tr><td>2026-12-18</td><td>Finance rights: Finance Groups and Finance Ledgers are in Settings › Roles (main script 88). Create lets a role add, Edit lets it change, deactivate or activate; the owner always may; the API checks the same ticks. A user who has Finance only is now copied into the tenant database, so an accountant with no other application can open Finance. Finance Settings stays for the owner.</td></tr>
     <tr><td>2026-12-18</td><td>Finance › Ledgers list: new look. Filters sit in the list card header (search, type chips, group box, Show inactive switch, Excel). Each ledger has a coloured initials tile by type, its alias under the name, a coloured type pill, balance with Dr (navy) or Cr (green), a status dot, and a red bar on the selected row. The footer shows how many ledgers are listed and the keys.</td></tr>
       <tr><td>2026-12-21</td><td>Finance Cash / Bank book (new page, Finance › Reports › Cash / Bank book; company script 79, main script 102): every cash and bank ledger of the branch with opening, money in, money out and closing, grouped as Bank OD, Bank Accounts and Cash-in-Hand; a red mark on a cash ledger whose day-end balance went below zero (first day and lowest balance). Enter shows a ledger month by month (PgUp / PgDn for the next ledger), Enter on a month opens its Ledger report, then a voucher; Esc goes back each step. F4–F7 new voucher with the ledger filled. Print and Excel. Rights: Finance Cash Bank Book (View).</td></tr>
+      <tr><td>2026-12-21</td><td>Finance Profit &amp; Loss (new page, Finance › Reports › Profit &amp; Loss; company script 80, main script 103): Tally's Profit &amp; Loss A/c of the branch for a period: Trading part with opening and closing stock (Stock-in-Hand balances until inventory is built) and Gross Profit, then indirect incomes and expenses and Nett Profit or Loss, with the nett margin. Horizontal on a desktop, vertical with Ctrl+V and on a phone; Alt+F5 Detailed; Enter opens a group's Group Summary, then a ledger's report, then a voucher; Esc goes back each step. F4–F7 new voucher. Print and Excel. Rights: Finance Profit Loss (View).</td></tr>
       <tr><td>2026-12-21</td><td>Finance Trial Balance (new page, Finance › Reports › Trial Balance; company script 78, main script 101): every group and ledger of the branch with its closing debit or credit, This FY by default; Detailed (Alt+F5) for sub-groups and ledgers, Opening and period (Ctrl+B) for opening, period debit and credit and closing; Show zero balances; a red "Difference in opening balances" row when the openings entered do not tally; income and expense start each year at zero (earlier years go to Profit &amp; Loss A/c). Enter opens a group, then the ledger's Ledger report, then a voucher; Esc goes back up each step. F4–F7 new voucher. Print and Excel. The Ledger report now shows a navy bar back to the Trial Balance when opened from it. Rights: Finance Trial Balance (View).</td></tr>
       <tr><td>2026-12-21</td><td>Finance Daybook (new page, Finance › Reports › Daybook; company script 77, main script 100): every voucher of the branch in a period, Today by default; voucher type filter, Show cancelled, Detailed (Alt+F5), day lines, debit and credit totals, count per type, who saved each voucher. Same Tally keys as the Ledger report (Enter alter and back to the same row, F4–F7 new, Alt+I, Alt+2, Alt+D, F2 another day). Print and Excel. Rights: Finance Daybook (View).</td></tr>
       <tr><td>2026-12-21</td><td>Every question the app asks (Leave without saving?, Deactivate?, Remove?, Switch off?, Run the script?) and the rejection reason of a join request now open in the app's own box, not the browser's "localhost says" box. Yes / OK is the coloured button, Enter is OK, Esc is No; the page's own keys wait while the box is open; on a phone the buttons are full width. Test: on a Finance voucher type something and press Esc: the app's box asks; No keeps the voucher, Yes leaves it. Deactivate a ledger, remove a resume, reject a join request with a reason: each asks in the same box.</td></tr>

@@ -1,0 +1,143 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" mode="view" label="Profit & Loss" caption="Finance › Reports"
+      [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="false"
+      [canPrint]="!!report()" [canDiscard]="false" [busy]="busy() || loading()"
+      [previousId]="null" [nextId]="null"
+      (print)="onPrint()" (find)="onFind()">
+      <span class="tb-chips">
+        @if (report(); as r) { <span class="pill navyp">{{ dmy(r.from) }} – {{ dmy(r.to) }}</span> }
+      </span>
+    </app-transaction-toolbar>
+  </div>
+
+  <ng-template #line let-l>
+    <div class="pr" [class]="'k-' + l.kind" [class.inner]="l.inner" [class.loss]="l.loss" [class.sel]="l.key === selKey() && group() === null" [class.hit]="hit(l)"
+         [style.--ind]="l.indent" (click)="pick(l)" (dblclick)="open(l)">
+      <span class="n">@if (opens(l)) { <a (click)="$event.stopPropagation(); pick(l); open(l)">{{ l.name }}</a> } @else { {{ l.name }} }
+        @if (l.note) { <small>{{ l.note }}</small> }</span>
+      <span class="a in">{{ l.inner ? amt(l) : '' }}</span>
+      <span class="a out">{{ l.inner ? '' : amt(l) }}</span>
+    </div>
+  </ng-template>
+
+  <section class="content">
+    @if (error()) {
+      <div class="card denied"><span class="material-icons">lock</span><span>{{ error() }}</span></div>
+    } @else if (loading()) {
+      <div class="card none">Loading…</div>
+    } @else {
+      <div class="wk">
+        <div class="main">
+          <div class="card list plc">
+            <div class="choose">
+              <div class="per">
+                <label>Period</label>
+                <span class="chips">
+                  @for (p of periods; track p.id) { <button type="button" [class.on]="period() === p.id" (click)="setPeriod(p.id)"><span class="lg">{{ p.name }}</span><span class="sh">{{ p.short }}</span></button> }
+                </span>
+                @if (period() === 'range') {
+                  <span class="dates">
+                    <input type="date" name="from" [value]="range().from" (change)="setRange('from', $any($event.target).value)" />–
+                    <input type="date" name="to" [value]="range().to" (change)="setRange('to', $any($event.target).value)" />
+                  </span>
+                }
+              </div>
+              <div class="br"><label>Branch</label><div class="ro">{{ report()?.branchName || '—' }}</div></div>
+              <div class="togs">
+                <button type="button" class="tog" [class.on]="detailed()" (click)="toggleDetailed()" title="Detailed (Alt+F5)"><i></i> Detailed <small>Alt+F5</small></button>
+                <button type="button" class="tog hide-ph" [class.on]="vertical()" (click)="toggleVertical()" title="Vertical (Ctrl+V)"><i></i> Vertical <small>Ctrl+V</small></button>
+              </div>
+            </div>
+
+            @if (report(); as r) {
+              <div class="strip pls">
+                <div class="hide-ph"><small>Sales and direct incomes</small><b>{{ money(r.sales) }}</b></div>
+                <div [class.red]="r.grossProfit < 0" [class.grn]="r.grossProfit > 0"><small>{{ r.grossProfit < 0 ? 'Gross Loss' : 'Gross Profit' }}</small><b>{{ money(r.grossProfit < 0 ? -r.grossProfit : r.grossProfit) }}</b></div>
+                <div class="hide-ph"><small>Indirect expenses</small><b>{{ money(r.indirectExpenses) }}</b></div>
+                <div [class.red]="r.nettProfit < 0" [class.grn]="r.nettProfit > 0"><small>{{ r.nettProfit < 0 ? 'Nett Loss' : 'Nett Profit' }}</small><b>{{ money(r.nettProfit < 0 ? -r.nettProfit : r.nettProfit) }}</b></div>
+                <div class="hide-ph"><small>Nett margin</small><b>{{ r.margin === null ? '—' : r.margin.toFixed(2) + ' %' }}</b></div>
+              </div>
+
+              @if (group() !== null) {
+                <div class="crumb">
+                  <button type="button" class="lnk" (click)="openGroup(null)">Profit &amp; Loss</button>
+                  @for (c of crumbs(); track c.id; let last = $last) {
+                    › @if (last) { <b>{{ c.name }}</b> } @else { <button type="button" class="lnk" (click)="openGroup(c.id)">{{ c.name }}</button> }
+                  }
+                  <span class="esc"><kbd>Esc</kbd> back to Profit &amp; Loss</span>
+                </div>
+                <div class="th gs"><span>Particulars</span><span class="a">Debit</span><span class="a">Credit</span><span class="a">Amount</span></div>
+                <div class="rows">
+                  @for (x of grows(); track x.row.kind + x.row.id; let i = $index) {
+                    @let row = x.row;
+                    <div class="t gs" [class.g]="row.kind === 'G'" [class.sub]="row.kind === 'G'" [class.sel]="i === gcur()" [style.--ind]="x.indent" (click)="gcur.set(i)" (dblclick)="openRow(row)">
+                      <span class="nm"><a (click)="$event.stopPropagation(); gcur.set(i); openRow(row)">{{ row.name }}</a></span>
+                      <span class="a amt">{{ row.debit ? money(row.debit) : '' }}</span>
+                      <span class="a amt">{{ row.credit ? money(row.credit) : '' }}</span>
+                      <span class="a amt cl">{{ drcr(row.closing) }}</span>
+                      <span class="ph">{{ drcr(row.closing) || '0.00' }}</span>
+                    </div>
+                  }
+                  @if (groupRow(); as g) {
+                    <div class="t gs tt"><span class="nm">Total · {{ g.name }}</span><span class="a amt">{{ money(g.debit) }}</span><span class="a amt">{{ money(g.credit) }}</span><span class="a amt cl">{{ drcr(g.closing) }}</span>
+                      <span class="ph">{{ drcr(g.closing) || '0.00' }}</span></div>
+                  }
+                </div>
+                <div class="foot"><span><kbd>Enter</kbd> the ledger's entries</span><span><kbd>Esc</kbd> back</span><span>Debit and credit of the period; amount = debit − credit</span></div>
+              } @else {
+                <div class="bar">
+                  <div class="find"><span class="material-icons">search</span>
+                    <input class="find-box" type="text" name="find" placeholder="Find group, ledger, amount" [value]="find()" (input)="onFindInput($any($event.target).value)" />
+                  </div>
+                  <button type="button" class="xbtn xl" (click)="onExcel()"><span class="material-icons">download</span> Excel</button>
+                </div>
+                @if (isVertical()) {
+                  <div class="vert">
+                    @for (l of vlines(); track l.key) {
+                      @if (l.kind === 'sec') { <div class="sec">{{ l.name }}</div> }
+                      @else { <ng-container *ngTemplateOutlet="line; context: { $implicit: l }" /> }
+                    }
+                  </div>
+                } @else {
+                  <div class="pl2">
+                    <div class="side">
+                      <div class="h"><span>Particulars</span><span>{{ r.branchName }} · {{ dmy(r.from) }} to {{ dmy(r.to) }}</span></div>
+                      @for (l of sides().left; track l.key) { <ng-container *ngTemplateOutlet="line; context: { $implicit: l }" /> }
+                    </div>
+                    <div class="side">
+                      <div class="h"><span>Particulars</span><span>{{ r.branchName }} · {{ dmy(r.from) }} to {{ dmy(r.to) }}</span></div>
+                      @for (l of sides().right; track l.key) { <ng-container *ngTemplateOutlet="line; context: { $implicit: l }" /> }
+                    </div>
+                  </div>
+                }
+                <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> move</span><span><kbd>Enter</kbd> open the group or the ledger</span><span><kbd>F4</kbd>–<kbd>F7</kbd> new voucher</span>
+                  <span>Cancelled vouchers have no effect · stock from the Stock-in-Hand ledgers until inventory is built</span></div>
+              }
+            } @else {
+              <div class="none">Loading…</div>
+            }
+          </div>
+        </div>
+
+        <aside class="rk" [class.open]="keysOpen()">
+          <h4>Open</h4>
+          <button type="button" [disabled]="group() === null ? !selected() : !gselected()" (click)="group() === null ? open() : openRow()">Open group / ledger <kbd>Enter</kbd></button>
+          <button type="button" [disabled]="group() === null" (click)="up()">Up one level <kbd>Esc</kbd></button>
+          <button type="button" (click)="toggleDetailed()">Detailed <kbd>Alt+F5</kbd></button>
+          <button type="button" (click)="toggleVertical()">Vertical <kbd>Ctrl+V</kbd></button>
+          <button type="button" (click)="setPeriod('range')">Period <kbd>Alt+F2</kbd></button>
+          <h4>New voucher</h4>
+          @for (k of newKeys; track k.key) {
+            <button type="button" [disabled]="!canNew(k.type)" (click)="newVoucher(k.type)">{{ k.name }} <kbd>{{ k.key }}</kbd></button>
+          }
+          <h4>Report</h4>
+          <button type="button" [disabled]="!report()" (click)="onPrint()">Print <kbd>Alt+P</kbd></button>
+          <button type="button" (click)="onFind()">Find <kbd>Ctrl+F</kbd></button>
+        </aside>
+      </div>
+      <button type="button" class="keys-ph xbtn" (click)="keysOpen.set(!keysOpen())"><span class="material-icons">keyboard</span> {{ keysOpen() ? 'Hide actions' : 'Actions' }}</button>
+    }
+  </section>
+</div>

@@ -2,7 +2,7 @@
 
 /** Add (create) and change or deactivate (edit) on one Finance page: the same rights the save is checked against. */
 export interface FinanceRights { view?: boolean; create: boolean; edit: boolean; /** The fourth tick: cancel a voucher. */ delete?: boolean; }
-export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; godowns?: FinanceRights; salesman?: FinanceRights; auditTrail?: FinanceRights; journal?: FinanceRights; contra?: FinanceRights; receipt?: FinanceRights; payment?: FinanceRights; ledgerReport?: FinanceRights; daybook?: FinanceRights; trialBalance?: FinanceRights; cashBank?: FinanceRights; }
+export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; godowns?: FinanceRights; salesman?: FinanceRights; auditTrail?: FinanceRights; journal?: FinanceRights; contra?: FinanceRights; receipt?: FinanceRights; payment?: FinanceRights; ledgerReport?: FinanceRights; daybook?: FinanceRights; trialBalance?: FinanceRights; cashBank?: FinanceRights; profitLoss?: FinanceRights; }
 
 export interface FinancialYearDto { finYearId: number; name: string; startDate: string; endDate: string; isBooksStartYear: boolean; }
 
@@ -558,4 +558,14 @@ export interface CashBankMonthDto { from: string; to: string; debit: number; cre
 export interface CashBankMonthsDto {
   from: string; to: string; branchName: string | null; ledgerId: number; name: string | null; groupName: string | null; kind: number;
   opening: number; debit: number; credit: number; closing: number; months: CashBankMonthDto[];
+}
+
+/** Finance › Reports › Profit & Loss (page 17): four Trial Balance trees (closing = debit − credit of the period) and the figures. */
+export interface ProfitLossStockDto { ledgerId: number; name: string | null; opening: number; closing: number; }
+export interface ProfitLossDto {
+  from: string; to: string; booksStart: string; branchName: string | null;
+  tradingDr: TrialBalanceRowDto[]; tradingCr: TrialBalanceRowDto[]; plDr: TrialBalanceRowDto[]; plCr: TrialBalanceRowDto[];
+  stock: ProfitLossStockDto[]; openingStock: number; closingStock: number;
+  sales: number; directCost: number; grossProfit: number; indirectExpenses: number; indirectIncomes: number; nettProfit: number;
+  tradingTotal: number; plTotal: number; margin: number | null;
 }

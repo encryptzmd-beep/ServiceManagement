@@ -360,4 +360,81 @@ namespace EncryptzBL.DTO_s
         /// <summary>Dr +, Cr -: the balance at the end of the month.</summary>
         public decimal Closing { get; set; }
     }
+
+    // =========================================================================
+    // Finance › Reports › Profit & Loss (page 17): ProjectDB/80_Finance_Profit_Loss.sql
+    // =========================================================================
+
+    public class ProfitLossQueryDto
+    {
+        public DateTime? From { get; set; }
+        public DateTime? To { get; set; }
+    }
+
+    /// <summary>
+    /// Tally's Profit &amp; Loss A/c. Each side is a Trial Balance tree (groups, sub-groups, ledgers) whose Closing is the
+    /// period's debit − credit: positive on the expense sides, negative on the income sides.
+    /// </summary>
+    public class ProfitLossDto
+    {
+        public DateTime From { get; set; }
+        public DateTime To { get; set; }
+        public DateTime BooksStart { get; set; }
+        public string? BranchName { get; set; }
+        /// <summary>Trading, left: Purchase Accounts, Direct Expenses (and own groups that affect gross profit).</summary>
+        public List<TrialBalanceRowDto> TradingDr { get; set; } = new();
+        /// <summary>Trading, right: Sales Accounts, Direct Incomes.</summary>
+        public List<TrialBalanceRowDto> TradingCr { get; set; } = new();
+        /// <summary>Profit &amp; Loss, left: Indirect Expenses.</summary>
+        public List<TrialBalanceRowDto> PlDr { get; set; } = new();
+        /// <summary>Profit &amp; Loss, right: Indirect Incomes.</summary>
+        public List<TrialBalanceRowDto> PlCr { get; set; } = new();
+        /// <summary>The Stock-in-Hand ledgers, balance on the first and the last day (until inventory is built).</summary>
+        public List<ProfitLossStockDto> Stock { get; set; } = new();
+        public decimal OpeningStock { get; set; }
+        public decimal ClosingStock { get; set; }
+        /// <summary>Sales and direct incomes (credit − debit).</summary>
+        public decimal Sales { get; set; }
+        /// <summary>Purchase and direct expenses (debit − credit).</summary>
+        public decimal DirectCost { get; set; }
+        /// <summary>Gross profit (+) or gross loss (−).</summary>
+        public decimal GrossProfit { get; set; }
+        public decimal IndirectExpenses { get; set; }
+        public decimal IndirectIncomes { get; set; }
+        /// <summary>Nett profit (+) or nett loss (−).</summary>
+        public decimal NettProfit { get; set; }
+        /// <summary>The two Trading sides add to this.</summary>
+        public decimal TradingTotal { get; set; }
+        /// <summary>The two Profit &amp; Loss sides add to this.</summary>
+        public decimal PlTotal { get; set; }
+        /// <summary>Nett profit ÷ sales and direct incomes, in %; null without sales.</summary>
+        public decimal? Margin { get; set; }
+    }
+
+    public class ProfitLossStockDto
+    {
+        public int LedgerId { get; set; }
+        public string? Name { get; set; }
+        public decimal Opening { get; set; }
+        public decimal Closing { get; set; }
+    }
+
+    public class ProfitLossGroupRow : TrialBalanceGroupRow
+    {
+        public bool AffectsGrossProfit { get; set; }
+        public int LedgerKind { get; set; }
+    }
+
+    public class ProfitLossLedgerRow
+    {
+        public int LedgerId { get; set; }
+        public string? Name { get; set; }
+        public int GroupId { get; set; }
+        public bool IsActive { get; set; }
+        public bool Stock { get; set; }
+        public decimal Debit { get; set; }
+        public decimal Credit { get; set; }
+        public decimal OpenBal { get; set; }
+        public decimal CloseBal { get; set; }
+    }
 }

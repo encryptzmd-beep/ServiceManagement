@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse } from '../Models/ApiModels';
 import {
-  DaybookDto, LedgerBillDto, LedgerReportDto, TrialBalanceDto, CashBankDto, CashBankMonthsDto,
+  DaybookDto, LedgerBillDto, LedgerReportDto, TrialBalanceDto, CashBankDto, CashBankMonthsDto, ProfitLossDto,
   ApprovalRuleDto, CostCentreDto, FinanceAuditDto, FinanceBranchDto, FinanceMe, FinanceSettingsDto, FinanceStructureDto,
   FinProjectDto, SeriesPreviewDto, UserSeriesDefaultDto, VoucherSeriesDto, VoucherSeriesListDto,
   AccountGroupDto, CustomerFinanceDto, CustomerFinanceStatusDto, CustomerLedgerResultDto, CustomerLedgerSummaryDto, LedgerDto, LedgerPageDto, LedgerQuery, OpeningBillDto, OpeningEntryDto, OpeningGridDto, OpeningSplitDto,
@@ -317,5 +317,10 @@ export class FinanceService {
   /** One cash / bank ledger month by month (Tally Monthly Summary). */
   cashBankMonths(ledgerId: number, q: { from: string; to: string }): Observable<ApiResponse<CashBankMonthsDto>> {
     return this.http.get<ApiResponse<CashBankMonthsDto>>(`${this.base}/reports/cash-bank/${ledgerId}/months`, { params: { from: q.from, to: q.to } });
+  }
+
+  /** Finance › Reports › Profit & Loss (page 17): the Trading and Profit & Loss sides of the branch for a period. */
+  profitLoss(q: { from: string; to: string }): Observable<ApiResponse<ProfitLossDto>> {
+    return this.http.get<ApiResponse<ProfitLossDto>>(`${this.base}/reports/profit-loss`, { params: { from: q.from, to: q.to } });
   }
 }

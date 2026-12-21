@@ -915,6 +915,49 @@ INSERT INTO dbo.Users (UserId, FullName, CompanyId, IsActive) VALUES (1, N'Leo J
                 // another tenant: nothing; ShowZero lists every cash and bank ledger
                 Assert.Empty((await Cbk("2026-04-01", "2027-03-31", company: 8))[2].Rows.Cast<DataRow>());
                 Assert.Equal(kinds.Count, (await Cbk("2026-04-01", "2027-03-31", zero: 1))[2].Rows.Count);
+
+                // ── Profit & Loss (script 80): the income and expense ledgers of the Trial Balance; stock from Stock-in-Hand ──
+                await Exec(cs, Script("80_Finance_Profit_Loss.sql"));
+                await Exec(cs, Script("80_Finance_Profit_Loss.sql"));   // twice: safe to re-run
+                Task<DataTableCollection> Pnl(string from, string to, int company = 7)
+                    => Sets($"EXEC fin.sp_Report_ProfitLoss @CompanyId = {company}, @LocationId = 1, @From = '{from}', @To = '{to}'");
+                var plSets = await Pnl("2026-04-01", "2027-03-31");
+                var tbNow = (await Tb("2026-04-01", "2027-03-31"))[2].Rows.Cast<DataRow>().ToList();
+                var plLedgers = plSets[2].Rows.Cast<DataRow>().Where(r => !(bool)r["Stock"]).ToList();
+                Assert.NotEmpty(plLedgers);
+                // each income / expense ledger: the Trial Balance's period debit and credit (books start year: with its opening entered)
+                foreach (var r in plLedgers)
+                {
+                    var t = tbNow.Single(x => Convert.ToInt32(x["LedgerId"]) == Convert.ToInt32(r["LedgerId"]));
+                    Assert.Equal(D(t, "Opening") + D(t, "Debit") - D(t, "Credit"), D(r, "Debit") - D(r, "Credit"));
+                }
+                // every income / expense ledger the Trial Balance has a movement for is here
+                Assert.Equal(tbNow.Where(x => nature[Convert.ToInt32(x["LedgerId"])] >= 3 && (D(x, "Opening") != 0 || D(x, "Debit") != 0 || D(x, "Credit") != 0))
+                                  .Select(x => Convert.ToInt32(x["LedgerId"])).OrderBy(x => x),
+                             plLedgers.Select(x => Convert.ToInt32(x["LedgerId"])).OrderBy(x => x));
+                // the API: nett profit = − Σ (debit − credit) of income and expense + closing stock − opening stock; the sides agree
+                var pl = FinanceReportService.BuildProfitLoss(plSets[1].ToList<ProfitLossGroupRow>(), plSets[2].ToList<ProfitLossLedgerRow>());
+                Assert.Equal(-plLedgers.Sum(r => D(r, "Debit") - D(r, "Credit")) + pl.ClosingStock - pl.OpeningStock, pl.NettProfit);
+                Assert.Equal(pl.OpeningStock + pl.DirectCost + Math.Max(0, pl.GrossProfit), pl.TradingTotal);
+                Assert.Equal(pl.Sales + pl.ClosingStock + Math.Max(0, -pl.GrossProfit), pl.TradingTotal);
+                Assert.Equal(pl.IndirectIncomes + Math.Max(0, pl.GrossProfit) + Math.Max(0, -pl.NettProfit), pl.PlTotal);
+                // stock: a Stock-in-Hand ledger with an opening shows it on both days when nothing moved
+                var stockGroup = Convert.ToInt32(await Scalar("SELECT GroupId FROM fin.AccountGroup WHERE CompanyId = 7 AND LedgerKind = 7"));
+                await Exec(cs, $"INSERT INTO fin.Ledger (CompanyId, GroupId, Name) VALUES (7, {stockGroup}, N'Stock of Spare Parts');");
+                var stockId = Id(await Scalar("SELECT LedgerId FROM fin.Ledger WHERE Name = N'Stock of Spare Parts'"));
+                await Exec(cs, $"INSERT INTO fin.LedgerOpening (LedgerId, LocationId, CompanyId, Amount, DrCr) VALUES ({stockId}, 1, 7, 38000, 'D');");
+                var withStock = await Pnl("2026-04-01", "2027-03-31");
+                var st = FinanceReportService.BuildProfitLoss(withStock[1].ToList<ProfitLossGroupRow>(), withStock[2].ToList<ProfitLossLedgerRow>());
+                Assert.Equal((38000m, 38000m, pl.NettProfit), (st.OpeningStock, st.ClosingStock, st.NettProfit));
+                // a part month and a later year: only the movements of those days, no opening entered
+                foreach (var (pf, pt) in new[] { ("2026-12-15", "2027-01-10"), ("2027-04-01", "2028-03-31") })
+                    foreach (var r in (await Pnl(pf, pt))[2].Rows.Cast<DataRow>().Where(r => !(bool)r["Stock"]))
+                    {
+                        var id = Convert.ToInt32(r["LedgerId"]);
+                        var net = Convert.ToDecimal(await Scalar($"SELECT ISNULL(SUM(Debit - Credit), 0) FROM fin.Posting WHERE CompanyId = 7 AND LocationId = 1 AND LedgerId = {id} AND PostDate BETWEEN '{pf}' AND '{pt}'"));
+                        Assert.Equal(net, D(r, "Debit") - D(r, "Credit"));
+                    }
+                Assert.Equal(0, (await Pnl("2026-04-01", "2027-03-31", company: 8))[2].Rows.Count);
             }
             finally
             {

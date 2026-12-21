@@ -8,8 +8,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace EncryptzAPI.Controllers
 {
     /// <summary>
-    /// Finance › Reports (page 13: Ledger; page 14: Daybook; page 15: Trial Balance; page 16: Cash / Bank book). Read only. The company and the branch come from the token (the branch chosen at
-    /// the top of the screen). View on Finance › Ledger Report (MainDB 99) / Finance › Daybook (MainDB 100) / Finance › Trial Balance (MainDB 101) / Finance › Cash Bank Book (MainDB 102); the tenant admin always may. Opening, changing or
+    /// Finance › Reports (page 13: Ledger; page 14: Daybook; page 15: Trial Balance; page 16: Cash / Bank book; page 17: Profit &amp; Loss). Read only. The company and the branch come from the token (the branch chosen at
+    /// the top of the screen). View on Finance › Ledger Report (MainDB 99) / Finance › Daybook (MainDB 100) / Finance › Trial Balance (MainDB 101) / Finance › Cash Bank Book (MainDB 102) / Finance › Profit Loss (MainDB 103); the tenant admin always may. Opening, changing or
     /// adding a voucher from the report goes through the voucher pages and their own rights.
     ///   GET api/finance/reports/ledger?ledgerId=&amp;from=&amp;to=&amp;skip=&amp;take=
     ///   GET api/finance/reports/ledger/{ledgerId}/bills?settled=
@@ -17,6 +17,7 @@ namespace EncryptzAPI.Controllers
     ///   GET api/finance/reports/trial-balance?from=&amp;to=&amp;zero=
     ///   GET api/finance/reports/cash-bank?from=&amp;to=&amp;zero=
     ///   GET api/finance/reports/cash-bank/{ledgerId}/months?from=&amp;to=
+    ///   GET api/finance/reports/profit-loss?from=&amp;to=
     /// </summary>
     [ApiController]
     [Route("api/finance/reports")]
@@ -28,6 +29,7 @@ namespace EncryptzAPI.Controllers
         public const string DaybookMenu = "/finance/reports/daybook";
         public const string TrialBalanceMenu = "/finance/reports/trial-balance";
         public const string CashBankMenu = "/finance/reports/cash-bank";
+        public const string ProfitLossMenu = "/finance/reports/profit-loss";
 
         private readonly IFinanceReportService _reports;
         private readonly TenantContext _tenant;
@@ -67,5 +69,10 @@ namespace EncryptzAPI.Controllers
         [MenuRight(CashBankMenu, MenuRightKind.View)]
         public async Task<IActionResult> CashBankMonths(int ledgerId, [FromQuery] CashBankQueryDto q)
             => Ok(await _reports.CashBankMonths(_tenant.CompanyId, _tenant.LocationId, ledgerId, q));
+
+        [HttpGet("profit-loss")]
+        [MenuRight(ProfitLossMenu, MenuRightKind.View)]
+        public async Task<IActionResult> ProfitLoss([FromQuery] ProfitLossQueryDto q)
+            => Ok(await _reports.ProfitLoss(_tenant.CompanyId, _tenant.LocationId, q));
     }
 }

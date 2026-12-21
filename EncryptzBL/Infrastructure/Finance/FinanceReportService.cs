@@ -6,7 +6,7 @@ using Microsoft.Data.SqlClient;
 
 namespace EncryptzBL.Infrastructure.Finance
 {
-    /// <summary>Finance reports (page 13: Ledger; page 14: Daybook; page 15: Trial Balance; page 16: Cash / Bank book). Read only; every report is of the caller's branch (the one chosen at the top).</summary>
+    /// <summary>Finance reports (page 13: Ledger; page 14: Daybook; page 15: Trial Balance; page 16: Cash / Bank book; page 17: Profit & Loss). Read only; every report is of the caller's branch (the one chosen at the top).</summary>
     public interface IFinanceReportService
     {
         Task<ApiResponse<LedgerReportDto>> Ledger(int companyId, int locationId, LedgerReportQueryDto q);
@@ -15,9 +15,10 @@ namespace EncryptzBL.Infrastructure.Finance
         Task<ApiResponse<TrialBalanceDto>> TrialBalance(int companyId, int locationId, TrialBalanceQueryDto q);
         Task<ApiResponse<CashBankDto>> CashBank(int companyId, int locationId, CashBankQueryDto q);
         Task<ApiResponse<CashBankMonthsDto>> CashBankMonths(int companyId, int locationId, int ledgerId, CashBankQueryDto q);
+        Task<ApiResponse<ProfitLossDto>> ProfitLoss(int companyId, int locationId, ProfitLossQueryDto q);
     }
 
-    /// <summary>On the company database (ProjectDB/76_Finance_Ledger_Report.sql, 77_Finance_Daybook.sql, 78_Finance_Trial_Balance.sql, 79_Finance_Cash_Bank_Book.sql).</summary>
+    /// <summary>On the company database (ProjectDB/76_Finance_Ledger_Report.sql, 77_Finance_Daybook.sql, 78_Finance_Trial_Balance.sql, 79_Finance_Cash_Bank_Book.sql, 80_Finance_Profit_Loss.sql).</summary>
     public sealed class FinanceReportService : BaseRepository, IFinanceReportService
     {
         public const string NoLedger = "Choose a ledger to see its entries.";
@@ -370,6 +371,69 @@ namespace EncryptzBL.Infrastructure.Finance
                 Opening = l.Opening, Debit = l.Debit, Credit = l.Credit, Closing = l.Opening + l.Debit - l.Credit,
                 Months = BuildMonths(f, t, l.Opening, ds.Tables[3].ToList<CashBankMonthRow>()),
             });
+        });
+
+        // ---------------------------------------------------------------------
+        // Profit & Loss (page 17)
+        // ---------------------------------------------------------------------
+
+        /// <summary>The four sides, the stock and the gross and nett figures, from the groups and ledgers of the period.</summary>
+        public static ProfitLossDto BuildProfitLoss(IReadOnlyList<ProfitLossGroupRow> groups, IReadOnlyList<ProfitLossLedgerRow> ledgers)
+        {
+            var r = new ProfitLossDto();
+            var tb = ledgers.Where(l => !l.Stock)
+                            .Select(l => new TrialBalanceLedgerRow { LedgerId = l.LedgerId, Name = l.Name, GroupId = l.GroupId, IsActive = l.IsActive, Debit = l.Debit, Credit = l.Credit })
+                            .ToList();
+            List<TrialBalanceRowDto> Side(int nature, bool gp)
+            {
+                var gs = groups.Where(g => g.LedgerKind != 7 && g.Nature == nature && g.AffectsGrossProfit == gp).Cast<TrialBalanceGroupRow>().ToList();
+                var ids = gs.Select(g => g.GroupId).ToHashSet();
+                return BuildTrialBalance(gs, tb.Where(l => ids.Contains(l.GroupId)).ToList());
+            }
+            r.TradingDr = Side(4, true);
+            r.TradingCr = Side(3, true);
+            r.PlDr = Side(4, false);
+            r.PlCr = Side(3, false);
+            static decimal Top(List<TrialBalanceRowDto> rows) => rows.Where(x => x.Level == 0).Sum(x => x.Closing);
+
+            r.Stock = ledgers.Where(l => l.Stock).Select(l => new ProfitLossStockDto { LedgerId = l.LedgerId, Name = l.Name, Opening = l.OpenBal, Closing = l.CloseBal }).ToList();
+            r.OpeningStock = r.Stock.Sum(x => x.Opening);
+            r.ClosingStock = r.Stock.Sum(x => x.Closing);
+            r.DirectCost = Top(r.TradingDr);
+            r.Sales = -Top(r.TradingCr);
+            r.IndirectExpenses = Top(r.PlDr);
+            r.IndirectIncomes = -Top(r.PlCr);
+
+            var tradingDr = r.OpeningStock + r.DirectCost;
+            var tradingCr = r.Sales + r.ClosingStock;
+            r.GrossProfit = tradingCr - tradingDr;
+            r.TradingTotal = Math.Max(tradingDr, tradingCr);
+            r.NettProfit = r.GrossProfit + r.IndirectIncomes - r.IndirectExpenses;
+            // left: gross loss b/f, indirect expenses, nett profit; right: gross profit b/f, indirect incomes, nett loss
+            r.PlTotal = Math.Max(0, -r.GrossProfit) + r.IndirectExpenses + Math.Max(0, r.NettProfit);
+            r.Margin = r.Sales != 0 ? Math.Round(r.NettProfit * 100 / r.Sales, 2) : null;
+            return r;
+        }
+
+        public Task<ApiResponse<ProfitLossDto>> ProfitLoss(int companyId, int locationId, ProfitLossQueryDto q) => Guard(async () =>
+        {
+            if (locationId <= 0) return ApiResponse<ProfitLossDto>.Fail(FinanceVoucherService.NoBranch);
+            q ??= new ProfitLossQueryDto();
+            var (from, to, problem) = Period(q.From, q.To, Today());
+            if (problem != null) return ApiResponse<ProfitLossDto>.Fail(problem);
+
+            var ds = await GetDataSetAsync("fin.sp_Report_ProfitLoss", new[]
+            {
+                In("@CompanyId", companyId), In("@LocationId", locationId), In("@From", from), In("@To", to),
+            });
+            if (ds.Tables.Count < 3) return ApiResponse<ProfitLossDto>.Fail(FinanceService.NotSetUp);
+            var head = ds.Tables[0].Rows[0];
+            var report = BuildProfitLoss(ds.Tables[1].ToList<ProfitLossGroupRow>(), ds.Tables[2].ToList<ProfitLossLedgerRow>());
+            report.From = Convert.ToDateTime(head["FromDate"]);
+            report.To = Convert.ToDateTime(head["ToDate"]);
+            report.BooksStart = Convert.ToDateTime(head["BooksStart"]);
+            report.BranchName = head["LocationName"]?.ToString();
+            return ApiResponse<ProfitLossDto>.Ok(report);
         });
     }
 }

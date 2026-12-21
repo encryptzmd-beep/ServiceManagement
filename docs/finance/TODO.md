@@ -249,7 +249,7 @@ Branch: `feature/accounting-phase-1`.
 
 ## M5 Final statements, GST returns, TDS, banking
 
-- [ ] 📱 **F5.1 Report: Profit & Loss.** Trading + P&L sections, gross profit; by branch / cost centre / project / consolidated; drill-down.
+- [x] 📱 **F5.1 Report: Profit & Loss (branch view).** Built 2026-12-21: ProjectDB 80 (fin.sp_Report_ProfitLoss), MainDB 103 (menu); page /finance/reports/profit-loss: Trading (opening / closing stock from Stock-in-Hand ledgers until inventory) → Gross Profit, then indirect → Nett Profit and margin; horizontal / vertical (Ctrl+V, phone); Alt+F5 Detailed; Group Summary → Ledger report → voucher; F4–F7; doc pages/17-profit-loss.md. Still open: by cost centre / project / consolidated (with F5.5), period comparison.
 - [ ] 📱 **F5.2 Report: Balance Sheet.** Fixed sides per group nature; loss against capital. Branch-wise balances with inter-branch entries; project view shows tagged postings plus a "Common" line (D14).
 - [ ] **F5.3 Inter-branch accounts.** Automatic branch control entries so each branch Balance Sheet balances. Test: branch BS totals agree, consolidated agrees.
 - [ ] 📱 **F5.4 Report: Receivables / Payables.** Bill-wise, ageing buckets, overdue, by branch; party statement print / e-mail.
