@@ -181,7 +181,7 @@ Branch: `feature/accounting-phase-1`.
 - [x] 📱 **F2.10 Report: Daybook.** Full double entry; voucher type filter; drill to voucher. Built 2026-12-21: ProjectDB 77 (fin.sp_Report_Daybook), MainDB 100 (menu); page /finance/reports/daybook; doc pages/14-daybook.md.
 - [x] 📱 **F2.11 Report: Ledger.** _(done 2026-12-21, ProjectDB 76, MainDB 99: branch at the top, period chips, running balance, Detailed (Alt+F5), Bills tab with overdue and settled by, statement print and Excel; Tally keys: Enter alter and back to the same row, F4–F7 new voucher for the ledger, Alt+I insert, Alt+2 duplicate, Alt+D cancel, Ctrl+Enter ledger, PgUp / PgDn; still open: All branches and the cost centre / project filter)_ Opening, transactions, running balance, closing. Bill-wise view toggle. Drill to voucher.
 - [x] 📱 **F2.12 Report: Trial Balance.** Group / ledger levels, opening / period / closing columns, drill TB → group → ledger → voucher. From month balances, under 2 s. Built 2026-12-21: ProjectDB 78 (fin.sp_Report_TrialBalance), MainDB 101 (menu); page /finance/reports/trial-balance; doc pages/15-trial-balance.md.
-- [ ] 📱 **F2.13 Report: Cash book / Bank book.**
+- [x] 📱 **F2.13 Report: Cash book / Bank book.** Built 2026-12-21: ProjectDB 79 (fin.sp_Report_CashBank), MainDB 102 (menu); page /finance/reports/cash-bank: every cash and bank ledger with opening, in, out, closing; cash below zero mark; month summary (Tally Monthly Summary) → Ledger report → voucher; F4–F7 with the ledger filled; doc pages/16-cash-bank-book.md.
 - [ ] **F2.14 Tests: report reconciliation.** TB total = sum of ledgers = daybook totals, per project and consolidated. One query engine for dashboard and reports.
 
 ## M3 Inventory masters, Purchase/Sales cycle, GST

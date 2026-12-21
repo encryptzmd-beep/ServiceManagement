@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse } from '../Models/ApiModels';
 import {
-  DaybookDto, LedgerBillDto, LedgerReportDto, TrialBalanceDto,
+  DaybookDto, LedgerBillDto, LedgerReportDto, TrialBalanceDto, CashBankDto, CashBankMonthsDto,
   ApprovalRuleDto, CostCentreDto, FinanceAuditDto, FinanceBranchDto, FinanceMe, FinanceSettingsDto, FinanceStructureDto,
   FinProjectDto, SeriesPreviewDto, UserSeriesDefaultDto, VoucherSeriesDto, VoucherSeriesListDto,
   AccountGroupDto, CustomerFinanceDto, CustomerFinanceStatusDto, CustomerLedgerResultDto, CustomerLedgerSummaryDto, LedgerDto, LedgerPageDto, LedgerQuery, OpeningBillDto, OpeningEntryDto, OpeningGridDto, OpeningSplitDto,
@@ -307,5 +307,15 @@ export class FinanceService {
   /** Finance › Reports › Trial Balance (page 15): every group and ledger of the branch; zero = also ledgers with nothing. */
   trialBalance(q: { from: string; to: string; zero?: boolean }): Observable<ApiResponse<TrialBalanceDto>> {
     return this.http.get<ApiResponse<TrialBalanceDto>>(`${this.base}/reports/trial-balance`, { params: { from: q.from, to: q.to, zero: !!q.zero } });
+  }
+
+  /** Finance › Reports › Cash / Bank book (page 16): every cash and bank ledger of the branch. */
+  cashBank(q: { from: string; to: string; zero?: boolean }): Observable<ApiResponse<CashBankDto>> {
+    return this.http.get<ApiResponse<CashBankDto>>(`${this.base}/reports/cash-bank`, { params: { from: q.from, to: q.to, zero: !!q.zero } });
+  }
+
+  /** One cash / bank ledger month by month (Tally Monthly Summary). */
+  cashBankMonths(ledgerId: number, q: { from: string; to: string }): Observable<ApiResponse<CashBankMonthsDto>> {
+    return this.http.get<ApiResponse<CashBankMonthsDto>>(`${this.base}/reports/cash-bank/${ledgerId}/months`, { params: { from: q.from, to: q.to } });
   }
 }

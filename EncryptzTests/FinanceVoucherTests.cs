@@ -853,6 +853,68 @@ INSERT INTO dbo.Users (UserId, FullName, CompanyId, IsActive) VALUES (1, N'Leo J
                 // another tenant: nothing; ShowZero lists every ledger of the tenant
                 Assert.Empty((await Tb("2026-04-01", "2027-03-31", company: 8))[2].Rows.Cast<DataRow>());
                 Assert.Equal(Convert.ToInt32(await Scalar("SELECT COUNT(*) FROM fin.Ledger WHERE CompanyId = 7")), (await Tb("2026-04-01", "2027-03-31", zero: 1))[2].Rows.Count);
+
+                // ── Cash / Bank book (script 79): the cash and bank ledgers only, the Trial Balance's figures, months, cash below zero ──
+                await Exec(cs, Script("79_Finance_Cash_Bank_Book.sql"));
+                await Exec(cs, Script("79_Finance_Cash_Bank_Book.sql"));   // twice: safe to re-run
+                Task<DataTableCollection> Cbk(string from, string to, int company = 7, string ledger = "NULL", int zero = 0)
+                    => Sets($"EXEC fin.sp_Report_CashBank @CompanyId = {company}, @LocationId = 1, @From = '{from}', @To = '{to}', @LedgerId = {ledger}, @ShowZero = {zero}");
+                var kinds = (await Sets("SELECT l.LedgerId FROM fin.Ledger l JOIN fin.AccountGroup g ON g.GroupId = l.GroupId WHERE l.CompanyId = 7 AND g.LedgerKind IN (2, 3)"))[0]
+                    .Rows.Cast<DataRow>().Select(r => Convert.ToInt32(r["LedgerId"])).ToHashSet();
+                var cb = await Cbk("2026-04-01", "2027-03-31");
+                var cl = cb[2].Rows.Cast<DataRow>().ToList();
+                Assert.Contains(cl, r => Convert.ToInt32(r["LedgerId"]) == cash);
+                Assert.Contains(cl, r => Convert.ToInt32(r["LedgerId"]) == federal);
+                Assert.All(cl, r => Assert.Contains(Convert.ToInt32(r["LedgerId"]), kinds));
+                Assert.All(cb[1].Rows.Cast<DataRow>(), r => Assert.Contains(Convert.ToInt32(r["LedgerKind"]), new[] { 2, 3 }));
+                // the same opening, debit and credit as the Trial Balance
+                foreach (var r in cl)
+                {
+                    var t = tl.Single(x => Convert.ToInt32(x["LedgerId"]) == Convert.ToInt32(r["LedgerId"]));
+                    Assert.Equal((D(t, "Opening"), D(t, "Debit"), D(t, "Credit")), (D(r, "Opening"), D(r, "Debit"), D(r, "Credit")));
+                }
+                // a part month at both ends: the Trial Balance's figures for the same days
+                var cpm = (await Cbk("2026-12-15", "2027-01-10"))[2].Rows.Cast<DataRow>().ToList();
+                var tpm = (await Tb("2026-12-15", "2027-01-10"))[2].Rows.Cast<DataRow>().ToList();
+                foreach (var r in cpm)
+                {
+                    var t = tpm.Single(x => Convert.ToInt32(x["LedgerId"]) == Convert.ToInt32(r["LedgerId"]));
+                    Assert.Equal((D(t, "Opening"), D(t, "Debit"), D(t, "Credit")), (D(r, "Opening"), D(r, "Debit"), D(r, "Credit")));
+                }
+                // the month summary: the months add up to the period; a ledger that is not cash / bank gets nothing
+                var fm = await Cbk("2026-04-01", "2027-03-31", ledger: federal.ToString());
+                var fl = fm[2].Rows.Cast<DataRow>().Single();
+                Assert.Equal(D(fl, "Debit"), fm[3].Rows.Cast<DataRow>().Sum(r => D(r, "Debit")));
+                Assert.Equal(D(fl, "Credit"), fm[3].Rows.Cast<DataRow>().Sum(r => D(r, "Credit")));
+                var months = FinanceReportService.BuildMonths(new DateTime(2026, 4, 1), new DateTime(2027, 3, 31), D(fl, "Opening"), fm[3].ToList<CashBankMonthRow>());
+                Assert.Equal(12, months.Count);
+                Assert.Equal(D(fl, "Opening") + D(fl, "Debit") - D(fl, "Credit"), months[^1].Closing);
+                var rentRows = await Cbk("2026-04-01", "2027-03-31", ledger: rent.ToString());
+                Assert.Empty(rentRows[2].Rows.Cast<DataRow>());
+                // cash paid out beyond what it held: marked with the first day below zero and the lowest balance
+                Assert.True(cl.All(r => r["LowBalance"] == DBNull.Value));
+                var big = await Pv($"[{Plain(cash, "C", 90000)},{Plain(rent, "D", 90000)}]");
+                Assert.True(big.Ok, big.Message);
+                var low = (await Cbk("2026-04-01", "2027-03-31"))[2].Rows.Cast<DataRow>().Single(r => Convert.ToInt32(r["LedgerId"]) == cash);
+                var cashOpen = D(low, "Opening");
+                var byDay = (await Sets($"SELECT PostDate, SUM(Debit - Credit) AS Net FROM fin.Posting WHERE CompanyId = 7 AND LocationId = 1 AND LedgerId = {cash} AND PostDate BETWEEN '2026-04-01' AND '2027-03-31' GROUP BY PostDate ORDER BY PostDate"))[0]
+                    .Rows.Cast<DataRow>().ToList();
+                decimal run = cashOpen, min = decimal.MaxValue; DateTime? firstNeg = null;
+                foreach (var r in byDay)
+                {
+                    run += D(r, "Net");
+                    if (run < 0 && firstNeg == null) firstNeg = (DateTime)r["PostDate"];
+                    min = Math.Min(min, run);
+                }
+                Assert.True(min < 0);
+                Assert.Equal((min, firstNeg), (D(low, "LowBalance"), (DateTime?)(DateTime)low["LowDate"]));
+                Assert.All((await Cbk("2026-04-01", "2027-03-31"))[2].Rows.Cast<DataRow>().Where(r => Convert.ToInt32(r["Kind"]) == 2), r => Assert.Equal(DBNull.Value, r["LowBalance"]));
+                // the API's list: totals of the ledgers listed
+                var list = FinanceReportService.BuildCashBank(cb[1].ToList<TrialBalanceGroupRow>(), cb[2].ToList<CashBankLedgerRow>());
+                Assert.Equal(cl.Sum(r => D(r, "Opening") + D(r, "Debit") - D(r, "Credit")), list.Closing);
+                // another tenant: nothing; ShowZero lists every cash and bank ledger
+                Assert.Empty((await Cbk("2026-04-01", "2027-03-31", company: 8))[2].Rows.Cast<DataRow>());
+                Assert.Equal(kinds.Count, (await Cbk("2026-04-01", "2027-03-31", zero: 1))[2].Rows.Count);
             }
             finally
             {

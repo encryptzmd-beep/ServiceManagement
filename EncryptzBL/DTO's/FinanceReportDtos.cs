@@ -267,4 +267,97 @@ namespace EncryptzBL.DTO_s
         public decimal Credit { get; set; }
         public decimal BooksOpening { get; set; }
     }
+
+    // =========================================================================
+    // Finance › Reports › Cash / Bank book (page 16): ProjectDB/79_Finance_Cash_Bank_Book.sql
+    // =========================================================================
+
+    public class CashBankQueryDto
+    {
+        public DateTime? From { get; set; }
+        public DateTime? To { get; set; }
+        /// <summary>Also ledgers with no opening and no entry.</summary>
+        public bool Zero { get; set; }
+    }
+
+    public class CashBankDto
+    {
+        public DateTime From { get; set; }
+        public DateTime To { get; set; }
+        public DateTime BooksStart { get; set; }
+        public string? BranchName { get; set; }
+        /// <summary>The cash / bank groups and their ledgers in Tally order (the Trial Balance tree).</summary>
+        public List<TrialBalanceRowDto> Rows { get; set; } = new();
+        /// <summary>Cash ledgers whose day-end balance went below zero in the period.</summary>
+        public List<CashBelowZeroDto> BelowZero { get; set; } = new();
+        /// <summary>Dr +, Cr -.</summary>
+        public decimal Opening { get; set; }
+        public decimal Debit { get; set; }
+        public decimal Credit { get; set; }
+        /// <summary>Dr +, Cr -.</summary>
+        public decimal Closing { get; set; }
+        public int Ledgers { get; set; }
+    }
+
+    public class CashBelowZeroDto
+    {
+        public int LedgerId { get; set; }
+        /// <summary>The first day the day-end balance was below zero.</summary>
+        public DateTime Date { get; set; }
+        /// <summary>The lowest day-end balance (negative).</summary>
+        public decimal Balance { get; set; }
+    }
+
+    public class CashBankLedgerRow
+    {
+        public int LedgerId { get; set; }
+        public string? Name { get; set; }
+        public int GroupId { get; set; }
+        public bool IsActive { get; set; }
+        public int Kind { get; set; }
+        public decimal Opening { get; set; }
+        public decimal Debit { get; set; }
+        public decimal Credit { get; set; }
+        public decimal BooksOpening { get; set; }
+        public decimal? LowBalance { get; set; }
+        public DateTime? LowDate { get; set; }
+    }
+
+    public class CashBankMonthRow
+    {
+        public int Ym { get; set; }
+        public decimal Debit { get; set; }
+        public decimal Credit { get; set; }
+    }
+
+    /// <summary>One cash / bank ledger month by month (Tally Monthly Summary).</summary>
+    public class CashBankMonthsDto
+    {
+        public DateTime From { get; set; }
+        public DateTime To { get; set; }
+        public string? BranchName { get; set; }
+        public int LedgerId { get; set; }
+        public string? Name { get; set; }
+        public string? GroupName { get; set; }
+        /// <summary>2 bank, 3 cash.</summary>
+        public int Kind { get; set; }
+        public decimal Opening { get; set; }
+        public decimal Debit { get; set; }
+        public decimal Credit { get; set; }
+        public decimal Closing { get; set; }
+        /// <summary>Every month of the period, also those without entries.</summary>
+        public List<CashBankMonthDto> Months { get; set; } = new();
+    }
+
+    public class CashBankMonthDto
+    {
+        /// <summary>The first day of the month inside the period (the period start for the first month).</summary>
+        public DateTime From { get; set; }
+        /// <summary>The last day of the month inside the period (the period end for the last month).</summary>
+        public DateTime To { get; set; }
+        public decimal Debit { get; set; }
+        public decimal Credit { get; set; }
+        /// <summary>Dr +, Cr -: the balance at the end of the month.</summary>
+        public decimal Closing { get; set; }
+    }
 }

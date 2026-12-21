@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Mock: Finance › Reports › Cash / Bank book</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 "Segoe UI", Arial, sans-serif; color: #0f1b3d; background: #eef1f5; padding: 20px; }
+  h1 { font-size: 16px; margin: 0 0 4px; } .lead { color: #5a6578; margin: 0 0 16px; font-size: 12.5px; max-width: 1100px; }
+  .cap { font-weight: 700; font-size: 12px; color: #5a6578; margin: 22px 0 8px; text-transform: uppercase; letter-spacing: .04em; }
+  .frame { background: #f4f6f9; border: 1px solid #dce3ec; border-radius: 12px; overflow: hidden; }
+  .tb { display: flex; align-items: center; gap: 2px; background: #fff; border-bottom: 1px solid #dce3ec; padding: 8px 14px; }
+  .tb .b { display: flex; flex-direction: column; align-items: center; width: 62px; font-size: 11.5px; color: #1b4a7a; font-weight: 600; }
+  .tb .b i { font-style: normal; font-size: 15px; } .tb .b small { font: 9.5px Consolas, monospace; color: #8a96a8; }
+  .tb .b.off { color: #b4bfcd; } .tb .b.red { color: #d42b2b; } .tb .sep { width: 1px; height: 34px; background: #e3e9f1; margin: 0 6px; }
+  .tb .t { margin-left: auto; text-align: right; } .tb .t small { color: #5a6578; font-size: 11px; } .tb .t b { display: block; font-size: 16px; }
+  .pill { display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 10px; padding: 1px 8px; background: #eef3f9; color: #1b4a7a; }
+  .page { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; padding: 16px; }
+  .card { background: #fff; border: 1px solid #dce3ec; border-radius: 12px; }
+  .bar { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-bottom: 1px solid #eef1f5; flex-wrap: wrap; }
+  .find { display: flex; align-items: center; gap: 6px; border: 1px solid #dce3ec; border-radius: 8px; padding: 7px 10px; width: 280px; color: #8a96a8; }
+  .chips { display: inline-flex; border: 1px solid #dce3ec; border-radius: 8px; overflow: hidden; }
+  .chips span { padding: 6px 11px; font-size: 12.5px; color: #33425c; border-right: 1px solid #eef1f5; } .chips span:last-child { border-right: 0; }
+  .chips span.on { background: #1b4a7a; color: #fff; font-weight: 600; } .chips small { color: #8a96a8; margin-left: 3px; } .chips .on small { color: #c9d6e4; }
+  .tog { margin-left: auto; font-size: 12px; color: #5a6578; display: flex; align-items: center; gap: 6px; }
+  .tog i { width: 26px; height: 14px; border-radius: 8px; background: #dce3ec; display: inline-block; position: relative; }
+  .tog i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: #fff; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 10.5px; color: #8a96a8; text-transform: uppercase; letter-spacing: .05em; padding: 9px 12px; border-bottom: 1px solid #eef1f5; font-weight: 700; }
+  td { padding: 8px 12px; border-bottom: 1px solid #f2f4f7; vertical-align: middle; }
+  tr.sel td { background: #eef3f9; } tr.sel td:first-child { box-shadow: inset 3px 0 0 #d42b2b; }
+  .sym { font: 600 12.5px Consolas, monospace; color: #0f1b3d; }
+  .uqc { font: 600 11.5px Consolas, monospace; color: #1b4a7a; background: #eef3f9; border-radius: 5px; padding: 1px 6px; }
+  .muted { color: #5a6578; font-size: 12px; }
+  .lock { color: #b4bfcd; font-size: 11px; } .own { font-size: 10.5px; font-weight: 700; color: #1e7a45; background: #e3f3ea; border-radius: 10px; padding: 1px 8px; }
+  .ok { color: #1e7a45; font-size: 11.5px; font-weight: 600; } .num { text-align: center; }
+  .foot { padding: 10px 14px; font-size: 11.5px; color: #5a6578; display: flex; gap: 12px; flex-wrap: wrap; background: #fbfcfd; border-radius: 0 0 12px 12px; }
+  kbd { font: 500 10.5px Consolas, monospace; border: 1px solid #c8d2de; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; color: #5a6578; background: #fff; }
+  .sd { padding: 16px; } .sd h2 { margin: 0 0 2px; font-size: 15px; } .sd .crumb { color: #5a6578; font-size: 11.5px; margin-bottom: 12px; }
+  label { display: block; font-size: 11.5px; font-weight: 600; color: #33425c; margin: 10px 0 4px; } .req { color: #d42b2b; }
+  .inp { border: 1px solid #c8d2de; border-radius: 8px; padding: 7px 10px; background: #fff; min-height: 33px; }
+  .inp.mono { font-family: Consolas, monospace; } .inp.dis { background: #f4f6f9; color: #5a6578; }
+  .conv { display: grid; grid-template-columns: auto 1fr 1.4fr; gap: 6px; align-items: center; }
+  .conv .eq { font-size: 12.5px; color: #33425c; white-space: nowrap; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .hint { font-size: 11.5px; color: #5a6578; margin-top: 4px; }
+  .note { display: flex; gap: 8px; background: #f5f8fb; border: 1px solid #e3e9f1; border-left: 3px solid #1b4a7a; border-radius: 8px; padding: 9px 11px; font-size: 12px; color: #33425c; margin-top: 12px; }
+  .side2 { margin-top: 12px; padding: 12px 16px; } .side2 h3 { margin: 0 0 8px; font-size: 13px; }
+  .hist { font-size: 12px; color: #33425c; } .hist b { color: #1e7a45; font-size: 11px; background: #e3f3ea; border-radius: 8px; padding: 1px 7px; margin-right: 6px; }
+  .btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  .btn { border: 1px solid #c8d2de; border-radius: 8px; padding: 6px 14px; font-size: 12.5px; background: #fff; color: #33425c; }
+  .btn.pri { background: #1b4a7a; border-color: #1b4a7a; color: #fff; font-weight: 600; }
+  .err { color: #d42b2b; font-size: 11.5px; margin-top: 4px; }
+  /* phone */
+  .phone { width: 390px; }
+  .phone .tb { padding: 6px 8px; overflow: hidden; } .phone .tb .b { width: 44px; font-size: 10px; } .phone .tb .b small { display: none; } .phone .tb .t { display: none; }
+  .phone .page { grid-template-columns: 1fr; padding: 10px; gap: 10px; }
+  .phone .find { width: 100%; } .phone .chips { flex: 1; } .phone .chips span { flex: 1; text-align: center; padding: 6px 4px; }
+  .phone .tog { margin-left: 0; }
+  .pc { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #f2f4f7; }
+  .pc .l { flex: 1; min-width: 0; } .pc .l .muted { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pc .r { text-align: right; font-size: 12px; color: #33425c; } .pc.sel { background: #eef3f9; box-shadow: inset 3px 0 0 #d42b2b; }
+  .grid2 { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+  .strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; border: 1px solid #e3e8ef; border-radius: 10px; background: #fff; margin-bottom: 12px; }
+  .strip div { padding: 10px 14px; border-right: 1px solid #eef1f5; } .strip div:last-child { border-right: 0; }
+  .strip small { display: block; color: #6b7a90; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; } .strip b { font: 700 15px Consolas, monospace; color: #14263d; }
+  .strip .red b { color: #d42b2b; }
+  .choose { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; padding: 12px 16px; border-bottom: 1px solid #eef1f5; }
+  .choose .inp { min-width: 120px; }
+  tr.ob td, tr.cb td { background: #f6f8fb; font-weight: 700; } tr.tt td { border-top: 2px solid #d6dde7; font-weight: 700; }
+  .part small { display: block; color: #6b7a90; font-size: 11.5px; }
+  .tabs2 { display: flex; gap: 4px; padding: 0 16px; border-bottom: 1px solid #eef1f5; } .tabs2 span { padding: 9px 12px; font-size: 13px; color: #5a6578; } .tabs2 .on { color: #1b4a7a; font-weight: 700; border-bottom: 2px solid #d42b2b; }
+  .phone .strip { grid-template-columns: 1fr 1fr; } .phone .strip div:nth-child(n+3) { display: none; }
+.od{color:#d42b2b;font-weight:600;margin-left:6px} .pr td{white-space:nowrap}
+.wk{display:flex;align-items:stretch} .rk{width:178px;flex:none;background:#fff;border-left:1px solid #dce3ec;padding:8px 0;font-size:12px}
+.rk h4{margin:8px 12px 4px;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#8a96a8}
+.rk div{display:flex;justify-content:space-between;padding:5px 12px;color:#1b4a7a;font-weight:600} .rk div:hover{background:#eef3f9}
+.rk div kbd{font:10.5px Consolas,monospace;color:#5a6578;background:#f4f6f9;border:1px solid #dce3ec;border-radius:4px;padding:0 4px}
+.rk div.off{color:#b4bfcd} .rk div.off kbd{color:#b4bfcd}
+tr.dl td{background:#fafbfd;font-size:12px;color:#5a6578;padding-top:3px;padding-bottom:3px} tr.dl td.part{padding-left:28px}
+.altbar{display:flex;gap:12px;align-items:center;background:#0f2d4a;color:#fff;padding:8px 14px;font-size:12.5px} .altbar b{color:#fff} .altbar span.k{margin-left:auto;opacity:.8}
+.newrow td{background:#fff7e0 !important}
+@media (max-width:900px){.rk{display:none}}
+</style><style>
+tr.g td{font-weight:700;color:#0f1b3d} tr.sg td:first-child{padding-left:28px;font-weight:600;color:#1b4a7a}
+tr.l1 td:first-child{padding-left:28px} tr.l2 td:first-child{padding-left:44px} tr.l1 td, tr.l2 td{font-size:12.5px;color:#33425c}
+tr.diff td{color:#d42b2b;font-weight:600;font-style:italic;background:#fff6f6}
+td.amt{text-align:right;font:600 12.5px Consolas,monospace;white-space:nowrap}
+.tog i.onT{background:#1b4a7a} .tog i.onT::after{left:14px}
+.crumb2{padding:10px 16px;border-bottom:1px solid #eef1f5;font-size:13px} .lnk{color:#1b4a7a;text-decoration:underline}
+.diffp{color:#d42b2b;background:#fff6f6}
+</style><style>
+tr.neg td.amt.cl{color:#d42b2b} .warn{display:inline-block;font-size:10.5px;font-weight:700;color:#d42b2b;background:#fff1f1;border:1px solid #f3c9c9;border-radius:10px;padding:0 7px;margin-left:8px}
+tr.mo td:first-child{font-weight:600;color:#1b4a7a} tr.mo.none td{color:#b4bfcd} tr.mo.none td:first-child{color:#b4bfcd;font-weight:500}
+.kind{font-size:10.5px;color:#8a96a8;margin-left:6px}
+</style></head><body>
+<h1>Finance › Reports › Cash / Bank book</h1>
+<p class="lead">Every cash and bank ledger of the branch on one screen (Tally Cash/Bank Books): opening, money in (debit), money out (credit) and closing for the period, grouped as Bank Accounts, Bank OD and Cash-in-Hand. A cash ledger whose balance went below zero on any day is marked in red. Enter on a ledger shows its month-by-month summary; Enter on a month opens the Ledger report for that month (all entries with running balance), then a voucher; Esc goes back up. F4 Contra, F5 Payment, F6 Receipt open a new voucher with the selected cash / bank ledger filled.</p>
+
+<div class="cap">1 · Desktop · This FY · Koratty · all cash and bank ledgers (default)</div>
+<div class="frame">
+  <div class="tb"><span class="b"><i>🖶</i>Print<small>Alt+P</small></span><span class="b"><i>⇩</i>Excel</span><span class="b"><i>⌕</i>Find<small>Ctrl+F</small></span>
+    <span class="t"><small>Finance › Reports</small><b>Cash / Bank book</b><span class="pill">01-04-2026 – 31-03-2027</span></span></div>
+  <div class="wk"><div style="padding:16px;flex:1;min-width:0">
+    <div class="card">
+      <div class="choose">
+        <div><label>Period</label><span class="chips"><span>Today</span><span>This month</span><span class="on">This FY</span><span>From – To</span></span></div>
+        <div><label>Branch</label><div class="inp dis">Koratty</div></div>
+        <div style="margin-left:auto;display:flex;gap:16px;flex-wrap:wrap"><span class="tog"><i></i> Show zero balances</span></div>
+      </div>
+      <div style="padding:12px 16px 0"><div class="strip">
+        <div><small>Opening</small><b>1,48,900.00 Dr</b></div>
+        <div><small>Money in (Dr)</small><b>20,350.00</b></div>
+        <div><small>Money out (Cr)</small><b>41,600.00</b></div>
+        <div><small>Closing</small><b>1,27,650.00 Dr</b></div>
+        <div class="red"><small>Cash below zero</small><b>1 ledger</b></div>
+      </div></div>
+      <table>
+        <tr><th>Particulars</th><th style="width:150px;text-align:right">Opening</th><th style="width:130px;text-align:right">Money in (Dr)</th><th style="width:130px;text-align:right">Money out (Cr)</th><th style="width:150px;text-align:right">Closing</th></tr>
+        <tr class="g"><td>Bank Accounts</td><td class="amt">1,85,000.00 Dr</td><td class="amt">15,000.00</td><td class="amt">36,500.00</td><td class="amt">1,63,500.00 Dr</td></tr>
+        <tr class="l1 sel"><td>Federal Bank - Current A/c</td><td class="amt">1,85,000.00 Dr</td><td class="amt">15,000.00</td><td class="amt">36,500.00</td><td class="amt">1,63,500.00 Dr</td></tr>
+        <tr class="g"><td>Bank OD A/c</td><td class="amt">48,500.00 Cr</td><td class="amt"></td><td class="amt"></td><td class="amt">48,500.00 Cr</td></tr>
+        <tr class="l1"><td>SBI OD Account</td><td class="amt">48,500.00 Cr</td><td class="amt"></td><td class="amt"></td><td class="amt">48,500.00 Cr</td></tr>
+        <tr class="g"><td>Cash-in-Hand</td><td class="amt">12,400.00 Dr</td><td class="amt">5,350.00</td><td class="amt">5,100.00</td><td class="amt">12,650.00 Dr</td></tr>
+        <tr class="l1"><td>Main Cash</td><td class="amt">12,400.00 Dr</td><td class="amt">5,000.00</td><td class="amt">4,750.00</td><td class="amt">12,650.00 Dr</td></tr>
+        <tr class="l1 neg"><td>Petty Cash - Service Van <span class="warn">below zero on 14-12-2026 (−350.00)</span></td><td class="amt"></td><td class="amt">350.00</td><td class="amt">350.00</td><td class="amt cl"></td></tr>
+        <tr class="tt"><td>Total</td><td class="amt">1,48,900.00 Dr</td><td class="amt">20,350.00</td><td class="amt">41,600.00</td><td class="amt">1,27,650.00 Dr</td></tr>
+      </table>
+      <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> month-wise summary of the ledger</span><span><kbd>F4</kbd> <kbd>F5</kbd> <kbd>F6</kbd> new voucher with this ledger</span><span>Cash-in-Hand, Bank Accounts and Bank OD ledgers · cancelled vouchers have no effect</span></div>
+    </div>
+  </div>
+  <div class="rk">
+    <h4>Open</h4>
+    <div>Month-wise summary <kbd>Enter</kbd></div>
+    <div>Up one level <kbd>Esc</kbd></div>
+    <div>Period <kbd>Alt+F2</kbd></div>
+    <h4>New voucher</h4>
+    <div>Contra <kbd>F4</kbd></div>
+    <div>Payment <kbd>F5</kbd></div>
+    <div>Receipt <kbd>F6</kbd></div>
+    <div>Journal <kbd>F7</kbd></div>
+    <h4>Report</h4>
+    <div>Print <kbd>Alt+P</kbd></div>
+    <div>Find <kbd>Ctrl+F</kbd></div>
+  </div></div></div>
+
+<div class="cap">2 · Enter on "Federal Bank - Current A/c": month-by-month summary (Tally Monthly Summary)</div>
+<div class="frame">
+  <div class="tb"><span class="b"><i>🖶</i>Print<small>Alt+P</small></span><span class="b"><i>⇩</i>Excel</span><span class="b"><i>⌕</i>Find<small>Ctrl+F</small></span>
+    <span class="t"><small>Finance › Reports</small><b>Cash / Bank book</b><span class="pill">01-04-2026 – 31-03-2027</span></span></div>
+  <div class="wk"><div style="padding:16px;flex:1;min-width:0">
+    <div class="card">
+      <div class="choose">
+        <div><label>Period</label><span class="chips"><span>Today</span><span>This month</span><span class="on">This FY</span><span>From – To</span></span></div>
+        <div><label>Branch</label><div class="inp dis">Koratty</div></div>
+      </div>
+      <div class="crumb2"><span class="lnk">Cash / Bank book</span> › <b>Federal Bank - Current A/c</b> <span class="kind">Bank Accounts</span> <span class="muted" style="margin-left:10px"><kbd>Esc</kbd> back to the list · <kbd>PgUp</kbd> <kbd>PgDn</kbd> previous / next ledger</span></div>
+      <table>
+        <tr><th>Month</th><th style="width:150px;text-align:right">Money in (Dr)</th><th style="width:150px;text-align:right">Money out (Cr)</th><th style="width:170px;text-align:right">Closing balance</th></tr>
+        <tr class="ob"><td>Opening balance</td><td class="amt"></td><td class="amt"></td><td class="amt">1,85,000.00 Dr</td></tr>
+        <tr class="mo none"><td>April 2026</td><td class="amt"></td><td class="amt"></td><td class="amt">1,85,000.00 Dr</td></tr>
+        <tr class="mo none"><td>May 2026 … November 2026</td><td class="amt"></td><td class="amt"></td><td class="amt">1,85,000.00 Dr</td></tr>
+        <tr class="mo sel"><td>December 2026</td><td class="amt">15,000.00</td><td class="amt">36,500.00</td><td class="amt">1,63,500.00 Dr</td></tr>
+        <tr class="mo none"><td>January 2027</td><td class="amt"></td><td class="amt"></td><td class="amt">1,63,500.00 Dr</td></tr>
+        <tr class="mo none"><td>February 2027</td><td class="amt"></td><td class="amt"></td><td class="amt">1,63,500.00 Dr</td></tr>
+        <tr class="mo none"><td>March 2027</td><td class="amt"></td><td class="amt"></td><td class="amt">1,63,500.00 Dr</td></tr>
+        <tr class="tt"><td>Total</td><td class="amt">15,000.00</td><td class="amt">36,500.00</td><td class="amt">1,63,500.00 Dr</td></tr>
+      </table>
+      <div class="foot"><span><kbd>Enter</kbd> the month's entries (Ledger report)</span><span><kbd>Esc</kbd> back to the list</span><span>Every month of the period is listed; months without entries in grey</span></div>
+    </div>
+  </div>
+  <div class="rk">
+    <h4>Open</h4>
+    <div>Month's entries <kbd>Enter</kbd></div>
+    <div>Back to the list <kbd>Esc</kbd></div>
+    <div>Prev / next ledger <kbd>PgUp/PgDn</kbd></div>
+    <h4>New voucher</h4>
+    <div>Contra <kbd>F4</kbd></div>
+    <div>Payment <kbd>F5</kbd></div>
+    <div>Receipt <kbd>F6</kbd></div>
+    <div>Journal <kbd>F7</kbd></div>
+    <h4>Report</h4>
+    <div>Print <kbd>Alt+P</kbd></div>
+  </div></div></div>
+
+<div class="cap">3 · Enter on "December 2026": the Ledger report for 01-12-2026 – 31-12-2026, with the back bar</div>
+<div class="frame">
+  <div class="altbar"><b>‹ Cash / Bank book: Federal Bank - Current A/c</b><span class="k">Esc back to the same month</span></div>
+  <div style="padding:16px"><div class="card">
+    <div style="padding:12px 16px 0"><div class="strip" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+      <div><small>Opening</small><b>1,85,000.00 Dr</b></div><div><small>Debit</small><b>15,000.00</b></div><div><small>Credit</small><b>36,500.00</b></div><div><small>Closing</small><b>1,63,500.00 Dr</b></div>
+    </div></div>
+    <table>
+      <tr><th>Date</th><th>No</th><th>Type</th><th>Particulars</th><th style="text-align:right">Debit</th><th style="text-align:right">Credit</th><th style="text-align:right">Balance</th></tr>
+      <tr class="ob"><td colspan="6">Opening balance</td><td class="amt">1,85,000.00 Dr</td></tr>
+      <tr><td>05-12-2026</td><td class="sym">RV/0001</td><td>Receipt</td><td>ABC HOSPITAL</td><td class="amt">15,000.00</td><td class="amt"></td><td class="amt">2,00,000.00 Dr</td></tr>
+      <tr class="sel"><td>10-12-2026</td><td class="sym">PV/0001</td><td>Payment</td><td>Rent Koratty</td><td class="amt"></td><td class="amt">25,000.00</td><td class="amt">1,75,000.00 Dr</td></tr>
+      <tr><td>18-12-2026</td><td class="sym">CV/0002</td><td>Contra</td><td>Main Cash</td><td class="amt"></td><td class="amt">11,500.00</td><td class="amt">1,63,500.00 Dr</td></tr>
+      <tr class="cb"><td colspan="6">Closing balance</td><td class="amt">1,63,500.00 Dr</td></tr>
+    </table>
+    <div class="foot"><span>The existing Ledger report page: Enter opens the voucher, Esc returns to the month list</span></div>
+  </div></div></div>
+
+<div class="cap">4 · Phone 390px · list and month summary</div>
+<div class="grid2">
+<div class="frame phone">
+  <div class="tb"><span class="b"><i>🖶</i>Print</span><span class="b"><i>⇩</i>Excel</span><span class="b"><i>⌕</i>Find</span></div>
+  <div class="page"><div class="card">
+    <div class="choose" style="padding:10px">
+      <div style="width:100%"><label>Period</label><span class="chips" style="display:flex"><span>Today</span><span>Month</span><span class="on">FY</span><span>From–To</span></span></div>
+    </div>
+    <div style="padding:10px 10px 0"><div class="strip" style="grid-template-columns:1fr 1fr">
+      <div><small>Opening</small><b>1,48,900.00 Dr</b></div><div><small>Closing</small><b>1,27,650.00 Dr</b></div>
+    </div></div>
+    <div class="pc"><div class="l"><b>Bank Accounts</b></div><div class="r sym">1,63,500.00 Dr</div></div>
+    <div class="pc sel"><div class="l"><b style="font-weight:500">Federal Bank - Current A/c</b><span class="muted">in 15,000.00 · out 36,500.00</span></div><div class="r sym">1,63,500.00 Dr</div></div>
+    <div class="pc"><div class="l"><b>Bank OD A/c</b></div><div class="r sym">48,500.00 Cr</div></div>
+    <div class="pc"><div class="l"><b style="font-weight:500">SBI OD Account</b><span class="muted">no entries</span></div><div class="r sym">48,500.00 Cr</div></div>
+    <div class="pc"><div class="l"><b>Cash-in-Hand</b></div><div class="r sym">12,650.00 Dr</div></div>
+    <div class="pc"><div class="l"><b style="font-weight:500">Main Cash</b><span class="muted">in 5,000.00 · out 4,750.00</span></div><div class="r sym">12,650.00 Dr</div></div>
+    <div class="pc"><div class="l"><b style="font-weight:500">Petty Cash - Service Van</b><span class="muted" style="color:#d42b2b">below zero on 14-12-2026 · in 350.00 · out 350.00</span></div><div class="r sym">0.00</div></div>
+    <div class="pc" style="font-weight:700;border-top:2px solid #d6dde7"><div class="l">Total</div><div class="r sym">1,27,650.00 Dr</div></div>
+  </div></div></div>
+<div class="frame phone">
+  <div class="tb"><span class="b"><i>🖶</i>Print</span><span class="b"><i>⇩</i>Excel</span></div>
+  <div class="page"><div class="card">
+    <div class="crumb2" style="padding:10px"><span class="lnk">‹ Cash / Bank book</span><br><b>Federal Bank - Current A/c</b></div>
+    <div class="pc"><div class="l"><b>Opening balance</b></div><div class="r sym">1,85,000.00 Dr</div></div>
+    <div class="pc" style="color:#b4bfcd"><div class="l">April – November 2026<span class="muted" style="color:#b4bfcd">no entries</span></div><div class="r sym">1,85,000.00 Dr</div></div>
+    <div class="pc sel"><div class="l"><b style="color:#1b4a7a">December 2026</b><span class="muted">in 15,000.00 · out 36,500.00</span></div><div class="r sym">1,63,500.00 Dr</div></div>
+    <div class="pc" style="color:#b4bfcd"><div class="l">January – March 2027<span class="muted" style="color:#b4bfcd">no entries</span></div><div class="r sym">1,63,500.00 Dr</div></div>
+    <div class="pc" style="font-weight:700;border-top:2px solid #d6dde7"><div class="l">Closing</div><div class="r sym">1,63,500.00 Dr</div></div>
+  </div></div></div>
+</div>
+</body></html>

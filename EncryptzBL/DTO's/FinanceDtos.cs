@@ -41,6 +41,8 @@ namespace EncryptzBL.DTO_s
         public FinanceMenuRightsDto Daybook { get; set; } = new();
         /// <summary>Finance › Trial Balance (MainDB 101): View opens the report.</summary>
         public FinanceMenuRightsDto TrialBalance { get; set; } = new();
+        /// <summary>Finance › Cash / Bank book (MainDB 102): View opens the report.</summary>
+        public FinanceMenuRightsDto CashBank { get; set; } = new();
     }
 
     /// <summary>Open (View), add (Create) and change or deactivate (Edit) on one Finance page.</summary>

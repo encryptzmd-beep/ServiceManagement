@@ -228,5 +228,82 @@ namespace EncryptzTests
             Assert.DoesNotMatch(@"(?i)\bDELETE\b|\bDROP\b|\bUPDATE\s+dbo\.", main);
             Assert.DoesNotMatch(@"(?im)^\s*USE\s", main);
         }
+        // ---------------------------------------------------------------------
+        // Cash / Bank book (page 16)
+        // ---------------------------------------------------------------------
+
+        [Fact]
+        public void The_cash_bank_book_needs_View_on_its_menu_and_takes_the_tenant_and_branch_from_the_token()
+        {
+            foreach (var m in new[] { "CashBank", "CashBankMonths" })
+            {
+                var r = typeof(FinanceReportsController).GetMethod(m)!.GetCustomAttribute<MenuRightAttribute>()!;
+                Assert.Equal((MenuRightKind.View, "/finance/reports/cash-bank"), (r.Right, r.MenuPath));
+            }
+            var ctl = Source("EncryptzAPI", "Controllers", "FinanceReportsController.cs");
+            Assert.Contains("_reports.CashBank(_tenant.CompanyId, _tenant.LocationId, q)", ctl);
+            Assert.Contains("_reports.CashBankMonths(_tenant.CompanyId, _tenant.LocationId, ledgerId, q)", ctl);
+            Assert.Contains("CashBank = FinanceMenuRightsDto.Of(rights, FinanceReportsController.CashBankMenu)", Source("EncryptzAPI", "Controllers", "FinanceController.cs"));
+            Assert.NotNull(typeof(FinanceMeDto).GetProperty("CashBank"));
+        }
+
+        private static CashBankLedgerRow Cb(int id, string name, int group, int kind, decimal opening, decimal dr = 0, decimal cr = 0, decimal? low = null, DateTime? lowDate = null)
+            => new() { LedgerId = id, Name = name, GroupId = group, Kind = kind, IsActive = true, Opening = opening, Debit = dr, Credit = cr, BooksOpening = opening, LowBalance = low, LowDate = lowDate };
+
+        [Fact]
+        public void The_cash_bank_list_groups_the_ledgers_adds_them_up_and_marks_cash_below_zero()
+        {
+            var groups = new[] { G(17, 11, "Bank OD A/c", 2, 21), G(16, 3, "Bank Accounts", 1, 81), G(18, 3, "Cash-in-Hand", 1, 82), G(40, 16, "Fixed Deposits", 1, 1) };
+            var day = new DateTime(2026, 12, 14);
+            var ledgers = new[] { Cb(42, "SBI OD", 17, 2, -48500), Cb(28, "Federal Bank", 16, 2, 185000, 15000, 36500), Cb(41, "SBI FD", 40, 2, 10000),
+                                  Cb(1, "Main Cash", 18, 3, 12400, 5000, 4750), Cb(7, "Petty Cash", 18, 3, 0, 350, 350, -350, day),
+                                  Cb(9, "Bank with a dip", 16, 2, 0, 0, 0, -5, day) };   // a bank ledger is never marked
+            var r = FinanceReportService.BuildCashBank(groups, ledgers);
+            Assert.Equal(new[] { "Bank OD A/c", "SBI OD", "Bank Accounts", "Fixed Deposits", "SBI FD", "Bank with a dip", "Federal Bank", "Cash-in-Hand", "Main Cash", "Petty Cash" },
+                         r.Rows.Select(x => x.Name));                                  // Bank OD's parent (Loans) is not a cash / bank group: it is a top row
+            Assert.Equal((158900m, 20350m, 41600m, 137650m, 6), (r.Opening, r.Debit, r.Credit, r.Closing, r.Ledgers));
+            Assert.Equal(195000m, r.Rows.Single(x => x.Name == "Bank Accounts").Opening);   // its sub-group included
+            var neg = Assert.Single(r.BelowZero);
+            Assert.Equal((7, day, -350m), (neg.LedgerId, neg.Date, neg.Balance));
+        }
+
+        [Fact]
+        public void Every_month_of_the_period_is_listed_cut_to_the_period_with_its_closing()
+        {
+            var rows = new[] { new CashBankMonthRow { Ym = 202612, Debit = 15000, Credit = 36500 }, new CashBankMonthRow { Ym = 202702, Debit = 100 } };
+            var m = FinanceReportService.BuildMonths(new DateTime(2026, 11, 15), new DateTime(2027, 2, 10), 185000, rows);
+            Assert.Equal(4, m.Count);
+            Assert.Equal((new DateTime(2026, 11, 15), new DateTime(2026, 11, 30), 185000m), (m[0].From, m[0].To, m[0].Closing));
+            Assert.Equal((new DateTime(2026, 12, 1), new DateTime(2026, 12, 31), 15000m, 36500m, 163500m), (m[1].From, m[1].To, m[1].Debit, m[1].Credit, m[1].Closing));
+            Assert.Equal(163500m, m[2].Closing);
+            Assert.Equal((new DateTime(2027, 2, 1), new DateTime(2027, 2, 10), 163600m), (m[3].From, m[3].To, m[3].Closing));
+            Assert.Single(FinanceReportService.BuildMonths(new DateTime(2026, 12, 20), new DateTime(2026, 12, 20), 0, Array.Empty<CashBankMonthRow>()));
+        }
+
+        [Fact]
+        public async Task The_cash_bank_book_refuses_no_branch_no_ledger_and_a_bad_period_before_the_database()
+        {
+            var svc = new FinanceReportService(null!);
+            Assert.Equal(FinanceVoucherService.NoBranch, (await svc.CashBank(7, 0, new CashBankQueryDto())).Message);
+            Assert.Equal(FinanceReportService.BadPeriod, (await svc.CashBank(7, 1, new CashBankQueryDto { From = new DateTime(2026, 12, 2), To = new DateTime(2026, 12, 1) })).Message);
+            Assert.Equal(FinanceReportService.NotCashBank, (await svc.CashBankMonths(7, 1, 0, new CashBankQueryDto())).Message);
+            Assert.Equal(FinanceVoucherService.NoBranch, (await svc.CashBankMonths(7, 0, 5, new CashBankQueryDto())).Message);
+        }
+
+        [Fact]
+        public void Script_79_only_adds_a_procedure_and_MainDB_102_adds_the_menu()
+        {
+            var sql = Source("EncryptzAPI", "Database", "ProjectDB", "79_Finance_Cash_Bank_Book.sql");
+            Assert.DoesNotMatch(@"(?im)^\s*USE\s", sql);
+            Assert.DoesNotMatch(@"(?i)\bDROP\s+(TABLE|COLUMN|INDEX)\b|\bTRUNCATE\b|\bALTER\s+TABLE\b|\bCREATE\s+TABLE\s+fin\.|\bDELETE\b|\bUPDATE\s+fin\.|\bINSERT\s+INTO\s+fin\.", sql);
+            Assert.Contains("WHERE b.CompanyId = @CompanyId AND b.LocationId = @LocationId", sql);
+            Assert.Contains("WHERE p.CompanyId = @CompanyId AND p.LocationId = @LocationId", sql);
+            Assert.Contains("g.LedgerKind IN (2, 3)", sql);
+            Assert.Contains("79_Finance_Cash_Bank_Book.sql", Source("EncryptzAPI", "EncryptzAPI.csproj"));
+            var main = Source("EncryptzAPI", "Database", "MainDB", "102_Finance_Cash_Bank_Book_Menu.sql");
+            Assert.Contains("(N'/finance/reports/cash-bank', N'Finance Cash Bank Book'", main);
+            Assert.DoesNotMatch(@"(?i)\bDELETE\b|\bDROP\b|\bUPDATE\s+dbo\.", main);
+            Assert.DoesNotMatch(@"(?im)^\s*USE\s", main);
+        }
     }
 }

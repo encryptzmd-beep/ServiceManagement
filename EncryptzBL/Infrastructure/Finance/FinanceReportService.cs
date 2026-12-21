@@ -6,20 +6,23 @@ using Microsoft.Data.SqlClient;
 
 namespace EncryptzBL.Infrastructure.Finance
 {
-    /// <summary>Finance reports (page 13: Ledger; page 14: Daybook; page 15: Trial Balance). Read only; every report is of the caller's branch (the one chosen at the top).</summary>
+    /// <summary>Finance reports (page 13: Ledger; page 14: Daybook; page 15: Trial Balance; page 16: Cash / Bank book). Read only; every report is of the caller's branch (the one chosen at the top).</summary>
     public interface IFinanceReportService
     {
         Task<ApiResponse<LedgerReportDto>> Ledger(int companyId, int locationId, LedgerReportQueryDto q);
         Task<ApiResponse<List<LedgerBillDto>>> LedgerBills(int companyId, int locationId, int ledgerId, bool showSettled);
         Task<ApiResponse<DaybookDto>> Daybook(int companyId, int locationId, DaybookQueryDto q);
         Task<ApiResponse<TrialBalanceDto>> TrialBalance(int companyId, int locationId, TrialBalanceQueryDto q);
+        Task<ApiResponse<CashBankDto>> CashBank(int companyId, int locationId, CashBankQueryDto q);
+        Task<ApiResponse<CashBankMonthsDto>> CashBankMonths(int companyId, int locationId, int ledgerId, CashBankQueryDto q);
     }
 
-    /// <summary>On the company database (ProjectDB/76_Finance_Ledger_Report.sql, 77_Finance_Daybook.sql, 78_Finance_Trial_Balance.sql).</summary>
+    /// <summary>On the company database (ProjectDB/76_Finance_Ledger_Report.sql, 77_Finance_Daybook.sql, 78_Finance_Trial_Balance.sql, 79_Finance_Cash_Bank_Book.sql).</summary>
     public sealed class FinanceReportService : BaseRepository, IFinanceReportService
     {
         public const string NoLedger = "Choose a ledger to see its entries.";
         public const string NotFound = "Ledger not found.";
+        public const string NotCashBank = "Choose a cash or bank ledger.";
         public const string BadPeriod = "The From date is after the To date.";
         public const string TooLong = "Choose a period of at most 10 years.";
         public const string DaybookTooLong = "Choose a period of one year or less.";
@@ -272,6 +275,101 @@ namespace EncryptzBL.Infrastructure.Finance
             };
             SetTrialBalanceTotals(report, ledgers);
             return ApiResponse<TrialBalanceDto>.Ok(report);
+        });
+
+        // ---------------------------------------------------------------------
+        // Cash / Bank book (page 16)
+        // ---------------------------------------------------------------------
+
+        private static TrialBalanceLedgerRow AsTb(CashBankLedgerRow l) => new()
+        {
+            LedgerId = l.LedgerId, Name = l.Name, GroupId = l.GroupId, IsActive = l.IsActive,
+            Opening = l.Opening, Debit = l.Debit, Credit = l.Credit, BooksOpening = l.BooksOpening,
+        };
+
+        /// <summary>The list: the cash / bank tree, the totals and the cash ledgers that went below zero.</summary>
+        public static CashBankDto BuildCashBank(IReadOnlyList<TrialBalanceGroupRow> groups, IReadOnlyList<CashBankLedgerRow> ledgers)
+        {
+            var r = new CashBankDto { Rows = BuildTrialBalance(groups, ledgers.Select(AsTb).ToList()) };
+            var listed = r.Rows.Where(x => x.Kind == "L").Select(x => x.Id).ToHashSet();
+            var mine = ledgers.Where(l => listed.Contains(l.LedgerId)).ToList();
+            r.Opening = mine.Sum(l => l.Opening);
+            r.Debit = mine.Sum(l => l.Debit);
+            r.Credit = mine.Sum(l => l.Credit);
+            r.Closing = r.Opening + r.Debit - r.Credit;
+            r.Ledgers = mine.Count;
+            r.BelowZero = mine.Where(l => l.Kind == 3 && l.LowBalance is < 0 && l.LowDate != null)
+                              .Select(l => new CashBelowZeroDto { LedgerId = l.LedgerId, Date = l.LowDate!.Value, Balance = l.LowBalance!.Value })
+                              .ToList();
+            return r;
+        }
+
+        /// <summary>Every month of the period (the first and last cut to the period) with its entries and the closing after it.</summary>
+        public static List<CashBankMonthDto> BuildMonths(DateTime from, DateTime to, decimal opening, IReadOnlyList<CashBankMonthRow> rows)
+        {
+            var byYm = rows.GroupBy(x => x.Ym).ToDictionary(g => g.Key, g => (Dr: g.Sum(x => x.Debit), Cr: g.Sum(x => x.Credit)));
+            var list = new List<CashBankMonthDto>();
+            var bal = opening;
+            for (var m = new DateTime(from.Year, from.Month, 1); m <= to; m = m.AddMonths(1))
+            {
+                byYm.TryGetValue(m.Year * 100 + m.Month, out var v);
+                bal += v.Dr - v.Cr;
+                var end = m.AddMonths(1).AddDays(-1);
+                list.Add(new CashBankMonthDto { From = m < from ? from : m, To = end > to ? to : end, Debit = v.Dr, Credit = v.Cr, Closing = bal });
+            }
+            return list;
+        }
+
+        private async Task<(DataSet ds, DateTime from, DateTime to)?> ReadCashBank(int companyId, int locationId, DateTime from, DateTime to, int? ledgerId, bool zero)
+        {
+            var ds = await GetDataSetAsync("fin.sp_Report_CashBank", new[]
+            {
+                In("@CompanyId", companyId), In("@LocationId", locationId), In("@From", from), In("@To", to),
+                In("@LedgerId", ledgerId), In("@ShowZero", zero),
+            });
+            if (ds.Tables.Count < 3) return null;
+            var head = ds.Tables[0].Rows[0];
+            return (ds, Convert.ToDateTime(head["FromDate"]), Convert.ToDateTime(head["ToDate"]));
+        }
+
+        public Task<ApiResponse<CashBankDto>> CashBank(int companyId, int locationId, CashBankQueryDto q) => Guard(async () =>
+        {
+            if (locationId <= 0) return ApiResponse<CashBankDto>.Fail(FinanceVoucherService.NoBranch);
+            q ??= new CashBankQueryDto();
+            var (from, to, problem) = Period(q.From, q.To, Today());
+            if (problem != null) return ApiResponse<CashBankDto>.Fail(problem);
+
+            var read = await ReadCashBank(companyId, locationId, from, to, null, q.Zero);
+            if (read == null) return ApiResponse<CashBankDto>.Fail(FinanceService.NotSetUp);
+            var (ds, f, t) = read.Value;
+            var report = BuildCashBank(ds.Tables[1].ToList<TrialBalanceGroupRow>(), ds.Tables[2].ToList<CashBankLedgerRow>());
+            report.From = f; report.To = t;
+            report.BooksStart = Convert.ToDateTime(ds.Tables[0].Rows[0]["BooksStart"]);
+            report.BranchName = ds.Tables[0].Rows[0]["LocationName"]?.ToString();
+            return ApiResponse<CashBankDto>.Ok(report);
+        });
+
+        public Task<ApiResponse<CashBankMonthsDto>> CashBankMonths(int companyId, int locationId, int ledgerId, CashBankQueryDto q) => Guard(async () =>
+        {
+            if (locationId <= 0) return ApiResponse<CashBankMonthsDto>.Fail(FinanceVoucherService.NoBranch);
+            if (ledgerId <= 0) return ApiResponse<CashBankMonthsDto>.Fail(NotCashBank);
+            q ??= new CashBankQueryDto();
+            var (from, to, problem) = Period(q.From, q.To, Today());
+            if (problem != null) return ApiResponse<CashBankMonthsDto>.Fail(problem);
+
+            var read = await ReadCashBank(companyId, locationId, from, to, ledgerId, true);
+            if (read == null) return ApiResponse<CashBankMonthsDto>.Fail(FinanceService.NotSetUp);
+            var (ds, f, t) = read.Value;
+            var l = ds.Tables[2].ToList<CashBankLedgerRow>().FirstOrDefault();
+            if (l == null || ds.Tables.Count < 4) return ApiResponse<CashBankMonthsDto>.Fail(NotCashBank);
+            var group = ds.Tables[1].ToList<TrialBalanceGroupRow>().FirstOrDefault(g => g.GroupId == l.GroupId);
+            return ApiResponse<CashBankMonthsDto>.Ok(new CashBankMonthsDto
+            {
+                From = f, To = t, BranchName = ds.Tables[0].Rows[0]["LocationName"]?.ToString(),
+                LedgerId = l.LedgerId, Name = l.Name, GroupName = group?.Name, Kind = l.Kind,
+                Opening = l.Opening, Debit = l.Debit, Credit = l.Credit, Closing = l.Opening + l.Debit - l.Credit,
+                Months = BuildMonths(f, t, l.Opening, ds.Tables[3].ToList<CashBankMonthRow>()),
+            });
         });
     }
 }

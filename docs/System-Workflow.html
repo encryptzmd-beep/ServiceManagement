@@ -163,6 +163,7 @@
     <li><a href="#fin-ledger-report">Finance: Ledger report (statement, Tally keys)</a></li>
     <li><a href="#fin-daybook">Finance: Daybook (every voucher of a day)</a></li>
     <li><a href="#fin-trial-balance">Finance: Trial Balance (groups and ledgers, Dr and Cr)</a></li>
+    <li><a href="#fin-cash-bank">Finance: Cash / Bank book (every cash and bank ledger)</a></li>
   </ol>
   <h4>Job Portal and Wallet</h4>
   <ol>
@@ -2309,7 +2310,7 @@
     <li><strong>Alt+P</strong> print, <strong>Ctrl+F</strong> find a group or ledger by name or amount, Excel.</li>
   </ul>
   <p>Print is the Trial Balance in the tenant's letterhead ("as on" the last day, or the period with opening and period columns), exactly the rows on screen, the difference row and the Grand Total; inside a group it prints as Group Summary. Excel has the same rows with a Group / Ledger and an Under column. On a phone each row shows the name and the closing with Dr / Cr; with Opening and period the four amounts show under the name.</p>
-  <p class="muted">Not yet: All branches together, the cost centre / project filter, Profit &amp; Loss and Balance Sheet.</p>
+  <p class="muted">Not yet: All branches together, the cost centre / project filter, Profit &amp; Loss and Balance Sheet. The Cash / Bank book has its own page.</p>
   <div class="test"><h4>Test</h4><ul>
     <li><strong>Open</strong>: Finance › Reports › Trial Balance: This FY, top groups only, Grand Total debit = credit.</li>
     <li><strong>Difference</strong>: with openings that do not tally, the red row shows the gap; Dr total = Cr total still.</li>
@@ -2324,6 +2325,43 @@
   </ul></div>
 </section>
 
+
+<section id="fin-cash-bank" data-app="Finance">
+  <h2>62p. Finance: Cash / Bank book</h2>
+  <p class="where">Finance › Reports › Cash / Bank book (<code>/finance/reports/cash-bank</code>)</p>
+  <p>The Cash / Bank book shows every cash and bank ledger of the branch chosen at the top of the screen on one page, like Tally's Cash/Bank Books: how much each had at the start, how much came in and went out, and what it has now. Cash and bank ledgers are those under Cash-in-Hand, Bank Accounts and Bank OD A/c (and any sub-group the tenant made under them).</p>
+  <p>Rights (Users &amp; Roles › Finance Cash Bank Book): <strong>View</strong> opens it. Opening a month needs View on Finance Ledger Report; a new voucher needs Create on that voucher's page. The owner has all of them.</p>
+  <h3>How to read the list</h3>
+  <ol>
+    <li>Choose the <strong>Period</strong>: Today, This month, This FY (the default) or From – To (Alt+F2).</li>
+    <li>The strip shows the <strong>Opening</strong>, <strong>Money in (Dr)</strong>, <strong>Money out (Cr)</strong> and <strong>Closing</strong> of all of them together, and how many cash ledgers went <strong>below zero</strong>.</li>
+    <li>Each group (Bank OD A/c, Bank Accounts, Cash-in-Hand) shows its total, then its ledgers by name: Opening, Money in, Money out, Closing with Dr / Cr. A Total at the bottom.</li>
+    <li>A cash ledger whose balance at the end of any day in the period was below zero has a red mark "below zero on &lt;date&gt; (−amount)": the first day it went below zero and the lowest balance. Cash cannot really be below zero, so an entry is missing or wrong: look at that day. Bank ledgers are never marked (an OD can be below zero).</li>
+    <li><strong>Show zero balances</strong> also lists cash and bank ledgers with no opening and no entry (off by default).</li>
+    <li>Cancelled vouchers have no effect.</li>
+  </ol>
+  <h3>Going down (Tally keys, also in the key bar on the right)</h3>
+  <ul>
+    <li><strong>Enter</strong> on a ledger shows it <strong>month by month</strong>: the opening, then every month of the period with money in, money out and the balance at the month end (months with no entries in grey), and the total. <strong>PgUp / PgDn</strong> go to the previous / next cash or bank ledger. <strong>Esc</strong> goes back to the list on the same ledger.</li>
+    <li><strong>Enter</strong> on a month opens the Ledger report of that month with a navy bar "Cash / Bank book"; Enter there opens a voucher. <strong>Esc</strong> comes back step by step to the same month.</li>
+    <li><strong>F4 Contra, F5 Payment, F6 Receipt, F7 Journal</strong>: a new voucher with the selected cash or bank ledger already filled (Paid from / Received in); after Save the book is back on the same ledger with the new figures.</li>
+    <li><strong>Alt+P</strong> print, <strong>Ctrl+F</strong> find a ledger by name or amount, Excel.</li>
+  </ul>
+  <p>Print is the list (or one ledger's month summary) in the tenant's letterhead with the branch and period. Excel has the same rows with numbers as numbers. On a phone the strip shows Opening and Closing; each ledger and month is a card with money in and out under the name.</p>
+  <p class="muted">Not yet: bank reconciliation (cleared / not cleared cheques), the cheque register, the cash flow statement, All branches together.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li><strong>Open</strong>: Finance › Reports › Cash / Bank book: This FY, every cash and bank ledger under its group; each closing equals the Trial Balance's closing of the same ledger.</li>
+    <li><strong>Totals</strong>: opening + money in − money out = closing on every row and on the Total.</li>
+    <li><strong>Months</strong>: Enter on the bank: twelve months, the last closing equals the list's closing; Enter on December: its Ledger report from 01-12 to 31-12; Esc: back on December; Esc: back on the bank in the list.</li>
+    <li><strong>Next ledger</strong>: PgDn on the month summary shows the next cash or bank ledger.</li>
+    <li><strong>New</strong>: select Main Cash, F5: the payment opens with Main Cash in Paid from; save: back on Main Cash, money out went up by the amount.</li>
+    <li><strong>Below zero</strong>: pay more cash than Main Cash holds: the red mark shows that day and the lowest balance, the strip says 1 ledger; cancel that payment: the mark goes away.</li>
+    <li><strong>Periods</strong>: Today shows only today's money in and out; From – To from the 15th of a month counts only those days.</li>
+    <li><strong>Print and Excel</strong>: the list and the month summary in the letterhead; Excel has the same.</li>
+    <li><strong>Rights</strong>: without View on Finance Cash Bank Book the menu link is hidden and the page says so; without View on Ledger Report a month does not open.</li>
+    <li><strong>Phone (390px)</strong>: the page fits without sideways scrolling; each ledger and month shows its closing with Dr / Cr.</li>
+  </ul></div>
+</section>
 
 <section id="jp-dashboard" data-app="Job Portal">
   <h2>63. Job Portal dashboard</h2>
@@ -3429,6 +3467,7 @@
     <tr><td>2026-12-19</td><td>Finance tax ledgers: no rate on a tax ledger (the GST rate comes from the item, TDS and TCS from their section). Side can be Both (the default), Output or Input. New tenants get one CGST, SGST, IGST and Cess ledger instead of Input and Output pairs; a database that has the pairs gets them merged when company script 63 runs again (the Input one is removed when it has no opening). A system tax ledger keeps its tax type and side.</td></tr>
     <tr><td>2026-12-18</td><td>Finance rights: Finance Groups and Finance Ledgers are in Settings › Roles (main script 88). Create lets a role add, Edit lets it change, deactivate or activate; the owner always may; the API checks the same ticks. A user who has Finance only is now copied into the tenant database, so an accountant with no other application can open Finance. Finance Settings stays for the owner.</td></tr>
     <tr><td>2026-12-18</td><td>Finance › Ledgers list: new look. Filters sit in the list card header (search, type chips, group box, Show inactive switch, Excel). Each ledger has a coloured initials tile by type, its alias under the name, a coloured type pill, balance with Dr (navy) or Cr (green), a status dot, and a red bar on the selected row. The footer shows how many ledgers are listed and the keys.</td></tr>
+      <tr><td>2026-12-21</td><td>Finance Cash / Bank book (new page, Finance › Reports › Cash / Bank book; company script 79, main script 102): every cash and bank ledger of the branch with opening, money in, money out and closing, grouped as Bank OD, Bank Accounts and Cash-in-Hand; a red mark on a cash ledger whose day-end balance went below zero (first day and lowest balance). Enter shows a ledger month by month (PgUp / PgDn for the next ledger), Enter on a month opens its Ledger report, then a voucher; Esc goes back each step. F4–F7 new voucher with the ledger filled. Print and Excel. Rights: Finance Cash Bank Book (View).</td></tr>
       <tr><td>2026-12-21</td><td>Finance Trial Balance (new page, Finance › Reports › Trial Balance; company script 78, main script 101): every group and ledger of the branch with its closing debit or credit, This FY by default; Detailed (Alt+F5) for sub-groups and ledgers, Opening and period (Ctrl+B) for opening, period debit and credit and closing; Show zero balances; a red "Difference in opening balances" row when the openings entered do not tally; income and expense start each year at zero (earlier years go to Profit &amp; Loss A/c). Enter opens a group, then the ledger's Ledger report, then a voucher; Esc goes back up each step. F4–F7 new voucher. Print and Excel. The Ledger report now shows a navy bar back to the Trial Balance when opened from it. Rights: Finance Trial Balance (View).</td></tr>
       <tr><td>2026-12-21</td><td>Finance Daybook (new page, Finance › Reports › Daybook; company script 77, main script 100): every voucher of the branch in a period, Today by default; voucher type filter, Show cancelled, Detailed (Alt+F5), day lines, debit and credit totals, count per type, who saved each voucher. Same Tally keys as the Ledger report (Enter alter and back to the same row, F4–F7 new, Alt+I, Alt+2, Alt+D, F2 another day). Print and Excel. Rights: Finance Daybook (View).</td></tr>
       <tr><td>2026-12-21</td><td>Every question the app asks (Leave without saving?, Deactivate?, Remove?, Switch off?, Run the script?) and the rejection reason of a join request now open in the app's own box, not the browser's "localhost says" box. Yes / OK is the coloured button, Enter is OK, Esc is No; the page's own keys wait while the box is open; on a phone the buttons are full width. Test: on a Finance voucher type something and press Esc: the app's box asks; No keeps the voucher, Yes leaves it. Deactivate a ledger, remove a resume, reject a join request with a reason: each asks in the same box.</td></tr>

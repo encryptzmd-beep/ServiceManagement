@@ -1,0 +1,149 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" mode="view" label="Cash / Bank book" caption="Finance › Reports"
+      [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="false"
+      [canPrint]="!!report()" [canDiscard]="false" [busy]="busy() || loading()"
+      [previousId]="null" [nextId]="null"
+      (print)="onPrint()" (find)="onFind()">
+      <span class="tb-chips">
+        @if (report(); as r) { <span class="pill navyp">{{ dmy(r.from) }} – {{ dmy(r.to) }}</span> }
+      </span>
+    </app-transaction-toolbar>
+  </div>
+
+  <section class="content">
+    @if (error()) {
+      <div class="card denied"><span class="material-icons">lock</span><span>{{ error() }}</span></div>
+    } @else if (loading()) {
+      <div class="card none">Loading…</div>
+    } @else {
+      <div class="wk">
+        <div class="main">
+          <div class="card list cbk" [class.mon]="ledger() !== null">
+            <div class="choose">
+              <div class="per">
+                <label>Period</label>
+                <span class="chips">
+                  @for (p of periods; track p.id) { <button type="button" [class.on]="period() === p.id" (click)="setPeriod(p.id)"><span class="lg">{{ p.name }}</span><span class="sh">{{ p.short }}</span></button> }
+                </span>
+                @if (period() === 'range') {
+                  <span class="dates">
+                    <input type="date" name="from" [value]="range().from" (change)="setRange('from', $any($event.target).value)" />–
+                    <input type="date" name="to" [value]="range().to" (change)="setRange('to', $any($event.target).value)" />
+                  </span>
+                }
+              </div>
+              <div class="br"><label>Branch</label><div class="ro">{{ report()?.branchName || '—' }}</div></div>
+              @if (ledger() === null) {
+                <div class="togs"><button type="button" class="tog" [class.on]="zero()" (click)="toggleZero()"><i></i> Show zero balances</button></div>
+              }
+            </div>
+
+            @if (report(); as r) {
+              @if (ledger() === null) {
+                <div class="strip cbs">
+                  <div><small>Opening</small><b>{{ drcr(r.opening) || '0.00' }}</b></div>
+                  <div class="hide-ph"><small>Money in (Dr)</small><b>{{ money(r.debit) }}</b></div>
+                  <div class="hide-ph"><small>Money out (Cr)</small><b>{{ money(r.credit) }}</b></div>
+                  <div><small>Closing</small><b>{{ drcr(r.closing) || '0.00' }}</b></div>
+                  <div class="hide-ph" [class.red]="r.belowZero.length"><small>Cash below zero</small><b>{{ r.belowZero.length ? r.belowZero.length + (r.belowZero.length === 1 ? ' ledger' : ' ledgers') : 'None' }}</b></div>
+                </div>
+
+                <div class="bar">
+                  <div class="find"><span class="material-icons">search</span>
+                    <input class="find-box" type="text" name="find" placeholder="Find ledger, amount" [value]="find()" (input)="find.set($any($event.target).value); cursor.set(0)" />
+                  </div>
+                  <button type="button" class="xbtn xl" (click)="onExcel()"><span class="material-icons">download</span> Excel</button>
+                </div>
+                <div class="th"><span>Particulars</span><span class="a">Opening</span><span class="a">Money in (Dr)</span><span class="a">Money out (Cr)</span><span class="a">Closing</span></div>
+                <div class="rows">
+                  @for (row of rows(); track key(row); let i = $index) {
+                    @let bz = belowOf(row);
+                    <div class="t" [class.g]="row.kind === 'G'" [class.sub]="row.kind === 'G' && row.level > 0" [class.sel]="i === cursor()" [class.off]="!row.isActive" [class.neg]="!!bz"
+                         [style.--ind]="row.kind === 'L' ? row.level : row.level" (click)="pick(i)" (dblclick)="open()">
+                      <span class="nm">
+                        @if (row.kind === 'L') { <a (click)="$event.stopPropagation(); pick(i); open()">{{ row.name }}</a> } @else { {{ row.name }} }
+                        @if (!row.isActive) { <small> · inactive</small> }
+                        @if (bz) { <span class="warn">{{ bz }}</span> }
+                        <small class="phop">@if (row.debit || row.credit) { in {{ money(row.debit) }} · out {{ money(row.credit) }} } @else { no entries }</small>
+                      </span>
+                      <span class="a amt">{{ drcr(row.opening) }}</span>
+                      <span class="a amt">{{ row.debit ? money(row.debit) : '' }}</span>
+                      <span class="a amt">{{ row.credit ? money(row.credit) : '' }}</span>
+                      <span class="a amt cl">{{ drcr(row.closing) }}</span>
+                      <span class="ph">{{ drcr(row.closing) || '0.00' }}</span>
+                    </div>
+                  } @empty {
+                    <div class="none">{{ find() ? 'Nothing matches the find.' : 'No cash or bank balance at ' + (r.branchName || 'this branch') + ' in this period. Turn on Show zero balances to list every cash and bank ledger.' }}</div>
+                  }
+                  @if (!find() && rows().length) {
+                    <div class="t tt"><span class="nm">Total</span>
+                      <span class="a amt">{{ drcr(r.opening) }}</span><span class="a amt">{{ money(r.debit) }}</span><span class="a amt">{{ money(r.credit) }}</span><span class="a amt cl">{{ drcr(r.closing) }}</span>
+                      <span class="ph">{{ drcr(r.closing) || '0.00' }}</span></div>
+                  }
+                </div>
+                <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> month-wise summary of the ledger</span><span><kbd>F4</kbd> <kbd>F5</kbd> <kbd>F6</kbd> new voucher with this ledger</span>
+                  <span>Cash-in-Hand, Bank Accounts and Bank OD ledgers · cancelled vouchers have no effect{{ zero() ? '' : ' · zero balances hidden' }}</span></div>
+              } @else {
+                <div class="crumb">
+                  <button type="button" class="lnk" (click)="up()">Cash / Bank book</button> ›
+                  <b>{{ months()?.name || '…' }}</b> <span class="kind">{{ months()?.groupName }}</span>
+                  <span class="esc"><kbd>Esc</kbd> back to the list · <kbd>PgUp</kbd> <kbd>PgDn</kbd> previous / next ledger</span>
+                </div>
+                @if (months(); as m) {
+                  <div class="bar">
+                    <span class="mx">Opening {{ drcr(m.opening) || '0.00' }} · Closing {{ drcr(m.closing) || '0.00' }}</span>
+                    <button type="button" class="xbtn xl" (click)="onExcel()"><span class="material-icons">download</span> Excel</button>
+                  </div>
+                  <div class="th"><span>Month</span><span class="a">Money in (Dr)</span><span class="a">Money out (Cr)</span><span class="a">Closing balance</span></div>
+                  <div class="rows">
+                    <div class="t ob"><span class="nm">Opening balance</span><span></span><span></span><span class="a amt cl">{{ drcr(m.opening) || '0.00' }}</span><span class="ph">{{ drcr(m.opening) || '0.00' }}</span></div>
+                    @for (x of monthRows(); track x.from; let i = $index) {
+                      <div class="t mo" [class.quiet]="quiet(x)" [class.sel]="i === cursor()" (click)="pick(i)" (dblclick)="openMonth(i)">
+                        <span class="nm"><a (click)="$event.stopPropagation(); openMonth(i)">{{ monthName(x) }}</a>
+                          <small class="phop">@if (quiet(x)) { no entries } @else { in {{ money(x.debit) }} · out {{ money(x.credit) }} }</small></span>
+                        <span class="a amt">{{ x.debit ? money(x.debit) : '' }}</span>
+                        <span class="a amt">{{ x.credit ? money(x.credit) : '' }}</span>
+                        <span class="a amt cl">{{ drcr(x.closing) || '0.00' }}</span>
+                        <span class="ph">{{ drcr(x.closing) || '0.00' }}</span>
+                      </div>
+                    }
+                    <div class="t tt"><span class="nm">Total</span><span class="a amt">{{ money(m.debit) }}</span><span class="a amt">{{ money(m.credit) }}</span><span class="a amt cl">{{ drcr(m.closing) || '0.00' }}</span>
+                      <span class="ph">{{ drcr(m.closing) || '0.00' }}</span></div>
+                  </div>
+                  <div class="foot"><span><kbd>Enter</kbd> the month's entries (Ledger report)</span><span><kbd>Esc</kbd> back to the list</span><span>Every month of the period is listed; months without entries in grey</span></div>
+                } @else {
+                  <div class="none">Loading…</div>
+                }
+              }
+            } @else {
+              <div class="none">Loading…</div>
+            }
+          </div>
+        </div>
+
+        <aside class="rk" [class.open]="keysOpen()">
+          <h4>Open</h4>
+          @if (ledger() === null) {
+            <button type="button" [disabled]="selected()?.kind !== 'L'" (click)="open()">Month-wise summary <kbd>Enter</kbd></button>
+          } @else {
+            <button type="button" [disabled]="!selectedMonth()" (click)="open()">Month's entries <kbd>Enter</kbd></button>
+            <button type="button" (click)="up()">Back to the list <kbd>Esc</kbd></button>
+            <button type="button" (click)="step(-1)">Previous ledger <kbd>PgUp</kbd></button>
+            <button type="button" (click)="step(1)">Next ledger <kbd>PgDn</kbd></button>
+          }
+          <button type="button" (click)="setPeriod('range')">Period <kbd>Alt+F2</kbd></button>
+          <h4>New voucher</h4>
+          @for (k of newKeys; track k.key) {
+            <button type="button" [disabled]="!canNew(k.type)" (click)="newVoucher(k.type)">{{ k.name }} <kbd>{{ k.key }}</kbd></button>
+          }
+          <h4>Report</h4>
+          <button type="button" [disabled]="!report()" (click)="onPrint()">Print <kbd>Alt+P</kbd></button>
+          @if (ledger() === null) { <button type="button" (click)="onFind()">Find <kbd>Ctrl+F</kbd></button> }
+        </aside>
+      </div>
+      <button type="button" class="keys-ph xbtn" (click)="keysOpen.set(!keysOpen())"><span class="material-icons">keyboard</span> {{ keysOpen() ? 'Hide actions' : 'Actions' }}</button>
+    }
+  </section>
+</div>

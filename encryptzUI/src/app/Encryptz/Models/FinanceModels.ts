@@ -2,7 +2,7 @@
 
 /** Add (create) and change or deactivate (edit) on one Finance page: the same rights the save is checked against. */
 export interface FinanceRights { view?: boolean; create: boolean; edit: boolean; /** The fourth tick: cancel a voucher. */ delete?: boolean; }
-export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; godowns?: FinanceRights; salesman?: FinanceRights; auditTrail?: FinanceRights; journal?: FinanceRights; contra?: FinanceRights; receipt?: FinanceRights; payment?: FinanceRights; ledgerReport?: FinanceRights; daybook?: FinanceRights; trialBalance?: FinanceRights; }
+export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; godowns?: FinanceRights; salesman?: FinanceRights; auditTrail?: FinanceRights; journal?: FinanceRights; contra?: FinanceRights; receipt?: FinanceRights; payment?: FinanceRights; ledgerReport?: FinanceRights; daybook?: FinanceRights; trialBalance?: FinanceRights; cashBank?: FinanceRights; }
 
 export interface FinancialYearDto { finYearId: number; name: string; startDate: string; endDate: string; isBooksStartYear: boolean; }
 
@@ -545,4 +545,17 @@ export interface LedgerBillDto {
   source: 'O' | 'V'; refKind: number; refNo: string | null; refDate: string; dueDate: string | null; drCr: 'D' | 'C';
   voucherId: number | null; voucherTypeId: number | null; voucherNo: string | null;
   original: number; settled: number; pending: number; overdueDays: number | null; settledBy: string | null;
+}
+
+/** Finance › Reports › Cash / Bank book (page 16): the cash / bank groups and ledgers (the Trial Balance tree) and the totals. */
+export interface CashBelowZeroDto { ledgerId: number; date: string; balance: number; }
+export interface CashBankDto {
+  from: string; to: string; booksStart: string; branchName: string | null; rows: TrialBalanceRowDto[]; belowZero: CashBelowZeroDto[];
+  opening: number; debit: number; credit: number; closing: number; ledgers: number;
+}
+/** One cash / bank ledger month by month; every month of the period, cut to it. */
+export interface CashBankMonthDto { from: string; to: string; debit: number; credit: number; closing: number; }
+export interface CashBankMonthsDto {
+  from: string; to: string; branchName: string | null; ledgerId: number; name: string | null; groupName: string | null; kind: number;
+  opening: number; debit: number; credit: number; closing: number; months: CashBankMonthDto[];
 }
