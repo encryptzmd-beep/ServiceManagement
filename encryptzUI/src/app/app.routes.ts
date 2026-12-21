@@ -253,6 +253,8 @@ export const routes: Routes = [
       { path: 'vouchers/payment', loadComponent: () => import('./Encryptz/components/finance-vouchers-component/finance-voucher-component').then(m => m.FinanceVoucherComponent), canActivate: [authGuard], data: { title: 'Payment', voucherType: 4, typeName: 'Payment' } },
       { path: 'vouchers/contra', loadComponent: () => import('./Encryptz/components/finance-vouchers-component/finance-voucher-component').then(m => m.FinanceVoucherComponent), canActivate: [authGuard], data: { title: 'Contra', voucherType: 6, typeName: 'Contra' } },
       // Reports (page 13). The report's state is in the URL: /finance/reports/ledger?ledger=28&p=fy&d=1
+      // Trial Balance (page 15): /finance/reports/trial-balance?p=fy&d=1&o=1&g=3
+      { path: 'reports/trial-balance', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-trial-balance-component').then(m => m.FinanceTrialBalanceComponent), canActivate: [authGuard], data: { title: 'Trial Balance' } },
       // Daybook (page 14): /finance/reports/daybook?p=month&t=3,4&c=1&d=1
       { path: 'reports/daybook', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-daybook-component').then(m => m.FinanceDaybookComponent), canActivate: [authGuard], data: { title: 'Daybook' } },
       { path: 'reports/ledger', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-ledger-report-component').then(m => m.FinanceLedgerReportComponent), canActivate: [authGuard], data: { title: 'Ledger' } },

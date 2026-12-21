@@ -69,6 +69,8 @@ export class FinanceLedgerReportComponent {
   readonly keysOpen = signal(false);
   /** Back from a voucher: its row is selected again. */
   private backRow = 0;
+  /** Opened from another report (the Trial Balance): &back=<its URL>&backName=<its name>; Esc goes back there. */
+  readonly backTo = signal<{ url: string; name: string } | null>(null);
 
   readonly dates = computed(() => periodRange(this.period(), new Date(), this.range()));
   readonly ledger = computed(() => this.ledgers().find(l => l.ledgerId === this.ledgerId()) ?? null);
@@ -112,6 +114,9 @@ export class FinanceLedgerReportComponent {
     this.ledgerId.set(Number(q.get('ledger')) || 0);
     this.marked.set(Number(q.get('mark')) || 0);
     this.backRow = Number(q.get('row')) || 0;
+    const back = q.get('back');
+    // only a page of this app (a path, never another site)
+    this.backTo.set(back && /^\/finance\//.test(back) ? { url: back, name: q.get('backName') || 'Report' } : null);
     this.init();
   }
 
@@ -193,7 +198,8 @@ export class FinanceLedgerReportComponent {
     this.router.navigate([], {
       relativeTo: this.route, replaceUrl: true,
       queryParams: { ledger: this.ledgerId() || null, p, row: null, from: p === 'range' ? this.range().from || null : null, to: p === 'range' ? this.range().to || null : null,
-                     d: this.detailed() ? 1 : null, tab: this.tab() === 'bills' ? 'bills' : null, mark: null },
+                     d: this.detailed() ? 1 : null, tab: this.tab() === 'bills' ? 'bills' : null, mark: null,
+                     back: this.backTo()?.url ?? null, backName: this.backTo()?.name ?? null },
     });
   }
 
@@ -308,6 +314,16 @@ export class FinanceLedgerReportComponent {
 
   // ── keys (Tally's) ──
 
+  /** Back to the report this one was opened from, on the row of this ledger. */
+  goBack(): void {
+    const b = this.backTo();
+    if (!b) return;
+    const url = this.router.parseUrl(b.url);
+    url.queryParams = { ...url.queryParams, row: this.ledgerId() || null };
+    if (!this.ledgerId()) delete url.queryParams['row'];
+    this.router.navigateByUrl(url);
+  }
+
   @HostListener('document:keydown', ['$event'])
   onKey(e: KeyboardEvent): void {
     if (e.defaultPrevented || this.loading() || this.error()) return;
@@ -325,6 +341,7 @@ export class FinanceLedgerReportComponent {
       if (k === 'i') return fire(() => this.insert());
       if (k === '2') return fire(() => this.duplicate());
     }
+    if (e.key === 'Escape' && plain && !typing && this.backTo()) return fire(() => this.goBack());
     if (this.tab() !== 'entries' || (typing && !inFind)) return;
     if (e.ctrlKey && e.key === 'Enter') return fire(() => this.alterLedger());
     const n = this.rows().length;

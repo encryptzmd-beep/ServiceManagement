@@ -148,5 +148,85 @@ namespace EncryptzTests
             Assert.DoesNotMatch(@"(?i)\bDELETE\b|\bDROP\b|\bUPDATE\s+dbo\.", main);
             Assert.DoesNotMatch(@"(?im)^\s*USE\s", main);
         }
+
+        [Fact]
+        public void The_trial_balance_needs_View_on_its_menu_and_takes_the_tenant_and_branch_from_the_token()
+        {
+            var r = typeof(FinanceReportsController).GetMethod("TrialBalance")!.GetCustomAttribute<MenuRightAttribute>()!;
+            Assert.Equal((MenuRightKind.View, "/finance/reports/trial-balance"), (r.Right, r.MenuPath));
+            Assert.Contains("_reports.TrialBalance(_tenant.CompanyId, _tenant.LocationId, q)", Source("EncryptzAPI", "Controllers", "FinanceReportsController.cs"));
+            Assert.Contains("TrialBalance = FinanceMenuRightsDto.Of(rights, FinanceReportsController.TrialBalanceMenu)", Source("EncryptzAPI", "Controllers", "FinanceController.cs"));
+            Assert.NotNull(typeof(FinanceMeDto).GetProperty("TrialBalance"));
+        }
+
+        private static TrialBalanceGroupRow G(int id, int? parent, string name, int nature, int sort = 0) => new() { GroupId = id, ParentGroupId = parent, Name = name, Nature = nature, SortOrder = sort };
+        private static TrialBalanceLedgerRow Lg(int id, string name, int group, decimal opening, decimal dr = 0, decimal cr = 0, decimal? books = null)
+            => new() { LedgerId = id, Name = name, GroupId = group, IsActive = true, Opening = opening, Debit = dr, Credit = cr, BooksOpening = books ?? opening };
+
+        [Fact]
+        public void The_tree_lists_a_group_then_its_sub_groups_then_its_ledgers_and_adds_them_up()
+        {
+            var groups = new[] { G(2, null, "Capital Account", 2, 1), G(3, null, "Current Assets", 1, 3), G(16, 3, "Bank Accounts", 1, 1), G(18, 3, "Cash-in-Hand", 1, 2),
+                                 G(27, 3, "Sundry Debtors", 1, 3), G(8, null, "Indirect Expenses", 4, 9), G(9, null, "Indirect Incomes", 3, 8) };
+            var ledgers = new[] { Lg(29, "Capital", 2, -257900), Lg(28, "Federal Bank", 16, 185000, 15000, 36500), Lg(1, "Main Cash", 18, 12400, 5000, 4000),
+                                  Lg(39, "Mary Thomas Clinic", 27, 27500, 0, 15000), Lg(33, "ABC Hospital", 27, 48500, 0, 48500), Lg(37, "Rent", 8, 0, 25000) };
+            var rows = FinanceReportService.BuildTrialBalance(groups, ledgers);
+            Assert.Equal(new[] { "Capital Account", "Capital", "Current Assets", "Bank Accounts", "Federal Bank", "Cash-in-Hand", "Main Cash", "Sundry Debtors", "ABC Hospital", "Mary Thomas Clinic", "Indirect Expenses", "Rent" },
+                         rows.Select(r => r.Name));                                   // Indirect Incomes has no ledger: left out
+            var ca = rows.Single(r => r.Name == "Current Assets");
+            Assert.Equal((0, (int?)null, 273400m, 20000m, 104000m, 189400m), (ca.Level, ca.ParentGroupId, ca.Opening, ca.Debit, ca.Credit, ca.Closing));
+            var sd = rows.Single(r => r.Name == "Sundry Debtors");
+            Assert.Equal((1, (int?)3, 12500m), (sd.Level, sd.ParentGroupId, sd.Closing));
+            var abc = rows.Single(r => r.Name == "ABC Hospital");
+            Assert.Equal(("L", 2, 0m), (abc.Kind, abc.Level, abc.Closing));
+        }
+
+        [Fact]
+        public void Grand_totals_agree_with_the_difference_in_opening_balances_on_the_short_side()
+        {
+            var groups = new[] { G(2, null, "Capital Account", 2), G(3, null, "Current Assets", 1), G(8, null, "Indirect Expenses", 4) };
+            var ledgers = new List<TrialBalanceLedgerRow> { Lg(29, "Capital", 2, -257900), Lg(28, "Bank", 3, 285000, 0, 25000), Lg(37, "Rent", 8, 0, 25000) };
+            var r = new TrialBalanceDto { Rows = FinanceReportService.BuildTrialBalance(groups, ledgers) };
+            FinanceReportService.SetTrialBalanceTotals(r, ledgers);
+            Assert.Equal((285000m, 257900m, 27100m), (r.OpeningsDebit, r.OpeningsCredit, r.OpeningDifference));
+            Assert.Equal((25000m, 25000m), (r.PeriodDebit, r.PeriodCredit));
+            Assert.Equal((285000m, 285000m), (r.ClosingDebit, r.ClosingCredit));   // Dr 2,60,000 + 25,000; Cr 2,57,900 + difference 27,100
+            // openings that tally: no difference
+            ledgers[0] = Lg(29, "Capital", 2, -285000);
+            r = new TrialBalanceDto { Rows = FinanceReportService.BuildTrialBalance(groups, ledgers) };
+            FinanceReportService.SetTrialBalanceTotals(r, ledgers);
+            Assert.Equal((0m, 285000m, 285000m, 3), (r.OpeningDifference, r.ClosingDebit, r.ClosingCredit, r.Ledgers));
+        }
+
+        [Fact]
+        public void A_loop_in_the_groups_is_never_followed_twice()
+        {
+            var groups = new[] { G(1, 2, "A", 1), G(2, 1, "B", 1), G(3, null, "Top", 1) };
+            var rows = FinanceReportService.BuildTrialBalance(groups, new[] { Lg(5, "Cash", 3, 100) });
+            Assert.Equal(new[] { "Top", "Cash" }, rows.Select(r => r.Name));
+        }
+
+        [Fact]
+        public async Task The_trial_balance_refuses_no_branch_and_a_bad_period_before_the_database()
+        {
+            var svc = new FinanceReportService(null!);
+            Assert.Equal(FinanceVoucherService.NoBranch, (await svc.TrialBalance(7, 0, new TrialBalanceQueryDto())).Message);
+            Assert.Equal(FinanceReportService.BadPeriod, (await svc.TrialBalance(7, 1, new TrialBalanceQueryDto { From = new DateTime(2026, 12, 2), To = new DateTime(2026, 12, 1) })).Message);
+        }
+
+        [Fact]
+        public void Script_78_only_adds_a_procedure_and_MainDB_101_adds_the_menu()
+        {
+            var sql = Source("EncryptzAPI", "Database", "ProjectDB", "78_Finance_Trial_Balance.sql");
+            Assert.DoesNotMatch(@"(?im)^\s*USE\s", sql);
+            Assert.DoesNotMatch(@"(?i)\bDROP\s+(TABLE|COLUMN|INDEX)\b|\bTRUNCATE\b|\bALTER\s+TABLE\b|\bCREATE\s+TABLE\s+fin\.|\bDELETE\b|\bUPDATE\s+fin\.|\bINSERT\s+INTO\s+fin\.", sql);
+            Assert.Contains("WHERE b.CompanyId = @CompanyId AND b.LocationId = @LocationId", sql);
+            Assert.Contains("WHERE p.CompanyId = @CompanyId AND p.LocationId = @LocationId", sql);
+            Assert.Contains("78_Finance_Trial_Balance.sql", Source("EncryptzAPI", "EncryptzAPI.csproj"));
+            var main = Source("EncryptzAPI", "Database", "MainDB", "101_Finance_Trial_Balance_Menu.sql");
+            Assert.Contains("(N'/finance/reports/trial-balance', N'Finance Trial Balance'", main);
+            Assert.DoesNotMatch(@"(?i)\bDELETE\b|\bDROP\b|\bUPDATE\s+dbo\.", main);
+            Assert.DoesNotMatch(@"(?im)^\s*USE\s", main);
+        }
     }
 }

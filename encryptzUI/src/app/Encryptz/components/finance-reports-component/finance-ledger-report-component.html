@@ -1,4 +1,9 @@
 <div class="fp-page">
+  @if (backTo(); as b) {
+    <button type="button" class="backbar" (click)="goBack()" title="Back to the report (Esc)">
+      <span class="material-icons">arrow_back</span><b>{{ b.name }}</b><span class="bk">Esc back to the report</span>
+    </button>
+  }
   <div class="tb-wrap">
     <app-transaction-toolbar
       [keys]="true" mode="view" label="Ledger" caption="Finance › Reports"

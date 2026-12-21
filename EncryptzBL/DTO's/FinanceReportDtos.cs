@@ -193,4 +193,78 @@ namespace EncryptzBL.DTO_s
         public List<LedgerReportLineDto> Lines { get; set; } = new();
         public List<LedgerReportAllocDto> Allocations { get; set; } = new();
     }
+
+    // =========================================================================
+    // Finance › Reports › Trial Balance (page 15): ProjectDB/78_Finance_Trial_Balance.sql
+    // =========================================================================
+
+    public class TrialBalanceQueryDto
+    {
+        public DateTime? From { get; set; }
+        public DateTime? To { get; set; }
+        /// <summary>Also ledgers with no opening and no entry.</summary>
+        public bool Zero { get; set; }
+    }
+
+    public class TrialBalanceDto
+    {
+        public DateTime From { get; set; }
+        public DateTime To { get; set; }
+        public DateTime BooksStart { get; set; }
+        public DateTime FyStart { get; set; }
+        public string? BranchName { get; set; }
+        /// <summary>Groups and ledgers in Tally order: a group, its sub-groups, then its ledgers.</summary>
+        public List<TrialBalanceRowDto> Rows { get; set; } = new();
+        /// <summary>The sum of the openings entered (Dr +, Cr -); not zero when they do not tally.</summary>
+        public decimal OpeningDifference { get; set; }
+        /// <summary>The openings entered, debit side and credit side.</summary>
+        public decimal OpeningsDebit { get; set; }
+        public decimal OpeningsCredit { get; set; }
+        public decimal PeriodDebit { get; set; }
+        public decimal PeriodCredit { get; set; }
+        /// <summary>Grand Total of the closing columns, the difference row included.</summary>
+        public decimal ClosingDebit { get; set; }
+        public decimal ClosingCredit { get; set; }
+        public int Ledgers { get; set; }
+    }
+
+    public class TrialBalanceRowDto
+    {
+        /// <summary>G a group, L a ledger.</summary>
+        public string Kind { get; set; } = "L";
+        public int Id { get; set; }
+        /// <summary>The group this row is under (null: a top group).</summary>
+        public int? ParentGroupId { get; set; }
+        public int Level { get; set; }
+        public string? Name { get; set; }
+        public int Nature { get; set; }
+        public bool IsActive { get; set; } = true;
+        /// <summary>Dr +, Cr -.</summary>
+        public decimal Opening { get; set; }
+        public decimal Debit { get; set; }
+        public decimal Credit { get; set; }
+        /// <summary>Dr +, Cr -.</summary>
+        public decimal Closing { get; set; }
+    }
+
+    public class TrialBalanceGroupRow
+    {
+        public int GroupId { get; set; }
+        public int? ParentGroupId { get; set; }
+        public string? Name { get; set; }
+        public int Nature { get; set; }
+        public int SortOrder { get; set; }
+    }
+
+    public class TrialBalanceLedgerRow
+    {
+        public int LedgerId { get; set; }
+        public string? Name { get; set; }
+        public int GroupId { get; set; }
+        public bool IsActive { get; set; }
+        public decimal Opening { get; set; }
+        public decimal Debit { get; set; }
+        public decimal Credit { get; set; }
+        public decimal BooksOpening { get; set; }
+    }
 }

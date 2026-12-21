@@ -2,7 +2,7 @@
 
 /** Add (create) and change or deactivate (edit) on one Finance page: the same rights the save is checked against. */
 export interface FinanceRights { view?: boolean; create: boolean; edit: boolean; /** The fourth tick: cancel a voucher. */ delete?: boolean; }
-export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; godowns?: FinanceRights; salesman?: FinanceRights; auditTrail?: FinanceRights; journal?: FinanceRights; contra?: FinanceRights; receipt?: FinanceRights; payment?: FinanceRights; ledgerReport?: FinanceRights; daybook?: FinanceRights; }
+export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; godowns?: FinanceRights; salesman?: FinanceRights; auditTrail?: FinanceRights; journal?: FinanceRights; contra?: FinanceRights; receipt?: FinanceRights; payment?: FinanceRights; ledgerReport?: FinanceRights; daybook?: FinanceRights; trialBalance?: FinanceRights; }
 
 export interface FinancialYearDto { finYearId: number; name: string; startDate: string; endDate: string; isBooksStartYear: boolean; }
 
@@ -529,6 +529,17 @@ export interface DaybookDto {
   types: { voucherTypeId: number; voucherTypeName: string | null; vouchers: number }[];
   days: { voucherDate: string; vouchers: number; amount: number }[];
   items: DaybookRowDto[];
+}
+// ── Finance › Reports › Trial Balance (page 15) ──
+export interface TrialBalanceRowDto {
+  /** G a group, L a ledger. Opening and closing: Dr +, Cr -. */
+  kind: 'G' | 'L'; id: number; parentGroupId: number | null; level: number; name: string | null; nature: number; isActive: boolean;
+  opening: number; debit: number; credit: number; closing: number;
+}
+export interface TrialBalanceDto {
+  from: string; to: string; booksStart: string; fyStart: string; branchName: string | null; rows: TrialBalanceRowDto[];
+  openingDifference: number; openingsDebit: number; openingsCredit: number; periodDebit: number; periodCredit: number;
+  closingDebit: number; closingCredit: number; ledgers: number;
 }
 export interface LedgerBillDto {
   source: 'O' | 'V'; refKind: number; refNo: string | null; refDate: string; dueDate: string | null; drCr: 'D' | 'C';

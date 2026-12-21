@@ -162,6 +162,7 @@
     <li><a href="#fin-payment">Finance: Payment (money paid, bill-wise)</a></li>
     <li><a href="#fin-ledger-report">Finance: Ledger report (statement, Tally keys)</a></li>
     <li><a href="#fin-daybook">Finance: Daybook (every voucher of a day)</a></li>
+    <li><a href="#fin-trial-balance">Finance: Trial Balance (groups and ledgers, Dr and Cr)</a></li>
   </ol>
   <h4>Job Portal and Wallet</h4>
   <ol>
@@ -2226,7 +2227,7 @@
     <li><strong>Alt+D</strong>: cancel the selected voucher: it opens and asks the reason, then comes back. <strong>Alt+P</strong> print, <strong>Ctrl+F</strong> find (number, ledger, amount, narration), Excel.</li>
   </ul>
   <p>Print is a statement in the tenant's letterhead: ledger, group, branch, period, the party's address and GSTIN, every row with its balance, totals and the closing. Excel has the same rows. On a phone the choices stack, the strip shows opening and closing, each voucher is a card (number and date, the other ledger, amount with Dr / Cr and the balance), and "Actions" shows the key bar.</p>
-  <p class="muted">Not yet: All branches together and the cost centre / project filter, Trial Balance, Cash and Bank book (they come next on the same engine), e-mailing the statement.</p>
+  <p class="muted">Not yet: All branches together and the cost centre / project filter, Cash and Bank book (they come next on the same engine), e-mailing the statement.</p>
   <div class="test"><h4>Test</h4><ul>
     <li><strong>Open</strong>: Finance › Reports › Ledger; type "fed" and Enter: Federal Bank's rows for This FY appear. The opening equals the opening in Opening Balances plus anything before 1 April; each balance is the one before plus Dr minus Cr; the closing equals the last balance.</li>
     <li><strong>Period</strong>: From – To starting in the middle of a month: the opening includes the days of that month before the start.</li>
@@ -2282,6 +2283,47 @@
     <li><strong>Phone (390px)</strong>: the page fits without sideways scrolling; each voucher is a card.</li>
   </ul></div>
 </section>
+
+<section id="fin-trial-balance" data-app="Finance">
+  <h2>62o. Finance: Trial Balance</h2>
+  <p class="where">Finance › Reports › Trial Balance (<code>/finance/reports/trial-balance</code>)</p>
+  <p>The Trial Balance lists the closing balance of every group and ledger of the branch chosen at the top of the screen, debit and credit side by side, like Tally's Trial Balance. The two totals must be equal. It is the accountant's check that the books add up, and the way down to any ledger and voucher.</p>
+  <p>Rights (Users &amp; Roles › Finance Trial Balance): <strong>View</strong> opens it. Opening a ledger needs View on Finance Ledger Report; a new voucher needs Create on that voucher's page. The owner has all of them.</p>
+  <h3>How to read the Trial Balance</h3>
+  <ol>
+    <li>Choose the <strong>Period</strong>: This FY (the default), This month or From – To (Alt+F2). The closing is on the last day; the opening on the first.</li>
+    <li>At first only the <strong>top groups</strong> show (Capital Account, Loans, Current Liabilities, Current Assets, the income and expense groups…), each with its closing in the <strong>Closing debit</strong> or <strong>Closing credit</strong> column.</li>
+    <li><strong>Detailed</strong> (Alt+F5) shows every sub-group (navy) and ledger under its group, indented.</li>
+    <li><strong>Opening and period</strong> (Ctrl+B) shows four columns instead: Opening (Dr / Cr), Debit and Credit of the period, Closing (Dr / Cr).</li>
+    <li><strong>Show zero balances</strong> also lists ledgers with no opening and no entry (off by default).</li>
+    <li>The strip shows the <strong>Debit total</strong> and <strong>Credit total</strong> (equal; red if not) and the number of ledgers.</li>
+    <li>When the opening balances entered in Masters › Opening Balances do not tally, a red row <strong>Difference in opening balances</strong> shows the gap on the side that makes the Grand Total equal (as Tally). The strip names the debit and credit openings entered. Fix it in Opening Balances; the row then goes away.</li>
+    <li>Income and expense ledgers start every financial year at zero: what they had in earlier years shows in the opening of <strong>Profit &amp; Loss A/c</strong>.</li>
+    <li>Cancelled vouchers have no effect.</li>
+  </ol>
+  <h3>Going down (Tally keys, also in the key bar on the right)</h3>
+  <ul>
+    <li><strong>Enter</strong> on a group opens it: its sub-groups and ledgers, a crumb "Trial Balance › Current Assets" on top and its total at the bottom. <strong>Esc</strong> (or Backspace) goes up one level, back on the group you left.</li>
+    <li><strong>Enter</strong> on a ledger opens its Ledger report for the same period with a navy bar "Trial Balance"; Enter there opens a voucher. <strong>Esc</strong> on the voucher comes back to the Ledger report, Esc again to the Trial Balance on the same ledger.</li>
+    <li><strong>F4 Contra, F5 Payment, F6 Receipt, F7 Journal</strong>: a new voucher dated today (or the last day of a period that is over); after Save the Trial Balance shows the new figures.</li>
+    <li><strong>Alt+P</strong> print, <strong>Ctrl+F</strong> find a group or ledger by name or amount, Excel.</li>
+  </ul>
+  <p>Print is the Trial Balance in the tenant's letterhead ("as on" the last day, or the period with opening and period columns), exactly the rows on screen, the difference row and the Grand Total; inside a group it prints as Group Summary. Excel has the same rows with a Group / Ledger and an Under column. On a phone each row shows the name and the closing with Dr / Cr; with Opening and period the four amounts show under the name.</p>
+  <p class="muted">Not yet: All branches together, the cost centre / project filter, Profit &amp; Loss and Balance Sheet.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li><strong>Open</strong>: Finance › Reports › Trial Balance: This FY, top groups only, Grand Total debit = credit.</li>
+    <li><strong>Difference</strong>: with openings that do not tally, the red row shows the gap; Dr total = Cr total still.</li>
+    <li><strong>Detailed</strong>: Alt+F5 shows sub-groups and ledgers; each group equals the sum of what is under it.</li>
+    <li><strong>Opening and period</strong>: Ctrl+B: opening + debit − credit = closing on every row; the period debit total equals the Daybook's total for the same period.</li>
+    <li><strong>Drill</strong>: Enter on Current Assets, Enter on Bank Accounts, Enter on the bank: its Ledger report with the same closing; Enter on a voucher, Esc, Esc: back on the same ledger in the Trial Balance; Esc, Esc: back at the top on Current Assets.</li>
+    <li><strong>New</strong>: F5: a payment from cash to an expense, save: back on the Trial Balance; cash went down and the expense up by the amount, the Grand Total did not change.</li>
+    <li><strong>Zero balances</strong>: on lists every ledger; off hides the empty ones.</li>
+    <li><strong>Print and Excel</strong>: the Trial Balance in the letterhead with the difference row and Grand Total; Excel has the same.</li>
+    <li><strong>Rights</strong>: without View on Finance Trial Balance the menu link is hidden and the page says so; without View on Ledger Report a ledger does not open.</li>
+    <li><strong>Phone (390px)</strong>: the page fits without sideways scrolling; each row shows its closing with Dr / Cr.</li>
+  </ul></div>
+</section>
+
 
 <section id="jp-dashboard" data-app="Job Portal">
   <h2>63. Job Portal dashboard</h2>
@@ -3387,6 +3429,7 @@
     <tr><td>2026-12-19</td><td>Finance tax ledgers: no rate on a tax ledger (the GST rate comes from the item, TDS and TCS from their section). Side can be Both (the default), Output or Input. New tenants get one CGST, SGST, IGST and Cess ledger instead of Input and Output pairs; a database that has the pairs gets them merged when company script 63 runs again (the Input one is removed when it has no opening). A system tax ledger keeps its tax type and side.</td></tr>
     <tr><td>2026-12-18</td><td>Finance rights: Finance Groups and Finance Ledgers are in Settings › Roles (main script 88). Create lets a role add, Edit lets it change, deactivate or activate; the owner always may; the API checks the same ticks. A user who has Finance only is now copied into the tenant database, so an accountant with no other application can open Finance. Finance Settings stays for the owner.</td></tr>
     <tr><td>2026-12-18</td><td>Finance › Ledgers list: new look. Filters sit in the list card header (search, type chips, group box, Show inactive switch, Excel). Each ledger has a coloured initials tile by type, its alias under the name, a coloured type pill, balance with Dr (navy) or Cr (green), a status dot, and a red bar on the selected row. The footer shows how many ledgers are listed and the keys.</td></tr>
+      <tr><td>2026-12-21</td><td>Finance Trial Balance (new page, Finance › Reports › Trial Balance; company script 78, main script 101): every group and ledger of the branch with its closing debit or credit, This FY by default; Detailed (Alt+F5) for sub-groups and ledgers, Opening and period (Ctrl+B) for opening, period debit and credit and closing; Show zero balances; a red "Difference in opening balances" row when the openings entered do not tally; income and expense start each year at zero (earlier years go to Profit &amp; Loss A/c). Enter opens a group, then the ledger's Ledger report, then a voucher; Esc goes back up each step. F4–F7 new voucher. Print and Excel. The Ledger report now shows a navy bar back to the Trial Balance when opened from it. Rights: Finance Trial Balance (View).</td></tr>
       <tr><td>2026-12-21</td><td>Finance Daybook (new page, Finance › Reports › Daybook; company script 77, main script 100): every voucher of the branch in a period, Today by default; voucher type filter, Show cancelled, Detailed (Alt+F5), day lines, debit and credit totals, count per type, who saved each voucher. Same Tally keys as the Ledger report (Enter alter and back to the same row, F4–F7 new, Alt+I, Alt+2, Alt+D, F2 another day). Print and Excel. Rights: Finance Daybook (View).</td></tr>
       <tr><td>2026-12-21</td><td>Every question the app asks (Leave without saving?, Deactivate?, Remove?, Switch off?, Run the script?) and the rejection reason of a join request now open in the app's own box, not the browser's "localhost says" box. Yes / OK is the coloured button, Enter is OK, Esc is No; the page's own keys wait while the box is open; on a phone the buttons are full width. Test: on a Finance voucher type something and press Esc: the app's box asks; No keeps the voucher, Yes leaves it. Deactivate a ledger, remove a resume, reject a join request with a reason: each asks in the same box.</td></tr>
       <tr><td>2026-12-21</td><td>Finance Ledger report (new page, Finance › Reports › Ledger; company script 76, main script 99): one ledger in a period at the branch: opening, every voucher with Particulars and running balance, totals, closing; Detailed (Alt+F5); a Bills tab for a bill-wise party with overdue days and settled by; print as a statement and Excel. Tally keys: Enter changes the voucher and Esc / Save comes back to the same row; F4–F7 make a new voucher for the ledger; Alt+I on the row's date; Alt+2 a copy; Alt+D cancels; Ctrl+Enter the ledger; PgUp / PgDn the next ledger. Rights: Finance Ledger Report (View); vouchers keep their own rights. TDS moves to Phase 2.</td></tr>

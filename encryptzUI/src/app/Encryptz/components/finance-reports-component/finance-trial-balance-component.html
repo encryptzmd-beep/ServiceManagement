@@ -1,0 +1,151 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" mode="view" label="Trial Balance" caption="Finance › Reports"
+      [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="false"
+      [canPrint]="!!report()" [canDiscard]="false" [busy]="busy() || loading()"
+      [previousId]="null" [nextId]="null"
+      (print)="onPrint()" (find)="onFind()">
+      <span class="tb-chips">
+        @if (report(); as r) { <span class="pill navyp">{{ opening() ? dmy(r.from) + ' – ' + dmy(r.to) : 'as on ' + dmy(r.to) }}</span> }
+      </span>
+    </app-transaction-toolbar>
+  </div>
+
+  <section class="content">
+    @if (error()) {
+      <div class="card denied"><span class="material-icons">lock</span><span>{{ error() }}</span></div>
+    } @else if (loading()) {
+      <div class="card none">Loading…</div>
+    } @else {
+      <div class="wk">
+        <div class="main">
+          <div class="card list" [class.op]="opening()">
+            <div class="choose">
+              <div class="per">
+                <label>Period</label>
+                <span class="chips">
+                  @for (p of periods; track p.id) { <button type="button" [class.on]="period() === p.id" (click)="setPeriod(p.id)"><span class="lg">{{ p.name }}</span><span class="sh">{{ p.short }}</span></button> }
+                </span>
+                @if (period() === 'range') {
+                  <span class="dates">
+                    <input type="date" name="from" [value]="range().from" (change)="setRange('from', $any($event.target).value)" />–
+                    <input type="date" name="to" [value]="range().to" (change)="setRange('to', $any($event.target).value)" />
+                  </span>
+                }
+              </div>
+              <div class="br"><label>Branch</label><div class="ro">{{ report()?.branchName || '—' }}</div></div>
+              <div class="togs">
+                <button type="button" class="tog" [class.on]="detailed()" (click)="toggleDetailed()" title="Detailed (Alt+F5)"><i></i> Detailed <small>Alt+F5</small></button>
+                <button type="button" class="tog" [class.on]="opening()" (click)="toggleOpening()" title="Opening and period (Ctrl+B)"><i></i> Opening and period <small>Ctrl+B</small></button>
+                <button type="button" class="tog" [class.on]="zero()" (click)="toggleZero()"><i></i> Show zero balances</button>
+              </div>
+            </div>
+
+            @if (report(); as r) {
+              <div class="strip">
+                <div [class.red]="unbalanced()"><small>Debit total</small><b>{{ money(r.closingDebit) }}</b></div>
+                <div [class.red]="unbalanced()"><small>Credit total</small><b>{{ money(r.closingCredit) }}</b></div>
+                @if (hasDiff()) {
+                  <div class="red wide"><small>Difference in opening balances</small><b>{{ drcr(-r.openingDifference) }}</b>
+                    <span class="cx">openings entered: Dr {{ money(r.openingsDebit) }} · Cr {{ money(r.openingsCredit) }}</span></div>
+                } @else {
+                  <div class="wide hide-ph"><small>Opening balances</small><span class="ok">Tally · Dr {{ money(r.openingsDebit) }} = Cr {{ money(r.openingsCredit) }}</span></div>
+                }
+                <div class="hide-ph"><small>Ledgers</small><b>{{ r.ledgers }}</b></div>
+              </div>
+
+              @if (group() !== null) {
+                <div class="crumb">
+                  <button type="button" class="lnk" (click)="openGroup(null)">Trial Balance</button>
+                  @for (c of crumbs(); track c.id; let last = $last) {
+                    › @if (last) { <b>{{ c.name }}</b> } @else { <button type="button" class="lnk" (click)="openGroup(c.id)">{{ c.name }}</button> }
+                  }
+                  <span class="esc"><kbd>Esc</kbd> up one level</span>
+                </div>
+              }
+
+              <div class="bar">
+                <div class="find"><span class="material-icons">search</span>
+                  <input class="find-box" type="text" name="find" placeholder="Find group, ledger, amount" [value]="find()" (input)="find.set($any($event.target).value); cursor.set(0)" />
+                </div>
+                <button type="button" class="xbtn xl" (click)="onExcel()"><span class="material-icons">download</span> Excel</button>
+              </div>
+              @if (opening()) {
+                <div class="th"><span>Particulars</span><span class="a">Opening</span><span class="a">Debit</span><span class="a">Credit</span><span class="a">Closing</span></div>
+              } @else {
+                <div class="th"><span>Particulars</span><span class="a">Closing debit</span><span class="a">Closing credit</span></div>
+              }
+              <div class="rows">
+                @for (x of rows(); track key(x.row); let i = $index) {
+                  @let row = x.row;
+                  @let c = cols(row.closing);
+                  <div class="t" [class.g]="row.kind === 'G'" [class.sub]="x.indent > 0" [class.sel]="i === cursor()" [class.off]="!row.isActive" [style.--ind]="x.indent"
+                       (click)="pick(i)" (dblclick)="open(row)">
+                    <span class="nm"><a (click)="$event.stopPropagation(); pick(i); open(row)">{{ row.name }}</a>@if (!row.isActive) { <small> · inactive</small> }
+                      @if (opening()) { <small class="phop">Op {{ drcr(row.opening) || '0.00' }} · Dr {{ money(row.debit) }} · Cr {{ money(row.credit) }}</small> }
+                    </span>
+                    @if (opening()) {
+                      <span class="a amt">{{ drcr(row.opening) }}</span>
+                      <span class="a amt">{{ row.debit ? money(row.debit) : '' }}</span>
+                      <span class="a amt">{{ row.credit ? money(row.credit) : '' }}</span>
+                      <span class="a amt cl">{{ drcr(row.closing) }}</span>
+                    } @else {
+                      <span class="a amt">{{ c.debit ? money(c.debit) : '' }}</span>
+                      <span class="a amt">{{ c.credit ? money(c.credit) : '' }}</span>
+                    }
+                    <span class="ph">{{ drcr(row.closing) || '0.00' }}</span>
+                  </div>
+                } @empty {
+                  <div class="none">{{ find() ? 'Nothing matches the find.' : 'No balance at ' + (r.branchName || 'this branch') + ' in this period. Turn on Show zero balances to list every ledger.' }}</div>
+                }
+                @if (!find()) {
+                  @if (group() === null) {
+                    @if (hasDiff()) {
+                      @let d = cols(-r.openingDifference);
+                      <div class="t diff"><span class="nm">Difference in opening balances <small>the openings entered do not tally</small></span>
+                        @if (opening()) { <span class="a amt">{{ drcr(-r.openingDifference) }}</span><span></span><span></span><span class="a amt cl">{{ drcr(-r.openingDifference) }}</span> }
+                        @else { <span class="a amt">{{ d.debit ? money(d.debit) : '' }}</span><span class="a amt">{{ d.credit ? money(d.credit) : '' }}</span> }
+                        <span class="ph">{{ drcr(-r.openingDifference) }}</span></div>
+                    }
+                    <div class="t tt"><span class="nm">Grand Total</span>
+                      @if (opening()) { <span></span><span class="a amt">{{ money(r.periodDebit) }}</span><span class="a amt">{{ money(r.periodCredit) }}</span><span class="a amt cl">Dr {{ money(r.closingDebit) }} = Cr {{ money(r.closingCredit) }}</span> }
+                      @else { <span class="a amt">{{ money(r.closingDebit) }}</span><span class="a amt">{{ money(r.closingCredit) }}</span> }
+                      <span class="ph">Dr = Cr {{ money(r.closingDebit) }}</span></div>
+                  } @else if (groupRow(); as g) {
+                    @let gc = cols(g.closing);
+                    <div class="t tt"><span class="nm">Total · {{ g.name }}</span>
+                      @if (opening()) { <span class="a amt">{{ drcr(g.opening) }}</span><span class="a amt">{{ money(g.debit) }}</span><span class="a amt">{{ money(g.credit) }}</span><span class="a amt cl">{{ drcr(g.closing) }}</span> }
+                      @else { <span class="a amt">{{ gc.debit ? money(gc.debit) : '' }}</span><span class="a amt">{{ gc.credit ? money(gc.credit) : '' }}</span> }
+                      <span class="ph">{{ drcr(g.closing) || '0.00' }}</span></div>
+                  }
+                }
+              </div>
+              <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open the group or the ledger</span><span><kbd>Esc</kbd> up one level</span><span><kbd>F4</kbd>–<kbd>F7</kbd> new voucher</span>
+                <span>{{ opening() ? dmy(r.from) + ' to ' + dmy(r.to) : 'Closing on ' + dmy(r.to) }} · cancelled vouchers have no effect{{ zero() ? '' : ' · zero balances hidden' }}</span></div>
+            } @else {
+              <div class="none">Loading…</div>
+            }
+          </div>
+        </div>
+
+        <aside class="rk" [class.open]="keysOpen()">
+          <h4>Open</h4>
+          <button type="button" [disabled]="!selected()" (click)="open()">Open group / ledger <kbd>Enter</kbd></button>
+          <button type="button" [disabled]="group() === null" (click)="up()">Up one level <kbd>Esc</kbd></button>
+          <button type="button" (click)="toggleDetailed()">Detailed <kbd>Alt+F5</kbd></button>
+          <button type="button" (click)="toggleOpening()">Opening and period <kbd>Ctrl+B</kbd></button>
+          <button type="button" (click)="setPeriod('range')">Period <kbd>Alt+F2</kbd></button>
+          <h4>New voucher</h4>
+          @for (k of newKeys; track k.key) {
+            <button type="button" [disabled]="!canNew(k.type)" (click)="newVoucher(k.type)">{{ k.name }} <kbd>{{ k.key }}</kbd></button>
+          }
+          <h4>Report</h4>
+          <button type="button" [disabled]="!report()" (click)="onPrint()">Print <kbd>Alt+P</kbd></button>
+          <button type="button" (click)="onFind()">Find <kbd>Ctrl+F</kbd></button>
+        </aside>
+      </div>
+      <button type="button" class="keys-ph xbtn" (click)="keysOpen.set(!keysOpen())"><span class="material-icons">keyboard</span> {{ keysOpen() ? 'Hide actions' : 'Actions' }}</button>
+    }
+  </section>
+</div>

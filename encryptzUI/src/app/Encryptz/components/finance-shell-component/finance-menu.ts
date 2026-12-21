@@ -4,7 +4,7 @@
  */
 /** icon (Material icon) and hint (one short line) show in the sub-menu for pages that are built. */
 /** right: the FinanceMe rights the link needs View on (hidden without it). */
-export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook'; }
+export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance'; }
 export interface FinanceMenuGroup { id: string; label: string; icon: string; items: FinanceMenuItem[]; }
 
 export const FINANCE_MENU: FinanceMenuGroup[] = [
@@ -38,6 +38,7 @@ export const FINANCE_MENU: FinanceMenuGroup[] = [
   {
     id: 'reports', label: 'Reports', icon: 'bar_chart', items: [
       { label: 'Daybook', path: '/finance/reports/daybook', icon: 'event_note', hint: 'Every voucher of a day or period, in order', right: 'daybook' },
+      { label: 'Trial Balance', path: '/finance/reports/trial-balance', icon: 'balance', hint: 'Every group and ledger, debit and credit', right: 'trialBalance' },
       { label: 'Ledger', path: '/finance/reports/ledger', icon: 'menu_book', hint: 'One ledger: entries, running balance, bills', right: 'ledgerReport' },
       { label: 'Accounts', key: 'Ctrl+R' }, { label: 'Outstanding' }, { label: 'Registers' }, { label: 'Inventory' }, { label: 'Profit' },
     ],
@@ -68,6 +69,8 @@ export const PAGE_KEYS: { path: string; keys: string[] }[] = [
   { path: '/finance/reports/ledger', keys: ['F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'Alt+I', 'Alt+D', 'Alt+P'] },
   // the Daybook: the same keys, and F2 another day
   { path: '/finance/reports/daybook', keys: ['F2', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'Alt+I', 'Alt+D', 'Alt+P'] },
+  // the Trial Balance: new vouchers, Ctrl+B opening and period, Alt+P print
+  { path: '/finance/reports/trial-balance', keys: ['F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'Alt+P', 'Ctrl+B'] },
 ];
 
 export function pageOwnsKey(url: string, key: string): boolean {

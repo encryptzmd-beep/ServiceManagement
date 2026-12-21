@@ -153,6 +153,17 @@ describe('FinanceLedgerReportComponent', () => {
     expect(vouchers()).toBe(3);
   });
 
+  it('opened from the Trial Balance: the navy bar, Esc goes back there on this ledger; another site is never a way back', async () => {
+    const { c, fixture, router } = await create('?ledger=28&p=fy&back=%2Ffinance%2Freports%2Ftrial-balance%3Fg%3D16&backName=Trial%20Balance');
+    expect((fixture.nativeElement as HTMLElement).querySelector('.backbar')?.textContent).toContain('Trial Balance');
+    const nav = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    expect(key('Escape').defaultPrevented).toBe(true);
+    expect(router.serializeUrl(nav.mock.calls[0][0] as any)).toBe('/finance/reports/trial-balance?g=16&row=28');
+    expect(c.backTo()?.name).toBe('Trial Balance');
+    const other = await create('?ledger=28&p=fy&back=https%3A%2F%2Fexample.com');
+    expect(other.c.backTo()).toBeNull();
+  });
+
   it('back from a voucher, its row is selected and marked', async () => {
     const { c } = await create('?ledger=28&p=fy&mark=7');
     expect(c.cursor()).toBe(1);

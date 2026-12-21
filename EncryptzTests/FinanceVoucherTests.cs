@@ -3,6 +3,8 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using EncryptzAPI.Controllers;
 using EncryptzAPI.Middleware;
+using EncryptzBL.Common;
+using EncryptzBL.Infrastructure.Finance;
 using EncryptzBL.Common.Finance;
 using EncryptzBL.Common.Tenant;
 using EncryptzBL.DTO_s;
@@ -794,6 +796,63 @@ INSERT INTO dbo.Users (UserId, FullName, CompanyId, IsActive) VALUES (1, N'Leo J
                 Assert.Empty(none[3].Rows.Cast<DataRow>());
                 Assert.Equal(0, Convert.ToInt32(none[0].Rows[0]["Vouchers"]));
                 Assert.Equal(0m, Convert.ToDecimal((await Day("2020-01-01", "2020-01-31"))[0].Rows[0]["Debit"]));
+
+                // ── Trial Balance (script 78): openings, period and closing of every ledger; equal totals ──
+                await Exec(cs, Script("78_Finance_Trial_Balance.sql"));
+                await Exec(cs, Script("78_Finance_Trial_Balance.sql"));   // twice: safe to re-run
+                Task<DataTableCollection> Tb(string from, string to, int company = 7, int zero = 0)
+                    => Sets($"EXEC fin.sp_Report_TrialBalance @CompanyId = {company}, @LocationId = 1, @From = '{from}', @To = '{to}', @ShowZero = {zero}");
+                static decimal D(DataRow r, string c) => Convert.ToDecimal(r[c]);
+                var tb = await Tb("2026-04-01", "2027-03-31");
+                var tl = tb[2].Rows.Cast<DataRow>().ToList();
+                Assert.NotEmpty(tl);
+                Assert.True(tb[1].Rows.Count > 20);                                         // every group comes for the tree
+                // the period is the daybook's: debit = credit = the daybook total
+                Assert.Equal(D(dh, "Debit"), tl.Sum(r => D(r, "Debit")));
+                Assert.Equal(D(dh, "Credit"), tl.Sum(r => D(r, "Credit")));
+                // closings add up to the openings entered (the difference in opening balances)
+                var booksOpenings = Convert.ToDecimal(await Scalar("SELECT ISNULL(SUM(CASE DrCr WHEN 'D' THEN Amount ELSE -Amount END), 0) FROM fin.LedgerOpening WHERE CompanyId = 7 AND LocationId = 1"));
+                Assert.Equal(booksOpenings, tl.Sum(r => D(r, "BooksOpening")));
+                Assert.Equal(booksOpenings, tl.Sum(r => D(r, "Opening") + D(r, "Debit") - D(r, "Credit")));
+                // each closing = opening entered + every posting up to the To date (cancelled vouchers have none)
+                foreach (var r in tl)
+                {
+                    var id = Convert.ToInt32(r["LedgerId"]);
+                    var moved = Convert.ToDecimal(await Scalar($"SELECT ISNULL(SUM(Debit - Credit), 0) FROM fin.Posting WHERE CompanyId = 7 AND LocationId = 1 AND LedgerId = {id} AND PostDate <= '2027-03-31'"));
+                    Assert.Equal(D(r, "BooksOpening") + moved, D(r, "Opening") + D(r, "Debit") - D(r, "Credit"));
+                }
+                // a part month (from the 15th): the period from the postings alone
+                var pm = (await Tb("2026-12-15", "2026-12-31"))[2].Rows.Cast<DataRow>().ToList();
+                foreach (var r in pm)
+                {
+                    var id = Convert.ToInt32(r["LedgerId"]);
+                    var dr = Convert.ToDecimal(await Scalar($"SELECT ISNULL(SUM(Debit), 0) FROM fin.Posting WHERE CompanyId = 7 AND LocationId = 1 AND LedgerId = {id} AND PostDate BETWEEN '2026-12-15' AND '2026-12-31'"));
+                    var before = Convert.ToDecimal(await Scalar($"SELECT ISNULL(SUM(Debit - Credit), 0) FROM fin.Posting WHERE CompanyId = 7 AND LocationId = 1 AND LedgerId = {id} AND PostDate < '2026-12-15'"));
+                    Assert.Equal(dr, D(r, "Debit"));
+                    Assert.Equal(D(r, "BooksOpening") + before, D(r, "Opening"));
+                }
+                // the next year: income and expense start at zero, Profit & Loss A/c carries them; the sum stays the same
+                var ny = (await Tb("2027-04-01", "2028-03-31"))[2].Rows.Cast<DataRow>().ToList();
+                var plId = Convert.ToInt32(await Scalar("SELECT LedgerId FROM fin.Ledger WHERE CompanyId = 7 AND SystemKey = 'PROFIT_LOSS'"));
+                var pnl = Convert.ToDecimal(await Scalar("SELECT ISNULL(SUM(p.Debit - p.Credit), 0) FROM fin.Posting p JOIN fin.Ledger l ON l.LedgerId = p.LedgerId JOIN fin.AccountGroup g ON g.GroupId = l.GroupId WHERE p.CompanyId = 7 AND p.LocationId = 1 AND g.Nature IN (3, 4) AND p.PostDate < '2027-04-01'"));
+                Assert.NotEqual(0m, pnl);                                                    // the test data has income or expense
+                var nature = (await Sets("SELECT l.LedgerId, g.Nature FROM fin.Ledger l JOIN fin.AccountGroup g ON g.GroupId = l.GroupId WHERE l.CompanyId = 7"))[0]
+                    .Rows.Cast<DataRow>().ToDictionary(r => Convert.ToInt32(r["LedgerId"]), r => Convert.ToInt32(r["Nature"]));
+                Assert.All(ny.Where(r => nature[Convert.ToInt32(r["LedgerId"])] >= 3 && Convert.ToInt32(r["LedgerId"]) != plId), r => Assert.Equal(0m, D(r, "Opening")));
+                var plRow = ny.Single(r => Convert.ToInt32(r["LedgerId"]) == plId);
+                var plBooks = D(plRow, "BooksOpening");
+                var plMoved = Convert.ToDecimal(await Scalar($"SELECT ISNULL(SUM(Debit - Credit), 0) FROM fin.Posting WHERE CompanyId = 7 AND LocationId = 1 AND LedgerId = {plId} AND PostDate < '2027-04-01'"));
+                Assert.Equal(plBooks + plMoved + pnl, D(plRow, "Opening"));
+                Assert.Equal(booksOpenings, ny.Sum(r => D(r, "Opening")));
+                // the API's tree: group = sum of what is under it, Grand Total equal
+                var tree = FinanceReportService.BuildTrialBalance(tb[1].ToList<TrialBalanceGroupRow>(), tb[2].ToList<TrialBalanceLedgerRow>());
+                var rep = new TrialBalanceDto { Rows = tree };
+                FinanceReportService.SetTrialBalanceTotals(rep, tb[2].ToList<TrialBalanceLedgerRow>());
+                Assert.Equal(rep.ClosingDebit, rep.ClosingCredit);
+                Assert.Equal(tl.Count, rep.Ledgers);
+                // another tenant: nothing; ShowZero lists every ledger of the tenant
+                Assert.Empty((await Tb("2026-04-01", "2027-03-31", company: 8))[2].Rows.Cast<DataRow>());
+                Assert.Equal(Convert.ToInt32(await Scalar("SELECT COUNT(*) FROM fin.Ledger WHERE CompanyId = 7")), (await Tb("2026-04-01", "2027-03-31", zero: 1))[2].Rows.Count);
             }
             finally
             {

@@ -8,12 +8,13 @@ using Microsoft.AspNetCore.Mvc;
 namespace EncryptzAPI.Controllers
 {
     /// <summary>
-    /// Finance › Reports (page 13: Ledger; page 14: Daybook). Read only. The company and the branch come from the token (the branch chosen at
-    /// the top of the screen). View on Finance › Ledger Report (MainDB 99) / Finance › Daybook (MainDB 100); the tenant admin always may. Opening, changing or
+    /// Finance › Reports (page 13: Ledger; page 14: Daybook; page 15: Trial Balance). Read only. The company and the branch come from the token (the branch chosen at
+    /// the top of the screen). View on Finance › Ledger Report (MainDB 99) / Finance › Daybook (MainDB 100) / Finance › Trial Balance (MainDB 101); the tenant admin always may. Opening, changing or
     /// adding a voucher from the report goes through the voucher pages and their own rights.
     ///   GET api/finance/reports/ledger?ledgerId=&amp;from=&amp;to=&amp;skip=&amp;take=
     ///   GET api/finance/reports/ledger/{ledgerId}/bills?settled=
     ///   GET api/finance/reports/daybook?from=&amp;to=&amp;types=&amp;cancelled=&amp;skip=&amp;take=
+    ///   GET api/finance/reports/trial-balance?from=&amp;to=&amp;zero=
     /// </summary>
     [ApiController]
     [Route("api/finance/reports")]
@@ -23,6 +24,7 @@ namespace EncryptzAPI.Controllers
     {
         public const string LedgerMenu = "/finance/reports/ledger";
         public const string DaybookMenu = "/finance/reports/daybook";
+        public const string TrialBalanceMenu = "/finance/reports/trial-balance";
 
         private readonly IFinanceReportService _reports;
         private readonly TenantContext _tenant;
@@ -47,5 +49,10 @@ namespace EncryptzAPI.Controllers
         [MenuRight(DaybookMenu, MenuRightKind.View)]
         public async Task<IActionResult> Daybook([FromQuery] DaybookQueryDto q)
             => Ok(await _reports.Daybook(_tenant.CompanyId, _tenant.LocationId, q));
+
+        [HttpGet("trial-balance")]
+        [MenuRight(TrialBalanceMenu, MenuRightKind.View)]
+        public async Task<IActionResult> TrialBalance([FromQuery] TrialBalanceQueryDto q)
+            => Ok(await _reports.TrialBalance(_tenant.CompanyId, _tenant.LocationId, q));
     }
 }

@@ -75,6 +75,7 @@ namespace EncryptzAPI.Controllers
                 Payment = FinanceMenuRightsDto.Of(rights, FinanceVouchersController.PaymentMenu),
                 LedgerReport = FinanceMenuRightsDto.Of(rights, FinanceReportsController.LedgerMenu),
                 Daybook = FinanceMenuRightsDto.Of(rights, FinanceReportsController.DaybookMenu),
+                TrialBalance = FinanceMenuRightsDto.Of(rights, FinanceReportsController.TrialBalanceMenu),
             }));
         }
 

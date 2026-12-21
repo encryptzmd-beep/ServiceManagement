@@ -6,15 +6,16 @@ using Microsoft.Data.SqlClient;
 
 namespace EncryptzBL.Infrastructure.Finance
 {
-    /// <summary>Finance reports (page 13: Ledger; page 14: Daybook). Read only; every report is of the caller's branch (the one chosen at the top).</summary>
+    /// <summary>Finance reports (page 13: Ledger; page 14: Daybook; page 15: Trial Balance). Read only; every report is of the caller's branch (the one chosen at the top).</summary>
     public interface IFinanceReportService
     {
         Task<ApiResponse<LedgerReportDto>> Ledger(int companyId, int locationId, LedgerReportQueryDto q);
         Task<ApiResponse<List<LedgerBillDto>>> LedgerBills(int companyId, int locationId, int ledgerId, bool showSettled);
         Task<ApiResponse<DaybookDto>> Daybook(int companyId, int locationId, DaybookQueryDto q);
+        Task<ApiResponse<TrialBalanceDto>> TrialBalance(int companyId, int locationId, TrialBalanceQueryDto q);
     }
 
-    /// <summary>On the company database (ProjectDB/76_Finance_Ledger_Report.sql, 77_Finance_Daybook.sql).</summary>
+    /// <summary>On the company database (ProjectDB/76_Finance_Ledger_Report.sql, 77_Finance_Daybook.sql, 78_Finance_Trial_Balance.sql).</summary>
     public sealed class FinanceReportService : BaseRepository, IFinanceReportService
     {
         public const string NoLedger = "Choose a ledger to see its entries.";
@@ -185,6 +186,92 @@ namespace EncryptzBL.Infrastructure.Finance
             report.Rows = report.Vouchers + (q.Cancelled ? report.Cancelled : 0);
             report.HasMore = skip + items.Count < report.Rows;
             return ApiResponse<DaybookDto>.Ok(report);
+        });
+
+        /// <summary>
+        /// The Trial Balance tree in Tally order: each group, then its sub-groups (in their order), then its ledgers (by name).
+        /// A group is listed only when a ledger under it is. Group amounts are the sums of everything under it.
+        /// </summary>
+        public static List<TrialBalanceRowDto> BuildTrialBalance(IReadOnlyList<TrialBalanceGroupRow> groups, IReadOnlyList<TrialBalanceLedgerRow> ledgers)
+        {
+            var known = groups.Select(g => g.GroupId).ToHashSet();
+            var subs = groups.ToLookup(g => g.ParentGroupId is int p && known.Contains(p) ? p : (int?)null);
+            var byGroup = ledgers.ToLookup(l => l.GroupId);
+            var rows = new List<TrialBalanceRowDto>();
+
+            // returns the group row (already added) or null when nothing is under it
+            TrialBalanceRowDto? Walk(TrialBalanceGroupRow g, int? parent, int level, HashSet<int> seen)
+            {
+                if (!seen.Add(g.GroupId)) return null;                     // a loop in the tree is never followed twice
+                var row = new TrialBalanceRowDto { Kind = "G", Id = g.GroupId, ParentGroupId = parent, Level = level, Name = g.Name, Nature = g.Nature };
+                var at = rows.Count;
+                rows.Add(row);
+                var any = false;
+                foreach (var c in subs[g.GroupId].OrderBy(x => x.SortOrder).ThenBy(x => x.GroupId))
+                {
+                    var cr = Walk(c, g.GroupId, level + 1, seen);
+                    if (cr == null) continue;
+                    any = true;
+                    row.Opening += cr.Opening; row.Debit += cr.Debit; row.Credit += cr.Credit; row.Closing += cr.Closing;
+                }
+                foreach (var l in byGroup[g.GroupId].OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase))
+                {
+                    any = true;
+                    var closing = l.Opening + l.Debit - l.Credit;
+                    rows.Add(new TrialBalanceRowDto { Kind = "L", Id = l.LedgerId, ParentGroupId = g.GroupId, Level = level + 1, Name = l.Name, Nature = g.Nature,
+                                                      IsActive = l.IsActive, Opening = l.Opening, Debit = l.Debit, Credit = l.Credit, Closing = closing });
+                    row.Opening += l.Opening; row.Debit += l.Debit; row.Credit += l.Credit; row.Closing += closing;
+                }
+                if (any) return row;
+                rows.RemoveRange(at, rows.Count - at);
+                return null;
+            }
+
+            var seenAll = new HashSet<int>();
+            foreach (var g in subs[null].OrderBy(x => x.SortOrder).ThenBy(x => x.GroupId)) Walk(g, null, 0, seenAll);
+            return rows;
+        }
+
+        /// <summary>The totals of a built tree: period debit and credit, Grand Total of the closing columns with the difference row.</summary>
+        public static void SetTrialBalanceTotals(TrialBalanceDto r, IReadOnlyList<TrialBalanceLedgerRow> ledgers)
+        {
+            r.OpeningsDebit = ledgers.Where(l => l.BooksOpening > 0).Sum(l => l.BooksOpening);
+            r.OpeningsCredit = -ledgers.Where(l => l.BooksOpening < 0).Sum(l => l.BooksOpening);
+            r.OpeningDifference = r.OpeningsDebit - r.OpeningsCredit;
+            r.PeriodDebit = ledgers.Sum(l => l.Debit);
+            r.PeriodCredit = ledgers.Sum(l => l.Credit);
+            var top = r.Rows.Where(x => x.Level == 0).ToList();
+            r.ClosingDebit = top.Where(x => x.Closing > 0).Sum(x => x.Closing);
+            r.ClosingCredit = -top.Where(x => x.Closing < 0).Sum(x => x.Closing);
+            // the difference row sits on the side that makes the totals equal
+            if (r.OpeningDifference > 0) r.ClosingCredit += r.OpeningDifference; else r.ClosingDebit -= r.OpeningDifference;
+            r.Ledgers = r.Rows.Count(x => x.Kind == "L");
+        }
+
+        public Task<ApiResponse<TrialBalanceDto>> TrialBalance(int companyId, int locationId, TrialBalanceQueryDto q) => Guard(async () =>
+        {
+            if (locationId <= 0) return ApiResponse<TrialBalanceDto>.Fail(FinanceVoucherService.NoBranch);
+            q ??= new TrialBalanceQueryDto();
+            var (from, to, problem) = Period(q.From, q.To, Today());
+            if (problem != null) return ApiResponse<TrialBalanceDto>.Fail(problem);
+
+            var ds = await GetDataSetAsync("fin.sp_Report_TrialBalance", new[]
+            {
+                In("@CompanyId", companyId), In("@LocationId", locationId), In("@From", from), In("@To", to), In("@ShowZero", q.Zero),
+            });
+            if (ds.Tables.Count < 3) return ApiResponse<TrialBalanceDto>.Fail(FinanceService.NotSetUp);
+
+            var head = ds.Tables[0].Rows[0];
+            var ledgers = ds.Tables[2].ToList<TrialBalanceLedgerRow>();
+            var report = new TrialBalanceDto
+            {
+                From = Convert.ToDateTime(head["FromDate"]), To = Convert.ToDateTime(head["ToDate"]),
+                BooksStart = Convert.ToDateTime(head["BooksStart"]), FyStart = Convert.ToDateTime(head["FyStart"]),
+                BranchName = head["LocationName"]?.ToString(),
+                Rows = BuildTrialBalance(ds.Tables[1].ToList<TrialBalanceGroupRow>(), ledgers),
+            };
+            SetTrialBalanceTotals(report, ledgers);
+            return ApiResponse<TrialBalanceDto>.Ok(report);
         });
     }
 }
