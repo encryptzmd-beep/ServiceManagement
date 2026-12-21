@@ -22,6 +22,7 @@ import { GroupPickerComponent } from './group-picker';
 import { TRACK_BY } from '../finance-openings-component/openings-rules';
 import { FinancePrintDoc, FinancePrintService, PrintBlock } from '../finance-shell-component/finance-print';
 import { fieldsFor, optionsOf, valueOf, valueProblem, valueText } from '../finance-custom-fields-component/custom-fields';
+import { DialogService } from '../../Services/dialog-service';
 
 const PAGE = 200;
 
@@ -58,6 +59,7 @@ function blankLedger(groupId: number): LedgerDto {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FinanceLedgersComponent implements OnInit {
+  private ask = inject(DialogService);
   private api = inject(FinanceService);
   private toasts = inject(ToastService);
   private route = inject(ActivatedRoute);
@@ -491,8 +493,8 @@ export class FinanceLedgersComponent implements OnInit {
 
   // ── toolbar actions ──
 
-  onNew(): void {
-    if (!this.canAdd() || !this.confirmLeave()) return;
+  async onNew(): Promise<void> {
+    if (!this.canAdd() || !(await this.confirmLeave())) return;
     this.open('new');
   }
 
@@ -506,8 +508,9 @@ export class FinanceLedgersComponent implements OnInit {
     if (this.form()) { this.mode.set('edit'); this.original.set(JSON.stringify(this.form())); this.focusFirst(); }
   }
 
-  onDiscard(): void {
-    if (this.popup()) { if (this.confirmLeave()) this.closed.emit(); return; }
+  async onDiscard(): Promise<void> {
+    if (this.popup()) { if ((await this.confirmLeave())) this.closed.emit(); return; }
+    if (!(await this.confirmLeave())) return;
     if (this.mode() === 'new') { this.open(null); return; }
     const o = this.original();
     if (o) this.setForm(JSON.parse(o), 'view');
@@ -554,14 +557,14 @@ export class FinanceLedgersComponent implements OnInit {
   }
 
   /** Deactivate (or activate again): a ledger with vouchers is never deleted. */
-  onCancelDoc(): void {
+  async onCancelDoc(): Promise<void> {
     const id = this.view() === 'list' ? this.selectedRow()?.ledgerId : this.form()?.ledgerId;
     if (!id || !this.canCancel()) return;
-    this.api.getLedger(id).subscribe(r => {
+    this.api.getLedger(id).subscribe(async r => {
       if (!r.success || !r.data) { this.toasts.flash(r.message || 'Ledger not found.', 'error'); return; }
       const l = r.data;
       const on = !l.isActive;
-      if (!confirm(`${on ? 'Activate' : 'Deactivate'} ${l.name}?${on ? '' : ' It is hidden from pickers; its history stays.'}`)) return;
+      if (!(await this.ask.confirm(`${on ? 'Activate' : 'Deactivate'} ${l.name}?${on ? '' : ' It is hidden from pickers; its history stays.'}`))) return;
       this.busy.set(true);
       // customValues null: the More details stay as they are (a required field added later does not block this)
       this.api.saveLedger({ ...l, isActive: on, customValues: null }).subscribe({
@@ -577,8 +580,8 @@ export class FinanceLedgersComponent implements OnInit {
     });
   }
 
-  onPrevious(): void { const id = this.position().prev; if (id && this.confirmLeave()) this.open(id); }
-  onNext(): void { const id = this.position().next; if (id && this.confirmLeave()) this.open(id); }
+  async onPrevious(): Promise<void> { const id = this.position().prev; if (id && (await this.confirmLeave())) this.open(id); }
+  async onNext(): Promise<void> { const id = this.position().next; if (id && (await this.confirmLeave())) this.open(id); }
   /** Print (Alt+P): the list with its filters, or the open ledger, inside the tenant's letterhead. Never the screen. */
   onPrint(): void {
     if (this.view() === 'form' && this.form()) this.printer.print(this.ledgerPrint());
@@ -652,19 +655,19 @@ export class FinanceLedgersComponent implements OnInit {
     return { title: 'Ledger · ' + f.name, subtitle: [this.group()?.name, f.isActive ? 'Active' : 'Inactive'].filter(Boolean).join(' · '), blocks };
   }
 
-  onFind(): void {
+  async onFind(): Promise<void> {
     if (this.view() === 'form') {
-      if (!this.confirmLeave()) return;
+      if (!(await this.confirmLeave())) return;
       this.open(null).then(() => this.focusFind());
       return;
     }
     this.focusFind();
   }
 
-  backToList(): void { if (this.confirmLeave()) this.open(null); }
+  async backToList(): Promise<void> { if ((await this.confirmLeave())) this.open(null); }
 
-  private confirmLeave(): boolean {
-    return !this.dirty() || confirm('Leave without saving the changes?');
+  private async confirmLeave(): Promise<boolean> {
+    return !this.dirty() || (await this.ask.confirm('Leave without saving the changes?'));
   }
 
   /** Esc = Discard; Alt+G = group; ↑ ↓ Enter move and open in the list. */

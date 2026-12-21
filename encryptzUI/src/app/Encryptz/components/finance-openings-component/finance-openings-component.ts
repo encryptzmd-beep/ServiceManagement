@@ -20,6 +20,7 @@ import {
   BAND_NAMES, OPENING_CHIPS, OpeningSource, TRACK_BY, addDays, bandOf, billsProblem, dmy, isoDate, naturalSide, nextBillNo,
   overdueText, parseAmount, sourceOf, totals,
 } from './openings-rules';
+import { DialogService } from '../../Services/dialog-service';
 
 type Tab = 'ledgers' | 'bills';
 interface Draft { text: string; drCr: string; }
@@ -44,6 +45,7 @@ interface BillLine extends Omit<OpeningBillDto, 'amount'> { amount: string; auto
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FinanceOpeningsComponent {
+  private ask = inject(DialogService);
   private api = inject(FinanceService);
   private toasts = inject(ToastService);
   private route = inject(ActivatedRoute);
@@ -276,9 +278,12 @@ export class FinanceOpeningsComponent {
     });
   }
 
-  setBranch(id: number): void {
+  /** A select already shows the new choice when the change is refused: show the kept one again. */
+  private keepSelect<T>(s: { set(v: T): void }, keep: T): void { s.set(null as T); setTimeout(() => s.set(keep)); }
+
+  async setBranch(id: number): Promise<void> {
     if (id === this.branchId()) return;
-    if (!this.confirmLeave()) { this.branchId.set(this.branchId()); return; }
+    if (!(await this.confirmLeave())) { this.keepSelect(this.branchId, this.branchId()); return; }
     this.drafts.set({});
     this.closeSplit(true);
     this.branchId.set(Number(id));
@@ -360,9 +365,9 @@ export class FinanceOpeningsComponent {
 
   // ── split panel ──
 
-  openSplit(r: OpeningRowDto): void {
+  async openSplit(r: OpeningRowDto): Promise<void> {
     if (this.allBranches()) { this.toasts.flash('Choose a branch to see its split rows.', 'error'); return; }
-    if (this.splitDirty() && !confirm('Leave without saving the split rows?')) return;
+    if (this.splitDirty() && !(await this.ask.confirm('Leave without saving the split rows?'))) return;
     this.splitFor.set(r);
     this.splitLines.set([]);
     this.splitOriginal = '[]';
@@ -381,8 +386,8 @@ export class FinanceOpeningsComponent {
     return { key: s.finProjectId ? `${s.costCentreId}:${s.finProjectId}` : String(s.costCentreId), amount: money(s.amount), drCr: s.drCr };
   }
 
-  closeSplit(force = false): void {
-    if (!force && this.splitDirty() && !confirm('Leave without saving the split rows?')) return;
+  async closeSplit(force = false): Promise<void> {
+    if (!force && this.splitDirty() && !(await this.ask.confirm('Leave without saving the split rows?'))) return;
     const id = this.splitFor()?.ledgerId;
     this.splitFor.set(null);
     this.splitLines.set([]);
@@ -459,9 +464,9 @@ export class FinanceOpeningsComponent {
     if (p.ledgerId !== this.partyId()) this.openBills(p);
   }
 
-  openBills(p: OpeningRowDto): void {
+  async openBills(p: OpeningRowDto): Promise<void> {
     if (this.allBranches()) { this.tab.set('bills'); this.partyId.set(p.ledgerId); this.bills.set([]); this.toasts.flash('Choose a branch to enter its bills.', 'error'); return; }
-    if (this.billsDirty() && p.ledgerId !== this.partyId() && !confirm('Leave without saving the bills?')) return;
+    if (this.billsDirty() && p.ledgerId !== this.partyId() && !(await this.ask.confirm('Leave without saving the bills?'))) return;
     this.tab.set('bills');
     this.partyId.set(p.ledgerId);
     this.loadBills();
@@ -685,7 +690,7 @@ export class FinanceOpeningsComponent {
     if (e.ctrlKey && !e.altKey && e.key.toLowerCase() === 'd' && this.tab() === 'bills' && !this.splitFor()) { e.preventDefault(); this.addBill(true); }
   }
 
-  private confirmLeave(): boolean { return !this.dirty() || confirm('Leave without saving the changes?'); }
+  private async confirmLeave(): Promise<boolean> { return !this.dirty() || (await this.ask.confirm('Leave without saving the changes?')); }
   private focusEl(sel: string): void { setTimeout(() => (this.host.nativeElement.querySelector(sel) as HTMLElement | null)?.focus()); }
   private focusRow(id: number): void {
     setTimeout(() => {

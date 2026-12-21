@@ -10,6 +10,7 @@ import { LedgerPopupRequest } from '../finance-ledgers-component/finance-ledgers
 import { FinanceHistoryComponent } from '../finance-shell-component/finance-history';
 import { FinancePrintService, PrintRow } from '../finance-shell-component/finance-print';
 import { TransactionMode, TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
+import { DialogService } from '../../Services/dialog-service';
 
 export interface GodownForm {
   godownId: number; locationId: number; name: string; kind: number; ledgerId: number | null; ledgerName: string | null;
@@ -55,6 +56,7 @@ export function godownProblem(f: GodownForm, godowns: GodownDto[], branchName: s
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FinanceGodownsComponent {
+  private ask = inject(DialogService);
   private api = inject(FinanceService);
   private toasts = inject(ToastService);
   private host = inject(ElementRef<HTMLElement>);
@@ -197,11 +199,11 @@ export class FinanceGodownsComponent {
     this.saveGodown({ ...f, name: f.name.trim(), address: f.address.trim(), ledgerId: f.kind === JOB_WORKER ? f.ledgerId : null });
   }
 
-  onCancelDoc(): void {
+  async onCancelDoc(): Promise<void> {
     const g = this.selected();
     if (!g || !this.canCancel()) return;
     const on = !g.isActive;
-    if (!confirm(`${on ? 'Activate' : 'Deactivate'} ${g.name}?`)) return;
+    if (!(await this.ask.confirm(`${on ? 'Activate' : 'Deactivate'} ${g.name}?`))) return;
     this.saveGodown({ godownId: g.godownId, locationId: g.locationId, name: g.name, kind: g.kind, ledgerId: g.ledgerId ?? null, ledgerName: g.ledgerName ?? null,
       address: g.address ?? '', isDefault: false, isActive: on, version: g.version });
   }

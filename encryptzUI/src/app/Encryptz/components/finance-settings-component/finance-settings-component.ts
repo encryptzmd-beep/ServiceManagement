@@ -19,6 +19,7 @@ import { TransactionMode, TransactionToolbarComponent } from '../shared/transact
 import {
   GST_NUMBER_MAX, PART_NAMES, PartCode, STATES, formatNumber, gstinProblem, longestNumberLength, partOrderOf, partValues, seriesProblem,
 } from './finance-rules';
+import { DialogService } from '../../Services/dialog-service';
 
 export type FinanceTab = 'general' | 'branches' | 'costs' | 'inventory' | 'parties' | 'numbering' | 'approvals' | 'custom';
 
@@ -60,6 +61,7 @@ const EMPTY_SERIES: VoucherSeriesListDto = { series: [], userDefaults: [], types
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FinanceSettingsComponent {
+  private ask = inject(DialogService);
   private api = inject(FinanceService);
   private toasts = inject(ToastService);
   private route = inject(ActivatedRoute);
@@ -362,15 +364,15 @@ export class FinanceSettingsComponent {
 
   // ── tabs ──
 
-  goTab(id: FinanceTab): void {
+  async goTab(id: FinanceTab): Promise<void> {
     if (id === this.tab()) return;
-    if (!this.confirmLeave()) return;
+    if (!(await this.confirmLeave())) { const keep = this.tab(); this.tab.set(id); setTimeout(() => this.tab.set(keep)); return; }
     this.router.navigate(['/finance/settings', id]);
   }
 
-  private confirmLeave(): boolean {
+  private async confirmLeave(): Promise<boolean> {
     const unsaved = (this.settingsTab() && this.dirty()) || (this.recordTab() && this.mode() !== 'view') || (this.customTab() && !!this.cf()?.editing());
-    if (unsaved && !confirm('Leave without saving the changes?')) return false;
+    if (unsaved && !(await this.ask.confirm('Leave without saving the changes?'))) return false;
     if (this.settingsTab()) this.draft.set({ ...this.saved() });
     if (this.tab() === 'approvals') this.reloadRules();
     return true;
@@ -420,9 +422,9 @@ export class FinanceSettingsComponent {
   }
 
   /** Switching Finance off (switching on is done in the switch-on wizard). */
-  switchOff(): void {
+  async switchOff(): Promise<void> {
     if (!this.isOwner() || !this.financeOn()) return;
-    if (!confirm('Switch Finance off? Users can no longer open Finance until it is switched on again.')) return;
+    if (!(await this.ask.confirm('Switch Finance off? Users can no longer open Finance until it is switched on again.'))) return;
     this.run(this.api.saveSettings({ 'Finance.Enabled': '0' }), () => { this.toasts.flash('Finance switched off'); this.reloadSettings(); });
   }
 
@@ -549,12 +551,12 @@ export class FinanceSettingsComponent {
     if (this.tab() === 'numbering') this.saveSeries();
   }
 
-  onCancelDoc(): void {
+  async onCancelDoc(): Promise<void> {
     if (this.customTab()) { this.cf()?.onCancelDoc(); return; }
     if (!this.canCancel()) return;
     if (this.tab() === 'costs') {
       const n = this.selectedNode()!;
-      if (!confirm(`Deactivate ${n.label}?${n.kind === 'cc' ? ' Its projects are closed too.' : ''}`)) return;
+      if (!(await this.ask.confirm(`Deactivate ${n.label}?${n.kind === 'cc' ? ' Its projects are closed too.' : ''}`))) return;
       if (n.kind === 'cc') {
         const cc = this.structure().costCentres.find(c => c.costCentreId === n.id)!;
         this.run(this.api.saveCostCentre({ ...cc, isActive: false }), () => { this.toasts.flash('Deactivated'); this.reloadStructure(); });
@@ -565,7 +567,7 @@ export class FinanceSettingsComponent {
     }
     if (this.tab() === 'numbering') {
       const s = this.selectedSeries()!;
-      if (!confirm(`Deactivate the series ${s.name}? Vouchers already numbered in it stay as they are.`)) return;
+      if (!(await this.ask.confirm(`Deactivate the series ${s.name}? Vouchers already numbered in it stay as they are.`))) return;
       this.run(this.api.saveSeries({ ...s, isActive: false }), () => { this.toasts.flash('Deactivated'); this.reloadSeries(); });
     }
   }

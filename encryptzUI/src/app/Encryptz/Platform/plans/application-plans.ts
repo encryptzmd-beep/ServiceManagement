@@ -6,6 +6,7 @@ import { CataloguePage, CataloguePlan, DEFAULT_TIERS, PlatformConsoleApi, SavePl
 import { PlatformStepUpService } from '../platform-step-up';
 import { sendWithCode } from '../tenants/tenant-helpers';
 import { indiaToday, planProblem, priceOn, rupees, visibleFeatures } from './catalogue-helpers';
+import { DialogService } from '../../Services/dialog-service';
 
 /**
  * The plans of one application, inside Edit Application (plans.manage): the table (Plan, Kind, Tier,
@@ -21,6 +22,7 @@ import { indiaToday, planProblem, priceOn, rupees, visibleFeatures } from './cat
   styleUrl: './application-plans.scss',
 })
 export class ApplicationPlansComponent implements OnInit {
+  private ask = inject(DialogService);
   private api = inject(PlatformConsoleApi);
   private stepUp = inject(PlatformStepUpService);
   private router = inject(Router);
@@ -150,7 +152,7 @@ export class ApplicationPlansComponent implements OnInit {
 
   async remove(p: CataloguePlan): Promise<void> {
     if (this.saving()) return;
-    if (!window.confirm(`Remove ${p.planName}? A plan no company has used is deleted. A plan a company has used is switched off (Inactive): its companies keep it until they change plan.`)) return;
+    if (!(await this.ask.confirm(`Remove ${p.planName}? A plan no company has used is deleted. A plan a company has used is switched off (Inactive): its companies keep it until they change plan.`))) return;
     this.error.set('');
     this.notice.set('');
     await sendWithCode(this.stepUp, () => this.api.removePlan(p.planId), {

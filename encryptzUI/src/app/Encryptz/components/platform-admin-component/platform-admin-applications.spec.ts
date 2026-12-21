@@ -1,3 +1,4 @@
+import { DialogService } from '../../Services/dialog-service';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom, of } from 'rxjs';
 import { AuthService } from '../../Auth/auth-service';
@@ -224,44 +225,44 @@ describe('PlatformAdminComponent applications', () => {
     expect(c.applications().length).toBe(3);
   });
 
-  it('asks before an application that companies use is set to Coming soon or inactive', () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  it('asks before an application that companies use is set to Coming soon or inactive', async () => {
     const fixture = create(true);
     open(fixture);
+    const confirmSpy = vi.spyOn(TestBed.inject(DialogService), 'confirm').mockResolvedValue(false);
     const c = fixture.componentInstance;
 
     c.editApplication(service as any);
     c.applicationForm!.isReleased = false;
-    c.saveApplication();
+    await c.saveApplication();
     expect(confirmSpy).toHaveBeenCalledTimes(1);
     expect(saved.length).toBe(0);
 
     c.applicationForm!.isReleased = true;
     c.applicationForm!.isActive = false;
-    c.saveApplication();
+    await c.saveApplication();
     expect(confirmSpy).toHaveBeenCalledTimes(2);
     expect(saved.length).toBe(0);
 
-    confirmSpy.mockReturnValue(true);
-    c.saveApplication();
+    confirmSpy.mockResolvedValue(true);
+    await c.saveApplication();
     expect(saved.length).toBe(1);
 
     confirmSpy.mockRestore();
   });
 
-  it('does not ask when no company uses the application or nothing is switched off', () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  it('does not ask when no company uses the application or nothing is switched off', async () => {
     const fixture = create(true);
     open(fixture);
+    const confirmSpy = vi.spyOn(TestBed.inject(DialogService), 'confirm').mockResolvedValue(false);
     const c = fixture.componentInstance;
 
     c.editApplication(payroll as any);      // no company, already coming soon
     c.applicationForm!.isActive = false;
-    c.saveApplication();
+    await c.saveApplication();
 
     c.editApplication(service as any);      // 2 companies, only the family changes
     c.applicationForm!.family = 'Field service';
-    c.saveApplication();
+    await c.saveApplication();
 
     expect(confirmSpy).not.toHaveBeenCalled();
     expect(saved.length).toBe(2);
@@ -333,8 +334,8 @@ describe('PlatformAdminComponent applications', () => {
     });
 
     it('remove asks and calls removePlan', async () => {
-      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
       const f = create(true); open(f);
+      const confirmSpy = vi.spyOn(TestBed.inject(DialogService), 'confirm').mockResolvedValue(false);
       await edit(f, 'Service Management');
       const remove = () => (rows(f)[1].querySelector('.pa-plan-remove') as HTMLButtonElement).click();
 
@@ -342,7 +343,7 @@ describe('PlatformAdminComponent applications', () => {
       expect(confirmSpy).toHaveBeenCalledTimes(1);
       expect(removed).toEqual([]);
 
-      confirmSpy.mockReturnValue(true);
+      confirmSpy.mockResolvedValue(true);
       catalogue = { ...catalogue, plans: catalogue.plans.map(p => p.planId === 11 ? { ...p, isActive: false } : p) };
       remove(); await settle(f);
       expect(removed).toEqual([11]);

@@ -26,6 +26,7 @@ import { VerifiedBadgeComponent } from '../verified-badge-component/verified-bad
 import { SOCIAL_PLATFORMS, SocialPlatform, platformOf } from './social-platforms';
 import { ScrollIntoViewOn } from '../shared/scroll-into-view';
 import { EscapeClose } from '../shared/escape-close';
+import { DialogService } from '../../Services/dialog-service';
 
 type DialogKind = 'profile' | 'preferences' | 'interests' | 'social' | 'experience' | 'education' | 'skill' | 'certificate';
 /** The lists of words typed into a box and shown as chips. */
@@ -74,6 +75,7 @@ const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
   styleUrl: './job-profile-component.scss',
 })
 export class JobProfileComponent implements OnInit, OnDestroy {
+  private ask = inject(DialogService);
   private api = inject(JobsService);
 
   loading = signal(true);
@@ -623,8 +625,8 @@ export class JobProfileComponent implements OnInit, OnDestroy {
 
   // ── removing ──────────────────────────────────────────────────────────────
 
-  remove(kind: RowKind, id: number, name: string): void {
-    if (!window.confirm(`Remove "${name}"?`)) return;
+  async remove(kind: RowKind, id: number, name: string): Promise<void> {
+    if (!(await this.ask.confirm(`Remove "${name}"?`))) return;
 
     const call: Observable<ApiResponse<boolean>> =
       kind === 'experience' ? this.api.deleteExperience(id)
@@ -669,8 +671,8 @@ export class JobProfileComponent implements OnInit, OnDestroy {
     });
   }
 
-  removeResume(): void {
-    if (!window.confirm('Remove your resume?')) return;
+  async removeResume(): Promise<void> {
+    if (!(await this.ask.confirm('Remove your resume?'))) return;
     this.api.deleteResume().subscribe({
       next: res => { this.notify(res.message, res.success); this.load(); },
       error: () => this.notify('Could not remove it. Please try again', false),
@@ -721,8 +723,8 @@ export class JobProfileComponent implements OnInit, OnDestroy {
     });
   }
 
-  removePhoto(): void {
-    if (!window.confirm('Remove your photo?')) return;
+  async removePhoto(): Promise<void> {
+    if (!(await this.ask.confirm('Remove your photo?'))) return;
     this.api.deletePhoto().subscribe({
       next: res => {
         this.notify(res.message, res.success);

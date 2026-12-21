@@ -23,6 +23,7 @@ import { MessagesService } from '../../Services/messages-service';
 import { VerifiedBadgeComponent } from '../verified-badge-component/verified-badge-component';
 import { AutocompleteComponent, AutocompleteOption } from '../autocomplete-component/autocomplete-component';
 import { EscapeClose } from '../shared/escape-close';
+import { DialogService } from '../../Services/dialog-service';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -53,6 +54,7 @@ export function takesApplications(p: { status: string; closesOn?: string | null 
   ],
 })
 export class ConsultancyCandidatesComponent implements OnInit {
+  private ask = inject(DialogService);
   private api = inject(ConsultancyService);
   private jobs = inject(CompanyJobsService);
   private auth = inject(AuthService);
@@ -313,10 +315,10 @@ export class ConsultancyCandidatesComponent implements OnInit {
     });
   }
 
-  removeFromPool(): void {
+  async removeFromPool(): Promise<void> {
     const c = this.open();
     if (!c || this.poolBusy()) return;
-    if (!window.confirm('Remove this candidate from your pool? Your note goes too.')) return;
+    if (!(await this.ask.confirm('Remove this candidate from your pool? Your note goes too.'))) return;
 
     this.poolBusy.set(true);
     this.api.removeTalent(c.candidateKey).subscribe({

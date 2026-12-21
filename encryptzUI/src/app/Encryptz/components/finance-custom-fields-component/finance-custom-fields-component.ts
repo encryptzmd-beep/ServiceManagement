@@ -8,6 +8,7 @@ import { FinanceHistoryComponent } from '../finance-shell-component/finance-hist
 import { groupTree } from '../finance-ledgers-component/finance-masters';
 import { TransactionMode } from '../shared/transaction-toolbar/transaction-toolbar';
 import { CUSTOM_KINDS, MAX_ACTIVE_FIELDS, kindName, optionsOf } from './custom-fields';
+import { DialogService } from '../../Services/dialog-service';
 
 export interface CustomFieldForm {
   customFieldId: number; label: string; kind: number; options: string; groupId: number | null; isRequired: boolean; isActive: boolean;
@@ -39,6 +40,7 @@ export function customFieldProblem(f: CustomFieldForm, fields: CustomFieldDto[])
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FinanceCustomFieldsComponent {
+  private ask = inject(DialogService);
   private api = inject(FinanceService);
   private toasts = inject(ToastService);
   private host = inject(ElementRef<HTMLElement>);
@@ -136,11 +138,11 @@ export class FinanceCustomFieldsComponent {
     this.save({ ...f, label: f.label.trim(), options: f.kind === 4 ? optionsOf(f.options).join('\n') : '' });
   }
 
-  onCancelDoc(): void {
+  async onCancelDoc(): Promise<void> {
     const f = this.selected();
     if (!f || !this.canCancel()) return;
     const on = !f.isActive;
-    if (!confirm(`${on ? 'Activate' : 'Deactivate'} ${f.label}?${on ? '' : ' It leaves the ledger form; its values are kept.'}`)) return;
+    if (!(await this.ask.confirm(`${on ? 'Activate' : 'Deactivate'} ${f.label}?${on ? '' : ' It leaves the ledger form; its values are kept.'}`))) return;
     this.save({ customFieldId: f.customFieldId, label: f.label, kind: f.kind, options: f.options ?? '', groupId: f.groupId ?? null,
       isRequired: f.isRequired, isActive: on, version: f.version, usedBy: f.usedBy ?? 0 });
   }

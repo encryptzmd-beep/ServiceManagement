@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { FinanceService } from '../../Services/finance-service';
 import { FinanceVoucherComponent } from './finance-voucher-component';
@@ -415,6 +415,29 @@ describe('FinanceVoucherComponent (Journal)', () => {
       return fixture;
     };
     beforeEach(() => { localStorage.removeItem('fin.payment.from.1'); localStorage.removeItem('fin.receipt.in.1'); });
+
+    it('from the ledger report: the ledger is filled where it belongs, and Esc goes back to the report on the same row', async () => {
+      const f = await payment();
+      const c = f.componentInstance as any;
+      const back = '/finance/reports/ledger?ledger=28&p=fy';
+      // the bank goes in Paid from
+      c.readFrom(convertToParamMap({ open: 'new', ledger: '28', date: '2026-12-20', back, backName: 'Ledger: Federal Bank' }));
+      c.openFromRoute('new'); f.detectChanges();
+      expect(c.form().lines[0].ledgerId).toBe(28);
+      expect(c.dirty()).toBe(false);
+      expect(el(f).querySelector('.backbar')!.textContent).toContain('Ledger: Federal Bank');
+      // a supplier goes on the first Paid to line
+      c.readFrom(convertToParamMap({ open: 'new', ledger: '70', back }));
+      c.openFromRoute('new');
+      expect(c.form().lines[1].ledgerId).toBe(70);
+      // only a path of this app is a way back
+      c.readFrom(convertToParamMap({ open: 'new', back: 'https://example.com/x' }));
+      expect(c.backTo()).toBeNull();
+      c.readFrom(convertToParamMap({ open: 'new', back }));
+      const nav = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+      c.goBack(12);
+      expect(String(nav.mock.calls[0][0])).toBe('/finance/reports/ledger?ledger=28&p=fy&mark=12&row=12');
+    });
 
     it('Paid from is cash or bank (Cr) with no drawn on; the lines are debits; a supplier\'s bills settled in part', async () => {
       const f = await payment();

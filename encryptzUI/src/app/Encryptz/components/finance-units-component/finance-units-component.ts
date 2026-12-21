@@ -7,6 +7,7 @@ import { ToastService } from '../../Services/toast-service';
 import { FinanceHistoryComponent } from '../finance-shell-component/finance-history';
 import { FinancePrintService, PrintRow } from '../finance-shell-component/finance-print';
 import { TransactionMode, TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
+import { DialogService } from '../../Services/dialog-service';
 
 interface UnitForm { unitId: number; symbol: string; name: string; uqcCode: string; uqcFactor: number | null; decimals: number; isActive: boolean; version?: number | null; }
 
@@ -49,6 +50,7 @@ export function unitProblem(f: UnitForm, units: UnitDto[]): string | null {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FinanceUnitsComponent {
+  private ask = inject(DialogService);
   private api = inject(FinanceService);
   private toasts = inject(ToastService);
   private host = inject(ElementRef<HTMLElement>);
@@ -168,11 +170,11 @@ export class FinanceUnitsComponent {
     this.saveUnit({ ...f, symbol: f.symbol.trim().toUpperCase(), name: f.name.trim() });
   }
 
-  onCancelDoc(): void {
+  async onCancelDoc(): Promise<void> {
     const u = this.selected();
     if (!u || !this.canCancel()) return;
     const on = !u.isActive;
-    if (!confirm(`${on ? 'Activate' : 'Deactivate'} ${u.symbol}?`)) return;
+    if (!(await this.ask.confirm(`${on ? 'Activate' : 'Deactivate'} ${u.symbol}?`))) return;
     this.saveUnit({ unitId: u.unitId, symbol: u.symbol, name: u.name, uqcCode: u.uqcCode, uqcFactor: u.uqcFactor, decimals: u.decimals, isActive: on, version: u.version });
   }
 

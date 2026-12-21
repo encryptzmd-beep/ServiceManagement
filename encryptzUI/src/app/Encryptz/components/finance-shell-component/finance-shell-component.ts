@@ -108,7 +108,7 @@ export class FinanceShellComponent {
     // F7 and the other voucher keys: open the page with a new voucher (on that page, the page itself handles the key)
     if (/^F\d{1,2}$/.test(e.key) && !e.altKey && !e.ctrlKey && !e.shiftKey && !e.metaKey) {
       const f = this.menu.flatMap(g => g.items).find(i => i.path && i.key === e.key && this.visible(i));
-      if (!f || this.router.url.split(/[?#]/, 1)[0] === f.path) return;
+      if (!f || this.router.url.split(/[?#]/, 1)[0] === f.path || pageOwnsKey(this.router.url, e.key)) return;
       e.preventDefault();
       this.router.navigateByUrl(f.path + '?open=new');
       return;

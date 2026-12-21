@@ -14,6 +14,7 @@ import {
 } from '../../Services/consultancy-service';
 import { ScrollIntoViewOn } from '../shared/scroll-into-view';
 import { EscapeClose } from '../shared/escape-close';
+import { DialogService } from '../../Services/dialog-service';
 
 const REFUSED = "You don't have access to Job Consultancy. Ask your administrator";
 
@@ -41,6 +42,7 @@ interface CandidateForm extends Omit<OwnCandidate, 'experienceYears'> {
   ],
 })
 export class OwnCandidatesComponent implements OnInit {
+  private ask = inject(DialogService);
   private api = inject(ConsultancyService);
   private auth = inject(AuthService);
   private router = inject(Router);
@@ -217,8 +219,8 @@ export class OwnCandidatesComponent implements OnInit {
 
   // ── the list ──────────────────────────────────────────────────────────────
 
-  remove(c: OwnCandidate): void {
-    if (!window.confirm(`Remove ${c.fullName} from your candidates? Their resume is removed too.`)) return;
+  async remove(c: OwnCandidate): Promise<void> {
+    if (!(await this.ask.confirm(`Remove ${c.fullName} from your candidates? Their resume is removed too.`))) return;
     this.api.deleteOwnCandidate(c.candidateId).subscribe({
       next: res => { this.notify(res.message, res.success); if (res.success) this.load(); },
       error: () => this.notify('Could not remove. Please try again', false),

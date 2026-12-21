@@ -160,6 +160,7 @@
     <li><a href="#fin-contra">Finance: Contra (cash and bank)</a></li>
     <li><a href="#fin-receipt">Finance: Receipt (money received, bill-wise)</a></li>
     <li><a href="#fin-payment">Finance: Payment (money paid, bill-wise)</a></li>
+    <li><a href="#fin-ledger-report">Finance: Ledger report (statement, Tally keys)</a></li>
   </ol>
   <h4>Job Portal and Wallet</h4>
   <ol>
@@ -2184,7 +2185,7 @@
   </ol>
   <p>The side panel shows the party's balance (Cr for a supplier), its overdue amount and the oldest overdue bill, and the Paid from ledger before and after the payment.</p>
   <p>Change and cancel work as on a Receipt: cancel gives the bills back; an advance of this payment that a later voucher settles keeps it from being cancelled. The list shows date, number, paid to, paid from with the cheque or UTR, amount, narration and status; Find finds a payment by a bill number or the UTR. Print shows "Paid to … the sum of … from … by …", the bills settled, the amount in words and the lines for Prepared by, Approved by and Receiver's signature.</p>
-  <p class="muted">Not yet: TDS on a payment line (after the TDS sections master), payments against Purchase invoices (with Purchase), cheque printing and cheque books (with banking).</p>
+  <p class="muted">Not yet: TDS on a payment line (Phase 2, with the TDS sections master), payments against Purchase invoices (with Purchase), cheque printing and cheque books (with banking).</p>
   <div class="test"><h4>Test</h4><ul>
     <li><strong>Setup</strong>: a bill-wise supplier (for example Kerala Electricals Supply) with two Cr opening bills in Opening Balances › Party bills.</li>
     <li><strong>New</strong>: press F5 on any Finance page: a new payment opens with the next PV number; Paid from shows only cash and bank ledgers; Paid to shows no cash or bank ledger.</li>
@@ -2200,6 +2201,49 @@
     <li><strong>Phone (390px)</strong>: as Receipt: the header boxes stack, each line is a card, the bills panel fits, the total stays at the bottom.</li>
   </ul></div>
 </section>
+
+<section id="fin-ledger-report" data-app="Finance">
+  <h2>62m. Finance: Ledger report (account statement)</h2>
+  <p class="where">Finance › Reports › Ledger (<code>/finance/reports/ledger</code>)</p>
+  <p>The ledger report shows every voucher of one ledger in a period, at the branch chosen at the top of the screen: the opening balance, each voucher with its running balance, the totals and the closing balance. It works like Tally's Ledger Vouchers: from the report you open a voucher to change it, or make a new one for the same ledger, and come back to the same place.</p>
+  <p>Rights (Users &amp; Roles › Finance Ledger Report): <strong>View</strong> opens the report. Changing, adding or cancelling a voucher from the report needs the right on that voucher's own page (Journal, Contra, Receipt, Payment). The owner has all of them.</p>
+  <h3>How to read a ledger</h3>
+  <ol>
+    <li>Type a few letters of the ledger in the <strong>Ledger</strong> box and press Enter (↑ ↓ choose). PgUp / PgDn move to the previous or next ledger in name order.</li>
+    <li>Choose the <strong>Period</strong>: Today, This month, This FY (April to March, the default) or From – To (Alt+F2). The branch is the one chosen at the top of the screen.</li>
+    <li>The strip shows the <strong>opening</strong> on the first day, the period's <strong>debit</strong> and <strong>credit</strong>, the <strong>closing</strong> on the last day and the number of entries. A bill-wise party also shows its <strong>overdue</strong> amount in red.</li>
+    <li>Each row is one voucher, oldest first: date, number, type, <strong>Particulars</strong> (the other ledger of the voucher, "+ n more" when there are more, then the cheque or UTR and the bills settled), debit, credit and the balance after it (Dr or Cr). Cancelled vouchers are left out.</li>
+    <li><strong>Detailed</strong> (Alt+F5) shows under each row the other lines of the voucher with their amounts, line notes and the narration.</li>
+    <li>For a bill-wise party the <strong>Bills</strong> tab lists its references at the branch: opening bills, New refs and Advances, with date, due date, overdue days (red), original, settled, pending and the vouchers that settled them. "Show settled" adds the bills already paid. The last row is the net pending.</li>
+  </ol>
+  <h3>Tally keys (also in the key bar on the right)</h3>
+  <ul>
+    <li><strong>Enter</strong> (or a click on the number): the voucher opens on its own page ready to change (Alter). Without the Edit right it opens to view only. A navy bar at the top names the ledger; <strong>Esc</strong> or Save brings you back to the report, to the same row (a saved voucher is marked in yellow for a moment).</li>
+    <li><strong>Ctrl+Enter</strong>: the ledger itself opens in Masters › Ledgers.</li>
+    <li><strong>F4 Contra, F5 Payment, F6 Receipt, F7 Journal</strong>: a new voucher with this ledger already filled in: a cash or bank ledger goes in "Received in" / "Paid from" (Receipt, Payment) or on line 1 (Contra, Journal); a party or expense goes on the first "Received from" / "Paid to" line. Its date is today, or the last day of the period when the period is over. A Contra takes only cash and bank ledgers. F8 Sales and F9 Purchase are grey until those pages are built.</li>
+    <li><strong>Alt+I</strong>: a new voucher of the selected row's type, on that row's date. <strong>Alt+2</strong>: a copy of the selected voucher as a new one (new number, today's date, no bills ticked, no cheque number).</li>
+    <li><strong>Alt+D</strong>: cancel the selected voucher: it opens and asks the reason, then comes back. <strong>Alt+P</strong> print, <strong>Ctrl+F</strong> find (number, ledger, amount, narration), Excel.</li>
+  </ul>
+  <p>Print is a statement in the tenant's letterhead: ledger, group, branch, period, the party's address and GSTIN, every row with its balance, totals and the closing. Excel has the same rows. On a phone the choices stack, the strip shows opening and closing, each voucher is a card (number and date, the other ledger, amount with Dr / Cr and the balance), and "Actions" shows the key bar.</p>
+  <p class="muted">Not yet: All branches together and the cost centre / project filter, Daybook, Trial Balance, Cash and Bank book (they come next on the same engine), e-mailing the statement.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li><strong>Open</strong>: Finance › Reports › Ledger; type "fed" and Enter: Federal Bank's rows for This FY appear. The opening equals the opening in Opening Balances plus anything before 1 April; each balance is the one before plus Dr minus Cr; the closing equals the last balance.</li>
+    <li><strong>Period</strong>: From – To starting in the middle of a month: the opening includes the days of that month before the start.</li>
+    <li><strong>Cancelled</strong>: cancel a voucher of the ledger: it is no longer listed and the closing changes by its amount.</li>
+    <li><strong>Detailed</strong>: Alt+F5 shows the other lines and the narration; Alt+F5 again hides them.</li>
+    <li><strong>Alter</strong>: ↓ to a receipt, Enter: the receipt opens in change mode with the navy bar; Esc comes back with the same row selected.</li>
+    <li><strong>New from the report</strong>: F5 on Federal Bank: a new payment with Federal Bank in Paid from; add Courier Charges 590 and Ctrl+A: back on the report with the new row marked and the closing 590 less.</li>
+    <li><strong>Insert and copy</strong>: Alt+I on a journal row: a new journal dated that day; Alt+2 on a receipt: a new receipt with the same lines and no bills; Esc asks before leaving it unsaved.</li>
+    <li><strong>Cancel</strong>: Alt+D on a row: the voucher asks the reason; after cancelling the report comes back without it.</li>
+    <li><strong>Refusals</strong>: F4 on a party says a Contra takes only cash and bank ledgers; F8 says Sales is not built yet; a user without Create on Payment gets a message on F5.</li>
+    <li><strong>Bills</strong>: Kerala Electricals Supply › Bills: its two opening bills with overdue days in red and the advance on the Dr side; the net pending matches the closing.</li>
+    <li><strong>PgUp / PgDn</strong>: move to the previous / next ledger; a ledger with no entries says so.</li>
+    <li><strong>Print and Excel</strong>: the statement in the letterhead with opening, rows, totals and closing; Excel has the same.</li>
+    <li><strong>Rights</strong>: without View on Finance Ledger Report the menu link is hidden and the page says so.</li>
+    <li><strong>Phone (390px)</strong>: the page fits without sideways scrolling; each voucher is a card with its date and balance.</li>
+  </ul></div>
+</section>
+
 <section id="jp-dashboard" data-app="Job Portal">
   <h2>63. Job Portal dashboard</h2>
   <p class="where">Workspace page → Personal → Job Portal (<code>/apps/jobs</code>)</p>
@@ -3304,6 +3348,8 @@
     <tr><td>2026-12-19</td><td>Finance tax ledgers: no rate on a tax ledger (the GST rate comes from the item, TDS and TCS from their section). Side can be Both (the default), Output or Input. New tenants get one CGST, SGST, IGST and Cess ledger instead of Input and Output pairs; a database that has the pairs gets them merged when company script 63 runs again (the Input one is removed when it has no opening). A system tax ledger keeps its tax type and side.</td></tr>
     <tr><td>2026-12-18</td><td>Finance rights: Finance Groups and Finance Ledgers are in Settings › Roles (main script 88). Create lets a role add, Edit lets it change, deactivate or activate; the owner always may; the API checks the same ticks. A user who has Finance only is now copied into the tenant database, so an accountant with no other application can open Finance. Finance Settings stays for the owner.</td></tr>
     <tr><td>2026-12-18</td><td>Finance › Ledgers list: new look. Filters sit in the list card header (search, type chips, group box, Show inactive switch, Excel). Each ledger has a coloured initials tile by type, its alias under the name, a coloured type pill, balance with Dr (navy) or Cr (green), a status dot, and a red bar on the selected row. The footer shows how many ledgers are listed and the keys.</td></tr>
+      <tr><td>2026-12-21</td><td>Every question the app asks (Leave without saving?, Deactivate?, Remove?, Switch off?, Run the script?) and the rejection reason of a join request now open in the app's own box, not the browser's "localhost says" box. Yes / OK is the coloured button, Enter is OK, Esc is No; the page's own keys wait while the box is open; on a phone the buttons are full width. Test: on a Finance voucher type something and press Esc: the app's box asks; No keeps the voucher, Yes leaves it. Deactivate a ledger, remove a resume, reject a join request with a reason: each asks in the same box.</td></tr>
+      <tr><td>2026-12-21</td><td>Finance Ledger report (new page, Finance › Reports › Ledger; company script 76, main script 99): one ledger in a period at the branch: opening, every voucher with Particulars and running balance, totals, closing; Detailed (Alt+F5); a Bills tab for a bill-wise party with overdue days and settled by; print as a statement and Excel. Tally keys: Enter changes the voucher and Esc / Save comes back to the same row; F4–F7 make a new voucher for the ledger; Alt+I on the row's date; Alt+2 a copy; Alt+D cancels; Ctrl+Enter the ledger; PgUp / PgDn the next ledger. Rights: Finance Ledger Report (View); vouchers keep their own rights. TDS moves to Phase 2.</td></tr>
       <tr><td>2026-12-21</td><td>Finance Payment (new page, Finance › Vouchers › Payment, F5; company script 75, main script 98): money paid from a cash or bank ledger (with mode, cheque / UTR and date) to one or more parties or expense ledgers. A bill-wise party settles what the tenant owes it at the branch (Cr opening bills, Cr New refs and Advances, such as a customer's advance being refunded): Against ref, New ref, Advance (ADV/PV/…) or On account. Print with signature lines. Rights: Finance Payment. TDS on a payment comes with the TDS sections master.</td></tr>
       <tr><td>2026-12-21</td><td>Finance Receipt (new page, Finance › Vouchers › Receipt, F6; company script 74, main script 97): money received into a cash or bank ledger (with mode, cheque / UTR, date and drawn-on bank) from one or more parties or income ledgers. A bill-wise party settles its open bills at the branch (opening bills, New refs and Advances of earlier vouchers): Against ref, New ref, Advance or On account; never more than a bill's pending; cancel gives the bills back. Opening Balances now refuses to remove, turn round or cut a bill below what a receipt settled. Rights: Finance Receipt.</td></tr>
       <tr><td>2026-12-20</td><td>Finance Contra (new page, Finance › Vouchers › Contra, F4; company script 73, main script 96): cash and bank transfers on the voucher screen. Only cash and bank ledgers; a bank line takes its instrument (Cheque, NEFT, RTGS, IMPS, UPI, Other) with cheque number or UTR and date, printed and found by Find. Alt+C opens a new bank account. Rights: Finance Contra (View, Create, Edit, and the fourth tick to cancel). The voucher toolbar button is now just "Cancel".</td></tr>

@@ -1,3 +1,4 @@
+import { DialogService } from '../../Services/dialog-service';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { JobAlertsService } from '../../Services/job-alerts-service';
@@ -378,17 +379,17 @@ describe('JobProfileComponent', () => {
     expect(text(fixture)).toContain('The content of the file does not match its type');
   });
 
-  it('removes the photo only after the person confirmed, and shows the initials again', () => {
+  it('removes the photo only after the person confirmed, and shows the initials again', async () => {
     api.getPhoto = () => of(new Blob(['x'], { type: 'image/png' }));
     const fixture = create();
     const c = fixture.componentInstance;
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const confirmSpy = vi.spyOn(TestBed.inject(DialogService), 'confirm').mockResolvedValue(false);
 
-    c.removePhoto();
+    await c.removePhoto();
     expect(calls.some(x => x[0] === 'deletePhoto')).toBe(false);
 
-    confirmSpy.mockReturnValue(true);
-    c.removePhoto();
+    confirmSpy.mockResolvedValue(true);
+    await c.removePhoto();
     fixture.detectChanges();
 
     expect(calls).toContainEqual(['deletePhoto']);
@@ -732,16 +733,16 @@ describe('JobProfileComponent', () => {
     expect(call[2]).toBe(file);
   });
 
-  it('removes a row only after the person confirmed', () => {
+  it('removes a row only after the person confirmed', async () => {
     const fixture = create();
     const c = fixture.componentInstance;
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const confirmSpy = vi.spyOn(TestBed.inject(DialogService), 'confirm').mockResolvedValue(false);
 
-    c.remove('skill', 3, 'Tally');
+    await c.remove('skill', 3, 'Tally');
     expect(calls.some(x => x[0] === 'deleteSkill')).toBe(false);
 
-    confirmSpy.mockReturnValue(true);
-    c.remove('skill', 3, 'Tally');
+    confirmSpy.mockResolvedValue(true);
+    await c.remove('skill', 3, 'Tally');
     expect(calls).toContainEqual(['deleteSkill', 3]);
     expect(calls.filter(x => x[0] === 'getPage').length).toBe(2);
 

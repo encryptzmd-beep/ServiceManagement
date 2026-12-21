@@ -19,6 +19,7 @@ import {
   tierChangeBody, tierChoices,
 } from './tenant-applications-helpers';
 import { branchOfSub, headOfficeOf, plansByBranch, storedLocation } from './tenant-branch-plans';
+import { DialogService } from '../../Services/dialog-service';
 
 /** The tenant the popup works on (a row of the Tenants list). */
 export interface AppsTenant { companyId: number; companyName: string; companyCode: string; billingState?: string; }
@@ -40,6 +41,7 @@ export interface AppsTenant { companyId: number; companyName: string; companyCod
   styleUrl: './tenant-applications.scss',
 })
 export class TenantApplicationsComponent implements OnInit {
+  private ask = inject(DialogService);
   private platform = inject(PlatformService);
   private api = inject(PlatformConsoleApi);
   private stepUp = inject(PlatformStepUpService);
@@ -307,9 +309,9 @@ export class TenantApplicationsComponent implements OnInit {
   // ── put on plans ─────────────────────────────────────────────────
 
   /** Opens Put on plans: every application it uses starts on its Free plan (ticked changes are dropped). */
-  startPut(): void {
+  async startPut(): Promise<void> {
     if (!this.canChange() || this.saving() || this.managed()) return;
-    if (this.changeCount() && !window.confirm('Drop the ticked changes and put the tenant on plans?')) return;
+    if (this.changeCount() && !(await this.ask.confirm('Drop the ticked changes and put the tenant on plans?'))) return;
     this.changes.set(putOnPlansStart(this.modules(), this.openSubs(), this.plans(), this.today));
     this.error.set('');
     this.putting.set(true);
@@ -449,9 +451,9 @@ export class TenantApplicationsComponent implements OnInit {
     }
   }
 
-  close(): void {
+  async close(): Promise<void> {
     if (this.saving()) return;
-    if (this.changeCount() && !window.confirm('Close without saving the changes?')) return;
+    if (this.changeCount() && !(await this.ask.confirm('Close without saving the changes?'))) return;
     this.closed.emit(this.savedAny);
   }
 }

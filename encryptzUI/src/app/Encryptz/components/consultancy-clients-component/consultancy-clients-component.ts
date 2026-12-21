@@ -8,6 +8,7 @@ import { AuthService } from '../../Auth/auth-service';
 import { ConsultClient, ConsultancyService } from '../../Services/consultancy-service';
 import { ScrollIntoViewOn } from '../shared/scroll-into-view';
 import { EscapeClose } from '../shared/escape-close';
+import { DialogService } from '../../Services/dialog-service';
 
 const EMAIL = /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"'.]{2,}$/;
 const PHONE = /^[0-9 +()\-]{6,30}$/;
@@ -29,6 +30,7 @@ const PHONE = /^[0-9 +()\-]{6,30}$/;
   ],
 })
 export class ConsultancyClientsComponent implements OnInit {
+  private ask = inject(DialogService);
   private api = inject(ConsultancyService);
   private auth = inject(AuthService);
   private router = inject(Router);
@@ -115,8 +117,8 @@ export class ConsultancyClientsComponent implements OnInit {
     });
   }
 
-  remove(c: ConsultClient): void {
-    if (!window.confirm(`Remove the client "${c.name}"? Its jobs stay, without the client.`)) return;
+  async remove(c: ConsultClient): Promise<void> {
+    if (!(await this.ask.confirm(`Remove the client "${c.name}"? Its jobs stay, without the client.`))) return;
     this.api.deleteClient(c.clientId).subscribe({
       next: res => { this.notify(res.message, res.success); if (res.success) this.load(); },
       error: () => this.notify('Could not remove it. Please try again', false),

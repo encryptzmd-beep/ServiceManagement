@@ -4,7 +4,7 @@
  */
 /** icon (Material icon) and hint (one short line) show in the sub-menu for pages that are built. */
 /** right: the FinanceMe rights the link needs View on (hidden without it). */
-export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'journal' | 'contra' | 'receipt' | 'payment'; }
+export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport'; }
 export interface FinanceMenuGroup { id: string; label: string; icon: string; items: FinanceMenuItem[]; }
 
 export const FINANCE_MENU: FinanceMenuGroup[] = [
@@ -37,6 +37,7 @@ export const FINANCE_MENU: FinanceMenuGroup[] = [
   },
   {
     id: 'reports', label: 'Reports', icon: 'bar_chart', items: [
+      { label: 'Ledger', path: '/finance/reports/ledger', icon: 'menu_book', hint: 'One ledger: entries, running balance, bills', right: 'ledgerReport' },
       { label: 'Accounts', key: 'Ctrl+R' }, { label: 'Outstanding' }, { label: 'Registers' }, { label: 'Inventory' }, { label: 'Profit' },
     ],
   },
@@ -60,7 +61,11 @@ export const FINANCE_MENU: FinanceMenuGroup[] = [
 ];
 
 /** Keys a page uses itself: the menu leaves them to the page there (Alt+L is the line narration on a voucher, Ledgers elsewhere). */
-export const PAGE_KEYS: { path: string; keys: string[] }[] = [{ path: '/finance/vouchers/', keys: ['Alt+L'] }];
+export const PAGE_KEYS: { path: string; keys: string[] }[] = [
+  { path: '/finance/vouchers/', keys: ['Alt+L'] },
+  // the ledger report: F4-F7 make a voucher for the ledger on screen, Alt+I inserts one on the row's date
+  { path: '/finance/reports/ledger', keys: ['F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'Alt+I', 'Alt+D', 'Alt+P'] },
+];
 
 export function pageOwnsKey(url: string, key: string): boolean {
   const path = (url || '').split(/[?#]/, 1)[0];

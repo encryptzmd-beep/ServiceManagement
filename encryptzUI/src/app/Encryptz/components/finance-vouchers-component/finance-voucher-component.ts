@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListene
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe, LowerCasePipe, NgTemplateOutlet, UpperCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { Subject, debounceTime, firstValueFrom, forkJoin } from 'rxjs';
 import {
   ALLOC, BillAllocationDto, CostCentreDto, FinProjectDto, FinanceAuditDto, FinanceBranchDto, FinanceRights, INSTRUMENTS, LedgerPageDto, LedgerRowDto, OpenBillDto,
@@ -24,6 +24,7 @@ import {
   instrumentText, sideOf, sideText, toSave, totals, voucherHistory, voucherProblem, ymd,
   ALLOC_NAMES, allocOf, allocText, allocTotals, lineLabel, overdueDays, toggleBill, withHeaderTotal, hasHeaderLine, bodySide,
 } from './voucher-rules';
+import { DialogService } from '../../Services/dialog-service';
 
 const PAGE = 100;
 /** The FinanceMe right of each voucher type (route data voucherType). */
@@ -47,6 +48,7 @@ const KEY_OF: Record<number, string> = { 3: 'F6', 4: 'F5', 5: 'F7', 6: 'F4' };
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FinanceVoucherComponent {
+  private ask = inject(DialogService);
   private api = inject(FinanceService);
   private toasts = inject(ToastService);
   private route = inject(ActivatedRoute);
@@ -250,7 +252,7 @@ export class FinanceVoucherComponent {
         this.loadLedgers();
         this.loadList();
         this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(p => {
-          if (p.get('open') !== this.openKey) { this.openKey = p.get('open'); this.openFromRoute(this.openKey); }
+          if (p.get('open') !== this.openKey) { this.readFrom(p); this.openKey = p.get('open'); this.openFromRoute(this.openKey); }
         });
       },
       error: () => { this.error.set('Could not load Finance. Please try again.'); this.loading.set(false); },
@@ -336,9 +338,80 @@ export class FinanceVoucherComponent {
     this.ledgers.set(all.filter(l => l.isActive));
     // a new receipt opened before the ledgers came: its Received in is filled now
     if (this.editing() && this.fillLastIn(this.form())) { this.touch(); this.loadBalance(this.form()!.lines[0].ledgerId); }
+    // a new voucher from the ledger report: its ledger, now that the ledgers are here
+    this.applyPrefill();
   }
 
   // ── form ──
+
+  // ── opened from a report (the ledger report): ?open=12&edit=1 / ?open=new&ledger=28&date= / ?open=new&copy=12 / &cancel=1,
+  //    with &back=<the report's URL>&backName=<ledger>: Esc, Save and Cancel go back there ──
+
+  /** The report this voucher was opened from, and the ledger it is about. */
+  readonly backTo = signal<{ url: string; name: string } | null>(null);
+  private prefill: { ledgerId: number; date: string | null } | null = null;
+  private copyOf = 0;
+  private cancelNext = false;
+
+  private readFrom(p: ParamMap): void {
+    const back = p.get('back');
+    // only a page of this app (a path, never another site)
+    this.backTo.set(back && /^\/finance\//.test(back) ? { url: back, name: p.get('backName') || 'Report' } : null);
+    const open = p.get('open');
+    if (open && open !== 'new') {
+      this.editNext = this.editNext || p.get('edit') === '1';
+      this.cancelNext = p.get('cancel') === '1';
+    }
+    const ledger = Number(p.get('ledger')) || 0;
+    const date = p.get('date');
+    this.prefill = open === 'new' && ledger > 0 ? { ledgerId: ledger, date: date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null } : null;
+    this.copyOf = open === 'new' ? Number(p.get('copy')) || 0 : 0;
+  }
+
+  /** Back to the report: the voucher saved there is marked; the one just looked at is selected again. */
+  goBack(mark?: number | null): void {
+    const b = this.backTo();
+    if (!b) return;
+    const url = this.router.parseUrl(b.url);
+    const row = mark || this.form()?.voucherId || null;
+    url.queryParams = { ...url.queryParams, mark: mark || null, row };
+    if (!mark) delete url.queryParams['mark'];
+    if (!row) delete url.queryParams['row'];
+    this.router.navigateByUrl(url);
+  }
+
+  /** A new voucher from the report: the ledger goes where it belongs on this type. */
+  private applyPrefill(): void {
+    const f = this.form();
+    const p = this.prefill;
+    if (!f || !p || !this.isNew()) return;
+    const r = this.ledgers().find(l => l.ledgerId === p.ledgerId);
+    if (!r) return;
+    this.prefill = null;
+    const cashBank = r.ledgerKind === 2 || r.ledgerKind === 3;
+    const at = this.isCashBank ? (cashBank ? 0 : 1) : 0;
+    if (this.isCashBank && !cashBank && !f.lines[1]) return;
+    if (this.isContra && !cashBank) return;
+    this.pickLedger(at, r);
+    // what the report filled is the starting point, not a change
+    this.original.set(JSON.stringify(f));
+  }
+
+  /** Duplicate (Alt+2 on the report): the lines of a saved voucher as a new one; no bills, no number. */
+  private applyCopy(id: number): void {
+    this.api.getVoucher(id, this.type).subscribe(r => {
+      const f = this.form();
+      if (!r.success || !r.data || !f || !this.isNew()) return;
+      f.reference = r.data.reference ?? null;
+      f.narration = r.data.narration ?? null;
+      f.lines = (r.data.lines ?? []).map((l, i) => ({ ...l, lineNum: i + 1, amount: +l.amount, allocations: [], isBillWise: null,
+        instrumentNo: null, instrumentDate: null, drawnOn: null }));
+      this.original.set('');
+      this.touch();
+      this.loadBalances();
+      this.focusLine(this.isCashBank ? 1 : 0, 'amount');
+    });
+  }
 
   private openFromRoute(id: string | null): void {
     this.conflict.set('');
@@ -346,8 +419,14 @@ export class FinanceVoucherComponent {
     this.history.set(null);
     if (!id) { this.view.set('list'); this.form.set(null); this.mode.set('view'); return; }
     this.view.set('form');
-    if (id === 'new') { this.startNew(); return; }
-    this.loadVoucher(Number(id), this.editNext);
+    if (id === 'new') {
+      this.startNew();
+      if (this.prefill?.date && this.form()) { this.dateChanged(this.prefill.date); this.original.set(JSON.stringify(this.form())); }
+      if (this.copyOf) { this.applyCopy(this.copyOf); this.copyOf = 0; }
+      else this.applyPrefill();
+      return;
+    }
+    this.loadVoucher(Number(id), this.editNext && this.canChange());
     this.editNext = false;
   }
 
@@ -364,6 +443,7 @@ export class FinanceVoucherComponent {
         const at = this.rows().findIndex(x => x.voucherId === id);
         if (at >= 0) this.cursor.set(at);
         this.loadHistory(id);
+        if (this.cancelNext) { this.cancelNext = false; setTimeout(() => this.askCancel(), 100); }
       },
       error: () => { this.busy.set(false); this.toasts.flash('Could not open the voucher.', 'error'); },
     });
@@ -778,8 +858,8 @@ export class FinanceVoucherComponent {
 
   // ── toolbar actions ──
 
-  onNew(): void {
-    if (!this.canAdd() || !this.confirmLeave()) return;
+  async onNew(): Promise<void> {
+    if (!this.canAdd() || !(await this.confirmLeave())) return;
     if (this.view() === 'form' && this.isNew()) { this.startNew(); return; }
     this.open('new');
   }
@@ -795,8 +875,10 @@ export class FinanceVoucherComponent {
     if (f && !this.cancelled()) { this.mode.set('edit'); this.original.set(JSON.stringify(f)); this.focusLine(0, 'ledger'); }
   }
 
-  onDiscard(): void {
+  async onDiscard(): Promise<void> {
     this.conflict.set('');
+    if (this.backTo()) { if ((await this.confirmLeave())) this.goBack(); return; }
+    if (!(await this.confirmLeave())) return;
     if (this.mode() === 'new') { this.open(null); return; }
     const o = this.original();
     if (o) this.setForm(JSON.parse(o), 'view');
@@ -822,6 +904,7 @@ export class FinanceVoucherComponent {
         }
         this.toasts.flash(r.message || `${r.data.voucherNo} saved.`);
         const id = r.data.voucherId;
+        if (this.backTo()) { this.original.set(JSON.stringify(this.form())); this.goBack(id); return; }
         this.loadList();
         this.refreshInfo();
         if (f.voucherId === id) this.loadVoucher(id);
@@ -871,6 +954,7 @@ export class FinanceVoucherComponent {
         if (!r.success) { const m = r.message || 'Not cancelled.'; if (/^Changed by /.test(m)) this.conflict.set(m); this.toasts.flash(m, 'error'); return; }
         this.cancelAsk.set(false);
         this.toasts.flash(r.message || `${f.voucherNo} cancelled.`);
+        if (this.backTo()) { this.goBack(f.voucherId); return; }
         this.loadList();
         this.loadVoucher(f.voucherId);
       },
@@ -878,15 +962,15 @@ export class FinanceVoucherComponent {
     });
   }
 
-  onPrevious(): void { const id = this.position().prev; if (id && this.confirmLeave()) this.open(id); }
-  onNext(): void { const id = this.position().next; if (id && this.confirmLeave()) this.open(id); }
+  async onPrevious(): Promise<void> { const id = this.position().prev; if (id && (await this.confirmLeave())) this.open(id); }
+  async onNext(): Promise<void> { const id = this.position().next; if (id && (await this.confirmLeave())) this.open(id); }
 
-  onFind(): void {
-    if (this.view() === 'form') { if (!this.confirmLeave()) return; this.open(null).then(() => this.focusFind()); return; }
+  async onFind(): Promise<void> {
+    if (this.view() === 'form') { if (!(await this.confirmLeave())) return; this.open(null).then(() => this.focusFind()); return; }
     this.focusFind();
   }
-  backToList(): void { if (this.confirmLeave()) this.open(null); }
-  private confirmLeave(): boolean { return !this.dirty() || confirm('Leave without saving the changes?'); }
+  async backToList(): Promise<void> { if ((await this.confirmLeave())) this.open(null); }
+  private async confirmLeave(): Promise<boolean> { return !this.dirty() || (await this.ask.confirm('Leave without saving the changes?')); }
 
   // ── print (Alt+P): framed by the tenant's letterhead, never the screen ──
 
@@ -971,6 +1055,8 @@ export class FinanceVoucherComponent {
       if (e.key === 'Escape') { e.preventDefault(); this.onDiscard(); return; }
       return;
     }
+    // opened from a report: Esc goes back to it
+    if (this.view() === 'form' && this.backTo() && e.key === 'Escape') { e.preventDefault(); this.goBack(); return; }
     if (this.view() !== 'list') return;
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement | null)?.tagName ?? '');
     const inSearch = (e.target as HTMLElement | null)?.classList?.contains('find-box');

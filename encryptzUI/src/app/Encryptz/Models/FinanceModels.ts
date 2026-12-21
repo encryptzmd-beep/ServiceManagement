@@ -2,7 +2,7 @@
 
 /** Add (create) and change or deactivate (edit) on one Finance page: the same rights the save is checked against. */
 export interface FinanceRights { view?: boolean; create: boolean; edit: boolean; /** The fourth tick: cancel a voucher. */ delete?: boolean; }
-export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; godowns?: FinanceRights; salesman?: FinanceRights; auditTrail?: FinanceRights; journal?: FinanceRights; contra?: FinanceRights; receipt?: FinanceRights; payment?: FinanceRights; }
+export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; godowns?: FinanceRights; salesman?: FinanceRights; auditTrail?: FinanceRights; journal?: FinanceRights; contra?: FinanceRights; receipt?: FinanceRights; payment?: FinanceRights; ledgerReport?: FinanceRights; }
 
 export interface FinancialYearDto { finYearId: number; name: string; startDate: string; endDate: string; isBooksStartYear: boolean; }
 
@@ -492,3 +492,32 @@ export interface VoucherSavedDto { voucherId: number; voucherNo?: string | null;
 export interface VoucherAuditDto { auditId: number; version: number; action: string; snapshot?: string | null; changedByName?: string | null; changedAt: string; ip?: string | null; }
 /** A ledger's balance at the caller's branch; Dr is plus. */
 export interface LedgerBalanceDto { ledgerId: number; name?: string | null; groupName?: string | null; trackBy: number; isActive: boolean; balance: number; }
+
+// ── Finance › Reports › Ledger (page 13) ──
+
+export interface LedgerReportHeadDto {
+  ledgerId: number; name: string; groupName: string | null; nature: number; isBillWise: boolean; creditDays: number | null;
+  gstin: string | null; address: string | null; pin: string | null; mobile: string | null; isActive: boolean; customerId: number | null;
+  /** 0 other, 1 party, 2 bank, 3 cash, 4 tax ... */
+  ledgerKind: number;
+}
+export interface LedgerReportLineDto {
+  voucherId: number; lineNum: number; ledgerId: number; ledgerName: string | null; ledgerKind: number; drCr: 'D' | 'C'; amount: number;
+  lineNarration: string | null; instrumentType: number | null; instrumentNo: string | null; instrumentDate: string | null;
+}
+export interface LedgerReportAllocDto { voucherId: number; lineNum: number; ledgerId: number; allocType: number; amount: number; refNo: string | null; }
+/** One voucher of the period: the ledger's debit and credit in it, and the balance after it (+ Dr, − Cr). */
+export interface LedgerReportRowDto {
+  rowNo: number; voucherId: number; voucherTypeId: number; voucherTypeName: string | null; voucherNo: string | null; voucherDate: string;
+  reference: string | null; narration: string | null; debit: number; credit: number; balance: number;
+  lines: LedgerReportLineDto[]; allocations: LedgerReportAllocDto[];
+}
+export interface LedgerReportDto {
+  ledger: LedgerReportHeadDto; from: string; to: string; opening: number; debit: number; credit: number; closing: number; entries: number; branchName: string | null;
+  overdue: number | null; hasMore: boolean; rows: LedgerReportRowDto[];
+}
+export interface LedgerBillDto {
+  source: 'O' | 'V'; refKind: number; refNo: string | null; refDate: string; dueDate: string | null; drCr: 'D' | 'C';
+  voucherId: number | null; voucherTypeId: number | null; voucherNo: string | null;
+  original: number; settled: number; pending: number; overdueDays: number | null; settledBy: string | null;
+}

@@ -205,7 +205,7 @@ describe('FinanceOpeningsComponent', () => {
     expect(f.componentInstance.editable()).toBe(false);
     expect((f.nativeElement.querySelector('.amt-in') as HTMLInputElement).disabled).toBe(true);
     const g = await create(true);
-    g.componentInstance.setBranch(0);
+    await g.componentInstance.setBranch(0);
     expect(api.getOpenings).toHaveBeenLastCalledWith(null);
     expect(g.componentInstance.editable()).toBe(false);
   });

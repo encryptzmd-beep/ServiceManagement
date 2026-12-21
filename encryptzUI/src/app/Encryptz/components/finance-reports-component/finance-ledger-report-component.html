@@ -1,0 +1,166 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" mode="view" label="Ledger" caption="Finance › Reports"
+      [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="canCancelSel() && tab() === 'entries'" cancelLabel="Cancel voucher"
+      [canPrint]="!!report()" [canDiscard]="false" [busy]="busy() || loading()"
+      [previousId]="position().prev" [nextId]="position().next"
+      (print)="onPrint()" (cancelDoc)="cancelSelected()" (previous)="onPrevious()" (next)="onNext()" (find)="onFind()">
+      <span class="tb-chips">
+        @if (report(); as r) { <span class="pill navyp">{{ dmy(r.from) }} – {{ dmy(r.to) }}</span> }
+      </span>
+    </app-transaction-toolbar>
+  </div>
+
+  <section class="content">
+    @if (error()) {
+      <div class="card denied"><span class="material-icons">lock</span><span>{{ error() }}</span></div>
+    } @else if (loading()) {
+      <div class="card none">Loading…</div>
+    } @else {
+      <div class="wk">
+        <div class="main">
+          <div class="card list">
+            <div class="choose">
+              <div class="lpick">
+                <label>Ledger <span class="req">*</span></label>
+                <div class="pickbox">
+                  <input type="text" name="ledgerPick" autocomplete="off" placeholder="Type a ledger name" [value]="pickText()"
+                         (input)="onPickInput($any($event.target).value)" (focus)="onPickFocus($event)" (blur)="onPickBlur()" (keydown)="onPickKey($event)" />
+                  @if (head(); as h) { <span class="grp">{{ h.groupName }}</span> }
+                </div>
+                @if (pickOpen() && picks().length) {
+                  <div class="drop">
+                    @for (l of picks(); track l.ledgerId; let i = $index) {
+                      <button type="button" class="opt" [class.on]="i === pickAt()" (mousedown)="$event.preventDefault(); choose(l.ledgerId)">
+                        <span class="n">{{ l.name }}</span><span class="g">{{ l.groupName }}</span>
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+              <div class="per">
+                <label>Period</label>
+                <span class="chips">
+                  @for (p of periods; track p.id) { <button type="button" [class.on]="period() === p.id" (click)="setPeriod(p.id)">{{ p.name }}</button> }
+                </span>
+                @if (period() === 'range') {
+                  <span class="dates">
+                    <input type="date" name="from" [value]="range().from" (change)="setRange('from', $any($event.target).value)" />–
+                    <input type="date" name="to" [value]="range().to" (change)="setRange('to', $any($event.target).value)" />
+                  </span>
+                }
+              </div>
+              <div class="br"><label>Branch</label><div class="ro">{{ report()?.branchName || '—' }}</div></div>
+              <button type="button" class="tog" [class.on]="detailed()" (click)="toggleDetailed()" title="Detailed (Alt+F5)"><i></i> Detailed <small>Alt+F5</small></button>
+            </div>
+
+            @if (!ledgerId()) {
+              <div class="none">Choose a ledger to see its entries.</div>
+            } @else if (report(); as r) {
+              <div class="strip">
+                <div><small>Opening {{ dmy(r.from) }}</small><b>{{ balText(r.opening) }}</b></div>
+                <div><small>Debit</small><b>{{ money(r.debit) }}</b></div>
+                <div><small>Credit</small><b>{{ money(r.credit) }}</b></div>
+                <div><small>Closing {{ dmy(r.to) }}</small><b>{{ balText(r.closing) }}</b></div>
+                @if (r.overdue) { <div class="red"><small>Overdue</small><b>{{ money(r.overdue) }}</b></div> }
+                @else { <div class="hide-ph"><small>Entries</small><b>{{ r.entries }}</b></div> }
+              </div>
+
+              @if (billWise()) {
+                <div class="tabs2">
+                  <button type="button" [class.on]="tab() === 'entries'" (click)="setTab('entries')">Entries</button>
+                  <button type="button" [class.on]="tab() === 'bills'" (click)="setTab('bills')">Bills</button>
+                  @if (tab() === 'bills') { <button type="button" class="tog sm" [class.on]="showSettled()" (click)="toggleSettled()"><i></i> Show settled</button> }
+                </div>
+              }
+
+              @if (tab() === 'entries') {
+                <div class="bar">
+                  <div class="find"><span class="material-icons">search</span>
+                    <input class="find-box" type="text" name="find" placeholder="Find number, ledger, amount" [value]="find()" (input)="find.set($any($event.target).value); cursor.set(0)" />
+                  </div>
+                  <button type="button" class="xbtn xl" (click)="onExcel()"><span class="material-icons">download</span> Excel</button>
+                </div>
+                <div class="head"><span>Date</span><span>Number</span><span>Type</span><span>Particulars</span><span class="a">Debit</span><span class="a">Credit</span><span class="a">Balance</span></div>
+                <div class="rows">
+                  <div class="r ob"><span>{{ dmy(r.from) }}</span><span></span><span></span><span class="pt"><b>Opening balance</b></span><span class="a"></span><span class="a"></span><span class="a bal">{{ balText(r.opening) }}</span></div>
+                  @for (x of rows(); track x.voucherId; let i = $index) {
+                    @let p = part(x);
+                    <div class="r" [class.sel]="i === cursor()" [class.mk]="x.voucherId === marked()" (click)="pick(i)" (dblclick)="alter(x)">
+                      <span class="c-date">{{ dmy(x.voucherDate) }}</span>
+                      <span class="c-no mono"><a (click)="$event.stopPropagation(); pick(i); alter(x)">{{ x.voucherNo }}</a><span class="phd"> · {{ dmy(x.voucherDate) }}</span></span>
+                      <span class="c-type">{{ x.voucherTypeName }}</span>
+                      <span class="pt">{{ p.name }}@if (p.more) { <span class="pm"> + {{ p.more }} more</span> }
+                        @if (p.info) { <small>{{ p.info }}</small> }
+                      </span>
+                      <span class="a amt">{{ +x.debit ? money(+x.debit) : '' }}</span>
+                      <span class="a amt">{{ +x.credit ? money(+x.credit) : '' }}</span>
+                      <span class="a bal">{{ balText(x.balance) }}</span>
+                      <span class="ph"><span class="phamt">{{ +x.debit ? money(+x.debit) + ' Dr' : money(+x.credit) + ' Cr' }}</span><small>bal {{ balText(x.balance) }}</small></span>
+                    </div>
+                    @if (detailed()) {
+                      @for (d of detail(x); track $index) {
+                        <div class="r dl"><span></span><span></span><span></span><span class="pt">{{ d.side }} {{ d.name }}@if (d.note) { <small>{{ d.note }}</small> }</span>
+                          <span class="a">{{ d.side === 'Dr' ? money(d.amount) : '' }}</span><span class="a">{{ d.side === 'Cr' ? money(d.amount) : '' }}</span><span></span></div>
+                      }
+                      @if (x.narration) { <div class="r dl"><span></span><span></span><span></span><span class="pt"><i>{{ x.narration }}</i></span><span></span><span></span><span></span></div> }
+                    }
+                  } @empty {
+                    <div class="none">{{ find() ? 'No entry matches the find.' : 'No entry of ' + r.ledger.name + ' in this period.' }}</div>
+                  }
+                  @if (r.hasMore && !find()) { <div class="more"><button type="button" class="xbtn" (click)="load(true)">Show more ({{ r.rows.length }} of {{ r.entries }})</button></div> }
+                  <div class="r tt"><span></span><span></span><span></span><span class="pt"><b>Total for the period</b></span><span class="a amt">{{ money(r.debit) }}</span><span class="a amt">{{ money(r.credit) }}</span><span></span></div>
+                  <div class="r cb"><span>{{ dmy(r.to) }}</span><span></span><span></span><span class="pt"><b>Closing balance</b></span><span></span><span></span><span class="a bal">{{ balText(r.closing) }}</span></div>
+                </div>
+                <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> alter the voucher</span><span><kbd>F4</kbd>–<kbd>F7</kbd> new voucher for this ledger</span><span><kbd>PgUp</kbd> <kbd>PgDn</kbd> previous / next ledger</span><span>Oldest first · cancelled vouchers are left out</span></div>
+              } @else {
+                <div class="head bh"><span>Type</span><span>Ref no</span><span>Date</span><span>Due</span><span class="a">Original</span><span class="a">Settled</span><span class="a">Pending</span><span>Settled by</span></div>
+                <div class="rows">
+                  @for (b of bills() ?? []; track $index) {
+                    <div class="r bh">
+                      <span><span class="at" [class.adv]="b.refKind === 3">{{ b.refKind === 3 ? 'ADVANCE' : b.refKind === 2 ? 'NEW REF' : 'BILL' }}</span></span>
+                      <span class="mono">{{ b.refNo }}</span>
+                      <span>{{ dmy(b.refDate) }}</span>
+                      <span>{{ b.dueDate ? dmy(b.dueDate) : '—' }}@if (b.overdueDays) { <span class="od">{{ b.overdueDays }} days</span> }</span>
+                      <span class="a amt">{{ money(b.original) }} {{ b.drCr === 'D' ? 'Dr' : 'Cr' }}</span>
+                      <span class="a amt">{{ money(b.settled) }}</span>
+                      <span class="a amt">{{ money(b.pending) }} {{ b.drCr === 'D' ? 'Dr' : 'Cr' }}</span>
+                      <span class="mono sb">{{ b.settledBy || '—' }}</span>
+                    </div>
+                  } @empty {
+                    <div class="none">{{ bills() === null ? 'Loading…' : showSettled() ? 'No bills.' : 'No pending bills.' }}</div>
+                  }
+                  @if ((bills() ?? []).length) {
+                    <div class="r bh tt"><span></span><span class="pt"><b>Net pending</b></span><span></span><span></span><span></span><span></span><span class="a bal">{{ balText(netPending()) }}</span><span></span></div>
+                  }
+                </div>
+              }
+            } @else {
+              <div class="none">Loading…</div>
+            }
+          </div>
+        </div>
+
+        <aside class="rk" [class.open]="keysOpen()">
+          <h4>Open</h4>
+          <button type="button" [disabled]="!selected()" (click)="alter()">Alter voucher <kbd>Enter</kbd></button>
+          <button type="button" [disabled]="!ledgerId()" (click)="alterLedger()">Alter ledger <kbd>Ctrl+Enter</kbd></button>
+          <button type="button" (click)="toggleDetailed()">Detailed <kbd>Alt+F5</kbd></button>
+          <button type="button" (click)="setPeriod('range')">Period <kbd>Alt+F2</kbd></button>
+          <button type="button" [disabled]="!position().prev && !position().next" (click)="onNext()">Other ledger <kbd>PgUp/Dn</kbd></button>
+          <h4>New voucher</h4>
+          @for (k of newKeys; track k.key) {
+            <button type="button" [disabled]="!canNew(k.type)" (click)="newVoucher(k.type)">{{ k.name }} <kbd>{{ k.key }}</kbd></button>
+          }
+          <button type="button" [disabled]="!selected()" (click)="insert()">Insert (same date) <kbd>Alt+I</kbd></button>
+          <button type="button" [disabled]="!selected()" (click)="duplicate()">Duplicate <kbd>Alt+2</kbd></button>
+          <h4>Selected voucher</h4>
+          <button type="button" [disabled]="!canCancelSel()" (click)="cancelSelected()">Cancel <kbd>Alt+D</kbd></button>
+          <button type="button" [disabled]="!report()" (click)="onPrint()">Print <kbd>Alt+P</kbd></button>
+        </aside>
+      </div>
+      <button type="button" class="keys-ph xbtn" (click)="keysOpen.set(!keysOpen())"><span class="material-icons">keyboard</span> {{ keysOpen() ? 'Hide actions' : 'Actions' }}</button>
+    }
+  </section>
+</div>

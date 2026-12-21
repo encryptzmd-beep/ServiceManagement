@@ -1,3 +1,4 @@
+using System.Data;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using EncryptzAPI.Controllers;
@@ -687,6 +688,65 @@ INSERT INTO dbo.Users (UserId, FullName, CompanyId, IsActive) VALUES (1, N'Leo J
 
                 Assert.Equal(rvAdv.Id, Id(await Scalar($"DECLARE @t TABLE (VoucherId INT, VoucherDate DATE, VoucherNo NVARCHAR(30), Reference NVARCHAR(50), Narration NVARCHAR(500), Amount DECIMAL(18,2), Status TINYINT, FirstDebit NVARCHAR(150), FirstCredit NVARCHAR(150), LineCount INT, InstrumentType TINYINT, InstrumentNo NVARCHAR(30)); INSERT INTO @t EXEC fin.sp_Voucher_List @CompanyId = 7, @LocationId = 1, @VoucherTypeId = 3, @Search = N'ADV/'; SELECT TOP (1) VoucherId FROM @t;")));
                 await AssertBooksBalance();
+
+                // ── Ledger report (script 76): opening, running balance and closing agree with the postings ──
+                await Exec(cs, Script("76_Finance_Ledger_Report.sql"));
+                await Exec(cs, Script("76_Finance_Ledger_Report.sql"));   // twice: safe to re-run
+                async Task<DataTableCollection> Sets(string sql)
+                {
+                    await using var c = new SqlConnection(cs);
+                    await c.OpenAsync();
+                    using var a = new SqlDataAdapter(sql, c);
+                    var ds = new DataSet();
+                    a.Fill(ds);
+                    return ds.Tables;
+                }
+                Task<DataTableCollection> Report(int ledger, string from, string to, int company = 7, int skip = 0, int take = 500)
+                    => Sets($"EXEC fin.sp_Report_Ledger @CompanyId = {company}, @LocationId = 1, @LedgerId = {ledger}, @From = '{from}', @To = '{to}', @Skip = {skip}, @Take = {take}");
+                async Task<decimal> BooksAt(int ledger, string before)
+                    => Convert.ToDecimal(await Scalar($@"SELECT ISNULL((SELECT CASE DrCr WHEN 'D' THEN Amount ELSE -Amount END FROM fin.LedgerOpening WHERE LedgerId = {ledger} AND LocationId = 1), 0)
+                                                        + ISNULL((SELECT SUM(Debit - Credit) FROM fin.Posting WHERE CompanyId = 7 AND LocationId = 1 AND LedgerId = {ledger} AND PostDate < '{before}'), 0)"));
+                foreach (var ledger in new[] { federal, cash, kes, ravi, rent })
+                {
+                    var t = await Report(ledger, "2026-04-01", "2027-03-31");
+                    var s = t[1].Rows[0];
+                    var (opening, debit, credit, closing) = (Convert.ToDecimal(s["Opening"]), Convert.ToDecimal(s["Debit"]), Convert.ToDecimal(s["Credit"]), Convert.ToDecimal(s["Closing"]));
+                    Assert.Equal(await BooksAt(ledger, "2026-04-01"), opening);
+                    Assert.Equal(await BooksAt(ledger, "2027-04-01"), closing);
+                    Assert.Equal(closing, opening + debit - credit);
+                    Assert.Equal(Convert.ToInt32(s["Entries"]), t[2].Rows.Count);
+                    if (t[2].Rows.Count > 0) Assert.Equal(closing, Convert.ToDecimal(t[2].Rows[t[2].Rows.Count - 1]["Balance"]));
+                    Assert.Equal("Koratty", s["LocationName"]);
+                    // a period that starts inside a month: the month totals before it, the days of the month from the postings
+                    var mid = (await Report(ledger, "2026-12-21", "2027-03-31"))[1].Rows[0];
+                    Assert.Equal(await BooksAt(ledger, "2026-12-21"), Convert.ToDecimal(mid["Opening"]));
+                }
+                var fed = await Report(federal, "2026-04-01", "2027-03-31");
+                // a cancelled voucher is not listed; the lines and bills of the listed ones come along
+                Assert.DoesNotContain(fed[2].Rows.Cast<DataRow>(), r => Convert.ToInt32(r["VoucherId"]) == pv1.Id);
+                Assert.True(fed[3].Rows.Count >= fed[2].Rows.Count * 2);
+                // paging: the second row alone has the same running balance
+                if (fed[2].Rows.Count > 1)
+                {
+                    var page = await Report(federal, "2026-04-01", "2027-03-31", skip: 1, take: 1);
+                    Assert.Single(page[2].Rows.Cast<DataRow>());
+                    Assert.Equal(fed[2].Rows[1]["Balance"], page[2].Rows[0]["Balance"]);
+                }
+                // another tenant's ledger: nothing
+                var other = await Report(federal, "2026-04-01", "2027-03-31", company: 8);
+                Assert.Empty(other[0].Rows.Cast<DataRow>());
+                // the bills of a party: pending and overdue; the advance on the Dr side
+                var kesBills = (await Sets($"EXEC fin.sp_Report_LedgerBills @CompanyId = 7, @LocationId = 1, @LedgerId = {kes}, @ShowSettled = 0"))[0].Rows.Cast<DataRow>().ToList();
+                var b1184 = kesBills.Single(r => (string)r["RefNo"] == "KES/1184");
+                Assert.Equal(18500m, Convert.ToDecimal(b1184["Pending"]));
+                Assert.True(Convert.ToInt32(b1184["OverdueDays"]) > 0);
+                var advRow = kesBills.Single(r => ((string)r["RefNo"]).StartsWith("ADV/PV"));
+                Assert.Equal(("D", 4000m), ((string)advRow["DrCr"], Convert.ToDecimal(advRow["Pending"])));
+                // Ravi's receipt advance, partly refunded: settled by the payment
+                var raviBills = (await Sets($"EXEC fin.sp_Report_LedgerBills @CompanyId = 7, @LocationId = 1, @LedgerId = {ravi}, @ShowSettled = 1"))[0].Rows.Cast<DataRow>().ToList();
+                var raviAdv = raviBills.Single(r => Convert.ToInt32(r["RefKind"]) == 3);
+                Assert.Contains(refund.No!, (string)raviAdv["SettledBy"]);
+                Assert.Equal(17000m, Convert.ToDecimal(raviAdv["Pending"]));
             }
             finally
             {

@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse } from '../Models/ApiModels';
 import {
+  LedgerBillDto, LedgerReportDto,
   ApprovalRuleDto, CostCentreDto, FinanceAuditDto, FinanceBranchDto, FinanceMe, FinanceSettingsDto, FinanceStructureDto,
   FinProjectDto, SeriesPreviewDto, UserSeriesDefaultDto, VoucherSeriesDto, VoucherSeriesListDto,
   AccountGroupDto, CustomerFinanceDto, CustomerFinanceStatusDto, CustomerLedgerResultDto, CustomerLedgerSummaryDto, LedgerDto, LedgerPageDto, LedgerQuery, OpeningBillDto, OpeningEntryDto, OpeningGridDto, OpeningSplitDto,
@@ -284,5 +285,16 @@ export class FinanceService {
     const params: Record<string, number> = {};
     if (exclude) params['exclude'] = exclude;
     return this.http.get<ApiResponse<LedgerBalanceDto>>(`${this.base}/ledgers/${id}/balance`, { params });
+  }
+
+  // ── Reports (page 13): the ledger report, at the caller's branch ──
+
+  ledgerReport(q: { ledgerId: number; from: string; to: string; skip?: number; take?: number }): Observable<ApiResponse<LedgerReportDto>> {
+    const params: Record<string, string | number> = { ledgerId: q.ledgerId, from: q.from, to: q.to, skip: q.skip ?? 0, take: q.take ?? 500 };
+    return this.http.get<ApiResponse<LedgerReportDto>>(`${this.base}/reports/ledger`, { params });
+  }
+
+  ledgerBills(ledgerId: number, settled: boolean): Observable<ApiResponse<LedgerBillDto[]>> {
+    return this.http.get<ApiResponse<LedgerBillDto[]>>(`${this.base}/reports/ledger/${ledgerId}/bills`, { params: { settled } });
   }
 }

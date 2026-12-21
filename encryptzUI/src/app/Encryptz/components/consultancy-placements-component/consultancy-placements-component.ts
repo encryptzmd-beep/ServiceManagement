@@ -18,6 +18,7 @@ import {
 import { AutocompleteComponent, AutocompleteOption } from '../autocomplete-component/autocomplete-component';
 import { ScrollIntoViewOn } from '../shared/scroll-into-view';
 import { EscapeClose } from '../shared/escape-close';
+import { DialogService } from '../../Services/dialog-service';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -45,6 +46,7 @@ interface PlacementForm extends PlacementSave {
   ],
 })
 export class ConsultancyPlacementsComponent implements OnInit {
+  private ask = inject(DialogService);
   private api = inject(ConsultancyService);
   private jobs = inject(CompanyJobsService);
   private auth = inject(AuthService);
@@ -202,8 +204,8 @@ export class ConsultancyPlacementsComponent implements OnInit {
     });
   }
 
-  remove(p: Placement): void {
-    if (!window.confirm(`Remove the placement of ${p.candidateName}?`)) return;
+  async remove(p: Placement): Promise<void> {
+    if (!(await this.ask.confirm(`Remove the placement of ${p.candidateName}?`))) return;
     this.api.deletePlacement(p.placementId).subscribe({
       next: res => { this.notify(res.message, res.success); if (res.success) this.load(); },
       error: () => this.notify('Could not remove it. Please try again', false),

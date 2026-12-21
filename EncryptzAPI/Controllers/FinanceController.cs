@@ -73,6 +73,7 @@ namespace EncryptzAPI.Controllers
                 Contra = FinanceMenuRightsDto.Of(rights, FinanceVouchersController.ContraMenu),
                 Receipt = FinanceMenuRightsDto.Of(rights, FinanceVouchersController.ReceiptMenu),
                 Payment = FinanceMenuRightsDto.Of(rights, FinanceVouchersController.PaymentMenu),
+                LedgerReport = FinanceMenuRightsDto.Of(rights, FinanceReportsController.LedgerMenu),
             }));
         }
 

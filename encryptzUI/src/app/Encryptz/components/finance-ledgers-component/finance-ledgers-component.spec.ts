@@ -1,3 +1,4 @@
+import { DialogService } from '../../Services/dialog-service';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -136,8 +137,8 @@ describe('FinanceLedgersComponent', () => {
   it('leaves the More details alone when a ledger is deactivated', async () => {
     api.getCustomFields = () => ok([cf({ isRequired: true })]);
     const f = await create(true, '?open=7');
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
-    f.componentInstance.onCancelDoc();
+    vi.spyOn(TestBed.inject(DialogService), 'confirm').mockResolvedValue(true);
+    await f.componentInstance.onCancelDoc();
     expect(api.saveLedger).toHaveBeenCalledWith(expect.objectContaining({ isActive: false, customValues: null }));
   });
 
@@ -210,13 +211,20 @@ describe('FinanceLedgersComponent', () => {
     expect(api.getLedger).toHaveBeenCalledTimes(2);
   });
 
-  it('Esc discards the changes', async () => {
+  it('Esc asks in the app\'s own box, then discards the changes', async () => {
     const f = await create(true, '?open=7');
     const c = f.componentInstance;
+    const ask = vi.spyOn(TestBed.inject(DialogService), 'confirm').mockResolvedValue(false);
     c.onEdit();
     c.form()!.name = 'Changed';
     c.touch();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await new Promise(r => setTimeout(r));
+    expect(ask).toHaveBeenCalledWith('Leave without saving the changes?');
+    expect(c.form()!.name).toBe('Changed');
+    ask.mockResolvedValue(true);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await new Promise(r => setTimeout(r));
     expect(c.form()!.name).toBe('Kerala Electricals Supply');
     expect(c.mode()).toBe('view');
   });
@@ -367,6 +375,7 @@ describe('FinanceLedgersComponent', () => {
     let closed = 0;
     c.closed.subscribe(() => closed++);
     c.popupKey(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await new Promise(r => setTimeout(r));
     expect(closed).toBe(1);
     expect(api.saveLedger).not.toHaveBeenCalled();
   });

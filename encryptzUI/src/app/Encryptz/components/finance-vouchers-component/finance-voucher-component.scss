@@ -230,3 +230,9 @@ button.dc { cursor: pointer; &:focus-visible { outline: 2px solid #1b4a7a; outli
 /* the Debit / Credit hint shows only on a phone, where the column heads are hidden */
 .c-a .inp::placeholder { color: transparent; }
 @media (max-width: 600px) { .c-a .inp::placeholder { color: #9aa5b5; } }
+
+/* opened from the ledger report: the way back */
+.backbar { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: #0f2d4a; color: #fff; padding: 7px 14px; font: inherit; font-size: 12.5px; cursor: pointer; text-align: left;
+  .material-icons { font-size: 17px; } b { font-weight: 600; } .bk { margin-left: auto; opacity: .8; }
+  &:hover b { text-decoration: underline; } }
+@media (max-width: 600px) { .backbar .bk { display: none; } }

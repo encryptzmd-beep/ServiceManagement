@@ -7,6 +7,7 @@ import { ToastService } from '../../Services/toast-service';
 import { FinanceHistoryComponent } from '../finance-shell-component/finance-history';
 import { FinancePrintService, PrintRow } from '../finance-shell-component/finance-print';
 import { TransactionMode, TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
+import { DialogService } from '../../Services/dialog-service';
 
 export interface SalesmanForm {
   salesmanId: number; locationId: number; name: string; code: string; mobile: string; email: string;
@@ -51,6 +52,7 @@ export function salesmanProblem(f: SalesmanForm, salesmen: SalesmanDto[], users:
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FinanceSalesmanComponent {
+  private ask = inject(DialogService);
   private api = inject(FinanceService);
   private toasts = inject(ToastService);
   private host = inject(ElementRef<HTMLElement>);
@@ -178,11 +180,11 @@ export class FinanceSalesmanComponent {
     this.saveSalesman({ ...f, name: f.name.trim(), code: f.code.trim().toUpperCase(), mobile: f.mobile.replace(/[\s-]/g, ''), email: f.email.trim() });
   }
 
-  onCancelDoc(): void {
+  async onCancelDoc(): Promise<void> {
     const s = this.selected();
     if (!s || !this.canCancel()) return;
     const on = !s.isActive;
-    if (!confirm(`${on ? 'Activate' : 'Deactivate'} ${s.name}?`)) return;
+    if (!(await this.ask.confirm(`${on ? 'Activate' : 'Deactivate'} ${s.name}?`))) return;
     this.saveSalesman({ salesmanId: s.salesmanId, locationId: s.locationId, name: s.name, code: s.code ?? '', mobile: s.mobile ?? '', email: s.email ?? '',
       userId: s.userId ?? null, isActive: on, version: s.version });
   }

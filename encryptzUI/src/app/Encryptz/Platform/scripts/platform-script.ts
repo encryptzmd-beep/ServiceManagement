@@ -217,13 +217,13 @@ export class PlatformScriptComponent implements OnInit {
 
   chooseAll(on: boolean): void { this.chosen.set(on ? new Set(this.pickable().map(t => t.companyId)) : new Set()); }
 
-  run(mode: 'Selected' | 'AllPending'): void {
+  async run(mode: 'Selected' | 'AllPending'): Promise<void> {
     const d = this.detail();
     if (!d || this.saving()) return;
     const ids = [...this.chosen()];
     if (mode === 'Selected' && ids.length === 0) { this.runError.set('Choose at least one company.'); return; }
     const what = mode === 'Selected' ? `${ids.length} ${ids.length === 1 ? 'company' : 'companies'}` : 'every company that does not have it yet';
-    if (!confirm(`Run ${d.scriptKey} on ${what}?`)) return;
+    if (!(await this.dialog.confirm(`Run ${d.scriptKey} on ${what}?`))) return;
     this.runError.set('');
     void sendWithCode(this.stepUp, () => this.api.startDbScriptRun(d.scriptId, {
       mode, companyIds: mode === 'Selected' ? ids : null, stopOnFailure: this.stopOnFailure(),

@@ -1,3 +1,4 @@
+import { DialogService } from '../../Services/dialog-service';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { Subject, of, throwError } from 'rxjs';
@@ -233,21 +234,21 @@ describe('HiringComponent', () => {
     expect(c.form()).not.toBeNull();
   });
 
-  it('publishes at once, closes and removes only after a confirmation', () => {
+  it('publishes at once, closes and removes only after a confirmation', async () => {
     const fixture = create();
     const c = fixture.componentInstance;
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const confirmSpy = vi.spyOn(TestBed.inject(DialogService), 'confirm').mockResolvedValue(false);
 
     c.publish(c.postings()[1]);
     expect(calls).toContainEqual(['setPostingStatus', 8, 'Open']);
 
-    c.close(c.postings()[0]);
-    c.remove(c.postings()[1]);
+    await c.close(c.postings()[0]);
+    await c.remove(c.postings()[1]);
     expect(calls.some(x => x[0] === 'deletePosting' || (x[0] === 'setPostingStatus' && x[2] === 'Closed'))).toBe(false);
 
-    confirmSpy.mockReturnValue(true);
-    c.close(c.postings()[0]);
-    c.remove(c.postings()[1]);
+    confirmSpy.mockResolvedValue(true);
+    await c.close(c.postings()[0]);
+    await c.remove(c.postings()[1]);
     expect(calls).toContainEqual(['setPostingStatus', 7, 'Closed']);
     expect(calls).toContainEqual(['deletePosting', 8]);
     confirmSpy.mockRestore();

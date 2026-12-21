@@ -9,6 +9,7 @@ import { FinancePrintService, PrintRow } from '../finance-shell-component/financ
 import { ToastService } from '../../Services/toast-service';
 import { TransactionMode, TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
 import { GroupNode, NATURES, groupAndBelow, groupTree } from '../finance-ledgers-component/finance-masters';
+import { DialogService } from '../../Services/dialog-service';
 
 /** The ledger form each kind of group gives. */
 export const KIND_NAMES: Record<number, string> = {
@@ -43,6 +44,7 @@ interface GroupForm { groupId: number; parentGroupId: number | null; name: strin
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FinanceGroupsComponent {
+  private ask = inject(DialogService);
   private api = inject(FinanceService);
   private toasts = inject(ToastService);
   private router = inject(Router);
@@ -213,11 +215,11 @@ export class FinanceGroupsComponent {
     this.saveGroup({ ...f, name: f.name.trim() });
   }
 
-  onCancelDoc(): void {
+  async onCancelDoc(): Promise<void> {
     const g = this.selected();
     if (!g || !this.canCancel()) return;
     const on = !g.isActive;
-    if (!confirm(`${on ? 'Activate' : 'Deactivate'} ${g.name}?`)) return;
+    if (!(await this.ask.confirm(`${on ? 'Activate' : 'Deactivate'} ${g.name}?`))) return;
     this.saveGroup({ groupId: g.groupId, parentGroupId: g.parentGroupId ?? null, name: g.name, isActive: on });
   }
 
