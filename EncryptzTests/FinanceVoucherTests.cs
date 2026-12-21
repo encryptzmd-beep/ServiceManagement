@@ -958,6 +958,53 @@ INSERT INTO dbo.Users (UserId, FullName, CompanyId, IsActive) VALUES (1, N'Leo J
                         Assert.Equal(net, D(r, "Debit") - D(r, "Credit"));
                     }
                 Assert.Equal(0, (await Pnl("2026-04-01", "2027-03-31", company: 8))[2].Rows.Count);
+
+                // ── Balance Sheet (script 81): the asset and liability ledgers of the Trial Balance; the profit line; equal sides ──
+                await Exec(cs, Script("81_Finance_Balance_Sheet.sql"));
+                await Exec(cs, Script("81_Finance_Balance_Sheet.sql"));   // twice: safe to re-run
+                Task<DataTableCollection> Bsh(string from, string to, int company = 7)
+                    => Sets($"EXEC fin.sp_Report_BalanceSheet @CompanyId = {company}, @LocationId = 1, @From = '{from}', @To = '{to}'");
+                async Task<BalanceSheetDto> BsOf(string from, string to)
+                {
+                    var b = await Bsh(from, to);
+                    var p = await Pnl(from, to);
+                    var np = FinanceReportService.BuildProfitLoss(p[1].ToList<ProfitLossGroupRow>(), p[2].ToList<ProfitLossLedgerRow>()).NettProfit;
+                    var x = b[3].Rows[0];
+                    return FinanceReportService.BuildBalanceSheet(b[1].ToList<BalanceSheetGroupRow>(), b[2].ToList<BalanceSheetLedgerRow>(), D(x, "PriorProfit"), np, D(x, "OpeningDifference"));
+                }
+                var openingsNow = Convert.ToDecimal(await Scalar("SELECT ISNULL(SUM(CASE DrCr WHEN 'D' THEN Amount ELSE -Amount END), 0) FROM fin.LedgerOpening WHERE CompanyId = 7 AND LocationId = 1"));
+                var bs = await Bsh("2026-04-01", "2027-03-31");
+                var bl = bs[2].Rows.Cast<DataRow>().ToList();
+                var tbBs = (await Tb("2026-04-01", "2027-03-31"))[2].Rows.Cast<DataRow>().ToList();
+                var natureNow = (await Sets("SELECT l.LedgerId, g.Nature FROM fin.Ledger l JOIN fin.AccountGroup g ON g.GroupId = l.GroupId WHERE l.CompanyId = 7"))[0]
+                    .Rows.Cast<DataRow>().ToDictionary(r => Convert.ToInt32(r["LedgerId"]), r => Convert.ToInt32(r["Nature"]));
+                Assert.All(bs[1].Rows.Cast<DataRow>(), r => Assert.Contains(Convert.ToInt32(r["Nature"]), new[] { 1, 2 }));
+                // each ledger: the Trial Balance's opening, debit, credit; every asset / liability ledger with something is here
+                foreach (var r in bl)
+                {
+                    var t = tbBs.Single(x => Convert.ToInt32(x["LedgerId"]) == Convert.ToInt32(r["LedgerId"]));
+                    Assert.Equal((D(t, "Opening"), D(t, "Debit"), D(t, "Credit")), (D(r, "Opening"), D(r, "Debit"), D(r, "Credit")));
+                }
+                Assert.Equal(tbBs.Where(x => natureNow[Convert.ToInt32(x["LedgerId"])] <= 2 && (D(x, "Opening") != 0 || D(x, "Debit") != 0 || D(x, "Credit") != 0))
+                                 .Select(x => Convert.ToInt32(x["LedgerId"])).OrderBy(x => x),
+                             bl.Select(x => Convert.ToInt32(x["LedgerId"])).OrderBy(x => x));
+                Assert.Equal(0m, D(bs[3].Rows[0], "PriorProfit"));                          // the books start: nothing before
+                Assert.Equal(openingsNow, D(bs[3].Rows[0], "OpeningDifference"));
+                // the API: the profit line is the Profit & Loss page's; the only gap is the openings' difference; the sides agree
+                foreach (var (bf, bt) in new[] { ("2026-04-01", "2027-03-31"), ("2026-12-15", "2027-01-10"), ("2027-04-01", "2028-03-31") })
+                {
+                    var b = await BsOf(bf, bt);
+                    Assert.Equal(openingsNow, b.Difference);
+                    Assert.Equal(b.TotalAssets, b.TotalLiabilities);
+                }
+                // a later period carries the profit of the days before it
+                var fy1 = await BsOf("2026-04-01", "2027-03-31");
+                var fy2 = await BsOf("2027-04-01", "2028-03-31");
+                Assert.Equal(fy1.PlTotal, fy2.PlOpening);
+                var p1 = await Pnl("2026-04-01", "2026-12-14");
+                var npBefore = FinanceReportService.BuildProfitLoss(p1[1].ToList<ProfitLossGroupRow>(), p1[2].ToList<ProfitLossLedgerRow>()).NettProfit;
+                Assert.Equal(npBefore, D((await Bsh("2026-12-15", "2027-01-10"))[3].Rows[0], "PriorProfit"));
+                Assert.Equal(0, (await Bsh("2026-04-01", "2027-03-31", company: 8))[2].Rows.Count);
             }
             finally
             {

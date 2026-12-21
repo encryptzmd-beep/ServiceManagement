@@ -165,6 +165,7 @@
     <li><a href="#fin-trial-balance">Finance: Trial Balance (groups and ledgers, Dr and Cr)</a></li>
     <li><a href="#fin-cash-bank">Finance: Cash / Bank book (every cash and bank ledger)</a></li>
     <li><a href="#fin-profit-loss">Finance: Profit &amp; Loss (gross and nett profit of a period)</a></li>
+    <li><a href="#fin-balance-sheet">Finance: Balance Sheet (capital, liabilities and assets as at a date)</a></li>
   </ol>
   <h4>Job Portal and Wallet</h4>
   <ol>
@@ -2384,6 +2385,7 @@
     <li>Arrows move up and down a side; left and right go to the other side. <strong>Enter</strong> on a group opens its <strong>Group Summary</strong>: its ledgers and sub-groups with debit, credit and amount. Enter on a sub-group opens it in place; <strong>Esc</strong> (or Backspace) goes up one level, back to the account on the same group.</li>
     <li><strong>Enter</strong> on a ledger opens its Ledger report for the same period with a navy bar "Profit &amp; Loss"; Enter there opens a voucher. <strong>Esc</strong> comes back step by step to the same ledger.</li>
     <li><strong>F4 Contra, F5 Payment, F6 Receipt, F7 Journal</strong>: a new voucher; after Save the Profit &amp; Loss shows the new figures.</li>
+    <li>Opened from the Balance Sheet (Enter on Profit &amp; Loss A/c), a navy bar "Balance Sheet" is on top; <strong>Esc</strong> goes back there.</li>
     <li><strong>Alt+P</strong> print, <strong>Ctrl+F</strong> find a group or ledger by name or amount (the matches are marked and the first is selected), Excel.</li>
   </ul>
   <p>Print is what is on screen in the tenant's letterhead with the branch and period: the two sides side by side (landscape), the vertical form, or the open Group Summary. Excel has the vertical form with numbers as numbers.</p>
@@ -2399,6 +2401,46 @@
     <li><strong>Print and Excel</strong>: the two sides in landscape, the vertical form and a Group Summary in the letterhead; Excel has the vertical form.</li>
     <li><strong>Rights</strong>: without View on Finance Profit Loss the menu link is hidden and the page says so; without View on Ledger Report a ledger does not open.</li>
     <li><strong>Phone (390px)</strong>: the vertical form fits without sideways scrolling; the strip shows Gross and Nett Profit.</li>
+  </ul></div>
+</section>
+<section id="fin-balance-sheet" data-app="Finance">
+  <h2>62r. Finance: Balance Sheet</h2>
+  <p class="where">Finance › Reports › Balance Sheet (<code>/finance/reports/balance-sheet</code>)</p>
+  <p>The Balance Sheet shows what the branch chosen at the top of the screen owns (assets) and what it owes (capital and liabilities) on the last day of the period, laid out like Tally's Balance Sheet. Both sides always end with the same Total.</p>
+  <p>Rights (Users &amp; Roles › Finance Balance Sheet): <strong>View</strong> opens it. Opening a ledger needs View on Finance Ledger Report; opening the Profit &amp; Loss line needs View on Finance Profit Loss; a new voucher needs Create on that voucher's page. The owner has all of them.</p>
+  <h3>How to read it</h3>
+  <ol>
+    <li>Choose the <strong>Period</strong>: This month, This FY (the default) or From – To (Alt+F2). The Balance Sheet is as at the last day of the period (shown at the top right, "as at 31-03-2027").</li>
+    <li>The strip shows <strong>Own funds</strong> (capital and profit), <strong>Loans and current liabilities</strong>, <strong>Current assets</strong>, <strong>Working capital</strong> (current assets less current liabilities) and the <strong>Current ratio</strong> (current assets ÷ current liabilities). A figure below zero is in brackets and red.</li>
+    <li>On a desktop the left side has the liability groups (Capital Account, Loans, Current Liabilities and the tenant's own) and the <strong>Profit &amp; Loss A/c</strong>; the right side has the asset groups (Fixed Assets, Investments, Current Assets and the tenant's own). A group with nothing in it is left out. An amount on the unusual side (for example a bank OD with money in it) is shown in brackets.</li>
+    <li><strong>Profit &amp; Loss A/c</strong> = Opening (the profit of the days before the period, and anything entered on the Profit &amp; Loss A/c ledger) + this period's Nett Profit (the same figure as the Profit &amp; Loss page). A loss is in brackets and red.</li>
+    <li><strong>Difference in opening balances</strong> (red) shows when the opening balances entered do not agree (debit ≠ credit), on the side that is short, as in the Trial Balance. Correct it in Opening balances.</li>
+    <li>Stock: until inventory is built, the stock is the balance of the ledgers under Stock-in-Hand.</li>
+    <li><strong>Ctrl+V</strong> shows the vertical form: Capital and Liabilities with their total, then Assets with theirs. A phone always shows the vertical form.</li>
+    <li>Cancelled vouchers have no effect.</li>
+  </ol>
+  <h3>Going down (Tally keys, also in the key bar on the right)</h3>
+  <ul>
+    <li><strong>Alt+F5 Detailed</strong> shows the sub-groups and ledgers under each group in the inner column, and the parts of the Profit &amp; Loss A/c (Opening Balance, Current Period, Transferred).</li>
+    <li>Arrows move up and down a side; left and right go to the other side. <strong>Enter</strong> on a group opens its <strong>Group Summary</strong>: its sub-groups and ledgers with opening, debit, credit and closing. Enter on a sub-group opens it in place; <strong>Esc</strong> (or Backspace) goes up one level, back to the Balance Sheet on the same group.</li>
+    <li><strong>Enter</strong> on a ledger opens its Ledger report for the same period with a navy bar "Balance Sheet"; Enter there opens a voucher. <strong>Esc</strong> comes back step by step.</li>
+    <li><strong>Enter</strong> on Profit &amp; Loss A/c opens the Profit &amp; Loss page for the same period with a navy bar "Balance Sheet"; <strong>Esc</strong> there comes back to the Profit &amp; Loss A/c line.</li>
+    <li><strong>F4 Contra, F5 Payment, F6 Receipt, F7 Journal</strong>: a new voucher; after Save the Balance Sheet shows the new figures.</li>
+    <li><strong>Alt+P</strong> print, <strong>Ctrl+F</strong> find a group or ledger by name or amount (the matches are marked and the first is selected), Excel.</li>
+  </ul>
+  <p>Print is what is on screen in the tenant's letterhead with the branch and date: the two sides side by side (landscape), the vertical form, or the open Group Summary. Excel has the vertical form with numbers as numbers.</p>
+  <p class="muted">Not yet: All branches together with inter-branch accounts, by cost centre or project, two dates side by side, the Schedule III form, closing stock from the inventory.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li><strong>Open</strong>: Finance › Reports › Balance Sheet: This FY, as at 31-03; both sides end with the same Total.</li>
+    <li><strong>Matches the Trial Balance</strong>: in Detailed, every ledger's amount equals its closing in the Trial Balance for the same period.</li>
+    <li><strong>Profit</strong>: the Profit &amp; Loss A/c's this-period figure equals the Profit &amp; Loss page's Nett Profit; Enter on it opens that page, Esc comes back to the line.</li>
+    <li><strong>Earlier profit</strong>: From – To starting in the middle of the year: Opening is the profit before that day, opening + this period is the same as for This FY.</li>
+    <li><strong>Openings that do not agree</strong>: the red Difference in opening balances equals the Trial Balance's difference; correct the opening and it goes away.</li>
+    <li><strong>New entry</strong>: F7, a journal Dr a customer / Cr Sales: back on the Balance Sheet, Current Assets and the Profit &amp; Loss A/c went up by the same amount.</li>
+    <li><strong>Drill</strong>: Enter on Current Assets, Enter on Bank Accounts, Enter on the bank: its Ledger report; Esc three times: back on Current Assets.</li>
+    <li><strong>Print and Excel</strong>: the two sides in landscape, the vertical form and a Group Summary in the letterhead; Excel has the vertical form.</li>
+    <li><strong>Rights</strong>: without View on Finance Balance Sheet the menu link is hidden and the page says so; without View on Ledger Report or Profit Loss those lines do not open.</li>
+    <li><strong>Phone (390px)</strong>: the vertical form fits without sideways scrolling; the strip shows Total and Working capital.</li>
   </ul></div>
 </section>
 
@@ -3508,6 +3550,7 @@
     <tr><td>2026-12-18</td><td>Finance › Ledgers list: new look. Filters sit in the list card header (search, type chips, group box, Show inactive switch, Excel). Each ledger has a coloured initials tile by type, its alias under the name, a coloured type pill, balance with Dr (navy) or Cr (green), a status dot, and a red bar on the selected row. The footer shows how many ledgers are listed and the keys.</td></tr>
       <tr><td>2026-12-21</td><td>Finance Cash / Bank book (new page, Finance › Reports › Cash / Bank book; company script 79, main script 102): every cash and bank ledger of the branch with opening, money in, money out and closing, grouped as Bank OD, Bank Accounts and Cash-in-Hand; a red mark on a cash ledger whose day-end balance went below zero (first day and lowest balance). Enter shows a ledger month by month (PgUp / PgDn for the next ledger), Enter on a month opens its Ledger report, then a voucher; Esc goes back each step. F4–F7 new voucher with the ledger filled. Print and Excel. Rights: Finance Cash Bank Book (View).</td></tr>
       <tr><td>2026-12-21</td><td>Finance Profit &amp; Loss (new page, Finance › Reports › Profit &amp; Loss; company script 80, main script 103): Tally's Profit &amp; Loss A/c of the branch for a period: Trading part with opening and closing stock (Stock-in-Hand balances until inventory is built) and Gross Profit, then indirect incomes and expenses and Nett Profit or Loss, with the nett margin. Horizontal on a desktop, vertical with Ctrl+V and on a phone; Alt+F5 Detailed; Enter opens a group's Group Summary, then a ledger's report, then a voucher; Esc goes back each step. F4–F7 new voucher. Print and Excel. Rights: Finance Profit Loss (View).</td></tr>
+      <tr><td>2026-12-21</td><td>Finance Balance Sheet (new page, Finance › Reports › Balance Sheet; company script 81, main script 104): Tally's Balance Sheet of the branch as at the last day of the period: capital and liabilities with the Profit &amp; Loss A/c (earlier profit + this period's Nett Profit, the same as the Profit &amp; Loss page) against the assets; the difference in opening balances in red; strip with own funds, working capital and current ratio. Horizontal on a desktop, vertical with Ctrl+V and on a phone; Alt+F5 Detailed; Enter opens a Group Summary, a ledger's report or the Profit &amp; Loss page (which now has a back bar; Esc returns); F4–F7 new voucher. Print and Excel. Rights: Finance Balance Sheet (View).</td></tr>
       <tr><td>2026-12-21</td><td>Finance Trial Balance (new page, Finance › Reports › Trial Balance; company script 78, main script 101): every group and ledger of the branch with its closing debit or credit, This FY by default; Detailed (Alt+F5) for sub-groups and ledgers, Opening and period (Ctrl+B) for opening, period debit and credit and closing; Show zero balances; a red "Difference in opening balances" row when the openings entered do not tally; income and expense start each year at zero (earlier years go to Profit &amp; Loss A/c). Enter opens a group, then the ledger's Ledger report, then a voucher; Esc goes back up each step. F4–F7 new voucher. Print and Excel. The Ledger report now shows a navy bar back to the Trial Balance when opened from it. Rights: Finance Trial Balance (View).</td></tr>
       <tr><td>2026-12-21</td><td>Finance Daybook (new page, Finance › Reports › Daybook; company script 77, main script 100): every voucher of the branch in a period, Today by default; voucher type filter, Show cancelled, Detailed (Alt+F5), day lines, debit and credit totals, count per type, who saved each voucher. Same Tally keys as the Ledger report (Enter alter and back to the same row, F4–F7 new, Alt+I, Alt+2, Alt+D, F2 another day). Print and Excel. Rights: Finance Daybook (View).</td></tr>
       <tr><td>2026-12-21</td><td>Every question the app asks (Leave without saving?, Deactivate?, Remove?, Switch off?, Run the script?) and the rejection reason of a join request now open in the app's own box, not the browser's "localhost says" box. Yes / OK is the coloured button, Enter is OK, Esc is No; the page's own keys wait while the box is open; on a phone the buttons are full width. Test: on a Finance voucher type something and press Esc: the app's box asks; No keeps the voucher, Yes leaves it. Deactivate a ledger, remove a resume, reject a join request with a reason: each asks in the same box.</td></tr>

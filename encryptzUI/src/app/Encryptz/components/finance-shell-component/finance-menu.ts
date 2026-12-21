@@ -4,7 +4,7 @@
  */
 /** icon (Material icon) and hint (one short line) show in the sub-menu for pages that are built. */
 /** right: the FinanceMe rights the link needs View on (hidden without it). */
-export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss'; }
+export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss' | 'balanceSheet'; }
 export interface FinanceMenuGroup { id: string; label: string; icon: string; items: FinanceMenuItem[]; }
 
 export const FINANCE_MENU: FinanceMenuGroup[] = [
@@ -39,6 +39,7 @@ export const FINANCE_MENU: FinanceMenuGroup[] = [
     id: 'reports', label: 'Reports', icon: 'bar_chart', items: [
       { label: 'Daybook', path: '/finance/reports/daybook', icon: 'event_note', hint: 'Every voucher of a day or period, in order', right: 'daybook' },
       { label: 'Trial Balance', path: '/finance/reports/trial-balance', icon: 'balance', hint: 'Every group and ledger, debit and credit', right: 'trialBalance' },
+      { label: 'Balance Sheet', path: '/finance/reports/balance-sheet', icon: 'account_balance', hint: 'Capital, liabilities and assets as at a date', right: 'balanceSheet' },
       { label: 'Profit & Loss', path: '/finance/reports/profit-loss', icon: 'trending_up', hint: 'Gross and nett profit of a period', right: 'profitLoss' },
       { label: 'Cash / Bank book', path: '/finance/reports/cash-bank', icon: 'account_balance_wallet', hint: 'Every cash and bank ledger, in, out and balance', right: 'cashBank' },
       { label: 'Ledger', path: '/finance/reports/ledger', icon: 'menu_book', hint: 'One ledger: entries, running balance, bills', right: 'ledgerReport' },
@@ -77,6 +78,7 @@ export const PAGE_KEYS: { path: string; keys: string[] }[] = [
   { path: '/finance/reports/cash-bank', keys: ['F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'Alt+P'] },
   // the Profit & Loss: new vouchers, Alt+P print
   { path: '/finance/reports/profit-loss', keys: ['F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'Alt+P'] },
+  { path: '/finance/reports/balance-sheet', keys: ['F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'Alt+P'] },
 ];
 
 export function pageOwnsKey(url: string, key: string): boolean {

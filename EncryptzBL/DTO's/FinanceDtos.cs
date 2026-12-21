@@ -45,6 +45,8 @@ namespace EncryptzBL.DTO_s
         public FinanceMenuRightsDto CashBank { get; set; } = new();
         /// <summary>Finance › Profit &amp; Loss (MainDB 103): View opens the report.</summary>
         public FinanceMenuRightsDto ProfitLoss { get; set; } = new();
+        /// <summary>Finance › Balance Sheet (MainDB 104): View opens the report.</summary>
+        public FinanceMenuRightsDto BalanceSheet { get; set; } = new();
     }
 
     /// <summary>Open (View), add (Create) and change or deactivate (Edit) on one Finance page.</summary>

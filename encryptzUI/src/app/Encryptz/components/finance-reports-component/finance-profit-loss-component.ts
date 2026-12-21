@@ -61,6 +61,8 @@ export class FinanceProfitLossComponent {
   readonly gcur = signal(0);
   readonly find = signal('');
   readonly keysOpen = signal(false);
+  /** Opened from another report (the Balance Sheet): &back=<its URL>&backName=<its name>; Esc goes back there. */
+  readonly backTo = signal<{ url: string; name: string } | null>(null);
   /** A ledger to select after loading (back from its Ledger report). */
   private want = 0;
   private readonly today = ymd(new Date());
@@ -92,6 +94,8 @@ export class FinanceProfitLossComponent {
     this.vertical.set(q.get('v') === '1');
     this.group.set(Number(q.get('g')) || null);
     this.want = Number(q.get('row')) || 0;
+    const back = q.get('back');
+    this.backTo.set(back && /^\/finance\//.test(back) ? { url: back, name: q.get('backName') || 'Report' } : null);
     this.init();
   }
 
@@ -156,7 +160,8 @@ export class FinanceProfitLossComponent {
     this.router.navigate([], {
       relativeTo: this.route, replaceUrl: true,
       queryParams: { p: p === 'fy' ? null : p, from: p === 'range' ? this.range().from || null : null, to: p === 'range' ? this.range().to || null : null,
-                     d: this.detailed() ? 1 : null, v: this.vertical() ? 1 : null, g: this.group(), row: null },
+                     d: this.detailed() ? 1 : null, v: this.vertical() ? 1 : null, g: this.group(), row: null,
+                     back: this.backTo()?.url ?? null, backName: this.backTo()?.name ?? null },
     });
   }
 
@@ -232,6 +237,14 @@ export class FinanceProfitLossComponent {
     this.syncUrl();
     this.scrollCursor();
   }
+  /** Back to the report this one was opened from (the Balance Sheet), on its Profit & Loss A/c line. */
+  goBack(): void {
+    const b = this.backTo();
+    if (!b) return;
+    const url = this.router.parseUrl(b.url);
+    url.queryParams = { ...url.queryParams, at: 'pl' };
+    this.router.navigateByUrl(url);
+  }
   private allRows(): TrialBalanceRowDto[] { const r = this.report(); return r ? [...r.tradingDr, ...r.tradingCr, ...r.plDr, ...r.plCr] : []; }
   openRow(r: TrialBalanceRowDto | null = this.gselected()): void {
     if (!r) return;
@@ -301,6 +314,7 @@ export class FinanceProfitLossComponent {
     if (e.key === 'ArrowRight' && !inFind) return fire(() => this.move(0, 1));
     if (e.key === 'ArrowLeft' && !inFind) return fire(() => this.move(0, -1));
     if (e.key === 'Enter' && plain && this.selected()) return fire(() => this.open());
+    if (e.key === 'Escape' && plain && !inFind && this.backTo()) return fire(() => this.goBack());
   }
 
   // ── print and Excel: what is on screen ──

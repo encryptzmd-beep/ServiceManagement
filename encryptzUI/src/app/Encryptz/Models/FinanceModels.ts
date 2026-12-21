@@ -2,7 +2,7 @@
 
 /** Add (create) and change or deactivate (edit) on one Finance page: the same rights the save is checked against. */
 export interface FinanceRights { view?: boolean; create: boolean; edit: boolean; /** The fourth tick: cancel a voucher. */ delete?: boolean; }
-export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; godowns?: FinanceRights; salesman?: FinanceRights; auditTrail?: FinanceRights; journal?: FinanceRights; contra?: FinanceRights; receipt?: FinanceRights; payment?: FinanceRights; ledgerReport?: FinanceRights; daybook?: FinanceRights; trialBalance?: FinanceRights; cashBank?: FinanceRights; profitLoss?: FinanceRights; }
+export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; godowns?: FinanceRights; salesman?: FinanceRights; auditTrail?: FinanceRights; journal?: FinanceRights; contra?: FinanceRights; receipt?: FinanceRights; payment?: FinanceRights; ledgerReport?: FinanceRights; daybook?: FinanceRights; trialBalance?: FinanceRights; cashBank?: FinanceRights; profitLoss?: FinanceRights; balanceSheet?: FinanceRights; }
 
 export interface FinancialYearDto { finYearId: number; name: string; startDate: string; endDate: string; isBooksStartYear: boolean; }
 
@@ -568,4 +568,15 @@ export interface ProfitLossDto {
   stock: ProfitLossStockDto[]; openingStock: number; closingStock: number;
   sales: number; directCost: number; grossProfit: number; indirectExpenses: number; indirectIncomes: number; nettProfit: number;
   tradingTotal: number; plTotal: number; margin: number | null;
+}
+
+/** Finance › Reports › Balance Sheet (page 18). Each side is a Trial Balance tree: closing as at To (Dr +, Cr −). */
+export interface BalanceSheetDto {
+  from: string; to: string; booksStart: string; branchName: string | null;
+  liabilities: TrialBalanceRowDto[]; assets: TrialBalanceRowDto[];
+  plOpening: number; plCurrent: number; plTransferred: number; plTotal: number;
+  /** Assets − (liabilities + Profit & Loss A/c): + on the liabilities side, − on the assets side. */
+  difference: number; openingDifference: number;
+  total: number; totalAssets: number; totalLiabilities: number;
+  ownFunds: number; otherLiabilities: number; currentAssets: number; currentLiabilities: number; workingCapital: number; currentRatio: number | null;
 }

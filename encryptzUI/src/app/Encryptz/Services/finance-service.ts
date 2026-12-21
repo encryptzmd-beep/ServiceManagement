@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse } from '../Models/ApiModels';
 import {
-  DaybookDto, LedgerBillDto, LedgerReportDto, TrialBalanceDto, CashBankDto, CashBankMonthsDto, ProfitLossDto,
+  DaybookDto, LedgerBillDto, LedgerReportDto, TrialBalanceDto, CashBankDto, CashBankMonthsDto, ProfitLossDto, BalanceSheetDto,
   ApprovalRuleDto, CostCentreDto, FinanceAuditDto, FinanceBranchDto, FinanceMe, FinanceSettingsDto, FinanceStructureDto,
   FinProjectDto, SeriesPreviewDto, UserSeriesDefaultDto, VoucherSeriesDto, VoucherSeriesListDto,
   AccountGroupDto, CustomerFinanceDto, CustomerFinanceStatusDto, CustomerLedgerResultDto, CustomerLedgerSummaryDto, LedgerDto, LedgerPageDto, LedgerQuery, OpeningBillDto, OpeningEntryDto, OpeningGridDto, OpeningSplitDto,
@@ -322,5 +322,9 @@ export class FinanceService {
   /** Finance › Reports › Profit & Loss (page 17): the Trading and Profit & Loss sides of the branch for a period. */
   profitLoss(q: { from: string; to: string }): Observable<ApiResponse<ProfitLossDto>> {
     return this.http.get<ApiResponse<ProfitLossDto>>(`${this.base}/reports/profit-loss`, { params: { from: q.from, to: q.to } });
+  }
+
+  balanceSheet(q: { from: string; to: string }): Observable<ApiResponse<BalanceSheetDto>> {
+    return this.http.get<ApiResponse<BalanceSheetDto>>(`${this.base}/reports/balance-sheet`, { params: { from: q.from, to: q.to } });
   }
 }

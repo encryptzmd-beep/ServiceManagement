@@ -390,5 +390,109 @@ namespace EncryptzTests
             Assert.DoesNotMatch(@"(?i)\bDELETE\b|\bDROP\b|\bUPDATE\s+dbo\.", main);
             Assert.DoesNotMatch(@"(?im)^\s*USE\s", main);
         }
+        // ---- Balance Sheet (page 18) ----
+
+        [Fact]
+        public void The_balance_sheet_needs_View_on_its_menu_and_takes_the_tenant_and_branch_from_the_token()
+        {
+            var r = typeof(FinanceReportsController).GetMethod("BalanceSheet")!.GetCustomAttribute<MenuRightAttribute>()!;
+            Assert.Equal((MenuRightKind.View, "/finance/reports/balance-sheet"), (r.Right, r.MenuPath));
+            Assert.Contains("_reports.BalanceSheet(_tenant.CompanyId, _tenant.LocationId, q)", Source("EncryptzAPI", "Controllers", "FinanceReportsController.cs"));
+            Assert.Contains("BalanceSheet = FinanceMenuRightsDto.Of(rights, FinanceReportsController.BalanceSheetMenu)", Source("EncryptzAPI", "Controllers", "FinanceController.cs"));
+            Assert.NotNull(typeof(FinanceMeDto).GetProperty("BalanceSheet"));
+        }
+
+        private static BalanceSheetGroupRow Bg(int id, int? parent, string name, int nature, int? sys, int sort) =>
+            new() { GroupId = id, ParentGroupId = parent, Name = name, Nature = nature, SystemNo = sys, SortOrder = sort };
+        private static BalanceSheetLedgerRow Bl(int id, string name, int group, decimal opening, decimal dr = 0, decimal cr = 0, bool pl = false) =>
+            new() { LedgerId = id, Name = name, GroupId = group, IsActive = true, Opening = opening, Debit = dr, Credit = cr, PlLedger = pl };
+        private static readonly BalanceSheetGroupRow[] BsGroups =
+        {
+            Bg(2, null, "Capital Account", 2, 2, 10), Bg(23, 2, "Reserves & Surplus", 2, 23, 11),
+            Bg(11, null, "Loans (Liability)", 2, 11, 20), Bg(17, 11, "Bank OD A/c", 2, 17, 21),
+            Bg(4, null, "Current Liabilities", 2, 4, 30), Bg(26, 4, "Sundry Creditors", 2, 26, 33),
+            Bg(7, null, "Fixed Assets", 1, 7, 60), Bg(3, null, "Current Assets", 1, 3, 80),
+            Bg(16, 3, "Bank Accounts", 1, 16, 81), Bg(27, 3, "Sundry Debtors", 1, 27, 86),
+        };
+        private static List<BalanceSheetLedgerRow> BsLedgers(decimal plOpening = 0, decimal plDr = 0) => new()
+        {
+            Bl(29, "Capital - Leo Joseph", 2, -500000),
+            Bl(16, "Profit & Loss A/c", 23, plOpening, plDr, 0, pl: true),
+            Bl(42, "SBI OD Account", 17, -48500),
+            Bl(24, "Kerala Electricals Supply", 26, -50000, 10000, 72680),
+            Bl(70, "Service Van KL-08-BX-4521", 7, 285000),
+            Bl(28, "Federal Bank - Current A/c", 16, 185000, 100000, 121500),
+            Bl(39, "Mary Thomas Clinic", 27, 120000, 300000, 161650),
+        };
+
+        [Fact]
+        public void Liabilities_and_profit_equal_the_assets_with_the_strip_figures()
+        {
+            var r = FinanceReportService.BuildBalanceSheet(BsGroups, BsLedgers(), 0, 45670, 0);
+            Assert.Equal(new[] { "Capital Account", "Loans (Liability)", "Current Liabilities" }, r.Liabilities.Where(x => x.Level == 0).Select(x => x.Name));
+            Assert.Equal(new[] { "Fixed Assets", "Current Assets" }, r.Assets.Where(x => x.Level == 0).Select(x => x.Name));
+            Assert.DoesNotContain(r.Liabilities, x => x.Name == "Profit & Loss A/c" || x.Name == "Reserves & Surplus");   // the line, not a ledger
+            Assert.Equal(-112680m, r.Liabilities.Single(x => x.Name == "Current Liabilities").Closing);
+            Assert.Equal(163500m, r.Assets.Single(x => x.Name == "Bank Accounts").Closing);
+            Assert.Equal(45670m, r.PlCurrent);
+            Assert.Equal(45670m, r.PlTotal);
+            Assert.Equal(0m, r.Difference);
+            Assert.Equal(706850m, r.Total);
+            Assert.Equal(r.TotalAssets, r.TotalLiabilities);
+            Assert.Equal(545670m, r.OwnFunds);
+            Assert.Equal(161180m, r.OtherLiabilities);
+            Assert.Equal(421850m, r.CurrentAssets);
+            Assert.Equal(112680m, r.CurrentLiabilities);
+            Assert.Equal(309170m, r.WorkingCapital);
+            Assert.Equal(3.74m, r.CurrentRatio);
+        }
+
+        [Fact]
+        public void The_profit_line_holds_earlier_profit_the_ledger_and_transfers_a_difference_goes_on_the_short_side()
+        {
+            // earlier profit 10,000, the ledger had 30,000 Cr on From, 5,000 Dr taken out in the period
+            var r = FinanceReportService.BuildBalanceSheet(BsGroups, BsLedgers(-30000, 5000), 10000, 20000, 0);
+            Assert.Equal(40000m, r.PlOpening);
+            Assert.Equal(-5000m, r.PlTransferred);
+            Assert.Equal(55000m, r.PlTotal);
+            Assert.Equal(706850m - 661180m - 55000m, r.Difference);
+            Assert.Equal(r.TotalAssets, r.TotalLiabilities);
+
+            var d = FinanceReportService.BuildBalanceSheet(BsGroups, BsLedgers(), 0, 19670, 26000);     // openings 26,000 more Dr
+            Assert.Equal(26000m, d.Difference);
+            Assert.Equal(26000m, d.OpeningDifference);
+            Assert.Equal(706850m, d.TotalLiabilities);
+            Assert.Equal(706850m, d.TotalAssets);
+
+            var loss = FinanceReportService.BuildBalanceSheet(BsGroups, BsLedgers(), 0, -25500, 0);  // a loss: assets side is short
+            Assert.Equal(-25500m, loss.PlTotal);
+            Assert.Equal(706850m - 661180m + 25500m, loss.Difference);
+
+            var noCl = FinanceReportService.BuildBalanceSheet(BsGroups, BsLedgers().Where(l => l.GroupId != 26).ToList(), 0, 0, 0);
+            Assert.Null(noCl.CurrentRatio);
+        }
+
+        [Fact]
+        public async Task The_balance_sheet_refuses_no_branch_and_a_bad_period_before_the_database()
+        {
+            var svc = new FinanceReportService(null!);
+            Assert.Equal(FinanceVoucherService.NoBranch, (await svc.BalanceSheet(7, 0, new BalanceSheetQueryDto())).Message);
+            Assert.Equal(FinanceReportService.BadPeriod, (await svc.BalanceSheet(7, 1, new BalanceSheetQueryDto { From = new DateTime(2026, 12, 2), To = new DateTime(2026, 12, 1) })).Message);
+        }
+
+        [Fact]
+        public void Script_81_only_adds_a_procedure_and_MainDB_104_adds_the_menu()
+        {
+            var sql = Source("EncryptzAPI", "Database", "ProjectDB", "81_Finance_Balance_Sheet.sql");
+            Assert.DoesNotMatch(@"(?im)^\s*USE\s", sql);
+            Assert.DoesNotMatch(@"(?i)\bDROP\s+(TABLE|COLUMN|INDEX)\b|\bTRUNCATE\b|\bALTER\s+TABLE\b|\bCREATE\s+TABLE\s+fin\.|\bDELETE\b|\bUPDATE\s+fin\.|\bINSERT\s+INTO\s+fin\.", sql);
+            Assert.Contains("WHERE b.CompanyId = @CompanyId AND b.LocationId = @LocationId", sql);
+            Assert.Contains("WHERE p.CompanyId = @CompanyId AND p.LocationId = @LocationId", sql);
+            Assert.Contains("81_Finance_Balance_Sheet.sql", Source("EncryptzAPI", "EncryptzAPI.csproj"));
+            var main = Source("EncryptzAPI", "Database", "MainDB", "104_Finance_Balance_Sheet_Menu.sql");
+            Assert.Contains("(N'/finance/reports/balance-sheet', N'Finance Balance Sheet'", main);
+            Assert.DoesNotMatch(@"(?i)\bDELETE\b|\bDROP\b|\bUPDATE\s+dbo\.", main);
+            Assert.DoesNotMatch(@"(?im)^\s*USE\s", main);
+        }
     }
 }

@@ -78,6 +78,7 @@ namespace EncryptzAPI.Controllers
                 TrialBalance = FinanceMenuRightsDto.Of(rights, FinanceReportsController.TrialBalanceMenu),
                 CashBank = FinanceMenuRightsDto.Of(rights, FinanceReportsController.CashBankMenu),
                 ProfitLoss = FinanceMenuRightsDto.Of(rights, FinanceReportsController.ProfitLossMenu),
+                BalanceSheet = FinanceMenuRightsDto.Of(rights, FinanceReportsController.BalanceSheetMenu),
             }));
         }
 

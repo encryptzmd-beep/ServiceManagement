@@ -6,7 +6,7 @@ using Microsoft.Data.SqlClient;
 
 namespace EncryptzBL.Infrastructure.Finance
 {
-    /// <summary>Finance reports (page 13: Ledger; page 14: Daybook; page 15: Trial Balance; page 16: Cash / Bank book; page 17: Profit & Loss). Read only; every report is of the caller's branch (the one chosen at the top).</summary>
+    /// <summary>Finance reports (page 13: Ledger; page 14: Daybook; page 15: Trial Balance; page 16: Cash / Bank book; page 17: Profit & Loss; page 18: Balance Sheet). Read only; every report is of the caller's branch (the one chosen at the top).</summary>
     public interface IFinanceReportService
     {
         Task<ApiResponse<LedgerReportDto>> Ledger(int companyId, int locationId, LedgerReportQueryDto q);
@@ -16,9 +16,10 @@ namespace EncryptzBL.Infrastructure.Finance
         Task<ApiResponse<CashBankDto>> CashBank(int companyId, int locationId, CashBankQueryDto q);
         Task<ApiResponse<CashBankMonthsDto>> CashBankMonths(int companyId, int locationId, int ledgerId, CashBankQueryDto q);
         Task<ApiResponse<ProfitLossDto>> ProfitLoss(int companyId, int locationId, ProfitLossQueryDto q);
+        Task<ApiResponse<BalanceSheetDto>> BalanceSheet(int companyId, int locationId, BalanceSheetQueryDto q);
     }
 
-    /// <summary>On the company database (ProjectDB/76_Finance_Ledger_Report.sql, 77_Finance_Daybook.sql, 78_Finance_Trial_Balance.sql, 79_Finance_Cash_Bank_Book.sql, 80_Finance_Profit_Loss.sql).</summary>
+    /// <summary>On the company database (ProjectDB/76_Finance_Ledger_Report.sql, 77_Finance_Daybook.sql, 78_Finance_Trial_Balance.sql, 79_Finance_Cash_Bank_Book.sql, 80_Finance_Profit_Loss.sql, 81_Finance_Balance_Sheet.sql).</summary>
     public sealed class FinanceReportService : BaseRepository, IFinanceReportService
     {
         public const string NoLedger = "Choose a ledger to see its entries.";
@@ -434,6 +435,86 @@ namespace EncryptzBL.Infrastructure.Finance
             report.BooksStart = Convert.ToDateTime(head["BooksStart"]);
             report.BranchName = head["LocationName"]?.ToString();
             return ApiResponse<ProfitLossDto>.Ok(report);
+        });
+
+        // ---------------------------------------------------------------------
+        // Balance Sheet (page 18)
+        // ---------------------------------------------------------------------
+
+        /// <summary>
+        /// The two sides as at To, the Profit &amp; Loss A/c line and the figures of the strip. priorProfit: the profit before
+        /// the period; nettProfit: the period's, from the Profit &amp; Loss build; openingDifference: the openings' Dr − Cr.
+        /// </summary>
+        public static BalanceSheetDto BuildBalanceSheet(IReadOnlyList<BalanceSheetGroupRow> groups, IReadOnlyList<BalanceSheetLedgerRow> ledgers,
+                                                        decimal priorProfit, decimal nettProfit, decimal openingDifference)
+        {
+            var r = new BalanceSheetDto();
+            var pl = ledgers.Where(l => l.PlLedger).ToList();
+            var tb = ledgers.Where(l => !l.PlLedger).Cast<TrialBalanceLedgerRow>().ToList();
+            List<TrialBalanceRowDto> Side(int nature)
+            {
+                var gs = groups.Where(g => g.Nature == nature).Cast<TrialBalanceGroupRow>().ToList();
+                var ids = gs.Select(g => g.GroupId).ToHashSet();
+                return BuildTrialBalance(gs, tb.Where(l => ids.Contains(l.GroupId)).ToList());
+            }
+            r.Liabilities = Side(2);
+            r.Assets = Side(1);
+
+            // Profit & Loss A/c: what the ledger held on From and the profit before, the period's profit, entries on the ledger
+            r.PlOpening = priorProfit - pl.Sum(l => l.Opening);
+            r.PlCurrent = nettProfit;
+            r.PlTransferred = pl.Sum(l => l.Credit - l.Debit);
+            r.PlTotal = r.PlOpening + r.PlCurrent + r.PlTransferred;
+
+            static decimal Top(List<TrialBalanceRowDto> rows) => rows.Where(x => x.Level == 0).Sum(x => x.Closing);
+            var assets = Top(r.Assets);
+            var liabilities = -Top(r.Liabilities);
+            r.Difference = assets - (liabilities + r.PlTotal);
+            r.OpeningDifference = openingDifference;
+            r.TotalLiabilities = liabilities + r.PlTotal + Math.Max(0, r.Difference);
+            r.TotalAssets = assets + Math.Max(0, -r.Difference);
+            r.Total = r.TotalAssets;
+
+            decimal BySystemNo(List<TrialBalanceRowDto> rows, int no)
+            {
+                var ids = groups.Where(g => g.SystemNo == no).Select(g => g.GroupId).ToHashSet();
+                return rows.Where(x => x.Kind == "G" && x.Level == 0 && ids.Contains(x.Id)).Sum(x => x.Closing);
+            }
+            var capital = -BySystemNo(r.Liabilities, 2);
+            r.OwnFunds = capital + r.PlTotal;
+            r.OtherLiabilities = liabilities - capital;
+            r.CurrentAssets = BySystemNo(r.Assets, 3);
+            r.CurrentLiabilities = -BySystemNo(r.Liabilities, 4);
+            r.WorkingCapital = r.CurrentAssets - r.CurrentLiabilities;
+            r.CurrentRatio = r.CurrentLiabilities > 0 ? Math.Round(r.CurrentAssets / r.CurrentLiabilities, 2) : null;
+            return r;
+        }
+
+        public Task<ApiResponse<BalanceSheetDto>> BalanceSheet(int companyId, int locationId, BalanceSheetQueryDto q) => Guard(async () =>
+        {
+            if (locationId <= 0) return ApiResponse<BalanceSheetDto>.Fail(FinanceVoucherService.NoBranch);
+            q ??= new BalanceSheetQueryDto();
+            var (from, to, problem) = Period(q.From, q.To, Today());
+            if (problem != null) return ApiResponse<BalanceSheetDto>.Fail(problem);
+
+            var ds = await GetDataSetAsync("fin.sp_Report_BalanceSheet", new[]
+            {
+                In("@CompanyId", companyId), In("@LocationId", locationId), In("@From", from), In("@To", to),
+            });
+            if (ds.Tables.Count < 4) return ApiResponse<BalanceSheetDto>.Fail(FinanceService.NotSetUp);
+            // the period's Nett Profit is the Profit & Loss page's own figure
+            var plr = await ProfitLoss(companyId, locationId, new ProfitLossQueryDto { From = from, To = to });
+            if (!plr.Success || plr.Data == null) return ApiResponse<BalanceSheetDto>.Fail(plr.Message);
+
+            var head = ds.Tables[0].Rows[0];
+            var extra = ds.Tables[3].Rows[0];
+            var report = BuildBalanceSheet(ds.Tables[1].ToList<BalanceSheetGroupRow>(), ds.Tables[2].ToList<BalanceSheetLedgerRow>(),
+                                           Convert.ToDecimal(extra["PriorProfit"]), plr.Data.NettProfit, Convert.ToDecimal(extra["OpeningDifference"]));
+            report.From = Convert.ToDateTime(head["FromDate"]);
+            report.To = Convert.ToDateTime(head["ToDate"]);
+            report.BooksStart = Convert.ToDateTime(head["BooksStart"]);
+            report.BranchName = head["LocationName"]?.ToString();
+            return ApiResponse<BalanceSheetDto>.Ok(report);
         });
     }
 }

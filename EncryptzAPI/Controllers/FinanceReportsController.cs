@@ -30,6 +30,7 @@ namespace EncryptzAPI.Controllers
         public const string TrialBalanceMenu = "/finance/reports/trial-balance";
         public const string CashBankMenu = "/finance/reports/cash-bank";
         public const string ProfitLossMenu = "/finance/reports/profit-loss";
+        public const string BalanceSheetMenu = "/finance/reports/balance-sheet";
 
         private readonly IFinanceReportService _reports;
         private readonly TenantContext _tenant;
@@ -74,5 +75,10 @@ namespace EncryptzAPI.Controllers
         [MenuRight(ProfitLossMenu, MenuRightKind.View)]
         public async Task<IActionResult> ProfitLoss([FromQuery] ProfitLossQueryDto q)
             => Ok(await _reports.ProfitLoss(_tenant.CompanyId, _tenant.LocationId, q));
+
+        [HttpGet("balance-sheet")]
+        [MenuRight(BalanceSheetMenu, MenuRightKind.View)]
+        public async Task<IActionResult> BalanceSheet([FromQuery] BalanceSheetQueryDto q)
+            => Ok(await _reports.BalanceSheet(_tenant.CompanyId, _tenant.LocationId, q));
     }
 }

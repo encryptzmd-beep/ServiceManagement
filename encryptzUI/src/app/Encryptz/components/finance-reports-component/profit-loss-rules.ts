@@ -8,16 +8,17 @@ import { tbVisible } from './trial-balance-rules';
 /**
  * One line of a side. kind: G a group (opens its Group Summary), L a ledger and S a stock ledger (open the Ledger report),
  * stock the Opening / Closing Stock line, gp gross profit or loss, np nett profit or loss, sum the Trading total,
- * total the Total, gap an empty line that keeps the two sides level, sec a heading (vertical).
+ * total the Total, gap an empty line that keeps the two sides level, sec a heading (vertical);
+ * Balance Sheet: pl the Profit & Loss A/c line (opens the Profit & Loss), part a part of it, diff the difference in opening balances.
  * inner: the amount sits in the inner column (a ledger or sub-group under its group).
  * less: a deduction in the vertical form, shown in brackets.
  */
 export interface PlLine {
-  key: string; kind: 'G' | 'L' | 'S' | 'stock' | 'gp' | 'np' | 'sum' | 'total' | 'gap' | 'sec';
+  key: string; kind: 'G' | 'L' | 'S' | 'stock' | 'gp' | 'np' | 'sum' | 'total' | 'gap' | 'sec' | 'pl' | 'part' | 'diff';
   name: string; amount: number | null; inner: boolean; indent: number; id?: number; note?: string; loss?: boolean; less?: boolean;
 }
 
-export const plOpens = (l: PlLine | null | undefined): boolean => !!l && (l.kind === 'G' || l.kind === 'L' || l.kind === 'S');
+export const plOpens = (l: PlLine | null | undefined): boolean => !!l && (l.kind === 'G' || l.kind === 'L' || l.kind === 'S' || l.kind === 'pl');
 
 /** "1,20,000.00"; a deduction or an amount on the wrong side in brackets. */
 export function plAmount(l: PlLine): string {
@@ -28,7 +29,7 @@ export function plAmount(l: PlLine): string {
 }
 
 /** The lines of one tree: the top groups with their amount, and in Detailed the rows under them in the inner column. */
-function treeLines(rows: TrialBalanceRowDto[], side: 'dr' | 'cr', detailed: boolean, less = false): PlLine[] {
+export function treeLines(rows: TrialBalanceRowDto[], side: 'dr' | 'cr', detailed: boolean, less = false): PlLine[] {
   return tbVisible(rows, null, detailed).map(({ row, indent }) => ({
     key: row.kind + row.id, kind: row.kind as 'G' | 'L', id: row.id, indent, inner: indent > 0,
     name: (less && indent === 0 ? 'Less: ' : '') + (row.name ?? ''),
@@ -48,8 +49,8 @@ function stockLines(r: ProfitLossDto, which: 'opening' | 'closing', detailed: bo
   return out;
 }
 
-const gap = (k: string): PlLine => ({ key: k, kind: 'gap', name: '', amount: null, inner: false, indent: 0 });
-function level(a: PlLine[], b: PlLine[], k: string): void {
+export const gap = (k: string): PlLine => ({ key: k, kind: 'gap', name: '', amount: null, inner: false, indent: 0 });
+export function level(a: PlLine[], b: PlLine[], k: string): void {
   while (a.length < b.length) a.push(gap(`${k}-a${a.length}`));
   while (b.length < a.length) b.push(gap(`${k}-b${b.length}`));
 }

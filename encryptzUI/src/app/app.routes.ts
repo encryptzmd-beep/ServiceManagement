@@ -255,6 +255,8 @@ export const routes: Routes = [
       // Reports (page 13). The report's state is in the URL: /finance/reports/ledger?ledger=28&p=fy&d=1
       // Trial Balance (page 15): /finance/reports/trial-balance?p=fy&d=1&o=1&g=3
       { path: 'reports/trial-balance', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-trial-balance-component').then(m => m.FinanceTrialBalanceComponent), canActivate: [authGuard], data: { title: 'Trial Balance' } },
+      // Balance Sheet (page 18): /finance/reports/balance-sheet?p=fy&d=1&v=1&g=3
+      { path: 'reports/balance-sheet', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-balance-sheet-component').then(m => m.FinanceBalanceSheetComponent), canActivate: [authGuard], data: { title: 'Balance Sheet' } },
       // Profit & Loss (page 17): /finance/reports/profit-loss?p=fy&d=1&v=1&g=8
       { path: 'reports/profit-loss', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-profit-loss-component').then(m => m.FinanceProfitLossComponent), canActivate: [authGuard], data: { title: 'Profit & Loss' } },
       // Cash / Bank book (page 16): /finance/reports/cash-bank?p=fy&l=28&m=202612

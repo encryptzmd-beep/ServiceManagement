@@ -437,4 +437,66 @@ namespace EncryptzBL.DTO_s
         public decimal OpenBal { get; set; }
         public decimal CloseBal { get; set; }
     }
+
+    // =========================================================================
+    // Finance › Reports › Balance Sheet (page 18): ProjectDB/81_Finance_Balance_Sheet.sql
+    // =========================================================================
+
+    public class BalanceSheetQueryDto
+    {
+        public DateTime? From { get; set; }
+        public DateTime? To { get; set; }
+    }
+
+    /// <summary>
+    /// Tally's Balance Sheet as at To. Each side is a Trial Balance tree (groups, sub-groups, ledgers): Opening on From,
+    /// Debit and Credit of the period, Closing as at To (Dr +, Cr −; liabilities are negative). The Profit &amp; Loss A/c
+    /// ledger is not in its group: it is the Profit &amp; Loss A/c line.
+    /// </summary>
+    public class BalanceSheetDto
+    {
+        public DateTime From { get; set; }
+        public DateTime To { get; set; }
+        public DateTime BooksStart { get; set; }
+        public string? BranchName { get; set; }
+        /// <summary>Left: Capital Account, Loans, Current Liabilities and the other liability groups.</summary>
+        public List<TrialBalanceRowDto> Liabilities { get; set; } = new();
+        /// <summary>Right: Fixed Assets, Investments, Current Assets and the other asset groups.</summary>
+        public List<TrialBalanceRowDto> Assets { get; set; } = new();
+        /// <summary>Profit &amp; Loss A/c: the profit before the period (with the ledger's own opening), + profit, − loss.</summary>
+        public decimal PlOpening { get; set; }
+        /// <summary>The Nett Profit (+) or Loss (−) of the period: the same as the Profit &amp; Loss page.</summary>
+        public decimal PlCurrent { get; set; }
+        /// <summary>Entries made on the Profit &amp; Loss A/c ledger in the period (credit +, debit −).</summary>
+        public decimal PlTransferred { get; set; }
+        public decimal PlTotal { get; set; }
+        /// <summary>Assets − (liabilities + Profit &amp; Loss A/c): + shown on the liabilities side, − on the assets side.</summary>
+        public decimal Difference { get; set; }
+        /// <summary>Σ Dr − Σ Cr of the openings entered for the branch (the Trial Balance's difference).</summary>
+        public decimal OpeningDifference { get; set; }
+        /// <summary>Both sides add to this.</summary>
+        public decimal Total { get; set; }
+        public decimal TotalAssets { get; set; }
+        public decimal TotalLiabilities { get; set; }
+        /// <summary>Capital Account + Profit &amp; Loss A/c.</summary>
+        public decimal OwnFunds { get; set; }
+        /// <summary>The liabilities other than the Capital Account.</summary>
+        public decimal OtherLiabilities { get; set; }
+        public decimal CurrentAssets { get; set; }
+        public decimal CurrentLiabilities { get; set; }
+        public decimal WorkingCapital { get; set; }
+        /// <summary>Current assets ÷ current liabilities; null without current liabilities.</summary>
+        public decimal? CurrentRatio { get; set; }
+    }
+
+    public class BalanceSheetGroupRow : TrialBalanceGroupRow
+    {
+        public int? SystemNo { get; set; }
+        public int LedgerKind { get; set; }
+    }
+
+    public class BalanceSheetLedgerRow : TrialBalanceLedgerRow
+    {
+        public bool PlLedger { get; set; }
+    }
 }
