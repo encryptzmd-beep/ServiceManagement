@@ -2,7 +2,7 @@
 
 /** Add (create) and change or deactivate (edit) on one Finance page: the same rights the save is checked against. */
 export interface FinanceRights { view?: boolean; create: boolean; edit: boolean; /** The fourth tick: cancel a voucher. */ delete?: boolean; }
-export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; godowns?: FinanceRights; salesman?: FinanceRights; auditTrail?: FinanceRights; journal?: FinanceRights; contra?: FinanceRights; receipt?: FinanceRights; payment?: FinanceRights; ledgerReport?: FinanceRights; }
+export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; godowns?: FinanceRights; salesman?: FinanceRights; auditTrail?: FinanceRights; journal?: FinanceRights; contra?: FinanceRights; receipt?: FinanceRights; payment?: FinanceRights; ledgerReport?: FinanceRights; daybook?: FinanceRights; }
 
 export interface FinancialYearDto { finYearId: number; name: string; startDate: string; endDate: string; isBooksStartYear: boolean; }
 
@@ -515,6 +515,20 @@ export interface LedgerReportRowDto {
 export interface LedgerReportDto {
   ledger: LedgerReportHeadDto; from: string; to: string; opening: number; debit: number; credit: number; closing: number; entries: number; branchName: string | null;
   overdue: number | null; hasMore: boolean; rows: LedgerReportRowDto[];
+}
+
+// ── Finance › Reports › Daybook (page 14) ──
+export interface DaybookRowDto {
+  rowNo: number; voucherId: number; voucherTypeId: number; voucherTypeName: string | null; voucherNo: string | null; voucherDate: string;
+  reference: string | null; narration: string | null; amount: number; status: number; cancelReason: string | null;
+  enteredBy: string | null; enteredAt: string | null; mainLedgerId: number | null; mainLedger: string | null; side: 'D' | 'C' | null; more: number;
+  lines: LedgerReportLineDto[]; allocations: LedgerReportAllocDto[];
+}
+export interface DaybookDto {
+  from: string; to: string; branchName: string | null; vouchers: number; cancelled: number; debit: number; credit: number; rows: number; hasMore: boolean;
+  types: { voucherTypeId: number; voucherTypeName: string | null; vouchers: number }[];
+  days: { voucherDate: string; vouchers: number; amount: number }[];
+  items: DaybookRowDto[];
 }
 export interface LedgerBillDto {
   source: 'O' | 'V'; refKind: number; refNo: string | null; refDate: string; dueDate: string | null; drCr: 'D' | 'C';

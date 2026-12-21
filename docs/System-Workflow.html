@@ -161,6 +161,7 @@
     <li><a href="#fin-receipt">Finance: Receipt (money received, bill-wise)</a></li>
     <li><a href="#fin-payment">Finance: Payment (money paid, bill-wise)</a></li>
     <li><a href="#fin-ledger-report">Finance: Ledger report (statement, Tally keys)</a></li>
+    <li><a href="#fin-daybook">Finance: Daybook (every voucher of a day)</a></li>
   </ol>
   <h4>Job Portal and Wallet</h4>
   <ol>
@@ -2225,7 +2226,7 @@
     <li><strong>Alt+D</strong>: cancel the selected voucher: it opens and asks the reason, then comes back. <strong>Alt+P</strong> print, <strong>Ctrl+F</strong> find (number, ledger, amount, narration), Excel.</li>
   </ul>
   <p>Print is a statement in the tenant's letterhead: ledger, group, branch, period, the party's address and GSTIN, every row with its balance, totals and the closing. Excel has the same rows. On a phone the choices stack, the strip shows opening and closing, each voucher is a card (number and date, the other ledger, amount with Dr / Cr and the balance), and "Actions" shows the key bar.</p>
-  <p class="muted">Not yet: All branches together and the cost centre / project filter, Daybook, Trial Balance, Cash and Bank book (they come next on the same engine), e-mailing the statement.</p>
+  <p class="muted">Not yet: All branches together and the cost centre / project filter, Trial Balance, Cash and Bank book (they come next on the same engine), e-mailing the statement.</p>
   <div class="test"><h4>Test</h4><ul>
     <li><strong>Open</strong>: Finance › Reports › Ledger; type "fed" and Enter: Federal Bank's rows for This FY appear. The opening equals the opening in Opening Balances plus anything before 1 April; each balance is the one before plus Dr minus Cr; the closing equals the last balance.</li>
     <li><strong>Period</strong>: From – To starting in the middle of a month: the opening includes the days of that month before the start.</li>
@@ -2241,6 +2242,44 @@
     <li><strong>Print and Excel</strong>: the statement in the letterhead with opening, rows, totals and closing; Excel has the same.</li>
     <li><strong>Rights</strong>: without View on Finance Ledger Report the menu link is hidden and the page says so.</li>
     <li><strong>Phone (390px)</strong>: the page fits without sideways scrolling; each voucher is a card with its date and balance.</li>
+  </ul></div>
+</section>
+<section id="fin-daybook" data-app="Finance">
+  <h2>62n. Finance: Daybook</h2>
+  <p class="where">Finance › Reports › Daybook (<code>/finance/reports/daybook</code>)</p>
+  <p>The Daybook lists every voucher of the branch chosen at the top of the screen in a period, in the order they happened, whatever the ledger. It opens on <strong>today</strong>, like Tally's Day Book: the accountant's first check of what was entered. From it you open a voucher to change it, or make a new one, and come back to the same place.</p>
+  <p>Rights (Users &amp; Roles › Finance Daybook): <strong>View</strong> opens the Daybook. Changing, adding or cancelling a voucher from it needs the right on that voucher's own page (Journal, Contra, Receipt, Payment). The owner has all of them.</p>
+  <h3>How to read the Daybook</h3>
+  <ol>
+    <li>Choose the <strong>Period</strong>: Today (the default), Yesterday, This month, This FY or From – To (Alt+F2). <strong>F2</strong> jumps to one other day (the selected row's day; then change the date).</li>
+    <li>Choose the <strong>Voucher type</strong>: All, or tick one or more of Journal, Contra, Receipt, Payment.</li>
+    <li>The strip shows the number of <strong>vouchers</strong>, the <strong>debit total</strong> and <strong>credit total</strong> (always equal; red if not, which means a voucher to check) and the count per type.</li>
+    <li>Each row is one voucher, oldest first: date, number, type, <strong>Particulars</strong> (the main ledger: the party a receipt came from or a payment went to, otherwise the first debit ledger; "+ n more"; the cheque or UTR and the bills), the amount in the <strong>Debit</strong> or <strong>Credit</strong> column (a receipt shows in Credit, as in Tally), and who saved it last and when. With more than one day, a grey day line (date, weekday, vouchers, total) comes before each day.</li>
+    <li><strong>Show cancelled</strong> adds the cancelled vouchers, greyed out with the reason; they never count in the totals.</li>
+    <li><strong>Detailed</strong> (Alt+F5) shows under each voucher all its lines, Dr and Cr, with the bills of each line, and the narration.</li>
+  </ol>
+  <h3>Tally keys (also in the key bar on the right)</h3>
+  <ul>
+    <li><strong>Enter</strong> (or a click on the number): the voucher opens ready to change; without the Edit right, or when it is cancelled, to view only. A navy bar names the Daybook; <strong>Esc</strong> or Save comes back to the same row (a saved voucher is marked in yellow for a moment).</li>
+    <li><strong>F4 Contra, F5 Payment, F6 Receipt, F7 Journal</strong>: a new voucher dated today, or the last day of the period when the period is over. F8 Sales and F9 Purchase are grey until those pages are built.</li>
+    <li><strong>Alt+I</strong>: a new voucher of the selected row's type on its date. <strong>Alt+2</strong>: a copy of the selected voucher. <strong>Alt+D</strong>: cancel it (asks the reason, then comes back). <strong>Alt+P</strong> print, <strong>Ctrl+F</strong> find (number, any ledger, amount, narration), Excel.</li>
+  </ul>
+  <p>Print is the Day Book in the tenant's letterhead: branch, period, vouchers per type, every voucher (with its lines when Detailed is on), day lines and the total. Excel has the same rows (one row per line with Detailed). On a phone each voucher is a card (number and type, main ledger, amount with Dr / Cr), the strip shows vouchers and total, and "Actions" shows the key bar.</p>
+  <p class="muted">Not yet: All branches together and the cost centre / project filter, the voucher register per type with bulk print, deleted vouchers.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li><strong>Open</strong>: Finance › Reports › Daybook: today's vouchers at the branch; This month: every saved voucher of the month once, oldest first, with a day line per day.</li>
+    <li><strong>Totals</strong>: the debit total equals the credit total and the sum of the vouchers; the count per type adds up to the vouchers.</li>
+    <li><strong>Type</strong>: tick Receipt: only receipts; tick Payment too: both; All: every type again.</li>
+    <li><strong>Cancelled</strong>: Show cancelled lists them greyed with the reason; the totals do not change.</li>
+    <li><strong>Particulars</strong>: a receipt shows the party in the Credit column with the cheque and bills; a payment the party paid in Debit; a journal its first debit ledger with "+ n more".</li>
+    <li><strong>Detailed</strong>: Alt+F5 shows every line with Dr / Cr and the bills; Alt+F5 again hides them.</li>
+    <li><strong>Alter</strong>: ↓ to a receipt, Enter: it opens in change mode with the navy bar "Daybook"; Esc comes back to the same row.</li>
+    <li><strong>New</strong>: F5: a new payment dated today; save it: back on the Daybook with the new row marked.</li>
+    <li><strong>Insert, copy, cancel</strong>: Alt+I on a journal: a new journal on that day; Alt+2: a copy; Alt+D: asks the reason and the row leaves the list. A cancelled row opens to view only and Alt+D says it is already cancelled.</li>
+    <li><strong>F2</strong>: shows the selected row's day alone.</li>
+    <li><strong>Print and Excel</strong>: the Day Book in the letterhead with the totals; Excel has the same.</li>
+    <li><strong>Rights</strong>: without View on Finance Daybook the menu link is hidden and the page says so; without Create on Payment, F5 gives a message.</li>
+    <li><strong>Phone (390px)</strong>: the page fits without sideways scrolling; each voucher is a card.</li>
   </ul></div>
 </section>
 
@@ -3348,6 +3387,7 @@
     <tr><td>2026-12-19</td><td>Finance tax ledgers: no rate on a tax ledger (the GST rate comes from the item, TDS and TCS from their section). Side can be Both (the default), Output or Input. New tenants get one CGST, SGST, IGST and Cess ledger instead of Input and Output pairs; a database that has the pairs gets them merged when company script 63 runs again (the Input one is removed when it has no opening). A system tax ledger keeps its tax type and side.</td></tr>
     <tr><td>2026-12-18</td><td>Finance rights: Finance Groups and Finance Ledgers are in Settings › Roles (main script 88). Create lets a role add, Edit lets it change, deactivate or activate; the owner always may; the API checks the same ticks. A user who has Finance only is now copied into the tenant database, so an accountant with no other application can open Finance. Finance Settings stays for the owner.</td></tr>
     <tr><td>2026-12-18</td><td>Finance › Ledgers list: new look. Filters sit in the list card header (search, type chips, group box, Show inactive switch, Excel). Each ledger has a coloured initials tile by type, its alias under the name, a coloured type pill, balance with Dr (navy) or Cr (green), a status dot, and a red bar on the selected row. The footer shows how many ledgers are listed and the keys.</td></tr>
+      <tr><td>2026-12-21</td><td>Finance Daybook (new page, Finance › Reports › Daybook; company script 77, main script 100): every voucher of the branch in a period, Today by default; voucher type filter, Show cancelled, Detailed (Alt+F5), day lines, debit and credit totals, count per type, who saved each voucher. Same Tally keys as the Ledger report (Enter alter and back to the same row, F4–F7 new, Alt+I, Alt+2, Alt+D, F2 another day). Print and Excel. Rights: Finance Daybook (View).</td></tr>
       <tr><td>2026-12-21</td><td>Every question the app asks (Leave without saving?, Deactivate?, Remove?, Switch off?, Run the script?) and the rejection reason of a join request now open in the app's own box, not the browser's "localhost says" box. Yes / OK is the coloured button, Enter is OK, Esc is No; the page's own keys wait while the box is open; on a phone the buttons are full width. Test: on a Finance voucher type something and press Esc: the app's box asks; No keeps the voucher, Yes leaves it. Deactivate a ledger, remove a resume, reject a join request with a reason: each asks in the same box.</td></tr>
       <tr><td>2026-12-21</td><td>Finance Ledger report (new page, Finance › Reports › Ledger; company script 76, main script 99): one ledger in a period at the branch: opening, every voucher with Particulars and running balance, totals, closing; Detailed (Alt+F5); a Bills tab for a bill-wise party with overdue days and settled by; print as a statement and Excel. Tally keys: Enter changes the voucher and Esc / Save comes back to the same row; F4–F7 make a new voucher for the ledger; Alt+I on the row's date; Alt+2 a copy; Alt+D cancels; Ctrl+Enter the ledger; PgUp / PgDn the next ledger. Rights: Finance Ledger Report (View); vouchers keep their own rights. TDS moves to Phase 2.</td></tr>
       <tr><td>2026-12-21</td><td>Finance Payment (new page, Finance › Vouchers › Payment, F5; company script 75, main script 98): money paid from a cash or bank ledger (with mode, cheque / UTR and date) to one or more parties or expense ledgers. A bill-wise party settles what the tenant owes it at the branch (Cr opening bills, Cr New refs and Advances, such as a customer's advance being refunded): Against ref, New ref, Advance (ADV/PV/…) or On account. Print with signature lines. Rights: Finance Payment. TDS on a payment comes with the TDS sections master.</td></tr>

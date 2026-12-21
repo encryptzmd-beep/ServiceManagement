@@ -54,7 +54,7 @@ const q = (db, text) => sqlcmd(['-d', db, '-Q', text]);
 const lit = s => "N'" + String(s).replace(/'/g, "''") + "'";
 
 const numbered = (dir, filter = () => true) =>
-  fs.readdirSync(dir).filter(f => /^\d{2}_.*\.sql$/i.test(f) && filter(f)).sort((a, b) => a.localeCompare(b));
+  fs.readdirSync(dir).filter(f => /^\d{2,3}_.*\.sql$/i.test(f) && filter(f)).sort((a, b) => parseInt(a, 10) - parseInt(b, 10) || a.localeCompare(b));
 
 function ensureDb(db) {
   if (has('--fresh'))

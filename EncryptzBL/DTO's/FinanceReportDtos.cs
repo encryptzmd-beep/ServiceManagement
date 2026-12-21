@@ -117,4 +117,80 @@ namespace EncryptzBL.DTO_s
         public int? OverdueDays { get; set; }
         public string? SettledBy { get; set; }
     }
+
+    // =========================================================================
+    // Finance › Reports › Daybook (page 14): ProjectDB/77_Finance_Daybook.sql
+    // =========================================================================
+
+    public class DaybookQueryDto
+    {
+        public DateTime? From { get; set; }
+        public DateTime? To { get; set; }
+        /// <summary>Comma list of voucher type ids; empty = all.</summary>
+        public string? Types { get; set; }
+        public bool Cancelled { get; set; }
+        public int Skip { get; set; }
+        public int Take { get; set; } = 500;
+    }
+
+    public class DaybookDto
+    {
+        public DateTime From { get; set; }
+        public DateTime To { get; set; }
+        public string? BranchName { get; set; }
+        /// <summary>Saved vouchers of the period (cancelled ones are counted apart and have no amount).</summary>
+        public int Vouchers { get; set; }
+        public int Cancelled { get; set; }
+        /// <summary>From the postings: always equal for balanced vouchers.</summary>
+        public decimal Debit { get; set; }
+        public decimal Credit { get; set; }
+        /// <summary>Rows listed (saved, plus cancelled when asked), for paging.</summary>
+        public int Rows { get; set; }
+        public bool HasMore { get; set; }
+        public List<DaybookTypeDto> Types { get; set; } = new();
+        public List<DaybookDayDto> Days { get; set; } = new();
+        public List<DaybookRowDto> Items { get; set; } = new();
+    }
+
+    public class DaybookTypeDto
+    {
+        public int VoucherTypeId { get; set; }
+        public string? VoucherTypeName { get; set; }
+        public int Vouchers { get; set; }
+    }
+
+    public class DaybookDayDto
+    {
+        public DateTime VoucherDate { get; set; }
+        public int Vouchers { get; set; }
+        public decimal Amount { get; set; }
+    }
+
+    /// <summary>One voucher: its main ledger (Tally's Particulars) and the side its amount is shown on.</summary>
+    public class DaybookRowDto
+    {
+        public int RowNo { get; set; }
+        public int VoucherId { get; set; }
+        public int VoucherTypeId { get; set; }
+        public string? VoucherTypeName { get; set; }
+        public string? VoucherNo { get; set; }
+        public DateTime VoucherDate { get; set; }
+        public string? Reference { get; set; }
+        public string? Narration { get; set; }
+        public decimal Amount { get; set; }
+        /// <summary>1 saved, 3 cancelled.</summary>
+        public int Status { get; set; }
+        public string? CancelReason { get; set; }
+        public string? EnteredBy { get; set; }
+        public DateTime? EnteredAt { get; set; }
+        /// <summary>The main ledger: the party of a Receipt (Cr) / Payment (Dr), else the first Dr line.</summary>
+        public int? MainLedgerId { get; set; }
+        public string? MainLedger { get; set; }
+        /// <summary>D or C: the column the amount is shown in.</summary>
+        public string? Side { get; set; }
+        /// <summary>Other ledgers on the same side ("+ n more").</summary>
+        public int More { get; set; }
+        public List<LedgerReportLineDto> Lines { get; set; } = new();
+        public List<LedgerReportAllocDto> Allocations { get; set; } = new();
+    }
 }

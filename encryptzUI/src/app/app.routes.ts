@@ -253,6 +253,8 @@ export const routes: Routes = [
       { path: 'vouchers/payment', loadComponent: () => import('./Encryptz/components/finance-vouchers-component/finance-voucher-component').then(m => m.FinanceVoucherComponent), canActivate: [authGuard], data: { title: 'Payment', voucherType: 4, typeName: 'Payment' } },
       { path: 'vouchers/contra', loadComponent: () => import('./Encryptz/components/finance-vouchers-component/finance-voucher-component').then(m => m.FinanceVoucherComponent), canActivate: [authGuard], data: { title: 'Contra', voucherType: 6, typeName: 'Contra' } },
       // Reports (page 13). The report's state is in the URL: /finance/reports/ledger?ledger=28&p=fy&d=1
+      // Daybook (page 14): /finance/reports/daybook?p=month&t=3,4&c=1&d=1
+      { path: 'reports/daybook', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-daybook-component').then(m => m.FinanceDaybookComponent), canActivate: [authGuard], data: { title: 'Daybook' } },
       { path: 'reports/ledger', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-ledger-report-component').then(m => m.FinanceLedgerReportComponent), canActivate: [authGuard], data: { title: 'Ledger' } },
       { path: 'masters/groups', loadComponent: () => import('./Encryptz/components/finance-groups-component/finance-groups-component').then(m => m.FinanceGroupsComponent), canActivate: [authGuard], data: { title: 'Groups' } },
     ],

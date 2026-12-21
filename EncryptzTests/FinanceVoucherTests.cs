@@ -747,6 +747,53 @@ INSERT INTO dbo.Users (UserId, FullName, CompanyId, IsActive) VALUES (1, N'Leo J
                 var raviAdv = raviBills.Single(r => Convert.ToInt32(r["RefKind"]) == 3);
                 Assert.Contains(refund.No!, (string)raviAdv["SettledBy"]);
                 Assert.Equal(17000m, Convert.ToDecimal(raviAdv["Pending"]));
+
+                // ── Daybook (script 77): every saved voucher of the branch once, in order; totals from the postings ──
+                await Exec(cs, Script("77_Finance_Daybook.sql"));
+                await Exec(cs, Script("77_Finance_Daybook.sql"));   // twice: safe to re-run
+                Task<DataTableCollection> Day(string from, string to, string? types = null, int cancelled = 0, int company = 7, int skip = 0, int take = 500)
+                    => Sets($"EXEC fin.sp_Report_Daybook @CompanyId = {company}, @LocationId = 1, @From = '{from}', @To = '{to}', @Types = {(types == null ? "NULL" : "N'" + types + "'")}, @ShowCancelled = {cancelled}, @Skip = {skip}, @Take = {take}");
+                var day = await Day("2026-04-01", "2027-03-31");
+                var dh = day[0].Rows[0];
+                var saved = Convert.ToInt32(await Scalar("SELECT COUNT(*) FROM fin.Voucher WHERE CompanyId = 7 AND LocationId = 1 AND Status = 1 AND VoucherDate BETWEEN '2026-04-01' AND '2027-03-31'"));
+                var cancelledCount = Convert.ToInt32(await Scalar("SELECT COUNT(*) FROM fin.Voucher WHERE CompanyId = 7 AND LocationId = 1 AND Status = 3 AND VoucherDate BETWEEN '2026-04-01' AND '2027-03-31'"));
+                Assert.True(cancelledCount > 0);
+                Assert.Equal(saved, Convert.ToInt32(dh["Vouchers"]));
+                Assert.Equal(saved, day[3].Rows.Count);
+                var postedDr = Convert.ToDecimal(await Scalar("SELECT SUM(p.Debit) FROM fin.Posting p JOIN fin.Voucher v ON v.VoucherId = p.VoucherId WHERE v.CompanyId = 7 AND v.LocationId = 1 AND v.Status = 1 AND v.VoucherDate BETWEEN '2026-04-01' AND '2027-03-31'"));
+                Assert.Equal(postedDr, Convert.ToDecimal(dh["Debit"]));
+                Assert.Equal(Convert.ToDecimal(dh["Debit"]), Convert.ToDecimal(dh["Credit"]));
+                Assert.Equal(saved, day[1].Rows.Cast<DataRow>().Sum(r => Convert.ToInt32(r["Vouchers"])));
+                Assert.Equal(saved, day[2].Rows.Cast<DataRow>().Sum(r => Convert.ToInt32(r["Vouchers"])));
+                // oldest first, no voucher twice, no cancelled one; its lines come along
+                var ids = day[3].Rows.Cast<DataRow>().Select(r => Convert.ToInt32(r["VoucherId"])).ToList();
+                Assert.Equal(ids.Count, ids.Distinct().Count());
+                var dates = day[3].Rows.Cast<DataRow>().Select(r => (DateTime)r["VoucherDate"]).ToList();
+                Assert.Equal(dates.OrderBy(d => d).ToList(), dates);
+                Assert.DoesNotContain(pv1.Id, ids);
+                Assert.True(day[4].Rows.Count >= ids.Count * 2);
+                // Show cancelled: listed, never in the totals
+                var withCx = await Day("2026-04-01", "2027-03-31", cancelled: 1);
+                Assert.Equal(saved + cancelledCount, withCx[3].Rows.Count);
+                Assert.Contains(pv1.Id, withCx[3].Rows.Cast<DataRow>().Select(r => Convert.ToInt32(r["VoucherId"])));
+                Assert.Equal(dh["Debit"], withCx[0].Rows[0]["Debit"]);
+                Assert.Equal(cancelledCount, Convert.ToInt32(withCx[0].Rows[0]["Cancelled"]));
+                // a type filter: Receipt and Payment only
+                var rp = await Day("2026-04-01", "2027-03-31", types: "3,4");
+                Assert.All(rp[3].Rows.Cast<DataRow>(), r => Assert.Contains(Convert.ToInt32(r["VoucherTypeId"]), new[] { 3, 4 }));
+                Assert.Equal(Convert.ToInt32(await Scalar("SELECT COUNT(*) FROM fin.Voucher WHERE CompanyId = 7 AND LocationId = 1 AND Status = 1 AND VoucherTypeId IN (3, 4) AND VoucherDate BETWEEN '2026-04-01' AND '2027-03-31'")), rp[3].Rows.Count);
+                // paging: the second voucher alone
+                if (ids.Count > 1)
+                {
+                    var pg = await Day("2026-04-01", "2027-03-31", skip: 1, take: 1);
+                    Assert.Equal(ids[1], Convert.ToInt32(pg[3].Rows.Cast<DataRow>().Single()["VoucherId"]));
+                    Assert.Equal(dh["Debit"], pg[0].Rows[0]["Debit"]);
+                }
+                // another tenant: nothing; a period with no voucher: one head row of zeros
+                var none = await Day("2026-04-01", "2027-03-31", company: 8);
+                Assert.Empty(none[3].Rows.Cast<DataRow>());
+                Assert.Equal(0, Convert.ToInt32(none[0].Rows[0]["Vouchers"]));
+                Assert.Equal(0m, Convert.ToDecimal((await Day("2020-01-01", "2020-01-31"))[0].Rows[0]["Debit"]));
             }
             finally
             {

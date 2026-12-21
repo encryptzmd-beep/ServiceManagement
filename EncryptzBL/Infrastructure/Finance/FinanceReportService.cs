@@ -1,24 +1,28 @@
 using System.Data;
 using EncryptzBL.Common;
+using EncryptzBL.Common.Finance;
 using EncryptzBL.DTO_s;
 using Microsoft.Data.SqlClient;
 
 namespace EncryptzBL.Infrastructure.Finance
 {
-    /// <summary>Finance reports (page 13: Ledger). Read only; every report is of the caller's branch (the one chosen at the top).</summary>
+    /// <summary>Finance reports (page 13: Ledger; page 14: Daybook). Read only; every report is of the caller's branch (the one chosen at the top).</summary>
     public interface IFinanceReportService
     {
         Task<ApiResponse<LedgerReportDto>> Ledger(int companyId, int locationId, LedgerReportQueryDto q);
         Task<ApiResponse<List<LedgerBillDto>>> LedgerBills(int companyId, int locationId, int ledgerId, bool showSettled);
+        Task<ApiResponse<DaybookDto>> Daybook(int companyId, int locationId, DaybookQueryDto q);
     }
 
-    /// <summary>On the company database (ProjectDB/76_Finance_Ledger_Report.sql).</summary>
+    /// <summary>On the company database (ProjectDB/76_Finance_Ledger_Report.sql, 77_Finance_Daybook.sql).</summary>
     public sealed class FinanceReportService : BaseRepository, IFinanceReportService
     {
         public const string NoLedger = "Choose a ledger to see its entries.";
         public const string NotFound = "Ledger not found.";
         public const string BadPeriod = "The From date is after the To date.";
         public const string TooLong = "Choose a period of at most 10 years.";
+        public const string DaybookTooLong = "Choose a period of one year or less.";
+        public const string BadTypes = "Choose the voucher types again.";
         public const int MaxTake = 1000;
 
         public FinanceReportService(DbHelper db) : base(db) { }
@@ -99,6 +103,88 @@ namespace EncryptzBL.Infrastructure.Finance
             if (ledgerId <= 0) return ApiResponse<List<LedgerBillDto>>.Fail(NoLedger);
             // every row is filtered by the tenant: another tenant's ledger gives an empty list
             return ApiResponse<List<LedgerBillDto>>.Ok(await ReadBills(companyId, locationId, ledgerId, showSettled));
+        });
+
+        /// <summary>The Daybook's period; without dates, today (as Tally). At most one year.</summary>
+        public static (DateTime from, DateTime to, string? problem) DaybookPeriod(DateTime? from, DateTime? to, DateTime today)
+        {
+            var f = (from ?? to ?? today).Date;
+            var t = (to ?? from ?? today).Date;
+            if (f > t) return (f, t, BadPeriod);
+            if (t > f.AddYears(1).AddDays(-1)) return (f, t, DaybookTooLong);
+            return (f, t, null);
+        }
+
+        /// <summary>"3,4" → "3,4" (ids only, no repeats); empty → null (all); anything else → a problem.</summary>
+        public static (string? types, bool ok) DaybookTypes(string? types)
+        {
+            if (string.IsNullOrWhiteSpace(types)) return (null, true);
+            var ids = new List<int>();
+            foreach (var part in types.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                if (!int.TryParse(part, out var id) || id <= 0 || id > 999) return (null, false);
+                if (!ids.Contains(id)) ids.Add(id);
+            }
+            return ids.Count == 0 ? (null, true) : (string.Join(",", ids), true);
+        }
+
+        /// <summary>
+        /// Tally's Particulars: a Receipt shows the ledger it was received from (the first Cr line that is not cash or bank) in the
+        /// Credit column; a Payment the ledger paid to (the first such Dr line) in the Debit column; any other voucher its first Dr line.
+        /// More = the other ledgers on that side.
+        /// </summary>
+        public static void SetMainLedger(DaybookRowDto r)
+        {
+            var side = r.VoucherTypeId == VoucherRules.Receipt ? "C" : "D";
+            var onSide = r.Lines.Where(l => string.Equals(l.DrCr, side, StringComparison.OrdinalIgnoreCase)).OrderBy(l => l.LineNum).ToList();
+            var main = r.VoucherTypeId == VoucherRules.Receipt || r.VoucherTypeId == VoucherRules.Payment
+                ? onSide.FirstOrDefault(l => l.LedgerKind != 2 && l.LedgerKind != 3) ?? onSide.FirstOrDefault()
+                : onSide.FirstOrDefault();
+            r.Side = side;
+            r.MainLedgerId = main?.LedgerId;
+            r.MainLedger = main?.LedgerName;
+            r.More = Math.Max(0, onSide.Select(l => l.LedgerId).Distinct().Count() - 1);
+        }
+
+        public Task<ApiResponse<DaybookDto>> Daybook(int companyId, int locationId, DaybookQueryDto q) => Guard(async () =>
+        {
+            if (locationId <= 0) return ApiResponse<DaybookDto>.Fail(FinanceVoucherService.NoBranch);
+            q ??= new DaybookQueryDto();
+            var (from, to, problem) = DaybookPeriod(q.From, q.To, Today());
+            if (problem != null) return ApiResponse<DaybookDto>.Fail(problem);
+            var (types, typesOk) = DaybookTypes(q.Types);
+            if (!typesOk) return ApiResponse<DaybookDto>.Fail(BadTypes);
+            var take = Math.Clamp(q.Take <= 0 ? 500 : q.Take, 1, MaxTake);
+            var skip = Math.Max(0, q.Skip);
+
+            var ds = await GetDataSetAsync("fin.sp_Report_Daybook", new[]
+            {
+                In("@CompanyId", companyId), In("@LocationId", locationId), In("@From", from), In("@To", to),
+                In("@Types", types), In("@ShowCancelled", q.Cancelled), In("@Skip", skip), In("@Take", take),
+            });
+            if (ds.Tables.Count < 6) return ApiResponse<DaybookDto>.Fail(FinanceService.NotSetUp);
+
+            var head = ds.Tables[0].Rows[0];
+            int Int(object o) => o == DBNull.Value ? 0 : Convert.ToInt32(o);
+            var items = ds.Tables[3].ToList<DaybookRowDto>();
+            var lines = ds.Tables[4].ToList<LedgerReportLineDto>();
+            var allocs = ds.Tables[5].ToList<LedgerReportAllocDto>();
+            foreach (var r in items)
+            {
+                r.Lines = lines.Where(l => l.VoucherId == r.VoucherId).ToList();
+                r.Allocations = allocs.Where(a => a.VoucherId == r.VoucherId).ToList();
+                SetMainLedger(r);
+            }
+            var report = new DaybookDto
+            {
+                From = from, To = to, BranchName = head["LocationName"]?.ToString(),
+                Vouchers = Int(head["Vouchers"]), Cancelled = Int(head["Cancelled"]),
+                Debit = Convert.ToDecimal(head["Debit"]), Credit = Convert.ToDecimal(head["Credit"]),
+                Types = ds.Tables[1].ToList<DaybookTypeDto>(), Days = ds.Tables[2].ToList<DaybookDayDto>(), Items = items,
+            };
+            report.Rows = report.Vouchers + (q.Cancelled ? report.Cancelled : 0);
+            report.HasMore = skip + items.Count < report.Rows;
+            return ApiResponse<DaybookDto>.Ok(report);
         });
     }
 }

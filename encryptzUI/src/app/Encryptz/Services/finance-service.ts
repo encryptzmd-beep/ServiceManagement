@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse } from '../Models/ApiModels';
 import {
-  LedgerBillDto, LedgerReportDto,
+  DaybookDto, LedgerBillDto, LedgerReportDto,
   ApprovalRuleDto, CostCentreDto, FinanceAuditDto, FinanceBranchDto, FinanceMe, FinanceSettingsDto, FinanceStructureDto,
   FinProjectDto, SeriesPreviewDto, UserSeriesDefaultDto, VoucherSeriesDto, VoucherSeriesListDto,
   AccountGroupDto, CustomerFinanceDto, CustomerFinanceStatusDto, CustomerLedgerResultDto, CustomerLedgerSummaryDto, LedgerDto, LedgerPageDto, LedgerQuery, OpeningBillDto, OpeningEntryDto, OpeningGridDto, OpeningSplitDto,
@@ -296,5 +296,11 @@ export class FinanceService {
 
   ledgerBills(ledgerId: number, settled: boolean): Observable<ApiResponse<LedgerBillDto[]>> {
     return this.http.get<ApiResponse<LedgerBillDto[]>>(`${this.base}/reports/ledger/${ledgerId}/bills`, { params: { settled } });
+  }
+
+  /** Finance › Reports › Daybook (page 14): the branch's vouchers in a period; types = voucher type ids (empty = all). */
+  daybook(q: { from: string; to: string; types?: number[]; cancelled?: boolean; skip?: number; take?: number }): Observable<ApiResponse<DaybookDto>> {
+    const params: Record<string, string | number | boolean> = { from: q.from, to: q.to, types: (q.types ?? []).join(','), cancelled: !!q.cancelled, skip: q.skip ?? 0, take: q.take ?? 500 };
+    return this.http.get<ApiResponse<DaybookDto>>(`${this.base}/reports/daybook`, { params });
   }
 }
