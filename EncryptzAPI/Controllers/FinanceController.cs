@@ -79,6 +79,7 @@ namespace EncryptzAPI.Controllers
                 CashBank = FinanceMenuRightsDto.Of(rights, FinanceReportsController.CashBankMenu),
                 ProfitLoss = FinanceMenuRightsDto.Of(rights, FinanceReportsController.ProfitLossMenu),
                 BalanceSheet = FinanceMenuRightsDto.Of(rights, FinanceReportsController.BalanceSheetMenu),
+                VoucherRegister = FinanceMenuRightsDto.Of(rights, FinanceVoucherRegisterController.Menu),
             }));
         }
 

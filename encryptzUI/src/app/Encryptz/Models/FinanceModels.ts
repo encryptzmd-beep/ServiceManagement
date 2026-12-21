@@ -2,7 +2,7 @@
 
 /** Add (create) and change or deactivate (edit) on one Finance page: the same rights the save is checked against. */
 export interface FinanceRights { view?: boolean; create: boolean; edit: boolean; /** The fourth tick: cancel a voucher. */ delete?: boolean; }
-export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; godowns?: FinanceRights; salesman?: FinanceRights; auditTrail?: FinanceRights; journal?: FinanceRights; contra?: FinanceRights; receipt?: FinanceRights; payment?: FinanceRights; ledgerReport?: FinanceRights; daybook?: FinanceRights; trialBalance?: FinanceRights; cashBank?: FinanceRights; profitLoss?: FinanceRights; balanceSheet?: FinanceRights; }
+export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; godowns?: FinanceRights; salesman?: FinanceRights; auditTrail?: FinanceRights; journal?: FinanceRights; contra?: FinanceRights; receipt?: FinanceRights; payment?: FinanceRights; ledgerReport?: FinanceRights; daybook?: FinanceRights; trialBalance?: FinanceRights; cashBank?: FinanceRights; profitLoss?: FinanceRights; balanceSheet?: FinanceRights; voucherRegister?: FinanceRights; }
 
 export interface FinancialYearDto { finYearId: number; name: string; startDate: string; endDate: string; isBooksStartYear: boolean; }
 
@@ -579,4 +579,29 @@ export interface BalanceSheetDto {
   difference: number; openingDifference: number;
   total: number; totalAssets: number; totalLiabilities: number;
   ownFunds: number; otherLiabilities: number; currentAssets: number; currentLiabilities: number; workingCapital: number; currentRatio: number | null;
+}
+// ── Finance › Vouchers › Voucher Register (page 19) ──
+export interface VoucherRegisterMonthRow { ym: number; voucherTypeId: number; vouchers: number; cancelled: number; amount: number; }
+export interface VoucherRegisterMonthDto { ym: number; from: string; to: string; vouchers: number; cancelled: number; amount: number; byType: VoucherRegisterMonthRow[]; }
+export interface VoucherRegisterMonthsDto {
+  from: string; to: string; branchName: string | null; outOfOrder: number; vouchers: number; cancelled: number; amount: number;
+  types: { voucherTypeId: number; voucherTypeName: string | null }[];
+  months: VoucherRegisterMonthDto[];
+}
+/** A Daybook row plus its series; prevNo / prevDate: the voucher before it in the series, when that one is dated later. */
+export interface VoucherRegisterRowDto extends DaybookRowDto {
+  seriesId: number; seriesName: string | null; prevNo: string | null; prevDate: string | null; outOfOrder: boolean;
+  otherSide: string | null; instrumentNo: string | null;
+}
+export interface VoucherRegisterDto {
+  from: string; to: string; branchName: string | null; rows: number; vouchers: number; cancelled: number; amount: number; hasMore: boolean;
+  types: { voucherTypeId: number; voucherTypeName: string | null }[];
+  series: { seriesId: number; name: string | null; voucherTypeId: number; voucherTypeName: string | null }[];
+  people: { userId: number; fullName: string | null }[];
+  items: VoucherRegisterRowDto[];
+}
+/** The register's filters (Ctrl+F2); status 1 saved, 3 cancelled, 0 both. */
+export interface VoucherRegisterQuery {
+  from: string; to: string; types?: number[]; ledgerId?: number | null; amountFrom?: number | null; amountTo?: number | null; status?: number;
+  costCentreId?: number | null; finProjectId?: number | null; seriesId?: number | null; enteredBy?: number | null; search?: string | null; skip?: number; take?: number;
 }

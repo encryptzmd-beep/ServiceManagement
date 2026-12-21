@@ -13,6 +13,8 @@ namespace EncryptzBL.Infrastructure.Finance
         Task<ApiResponse<VoucherPageDto>> List(int companyId, int locationId, VoucherListQueryDto q);
         // type: the voucher type of the page (its menu right was checked); a voucher of another type is refused
         Task<ApiResponse<VoucherDto>> Get(int companyId, int locationId, int type, int voucherId);
+        /// <summary>Several vouchers for one print (the Voucher Register), in the order asked; any of another branch or of a type not allowed refuses all.</summary>
+        Task<ApiResponse<List<VoucherDto>>> GetMany(int companyId, int locationId, IReadOnlyCollection<int> types, IReadOnlyList<int> voucherIds);
         Task<ApiResponse<VoucherSavedDto>> Save(int companyId, int locationId, int userId, string? ip, int type, VoucherDto dto);
         Task<ApiResponse<int>> Cancel(int companyId, int locationId, int userId, string? ip, int type, int voucherId, VoucherCancelDto dto);
         Task<ApiResponse<List<VoucherAuditDto>>> History(int companyId, int locationId, int type, int voucherId);
@@ -113,6 +115,40 @@ namespace EncryptzBL.Infrastructure.Finance
             // a voucher of another branch is not shown here: the branch at the top decides; nor one of another type
             if (v == null || v.LocationId != locationId || v.VoucherTypeId != type) return ApiResponse<VoucherDto>.Fail(NotFound);
             return ApiResponse<VoucherDto>.Ok(v);
+        });
+
+        public const int MaxPrint = 200;
+        public const string BadPrint = "Choose the vouchers to print again.";
+        public const string TooManyPrint = "Print at most 200 vouchers at a time.";
+
+        /// <summary>"12,15,9" → [12, 15, 9] (order kept, no repeats); empty, not numbers or more than 200 → a problem.</summary>
+        public static (List<int> ids, string? problem) PrintIds(string? ids)
+        {
+            var list = new List<int>();
+            if (string.IsNullOrWhiteSpace(ids)) return (list, BadPrint);
+            foreach (var part in ids.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                if (!int.TryParse(part, out var id) || id <= 0) return (new(), BadPrint);
+                if (!list.Contains(id)) list.Add(id);
+            }
+            if (list.Count == 0) return (list, BadPrint);
+            if (list.Count > MaxPrint) return (new(), TooManyPrint);
+            return (list, null);
+        }
+
+        public Task<ApiResponse<List<VoucherDto>>> GetMany(int companyId, int locationId, IReadOnlyCollection<int> types, IReadOnlyList<int> voucherIds) => Guard(async () =>
+        {
+            if (locationId <= 0) return ApiResponse<List<VoucherDto>>.Fail(NoBranch);
+            if (voucherIds == null || voucherIds.Count == 0) return ApiResponse<List<VoucherDto>>.Fail(BadPrint);
+            if (voucherIds.Count > MaxPrint) return ApiResponse<List<VoucherDto>>.Fail(TooManyPrint);
+            var list = new List<VoucherDto>();
+            foreach (var id in voucherIds)
+            {
+                var v = await Read(companyId, id);
+                if (v == null || v.LocationId != locationId || !types.Contains(v.VoucherTypeId)) return ApiResponse<List<VoucherDto>>.Fail(NotFound);
+                list.Add(v);
+            }
+            return ApiResponse<List<VoucherDto>>.Ok(list);
         });
 
         public Task<ApiResponse<VoucherSavedDto>> Save(int companyId, int locationId, int userId, string? ip, int type, VoucherDto dto) => Guard(async () =>

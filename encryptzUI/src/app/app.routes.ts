@@ -252,6 +252,8 @@ export const routes: Routes = [
       { path: 'vouchers/receipt', loadComponent: () => import('./Encryptz/components/finance-vouchers-component/finance-voucher-component').then(m => m.FinanceVoucherComponent), canActivate: [authGuard], data: { title: 'Receipt', voucherType: 3, typeName: 'Receipt' } },
       { path: 'vouchers/payment', loadComponent: () => import('./Encryptz/components/finance-vouchers-component/finance-voucher-component').then(m => m.FinanceVoucherComponent), canActivate: [authGuard], data: { title: 'Payment', voucherType: 4, typeName: 'Payment' } },
       { path: 'vouchers/contra', loadComponent: () => import('./Encryptz/components/finance-vouchers-component/finance-voucher-component').then(m => m.FinanceVoucherComponent), canActivate: [authGuard], data: { title: 'Contra', voucherType: 6, typeName: 'Contra' } },
+      // Voucher Register (page 19): /finance/vouchers/register?p=fy&t=3,4&m=202612&led=39&s=0
+      { path: 'vouchers/register', loadComponent: () => import('./Encryptz/components/finance-vouchers-component/finance-voucher-register-component').then(m => m.FinanceVoucherRegisterComponent), canActivate: [authGuard], data: { title: 'Voucher Register' } },
       // Reports (page 13). The report's state is in the URL: /finance/reports/ledger?ledger=28&p=fy&d=1
       // Trial Balance (page 15): /finance/reports/trial-balance?p=fy&d=1&o=1&g=3
       { path: 'reports/trial-balance', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-trial-balance-component').then(m => m.FinanceTrialBalanceComponent), canActivate: [authGuard], data: { title: 'Trial Balance' } },

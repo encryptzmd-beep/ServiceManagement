@@ -5,6 +5,7 @@ import { environment } from '../../../environments/environment';
 import { ApiResponse } from '../Models/ApiModels';
 import {
   DaybookDto, LedgerBillDto, LedgerReportDto, TrialBalanceDto, CashBankDto, CashBankMonthsDto, ProfitLossDto, BalanceSheetDto,
+  VoucherRegisterDto, VoucherRegisterMonthsDto, VoucherRegisterQuery,
   ApprovalRuleDto, CostCentreDto, FinanceAuditDto, FinanceBranchDto, FinanceMe, FinanceSettingsDto, FinanceStructureDto,
   FinProjectDto, SeriesPreviewDto, UserSeriesDefaultDto, VoucherSeriesDto, VoucherSeriesListDto,
   AccountGroupDto, CustomerFinanceDto, CustomerFinanceStatusDto, CustomerLedgerResultDto, CustomerLedgerSummaryDto, LedgerDto, LedgerPageDto, LedgerQuery, OpeningBillDto, OpeningEntryDto, OpeningGridDto, OpeningSplitDto,
@@ -326,5 +327,25 @@ export class FinanceService {
 
   balanceSheet(q: { from: string; to: string }): Observable<ApiResponse<BalanceSheetDto>> {
     return this.http.get<ApiResponse<BalanceSheetDto>>(`${this.base}/reports/balance-sheet`, { params: { from: q.from, to: q.to } });
+  }
+
+  /** Finance › Vouchers › Voucher Register (page 19): the months of the period with counts per type. */
+  voucherRegisterMonths(q: { from: string; to: string; types?: number[] }): Observable<ApiResponse<VoucherRegisterMonthsDto>> {
+    return this.http.get<ApiResponse<VoucherRegisterMonthsDto>>(`${this.base}/vouchers/register/months`, { params: { from: q.from, to: q.to, types: (q.types ?? []).join(",") } });
+  }
+
+  /** The vouchers of the period in series and number order, with the filters set. */
+  voucherRegister(q: VoucherRegisterQuery): Observable<ApiResponse<VoucherRegisterDto>> {
+    const params: Record<string, string | number> = { from: q.from, to: q.to, types: (q.types ?? []).join(","), status: q.status ?? 1, skip: q.skip ?? 0, take: q.take ?? 500 };
+    for (const k of ["ledgerId", "amountFrom", "amountTo", "costCentreId", "finProjectId", "seriesId", "enteredBy", "search"] as const) {
+      const v = q[k];
+      if (v !== null && v !== undefined && v !== "") params[k] = v;
+    }
+    return this.http.get<ApiResponse<VoucherRegisterDto>>(`${this.base}/vouchers/register`, { params });
+  }
+
+  /** The vouchers to print at once (at most 200), in the order given. */
+  vouchersForPrint(ids: number[]): Observable<ApiResponse<VoucherDto[]>> {
+    return this.http.get<ApiResponse<VoucherDto[]>>(`${this.base}/vouchers/print`, { params: { ids: ids.join(",") } });
   }
 }

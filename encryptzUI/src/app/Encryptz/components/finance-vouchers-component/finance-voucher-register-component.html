@@ -1,0 +1,217 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" mode="view" label="Voucher Register" caption="Finance › Vouchers"
+      [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="canCancelSel()" cancelLabel="Cancel voucher"
+      [canPrint]="!!months()" [canDiscard]="false" [busy]="busy() || loading()"
+      [previousId]="null" [nextId]="null"
+      (print)="onPrint()" (cancelDoc)="cancelSelected()" (find)="onFind()">
+      <span class="tb-chips">
+        @if (month() !== null) { <span class="pill navyp">{{ listTitle() }}</span> }
+        @else if (months(); as r) { <span class="pill navyp">{{ dmy(r.from) }} – {{ dmy(r.to) }}</span> }
+      </span>
+    </app-transaction-toolbar>
+  </div>
+
+  <section class="content">
+    @if (error()) {
+      <div class="card denied"><span class="material-icons">lock</span><span>{{ error() }}</span></div>
+    } @else if (loading()) {
+      <div class="card none">Loading…</div>
+    } @else {
+      <div class="wk">
+        <div class="main">
+          <div class="card list vr">
+            <div class="choose">
+              <div class="per tps">
+                <label>Voucher type</label>
+                <span class="chips">
+                  <button type="button" [class.on]="!picked().length" (click)="toggleType(null)">All</button>
+                  @for (t of types(); track t.id) { <button type="button" [class.on]="picked().includes(t.id)" (click)="toggleType(t.id)"><span class="lg">{{ t.name }}</span><span class="sh">{{ t.short }}</span></button> }
+                </span>
+              </div>
+              <div class="per">
+                <label>Period</label>
+                <span class="chips">
+                  @for (p of periods; track p.id) { <button type="button" [class.on]="period() === p.id" (click)="setPeriod(p.id)"><span class="lg">{{ p.name }}</span><span class="sh">{{ p.short }}</span></button> }
+                </span>
+                @if (period() === 'range') {
+                  <span class="dates">
+                    <input type="date" name="from" [value]="range().from" (change)="setRange('from', $any($event.target).value)" />–
+                    <input type="date" name="to" [value]="range().to" (change)="setRange('to', $any($event.target).value)" />
+                  </span>
+                }
+              </div>
+              <div class="br hide-ph"><label>Branch</label><div class="ro">{{ months()?.branchName || '—' }}</div></div>
+              @if (month() === null) {
+                <button type="button" class="tog push" [class.on]="filters().status !== 1" (click)="toggleCancelled()"><i></i> Show cancelled</button>
+              }
+            </div>
+
+            @if (month() === null) {
+              <!-- 1 · the months -->
+              @if (months(); as r) {
+                <div class="strip">
+                  <div><small>Vouchers</small><b>{{ r.vouchers }}</b></div>
+                  <div><small>Total</small><b>{{ money(r.amount) }}</b></div>
+                  <div><small>Cancelled</small><b>{{ r.cancelled }}</b></div>
+                  <div class="hide-ph" [class.red]="r.outOfOrder > 0"><small>Out of order</small><b>{{ r.outOfOrder }}</b></div>
+                  <div class="hide-ph"><small>By type</small><b class="lt">{{ letters() || '—' }}</b></div>
+                </div>
+                <div class="mt-wrap">
+                  <table class="mt">
+                    <thead><tr><th>Month</th>@for (t of shownTypes(); track t.id) { <th class="a hide-ph">{{ t.name }}</th> }<th class="a">Vouchers</th>@if (filters().status !== 1) { <th class="a hide-ph">Cancelled</th> }<th class="a">Total</th></tr></thead>
+                    <tbody>
+                      @for (l of lines(); track l.key; let i = $index) {
+                        <tr class="mo" [class.empty]="l.empty" [class.sel]="i === cursor()" (click)="pick(i)" (dblclick)="openMonth(l)">
+                          <td><a (click)="$event.stopPropagation(); pick(i); openMonth(l)">{{ l.name }}</a>
+                            <small class="ph-only">{{ l.empty ? 'no vouchers' : monthLetters(l) }}</small></td>
+                          @for (t of shownTypes(); track t.id) { <td class="a hide-ph">{{ count(l, t.id) }}</td> }
+                          <td class="a">{{ l.vouchers }}</td>
+                          @if (filters().status !== 1) { <td class="a hide-ph">{{ l.cancelled || '' }}</td> }
+                          <td class="a amt">{{ money(l.amount) }}</td>
+                        </tr>
+                      }
+                      <tr class="tt" (click)="openAll()">
+                        <td><a>Total</a></td>
+                        @for (t of shownTypes(); track t.id) { <td class="a hide-ph">{{ typeTotals()[t.id] || '' }}</td> }
+                        <td class="a">{{ r.vouchers }}</td>
+                        @if (filters().status !== 1) { <td class="a hide-ph">{{ r.cancelled || '' }}</td> }
+                        <td class="a amt">{{ money(r.amount) }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="foot"><span><kbd>Enter</kbd> the month's vouchers</span><span><kbd>Alt+F2</kbd> period</span><span>Total line: every voucher of the period</span><span>Every month of the period is listed (grey when empty) · cancelled vouchers are counted apart, never in the total</span></div>
+              } @else {
+                <div class="none">Loading…</div>
+              }
+            } @else {
+              <!-- 2 · the vouchers of a month (or of the period) -->
+              <div class="crumb2"><a class="lnk" (click)="backToMonths()">Voucher Register</a> › <b>{{ listTitle() }}</b> · {{ typesName() }} <span class="muted hide-ph"><kbd>Esc</kbd> back to the months</span></div>
+              <div class="bar">
+                <div class="find"><span class="material-icons">search</span>
+                  <input class="find-box" type="text" name="find" placeholder="Find number, ledger, amount" [value]="find()" (input)="find.set($any($event.target).value); cursor.set(0)" />
+                </div>
+                <button type="button" class="xbtn" [class.on]="filtersOpen()" (click)="toggleFilters()"><span class="material-icons">filter_list</span> Filters{{ filterCount() ? ' · ' + filterCount() : '' }} <small class="hide-ph">Ctrl+F2</small></button>
+                <button type="button" class="xbtn xl" (click)="onExcel()"><span class="material-icons">download</span> Excel</button>
+              </div>
+              @if (filtersOpen()) {
+                @let f = filters();
+                <div class="filters">
+                  <div class="fl wide"><label>Party / ledger</label>
+                    <input type="text" name="ledger" list="vr-ledgers" placeholder="Any" [value]="ledgerName()" (change)="setLedger($any($event.target).value)" />
+                    <datalist id="vr-ledgers">@for (l of ledgers(); track l.ledgerId) { <option [value]="l.name"></option> }</datalist>
+                  </div>
+                  <div class="fl"><label>Amount</label>
+                    <div class="rng"><input type="text" name="amountFrom" inputmode="decimal" placeholder="From" [value]="f.amountFrom ?? ''" (change)="setFilter('amountFrom', num($any($event.target).value))" />–
+                      <input type="text" name="amountTo" inputmode="decimal" placeholder="To" [value]="f.amountTo ?? ''" (change)="setFilter('amountTo', num($any($event.target).value))" /></div>
+                  </div>
+                  <div class="fl"><label>Status</label>
+                    <span class="chips">
+                      <button type="button" [class.on]="f.status === 1" (click)="setFilter('status', 1)">Saved</button>
+                      <button type="button" [class.on]="f.status === 3" (click)="setFilter('status', 3)">Cancelled</button>
+                      <button type="button" [class.on]="f.status === 0" (click)="setFilter('status', 0)">Both</button>
+                    </span>
+                  </div>
+                  @if (costCentres().length) {
+                    <div class="fl"><label>Cost centre</label>
+                      <select name="costCentre" (change)="setFilter('costCentreId', id($any($event.target).value))">
+                        <option value="" [selected]="!f.costCentreId">Any</option>
+                        @for (c of costCentres(); track c.costCentreId) { <option [value]="c.costCentreId" [selected]="f.costCentreId === c.costCentreId">{{ c.name }}</option> }
+                      </select></div>
+                  }
+                  @if (projects().length) {
+                    <div class="fl"><label>Project</label>
+                      <select name="project" (change)="setFilter('finProjectId', id($any($event.target).value))">
+                        <option value="" [selected]="!f.finProjectId">Any</option>
+                        @for (p of projects(); track p.finProjectId) { <option [value]="p.finProjectId" [selected]="f.finProjectId === p.finProjectId">{{ p.name }}</option> }
+                      </select></div>
+                  }
+                  <div class="fl"><label>Series</label>
+                    <select name="series" (change)="setFilter('seriesId', id($any($event.target).value))">
+                      <option value="" [selected]="!f.seriesId">Any</option>
+                      @for (s of list()?.series ?? []; track s.seriesId) { <option [value]="s.seriesId" [selected]="f.seriesId === s.seriesId">{{ s.voucherTypeName }} · {{ s.name }}</option> }
+                    </select></div>
+                  <div class="fl"><label>Entered by</label>
+                    <select name="enteredBy" (change)="setFilter('enteredBy', id($any($event.target).value))">
+                      <option value="" [selected]="!f.enteredBy">Anyone</option>
+                      @for (u of list()?.people ?? []; track u.userId) { <option [value]="u.userId" [selected]="f.enteredBy === u.userId">{{ u.fullName }}</option> }
+                    </select></div>
+                  <div class="fl wide"><label>Number, narration, cheque</label>
+                    <input type="text" name="search" placeholder="Search the whole period" [value]="f.search" (change)="setFilter('search', $any($event.target).value.trim())" /></div>
+                  <button type="button" class="xbtn clr" [disabled]="!filterCount()" (click)="clearFilters()">Clear filters</button>
+                </div>
+              }
+              @if (tick().count) {
+                <div class="bulk">
+                  <b>{{ tick().count }} voucher{{ tick().count === 1 ? '' : 's' }} ticked</b> · {{ money(tick().amount) }}
+                  <button type="button" class="xbtn" (click)="onPrint()"><span class="material-icons">print</span> Print all <small class="hide-ph">Alt+P</small></button>
+                  <button type="button" class="xbtn hide-ph" (click)="onExcel()"><span class="material-icons">download</span> Excel</button>
+                  <a class="lnk2" (click)="untickAll()">Untick all</a>
+                </div>
+              }
+              @if (list(); as r) {
+                <div class="head"><span class="ckh"><span class="ck" [class.on]="rows().length && tick().count === rows().length" (click)="tickAll()" title="Tick all (Ctrl+A)"></span></span><span>Date</span><span>Number</span><span>Type</span><span>Particulars</span><span>Reference / instrument</span><span class="a">Amount</span><span>Entered by</span></div>
+                <div class="rows">
+                  @for (x of rows(); track x.voucherId; let i = $index) {
+                    <div class="r" [class.sel]="i === cursor()" [class.mk]="x.voucherId === marked()" [class.cxl]="x.status === 3" [class.oo]="x.outOfOrder" (click)="pick(i)" (dblclick)="alter(x)">
+                      <span class="ckc"><span class="ck" [class.on]="isTicked(x)" (click)="$event.stopPropagation(); pick(i); toggleTick(x)"></span></span>
+                      <span class="c-date">{{ dmy(x.voucherDate) }}@if (x.outOfOrder) { <small class="why">{{ outOfOrderText(x) }}</small> }</span>
+                      <span class="c-no mono"><a (click)="$event.stopPropagation(); pick(i); alter(x)">{{ x.voucherNo }}</a><span class="phd"> · {{ x.voucherTypeName }}</span></span>
+                      <span class="c-type"><span class="tag" [class.cx]="x.status === 3">{{ x.status === 3 ? 'Cancelled' : x.voucherTypeName }}</span></span>
+                      <span class="pt"><span class="pn">{{ x.mainLedger }}</span>@if (x.more) { <span class="pm"> + {{ x.more }} more</span> }
+                        @if (otherSideText(x)) { <small [class.cr]="x.status === 3">{{ otherSideText(x) }}</small> }
+                        <small class="phd">{{ dmy(x.voucherDate) }}@if (x.outOfOrder) { · <span class="red">{{ outOfOrderText(x) }}</span> }</small>
+                      </span>
+                      <span class="ref">{{ refText(x) || '—' }}</span>
+                      <span class="a amt">{{ money(+x.amount) }}</span>
+                      <span class="by">{{ x.enteredBy }}<small>{{ entered(x) }}</small></span>
+                    </div>
+                  } @empty {
+                    <div class="none">{{ find() ? 'No voucher matches the find.' : filterCount() ? 'No voucher matches the filters.' : 'No voucher in ' + listTitle() + '.' }}</div>
+                  }
+                  @if (r.hasMore && !find()) { <div class="more"><button type="button" class="xbtn" (click)="loadList(true)">Show more ({{ r.items.length }} of {{ r.rows }})</button></div> }
+                  @if (r.items.length) {
+                    <div class="r tt"><span></span><span class="pt tl"><b>{{ r.vouchers }} voucher{{ r.vouchers === 1 ? '' : 's' }} · Total</b> <small>cancelled left out{{ r.cancelled ? ' (' + r.cancelled + ' cancelled)' : '' }}</small></span><span class="a amt">{{ money(r.amount) }}</span><span></span></div>
+                  }
+                </div>
+                <div class="foot"><span><kbd>Enter</kbd> open the voucher</span><span><kbd>Space</kbd> tick</span><span><kbd>Ctrl+A</kbd> tick all</span><span><kbd>Alt+P</kbd> print the ticked (or the list)</span><span><kbd>Esc</kbd> back</span><span>Order: series, then number · red date: earlier than the voucher before it</span></div>
+              } @else {
+                <div class="none">Loading…</div>
+              }
+            }
+          </div>
+        </div>
+
+        <aside class="rk" [class.open]="keysOpen()">
+          <h4>Open</h4>
+          @if (month() === null) {
+            <button type="button" [disabled]="!selectedLine() || selectedLine()!.empty" (click)="openMonth(selectedLine())">Open month <kbd>Enter</kbd></button>
+          } @else {
+            <button type="button" [disabled]="!selected()" (click)="alter()">Open voucher <kbd>Enter</kbd></button>
+            <button type="button" (click)="backToMonths()">Back to months <kbd>Esc</kbd></button>
+          }
+          <button type="button" (click)="setPeriod('range')">Period <kbd>Alt+F2</kbd></button>
+          <button type="button" [disabled]="month() === null" (click)="toggleFilters()">Filters <kbd>Ctrl+F2</kbd></button>
+          <h4>Select</h4>
+          <button type="button" [disabled]="!selected()" (click)="toggleTick()">Tick / untick <kbd>Space</kbd></button>
+          <button type="button" [disabled]="month() === null || !rows().length" (click)="tickAll()">Tick all <kbd>Ctrl+A</kbd></button>
+          @if (month() !== null) {
+            <h4>Voucher</h4>
+            <button type="button" [disabled]="!selected()" (click)="duplicate()">Duplicate <kbd>Alt+2</kbd></button>
+            <button type="button" [disabled]="!canCancelSel()" (click)="cancelSelected()">Cancel <kbd>Alt+D</kbd></button>
+          }
+          <h4>New voucher</h4>
+          @for (k of newKeys; track k.key) {
+            <button type="button" [disabled]="!canNew(k.type)" (click)="newVoucher(k.type)">{{ k.name }} <kbd>{{ k.key }}</kbd></button>
+          }
+          <h4>Report</h4>
+          <button type="button" [disabled]="!months()" (click)="onPrint()">{{ tick().count ? 'Print ticked' : 'Print' }} <kbd>Alt+P</kbd></button>
+          <button type="button" (click)="onFind()">Find <kbd>Ctrl+F</kbd></button>
+        </aside>
+      </div>
+      <button type="button" class="keys-ph xbtn" (click)="keysOpen.set(!keysOpen())"><span class="material-icons">keyboard</span> {{ keysOpen() ? 'Hide actions' : 'Actions' }}</button>
+    }
+  </section>
+</div>

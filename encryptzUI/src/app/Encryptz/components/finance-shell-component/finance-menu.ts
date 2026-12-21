@@ -4,7 +4,7 @@
  */
 /** icon (Material icon) and hint (one short line) show in the sub-menu for pages that are built. */
 /** right: the FinanceMe rights the link needs View on (hidden without it). */
-export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss' | 'balanceSheet'; }
+export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss' | 'balanceSheet' | 'voucherRegister'; }
 export interface FinanceMenuGroup { id: string; label: string; icon: string; items: FinanceMenuItem[]; }
 
 export const FINANCE_MENU: FinanceMenuGroup[] = [
@@ -16,7 +16,7 @@ export const FINANCE_MENU: FinanceMenuGroup[] = [
       { label: 'Credit Note', key: 'Ctrl+F8' }, { label: 'Debit Note', key: 'Ctrl+F9' }, { label: 'Proforma Invoice', key: 'Alt+F8' },
       { label: 'Delivery Note', key: 'Alt+F6' }, { label: 'Purchase Order', key: 'Alt+F4' }, { label: 'Receipt Note', key: 'Alt+F9' },
       { label: 'Renumber Vouchers', key: 'Ctrl+Alt+N' }, { label: 'Convert Voucher Type', key: 'Ctrl+T' },
-      { label: 'Duplicate / Recurring', key: 'Alt+R' }, { label: 'Voucher Register', key: 'Alt+V' },
+      { label: 'Duplicate / Recurring', key: 'Alt+R' }, { label: 'Voucher Register', path: '/finance/vouchers/register', key: 'Alt+V', icon: 'list_alt', hint: 'Every voucher by month, in number order; bulk print', right: 'voucherRegister' },
     ],
   },
   {
@@ -79,6 +79,8 @@ export const PAGE_KEYS: { path: string; keys: string[] }[] = [
   // the Profit & Loss: new vouchers, Alt+P print
   { path: '/finance/reports/profit-loss', keys: ['F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'Alt+P'] },
   { path: '/finance/reports/balance-sheet', keys: ['F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'Alt+P'] },
+  // the Voucher Register: new vouchers, Alt+2 duplicate, Alt+D cancel, Alt+P print the ticked
+  { path: '/finance/vouchers/register', keys: ['F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'Alt+D', 'Alt+P', 'Alt+V'] },
 ];
 
 export function pageOwnsKey(url: string, key: string): boolean {

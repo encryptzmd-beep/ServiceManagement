@@ -166,6 +166,7 @@
     <li><a href="#fin-cash-bank">Finance: Cash / Bank book (every cash and bank ledger)</a></li>
     <li><a href="#fin-profit-loss">Finance: Profit &amp; Loss (gross and nett profit of a period)</a></li>
     <li><a href="#fin-balance-sheet">Finance: Balance Sheet (capital, liabilities and assets as at a date)</a></li>
+    <li><a href="#fin-voucher-register">Finance: Voucher Register (every voucher by month, bulk print)</a></li>
   </ol>
   <h4>Job Portal and Wallet</h4>
   <ol>
@@ -2444,6 +2445,46 @@
   </ul></div>
 </section>
 
+<section id="fin-voucher-register" data-app="Finance">
+  <h2>62s. Finance: Voucher Register</h2>
+  <p class="where">Finance › Vouchers › Voucher Register (<code>/finance/vouchers/register</code>, Alt+V from any Finance page)</p>
+  <p>The Voucher Register lists every voucher of the branch chosen at the top of the screen, month by month and then in number order, like Tally's voucher register. Use it to check that nothing is missing or out of order, to find vouchers by party, amount or who entered them, and to print many vouchers at once.</p>
+  <p>Rights (Users &amp; Roles › Finance Voucher Register): <strong>View</strong> opens it. Each voucher type (Journal, Contra, Receipt, Payment) is listed, opened and printed only for a person who also has View on that voucher's own page; changing, copying or cancelling a voucher needs the right on its page. The owner has all of them.</p>
+  <h3>The months</h3>
+  <ol>
+    <li>Choose the <strong>Voucher type</strong> (All by default, or one or more types) and the <strong>Period</strong>: This month, This FY (the default) or From – To (Alt+F2).</li>
+    <li>The strip shows the number of saved vouchers, their total, the cancelled ones (never in the total), how many are <strong>out of order</strong> (red when above zero) and the count of each type (J 4 · C 2 · R 4 · P 4).</li>
+    <li>Every month of the period is listed with the count of each type, the number of vouchers and the total. Months with no voucher are grey; several empty months in a row are one line ("May – November 2026"). <strong>Show cancelled</strong> adds a Cancelled column and lists cancelled vouchers too when a month is opened.</li>
+    <li><strong>Enter</strong> (or a click) on a month lists its vouchers. A click on the Total line lists every voucher of the period.</li>
+  </ol>
+  <h3>The vouchers of a month</h3>
+  <ol>
+    <li>Vouchers are in series and number order (Contra, Journal, Payment, Receipt; within each, by number). Each row shows the date, number, type, the party or main ledger with the other side under it ("into Federal Bank", "from Main Cash", "Cr Sales"), the reference and cheque or transfer, the amount and who entered it when.</li>
+    <li>A date in <strong>red</strong> is earlier than the voucher before it in the same series, with "earlier than RV/0002 (18-12)" under it. This is checked over the whole series, so it shows even when a filter hides the other voucher. Check the date, or cancel and enter it again.</li>
+    <li><strong>Filters</strong> (Ctrl+F2): Party / ledger (any line of the voucher), Amount from – to, Status (Saved, Cancelled, Both), Cost centre, Project, Series, Entered by, and Number, narration, cheque (searched over the whole month). Clear filters takes them off. The find box above the list looks only in the rows shown.</li>
+    <li><strong>Space</strong> ticks the voucher under the cursor, <strong>Ctrl+A</strong> ticks all (again: unticks all). The navy bar shows how many are ticked and their total (cancelled left out), with Print all, Excel and Untick all.</li>
+    <li><strong>Enter</strong> opens the voucher on its own page with a navy bar "Voucher Register: December 2026"; <strong>Esc</strong> there comes back to the same row. <strong>Esc</strong> on the list goes back to the months.</li>
+    <li><strong>Alt+2</strong> copies the voucher, <strong>Alt+D</strong> cancels it (on its page, with the reason), <strong>F4 Contra, F5 Payment, F6 Receipt, F7 Journal</strong> make a new one.</li>
+  </ol>
+  <h3>Print and Excel</h3>
+  <ul>
+    <li><strong>Alt+P</strong> with vouchers ticked: one print with every ticked voucher, each on its own page in the tenant's letterhead, exactly as printed from the voucher's own page (a cancelled one carries the CANCELLED line). At most 200 at a time.</li>
+    <li>Nothing ticked: Alt+P prints the list as on screen (landscape) with the filters at the top; on the months it prints the month table.</li>
+    <li>Excel: the ticked vouchers, or all the vouchers of the list, with series, status, other side, narration, who and when, and the out-of-order note; on the months, the month table.</li>
+  </ul>
+  <p class="muted">Not yet: Sales and Purchase (their pages are not built), all branches together, renumbering vouchers.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li><strong>Open</strong>: Alt+V (or Finance › Vouchers › Voucher Register): This FY, All types; every month listed; the total and counts match the Daybook for the same period.</li>
+    <li><strong>Month</strong>: Enter on December: its vouchers by series and number; the total line equals the month's total; Esc back to the months on December.</li>
+    <li><strong>Out of order</strong>: enter a Payment dated a day before the last Payment: its date is red with "earlier than PV/…", and the strip's Out of order is 1.</li>
+    <li><strong>Filters</strong>: Party Mary Thomas Clinic, Amount 5,000 – 20,000, Status Both: only her vouchers in that range, cancelled ones greyed; Clear filters shows all again.</li>
+    <li><strong>Bulk print</strong>: tick three vouchers (Space): the bar shows 3 and their total; Alt+P: one print, three pages, each in the letterhead. Untick all, Alt+P: the list.</li>
+    <li><strong>Open and back</strong>: Enter on a receipt: its page with the navy bar; Esc: back on the same row.</li>
+    <li><strong>Rights</strong>: without View on Finance Voucher Register the menu link is hidden and the page says so; without View on Finance Payment no payment is listed or printed.</li>
+    <li><strong>Phone (390px)</strong>: the months and then the vouchers are cards that fit without sideways scrolling; the tick box and Print work.</li>
+  </ul></div>
+</section>
+
 <section id="jp-dashboard" data-app="Job Portal">
   <h2>63. Job Portal dashboard</h2>
   <p class="where">Workspace page → Personal → Job Portal (<code>/apps/jobs</code>)</p>
@@ -3551,6 +3592,7 @@
       <tr><td>2026-12-21</td><td>Finance Cash / Bank book (new page, Finance › Reports › Cash / Bank book; company script 79, main script 102): every cash and bank ledger of the branch with opening, money in, money out and closing, grouped as Bank OD, Bank Accounts and Cash-in-Hand; a red mark on a cash ledger whose day-end balance went below zero (first day and lowest balance). Enter shows a ledger month by month (PgUp / PgDn for the next ledger), Enter on a month opens its Ledger report, then a voucher; Esc goes back each step. F4–F7 new voucher with the ledger filled. Print and Excel. Rights: Finance Cash Bank Book (View).</td></tr>
       <tr><td>2026-12-21</td><td>Finance Profit &amp; Loss (new page, Finance › Reports › Profit &amp; Loss; company script 80, main script 103): Tally's Profit &amp; Loss A/c of the branch for a period: Trading part with opening and closing stock (Stock-in-Hand balances until inventory is built) and Gross Profit, then indirect incomes and expenses and Nett Profit or Loss, with the nett margin. Horizontal on a desktop, vertical with Ctrl+V and on a phone; Alt+F5 Detailed; Enter opens a group's Group Summary, then a ledger's report, then a voucher; Esc goes back each step. F4–F7 new voucher. Print and Excel. Rights: Finance Profit Loss (View).</td></tr>
       <tr><td>2026-12-21</td><td>Finance Balance Sheet (new page, Finance › Reports › Balance Sheet; company script 81, main script 104): Tally's Balance Sheet of the branch as at the last day of the period: capital and liabilities with the Profit &amp; Loss A/c (earlier profit + this period's Nett Profit, the same as the Profit &amp; Loss page) against the assets; the difference in opening balances in red; strip with own funds, working capital and current ratio. Horizontal on a desktop, vertical with Ctrl+V and on a phone; Alt+F5 Detailed; Enter opens a Group Summary, a ledger's report or the Profit &amp; Loss page (which now has a back bar; Esc returns); F4–F7 new voucher. Print and Excel. Rights: Finance Balance Sheet (View).</td></tr>
+      <tr><td>2026-12-21</td><td>Finance Voucher Register (new page, Finance › Vouchers › Voucher Register, Alt+V; company script 82, main script 105): every voucher of the branch by month and type, then in series and number order with filters (party / ledger, amount, status, cost centre, project, series, entered by, text); a voucher dated before the one before it in its series is red with the reason; Space / Ctrl+A tick vouchers and Alt+P prints the ticked ones together, each on its own page in the letterhead (at most 200). Each type is shown only with View on its own voucher page.</td></tr>
       <tr><td>2026-12-21</td><td>Finance Trial Balance (new page, Finance › Reports › Trial Balance; company script 78, main script 101): every group and ledger of the branch with its closing debit or credit, This FY by default; Detailed (Alt+F5) for sub-groups and ledgers, Opening and period (Ctrl+B) for opening, period debit and credit and closing; Show zero balances; a red "Difference in opening balances" row when the openings entered do not tally; income and expense start each year at zero (earlier years go to Profit &amp; Loss A/c). Enter opens a group, then the ledger's Ledger report, then a voucher; Esc goes back up each step. F4–F7 new voucher. Print and Excel. The Ledger report now shows a navy bar back to the Trial Balance when opened from it. Rights: Finance Trial Balance (View).</td></tr>
       <tr><td>2026-12-21</td><td>Finance Daybook (new page, Finance › Reports › Daybook; company script 77, main script 100): every voucher of the branch in a period, Today by default; voucher type filter, Show cancelled, Detailed (Alt+F5), day lines, debit and credit totals, count per type, who saved each voucher. Same Tally keys as the Ledger report (Enter alter and back to the same row, F4–F7 new, Alt+I, Alt+2, Alt+D, F2 another day). Print and Excel. Rights: Finance Daybook (View).</td></tr>
       <tr><td>2026-12-21</td><td>Every question the app asks (Leave without saving?, Deactivate?, Remove?, Switch off?, Run the script?) and the rejection reason of a join request now open in the app's own box, not the browser's "localhost says" box. Yes / OK is the coloured button, Enter is OK, Esc is No; the page's own keys wait while the box is open; on a phone the buttons are full width. Test: on a Finance voucher type something and press Esc: the app's box asks; No keeps the voucher, Yes leaves it. Deactivate a ledger, remove a resume, reject a join request with a reason: each asks in the same box.</td></tr>

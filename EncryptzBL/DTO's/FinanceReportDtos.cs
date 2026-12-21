@@ -499,4 +499,109 @@ namespace EncryptzBL.DTO_s
     {
         public bool PlLedger { get; set; }
     }
+
+    // =========================================================================
+    // Finance › Vouchers › Voucher Register (page 19): ProjectDB/82_Finance_Voucher_Register.sql
+    // =========================================================================
+
+    public class VoucherRegisterQueryDto
+    {
+        public DateTime? From { get; set; }
+        public DateTime? To { get; set; }
+        /// <summary>Comma list of voucher type ids; empty = every type the caller may see.</summary>
+        public string? Types { get; set; }
+        public int? LedgerId { get; set; }
+        public decimal? AmountFrom { get; set; }
+        public decimal? AmountTo { get; set; }
+        /// <summary>1 saved (default), 3 cancelled, 0 both.</summary>
+        public int Status { get; set; } = 1;
+        public int? CostCentreId { get; set; }
+        public int? FinProjectId { get; set; }
+        public int? SeriesId { get; set; }
+        public int? EnteredBy { get; set; }
+        public string? Search { get; set; }
+        public int Skip { get; set; }
+        public int Take { get; set; } = 500;
+    }
+
+    public class VoucherRegisterMonthsDto
+    {
+        public DateTime From { get; set; }
+        public DateTime To { get; set; }
+        public string? BranchName { get; set; }
+        /// <summary>Vouchers of the period dated before the one before them in their series.</summary>
+        public int OutOfOrder { get; set; }
+        /// <summary>The types the caller may see (the columns).</summary>
+        public List<DaybookTypeDto> Types { get; set; } = new();
+        public List<VoucherRegisterMonthDto> Months { get; set; } = new();
+        public int Vouchers { get; set; }
+        public int Cancelled { get; set; }
+        public decimal Amount { get; set; }
+    }
+
+    /// <summary>One month (Ym = yyyymm), with its per-type counts.</summary>
+    public class VoucherRegisterMonthDto
+    {
+        public int Ym { get; set; }
+        public DateTime From { get; set; }
+        public DateTime To { get; set; }
+        public int Vouchers { get; set; }
+        public int Cancelled { get; set; }
+        public decimal Amount { get; set; }
+        public List<VoucherRegisterMonthRow> ByType { get; set; } = new();
+    }
+
+    public class VoucherRegisterMonthRow
+    {
+        public int Ym { get; set; }
+        public int VoucherTypeId { get; set; }
+        public int Vouchers { get; set; }
+        public int Cancelled { get; set; }
+        public decimal Amount { get; set; }
+    }
+
+    public class VoucherRegisterDto
+    {
+        public DateTime From { get; set; }
+        public DateTime To { get; set; }
+        public string? BranchName { get; set; }
+        public int Rows { get; set; }
+        public int Vouchers { get; set; }
+        public int Cancelled { get; set; }
+        /// <summary>Total of the saved vouchers found (all pages).</summary>
+        public decimal Amount { get; set; }
+        public bool HasMore { get; set; }
+        public List<DaybookTypeDto> Types { get; set; } = new();
+        public List<VoucherRegisterSeriesDto> Series { get; set; } = new();
+        public List<VoucherRegisterUserDto> People { get; set; } = new();
+        public List<VoucherRegisterRowDto> Items { get; set; } = new();
+    }
+
+    /// <summary>A Daybook row plus its series and, when it is dated before the voucher before it in the series, that voucher.</summary>
+    public class VoucherRegisterRowDto : DaybookRowDto
+    {
+        public int SeriesId { get; set; }
+        public string? SeriesName { get; set; }
+        public string? PrevNo { get; set; }
+        public DateTime? PrevDate { get; set; }
+        public bool OutOfOrder => PrevDate.HasValue;
+        /// <summary>The other side's ledgers ("Federal Bank", or "Federal Bank + 1").</summary>
+        public string? OtherSide { get; set; }
+        /// <summary>The first cheque / UTR number on the voucher.</summary>
+        public string? InstrumentNo { get; set; }
+    }
+
+    public class VoucherRegisterSeriesDto
+    {
+        public int SeriesId { get; set; }
+        public string? Name { get; set; }
+        public int VoucherTypeId { get; set; }
+        public string? VoucherTypeName { get; set; }
+    }
+
+    public class VoucherRegisterUserDto
+    {
+        public int UserId { get; set; }
+        public string? FullName { get; set; }
+    }
 }

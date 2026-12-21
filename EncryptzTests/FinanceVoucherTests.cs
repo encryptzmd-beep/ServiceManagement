@@ -1005,6 +1005,50 @@ INSERT INTO dbo.Users (UserId, FullName, CompanyId, IsActive) VALUES (1, N'Leo J
                 var npBefore = FinanceReportService.BuildProfitLoss(p1[1].ToList<ProfitLossGroupRow>(), p1[2].ToList<ProfitLossLedgerRow>()).NettProfit;
                 Assert.Equal(npBefore, D((await Bsh("2026-12-15", "2027-01-10"))[3].Rows[0], "PriorProfit"));
                 Assert.Equal(0, (await Bsh("2026-04-01", "2027-03-31", company: 8))[2].Rows.Count);
+
+                // ── Voucher Register (script 82): months, the list with filters, out of order over the whole series ──
+                await Exec(cs, Script("82_Finance_Voucher_Register.sql"));
+                await Exec(cs, Script("82_Finance_Voucher_Register.sql"));   // twice: safe to re-run
+                Task<DataTableCollection> Reg(string extra = "", int company = 7)
+                    => Sets($"EXEC fin.sp_Voucher_Register @CompanyId = {company}, @LocationId = 1, @From = '2026-04-01', @To = '2027-03-31', @Status = 0{extra}");
+                var allV = Convert.ToInt32(await Scalar("SELECT COUNT(*) FROM fin.Voucher WHERE CompanyId = 7 AND LocationId = 1 AND Status IN (1, 3) AND VoucherDate BETWEEN '2026-04-01' AND '2027-03-31'"));
+                var savedAmt = Convert.ToDecimal(await Scalar("SELECT ISNULL(SUM(Amount), 0) FROM fin.Voucher WHERE CompanyId = 7 AND LocationId = 1 AND Status = 1 AND VoucherDate BETWEEN '2026-04-01' AND '2027-03-31'"));
+                Assert.True(allV > 1);
+                var reg = await Reg();
+                Assert.Equal((allV, savedAmt), (Convert.ToInt32(reg[0].Rows[0]["RowsFound"]), D(reg[0].Rows[0], "Amount")));
+                Assert.Equal(allV, reg[1].Rows.Count);
+                // in series and number order; lines only of the rows listed
+                var regRows = reg[1].Rows.Cast<DataRow>().ToList();
+                var seqOf = (await Sets("SELECT VoucherId, SeqNo FROM fin.Voucher WHERE CompanyId = 7"))[0].Rows.Cast<DataRow>().ToDictionary(r => Convert.ToInt32(r["VoucherId"]), r => Convert.ToInt32(r["SeqNo"]));
+                foreach (var grp in regRows.GroupBy(r => Convert.ToInt32(r["SeriesId"])))
+                    Assert.Equal(grp.Select(r => Convert.ToInt32(r["RowNo"])).OrderBy(x => x), grp.OrderBy(r => seqOf[Convert.ToInt32(r["VoucherId"])]).Select(r => Convert.ToInt32(r["RowNo"])));
+                Assert.All(reg[2].Rows.Cast<DataRow>(), l => Assert.Contains(regRows, r => Convert.ToInt32(r["VoucherId"]) == Convert.ToInt32(l["VoucherId"])));
+                // the months: the same counts and total
+                var regMonths = await Sets("EXEC fin.sp_Voucher_RegisterMonths @CompanyId = 7, @LocationId = 1, @From = '2026-04-01', @To = '2027-03-31'");
+                var mRows = regMonths[1].Rows.Cast<DataRow>().ToList();
+                Assert.Equal(allV, mRows.Sum(r => Convert.ToInt32(r["Vouchers"]) + Convert.ToInt32(r["Cancelled"])));
+                Assert.Equal(savedAmt, mRows.Sum(r => D(r, "Amount")));
+                // filters: a ledger on any line; saved only; a type list; paging; another tenant sees nothing
+                var aLedger = Convert.ToInt32(reg[2].Rows[0]["LedgerId"]);
+                var withLedger = Convert.ToInt32(await Scalar($"SELECT COUNT(DISTINCT e.VoucherId) FROM fin.VoucherLedgerEntry e JOIN fin.Voucher v ON v.VoucherId = e.VoucherId WHERE v.CompanyId = 7 AND v.LocationId = 1 AND v.Status IN (1, 3) AND v.VoucherDate BETWEEN '2026-04-01' AND '2027-03-31' AND e.LedgerId = {aLedger}"));
+                Assert.Equal(withLedger, (await Reg($", @LedgerId = {aLedger}"))[1].Rows.Count);
+                Assert.All((await Sets("EXEC fin.sp_Voucher_Register @CompanyId = 7, @LocationId = 1, @From = '2026-04-01', @To = '2027-03-31'"))[1].Rows.Cast<DataRow>(), r => Assert.Equal(1, Convert.ToInt32(r["Status"])));
+                Assert.Equal(0, (await Reg(", @Types = N'0'"))[1].Rows.Count);
+                Assert.Equal(1, (await Reg(", @Skip = 1, @Take = 1"))[1].Rows.Count);
+                Assert.Equal(0, (await Reg(company: 8))[1].Rows.Count);
+                // out of order: the last voucher of a series dated before the one before it is marked, with that voucher
+                var last = regRows.GroupBy(r => Convert.ToInt32(r["SeriesId"])).First(g => g.Count() > 1).OrderBy(r => Convert.ToInt32(r["RowNo"])).ToList();   // in number order
+                var (lastId, prevNo) = (Convert.ToInt32(last[^1]["VoucherId"]), last[^2]["VoucherNo"].ToString());
+                var oldDate = Convert.ToDateTime(last[^1]["VoucherDate"]);
+                await Exec(cs, $"UPDATE fin.Voucher SET VoucherDate = '{Convert.ToDateTime(last[^2]["VoucherDate"]).AddDays(-1):yyyy-MM-dd}' WHERE VoucherId = {lastId};");
+                var ooo = (await Reg())[1].Rows.Cast<DataRow>().Single(r => Convert.ToInt32(r["VoucherId"]) == lastId);
+                Assert.Equal(prevNo, ooo["PrevNo"].ToString());
+                Assert.True(Convert.ToInt32((await Sets("EXEC fin.sp_Voucher_RegisterMonths @CompanyId = 7, @LocationId = 1, @From = '2026-04-01', @To = '2027-03-31'"))[0].Rows[0]["OutOfOrder"]) >= 1);
+                // even when a filter hides the voucher before it
+                var onlyIt = (await Reg($", @Search = N'{ooo["VoucherNo"]}'"))[1].Rows.Cast<DataRow>().Single(r => Convert.ToInt32(r["VoucherId"]) == lastId);
+                Assert.Equal(prevNo, onlyIt["PrevNo"].ToString());
+                await Exec(cs, $"UPDATE fin.Voucher SET VoucherDate = '{oldDate:yyyy-MM-dd}' WHERE VoucherId = {lastId};");
+                Assert.All((await Reg())[1].Rows.Cast<DataRow>().Where(r => Convert.ToInt32(r["VoucherId"]) == lastId), r => Assert.Equal(DBNull.Value, r["PrevNo"]));
             }
             finally
             {

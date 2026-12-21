@@ -6,7 +6,7 @@ using Microsoft.Data.SqlClient;
 
 namespace EncryptzBL.Infrastructure.Finance
 {
-    /// <summary>Finance reports (page 13: Ledger; page 14: Daybook; page 15: Trial Balance; page 16: Cash / Bank book; page 17: Profit & Loss; page 18: Balance Sheet). Read only; every report is of the caller's branch (the one chosen at the top).</summary>
+    /// <summary>Finance reports (page 13: Ledger; page 14: Daybook; page 15: Trial Balance; page 16: Cash / Bank book; page 17: Profit & Loss; page 18: Balance Sheet; page 19: Voucher Register). Read only; every report is of the caller's branch (the one chosen at the top).</summary>
     public interface IFinanceReportService
     {
         Task<ApiResponse<LedgerReportDto>> Ledger(int companyId, int locationId, LedgerReportQueryDto q);
@@ -17,9 +17,12 @@ namespace EncryptzBL.Infrastructure.Finance
         Task<ApiResponse<CashBankMonthsDto>> CashBankMonths(int companyId, int locationId, int ledgerId, CashBankQueryDto q);
         Task<ApiResponse<ProfitLossDto>> ProfitLoss(int companyId, int locationId, ProfitLossQueryDto q);
         Task<ApiResponse<BalanceSheetDto>> BalanceSheet(int companyId, int locationId, BalanceSheetQueryDto q);
+        // allowedTypes: the voucher types whose page the caller may view; the register never shows another type
+        Task<ApiResponse<VoucherRegisterMonthsDto>> VoucherRegisterMonths(int companyId, int locationId, VoucherRegisterQueryDto q, IReadOnlyCollection<int> allowedTypes);
+        Task<ApiResponse<VoucherRegisterDto>> VoucherRegister(int companyId, int locationId, VoucherRegisterQueryDto q, IReadOnlyCollection<int> allowedTypes);
     }
 
-    /// <summary>On the company database (ProjectDB/76_Finance_Ledger_Report.sql, 77_Finance_Daybook.sql, 78_Finance_Trial_Balance.sql, 79_Finance_Cash_Bank_Book.sql, 80_Finance_Profit_Loss.sql, 81_Finance_Balance_Sheet.sql).</summary>
+    /// <summary>On the company database (ProjectDB/76_Finance_Ledger_Report.sql, 77_Finance_Daybook.sql, 78_Finance_Trial_Balance.sql, 79_Finance_Cash_Bank_Book.sql, 80_Finance_Profit_Loss.sql, 81_Finance_Balance_Sheet.sql, 82_Finance_Voucher_Register.sql).</summary>
     public sealed class FinanceReportService : BaseRepository, IFinanceReportService
     {
         public const string NoLedger = "Choose a ledger to see its entries.";
@@ -30,6 +33,7 @@ namespace EncryptzBL.Infrastructure.Finance
         public const string DaybookTooLong = "Choose a period of one year or less.";
         public const string BadTypes = "Choose the voucher types again.";
         public const int MaxTake = 1000;
+        public const string BadAmounts = "The amount From is more than the amount To.";
 
         public FinanceReportService(DbHelper db) : base(db) { }
 
@@ -515,6 +519,136 @@ namespace EncryptzBL.Infrastructure.Finance
             report.BooksStart = Convert.ToDateTime(head["BooksStart"]);
             report.BranchName = head["LocationName"]?.ToString();
             return ApiResponse<BalanceSheetDto>.Ok(report);
+        });
+
+        // ── Voucher Register (page 19) ──
+
+        /// <summary>The voucher types built so far, in the order of the register's columns.</summary>
+        public static readonly IReadOnlyList<(int id, string name)> RegisterTypeNames = new[]
+        {
+            (VoucherRules.Receipt, "Receipt"), (VoucherRules.Payment, "Payment"), (VoucherRules.Journal, "Journal"), (VoucherRules.Contra, "Contra"),
+        };
+
+        /// <summary>
+        /// The types to list: those asked (empty = all) that the caller may view. None left → "0" (no rows), never all.
+        /// </summary>
+        public static (string types, bool ok) RegisterTypes(string? asked, IReadOnlyCollection<int> allowed)
+        {
+            var (list, ok) = DaybookTypes(asked);
+            if (!ok) return ("0", false);
+            var want = list == null ? allowed.ToList() : list.Split(',').Select(int.Parse).Where(allowed.Contains).ToList();
+            want = want.Where(VoucherRules.IsOpen).Distinct().OrderBy(t => t).ToList();
+            return (want.Count == 0 ? "0" : string.Join(",", want), true);
+        }
+
+        /// <summary>The other side of the voucher ("Federal Bank - Current A/c + 1") and its first cheque / UTR number.</summary>
+        public static void SetOtherSide(VoucherRegisterRowDto r)
+        {
+            var other = r.Lines.Where(l => !string.Equals(l.DrCr, r.Side, StringComparison.OrdinalIgnoreCase)).OrderBy(l => l.LineNum).ToList();
+            var names = other.Select(l => l.LedgerName).Distinct().ToList();
+            r.OtherSide = names.Count == 0 ? null : names[0] + (names.Count > 1 ? " + " + (names.Count - 1) : "");
+            r.InstrumentNo = r.Lines.OrderBy(l => l.LineNum).FirstOrDefault(l => !string.IsNullOrWhiteSpace(l.InstrumentNo))?.InstrumentNo;
+        }
+
+        /// <summary>Every month of the period (an empty one too, as Tally), each clipped to the period, with its per-type rows.</summary>
+        public static List<VoucherRegisterMonthDto> BuildRegisterMonths(DateTime from, DateTime to, IReadOnlyList<VoucherRegisterMonthRow> rows)
+        {
+            var months = new List<VoucherRegisterMonthDto>();
+            for (var m = new DateTime(from.Year, from.Month, 1); m <= to; m = m.AddMonths(1))
+            {
+                var ym = m.Year * 100 + m.Month;
+                var end = m.AddMonths(1).AddDays(-1);
+                var mine = rows.Where(r => r.Ym == ym).ToList();
+                months.Add(new VoucherRegisterMonthDto
+                {
+                    Ym = ym,
+                    From = m < from ? from : m,
+                    To = end > to ? to : end,
+                    Vouchers = mine.Sum(r => r.Vouchers), Cancelled = mine.Sum(r => r.Cancelled), Amount = mine.Sum(r => r.Amount),
+                    ByType = mine,
+                });
+            }
+            return months;
+        }
+
+        private static List<DaybookTypeDto> RegisterTypeList(string types)
+        {
+            var ids = types.Split(',').Select(int.Parse).ToList();
+            return RegisterTypeNames.Where(t => ids.Contains(t.id)).Select(t => new DaybookTypeDto { VoucherTypeId = t.id, VoucherTypeName = t.name }).ToList();
+        }
+
+        public Task<ApiResponse<VoucherRegisterMonthsDto>> VoucherRegisterMonths(int companyId, int locationId, VoucherRegisterQueryDto q, IReadOnlyCollection<int> allowedTypes) => Guard(async () =>
+        {
+            if (locationId <= 0) return ApiResponse<VoucherRegisterMonthsDto>.Fail(FinanceVoucherService.NoBranch);
+            q ??= new VoucherRegisterQueryDto();
+            var (from, to, problem) = Period(q.From, q.To, Today());
+            if (problem != null) return ApiResponse<VoucherRegisterMonthsDto>.Fail(problem);
+            var (types, ok) = RegisterTypes(q.Types, allowedTypes);
+            if (!ok) return ApiResponse<VoucherRegisterMonthsDto>.Fail(BadTypes);
+
+            var ds = await GetDataSetAsync("fin.sp_Voucher_RegisterMonths", new[]
+            {
+                In("@CompanyId", companyId), In("@LocationId", locationId), In("@From", from), In("@To", to), In("@Types", types),
+            });
+            if (ds.Tables.Count < 2) return ApiResponse<VoucherRegisterMonthsDto>.Fail(FinanceService.NotSetUp);
+            var head = ds.Tables[0].Rows[0];
+            var months = BuildRegisterMonths(from, to, ds.Tables[1].ToList<VoucherRegisterMonthRow>());
+            return ApiResponse<VoucherRegisterMonthsDto>.Ok(new VoucherRegisterMonthsDto
+            {
+                From = from, To = to, BranchName = head["LocationName"]?.ToString(),
+                OutOfOrder = head["OutOfOrder"] == DBNull.Value ? 0 : Convert.ToInt32(head["OutOfOrder"]),
+                Types = RegisterTypeList(types), Months = months,
+                Vouchers = months.Sum(m => m.Vouchers), Cancelled = months.Sum(m => m.Cancelled), Amount = months.Sum(m => m.Amount),
+            });
+        });
+
+        public Task<ApiResponse<VoucherRegisterDto>> VoucherRegister(int companyId, int locationId, VoucherRegisterQueryDto q, IReadOnlyCollection<int> allowedTypes) => Guard(async () =>
+        {
+            if (locationId <= 0) return ApiResponse<VoucherRegisterDto>.Fail(FinanceVoucherService.NoBranch);
+            q ??= new VoucherRegisterQueryDto();
+            var (from, to, problem) = Period(q.From, q.To, Today());
+            if (problem != null) return ApiResponse<VoucherRegisterDto>.Fail(problem);
+            var (types, ok) = RegisterTypes(q.Types, allowedTypes);
+            if (!ok) return ApiResponse<VoucherRegisterDto>.Fail(BadTypes);
+            if (q.AmountFrom.HasValue && q.AmountTo.HasValue && q.AmountFrom > q.AmountTo) return ApiResponse<VoucherRegisterDto>.Fail(BadAmounts);
+            var status = q.Status is 0 or VoucherRules.StatusCancelled ? q.Status : VoucherRules.StatusSaved;
+            var take = Math.Clamp(q.Take <= 0 ? 500 : q.Take, 1, MaxTake);
+            var skip = Math.Max(0, q.Skip);
+            var search = string.IsNullOrWhiteSpace(q.Search) ? null : q.Search.Trim();
+            if (search?.Length > 100) search = search[..100];
+            int? Id(int? v) => v is > 0 ? v : null;
+
+            var ds = await GetDataSetAsync("fin.sp_Voucher_Register", new[]
+            {
+                In("@CompanyId", companyId), In("@LocationId", locationId), In("@From", from), In("@To", to), In("@Types", types),
+                In("@LedgerId", Id(q.LedgerId)), In("@AmountFrom", q.AmountFrom), In("@AmountTo", q.AmountTo), In("@Status", status),
+                In("@CostCentreId", Id(q.CostCentreId)), In("@FinProjectId", Id(q.FinProjectId)), In("@SeriesId", Id(q.SeriesId)),
+                In("@EnteredBy", Id(q.EnteredBy)), In("@Search", search), In("@Skip", skip), In("@Take", take),
+            });
+            if (ds.Tables.Count < 6) return ApiResponse<VoucherRegisterDto>.Fail(FinanceService.NotSetUp);
+
+            var head = ds.Tables[0].Rows[0];
+            int Int(object o) => o == DBNull.Value ? 0 : Convert.ToInt32(o);
+            var items = ds.Tables[1].ToList<VoucherRegisterRowDto>();
+            var lines = ds.Tables[2].ToList<LedgerReportLineDto>();
+            var allocs = ds.Tables[3].ToList<LedgerReportAllocDto>();
+            foreach (var r in items)
+            {
+                r.Lines = lines.Where(l => l.VoucherId == r.VoucherId).ToList();
+                r.Allocations = allocs.Where(a => a.VoucherId == r.VoucherId).ToList();
+                SetMainLedger(r);
+                SetOtherSide(r);
+            }
+            var report = new VoucherRegisterDto
+            {
+                From = from, To = to, BranchName = head["LocationName"]?.ToString(),
+                Rows = Int(head["RowsFound"]), Vouchers = Int(head["Vouchers"]), Cancelled = Int(head["Cancelled"]),
+                Amount = head["Amount"] == DBNull.Value ? 0 : Convert.ToDecimal(head["Amount"]),
+                Types = RegisterTypeList(types), Series = ds.Tables[4].ToList<VoucherRegisterSeriesDto>(),
+                People = ds.Tables[5].ToList<VoucherRegisterUserDto>(), Items = items,
+            };
+            report.HasMore = skip + items.Count < report.Rows;
+            return ApiResponse<VoucherRegisterDto>.Ok(report);
         });
     }
 }

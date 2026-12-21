@@ -15,9 +15,8 @@ import { TransactionMode, TransactionToolbarComponent } from '../shared/transact
 import { FinanceHistoryComponent, HistoryChange } from '../finance-shell-component/finance-history';
 import { LedgerPopupComponent, isCreateKey } from '../finance-ledgers-component/ledger-popup';
 import { LedgerPopupRequest } from '../finance-ledgers-component/finance-ledgers-component';
-import { FinancePrintDoc, FinancePrintService, PrintRow } from '../finance-shell-component/finance-print';
+import { FinancePrintDoc, FinancePrintService } from '../finance-shell-component/finance-print';
 import { exportExcel } from '../crm-reports-component/crm-export';
-import { amountInWords } from '../shared/document-print/document-print';
 import { money } from '../finance-ledgers-component/finance-masters';
 import {
   LINE_NARRATION_MAX, MAX_LINES, NARRATION_MAX, PERIODS, Period, Side, blankLine, dmy, ledgersText, lineUsed, offeredLine, periodRange, round2,
@@ -25,6 +24,7 @@ import {
   ALLOC_NAMES, allocOf, allocText, allocTotals, lineLabel, overdueDays, toggleBill, withHeaderTotal, hasHeaderLine, bodySide,
 } from './voucher-rules';
 import { DialogService } from '../../Services/dialog-service';
+import { voucherPrintDoc } from './voucher-print';
 
 const PAGE = 100;
 /** The FinanceMe right of each voucher type (route data voucherType). */
@@ -979,34 +979,7 @@ export class FinanceVoucherComponent {
     else if (this.view() === 'list') this.printer.print(() => this.listPrint());
   }
 
-  private voucherPrint(): FinancePrintDoc {
-    const f = this.form()!;
-    const used = f.lines.filter(lineUsed);
-    const t = totals(used);
-    const rows: PrintRow[] = used.map(l => ({ cells: [
-      String(l.lineNum), l.drCr === 'C' ? 'Cr' : 'Dr',
-      [l.ledgerName ?? '', this.trackText(l) ? `(${this.trackText(l)})` : '', instrumentText(l) ? `[${instrumentText(l)}${l.drawnOn ? ' · ' + l.drawnOn : ''}]` : '',
-       allocText(l) ? `{${allocText(l)}}` : '', l.lineNarration ? `— ${l.lineNarration}` : ''].filter(Boolean).join(' '),
-      l.drCr === 'C' ? '' : money(+l.amount), l.drCr === 'C' ? money(+l.amount) : '',
-    ] }));
-    rows.push({ cls: 'total', cells: ['', '', 'Total', money(t.dr), money(t.cr)] });
-    const blocks: FinancePrintDoc['blocks'] = [
-      { kind: 'fields', fields: [['Number', f.voucherNo ?? ''], ['Date', dmy(f.voucherDate)], ['Branch', this.branchName()], ['Reference', f.reference ?? '']] },
-      { kind: 'table', columns: [{ title: '#' }, { title: 'Dr / Cr' }, { title: 'Particulars' }, { title: 'Debit', right: true }, { title: 'Credit', right: true }], rows },
-      { kind: 'note', text: 'Amount in words: ' + amountInWords(t.dr) },
-    ];
-    if (this.isCashBank && used.length > 1) {
-      const who = used.slice(1).map(l => l.ledgerName).filter(Boolean).join(', ');
-      const by = instrumentText(used[0]) ? ' by ' + instrumentText(used[0]) : '';
-      blocks.splice(1, 0, { kind: 'note', text: this.isReceipt
-        ? `Received with thanks from ${who} the sum of ${money(t.dr)} in ${used[0].ledgerName ?? ''}${by}${used[0].drawnOn ? ', drawn on ' + used[0].drawnOn : ''}.`
-        : `Paid to ${who} the sum of ${money(t.dr)} from ${used[0].ledgerName ?? ''}${by}.` });
-      if (!this.isReceipt) blocks.push({ kind: 'note', text: 'Prepared by ………………  ·  Approved by ………………  ·  Receiver\'s signature ………………' });
-    }
-    if (f.narration) blocks.push({ kind: 'fields', fields: [['Narration', f.narration]] });
-    if (this.cancelled()) blocks.unshift({ kind: 'note', text: `CANCELLED by ${f.cancelledByName ?? ''} on ${dmy(f.cancelledAt)} · Reason: ${f.cancelReason ?? ''}` });
-    return { title: `${this.typeName} · ${f.voucherNo ?? ''}`, subtitle: [dmy(f.voucherDate), this.cancelled() ? 'Cancelled' : ''].filter(Boolean).join(' · '), blocks };
-  }
+  private voucherPrint(): FinancePrintDoc { return voucherPrintDoc(this.form()!, this.typeName, this.branchName()); }
 
   private async listPrint(): Promise<FinancePrintDoc> {
     const rows = await this.allRows();

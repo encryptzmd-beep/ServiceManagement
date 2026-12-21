@@ -47,6 +47,7 @@ namespace EncryptzBL.DTO_s
         public FinanceMenuRightsDto ProfitLoss { get; set; } = new();
         /// <summary>Finance › Balance Sheet (MainDB 104): View opens the report.</summary>
         public FinanceMenuRightsDto BalanceSheet { get; set; } = new();
+        public FinanceMenuRightsDto VoucherRegister { get; set; } = new();
     }
 
     /// <summary>Open (View), add (Create) and change or deactivate (Edit) on one Finance page.</summary>

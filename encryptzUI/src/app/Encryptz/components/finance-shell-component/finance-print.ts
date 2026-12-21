@@ -77,10 +77,16 @@ function blockHtml(b: PrintBlock): string {
   return `${head}<table class="data"><thead><tr>${th}</tr></thead><tbody>${body || `<tr><td colspan="${b.columns.length}" class="empty">Nothing to print.</td></tr>`}</tbody></table>`;
 }
 
+export interface PrintWho { name?: string | null; address?: string | null; phone?: string | null; printedBy: string; printedAt: Date; }
+
 /** The whole print document (A4). */
-export function financePrintHtml(doc: FinancePrintDoc, h: Letterhead, who: {
-  name?: string | null; address?: string | null; phone?: string | null; printedBy: string; printedAt: Date;
-}): string {
+export function financePrintHtml(doc: FinancePrintDoc, h: Letterhead, who: PrintWho): string {
+  return financePrintManyHtml([doc], h, who);
+}
+
+/** Several documents in one print (the Voucher Register's bulk print): each starts on a new page, in the letterhead. */
+export function financePrintManyHtml(docs: FinancePrintDoc[], h: Letterhead, who: PrintWho): string {
+  const doc = docs[0] ?? { title: 'Print', blocks: [] };
   const at = who.printedAt.toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
     .replace(/\//g, '-').replace(',', '');
   const fm = mode(h, 'Footer');
@@ -88,7 +94,7 @@ export function financePrintHtml(doc: FinancePrintDoc, h: Letterhead, who: {
     : fm === 'text' ? `<div class="fband">${lines(h['Print.FooterText']).map(esc).join(' · ')}</div>` : '';
   const left = `Printed by ${who.printedBy || 'Unknown'} · ${at}`;
   return `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>${esc(doc.title)}</title>
+<html lang="en"><head><meta charset="utf-8"><title>${esc(docs.length > 1 ? `${docs.length} documents` : doc.title)}</title>
 <style>
 @page { size: A4${doc.landscape ? ' landscape' : ''}; margin: 12mm 11mm 14mm;
   @bottom-left { content: "${left.replace(/"/g, "'")}"; font: 7.5pt Arial, sans-serif; color: #6b7280; }
@@ -97,6 +103,7 @@ export function financePrintHtml(doc: FinancePrintDoc, h: Letterhead, who: {
 * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 body { margin: 0; font: 9pt Arial, sans-serif; color: #111827; }
 table.frame { width: 100%; border-collapse: collapse; }
+table.frame + table.frame { page-break-before: always; break-before: page; }
 table.frame > thead td, table.frame > tfoot td { padding: 0; }
 .banner, .fbanner { display: block; width: 100%; max-height: 110px; object-fit: contain; }
 .band, .fband { text-align: center; font-size: 8.5pt; color: #374151; padding: 2px 0 6px; }
@@ -126,14 +133,14 @@ td.empty { text-align: center; color: #6b7280; padding: 14px; }
 .note { font-size: 8pt; color: #4b5563; margin-top: 6px; }
 </style></head>
 <body>
-<table class="frame">
+${docs.map(d => `<table class="frame">
 <thead><tr><td>${letterheadHtml(h, who)}</td></tr></thead>
 <tfoot><tr><td>${footBand}</td></tr></tfoot>
 <tbody><tr><td>
-<div class="tt"><h1>${esc(doc.title)}</h1>${doc.subtitle ? `<div class="f">${esc(doc.subtitle)}</div>` : ''}</div>
-${doc.blocks.map(blockHtml).join('\n')}
+<div class="tt"><h1>${esc(d.title)}</h1>${d.subtitle ? `<div class="f">${esc(d.subtitle)}</div>` : ''}</div>
+${d.blocks.map(blockHtml).join('\n')}
 </td></tr></tbody>
-</table>
+</table>`).join('\n')}
 </body></html>`;
 }
 
@@ -188,12 +195,18 @@ export class FinancePrintService {
 
   /** Opens the print document in a new window and prints it once its pictures have loaded. */
   async print(make: FinancePrintDoc | (() => Promise<FinancePrintDoc>)): Promise<void> {
+    return this.printMany(async () => [typeof make === 'function' ? await make() : make]);
+  }
+
+  /** Several documents in one print window, each from a new page (at least one). */
+  async printMany(make: () => Promise<FinancePrintDoc[]>): Promise<void> {
     // the window is opened at once (inside the key press or click), so the browser does not block it
     const win = window.open('', '_blank', 'width=1100,height=900');
     if (!win) return;
     win.document.write('<p style="font:13px Arial;padding:20px">Preparing the print…</p>');
-    let doc: FinancePrintDoc;
-    try { doc = typeof make === 'function' ? await make() : make; } catch { win.close(); return; }
+    let docs: FinancePrintDoc[];
+    try { docs = await make(); } catch { win.close(); return; }
+    if (!docs.length) { win.close(); return; }
     if (!this.letterhead) {
       try {
         const r = await firstValueFrom(this.api.getPrintHeader());
@@ -201,7 +214,7 @@ export class FinancePrintService {
       } catch { this.letterhead = {}; }
     }
     const company = printCompanyOf(this.auth);
-    const html = financePrintHtml(doc, this.letterhead, { ...company, printedBy: this.auth.userName(), printedAt: new Date() });
+    const html = financePrintManyHtml(docs, this.letterhead, { ...company, printedBy: this.auth.userName(), printedAt: new Date() });
     win.document.open();
     win.document.write(html);
     win.document.close();

@@ -494,5 +494,115 @@ namespace EncryptzTests
             Assert.DoesNotMatch(@"(?i)\bDELETE\b|\bDROP\b|\bUPDATE\s+dbo\.", main);
             Assert.DoesNotMatch(@"(?im)^\s*USE\s", main);
         }
+
+        // ── Voucher Register (page 19) ──
+
+        [Fact]
+        public void The_register_needs_View_on_its_menu_and_each_type_needs_View_on_its_own_page()
+        {
+            foreach (var name in new[] { "Months", "Register", "Print" })
+            {
+                var r = typeof(FinanceVoucherRegisterController).GetMethod(name)!.GetCustomAttribute<MenuRightAttribute>()!;
+                Assert.Equal((MenuRightKind.View, "/finance/vouchers/register"), (r.Right, r.MenuPath));
+            }
+            Assert.Contains("VoucherRegister = FinanceMenuRightsDto.Of(rights, FinanceVoucherRegisterController.Menu)", Source("EncryptzAPI", "Controllers", "FinanceController.cs"));
+            var src = Source("EncryptzAPI", "Controllers", "FinanceVoucherRegisterController.cs");
+            Assert.Contains("_tenant.CompanyId, _tenant.LocationId", src);
+            Assert.Equal(new[] { 3, 4, 5, 6 }, FinanceVoucherRegisterController.TypeMenus.Select(t => t.type).OrderBy(t => t));
+        }
+
+        [Fact]
+        public void Only_the_types_asked_that_the_caller_may_view_are_listed_and_none_means_no_rows()
+        {
+            var allowed = new[] { 3, 5 };
+            Assert.Equal(("3,5", true), FinanceReportService.RegisterTypes(null, allowed));
+            Assert.Equal(("5", true), FinanceReportService.RegisterTypes("5,4", allowed));
+            Assert.Equal(("0", true), FinanceReportService.RegisterTypes("4", allowed));
+            Assert.Equal(("0", true), FinanceReportService.RegisterTypes(null, Array.Empty<int>()));
+            Assert.Equal(("0", true), FinanceReportService.RegisterTypes("1,2", new[] { 1, 2 }));     // Sales and Purchase are not built
+            Assert.False(FinanceReportService.RegisterTypes("3;drop", allowed).ok);
+        }
+
+        [Fact]
+        public void The_other_side_and_the_first_cheque_number_are_shown_for_each_voucher()
+        {
+            var r = new VoucherRegisterRowDto
+            {
+                VoucherTypeId = 3,
+                Lines =
+                {
+                    new LedgerReportLineDto { LineNum = 1, LedgerId = 42, LedgerName = "Bank OD A/c", LedgerKind = 2, DrCr = "D", Amount = 50500, InstrumentNo = "1234" },
+                    new LedgerReportLineDto { LineNum = 2, LedgerId = 33, LedgerName = "ABC HOSPITAL", LedgerKind = 1, DrCr = "C", Amount = 48500 },
+                    new LedgerReportLineDto { LineNum = 3, LedgerId = 24, LedgerName = "Anand Hardware Stores", LedgerKind = 1, DrCr = "C", Amount = 2000 },
+                },
+            };
+            FinanceReportService.SetMainLedger(r);
+            FinanceReportService.SetOtherSide(r);
+            Assert.Equal(("ABC HOSPITAL", "C", 1, "Bank OD A/c", "1234"), (r.MainLedger, r.Side, r.More, r.OtherSide, r.InstrumentNo));
+            r.Lines.Add(new LedgerReportLineDto { LineNum = 4, LedgerId = 1, LedgerName = "Main Cash", LedgerKind = 3, DrCr = "D", Amount = 0 });
+            FinanceReportService.SetOtherSide(r);
+            Assert.Equal("Bank OD A/c + 1", r.OtherSide);
+            Assert.False(r.OutOfOrder);
+            r.PrevDate = new DateTime(2026, 12, 21);
+            Assert.True(r.OutOfOrder);
+        }
+
+        [Fact]
+        public void Every_month_of_the_register_period_is_listed_cut_to_the_period()
+        {
+            var rows = new List<VoucherRegisterMonthRow>
+            {
+                new() { Ym = 202612, VoucherTypeId = 3, Vouchers = 2, Cancelled = 1, Amount = 65500 },
+                new() { Ym = 202612, VoucherTypeId = 5, Vouchers = 3, Cancelled = 1, Amount = 71500 },
+            };
+            var m = FinanceReportService.BuildRegisterMonths(new DateTime(2026, 11, 15), new DateTime(2027, 1, 10), rows);
+            Assert.Equal(new[] { 202611, 202612, 202701 }, m.Select(x => x.Ym));
+            Assert.Equal((new DateTime(2026, 11, 15), new DateTime(2026, 11, 30)), (m[0].From, m[0].To));
+            Assert.Equal((new DateTime(2027, 1, 1), new DateTime(2027, 1, 10)), (m[2].From, m[2].To));
+            Assert.Equal((5, 2, 137000m, 2), (m[1].Vouchers, m[1].Cancelled, m[1].Amount, m[1].ByType.Count));
+            Assert.Equal(0, m[0].Vouchers);
+        }
+
+        [Fact]
+        public void Bulk_print_takes_up_to_200_ids_in_the_order_given()
+        {
+            var ok = FinanceVoucherService.PrintIds("12, 15,9,12");
+            Assert.Equal(new[] { 12, 15, 9 }, ok.ids);
+            Assert.Null(ok.problem);
+            Assert.Equal(FinanceVoucherService.BadPrint, FinanceVoucherService.PrintIds("").problem);
+            Assert.Equal(FinanceVoucherService.BadPrint, FinanceVoucherService.PrintIds("1,x").problem);
+            Assert.Equal(FinanceVoucherService.BadPrint, FinanceVoucherService.PrintIds("0").problem);
+            Assert.Equal(FinanceVoucherService.TooManyPrint, FinanceVoucherService.PrintIds(string.Join(",", Enumerable.Range(1, 201))).problem);
+            Assert.Null(FinanceVoucherService.PrintIds(string.Join(",", Enumerable.Range(1, 200))).problem);
+        }
+
+        [Fact]
+        public async Task The_register_refuses_no_branch_a_bad_period_bad_amounts_and_bad_prints_before_the_database()
+        {
+            var svc = new FinanceReportService(null!);
+            var all = new[] { 3, 4, 5, 6 };
+            Assert.Equal(FinanceVoucherService.NoBranch, (await svc.VoucherRegister(7, 0, new VoucherRegisterQueryDto(), all)).Message);
+            Assert.Equal(FinanceVoucherService.NoBranch, (await svc.VoucherRegisterMonths(7, 0, new VoucherRegisterQueryDto(), all)).Message);
+            Assert.Equal(FinanceReportService.BadPeriod, (await svc.VoucherRegister(7, 1, new VoucherRegisterQueryDto { From = new DateTime(2026, 12, 2), To = new DateTime(2026, 12, 1) }, all)).Message);
+            Assert.Equal(FinanceReportService.BadAmounts, (await svc.VoucherRegister(7, 1, new VoucherRegisterQueryDto { AmountFrom = 500, AmountTo = 100 }, all)).Message);
+            Assert.Equal(FinanceReportService.BadTypes, (await svc.VoucherRegister(7, 1, new VoucherRegisterQueryDto { Types = "a" }, all)).Message);
+            var vs = new FinanceVoucherService(null!, null!);
+            Assert.Equal(FinanceVoucherService.NoBranch, (await vs.GetMany(7, 0, all, new[] { 1 })).Message);
+            Assert.Equal(FinanceVoucherService.TooManyPrint, (await vs.GetMany(7, 1, all, Enumerable.Range(1, 201).ToList())).Message);
+        }
+
+        [Fact]
+        public void Script_82_only_adds_procedures_and_MainDB_105_adds_the_menu()
+        {
+            var sql = Source("EncryptzAPI", "Database", "ProjectDB", "82_Finance_Voucher_Register.sql");
+            Assert.DoesNotMatch(@"(?im)^\s*USE\s", sql);
+            Assert.DoesNotMatch(@"(?i)\bDROP\s+(TABLE|COLUMN|INDEX)\b|\bTRUNCATE\b|\bALTER\s+TABLE\b|\bCREATE\s+TABLE\s+fin\.|\bDELETE\b|\bUPDATE\s+fin\.|\bINSERT\s+INTO\s+fin\.", sql);
+            Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(sql, "WHERE v.CompanyId = @CompanyId AND v.LocationId = @LocationId AND v.VoucherDate <= @To").Count);
+            Assert.Contains("82_Finance_Voucher_Register.sql", Source("EncryptzAPI", "EncryptzAPI.csproj"));
+            var main = Source("EncryptzAPI", "Database", "MainDB", "105_Finance_Voucher_Register_Menu.sql");
+            Assert.Contains("(N'/finance/vouchers/register', N'Finance Voucher Register'", main);
+            Assert.DoesNotMatch(@"(?i)\bDELETE\b|\bDROP\b|\bUPDATE\s+dbo\.", main);
+            Assert.DoesNotMatch(@"(?im)^\s*USE\s", main);
+        }
     }
 }
