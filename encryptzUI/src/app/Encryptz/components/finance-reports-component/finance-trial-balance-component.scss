@@ -43,3 +43,7 @@ $ocols: minmax(0, 1fr) 160px 130px 130px 220px;
   .t.diff .ph { color: #d42b2b; }
   .t.tt .nm, .t.diff .nm { .phop { display: none; } }
 }
+
+/* Accounts › Group Summary: the group picker */
+.choose .gp .inp { min-height: 34px; padding: 5px 10px; font-size: 13px; min-width: 220px; }
+@media (max-width: 600px) { .choose .gp { width: 100%; .inp { width: 100%; min-width: 0; } } }

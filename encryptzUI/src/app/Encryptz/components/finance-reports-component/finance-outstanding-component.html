@@ -1,0 +1,178 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" mode="view" label="Outstanding" caption="Finance › Reports"
+      [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="false"
+      [canPrint]="!!report()" [canDiscard]="false" [busy]="busy() || loading()"
+      [previousId]="null" [nextId]="null"
+      (print)="onPrint()" (find)="onFind()">
+      <span class="tb-chips"><span class="pill navyp">as on {{ dmy(asOn()) }}</span></span>
+    </app-transaction-toolbar>
+  </div>
+
+  <section class="content">
+    @if (error()) {
+      <div class="card denied"><span class="material-icons">lock</span><span>{{ error() }}</span></div>
+    } @else if (loading()) {
+      <div class="card none">Loading…</div>
+    } @else {
+      <div class="wk">
+        <div class="main">
+          <div class="card list ag" [class.bb]="basis() === 'bill'">
+            <div class="tabs2">
+              <button type="button" [class.on]="side() === 'D'" (click)="setSide('D')">Receivables <small>F6</small></button>
+              <button type="button" [class.on]="side() === 'C'" (click)="setSide('C')">Payables <small>F5</small></button>
+            </div>
+            <div class="choose">
+              <div class="per"><label>Show</label>
+                <span class="chips"><button type="button" [class.on]="!billView()" (click)="setBillView(false)">Party-wise</button><button type="button" [class.on]="billView()" (click)="setBillView(true)">Bill-wise</button></span></div>
+              <div class="dt"><label>As on</label><input class="inp asOn" type="date" name="asOn" [value]="asOn()" (change)="setAsOn($any($event.target).value)" /></div>
+              <div class="per"><label>Ageing by</label>
+                <span class="chips"><button type="button" [class.on]="basis() === 'due'" (click)="setBasis('due')">Due date</button><button type="button" [class.on]="basis() === 'bill'" (click)="setBasis('bill')">Bill date</button></span></div>
+              <div class="gp"><label>Group</label>
+                <select class="inp" name="group" (change)="setGroup($any($event.target).value)">
+                  <option value="" [selected]="!groupId()">All party groups</option>
+                  @for (g of groups(); track g.id) { <option [value]="g.id" [selected]="g.id === groupId()">{{ '\u00a0\u00a0'.repeat(g.depth) + g.name }}</option> }
+                </select></div>
+              <div class="br hide-ph"><label>Branch</label><div class="ro">{{ report()?.branchName || '—' }}</div></div>
+              <button type="button" class="tog od-tog" [class.on]="overdueOnly()" (click)="toggleOverdue()"><i></i> Overdue only <small>Ctrl+O</small></button>
+            </div>
+
+            @if (report(); as o) {
+              @let l = list()!;
+              <div class="strip">
+                <div><small>{{ side() === 'D' ? 'Receivable' : 'Payable' }}</small><b>{{ money(l.pending) }}</b></div>
+                <div class="red"><small>Overdue</small><b>{{ money(l.overdue) }}</b></div>
+                <div><small>Not due</small><b>{{ money(l.notDue) }}</b></div>
+                <div><small>Advances held</small><b>{{ money(l.advances) }}</b></div>
+                <div><small>Parties</small><b>{{ l.parties.length }}</b></div>
+              </div>
+
+              @if (party(); as p) {
+                <div class="crumb">
+                  <button type="button" class="lnk" (click)="back()">Outstanding · {{ sideName() }}</button> › <b>{{ p.name }}</b>
+                  <span class="muted">· {{ partyNote(p) }} · as on {{ dmy(o.asOn) }}</span>
+                  <span class="esc"><kbd>Esc</kbd> back</span>
+                </div>
+              }
+
+              <div class="bar">
+                @if (!party()) {
+                  <div class="find"><span class="material-icons">search</span>
+                    <input class="find-box" type="text" name="find" placeholder="Find party, group, mobile, amount" [value]="find()" (input)="find.set($any($event.target).value); cursor.set(0)" />
+                  </div>
+                } @else {
+                  <button type="button" class="xbtn" (click)="onStatement()"><span class="material-icons">description</span> Party statement</button>
+                  <button type="button" class="xbtn" [disabled]="!canLedger()" (click)="ledgerReport()"><span class="material-icons">menu_book</span> Ledger report</button>
+                }
+                <button type="button" class="xbtn xl" (click)="onExcel()"><span class="material-icons">download</span> Excel</button>
+              </div>
+
+              @switch (mode()) {
+                @case ('party') {
+                  <div class="head ph-h"><span>Party</span><span class="a">Bills</span>
+                    @for (c of cols(); track c.key) { <span class="a">{{ c.title }}</span> }
+                    <span class="a">On account</span><span class="a">Pending</span><span class="a">Ledger balance</span></div>
+                  <div class="rows">
+                    @for (p of parties(); track p.ledgerId; let i = $index) {
+                      <div class="r" [class.sel]="i === cursor()" (click)="pick(i)" (dblclick)="openParty(p)">
+                        <span class="pt"><a class="pn" (click)="$event.stopPropagation(); pick(i); openParty(p)">{{ p.name }}</a><small>{{ partyNote(p) }}</small></span>
+                        <span class="a amt">{{ p.isBillWise ? p.bills : '—' }}</span>
+                        @for (c of cols(); track c.key) { <span class="a amt" [class.red]="c.key === 'over90' && ageOf(p, c) > 0">{{ amt(ageOf(p, c)) }}</span> }
+                        <span class="a amt">{{ amt(p.onAccount) }}</span>
+                        <span class="a amt bal">{{ money(p.pending) }}</span>
+                        <span class="a amt">{{ balanceText(p) }}</span>
+                        <span class="ph"><b class="phamt">{{ money(p.pending) }}</b><small>{{ phoneNote(p) }}</small></span>
+                      </div>
+                    } @empty {
+                      <div class="none">{{ find() || overdueOnly() ? 'Nothing matches.' : 'Nothing is ' + (side() === 'D' ? 'receivable' : 'payable') + ' at ' + (o.branchName || 'this branch') + ' as on ' + dmy(o.asOn) + '.' }}</div>
+                    }
+                    @if (parties().length) {
+                      @let t = total();
+                      <div class="r tt"><span class="pt">Total · {{ parties().length }} {{ parties().length === 1 ? 'party' : 'parties' }}</span><span class="a amt">{{ t.bills }}</span>
+                        @for (c of cols(); track c.key) { <span class="a amt">{{ amt(totalAge(c)) }}</span> }
+                        <span class="a amt">{{ amt(t.onAccount) }}</span><span class="a amt bal">{{ money(t.pending) }}</span><span class="a amt">{{ money(t.balance) }} {{ side() === 'D' ? 'Dr' : 'Cr' }}</span>
+                        <span class="ph"><b class="phamt">{{ money(t.pending) }}</b></span></div>
+                    }
+                  </div>
+                  <div class="foot"><span><kbd>Enter</kbd> the party's bills</span><span><kbd>F5</kbd> / <kbd>F6</kbd> payables / receivables</span><span><kbd>Alt+F5</kbd> bill-wise</span><span><kbd>Ctrl+P</kbd> party statement</span>
+                    <span>A party that is not bill-wise is aged by its newest entries (first in, first out) · advances and on-account amounts are in brackets</span></div>
+                }
+                @case ('bills') {
+                  <div class="head bw"><span>Bill date</span><span>Ref no</span><span>Party</span><span>Due on</span><span class="a">Overdue</span><span class="a">Pending</span></div>
+                  <div class="rows">
+                    @for (x of bills(); track x.party.ledgerId + '-' + $index; let i = $index) {
+                      <div class="r bw" [class.sel]="i === cursor()" (click)="pick(i)" (dblclick)="openVoucher(x.bill)">
+                        <span class="mono">{{ dmy(x.bill.refDate) }}</span>
+                        <span class="c-no"><a (click)="$event.stopPropagation(); pick(i); openVoucher(x.bill)">{{ lineRef(x.bill) }}</a></span>
+                        <span class="pt">{{ x.party.name }}</span>
+                        <span class="mono">{{ dmy(x.bill.dueDate) }}</span>
+                        <span class="a">@if (x.bill.overdueDays) { <span class="od">{{ x.bill.overdueDays }} days</span> }</span>
+                        <span class="a amt bal">{{ money(x.bill.pending) }}</span>
+                        <span class="ph"><b class="phamt">{{ money(x.bill.pending) }}</b><small>{{ x.party.name }}</small></span>
+                      </div>
+                    } @empty {
+                      <div class="none">No open bill of a bill-wise party.</div>
+                    }
+                    @if (bills().length) {
+                      <div class="r bw tt"><span class="pt">{{ bills().length }} bills · bill-wise parties only</span><span class="a amt bal">{{ money(billsTotal()) }}</span>
+                        <span class="ph"><b class="phamt">{{ money(billsTotal()) }}</b></span></div>
+                    }
+                  </div>
+                  <div class="foot"><span><kbd>Enter</kbd> open the voucher</span><span><kbd>Alt+F5</kbd> party-wise</span><span>Parties that are not bill-wise are in the party-wise list only</span></div>
+                }
+                @case ('lines') {
+                  @let p = party()!;
+                  <div class="head ln"><span>Bill date</span><span>Ref no</span><span>Voucher</span><span>Due on</span><span class="a">Overdue</span><span class="a">Bill amount</span><span class="a">{{ side() === 'D' ? 'Received' : 'Paid' }}</span><span class="a">Pending</span><span>Settled by</span></div>
+                  <div class="rows">
+                    @for (b of lines(); track $index; let i = $index) {
+                      <div class="r ln" [class.sel]="i === cursor()" [class.adv]="b.pending < 0" (click)="pick(i)" (dblclick)="openVoucher(b)">
+                        <span class="mono">{{ dmy(b.refDate) }}</span>
+                        <span class="mono sym">{{ lineRef(b) }}</span>
+                        <span class="c-no">@if (b.voucherNo) { <a (click)="$event.stopPropagation(); pick(i); openVoucher(b)">{{ b.voucherNo }}</a> } @else if (b.opening) { Opening }</span>
+                        <span class="mono">{{ dmy(b.dueDate) }}</span>
+                        <span class="a">@if (b.overdueDays) { <span class="od">{{ b.overdueDays }} days</span> }</span>
+                        <span class="a amt">{{ b.original ? money(b.original) : '' }}</span>
+                        <span class="a amt">{{ b.settled ? money(b.settled) : '' }}</span>
+                        <span class="a amt bal">{{ amt(b.pending) }}</span>
+                        <span class="sb">@if (b.kind === 'advance') { <span class="at adv">Advance</span> } @else if (b.kind === 'onaccount') { <span class="at adv">On account</span> } {{ b.settledBy }}</span>
+                        <span class="ph"><b class="phamt">{{ amt(b.pending) }}</b>@if (b.overdueDays) { <small class="odp">{{ b.overdueDays }} days overdue</small> }</span>
+                        <span class="phd">{{ dmy(b.refDate) }}@if (b.dueDate) { · due {{ dmy(b.dueDate) }} }@if (b.voucherNo) { · {{ b.voucherNo }} }</span>
+                      </div>
+                    }
+                    <div class="r ln tt"><span class="pt">Pending · {{ p.bills }} {{ p.isBillWise ? (p.bills === 1 ? 'bill' : 'bills') : (p.bills === 1 ? 'entry' : 'entries') }}</span><span></span><span></span><span></span><span class="a amt bal">{{ money(p.pending) }}</span><span></span>
+                      <span class="ph"><b class="phamt">{{ money(p.pending) }}</b></span></div>
+                  </div>
+                  <div class="foot"><span><kbd>Enter</kbd> open the voucher</span><span><kbd>F6</kbd> Receipt / <kbd>F5</kbd> Payment for {{ p.name }}</span><span><kbd>Ctrl+P</kbd> party statement</span><span><kbd>Ctrl+L</kbd> Ledger report</span><span><kbd>Esc</kbd> back</span></div>
+                }
+              }
+            } @else {
+              <div class="none">Loading…</div>
+            }
+          </div>
+        </div>
+
+        <aside class="rk" [class.open]="keysOpen()">
+          <h4>Open</h4>
+          <button type="button" [disabled]="!count()" (click)="open()">{{ mode() === 'party' ? "Party's bills" : 'Voucher' }} <kbd>Enter</kbd></button>
+          <button type="button" [disabled]="!selParty() || !canLedger()" (click)="ledgerReport()">Ledger report <kbd>Ctrl+L</kbd></button>
+          <button type="button" (click)="setBillView(!billView())">{{ billView() ? 'Party-wise' : 'Bill-wise' }} <kbd>Alt+F5</kbd></button>
+          <button type="button" (click)="focusAsOn()">As on date <kbd>Alt+F2</kbd></button>
+          <button type="button" [disabled]="!party()" (click)="back()">Back <kbd>Esc</kbd></button>
+          <h4>Show</h4>
+          <button type="button" [disabled]="!!party()" (click)="setSide('D')">Receivables <kbd>F6</kbd></button>
+          <button type="button" [disabled]="!!party()" (click)="setSide('C')">Payables <kbd>F5</kbd></button>
+          <button type="button" (click)="toggleOverdue()">Overdue only <kbd>Ctrl+O</kbd></button>
+          <h4>New voucher (a party's bills)</h4>
+          <button type="button" [disabled]="!party() || !me()?.receipt?.create" (click)="newFor(3)">Receipt <kbd>F6</kbd></button>
+          <button type="button" [disabled]="!party() || !me()?.payment?.create" (click)="newFor(4)">Payment <kbd>F5</kbd></button>
+          <h4>Report</h4>
+          <button type="button" [disabled]="!report()" (click)="onPrint()">Print <kbd>Alt+P</kbd></button>
+          <button type="button" [disabled]="!selParty()" (click)="onStatement()">Party statement <kbd>Ctrl+P</kbd></button>
+          <button type="button" [disabled]="!report()" (click)="onExcel()">Excel</button>
+        </aside>
+      </div>
+      <button type="button" class="keys-ph xbtn" (click)="keysOpen.set(!keysOpen())"><span class="material-icons">keyboard</span> {{ keysOpen() ? 'Hide actions' : 'Actions' }}</button>
+    }
+  </section>
+</div>

@@ -604,4 +604,190 @@ namespace EncryptzBL.DTO_s
         public int UserId { get; set; }
         public string? FullName { get; set; }
     }
+
+    // =========================================================================
+    // Finance › Reports › Outstanding and Accounts (page 20): ProjectDB/83_Finance_Outstanding_Group_Vouchers.sql
+    // =========================================================================
+
+    public class OutstandingQueryDto
+    {
+        /// <summary>Default today.</summary>
+        public DateTime? AsOn { get; set; }
+        /// <summary>"due" (default): age from the due date; "bill": from the bill date.</summary>
+        public string? Basis { get; set; }
+        /// <summary>One group and its sub-groups; empty = every group of kind Party.</summary>
+        public int? GroupId { get; set; }
+    }
+
+    public class OutstandingDto
+    {
+        public DateTime AsOn { get; set; }
+        public string Basis { get; set; } = "due";
+        public string? BranchName { get; set; }
+        public OutstandingSideDto Receivables { get; set; } = new() { Side = "D" };
+        public OutstandingSideDto Payables { get; set; } = new() { Side = "C" };
+    }
+
+    /// <summary>The ageing columns: NotDue (due basis only), 1–30 (0–30 by bill date), 31–60, 61–90, over 90; OnAccount is not aged.</summary>
+    public class OutstandingAgeing
+    {
+        public decimal NotDue { get; set; }
+        public decimal Days30 { get; set; }
+        public decimal Days60 { get; set; }
+        public decimal Days90 { get; set; }
+        public decimal Over90 { get; set; }
+        public decimal OnAccount { get; set; }
+        /// <summary>Everything above: the balance.</summary>
+        public decimal Pending { get; set; }
+        /// <summary>Past the due date (whatever the basis).</summary>
+        public decimal Overdue { get; set; }
+        public int Bills { get; set; }
+
+        public void Add(int bucket, decimal amount)
+        {
+            switch (bucket)
+            {
+                case 0: NotDue += amount; break;
+                case 1: Days30 += amount; break;
+                case 2: Days60 += amount; break;
+                case 3: Days90 += amount; break;
+                case 4: Over90 += amount; break;
+                default: OnAccount += amount; break;
+            }
+            Pending += amount;
+        }
+
+        public void AddAll(OutstandingAgeing x)
+        {
+            NotDue += x.NotDue; Days30 += x.Days30; Days60 += x.Days60; Days90 += x.Days90; Over90 += x.Over90;
+            OnAccount += x.OnAccount; Pending += x.Pending; Overdue += x.Overdue; Bills += x.Bills;
+        }
+    }
+
+    /// <summary>Receivables (D: parties with a debit balance) or Payables (C).</summary>
+    public class OutstandingSideDto : OutstandingAgeing
+    {
+        public string Side { get; set; } = "D";
+        public List<OutstandingPartyDto> Parties { get; set; } = new();
+        /// <summary>Advances and on-account amounts held against the bills (shown in brackets).</summary>
+        public decimal Advances { get; set; }
+    }
+
+    public class OutstandingPartyDto : OutstandingAgeing
+    {
+        public int LedgerId { get; set; }
+        public string? Name { get; set; }
+        public string? GroupName { get; set; }
+        public bool IsBillWise { get; set; }
+        public int? CreditDays { get; set; }
+        public string? Mobile { get; set; }
+        /// <summary>The ledger balance on the side of the list (always positive here).</summary>
+        public decimal Balance { get; set; }
+        public List<OutstandingBillDto> Lines { get; set; } = new();
+    }
+
+    /// <summary>A line of a party: a bill, an advance on the other side (negative), an entry of a party that is not bill-wise, or the amount on account.</summary>
+    public class OutstandingBillDto
+    {
+        /// <summary>bill, advance, entry, onaccount.</summary>
+        public string Kind { get; set; } = "bill";
+        public string? RefNo { get; set; }
+        public DateTime? RefDate { get; set; }
+        public DateTime? DueDate { get; set; }
+        public int? VoucherId { get; set; }
+        public int? VoucherTypeId { get; set; }
+        public string? VoucherNo { get; set; }
+        public bool Opening { get; set; }
+        public decimal Original { get; set; }
+        public decimal Settled { get; set; }
+        /// <summary>On the side of the list; an advance against it is negative.</summary>
+        public decimal Pending { get; set; }
+        public string? SettledBy { get; set; }
+        public int? OverdueDays { get; set; }
+        /// <summary>0 not due … 4 over 90; -1 not aged.</summary>
+        public int Bucket { get; set; } = -1;
+    }
+
+    public class OutstandingPartyRow
+    {
+        public int LedgerId { get; set; }
+        public string? Name { get; set; }
+        public string? GroupName { get; set; }
+        public bool IsBillWise { get; set; }
+        public int? CreditDays { get; set; }
+        public string? Mobile { get; set; }
+        public decimal Balance { get; set; }
+    }
+
+    public class OutstandingRefRow
+    {
+        public int LedgerId { get; set; }
+        public string? Source { get; set; }
+        public int RefKind { get; set; }
+        public string? RefNo { get; set; }
+        public DateTime RefDate { get; set; }
+        public DateTime? DueDate { get; set; }
+        public string? DrCr { get; set; }
+        public int? VoucherId { get; set; }
+        public int? VoucherTypeId { get; set; }
+        public string? VoucherNo { get; set; }
+        public decimal Original { get; set; }
+        public decimal Settled { get; set; }
+        public decimal Pending { get; set; }
+        public string? SettledBy { get; set; }
+    }
+
+    public class OutstandingEntryRow
+    {
+        public int LedgerId { get; set; }
+        public DateTime PostDate { get; set; }
+        public decimal Debit { get; set; }
+        public decimal Credit { get; set; }
+        public int? VoucherId { get; set; }
+        public string? VoucherNo { get; set; }
+    }
+
+    public class GroupVouchersQueryDto
+    {
+        public int GroupId { get; set; }
+        public DateTime? From { get; set; }
+        public DateTime? To { get; set; }
+        public int Skip { get; set; }
+        public int Take { get; set; } = 500;
+    }
+
+    public class GroupVouchersDto
+    {
+        public int GroupId { get; set; }
+        public string? GroupName { get; set; }
+        public string? BranchName { get; set; }
+        public DateTime From { get; set; }
+        public DateTime To { get; set; }
+        /// <summary>Dr +, Cr −.</summary>
+        public decimal Opening { get; set; }
+        public decimal Debit { get; set; }
+        public decimal Credit { get; set; }
+        public decimal Closing { get; set; }
+        public int Rows { get; set; }
+        public bool HasMore { get; set; }
+        public List<GroupVoucherRowDto> Items { get; set; } = new();
+    }
+
+    public class GroupVoucherRowDto
+    {
+        public int RowNo { get; set; }
+        public DateTime PostDate { get; set; }
+        public int VoucherId { get; set; }
+        public int VoucherTypeId { get; set; }
+        public string? VoucherTypeName { get; set; }
+        public string? VoucherNo { get; set; }
+        public int LedgerId { get; set; }
+        public string? LedgerName { get; set; }
+        public string? Against { get; set; }
+        public decimal Debit { get; set; }
+        public decimal Credit { get; set; }
+        /// <summary>After this entry: Dr +, Cr −.</summary>
+        public decimal Balance { get; set; }
+        public string? Narration { get; set; }
+    }
 }

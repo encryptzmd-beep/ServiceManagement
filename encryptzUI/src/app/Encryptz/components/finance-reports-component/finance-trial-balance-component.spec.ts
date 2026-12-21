@@ -151,3 +151,32 @@ describe('FinanceTrialBalanceComponent', () => {
     expect(text()).toContain('You do not have View on Finance › Trial Balance');
   });
 });
+
+describe('FinanceTrialBalanceComponent as Accounts › Group Summary', () => {
+  const ok = (data: any) => of({ success: true, message: '', data });
+  it('uses the Accounts right and its own endpoint, opening columns on; Alt+F1 opens the Group Vouchers of the group', async () => {
+    const { RouterTestingHarness } = await import('@angular/router/testing');
+    const api: any = { groupSummary: vi.fn(() => ok(TB)), trialBalance: vi.fn(), me: () => ok({ userId: 1, isOwner: false, enabled: true, accounts: { view: true } }) };
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [provideRouter([{ path: 'finance/reports/accounts/group-summary', component: FinanceTrialBalanceComponent, data: { groupSummary: true } }, { path: '**', children: [] }]),
+                  { provide: FinanceService, useValue: api }],
+    });
+    const harness = await RouterTestingHarness.create();
+    const c = await harness.navigateByUrl('/finance/reports/accounts/group-summary?g=27', FinanceTrialBalanceComponent);
+    await new Promise(r => setTimeout(r));
+    harness.detectChanges();
+    expect(api.groupSummary).toHaveBeenCalled();
+    expect(api.trialBalance).not.toHaveBeenCalled();
+    expect(c.opening()).toBe(true);
+    expect(harness.routeNativeElement!.textContent).toContain('Group Summary');
+    const router = TestBed.inject(Router);
+    const nav = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const e = new KeyboardEvent('keydown', { key: 'F1', altKey: true, cancelable: true, bubbles: true });
+    document.dispatchEvent(e);
+    expect(e.defaultPrevented).toBe(true);
+    const [path, extras] = nav.mock.calls.find(x => x[0]?.[0] === '/finance/reports/accounts/group-vouchers')!;
+    expect(path).toEqual(['/finance/reports/accounts/group-vouchers']);
+    expect(extras!.queryParams).toMatchObject({ g: 27, p: 'range' });
+  });
+});

@@ -6,7 +6,7 @@ using Microsoft.Data.SqlClient;
 
 namespace EncryptzBL.Infrastructure.Finance
 {
-    /// <summary>Finance reports (page 13: Ledger; page 14: Daybook; page 15: Trial Balance; page 16: Cash / Bank book; page 17: Profit & Loss; page 18: Balance Sheet; page 19: Voucher Register). Read only; every report is of the caller's branch (the one chosen at the top).</summary>
+    /// <summary>Finance reports (page 13: Ledger; page 14: Daybook; page 15: Trial Balance; page 16: Cash / Bank book; page 17: Profit & Loss; page 18: Balance Sheet; page 19: Voucher Register; page 20: Outstanding, Group Vouchers). Read only; every report is of the caller's branch (the one chosen at the top).</summary>
     public interface IFinanceReportService
     {
         Task<ApiResponse<LedgerReportDto>> Ledger(int companyId, int locationId, LedgerReportQueryDto q);
@@ -20,9 +20,11 @@ namespace EncryptzBL.Infrastructure.Finance
         // allowedTypes: the voucher types whose page the caller may view; the register never shows another type
         Task<ApiResponse<VoucherRegisterMonthsDto>> VoucherRegisterMonths(int companyId, int locationId, VoucherRegisterQueryDto q, IReadOnlyCollection<int> allowedTypes);
         Task<ApiResponse<VoucherRegisterDto>> VoucherRegister(int companyId, int locationId, VoucherRegisterQueryDto q, IReadOnlyCollection<int> allowedTypes);
+        Task<ApiResponse<OutstandingDto>> Outstanding(int companyId, int locationId, OutstandingQueryDto q);
+        Task<ApiResponse<GroupVouchersDto>> GroupVouchers(int companyId, int locationId, GroupVouchersQueryDto q);
     }
 
-    /// <summary>On the company database (ProjectDB/76_Finance_Ledger_Report.sql, 77_Finance_Daybook.sql, 78_Finance_Trial_Balance.sql, 79_Finance_Cash_Bank_Book.sql, 80_Finance_Profit_Loss.sql, 81_Finance_Balance_Sheet.sql, 82_Finance_Voucher_Register.sql).</summary>
+    /// <summary>On the company database (ProjectDB/76_Finance_Ledger_Report.sql, 77_Finance_Daybook.sql, 78_Finance_Trial_Balance.sql, 79_Finance_Cash_Bank_Book.sql, 80_Finance_Profit_Loss.sql, 81_Finance_Balance_Sheet.sql, 82_Finance_Voucher_Register.sql, 83_Finance_Outstanding_Group_Vouchers.sql).</summary>
     public sealed class FinanceReportService : BaseRepository, IFinanceReportService
     {
         public const string NoLedger = "Choose a ledger to see its entries.";
@@ -649,6 +651,162 @@ namespace EncryptzBL.Infrastructure.Finance
             };
             report.HasMore = skip + items.Count < report.Rows;
             return ApiResponse<VoucherRegisterDto>.Ok(report);
+        });
+
+        // ---------------------------------------------------------------------
+        // Outstanding (page 20)
+        // ---------------------------------------------------------------------
+
+        public const string NoGroup = "Choose a group.";
+        public const string GroupNotFound = "Group not found.";
+
+        /// <summary>The ageing column of an amount: 0 not due, 1 up to 30 days, 2 up to 60, 3 up to 90, 4 over 90. By bill date there is no "not due": 0–30 days is column 1.</summary>
+        public static int Bucket(int days, bool byBillDate)
+        {
+            if (!byBillDate && days <= 0) return 0;
+            if (days <= 30) return 1;
+            if (days <= 60) return 2;
+            if (days <= 90) return 3;
+            return 4;
+        }
+
+        /// <summary>The due date of a bill: its own, else the bill date plus the party's credit days.</summary>
+        public static DateTime DueOf(DateTime refDate, DateTime? dueDate, int? creditDays)
+            => (dueDate ?? refDate.AddDays(creditDays is > 0 ? creditDays.Value : 0)).Date;
+
+        private static void Age(OutstandingAgeing to, OutstandingBillDto b, DateTime asOn, bool byBillDate, int? creditDays)
+        {
+            var due = DueOf(b.RefDate!.Value, b.DueDate, creditDays);
+            b.DueDate = due;
+            var late = (asOn - due).Days;
+            b.OverdueDays = late > 0 ? late : null;
+            b.Bucket = Bucket(byBillDate ? (asOn - b.RefDate.Value.Date).Days : late, byBillDate);
+            to.Add(b.Bucket, b.Pending);
+            if (late > 0) to.Overdue += b.Pending;
+            to.Bills++;
+        }
+
+        /// <summary>
+        /// One party: a bill-wise party by its pending bills (the advances and bills on the other side as minus lines, the rest on account);
+        /// any other party by its entries, newest first, until the balance is covered (first in, first out).
+        /// </summary>
+        public static OutstandingPartyDto BuildParty(OutstandingPartyRow p, IReadOnlyList<OutstandingRefRow> refs, IReadOnlyList<OutstandingEntryRow> entries,
+                                                     DateTime asOn, bool byBillDate, out decimal advances)
+        {
+            var side = p.Balance > 0 ? "D" : "C";
+            var amount = Math.Abs(p.Balance);
+            var r = new OutstandingPartyDto
+            {
+                LedgerId = p.LedgerId, Name = p.Name, GroupName = p.GroupName, IsBillWise = p.IsBillWise,
+                CreditDays = p.CreditDays, Mobile = p.Mobile, Balance = amount,
+            };
+            advances = 0;
+            decimal covered = 0;
+            if (p.IsBillWise)
+            {
+                foreach (var x in refs.Where(x => x.LedgerId == p.LedgerId && x.Pending > 0))
+                {
+                    var mine = x.DrCr == side;
+                    var b = new OutstandingBillDto
+                    {
+                        Kind = mine ? "bill" : "advance", RefNo = x.RefNo, RefDate = x.RefDate.Date, DueDate = x.DueDate?.Date,
+                        VoucherId = x.VoucherId, VoucherTypeId = x.VoucherTypeId, VoucherNo = x.VoucherNo, Opening = x.Source == "O",
+                        Original = x.Original, Settled = x.Settled, Pending = mine ? x.Pending : -x.Pending, SettledBy = x.SettledBy,
+                    };
+                    if (mine) Age(r, b, asOn, byBillDate, p.CreditDays);
+                    else { r.Add(-1, b.Pending); advances += x.Pending; }
+                    covered += b.Pending;
+                    r.Lines.Add(b);
+                }
+            }
+            else
+            {
+                var picked = new List<OutstandingBillDto>();
+                foreach (var e in entries.Where(x => x.LedgerId == p.LedgerId).OrderByDescending(x => x.PostDate).ThenByDescending(x => x.VoucherId ?? 0))
+                {
+                    if (covered >= amount) break;
+                    var v = side == "D" ? e.Debit : e.Credit;
+                    if (v <= 0) continue;
+                    var take = Math.Min(v, amount - covered);
+                    picked.Add(new OutstandingBillDto
+                    {
+                        Kind = "entry", RefNo = e.VoucherNo ?? "Opening balance", RefDate = e.PostDate.Date, VoucherId = e.VoucherId,
+                        VoucherNo = e.VoucherNo, Opening = e.VoucherId == null, Original = v, Settled = v - take, Pending = take,
+                    });
+                    covered += take;
+                }
+                picked.Reverse();
+                foreach (var b in picked) { Age(r, b, asOn, byBillDate, p.CreditDays); r.Lines.Add(b); }
+            }
+            var rest = amount - covered;
+            if (rest != 0)
+            {
+                r.Add(-1, rest);
+                if (rest < 0) advances -= rest;
+                r.Lines.Add(new OutstandingBillDto { Kind = "onaccount", RefNo = "On account", Pending = rest });
+            }
+            return r;
+        }
+
+        /// <summary>Both lists: a party with a debit balance is receivable, one with a credit balance payable.</summary>
+        public static OutstandingDto BuildOutstanding(IReadOnlyList<OutstandingPartyRow> parties, IReadOnlyList<OutstandingRefRow> refs,
+                                                      IReadOnlyList<OutstandingEntryRow> entries, DateTime asOn, bool byBillDate)
+        {
+            var o = new OutstandingDto { AsOn = asOn, Basis = byBillDate ? "bill" : "due" };
+            foreach (var p in parties.Where(x => x.Balance != 0))
+            {
+                var row = BuildParty(p, refs, entries, asOn, byBillDate, out var adv);
+                var side = p.Balance > 0 ? o.Receivables : o.Payables;
+                side.Parties.Add(row);
+                side.AddAll(row);
+                side.Advances += adv;
+            }
+            return o;
+        }
+
+        public Task<ApiResponse<OutstandingDto>> Outstanding(int companyId, int locationId, OutstandingQueryDto q) => Guard(async () =>
+        {
+            if (locationId <= 0) return ApiResponse<OutstandingDto>.Fail(FinanceVoucherService.NoBranch);
+            q ??= new OutstandingQueryDto();
+            var asOn = (q.AsOn ?? Today()).Date;
+            var byBill = string.Equals(q.Basis, "bill", StringComparison.OrdinalIgnoreCase);
+            var ds = await GetDataSetAsync("fin.sp_Report_Outstanding", new[]
+            {
+                In("@CompanyId", companyId), In("@LocationId", locationId), In("@AsOn", asOn), In("@GroupId", q.GroupId is > 0 ? q.GroupId : null),
+            });
+            if (ds.Tables.Count < 4) return ApiResponse<OutstandingDto>.Fail(FinanceService.NotSetUp);
+            var report = BuildOutstanding(ds.Tables[1].ToList<OutstandingPartyRow>(), ds.Tables[2].ToList<OutstandingRefRow>(),
+                                          ds.Tables[3].ToList<OutstandingEntryRow>(), asOn, byBill);
+            report.BranchName = ds.Tables[0].Rows[0]["LocationName"]?.ToString();
+            return ApiResponse<OutstandingDto>.Ok(report);
+        });
+
+        public Task<ApiResponse<GroupVouchersDto>> GroupVouchers(int companyId, int locationId, GroupVouchersQueryDto q) => Guard(async () =>
+        {
+            if (locationId <= 0) return ApiResponse<GroupVouchersDto>.Fail(FinanceVoucherService.NoBranch);
+            if (q == null || q.GroupId <= 0) return ApiResponse<GroupVouchersDto>.Fail(NoGroup);
+            var (from, to, problem) = Period(q.From, q.To, Today());
+            if (problem != null) return ApiResponse<GroupVouchersDto>.Fail(problem);
+            var take = Math.Clamp(q.Take <= 0 ? 500 : q.Take, 1, MaxTake);
+            var skip = Math.Max(0, q.Skip);
+            var ds = await GetDataSetAsync("fin.sp_Report_GroupVouchers", new[]
+            {
+                In("@CompanyId", companyId), In("@LocationId", locationId), In("@GroupId", q.GroupId), In("@From", from), In("@To", to),
+                In("@Skip", skip), In("@Take", take),
+            });
+            if (ds.Tables.Count < 2) return ApiResponse<GroupVouchersDto>.Fail(FinanceService.NotSetUp);
+            var head = ds.Tables[0].Rows[0];
+            if (head["GroupName"] == DBNull.Value) return ApiResponse<GroupVouchersDto>.Fail(GroupNotFound);
+            decimal Dec(object o) => o == DBNull.Value ? 0 : Convert.ToDecimal(o);
+            var r = new GroupVouchersDto
+            {
+                GroupId = q.GroupId, GroupName = head["GroupName"]?.ToString(), BranchName = head["LocationName"]?.ToString(),
+                From = from, To = to, Opening = Dec(head["Opening"]), Debit = Dec(head["Debit"]), Credit = Dec(head["Credit"]),
+                Rows = Convert.ToInt32(head["RowsFound"]), Items = ds.Tables[1].ToList<GroupVoucherRowDto>(),
+            };
+            r.Closing = r.Opening + r.Debit - r.Credit;
+            r.HasMore = skip + r.Items.Count < r.Rows;
+            return ApiResponse<GroupVouchersDto>.Ok(r);
         });
     }
 }

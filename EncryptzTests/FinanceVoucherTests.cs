@@ -1049,6 +1049,40 @@ INSERT INTO dbo.Users (UserId, FullName, CompanyId, IsActive) VALUES (1, N'Leo J
                 Assert.Equal(prevNo, onlyIt["PrevNo"].ToString());
                 await Exec(cs, $"UPDATE fin.Voucher SET VoucherDate = '{oldDate:yyyy-MM-dd}' WHERE VoucherId = {lastId};");
                 Assert.All((await Reg())[1].Rows.Cast<DataRow>().Where(r => Convert.ToInt32(r["VoucherId"]) == lastId), r => Assert.Equal(DBNull.Value, r["PrevNo"]));
+
+                // ---- Outstanding and Group Vouchers (page 20): ProjectDB 83 ----
+                await Exec(cs, Script("83_Finance_Outstanding_Group_Vouchers.sql"));
+                await Exec(cs, Script("83_Finance_Outstanding_Group_Vouchers.sql"));   // twice: safe to re-run
+                async Task<OutstandingDto> Outs(string asOn)
+                {
+                    var s = await Sets($"EXEC fin.sp_Report_Outstanding @CompanyId = 7, @LocationId = 1, @AsOn = '{asOn}'");
+                    Assert.Equal(4, s.Count);
+                    return FinanceReportService.BuildOutstanding(s[1].ToList<OutstandingPartyRow>(), s[2].ToList<OutstandingRefRow>(), s[3].ToList<OutstandingEntryRow>(), DateTime.Parse(asOn), false);
+                }
+                // the day before RV/0001: both opening bills of Ravi are open in full
+                var outBefore = await Outs("2026-12-20");
+                var raviBefore = outBefore.Receivables.Parties.Single(p => p.LedgerId == ravi);
+                Assert.Equal(new[] { "INV-0412 12500.00", "INV-0448 15000.00" }, raviBefore.Lines.Where(l => l.Kind == "bill").Select(l => $"{l.RefNo} {l.Pending:0.00}"));
+                // every party adds up to its balance, on both sides
+                var later = await Outs("2027-03-31");
+                Assert.All(later.Receivables.Parties.Concat(later.Payables.Parties), p => Assert.Equal(p.Balance, p.Lines.Sum(l => l.Pending)));
+                // a bill shows what the saved (not cancelled) vouchers left of it
+                var live412 = Convert.ToDecimal(await Scalar($"SELECT 12500 - ISNULL(SUM(a.Amount), 0) FROM fin.BillAllocation a JOIN fin.Voucher v ON v.VoucherId = a.VoucherId WHERE a.OpeningBillId = {inv412} AND v.Status <> 3"));
+                Assert.Equal(live412, later.Receivables.Parties.Concat(later.Payables.Parties).Where(p => p.LedgerId == ravi).SelectMany(p => p.Lines).Where(l => l.RefNo == "INV-0412").Sum(l => Math.Abs(l.Pending)));
+                // another tenant sees nothing
+                Assert.Equal(0, (await Sets("EXEC fin.sp_Report_Outstanding @CompanyId = 8, @LocationId = 1, @AsOn = '2027-03-31'"))[1].Rows.Count);
+
+                // group vouchers: the balance runs from the opening to the closing
+                var gv = await Sets($"EXEC fin.sp_Report_GroupVouchers @CompanyId = 7, @LocationId = 1, @GroupId = {debtors}, @From = '2026-04-01', @To = '2027-03-31'");
+                var gh = gv[0].Rows[0];
+                var gRows = gv[1].Rows.Cast<DataRow>().ToList();
+                Assert.Equal(Convert.ToInt32(gh["RowsFound"]), gRows.Count);
+                Assert.NotEmpty(gRows);
+                Assert.Equal(Convert.ToDecimal(gh["Opening"]) + Convert.ToDecimal(gh["Debit"]) - Convert.ToDecimal(gh["Credit"]), Convert.ToDecimal(gRows[^1]["Balance"]));
+                Assert.Contains(gRows, r => Convert.ToInt32(r["LedgerId"]) == ravi);
+                Assert.Equal(DBNull.Value, (await Sets($"EXEC fin.sp_Report_GroupVouchers @CompanyId = 8, @LocationId = 1, @GroupId = {debtors}, @From = '2026-04-01', @To = '2027-03-31'"))[0].Rows[0]["GroupName"]);
+                var page2 = (await Sets($"EXEC fin.sp_Report_GroupVouchers @CompanyId = 7, @LocationId = 1, @GroupId = {debtors}, @From = '2026-04-01', @To = '2027-03-31', @Skip = 1, @Take = 1"))[1];
+                if (gRows.Count > 1) Assert.Equal(gRows[1]["RowNo"], Assert.Single(page2.Rows.Cast<DataRow>())["RowNo"]);
             }
             finally
             {

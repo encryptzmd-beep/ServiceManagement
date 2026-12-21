@@ -167,6 +167,8 @@
     <li><a href="#fin-profit-loss">Finance: Profit &amp; Loss (gross and nett profit of a period)</a></li>
     <li><a href="#fin-balance-sheet">Finance: Balance Sheet (capital, liabilities and assets as at a date)</a></li>
     <li><a href="#fin-voucher-register">Finance: Voucher Register (every voucher by month, bulk print)</a></li>
+    <li><a href="#fin-outstanding">Finance: Outstanding (receivables and payables, ageing, party statement)</a></li>
+    <li><a href="#fin-accounts">Finance: Accounts (Group Summary, Group Vouchers) and Registers</a></li>
   </ol>
   <h4>Job Portal and Wallet</h4>
   <ol>
@@ -2485,6 +2487,77 @@
   </ul></div>
 </section>
 
+<section id="fin-outstanding" data-app="Finance">
+  <h2>62t. Finance: Outstanding (receivables and payables)</h2>
+  <p class="where">Finance › Reports › Outstanding (<code>/finance/reports/outstanding</code>)</p>
+  <p>Outstanding lists what each party owes the branch chosen at the top (Receivables) and what the branch owes each party (Payables), as on a date, with the amount split by age, like Tally's Bills Receivable and Bills Payable. Use it to chase overdue customers, plan supplier payments and print a statement for a party.</p>
+  <p>Rights (Users &amp; Roles › Finance Outstanding): <strong>View</strong> opens it. Opening a voucher, the Ledger report or a new Receipt / Payment needs the right on that page. The owner has all of them.</p>
+  <h3>The parties</h3>
+  <ol>
+    <li>Choose <strong>Receivables (F6)</strong> or <strong>Payables (F5)</strong>. A party with a debit balance is a receivable, one with a credit balance a payable.</li>
+    <li><strong>As on</strong> (Alt+F2): today by default. Payments and receipts dated after it are not counted, so an old date shows what was pending then.</li>
+    <li><strong>Ageing by</strong>: Due date (default) puts each bill under Not due, 1–30, 31–60, 61–90 or Over 90 days past its due date; Bill date ages it from the bill date (0–30 …). A bill's due date is its own, or the bill date plus the party's credit days.</li>
+    <li><strong>Group</strong>: all party groups, or one group with its sub-groups. <strong>Overdue only</strong> (Ctrl+O) hides parties with nothing overdue.</li>
+    <li>The strip shows the total receivable (or payable), the overdue part (red), the not-due part, the advances held and the number of parties.</li>
+    <li>Each row: the party (with credit days and mobile), the number of open bills, the age columns, <strong>On account</strong> (in brackets when it is an advance or money received without a bill), Pending (equals the ledger balance) and the ledger balance with Dr / Cr.</li>
+    <li>A party that is <strong>not bill-wise</strong> has no bills: its balance is aged by its newest entries first (first in, first out), and the opening balance counts from the books start.</li>
+  </ol>
+  <h3>A party's bills</h3>
+  <ol>
+    <li><strong>Enter</strong> on a party lists its open bills, oldest due first: bill date, reference, voucher (or Opening), due date, days overdue (red), bill amount, received / paid, pending, and the vouchers that settled part of it. Advances and on-account amounts are minus lines.</li>
+    <li><strong>Enter</strong> on a bill opens its voucher with a navy bar back; <strong>Esc</strong> there comes back to the same bill. An opening bill is changed in Masters › Opening Balances.</li>
+    <li><strong>F6</strong> makes a new Receipt (<strong>F5</strong> a Payment) with the party already filled, dated as on; after Save it comes back here.</li>
+    <li><strong>Ctrl+L</strong> opens the party's Ledger report (this financial year to the as-on date). <strong>Esc</strong> goes back to the parties.</li>
+  </ol>
+  <h3>Bill-wise view</h3>
+  <p><strong>Alt+F5</strong> lists every open bill of every bill-wise party together, oldest due first, with the party name. Alt+F5 again goes back to the parties.</p>
+  <h3>Print, statement and Excel</h3>
+  <ul>
+    <li><strong>Alt+P</strong> prints what is on screen (the parties in landscape, the bill-wise list, or a party's bills) in the tenant's letterhead.</li>
+    <li><strong>Ctrl+P</strong> prints the selected party's <strong>statement of account</strong> in the letterhead: a short request to pay, the open bills with due date and days overdue, the advances, the total due and the overdue part. It is printed, not e-mailed.</li>
+    <li><strong>Excel</strong>: the parties with their age columns, or the bills.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li><strong>Open</strong>: Finance › Reports › Outstanding: Receivables as on today; for each party Pending equals the ledger balance in the Trial Balance.</li>
+    <li><strong>Payables</strong>: F5: the suppliers with credit balances; F6 back.</li>
+    <li><strong>Ageing</strong>: a bill due 40 days ago is under 31–60; switch to Bill date: the columns change and Not due goes away.</li>
+    <li><strong>As on</strong>: set the date to the day before a receipt: the bill it settled is pending in full again.</li>
+    <li><strong>Party's bills</strong>: Enter on Mary Thomas Clinic: her bills with days overdue; Enter on a bill: its voucher; Esc: back on the same bill; Esc: back to the parties.</li>
+    <li><strong>New receipt</strong>: in a party's bills press F6: a Receipt with the party filled; Save: back here and the amount pending is lower.</li>
+    <li><strong>Statement</strong>: Ctrl+P on a party: one page in the letterhead with its bills and the total due.</li>
+    <li><strong>Rights</strong>: without View on Finance Outstanding the menu link is hidden and the page says so.</li>
+    <li><strong>Phone (390px)</strong>: parties are cards (name, bills, overdue, pending); a party's bills are cards; nothing scrolls sideways.</li>
+  </ul></div>
+</section>
+
+<section id="fin-accounts" data-app="Finance">
+  <h2>62u. Finance: Accounts (Group Summary, Group Vouchers) and Registers</h2>
+  <p class="where">Finance › Reports › Accounts (<code>/finance/reports/accounts</code>, Ctrl+R from any Finance page) and Finance › Reports › Registers (<code>/finance/reports/registers</code>)</p>
+  <p><strong>Accounts</strong> is a page of tiles for the account books, like Tally's Account Books menu: Group Summary (G), Group Vouchers (V), Ledger (L), Cash / Bank book (C), Daybook (D), Trial Balance (T), and the statements Balance Sheet (B), Profit &amp; Loss (P) and Outstanding (O). The arrows move, Enter or the letter opens. A book the person has no right to view is not shown.</p>
+  <p>Rights (Users &amp; Roles › Finance Accounts): <strong>View</strong> opens Accounts, Group Summary and Group Vouchers. The other tiles need their own page's right.</p>
+  <h3>Group Summary</h3>
+  <ol>
+    <li>Pick a <strong>Group</strong> (for example Sundry Debtors) and the period. It lists the group's sub-groups and ledgers with opening, debit, credit and closing (Ctrl+B hides the opening and period columns).</li>
+    <li><strong>Enter</strong> on a sub-group opens it; on a ledger, its Ledger report. <strong>Esc</strong> goes up one group, and from the top back to Accounts.</li>
+    <li><strong>Alt+F1</strong> opens the Group Vouchers of the group on screen.</li>
+  </ol>
+  <h3>Group Vouchers</h3>
+  <ol>
+    <li>Every entry of the ledgers of a group and its sub-groups in the period (This month by default), oldest first: date, number, type, ledger, the other side, debit, credit and the group's running balance, from the opening line to the total.</li>
+    <li><strong>Enter</strong> opens the voucher; Esc there comes back to the same row. F4–F7 make a new voucher. An entry between two ledgers of the same group shows once for each ledger.</li>
+    <li>Alt+P prints it (landscape, in the letterhead); Excel exports it.</li>
+  </ol>
+  <h3>Registers</h3>
+  <p>Registers lists the voucher registers there are today: All vouchers, Receipt, Payment, Journal and Contra register. Each opens the Voucher Register on that type, month by month. Sales and Purchase registers are shown as Soon until those vouchers are built. It needs View on Finance Voucher Register, and each type register also needs View on that voucher type.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li><strong>Accounts</strong>: Ctrl+R on any Finance page opens Accounts (the browser does not reload); G opens Group Summary; a person without View on Cash / Bank book does not see that tile.</li>
+    <li><strong>Group Summary</strong>: pick Sundry Debtors, This FY: its closing equals the Sundry Debtors line in the Trial Balance; Enter on a ledger opens its Ledger report.</li>
+    <li><strong>Group Vouchers</strong>: Alt+F1 from Sundry Debtors: the opening plus debits minus credits equals the closing on the last row; Enter on a row opens the voucher and Esc comes back to that row.</li>
+    <li><strong>Registers</strong>: Enter on Receipt register: the Voucher Register with only receipts; Sales register is grey.</li>
+    <li><strong>Phone (390px)</strong>: tiles are one per line; Group Vouchers rows are cards; nothing scrolls sideways.</li>
+  </ul></div>
+</section>
+
 <section id="jp-dashboard" data-app="Job Portal">
   <h2>63. Job Portal dashboard</h2>
   <p class="where">Workspace page → Personal → Job Portal (<code>/apps/jobs</code>)</p>
@@ -3612,6 +3685,7 @@
       <tr><td>2026-12-19</td><td>Customer ledgers (company script 66): one Finance ledger per customer under Sundry Debtors. Finance Settings › Parties &amp; credit › Customer ledgers (counts, Create ledgers for customers used in billing, names for customers whose name is already a ledger); Customers › History › Finance (ledger, balance per branch, Create ledger); the ledger takes mobile, e-mail, address, PIN and GSTIN from the customer on every customer save, and these are locked on the ledger form.</td></tr>
       <tr><td>2026-12-19</td><td>Finance Settings › Cost centres &amp; projects: a project can have a customer, chosen from the party ledgers (company script 65); shown on the project and in its History.</td></tr>
       <tr><td>2026-12-19</td><td>Finance opening balances (new page, Finance › Masters › Opening Balances): openings per branch typed like Tally with Total Dr, Total Cr and the difference; party bills (bills and advances with due dates and ageing); cost centre / project split rows for a ledger set to Track by Cost centre or Project (new setting on the ledger form). Rights: Finance Opening Balances, Edit.</td></tr>
+    <tr><td>2026-12-21</td><td>Finance › Reports: Outstanding (receivables and payables as on a date, ageing by due or bill date, a party's bills, bill-wise view, party statement print), Accounts (Ctrl+R: Group Summary, Group Vouchers and the books) and Registers (the voucher register by type) are built; Inventory and Profit stay Soon.</td></tr>
   </table>
 </section>
 

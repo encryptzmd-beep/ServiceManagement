@@ -257,6 +257,13 @@ export const routes: Routes = [
       // Reports (page 13). The report's state is in the URL: /finance/reports/ledger?ledger=28&p=fy&d=1
       // Trial Balance (page 15): /finance/reports/trial-balance?p=fy&d=1&o=1&g=3
       { path: 'reports/trial-balance', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-trial-balance-component').then(m => m.FinanceTrialBalanceComponent), canActivate: [authGuard], data: { title: 'Trial Balance' } },
+      // Outstanding (page 20): /finance/reports/outstanding?s=C&v=b&on=2026-12-21&b=bill&g=27&od=1&pty=39
+      { path: 'reports/outstanding', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-outstanding-component').then(m => m.FinanceOutstandingComponent), canActivate: [authGuard], data: { title: 'Outstanding' } },
+      // Accounts (page 20): the hub (Ctrl+R), Group Summary (the Trial Balance on the Accounts right) and Group Vouchers (?g=27&p=fy)
+      { path: 'reports/accounts', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-report-hub-component').then(m => m.FinanceReportHubComponent), canActivate: [authGuard], data: { title: 'Accounts', hub: 'accounts' } },
+      { path: 'reports/accounts/group-summary', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-trial-balance-component').then(m => m.FinanceTrialBalanceComponent), canActivate: [authGuard], data: { title: 'Group Summary', groupSummary: true } },
+      { path: 'reports/accounts/group-vouchers', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-group-vouchers-component').then(m => m.FinanceGroupVouchersComponent), canActivate: [authGuard], data: { title: 'Group Vouchers' } },
+      { path: 'reports/registers', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-report-hub-component').then(m => m.FinanceReportHubComponent), canActivate: [authGuard], data: { title: 'Registers', hub: 'registers' } },
       // Balance Sheet (page 18): /finance/reports/balance-sheet?p=fy&d=1&v=1&g=3
       { path: 'reports/balance-sheet', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-balance-sheet-component').then(m => m.FinanceBalanceSheetComponent), canActivate: [authGuard], data: { title: 'Balance Sheet' } },
       // Profit & Loss (page 17): /finance/reports/profit-loss?p=fy&d=1&v=1&g=8

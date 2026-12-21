@@ -2,7 +2,7 @@
 
 /** Add (create) and change or deactivate (edit) on one Finance page: the same rights the save is checked against. */
 export interface FinanceRights { view?: boolean; create: boolean; edit: boolean; /** The fourth tick: cancel a voucher. */ delete?: boolean; }
-export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; godowns?: FinanceRights; salesman?: FinanceRights; auditTrail?: FinanceRights; journal?: FinanceRights; contra?: FinanceRights; receipt?: FinanceRights; payment?: FinanceRights; ledgerReport?: FinanceRights; daybook?: FinanceRights; trialBalance?: FinanceRights; cashBank?: FinanceRights; profitLoss?: FinanceRights; balanceSheet?: FinanceRights; voucherRegister?: FinanceRights; }
+export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; godowns?: FinanceRights; salesman?: FinanceRights; auditTrail?: FinanceRights; journal?: FinanceRights; contra?: FinanceRights; receipt?: FinanceRights; payment?: FinanceRights; ledgerReport?: FinanceRights; daybook?: FinanceRights; trialBalance?: FinanceRights; cashBank?: FinanceRights; profitLoss?: FinanceRights; balanceSheet?: FinanceRights; voucherRegister?: FinanceRights; outstanding?: FinanceRights; accounts?: FinanceRights; }
 
 export interface FinancialYearDto { finYearId: number; name: string; startDate: string; endDate: string; isBooksStartYear: boolean; }
 
@@ -604,4 +604,33 @@ export interface VoucherRegisterDto {
 export interface VoucherRegisterQuery {
   from: string; to: string; types?: number[]; ledgerId?: number | null; amountFrom?: number | null; amountTo?: number | null; status?: number;
   costCentreId?: number | null; finProjectId?: number | null; seriesId?: number | null; enteredBy?: number | null; search?: string | null; skip?: number; take?: number;
+}
+
+// ── Finance › Reports › Outstanding and Accounts (page 20) ──
+
+/** The ageing columns; by bill date there is no "not due" (0–30 is days30). Advances and on account are minus. */
+export interface OutstandingAgeing {
+  notDue: number; days30: number; days60: number; days90: number; over90: number; onAccount: number;
+  pending: number; overdue: number; bills: number;
+}
+/** A line of a party: bill, advance (minus), entry (a party that is not bill-wise), onaccount. bucket 0 not due … 4 over 90, -1 not aged. */
+export interface OutstandingBillDto {
+  kind: 'bill' | 'advance' | 'entry' | 'onaccount'; refNo: string | null; refDate: string | null; dueDate: string | null;
+  voucherId: number | null; voucherTypeId: number | null; voucherNo: string | null; opening: boolean;
+  original: number; settled: number; pending: number; settledBy: string | null; overdueDays: number | null; bucket: number;
+}
+export interface OutstandingPartyDto extends OutstandingAgeing {
+  ledgerId: number; name: string | null; groupName: string | null; isBillWise: boolean; creditDays: number | null; mobile: string | null;
+  balance: number; lines: OutstandingBillDto[];
+}
+export interface OutstandingSideDto extends OutstandingAgeing { side: 'D' | 'C'; parties: OutstandingPartyDto[]; advances: number; }
+export interface OutstandingDto { asOn: string; basis: 'due' | 'bill'; branchName: string | null; receivables: OutstandingSideDto; payables: OutstandingSideDto; }
+
+export interface GroupVoucherRowDto {
+  rowNo: number; postDate: string; voucherId: number; voucherTypeId: number; voucherTypeName: string | null; voucherNo: string | null;
+  ledgerId: number; ledgerName: string | null; against: string | null; debit: number; credit: number; balance: number; narration: string | null;
+}
+export interface GroupVouchersDto {
+  groupId: number; groupName: string | null; branchName: string | null; from: string; to: string;
+  opening: number; debit: number; credit: number; closing: number; rows: number; hasMore: boolean; items: GroupVoucherRowDto[];
 }

@@ -17,6 +17,8 @@ import { TB_PERIODS, closingCols, drcr, tbCrumbs, tbMatches, tbVisible } from '.
  * credit side by side, This FY by default (Tally's Trial Balance). Alt+F5 Detailed shows sub-groups and ledgers; Ctrl+B adds
  * the opening and period columns. Enter opens a group, then a ledger (its Ledger report), then a voucher; Esc goes back up.
  * When the openings entered do not tally, "Difference in opening balances" keeps the Grand Total equal.
+ * Opened as Accounts › Group Summary (route data groupSummary, page 20) it is the same report on the Accounts right, with a group
+ * picker, the opening and period columns on, and Alt+F1 for the Group Vouchers of the group on screen.
  */
 @Component({
   selector: 'app-finance-trial-balance',
@@ -34,6 +36,10 @@ export class FinanceTrialBalanceComponent {
   private printer = inject(FinancePrintService);
   private toasts = inject(ToastService);
 
+  /** Accounts › Group Summary (page 20) rather than the Trial Balance. */
+  readonly gs = this.route.snapshot.data['groupSummary'] === true;
+  readonly label = this.gs ? 'Group Summary' : 'Trial Balance';
+  readonly backTo = signal<{ url: string; name: string } | null>(null);
   readonly periods = TB_PERIODS;
   readonly newKeys = NEW_KEYS;
   readonly money = money;
@@ -71,6 +77,9 @@ export class FinanceTrialBalanceComponent {
   readonly unbalanced = computed(() => { const r = this.report(); return !!r && Math.abs(+r.closingDebit - +r.closingCredit) >= 0.005; });
   readonly hasDiff = computed(() => Math.abs(+(this.report()?.openingDifference ?? 0)) >= 0.005);
   readonly canLedger = computed(() => !!this.me()?.ledgerReport?.view);
+  /** Group Summary: every group, in tree order, for the picker. */
+  readonly groupOptions = computed(() => (this.report()?.rows ?? []).filter(r => r.kind === 'G').map(r => ({ id: r.id, name: '\u00a0\u00a0\u00a0'.repeat(Math.max(0, r.level - 1)) + (r.name ?? '') })));
+  readonly canGroupVouchers = computed(() => !!this.me()?.accounts?.view);
 
   canNew(type: number | null): boolean { return !!type && !!this.me()?.[VOUCHER_RIGHT[type]]?.create; }
   key(r: TrialBalanceRowDto): string { return r.kind + r.id; }
@@ -81,7 +90,9 @@ export class FinanceTrialBalanceComponent {
     if (p && this.periods.some(x => x.id === p)) this.period.set(p);
     if (q.get('from') && q.get('to')) this.range.set({ from: q.get('from')!, to: q.get('to')! });
     this.detailed.set(q.get('d') === '1');
-    this.opening.set(q.get('o') === '1');
+    this.opening.set(this.gs ? q.get('o') !== '0' : q.get('o') === '1');
+    const back = q.get('back');
+    this.backTo.set(back && /^\/finance\//.test(back) ? { url: back, name: q.get('backName') || 'Report' } : null);
     this.zero.set(q.get('z') === '1');
     this.group.set(Number(q.get('g')) || null);
     const row = Number(q.get('row')) || 0;
@@ -92,8 +103,8 @@ export class FinanceTrialBalanceComponent {
   private async init(): Promise<void> {
     const me = await firstValueFrom(this.api.me()).catch(() => null);
     this.me.set(me?.data ?? null);
-    if (!me?.success || !me.data?.trialBalance?.view) {
-      this.error.set('You do not have View on Finance › Trial Balance. Ask the owner to tick it in Users & Roles.');
+    if (!me?.success || !(this.gs ? me.data?.accounts?.view : me.data?.trialBalance?.view)) {
+      this.error.set(`You do not have View on Finance › ${this.gs ? 'Accounts' : 'Trial Balance'}. Ask the owner to tick it in Users & Roles.`);
       this.loading.set(false);
       return;
     }
@@ -107,7 +118,7 @@ export class FinanceTrialBalanceComponent {
     const { from, to } = this.dates();
     if (!from || !to) return;
     this.busy.set(true);
-    this.api.trialBalance({ from, to, zero: this.zero() }).subscribe({
+    (this.gs ? this.api.groupSummary({ from, to, zero: this.zero() }) : this.api.trialBalance({ from, to, zero: this.zero() })).subscribe({
       next: r => {
         this.busy.set(false);
         if (!r.success || !r.data) { this.toasts.flash(r.message || 'Could not load the Trial Balance.', 'error'); return; }
@@ -143,7 +154,7 @@ export class FinanceTrialBalanceComponent {
     this.router.navigate([], {
       relativeTo: this.route, replaceUrl: true,
       queryParams: { p: p === 'fy' ? null : p, from: p === 'range' ? this.range().from || null : null, to: p === 'range' ? this.range().to || null : null,
-                     d: this.detailed() ? 1 : null, o: this.opening() ? 1 : null, z: this.zero() ? 1 : null, g: this.group(), row: null },
+                     d: this.detailed() ? 1 : null, o: this.gs ? (this.opening() ? null : 0) : (this.opening() ? 1 : null), z: this.zero() ? 1 : null, g: this.group(), row: null },
     });
   }
 
@@ -156,6 +167,20 @@ export class FinanceTrialBalanceComponent {
     this.range.set({ ...this.range(), [part]: v });
     if (this.range().from && this.range().to) this.load();
   }
+  /** Group Summary: the group picked opens. */
+  setGroup(v: string): void { this.openGroup(Number(v) || null); }
+
+  /** Alt+F1 (Group Summary): the Group Vouchers of the group on screen (or the group selected at the top). */
+  groupVouchers(): void {
+    if (!this.canGroupVouchers()) { this.toasts.flash('You do not have View on Finance › Accounts.', 'error'); return; }
+    const s = this.selected();
+    const g = this.group() ?? (s?.kind === 'G' ? s.id : null);
+    if (!g) { this.toasts.flash('Open or select a group first.', 'error'); return; }
+    const { from, to } = this.dates();
+    this.router.navigate(['/finance/reports/accounts/group-vouchers'], { queryParams: { g, p: 'range', from, to, back: this.backUrl(), backName: this.backName() } });
+  }
+  goBack(): void { const b = this.backTo(); if (b) this.router.navigateByUrl(b.url); }
+
   toggleDetailed(): void { const s = this.selected(); this.detailed.set(!this.detailed()); this.keep(s); this.syncUrl(); }
   toggleOpening(): void { this.opening.set(!this.opening()); this.syncUrl(); }
   toggleZero(): void { this.zero.set(!this.zero()); const s = this.selected(); this.want = s ? this.key(s) : ''; this.load(); }
@@ -209,7 +234,7 @@ export class FinanceTrialBalanceComponent {
   private backName(): string {
     const r = this.report();
     const g = this.groupRow();
-    return `Trial Balance${g ? ' › ' + g.name : ''}${r ? ': ' + dmy(r.from) + ' – ' + dmy(r.to) : ''}`;
+    return `${this.label}${g ? ' › ' + g.name : ''}${r ? ': ' + dmy(r.from) + ' – ' + dmy(r.to) : ''}`;
   }
 
   /** F4–F7: a new voucher on the period's last day (today when the period runs to today); back here after Save. */
@@ -238,6 +263,7 @@ export class FinanceTrialBalanceComponent {
     if (e.altKey && !e.ctrlKey) {
       if (e.key === 'F5') return fire(() => this.toggleDetailed());
       if (e.key === 'F2') return fire(() => this.setPeriod('range'));
+      if (e.key === 'F1' && this.gs) return fire(() => this.groupVouchers());
     }
     if (e.ctrlKey && !e.altKey && e.key.toLowerCase() === 'b') return fire(() => this.toggleOpening());
     if (e.key === 'Escape' && inFind && this.find()) return fire(() => this.find.set(''));
@@ -251,13 +277,14 @@ export class FinanceTrialBalanceComponent {
     if (e.key === 'End' && n && !inFind) return fire(() => { this.cursor.set(n - 1); this.scrollCursor(); });
     if (e.key === 'Enter' && plain && this.selected()) return fire(() => this.open());
     if ((e.key === 'Escape' || (e.key === 'Backspace' && !inFind)) && plain && this.group() !== null) return fire(() => this.up());
+    if (e.key === 'Escape' && plain && this.backTo()) return fire(() => this.goBack());
   }
 
   // ── print and Excel: what is on screen ──
 
   private title(r: TrialBalanceDto): string {
     const g = this.groupRow();
-    return g ? `Group Summary: ${g.name}` : 'Trial Balance';
+    return g ? `Group Summary: ${g.name}` : this.label;
   }
   private periodText(r: TrialBalanceDto): string {
     return this.opening() ? `${dmy(r.from)} to ${dmy(r.to)}` : `as on ${dmy(r.to)}`;
@@ -327,7 +354,7 @@ export class FinanceTrialBalanceComponent {
         rows.push({ name: 'Grand Total', kind: '', under: '', opening: null, openingSide: '', debit: +r.periodDebit, credit: +r.periodCredit, closingDebit: +r.closingDebit, closingCredit: +r.closingCredit });
       }
       await exportExcel({
-        key: 'trial-balance', title: this.title(r), filters: [r.branchName ?? '', `${dmy(r.from)} to ${dmy(r.to)}`, this.detailed() ? 'Detailed' : 'Groups'].filter(Boolean).join(' · '),
+        key: this.gs ? 'group-summary' : 'trial-balance', title: this.title(r), filters: [r.branchName ?? '', `${dmy(r.from)} to ${dmy(r.to)}`, this.detailed() ? 'Detailed' : 'Groups'].filter(Boolean).join(' · '),
         companyName: '', rows, fileName: `TrialBalance-${r.from.slice(0, 10)}-${r.to.slice(0, 10)}.xlsx`,
         columns: [
           { key: 'name', title: 'Particulars' }, { key: 'kind', title: 'Group / Ledger' }, { key: 'under', title: 'Under' },

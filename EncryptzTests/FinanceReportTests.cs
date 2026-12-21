@@ -604,5 +604,138 @@ namespace EncryptzTests
             Assert.DoesNotMatch(@"(?i)\bDELETE\b|\bDROP\b|\bUPDATE\s+dbo\.", main);
             Assert.DoesNotMatch(@"(?im)^\s*USE\s", main);
         }
+
+        // ---- Outstanding and Accounts (page 20) ----
+
+        private static readonly DateTime AsOn = new(2026, 12, 21);
+
+        [Theory]
+        [InlineData(-5, false, 0)]
+        [InlineData(0, false, 0)]
+        [InlineData(1, false, 1)]
+        [InlineData(30, false, 1)]
+        [InlineData(31, false, 2)]
+        [InlineData(61, false, 3)]
+        [InlineData(91, false, 4)]
+        [InlineData(0, true, 1)]
+        [InlineData(45, true, 2)]
+        public void Ageing_columns(int days, bool byBill, int bucket) => Assert.Equal(bucket, FinanceReportService.Bucket(days, byBill));
+
+        [Fact]
+        public void The_due_date_is_the_bills_own_else_the_bill_date_plus_the_credit_days()
+        {
+            Assert.Equal(new DateTime(2026, 12, 1), FinanceReportService.DueOf(new DateTime(2026, 11, 1), new DateTime(2026, 12, 1), 45));
+            Assert.Equal(new DateTime(2026, 12, 16), FinanceReportService.DueOf(new DateTime(2026, 11, 1), null, 45));
+            Assert.Equal(new DateTime(2026, 11, 1), FinanceReportService.DueOf(new DateTime(2026, 11, 1), null, null));
+        }
+
+        private static OutstandingRefRow Ref(int ledger, string no, DateTime date, DateTime? due, string drCr, decimal pending, int kind = 1)
+            => new() { LedgerId = ledger, Source = "V", RefKind = kind, RefNo = no, RefDate = date, DueDate = due, DrCr = drCr, Original = pending, Pending = pending };
+
+        [Fact]
+        public void A_bill_wise_party_is_aged_by_its_bills_the_advance_is_a_minus_line_and_the_rest_is_on_account()
+        {
+            var party = new OutstandingPartyRow { LedgerId = 1, Name = "Mary Thomas Clinic", IsBillWise = true, CreditDays = 30, Balance = 52500 };
+            var refs = new List<OutstandingRefRow>
+            {
+                Ref(1, "INV-0413", new DateTime(2026, 9, 1), null, "D", 15000),     // due 1 Oct: 81 days late
+                Ref(1, "INV-0500", new DateTime(2026, 12, 10), null, "D", 40000),   // due 9 Jan: not due
+                Ref(1, "ADV-1", new DateTime(2026, 12, 15), null, "C", 4000, 3),     // an advance received
+            };
+            var o = FinanceReportService.BuildOutstanding(new[] { party }, refs, Array.Empty<OutstandingEntryRow>(), AsOn, false);
+            var p = Assert.Single(o.Receivables.Parties);
+            Assert.Empty(o.Payables.Parties);
+            Assert.Equal((40000m, 0m, 0m, 15000m, 0m), (p.NotDue, p.Days30, p.Days60, p.Days90, p.Over90));
+            Assert.Equal(-4000m + 1500m, p.OnAccount);         // 52,500 − (55,000 − 4,000) = 1,500 on account, less the advance
+            Assert.Equal(52500m, p.Pending);
+            Assert.Equal(15000m, p.Overdue);
+            Assert.Equal(2, p.Bills);
+            Assert.Equal(new[] { "bill", "bill", "advance", "onaccount" }, p.Lines.Select(l => l.Kind));
+            Assert.Equal(81, p.Lines[0].OverdueDays);
+            Assert.Null(p.Lines[1].OverdueDays);
+            Assert.Equal(-4000m, p.Lines[2].Pending);
+            Assert.Equal(4000m, o.Receivables.Advances);
+            Assert.Equal(52500m, o.Receivables.Pending);
+        }
+
+        [Fact]
+        public void A_party_that_is_not_bill_wise_is_aged_first_in_first_out()
+        {
+            var party = new OutstandingPartyRow { LedgerId = 2, Name = "Anand Hardware Stores", Balance = -12000, CreditDays = null };
+            var entries = new List<OutstandingEntryRow>
+            {
+                new() { LedgerId = 2, PostDate = new DateTime(2026, 4, 1), Credit = 20000 },                          // the opening
+                new() { LedgerId = 2, PostDate = new DateTime(2026, 6, 1), Debit = 18000, VoucherId = 5, VoucherNo = "PV/0003" },
+                new() { LedgerId = 2, PostDate = new DateTime(2026, 11, 1), Credit = 7000, VoucherId = 8, VoucherNo = "JV/0004" },
+                new() { LedgerId = 2, PostDate = new DateTime(2026, 12, 11), Credit = 3000, VoucherId = 9, VoucherNo = "JV/0009" },
+            };
+            var o = FinanceReportService.BuildOutstanding(new[] { party }, Array.Empty<OutstandingRefRow>(), entries, AsOn, false);
+            var p = Assert.Single(o.Payables.Parties);
+            Assert.Equal(12000m, p.Balance);
+            // newest first until 12,000 is covered: 3,000 (10 days), 7,000 (50 days), 2,000 of the opening (264 days)
+            Assert.Equal(new[] { 2000m, 7000m, 3000m }, p.Lines.Select(l => l.Pending));
+            Assert.Equal("Opening balance", p.Lines[0].RefNo);
+            Assert.Equal((0m, 3000m, 7000m, 0m, 2000m, 0m), (p.NotDue, p.Days30, p.Days60, p.Days90, p.Over90, p.OnAccount));
+            Assert.Equal(12000m, p.Overdue);   // no credit days: due on the day
+            // by bill date the same columns
+            var b = FinanceReportService.BuildOutstanding(new[] { party }, Array.Empty<OutstandingRefRow>(), entries, AsOn, true).Payables.Parties[0];
+            Assert.Equal((3000m, 7000m, 2000m), (b.Days30, b.Days60, b.Over90));
+        }
+
+        [Fact]
+        public void A_party_with_no_balance_is_left_out_and_the_sides_add_up()
+        {
+            var parties = new[]
+            {
+                new OutstandingPartyRow { LedgerId = 1, Name = "A", IsBillWise = true, Balance = 0 },
+                new OutstandingPartyRow { LedgerId = 2, Name = "B", IsBillWise = true, Balance = 1000 },
+                new OutstandingPartyRow { LedgerId = 3, Name = "C", IsBillWise = true, Balance = 2500 },
+            };
+            var refs = new List<OutstandingRefRow> { Ref(1, "X", AsOn, null, "D", 500), Ref(1, "Y", AsOn, null, "C", 500), Ref(3, "Z", AsOn.AddDays(-40), null, "D", 2500) };
+            var o = FinanceReportService.BuildOutstanding(parties, refs, Array.Empty<OutstandingEntryRow>(), AsOn, false);
+            Assert.Equal(new[] { "B", "C" }, o.Receivables.Parties.Select(p => p.Name));
+            Assert.Equal((3500m, 1000m, 2500m, 2500m), (o.Receivables.Pending, o.Receivables.OnAccount, o.Receivables.Days60, o.Receivables.Overdue));
+            Assert.All(o.Receivables.Parties, p => Assert.Equal(p.Balance, p.Lines.Sum(l => l.Pending)));
+        }
+
+        [Fact]
+        public async Task Outstanding_and_group_vouchers_refuse_before_the_database()
+        {
+            var svc = new FinanceReportService(null!);
+            Assert.Equal(FinanceVoucherService.NoBranch, (await svc.Outstanding(7, 0, new OutstandingQueryDto())).Message);
+            Assert.Equal(FinanceVoucherService.NoBranch, (await svc.GroupVouchers(7, 0, new GroupVouchersQueryDto { GroupId = 3 })).Message);
+            Assert.Equal(FinanceReportService.NoGroup, (await svc.GroupVouchers(7, 1, new GroupVouchersQueryDto())).Message);
+            Assert.Equal(FinanceReportService.BadPeriod, (await svc.GroupVouchers(7, 1, new GroupVouchersQueryDto { GroupId = 3, From = new DateTime(2026, 12, 2), To = new DateTime(2026, 12, 1) })).Message);
+        }
+
+        [Fact]
+        public void Outstanding_and_accounts_need_their_view_right()
+        {
+            var type = typeof(FinanceReportsController);
+            foreach (var (m, path) in new[] { ("Outstanding", "/finance/reports/outstanding"), ("GroupSummary", "/finance/reports/accounts"), ("GroupVouchers", "/finance/reports/accounts") })
+            {
+                var r = type.GetMethod(m)!.GetCustomAttribute<MenuRightAttribute>()!;
+                Assert.Equal((MenuRightKind.View, path), (r.Right, r.MenuPath));
+            }
+            var me = Source("EncryptzAPI", "Controllers", "FinanceController.cs");
+            Assert.Contains("Outstanding = FinanceMenuRightsDto.Of(rights, FinanceReportsController.OutstandingMenu)", me);
+            Assert.Contains("Accounts = FinanceMenuRightsDto.Of(rights, FinanceReportsController.AccountsMenu)", me);
+        }
+
+        [Fact]
+        public void Script_83_only_adds_procedures_and_MainDB_106_107_add_the_menus()
+        {
+            var sql = Source("EncryptzAPI", "Database", "ProjectDB", "83_Finance_Outstanding_Group_Vouchers.sql");
+            Assert.DoesNotMatch(@"(?im)^\s*USE\s", sql);
+            Assert.DoesNotMatch(@"(?i)\bDROP\s+(TABLE|COLUMN|INDEX)\b|\bTRUNCATE\b|\bALTER\s+TABLE\b|\bCREATE\s+TABLE\s+fin\.|\bDELETE\b|\bUPDATE\s+fin\.|\bINSERT\s+INTO\s+fin\.", sql);
+            Assert.Contains("83_Finance_Outstanding_Group_Vouchers.sql", Source("EncryptzAPI", "EncryptzAPI.csproj"));
+            foreach (var (file, row) in new[] { ("106_Finance_Outstanding_Menu.sql", "(N'/finance/reports/outstanding', N'Finance Outstanding'"), ("107_Finance_Accounts_Menu.sql", "(N'/finance/reports/accounts', N'Finance Accounts'") })
+            {
+                var main = Source("EncryptzAPI", "Database", "MainDB", file);
+                Assert.Contains(row, main);
+                Assert.DoesNotMatch(@"(?i)\bDELETE\b|\bDROP\b|\bUPDATE\s+dbo\.", main);
+                Assert.DoesNotMatch(@"(?im)^\s*USE\s", main);
+            }
+        }
     }
 }

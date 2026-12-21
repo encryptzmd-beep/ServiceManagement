@@ -5,7 +5,7 @@ import { environment } from '../../../environments/environment';
 import { ApiResponse } from '../Models/ApiModels';
 import {
   DaybookDto, LedgerBillDto, LedgerReportDto, TrialBalanceDto, CashBankDto, CashBankMonthsDto, ProfitLossDto, BalanceSheetDto,
-  VoucherRegisterDto, VoucherRegisterMonthsDto, VoucherRegisterQuery,
+  VoucherRegisterDto, VoucherRegisterMonthsDto, VoucherRegisterQuery, OutstandingDto, GroupVouchersDto,
   ApprovalRuleDto, CostCentreDto, FinanceAuditDto, FinanceBranchDto, FinanceMe, FinanceSettingsDto, FinanceStructureDto,
   FinProjectDto, SeriesPreviewDto, UserSeriesDefaultDto, VoucherSeriesDto, VoucherSeriesListDto,
   AccountGroupDto, CustomerFinanceDto, CustomerFinanceStatusDto, CustomerLedgerResultDto, CustomerLedgerSummaryDto, LedgerDto, LedgerPageDto, LedgerQuery, OpeningBillDto, OpeningEntryDto, OpeningGridDto, OpeningSplitDto,
@@ -327,6 +327,23 @@ export class FinanceService {
 
   balanceSheet(q: { from: string; to: string }): Observable<ApiResponse<BalanceSheetDto>> {
     return this.http.get<ApiResponse<BalanceSheetDto>>(`${this.base}/reports/balance-sheet`, { params: { from: q.from, to: q.to } });
+  }
+
+  /** Finance › Reports › Outstanding (page 20): both sides of the branch as on a date; basis = due / bill; groupId = one group (empty: every party group). */
+  outstanding(q: { asOn: string; basis: 'due' | 'bill'; groupId?: number | null }): Observable<ApiResponse<OutstandingDto>> {
+    const params: Record<string, string | number> = { asOn: q.asOn, basis: q.basis };
+    if (q.groupId) params['groupId'] = q.groupId;
+    return this.http.get<ApiResponse<OutstandingDto>>(`${this.base}/reports/outstanding`, { params });
+  }
+
+  /** Finance › Reports › Accounts › Group Summary: the trial balance, on the Accounts right. */
+  groupSummary(q: { from: string; to: string; zero?: boolean }): Observable<ApiResponse<TrialBalanceDto>> {
+    return this.http.get<ApiResponse<TrialBalanceDto>>(`${this.base}/reports/group-summary`, { params: { from: q.from, to: q.to, zero: !!q.zero } });
+  }
+
+  /** Finance › Reports › Accounts › Group Vouchers: every entry of the ledgers of a group (and its sub-groups). */
+  groupVouchers(q: { groupId: number; from: string; to: string; skip?: number; take?: number }): Observable<ApiResponse<GroupVouchersDto>> {
+    return this.http.get<ApiResponse<GroupVouchersDto>>(`${this.base}/reports/group-vouchers`, { params: { groupId: q.groupId, from: q.from, to: q.to, skip: q.skip ?? 0, take: q.take ?? 500 } });
   }
 
   /** Finance › Vouchers › Voucher Register (page 19): the months of the period with counts per type. */

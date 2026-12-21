@@ -1,0 +1,34 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" mode="view" [label]="title" caption="Finance › Reports"
+      [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="false"
+      [canPrint]="false" [canDiscard]="false" [busy]="loading()"
+      [previousId]="null" [nextId]="null">
+    </app-transaction-toolbar>
+  </div>
+  <section class="content">
+    @if (error()) {
+      <div class="card denied"><span class="material-icons">lock</span><span>{{ error() }}</span></div>
+    } @else if (loading()) {
+      <div class="card none">Loading…</div>
+    } @else {
+      <div class="card hubcard">
+        @for (s of sections(); track s.title) {
+          <div class="hsec">{{ s.title }}</div>
+          <div class="hub">
+            @for (t of s.tiles; track t.name) {
+              @let i = indexOf(t);
+              <button type="button" class="tile" [class.sel]="i === cursor()" [class.off]="!t.path" [disabled]="!t.path" (click)="open(t)" (mouseenter)="t.path && cursor.set(i)">
+                @if (t.key && t.path) { <kbd>{{ t.key }}</kbd> }
+                <b>{{ t.name }}</b><small>{{ t.hint }}</small>
+              </button>
+            }
+          </div>
+        }
+        <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> move</span><span><kbd>Enter</kbd> or the letter opens</span>
+          <span>{{ kind === 'accounts' ? 'A book you have no right to view is not shown' : 'Opens the Voucher Register on that type, by month' }}</span></div>
+      </div>
+    }
+  </section>
+</div>

@@ -48,6 +48,10 @@ namespace EncryptzBL.DTO_s
         /// <summary>Finance › Balance Sheet (MainDB 104): View opens the report.</summary>
         public FinanceMenuRightsDto BalanceSheet { get; set; } = new();
         public FinanceMenuRightsDto VoucherRegister { get; set; } = new();
+        /// <summary>Finance › Outstanding (MainDB 106): View opens the report.</summary>
+        public FinanceMenuRightsDto Outstanding { get; set; } = new();
+        /// <summary>Finance › Accounts (MainDB 107): View opens Group Summary and Group Vouchers.</summary>
+        public FinanceMenuRightsDto Accounts { get; set; } = new();
     }
 
     /// <summary>Open (View), add (Create) and change or deactivate (Edit) on one Finance page.</summary>

@@ -18,6 +18,9 @@ namespace EncryptzAPI.Controllers
     ///   GET api/finance/reports/cash-bank?from=&amp;to=&amp;zero=
     ///   GET api/finance/reports/cash-bank/{ledgerId}/months?from=&amp;to=
     ///   GET api/finance/reports/profit-loss?from=&amp;to=
+    ///   GET api/finance/reports/outstanding?asOn=&amp;basis=&amp;groupId=   (Finance › Outstanding, MainDB 106)
+    ///   GET api/finance/reports/group-summary?from=&amp;to=&amp;zero=   (Finance › Accounts, MainDB 107: the trial balance, opened group by group)
+    ///   GET api/finance/reports/group-vouchers?groupId=&amp;from=&amp;to=&amp;skip=&amp;take=   (Finance › Accounts)
     /// </summary>
     [ApiController]
     [Route("api/finance/reports")]
@@ -31,6 +34,8 @@ namespace EncryptzAPI.Controllers
         public const string CashBankMenu = "/finance/reports/cash-bank";
         public const string ProfitLossMenu = "/finance/reports/profit-loss";
         public const string BalanceSheetMenu = "/finance/reports/balance-sheet";
+        public const string OutstandingMenu = "/finance/reports/outstanding";
+        public const string AccountsMenu = "/finance/reports/accounts";
 
         private readonly IFinanceReportService _reports;
         private readonly TenantContext _tenant;
@@ -80,5 +85,20 @@ namespace EncryptzAPI.Controllers
         [MenuRight(BalanceSheetMenu, MenuRightKind.View)]
         public async Task<IActionResult> BalanceSheet([FromQuery] BalanceSheetQueryDto q)
             => Ok(await _reports.BalanceSheet(_tenant.CompanyId, _tenant.LocationId, q));
+
+        [HttpGet("outstanding")]
+        [MenuRight(OutstandingMenu, MenuRightKind.View)]
+        public async Task<IActionResult> Outstanding([FromQuery] OutstandingQueryDto q)
+            => Ok(await _reports.Outstanding(_tenant.CompanyId, _tenant.LocationId, q));
+
+        [HttpGet("group-summary")]
+        [MenuRight(AccountsMenu, MenuRightKind.View)]
+        public async Task<IActionResult> GroupSummary([FromQuery] TrialBalanceQueryDto q)
+            => Ok(await _reports.TrialBalance(_tenant.CompanyId, _tenant.LocationId, q));
+
+        [HttpGet("group-vouchers")]
+        [MenuRight(AccountsMenu, MenuRightKind.View)]
+        public async Task<IActionResult> GroupVouchers([FromQuery] GroupVouchersQueryDto q)
+            => Ok(await _reports.GroupVouchers(_tenant.CompanyId, _tenant.LocationId, q));
     }
 }

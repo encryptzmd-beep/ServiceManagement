@@ -89,6 +89,7 @@ export class FinanceShellComponent {
   /** Ctrl+P prints like the toolbar's Print: the page's print document in the letterhead, never the screen. */
   onPrintKey(e: KeyboardEvent): boolean {
     if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== 'p') return false;
+    if (pageOwnsKey(this.router.url, 'Ctrl+P')) return false;   // the page prints something of its own (the Outstanding party statement)
     e.preventDefault();
     (this.host.nativeElement.querySelector('[data-tb="print"]:not([disabled])') as HTMLButtonElement | null)?.click();
     return true;
@@ -111,6 +112,14 @@ export class FinanceShellComponent {
       if (!f || this.router.url.split(/[?#]/, 1)[0] === f.path || pageOwnsKey(this.router.url, e.key)) return;
       e.preventDefault();
       this.router.navigateByUrl(f.path + '?open=new');
+      return;
+    }
+    // Ctrl+R Accounts (Tally's key), never the browser's reload
+    if (e.ctrlKey && !e.altKey && !e.shiftKey && e.key.length === 1) {
+      const item = this.menu.flatMap(g => g.items).find(i => i.path && i.key === `Ctrl+${e.key.toUpperCase()}` && this.visible(i));
+      if (!item || pageOwnsKey(this.router.url, `Ctrl+${e.key.toUpperCase()}`)) return;
+      e.preventDefault();
+      this.router.navigateByUrl(item.path!);
       return;
     }
     if (!e.altKey || e.ctrlKey || e.key.length !== 1) return;

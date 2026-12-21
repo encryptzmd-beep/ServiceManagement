@@ -1,7 +1,10 @@
 <div class="fp-page">
+  @if (backTo(); as b) {
+    <button type="button" class="backbar" (click)="goBack()"><span class="material-icons">arrow_back</span> Back to <b>{{ b.name }}</b><span class="bk"><kbd>Esc</kbd></span></button>
+  }
   <div class="tb-wrap">
     <app-transaction-toolbar
-      [keys]="true" mode="view" label="Trial Balance" caption="Finance › Reports"
+      [keys]="true" mode="view" [label]="label" [caption]="gs ? 'Finance › Reports › Accounts' : 'Finance › Reports'"
       [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="false"
       [canPrint]="!!report()" [canDiscard]="false" [busy]="busy() || loading()"
       [previousId]="null" [nextId]="null"
@@ -22,6 +25,13 @@
         <div class="main">
           <div class="card list" [class.op]="opening()">
             <div class="choose">
+              @if (gs) {
+                <div class="gp"><label>Group</label>
+                  <select class="inp" name="group" (change)="setGroup($any($event.target).value)">
+                    <option value="" [selected]="group() === null">All groups</option>
+                    @for (g of groupOptions(); track g.id) { <option [value]="g.id" [selected]="g.id === group()">{{ g.name }}</option> }
+                  </select></div>
+              }
               <div class="per">
                 <label>Period</label>
                 <span class="chips">
@@ -57,7 +67,7 @@
 
               @if (group() !== null) {
                 <div class="crumb">
-                  <button type="button" class="lnk" (click)="openGroup(null)">Trial Balance</button>
+                  <button type="button" class="lnk" (click)="openGroup(null)">{{ label }}</button>
                   @for (c of crumbs(); track c.id; let last = $last) {
                     › @if (last) { <b>{{ c.name }}</b> } @else { <button type="button" class="lnk" (click)="openGroup(c.id)">{{ c.name }}</button> }
                   }
@@ -121,7 +131,7 @@
                   }
                 }
               </div>
-              <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open the group or the ledger</span><span><kbd>Esc</kbd> up one level</span><span><kbd>F4</kbd>–<kbd>F7</kbd> new voucher</span>
+              <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open the group or the ledger</span><span><kbd>Esc</kbd> up one level</span>@if (gs) { <span><kbd>Alt+F1</kbd> group vouchers</span> }<span><kbd>F4</kbd>–<kbd>F7</kbd> new voucher</span>
                 <span>{{ opening() ? dmy(r.from) + ' to ' + dmy(r.to) : 'Closing on ' + dmy(r.to) }} · cancelled vouchers have no effect{{ zero() ? '' : ' · zero balances hidden' }}</span></div>
             } @else {
               <div class="none">Loading…</div>
@@ -136,6 +146,7 @@
           <button type="button" (click)="toggleDetailed()">Detailed <kbd>Alt+F5</kbd></button>
           <button type="button" (click)="toggleOpening()">Opening and period <kbd>Ctrl+B</kbd></button>
           <button type="button" (click)="setPeriod('range')">Period <kbd>Alt+F2</kbd></button>
+          @if (gs) { <button type="button" [disabled]="!canGroupVouchers() || (group() === null && selected()?.kind !== 'G')" (click)="groupVouchers()">Group vouchers <kbd>Alt+F1</kbd></button> }
           <h4>New voucher</h4>
           @for (k of newKeys; track k.key) {
             <button type="button" [disabled]="!canNew(k.type)" (click)="newVoucher(k.type)">{{ k.name }} <kbd>{{ k.key }}</kbd></button>

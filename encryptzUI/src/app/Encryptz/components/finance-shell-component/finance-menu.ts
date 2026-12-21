@@ -4,7 +4,7 @@
  */
 /** icon (Material icon) and hint (one short line) show in the sub-menu for pages that are built. */
 /** right: the FinanceMe rights the link needs View on (hidden without it). */
-export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss' | 'balanceSheet' | 'voucherRegister'; }
+export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss' | 'balanceSheet' | 'voucherRegister' | 'outstanding' | 'accounts'; }
 export interface FinanceMenuGroup { id: string; label: string; icon: string; items: FinanceMenuItem[]; }
 
 export const FINANCE_MENU: FinanceMenuGroup[] = [
@@ -43,7 +43,10 @@ export const FINANCE_MENU: FinanceMenuGroup[] = [
       { label: 'Profit & Loss', path: '/finance/reports/profit-loss', icon: 'trending_up', hint: 'Gross and nett profit of a period', right: 'profitLoss' },
       { label: 'Cash / Bank book', path: '/finance/reports/cash-bank', icon: 'account_balance_wallet', hint: 'Every cash and bank ledger, in, out and balance', right: 'cashBank' },
       { label: 'Ledger', path: '/finance/reports/ledger', icon: 'menu_book', hint: 'One ledger: entries, running balance, bills', right: 'ledgerReport' },
-      { label: 'Accounts', key: 'Ctrl+R' }, { label: 'Outstanding' }, { label: 'Registers' }, { label: 'Inventory' }, { label: 'Profit' },
+      { label: 'Accounts', path: '/finance/reports/accounts', key: 'Ctrl+R', icon: 'library_books', hint: 'Group Summary, Group Vouchers and the books', right: 'accounts' },
+      { label: 'Outstanding', path: '/finance/reports/outstanding', icon: 'pending_actions', hint: 'Receivables and payables, bill-wise, ageing', right: 'outstanding' },
+      { label: 'Registers', path: '/finance/reports/registers', icon: 'list_alt', hint: 'The voucher registers, type by type', right: 'voucherRegister' },
+      { label: 'Inventory' }, { label: 'Profit' },
     ],
   },
   {
@@ -79,6 +82,10 @@ export const PAGE_KEYS: { path: string; keys: string[] }[] = [
   // the Profit & Loss: new vouchers, Alt+P print
   { path: '/finance/reports/profit-loss', keys: ['F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'Alt+P'] },
   { path: '/finance/reports/balance-sheet', keys: ['F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'Alt+P'] },
+  // Outstanding: F5 / F6 payables / receivables (a new Payment / Receipt in a party's bills), Alt+F5 bill-wise, Ctrl+P the party statement
+  { path: '/finance/reports/outstanding', keys: ['F5', 'F6', 'Alt+P', 'Ctrl+P'] },
+  // Group Summary and Group Vouchers: new vouchers, Alt+P print
+  { path: '/finance/reports/accounts/', keys: ['F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'Alt+P'] },
   // the Voucher Register: new vouchers, Alt+2 duplicate, Alt+D cancel, Alt+P print the ticked
   { path: '/finance/vouchers/register', keys: ['F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'Alt+D', 'Alt+P', 'Alt+V'] },
 ];

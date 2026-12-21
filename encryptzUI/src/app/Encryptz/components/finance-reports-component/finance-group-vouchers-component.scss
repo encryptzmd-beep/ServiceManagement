@@ -1,0 +1,16 @@
+/* Finance › Reports › Accounts › Group Vouchers: the approved mock docs/mockups/finance-outstanding-accounts.html (screen 7). */
+.choose .gp .inp { min-height: 34px; padding: 5px 10px; font-size: 13px; min-width: 240px; }
+.head.gv, .r.gv { grid-template-columns: 92px 110px 80px minmax(0, 1fr) minmax(0, 1fr) 120px 120px 140px; }
+.bar .muted { font-size: 12.5px; }
+@media (max-width: 600px) {
+  .choose .gp { width: 100%; .inp { width: 100%; min-width: 0; } }
+  .rows > .r.gv { grid-template-columns: minmax(0, 1fr) auto; }
+  .r.gv > .phd { display: block; grid-column: 1; font-size: 12px; color: #5a6578; }
+  .r.gv .ph small { display: block; }
+  .r.gv > .pt.pm { display: none; }
+  .r.gv:not(.ob):not(.tt) > .pt:not(.pm) { display: none; }
+  .rows > .r.gv.tt { display: grid; }
+}
+@media (max-width: 600px) {
+  .rows > .r.gv.tt:not(.bh), .rows > .r.gv.ob { display: grid; > span { display: none; } > .pt, > .ph { display: block; } > .ph { grid-column: 2; grid-row: 1; } }
+}

@@ -1,0 +1,103 @@
+<div class="fp-page">
+  @if (backTo(); as b) {
+    <button type="button" class="backbar" (click)="goBack()"><span class="material-icons">arrow_back</span> Back to <b>{{ b.name }}</b><span class="bk"><kbd>Esc</kbd></span></button>
+  }
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" mode="view" label="Group Vouchers" caption="Finance › Reports › Accounts"
+      [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="false"
+      [canPrint]="!!report()" [canDiscard]="false" [busy]="busy() || loading()"
+      [previousId]="null" [nextId]="null"
+      (print)="onPrint()">
+      <span class="tb-chips">@if (report(); as r) { <span class="pill navyp">{{ dmy(r.from) }} – {{ dmy(r.to) }}</span> }</span>
+    </app-transaction-toolbar>
+  </div>
+
+  <section class="content">
+    @if (error()) {
+      <div class="card denied"><span class="material-icons">lock</span><span>{{ error() }}</span></div>
+    } @else if (loading()) {
+      <div class="card none">Loading…</div>
+    } @else {
+      <div class="wk">
+        <div class="main">
+          <div class="card list">
+            <div class="choose">
+              <div class="gp"><label>Group <span class="req">*</span></label>
+                <select class="inp" name="group" (change)="setGroup($any($event.target).value)">
+                  <option value="" [selected]="!groupId()">Choose a group…</option>
+                  @for (g of groups(); track g.id) { <option [value]="g.id" [selected]="g.id === groupId()">{{ '\u00a0\u00a0\u00a0'.repeat(g.depth) + g.name }}</option> }
+                </select></div>
+              <div class="per">
+                <label>Period</label>
+                <span class="chips">
+                  @for (p of periods; track p.id) { <button type="button" [class.on]="period() === p.id" (click)="setPeriod(p.id)">{{ p.name }}</button> }
+                </span>
+                @if (period() === 'range') {
+                  <span class="dates">
+                    <input type="date" name="from" [value]="range().from" (change)="setRange('from', $any($event.target).value)" />–
+                    <input type="date" name="to" [value]="range().to" (change)="setRange('to', $any($event.target).value)" />
+                  </span>
+                }
+              </div>
+              <div class="br hide-ph"><label>Branch</label><div class="ro">{{ report()?.branchName || '—' }}</div></div>
+            </div>
+
+            @if (!groupId()) {
+              <div class="none">Choose a group to see every entry of its ledgers (and of its sub-groups).</div>
+            } @else if (report(); as r) {
+              <div class="strip">
+                <div><small>Opening</small><b>{{ bal(r.opening) }}</b></div>
+                <div><small>Debit</small><b>{{ money(r.debit) }}</b></div>
+                <div><small>Credit</small><b>{{ money(r.credit) }}</b></div>
+                <div><small>Closing</small><b>{{ bal(r.closing) }}</b></div>
+                <div><small>Entries</small><b>{{ r.rows }}</b></div>
+              </div>
+              <div class="bar"><span class="muted">{{ r.groupName }} · oldest first</span>
+                <button type="button" class="xbtn xl" (click)="onExcel()"><span class="material-icons">download</span> Excel</button></div>
+              <div class="head gv"><span>Date</span><span>Number</span><span>Type</span><span>Ledger</span><span>Against</span><span class="a">Debit</span><span class="a">Credit</span><span class="a">Balance</span></div>
+              <div class="rows">
+                <div class="r gv ob"><span class="pt">Opening balance ({{ dmy(r.from) }})</span><span></span><span></span><span></span><span></span><span></span><span></span><span class="a bal">{{ bal(r.opening) }}</span>
+                  <span class="ph"><b class="phamt">{{ bal(r.opening) }}</b></span></div>
+                @for (x of rows(); track x.rowNo; let i = $index) {
+                  <div class="r gv" [class.sel]="i === cursor()" [class.mk]="x.voucherId === marked()" (click)="pick(i)" (dblclick)="open(x)">
+                    <span class="mono">{{ dmy(x.postDate) }}</span>
+                    <span class="c-no"><a (click)="$event.stopPropagation(); pick(i); open(x)">{{ x.voucherNo }}</a></span>
+                    <span>{{ x.voucherTypeName }}</span>
+                    <span class="pt">{{ x.ledgerName }}</span>
+                    <span class="pt pm">{{ x.against }}</span>
+                    <span class="a amt">{{ x.debit ? money(x.debit) : '' }}</span>
+                    <span class="a amt">{{ x.credit ? money(x.credit) : '' }}</span>
+                    <span class="a bal">{{ bal(x.balance) }}</span>
+                    <span class="ph"><b class="phamt">{{ x.debit ? money(x.debit) + ' Dr' : money(x.credit) + ' Cr' }}</b><small>{{ bal(x.balance) }}</small></span>
+                    <span class="phd">{{ dmy(x.postDate) }} · {{ x.ledgerName }}</span>
+                  </div>
+                } @empty {
+                  <div class="none">No entry in {{ r.groupName }} in this period.</div>
+                }
+                @if (r.hasMore) { <div class="more"><button type="button" class="xbtn" [disabled]="busy()" (click)="more()">Show more ({{ rows().length }} of {{ r.rows }})</button></div> }
+                <div class="r gv tt"><span class="pt">Total · {{ r.rows }} entries</span><span></span><span></span><span></span><span></span><span class="a amt">{{ money(r.debit) }}</span><span class="a amt">{{ money(r.credit) }}</span><span class="a bal">{{ bal(r.closing) }}</span>
+                  <span class="ph"><b class="phamt">{{ bal(r.closing) }}</b></span></div>
+              </div>
+              <div class="foot"><span><kbd>Enter</kbd> open the voucher (Esc there comes back)</span><span><kbd>F4</kbd>–<kbd>F7</kbd> new voucher</span><span>An entry between two ledgers of the group shows once for each ledger</span></div>
+            } @else {
+              <div class="none">Loading…</div>
+            }
+          </div>
+        </div>
+        <aside class="rk" [class.open]="keysOpen()">
+          <h4>Open</h4>
+          <button type="button" [disabled]="!selected()" (click)="open()">Voucher <kbd>Enter</kbd></button>
+          <button type="button" (click)="setPeriod('range')">Period <kbd>Alt+F2</kbd></button>
+          <button type="button" [disabled]="!backTo()" (click)="goBack()">Back <kbd>Esc</kbd></button>
+          <h4>New voucher</h4>
+          @for (k of newKeys; track k.key) { <button type="button" [disabled]="!canNew(k.type)" (click)="newVoucher(k.type)">{{ k.name }} <kbd>{{ k.key }}</kbd></button> }
+          <h4>Report</h4>
+          <button type="button" [disabled]="!report()" (click)="onPrint()">Print <kbd>Alt+P</kbd></button>
+          <button type="button" [disabled]="!report()" (click)="onExcel()">Excel</button>
+        </aside>
+      </div>
+      <button type="button" class="keys-ph xbtn" (click)="keysOpen.set(!keysOpen())"><span class="material-icons">keyboard</span> {{ keysOpen() ? 'Hide actions' : 'Actions' }}</button>
+    }
+  </section>
+</div>
