@@ -2,7 +2,7 @@
 
 /** Add (create) and change or deactivate (edit) on one Finance page: the same rights the save is checked against. */
 export interface FinanceRights { view?: boolean; create: boolean; edit: boolean; /** The fourth tick: cancel a voucher. */ delete?: boolean; }
-export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; godowns?: FinanceRights; salesman?: FinanceRights; auditTrail?: FinanceRights; journal?: FinanceRights; contra?: FinanceRights; receipt?: FinanceRights; }
+export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; godowns?: FinanceRights; salesman?: FinanceRights; auditTrail?: FinanceRights; journal?: FinanceRights; contra?: FinanceRights; receipt?: FinanceRights; payment?: FinanceRights; }
 
 export interface FinancialYearDto { finYearId: number; name: string; startDate: string; endDate: string; isBooksStartYear: boolean; }
 
@@ -374,7 +374,7 @@ export interface CustomValueDto { customFieldId: number; recordId?: number; valu
 
 // ── Vouchers (page 9, FinanceVouchersController): the shell, first used by Journal ──
 
-export const VOUCHER_TYPE = { receipt: 3, journal: 5, contra: 6 } as const;
+export const VOUCHER_TYPE = { receipt: 3, payment: 4, journal: 5, contra: 6 } as const;
 /** Allocation of a bill-wise line (ProjectDB 74). */
 export const ALLOC = { against: 1, newRef: 2, advance: 3, onAccount: 4 } as const;
 /** A bank line's instrument (ProjectDB 73). */

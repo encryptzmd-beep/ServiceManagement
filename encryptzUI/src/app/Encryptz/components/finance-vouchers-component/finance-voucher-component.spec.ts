@@ -325,7 +325,7 @@ describe('FinanceVoucherComponent (Journal)', () => {
       c.form()!.lines[0].drawnOn = 'South Indian Bank'; c.touch();
 
       c.pickLedger(1, RLEDGERS[2] as any);
-      expect(api.openBills).toHaveBeenCalledWith(60, null);
+      expect(api.openBills).toHaveBeenCalledWith(3, 60, null);
       c.setAmount(1, 'C', 15000);
       c.amountEnter(1, new Event('keydown'));                       // a bill-wise party: Enter opens its bills
       f.detectChanges();
@@ -383,6 +383,103 @@ describe('FinanceVoucherComponent (Journal)', () => {
     it('without View on Finance Receipt the page says so', async () => {
       const f = await receipt({ view: false, create: false, edit: false, delete: false });
       expect(el(f).textContent).toContain('You do not have View on Finance › Receipt');
+    });
+  });
+
+  describe('as Payment', () => {
+    const PLEDGERS = [
+      { ledgerId: 28, name: 'Federal Bank — Current A/c', groupName: 'Bank Accounts', groupId: 16, ledgerKind: 2, nature: 1, isSystem: false, isActive: true, balance: 163500, trackBy: 0 },
+      { ledgerId: 1, name: 'Main Cash', groupName: 'Cash-in-Hand', groupId: 18, ledgerKind: 3, nature: 1, isSystem: true, isActive: true, balance: 12400, trackBy: 0 },
+      { ledgerId: 70, name: 'Kerala Electricals Supply', groupName: 'Sundry Creditors', groupId: 22, ledgerKind: 1, nature: 2, isSystem: false, isActive: true, balance: -50000, trackBy: 0 },
+      { ledgerId: 71, name: 'Bank Charges', groupName: 'Indirect Expenses', groupId: 23, ledgerKind: 0, nature: 4, isSystem: false, isActive: true, balance: 1240, trackBy: 0 },
+    ];
+    const BILLS = { ledgerId: 70, name: 'Kerala Electricals Supply', isBillWise: true, creditDays: 30, overdue: 50000, bills: [
+      { source: 'O', openingBillId: 1, refNo: 'KES/2025/1184', refDate: '2026-02-12T00:00:00', dueDate: '2026-03-14T00:00:00', refKind: 1, original: 18500, pending: 18500 },
+      { source: 'O', openingBillId: 2, refNo: 'KES/2025/1185', refDate: '2026-03-05T00:00:00', dueDate: '2026-04-04T00:00:00', refKind: 1, original: 31500, pending: 31500 },
+    ] };
+    const payment = async (rights: any = { view: true, create: true, edit: true, delete: true }) => {
+      api.me = () => ok({ userId: 1, isOwner: false, enabled: true, payment: rights, ledgers: { create: true } });
+      api.listLedgers = vi.fn(() => ok({ rows: PLEDGERS, hasMore: false }));
+      api.openBills = vi.fn(() => ok(structuredClone(BILLS)));
+      api.newVoucher = vi.fn(() => ok({ ...NEW_INFO, voucherTypeId: 4, series: [{ seriesId: 4, name: 'Main', method: 1, nextNo: 'PV/0004' }], seriesId: 4 }));
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [FinanceVoucherComponent],
+        providers: [provideRouter([]), { provide: FinanceService, useValue: api },
+          { provide: ActivatedRoute, useValue: { snapshot: { data: { voucherType: 4, typeName: 'Payment' } }, queryParamMap: of(convertToParamMap({})) } }],
+      });
+      const fixture = TestBed.createComponent(FinanceVoucherComponent);
+      fixture.detectChanges();
+      await new Promise(r => setTimeout(r));
+      fixture.detectChanges();
+      return fixture;
+    };
+    beforeEach(() => { localStorage.removeItem('fin.payment.from.1'); localStorage.removeItem('fin.receipt.in.1'); });
+
+    it('Paid from is cash or bank (Cr) with no drawn on; the lines are debits; a supplier\'s bills settled in part', async () => {
+      const f = await payment();
+      const c = f.componentInstance;
+      expect(c.newKey).toBe('F5');
+      (c as any).openFromRoute('new'); f.detectChanges();
+      expect(el(f).textContent).toContain('Paid from');
+      expect(el(f).textContent).toContain('Paid to');
+      c.pickLine.set(0);
+      expect(c.pickMatches().map(m => m.ledgerId)).toEqual([28, 1]);
+      c.pickLine.set(1);
+      expect(c.pickMatches().map(m => m.ledgerId)).toEqual([70, 71]);
+
+      c.pickLedger(0, PLEDGERS[0] as any);
+      expect(localStorage.getItem('fin.payment.from.1')).toBe('28');
+      expect(localStorage.getItem('fin.receipt.in.1')).toBeNull();     // a receipt keeps its own
+      f.detectChanges();
+      expect(el(f).querySelector('[name="insType0"]')).not.toBeNull();
+      expect(el(f).querySelector('[name="drawnOn0"]')).toBeNull();
+      c.setInstrument(0, { instrumentType: 2, instrumentNo: 'FDRLN26355018842' });
+
+      c.pickLedger(1, PLEDGERS[2] as any);
+      expect(api.openBills).toHaveBeenCalledWith(4, 70, null);
+      c.setAmount(1, 'D', 25000);
+      c.amountEnter(1, new Event('keydown'));
+      f.detectChanges();
+      expect(c.allocLine()).toBe(1);
+      expect(el(f).querySelector('.alloc')!.textContent).toContain('This payment');
+      const bills = c.billsOf(c.form()!.lines[1]);
+      c.toggleBill(1, bills[0]);
+      c.toggleBill(1, bills[1]);                                        // what is left of the line: 6,500
+      expect(c.form()!.lines[1].allocations!.map(a => a.amount)).toEqual([18500, 6500]);
+      c.allocEnter(1, new Event('keydown'));
+      expect(c.allocLine()).toBe(-1);
+
+      c.addLine();
+      c.pickLedger(2, PLEDGERS[3] as any);
+      c.setAmount(2, 'D', 5.9);
+      expect(c.form()!.lines[0]).toEqual(expect.objectContaining({ drCr: 'C', amount: 25005.9 }));
+      const pf = c.receivedIn()!;
+      expect(pf.after).toBe(Math.round((pf.balance! - 25005.9) * 100) / 100);   // the bank goes down
+      c.onSave();
+      expect(api.saveVoucher).toHaveBeenCalledWith(expect.objectContaining({ voucherTypeId: 4, lines: [
+        expect.objectContaining({ ledgerId: 28, drCr: 'C', amount: 25005.9, instrumentType: 2, instrumentNo: 'FDRLN26355018842', drawnOn: null }),
+        expect.objectContaining({ ledgerId: 70, drCr: 'D', amount: 25000, allocations: [
+          expect.objectContaining({ allocType: 1, amount: 18500, openingBillId: 1 }),
+          expect.objectContaining({ allocType: 1, amount: 6500, openingBillId: 2 }),
+        ] }),
+        expect.objectContaining({ ledgerId: 71, drCr: 'D', amount: 5.9 }),
+      ] }));
+    });
+
+    it('the list shows who was paid and where it was paid from, with the UTR', async () => {
+      api.listVouchers = vi.fn(() => ok({ rows: [{ voucherId: 9, voucherDate: '2026-12-21T00:00:00', voucherNo: 'PV/0003', amount: 25005.9, status: 1,
+        firstDebit: 'Kerala Electricals Supply', firstCredit: 'Federal Bank', lineCount: 3, instrumentType: 2, instrumentNo: 'FDRLN26355018842' }], hasMore: false }));
+      const f = await payment();
+      const rows = el(f).querySelector('tbody tr')!.textContent!;
+      expect(el(f).textContent).toContain('Paid to');
+      expect(rows).toContain('Kerala Electricals Supply + 1 more');
+      expect(rows).toContain('Federal Bank · NEFT FDRLN26355018842');
+    });
+
+    it('without View on Finance Payment the page says so', async () => {
+      const f = await payment({ view: false, create: false, edit: false, delete: false });
+      expect(el(f).textContent).toContain('You do not have View on Finance › Payment');
     });
   });
 });

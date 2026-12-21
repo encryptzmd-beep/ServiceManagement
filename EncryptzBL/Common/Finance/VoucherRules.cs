@@ -13,13 +13,20 @@ namespace EncryptzBL.Common.Finance
         public const int Contra = 6;
         /// <summary>Receipt (page 11): line 1 is the cash / bank ledger it is received in (Dr), the others are credits.</summary>
         public const int Receipt = 3;
+        /// <summary>Payment (page 12): line 1 is the cash / bank ledger it is paid from (Cr), the others are debits.</summary>
+        public const int Payment = 4;
         /// <summary>The voucher types that can be saved so far.</summary>
-        public static bool IsOpen(int type) => type == Journal || type == Contra || type == Receipt;
+        public static bool IsOpen(int type) => type == Journal || type == Contra || type == Receipt || type == Payment;
         /// <summary>Allocation types of a bill-wise line.</summary>
         public const int AgainstRef = 1, NewRef = 2, Advance = 3, OnAccount = 4;
 
-        /// <summary>How a line is named in a message: on a Receipt line 1 is "Received in" and the next is "Line 1".</summary>
-        public static string Label(int type, int lineNum) => type == Receipt ? (lineNum == 1 ? "Received in" : $"Line {lineNum - 1}") : $"Line {lineNum}";
+        /// <summary>A Receipt or Payment: its first line is the cash / bank header.</summary>
+        public static bool HasHeaderLine(int type) => type == Receipt || type == Payment;
+
+        /// <summary>How a line is named in a message: line 1 of a Receipt is "Received in", of a Payment "Paid from"; the next is "Line 1".</summary>
+        public static string Label(int type, int lineNum) => HasHeaderLine(type)
+            ? (lineNum == 1 ? (type == Receipt ? "Received in" : "Paid from") : $"Line {lineNum - 1}")
+            : $"Line {lineNum}";
         /// <summary>A bank line's instrument: 1 Cheque, 2 NEFT, 3 RTGS, 4 IMPS, 5 UPI, 9 Other.</summary>
         public static readonly int[] Instruments = { 1, 2, 3, 4, 5, 9 };
         public const int MaxLines = 100;
@@ -75,11 +82,13 @@ namespace EncryptzBL.Common.Finance
 
             // an empty line on the screen is not a line
             var receipt = v.VoucherTypeId == Receipt;
-            // a Receipt's first line is its header (Received in) and is kept even while empty
-            v.Lines = (v.Lines ?? new()).Where((l, i) => (receipt && i == 0) || l.LedgerId > 0 || l.Amount != 0).ToList();
-            if (receipt && (v.Lines.Count == 0 || v.Lines[0].LedgerId <= 0)) return "Choose where the money is received: a cash or bank ledger.";
-            if (v.Lines.Count < 2) return receipt ? "Enter who the money is received from." : "Enter at least two lines.";
-            if (v.Lines.Count > MaxLines + (receipt ? 1 : 0)) return $"A voucher has at most {MaxLines} lines.";
+            var header = HasHeaderLine(v.VoucherTypeId);
+            // the first line of a Receipt / Payment is its header (Received in / Paid from) and is kept even while empty
+            v.Lines = (v.Lines ?? new()).Where((l, i) => (header && i == 0) || l.LedgerId > 0 || l.Amount != 0).ToList();
+            if (header && (v.Lines.Count == 0 || v.Lines[0].LedgerId <= 0))
+                return $"Choose where the money is {(receipt ? "received" : "paid from")}: a cash or bank ledger.";
+            if (v.Lines.Count < 2) return header ? $"Enter who the money is {(receipt ? "received from" : "paid to")}." : "Enter at least two lines.";
+            if (v.Lines.Count > MaxLines + (header ? 1 : 0)) return $"A voucher has at most {MaxLines} lines.";
             for (var i = 0; i < v.Lines.Count; i++)
             {
                 var l = v.Lines[i];
@@ -88,7 +97,8 @@ namespace EncryptzBL.Common.Finance
                 l.DrCr = (l.DrCr ?? "").Trim().ToUpperInvariant();
                 l.LineNarration = Clean(l.LineNarration);
                 l.InstrumentNo = Clean(l.InstrumentNo);
-                l.DrawnOn = Clean(l.DrawnOn);
+                // the bank a cheque is drawn on is kept on a Receipt only
+                l.DrawnOn = receipt ? Clean(l.DrawnOn) : null;
                 if (l.InstrumentType == 0) l.InstrumentType = null;
                 if (l.InstrumentType == null && l.InstrumentNo == null) l.InstrumentDate = null;
                 if (l.LedgerId <= 0) return $"{at}: choose a ledger.";

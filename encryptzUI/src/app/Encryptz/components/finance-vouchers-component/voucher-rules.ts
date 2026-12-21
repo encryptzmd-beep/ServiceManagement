@@ -56,7 +56,7 @@ export function lineUsed(l: VoucherLineDto): boolean { return l.ledgerId > 0 || 
 export function voucherProblem(v: VoucherDto): { text: string; line?: number } | null {
   if (!v.voucherDate) return { text: 'Enter the date.' };
   if (!v.seriesId) return { text: 'Choose the series.' };
-  if (v.voucherTypeId === VOUCHER_TYPE.receipt) return receiptProblem(v);
+  if (hasHeaderLine(v.voucherTypeId)) return cashBankProblem(v);
   const used = v.lines.filter(lineUsed);
   if (used.length < 2) return { text: 'A voucher needs at least two lines.' };
   if (used.length > MAX_LINES) return { text: `A voucher has at most ${MAX_LINES} lines.` };
@@ -73,17 +73,18 @@ export function voucherProblem(v: VoucherDto): { text: string; line?: number } |
   return null;
 }
 
-/** What is sent: used lines only, numbered 1, 2, 3 … (a Receipt keeps its first line, the Received in, with the total). */
+/** What is sent: used lines only, numbered 1, 2, 3 … (a Receipt / Payment keeps its first line, the Received in / Paid from, with the total). */
 export function toSave(v: VoucherDto): VoucherDto {
+  const header = hasHeaderLine(v.voucherTypeId);
   const receipt = v.voucherTypeId === VOUCHER_TYPE.receipt;
-  const src = receipt ? withReceiptTotal(v).lines.filter((l, i) => i === 0 || lineUsed(l)) : v.lines.filter(lineUsed);
+  const src = header ? withHeaderTotal(v).lines.filter((l, i) => i === 0 || lineUsed(l)) : v.lines.filter(lineUsed);
   const lines = src.map((l, i) => ({
     ...l, lineNum: i + 1, amount: round2(+l.amount || 0),
     costCentreId: l.trackBy === 1 ? l.costCentreId ?? null : null,
     finProjectId: l.trackBy === 2 ? l.finProjectId ?? null : null,
     lineNarration: (l.lineNarration ?? '').trim() || null,
     ...instrumentOf(l),
-    drawnOn: l.ledgerKind === 2 ? (l.drawnOn ?? '').trim() || null : null,
+    drawnOn: receipt && l.ledgerKind === 2 ? (l.drawnOn ?? '').trim() || null : null,
     allocations: cleanAllocations(l),
   }));
   return { ...v, reference: (v.reference ?? '').trim() || null, narration: (v.narration ?? '').trim() || null, manualNo: (v.manualNo ?? '').trim() || null, lines };
@@ -199,20 +200,28 @@ export function voucherHistory(rows: VoucherAuditDto[], type = 0): { items: Fina
   return { items, changes };
 }
 
-// ── Receipt (page 11): line 1 is where the money is received (cash / bank, Dr); the others are credits ──
+// ── Receipt (page 11) / Payment (page 12): line 1 is the cash / bank header (Received in Dr / Paid from Cr); the others take the other side ──
 
-/** "Received in", "Line 1", "Line 2" … : a Receipt's first line is its header. */
+/** A Receipt or a Payment: its first line is the cash / bank header. */
+export function hasHeaderLine(type: number): boolean { return type === VOUCHER_TYPE.receipt || type === VOUCHER_TYPE.payment; }
+
+/** The side of the lines below the header: a receipt's are credits, a payment's debits. */
+export function bodySide(type: number): Side { return type === VOUCHER_TYPE.payment ? 'D' : 'C'; }
+
+/** "Received in" / "Paid from", "Line 1", "Line 2" … : the first line of a Receipt / Payment is its header. */
 export function lineLabel(type: number, lineNum: number): string {
-  return type === VOUCHER_TYPE.receipt ? (lineNum === 1 ? 'Received in' : `Line ${lineNum - 1}`) : `Line ${lineNum}`;
+  if (!hasHeaderLine(type)) return `Line ${lineNum}`;
+  return lineNum === 1 ? (type === VOUCHER_TYPE.receipt ? 'Received in' : 'Paid from') : `Line ${lineNum - 1}`;
 }
 
-/** The Received in line carries the total of the lines below it. */
-export function withReceiptTotal(v: VoucherDto): VoucherDto {
-  if (v.voucherTypeId !== VOUCHER_TYPE.receipt || !v.lines.length) return v;
+/** The header line carries the total of the lines below it, on the other side. */
+export function withHeaderTotal(v: VoucherDto): VoucherDto {
+  if (!hasHeaderLine(v.voucherTypeId) || !v.lines.length) return v;
   const total = round2(v.lines.slice(1).filter(lineUsed).reduce((s, l) => s + (+l.amount || 0), 0));
-  v.lines[0].drCr = 'D';
+  const side = bodySide(v.voucherTypeId);
+  v.lines[0].drCr = side === 'C' ? 'D' : 'C';
   v.lines[0].amount = total;
-  v.lines.slice(1).forEach(l => l.drCr = 'C');
+  v.lines.slice(1).forEach(l => l.drCr = side);
   return v;
 }
 
@@ -266,16 +275,17 @@ export function overdueDays(due: string | null | undefined, today: Date): number
   return Math.max(0, Math.round((t.getTime() - d.getTime()) / 86400000));
 }
 
-function receiptProblem(v: VoucherDto): { text: string; line?: number } | null {
+function cashBankProblem(v: VoucherDto): { text: string; line?: number } | null {
+  const receipt = v.voucherTypeId === VOUCHER_TYPE.receipt;
   const head = v.lines[0];
-  if (!head?.ledgerId) return { text: 'Choose where the money is received: a cash or bank ledger.', line: 1 };
-  if (head.ledgerKind !== 2 && head.ledgerKind !== 3) return { text: 'Received in must be a cash or bank ledger.', line: 1 };
+  if (!head?.ledgerId) return { text: `Choose where the money is ${receipt ? 'received' : 'paid from'}: a cash or bank ledger.`, line: 1 };
+  if (head.ledgerKind !== 2 && head.ledgerKind !== 3) return { text: `${lineLabel(v.voucherTypeId, 1)} must be a cash or bank ledger.`, line: 1 };
   const used = v.lines.slice(1).filter(lineUsed);
-  if (!used.length) return { text: 'Enter who the money is received from.', line: 2 };
+  if (!used.length) return { text: `Enter who the money is ${receipt ? 'received from' : 'paid to'}.`, line: 2 };
   if (used.length > MAX_LINES) return { text: `A voucher has at most ${MAX_LINES} lines.` };
   for (const l of used) {
     const n = v.lines.indexOf(l) + 1;
-    const at = lineLabel(VOUCHER_TYPE.receipt, n);
+    const at = lineLabel(v.voucherTypeId, n);
     if (!l.ledgerId) return { text: `${at}: choose the ledger.`, line: n };
     if (l.ledgerKind === 2 || l.ledgerKind === 3) return { text: `${l.ledgerName} is a ${l.ledgerKind === 2 ? 'bank' : 'cash'} ledger. Use Contra to move money between cash and bank.`, line: n };
     if (!((+l.amount || 0) > 0)) return { text: `${at}: enter the amount.`, line: n };

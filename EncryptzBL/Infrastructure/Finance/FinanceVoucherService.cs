@@ -17,11 +17,11 @@ namespace EncryptzBL.Infrastructure.Finance
         Task<ApiResponse<int>> Cancel(int companyId, int locationId, int userId, string? ip, int type, int voucherId, VoucherCancelDto dto);
         Task<ApiResponse<List<VoucherAuditDto>>> History(int companyId, int locationId, int type, int voucherId);
         Task<ApiResponse<LedgerBalanceDto>> LedgerBalance(int companyId, int locationId, int ledgerId, int? excludeVoucherId);
-        /// <summary>A party's open references at the branch; side D = bills the party owes (settled by a Receipt).</summary>
+        /// <summary>A party's open references at the branch; side D = bills the party owes (settled by a Receipt), C = what the tenant owes the party (settled by a Payment).</summary>
         Task<ApiResponse<PartyOpenBillsDto>> OpenBills(int companyId, int locationId, int ledgerId, string side, int? excludeVoucherId);
     }
 
-    /// <summary>On the company database (ProjectDB/72_Finance_Vouchers.sql, 73_Finance_Contra.sql, 74_Finance_Receipt.sql). The save writes fin.VoucherAudit itself.</summary>
+    /// <summary>On the company database (ProjectDB/72_Finance_Vouchers.sql, 73_Finance_Contra.sql, 74_Finance_Receipt.sql, 75_Finance_Payment.sql). The save writes fin.VoucherAudit itself.</summary>
     public sealed class FinanceVoucherService : BaseRepository, IFinanceVoucherService
     {
         public const string NotOn = "Finance is not switched on. The owner switches it on in Finance Settings › General.";

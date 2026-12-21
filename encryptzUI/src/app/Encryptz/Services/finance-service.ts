@@ -239,14 +239,15 @@ export class FinanceService {
   // ── Vouchers (FinanceVouchersController): Journal at vouchers, Contra at vouchers/contra (each with its own right) ──
 
   private vouchersUrl(type: number): string {
-    return type === 6 ? `${this.base}/vouchers/contra` : type === 3 ? `${this.base}/vouchers/receipt` : `${this.base}/vouchers`;
+    return type === 6 ? `${this.base}/vouchers/contra` : type === 3 ? `${this.base}/vouchers/receipt` : type === 4 ? `${this.base}/vouchers/payment` : `${this.base}/vouchers`;
   }
 
-  /** The bills a party owes at the caller's branch (a receipt settles them); exclude = the receipt being changed. */
-  openBills(ledgerId: number, exclude?: number | null): Observable<ApiResponse<PartyOpenBillsDto>> {
+  /** A party's open references at the caller's branch that a voucher of the type settles: a receipt the bills the party owes,
+   *  a payment what the tenant owes the party; exclude = the voucher being changed. */
+  openBills(type: number, ledgerId: number, exclude?: number | null): Observable<ApiResponse<PartyOpenBillsDto>> {
     const params: Record<string, number> = {};
     if (exclude) params['exclude'] = exclude;
-    return this.http.get<ApiResponse<PartyOpenBillsDto>>(`${this.base}/vouchers/receipt/open-bills/${ledgerId}`, { params });
+    return this.http.get<ApiResponse<PartyOpenBillsDto>>(`${this.vouchersUrl(type)}/open-bills/${ledgerId}`, { params });
   }
 
   /** What a new voucher of the type starts with at the caller's branch (series, next numbers, date, last narrations). */

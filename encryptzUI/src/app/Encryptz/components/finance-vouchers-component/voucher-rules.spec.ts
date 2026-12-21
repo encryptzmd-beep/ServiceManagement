@@ -2,7 +2,7 @@ import {
   blankLine, dmy, instrumentOf, instrumentText, ledgersText, snapLineText, offeredLine, periodRange, sideOf, sideText, toSave, totals, voucherHistory, voucherProblem,
 } from './voucher-rules';
 import { VoucherDto } from '../../Models/FinanceModels';
-import { allocText, allocTotals, cleanAllocations, lineLabel, overdueDays, toggleBill, withReceiptTotal } from './voucher-rules';
+import { allocText, allocTotals, cleanAllocations, lineLabel, overdueDays, toggleBill, withHeaderTotal } from './voucher-rules';
 
 const line = (n: number, ledgerId: number, drCr: 'D' | 'C', amount: number, extra: any = {}) =>
   ({ ...blankLine(n, drCr, amount), ledgerId, ledgerName: 'L' + ledgerId, ...extra });
@@ -66,6 +66,14 @@ describe('voucher rules', () => {
     expect(h.changes.get(1)!.map(c => c.field)).toContain('Narration');
     expect(h.changes.get(3)).toEqual([{ field: 'Reason', old: '', new: 'Entered twice' }]);
   });
+  it('a payment: the Paid from carries the total on the Cr side, the lines are debits; its labels', () => {
+    const p = voucher([line(1, 28, 'D', 0, { ledgerKind: 2, drawnOn: 'x' }), line(2, 70, 'C', 25000), line(3, 71, 'C', 5.9)]);
+    p.voucherTypeId = 4;
+    withHeaderTotal(p);
+    expect(p.lines.map(l => [l.drCr, l.amount])).toEqual([['C', 25005.9], ['D', 25000], ['D', 5.9]]);
+    expect(toSave(p).lines[0].drawnOn).toBeNull();                       // no drawn on for a payment
+    expect([lineLabel(4, 1), lineLabel(4, 2), lineLabel(3, 1), lineLabel(5, 1)]).toEqual(['Paid from', 'Line 1', 'Received in', 'Line 1']);
+  });
   it('History of a receipt names its lines "Received in", "Line 1"', () => {
     const s = JSON.stringify({ voucherNo: 'RV/0001', voucherDate: '2026-12-21', amount: 15000, narration: null,
       lines: [{ lineNum: 1, ledger: 'Federal Bank', drCr: 'D', amount: 15000 }, { lineNum: 2, ledger: 'Mary Thomas Clinic', drCr: 'C', amount: 15000 }] });
@@ -88,7 +96,7 @@ describe('voucher rules', () => {
   it('a receipt: line labels after the header, the total on the Received in, bills ticked and allocations cleaned', () => {
     expect([lineLabel(3, 1), lineLabel(3, 2), lineLabel(5, 2)]).toEqual(['Received in', 'Line 1', 'Line 2']);
     const r = voucher([line(1, 28, 'D', 0, { ledgerKind: 2 }), line(2, 60, 'D', 15000, { ledgerKind: 1 }), line(3, 61, 'C', 350)], { voucherTypeId: 3 });
-    withReceiptTotal(r);
+    withHeaderTotal(r);
     expect([r.lines[0].amount, r.lines[1].drCr]).toEqual([15350, 'C']);
     const party = r.lines[1];
     const bill = { source: 'O', openingBillId: 4, refNo: 'INV-0412', refDate: '2026-09-12', dueDate: '2026-10-12', refKind: 1, original: 12500, pending: 12500 };

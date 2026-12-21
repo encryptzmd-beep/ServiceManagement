@@ -13,7 +13,7 @@ namespace EncryptzAPI.Controllers
     /// the token (the branch chosen at the top of the screen); a voucher of another branch is not shown or changed.
     /// Rights on Finance › Journal (MainDB 95) for api/finance/vouchers, and on Finance › Contra (MainDB 96) for
     /// api/finance/vouchers/contra: View reads, Create adds, Edit changes, the fourth tick (Delete) cancels. A voucher
-    /// of another type is not shown or changed through a page's endpoints. Receipt (MainDB 97) at api/finance/vouchers/receipt,
+    /// of another type is not shown or changed through a page's endpoints. Receipt (MainDB 97) at api/finance/vouchers/receipt, Payment (MainDB 98) at api/finance/vouchers/payment,
     /// with the open bills of a party at api/finance/vouchers/receipt/open-bills/{ledgerId}. The tenant admin always may.
     ///   GET  api/finance/vouchers/new?type=5&amp;date=      series, next number, default date, last narrations
     ///   GET  api/finance/vouchers?type=5&amp;from&amp;to&amp;search&amp;cancelled&amp;skip
@@ -30,6 +30,7 @@ namespace EncryptzAPI.Controllers
         public const string JournalMenu = "/finance/vouchers/journal";
         public const string ContraMenu = "/finance/vouchers/contra";
         public const string ReceiptMenu = "/finance/vouchers/receipt";
+        public const string PaymentMenu = "/finance/vouchers/payment";
 
         private readonly IFinanceVoucherService _vouchers;
         private readonly TenantContext _tenant;
@@ -130,6 +131,38 @@ namespace EncryptzAPI.Controllers
         [MenuRight(ReceiptMenu, MenuRightKind.View)]
         public async Task<IActionResult> ReceiptOpenBills(int ledgerId, [FromQuery] int? exclude = null)
             => Ok(await _vouchers.OpenBills(Company(), Branch(), ledgerId, "D", exclude));
+
+        // ── Payment (type 4, page 12): rights on Finance › Payment ──
+
+        [HttpGet("vouchers/payment/new")]
+        [MenuRight(PaymentMenu, MenuRightKind.Create)]
+        public Task<IActionResult> PaymentNew([FromQuery] DateTime? date = null) => New(VoucherRules.Payment, date);
+
+        [HttpGet("vouchers/payment")]
+        [MenuRight(PaymentMenu, MenuRightKind.View)]
+        public Task<IActionResult> PaymentList([FromQuery] VoucherListQueryDto q) => ListOf(VoucherRules.Payment, q);
+
+        [HttpGet("vouchers/payment/{id:int}")]
+        [MenuRight(PaymentMenu, MenuRightKind.View)]
+        public Task<IActionResult> PaymentGet(int id) => GetOf(VoucherRules.Payment, id);
+
+        [HttpGet("vouchers/payment/{id:int}/history")]
+        [MenuRight(PaymentMenu, MenuRightKind.View)]
+        public Task<IActionResult> PaymentHistory(int id) => HistoryOf(VoucherRules.Payment, id);
+
+        [HttpPost("vouchers/payment")]
+        [MenuRight(PaymentMenu, MenuRightKind.Save, IdProperty = nameof(VoucherDto.VoucherId))]
+        public Task<IActionResult> PaymentSave([FromBody] VoucherDto dto) => SaveOf(VoucherRules.Payment, dto);
+
+        [HttpPost("vouchers/payment/{id:int}/cancel")]
+        [MenuRight(PaymentMenu, MenuRightKind.Delete)]
+        public Task<IActionResult> PaymentCancel(int id, [FromBody] VoucherCancelDto dto) => CancelOf(VoucherRules.Payment, id, dto);
+
+        /// <summary>What the tenant owes a party at this branch (a payment settles it: suppliers' bills, a customer's advance); exclude = the payment being changed.</summary>
+        [HttpGet("vouchers/payment/open-bills/{ledgerId:int}")]
+        [MenuRight(PaymentMenu, MenuRightKind.View)]
+        public async Task<IActionResult> PaymentOpenBills(int ledgerId, [FromQuery] int? exclude = null)
+            => Ok(await _vouchers.OpenBills(Company(), Branch(), ledgerId, "C", exclude));
 
         // the type comes from the route (its right was checked), never from the caller
         private async Task<IActionResult> New(int type, DateTime? date) => Ok(await _vouchers.NewVoucher(Company(), Branch(), Caller(), type, date));

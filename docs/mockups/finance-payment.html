@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Mock: Finance › Vouchers › Payment</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 "Segoe UI", Arial, sans-serif; color: #0f1b3d; background: #eef1f5; padding: 20px; }
+  h1 { font-size: 16px; margin: 0 0 4px; } .lead { color: #5a6578; margin: 0 0 16px; font-size: 12.5px; max-width: 1100px; }
+  .cap { font-weight: 700; font-size: 12px; color: #5a6578; margin: 22px 0 8px; text-transform: uppercase; letter-spacing: .04em; }
+  .frame { background: #f4f6f9; border: 1px solid #dce3ec; border-radius: 12px; overflow: hidden; }
+  .tb { display: flex; align-items: center; gap: 2px; background: #fff; border-bottom: 1px solid #dce3ec; padding: 8px 14px; }
+  .tb .b { display: flex; flex-direction: column; align-items: center; width: 62px; font-size: 11.5px; color: #1b4a7a; font-weight: 600; }
+  .tb .b i { font-style: normal; font-size: 15px; } .tb .b small { font: 9.5px Consolas, monospace; color: #8a96a8; }
+  .tb .b.off { color: #b4bfcd; } .tb .b.red { color: #d42b2b; } .tb .sep { width: 1px; height: 34px; background: #e3e9f1; margin: 0 6px; }
+  .tb .t { margin-left: auto; text-align: right; } .tb .t small { color: #5a6578; font-size: 11px; } .tb .t b { display: block; font-size: 16px; }
+  .pill { display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 10px; padding: 1px 8px; background: #eef3f9; color: #1b4a7a; }
+  .page { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; padding: 16px; }
+  .card { background: #fff; border: 1px solid #dce3ec; border-radius: 12px; }
+  .bar { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-bottom: 1px solid #eef1f5; flex-wrap: wrap; }
+  .find { display: flex; align-items: center; gap: 6px; border: 1px solid #dce3ec; border-radius: 8px; padding: 7px 10px; width: 280px; color: #8a96a8; }
+  .chips { display: inline-flex; border: 1px solid #dce3ec; border-radius: 8px; overflow: hidden; }
+  .chips span { padding: 6px 11px; font-size: 12.5px; color: #33425c; border-right: 1px solid #eef1f5; } .chips span:last-child { border-right: 0; }
+  .chips span.on { background: #1b4a7a; color: #fff; font-weight: 600; } .chips small { color: #8a96a8; margin-left: 3px; } .chips .on small { color: #c9d6e4; }
+  .tog { margin-left: auto; font-size: 12px; color: #5a6578; display: flex; align-items: center; gap: 6px; }
+  .tog i { width: 26px; height: 14px; border-radius: 8px; background: #dce3ec; display: inline-block; position: relative; }
+  .tog i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: #fff; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 10.5px; color: #8a96a8; text-transform: uppercase; letter-spacing: .05em; padding: 9px 12px; border-bottom: 1px solid #eef1f5; font-weight: 700; }
+  td { padding: 8px 12px; border-bottom: 1px solid #f2f4f7; vertical-align: middle; }
+  tr.sel td { background: #eef3f9; } tr.sel td:first-child { box-shadow: inset 3px 0 0 #d42b2b; }
+  .sym { font: 600 12.5px Consolas, monospace; color: #0f1b3d; }
+  .uqc { font: 600 11.5px Consolas, monospace; color: #1b4a7a; background: #eef3f9; border-radius: 5px; padding: 1px 6px; }
+  .muted { color: #5a6578; font-size: 12px; }
+  .lock { color: #b4bfcd; font-size: 11px; } .own { font-size: 10.5px; font-weight: 700; color: #1e7a45; background: #e3f3ea; border-radius: 10px; padding: 1px 8px; }
+  .ok { color: #1e7a45; font-size: 11.5px; font-weight: 600; } .num { text-align: center; }
+  .foot { padding: 10px 14px; font-size: 11.5px; color: #5a6578; display: flex; gap: 12px; flex-wrap: wrap; background: #fbfcfd; border-radius: 0 0 12px 12px; }
+  kbd { font: 500 10.5px Consolas, monospace; border: 1px solid #c8d2de; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; color: #5a6578; background: #fff; }
+  .sd { padding: 16px; } .sd h2 { margin: 0 0 2px; font-size: 15px; } .sd .crumb { color: #5a6578; font-size: 11.5px; margin-bottom: 12px; }
+  label { display: block; font-size: 11.5px; font-weight: 600; color: #33425c; margin: 10px 0 4px; } .req { color: #d42b2b; }
+  .inp { border: 1px solid #c8d2de; border-radius: 8px; padding: 7px 10px; background: #fff; min-height: 33px; }
+  .inp.mono { font-family: Consolas, monospace; } .inp.dis { background: #f4f6f9; color: #5a6578; }
+  .conv { display: grid; grid-template-columns: auto 1fr 1.4fr; gap: 6px; align-items: center; }
+  .conv .eq { font-size: 12.5px; color: #33425c; white-space: nowrap; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .hint { font-size: 11.5px; color: #5a6578; margin-top: 4px; }
+  .note { display: flex; gap: 8px; background: #f5f8fb; border: 1px solid #e3e9f1; border-left: 3px solid #1b4a7a; border-radius: 8px; padding: 9px 11px; font-size: 12px; color: #33425c; margin-top: 12px; }
+  .side2 { margin-top: 12px; padding: 12px 16px; } .side2 h3 { margin: 0 0 8px; font-size: 13px; }
+  .hist { font-size: 12px; color: #33425c; } .hist b { color: #1e7a45; font-size: 11px; background: #e3f3ea; border-radius: 8px; padding: 1px 7px; margin-right: 6px; }
+  .btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  .btn { border: 1px solid #c8d2de; border-radius: 8px; padding: 6px 14px; font-size: 12.5px; background: #fff; color: #33425c; }
+  .btn.pri { background: #1b4a7a; border-color: #1b4a7a; color: #fff; font-weight: 600; }
+  .err { color: #d42b2b; font-size: 11.5px; margin-top: 4px; }
+  /* phone */
+  .phone { width: 390px; }
+  .phone .tb { padding: 6px 8px; overflow: hidden; } .phone .tb .b { width: 44px; font-size: 10px; } .phone .tb .b small { display: none; } .phone .tb .t { display: none; }
+  .phone .page { grid-template-columns: 1fr; padding: 10px; gap: 10px; }
+  .phone .find { width: 100%; } .phone .chips { flex: 1; } .phone .chips span { flex: 1; text-align: center; padding: 6px 4px; }
+  .phone .tog { margin-left: 0; }
+  .pc { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #f2f4f7; }
+  .pc .l { flex: 1; min-width: 0; } .pc .l .muted { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pc .r { text-align: right; font-size: 12px; color: #33425c; } .pc.sel { background: #eef3f9; box-shadow: inset 3px 0 0 #d42b2b; }
+  .grid2 { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+</style>
+<style>
+  .vf { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; padding: 16px; align-items: start; }
+  .fc { padding: 0 0 14px; } .fc h3 { margin: 0 0 12px; padding: 11px 16px; font-size: 13.5px; border-bottom: 1px solid #eef1f5; background: #fafbfd; border-radius: 12px 12px 0 0; display: flex; gap: 8px; align-items: center; }
+  .hg { display: grid; grid-template-columns: 1.2fr 1.3fr 1fr 1fr 1.2fr; gap: 4px 16px; padding: 0 16px; } .hg label { margin-top: 2px; }
+  .next { color: #8a96a8; font-size: 11px; font-weight: 400; }
+  .lines td { padding: 6px 10px; } .lines th { padding: 8px 10px; }
+  .dc { font: 700 12px Consolas, monospace; color: #1b4a7a; background: #eef3f9; border-radius: 5px; padding: 2px 7px; display: inline-block; width: 30px; text-align: center; }
+  .dc.cr { color: #8a4b00; background: #fdf1e3; }
+  .led b { display: block; font-size: 13px; } .led small { color: #5a6578; font-size: 11px; }
+  .amt { text-align: right; font: 600 13px Consolas, monospace; white-space: nowrap; } .amt .inp { text-align: right; display: inline-block; width: 120px; }
+  .prj { font-size: 12px; color: #33425c; } .x { color: #b4bfcd; text-align: center; }
+  tr.cur td { background: #f5f8fb; } tr.cur td:first-child { box-shadow: inset 3px 0 0 #d42b2b; }
+  tr.newl td { color: #8a96a8; }
+  .tot td { border-top: 2px solid #dce3ec; border-bottom: 0; font-weight: 700; background: #fbfcfd; }
+  .diff { display: flex; gap: 14px; align-items: center; justify-content: flex-end; padding: 10px 16px; font-size: 12.5px; }
+  .diff .ok0 { color: #1e7a45; font-weight: 700; } .diff .bad { color: #d42b2b; font-weight: 700; }
+  .nar { padding: 0 16px; }
+  .bal { padding: 12px 16px; } .bal h3 { margin: 0 0 8px; font-size: 13px; }
+  .bal .big { font: 700 18px Consolas, monospace; } .bal .row { display: flex; justify-content: space-between; font-size: 12px; padding: 4px 0; border-bottom: 1px dashed #eef1f5; }
+  .banner { margin: 16px 16px 0; background: #fdecec; border: 1px solid #f3c2c2; border-left: 4px solid #d42b2b; border-radius: 8px; padding: 10px 12px; font-size: 12.5px; color: #8a1c1c; }
+  .toast { display: inline-flex; gap: 10px; align-items: center; background: #fff; border: 1px solid #f3c2c2; border-left: 4px solid #d42b2b; border-radius: 8px; padding: 10px 12px; font-size: 12.5px; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
+  .cancelled td { color: #9aa5b5; text-decoration: line-through; } .cancelled td.st { text-decoration: none; color: #d42b2b; font-weight: 600; }
+  .st.ok { color: #1e7a45; font-weight: 600; }
+  .lc { padding: 10px 12px; border-bottom: 1px solid #f2f4f7; display: grid; grid-template-columns: auto 1fr auto; gap: 4px 10px; align-items: center; }
+  .lc .l b { display: block; } .lc .l small { color: #5a6578; font-size: 11.5px; }
+  .sticky { display: flex; justify-content: space-between; padding: 10px 12px; background: #fbfcfd; border-top: 2px solid #dce3ec; font-size: 12.5px; font-weight: 700; border-radius: 0 0 12px 12px; }
+  .addl { margin: 10px 12px; text-align: center; border: 1px dashed #9db4cd; border-radius: 8px; padding: 8px; color: #1b4a7a; font-weight: 600; font-size: 12.5px; }
+  .ln { font-size: 11.5px; color: #33425c; margin-top: 3px; font-style: italic; } .ln-in { margin-top: 4px; min-height: 28px; padding: 4px 8px; color: #8a96a8; font-size: 11.5px; }
+  .chip2 { display: inline-block; border: 1px solid #dce3ec; border-radius: 10px; padding: 0 7px; margin: 2px 2px 0 0; background: #fff; }
+  .narro { padding: 10px 14px; border-top: 1px solid #eef1f5; font-size: 12.5px; color: #33425c; } .narro b { color: #5a6578; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; margin-right: 8px; }
+  .phone .vf { grid-template-columns: 1fr; padding: 10px; } .phone .hg { grid-template-columns: 1fr 1fr; }
+</style></head><body>
+<style>
+  .ins { display: inline-flex; gap: 6px; margin-top: 4px; font-size: 11.5px; color: #33425c; align-items: center; flex-wrap: wrap; }
+  .ins .t { font: 700 10.5px Consolas, monospace; color: #1b4a7a; background: #eef3f9; border-radius: 5px; padding: 1px 6px; }
+  .ins-ed { display: grid; grid-template-columns: 110px 1fr 130px; gap: 6px; margin-top: 6px; } .ins-ed .inp { min-height: 28px; padding: 4px 8px; font-size: 12px; }
+  .opts { border: 1px solid #c8d2de; border-radius: 8px; background: #fff; margin-top: 4px; box-shadow: 0 2px 6px rgba(0,0,0,.06); }
+  .opts div { padding: 6px 10px; font-size: 12.5px; display: flex; justify-content: space-between; } .opts div.on { background: #eef3f9; box-shadow: inset 3px 0 0 #d42b2b; }
+  .opts small { color: #5a6578; } .opts .cr8 { color: #1b4a7a; font-weight: 600; border-top: 1px solid #eef1f5; }
+</style>
+<style>
+  .alloc { margin: 6px 0 2px; border: 1px solid #c8d2de; border-radius: 10px; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.07); }
+  .alloc h4 { margin: 0; padding: 8px 12px; font-size: 12.5px; border-bottom: 1px solid #eef1f5; background: #fafbfd; border-radius: 10px 10px 0 0; display: flex; justify-content: space-between; }
+  .alloc table td, .alloc table th { padding: 5px 10px; font-size: 12px; }
+  .alloc .od { color: #d42b2b; font-weight: 600; font-size: 11px; }
+  .tk { display: inline-block; width: 14px; height: 14px; border: 1px solid #9db4cd; border-radius: 3px; vertical-align: middle; text-align: center; line-height: 12px; font-size: 11px; }
+  .tk.on { background: #1b4a7a; border-color: #1b4a7a; color: #fff; }
+  .at { font: 700 10.5px Consolas, monospace; color: #1b4a7a; background: #eef3f9; border-radius: 5px; padding: 1px 6px; }
+  .at.oa { color: #5a6578; background: #f1f3f6; } .at.adv { color: #8a4b00; background: #fdf1e3; }
+  .afoot { display: flex; justify-content: space-between; padding: 7px 12px; font-size: 12px; border-top: 1px solid #eef1f5; background: #fbfcfd; border-radius: 0 0 10px 10px; }
+  .allocd { font-size: 11.5px; color: #33425c; margin-top: 3px; }
+  .rin { display: grid; grid-template-columns: 1.6fr 110px 1fr 120px; gap: 4px 12px; padding: 12px 16px 0; border-top: 1px dashed #eef1f5; margin-top: 12px; } .rin label { margin-top: 2px; }
+  .phone .rin { grid-template-columns: 1fr 1fr; }
+</style>
+<h1>Finance › Vouchers › Payment (F5)</h1>
+<p class="lead">Money that goes out. The header names where it is paid from (one cash or bank ledger, with the cheque / UTR for a bank). Each line names who or what it is paid to; for a bill-wise party the allocation panel settles its open bills: Against ref, New ref, Advance or On account. TDS on a line comes with the TDS masters.</p>
+
+<div class="cap">Desktop · New payment: a supplier is paid one old bill in full and part of the next by NEFT, with the bank charge · allocation panel open on line 1</div>
+<div class="frame">
+  <div class="tb"><span class="b off"><i>＋</i>New<small>F5</small></span><span class="b off"><i>✎</i>Edit<small>Alt+E</small></span><span class="b"><i>↶</i>Discard<small>Esc</small></span><span class="b"><i>💾</i>Save<small>Ctrl+A</small></span><span class="b off"><i>🖶</i>Print<small>Alt+P</small></span><span class="b off"><i>⊘</i>Cancel<small>Alt+D</small></span><span class="sep"></span><span class="b off"><i>‹</i>Previous<small>PgUp</small></span><span class="b off"><i>›</i>Next<small>PgDn</small></span><span class="b"><i>⌕</i>Find<small>Ctrl+F</small></span>
+    <span class="t"><small>Finance › Vouchers</small><b>New payment</b><span class="pill">Editing</span></span></div>
+  <div class="vf">
+    <div>
+      <div class="card fc"><h3>Payment</h3>
+        <div class="hg">
+          <div><label>Series</label><div class="inp">Main ▾</div></div>
+          <div><label>Number <span class="next">given on save</span></label><div class="inp mono dis">next: PV/0004</div></div>
+          <div><label>Date <kbd>F2</kbd></label><div class="inp">21-12-2026 📅</div></div>
+          <div><label>Branch</label><div class="inp dis">Koratty</div></div>
+          <div><label>Reference</label><div class="inp">Their statement Nov</div></div>
+        </div>
+        <div class="rin">
+          <div><label>Paid from <span class="req">*</span></label><div class="inp"><b>Federal Bank — Current A/c</b> <span class="muted">1,63,500.00 Dr</span></div></div>
+          <div><label>Mode</label><div class="inp">NEFT ▾</div></div>
+          <div><label>Cheque no / UTR</label><div class="inp mono">FDRLN26355018842</div></div>
+          <div><label>Date</label><div class="inp">21-12-2026</div></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <table class="lines">
+          <tr><th style="width:34px">#</th><th>Paid to</th><th style="width:150px">Project</th><th style="width:150px; text-align:right">Amount</th><th style="width:30px"></th></tr>
+          <tr class="cur"><td class="muted">1</td><td class="led"><b>Kerala Electricals Supply</b><small>Sundry Creditors · 50,000.00 Cr · overdue 50,000.00</small>
+            <div class="alloc"><h4><span>Bill-wise for Kerala Electricals Supply · Koratty</span><span class="muted">Enter: rest on account · Esc closes</span></h4>
+              <table>
+                <tr><th style="width:24px"></th><th>Type</th><th>Ref no</th><th>Date</th><th>Due</th><th style="text-align:right">Pending</th><th style="text-align:right; width:120px">This payment</th></tr>
+                <tr><td><span class="tk on">✓</span></td><td><span class="at">BILL</span></td><td class="sym">KES/2025/1184</td><td>12-02-2026</td><td>14-03-2026 <span class="od">282 days</span></td><td class="amt">18,500.00</td><td class="amt">18,500.00</td></tr>
+                <tr class="cur"><td><span class="tk on">✓</span></td><td><span class="at">BILL</span></td><td class="sym">KES/2025/1185</td><td>05-03-2026</td><td>04-04-2026 <span class="od">261 days</span></td><td class="amt">31,500.00</td><td class="amt"><span class="inp">6,500.00</span></td></tr>
+                <tr class="newl"><td></td><td colspan="6">＋ New ref · ＋ Advance · ＋ On account</td></tr>
+              </table>
+              <div class="afoot"><span>Line amount <b>25,000.00</b></span><span>Allocated <b>25,000.00</b></span><span style="color:#1e7a45; font-weight:700">✓ 0.00 left</span></div>
+            </div></td><td class="prj">—</td><td class="amt"><span class="inp">25,000.00</span></td><td class="x">✕</td></tr>
+          <tr><td class="muted">2</td><td class="led"><b>Bank Charges</b><small>Indirect Expenses · 1,240.00 Dr</small><div class="ln">NEFT charge</div></td><td class="prj">General</td><td class="amt">5.90</td><td class="x">✕</td></tr>
+          <tr class="newl"><td>3</td><td colspan="4">Paid to: a party or expense ledger · <kbd>Enter</kbd> after a party's amount opens its bills · <kbd>Alt+C</kbd> new ledger · <kbd>Alt+L</kbd> line narration</td></tr>
+          <tr class="tot"><td></td><td>Total paid from Federal Bank — Current A/c</td><td></td><td class="amt">25,005.90</td><td></td></tr>
+        </table>
+      </div>
+      <div class="card fc" style="margin-top:12px"><h3>Narration</h3>
+        <div class="nar"><div class="inp" style="min-height:44px">Paid by NEFT against KES/2025/1184 and part of 1185.</div><div class="hint">Last narrations: <span class="chip2">Paid against bill</span> <span class="chip2">Advance paid</span></div></div>
+      </div>
+    </div>
+    <div>
+      <div class="card bal"><h3>Kerala Electricals Supply <span class="muted">· line 1</span></h3>
+        <div class="muted">Balance at Koratty</div><div class="big">50,000.00 Cr</div>
+        <div class="row"><span>Overdue</span><b style="color:#d42b2b">50,000.00</b></div>
+        <div class="row"><span>Oldest overdue</span><b>KES/2025/1184 · 282 days</b></div>
+        <div class="row"><span>This voucher</span><b>25,000.00 Dr</b></div>
+        <div class="row"><span>After saving</span><b>25,000.00 Cr</b></div>
+      </div>
+      <div class="card bal" style="margin-top:12px"><h3>Federal Bank — Current A/c <span class="muted">· paid from</span></h3>
+        <div class="row"><span>Balance now</span><b>1,63,500.00 Dr</b></div>
+        <div class="row"><span>After saving</span><b>1,38,494.10 Dr</b></div>
+      </div>
+      <div class="card side2"><h3>History</h3><div class="muted">A new voucher has no history yet.</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="grid2">
+<div>
+<div class="cap">Refusals</div>
+<span class="toast">⚠ KES/2025/1185 has 31,500.00 pending. You typed 35,000.00.</span><br><br>
+<span class="toast">⚠ Allocate 25,000.00 on line 1: 2,000.00 is left.</span><br><br>
+<span class="toast">⚠ Main Cash is a cash ledger. Use Contra to move money between cash and bank.</span><br><br>
+<span class="toast">⚠ Choose where the money is paid from: a cash or bank ledger.</span><br><br>
+<span class="toast">⚠ ADV/PV/0002 is settled by JV/0009. Cancel that first.</span>
+</div>
+<div>
+<div class="cap">Saved: allocations under the line</div>
+<div class="card" style="width:560px"><table class="lines">
+  <tr><td class="led" colspan="2"><b>Federal Bank — Current A/c</b> <span class="muted">paid from</span><span class="ins"><span class="t">NEFT</span> FDRLN26355018842 · 21-12-2026</span></td><td class="amt">25,005.90 Cr</td></tr>
+  <tr><td class="muted">1</td><td class="led"><b>Kerala Electricals Supply</b><div class="allocd"><span class="at">AGAINST</span> KES/2025/1184 18,500.00 · <span class="at">AGAINST</span> KES/2025/1185 6,500.00</div></td><td class="amt">25,000.00</td></tr>
+  <tr><td class="muted">2</td><td class="led"><b>Bank Charges</b></td><td class="amt">5.90</td></tr>
+</table></div>
+<div class="cap">Advance to a contractor · refund to a customer (settles the customer's advance)</div>
+<div class="card" style="width:560px"><table class="lines">
+  <tr><td class="muted">1</td><td class="led"><b>Joseph Engineering Works</b><div class="allocd"><span class="at adv">ADVANCE</span> ADV/PV/0004 40,000.00</div></td><td class="amt">40,000.00</td></tr>
+  <tr><td class="muted">1</td><td class="led"><b>Mary Thomas Clinic</b><div class="allocd"><span class="at">AGAINST</span> ADV/RV/0002 5,000.00</div></td><td class="amt">5,000.00</td></tr>
+</table></div>
+<div class="cap">Print (in the tenant letterhead)</div>
+<div class="card" style="width:560px; padding:12px 14px; font-size:12.5px">Paid to <b>Kerala Electricals Supply</b> the sum of <b>25,000.00</b> from Federal Bank — Current A/c by NEFT FDRLN26355018842 · 21-12-2026.<br><span class="muted">Against KES/2025/1184 18,500.00 · KES/2025/1185 6,500.00</span><br><br><span class="muted">Prepared by ………… · Approved by ………… · Receiver's signature …………</span></div>
+</div>
+</div>
+
+<div class="cap">Desktop · Finance › Vouchers › Payment (the list)</div>
+<div class="frame">
+  <div class="tb"><span class="b"><i>＋</i>New<small>F5</small></span><span class="b"><i>✎</i>Edit<small>Alt+E</small></span><span class="b off"><i>💾</i>Save</span><span class="b"><i>🖶</i>Print<small>Alt+P</small></span><span class="b"><i>⊘</i>Cancel<small>Alt+D</small></span><span class="sep"></span><span class="b"><i>⇩</i>Excel</span>
+    <span class="t"><small>Finance › Vouchers</small><b>Payment</b><span class="pill">This month · 3 vouchers</span></span></div>
+  <div style="padding:16px"><div class="card">
+    <div class="bar"><span class="find">⌕ Find number, party, bill no, cheque / UTR, amount</span><span class="chips"><span>Today</span><span class="on">This month</span><span>This FY</span><span>From – To</span></span><span class="tog"><i></i> Show cancelled</span></div>
+    <table>
+      <tr><th style="width:100px">Date</th><th style="width:110px">Number</th><th>Paid to</th><th>Paid from</th><th style="width:130px; text-align:right">Amount</th><th>Narration</th><th style="width:90px">Status</th></tr>
+      <tr class="sel"><td>21-12-2026</td><td class="sym">PV/0003</td><td>Kerala Electricals Supply + 1 more</td><td>Federal Bank · <span class="muted">NEFT FDRLN26355018842</span></td><td class="amt">25,005.90</td><td class="muted">Paid by NEFT against KES/2025/1184…</td><td class="st ok">● Saved</td></tr>
+      <tr><td>19-12-2026</td><td class="sym">PV/0002</td><td>Joseph Engineering Works</td><td>Federal Bank · <span class="muted">CHQ 000245</span></td><td class="amt">40,000.00</td><td class="muted">Advance paid</td><td class="st ok">● Saved</td></tr>
+      <tr><td>18-12-2026</td><td class="sym">PV/0001</td><td>Office Rent</td><td>Main Cash</td><td class="amt">12,000.00</td><td class="muted">Rent for December</td><td class="st ok">● Saved</td></tr>
+    </table>
+    <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>F5</kbd> new payment</span><span>Newest number first</span></div>
+  </div></div>
+</div>
+
+<div class="cap">Phone · 390px · new payment with the allocation sheet</div>
+<div class="grid2">
+<div class="frame phone">
+  <div class="tb"><span class="b off"><i>＋</i>New</span><span class="b"><i>↶</i>Discard</span><span class="b"><i>💾</i>Save</span><span class="b off"><i>🖶</i>Print</span><span class="b off"><i>⊘</i>Cancel</span><span class="b off"><i>‹</i></span><span class="b off"><i>›</i></span></div>
+  <div class="vf">
+    <div class="card fc"><h3>New payment <span class="pill">Editing</span></h3>
+      <div class="hg">
+        <div><label>Series</label><div class="inp">Main ▾</div></div>
+        <div><label>Date</label><div class="inp">21-12-2026</div></div>
+        <div style="grid-column: span 2"><label>Paid from</label><div class="inp"><b>Federal Bank — Current A/c</b></div></div>
+        <div><label>Mode</label><div class="inp">NEFT ▾</div></div>
+        <div><label>UTR</label><div class="inp mono">FDRLN2635…</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="lc"><span class="dc">Dr</span><span class="l"><b>Kerala Electricals Supply</b><small><span class="at">AGAINST</span> 1184 18,500 · 1185 6,500</small></span><span class="amt">25,000.00</span></div>
+      <div class="lc"><span class="dc">Dr</span><span class="l"><b>Bank Charges</b><small>NEFT charge</small></span><span class="amt">5.90</span></div>
+      <div class="addl">＋ Add line</div>
+      <div class="sticky"><span>Paid</span><span>25,005.90</span></div>
+    </div>
+  </div>
+</div>
+<div class="frame phone">
+  <div class="vf">
+    <div class="card"><div class="bar" style="justify-content:space-between"><b>Bill-wise · Kerala Electricals Supply</b><span class="muted">Done</span></div>
+      <div class="lc"><span class="tk on">✓</span><span class="l"><b class="sym">KES/2025/1184</b><small>due 14-03-2026 · <span class="od" style="color:#d42b2b">282 days</span> · pending 18,500.00</small></span><span class="amt">18,500.00</span></div>
+      <div class="lc"><span class="tk on">✓</span><span class="l"><b class="sym">KES/2025/1185</b><small>due 04-04-2026 · <span class="od" style="color:#d42b2b">261 days</span> · pending 31,500.00</small></span><span class="amt">6,500.00</span></div>
+      <div class="addl">＋ New ref · Advance · On account</div>
+      <div class="sticky"><span>Line 25,000.00</span><span style="color:#1e7a45">✓ 0.00 left</span></div>
+    </div>
+  </div>
+</div>
+</div>
+</body></html>

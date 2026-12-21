@@ -159,6 +159,7 @@
     <li><a href="#fin-journal">Finance: Journal (voucher screen)</a></li>
     <li><a href="#fin-contra">Finance: Contra (cash and bank)</a></li>
     <li><a href="#fin-receipt">Finance: Receipt (money received, bill-wise)</a></li>
+    <li><a href="#fin-payment">Finance: Payment (money paid, bill-wise)</a></li>
   </ol>
   <h4>Job Portal and Wallet</h4>
   <ol>
@@ -2151,7 +2152,7 @@
     <li>Two people settling the last pending of the same bill at the same moment: the second save is refused with the amount still pending.</li>
   </ul>
   <p>The list shows date, number, received from (and "+ n more"), received in with the cheque or UTR, amount, narration and status. <strong>Find</strong> also finds a receipt by a bill number it settled, or by the cheque / UTR. Print shows "Received with thanks from …", the amount in words, the mode and the bills settled.</p>
-  <p class="muted">Not yet: Payment (next), TDS on a receipt, receipts against Sales invoices (with Sales), post-dated cheques and cheque status (with banking).</p>
+  <p class="muted">Not yet: TDS on a receipt, receipts against Sales invoices (with Sales), post-dated cheques and cheque status (with banking).</p>
   <div class="test"><h4>Test</h4><ul>
     <li><strong>Setup</strong>: a bill-wise party (for example Joseph Engineering Works) with two opening bills in Opening Balances › Party bills.</li>
     <li><strong>New</strong>: press F6 on any Finance page: a new receipt opens with the next RV number; Received in shows only cash and bank ledgers; Received from shows no cash or bank ledger.</li>
@@ -2167,6 +2168,36 @@
     <li><strong>Rights</strong>: without View on Finance Receipt the menu link is hidden and the page says so.</li>
     <li><strong>Journal and Contra unchanged</strong>: both still save and list as before.</li>
     <li><strong>Phone (390px)</strong>: Received in and the cheque boxes stack; each line is a card with its amount; the bills panel shows each bill as a row with a tick and the amount; the total stays at the bottom.</li>
+  </ul></div>
+</section>
+<section id="fin-payment" data-app="Finance">
+  <h2>62l. Finance: Payment (money paid, bill-wise)</h2>
+  <p class="where">Finance › Vouchers › Payment (<code>/finance/vouchers/payment</code>, F5 anywhere in Finance opens a new payment)</p>
+  <p>A payment records money that goes out: a supplier's bill is paid, an advance is given to a contractor, an expense is paid, a customer is refunded. It is the mirror of Receipt on the same screen (see Receipt); only what differs is written here.</p>
+  <p>Rights (Users &amp; Roles › Finance Payment): <strong>View</strong>, <strong>Create</strong>, <strong>Edit</strong>, and the fourth tick (<strong>Delete</strong>) to cancel. They are separate from the Receipt, Journal and Contra rights. The owner has all four.</p>
+  <h3>How a payment is entered</h3>
+  <ol>
+    <li><strong>Paid from</strong> (in the header): the cash or bank ledger the money leaves. Only cash and bank ledgers are offered. The one used last for a payment at this branch is filled in for the next payment (a receipt remembers its own).</li>
+    <li>For a bank, the <strong>Mode</strong> (Cheque, NEFT, RTGS, IMPS, UPI, Other), the <strong>cheque number or UTR</strong> and its <strong>date</strong>. There is no "Drawn on": the cheque is the tenant's own.</li>
+    <li><strong>Paid to</strong> lines: who was paid (a supplier, contractor or customer) or what for (Rent, Bank Charges …), with the amount. A cash or bank ledger is not offered here: that is a Contra. The total of the lines leaves the Paid from ledger.</li>
+    <li>For a <strong>bill-wise party</strong>, Enter after the amount (or Alt+B) opens what the tenant <strong>owes the party at this branch</strong>: the supplier's opening bills (the Cr bills in Opening Balances) and the Cr New refs / Advances of earlier vouchers (for example an advance received from a customer, when it is refunded). Bills the party owes the tenant are not offered here; they are settled by a Receipt. Ticking, New ref, Advance (blank: ADV/PV/…), On account and Enter work as on a Receipt.</li>
+  </ol>
+  <p>The side panel shows the party's balance (Cr for a supplier), its overdue amount and the oldest overdue bill, and the Paid from ledger before and after the payment.</p>
+  <p>Change and cancel work as on a Receipt: cancel gives the bills back; an advance of this payment that a later voucher settles keeps it from being cancelled. The list shows date, number, paid to, paid from with the cheque or UTR, amount, narration and status; Find finds a payment by a bill number or the UTR. Print shows "Paid to … the sum of … from … by …", the bills settled, the amount in words and the lines for Prepared by, Approved by and Receiver's signature.</p>
+  <p class="muted">Not yet: TDS on a payment line (after the TDS sections master), payments against Purchase invoices (with Purchase), cheque printing and cheque books (with banking).</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li><strong>Setup</strong>: a bill-wise supplier (for example Kerala Electricals Supply) with two Cr opening bills in Opening Balances › Party bills.</li>
+    <li><strong>New</strong>: press F5 on any Finance page: a new payment opens with the next PV number; Paid from shows only cash and bank ledgers; Paid to shows no cash or bank ledger.</li>
+    <li><strong>NEFT</strong>: Paid from Federal Bank, Mode NEFT, the UTR; no Drawn on box.</li>
+    <li><strong>Bills</strong>: Paid to the supplier 25,000; Enter opens its bills. Tick the first (paid in full) and the second (the rest, 6,500, is filled in). Enter closes. Add Bank Charges 5.90: the total is 25,005.90 and the bank's "After saving" goes down. Ctrl+A saves as PV/0001.</li>
+    <li><strong>Pending</strong>: a new payment for the supplier shows the first bill gone and the second with 25,000.00 pending.</li>
+    <li><strong>Refusals</strong>: more than a bill's pending is cut back with a message; a cash ledger on a Paid to line is refused (use Contra).</li>
+    <li><strong>Advance and refund</strong>: + Advance with no number saves as ADV/PV/000n; a payment to a customer can settle that customer's receipt advance (ADV/RV/…).</li>
+    <li><strong>Cancel</strong> PV/0001 with a reason: both bills are pending again.</li>
+    <li><strong>Find</strong> by the bill number or the UTR; <strong>Print</strong> shows "Paid to …" and the signature lines.</li>
+    <li><strong>Rights</strong>: without View on Finance Payment the menu link is hidden and the page says so.</li>
+    <li><strong>Receipt, Journal and Contra unchanged</strong>: each still saves and lists as before.</li>
+    <li><strong>Phone (390px)</strong>: as Receipt: the header boxes stack, each line is a card, the bills panel fits, the total stays at the bottom.</li>
   </ul></div>
 </section>
 <section id="jp-dashboard" data-app="Job Portal">
@@ -3273,6 +3304,7 @@
     <tr><td>2026-12-19</td><td>Finance tax ledgers: no rate on a tax ledger (the GST rate comes from the item, TDS and TCS from their section). Side can be Both (the default), Output or Input. New tenants get one CGST, SGST, IGST and Cess ledger instead of Input and Output pairs; a database that has the pairs gets them merged when company script 63 runs again (the Input one is removed when it has no opening). A system tax ledger keeps its tax type and side.</td></tr>
     <tr><td>2026-12-18</td><td>Finance rights: Finance Groups and Finance Ledgers are in Settings › Roles (main script 88). Create lets a role add, Edit lets it change, deactivate or activate; the owner always may; the API checks the same ticks. A user who has Finance only is now copied into the tenant database, so an accountant with no other application can open Finance. Finance Settings stays for the owner.</td></tr>
     <tr><td>2026-12-18</td><td>Finance › Ledgers list: new look. Filters sit in the list card header (search, type chips, group box, Show inactive switch, Excel). Each ledger has a coloured initials tile by type, its alias under the name, a coloured type pill, balance with Dr (navy) or Cr (green), a status dot, and a red bar on the selected row. The footer shows how many ledgers are listed and the keys.</td></tr>
+      <tr><td>2026-12-21</td><td>Finance Payment (new page, Finance › Vouchers › Payment, F5; company script 75, main script 98): money paid from a cash or bank ledger (with mode, cheque / UTR and date) to one or more parties or expense ledgers. A bill-wise party settles what the tenant owes it at the branch (Cr opening bills, Cr New refs and Advances, such as a customer's advance being refunded): Against ref, New ref, Advance (ADV/PV/…) or On account. Print with signature lines. Rights: Finance Payment. TDS on a payment comes with the TDS sections master.</td></tr>
       <tr><td>2026-12-21</td><td>Finance Receipt (new page, Finance › Vouchers › Receipt, F6; company script 74, main script 97): money received into a cash or bank ledger (with mode, cheque / UTR, date and drawn-on bank) from one or more parties or income ledgers. A bill-wise party settles its open bills at the branch (opening bills, New refs and Advances of earlier vouchers): Against ref, New ref, Advance or On account; never more than a bill's pending; cancel gives the bills back. Opening Balances now refuses to remove, turn round or cut a bill below what a receipt settled. Rights: Finance Receipt.</td></tr>
       <tr><td>2026-12-20</td><td>Finance Contra (new page, Finance › Vouchers › Contra, F4; company script 73, main script 96): cash and bank transfers on the voucher screen. Only cash and bank ledgers; a bank line takes its instrument (Cheque, NEFT, RTGS, IMPS, UPI, Other) with cheque number or UTR and date, printed and found by Find. Alt+C opens a new bank account. Rights: Finance Contra (View, Create, Edit, and the fourth tick to cancel). The voucher toolbar button is now just "Cancel".</td></tr>
       <tr><td>2026-12-20</td><td>Finance: a new ledger from any ledger box with Alt+C (or "+ Create ledger" under the matches) on Journal lines, the job worker of a godown, the customer of a project and Opening Balances (New ledger). The full ledger form opens in a popup with the typed name and a starting group (supplier, customer or Indirect Expenses); Save and use puts the ledger in the box; the page behind keeps what was typed. Needs Create on Finance Ledgers. No database change.</td></tr>

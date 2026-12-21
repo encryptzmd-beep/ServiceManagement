@@ -33,6 +33,8 @@ namespace EncryptzBL.DTO_s
         public FinanceMenuRightsDto Contra { get; set; } = new();
         /// <summary>Finance › Receipt (MainDB 97): View, Create, Edit, and Delete = cancel a receipt.</summary>
         public FinanceMenuRightsDto Receipt { get; set; } = new();
+        /// <summary>Finance › Payment (MainDB 98): View, Create, Edit, and Delete = cancel a payment.</summary>
+        public FinanceMenuRightsDto Payment { get; set; } = new();
     }
 
     /// <summary>Open (View), add (Create) and change or deactivate (Edit) on one Finance page.</summary>

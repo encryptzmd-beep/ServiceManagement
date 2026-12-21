@@ -205,6 +205,7 @@ button.dc { cursor: pointer; &:focus-visible { outline: 2px solid #1b4a7a; outli
   .afoot { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; justify-content: space-between; padding: 8px 12px; font-size: 12px;
     border-top: 1px solid #eef1f5; background: #fbfcfd; border-radius: 0 0 10px 10px; }
 }
+.rin.pay { grid-template-columns: minmax(0, 1.6fr) 120px minmax(0, 1fr) 140px; .rin-ro { grid-column: span 3; } }
 @media (max-width: 1200px) { .rin { grid-template-columns: repeat(3, minmax(0, 1fr)); .rin-l { grid-column: span 3; } } }
 @media (max-width: 900px) { .rc .lh, .rc .lr { grid-template-columns: 30px minmax(0, 1fr) 150px 130px 28px; } }
 @media (max-width: 600px) {
