@@ -2558,6 +2558,68 @@
   </ul></div>
 </section>
 
+<section id="fin-credit-debit-note" data-app="Finance">
+  <h2>62v. Finance: Credit Note and Debit Note (accounts only)</h2>
+  <p class="where">Finance › Vouchers › Credit Note (<code>/finance/vouchers/credit-note</code>, Ctrl+F8) and Debit Note (<code>/finance/vouchers/debit-note</code>, Ctrl+F9)</p>
+  <p>A <strong>Credit Note</strong> lowers what a customer owes (goods returned, a rate difference, a discount, damaged or short goods). A <strong>Debit Note</strong> is the mirror: it lowers what the branch owes a supplier. These notes post to the accounts only; returns of items with stock and tax come with the Sales and Purchase pages.</p>
+  <p>Rights (Users &amp; Roles): <strong>Finance Credit Note</strong> and <strong>Finance Debit Note</strong>, each with View, Create, Edit and Delete (cancel). The owner has all of them.</p>
+  <h3>Entering a note</h3>
+  <ol>
+    <li>Press Ctrl+F8 (Credit Note) or Ctrl+F9 (Debit Note) from any Finance page. The number and the date are filled.</li>
+    <li><strong>Party</strong>: only customers and suppliers (Sundry Debtors / Creditors and their sub-groups) are offered.</li>
+    <li><strong>Reason</strong> (required): Goods returned, Rate difference, Discount, Damaged / short, Other.</li>
+    <li>The lines say what the note is for (for example Sales Returns, Discount Allowed). A line cannot be cash or bank (use a Receipt or Payment) and cannot be the party itself. On a Credit Note the lines are debits and the party is credited with their total; on a Debit Note it is the other way round.</li>
+    <li><strong>Against bill</strong> (Alt+B): for a bill-wise party, tick the bills the note settles. The ticked amounts must add up to the note total; the rest can go On account or to a New ref.</li>
+    <li>Ctrl+A saves. The bill's pending amount in Outstanding falls by the note, and the bill shows "Settled by CN/0001".</li>
+  </ol>
+  <p>A note is changed, cancelled (Alt+D, with the reason), copied, printed (in the letterhead, with the party, the reason and the bills) and listed in the Voucher Register, Daybook and Ledger report like any other voucher. Cancelling a note puts the bill's pending amount back.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li><strong>Credit Note</strong>: Ctrl+F8, party AMC Hospital, reason Goods returned, line Sales Returns 5,900, Alt+B tick bill AMC/1226: saved as CN/0001; Outstanding shows AMC/1226 pending 34,100.</li>
+    <li><strong>Cancel</strong>: cancel CN/0001 with a reason: AMC/1226 is back to 40,000.</li>
+    <li><strong>Debit Note</strong>: Ctrl+F9 against a supplier bill: the supplier's payable falls by the note.</li>
+    <li><strong>Refusals</strong>: no party, no reason, no line, a bank on a line, the party on a line, bills that do not add up to the total: each is refused with a clear message.</li>
+    <li><strong>Print</strong>: Alt+P prints the note in the letterhead with Party credited / debited, Reason and Against bill.</li>
+    <li><strong>Rights</strong>: without View on Finance Credit Note the menu item is hidden and the page says so.</li>
+    <li><strong>Phone (390px)</strong>: the note fits the screen without sideways scrolling.</li>
+  </ul></div>
+</section>
+
+<section id="fin-recurring" data-app="Finance">
+  <h2>62w. Finance: Duplicate to dates and Recurring vouchers</h2>
+  <p class="where">Alt+R on a saved voucher or on the Voucher Register; Finance › Vouchers › Duplicate / Recurring (<code>/finance/vouchers/recurring</code>)</p>
+  <p>Use these for vouchers that repeat: rent, AMC billing, salaries, depreciation. Every copy is made in a <strong>batch</strong> (B-0001, B-0002 …), and a whole batch can be undone in one step.</p>
+  <p>Rights (Users &amp; Roles › Finance Recurring): <strong>View</strong> opens the page; <strong>Create</strong> duplicates and makes schedules (with Create on the voucher type too); <strong>Save</strong> changes a schedule; <strong>Edit</strong> pauses and posts; <strong>Delete</strong> undoes a batch.</p>
+  <h3>Duplicate to dates</h3>
+  <ol>
+    <li>Open a saved voucher and press <strong>Alt+R</strong> (or "⧉ Duplicate to dates"), or pick it on the Voucher Register and press Alt+R.</li>
+    <li>Choose <strong>Every month</strong> (From, To and the day; day 31 means the last day of each month) or <strong>Pick dates</strong>. "Add the month to the narration" puts "January 2027" at the end.</li>
+    <li>The preview lists each date with the number it will likely get. A date before the books start or more than a year ahead is <strong>skipped</strong>, with the reason. Bill-wise parties go On account (bill allocations and cheque numbers are not copied).</li>
+    <li>Ctrl+A makes the copies in one batch. If any copy fails, none is kept.</li>
+  </ol>
+  <h3>Schedules</h3>
+  <ol>
+    <li><strong>New schedule</strong> (Alt+N): choose the voucher to copy, or use "Make it recurring instead" in the Duplicate box.</li>
+    <li>Set the name, the series, how often (Day, Week, Month, Quarter, Year), the day of the month, the start, and the end (never, on a date, or after a number of times). The next three dates are shown.</li>
+    <li>Narration: <code>{month}</code> becomes the month of each date ("Rent for {month}" → "Rent for January 2027"). "Ask the amount at posting" is for bills that change (electricity).</li>
+    <li>Posting: <strong>Ask me first</strong> (the default) lists the schedule under Due on its date; <strong>Post automatically</strong> lets the night run post it. The night run is off for all tenants until the platform switches it on.</li>
+    <li>Alt+X pauses or resumes a schedule. A finished schedule (end reached) shows Finished.</li>
+  </ol>
+  <h3>Due and batches</h3>
+  <ul>
+    <li><strong>Due</strong> (key 2) lists what is due today or earlier. Post makes one voucher for each due date; Post due posts them all, stopping at one that waits for its amount.</li>
+    <li><strong>Batches</strong> (key 3) lists every batch: who made it, when, from what, its vouchers and total. <strong>Undo batch</strong> asks the reason and cancels every voucher of the batch (numbers are kept, the reason is "B-0003 undone: …"). Undoing the last posting of a schedule puts the schedule back on that date.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li><strong>Duplicate</strong>: open the rent Journal, Alt+R, Every month for three months: three vouchers in one batch, each dated on the day chosen.</li>
+    <li><strong>Skipped</strong>: pick a date more than a year ahead: it is listed as skipped with the reason, the others are made.</li>
+    <li><strong>Schedule</strong>: make a monthly schedule from a voucher with a start in the past: it is listed under Due; Post makes the voucher; Next date moves on a month.</li>
+    <li><strong>Undo</strong>: Batches › Undo batch with a reason: the vouchers are cancelled and the schedule is due again on the same date.</li>
+    <li><strong>Pause</strong>: Alt+X: the schedule shows Paused and is not due; Alt+X again: Active.</li>
+    <li><strong>Rights</strong>: without Delete the Undo is refused; without Create on Recurring the Duplicate link is not offered.</li>
+    <li><strong>Phone (390px)</strong>: schedules, due and batches are cards that fit without sideways scrolling.</li>
+  </ul></div>
+</section>
+
 <section id="jp-dashboard" data-app="Job Portal">
   <h2>63. Job Portal dashboard</h2>
   <p class="where">Workspace page → Personal → Job Portal (<code>/apps/jobs</code>)</p>
@@ -3686,6 +3748,7 @@
       <tr><td>2026-12-19</td><td>Finance Settings › Cost centres &amp; projects: a project can have a customer, chosen from the party ledgers (company script 65); shown on the project and in its History.</td></tr>
       <tr><td>2026-12-19</td><td>Finance opening balances (new page, Finance › Masters › Opening Balances): openings per branch typed like Tally with Total Dr, Total Cr and the difference; party bills (bills and advances with due dates and ageing); cost centre / project split rows for a ledger set to Track by Cost centre or Project (new setting on the ledger form). Rights: Finance Opening Balances, Edit.</td></tr>
     <tr><td>2026-12-21</td><td>Finance › Reports: Outstanding (receivables and payables as on a date, ageing by due or bill date, a party's bills, bill-wise view, party statement print), Accounts (Ctrl+R: Group Summary, Group Vouchers and the books) and Registers (the voucher register by type) are built; Inventory and Profit stay Soon.</td></tr>
+    <tr><td>2026-12-21</td><td>Finance: Credit Note (Ctrl+F8) and Debit Note (Ctrl+F9), accounts only, with a reason and the bills they settle; Duplicate to dates (Alt+R) and Recurring schedules with Due, Post and batches that can be undone in one step. The night run that posts automatic schedules is off until the platform switches it on (company script 84, main script 108).</td></tr>
   </table>
 </section>
 

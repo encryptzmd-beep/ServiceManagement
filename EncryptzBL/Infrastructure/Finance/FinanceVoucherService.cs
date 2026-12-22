@@ -16,6 +16,10 @@ namespace EncryptzBL.Infrastructure.Finance
         /// <summary>Several vouchers for one print (the Voucher Register), in the order asked; any of another branch or of a type not allowed refuses all.</summary>
         Task<ApiResponse<List<VoucherDto>>> GetMany(int companyId, int locationId, IReadOnlyCollection<int> types, IReadOnlyList<int> voucherIds);
         Task<ApiResponse<VoucherSavedDto>> Save(int companyId, int locationId, int userId, string? ip, int type, VoucherDto dto);
+        /// <summary>A new voucher made by a duplicate or recurring run (page 21): saved as Save does, in the batch.</summary>
+        Task<ApiResponse<VoucherSavedDto>> SaveInBatch(int companyId, int locationId, int userId, string? ip, VoucherDto dto, int batchId);
+        /// <summary>A voucher of the branch, of any type (the caller checks the right of its type).</summary>
+        Task<ApiResponse<VoucherDto>> GetAny(int companyId, int locationId, int voucherId);
         Task<ApiResponse<int>> Cancel(int companyId, int locationId, int userId, string? ip, int type, int voucherId, VoucherCancelDto dto);
         Task<ApiResponse<List<VoucherAuditDto>>> History(int companyId, int locationId, int type, int voucherId);
         Task<ApiResponse<LedgerBalanceDto>> LedgerBalance(int companyId, int locationId, int ledgerId, int? excludeVoucherId);
@@ -23,7 +27,7 @@ namespace EncryptzBL.Infrastructure.Finance
         Task<ApiResponse<PartyOpenBillsDto>> OpenBills(int companyId, int locationId, int ledgerId, string side, int? excludeVoucherId);
     }
 
-    /// <summary>On the company database (ProjectDB/72_Finance_Vouchers.sql, 73_Finance_Contra.sql, 74_Finance_Receipt.sql, 75_Finance_Payment.sql). The save writes fin.VoucherAudit itself.</summary>
+    /// <summary>On the company database (ProjectDB/72_Finance_Vouchers.sql, 73_Finance_Contra.sql, 74_Finance_Receipt.sql, 75_Finance_Payment.sql, 84_Finance_Notes_Batches_Recurring.sql). The save writes fin.VoucherAudit itself.</summary>
     public sealed class FinanceVoucherService : BaseRepository, IFinanceVoucherService
     {
         public const string NotOn = "Finance is not switched on. The owner switches it on in Finance Settings › General.";
@@ -151,7 +155,23 @@ namespace EncryptzBL.Infrastructure.Finance
             return ApiResponse<List<VoucherDto>>.Ok(list);
         });
 
-        public Task<ApiResponse<VoucherSavedDto>> Save(int companyId, int locationId, int userId, string? ip, int type, VoucherDto dto) => Guard(async () =>
+        public Task<ApiResponse<VoucherDto>> GetAny(int companyId, int locationId, int voucherId) => Guard(async () =>
+        {
+            var v = await Read(companyId, voucherId);
+            if (v == null || v.LocationId != locationId) return ApiResponse<VoucherDto>.Fail(NotFound);
+            return ApiResponse<VoucherDto>.Ok(v);
+        });
+
+        public Task<ApiResponse<VoucherSavedDto>> Save(int companyId, int locationId, int userId, string? ip, int type, VoucherDto dto)
+            => SaveCore(companyId, locationId, userId, ip, type, dto, null);
+
+        public Task<ApiResponse<VoucherSavedDto>> SaveInBatch(int companyId, int locationId, int userId, string? ip, VoucherDto dto, int batchId)
+        {
+            if (dto != null) dto.VoucherId = 0;
+            return SaveCore(companyId, locationId, userId, ip, dto?.VoucherTypeId ?? 0, dto!, batchId);
+        }
+
+        private Task<ApiResponse<VoucherSavedDto>> SaveCore(int companyId, int locationId, int userId, string? ip, int type, VoucherDto dto, int? batchId) => Guard(async () =>
         {
             if (dto == null) return ApiResponse<VoucherSavedDto>.Fail("Nothing to save.");
             if (locationId <= 0) return ApiResponse<VoucherSavedDto>.Fail(NoBranch);
@@ -181,6 +201,7 @@ namespace EncryptzBL.Infrastructure.Finance
                 In("@VoucherTypeId", dto.VoucherTypeId), In("@SeriesId", dto.SeriesId), In("@VoucherDate", date), In("@PeriodKey", period),
                 In("@Template", template), In("@ManualNo", dto.VoucherId == 0 ? dto.ManualNo : null), In("@Reference", dto.Reference),
                 In("@Narration", dto.Narration), In("@Lines", VoucherRules.LinesJson(dto.Lines)), In("@UserId", userId), In("@Ip", ip),
+                In("@NoteReason", dto.NoteReason), In("@BatchId", batchId),
             });
             if (dt.Rows.Count == 0) return ApiResponse<VoucherSavedDto>.Fail("Could not save. Please try again");
             var r = dt.Rows[0];

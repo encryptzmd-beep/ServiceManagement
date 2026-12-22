@@ -33,6 +33,11 @@ namespace EncryptzBL.DTO_s
         public string? ModifiedByName { get; set; }
         public int? PreviousId { get; set; }
         public int? NextId { get; set; }
+        /// <summary>Credit / Debit Note: 1 Goods returned, 2 Rate difference, 3 Discount, 4 Damaged / short, 5 Other (VoucherRules.NoteReasons).</summary>
+        public int? NoteReason { get; set; }
+        /// <summary>The duplicate or recurring run that made it (read only: a save never sets it).</summary>
+        public int? BatchId { get; set; }
+        public string? BatchNo { get; set; }
         public List<VoucherLineDto> Lines { get; set; } = new();
     }
 

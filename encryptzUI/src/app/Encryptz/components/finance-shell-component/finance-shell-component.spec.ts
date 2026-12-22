@@ -95,6 +95,18 @@ describe('FinanceShellComponent', () => {
     f.destroy();
   });
 
+  it('Ctrl+F8 opens a new credit note and Ctrl+F9 a debit note, each only with View on it', () => {
+    rights = { creditNote: { view: true, create: true, edit: true } };
+    const f = create();
+    const go = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F8', ctrlKey: true, cancelable: true }));
+    expect(go).toHaveBeenCalledWith('/finance/vouchers/credit-note?open=new');
+    go.mockClear();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F9', ctrlKey: true, cancelable: true }));
+    expect(go).not.toHaveBeenCalled();
+    f.destroy();
+  });
+
   it('knows the group of a page', () => {
     expect(financeGroupOf('/finance/settings/general')).toBe('settings');
     expect(financeGroupOf('/finance/unknown')).toBeNull();

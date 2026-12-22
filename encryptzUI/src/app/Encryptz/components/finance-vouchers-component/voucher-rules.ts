@@ -57,6 +57,7 @@ export function voucherProblem(v: VoucherDto): { text: string; line?: number } |
   if (!v.voucherDate) return { text: 'Enter the date.' };
   if (!v.seriesId) return { text: 'Choose the series.' };
   if (hasHeaderLine(v.voucherTypeId)) return cashBankProblem(v);
+  if (isNote(v.voucherTypeId)) return noteProblem(v);
   const used = v.lines.filter(lineUsed);
   if (used.length < 2) return { text: 'A voucher needs at least two lines.' };
   if (used.length > MAX_LINES) return { text: `A voucher has at most ${MAX_LINES} lines.` };
@@ -75,7 +76,7 @@ export function voucherProblem(v: VoucherDto): { text: string; line?: number } |
 
 /** What is sent: used lines only, numbered 1, 2, 3 … (a Receipt / Payment keeps its first line, the Received in / Paid from, with the total). */
 export function toSave(v: VoucherDto): VoucherDto {
-  const header = hasHeaderLine(v.voucherTypeId);
+  const header = hasFirstLine(v.voucherTypeId);
   const receipt = v.voucherTypeId === VOUCHER_TYPE.receipt;
   const src = header ? withHeaderTotal(v).lines.filter((l, i) => i === 0 || lineUsed(l)) : v.lines.filter(lineUsed);
   const lines = src.map((l, i) => ({
@@ -87,7 +88,7 @@ export function toSave(v: VoucherDto): VoucherDto {
     drawnOn: receipt && l.ledgerKind === 2 ? (l.drawnOn ?? '').trim() || null : null,
     allocations: cleanAllocations(l),
   }));
-  return { ...v, reference: (v.reference ?? '').trim() || null, narration: (v.narration ?? '').trim() || null, manualNo: (v.manualNo ?? '').trim() || null, lines };
+  return { ...v, noteReason: isNote(v.voucherTypeId) ? v.noteReason ?? null : null, reference: (v.reference ?? '').trim() || null, narration: (v.narration ?? '').trim() || null, manualNo: (v.manualNo ?? '').trim() || null, lines };
 }
 
 /** A bank line keeps its instrument (no number and no type: none); other lines never carry one. */
@@ -205,18 +206,29 @@ export function voucherHistory(rows: VoucherAuditDto[], type = 0): { items: Fina
 /** A Receipt or a Payment: its first line is the cash / bank header. */
 export function hasHeaderLine(type: number): boolean { return type === VOUCHER_TYPE.receipt || type === VOUCHER_TYPE.payment; }
 
-/** The side of the lines below the header: a receipt's are credits, a payment's debits. */
-export function bodySide(type: number): Side { return type === VOUCHER_TYPE.payment ? 'D' : 'C'; }
+/** A Credit or Debit Note (page 21): its first line is the party, and it has a reason. */
+export function isNote(type: number): boolean { return type === VOUCHER_TYPE.creditNote || type === VOUCHER_TYPE.debitNote; }
 
-/** "Received in" / "Paid from", "Line 1", "Line 2" … : the first line of a Receipt / Payment is its header. */
+/** Its first line is a header (Received in / Paid from / Party) and carries the total of the lines below it. */
+export function hasFirstLine(type: number): boolean { return hasHeaderLine(type) || isNote(type); }
+
+/** The side of the lines below the header: a receipt's and a debit note's are credits; a payment's and a credit note's debits. */
+export function bodySide(type: number): Side { return type === VOUCHER_TYPE.payment || type === VOUCHER_TYPE.creditNote ? 'D' : 'C'; }
+
+/** "Received in" / "Paid from" / "Party", "Line 1", "Line 2" … : the first line of a Receipt / Payment / note is its header. */
 export function lineLabel(type: number, lineNum: number): string {
-  if (!hasHeaderLine(type)) return `Line ${lineNum}`;
-  return lineNum === 1 ? (type === VOUCHER_TYPE.receipt ? 'Received in' : 'Paid from') : `Line ${lineNum - 1}`;
+  if (!hasFirstLine(type)) return `Line ${lineNum}`;
+  return lineNum === 1 ? (type === VOUCHER_TYPE.receipt ? 'Received in' : type === VOUCHER_TYPE.payment ? 'Paid from' : 'Party') : `Line ${lineNum - 1}`;
+}
+
+/** "INV-0412" or "INV-0412, INV-0448": the bills a note's party line settles. */
+export function againstText(l: Pick<VoucherLineDto, 'allocations'> | undefined): string {
+  return (l?.allocations ?? []).filter(a => a.allocType === ALLOC.against && (+a.amount || 0) > 0).map(a => a.refNo ?? '').filter(Boolean).join(', ');
 }
 
 /** The header line carries the total of the lines below it, on the other side. */
 export function withHeaderTotal(v: VoucherDto): VoucherDto {
-  if (!hasHeaderLine(v.voucherTypeId) || !v.lines.length) return v;
+  if (!hasFirstLine(v.voucherTypeId) || !v.lines.length) return v;
   const total = round2(v.lines.slice(1).filter(lineUsed).reduce((s, l) => s + (+l.amount || 0), 0));
   const side = bodySide(v.voucherTypeId);
   v.lines[0].drCr = side === 'C' ? 'D' : 'C';
@@ -273,6 +285,35 @@ export function overdueDays(due: string | null | undefined, today: Date): number
   const d = new Date(ymd(due) + 'T00:00:00');
   const t = new Date(ymd(today) + 'T00:00:00');
   return Math.max(0, Math.round((t.getTime() - d.getTime()) / 86400000));
+}
+
+/** Credit / Debit Note: the party (a customer or supplier), the reason, and lines that are neither the party nor cash / bank. */
+function noteProblem(v: VoucherDto): { text: string; line?: number } | null {
+  const head = v.lines[0];
+  if (!head?.ledgerId) return { text: 'Choose the party the note is for.', line: 1 };
+  if (head.ledgerKind != null && head.ledgerKind !== 1) return { text: 'The party must be a customer or supplier ledger (Sundry Debtors / Creditors or their sub-groups).', line: 1 };
+  if (!v.noteReason) return { text: 'Choose the reason.' };
+  const used = v.lines.slice(1).filter(lineUsed);
+  if (!used.length) return { text: 'Enter what the note is for: at least one line.', line: 2 };
+  if (used.length > MAX_LINES) return { text: `A voucher has at most ${MAX_LINES} lines.` };
+  for (const l of used) {
+    const n = v.lines.indexOf(l) + 1;
+    const at = lineLabel(v.voucherTypeId, n);
+    if (!l.ledgerId) return { text: `${at}: choose the ledger.`, line: n };
+    if (l.ledgerId === head.ledgerId || l.ledgerKind === 2 || l.ledgerKind === 3) return { text: 'A line cannot be the party itself or a cash / bank ledger (use a Receipt or Payment).', line: n };
+    if (!((+l.amount || 0) > 0)) return { text: `${at}: enter the amount.`, line: n };
+    if (l.trackBy === 1 && !l.costCentreId) return { text: `${at}: choose the cost centre of ${l.ledgerName}.`, line: n };
+    if (l.trackBy === 2 && !l.finProjectId) return { text: `${at}: choose the project of ${l.ledgerName}.`, line: n };
+  }
+  const total = round2(used.reduce((s, l) => s + (+l.amount || 0), 0));
+  const allocs = (head.allocations ?? []).filter(a => (+a.amount || 0) > 0);
+  if (allocs.length) {
+    const t = allocTotals({ amount: total, allocations: allocs });
+    if (t.left !== 0) return { text: `Allocate ${money(total)} on the party: ${money(Math.abs(t.left))} ${t.left > 0 ? 'is left' : 'too much'}.`, line: 1 };
+    if (allocs.some(a => a.allocType === ALLOC.newRef && !(a.refNo ?? '').trim())) return { text: 'Party: type the number of the new reference.', line: 1 };
+  }
+  if ((v.narration ?? '').length > NARRATION_MAX) return { text: `The narration has at most ${NARRATION_MAX} characters.` };
+  return null;
 }
 
 function cashBankProblem(v: VoucherDto): { text: string; line?: number } | null {

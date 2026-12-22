@@ -82,6 +82,9 @@ namespace EncryptzAPI.Controllers
                 VoucherRegister = FinanceMenuRightsDto.Of(rights, FinanceVoucherRegisterController.Menu),
                 Outstanding = FinanceMenuRightsDto.Of(rights, FinanceReportsController.OutstandingMenu),
                 Accounts = FinanceMenuRightsDto.Of(rights, FinanceReportsController.AccountsMenu),
+                CreditNote = FinanceMenuRightsDto.Of(rights, FinanceVouchersController.CreditNoteMenu),
+                DebitNote = FinanceMenuRightsDto.Of(rights, FinanceVouchersController.DebitNoteMenu),
+                Recurring = FinanceMenuRightsDto.Of(rights, FinanceRecurringController.RecurringMenu),
             }));
         }
 

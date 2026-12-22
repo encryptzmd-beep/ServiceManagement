@@ -105,7 +105,14 @@
       </div>
     } @else if (form(); as f) {
       <!-- ═════════ the voucher ═════════ -->
-      <button type="button" class="link back" (click)="backToList()">‹ All {{ typeName.toLowerCase() }} vouchers</button>
+      <div class="back-row">
+        <button type="button" class="link back" (click)="backToList()">‹ All {{ typeName.toLowerCase() }} vouchers</button>
+        @if (!isNew() && !editing() && !cancelled() && canDuplicate()) { <button type="button" class="link sm" (click)="openDuplicate()">⧉ Duplicate to dates <kbd>Alt+R</kbd></button> }
+        @if (f.batchNo) { <span class="muted sm">Made by batch {{ f.batchNo }}</span> }
+      </div>
+      @if (dupOpen()) {
+        <app-finance-duplicate-dialog [voucherId]="f.voucherId" [voucherDate]="f.voucherDate ?? null" (closed)="dupOpen.set(false)" (done)="duplicated()" />
+      }
 
       @if (cancelled()) {
         <div class="banner" role="note">⊘ <b>Cancelled</b> by {{ f.cancelledByName }} on {{ f.cancelledAt | date: 'dd-MM-yyyy HH:mm' }} · Reason: {{ f.cancelReason }}.
@@ -178,10 +185,36 @@
                 }
               </div>
             }
+            @if (isNote && f.lines[0]; as h) {
+              <div class="rin note" (focusin)="focusOn(0)">
+                <div class="rin-l led"><label class="f">{{ W.head }} <span class="req">*</span></label>
+                  @if (editing()) {
+                    <ng-container *ngTemplateOutlet="ledgerBox; context: { $implicit: 0, l: h }" />
+                  } @else { <b>{{ h.ledgerName }}</b> }
+                  @if (h.ledgerId) { <small>{{ h.groupName }}@if (balanceOf(h.ledgerId) !== null) { · {{ sideText(balanceOf(h.ledgerId)!) }} }@if (bills().get(h.ledgerId)?.isBillWise && bills().get(h.ledgerId)!.overdue > 0) { · <span class="od">overdue {{ money(bills().get(h.ledgerId)!.overdue) }}</span> }</small> }
+                </div>
+                <div><label class="f" for="n-reason">Reason <span class="req">*</span></label>
+                  @if (editing()) {
+                    <select id="n-reason" class="inp" name="noteReason" [ngModel]="f.noteReason ?? null" (ngModelChange)="setReason($event)">
+                      <option [ngValue]="null">Choose…</option>
+                      @for (o of reasons; track o.id) { <option [ngValue]="o.id">{{ o.name }}</option> }
+                    </select>
+                  } @else { <div class="inp ro">{{ reasonName(f.noteReason) }}</div> }
+                </div>
+                <div><label class="f">Against bill</label>
+                  <div class="inp ro mono against">{{ againstText(h) || (h.ledgerId ? 'On account' : '—') }}
+                    @if (editing() && isBillWise(h)) { <button type="button" class="link sm" (click)="openAlloc(0)">Bills <kbd>Alt+B</kbd></button> }
+                  </div>
+                </div>
+              </div>
+              @if (allocLine() === 0) {
+                <div class="note-alloc"><ng-container *ngTemplateOutlet="allocPanel; context: { $implicit: 0, l: h }" /></div>
+              }
+            }
           </div>
 
           <!-- the lines -->
-          @if (isCashBank) {
+          @if (isHeadered) {
           <div class="card lines-card rc" [class.edit-panel]="editing()">
             <div class="lines" role="table" [attr.aria-label]="W.body">
               <div class="lh" role="row"><span class="c-n">#</span><span class="c-l">{{ W.body }}</span><span class="c-t">Cost centre / Project</span><span class="c-a">Amount</span><span class="c-x"></span></div>
@@ -205,59 +238,11 @@
                         @for (a of l.allocations; track $index) { <span class="at" [class.oa]="a.allocType === ALLOC.onAccount" [class.adv]="a.allocType === ALLOC.advance">{{ ALLOC_NAMES[a.allocType] }}</span> {{ a.refNo }} {{ money(a.amount) }} }
                         @if (editing()) { <button type="button" class="link sm" (click)="openAlloc(i)">Bills <kbd>Alt+B</kbd></button> }
                       </span>
-                    } @else if (editing() && allocLine() !== i && isBillWise(l)) {
+                    } @else if (!isNote && editing() && allocLine() !== i && isBillWise(l)) {
                       <span class="allocd"><button type="button" class="link sm" (click)="openAlloc(i)">Bill-wise: choose the bills <kbd>Alt+B</kbd></button></span>
                     }
                     @if (allocLine() === i) {
-                      <div class="alloc" role="dialog" [attr.aria-label]="'Bill-wise for ' + l.ledgerName">
-                        <div class="ah"><b>Bill-wise for {{ l.ledgerName }} · {{ branchName() }}</b><span class="muted">Enter: rest on account · Esc closes</span></div>
-                        <div class="at-wrap">
-                          <table class="atab">
-                            <thead><tr><th></th><th>Type</th><th>Ref no</th><th>Date</th><th>Due</th><th class="r">Pending</th><th class="r">This {{ typeName.toLowerCase() }}</th><th></th></tr></thead>
-                            <tbody>
-                              @for (b of billsOf(l); track (b.openingBillId ?? 0) + '-' + (b.allocationId ?? 0)) {
-                                @let a = allocFor(l, b);
-                                <tr [class.on]="!!a">
-                                  <td><button type="button" class="tk" [class.on]="!!a" (click)="toggleBill(i, b, $event)" (keydown.enter)="allocEnter(i, $event)" [attr.aria-pressed]="!!a" [attr.aria-label]="'Settle ' + b.refNo">{{ a ? '✓' : '' }}</button></td>
-                                  <td><span class="at" [class.adv]="b.refKind === ALLOC.advance">{{ b.refKind === ALLOC.advance ? 'ADVANCE' : b.refKind === ALLOC.newRef ? 'NEW REF' : 'BILL' }}</span></td>
-                                  <td class="mono">{{ b.refNo }}@if (b.voucherNo) { <small class="muted"> · {{ b.voucherNo }}</small> }</td>
-                                  <td>{{ dmy(b.refDate) }}</td>
-                                  <td>{{ dmy(b.dueDate) || '—' }}@if (overdueDays(b.dueDate) > 0) { <span class="od">{{ overdueDays(b.dueDate) }} days</span> }</td>
-                                  <td class="r"><span class="amt">{{ money(b.pending) }}</span></td>
-                                  <td class="r">@if (a) { <input #billAmt class="inp num" type="number" min="0" step="0.01" [ngModel]="a.amount" (ngModelChange)="setAllocAmount(i, a, $event, b.pending, billAmt)" (keydown.enter)="allocEnter(i, $event)" [attr.aria-label]="b.refNo + ' amount'" /> }</td>
-                                  <td></td>
-                                </tr>
-                              } @empty {
-                                <tr><td colspan="8" class="muted">No open bill of {{ l.ledgerName }} at {{ branchName() }}. Use New ref, Advance or On account.</td></tr>
-                              }
-                              @for (a of extraAllocs(l); track $index) {
-                                <tr class="x-row on">
-                                  <td></td>
-                                  <td><span class="at" [class.oa]="a.allocType === ALLOC.onAccount" [class.adv]="a.allocType === ALLOC.advance">{{ ALLOC_NAMES[a.allocType] | uppercase }}</span></td>
-                                  <td>@if (a.allocType === ALLOC.newRef || a.allocType === ALLOC.advance) {
-                                      <input class="inp mono" maxlength="40" [placeholder]="a.allocType === ALLOC.advance ? 'blank = ADV/number' : 'Ref no'" [ngModel]="a.refNo ?? ''" (ngModelChange)="setAllocRef(a, { refNo: $event })" [attr.aria-label]="ALLOC_NAMES[a.allocType] + ' number'" />
-                                    } @else if (a.allocType === ALLOC.against) { <span class="mono">{{ a.refNo }}</span> } @else { <span class="muted">—</span> }</td>
-                                  <td></td>
-                                  <td>@if (a.allocType === ALLOC.newRef) { <input class="inp" type="date" [ngModel]="a.dueDate ? ymd(a.dueDate) : ''" (ngModelChange)="setAllocRef(a, { dueDate: $event || null })" aria-label="Due date" /> }</td>
-                                  <td></td>
-                                  <td class="r"><input class="inp num" type="number" min="0" step="0.01" [ngModel]="a.amount" (ngModelChange)="setAllocAmount(i, a, $event)" (keydown.enter)="allocEnter(i, $event)" [attr.aria-label]="ALLOC_NAMES[a.allocType] + ' amount'" /></td>
-                                  <td><button type="button" class="xb" (click)="removeAlloc(i, a)" aria-label="Remove row">✕</button></td>
-                                </tr>
-                              }
-                            </tbody>
-                          </table>
-                        </div>
-                        <div class="aadd">
-                          <button type="button" class="addl" (click)="addAlloc(i, ALLOC.newRef)">＋ New ref</button>
-                          <button type="button" class="addl" (click)="addAlloc(i, ALLOC.advance)">＋ Advance</button>
-                          <button type="button" class="addl" (click)="addAlloc(i, ALLOC.onAccount)">＋ On account</button>
-                        </div>
-                        <div class="afoot">
-                          <span>Line amount <b>{{ money(l.amount) }}</b></span><span>Allocated <b>{{ money(allocTotals(l).allocated) }}</b></span>
-                          @if (allocTotals(l).left === 0) { <span class="ok0">✓ 0.00 left</span> } @else { <span class="bad">{{ money(allocTotals(l).left) }} {{ allocTotals(l).left > 0 ? 'left' : 'too much' }}</span> }
-                          <button type="button" class="btn sm pri" (click)="closeAlloc()">Done</button>
-                        </div>
-                      </div>
+                      <ng-container *ngTemplateOutlet="allocPanel; context: { $implicit: i, l: l }" />
                     }
                   </span>
                   <span class="c-t">
@@ -282,7 +267,7 @@
               @if (editing()) {
                 <div class="lr add-r">
                   <button type="button" class="addl" (click)="addLine()">＋ Add line</button>
-                  <span class="muted hint-k">{{ W.hint }} · <kbd>Enter</kbd> after a party's amount opens its bills · <kbd>Alt+C</kbd> new ledger · <kbd>Alt+L</kbd> line narration</span>
+                  <span class="muted hint-k">{{ W.hint }} · @if (isNote) { <kbd>Alt+B</kbd> the party's bills } @else { <kbd>Enter</kbd> after a party's amount opens its bills } · <kbd>Alt+C</kbd> new ledger · <kbd>Alt+L</kbd> line narration</span>
                 </div>
               }
               <div class="lr tot" role="row">
@@ -463,6 +448,59 @@
   </section>
 
   <!-- the ledger picker of a line (and of the Received in / Paid from of a Receipt / Payment, line 0) -->
+  <!-- the bill-wise panel of a party line (Receipt / Payment lines, a note's party) -->
+  <ng-template #allocPanel let-i let-l="l">
+        <div class="alloc" role="dialog" [attr.aria-label]="'Bill-wise for ' + l.ledgerName">
+          <div class="ah"><b>Bill-wise for {{ l.ledgerName }} · {{ branchName() }}</b><span class="muted">Enter: rest on account · Esc closes</span></div>
+          <div class="at-wrap">
+            <table class="atab">
+              <thead><tr><th></th><th>Type</th><th>Ref no</th><th>Date</th><th>Due</th><th class="r">Pending</th><th class="r">This {{ typeName.toLowerCase() }}</th><th></th></tr></thead>
+              <tbody>
+                @for (b of billsOf(l); track (b.openingBillId ?? 0) + '-' + (b.allocationId ?? 0)) {
+                  @let a = allocFor(l, b);
+                  <tr [class.on]="!!a">
+                    <td><button type="button" class="tk" [class.on]="!!a" (click)="toggleBill(i, b, $event)" (keydown.enter)="allocEnter(i, $event)" [attr.aria-pressed]="!!a" [attr.aria-label]="'Settle ' + b.refNo">{{ a ? '✓' : '' }}</button></td>
+                    <td><span class="at" [class.adv]="b.refKind === ALLOC.advance">{{ b.refKind === ALLOC.advance ? 'ADVANCE' : b.refKind === ALLOC.newRef ? 'NEW REF' : 'BILL' }}</span></td>
+                    <td class="mono">{{ b.refNo }}@if (b.voucherNo) { <small class="muted"> · {{ b.voucherNo }}</small> }</td>
+                    <td>{{ dmy(b.refDate) }}</td>
+                    <td>{{ dmy(b.dueDate) || '—' }}@if (overdueDays(b.dueDate) > 0) { <span class="od">{{ overdueDays(b.dueDate) }} days</span> }</td>
+                    <td class="r"><span class="amt">{{ money(b.pending) }}</span></td>
+                    <td class="r">@if (a) { <input #billAmt class="inp num" type="number" min="0" step="0.01" [ngModel]="a.amount" (ngModelChange)="setAllocAmount(i, a, $event, b.pending, billAmt)" (keydown.enter)="allocEnter(i, $event)" [attr.aria-label]="b.refNo + ' amount'" /> }</td>
+                    <td></td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="8" class="muted">No open bill of {{ l.ledgerName }} at {{ branchName() }}. Use New ref, Advance or On account.</td></tr>
+                }
+                @for (a of extraAllocs(l); track $index) {
+                  <tr class="x-row on">
+                    <td></td>
+                    <td><span class="at" [class.oa]="a.allocType === ALLOC.onAccount" [class.adv]="a.allocType === ALLOC.advance">{{ ALLOC_NAMES[a.allocType] | uppercase }}</span></td>
+                    <td>@if (a.allocType === ALLOC.newRef || a.allocType === ALLOC.advance) {
+                        <input class="inp mono" maxlength="40" [placeholder]="a.allocType === ALLOC.advance ? 'blank = ADV/number' : 'Ref no'" [ngModel]="a.refNo ?? ''" (ngModelChange)="setAllocRef(a, { refNo: $event })" [attr.aria-label]="ALLOC_NAMES[a.allocType] + ' number'" />
+                      } @else if (a.allocType === ALLOC.against) { <span class="mono">{{ a.refNo }}</span> } @else { <span class="muted">—</span> }</td>
+                    <td></td>
+                    <td>@if (a.allocType === ALLOC.newRef) { <input class="inp" type="date" [ngModel]="a.dueDate ? ymd(a.dueDate) : ''" (ngModelChange)="setAllocRef(a, { dueDate: $event || null })" aria-label="Due date" /> }</td>
+                    <td></td>
+                    <td class="r"><input class="inp num" type="number" min="0" step="0.01" [ngModel]="a.amount" (ngModelChange)="setAllocAmount(i, a, $event)" (keydown.enter)="allocEnter(i, $event)" [attr.aria-label]="ALLOC_NAMES[a.allocType] + ' amount'" /></td>
+                    <td><button type="button" class="xb" (click)="removeAlloc(i, a)" aria-label="Remove row">✕</button></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <div class="aadd">
+            <button type="button" class="addl" (click)="addAlloc(i, ALLOC.newRef)">＋ New ref</button>
+            <button type="button" class="addl" (click)="addAlloc(i, ALLOC.advance)">＋ Advance</button>
+            <button type="button" class="addl" (click)="addAlloc(i, ALLOC.onAccount)">＋ On account</button>
+          </div>
+          <div class="afoot">
+            <span>Line amount <b>{{ money(l.amount) }}</b></span><span>Allocated <b>{{ money(allocTotals(l).allocated) }}</b></span>
+            @if (allocTotals(l).left === 0) { <span class="ok0">✓ 0.00 left</span> } @else { <span class="bad">{{ money(allocTotals(l).left) }} {{ allocTotals(l).left > 0 ? 'left' : 'too much' }}</span> }
+            <button type="button" class="btn sm pri" (click)="closeAlloc()">Done</button>
+          </div>
+        </div>
+  </ng-template>
+
   <ng-template #ledgerBox let-i let-l="l">
                       <span class="lp">
                         <input #lin class="inp" [attr.name]="'ledger' + i" autocomplete="off" role="combobox" aria-autocomplete="list" [attr.aria-expanded]="pickLine() === i"

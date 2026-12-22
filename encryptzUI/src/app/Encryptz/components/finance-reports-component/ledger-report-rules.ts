@@ -12,10 +12,12 @@ export function balText(n: number): string {
 export const VOUCHER_PATH: Record<number, string> = {
   [VOUCHER_TYPE.contra]: '/finance/vouchers/contra', [VOUCHER_TYPE.payment]: '/finance/vouchers/payment',
   [VOUCHER_TYPE.receipt]: '/finance/vouchers/receipt', [VOUCHER_TYPE.journal]: '/finance/vouchers/journal',
+  [VOUCHER_TYPE.creditNote]: '/finance/vouchers/credit-note', [VOUCHER_TYPE.debitNote]: '/finance/vouchers/debit-note',
 };
 /** The rights of a type, as /me names them. */
-export const VOUCHER_RIGHT: Record<number, 'contra' | 'payment' | 'receipt' | 'journal'> = {
+export const VOUCHER_RIGHT: Record<number, 'contra' | 'payment' | 'receipt' | 'journal' | 'creditNote' | 'debitNote'> = {
   [VOUCHER_TYPE.contra]: 'contra', [VOUCHER_TYPE.payment]: 'payment', [VOUCHER_TYPE.receipt]: 'receipt', [VOUCHER_TYPE.journal]: 'journal',
+  [VOUCHER_TYPE.creditNote]: 'creditNote', [VOUCHER_TYPE.debitNote]: 'debitNote',
 };
 
 /** Tally's voucher keys: F4 Contra, F5 Payment, F6 Receipt, F7 Journal; F8 Sales and F9 Purchase are not built yet. */

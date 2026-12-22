@@ -1,0 +1,254 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" [mode]="toolbarMode()" [label]="label()" [caption]="caption()"
+      [canNew]="!!rt()?.create" [canEdit]="canEdit()" [canSave]="canSave()" [canCancel]="canPause()" [cancelLabel]="pauseLabel()" cancelKey="Alt+X"
+      [canPrint]="view() === 'list'" [canDiscard]="view() === 'form'" [busy]="busy() || loading()"
+      (newDoc)="onNew()" (edit)="onEdit()" (discard)="onDiscard()" (save)="onSave()" (print)="onPrint()" (cancelDoc)="togglePause()">
+      <span class="tb-chips">
+        @if (view() === 'list') { <span class="pill navyp">{{ schedules().length }} {{ schedules().length === 1 ? 'schedule' : 'schedules' }}</span> }
+        @if (due().length) { <span class="pill warn">{{ due().length }} due</span> }
+      </span>
+    </app-transaction-toolbar>
+  </div>
+
+  <section class="content">
+    @if (loading()) {
+      <div class="state">Loading…</div>
+    } @else if (error()) {
+      <div class="state err">{{ error() }}</div>
+    } @else if (view() === 'list') {
+      <!-- ═════════ the Due bar ═════════ -->
+      @if (due().length) {
+        <div class="duebar" role="status">
+          <span class="dn">{{ due().length }} due</span>
+          <span class="dl">@for (s of due(); track s.scheduleId; let last = $last) { {{ s.name }} ({{ dmy(s.dueDates![0]) }}){{ last ? '' : ' · ' }} }</span>
+          @if (rt()?.edit) { <button type="button" class="btn navy sm" (click)="postAll()" [disabled]="busy()">Post due ({{ due().length }})</button> }
+          <button type="button" class="btn sm" (click)="setTab('due')">See due</button>
+        </div>
+      }
+
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" [class.on]="tab() === 'schedules'" [attr.aria-selected]="tab() === 'schedules'" (click)="setTab('schedules')">Schedules <b>{{ schedules().length }}</b></button>
+        <button type="button" role="tab" [class.on]="tab() === 'due'" [attr.aria-selected]="tab() === 'due'" (click)="setTab('due')">Due <b>{{ due().length }}</b></button>
+        <button type="button" role="tab" [class.on]="tab() === 'batches'" [attr.aria-selected]="tab() === 'batches'" (click)="setTab('batches')">Batches <b>{{ batches().length }}</b></button>
+      </div>
+
+      @switch (tab()) {
+        @case ('schedules') {
+          <div class="card tbl-card">
+            <table class="tbl">
+              <thead><tr><th>Name</th><th>Voucher</th><th>Every</th><th>Next</th><th>Ends</th><th>Posting</th><th>Last run</th><th>Status</th></tr></thead>
+              <tbody>
+                @for (s of schedules(); track s.scheduleId; let i = $index) {
+                  <tr [class.sel]="i === cursor()" (click)="pick(i)" (dblclick)="go({ open: s.scheduleId })">
+                    <td><b>{{ s.name }}</b></td>
+                    <td>{{ s.voucherTypeName }} · <span class="amt">{{ money(s.voucherAmount ?? 0) }}</span> <small class="muted mono">{{ s.voucherNo }}</small></td>
+                    <td>{{ everyText(s) }}</td>
+                    <td>{{ dmy(s.nextDate) || '—' }}@if (s.dueDates?.length) { <span class="due">due</span> }</td>
+                    <td>{{ endsText(s) }}</td>
+                    <td>@if (s.autoPost) { <span class="pill ok">Post automatically</span> } @else { Ask me first }</td>
+                    <td>@if (s.lastRunAt) { {{ dmy(s.lastRunAt) }}@if (s.lastVoucherNo) { · <span class="mono">{{ s.lastVoucherNo }}</span> } } @else { — }</td>
+                    <td><span class="st" [class.off]="!s.isActive || !s.nextDate">{{ statusText(s) }}</span></td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="8" class="state">No schedule yet. Open a saved voucher and press Alt+R, or press Alt+N here and choose the voucher to repeat.</td></tr>
+                }
+              </tbody>
+            </table>
+            <div class="cards">
+              @for (s of schedules(); track s.scheduleId) {
+                <button type="button" class="rc" (click)="go({ open: s.scheduleId })">
+                  <span class="l"><b>{{ s.name }}</b><small>{{ s.voucherTypeName }} · {{ everyText(s) }} · next {{ dmy(s.nextDate) || '—' }}</small></span>
+                  <span class="r"><span class="amt">{{ money(s.voucherAmount ?? 0) }}</span><small class="st" [class.off]="!s.isActive || !s.nextDate">{{ statusText(s) }}</small></span>
+                </button>
+              }
+            </div>
+          </div>
+          <p class="keys muted"><kbd>Enter</kbd> open the schedule · <kbd>Alt+N</kbd> new (from a voucher) · <kbd>Alt+X</kbd> pause / resume · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> tabs ·
+            "Post automatically" runs each morning after 06:00 for schedules due that day, when the platform has the night run on.</p>
+        }
+        @case ('due') {
+          <div class="card tbl-card">
+            <table class="tbl">
+              <thead><tr><th>Name</th><th>Voucher</th><th>Due</th><th class="r">Amount</th><th></th></tr></thead>
+              <tbody>
+                @for (s of due(); track s.scheduleId; let i = $index) {
+                  <tr [class.sel]="i === cursor()" (click)="pick(i)">
+                    <td><b>{{ s.name }}</b></td>
+                    <td>{{ s.voucherTypeName }} <small class="muted mono">{{ s.voucherNo }}</small></td>
+                    <td>{{ dmy(s.dueDates![0]) }}@if (s.dueDates!.length > 1) { <small class="muted"> + {{ s.dueDates!.length - 1 }} more ({{ dmy(s.dueDates![s.dueDates!.length - 1]) }})</small> }</td>
+                    <td class="r">@if (s.askAmount) {
+                        <input class="inp num" type="number" min="0" step="0.01" [attr.name]="'amt' + s.scheduleId" placeholder="Amount" [ngModel]="amounts()[s.scheduleId] ?? null" (ngModelChange)="setAmount(s.scheduleId, $event)" [attr.aria-label]="s.name + ' amount'" />
+                      } @else { <span class="amt">{{ money(s.voucherAmount ?? 0) }}</span> }</td>
+                    <td class="r">@if (rt()?.edit) { <button type="button" class="btn sm navy" (click)="postOne(s)" [disabled]="busy()">Post</button> }</td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="5" class="state">Nothing is due today.</td></tr>
+                }
+              </tbody>
+            </table>
+            <div class="cards">
+              @for (s of due(); track s.scheduleId) {
+                <div class="rc">
+                  <span class="l"><b>{{ s.name }}</b><small>{{ s.voucherTypeName }} · due {{ dmy(s.dueDates![0]) }}</small></span>
+                  <span class="r">
+                    @if (s.askAmount) { <input class="inp num" type="number" min="0" step="0.01" [attr.name]="'amt' + s.scheduleId" placeholder="Amount" [ngModel]="amounts()[s.scheduleId] ?? null" (ngModelChange)="setAmount(s.scheduleId, $event)" [attr.aria-label]="s.name + ' amount'" /> }
+                    @else { <span class="amt">{{ money(s.voucherAmount ?? 0) }}</span> }
+                    @if (rt()?.edit) { <button type="button" class="btn sm navy" (click)="postOne(s)" [disabled]="busy()">Post</button> }
+                  </span>
+                </div>
+              }
+            </div>
+          </div>
+          <p class="keys muted">Post makes the voucher for every date due up to today, in one batch. A schedule that asks for the amount waits for it.</p>
+        }
+        @case ('batches') {
+          <div class="card tbl-card">
+            <table class="tbl">
+              <thead><tr><th>Batch</th><th>Made by</th><th>When</th><th>From</th><th>Vouchers</th><th class="r">Total</th><th>Status</th><th></th></tr></thead>
+              <tbody>
+                @for (b of batches(); track b.batchId; let i = $index) {
+                  <tr [class.sel]="i === cursor()" (click)="pick(i)">
+                    <td class="mono"><b>{{ b.batchNo }}</b></td>
+                    <td>{{ b.madeByName || 'Night run' }}</td>
+                    <td>{{ b.madeAt | date: 'dd-MM-yyyy HH:mm' }}</td>
+                    <td>{{ batchFrom(b) }}</td>
+                    <td class="vs">@for (v of b.vouchers; track v.voucherId; let last = $last) {
+                        <button type="button" class="link mono" [class.cx]="v.status === 3" (click)="openVoucher(v.voucherTypeId, v.voucherId)">{{ v.voucherNo }}</button>{{ last ? '' : ', ' }}
+                      }</td>
+                    <td class="r"><span class="amt">{{ money(b.total) }}</span></td>
+                    <td>@if (b.status === 2) { <span class="st off">Undone {{ b.undoneAt | date: 'dd-MM' }} · {{ b.undoReason }}</span> } @else { <span class="st">Saved</span> }</td>
+                    <td class="r">@if (b.status === 1 && rt()?.delete && liveCount(b) > 0) { <button type="button" class="btn sm danger" (click)="askUndo(b)">Undo batch</button> }</td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="8" class="state">No batch yet. Duplicate to dates and every posting of a schedule make one.</td></tr>
+                }
+              </tbody>
+            </table>
+            <div class="cards">
+              @for (b of batches(); track b.batchId) {
+                <div class="rc">
+                  <span class="l"><b class="mono">{{ b.batchNo }}</b><small>{{ batchFrom(b) }} · {{ batchVouchers(b) }}</small><small class="muted">{{ b.madeByName || 'Night run' }} · {{ b.madeAt | date: 'dd-MM-yyyy HH:mm' }}</small></span>
+                  <span class="r"><span class="amt">{{ money(b.total) }}</span>
+                    @if (b.status === 2) { <small class="st off">Undone</small> } @else if (rt()?.delete && liveCount(b) > 0) { <button type="button" class="btn sm danger" (click)="askUndo(b)">Undo</button> }</span>
+                </div>
+              }
+            </div>
+          </div>
+          <p class="keys muted">Undo batch cancels all its vouchers at once, with the reason. They stay in the books as cancelled, as any cancelled voucher.</p>
+        }
+      }
+    } @else {
+      <!-- ═════════ a schedule ═════════ -->
+      <button type="button" class="link back" (click)="backToList()">‹ All schedules</button>
+      @if (!form()) {
+        <div class="card edit-panel">
+          <h3>New schedule: choose the voucher it repeats</h3>
+          <div class="pickrow">
+            <div><label class="f" for="pk-type">Voucher type</label>
+              <select id="pk-type" class="inp" [ngModel]="pickType()" (ngModelChange)="pickTypeChanged($event)">
+                @for (t of types; track t.id) { <option [ngValue]="t.id">{{ t.name }}</option> }
+              </select></div>
+            <div class="grow"><label class="f" for="pk-text">Find</label>
+              <input id="pk-text" class="inp" type="search" name="pickText" placeholder="Number, ledger, narration, amount…" [ngModel]="pickText()" (ngModelChange)="pickTextChanged($event)" /></div>
+          </div>
+          <table class="tbl pick">
+            <thead><tr><th>Date</th><th>Number</th><th>Ledgers</th><th class="r">Amount</th><th>Narration</th></tr></thead>
+            <tbody>
+              @for (v of pickRows(); track v.voucherId) {
+                <tr (click)="usePicked(v)" class="clk"><td>{{ dmy(v.voucherDate) }}</td><td class="mono">{{ v.voucherNo }}</td><td>{{ v.firstDebit }} · {{ v.firstCredit }}</td><td class="r amt">{{ money(v.amount) }}</td><td class="muted">{{ v.narration }}</td></tr>
+              } @empty { <tr><td colspan="5" class="state">{{ picking() ? 'Loading…' : 'No saved voucher found.' }}</td></tr> }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        @let f = form()!;
+        @let ed = formMode() !== 'view';
+        <div class="card" [class.edit-panel]="ed">
+          <div class="fh"><h3>Recurring · {{ f.name || 'new schedule' }}</h3>@if (!f.isActive) { <span class="pill warn">Paused</span> } @if (!f.nextDate && f.scheduleId) { <span class="pill sys">Finished</span> }</div>
+          <div class="sg">
+            <div class="span2"><label class="f" for="s-name">Name <span class="req">*</span></label>
+              <input id="s-name" class="inp" name="name" maxlength="80" [(ngModel)]="f.name" (ngModelChange)="touch()" [disabled]="!ed" /></div>
+            <div><label class="f">Voucher it copies</label>
+              <div class="inp ro"><button type="button" class="link mono" (click)="openVoucher(f.voucherTypeId!, f.voucherId)">{{ f.voucherNo }}</button> · {{ f.voucherTypeName }} · {{ money(f.voucherAmount ?? 0) }}</div></div>
+            <div><label class="f" for="s-series">Series</label>
+              @if (ed) {
+                <select id="s-series" class="inp" [(ngModel)]="f.seriesId" (ngModelChange)="touch()">
+                  @for (s of series(); track s.seriesId) { <option [ngValue]="s.seriesId">{{ s.name }}</option> }
+                  @if (!series().length) { <option [ngValue]="f.seriesId">{{ f.seriesName }}</option> }
+                </select>
+              } @else { <div class="inp ro">{{ f.seriesName }}</div> }</div>
+
+            <div class="span2"><label class="f">Every</label>
+              <div class="seg" role="group" aria-label="Every">
+                @for (q of frequencies; track q.id) { <button type="button" [class.on]="f.frequency === q.id" (click)="ed && setFrequency(q.id)" [disabled]="!ed">{{ q.name }}</button> }
+              </div></div>
+            @if (f.frequency > 2) {
+              <div><label class="f" for="s-day">On day</label>
+                <select id="s-day" class="inp" [(ngModel)]="f.dayOfMonth" (ngModelChange)="touch()" [disabled]="!ed">
+                  @for (d of days; track d) { <option [ngValue]="d">{{ d }}</option> }
+                </select><small class="muted">31 = the last day of each month</small></div>
+            } @else { <div></div> }
+            <div><label class="f" for="s-start">Starts <span class="req">*</span></label>
+              <input id="s-start" class="inp" type="date" [(ngModel)]="f.startDate" (ngModelChange)="touch()" [disabled]="!ed" /></div>
+
+            <div class="span2"><label class="f">Ends</label>
+              <div class="seg" role="group" aria-label="Ends">
+                <button type="button" [class.on]="ends() === 'never'" (click)="ed && setEnds('never')" [disabled]="!ed">Never</button>
+                <button type="button" [class.on]="ends() === 'date'" (click)="ed && setEnds('date')" [disabled]="!ed">On a date</button>
+                <button type="button" [class.on]="ends() === 'count'" (click)="ed && setEnds('count')" [disabled]="!ed">After N times</button>
+              </div></div>
+            @if (ends() === 'date') {
+              <div><label class="f" for="s-end">End date</label><input id="s-end" class="inp" type="date" [(ngModel)]="f.endDate" (ngModelChange)="touch()" [disabled]="!ed" /></div>
+            } @else if (ends() === 'count') {
+              <div><label class="f" for="s-max">Times</label><input id="s-max" class="inp num" type="number" min="1" max="1000" [(ngModel)]="f.maxRuns" (ngModelChange)="touch()" [disabled]="!ed" />
+                @if (f.runsDone) { <small class="muted">{{ f.runsDone }} done</small> }</div>
+            } @else { <div></div> }
+            <div><label class="f">Next 3 dates</label><div class="inp ro">{{ upcomingText() }}</div></div>
+          </div>
+
+          <h4>When it is due</h4>
+          <div class="when">
+            <label class="opt" [class.on]="!f.autoPost"><input type="radio" name="auto" [value]="false" [(ngModel)]="f.autoPost" (ngModelChange)="touch()" [disabled]="!ed" />
+              <span><b>Ask me first</b><small>It shows in Due; nothing is posted until someone presses Post.</small></span></label>
+            <label class="opt" [class.on]="f.autoPost"><input type="radio" name="auto" [value]="true" [(ngModel)]="f.autoPost" (ngModelChange)="touch()" [disabled]="!ed" />
+              <span><b>Post automatically</b><small>Posted each morning after 06:00 when due, once the platform has the night run on.</small></span></label>
+          </div>
+          <div class="sg">
+            <div class="span2"><label class="f" for="s-narr">Narration</label>
+              <input id="s-narr" class="inp" maxlength="500" [(ngModel)]="f.narrationTemplate" (ngModelChange)="touch()" [disabled]="!ed" placeholder="Rent for {month}" />
+              <small class="muted">{{ '{month}' }} becomes the month of the copy@if (f.narrationTemplate) { : "{{ narrationOn(f) }}" }</small></div>
+            <div><label class="f" for="s-amt">Amount</label>
+              <select id="s-amt" class="inp" [(ngModel)]="f.askAmount" (ngModelChange)="touch()" [disabled]="!ed">
+                <option [ngValue]="false">As the voucher ({{ money(f.voucherAmount ?? 0) }})</option>
+                <option [ngValue]="true">Ask for the amount at posting</option>
+              </select></div>
+            <div></div>
+          </div>
+          @if (f.lastRunAt) { <p class="muted sm">Last run {{ f.lastRunAt | date: 'dd-MM-yyyy HH:mm' }}@if (f.lastVoucherNo) { · {{ f.lastVoucherNo }} } · {{ f.runsDone }} {{ f.runsDone === 1 ? 'time' : 'times' }}</p> }
+          @if (ed) {
+            <div class="actions">
+              <button type="button" class="btn" (click)="onDiscard()">Cancel</button>
+              <button type="button" class="btn navy" (click)="onSave()" [disabled]="busy() || !canSave()">Save schedule <kbd>Ctrl+A</kbd></button>
+            </div>
+          }
+        </div>
+      }
+    }
+
+    @if (undoOf(); as b) {
+      <div class="ask-bg" (click)="undoOf.set(null)"></div>
+      <div class="ask" role="dialog" aria-modal="true" aria-labelledby="ub-t">
+        <h3 id="ub-t">Undo batch {{ b.batchNo }}</h3>
+        <p class="muted">Cancels {{ liveVouchers(b) }} ({{ money(liveTotal(b)) }}). They stay in the books as cancelled, with the reason.</p>
+        <label class="f" for="ub-r">Reason <span class="req">*</span></label>
+        <textarea id="ub-r" class="inp" name="undoReason" maxlength="180" [ngModel]="undoReason()" (ngModelChange)="undoReason.set($event)"></textarea>
+        <div class="ask-b">
+          <button type="button" class="btn" (click)="undoOf.set(null)">Back</button>
+          <button type="button" class="btn danger-f" (click)="confirmUndo()" [disabled]="busy() || !undoReason().trim()">Cancel {{ liveCount(b) }} {{ liveCount(b) === 1 ? 'voucher' : 'vouchers' }}</button>
+        </div>
+      </div>
+    }
+  </section>
+</div>

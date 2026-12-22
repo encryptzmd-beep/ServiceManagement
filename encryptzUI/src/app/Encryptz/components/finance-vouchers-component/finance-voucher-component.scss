@@ -205,6 +205,11 @@ button.dc { cursor: pointer; &:focus-visible { outline: 2px solid #1b4a7a; outli
   .afoot { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; justify-content: space-between; padding: 8px 12px; font-size: 12px;
     border-top: 1px solid #eef1f5; background: #fbfcfd; border-radius: 0 0 10px 10px; }
 }
+/* a note: party, reason, against bill */
+.rin.note { grid-template-columns: minmax(0, 1.6fr) 200px minmax(0, 1fr);
+  .against { display: flex; gap: 8px; align-items: center; justify-content: space-between; overflow: hidden; } }
+.note-alloc { margin-top: 4px; }
+@media (max-width: 1200px) { .rin.note { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); .rin-l { grid-column: span 2; } } }
 .rin.pay { grid-template-columns: minmax(0, 1.6fr) 120px minmax(0, 1fr) 140px; .rin-ro { grid-column: span 3; } }
 @media (max-width: 1200px) { .rin { grid-template-columns: repeat(3, minmax(0, 1fr)); .rin-l { grid-column: span 3; } } }
 @media (max-width: 900px) { .rc .lh, .rc .lr { grid-template-columns: 30px minmax(0, 1fr) 150px 130px 28px; } }
@@ -236,3 +241,6 @@ button.dc { cursor: pointer; &:focus-visible { outline: 2px solid #1b4a7a; outli
   .material-icons { font-size: 17px; } b { font-weight: 600; } .bk { margin-left: auto; opacity: .8; }
   &:hover b { text-decoration: underline; } }
 @media (max-width: 600px) { .backbar .bk { display: none; } }
+
+/* the back link, Duplicate (Alt+R) and the batch that made the voucher */
+.back-row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; .back { margin-right: auto; } .sm { font-size: 12px; } }

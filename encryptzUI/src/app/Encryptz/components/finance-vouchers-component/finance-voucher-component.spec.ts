@@ -505,4 +505,81 @@ describe('FinanceVoucherComponent (Journal)', () => {
       expect(el(f).textContent).toContain('You do not have View on Finance › Payment');
     });
   });
+  describe('as Credit Note', () => {
+    const NLEDGERS = [
+      { ledgerId: 28, name: 'Federal Bank — Current A/c', groupName: 'Bank Accounts', groupId: 16, ledgerKind: 2, nature: 1, isSystem: false, isActive: true, balance: 128500, trackBy: 0 },
+      { ledgerId: 60, name: 'AMC Hospital', groupName: 'Sundry Debtors', groupId: 20, ledgerKind: 1, nature: 1, isSystem: false, isActive: true, balance: 40000, trackBy: 0 },
+      { ledgerId: 62, name: 'Sales Returns', groupName: 'Sales Accounts', groupId: 24, ledgerKind: 5, nature: 3, isSystem: false, isActive: true, balance: 0, trackBy: 0 },
+    ];
+    const BILLS = { ledgerId: 60, name: 'AMC Hospital', isBillWise: true, creditDays: 30, overdue: 0, bills: [
+      { source: 'O', openingBillId: 9, refNo: 'AMC/1226', refDate: '2026-12-01T00:00:00', dueDate: '2026-12-31T00:00:00', refKind: 1, original: 40000, pending: 40000 },
+    ] };
+    const creditNote = async (me: any = { creditNote: { view: true, create: true, edit: true, delete: true }, recurring: { create: true } }) => {
+      api.me = () => ok({ userId: 1, isOwner: false, enabled: true, ledgers: { create: true }, ...me });
+      api.listLedgers = vi.fn(() => ok({ rows: NLEDGERS, hasMore: false }));
+      api.openBills = vi.fn(() => ok(structuredClone(BILLS)));
+      api.newVoucher = vi.fn(() => ok({ ...NEW_INFO, voucherTypeId: 7, series: [{ seriesId: 7, name: 'CN', method: 1, nextNo: 'CN/0001' }], seriesId: 7 }));
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [FinanceVoucherComponent],
+        providers: [provideRouter([]), { provide: FinanceService, useValue: api },
+          { provide: ActivatedRoute, useValue: { snapshot: { data: { voucherType: 7, typeName: 'Credit Note' } }, queryParamMap: of(convertToParamMap({})) } }],
+      });
+      const fixture = TestBed.createComponent(FinanceVoucherComponent);
+      fixture.detectChanges();
+      await new Promise(r => setTimeout(r));
+      fixture.detectChanges();
+      return fixture;
+    };
+
+    it('Ctrl+F8; the party is a customer or supplier, the lines not cash or bank; the reason is asked; the total settles the bill', async () => {
+      const f = await creditNote();
+      const c = f.componentInstance;
+      expect(c.newKey).toBe('Ctrl+F8');
+      (c as any).openFromRoute('new'); f.detectChanges();
+      expect(el(f).textContent).toContain('Party');
+      expect(el(f).querySelector('[name="noteReason"]')).not.toBeNull();
+      c.pickLine.set(0);
+      expect(c.pickMatches().map(m => m.ledgerId)).toEqual([60]);
+      c.pickLedger(0, NLEDGERS[1] as any);
+      c.pickLine.set(1);
+      expect(c.pickMatches().map(m => m.ledgerId)).toEqual([62]);    // not the bank, not the party itself
+      expect(api.openBills).toHaveBeenCalledWith(7, 60, null);
+      c.pickLedger(1, NLEDGERS[2] as any);
+      c.setAmount(1, 'D', 5900);
+      c.onSave();
+      expect(api.saveVoucher).not.toHaveBeenCalled();                // no reason yet
+      c.setReason(1);
+      c.openAlloc(1);                                                  // a note always allocates its party line
+      expect(c.allocLine()).toBe(0);
+      c.toggleBill(0, c.billsOf(c.form()!.lines[0])[0]);
+      c.onSave();
+      expect(api.saveVoucher).toHaveBeenCalledWith(expect.objectContaining({ voucherTypeId: 7, noteReason: 1, lines: [
+        expect.objectContaining({ ledgerId: 60, drCr: 'C', amount: 5900, allocations: [expect.objectContaining({ allocType: 1, openingBillId: 9, amount: 5900 })] }),
+        expect.objectContaining({ ledgerId: 62, drCr: 'D', amount: 5900 }),
+      ] }));
+    });
+
+    it('a saved voucher offers Duplicate to dates only with Create on Recurring', async () => {
+      api.getVoucher = vi.fn(() => ok({ ...structuredClone(SAVED), voucherTypeId: 7, noteReason: 1, voucherNo: 'CN/0001', lines: [
+        { lineNum: 1, ledgerId: 60, ledgerName: 'AMC Hospital', ledgerKind: 1, drCr: 'C', amount: 5900, allocations: [] },
+        { lineNum: 2, ledgerId: 62, ledgerName: 'Sales Returns', drCr: 'D', amount: 5900 },
+      ] }));
+      let f = await creditNote();
+      (f.componentInstance as any).openFromRoute('12'); f.detectChanges();
+      expect(f.componentInstance.canDuplicate()).toBe(true);
+      f.componentInstance.openDuplicate();
+      expect(f.componentInstance.dupOpen()).toBe(true);
+
+      f = await creditNote({ creditNote: { view: true, create: true, edit: true, delete: true }, recurring: { create: false } });
+      (f.componentInstance as any).openFromRoute('12'); f.detectChanges();
+      f.componentInstance.openDuplicate();
+      expect(f.componentInstance.dupOpen()).toBe(false);
+    });
+
+    it('without View on Finance Credit Note the page says so', async () => {
+      const f = await creditNote({ creditNote: { view: false, create: false, edit: false, delete: false } });
+      expect(el(f).textContent).toContain('You do not have View on Finance › Credit Note');
+    });
+  });
 });

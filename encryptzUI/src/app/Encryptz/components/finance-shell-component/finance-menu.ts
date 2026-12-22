@@ -4,7 +4,7 @@
  */
 /** icon (Material icon) and hint (one short line) show in the sub-menu for pages that are built. */
 /** right: the FinanceMe rights the link needs View on (hidden without it). */
-export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss' | 'balanceSheet' | 'voucherRegister' | 'outstanding' | 'accounts'; }
+export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss' | 'balanceSheet' | 'voucherRegister' | 'outstanding' | 'accounts' | 'creditNote' | 'debitNote' | 'recurring'; }
 export interface FinanceMenuGroup { id: string; label: string; icon: string; items: FinanceMenuItem[]; }
 
 export const FINANCE_MENU: FinanceMenuGroup[] = [
@@ -13,10 +13,11 @@ export const FINANCE_MENU: FinanceMenuGroup[] = [
     id: 'vouchers', label: 'Vouchers', icon: 'receipt_long', items: [
       { label: 'Sales Invoice', key: 'F8' }, { label: 'Purchase', key: 'F9' }, { label: 'Receipt', path: '/finance/vouchers/receipt', key: 'F6', icon: 'call_received', hint: 'Money received: from a customer, against bills', right: 'receipt' },
       { label: 'Payment', path: '/finance/vouchers/payment', key: 'F5', icon: 'call_made', hint: 'Money paid: to a supplier, against bills, or an expense', right: 'payment' }, { label: 'Journal', path: '/finance/vouchers/journal', key: 'F7', icon: 'receipt_long', hint: 'Adjustments between ledgers, Dr = Cr', right: 'journal' }, { label: 'Contra', path: '/finance/vouchers/contra', key: 'F4', icon: 'sync_alt', hint: 'Cash and bank: deposit, withdrawal, transfer', right: 'contra' },
-      { label: 'Credit Note', key: 'Ctrl+F8' }, { label: 'Debit Note', key: 'Ctrl+F9' }, { label: 'Proforma Invoice', key: 'Alt+F8' },
+      { label: 'Credit Note', path: '/finance/vouchers/credit-note', key: 'Ctrl+F8', icon: 'assignment_return', hint: 'Credit a party: goods returned, discount, rate difference', right: 'creditNote' },
+      { label: 'Debit Note', path: '/finance/vouchers/debit-note', key: 'Ctrl+F9', icon: 'assignment_returned', hint: 'Debit a party: purchase returns, rate difference', right: 'debitNote' }, { label: 'Proforma Invoice', key: 'Alt+F8' },
       { label: 'Delivery Note', key: 'Alt+F6' }, { label: 'Purchase Order', key: 'Alt+F4' }, { label: 'Receipt Note', key: 'Alt+F9' },
       { label: 'Renumber Vouchers', key: 'Ctrl+Alt+N' }, { label: 'Convert Voucher Type', key: 'Ctrl+T' },
-      { label: 'Duplicate / Recurring', key: 'Alt+R' }, { label: 'Voucher Register', path: '/finance/vouchers/register', key: 'Alt+V', icon: 'list_alt', hint: 'Every voucher by month, in number order; bulk print', right: 'voucherRegister' },
+      { label: 'Duplicate / Recurring', path: '/finance/vouchers/recurring', key: 'Alt+R', icon: 'event_repeat', hint: 'Copy a voucher to dates; schedules, Due list, batches', right: 'recurring' }, { label: 'Voucher Register', path: '/finance/vouchers/register', key: 'Alt+V', icon: 'list_alt', hint: 'Every voucher by month, in number order; bulk print', right: 'voucherRegister' },
     ],
   },
   {
@@ -70,7 +71,8 @@ export const FINANCE_MENU: FinanceMenuGroup[] = [
 
 /** Keys a page uses itself: the menu leaves them to the page there (Alt+L is the line narration on a voucher, Ledgers elsewhere). */
 export const PAGE_KEYS: { path: string; keys: string[] }[] = [
-  { path: '/finance/vouchers/', keys: ['Alt+L'] },
+  // a voucher page: Alt+L line narration, Alt+R duplicate the voucher on screen
+  { path: '/finance/vouchers/', keys: ['Alt+L', 'Alt+R'] },
   // the ledger report: F4-F7 make a voucher for the ledger on screen, Alt+I inserts one on the row's date
   { path: '/finance/reports/ledger', keys: ['F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'Alt+I', 'Alt+D', 'Alt+P'] },
   // the Daybook: the same keys, and F2 another day

@@ -14,7 +14,8 @@ namespace EncryptzAPI.Controllers
     /// Rights on Finance › Journal (MainDB 95) for api/finance/vouchers, and on Finance › Contra (MainDB 96) for
     /// api/finance/vouchers/contra: View reads, Create adds, Edit changes, the fourth tick (Delete) cancels. A voucher
     /// of another type is not shown or changed through a page's endpoints. Receipt (MainDB 97) at api/finance/vouchers/receipt, Payment (MainDB 98) at api/finance/vouchers/payment,
-    /// with the open bills of a party at api/finance/vouchers/receipt/open-bills/{ledgerId}. The tenant admin always may.
+    /// with the open bills of a party at api/finance/vouchers/receipt/open-bills/{ledgerId}. Credit Note and Debit Note (MainDB 108) at
+    /// api/finance/vouchers/credit-note and api/finance/vouchers/debit-note (page 21). The tenant admin always may.
     ///   GET  api/finance/vouchers/new?type=5&amp;date=      series, next number, default date, last narrations
     ///   GET  api/finance/vouchers?type=5&amp;from&amp;to&amp;search&amp;cancelled&amp;skip
     ///   GET  api/finance/vouchers/{id}                  POST api/finance/vouchers
@@ -31,6 +32,8 @@ namespace EncryptzAPI.Controllers
         public const string ContraMenu = "/finance/vouchers/contra";
         public const string ReceiptMenu = "/finance/vouchers/receipt";
         public const string PaymentMenu = "/finance/vouchers/payment";
+        public const string CreditNoteMenu = "/finance/vouchers/credit-note";
+        public const string DebitNoteMenu = "/finance/vouchers/debit-note";
 
         private readonly IFinanceVoucherService _vouchers;
         private readonly TenantContext _tenant;
@@ -162,6 +165,70 @@ namespace EncryptzAPI.Controllers
         [HttpGet("vouchers/payment/open-bills/{ledgerId:int}")]
         [MenuRight(PaymentMenu, MenuRightKind.View)]
         public async Task<IActionResult> PaymentOpenBills(int ledgerId, [FromQuery] int? exclude = null)
+            => Ok(await _vouchers.OpenBills(Company(), Branch(), ledgerId, "C", exclude));
+
+        // ── Credit Note (type 7, page 21): rights on Finance › Credit Note ──
+
+        [HttpGet("vouchers/credit-note/new")]
+        [MenuRight(CreditNoteMenu, MenuRightKind.Create)]
+        public Task<IActionResult> CreditNoteNew([FromQuery] DateTime? date = null) => New(VoucherRules.CreditNote, date);
+
+        [HttpGet("vouchers/credit-note")]
+        [MenuRight(CreditNoteMenu, MenuRightKind.View)]
+        public Task<IActionResult> CreditNoteList([FromQuery] VoucherListQueryDto q) => ListOf(VoucherRules.CreditNote, q);
+
+        [HttpGet("vouchers/credit-note/{id:int}")]
+        [MenuRight(CreditNoteMenu, MenuRightKind.View)]
+        public Task<IActionResult> CreditNoteGet(int id) => GetOf(VoucherRules.CreditNote, id);
+
+        [HttpGet("vouchers/credit-note/{id:int}/history")]
+        [MenuRight(CreditNoteMenu, MenuRightKind.View)]
+        public Task<IActionResult> CreditNoteHistory(int id) => HistoryOf(VoucherRules.CreditNote, id);
+
+        [HttpPost("vouchers/credit-note")]
+        [MenuRight(CreditNoteMenu, MenuRightKind.Save, IdProperty = nameof(VoucherDto.VoucherId))]
+        public Task<IActionResult> CreditNoteSave([FromBody] VoucherDto dto) => SaveOf(VoucherRules.CreditNote, dto);
+
+        [HttpPost("vouchers/credit-note/{id:int}/cancel")]
+        [MenuRight(CreditNoteMenu, MenuRightKind.Delete)]
+        public Task<IActionResult> CreditNoteCancel(int id, [FromBody] VoucherCancelDto dto) => CancelOf(VoucherRules.CreditNote, id, dto);
+
+        /// <summary>The bills a customer owes at this branch (the note credits them); exclude = the note being changed.</summary>
+        [HttpGet("vouchers/credit-note/open-bills/{ledgerId:int}")]
+        [MenuRight(CreditNoteMenu, MenuRightKind.View)]
+        public async Task<IActionResult> CreditNoteOpenBills(int ledgerId, [FromQuery] int? exclude = null)
+            => Ok(await _vouchers.OpenBills(Company(), Branch(), ledgerId, "D", exclude));
+
+        // ── Debit Note (type 8, page 21): rights on Finance › Debit Note ──
+
+        [HttpGet("vouchers/debit-note/new")]
+        [MenuRight(DebitNoteMenu, MenuRightKind.Create)]
+        public Task<IActionResult> DebitNoteNew([FromQuery] DateTime? date = null) => New(VoucherRules.DebitNote, date);
+
+        [HttpGet("vouchers/debit-note")]
+        [MenuRight(DebitNoteMenu, MenuRightKind.View)]
+        public Task<IActionResult> DebitNoteList([FromQuery] VoucherListQueryDto q) => ListOf(VoucherRules.DebitNote, q);
+
+        [HttpGet("vouchers/debit-note/{id:int}")]
+        [MenuRight(DebitNoteMenu, MenuRightKind.View)]
+        public Task<IActionResult> DebitNoteGet(int id) => GetOf(VoucherRules.DebitNote, id);
+
+        [HttpGet("vouchers/debit-note/{id:int}/history")]
+        [MenuRight(DebitNoteMenu, MenuRightKind.View)]
+        public Task<IActionResult> DebitNoteHistory(int id) => HistoryOf(VoucherRules.DebitNote, id);
+
+        [HttpPost("vouchers/debit-note")]
+        [MenuRight(DebitNoteMenu, MenuRightKind.Save, IdProperty = nameof(VoucherDto.VoucherId))]
+        public Task<IActionResult> DebitNoteSave([FromBody] VoucherDto dto) => SaveOf(VoucherRules.DebitNote, dto);
+
+        [HttpPost("vouchers/debit-note/{id:int}/cancel")]
+        [MenuRight(DebitNoteMenu, MenuRightKind.Delete)]
+        public Task<IActionResult> DebitNoteCancel(int id, [FromBody] VoucherCancelDto dto) => CancelOf(VoucherRules.DebitNote, id, dto);
+
+        /// <summary>What the tenant owes a supplier at this branch (the note debits it); exclude = the note being changed.</summary>
+        [HttpGet("vouchers/debit-note/open-bills/{ledgerId:int}")]
+        [MenuRight(DebitNoteMenu, MenuRightKind.View)]
+        public async Task<IActionResult> DebitNoteOpenBills(int ledgerId, [FromQuery] int? exclude = null)
             => Ok(await _vouchers.OpenBills(Company(), Branch(), ledgerId, "C", exclude));
 
         // the type comes from the route (its right was checked), never from the caller

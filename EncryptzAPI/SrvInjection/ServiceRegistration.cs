@@ -220,6 +220,8 @@ namespace EncryptzAPI.SrvInjection
             services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceVoucherService, EncryptzBL.Infrastructure.Finance.FinanceVoucherService>(); // Finance vouchers (Journal)
             services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceOpeningService, EncryptzBL.Infrastructure.Finance.FinanceOpeningService>(); // Finance opening balances
             services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceReportService, EncryptzBL.Infrastructure.Finance.FinanceReportService>(); // Finance reports (Ledger)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceRecurringService, EncryptzBL.Infrastructure.Finance.FinanceRecurringService>(); // Finance duplicate / recurring (page 21)
+            services.AddHostedService<FinanceRecurringWorker>();   // the night run: off until PlatformSettings.FinanceRecurringAutoPost = 1
 
             return services;
         }

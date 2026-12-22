@@ -24,7 +24,7 @@
       </button>
     }
     <button type="button" class="tb-btn danger" data-tb="cancel" [disabled]="!cancelOn()" (click)="cancelDoc.emit()" [title]="keys() ? tip(cancelLabel(), 'cancel') : 'Cancel (void) this document'">
-      <span class="material-icons" aria-hidden="true">block</span><span class="tb-text">{{ cancelLabel() }}</span>@if (keys()) {<kbd class="tb-key">{{ k.cancel }}</kbd>}
+      <span class="material-icons" aria-hidden="true">block</span><span class="tb-text">{{ cancelLabel() }}</span>@if (keys()) {<kbd class="tb-key">{{ cancelKey() }}</kbd>}
     </button>
   </div>
 

@@ -107,9 +107,11 @@ export class FinanceShellComponent {
     if (this.onPrintKey(e)) return;   // one document keydown listener per component: Angular keeps only the last
     if (e.defaultPrevented) return;
     // F7 and the other voucher keys: open the page with a new voucher (on that page, the page itself handles the key)
-    if (/^F\d{1,2}$/.test(e.key) && !e.altKey && !e.ctrlKey && !e.shiftKey && !e.metaKey) {
-      const f = this.menu.flatMap(g => g.items).find(i => i.path && i.key === e.key && this.visible(i));
-      if (!f || this.router.url.split(/[?#]/, 1)[0] === f.path || pageOwnsKey(this.router.url, e.key)) return;
+    // (Ctrl+F8 Credit Note, Ctrl+F9 Debit Note: the same with Ctrl)
+    if (/^F\d{1,2}$/.test(e.key) && !e.altKey && !e.shiftKey && !e.metaKey) {
+      const name = (e.ctrlKey ? 'Ctrl+' : '') + e.key;
+      const f = this.menu.flatMap(g => g.items).find(i => i.path && i.key === name && this.visible(i));
+      if (!f || this.router.url.split(/[?#]/, 1)[0] === f.path || pageOwnsKey(this.router.url, name)) return;
       e.preventDefault();
       this.router.navigateByUrl(f.path + '?open=new');
       return;

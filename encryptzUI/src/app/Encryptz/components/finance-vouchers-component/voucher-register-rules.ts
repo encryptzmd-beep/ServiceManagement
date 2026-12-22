@@ -11,6 +11,7 @@ export const REG_PERIODS: { id: RegPeriod; name: string; short: string }[] = [
 export const REG_TYPES: { id: number; name: string; short: string; letter: string }[] = [
   { id: VOUCHER_TYPE.journal, name: 'Journal', short: 'Jrnl', letter: 'J' }, { id: VOUCHER_TYPE.contra, name: 'Contra', short: 'Contra', letter: 'C' },
   { id: VOUCHER_TYPE.receipt, name: 'Receipt', short: 'Rcpt', letter: 'R' }, { id: VOUCHER_TYPE.payment, name: 'Payment', short: 'Pymt', letter: 'P' },
+  { id: VOUCHER_TYPE.creditNote, name: 'Credit Note', short: 'CN', letter: 'CN' }, { id: VOUCHER_TYPE.debitNote, name: 'Debit Note', short: 'DN', letter: 'DN' },
 ];
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];

@@ -200,6 +200,7 @@
           @if (month() !== null) {
             <h4>Voucher</h4>
             <button type="button" [disabled]="!selected()" (click)="duplicate()">Duplicate <kbd>Alt+2</kbd></button>
+            <button type="button" [disabled]="!selected()" (click)="duplicateToDates()">To dates <kbd>Alt+R</kbd></button>
             <button type="button" [disabled]="!canCancelSel()" (click)="cancelSelected()">Cancel <kbd>Alt+D</kbd></button>
           }
           <h4>New voucher</h4>
@@ -212,6 +213,9 @@
         </aside>
       </div>
       <button type="button" class="keys-ph xbtn" (click)="keysOpen.set(!keysOpen())"><span class="material-icons">keyboard</span> {{ keysOpen() ? 'Hide actions' : 'Actions' }}</button>
+    }
+    @if (dupOf(); as d) {
+      <app-finance-duplicate-dialog [voucherId]="d.id" [voucherDate]="d.date" (closed)="dupOf.set(null)" (done)="dupOf.set(null); reload()" />
     }
   </section>
 </div>

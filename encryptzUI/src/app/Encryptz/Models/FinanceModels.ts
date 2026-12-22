@@ -2,7 +2,7 @@
 
 /** Add (create) and change or deactivate (edit) on one Finance page: the same rights the save is checked against. */
 export interface FinanceRights { view?: boolean; create: boolean; edit: boolean; /** The fourth tick: cancel a voucher. */ delete?: boolean; }
-export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; godowns?: FinanceRights; salesman?: FinanceRights; auditTrail?: FinanceRights; journal?: FinanceRights; contra?: FinanceRights; receipt?: FinanceRights; payment?: FinanceRights; ledgerReport?: FinanceRights; daybook?: FinanceRights; trialBalance?: FinanceRights; cashBank?: FinanceRights; profitLoss?: FinanceRights; balanceSheet?: FinanceRights; voucherRegister?: FinanceRights; outstanding?: FinanceRights; accounts?: FinanceRights; }
+export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; godowns?: FinanceRights; salesman?: FinanceRights; auditTrail?: FinanceRights; journal?: FinanceRights; contra?: FinanceRights; receipt?: FinanceRights; payment?: FinanceRights; ledgerReport?: FinanceRights; daybook?: FinanceRights; trialBalance?: FinanceRights; cashBank?: FinanceRights; profitLoss?: FinanceRights; balanceSheet?: FinanceRights; voucherRegister?: FinanceRights; outstanding?: FinanceRights; accounts?: FinanceRights; creditNote?: FinanceRights; debitNote?: FinanceRights; recurring?: FinanceRights; }
 
 export interface FinancialYearDto { finYearId: number; name: string; startDate: string; endDate: string; isBooksStartYear: boolean; }
 
@@ -374,7 +374,11 @@ export interface CustomValueDto { customFieldId: number; recordId?: number; valu
 
 // ── Vouchers (page 9, FinanceVouchersController): the shell, first used by Journal ──
 
-export const VOUCHER_TYPE = { receipt: 3, payment: 4, journal: 5, contra: 6 } as const;
+export const VOUCHER_TYPE = { receipt: 3, payment: 4, journal: 5, contra: 6, creditNote: 7, debitNote: 8 } as const;
+/** The reason of a Credit / Debit Note (page 21, fin.Voucher.NoteReason). */
+export const NOTE_REASONS: { id: number; name: string }[] = [
+  { id: 1, name: 'Goods returned' }, { id: 2, name: 'Rate difference' }, { id: 3, name: 'Discount' }, { id: 4, name: 'Damaged / short' }, { id: 5, name: 'Other' },
+];
 /** Allocation of a bill-wise line (ProjectDB 74). */
 export const ALLOC = { against: 1, newRef: 2, advance: 3, onAccount: 4 } as const;
 /** A bank line's instrument (ProjectDB 73). */
@@ -463,6 +467,11 @@ export interface VoucherDto {
   modifiedByName?: string | null;
   previousId?: number | null;
   nextId?: number | null;
+  /** Credit / Debit Note: 1 Goods returned, 2 Rate difference, 3 Discount, 4 Damaged / short, 5 Other. */
+  noteReason?: number | null;
+  /** The duplicate or recurring run that made it (read only). */
+  batchId?: number | null;
+  batchNo?: string | null;
   lines: VoucherLineDto[];
 }
 
@@ -633,4 +642,32 @@ export interface GroupVoucherRowDto {
 export interface GroupVouchersDto {
   groupId: number; groupName: string | null; branchName: string | null; from: string; to: string;
   opening: number; debit: number; credit: number; closing: number; rows: number; hasMore: boolean; items: GroupVoucherRowDto[];
+}
+
+// ── Duplicate and Recurring (page 21, FinanceRecurringController) ──
+
+/** mode "month": every month from From to To on Day (31 = the last day); "dates": the dates picked. */
+export interface DuplicateRequestDto { voucherId: number; mode: 'month' | 'dates'; from?: string | null; to?: string | null; day?: number | null; dates?: string[]; addMonth?: boolean; }
+export interface DuplicateRowDto { date: string; number?: string | null; narration?: string | null; ok: boolean; problem?: string | null; }
+export interface DuplicatePreviewDto {
+  voucherId: number; voucherTypeId: number; voucherNo?: string | null; voucherTypeName?: string | null; amount: number; linesText?: string | null;
+  /** The bill-wise parties of the voucher: each copy goes to them On account. */
+  billWise: string[]; rows: DuplicateRowDto[]; count: number; total: number;
+}
+export interface BatchResultDto { batchId: number; batchNo?: string | null; count: number; total: number; voucherNos: string[]; skipped: number; }
+/** frequency 1 Day, 2 Week, 3 Month, 4 Quarter, 5 Year. autoPost false = Ask me first (the default). */
+export interface RecurringScheduleDto {
+  scheduleId: number; version?: number | null; locationId?: number; name: string; voucherId: number; voucherNo?: string | null; voucherTypeId?: number;
+  voucherTypeName?: string | null; voucherAmount?: number; voucherStatus?: number; seriesId: number; seriesName?: string | null; frequency: number;
+  dayOfMonth?: number | null; startDate?: string | null; endDate?: string | null; maxRuns?: number | null; runsDone?: number; nextDate?: string | null;
+  autoPost: boolean; narrationTemplate?: string | null; askAmount: boolean; isActive: boolean; lastRunAt?: string | null; lastVoucherId?: number | null;
+  lastVoucherNo?: string | null; dueDates?: string[]; upcoming?: string[];
+}
+export interface RecurringPageDto { schedules: RecurringScheduleDto[]; dueCount: number; today: string; }
+export interface BatchVoucherDto { batchId: number; voucherId: number; voucherTypeId: number; voucherNo?: string | null; voucherDate: string; amount: number; status: number; }
+/** source 1 Duplicate, 2 a schedule posted by a user, 3 the night run; status 1 saved, 2 undone. */
+export interface VoucherBatchDto {
+  batchId: number; batchNo?: string | null; source: number; sourceVoucherId?: number | null; sourceVoucherNo?: string | null; scheduleId?: number | null;
+  scheduleName?: string | null; madeAt: string; madeByName?: string | null; status: number; undoReason?: string | null; undoneAt?: string | null;
+  undoneByName?: string | null; voucherCount: number; total: number; vouchers: BatchVoucherDto[];
 }

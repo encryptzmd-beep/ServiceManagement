@@ -31,6 +31,7 @@ namespace EncryptzAPI.Controllers
         {
             (VoucherRules.Receipt, FinanceVouchersController.ReceiptMenu), (VoucherRules.Payment, FinanceVouchersController.PaymentMenu),
             (VoucherRules.Journal, FinanceVouchersController.JournalMenu), (VoucherRules.Contra, FinanceVouchersController.ContraMenu),
+            (VoucherRules.CreditNote, FinanceVouchersController.CreditNoteMenu), (VoucherRules.DebitNote, FinanceVouchersController.DebitNoteMenu),
         };
 
         private readonly IFinanceReportService _reports;

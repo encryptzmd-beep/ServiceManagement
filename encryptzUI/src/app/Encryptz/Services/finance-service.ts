@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse } from '../Models/ApiModels';
 import {
+  BatchResultDto, DuplicatePreviewDto, DuplicateRequestDto, RecurringPageDto, RecurringScheduleDto, VoucherBatchDto,
   DaybookDto, LedgerBillDto, LedgerReportDto, TrialBalanceDto, CashBankDto, CashBankMonthsDto, ProfitLossDto, BalanceSheetDto,
   VoucherRegisterDto, VoucherRegisterMonthsDto, VoucherRegisterQuery, OutstandingDto, GroupVouchersDto,
   ApprovalRuleDto, CostCentreDto, FinanceAuditDto, FinanceBranchDto, FinanceMe, FinanceSettingsDto, FinanceStructureDto,
@@ -241,7 +242,8 @@ export class FinanceService {
   // ── Vouchers (FinanceVouchersController): Journal at vouchers, Contra at vouchers/contra (each with its own right) ──
 
   private vouchersUrl(type: number): string {
-    return type === 6 ? `${this.base}/vouchers/contra` : type === 3 ? `${this.base}/vouchers/receipt` : type === 4 ? `${this.base}/vouchers/payment` : `${this.base}/vouchers`;
+    return type === 6 ? `${this.base}/vouchers/contra` : type === 3 ? `${this.base}/vouchers/receipt` : type === 4 ? `${this.base}/vouchers/payment`
+      : type === 7 ? `${this.base}/vouchers/credit-note` : type === 8 ? `${this.base}/vouchers/debit-note` : `${this.base}/vouchers`;
   }
 
   /** A party's open references at the caller's branch that a voucher of the type settles: a receipt the bills the party owes,
@@ -364,5 +366,38 @@ export class FinanceService {
   /** The vouchers to print at once (at most 200), in the order given. */
   vouchersForPrint(ids: number[]): Observable<ApiResponse<VoucherDto[]>> {
     return this.http.get<ApiResponse<VoucherDto[]>>(`${this.base}/vouchers/print`, { params: { ids: ids.join(",") } });
+  }
+
+  // ── Duplicate and Recurring (page 21, FinanceRecurringController) ──
+
+  duplicatePreview(r: DuplicateRequestDto): Observable<ApiResponse<DuplicatePreviewDto>> {
+    return this.http.post<ApiResponse<DuplicatePreviewDto>>(`${this.base}/recurring/duplicate/preview`, r);
+  }
+  duplicate(r: DuplicateRequestDto): Observable<ApiResponse<BatchResultDto>> {
+    return this.http.post<ApiResponse<BatchResultDto>>(`${this.base}/recurring/duplicate`, r);
+  }
+  recurringList(): Observable<ApiResponse<RecurringPageDto>> {
+    return this.http.get<ApiResponse<RecurringPageDto>>(`${this.base}/recurring`);
+  }
+  recurringGet(id: number): Observable<ApiResponse<RecurringScheduleDto>> {
+    return this.http.get<ApiResponse<RecurringScheduleDto>>(`${this.base}/recurring/${id}`);
+  }
+  recurringNew(voucherId: number): Observable<ApiResponse<RecurringScheduleDto>> {
+    return this.http.get<ApiResponse<RecurringScheduleDto>>(`${this.base}/recurring/new`, { params: { voucherId } });
+  }
+  recurringSave(s: RecurringScheduleDto): Observable<ApiResponse<number>> {
+    return this.http.post<ApiResponse<number>>(`${this.base}/recurring`, s);
+  }
+  recurringActive(id: number, isActive: boolean): Observable<ApiResponse<number>> {
+    return this.http.post<ApiResponse<number>>(`${this.base}/recurring/${id}/active`, { isActive });
+  }
+  recurringPost(id: number, amount?: number | null): Observable<ApiResponse<BatchResultDto>> {
+    return this.http.post<ApiResponse<BatchResultDto>>(`${this.base}/recurring/${id}/post`, { amount: amount ?? null });
+  }
+  batches(): Observable<ApiResponse<VoucherBatchDto[]>> {
+    return this.http.get<ApiResponse<VoucherBatchDto[]>>(`${this.base}/recurring/batches`);
+  }
+  undoBatch(id: number, reason: string): Observable<ApiResponse<number>> {
+    return this.http.post<ApiResponse<number>>(`${this.base}/recurring/batches/${id}/undo`, { reason });
   }
 }

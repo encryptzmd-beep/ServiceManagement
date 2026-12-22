@@ -1083,6 +1083,118 @@ INSERT INTO dbo.Users (UserId, FullName, CompanyId, IsActive) VALUES (1, N'Leo J
                 Assert.Equal(DBNull.Value, (await Sets($"EXEC fin.sp_Report_GroupVouchers @CompanyId = 8, @LocationId = 1, @GroupId = {debtors}, @From = '2026-04-01', @To = '2027-03-31'"))[0].Rows[0]["GroupName"]);
                 var page2 = (await Sets($"EXEC fin.sp_Report_GroupVouchers @CompanyId = 7, @LocationId = 1, @GroupId = {debtors}, @From = '2026-04-01', @To = '2027-03-31', @Skip = 1, @Take = 1"))[1];
                 if (gRows.Count > 1) Assert.Equal(gRows[1]["RowNo"], Assert.Single(page2.Rows.Cast<DataRow>())["RowNo"]);
+
+                // ---- Credit / Debit Note, batches and schedules (page 21): ProjectDB 84 ----
+                await Exec(cs, Script("84_Finance_Notes_Batches_Recurring.sql"));
+                await Exec(cs, Script("84_Finance_Notes_Batches_Recurring.sql"));   // twice: safe to re-run
+                await Exec(cs, $"INSERT INTO fin.Ledger (CompanyId, GroupId, Name) VALUES (7, {expenses}, N'Trade Discount Given');");
+                var discount = Id(await Scalar("SELECT LedgerId FROM fin.Ledger WHERE Name = N'Trade Discount Given'"));
+                var cnSeries = Id(await Scalar("SELECT SeriesId FROM fin.VoucherSeries WHERE CompanyId = 7 AND LocationId = 1 AND VoucherTypeId = 7 AND IsDefault = 1"));
+                var dnSeries = Id(await Scalar("SELECT SeriesId FROM fin.VoucherSeries WHERE CompanyId = 7 AND LocationId = 1 AND VoucherTypeId = 8 AND IsDefault = 1"));
+                Task<(bool Ok, string Message, int Id, string? No)> Note(int type, string lines, string reason = "3", int id = 0, long? version = null)
+                    => Answer($"EXEC fin.sp_Voucher_Save @CompanyId = 7, @LocationId = 1, @VoucherId = {id}, @Version = {(version?.ToString() ?? "NULL")}, @VoucherTypeId = {type}, "
+                            + $"@SeriesId = {(type == 7 ? cnSeries : dnSeries)}, @VoucherDate = '2026-12-21', @PeriodKey = '2026-27', @Template = N'{(type == 7 ? "CN" : "DN")}/{{N}}', "
+                            + $"@Lines = N'{lines}', @UserId = 1, @NoteReason = {reason}");
+                var p448 = await Pending(inv448);
+                // a credit note of 590 against INV-0448: the party credited, the discount debited
+                var cn = await Note(7, $"[{Party(ravi, 590, Against(inv448, 590))},{Plain(discount, "D", 590)}]");
+                Assert.True(cn.Ok, cn.Message);
+                Assert.Equal("CN/0001", cn.No);
+                Assert.Equal(p448 - 590, await Pending(inv448));
+                Assert.Equal(3, Convert.ToInt32(await Scalar($"SELECT NoteReason FROM fin.Voucher WHERE VoucherId = {cn.Id}")));
+                var cnGet = await Sets($"EXEC fin.sp_Voucher_Get @CompanyId = 7, @VoucherId = {cn.Id}");
+                Assert.Equal(3, Convert.ToInt32(cnGet[0].Rows[0]["NoteReason"]));
+                Assert.Equal(DBNull.Value, cnGet[0].Rows[0]["BatchId"]);
+                Assert.Contains("\"noteReason\":3", (string)(await Scalar($"SELECT Snapshot FROM fin.VoucherAudit WHERE VoucherId = {cn.Id} AND Version = 1"))!);
+                await AssertBooksBalance();
+                // refusals
+                Assert.Equal("Choose the reason.", (await Note(7, $"[{Party(ravi, 10, "")},{Plain(discount, "D", 10)}]", "NULL")).Message);
+                Assert.Equal("Choose the reason.", (await Note(7, $"[{Party(ravi, 10, "")},{Plain(discount, "D", 10)}]", "9")).Message);
+                Assert.Equal("The party must be a customer or supplier ledger (Sundry Debtors / Creditors or their sub-groups).",
+                    (await Note(7, $"[{Plain(rent, "C", 10)},{Plain(discount, "D", 10)}]")).Message);
+                Assert.Equal("A line cannot be the party itself or a cash / bank ledger (use a Receipt or Payment).",
+                    (await Note(7, $"[{Party(ravi, 10, "")},{Plain(cash, "D", 10)}]")).Message);
+                Assert.Equal("A line cannot be the party itself or a cash / bank ledger (use a Receipt or Payment).",
+                    (await Note(7, $"[{Party(ravi, 10, "")},{Plain(ravi, "D", 10)}]")).Message);
+                Assert.Equal("Line 2: a credit note line is a debit (Dr).", (await Note(7, $"[{Party(ravi, 20, "")},{Plain(discount, "D", 30)},{Plain(rent, "C", 10)}]")).Message);
+                Assert.Equal($"INV-0448 has {VoucherRules.Money(p448 - 590)} pending. You typed {VoucherRules.Money(p448)}.",
+                    (await Note(7, $"[{Party(ravi, p448, Against(inv448, p448))},{Plain(discount, "D", p448)}]")).Message);
+                Assert.Equal("Party: a debit note debits the party (Dr).", (await Note(8, $"[{Party(kes, 10, "")},{Plain(rent, "D", 10)}]")).Message);
+                // a debit note to the supplier against KES/1185: the supplier debited, purchase returns credited
+                var k1185Before = await Pending(k1185);
+                var dn = await Note(8, $"[{Paid(kes, 1000, Against(k1185, 1000))},{Plain(rent, "C", 1000)}]", "1");
+                Assert.True(dn.Ok, dn.Message);
+                Assert.Equal("DN/0001", dn.No);
+                Assert.Equal(k1185Before - 1000, await Pending(k1185));
+                // cancelling the credit note puts the bill back
+                Assert.True((await Answer($"EXEC fin.sp_Voucher_Cancel @CompanyId = 7, @LocationId = 1, @VoucherId = {cn.Id}, @Version = {await Version(cn.Id)}, @Reason = N'Wrong rate', @UserId = 1")).Ok);
+                Assert.Equal(p448, await Pending(inv448));
+                // a note reason is not kept on another type
+                var jvPlain = await Answer($"EXEC fin.sp_Voucher_Save @CompanyId = 7, @LocationId = 1, @VoucherTypeId = 5, @SeriesId = {series}, @VoucherDate = '2026-12-21', @PeriodKey = '2026-27', "
+                                         + $"@Template = N'JV/26-27/{{N}}', @Lines = N'[{Plain(rent, "D", 50)},{Plain(cash, "C", 50)}]', @UserId = 1, @NoteReason = 2");
+                Assert.True(jvPlain.Ok, jvPlain.Message);
+                Assert.Equal(DBNull.Value, await Scalar($"SELECT NoteReason FROM fin.Voucher WHERE VoucherId = {jvPlain.Id}"));
+
+                // a batch: two copies saved in it, then undone at once
+                async Task<int> Batch(int source, int? schedule = null) => Id(await Scalar($"EXEC fin.sp_VoucherBatch_Start @CompanyId = 7, @LocationId = 1, @Source = {source}, @SourceVoucherId = {jvPlain.Id}, @ScheduleId = {(schedule?.ToString() ?? "NULL")}, @UserId = 1"));
+                Task<(bool Ok, string Message, int Id, string? No)> InBatch(int batch, string date)
+                    => Answer($"EXEC fin.sp_Voucher_Save @CompanyId = 7, @LocationId = 1, @VoucherTypeId = 5, @SeriesId = {series}, @VoucherDate = '{date}', @PeriodKey = '2026-27', "
+                            + $"@Template = N'JV/26-27/{{N}}', @Lines = N'[{Plain(rent, "D", 25000)},{Plain(cash, "C", 25000)}]', @UserId = 1, @BatchId = {batch}");
+                var b1 = await Batch(1);
+                Assert.True((await InBatch(b1, "2027-01-01")).Ok);
+                Assert.True((await InBatch(b1, "2027-02-01")).Ok);
+                var batchSets = await Sets("EXEC fin.sp_VoucherBatch_List @CompanyId = 7, @LocationId = 1");
+                var bRow = batchSets[0].Rows.Cast<DataRow>().Single(r => Convert.ToInt32(r["BatchId"]) == b1);
+                Assert.Equal((2, 50000m), (Convert.ToInt32(bRow["VoucherCount"]), Convert.ToDecimal(bRow["Total"])));
+                Assert.Equal(2, batchSets[1].Rows.Cast<DataRow>().Count(r => Convert.ToInt32(r["BatchId"]) == b1));
+                Assert.Equal(RecurringRules.BatchNo(b1), bRow["BatchNo"].ToString());
+                var rentBefore = await Month(rent);
+                // another tenant or branch cannot undo it; a reason is needed
+                Assert.Equal("Batch not found.", (await Answer($"EXEC fin.sp_VoucherBatch_Undo @CompanyId = 8, @LocationId = 1, @BatchId = {b1}, @Reason = N'x', @UserId = 1")).Message);
+                Assert.StartsWith("This batch belongs to another branch", (await Answer($"EXEC fin.sp_VoucherBatch_Undo @CompanyId = 7, @LocationId = 3, @BatchId = {b1}, @Reason = N'x', @UserId = 1")).Message);
+                Assert.Equal("Type why the batch is undone.", (await Answer($"EXEC fin.sp_VoucherBatch_Undo @CompanyId = 7, @LocationId = 1, @BatchId = {b1}, @Reason = N' ', @UserId = 1")).Message);
+                var undo = await Answer($"EXEC fin.sp_VoucherBatch_Undo @CompanyId = 7, @LocationId = 1, @BatchId = {b1}, @Reason = N'Rent agreement changed', @UserId = 1");
+                Assert.True(undo.Ok, undo.Message);
+                Assert.Equal($"{RecurringRules.BatchNo(b1)} undone: 2 vouchers cancelled.", undo.Message);
+                Assert.Equal(rentBefore - 50000m, await Month(rent));
+                Assert.Equal(2, Id(await Scalar($"SELECT COUNT(*) FROM fin.Voucher WHERE BatchId = {b1} AND Status = 3 AND CancelReason LIKE N'B-%undone: Rent agreement changed'")));
+                Assert.Equal(2, Id(await Scalar($"SELECT COUNT(*) FROM fin.VoucherAudit a JOIN fin.Voucher v ON v.VoucherId = a.VoucherId WHERE v.BatchId = {b1} AND a.Action = 'X'")));
+                await AssertBooksBalance();
+                Assert.EndsWith("is already undone.", (await Answer($"EXEC fin.sp_VoucherBatch_Undo @CompanyId = 7, @LocationId = 1, @BatchId = {b1}, @Reason = N'again', @UserId = 1")).Message);
+                // an undone batch takes no more vouchers
+                var late = await InBatch(b1, "2027-03-01");
+                Assert.True(late.Ok);
+                Assert.Equal(DBNull.Value, await Scalar($"SELECT BatchId FROM fin.Voucher WHERE VoucherId = {late.Id}"));
+
+                // a schedule: saved, posted in a batch, and the undo puts it back where it was
+                Task<(bool Ok, string Message, int Id, string? No)> Sched(string name, int voucher, int id = 0, long? version = null, int company = 7)
+                    => Answer($"EXEC fin.sp_Recurring_Save @CompanyId = {company}, @LocationId = 1, @ScheduleId = {id}, @Version = {(version?.ToString() ?? "NULL")}, @Name = N'{name}', "
+                            + $"@VoucherId = {voucher}, @SeriesId = {series}, @Frequency = 3, @DayOfMonth = 1, @StartDate = '2027-01-01', @NextDate = '2027-01-01', @UserId = 1");
+                var sc = await Sched("Rent Koratty", jvPlain.Id);
+                Assert.True(sc.Ok, sc.Message);
+                Assert.Equal("A schedule named Rent Koratty already exists at this branch.", (await Sched("Rent Koratty", jvPlain.Id)).Message);
+                Assert.Equal("A cancelled voucher cannot be copied.", (await Sched("From a cancelled one", cn.Id)).Message);
+                Assert.Equal("Choose a saved voucher of this branch to copy.", (await Sched("Other tenant", jvPlain.Id, company: 8)).Message);
+                var schedRow = (await Sets("EXEC fin.sp_Recurring_List @CompanyId = 7, @LocationId = 1"))[0].Rows.Cast<DataRow>().Single(r => Convert.ToInt32(r["ScheduleId"]) == sc.Id);
+                Assert.Equal((false, true, 0), (Convert.ToBoolean(schedRow["AutoPost"]), Convert.ToBoolean(schedRow["IsActive"]), Convert.ToInt32(schedRow["RunsDone"])));
+                Assert.Empty((await Sets("EXEC fin.sp_Recurring_List @CompanyId = 7, @AutoDueOn = '2027-12-31'"))[0].Rows);   // Ask me first: never in the night run
+                var b2 = await Batch(2, sc.Id);
+                var posted = await InBatch(b2, "2027-01-01");
+                await Exec(cs, $"EXEC fin.sp_Recurring_Posted @CompanyId = 7, @ScheduleId = {sc.Id}, @BatchId = {b2}, @VoucherId = {posted.Id}, @Runs = 1, @NextDate = '2027-02-01', @UserId = 1");
+                Assert.Equal((1, "2027-02-01"), (Id(await Scalar($"SELECT RunsDone FROM fin.RecurringSchedule WHERE ScheduleId = {sc.Id}")),
+                                                 Convert.ToDateTime(await Scalar($"SELECT NextDate FROM fin.RecurringSchedule WHERE ScheduleId = {sc.Id}")).ToString("yyyy-MM-dd")));
+                Assert.True((await Answer($"EXEC fin.sp_VoucherBatch_Undo @CompanyId = 7, @LocationId = 1, @BatchId = {b2}, @Reason = N'Wrong month', @UserId = 1")).Ok);
+                Assert.Equal((0, "2027-01-01"), (Id(await Scalar($"SELECT RunsDone FROM fin.RecurringSchedule WHERE ScheduleId = {sc.Id}")),
+                                                 Convert.ToDateTime(await Scalar($"SELECT NextDate FROM fin.RecurringSchedule WHERE ScheduleId = {sc.Id}")).ToString("yyyy-MM-dd")));
+                // paused, then posting automatically: only an active automatic one is in the night run
+                Assert.Equal("Schedule paused.", (await Answer($"EXEC fin.sp_Recurring_SetActive @CompanyId = 7, @LocationId = 1, @ScheduleId = {sc.Id}, @IsActive = 0, @UserId = 1")).Message);
+                await Exec(cs, $"UPDATE fin.RecurringSchedule SET AutoPost = 1 WHERE ScheduleId = {sc.Id}");
+                Assert.Empty((await Sets("EXEC fin.sp_Recurring_List @CompanyId = 7, @AutoDueOn = '2027-12-31'"))[0].Rows);
+                Assert.Equal("Schedule resumed.", (await Answer($"EXEC fin.sp_Recurring_SetActive @CompanyId = 7, @LocationId = 1, @ScheduleId = {sc.Id}, @IsActive = 1, @UserId = 1")).Message);
+                Assert.Single((await Sets("EXEC fin.sp_Recurring_List @CompanyId = 7, @AutoDueOn = '2027-12-31'"))[0].Rows);
+                Assert.Empty((await Sets("EXEC fin.sp_Recurring_List @CompanyId = 7, @AutoDueOn = '2026-12-31'"))[0].Rows);
+                Assert.Equal("Schedule not found in this branch.", (await Answer($"EXEC fin.sp_Recurring_SetActive @CompanyId = 8, @LocationId = 1, @ScheduleId = {sc.Id}, @IsActive = 0, @UserId = 1")).Message);
+                await AssertBooksBalance();
             }
             finally
             {

@@ -11,6 +11,7 @@ import { exportExcel } from '../crm-reports-component/crm-export';
 import { money } from '../finance-ledgers-component/finance-masters';
 import { FinancePrintDoc, FinancePrintService, PrintRow } from '../finance-shell-component/finance-print';
 import { TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
+import { FinanceDuplicateDialogComponent } from './finance-duplicate-dialog';
 import { NEW_KEYS, VOUCHER_PATH, VOUCHER_RIGHT, newVoucherDate } from '../finance-reports-component/ledger-report-rules';
 import { dmy, periodRange, ymd } from './voucher-rules';
 import { voucherPrintDoc } from './voucher-print';
@@ -37,7 +38,7 @@ const FKEY: Record<keyof RegFilters, string> = { ledgerId: 'led', amountFrom: 'a
 @Component({
   selector: 'app-finance-voucher-register',
   standalone: true,
-  imports: [TransactionToolbarComponent],
+  imports: [TransactionToolbarComponent, FinanceDuplicateDialogComponent],
   templateUrl: './finance-voucher-register-component.html',
   styleUrls: ['../finance-shell-component/finance-page.scss', '../finance-reports-component/finance-ledger-report-component.scss', './finance-voucher-register-component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -272,7 +273,7 @@ export class FinanceVoucherRegisterComponent {
     this.reload();
   }
   /** A new period or type: the months again; the list too when one is open (a month outside the period goes back to the months). */
-  private reload(): void {
+  reload(): void {
     const m = this.month();
     if (m) { const { from, to } = this.dates(); const ym = (d: string) => Number(d.slice(0, 4)) * 100 + Number(d.slice(5, 7)); if (m < ym(from) || m > ym(to)) this.month.set(null); }
     this.cursor.set(0);
@@ -377,6 +378,17 @@ export class FinanceVoucherRegisterComponent {
     if (!this.rightOf(r.voucherTypeId)?.create) { this.toasts.flash(`You do not have Create on Finance › ${r.voucherTypeName ?? ''}.`, 'error'); return; }
     this.goVoucher(r.voucherTypeId, { open: 'new', copy: r.voucherId, date: this.today });
   }
+  /** Alt+R: copies of the selected voucher on dates, in one batch (page 21). */
+  readonly dupOf = signal<{ id: number; date: string } | null>(null);
+  duplicateToDates(): void {
+    const r = this.selected();
+    if (!r) return;
+    if (r.status === 3) { this.toasts.flash('A cancelled voucher cannot be copied.', 'error'); return; }
+    if (!this.me()?.recurring?.create || !this.rightOf(r.voucherTypeId)?.create) {
+      this.toasts.flash(`You need Create on Finance › Recurring and on Finance › ${r.voucherTypeName ?? ''} to copy vouchers.`, 'error'); return;
+    }
+    this.dupOf.set({ id: r.voucherId, date: r.voucherDate });
+  }
   cancelSelected(): void {
     const r = this.selected();
     if (!r) return;
@@ -390,7 +402,7 @@ export class FinanceVoucherRegisterComponent {
 
   @HostListener('document:keydown', ['$event'])
   onKey(e: KeyboardEvent): void {
-    if (e.defaultPrevented || this.loading() || this.error()) return;
+    if (e.defaultPrevented || this.loading() || this.error() || this.dupOf()) return;
     const t = e.target as HTMLElement | null;
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(t?.tagName ?? '');
     const inFind = !!t?.classList?.contains('find-box');
@@ -404,6 +416,7 @@ export class FinanceVoucherRegisterComponent {
       if (e.key === 'F2') return fire(() => this.setPeriod('range'));
       const k = e.key.toLowerCase();
       if (k === '2' && inList) return fire(() => this.duplicate());
+      if (k === 'r' && inList) return fire(() => this.duplicateToDates());
       if (k === 'd' && inList) return fire(() => this.cancelSelected());
       if (k === 'v') return fire(() => undefined);   // already here
     }

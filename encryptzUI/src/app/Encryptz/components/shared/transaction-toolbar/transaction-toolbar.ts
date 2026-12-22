@@ -36,6 +36,8 @@ export class TransactionToolbarComponent {
   keys = input(false);
   /** The word of the cancel button, e.g. "Deactivate". */
   cancelLabel = input('Cancel');
+  /** The key of the cancel button (Alt+ a letter); Recurring uses Alt+X for Pause. */
+  cancelKey = input('Alt+D');
   /** Print is offered (off on pages with nothing to print). */
   canPrint = input(true);
   /** A small line above the label (Finance: the breadcrumb). */
@@ -69,7 +71,7 @@ export class TransactionToolbarComponent {
 
   /** Title with the key, e.g. "Save (Ctrl+A)". */
   tip(text: string, key: keyof typeof TransactionToolbarComponent.KEYS): string {
-    return this.keys() ? `${text} (${TransactionToolbarComponent.KEYS[key]})` : text;
+    return this.keys() ? `${text} (${key === 'cancel' ? this.cancelKey() : TransactionToolbarComponent.KEYS[key]})` : text;
   }
 
   @HostListener('document:keydown', ['$event'])
@@ -83,7 +85,7 @@ export class TransactionToolbarComponent {
       if (key === 'n') return fire(this.canNew(), () => this.newDoc.emit());
       if (key === 'e') return fire(this.mode() === 'view' && this.editOn(), () => this.edit.emit());
       if (key === 'p') return fire(this.printOn(), () => this.print.emit());
-      if (key === 'd') return fire(this.cancelOn(), () => this.cancelDoc.emit());
+      if (key === this.cancelKey().slice(-1).toLowerCase()) return fire(this.cancelOn(), () => this.cancelDoc.emit());
     }
     // PgUp / PgDn move between records, but not while typing in a field
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement | null)?.tagName ?? '');

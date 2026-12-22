@@ -15,8 +15,21 @@ namespace EncryptzBL.Common.Finance
         public const int Receipt = 3;
         /// <summary>Payment (page 12): line 1 is the cash / bank ledger it is paid from (Cr), the others are debits.</summary>
         public const int Payment = 4;
+        /// <summary>Credit Note (page 21, accounts only): line 1 is the party credited (Cr), the others are debits.</summary>
+        public const int CreditNote = 7;
+        /// <summary>Debit Note (page 21, accounts only): line 1 is the party debited (Dr), the others are credits.</summary>
+        public const int DebitNote = 8;
         /// <summary>The voucher types that can be saved so far.</summary>
-        public static bool IsOpen(int type) => type == Journal || type == Contra || type == Receipt || type == Payment;
+        public static bool IsOpen(int type) => type == Journal || type == Contra || type == Receipt || type == Payment || type == CreditNote || type == DebitNote;
+        /// <summary>A Credit or Debit Note: its first line is the party, and it needs a reason.</summary>
+        public static bool IsNote(int type) => type == CreditNote || type == DebitNote;
+        /// <summary>The reasons of a Credit / Debit Note (fin.Voucher.NoteReason).</summary>
+        public static readonly IReadOnlyDictionary<int, string> NoteReasons = new Dictionary<int, string>
+        {
+            [1] = "Goods returned", [2] = "Rate difference", [3] = "Discount", [4] = "Damaged / short", [5] = "Other",
+        };
+        /// <summary>Its first line is a header (Received in / Paid from / Party) and its lines are numbered after it.</summary>
+        public static bool HasFirstLine(int type) => HasHeaderLine(type) || IsNote(type);
         /// <summary>Allocation types of a bill-wise line.</summary>
         public const int AgainstRef = 1, NewRef = 2, Advance = 3, OnAccount = 4;
 
@@ -24,8 +37,8 @@ namespace EncryptzBL.Common.Finance
         public static bool HasHeaderLine(int type) => type == Receipt || type == Payment;
 
         /// <summary>How a line is named in a message: line 1 of a Receipt is "Received in", of a Payment "Paid from"; the next is "Line 1".</summary>
-        public static string Label(int type, int lineNum) => HasHeaderLine(type)
-            ? (lineNum == 1 ? (type == Receipt ? "Received in" : "Paid from") : $"Line {lineNum - 1}")
+        public static string Label(int type, int lineNum) => HasFirstLine(type)
+            ? (lineNum == 1 ? (type == Receipt ? "Received in" : type == Payment ? "Paid from" : "Party") : $"Line {lineNum - 1}")
             : $"Line {lineNum}";
         /// <summary>A bank line's instrument: 1 Cheque, 2 NEFT, 3 RTGS, 4 IMPS, 5 UPI, 9 Other.</summary>
         public static readonly int[] Instruments = { 1, 2, 3, 4, 5, 9 };
@@ -82,12 +95,17 @@ namespace EncryptzBL.Common.Finance
 
             // an empty line on the screen is not a line
             var receipt = v.VoucherTypeId == Receipt;
-            var header = HasHeaderLine(v.VoucherTypeId);
-            // the first line of a Receipt / Payment is its header (Received in / Paid from) and is kept even while empty
+            var note = IsNote(v.VoucherTypeId);
+            var header = HasFirstLine(v.VoucherTypeId);
+            if (!note) v.NoteReason = null;
+            // the first line of a Receipt / Payment / note is its header (Received in / Paid from / Party) and is kept even while empty
             v.Lines = (v.Lines ?? new()).Where((l, i) => (header && i == 0) || l.LedgerId > 0 || l.Amount != 0).ToList();
+            if (note && (v.Lines.Count == 0 || v.Lines[0].LedgerId <= 0)) return "Choose the party the note is for.";
             if (header && (v.Lines.Count == 0 || v.Lines[0].LedgerId <= 0))
                 return $"Choose where the money is {(receipt ? "received" : "paid from")}: a cash or bank ledger.";
-            if (v.Lines.Count < 2) return header ? $"Enter who the money is {(receipt ? "received from" : "paid to")}." : "Enter at least two lines.";
+            if (note && (v.NoteReason == null || !NoteReasons.ContainsKey(v.NoteReason.Value))) return "Choose the reason.";
+            if (v.Lines.Count < 2) return note ? "Enter what the note is for: at least one line."
+                : header ? $"Enter who the money is {(receipt ? "received from" : "paid to")}." : "Enter at least two lines.";
             if (v.Lines.Count > MaxLines + (header ? 1 : 0)) return $"A voucher has at most {MaxLines} lines.";
             for (var i = 0; i < v.Lines.Count; i++)
             {
@@ -111,6 +129,7 @@ namespace EncryptzBL.Common.Finance
                 if (l.InstrumentNo?.Length > 30) return $"{at}: the cheque number or UTR is at most 30 characters.";
                 if (l.DrawnOn?.Length > 40) return $"{at}: the bank the cheque is drawn on is at most 40 characters.";
                 if (AllocationProblem(l, at) is { } bad) return bad;
+                if (note && i > 0 && l.Allocations.Count > 0) return "Only the party line is settled against bills.";
             }
             var diff = Difference(v.Lines);
             if (diff != 0) return $"Debit and credit must be equal: difference {Money(Math.Abs(diff))} {(diff > 0 ? "Dr" : "Cr")}.";

@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Mock: Finance › Vouchers › Duplicate and Recurring</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 "Segoe UI", Arial, sans-serif; color: #0f1b3d; background: #eef1f5; padding: 20px; }
+  h1 { font-size: 16px; margin: 0 0 4px; } .lead { color: #5a6578; margin: 0 0 16px; font-size: 12.5px; max-width: 1100px; }
+  .cap { font-weight: 700; font-size: 12px; color: #5a6578; margin: 22px 0 8px; text-transform: uppercase; letter-spacing: .04em; }
+  .frame { background: #f4f6f9; border: 1px solid #dce3ec; border-radius: 12px; overflow: hidden; }
+  .tb { display: flex; align-items: center; gap: 2px; background: #fff; border-bottom: 1px solid #dce3ec; padding: 8px 14px; }
+  .tb .b { display: flex; flex-direction: column; align-items: center; width: 62px; font-size: 11.5px; color: #1b4a7a; font-weight: 600; }
+  .tb .b i { font-style: normal; font-size: 15px; } .tb .b small { font: 9.5px Consolas, monospace; color: #8a96a8; }
+  .tb .b.off { color: #b4bfcd; } .tb .b.red { color: #d42b2b; } .tb .sep { width: 1px; height: 34px; background: #e3e9f1; margin: 0 6px; }
+  .tb .t { margin-left: auto; text-align: right; } .tb .t small { color: #5a6578; font-size: 11px; } .tb .t b { display: block; font-size: 16px; }
+  .pill { display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 10px; padding: 1px 8px; background: #eef3f9; color: #1b4a7a; }
+  .page { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; padding: 16px; }
+  .card { background: #fff; border: 1px solid #dce3ec; border-radius: 12px; }
+  .bar { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-bottom: 1px solid #eef1f5; flex-wrap: wrap; }
+  .find { display: flex; align-items: center; gap: 6px; border: 1px solid #dce3ec; border-radius: 8px; padding: 7px 10px; width: 280px; color: #8a96a8; }
+  .chips { display: inline-flex; border: 1px solid #dce3ec; border-radius: 8px; overflow: hidden; }
+  .chips span { padding: 6px 11px; font-size: 12.5px; color: #33425c; border-right: 1px solid #eef1f5; } .chips span:last-child { border-right: 0; }
+  .chips span.on { background: #1b4a7a; color: #fff; font-weight: 600; } .chips small { color: #8a96a8; margin-left: 3px; } .chips .on small { color: #c9d6e4; }
+  .tog { margin-left: auto; font-size: 12px; color: #5a6578; display: flex; align-items: center; gap: 6px; }
+  .tog i { width: 26px; height: 14px; border-radius: 8px; background: #dce3ec; display: inline-block; position: relative; }
+  .tog i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: #fff; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 10.5px; color: #8a96a8; text-transform: uppercase; letter-spacing: .05em; padding: 9px 12px; border-bottom: 1px solid #eef1f5; font-weight: 700; }
+  td { padding: 8px 12px; border-bottom: 1px solid #f2f4f7; vertical-align: middle; }
+  tr.sel td { background: #eef3f9; } tr.sel td:first-child { box-shadow: inset 3px 0 0 #d42b2b; }
+  .sym { font: 600 12.5px Consolas, monospace; color: #0f1b3d; }
+  .uqc { font: 600 11.5px Consolas, monospace; color: #1b4a7a; background: #eef3f9; border-radius: 5px; padding: 1px 6px; }
+  .muted { color: #5a6578; font-size: 12px; }
+  .lock { color: #b4bfcd; font-size: 11px; } .own { font-size: 10.5px; font-weight: 700; color: #1e7a45; background: #e3f3ea; border-radius: 10px; padding: 1px 8px; }
+  .ok { color: #1e7a45; font-size: 11.5px; font-weight: 600; } .num { text-align: center; }
+  .foot { padding: 10px 14px; font-size: 11.5px; color: #5a6578; display: flex; gap: 12px; flex-wrap: wrap; background: #fbfcfd; border-radius: 0 0 12px 12px; }
+  kbd { font: 500 10.5px Consolas, monospace; border: 1px solid #c8d2de; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; color: #5a6578; background: #fff; }
+  .sd { padding: 16px; } .sd h2 { margin: 0 0 2px; font-size: 15px; } .sd .crumb { color: #5a6578; font-size: 11.5px; margin-bottom: 12px; }
+  label { display: block; font-size: 11.5px; font-weight: 600; color: #33425c; margin: 10px 0 4px; } .req { color: #d42b2b; }
+  .inp { border: 1px solid #c8d2de; border-radius: 8px; padding: 7px 10px; background: #fff; min-height: 33px; }
+  .inp.mono { font-family: Consolas, monospace; } .inp.dis { background: #f4f6f9; color: #5a6578; }
+  .conv { display: grid; grid-template-columns: auto 1fr 1.4fr; gap: 6px; align-items: center; }
+  .conv .eq { font-size: 12.5px; color: #33425c; white-space: nowrap; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .hint { font-size: 11.5px; color: #5a6578; margin-top: 4px; }
+  .note { display: flex; gap: 8px; background: #f5f8fb; border: 1px solid #e3e9f1; border-left: 3px solid #1b4a7a; border-radius: 8px; padding: 9px 11px; font-size: 12px; color: #33425c; margin-top: 12px; }
+  .side2 { margin-top: 12px; padding: 12px 16px; } .side2 h3 { margin: 0 0 8px; font-size: 13px; }
+  .hist { font-size: 12px; color: #33425c; } .hist b { color: #1e7a45; font-size: 11px; background: #e3f3ea; border-radius: 8px; padding: 1px 7px; margin-right: 6px; }
+  .btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  .btn { border: 1px solid #c8d2de; border-radius: 8px; padding: 6px 14px; font-size: 12.5px; background: #fff; color: #33425c; }
+  .btn.pri { background: #1b4a7a; border-color: #1b4a7a; color: #fff; font-weight: 600; }
+  .err { color: #d42b2b; font-size: 11.5px; margin-top: 4px; }
+  /* phone */
+  .phone { width: 390px; }
+  .phone .tb { padding: 6px 8px; overflow: hidden; } .phone .tb .b { width: 44px; font-size: 10px; } .phone .tb .b small { display: none; } .phone .tb .t { display: none; }
+  .phone .page { grid-template-columns: 1fr; padding: 10px; gap: 10px; }
+  .phone .find { width: 100%; } .phone .chips { flex: 1; } .phone .chips span { flex: 1; text-align: center; padding: 6px 4px; }
+  .phone .tog { margin-left: 0; }
+  .pc { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #f2f4f7; }
+  .pc .l { flex: 1; min-width: 0; } .pc .l .muted { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pc .r { text-align: right; font-size: 12px; color: #33425c; } .pc.sel { background: #eef3f9; box-shadow: inset 3px 0 0 #d42b2b; }
+  .grid2 { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+</style>
+<style>
+  .vf { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; padding: 16px; align-items: start; }
+  .fc { padding: 0 0 14px; } .fc h3 { margin: 0 0 12px; padding: 11px 16px; font-size: 13.5px; border-bottom: 1px solid #eef1f5; background: #fafbfd; border-radius: 12px 12px 0 0; display: flex; gap: 8px; align-items: center; }
+  .hg { display: grid; grid-template-columns: 1.2fr 1.3fr 1fr 1fr 1.2fr; gap: 4px 16px; padding: 0 16px; } .hg label { margin-top: 2px; }
+  .next { color: #8a96a8; font-size: 11px; font-weight: 400; }
+  .lines td { padding: 6px 10px; } .lines th { padding: 8px 10px; }
+  .dc { font: 700 12px Consolas, monospace; color: #1b4a7a; background: #eef3f9; border-radius: 5px; padding: 2px 7px; display: inline-block; width: 30px; text-align: center; }
+  .dc.cr { color: #8a4b00; background: #fdf1e3; }
+  .led b { display: block; font-size: 13px; } .led small { color: #5a6578; font-size: 11px; }
+  .amt { text-align: right; font: 600 13px Consolas, monospace; white-space: nowrap; } .amt .inp { text-align: right; display: inline-block; width: 120px; }
+  .prj { font-size: 12px; color: #33425c; } .x { color: #b4bfcd; text-align: center; }
+  tr.cur td { background: #f5f8fb; } tr.cur td:first-child { box-shadow: inset 3px 0 0 #d42b2b; }
+  tr.newl td { color: #8a96a8; }
+  .tot td { border-top: 2px solid #dce3ec; border-bottom: 0; font-weight: 700; background: #fbfcfd; }
+  .diff { display: flex; gap: 14px; align-items: center; justify-content: flex-end; padding: 10px 16px; font-size: 12.5px; }
+  .diff .ok0 { color: #1e7a45; font-weight: 700; } .diff .bad { color: #d42b2b; font-weight: 700; }
+  .nar { padding: 0 16px; }
+  .bal { padding: 12px 16px; } .bal h3 { margin: 0 0 8px; font-size: 13px; }
+  .bal .big { font: 700 18px Consolas, monospace; } .bal .row { display: flex; justify-content: space-between; font-size: 12px; padding: 4px 0; border-bottom: 1px dashed #eef1f5; }
+  .banner { margin: 16px 16px 0; background: #fdecec; border: 1px solid #f3c2c2; border-left: 4px solid #d42b2b; border-radius: 8px; padding: 10px 12px; font-size: 12.5px; color: #8a1c1c; }
+  .toast { display: inline-flex; gap: 10px; align-items: center; background: #fff; border: 1px solid #f3c2c2; border-left: 4px solid #d42b2b; border-radius: 8px; padding: 10px 12px; font-size: 12.5px; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
+  .cancelled td { color: #9aa5b5; text-decoration: line-through; } .cancelled td.st { text-decoration: none; color: #d42b2b; font-weight: 600; }
+  .st.ok { color: #1e7a45; font-weight: 600; }
+  .lc { padding: 10px 12px; border-bottom: 1px solid #f2f4f7; display: grid; grid-template-columns: auto 1fr auto; gap: 4px 10px; align-items: center; }
+  .lc .l b { display: block; } .lc .l small { color: #5a6578; font-size: 11.5px; }
+  .sticky { display: flex; justify-content: space-between; padding: 10px 12px; background: #fbfcfd; border-top: 2px solid #dce3ec; font-size: 12.5px; font-weight: 700; border-radius: 0 0 12px 12px; }
+  .addl { margin: 10px 12px; text-align: center; border: 1px dashed #9db4cd; border-radius: 8px; padding: 8px; color: #1b4a7a; font-weight: 600; font-size: 12.5px; }
+  .ln { font-size: 11.5px; color: #33425c; margin-top: 3px; font-style: italic; } .ln-in { margin-top: 4px; min-height: 28px; padding: 4px 8px; color: #8a96a8; font-size: 11.5px; }
+  .chip2 { display: inline-block; border: 1px solid #dce3ec; border-radius: 10px; padding: 0 7px; margin: 2px 2px 0 0; background: #fff; }
+  .narro { padding: 10px 14px; border-top: 1px solid #eef1f5; font-size: 12.5px; color: #33425c; } .narro b { color: #5a6578; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; margin-right: 8px; }
+  .phone .vf { grid-template-columns: 1fr; padding: 10px; } .phone .hg { grid-template-columns: 1fr 1fr; }
+</style></head><body>
+<style>
+  .ins { display: inline-flex; gap: 6px; margin-top: 4px; font-size: 11.5px; color: #33425c; align-items: center; flex-wrap: wrap; }
+  .ins .t { font: 700 10.5px Consolas, monospace; color: #1b4a7a; background: #eef3f9; border-radius: 5px; padding: 1px 6px; }
+  .ins-ed { display: grid; grid-template-columns: 110px 1fr 130px; gap: 6px; margin-top: 6px; } .ins-ed .inp { min-height: 28px; padding: 4px 8px; font-size: 12px; }
+  .opts { border: 1px solid #c8d2de; border-radius: 8px; background: #fff; margin-top: 4px; box-shadow: 0 2px 6px rgba(0,0,0,.06); }
+  .opts div { padding: 6px 10px; font-size: 12.5px; display: flex; justify-content: space-between; } .opts div.on { background: #eef3f9; box-shadow: inset 3px 0 0 #d42b2b; }
+  .opts small { color: #5a6578; } .opts .cr8 { color: #1b4a7a; font-weight: 600; border-top: 1px solid #eef1f5; }
+</style>
+<style>
+  .alloc { margin: 6px 0 2px; border: 1px solid #c8d2de; border-radius: 10px; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.07); }
+  .alloc h4 { margin: 0; padding: 8px 12px; font-size: 12.5px; border-bottom: 1px solid #eef1f5; background: #fafbfd; border-radius: 10px 10px 0 0; display: flex; justify-content: space-between; }
+  .alloc table td, .alloc table th { padding: 5px 10px; font-size: 12px; }
+  .alloc .od { color: #d42b2b; font-weight: 600; font-size: 11px; }
+  .tk { display: inline-block; width: 14px; height: 14px; border: 1px solid #9db4cd; border-radius: 3px; vertical-align: middle; text-align: center; line-height: 12px; font-size: 11px; }
+  .tk.on { background: #1b4a7a; border-color: #1b4a7a; color: #fff; }
+  .at { font: 700 10.5px Consolas, monospace; color: #1b4a7a; background: #eef3f9; border-radius: 5px; padding: 1px 6px; }
+  .at.oa { color: #5a6578; background: #f1f3f6; } .at.adv { color: #8a4b00; background: #fdf1e3; }
+  .afoot { display: flex; justify-content: space-between; padding: 7px 12px; font-size: 12px; border-top: 1px solid #eef1f5; background: #fbfcfd; border-radius: 0 0 10px 10px; }
+  .allocd { font-size: 11.5px; color: #33425c; margin-top: 3px; }
+  .rin { display: grid; grid-template-columns: 1.6fr 110px 1fr 120px 1fr; gap: 4px 12px; padding: 12px 16px 0; border-top: 1px dashed #eef1f5; margin-top: 12px; } .rin label { margin-top: 2px; }
+  .phone .rin { grid-template-columns: 1fr 1fr; }
+</style>
+<style>
+.dlg{width:760px;background:#fff;border:1px solid #c8d2de;border-radius:12px;box-shadow:0 8px 24px rgba(15,45,74,.15)}
+.dlg h3{margin:0;padding:12px 16px;font-size:14px;border-bottom:1px solid #eef1f5;background:#fafbfd;border-radius:12px 12px 0 0;display:flex;justify-content:space-between}
+.dlg .bd{padding:12px 16px}.dlg .ft{display:flex;justify-content:flex-end;gap:8px;padding:10px 16px;border-top:1px solid #eef1f5;background:#fbfcfd;border-radius:0 0 12px 12px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px 12px}.g4{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:4px 12px}
+.wn{color:#9a5b00;font-size:11.5px}.wn::before{content:"⚠ "}
+.tag{font-size:10.5px;font-weight:700;border-radius:10px;padding:1px 8px;background:#eef3f9;color:#1b4a7a}.tag.g{background:#e3f3ea;color:#1e7a45}.tag.p{background:#f4f6f9;color:#8a96a8}.tag.a{background:#fff1db;color:#9a5b00}
+.duebar{display:flex;gap:12px;align-items:center;background:#0f2d4a;color:#fff;padding:9px 14px;font-size:12.5px;border-radius:10px;margin-bottom:12px}.duebar .btn{background:#fff;color:#1b4a7a;border-color:#fff;padding:4px 12px;font-weight:600}
+.tabs2{display:flex;gap:4px;padding:0 16px;border-bottom:1px solid #eef1f5}.tabs2 span{padding:9px 12px;font-size:13px;color:#5a6578}.tabs2 .on{color:#1b4a7a;font-weight:700;border-bottom:2px solid #d42b2b}
+.rad{display:flex;gap:16px;font-size:12.5px;margin-top:6px}.rad span::before{content:"○ ";color:#8a96a8}.rad span.on::before{content:"● ";color:#1b4a7a}
+</style>
+<h1>Finance › Vouchers › Duplicate and Recurring (Alt+R)</h1>
+<p class="lead">Two ways to make the same voucher again. <b>Duplicate to dates</b>: from a saved voucher (its page or the Voucher Register), make copies on chosen dates in one go, for example rent for April to March. <b>Recurring</b>: a schedule that makes the voucher again every day, week, month or year until an end date or a count. A schedule is <b>"Ask me first"</b> by default: when it is due, it shows in the Due list and nothing is posted until someone presses Post. "Post automatically" is a choice per schedule and is off by default. Every run (a duplicate or a schedule's posting) is a <b>batch</b>; Undo batch cancels all its vouchers at once with a reason (they stay in the books as cancelled, as any cancelled voucher). Journal, Contra, Receipt, Payment, Credit Note and Debit Note can be duplicated or scheduled; bill-wise allocations are not copied (a copy on a party goes On account, or the bill is chosen when posting).</p>
+
+<div class="cap">1 · From a saved voucher (Alt+R on its page, or on the Voucher Register): Duplicate to dates</div>
+<div class="dlg"><h3><span>Duplicate JV/0012 · Rent Koratty 25,000.00</span><span class="muted">Esc closes</span></h3>
+<div class="bd">
+  <div class="g4"><div><label>Dates</label><span class="chips"><span class="on">Every month</span><span>Pick dates</span></span></div><div><label>From</label><div class="inp">01-01-2027</div></div><div><label>To</label><div class="inp">01-03-2027</div></div><div><label>Day of month</label><div class="inp">1 ▾</div></div></div>
+  <label>Preview · 3 vouchers · 75,000.00</label>
+  <table><tr><th>Date</th><th>Number</th><th>Lines</th><th style="text-align:right">Amount</th><th>Check</th></tr>
+  <tr><td>01-01-2027</td><td class="sym">next JV/0013</td><td>Dr Rent Koratty · Cr Joseph Properties</td><td class="amt">25,000.00</td><td class="ok">✓</td></tr>
+  <tr><td>01-02-2027</td><td class="sym">JV/0014</td><td>Dr Rent Koratty · Cr Joseph Properties</td><td class="amt">25,000.00</td><td class="ok">✓</td></tr>
+  <tr><td>01-03-2027</td><td class="sym">JV/0015</td><td>Dr Rent Koratty · Cr Joseph Properties</td><td class="amt">25,000.00</td><td><span class="wn">locked period after 28-02-2027: skipped</span></td></tr></table>
+  <div class="note">Joseph Properties is bill-wise: each copy goes to it On account. Narration copied: "Rent for the month" (+ the month name when "Add month" is on).</div>
+</div>
+<div class="ft"><span class="btn">Cancel</span><span class="btn pri">Create 2 vouchers</span></div></div>
+
+<div class="cap">2 · Finance › Vouchers › Recurring: the schedules, with the Due bar</div>
+<div class="frame">
+<div class="tb"><span class="b"><i>＋</i>New<small>Alt+N</small></span><span class="b"><i>✎</i>Edit<small>Alt+E</small></span><span class="b off"><i>💾</i>Save</span><span class="b"><i>⏸</i>Pause<small>Alt+X</small></span><span class="sep"></span><span class="b"><i>⌕</i>Find<small>Ctrl+F</small></span><span class="t"><small>Finance › Vouchers</small><b>Recurring</b></span></div>
+<div style="padding:16px">
+<div class="duebar"><b>2 due</b> · Rent Koratty (01-01-2027) · AMC Mary Thomas Clinic (01-01-2027)<span class="btn" style="margin-left:auto">Post due (2)</span><span style="text-decoration:underline">See due</span></div>
+<div class="card">
+<div class="tabs2"><span class="on">Schedules <small class="muted">4</small></span><span>Due <small class="muted">2</small></span><span>Batches <small class="muted">6</small></span></div>
+<table>
+<tr><th>Name</th><th>Voucher</th><th>Every</th><th>Next</th><th>Ends</th><th>Posting</th><th>Last run</th><th>Status</th></tr>
+<tr class="sel"><td><b>Rent Koratty</b></td><td class="sym">Journal · 25,000.00</td><td>Month, day 1</td><td>01-01-2027 <span class="tag a">due</span></td><td>31-03-2027</td><td>Ask me first</td><td>01-12-2026 · JV/0012</td><td><span class="tag g">Active</span></td></tr>
+<tr><td><b>AMC Mary Thomas Clinic</b></td><td class="sym">Journal · 40,000.00</td><td>Month, day 1</td><td>01-01-2027 <span class="tag a">due</span></td><td>after 12</td><td>Ask me first</td><td>—</td><td><span class="tag g">Active</span></td></tr>
+<tr><td><b>Internet Koratty</b></td><td class="sym">Payment · 1,180.00</td><td>Month, day 5</td><td>05-01-2027</td><td>—</td><td>Post automatically</td><td>05-12-2026 · PV/0009</td><td><span class="tag g">Active</span></td></tr>
+<tr><td><b>Staff welfare</b></td><td class="sym">Journal · 3,000.00</td><td>Quarter</td><td>—</td><td>—</td><td>Ask me first</td><td>01-10-2026</td><td><span class="tag p">Paused</span></td></tr>
+</table>
+<div class="foot"><span><kbd>Enter</kbd> open the schedule</span><span><kbd>Alt+N</kbd> new (from a voucher)</span><span><kbd>Alt+X</kbd> pause / resume</span><span>"Post automatically" runs each night at 06:00 for schedules due that day</span></div>
+</div></div></div>
+
+<div class="cap">3 · A schedule (new from JV/0012, or opened from the list)</div>
+<div class="dlg" style="width:820px"><h3><span>Recurring · Rent Koratty</span><span class="muted">Ctrl+A save · Esc back</span></h3>
+<div class="bd">
+  <div class="g3"><div><label>Name <span class="req">*</span></label><div class="inp">Rent Koratty</div></div><div><label>Voucher it copies</label><div class="inp mono">JV/0012 · Journal · 25,000.00 ›</div></div><div><label>Series</label><div class="inp">Main ▾</div></div></div>
+  <div class="g4"><div><label>Every</label><span class="chips"><span>Day</span><span>Week</span><span class="on">Month</span><span>Quarter</span><span>Year</span></span></div><div><label>On day</label><div class="inp">1 ▾</div><div class="hint">31 = the last day of each month</div></div><div><label>Starts</label><div class="inp">01-01-2027</div></div><div><label>Ends</label><div class="inp">On 31-03-2027 ▾</div><div class="hint">Never · on a date · after N times</div></div></div>
+  <label>When it is due</label>
+  <div class="rad"><span class="on">Ask me first (shows in Due; nothing is posted until Post)</span><span>Post automatically</span></div>
+  <div class="g3" style="margin-top:6px"><div><label>Narration</label><div class="inp">Rent for {month}</div><div class="hint">{month} becomes "January 2027"</div></div><div><label>Amount</label><div class="inp">As the voucher ▾</div><div class="hint">or ask for the amount at posting</div></div><div><label>Next 3 dates</label><div class="inp dis">01-01 · 01-02 · 01-03-2027</div></div></div>
+</div>
+<div class="ft"><span class="btn">Pause</span><span class="btn">Cancel</span><span class="btn pri">Save schedule</span></div></div>
+
+<div class="cap">4 · Batches: every duplicate run and every posting; Undo batch cancels all its vouchers</div>
+<div class="card" style="max-width:1100px">
+<table>
+<tr><th>Batch</th><th>Made by</th><th>When</th><th>From</th><th>Vouchers</th><th style="text-align:right">Total</th><th>Status</th><th></th></tr>
+<tr><td class="sym">B-0006</td><td>Leo Joseph</td><td>21-12-2026 16:40</td><td>Duplicate JV/0012</td><td>JV/0013, JV/0014</td><td class="amt">50,000.00</td><td><span class="tag g">Saved</span></td><td><span class="btn">Undo batch</span></td></tr>
+<tr><td class="sym">B-0005</td><td>Night run</td><td>05-12-2026 06:00</td><td>Internet Koratty</td><td>PV/0009</td><td class="amt">1,180.00</td><td><span class="tag g">Saved</span></td><td><span class="btn">Undo batch</span></td></tr>
+<tr><td class="sym">B-0003</td><td>Leo Joseph</td><td>01-12-2026 10:02</td><td>Rent Koratty</td><td>JV/0010 <s>JV/0011</s></td><td class="amt">25,000.00</td><td><span class="tag p">Undone 02-12 · wrong month</span></td><td></td></tr>
+</table></div>
+<div class="grid2" style="margin-top:10px"><div class="dlg" style="width:460px"><h3><span>Undo batch B-0006</span></h3><div class="bd">Cancels JV/0013 and JV/0014 (50,000.00). They stay in the books as cancelled, with the reason.<label>Reason <span class="req">*</span></label><div class="inp">Rent agreement changed</div></div><div class="ft"><span class="btn">Back</span><span class="btn pri" style="background:#d42b2b;border-color:#d42b2b">Cancel 2 vouchers</span></div></div>
+<div><div class="toast">⚠ JV/0014 is in a locked period. Unlock it first or undo the others.</div></div></div>
+
+<div class="cap">5 · Phone 390px · the Due list and a schedule card</div>
+<div class="frame phone"><div class="tb"><span class="b"><i>＋</i>New</span><span class="b"><i>⏸</i>Pause</span><span class="b"><i>⌕</i>Find</span></div>
+<div style="padding:10px"><div class="duebar" style="flex-wrap:wrap"><b>2 due</b><span class="btn" style="margin-left:auto">Post due</span></div>
+<div class="card"><div class="tabs2"><span>Schedules</span><span class="on">Due</span><span>Batches</span></div>
+<div class="pc"><div class="l"><b>Rent Koratty</b><span class="muted">Journal · due 01-01-2027</span></div><div class="r"><b>25,000.00</b><br><span class="btn" style="padding:2px 8px">Post</span></div></div>
+<div class="pc"><div class="l"><b>AMC Mary Thomas Clinic</b><span class="muted">Journal · due 01-01-2027</span></div><div class="r"><b>40,000.00</b><br><span class="btn" style="padding:2px 8px">Post</span></div></div>
+</div></div></div>
+</body></html>

@@ -2,7 +2,7 @@ import {
   blankLine, dmy, instrumentOf, instrumentText, ledgersText, snapLineText, offeredLine, periodRange, sideOf, sideText, toSave, totals, voucherHistory, voucherProblem,
 } from './voucher-rules';
 import { VoucherDto } from '../../Models/FinanceModels';
-import { allocText, allocTotals, cleanAllocations, lineLabel, overdueDays, toggleBill, withHeaderTotal } from './voucher-rules';
+import { againstText, allocText, allocTotals, bodySide, cleanAllocations, hasFirstLine, isNote, lineLabel, overdueDays, toggleBill, withHeaderTotal } from './voucher-rules';
 
 const line = (n: number, ledgerId: number, drCr: 'D' | 'C', amount: number, extra: any = {}) =>
   ({ ...blankLine(n, drCr, amount), ledgerId, ledgerName: 'L' + ledgerId, ...extra });
@@ -117,5 +117,51 @@ describe('voucher rules', () => {
       .toBe('Main Cash is a cash ledger. Use Contra to move money between cash and bank.');
     expect(overdueDays('2026-10-12', new Date(2026, 11, 21))).toBe(70);
     expect(overdueDays('2027-01-09', new Date(2026, 11, 21))).toBe(0);
+  });
+});
+
+describe('voucher rules: credit and debit notes', () => {
+  const party = (amount = 0, extra: any = {}) => line(1, 9, 'C', amount, { ledgerKind: 1, ledgerName: 'AMC Hospital', ...extra });
+  const note = (type: 7 | 8, lines: any[], extra: any = {}) => voucher(lines, { voucherTypeId: type, seriesId: type, noteReason: 1, ...extra });
+
+  it('knows a note: the party is its first line, the lines below are on the other side', () => {
+    expect(isNote(7)).toBe(true);
+    expect(isNote(8)).toBe(true);
+    expect(isNote(5)).toBe(false);
+    expect(hasFirstLine(7)).toBe(true);
+    expect(bodySide(7)).toBe('D');
+    expect(bodySide(8)).toBe('C');
+    expect(lineLabel(7, 1)).toBe('Party');
+    expect(lineLabel(8, 3)).toBe('Line 2');
+  });
+
+  it('puts the total of the lines on the party, credit for a credit note and debit for a debit note', () => {
+    const cn = withHeaderTotal(note(7, [party(), line(2, 20, 'C', 5000), line(3, 21, 'C', 900)]));
+    expect(cn.lines.map(l => [l.drCr, l.amount])).toEqual([['C', 5900], ['D', 5000], ['D', 900]]);
+    const dn = withHeaderTotal(note(8, [party(), line(2, 20, 'D', 1200)]));
+    expect(dn.lines.map(l => l.drCr)).toEqual(['D', 'C']);
+  });
+
+  it('refuses a note without party, reason or line, or with a cash / bank or the party on a line', () => {
+    expect(voucherProblem(note(7, [party(0, { ledgerId: 0 }), line(2, 20, 'D', 10)]))!.text).toBe('Choose the party the note is for.');
+    expect(voucherProblem(note(7, [party(0, { ledgerKind: 2 }), line(2, 20, 'D', 10)]))!.text).toContain('customer or supplier ledger');
+    expect(voucherProblem(note(7, [party(), line(2, 20, 'D', 10)], { noteReason: null }))!.text).toBe('Choose the reason.');
+    expect(voucherProblem(note(7, [party(), blankLine(2)]))!.text).toBe('Enter what the note is for: at least one line.');
+    expect(voucherProblem(note(7, [party(), line(2, 30, 'D', 10, { ledgerKind: 3 })]))!.text).toContain('cash / bank');
+    expect(voucherProblem(note(7, [party(), line(2, 9, 'D', 10)]))!.text).toContain('the party itself');
+    expect(voucherProblem(note(7, [party(), line(2, 20, 'D', 10)]))).toBeNull();
+  });
+
+  it('asks the bills allocated on the party to add up to the total', () => {
+    const bill = (amount: number) => ({ allocType: 1, refNo: 'INV-0412', amount });
+    expect(voucherProblem(note(7, [party(0, { allocations: [bill(4000)] }), line(2, 20, 'D', 5900)]))!.text).toBe('Allocate 5,900.00 on the party: 1,900.00 is left.');
+    const ok = note(7, [party(0, { allocations: [bill(5900)] }), line(2, 20, 'D', 5900)]);
+    expect(voucherProblem(ok)).toBeNull();
+    expect(againstText(ok.lines[0])).toBe('INV-0412');
+  });
+
+  it('sends the reason only on a note', () => {
+    expect(toSave(note(7, [party(), line(2, 20, 'D', 10)], { noteReason: 3 })).noteReason).toBe(3);
+    expect(toSave(voucher([line(1, 1, 'D', 10), line(2, 2, 'C', 10)], { noteReason: 3 })).noteReason).toBeNull();
   });
 });

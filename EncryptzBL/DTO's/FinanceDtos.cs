@@ -52,6 +52,12 @@ namespace EncryptzBL.DTO_s
         public FinanceMenuRightsDto Outstanding { get; set; } = new();
         /// <summary>Finance › Accounts (MainDB 107): View opens Group Summary and Group Vouchers.</summary>
         public FinanceMenuRightsDto Accounts { get; set; } = new();
+        /// <summary>Finance › Credit Note (MainDB 108): View, Create, Edit, and Delete = cancel a credit note.</summary>
+        public FinanceMenuRightsDto CreditNote { get; set; } = new();
+        /// <summary>Finance › Debit Note (MainDB 108): View, Create, Edit, and Delete = cancel a debit note.</summary>
+        public FinanceMenuRightsDto DebitNote { get; set; } = new();
+        /// <summary>Finance › Recurring (MainDB 108): View the schedules and batches, Create a schedule or a duplicate run, Edit change / post, Delete undo a batch.</summary>
+        public FinanceMenuRightsDto Recurring { get; set; } = new();
     }
 
     /// <summary>Open (View), add (Create) and change or deactivate (Edit) on one Finance page.</summary>
