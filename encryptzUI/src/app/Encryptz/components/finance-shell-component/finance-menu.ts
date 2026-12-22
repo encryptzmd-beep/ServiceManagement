@@ -4,7 +4,7 @@
  */
 /** icon (Material icon) and hint (one short line) show in the sub-menu for pages that are built. */
 /** right: the FinanceMe rights the link needs View on (hidden without it). */
-export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss' | 'balanceSheet' | 'voucherRegister' | 'outstanding' | 'accounts' | 'creditNote' | 'debitNote' | 'recurring'; }
+export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss' | 'balanceSheet' | 'voucherRegister' | 'outstanding' | 'accounts' | 'creditNote' | 'debitNote' | 'recurring' | 'hsn'; }
 export interface FinanceMenuGroup { id: string; label: string; icon: string; items: FinanceMenuItem[]; }
 
 export const FINANCE_MENU: FinanceMenuGroup[] = [
@@ -32,7 +32,7 @@ export const FINANCE_MENU: FinanceMenuGroup[] = [
       { label: 'Groups', path: '/finance/masters/groups', icon: 'account_tree', hint: "Tally's 28 groups and your own" },
       { label: 'Ledgers', path: '/finance/masters/ledgers', key: 'Alt+L', icon: 'list_alt', hint: 'Parties, bank, tax, income, expense' }, { label: 'Items', key: 'Alt+I' }, { label: 'Units', path: '/finance/masters/units', icon: 'straighten', hint: 'Units with their GST UQC' }, { label: 'Item Groups, Price Lists' },
       { label: 'Godowns', path: '/finance/masters/godowns', icon: 'warehouse', hint: 'Godowns of each branch, In transit' }, { label: 'BOM' }, { label: 'Cost Centres & Projects', path: '/finance/settings/costs', icon: 'hub', hint: 'Branch › cost centre › project' },
-      { label: 'HSN / GST Rates, TDS Sections' }, { label: 'Salesman', path: '/finance/masters/salesman', icon: 'badge', hint: 'Salesmen of each branch' },
+      { label: 'HSN / SAC', path: '/finance/masters/hsn', icon: 'qr_code_2', hint: 'GST codes and rates: Encryptz standard list or your own', right: 'hsn' }, { label: 'TDS Sections' }, { label: 'Salesman', path: '/finance/masters/salesman', icon: 'badge', hint: 'Salesmen of each branch' },
       { label: 'Opening Balances', path: '/finance/masters/openings', icon: 'account_balance_wallet', hint: 'Ledger openings, party bills, cost centre split' },
     ],
   },
@@ -71,6 +71,8 @@ export const FINANCE_MENU: FinanceMenuGroup[] = [
 
 /** Keys a page uses itself: the menu leaves them to the page there (Alt+L is the line narration on a voucher, Ledgers elsewhere). */
 export const PAGE_KEYS: { path: string; keys: string[] }[] = [
+  // HSN / SAC: Alt+R adds a rate change to the code on screen
+  { path: '/finance/masters/hsn', keys: ['Alt+R'] },
   // a voucher page: Alt+L line narration, Alt+R duplicate the voucher on screen
   { path: '/finance/vouchers/', keys: ['Alt+L', 'Alt+R'] },
   // the ledger report: F4-F7 make a voucher for the ledger on screen, Alt+I inserts one on the row's date

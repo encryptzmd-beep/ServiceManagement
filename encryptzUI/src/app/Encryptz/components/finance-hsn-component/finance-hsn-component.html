@@ -1,0 +1,193 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" [mode]="edit() === 'new' ? 'edit' : edit()" [label]="label()" caption="Finance › Masters › HSN / SAC"
+      [canNew]="canNew()" [canEdit]="canEdit()" [canSave]="canSave()" [canCancel]="false"
+      [canPrint]="tab() === 'list'" [canDiscard]="editing()" [busy]="busy() || loading()"
+      [previousId]="editing() || position().prev == null ? null : position().prev! + 1" [nextId]="editing() || position().next == null ? null : position().next! + 1"
+      (newDoc)="onNew()" (edit)="onEdit()" (discard)="onDiscard()" (save)="onSave()" (print)="onPrint()"
+      (previous)="onPrevious()" (next)="onNext()" (find)="onFind()">
+      <span class="tb-chips">
+        @if (mode(); as m) {
+          @if (own()) { <span class="pill ok">My own list</span> } @else { <span class="pill navyp">Read only · kept by Encryptz</span> }
+        }
+      </span>
+    </app-transaction-toolbar>
+  </div>
+
+  <section class="content">
+    @if (loading()) {
+      <div class="state">Loading…</div>
+    } @else if (error()) {
+      <div class="state err">{{ error() }} <button type="button" class="btn sm" (click)="start()">Try again</button></div>
+    } @else {
+      @if (own() && (mode()?.pendingChanges ?? 0) > 0 && tab() === 'list') {
+        <div class="banner"><span class="material-icons" aria-hidden="true">sync</span>
+          <span>Encryptz changed the standard list since your copy: <b>{{ mode()!.pendingChanges }} change{{ mode()!.pendingChanges === 1 ? '' : 's' }}</b> to review.</span>
+          <button type="button" class="btn sm" (click)="setTab('changes')">Review standard changes</button></div>
+      }
+      <div class="split">
+        <div class="card list">
+          <div class="bar">
+            @if (own()) {
+              <span class="chips" role="tablist" aria-label="View">
+                <button type="button" role="tab" [class.on]="tab() === 'list'" [attr.aria-selected]="tab() === 'list'" (click)="setTab('list')">My list</button>
+                <button type="button" role="tab" [class.on]="tab() === 'changes'" [attr.aria-selected]="tab() === 'changes'" (click)="setTab('changes')">Standard changes <small>{{ mode()?.pendingChanges ?? 0 }}</small></button>
+              </span>
+            }
+            @if (tab() === 'list') {
+              <span class="find"><span class="material-icons" aria-hidden="true">search</span>
+                <input class="find-box" type="search" placeholder="Code or description… e.g. 8415, air condition" aria-label="Find code"
+                       [ngModel]="search()" (ngModelChange)="onSearch($event)" /></span>
+              <span class="chips" role="group" aria-label="Type">
+                <button type="button" [class.on]="kind() === ''" (click)="setKind('')">All</button>
+                <button type="button" [class.on]="kind() === 'G'" (click)="setKind('G')">Goods</button>
+                <button type="button" [class.on]="kind() === 'S'" (click)="setKind('S')">Services</button>
+              </span>
+              @if (own()) {
+                <button type="button" class="chip1" [class.on]="status() === 'own'" (click)="setStatus('own')">Own codes</button>
+                @if (canChange()) { <button type="button" class="btn sm" (click)="openImport()"><span class="material-icons" aria-hidden="true">upload</span> Import Excel</button> }
+              }
+              <span class="asof">Rates as on {{ d(today) }}</span>
+            }
+          </div>
+
+          @if (tab() === 'list') {
+            <div class="head" [class.ownh]="own()" aria-hidden="true"><span>Code</span><span>Description</span><span class="num">GST</span>
+              @if (own()) { <span>Differs from standard</span> } @else { <span class="num">CGST + SGST</span> }<span>Cess</span><span></span></div>
+            <div class="rows" role="listbox" aria-label="HSN / SAC codes">
+              @for (r of rows(); track r.hsnSacId) {
+                <div class="r-row" role="option" tabindex="-1" [class.ownr]="own()" [class.sel]="r.code === selectedCode()" [class.inactive]="!r.isActive"
+                     [attr.aria-selected]="r.code === selectedCode()" (click)="open(r.code)" (dblclick)="onEdit()">
+                  <span class="c-code code">{{ r.code }}</span>
+                  <span class="c-desc">{{ r.description }}</span>
+                  <span class="c-rate num rate">{{ r.rateText }}</span>
+                  @if (own()) {
+                    <span class="c-diff">@if (r.isOwn) { <span class="tag s">own code</span> } @else if (r.differsFromStandard) { <span class="tag nv">differs</span> } @else { <span class="muted">same</span> }</span>
+                  } @else {
+                    <span class="c-split num">{{ r.minRate != null && r.minRate === r.maxRate ? split(r.minRate) : '' }}</span>
+                  }
+                  <span class="c-cess">{{ r.hasCess ? 'Yes' : '—' }}</span>
+                  <span class="c-tag">@if (r.allVerified === false) { <span class="tag nv">Not verified</span> }
+                    @if (r.comingFrom) { <span class="tag fut">change {{ d(r.comingFrom) }}</span> }
+                    @if (r.kind === 'S') { <span class="tag s ph">SAC</span> }</span>
+                </div>
+              } @empty { <div class="muted none">No code matches.</div> }
+            </div>
+            <div class="foot"><span>{{ rows().length.toLocaleString('en-IN') }} of {{ total().toLocaleString('en-IN') }} codes
+              @if (rows().length < total()) { · <button type="button" class="lnk" (click)="load(true)">Load more</button> }</span>
+              <span><kbd>↑</kbd> <kbd>↓</kbd> move</span>@if (own()) { <span><kbd>Alt+R</kbd> add rate change</span> }<span><kbd>Ctrl+F</kbd> find</span></div>
+          } @else {
+            <div class="rows" role="listbox" aria-label="Standard changes">
+              @for (c of changes(); track c.hsnSacChangeId) {
+                <div class="c-row" role="option" tabindex="-1" [class.sel]="c.hsnSacChangeId === changeId()" (click)="changeId.set(c.hsnSacChangeId)">
+                  <span class="code">{{ c.code }}</span>
+                  <span class="c-desc">{{ c.description }}</span>
+                  <span><b>{{ changeText(c) }}</b></span>
+                  <span class="muted">yours: {{ c.inYourList ? c.yourRate : 'not in your list' }}</span>
+                </div>
+              } @empty { <div class="muted none">No standard change to review. Your list has every change you took.</div> }
+            </div>
+            @if (changes().length > 1 && canChange()) {
+              <div class="foot"><span>{{ changes().length }} changes</span><span class="grow"></span>
+                <button type="button" class="btn sm" [disabled]="busy()" (click)="decide('ignore', changes().map(c => c.hsnSacChangeId))">Ignore all</button>
+                <button type="button" class="btn sm pri" [disabled]="busy()" (click)="decide('take', changes().map(c => c.hsnSacChangeId))">Take all</button></div>
+            }
+          }
+        </div>
+
+        <aside class="side" [class.on-top]="editing()">
+          @if (tab() === 'changes') {
+            @if (change(); as c) {
+              <div class="card sd">
+                <h2><span class="code">{{ c.code }}</span> · Standard change</h2>
+                <div class="crumb">{{ c.description }}</div>
+                <table class="cmp">
+                  <thead><tr><th></th><th>From</th><th class="num">GST</th><th>Cess</th></tr></thead>
+                  <tbody>
+                    <tr><td class="muted">Mine</td><td>{{ c.inYourList ? 'today' : '—' }}</td><td class="num rate">{{ c.inYourList ? c.yourRate : 'not in your list' }}</td><td></td></tr>
+                    @if (c.action === 'RateAdded') {
+                      <tr class="fut"><td class="muted">Standard</td><td>{{ d(c.fromDate) }}</td><td class="num rate">{{ c.gstRate }}%</td><td>{{ cess({ cessType: c.cessType ?? 0, cessPercent: c.cessPercent, cessPerUnit: c.cessPerUnit }) }}</td></tr>
+                    } @else { <tr class="fut"><td class="muted">Standard</td><td colspan="3">New code added by Encryptz</td></tr> }
+                  </tbody>
+                </table>
+                @if (c.source) { <div class="tiny">Source: {{ c.source }}</div> }
+                @if (canChange()) {
+                  <div class="btns"><button type="button" class="btn" [disabled]="busy()" (click)="decide('ignore')">Ignore</button>
+                    <button type="button" class="btn pri" [disabled]="busy()" (click)="decide('take')">Take into my list</button></div>
+                } @else { <div class="tiny">Taking a change needs Edit on Finance › HSN / SAC.</div> }
+              </div>
+            }
+          } @else if (editing() && form(); as f) {
+            <div class="card edit-panel">
+              <h3>{{ edit() === 'new' ? 'New code' : f.code }}</h3>
+              <label class="f" for="hs-code">Code <span class="req">*</span></label>
+              <input id="hs-code" class="inp mono" name="hsnCode" maxlength="20" autocomplete="off" [disabled]="edit() === 'edit'" [ngModel]="f.code" (ngModelChange)="patch({ code: $event })" />
+              <div class="hint">An HSN / SAC code, or your own code (letters and digits, up to 20).</div>
+              <div class="row2">
+                <div><label class="f gap" for="hs-kind">Type</label>
+                  <select id="hs-kind" class="inp" [disabled]="edit() === 'edit'" [ngModel]="f.kind" (ngModelChange)="patch({ kind: $event })">
+                    <option value="G">Goods (HSN)</option><option value="S">Services (SAC)</option></select></div>
+                <div><label class="f gap" for="hs-uqc">UQC</label>
+                  <input id="hs-uqc" class="inp mono" maxlength="3" placeholder="NOS" [ngModel]="f.uqc" (ngModelChange)="patch({ uqc: $event })" /></div>
+              </div>
+              <label class="f gap" for="hs-desc">Description <span class="req">*</span></label>
+              <textarea id="hs-desc" class="inp" name="hsnDesc" rows="3" maxlength="2000" [ngModel]="f.description" (ngModelChange)="patch({ description: $event })"></textarea>
+              @if (edit() === 'edit') { <label class="tog gap"><input type="checkbox" [ngModel]="f.isActive" (ngModelChange)="patch({ isActive: $event })" /> Active</label> }
+              @if (formError()) { <div class="hint e" role="alert">{{ formError() }}</div> }
+              <div class="hint">After saving, add its GST rate with <kbd>Alt+R</kbd>.</div>
+              <div class="btns"><button type="button" class="btn" (click)="onDiscard()">Discard</button>
+                <button type="button" class="btn pri" [disabled]="!canSave() || busy()" (click)="onSave()">Save</button></div>
+            </div>
+          } @else if (detail(); as dt) {
+            <div class="card sd">
+              <h2><span class="code">{{ dt.head.code }}</span>@if (dt.head.isOwn) { <span class="tag s">own code</span> }</h2>
+              <div class="crumb">{{ dt.head.kind === 'S' ? 'SAC' : 'HSN' }}@if (dt.head.uqc) { · UQC {{ dt.head.uqc }} }@if (!dt.head.isActive) { · Inactive }</div>
+              <p class="dsc">{{ dt.head.description }}</p>
+              @if (notVerified()) {
+                <div class="note">Not verified yet: this rate was prepared from the CBIC schedule and is still being checked by Encryptz. Check it with your tax adviser before you file.</div>
+              }
+              <app-hsn-rate-table [rates]="dt.rates" [showSource]="true" />
+              @if (own() && dt.standardRates) {
+                <div class="stdcmp"><b>Standard list today:</b>
+                  @for (s of stdToday(); track s.hsnSacRateId) { <span>{{ +s.gstRate }}%@if (s.condType) { ({{ cond(s) }}) }</span> } @empty { <span class="muted">no rate</span> }</div>
+              }
+              @if (own() && canChange()) {
+                <div class="btns"><button type="button" class="btn pri" [disabled]="busy()" (click)="openRate()">+ Add rate change <small>Alt+R</small></button></div>
+              }
+              <div class="info">Picked on items and service ledgers (later pages). A voucher keeps the rate of its own date.
+                @if (!own()) { Found a wrong rate? Tell Encryptz from Help: tenants cannot change this list. }</div>
+            </div>
+          } @else if (selectedCode()) { <div class="card sd muted">Loading…</div> }
+        </aside>
+      </div>
+    }
+  </section>
+</div>
+
+@if (rateOpen() && detail(); as dt) {
+  <app-hsn-rate-dialog [hsnSacId]="dt.head.hsnSacId" [code]="dt.head.code" [description]="dt.head.description.slice(0, 60)"
+    [sourceRequired]="false" [allowVerified]="false" [busy]="busy()" [error]="rateError()"
+    (save)="saveRate($event)" (cancel)="rateOpen.set(false)" />
+}
+
+@if (importOpen()) {
+  <div class="ov" (click)="importOpen.set(false)">
+    <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="fhi-t" (click)="$event.stopPropagation()">
+      <div class="dh"><h3 id="fhi-t">Import into my list</h3><span class="grow"></span><button type="button" class="btn sm" (click)="template()">Template</button></div>
+      <p class="muted">One row per code or rate change: Code, Type, Description, UQC, Starts on, GST %, Cess %, Cess per unit, Source, Verified.</p>
+      <label class="btn file"><input type="file" accept=".xlsx" (change)="chooseFile($event)" hidden /> Choose an Excel file (.xlsx)</label>
+      @if (importError()) { <div class="hint e" role="alert">{{ importError() }}</div> }
+      @if (importChecked()) {
+        <p><span class="pill ok">{{ importReady() }} ready</span> <span class="pill warn">{{ importRowsList().length - importReady() }} refused</span></p>
+        <div class="imp">
+          @for (r of importRowsList(); track r.rowNumber) {
+            <div class="ir" [class.bad]="!r.ready"><span>{{ r.rowNumber }}</span><span class="code">{{ r.code }}</span><span>{{ r.result }}</span></div>
+          }
+        </div>
+      }
+      <div class="btns"><button type="button" class="btn" (click)="importOpen.set(false)">Cancel</button>
+        @if (importChecked()) { <button type="button" class="btn pri" [disabled]="busy() || importReady() === 0" (click)="applyImport()">Import {{ importReady() }} rows</button> }</div>
+    </div>
+  </div>
+}

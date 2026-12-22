@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: HSN / SAC master (platform console and Finance)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: #e9edf2; color: #1a2332; font-size: 13.5px; padding-bottom: 40px; }
+  h1.doc { font-size: 18px; margin: 24px 24px 4px; } p.doc { margin: 0 24px; color: #5a6a7e; max-width: 1100px; }
+  .cap { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6b7785; margin: 28px 24px 10px; }
+  .frame { margin: 0 24px; background: #f5f7fa; border: 1px solid #d6dde5; display: grid; grid-template-columns: 210px 1fr; }
+  .top { grid-column: 1 / -1; height: 52px; background: #fff; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; gap: 10px; padding: 0 16px; }
+  .top .brand { font-weight: 700; } .top .brand i { color: #d42b2b; font-style: normal; } .top .grow { flex: 1; }
+  .av { width: 30px; height: 30px; border-radius: 50%; background: #1b4a7a; color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+  .side { background: #0f2d4a; color: #c9d6e3; padding: 14px 10px; font-size: 13px; min-height: 560px; }
+  .side .g { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: #7f97ae; margin: 14px 8px 6px; }
+  .side .it { padding: 8px 10px; border-radius: 8px; } .side .it.on { background: #1b4a7a; color: #fff; font-weight: 600; }
+  .main { padding: 22px 24px 28px; min-width: 0; }
+  .head { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  .head h1 { margin: 0; font-size: 22px; } .head p { margin: 4px 0 0; color: #5a6a7e; font-size: 13px; } .head .grow { flex: 1; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 1px solid #dce3ec; border-radius: 8px; background: #fff; color: #1b4a7a; font-weight: 600; font-size: 13px; white-space: nowrap; }
+  .btn.p { background: #1b4a7a; border-color: #1b4a7a; color: #fff; } .btn.s { height: 28px; padding: 0 10px; font-size: 12px; } .btn.r { color: #d42b2b; }
+  .figs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 18px 0 16px; }
+  .fig { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; }
+  .fig b { display: block; font-size: 22px; } .fig span { display: block; font-weight: 600; } .fig small { color: #8a9ab0; font-size: 12px; }
+  .fig.amber { border-left: 4px solid #e0a100; } .fig.red { border-left: 4px solid #d42b2b; } .fig.red b { color: #d42b2b; } .fig.ok b { color: #067647; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; }
+  .bar { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; flex-wrap: wrap; }
+  .seg { display: inline-flex; border: 1px solid #dce3ec; border-radius: 8px; overflow: hidden; }
+  .seg span { padding: 6px 10px; font-size: 12.5px; font-weight: 600; color: #5a6a7e; border-right: 1px solid #dce3ec; } .seg span:last-child { border-right: 0; }
+  .seg span.on { background: #1b4a7a; color: #fff; } .seg small { font-weight: 400; opacity: .75; margin-left: 3px; }
+  .search { height: 34px; width: 300px; border: 1px solid #dce3ec; border-radius: 8px; padding: 0 10px; display: flex; align-items: center; color: #8a9ab0; font-size: 13px; background: #fff; }
+  .search.grow { margin-left: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: #6b7785; font-weight: 700; padding: 9px 12px; border-bottom: 1px solid #e2e8f0; background: #fafbfc; white-space: nowrap; }
+  td { padding: 10px 12px; border-bottom: 1px solid #f0f3f6; vertical-align: top; }
+  tr.sel td { background: #eef3f9; } tr.sel td:first-child { box-shadow: inset 3px 0 0 #1b4a7a; }
+  .r { text-align: right; } .code { font-family: Consolas, monospace; font-weight: 700; color: #1b4a7a; }
+  .muted { color: #5a6a7e; font-size: 12px; } .tiny { font-size: 11.5px; color: #8a9ab0; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .tag.g { background: #e8eef5; color: #1b4a7a; } .tag.s { background: #f1ecf9; color: #5b3a8c; }
+  .tag.ok { background: #e7f6ee; color: #067647; } .tag.nv { background: #fef3e2; color: #93370d; } .tag.no { background: #fdecec; color: #b42318; } .tag.fut { background: #eef3f9; color: #1b4a7a; }
+  .rate { font-weight: 700; } .rate small { font-weight: 400; color: #5a6a7e; }
+  .foot { padding: 10px 12px; color: #8a9ab0; font-size: 12px; display: flex; justify-content: space-between; }
+  .two { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; align-items: start; }
+  .panel h3 { margin: 0; font-size: 15px; } .panel .ph { padding: 14px 16px; border-bottom: 1px solid #e2e8f0; display: flex; gap: 10px; align-items: flex-start; }
+  .panel .pb { padding: 14px 16px; }
+  .kv { display: grid; grid-template-columns: 120px 1fr; gap: 6px 10px; font-size: 13px; margin-bottom: 12px; } .kv span { color: #5a6a7e; }
+  .hist { border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; } .hist td, .hist th { padding: 8px 10px; font-size: 12.5px; }
+  .hist tr.old td { color: #8a9ab0; } .hist tr.now td:first-child { box-shadow: inset 3px 0 0 #067647; } .hist tr.fut td:first-child { box-shadow: inset 3px 0 0 #1b4a7a; }
+  .note { background: #fef8ec; border: 1px solid #f5dfae; border-radius: 8px; padding: 8px 10px; font-size: 12.5px; color: #7a4d06; margin: 10px 0; }
+  .info { background: #f3f6fa; border-left: 3px solid #1b4a7a; padding: 8px 10px; font-size: 12.5px; color: #33425c; margin: 10px 0; }
+  /* dialog */
+  .dim { position: relative; }
+  .dim::after { content: ""; position: absolute; inset: 0; background: rgba(15, 27, 61, .35); }
+  .dlg { position: absolute; z-index: 2; left: 50%; top: 70px; transform: translateX(-50%); width: 560px; background: #fff; border-radius: 12px; box-shadow: 0 12px 40px rgba(15, 27, 61, .25); padding: 16px 18px; }
+  .dlg h3 { margin: 0 0 4px; font-size: 15px; } .dlg .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin: 12px 0; }
+  .f label { display: block; font-weight: 600; font-size: 12px; color: #33425c; margin-bottom: 4px; } .f .in { border: 1px solid #cfd8e3; border-radius: 8px; padding: 7px 10px; min-height: 36px; background: #fff; }
+  .f .in.ro { background: #f7f9fc; color: #33425c; } .f.full { grid-column: 1 / -1; } .f .hint { font-size: 11.5px; color: #5a6578; margin-top: 3px; }
+  .ck { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; } .ck i { width: 16px; height: 16px; border: 1px solid #9aa8b8; border-radius: 4px; flex: none; margin-top: 1px; }
+  .ck i.on { background: #1b4a7a; border-color: #1b4a7a; }
+  .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+  /* import */
+  .steps { display: flex; gap: 8px; margin: 0 0 14px; } .steps span { padding: 5px 12px; border-radius: 999px; background: #e8eef5; color: #5a6a7e; font-size: 12px; font-weight: 600; } .steps span.on { background: #1b4a7a; color: #fff; }
+  tr.err td { background: #fff7f7; } tr.err td:first-child { box-shadow: inset 3px 0 0 #d42b2b; } .bad { color: #b42318; font-size: 12px; }
+  /* finance frame */
+  .fframe { margin: 0 24px; background: #f4f6f9; border: 1px solid #d6dde5; display: grid; grid-template-columns: 64px 1fr; }
+  .ftop { grid-column: 1 / -1; height: 46px; background: #fff; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; padding: 0 16px; gap: 10px; }
+  .ftop b i { color: #d42b2b; font-style: normal; }
+  .rail { background: #0f2d4a; color: #c9d6e3; font-size: 10px; text-align: center; padding-top: 10px; }
+  .rail div { padding: 10px 0; } .rail div.on { background: #1b4a7a; color: #fff; border-left: 3px solid #d42b2b; }
+  .tb { display: flex; align-items: center; gap: 2px; background: #fff; border-bottom: 1px solid #dce3ec; padding: 8px 14px; }
+  .tb .b { display: flex; flex-direction: column; align-items: center; width: 58px; font-size: 11.5px; color: #1b4a7a; font-weight: 600; }
+  .tb .b small { font: 9.5px Consolas, monospace; color: #8a96a8; } .tb .b.off { color: #b4bfcd; } .tb .sep { width: 1px; height: 30px; background: #e3e9f1; margin: 0 6px; }
+  .tb .t { margin-left: auto; text-align: right; } .tb .t small { color: #5a6578; font-size: 11px; } .tb .t b { display: block; font-size: 16px; }
+  .fpage { padding: 16px; }
+  /* phone */
+  .phones { display: flex; gap: 24px; margin: 0 24px; flex-wrap: wrap; align-items: flex-start; }
+  .phone { width: 390px; background: #f4f6f9; border: 1px solid #c9d2dd; border-radius: 18px; overflow: hidden; }
+  .phone .ptop { height: 46px; background: #fff; display: flex; align-items: center; padding: 0 12px; gap: 8px; border-bottom: 1px solid #e2e8f0; font-weight: 700; }
+  .phone .ptop .grow { flex: 1; }
+  .phone .pb { padding: 12px; }
+  .phone .search { width: 100%; }
+  .pc { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; margin-top: 8px; }
+  .pc .l1 { display: flex; justify-content: space-between; gap: 8px; } .pc .d { font-size: 12.5px; color: #33425c; margin: 4px 0; }
+  .pc .l3 { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .phone .seg { display: flex; } .phone .seg span { flex: 1; text-align: center; padding: 6px 4px; }
+</style>
+</head>
+<body>
+
+<h1 class="doc">HSN / SAC master: one list for every tenant</h1>
+<p class="doc">The platform admin keeps the standard HSN / SAC codes and their GST rates in the platform console. Each tenant chooses (Finance › Settings) either the <b>Encryptz standard list</b> (default, read only, every update reaches it automatically) or <b>its own list</b> (a copy it edits; standard changes are shown for it to take or ignore). A rate change is added with the date it starts, so old vouchers keep the rate of their date. Codes come from the GST portal list; rates are prepared from the CBIC rate schedules and marked <b>Not verified</b> until the platform admin checks each one.</p>
+
+<!-- ───────────────────────── Screen 1 ───────────────────────── -->
+<div class="cap">Screen 1 · Platform console › HSN / SAC · the list (desktop)</div>
+<div class="frame">
+  <div class="top"><span class="brand">Encryptz <i>Platform</i></span><span class="grow"></span><span class="muted">Platform admin</span><span class="av">PA</span></div>
+  <div class="side">
+    <div class="g">Tenants</div><div class="it">Tenants</div><div class="it">Subscriptions</div>
+    <div class="g">Catalogue</div><div class="it">Applications</div><div class="it">Plans and prices</div><div class="it on">HSN / SAC</div>
+    <div class="g">Operations</div><div class="it">Errors and alerts</div><div class="it">Database scripts</div><div class="it">Documentation</div>
+  </div>
+  <div class="main">
+    <div class="head">
+      <div><h1>HSN / SAC</h1><p>GST codes and rates used by every tenant. A change here reaches all tenants on its start date.</p></div>
+      <span class="grow"></span>
+      <span class="btn">⇩ Excel</span><span class="btn">⇧ Import Excel</span><span class="btn p">+ New code</span>
+    </div>
+    <div class="figs">
+      <div class="fig"><b>21,384</b><span>Codes</span><small>11,912 goods · 9,472 services</small></div>
+      <div class="fig ok"><b>4,106</b><span>Verified rates</span><small>checked by a platform admin</small></div>
+      <div class="fig amber"><b>15,870</b><span>Not verified</span><small>prepared from CBIC schedules</small></div>
+      <div class="fig red"><b>1,408</b><span>No rate</span><small>tenants see "rate not set"</small></div>
+      <div class="fig"><b>3</b><span>Changes coming</span><small>start on a later date</small></div>
+    </div>
+    <div class="card">
+      <div class="bar">
+        <span class="seg"><span class="on">All</span><span>Goods (HSN)</span><span>Services (SAC)</span></span>
+        <span class="seg"><span class="on">Any status</span><span>Not verified</span><span>No rate</span><span>Changes coming</span></span>
+        <span class="search grow">🔍 Code, description or chapter…  e.g. 8415, air condition</span>
+      </div>
+      <table>
+        <thead><tr><th>Code</th><th>Type</th><th>Description</th><th class="r">GST today</th><th>Cess</th><th>Rates</th><th>Status</th><th>Changed</th></tr></thead>
+        <tbody>
+          <tr class="sel"><td class="code">8415</td><td><span class="tag g">HSN</span></td><td>Air conditioning machines, with a motor-driven fan and elements for changing the temperature and humidity<div class="tiny">Chapter 84 · UQC NOS</div></td>
+            <td class="r rate">18% <small><br>9 + 9</small></td><td>—</td><td>1 rate</td><td><span class="tag ok">Verified</span></td><td class="muted">22-09-2025<br>was 28%</td></tr>
+          <tr><td class="code">6403</td><td><span class="tag g">HSN</span></td><td>Footwear with outer soles of rubber, plastics or leather and uppers of leather<div class="tiny">Chapter 64 · UQC PRS</div></td>
+            <td class="r rate">5% / 18%</td><td>—</td><td>2 rates<div class="tiny">by sale value per pair</div></td><td><span class="tag nv">Not verified</span></td><td class="muted">22-09-2025</td></tr>
+          <tr><td class="code">998719</td><td><span class="tag s">SAC</span></td><td>Maintenance and repair services of other goods n.e.c.<div class="tiny">Heading 9987</div></td>
+            <td class="r rate">18% <small><br>9 + 9</small></td><td>—</td><td>1 rate</td><td><span class="tag ok">Verified</span></td><td class="muted">01-07-2017</td></tr>
+          <tr><td class="code">2202</td><td><span class="tag g">HSN</span></td><td>Waters, including mineral and aerated waters, containing added sugar or flavour<div class="tiny">Chapter 22 · UQC LTR</div></td>
+            <td class="r rate">40% <small><br>20 + 20</small></td><td>—</td><td>1 rate</td><td><span class="tag nv">Not verified</span></td><td class="muted">22-09-2025<br>was 28% + 12% cess</td></tr>
+          <tr><td class="code">8507</td><td><span class="tag g">HSN</span></td><td>Electric accumulators, including separators therefor<div class="tiny">Chapter 85 · UQC NOS</div></td>
+            <td class="r rate">18%</td><td>—</td><td>1 rate <span class="tag fut">change 01-04-2027</span></td><td><span class="tag ok">Verified</span></td><td class="muted">today</td></tr>
+          <tr><td class="code">9603</td><td><span class="tag g">HSN</span></td><td>Brooms, brushes, hand-operated mechanical floor sweepers…<div class="tiny">Chapter 96 · UQC NOS</div></td>
+            <td class="r muted">rate not set</td><td>—</td><td>—</td><td><span class="tag no">No rate</span></td><td class="muted">—</td></tr>
+        </tbody>
+      </table>
+      <div class="foot"><span>Showing 1–50 of 21,384 · Load more</span><span>↑ ↓ move · Enter open · Alt+R add rate change</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ───────────────────────── Screen 2 ───────────────────────── -->
+<div class="cap">Screen 2 · Platform console › HSN / SAC › one code: its rates and their history</div>
+<div class="frame">
+  <div class="top"><span class="brand">Encryptz <i>Platform</i></span><span class="grow"></span><span class="av">PA</span></div>
+  <div class="side"><div class="g">Catalogue</div><div class="it">Applications</div><div class="it">Plans and prices</div><div class="it on">HSN / SAC</div></div>
+  <div class="main">
+    <div class="two">
+      <div class="card">
+        <div class="bar"><span class="search">🔍 6403</span><span class="muted">2 matches</span></div>
+        <table><tbody>
+          <tr class="sel"><td class="code">6403</td><td>Footwear, uppers of leather</td><td class="r rate">5% / 18%</td><td><span class="tag nv">Not verified</span></td></tr>
+          <tr><td class="code">640391</td><td>Other footwear covering the ankle</td><td class="r rate">5% / 18%</td><td><span class="tag nv">Not verified</span></td></tr>
+        </tbody></table>
+      </div>
+      <div class="card panel">
+        <div class="ph"><div><h3><span class="code">6403</span> · Footwear, uppers of leather</h3><div class="muted">HSN · Chapter 64 · UQC PRS (pairs)</div></div><span class="grow" style="flex:1"></span><span class="btn s">Edit</span></div>
+        <div class="pb">
+          <div class="kv"><span>Description</span><b>Footwear with outer soles of rubber, plastics, leather or composition leather and uppers of leather</b><span>Used by</span><b>12 tenants · 418 items</b></div>
+          <div class="note">Not verified: prepared from CBIC notification 9/2025-CT(Rate). Check it against the notification, then press <b>Mark verified</b>.</div>
+          <table class="hist">
+            <thead><tr><th>From</th><th>To</th><th>When</th><th class="r">GST</th><th>Cess</th><th>Source</th></tr></thead>
+            <tbody>
+              <tr class="now"><td>22-09-2025</td><td>—</td><td>Sale value ≤ ₹2,500 a pair</td><td class="r rate">5%</td><td>—</td><td class="tiny">9/2025-CT(R)</td></tr>
+              <tr class="now"><td>22-09-2025</td><td>—</td><td>Sale value &gt; ₹2,500 a pair</td><td class="r rate">18%</td><td>—</td><td class="tiny">9/2025-CT(R)</td></tr>
+              <tr class="old"><td>01-01-2022</td><td>21-09-2025</td><td>Any value</td><td class="r">12%</td><td>—</td><td class="tiny">14/2021-CT(R)</td></tr>
+              <tr class="old"><td>01-07-2017</td><td>31-12-2021</td><td>Sale value ≤ ₹1,000 a pair</td><td class="r">5%</td><td>—</td><td class="tiny">1/2017-CT(R)</td></tr>
+              <tr class="old"><td>01-07-2017</td><td>31-12-2021</td><td>Sale value &gt; ₹1,000 a pair</td><td class="r">18%</td><td>—</td><td class="tiny">1/2017-CT(R)</td></tr>
+            </tbody>
+          </table>
+          <div class="info">CGST and SGST are each half of the GST rate; IGST is the full rate. The voucher keeps the rate of its own date: a later change never alters a saved voucher.</div>
+          <div class="acts"><span class="btn">History of changes</span><span class="btn">Mark verified</span><span class="btn p">+ Add rate change <small style="opacity:.7">Alt+R</small></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ───────────────────────── Screen 3 ───────────────────────── -->
+<div class="cap">Screen 3 · Add a rate change (dialog)</div>
+<div class="frame dim" style="min-height: 520px;">
+  <div class="top"><span class="brand">Encryptz <i>Platform</i></span></div>
+  <div class="side"></div><div class="main"></div>
+  <div class="dlg">
+    <h3>Add a rate change · <span class="code">8507</span> Electric accumulators</h3>
+    <div class="muted">The new rate starts on its date; the rate before it ends the day before. Tenants see the change at once, marked "from 01-04-2027".</div>
+    <div class="grid">
+      <div class="f"><label>Starts on *</label><div class="in">01-04-2027</div><div class="hint">Can be in the past only with a reason (a late notification).</div></div>
+      <div class="f"><label>When it applies *</label><div class="in">Always ▾</div><div class="hint">Always · Sale value up to · Sale value above · Description contains</div></div>
+      <div class="f"><label>GST rate (IGST) % *</label><div class="in">12</div><div class="hint">0, 0.1, 0.25, 1.5, 3, 5, 6, 12, 18, 28, 40 · CGST 6 + SGST 6</div></div>
+      <div class="f"><label>Cess</label><div class="in">— none ▾</div><div class="hint">none · % of value · ₹ per unit · % + ₹ per unit</div></div>
+      <div class="f full"><label>Notification / source *</label><div class="in">12/2027-CT(Rate), 25-03-2027</div></div>
+      <div class="f full"><label>Note</label><div class="in ro">Lithium-ion cells for EV packs moved to 12%.</div></div>
+    </div>
+    <div class="ck"><i class="on"></i><span><b>Verified</b>: I checked this rate against the notification. Leave unticked if it still needs checking.</span></div>
+    <div class="acts"><span class="btn">Cancel</span><span class="btn p">Save rate change <small style="opacity:.7">Ctrl+A</small></span></div>
+  </div>
+</div>
+
+<!-- ───────────────────────── Screen 4 ───────────────────────── -->
+<div class="cap">Screen 4 · Import Excel (new codes, rate changes, verification in bulk)</div>
+<div class="frame">
+  <div class="top"><span class="brand">Encryptz <i>Platform</i></span></div>
+  <div class="side"><div class="g">Catalogue</div><div class="it on">HSN / SAC</div></div>
+  <div class="main">
+    <div class="head"><div><h1>Import HSN / SAC</h1><p>One row per code or rate change. Columns: Code, Type, Description, UQC, Starts on, When, Value limit, GST %, Cess, Source, Verified.</p></div><span class="grow"></span><span class="btn">⇩ Template</span></div>
+    <div class="steps" style="margin-top:14px"><span>1 · Choose file</span><span class="on">2 · Check</span><span>3 · Import</span></div>
+    <div class="card">
+      <div class="bar"><b>gst-rates-april-2027.xlsx</b><span class="muted">412 rows</span><span class="tag ok">398 ready</span><span class="tag no">14 refused</span><span class="search grow">🔍 Find in the rows…</span></div>
+      <table>
+        <thead><tr><th>Row</th><th>Code</th><th>What happens</th><th>Starts on</th><th class="r">GST</th><th>Source</th><th>Check</th></tr></thead>
+        <tbody>
+          <tr><td>2</td><td class="code">8507</td><td>Rate change 18% → 12%</td><td>01-04-2027</td><td class="r">12%</td><td class="tiny">12/2027-CT(R)</td><td><span class="tag ok">Ready</span></td></tr>
+          <tr><td>3</td><td class="code">850760</td><td>New code + rate</td><td>01-04-2027</td><td class="r">12%</td><td class="tiny">12/2027-CT(R)</td><td><span class="tag ok">Ready</span></td></tr>
+          <tr><td>4</td><td class="code">8415</td><td>Mark verified (no change)</td><td>—</td><td class="r">18%</td><td class="tiny">9/2025-CT(R)</td><td><span class="tag ok">Ready</span></td></tr>
+          <tr class="err"><td>9</td><td class="code">84151X</td><td>—</td><td>01-04-2027</td><td class="r">18%</td><td class="tiny">—</td><td><span class="bad">Code must be 4, 6 or 8 digits.</span></td></tr>
+          <tr class="err"><td>15</td><td class="code">2202</td><td>Rate change</td><td>01-04-2027</td><td class="r">35%</td><td class="tiny">—</td><td><span class="bad">35 is not a GST rate. Source is required.</span></td></tr>
+        </tbody>
+      </table>
+      <div class="foot"><span>Refused rows are left out; download them to fix and import again.</span><span><span class="btn s">⇩ Refused rows</span> <span class="btn s p">Import 398 rows</span></span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ───────────────────────── Screen 5a ───────────────────────── -->
+<div class="cap">Screen 5a · Finance › Settings › GST: which HSN / SAC list the tenant uses</div>
+<div class="fframe">
+  <div class="ftop"><b>ZELOVA <i>TECHNOLOGIES</i></b><span class="muted">· Koratty</span><span style="flex:1"></span><span class="av">LJ</span></div>
+  <div class="rail"><div>Gateway</div><div>Vouchers</div><div>Masters</div><div>Reports</div><div class="on">Settings</div></div>
+  <div class="fpage">
+    <div class="card" style="max-width: none;">
+      <div class="bar"><b>GST · HSN / SAC list</b><span class="muted">for the whole tenant (all branches)</span></div>
+      <div class="pb" style="padding:14px 16px; display:grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div class="card" style="border:2px solid #1b4a7a; padding:14px 16px;">
+          <div class="ck"><i class="on" style="border-radius:50%"></i><span><b>Encryptz standard list</b> (default)<br><span class="muted">The list kept by Encryptz. Every new code and rate change reaches you automatically on its date. Read only.</span></span></div>
+        </div>
+        <div class="card" style="padding:14px 16px;">
+          <div class="ck"><i style="border-radius:50%"></i><span><b>My own list</b><br><span class="muted">Starts as a copy of the standard list today. You add codes and rate changes yourself; Encryptz updates do not change it (you see them under "Standard changes" and take the ones you want).</span></span></div>
+        </div>
+      </div>
+      <div class="pb" style="padding:0 16px 14px;"><div class="info">Switching never changes a saved voucher: each voucher keeps its own HSN and rate. Switching back to the standard list keeps your own list stored, unused.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ───────────────────────── Screen 5 ───────────────────────── -->
+<div class="cap">Screen 5 · Finance › Masters › HSN / SAC, tenant on the standard list (read only)</div>
+<div class="fframe">
+  <div class="ftop"><b>ZELOVA <i>TECHNOLOGIES</i></b><span class="muted">· Koratty</span><span style="flex:1"></span><span class="av">LJ</span></div>
+  <div class="rail"><div>Gateway</div><div>Vouchers</div><div class="on">Masters</div><div>Reports</div><div>GST &amp; TDS</div></div>
+  <div>
+    <div class="tb"><span class="b off">＋<span>New</span><small>Alt+N</small></span><span class="b off">✎<span>Edit</span><small>Alt+E</small></span><span class="b off">💾<span>Save</span><small>Ctrl+A</small></span><span class="b">🖶<span>Print</span><small>Alt+P</small></span><span class="sep"></span><span class="b">🔍<span>Find</span><small>Ctrl+F</small></span>
+      <span class="t"><small>Finance › Masters</small><b>HSN / SAC</b><span class="tag g">read only · kept by Encryptz</span></span></div>
+    <div class="fpage">
+      <div class="two">
+        <div class="card">
+          <div class="bar"><span class="search">🔍 Code or description…  air condition</span><span class="seg"><span class="on">All</span><span>Goods</span><span>Services</span></span><span class="seg"><span>Used in my items</span></span><span class="muted" style="margin-left:auto">Rates as on 22-12-2026</span></div>
+          <table>
+            <thead><tr><th>Code</th><th>Description</th><th class="r">GST</th><th class="r">CGST + SGST</th><th>Cess</th><th></th></tr></thead>
+            <tbody>
+              <tr class="sel"><td class="code">8415</td><td>Air conditioning machines…</td><td class="r rate">18%</td><td class="r">9 + 9</td><td>—</td><td></td></tr>
+              <tr><td class="code">841510</td><td>Window or wall types, self-contained or split</td><td class="r rate">18%</td><td class="r">9 + 9</td><td>—</td><td></td></tr>
+              <tr><td class="code">841590</td><td>Parts of air conditioning machines</td><td class="r rate">18%</td><td class="r">9 + 9</td><td>—</td><td><span class="tag nv">Not verified</span></td></tr>
+              <tr><td class="code">8418</td><td>Refrigerators, freezers and other refrigerating equipment</td><td class="r rate">18%</td><td class="r">9 + 9</td><td>—</td><td><span class="tag fut">change 01-04-2027</span></td></tr>
+            </tbody>
+          </table>
+          <div class="foot"><span>4 of 4 · Esc clears</span><span>↑ ↓ move · Enter details</span></div>
+        </div>
+        <div class="card panel">
+          <div class="ph"><div><h3><span class="code">841590</span> · Parts of air conditioning machines</h3><div class="muted">HSN · Chapter 84 · UQC NOS</div></div></div>
+          <div class="pb">
+            <div class="note">Not verified yet: this rate was prepared from the CBIC schedule and is still being checked by Encryptz. Check it with your tax adviser before you file.</div>
+            <table class="hist">
+              <thead><tr><th>From</th><th>When</th><th class="r">GST</th><th>Cess</th></tr></thead>
+              <tbody>
+                <tr class="now"><td>22-09-2025</td><td>Always</td><td class="r rate">18%</td><td>—</td></tr>
+                <tr class="old"><td>01-07-2017</td><td>Always</td><td class="r">28%</td><td>—</td></tr>
+              </tbody>
+            </table>
+            <div class="info">Picked on items and service ledgers (later pages). A voucher keeps the rate of its own date. Found a wrong rate? Tell Encryptz from Help: tenants cannot change this list.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ───────────────────────── Screen 5b ───────────────────────── -->
+<div class="cap">Screen 5b · Finance › Masters › HSN / SAC, tenant on its own list (editable)</div>
+<div class="fframe">
+  <div class="ftop"><b>ZELOVA <i>TECHNOLOGIES</i></b><span class="muted">· Koratty</span><span style="flex:1"></span><span class="av">LJ</span></div>
+  <div class="rail"><div>Gateway</div><div>Vouchers</div><div class="on">Masters</div><div>Reports</div><div>GST &amp; TDS</div></div>
+  <div>
+    <div class="tb"><span class="b">＋<span>New</span><small>Alt+N</small></span><span class="b">✎<span>Edit</span><small>Alt+E</small></span><span class="b off">💾<span>Save</span><small>Ctrl+A</small></span><span class="b">🖶<span>Print</span><small>Alt+P</small></span><span class="sep"></span><span class="b">🔍<span>Find</span><small>Ctrl+F</small></span>
+      <span class="t"><small>Finance › Masters</small><b>HSN / SAC</b><span class="tag s">my own list</span></span></div>
+    <div class="fpage">
+      <div class="note" style="margin-top:0">Encryptz changed <b>3 codes</b> in the standard list since your copy (8507, 8418, 2202). <span class="btn s">Review standard changes</span></div>
+      <div class="two">
+        <div class="card">
+          <div class="bar"><span class="seg"><span class="on">My list</span><span>Standard changes <small>3</small></span></span><span class="search grow">🔍 Code or description…</span><span class="btn s">⇧ Import Excel</span></div>
+          <table>
+            <thead><tr><th>Code</th><th>Description</th><th class="r">GST</th><th>Cess</th><th>Differs from standard</th></tr></thead>
+            <tbody>
+              <tr class="sel"><td class="code">8507</td><td>Electric accumulators</td><td class="r rate">18%</td><td>—</td><td><span class="tag nv">standard: 12% from 01-04-2027</span></td></tr>
+              <tr><td class="code">ZEL-AMC</td><td>Annual maintenance contract (own code)</td><td class="r rate">18%</td><td>—</td><td><span class="tag s">own code</span></td></tr>
+              <tr><td class="code">8415</td><td>Air conditioning machines…</td><td class="r rate">18%</td><td>—</td><td class="muted">same</td></tr>
+            </tbody>
+          </table>
+          <div class="foot"><span>21,385 codes · 1 own code · 3 differ</span><span>Alt+R add rate change</span></div>
+        </div>
+        <div class="card panel">
+          <div class="ph"><div><h3><span class="code">8507</span> · Standard change</h3><div class="muted">Encryptz: 12% from 01-04-2027 · 12/2027-CT(Rate)</div></div></div>
+          <div class="pb">
+            <table class="hist">
+              <thead><tr><th></th><th>From</th><th class="r">GST</th></tr></thead>
+              <tbody>
+                <tr><td class="muted">Mine</td><td>22-09-2025</td><td class="r rate">18%</td></tr>
+                <tr class="fut"><td class="muted">Standard</td><td>01-04-2027</td><td class="r rate">12%</td></tr>
+              </tbody>
+            </table>
+            <div class="acts"><span class="btn">Ignore</span><span class="btn p">Take into my list</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ───────────────────────── Screen 6 ───────────────────────── -->
+<div class="cap">Screen 6 · Finance › HSN / SAC on a phone (390px)</div>
+<div class="phones">
+  <div class="phone">
+    <div class="ptop">☰ <span class="grow">HSN / SAC</span><span class="tag g">read only</span></div>
+    <div class="pb">
+      <div class="search">🔍 Code or description…</div>
+      <div class="seg" style="margin-top:8px"><span class="on">All</span><span>Goods</span><span>Services</span></div>
+      <div class="pc"><div class="l1"><span class="code">8415</span><span class="rate">18%</span></div><div class="d">Air conditioning machines, with a motor-driven fan…</div><div class="l3"><span class="tiny">CGST 9 + SGST 9 · UQC NOS</span></div></div>
+      <div class="pc"><div class="l1"><span class="code">6403</span><span class="rate">5% / 18%</span></div><div class="d">Footwear, uppers of leather</div><div class="l3"><span class="tiny">by sale value per pair</span><span class="tag nv">Not verified</span></div></div>
+      <div class="pc"><div class="l1"><span class="code">998719</span><span class="rate">18%</span></div><div class="d">Maintenance and repair services of other goods</div><div class="l3"><span class="tag s">SAC</span></div></div>
+      <div class="pc"><div class="l1"><span class="code">8418</span><span class="rate">18%</span></div><div class="d">Refrigerators, freezers…</div><div class="l3"><span class="tag fut">change 01-04-2027</span></div></div>
+    </div>
+  </div>
+  <div class="phone">
+    <div class="ptop">‹ <span class="grow"><span class="code">6403</span> Footwear</span></div>
+    <div class="pb">
+      <div class="note">Not verified yet: check with your tax adviser before you file.</div>
+      <table class="hist" style="background:#fff">
+        <thead><tr><th>From</th><th>When</th><th class="r">GST</th></tr></thead>
+        <tbody>
+          <tr class="now"><td>22-09-2025</td><td>≤ ₹2,500 a pair</td><td class="r rate">5%</td></tr>
+          <tr class="now"><td>22-09-2025</td><td>&gt; ₹2,500 a pair</td><td class="r rate">18%</td></tr>
+          <tr class="old"><td>01-01-2022</td><td>Any value</td><td class="r">12%</td></tr>
+        </tbody>
+      </table>
+      <div class="info">A voucher keeps the rate of its own date.</div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

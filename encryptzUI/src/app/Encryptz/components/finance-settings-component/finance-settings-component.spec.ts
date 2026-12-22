@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
+import { DialogService } from '../../Services/dialog-service';
 import { FinanceService } from '../../Services/finance-service';
 import { FinanceSettingsComponent } from './finance-settings-component';
 import { formatNumber, gstinProblem, longestNumberLength, seriesProblem } from './finance-rules';
@@ -64,6 +65,8 @@ describe('FinanceSettingsComponent', () => {
       }),
       getSeries: () => ok({ series: [series()], userDefaults: [], types: [{ voucherTypeId: 1, name: 'Sales' }], users: [], roles: [{ roleId: 2, roleName: 'Accountant' }] }),
       getApprovalRules: () => ok([]),
+      hsnMode: () => ok({ mode: 'Standard', copyChangeId: null, ownCount: 0, ownCodes: 0, pendingChanges: 0 }),
+      setHsnMode: vi.fn(() => ok({ mode: 'Own', copyChangeId: 0, ownCount: 22609, ownCodes: 0, pendingChanges: 0 })),
       saveSettings: vi.fn(() => ok(1)),
       saveSeries: vi.fn(() => ok(11)),
       saveCostCentre: vi.fn(() => ok(9)),
@@ -73,6 +76,26 @@ describe('FinanceSettingsComponent', () => {
       getGroups: () => ok([]),
       saveCustomField: vi.fn(() => ok(5)),
     };
+  });
+
+  it('Branches & GST: the owner switches to an own list after a confirm; others cannot', async () => {
+    const f = create();
+    const c = f.componentInstance;
+    const dialog = TestBed.inject(DialogService);
+    const ask = vi.spyOn(dialog, 'confirm').mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    c.tab.set('branches'); f.detectChanges();
+    expect((f.nativeElement as HTMLElement).textContent).toContain('Encryptz standard list');
+    await c.setHsnList('Own');
+    expect(api.setHsnMode).not.toHaveBeenCalled();   // No: nothing changes
+    await new Promise(r => setTimeout(r));          // the card is drawn again
+    await c.setHsnList('Own');
+    expect(ask).toHaveBeenCalledTimes(2);
+    expect(api.setHsnMode).toHaveBeenCalledWith('Own');
+    expect(c.hsnMode()!.mode).toBe('Own');
+
+    const g = create(false);
+    await g.componentInstance.setHsnList('Own');
+    expect(api.setHsnMode).toHaveBeenCalledTimes(1);
   });
 
   it('hands the toolbar to the Custom fields tab', () => {

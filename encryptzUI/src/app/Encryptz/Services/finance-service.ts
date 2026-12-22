@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse } from '../Models/ApiModels';
+import { HsnDetail, HsnImportResult, HsnImportRow, HsnList, HsnListQuery, HsnMode, HsnRateAdd, HsnSave, HsnStdChange } from '../Models/HsnModels';
 import {
   BatchResultDto, DuplicatePreviewDto, DuplicateRequestDto, RecurringPageDto, RecurringScheduleDto, VoucherBatchDto,
   DaybookDto, LedgerBillDto, LedgerReportDto, TrialBalanceDto, CashBankDto, CashBankMonthsDto, ProfitLossDto, BalanceSheetDto,
@@ -399,5 +400,23 @@ export class FinanceService {
   }
   undoBatch(id: number, reason: string): Observable<ApiResponse<number>> {
     return this.http.post<ApiResponse<number>>(`${this.base}/recurring/batches/${id}/undo`, { reason });
+  }
+
+  // ── HSN / SAC (page 22): the standard list or the tenant's own list ──
+  hsnMode(): Observable<ApiResponse<HsnMode>> { return this.http.get<ApiResponse<HsnMode>>(`${this.base}/hsn/mode`); }
+  /** Owner only. Own: the first time copies the standard list. */
+  setHsnMode(mode: 'Standard' | 'Own'): Observable<ApiResponse<HsnMode>> { return this.http.post<ApiResponse<HsnMode>>(`${this.base}/hsn/mode`, { mode }); }
+  hsnList(q: HsnListQuery): Observable<ApiResponse<HsnList>> {
+    const params: Record<string, string> = {};
+    Object.entries(q).forEach(([k, v]) => { if (v !== '' && v != null) params[k] = String(v); });
+    return this.http.get<ApiResponse<HsnList>>(`${this.base}/hsn`, { params });
+  }
+  hsnGet(code: string): Observable<ApiResponse<HsnDetail>> { return this.http.get<ApiResponse<HsnDetail>>(`${this.base}/hsn/${encodeURIComponent(code)}`); }
+  hsnSave(dto: HsnSave): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.base}/hsn`, dto); }
+  hsnAddRate(dto: HsnRateAdd): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.base}/hsn/rates`, dto); }
+  hsnImport(rows: HsnImportRow[], apply: boolean): Observable<ApiResponse<HsnImportResult>> { return this.http.post<ApiResponse<HsnImportResult>>(`${this.base}/hsn/import`, { rows, apply }); }
+  hsnStandardChanges(): Observable<ApiResponse<HsnStdChange[]>> { return this.http.get<ApiResponse<HsnStdChange[]>>(`${this.base}/hsn/standard-changes`); }
+  hsnDecide(changeIds: number[], decision: 'take' | 'ignore'): Observable<ApiResponse<number>> {
+    return this.http.post<ApiResponse<number>>(`${this.base}/hsn/standard-changes`, { changeIds, decision });
   }
 }

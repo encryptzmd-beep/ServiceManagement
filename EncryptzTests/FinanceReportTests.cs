@@ -508,7 +508,7 @@ namespace EncryptzTests
             Assert.Contains("VoucherRegister = FinanceMenuRightsDto.Of(rights, FinanceVoucherRegisterController.Menu)", Source("EncryptzAPI", "Controllers", "FinanceController.cs"));
             var src = Source("EncryptzAPI", "Controllers", "FinanceVoucherRegisterController.cs");
             Assert.Contains("_tenant.CompanyId, _tenant.LocationId", src);
-            Assert.Equal(new[] { 3, 4, 5, 6 }, FinanceVoucherRegisterController.TypeMenus.Select(t => t.type).OrderBy(t => t));
+            Assert.Equal(new[] { 3, 4, 5, 6, 7, 8 }, FinanceVoucherRegisterController.TypeMenus.Select(t => t.type).OrderBy(t => t));
         }
 
         [Fact]

@@ -169,6 +169,9 @@
     <li><a href="#fin-voucher-register">Finance: Voucher Register (every voucher by month, bulk print)</a></li>
     <li><a href="#fin-outstanding">Finance: Outstanding (receivables and payables, ageing, party statement)</a></li>
     <li><a href="#fin-accounts">Finance: Accounts (Group Summary, Group Vouchers) and Registers</a></li>
+    <li><a href="#fin-credit-debit-note">Finance: Credit Note and Debit Note (accounts only)</a></li>
+    <li><a href="#fin-recurring">Finance: Duplicate to dates and Recurring vouchers</a></li>
+    <li><a href="#fin-hsn">Finance: HSN / SAC codes and GST rates (standard or own list)</a></li>
   </ol>
   <h4>Job Portal and Wallet</h4>
   <ol>
@@ -186,6 +189,7 @@
     <li><a href="#pc-verification">Platform console: verification</a></li>
     <li><a href="#pc-plans">Platform console: plans and prices</a></li>
     <li><a href="#pc-features">Platform console: features</a></li>
+    <li><a href="#pc-hsn">Platform console: HSN / SAC list and GST rates</a></li>
     <li><a href="#pc-partners">Platform console: sales partners</a></li>
     <li><a href="#pc-tenants">Platform console: subscriptions of a tenant</a></li>
     <li><a href="#pc-create-tenant">Platform console: create a tenant</a></li>
@@ -2620,6 +2624,47 @@
   </ul></div>
 </section>
 
+<section id="fin-hsn" data-app="Finance">
+  <h2>62x. Finance: HSN / SAC codes and GST rates</h2>
+  <p class="where">Finance › Masters › HSN / SAC (<code>/finance/masters/hsn</code>); the list in use is chosen in Finance › Settings › Branches &amp; GST</p>
+  <p>The HSN codes (goods) and SAC codes (services) with their GST rates, picked on items and service ledgers (later pages). A voucher keeps the rate of its own date: a later rate change never alters a saved voucher. The whole tenant (all branches) uses one of two lists:</p>
+  <ul>
+    <li><strong>Encryptz standard list</strong> (default): kept by Encryptz in the platform console. Read only. Every new code and rate change reaches the tenant at once, on its date.</li>
+    <li><strong>My own list</strong>: starts as a copy of the standard list. The tenant adds its own codes (letters allowed, up to 20, e.g. ZELAMC) and rate changes. Encryptz changes do not alter it; they wait under <strong>Standard changes</strong>.</li>
+  </ul>
+  <h3>Choose the list (owner only)</h3>
+  <ol>
+    <li>Finance › Settings › Branches &amp; GST, card <strong>GST · HSN / SAC list</strong>. Pick the other list and confirm.</li>
+    <li>The first switch to My own list copies the standard list (a few seconds; the card then shows how many codes are kept). Switching back to the standard list keeps the own list stored, unused; switching again uses it as it was.</li>
+    <li>Answering No leaves the list as it was. Other users see the card but cannot switch.</li>
+  </ol>
+  <h3>The page</h3>
+  <ul>
+    <li><strong>Find</strong> by code or description; All / Goods / Services; "Rates as on" today. Each row: code, description, GST (two rates as "5% / 18%"), CGST + SGST (each half), cess, and the marks <strong>Not verified</strong> (Encryptz has not checked the rate yet: check with your tax adviser before filing) and "change dd-mm-yyyy" (a rate starting later).</li>
+    <li>Click a row: the panel shows the description, the unit and every rate with its dates and source.</li>
+    <li>On the standard list the toolbar says <strong>Read only · kept by Encryptz</strong>; a wrong rate is reported to Encryptz from Help.</li>
+    <li>On an own list the toolbar says <strong>My own list</strong> and the list has <strong>Differs from standard</strong> ("own code", "differs" or "same") and an <strong>Own codes</strong> filter. The panel also shows the standard rate of today.</li>
+  </ul>
+  <h3>On an own list</h3>
+  <ol>
+    <li><strong>New</strong> (Alt+N): code, type, unit, description; <strong>Ctrl+A</strong> saves, <strong>Esc</strong> discards. <strong>Edit</strong> (Alt+E) changes the description, unit or Active.</li>
+    <li><strong>Add rate change</strong> (Alt+R): start date, when it applies, GST rate (0, 0.1, 0.25, 1.5, 3, 5, 6, 12, 18, 28, 40), cess, source and note. The earlier rate with the same condition ends the day before.</li>
+    <li><strong>Import Excel</strong>: the same columns as the platform template; rows are checked first, then the ready rows are imported.</li>
+    <li><strong>Standard changes</strong>: a yellow line on top says how many Encryptz changes wait. The tab lists each (new code, or "12% from 01-04-2027") with your rate. <strong>Take into my list</strong> adds the code or the rate; <strong>Ignore</strong> leaves your list as it is. Either way the change is not offered again. Take all / Ignore all do the whole list.</li>
+  </ol>
+  <p>Who may change the own list: <strong>Settings › Roles</strong>, Finance, Create and Edit on <strong>Finance HSN / SAC</strong> (Edit also takes standard changes and imports). The owner always may. Print (Alt+P): the codes shown, inside the tenant letterhead.</p>
+  <p class="muted">Phone: each code is a card (code and rate on top, description below, marks under it); the chips take their own row.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li><strong>Standard</strong>: open Finance › Masters › HSN / SAC: Read only; New and Edit are off; 22,609 codes; find 6109: 5% / 18% with Not verified and the warning in the panel.</li>
+    <li><strong>Switch</strong>: Settings › Branches &amp; GST, pick My own list, answer No: still the standard list. Pick it again and confirm: the card shows the codes kept; the page now says My own list.</li>
+    <li><strong>Own code</strong>: New, code zelamc, Services, description empty, Save: refused "Enter the description". Fill it and save: ZELAMC shows as "own code". Alt+R, Save without a rate: refused; 18% saved: the code shows 18% without Not verified.</li>
+    <li><strong>Standard change</strong>: in the platform console add a rate change to 8507. In Finance the yellow line shows 1 change; the tab shows it with your rate; Take into my list: 8507 gets the new rate from its date and the tab is empty.</li>
+    <li><strong>Back</strong>: switch back to the standard list: the page is read only again; switching to My own list again shows ZELAMC still there.</li>
+    <li><strong>Rights</strong>: a user with View only on Finance HSN / SAC sees the own list without New, Edit, Add rate change or Take.</li>
+    <li><strong>Phone (390px)</strong>: cards with the rate on the right; nothing is cut off.</li>
+  </ul></div>
+</section>
+
 <section id="jp-dashboard" data-app="Job Portal">
   <h2>63. Job Portal dashboard</h2>
   <p class="where">Workspace page → Personal → Job Portal (<code>/apps/jobs</code>)</p>
@@ -2931,6 +2976,43 @@
     <li>Add a Number feature "Technicians"; set Basic 2, Standard 10, Enterprise ∞; the bar says 3 changes; Save changes asks the code once; reload the page: the values stay.</li>
     <li>Change a box, then try another application: "Save or undo the changes first". Undo: the box goes back.</li>
     <li>The Audit log shows feature.tiers rows with before and after. Plans and prices and the companies' plans are unchanged.</li>
+  </ul></div>
+</section>
+
+<section id="pc-hsn" data-app="Platform console">
+  <h2>72b. Platform console: HSN / SAC list and GST rates</h2>
+  <p class="where">Platform console › Catalogue › HSN / SAC (<code>/platform/hsn</code>), permission <strong>hsn.manage</strong> (given to those who manage plans and prices)</p>
+  <p>The <strong>Encryptz standard list</strong> of HSN codes (goods) and SAC codes (services) with their GST rates. Every tenant on the standard list reads it as it is now: a change made here reaches them at once, and a rate change applies from its start date. Tenants on their own list see the change under <strong>Standard changes</strong> and decide themselves.</p>
+  <p>Where the list came from: the codes are the GST portal's HSN/SAC list (22,609 codes). The rates were <strong>prepared</strong> from the CBIC rate schedules of 22-09-2025 (notifications 9/2025 and 10/2025-CT(Rate)) and every one is marked <strong>Not verified</strong> until a platform admin checks it. Known gaps of the prepared rates: later amendments are not in; where a schedule entry depends on the sale value (footwear, clothing) or on the description, the code shows several rates "as described in" the schedule; every service has the general 18%; there is no rate history before 22-09-2025.</p>
+  <h3>The list</h3>
+  <ul>
+    <li><strong>Figures</strong> on top: codes (goods and services), verified, not verified, no rate, changes coming (a rate starting later).</li>
+    <li><strong>Filters</strong>: All / Goods (HSN) / Services (SAC); Any status / Not verified / No rate / Changes coming; <strong>Find</strong> by the start of a code (8415) or by words of the description (air condition).</li>
+    <li>Each row: code, type, description, GST today (two rates as "5% / 18%"), cess, how many rates, status, the date the current rate started. <strong>Load more</strong> shows the next 50. ↑ ↓ move through the rows.</li>
+    <li><strong>Excel</strong> downloads the rows as filtered.</li>
+  </ul>
+  <h3>One code</h3>
+  <ol>
+    <li>Click a row: the panel shows the description, the unit (UQC) and all its rates, newest first. Rates in force today are in bold; older ones are grey; one starting later is marked "coming".</li>
+    <li><strong>Add rate change</strong> (Alt+R): the start date, when it applies (Always, Sale value up to, Sale value above, Description contains), the GST rate (only 0, 0.1, 0.25, 1.5, 3, 5, 6, 12, 18, 28, 40), cess (none, %, ₹ per unit, both), the notification (required) and a note. Tick <strong>Verified</strong> only after checking the notification. Saving ends the earlier rate with the same condition on the day before. A rate with the same condition already starting on that date is refused.</li>
+    <li><strong>Mark verified</strong> after checking the rates against the notification: every rate still in force is marked verified with your name.</li>
+    <li><strong>Edit</strong> changes the description, the unit or Active; <strong>New code</strong> adds one (2, 4, 6 or 8 digits; chapter 99 is a service). <strong>History of changes</strong> lists every change with who and when ("Seed" for the first load).</li>
+  </ol>
+  <h3>Import Excel</h3>
+  <ol>
+    <li><strong>Template</strong> gives the columns: Code, Type, Description, UQC, Starts on, GST %, Cess %, Cess per unit, Source, Verified. One row is a new code, a rate change, or both. An existing code may leave the description empty to add only a rate.</li>
+    <li>Choose the file: every row is checked first and shows what will happen (New code, Rate 12% from 01-04-2027) or why it is refused. Nothing is saved yet.</li>
+    <li><strong>Import N rows</strong> saves the ready rows; <strong>Refused rows</strong> downloads the others with the reason, to fix and import again. At most 2,000 rows at a time.</li>
+  </ol>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Open HSN / SAC: the figures show 22,609 codes; filter Services: only SAC codes; Find "air condition" lists 8415 and its sub-codes.</li>
+    <li>Open 6109: it shows 5% / 18% "as described in" the schedule, Not verified.</li>
+    <li>Add rate change on 8507: 12% from a later date, source filled: the 18% now ends the day before, the row shows "change" with the date, Changes coming goes up by one.</li>
+    <li>Refusals: GST 35 is not offered; no source is refused; the same condition on the same date again is refused; New code 84151 is refused (digits).</li>
+    <li>Mark verified on a code: its status turns Verified and History shows who.</li>
+    <li>Import a sheet with one good row and one row with GST 35: one ready, one refused with the reason; import saves only the good one.</li>
+    <li>A platform user without hsn.manage does not see HSN / SAC in the menu and cannot open the page.</li>
+    <li>Phone (390px): the rows are cards; the panel goes below the list.</li>
   </ul></div>
 </section>
 
@@ -3749,6 +3831,7 @@
       <tr><td>2026-12-19</td><td>Finance opening balances (new page, Finance › Masters › Opening Balances): openings per branch typed like Tally with Total Dr, Total Cr and the difference; party bills (bills and advances with due dates and ageing); cost centre / project split rows for a ledger set to Track by Cost centre or Project (new setting on the ledger form). Rights: Finance Opening Balances, Edit.</td></tr>
     <tr><td>2026-12-21</td><td>Finance › Reports: Outstanding (receivables and payables as on a date, ageing by due or bill date, a party's bills, bill-wise view, party statement print), Accounts (Ctrl+R: Group Summary, Group Vouchers and the books) and Registers (the voucher register by type) are built; Inventory and Profit stay Soon.</td></tr>
     <tr><td>2026-12-21</td><td>Finance: Credit Note (Ctrl+F8) and Debit Note (Ctrl+F9), accounts only, with a reason and the bills they settle; Duplicate to dates (Alt+R) and Recurring schedules with Due, Post and batches that can be undone in one step. The night run that posts automatic schedules is off until the platform switches it on (company script 84, main script 108).</td></tr>
+    <tr><td>2026-12-22</td><td>HSN / SAC: the Encryptz standard list in the platform console (22,609 codes from the GST portal, rates prepared from the CBIC schedules and marked Not verified; rate changes by date, Mark verified, Import Excel). Finance › Masters › HSN / SAC: read only on the standard list, or the tenant's own list (Settings › Branches &amp; GST) with own codes, rate changes and Standard changes to take or ignore.</td></tr>
   </table>
 </section>
 

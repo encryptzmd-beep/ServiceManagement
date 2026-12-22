@@ -247,6 +247,7 @@ export const routes: Routes = [
       // Salesman (page 6): salesmen of each branch, optional staff-user link.
       // Audit (page 7): read only; needs View on Finance Audit Trail (the page says so without it).
       { path: 'audit/trail', loadComponent: () => import('./Encryptz/components/finance-audit-trail-component/finance-audit-trail-component').then(m => m.FinanceAuditTrailComponent), canActivate: [authGuard], data: { title: 'Audit Trail' } },
+      { path: 'masters/hsn', loadComponent: () => import('./Encryptz/components/finance-hsn-component/finance-hsn-component').then(m => m.FinanceHsnComponent), canActivate: [authGuard], data: { title: 'HSN / SAC' } },
       { path: 'masters/salesman', loadComponent: () => import('./Encryptz/components/finance-salesman-component/finance-salesman-component').then(m => m.FinanceSalesmanComponent), canActivate: [authGuard], data: { title: 'Salesman' } },
       { path: 'vouchers/journal', loadComponent: () => import('./Encryptz/components/finance-vouchers-component/finance-voucher-component').then(m => m.FinanceVoucherComponent), canActivate: [authGuard], data: { title: 'Journal', voucherType: 5, typeName: 'Journal' } },
       { path: 'vouchers/receipt', loadComponent: () => import('./Encryptz/components/finance-vouchers-component/finance-voucher-component').then(m => m.FinanceVoucherComponent), canActivate: [authGuard], data: { title: 'Receipt', voucherType: 3, typeName: 'Receipt' } },

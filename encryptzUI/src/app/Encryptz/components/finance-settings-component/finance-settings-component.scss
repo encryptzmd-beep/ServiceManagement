@@ -232,3 +232,8 @@ table.list { width: 100%; border-collapse: collapse;
 
 /* Alt+C: the Create ledger row under the customer matches */
 .cs-opt.cs-create { border-top: 1px solid #eef1f5; background: #f5f8fb; b { color: #1b4a7a; } kbd { margin-left: 6px; } }
+
+/* Branches & GST › HSN / SAC list (page 22) */
+.hsn-list { margin-top: 16px; }
+.hsn-opt { display: flex; gap: 10px; align-items: flex-start; border: 1px solid #dce3ec; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; cursor: pointer; font-weight: 400;
+  input { margin-top: 3px; } &.on { border-color: #1b4a7a; background: #f5f8fb; } .muted { font-size: 12.5px; } }

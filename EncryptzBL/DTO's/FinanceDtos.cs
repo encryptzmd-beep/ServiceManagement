@@ -58,6 +58,8 @@ namespace EncryptzBL.DTO_s
         public FinanceMenuRightsDto DebitNote { get; set; } = new();
         /// <summary>Finance › Recurring (MainDB 108): View the schedules and batches, Create a schedule or a duplicate run, Edit change / post, Delete undo a batch.</summary>
         public FinanceMenuRightsDto Recurring { get; set; } = new();
+        /// <summary>Finance › HSN / SAC (MainDB 109): View the list; on an own list Create adds a code, Edit changes one or takes standard changes. Switching the list is for the owner.</summary>
+        public FinanceMenuRightsDto Hsn { get; set; } = new();
     }
 
     /// <summary>Open (View), add (Create) and change or deactivate (Edit) on one Finance page.</summary>

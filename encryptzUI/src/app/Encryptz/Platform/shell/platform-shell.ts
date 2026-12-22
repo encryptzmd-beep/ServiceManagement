@@ -66,6 +66,8 @@ export const PLATFORM_NAV: NavItem[] = [
     about: 'The features of each application, ticked against the tiers.' },
   { key: '/platform/plans', path: '/platform/plans', label: 'Plans and prices', icon: 'sell', permission: 'plans.manage', group: 'Catalogue',
     about: 'The plans of each application, their features and prices, and the price of an extra user.' },
+  { key: '/platform/hsn', path: '/platform/hsn', label: 'HSN / SAC', icon: 'qr_code_2', permission: 'hsn.manage', group: 'Catalogue',
+    about: 'GST codes and rates every tenant on the standard list uses; rate changes by date; verify the seeded rates.' },
   { key: '/platform/partners', path: '/platform/partners', label: 'Sales partners', icon: 'handshake', permission: 'partners.manage', group: 'Catalogue',
     about: 'Partners who bring companies, and their sign-up links.' },
 

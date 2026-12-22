@@ -129,6 +129,22 @@
                 <button type="button" class="link" (click)="showHistory('Branch', branchId()!)">History</button></div>
             }
             <div class="note">Branches with the same GSTIN send stock by delivery challan; different GSTINs by tax invoice: CGST + SGST in the same state, IGST across states. New branches are added in the Branches page; they appear here automatically.</div>
+            @if (hsnMode(); as hm) {
+              <div class="card hsn-list">
+                <h3>GST · HSN / SAC list <span class="r muted">for the whole tenant (all branches)</span></h3>
+                <label class="hsn-opt" [class.on]="hm.mode === 'Standard'">
+                  <input type="radio" name="hsnList" [checked]="hm.mode === 'Standard'" [disabled]="!isOwner() || hsnBusy()" (change)="setHsnList('Standard')" />
+                  <span><b>Encryptz standard list</b> (default)<br><span class="muted">The list kept by Encryptz. Every new code and rate change reaches you automatically on its date. Read only.</span></span>
+                </label>
+                <label class="hsn-opt" [class.on]="hm.mode === 'Own'">
+                  <input type="radio" name="hsnList" [checked]="hm.mode === 'Own'" [disabled]="!isOwner() || hsnBusy()" (change)="setHsnList('Own')" />
+                  <span><b>My own list</b>@if (hm.ownCount) { <span class="pill sys">{{ hm.ownCount.toLocaleString('en-IN') }} codes kept</span> }<br>
+                    <span class="muted">Starts as a copy of the standard list. You add codes and rate changes yourself; Encryptz updates do not change it (you see them under "Standard changes" and take the ones you want).</span></span>
+                </label>
+                @if (hsnBusy()) { <div class="hint">Copying the standard list… this takes a few seconds.</div> }
+                <div class="note">Switching never changes a saved voucher: each voucher keeps its own HSN and rate. Switching back to the standard list keeps your own list stored, unused.@if (!isOwner()) { Only the owner can switch. }</div>
+              </div>
+            }
           }
 
           <!-- ═════════ 3. Cost centres & projects ═════════ -->

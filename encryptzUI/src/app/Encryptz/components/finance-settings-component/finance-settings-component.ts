@@ -20,6 +20,7 @@ import {
   GST_NUMBER_MAX, PART_NAMES, PartCode, STATES, formatNumber, gstinProblem, longestNumberLength, partOrderOf, partValues, seriesProblem,
 } from './finance-rules';
 import { DialogService } from '../../Services/dialog-service';
+import { HsnMode } from '../../Models/HsnModels';
 
 export type FinanceTab = 'general' | 'branches' | 'costs' | 'inventory' | 'parties' | 'numbering' | 'approvals' | 'custom';
 
@@ -278,6 +279,7 @@ export class FinanceSettingsComponent {
         if (r.rules.success && r.rules.data) this.rules.set(r.rules.data);
         this.selectFirst();
         this.loadCustomerLedgers();
+        this.loadHsnMode();
       },
       error: e => { this.loading.set(false); this.error.set(e?.error?.message || 'Finance Settings could not be opened.'); },
     });
@@ -289,6 +291,40 @@ export class FinanceSettingsComponent {
     if (years) this.years.set(years);
     this.lastChanged.set({ by, at });
   }
+
+  // ── Branches & GST › HSN / SAC list (page 22): the Encryptz standard list or the tenant's own ──
+
+  readonly hsnMode = signal<HsnMode | null>(null);
+  readonly hsnBusy = signal(false);
+
+  loadHsnMode(): void {
+    this.api.hsnMode().subscribe({ next: r => this.hsnMode.set(r.success ? r.data ?? null : null), error: () => this.hsnMode.set(null) });
+  }
+
+  async setHsnList(mode: 'Standard' | 'Own'): Promise<void> {
+    const now = this.hsnMode();
+    if (!this.isOwner() || !now || now.mode === mode || this.hsnBusy()) return;
+    const ok = await this.ask.confirm(mode === 'Own'
+      ? { message: now.ownCount > 0
+          ? 'Use your own HSN / SAC list again? Encryptz updates will not change it; you will see them under "Standard changes".'
+          : 'Start your own HSN / SAC list? It begins as a copy of the Encryptz standard list today. Encryptz updates will not change it; you will see them under "Standard changes".',
+          okText: 'Use my own list' }
+      : { message: 'Go back to the Encryptz standard list? Every Encryptz update will reach you automatically. Your own list is kept, unused.', okText: 'Use the standard list' });
+    if (!ok) { this.redrawHsn(now); return; }
+    this.hsnBusy.set(true);
+    this.api.setHsnMode(mode).subscribe({
+      next: r => {
+        this.hsnBusy.set(false);
+        if (!r.success) { this.toasts.flash(r.message || 'Not saved.', 'error'); this.redrawHsn(now); return; }
+        this.hsnMode.set(r.data ?? null);
+        this.toasts.flash(r.message || 'Saved.');
+      },
+      error: e => { this.hsnBusy.set(false); this.toasts.flash(e?.error?.message || 'Not saved.', 'error'); this.redrawHsn(now); },
+    });
+  }
+
+  /** The browser already moved the radio: draw the card again so it shows the list really in use. */
+  private redrawHsn(m: HsnMode): void { this.hsnMode.set(null); setTimeout(() => this.hsnMode.set(m)); }
 
   // ── Parties & credit › Customer ledgers (F1.7) ──
 
