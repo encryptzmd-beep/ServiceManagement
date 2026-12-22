@@ -24,6 +24,8 @@ namespace EncryptzBL.Infrastructure.Finance
         Task<ApiResponse<HsnImportResultDto>> Import(int companyId, int userId, HsnImportDto dto);
         Task<ApiResponse<List<HsnStdChangeDto>>> StandardChanges(int companyId);
         Task<ApiResponse<int>> Decide(int companyId, int userId, HsnDecideDto dto);
+        /// <summary>The codes asked, from the list the tenant uses (standard or own), with the rates on the date. Codes not in the list are left out.</summary>
+        Task<Dictionary<string, HsnListRowDto>> RatesFor(int companyId, IEnumerable<string> codes, DateTime? asOn = null);
     }
 
     public sealed class FinanceHsnService : BaseRepository, IFinanceHsnService
@@ -163,6 +165,16 @@ namespace EncryptzBL.Infrastructure.Finance
                 In("@CessPercent", dto.CessPercent), In("@CessPerUnit", dto.CessPerUnit), In("@Source", dto.Source), In("@Note", dto.Note),
                 In("@IsVerified", dto.IsVerified), In("@StdRateId", stdRateId), In("@UserId", userId),
             }));
+
+        public async Task<Dictionary<string, HsnListRowDto>> RatesFor(int companyId, IEnumerable<string> codes, DateTime? asOn = null)
+        {
+            var list = codes.Where(c => !string.IsNullOrWhiteSpace(c) && c.Length <= 8).Distinct().ToList();
+            if (list.Count == 0) return new Dictionary<string, HsnListRowDto>();
+            var m = await ReadMode(companyId);
+            if (m.Mode == HsnRules.Own) return await OwnRows(companyId, list, asOn);
+            var std = await _std.List(new HsnListQuery { AsOn = asOn }, list);
+            return std.Data?.Rows.ToDictionary(r => r.Code) ?? new Dictionary<string, HsnListRowDto>();
+        }
 
         /// <summary>Own list codes by code (only those asked).</summary>
         private async Task<Dictionary<string, HsnListRowDto>> OwnRows(int companyId, IEnumerable<string> codes, DateTime? asOn = null)

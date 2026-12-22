@@ -270,6 +270,24 @@
               <div class="row"><div class="t"><b>Multiple godowns</b><small>Keep stock in more than one godown per branch. Off: all stock is in the branch's default godown and vouchers show no godown column. Godowns are added in Finance › Masters › Godowns.</small></div>
                 <button type="button" class="sw" role="switch" [attr.aria-checked]="on('Stock.MultipleGodowns')" [class.on]="on('Stock.MultipleGodowns')" [disabled]="!isOwner()" (click)="set('Stock.MultipleGodowns', !on('Stock.MultipleGodowns'))" aria-label="Multiple godowns"></button></div>
             </div>
+            @if (itemErp(); as ie) {
+              <div class="card cust-ledgers item-erp">
+                <h3>Items from products and spare parts
+                  @if (isOwner()) {
+                    <button type="button" class="btn navy" [disabled]="itemErpBusy() || ie.waiting === 0" (click)="createErpItems()">
+                      {{ itemErpBusy() ? 'Creating…' : 'Create items' + (ie.waiting ? ' (' + ie.waiting + ')' : '') }}</button>
+                  }
+                </h3>
+                <p class="hint">One Finance item per product and per spare part, with the same name, code, HSN, MRP, sales rate, group and status everywhere: a change on either screen shows on the other. After the first Create items, every new product or spare part gets its item by itself. Units, stock and tax details are kept only on the item.</p>
+                <div class="stats">
+                  <div class="stat"><b>{{ ie.products }}</b><small>products</small></div>
+                  <div class="stat"><b>{{ ie.spareParts }}</b><small>spare parts</small></div>
+                  <div class="stat"><b>{{ ie.linked }}</b><small>have an item</small></div>
+                  <div class="stat" [class.warn]="ie.waiting > 0"><b>{{ ie.waiting }}</b><small>waiting for an item</small></div>
+                </div>
+                <div class="note">{{ ie.fromErpDone ? 'New products and spare parts get their item automatically.' : 'Not started: products and spare parts get items only after Create items.' }}@if (!isOwner()) { Only the owner can create items. }</div>
+              </div>
+            }
           }
 
           <!-- ═════════ 5. Parties & credit ═════════ -->

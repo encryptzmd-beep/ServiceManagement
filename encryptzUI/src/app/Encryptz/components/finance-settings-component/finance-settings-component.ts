@@ -21,6 +21,7 @@ import {
 } from './finance-rules';
 import { DialogService } from '../../Services/dialog-service';
 import { HsnMode } from '../../Models/HsnModels';
+import { ItemErpSummary } from '../../Models/ItemModels';
 
 export type FinanceTab = 'general' | 'branches' | 'costs' | 'inventory' | 'parties' | 'numbering' | 'approvals' | 'custom';
 
@@ -280,6 +281,7 @@ export class FinanceSettingsComponent {
         this.selectFirst();
         this.loadCustomerLedgers();
         this.loadHsnMode();
+        this.loadItemErp();
       },
       error: e => { this.loading.set(false); this.error.set(e?.error?.message || 'Finance Settings could not be opened.'); },
     });
@@ -325,6 +327,35 @@ export class FinanceSettingsComponent {
 
   /** The browser already moved the radio: draw the card again so it shows the list really in use. */
   private redrawHsn(m: HsnMode): void { this.hsnMode.set(null); setTimeout(() => this.hsnMode.set(m)); }
+
+  // ── Inventory › Items from products and spare parts (page 23) ──
+
+  readonly itemErp = signal<ItemErpSummary | null>(null);
+  readonly itemErpBusy = signal(false);
+
+  loadItemErp(): void {
+    this.api.itemErpSummary().subscribe({ next: r => this.itemErp.set(r.success ? r.data ?? null : null), error: () => this.itemErp.set(null) });
+  }
+
+  async createErpItems(): Promise<void> {
+    const now = this.itemErp();
+    if (!this.isOwner() || !now || now.waiting === 0 || this.itemErpBusy()) return;
+    const ok = await this.ask.confirm({
+      message: `Create ${now.waiting} Finance item${now.waiting === 1 ? '' : 's'} from your products and spare parts? Name, code, HSN, MRP, sales rate, group and status stay the same on both sides from now on, and new products and spare parts get their item by themselves.`,
+      okText: 'Create items',
+    });
+    if (!ok) return;
+    this.itemErpBusy.set(true);
+    this.api.itemFromErp().subscribe({
+      next: r => {
+        this.itemErpBusy.set(false);
+        if (!r.success || !r.data) { this.toasts.flash(r.message || 'Items were not created.', 'error'); return; }
+        this.itemErp.set(r.data.summary);
+        this.toasts.flash(r.message || `${r.data.made} items created.`);
+      },
+      error: e => { this.itemErpBusy.set(false); this.toasts.flash(e?.error?.message || 'Items were not created.', 'error'); },
+    });
+  }
 
   // ── Parties & credit › Customer ledgers (F1.7) ──
 

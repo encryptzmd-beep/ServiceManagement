@@ -72,6 +72,7 @@ describe('FinanceSettingsComponent', () => {
       saveCostCentre: vi.fn(() => ok(9)),
       getAudit: () => ok([]),
       getCustomerLedgerSummary: () => ok({ customers: 0, withLedger: 0, ready: 0, needName: 0, onFirstUse: 0, clashes: [] }),
+      itemErpSummary: () => ok({ products: 0, spareParts: 0, linked: 0, waiting: 0, fromErpDone: false }),
       getCustomFields: () => ok([{ customFieldId: 4, entity: 'Ledger', label: 'Route', kind: 4, options: 'Koratty town', groupId: null, isRequired: false, sortOrder: 1, isActive: true, usedBy: 2, version: 1 }]),
       getGroups: () => ok([]),
       saveCustomField: vi.fn(() => ok(5)),
@@ -287,6 +288,33 @@ describe('FinanceSettingsComponent', () => {
     expect(c.custErrors()[77]).toBeUndefined();
     c.saveCustName(c.custSummary()!.clashes[0]);
     expect(api.createCustomerLedger).toHaveBeenLastCalledWith(77, 'Rahul Nair Edappally');
+  });
+
+  it('inventory: the owner creates items from products and spare parts after a confirm; others only see the counts', async () => {
+    api.itemErpSummary = () => ok({ products: 120, spareParts: 340, linked: 451, waiting: 9, fromErpDone: false });
+    api.itemFromErp = vi.fn(() => ok({ made: 9, summary: { products: 120, spareParts: 340, linked: 460, waiting: 0, fromErpDone: true } }));
+    const f = create();
+    const c = f.componentInstance;
+    const ask = vi.spyOn(TestBed.inject(DialogService), 'confirm').mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    c.tab.set('inventory'); f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('.item-erp h3 button')!.textContent).toContain('Create items (9)');
+    expect(el.querySelector('.item-erp')!.textContent).toContain('waiting for an item');
+    await c.createErpItems();
+    expect(api.itemFromErp).not.toHaveBeenCalled();
+    await c.createErpItems();
+    expect(ask).toHaveBeenCalledTimes(2);
+    expect(api.itemFromErp).toHaveBeenCalledTimes(1);
+    f.detectChanges();
+    expect(el.querySelector('.item-erp')!.textContent).toContain('get their item automatically');
+    expect((el.querySelector('.item-erp h3 button') as HTMLButtonElement).disabled).toBe(true);
+
+    api.itemErpSummary = () => ok({ products: 120, spareParts: 340, linked: 451, waiting: 9, fromErpDone: false });
+    const g = create(false);
+    g.componentInstance.tab.set('inventory'); g.detectChanges();
+    expect((g.nativeElement as HTMLElement).querySelector('.item-erp h3 button')).toBeNull();
+    await g.componentInstance.createErpItems();
+    expect(api.itemFromErp).toHaveBeenCalledTimes(1);
   });
 
   it('parties: only the owner can create customer ledgers', () => {

@@ -603,7 +603,8 @@ export interface WarrantyLookupFilter {
 }
 
 export const SALES_PAYMENT_MODES = ['Cash', 'UPI', 'Card', 'Bank Transfer', 'Cheque', 'Credit'];
-export const SALES_GST_RATES = [0, 5, 12, 18, 28];
+/** The GST rates in force (GST 2.0), the same list as the HSN master. */
+export const SALES_GST_RATES = [0, 0.1, 0.25, 1.5, 3, 5, 6, 12, 18, 28, 40];
 export const INDIAN_STATES = [
   'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Goa', 'Gujarat', 'Haryana',
   'Himachal Pradesh', 'Jharkhand', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur',

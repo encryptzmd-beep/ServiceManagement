@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse } from '../Models/ApiModels';
 import { HsnDetail, HsnImportResult, HsnImportRow, HsnList, HsnListQuery, HsnMode, HsnRateAdd, HsnSave, HsnStdChange } from '../Models/HsnModels';
+import { Item, ItemDetail, ItemErpSummary, ItemFromErpResult, ItemGroup, ItemLink, ItemList, ItemListQuery, ItemPage } from '../Models/ItemModels';
 import {
   BatchResultDto, DuplicatePreviewDto, DuplicateRequestDto, RecurringPageDto, RecurringScheduleDto, VoucherBatchDto,
   DaybookDto, LedgerBillDto, LedgerReportDto, TrialBalanceDto, CashBankDto, CashBankMonthsDto, ProfitLossDto, BalanceSheetDto,
@@ -418,5 +419,24 @@ export class FinanceService {
   hsnStandardChanges(): Observable<ApiResponse<HsnStdChange[]>> { return this.http.get<ApiResponse<HsnStdChange[]>>(`${this.base}/hsn/standard-changes`); }
   hsnDecide(changeIds: number[], decision: 'take' | 'ignore'): Observable<ApiResponse<number>> {
     return this.http.post<ApiResponse<number>>(`${this.base}/hsn/standard-changes`, { changeIds, decision });
+  }
+
+  // ── Items (page 23) ──
+  itemPage(): Observable<ApiResponse<ItemPage>> { return this.http.get<ApiResponse<ItemPage>>(`${this.base}/items/page`); }
+  itemList(q: ItemListQuery): Observable<ApiResponse<ItemList>> {
+    const params: Record<string, string | number | boolean> = {};
+    for (const [k, v] of Object.entries(q)) if (v !== undefined && v !== null && v !== '') params[k] = v as string | number | boolean;
+    return this.http.get<ApiResponse<ItemList>>(`${this.base}/items`, { params });
+  }
+  itemGet(id: number): Observable<ApiResponse<ItemDetail>> { return this.http.get<ApiResponse<ItemDetail>>(`${this.base}/items/${id}`); }
+  itemSave(item: Item): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.base}/items`, item); }
+  itemGroupSave(group: Partial<ItemGroup>): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.base}/items/groups`, group); }
+  itemErpSummary(): Observable<ApiResponse<ItemErpSummary>> { return this.http.get<ApiResponse<ItemErpSummary>>(`${this.base}/items/erp-summary`); }
+  itemFromErp(): Observable<ApiResponse<ItemFromErpResult>> { return this.http.post<ApiResponse<ItemFromErpResult>>(`${this.base}/items/from-erp`, {}); }
+  itemLink(link: { productMasterId?: number; sparePartId?: number }): Observable<ApiResponse<ItemLink | null>> {
+    const params: Record<string, number> = {};
+    if (link.productMasterId) params['productMasterId'] = link.productMasterId;
+    if (link.sparePartId) params['sparePartId'] = link.sparePartId;
+    return this.http.get<ApiResponse<ItemLink | null>>(`${this.base}/items/link`, { params });
   }
 }

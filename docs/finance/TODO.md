@@ -186,14 +186,14 @@ Branch: `feature/accounting-phase-1`.
 
 ## M3 Inventory masters, Purchase/Sales cycle, GST
 
-- [ ] **F3.1 Item master link.** `fin.Item` linked to ProductMaster / SpareParts. Fields:
+- [x] **F3.1 Item master link.** (done 2026-12-22, page 23: one item per product and spare part, shared values both ways; GST from the HSN list by date, no cess yet) `fin.Item` linked to ProductMaster / SpareParts. Fields:
   - unit and alt unit
   - HSN, GST, cess
   - costing method (Avg/FIFO)
   - batch, expiry, serial flags
   - reorder level, MRP, rates
   Existing product screens get a "Finance" tab when Finance is on.
-- [ ] 📱 **F3.2 Screen: Item create/alter + item list.** Stock column, group filter, Alt+C from pickers.
+- [x] 📱 **F3.2 Screen: Item create/alter + item list.** (done 2026-12-22; stock column shows "—" until stock openings; Alt+C from pickers comes with the voucher item pickers) Stock column, group filter, Alt+C from pickers.
 - [ ] **F3.3 Screen: Item groups / categories, price lists.**
 - [ ] 📱 **F3.4 Screen: Stock openings.** Item × godown × batch × serial, qty and rate (D15).
 - [ ] **F3.5 GST engine.**

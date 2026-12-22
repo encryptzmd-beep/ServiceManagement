@@ -1,0 +1,278 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" [mode]="toolbarMode()" [label]="label()" caption="Finance › Masters › Items"
+      [canNew]="canNew()" [canEdit]="canEdit()" [canSave]="canSave()" [canCancel]="canCancel()" [cancelLabel]="cancelLabel()"
+      [canPrint]="true" [canDiscard]="editing()" [busy]="busy() || loading()"
+      [previousId]="editing() ? null : position().prev" [nextId]="editing() ? null : position().next"
+      (newDoc)="onNew()" (edit)="onEdit()" (discard)="onDiscard()" (save)="onSave()" (print)="onPrint()"
+      (cancelDoc)="onCancelDoc()" (previous)="onPrevious()" (next)="onNext()" (find)="onFind()">
+      <span class="tb-chips">
+        @if (!loading()) { <span class="pill navyp">{{ counts().allCount }} items · {{ groups().length }} groups</span> }
+        @if (readOnly() && !loading()) { <span class="pill navyp">Read only</span> }
+      </span>
+    </app-transaction-toolbar>
+  </div>
+
+  <section class="content">
+    @if (loading()) {
+      <div class="state">Loading…</div>
+    } @else if (error()) {
+      <div class="state err">{{ error() }} <button type="button" class="btn sm" (click)="load()">Try again</button></div>
+    } @else {
+      <div class="split">
+        <div class="card list">
+          <div class="bar">
+            <span class="find"><span class="material-icons" aria-hidden="true">search</span>
+              <input class="find-box" type="search" placeholder="Code, name, part no., barcode, HSN…" aria-label="Find item" [ngModel]="find()" (ngModelChange)="setFind($event)" /></span>
+            <span class="chips" role="group" aria-label="Goods or services">
+              <button type="button" [class.on]="kind() === null" (click)="setKind(null)">All <small>{{ counts().allCount }}</small></button>
+              <button type="button" [class.on]="kind() === GOODS" (click)="setKind(GOODS)">Goods <small>{{ counts().goods }}</small></button>
+              <button type="button" [class.on]="kind() === SERVICE" (click)="setKind(SERVICE)">Services <small>{{ counts().services }}</small></button>
+            </span>
+            <label class="grp"><span class="sr">Group</span>
+              <select aria-label="Group" [ngModel]="groupId() ?? ''" (ngModelChange)="setGroup($event)">
+                <option value="">Group: All groups</option>
+                <option [ngValue]="0">Primary (no group)</option>
+                @for (t of tree(); track t.group.itemGroupId) { <option [ngValue]="t.group.itemGroupId">{{ indent(t.depth) }}{{ t.group.name }}</option> }
+              </select></label>
+            <label class="tog"><input type="checkbox" [ngModel]="showInactive()" (ngModelChange)="setInactive($event)" /> Show inactive</label>
+          </div>
+          <div class="bar sub">
+            <span class="chips" role="group" aria-label="Where the item comes from">
+              <button type="button" [class.on]="source() === null" (click)="setSource(null)">Any source</button>
+              <button type="button" [class.on]="source() === 'P'" (click)="setSource('P')">From products <small>{{ counts().fromProducts }}</small></button>
+              <button type="button" [class.on]="source() === 'S'" (click)="setSource('S')">From spare parts <small>{{ counts().fromSpareParts }}</small></button>
+              <button type="button" [class.on]="source() === 'F'" (click)="setSource('F')">Finance only <small>{{ counts().financeOnly }}</small></button>
+            </span>
+            <button type="button" class="btn sm xl" (click)="onExcel()"><span class="material-icons" aria-hidden="true">download</span> Excel</button>
+          </div>
+          <div class="head" aria-hidden="true">
+            <span>Code</span><span>Name</span><span>Group</span><span>Unit</span><span>HSN/SAC</span><span>GST today</span>
+            <span class="num">Stock</span><span class="num">Sales rate</span><span class="num">MRP</span><span>Source</span>
+          </div>
+          <div class="rows" role="listbox" aria-label="Items">
+            @for (r of rows(); track r.itemId) {
+              <div class="r" role="option" tabindex="-1" [class.sel]="r.itemId === selectedId()" [class.inactive]="!r.isActive"
+                   [attr.aria-selected]="r.itemId === selectedId()" (click)="select(r.itemId)" (dblclick)="onEdit()">
+                <span class="c-code mono">{{ r.code || '—' }}</span>
+                <span class="c-name"><b>{{ r.name }}</b>@if (!r.isActive) { <span class="off-t">inactive</span> }</span>
+                <span class="c-grp muted">{{ r.groupName || 'Primary' }}</span>
+                <span class="c-unit">{{ r.unitSymbol }}</span>
+                <span class="c-hsn mono">{{ r.hsnCode || '—' }}</span>
+                <span class="c-gst"><b>{{ r.gstText || '—' }}</b></span>
+                <span class="c-stk num dash">—</span>
+                <span class="c-rate num">{{ money(r.salesRate) }}</span>
+                <span class="c-mrp num">{{ money(r.mrp) }}</span>
+                <span class="c-src"><span class="src" [class.p]="r.productMasterId" [class.s]="r.sparePartId">{{ sourceOf(r) }}</span></span>
+              </div>
+            } @empty { <div class="muted none">{{ listBusy() ? 'Loading…' : 'No item matches.' }}</div> }
+            @if (more()) {
+              <div class="more"><button type="button" class="btn sm" [disabled]="listBusy()" (click)="loadList(true)">Show more ({{ rows().length }} of {{ total() }})</button></div>
+            }
+          </div>
+          <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Alt+N</kbd> new</span><span><kbd>Ctrl+F</kbd> find</span>
+            <span>Stock shows "—" until stock openings come</span></div>
+        </div>
+
+        <aside class="side" [class.on-top]="editing()">
+          @if (editing() && form(); as f) {
+            <div class="card edit-panel">
+              <h3>{{ mode() === 'new' ? 'New item' : selected()?.name }}</h3>
+              <div class="crumb">Finance › Masters › Items @if (linked()) { · fields marked <span class="shared">shared</span> are also on the {{ f.productMasterId ? 'Product' : 'Spare parts' }} screen }</div>
+
+              <div class="sec first">
+                <h4>Basic</h4>
+                <label class="f">Type</label>
+                <span class="seg2" role="group" aria-label="Type">
+                  <button type="button" [class.on]="f.kind === GOODS" (click)="setFormKind(GOODS)">Goods</button>
+                  <button type="button" [class.on]="f.kind === SERVICE" (click)="setFormKind(SERVICE)">Service</button>
+                </span>
+                <label class="f gap" for="it-name">Name <span class="req">*</span>@if (linked()) { <span class="shared">shared</span> }</label>
+                <input id="it-name" class="inp" name="itemName" maxlength="200" autocomplete="off" [ngModel]="f.name" (ngModelChange)="patch({ name: $event })" />
+                <div class="row2">
+                  <div><label class="f gap" for="it-code">Code@if (linked()) { <span class="shared">shared</span> }</label>
+                    <input id="it-code" class="inp mono" name="code" maxlength="100" autocomplete="off" [ngModel]="f.code" (ngModelChange)="patch({ code: $event })" /></div>
+                  <div><label class="f gap" for="it-bar">Barcode</label>
+                    <input id="it-bar" class="inp mono" name="barcode" maxlength="40" autocomplete="off" placeholder="scan or type" [ngModel]="f.barcode" (ngModelChange)="patch({ barcode: $event })" /></div>
+                </div>
+                <label class="f gap" for="it-grp">Group@if (linked() && f.productMasterId) { <span class="shared">shared</span> }</label>
+                <div class="grp-row">
+                  <select id="it-grp" class="inp" name="group" [ngModel]="f.itemGroupId" (ngModelChange)="patch({ itemGroupId: $event })">
+                    <option [ngValue]="null">Primary (no group)</option>
+                    @for (t of tree(); track t.group.itemGroupId) { <option [ngValue]="t.group.itemGroupId">{{ indent(t.depth) }}{{ t.group.name }}</option> }
+                  </select>
+                  <button type="button" class="btn sm" title="New group (Alt+G)" (click)="openGroup()">＋ New group <kbd>Alt+G</kbd></button>
+                </div>
+                @if (groupAsk(); as g) {
+                  <div class="mini" role="group" aria-label="New group">
+                    <div class="row2">
+                      <div><label class="f" for="ng-name">Group name</label>
+                        <input id="ng-name" class="inp" name="groupName" maxlength="100" [ngModel]="g.name" (ngModelChange)="groupAsk.set({ name: $event, parentId: g.parentId }); groupError.set('')" (keydown.enter)="saveGroup()" /></div>
+                      <div><label class="f" for="ng-under">Under</label>
+                        <select id="ng-under" class="inp" [ngModel]="g.parentId" (ngModelChange)="groupAsk.set({ name: g.name, parentId: $event })">
+                          <option [ngValue]="null">Primary</option>
+                          @for (t of tree(); track t.group.itemGroupId) { <option [ngValue]="t.group.itemGroupId">{{ indent(t.depth) }}{{ t.group.name }}</option> }
+                        </select></div>
+                    </div>
+                    @if (groupError()) { <div class="hint e" role="alert">{{ groupError() }}</div> }
+                    <div class="btns"><button type="button" class="btn sm" (click)="groupAsk.set(null)">Cancel</button><button type="button" class="btn sm pri" (click)="saveGroup()">Add group</button></div>
+                  </div>
+                }
+                <label class="f gap" for="it-desc">Description</label>
+                <textarea id="it-desc" class="inp" name="description" rows="2" maxlength="500" placeholder="Printed under the item when ticked on the voucher" [ngModel]="f.description" (ngModelChange)="patch({ description: $event })"></textarea>
+              </div>
+
+              <div class="sec">
+                <h4>Units</h4>
+                <div class="row2">
+                  <div><label class="f" for="it-base">Base unit <span class="req">*</span></label>
+                    <select id="it-base" class="inp" name="baseUnit" [ngModel]="f.baseUnitId" (ngModelChange)="patch({ baseUnitId: +$event })">
+                      @for (u of units(); track u.unitId) { <option [ngValue]="u.unitId">{{ u.symbol }} · {{ u.name }}</option> }
+                    </select></div>
+                  <div><label class="f" for="it-rep">GST report unit</label>
+                    <select id="it-rep" class="inp" name="reportUnit" [ngModel]="f.reportUnitId ?? f.baseUnitId" (ngModelChange)="patch({ reportUnitId: +$event })">
+                      @for (u of reportUnits(); track u.unitId) { <option [ngValue]="u.unitId">{{ u.symbol }}</option> }
+                    </select></div>
+                </div>
+                <label class="f gap">Other units</label>
+                <table class="utab">
+                  @if (f.units.length) { <thead><tr><th>Unit</th><th>1 unit =</th><th>Purchase</th><th>Sales</th><th></th></tr></thead> }
+                  <tbody>
+                    @for (u of f.units; track $index; let i = $index) {
+                      <tr>
+                        <td><select class="inp sm" [attr.aria-label]="'Unit ' + (i + 1)" [ngModel]="u.unitId" (ngModelChange)="setUnit(i, { unitId: +$event })">
+                          @for (o of units(); track o.unitId) { @if (o.unitId !== f.baseUnitId) { <option [ngValue]="o.unitId">{{ o.symbol }}</option> } }
+                        </select></td>
+                        <td class="fac"><input class="inp sm num" type="number" min="0" step="any" [attr.aria-label]="'Factor ' + (i + 1)" [ngModel]="u.factor" (ngModelChange)="setUnit(i, { factor: +$event })" /> <span>{{ unitSymbol(f.baseUnitId) }}</span></td>
+                        <td><input type="radio" name="pdef" [attr.aria-label]="'Purchase default ' + (i + 1)" [checked]="u.isPurchaseDefault" (change)="setUnit(i, { isPurchaseDefault: true })" /></td>
+                        <td><input type="radio" name="sdef" [attr.aria-label]="'Sales default ' + (i + 1)" [checked]="u.isSalesDefault" (change)="setUnit(i, { isSalesDefault: true })" /></td>
+                        <td><button type="button" class="x" [attr.aria-label]="'Remove unit ' + (i + 1)" (click)="removeUnit(i)"><span class="material-icons">close</span></button></td>
+                      </tr>
+                    }
+                    <tr><td colspan="5"><button type="button" class="link" (click)="addUnit()">＋ Add unit</button></td></tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="sec">
+                <h4>Tax <small>rate from the HSN master</small></h4>
+                <div class="row2">
+                  <div><label class="f" for="it-hsn">HSN/SAC@if (linked()) { <span class="shared">shared</span> }</label>
+                    @if (f.hsnCode) {
+                      <div class="picked"><span class="mono">{{ f.hsnCode }}</span>
+                        <button type="button" class="x" aria-label="Remove the HSN/SAC" title="Remove the HSN/SAC" (click)="pickHsn(null)"><span class="material-icons">close</span></button></div>
+                    } @else {
+                      <div class="pick">
+                        <input id="it-hsn" class="inp" name="hsn" autocomplete="off" role="combobox" [placeholder]="f.kind === SERVICE ? 'Find SAC (99…) or words' : 'Find HSN code or words'"
+                               [attr.aria-expanded]="hsnOpen()" [ngModel]="hsnText()" (ngModelChange)="hsnInput($event)" (focus)="hsnFocus()" (blur)="hsnBlur()" (keydown)="hsnKey($event)" />
+                        @if (hsnOpen()) {
+                          <div class="drop" role="listbox">
+                            @for (h of hsnMatches(); track h.code; let i = $index) {
+                              <div class="opt" role="option" [class.cur]="i === hsnCursor()" (mousedown)="$event.preventDefault(); pickHsn(h)">
+                                <b class="mono">{{ h.code }}</b> <span class="rt">{{ h.minRate == null ? 'no rate' : h.rateText }}</span><br /><small>{{ h.description }}</small></div>
+                            } @empty { <div class="opt muted">No code matches in your HSN list.</div> }
+                          </div>
+                        }
+                      </div>
+                    }
+                    @if (formHsnText()) { <div class="hint clip">{{ formHsnText() }}</div> }
+                  </div>
+                  <div><label class="f" for="it-tax">Taxability</label>
+                    <select id="it-tax" class="inp" name="taxability" [ngModel]="f.taxability" (ngModelChange)="patch({ taxability: +$event })">
+                      @for (t of taxabilities; track t.id) { <option [ngValue]="t.id">{{ t.label }}</option> }
+                    </select></div>
+                </div>
+                <div class="note ex"><span class="material-icons" aria-hidden="true">info</span>
+                  @if (gstNow()) { <span>GST today: <b>{{ gstNow() }}</b>{{ f.taxability === 1 ? splitText(gstNow()) : '' }}. A voucher takes the rate of its own date.</span> }
+                  @else if (f.hsnCode) { <span>This code has no rate today in your HSN list: vouchers will ask for the rate.</span> }
+                  @else { <span>Pick the HSN/SAC: the GST rate comes from it, by date.</span> }
+                </div>
+                <label class="f gap" for="it-itc">Input credit</label>
+                <select id="it-itc" class="inp" name="itc" [ngModel]="f.itcType" (ngModelChange)="patch({ itcType: +$event })">
+                  @for (t of itcTypes; track t.id) { <option [ngValue]="t.id">{{ t.label }}</option> }
+                </select>
+              </div>
+
+              <div class="sec">
+                <h4>{{ f.kind === GOODS ? 'Stock and rates' : 'Rates' }}</h4>
+                @if (f.kind === GOODS) {
+                  <div class="ckrow">
+                    <label class="chk"><input type="checkbox" name="maintainStock" [ngModel]="f.maintainStock" (ngModelChange)="setTrack('maintainStock', $event)" /> Maintain stock</label>
+                    @if (trackingAllowed()) {
+                      <label class="chk"><input type="checkbox" name="trackBatch" [ngModel]="f.trackBatch" (ngModelChange)="setTrack('trackBatch', $event)" /> Track batch</label>
+                      <label class="chk"><input type="checkbox" name="trackExpiry" [ngModel]="f.trackExpiry" (ngModelChange)="setTrack('trackExpiry', $event)" /> Track expiry</label>
+                      <label class="chk"><input type="checkbox" name="trackSerial" [ngModel]="f.trackSerial" (ngModelChange)="setTrack('trackSerial', $event)" /> Track serial numbers</label>
+                    }
+                  </div>
+                  <div class="row2">
+                    <div><label class="f gap" for="it-cost">Costing</label>
+                      <select id="it-cost" class="inp" name="costing" [ngModel]="f.costing" (ngModelChange)="patch({ costing: $event })">
+                        <option [ngValue]="null">Tenant setting ({{ costingDefault() }})</option><option [ngValue]="1">Average</option><option [ngValue]="2">FIFO</option>
+                      </select></div>
+                    <div><label class="f gap" for="it-neg">Negative stock</label>
+                      <select id="it-neg" class="inp" name="negative" [ngModel]="f.negativeStock" (ngModelChange)="patch({ negativeStock: $event })">
+                        <option [ngValue]="null">Tenant setting ({{ negativeDefault() }})</option><option [ngValue]="1">Allow</option><option [ngValue]="2">Warn</option><option [ngValue]="3">Block</option>
+                      </select></div>
+                  </div>
+                  <div class="row2">
+                    <div><label class="f gap" for="it-reo">Reorder level</label>
+                      <input id="it-reo" class="inp num" type="number" min="0" step="any" name="reorder" [ngModel]="f.reorderLevel" (ngModelChange)="setNum('reorderLevel', $event)" /></div>
+                    <div><label class="f gap" for="it-moq">Minimum order qty</label>
+                      <input id="it-moq" class="inp num" type="number" min="0" step="any" name="moq" [ngModel]="f.minOrderQty" (ngModelChange)="setNum('minOrderQty', $event)" /></div>
+                  </div>
+                }
+                <div class="row3">
+                  <div><label class="f gap" for="it-pr">Purchase rate</label>
+                    <input id="it-pr" class="inp num" type="number" min="0" step="0.01" name="purchaseRate" [ngModel]="f.purchaseRate" (ngModelChange)="setNum('purchaseRate', $event)" /></div>
+                  <div><label class="f gap" for="it-sr">Sales rate@if (linked()) { <span class="shared">shared</span> }</label>
+                    <input id="it-sr" class="inp num" type="number" min="0" step="0.01" name="salesRate" [ngModel]="f.salesRate" (ngModelChange)="setNum('salesRate', $event)" /></div>
+                  <div><label class="f gap" for="it-mrp">MRP@if (linked()) { <span class="shared">shared</span> }</label>
+                    <input id="it-mrp" class="inp num" type="number" min="0" step="0.01" name="mrp" [ngModel]="f.mrp" (ngModelChange)="setNum('mrp', $event)" /></div>
+                </div>
+                <label class="chk"><input type="checkbox" name="inclGst" [ngModel]="f.ratesIncludeGst" (ngModelChange)="patch({ ratesIncludeGst: $event })" /> Rates include GST</label>
+              </div>
+
+              @if (formError()) { <div class="hint e" role="alert">{{ formError() }}</div> }
+              <div class="btns">
+                <button type="button" class="btn" (click)="onDiscard()">Discard</button>
+                <button type="button" class="btn pri" [disabled]="!canSave() || busy()" (click)="onSave()">Save</button>
+              </div>
+            </div>
+          } @else if (selected(); as it) {
+            <div class="card sd">
+              <h2>{{ it.name }} @if (!it.isActive) { <span class="off-t">inactive</span> }</h2>
+              <div class="crumb">{{ it.code || 'No code' }} · {{ it.groupName || 'Primary' }} · {{ it.kind === SERVICE ? 'Service' : 'Goods' }}</div>
+              <dl class="ro-list">
+                <dt>Unit</dt><dd>{{ it.unitSymbol }}@for (u of it.units; track u.unitId) { <span class="muted"> · 1 {{ u.unitSymbol }} = {{ u.factor }} {{ it.unitSymbol }}</span> }</dd>
+                <dt>HSN/SAC</dt><dd><span class="mono">{{ it.hsnCode || '—' }}</span>@if (detail()?.hsnDescription) { <span class="muted hsn-d" [title]="detail()!.hsnDescription">{{ detail()!.hsnDescription }}</span> }</dd>
+                <dt>GST today</dt><dd><b>{{ detail()?.gstText || '—' }}</b>@if (detail()?.gstComing) { <span class="coming">{{ detail()!.gstComing }}</span> }</dd>
+                @if (it.kind === GOODS) {
+                  <dt>Stock</dt><dd class="muted">— (comes with stock openings)</dd>
+                  <dt>Tracking</dt><dd>{{ trackingText(it) }}</dd>
+                }
+                <dt>Sales rate</dt><dd>{{ money(it.salesRate) }}{{ it.ratesIncludeGst ? ' incl. GST' : '' }}</dd>
+                <dt>MRP</dt><dd>{{ money(it.mrp) }}</dd>
+                <dt>Status</dt><dd [class.ok]="it.isActive" [class.off]="!it.isActive">● {{ it.isActive ? 'Active' : 'Inactive' }}</dd>
+              </dl>
+            </div>
+            <div class="card side2">
+              <h3>Linked to</h3>
+              @if (it.productMasterId) {
+                <div><span class="src p">Product</span> {{ it.linkCode ? it.linkCode + ' · ' : '' }}{{ it.linkName }} <a class="link" routerLink="/products">Open ›</a></div>
+              } @else if (it.sparePartId) {
+                <div><span class="src s">Spare part</span> {{ it.linkCode ? it.linkCode + ' · ' : '' }}{{ it.linkName }} <a class="link" routerLink="/spare-parts">Open ›</a></div>
+              } @else {
+                <div class="muted">Finance only.</div>
+              }
+            </div>
+            <div class="card history">
+              <h3>History</h3>
+              <app-finance-history [items]="history()" [changesOf]="historyOf" />
+            </div>
+          }
+        </aside>
+      </div>
+    }
+  </section>
+</div>

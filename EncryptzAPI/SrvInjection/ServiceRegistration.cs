@@ -223,6 +223,7 @@ namespace EncryptzAPI.SrvInjection
             services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceRecurringService, EncryptzBL.Infrastructure.Finance.FinanceRecurringService>(); // Finance duplicate / recurring (page 21)
             services.AddScoped<EncryptzBL.Infrastructure.Platform.IHsnStandardService, EncryptzBL.Infrastructure.Platform.HsnStandardService>(); // the standard HSN / SAC list (MainDB 109)
             services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceHsnService, EncryptzBL.Infrastructure.Finance.FinanceHsnService>(); // Finance HSN / SAC (page 22)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceItemService, EncryptzBL.Infrastructure.Finance.FinanceItemService>(); // Finance items (page 23)
             services.AddHostedService<FinanceRecurringWorker>();   // the night run: off until PlatformSettings.FinanceRecurringAutoPost = 1
 
             return services;

@@ -1,12 +1,15 @@
 // components/product-view/product-view.component.ts
-import { Component, Input, Output, EventEmitter } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { CommonModule, DatePipe } from '@angular/common';
 import { ProductMasterDTO } from '../../Models/ApiModels';
+import { ItemLink } from '../../Models/ItemModels';
+import { FinanceService } from '../../Services/finance-service';
 
 @Component({
   selector: 'app-product-view',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
   template: `
     <div class="modal-overlay">
       <div class="modal" (click)="$event.stopPropagation()">
@@ -122,6 +125,29 @@ import { ProductMasterDTO } from '../../Models/ApiModels';
           <div class="detail-section" *ngIf="product?.description">
             <div class="section-title">Description</div>
             <div class="description-card">{{ product?.description }}</div>
+          </div>
+
+          <div class="detail-section" *ngIf="financeItem() as fi">
+            <div class="section-title">Finance</div>
+            <div class="detail-grid">
+              <div class="detail-card">
+                <div class="field-label">Finance item</div>
+                <div class="field-value strong">{{ fi.name }} <a class="fin-link" routerLink="/finance/masters/items" [queryParams]="{ id: fi.itemId }" (click)="close.emit()">Open in Finance ›</a></div>
+              </div>
+              <div class="detail-card">
+                <div class="field-label">Group · Unit</div>
+                <div class="field-value">{{ fi.groupName || 'Primary' }} · {{ fi.unitSymbol }}</div>
+              </div>
+              <div class="detail-card">
+                <div class="field-label">HSN · GST today</div>
+                <div class="field-value">{{ fi.hsnCode || '-' }} · {{ fi.gstText || '-' }}</div>
+              </div>
+              <div class="detail-card">
+                <div class="field-label">Stock</div>
+                <div class="field-value">- (comes with stock openings)</div>
+              </div>
+            </div>
+            <p class="fin-note">One item, the same values everywhere: name, code, HSN, MRP, sales rate, category and active saved on the product change the Finance item too, and the GST % follows the HSN master.</p>
           </div>
 
           <div class="detail-section">
@@ -385,6 +411,10 @@ import { ProductMasterDTO } from '../../Models/ApiModels';
       white-space: pre-wrap;
     }
 
+    .fin-link { color: #1b4a7a; font-weight: 600; text-decoration: none; margin-left: 8px; white-space: nowrap; }
+    .fin-link:hover { text-decoration: underline; }
+    .fin-note { margin: 10px 0 0; font-size: 12px; color: #6b7280; }
+
     .modal-footer {
       display: flex;
       justify-content: flex-end;
@@ -452,9 +482,23 @@ import { ProductMasterDTO } from '../../Models/ApiModels';
     }
   `]
 })
-export class ProductViewComponent {
+export class ProductViewComponent implements OnChanges {
+  private finance = inject(FinanceService);
   @Input() product: ProductMasterDTO | null = null;
   @Output() close = new EventEmitter<void>();
+
+  /** The Finance item of this product (page 23); null when Finance is off or it has none. */
+  readonly financeItem = signal<ItemLink | null>(null);
+
+  ngOnChanges(): void {
+    const id = this.product?.productMasterId;
+    this.financeItem.set(null);
+    if (!id) return;
+    this.finance.itemLink({ productMasterId: id }).subscribe({
+      next: r => { if (this.product?.productMasterId === id) this.financeItem.set(r.success ? r.data ?? null : null); },
+      error: () => this.financeItem.set(null),
+    });
+  }
 
   formatCurrency(value: number | undefined): string {
     if (!value) return '-';

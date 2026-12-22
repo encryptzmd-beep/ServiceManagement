@@ -13,7 +13,9 @@ namespace EncryptzBL.Common.Crm
         public static readonly string[] LeadStatuses = { "New", "Contacted", "Qualified", "Quotation", "Negotiation", "Converted", "Lost" };
         public static readonly string[] FollowUpTypes = { "Phone Call", "Meeting", "Site Visit", "WhatsApp", "Email", "Other" };
         public static readonly string[] Priorities = { "Low", "Medium", "High" };
-        public static readonly decimal[] GstRates = { 0m, 5m, 12m, 18m, 28m };
+        /// <summary>The GST rates in force (GST 2.0, the HSN master's list): an old product or spare part takes the rate of its HSN.</summary>
+        public static readonly decimal[] GstRates = Finance.HsnRules.Rates;
+        public static readonly string GstRatesText = "GST rate must be one of 0, 0.1, 0.25, 1.5, 3, 5, 6, 12, 18, 28 or 40 percent";
 
         /// <summary>The product search: products only (default), products and spare parts, or spare parts only.</summary>
         public const string ProductKindAll = "all";
@@ -229,7 +231,7 @@ namespace EncryptzBL.Common.Crm
                 if (i.Rate < 0 || i.Rate > MaxAmount || Math.Round(i.Rate, 2) != i.Rate) return "Enter the rate as an amount with at most 2 decimals";
                 if (Math.Round(i.DiscountAmount, 2) != i.DiscountAmount) return "Enter the discount as an amount with at most 2 decimals";
                 if (i.DiscountAmount < 0 || i.DiscountAmount > i.Qty * i.Rate) return "The discount cannot exceed the line amount";
-                if (!GstRates.Contains(i.GstPercent)) return "GST must be 0, 5, 12, 18 or 28 percent";
+                if (!GstRates.Contains(i.GstPercent)) return GstRatesText;
                 if (i.WarrantyMonths < 0 || i.WarrantyMonths > 120) return "Warranty is from 0 to 120 months";
             }
             return null;

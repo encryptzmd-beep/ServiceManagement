@@ -172,6 +172,7 @@
     <li><a href="#fin-credit-debit-note">Finance: Credit Note and Debit Note (accounts only)</a></li>
     <li><a href="#fin-recurring">Finance: Duplicate to dates and Recurring vouchers</a></li>
     <li><a href="#fin-hsn">Finance: HSN / SAC codes and GST rates (standard or own list)</a></li>
+    <li><a href="#fin-items">Finance: items (goods and services), shared with products and spare parts</a></li>
   </ol>
   <h4>Job Portal and Wallet</h4>
   <ol>
@@ -1347,6 +1348,7 @@
     <li><strong>Add Product</strong>: product code (unique) and name (required), category and sub category (from the category master; a new one can be added on the spot), brand, model, description, MRP, sales rate (blank = MRP), <strong>HSN/SAC</strong> (2 to 8 digits), <strong>GST rate</strong>, <strong>warranty months</strong>, organisation, price effective date. None of the amounts may be negative.</li>
     <li><strong>Deactivate</strong> keeps the product as Inactive (can be activated); <strong>Delete</strong> hides it for good. Both can be done for several selected products, after asking.</li>
     <li>Quotation and bill lines take the product's HSN, GST, sales rate and warranty when chosen.</li>
+    <li>When the tenant uses Finance, each product has a Finance item with the same name, code, HSN, MRP, sales rate, category and status (see Finance: items); the product details show it under <strong>Finance</strong>, and the GST rate follows the HSN rate of today.</li>
   </ul>
   <h3>Categories</h3>
   <p>Categories and their sub categories, with the number of products. Add, rename (renames it on the products too), make inactive. A name already in the list is refused.</p>
@@ -1366,10 +1368,11 @@
     <li><strong>MRP</strong>: the maximum retail price.</li>
     <li><strong>Sales Rate</strong>: the price the customer is charged. Left empty, the MRP is charged; the list then shows "MRP".</li>
     <li><strong>HSN / SAC Code</strong>: 2 to 8 digits.</li>
-    <li><strong>GST Rate</strong>: 0, 5, 12, 18 or 28 percent, or Not set.</li>
+    <li><strong>GST Rate</strong>: 0, 0.1, 0.25, 1.5, 3, 5, 6, 12, 18, 28 or 40 percent, or Not set. When the part has a Finance item, it follows the HSN rate of today.</li>
   </ul>
   <p>The <strong>unit cost</strong> is the purchase price; a spare request is approved at this cost unless the approver changes it. The list shows HSN / GST, MRP and Sales Rate beside it. A company database without script 44 saves a part as before and refuses one with any of the four new fields.</p>
   <p>Technicians request parts from this list; approving a request checks its stock.</p>
+  <p>When the tenant uses Finance, each part has a Finance item with the same name, part number, HSN, MRP, sales rate and status (see Finance: items); editing a part shows it on a <strong>Finance</strong> tab.</p>
   <div class="test"><h4>Test</h4><ul>
     <li>A part without a name is refused.</li>
     <li>Add a part with MRP 1200, sales rate 1100, HSN 8504 and GST 18%: the list shows 8504 · 18%, ₹1,200.00 and ₹1,100.00; edit it and the four fields come back filled in.</li>
@@ -1693,7 +1696,7 @@
     <li><strong>General</strong>: books start date, the financial years, quantity and rate decimals, invoice rounding, the date of a new voucher (today or last used). Finance on/off: switching on comes with the switch-on wizard (later page); the owner can switch it off here.</li>
     <li><strong>Branches &amp; GST</strong>: one row per branch: branch code (used in voucher numbers, at most 5), GSTIN (checked at once, state filled from it), registration, legal and trade name, invoice address, PIN, head office (one per tenant). New branches are added in the Branches page and appear here.</li>
     <li><strong>Cost centres &amp; projects</strong>: the tree Branch › Cost centre › Project. Every branch has a default cost centre General with a default project General. New on a branch adds a cost centre, on a cost centre adds a project. A default cannot be deactivated. A closed project takes no new vouchers. A project can have a <strong>customer</strong>: type in the Customer box to search the party ledgers (customers and suppliers), ↑ ↓ and Enter to choose, × to remove; leave it empty for an internal project. A customer without a ledger: <strong>Alt+C</strong> opens the ledger form in a popup (Sundry Debtors, Customer) with the typed name; Save and use makes it the project's customer. The customer shows on the project and its History.</li>
-    <li><strong>Inventory</strong>: stock reduces on Invoice or Despatch, negative stock Allow / Warn / Block, costing weighted average or FIFO, batches / expiry / serials allowed, <strong>Multiple godowns</strong> (off by default: all stock in each branch's default godown; on: godowns are added in Finance › Masters › Godowns).</li>
+    <li><strong>Inventory</strong>: stock reduces on Invoice or Despatch, negative stock Allow / Warn / Block, costing weighted average or FIFO, batches / expiry / serials allowed, <strong>Multiple godowns</strong> (off by default: all stock in each branch's default godown; on: godowns are added in Finance › Masters › Godowns). The card <strong>Items from products and spare parts</strong> (owner: Create items) makes the Finance items; see Finance: items.</li>
     <li><strong>Parties &amp; credit</strong>: credit limit Warn or Block, default credit days, overdue warning. <strong>Customer ledgers</strong>: every customer gets one Finance ledger for the whole tenant, under Sundry Debtors. The card shows how many customers there are, how many have a ledger, how many need a ledger name, and how many are portal or service only (they get their ledger when first used in Finance). <strong>Create ledgers</strong> (owner) makes a ledger for every customer used in billing (a sales order or a quotation) that has none; pressing it again never makes a second one. A customer whose name is already a ledger is listed with who has the name; type another name in its box and Save.</li>
     <li><strong>Numbering</strong>: the number series of every voucher type per branch; a type can have many (B2B, Retail, Counter 1 …). A number is built from parts: prefix, branch code, financial year (27-28, 2027-28, 2728 or none), month, number (3–6 digits), suffix, with a separator; the parts are dragged into order (or Ctrl+← / Ctrl+→). The next number is shown live. <strong>A series whose longest number can be over 16 characters cannot be saved</strong> (GST rule). Restart yearly, monthly or never; method automatic, automatic with override or manual; renumbering on/off; one default per type and branch; which roles may use it; a person can get their own default series.</li>
     <li><strong>Approvals &amp; printing</strong>: approvals on/off with rules (voucher type, branch, amount above, approving role); UPI ID and payee name for the QR on invoices.</li>
@@ -2662,6 +2665,56 @@
     <li><strong>Back</strong>: switch back to the standard list: the page is read only again; switching to My own list again shows ZELAMC still there.</li>
     <li><strong>Rights</strong>: a user with View only on Finance HSN / SAC sees the own list without New, Edit, Add rate change or Take.</li>
     <li><strong>Phone (390px)</strong>: cards with the rate on the right; nothing is cut off.</li>
+  </ul></div>
+</section>
+
+<section id="fin-items" data-app="Finance">
+  <h2>62y. Finance: items (goods and services)</h2>
+  <p class="where">Finance › Masters › Items (<code>/finance/masters/items</code>, Alt+I)</p>
+  <p>Everything the business buys or sells: goods it keeps in stock and services it charges for. <strong>One item, the same values everywhere</strong>: every product (Supply Chain › Products) and every spare part (Supply Chain › Spare Parts) has one Finance item linked to it. Name, code / part number, HSN, MRP, sales rate, group (product category) and active are the same on both screens: change them on either one and the other shows the change. Items that exist only in Finance (services, consumables) need no product.</p>
+  <p>Everyone with Finance can look. Who may add or change items is set in <strong>Settings › Roles</strong>: tick Finance, then Create and Edit on <strong>Finance Items</strong>. The owner always may. Without it the page shows <strong>Read only</strong>.</p>
+  <h3>Starting: items from products and spare parts</h3>
+  <ol>
+    <li>The owner opens <strong>Finance Settings › Inventory</strong>. The card <strong>Items from products and spare parts</strong> shows how many products and spare parts there are, how many have an item and how many are waiting.</li>
+    <li><strong>Create items</strong> asks first, then makes one item for each. Product categories become item groups (a sub-category is a group under its category); spare parts go under "Spare parts". Base unit NOS. Name, code, HSN, MRP and sales rate are copied. It can be pressed again: only the ones still waiting get an item.</li>
+    <li>From then on every new product or spare part gets its item by itself, as long as Finance is on. Before Create items, products and spare parts are left alone.</li>
+    <li>When two products have the same name, the second item gets its code added to the name; a code already used by another item is left empty on the item.</li>
+  </ol>
+  <h3>The list</h3>
+  <ul>
+    <li>Each row: code, name, group (Primary when none), unit, HSN/SAC, <strong>GST today</strong>, stock (shows "—" until stock openings come), sales rate, MRP, and where it comes from (Product, Spare part, Finance).</li>
+    <li>Chips All · Goods · Services, and Any source · From products · From spare parts · Finance only, with counts. Group picker (a group includes its sub-groups; "Primary" = no group). Find (code, name, part number, barcode, HSN). <strong>Show inactive</strong>.</li>
+    <li>100 rows at a time; <strong>Show more</strong> brings the next 100. Excel takes every item of the filter.</li>
+    <li>On the right: the item's details, <strong>Linked to</strong> (the product or spare part, with Open) and History (who changed what, old → new; a change that came from the Product or Spare parts screen says so).</li>
+  </ul>
+  <h3>Add or change an item</h3>
+  <ol>
+    <li><strong>New</strong> (Alt+N): Goods or Service, name (required, once per tenant), code and barcode (each once per tenant when given), group (Alt+G adds a new group, under another if wanted), description.</li>
+    <li><strong>Units</strong>: base unit (NOS for goods, JOB for a service), other units with how many base units each holds (1 BOX = 12 NOS) and which is the default on purchases and on sales, and the unit GST returns report in.</li>
+    <li><strong>Tax</strong>: pick the HSN (goods) or SAC (services, 99…) from the tenant's HSN list. GST is <strong>not typed</strong>: the rate comes from the HSN list for the voucher date, so a rate change reaches every item on its date. Taxability Taxable, Exempt, Nil rated or Non-GST; input credit Inputs, Capital goods or Ineligible.</li>
+    <li><strong>Stock and rates</strong> (goods): maintain stock, track batch / expiry / serial numbers (only when allowed in Finance Settings › Inventory), costing and negative stock (empty = the tenant setting), reorder level, minimum order quantity. Purchase rate, sales rate, MRP, rates include GST.</li>
+    <li>Fields marked <strong>shared</strong> are also on the Product or Spare parts screen: saving the item changes them there too, and the product's or spare part's GST % follows the HSN rate of today.</li>
+    <li><strong>Ctrl+A</strong> saves; <strong>Esc</strong> discards. <strong>Deactivate</strong> (Alt+D) asks first; a linked product or spare part is deactivated too. If someone else saved the item meanwhile, the save is refused: open it again.</li>
+  </ol>
+  <h3>On the Product and Spare parts screens</h3>
+  <ul>
+    <li>Product details show a <strong>Finance</strong> part: the item, group and unit, HSN and GST today, and <strong>Open in Finance</strong>.</li>
+    <li>Editing a spare part shows a <strong>Finance</strong> tab with the same.</li>
+    <li>When the tenant does not use Finance, or the product has no item yet, nothing is shown.</li>
+  </ul>
+  <p>Print (Alt+P): the items as listed, inside the tenant letterhead.</p>
+  <p class="muted">Phone: each item is a card (name and rate, code and GST, group and source); the form opens above the list.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Finance Settings › Inventory as the owner: the card shows the products, spare parts and "waiting for an item"; Create items asks, then the waiting count is 0 and Finance › Masters › Items lists them with groups from the categories.</li>
+    <li>The same card as a user who is not the owner: counts only, no button.</li>
+    <li>Add a product in Supply Chain › Products: it appears in Items (From products) at once. Change its sales rate on the item: the product list shows the new rate. Change its name on the product: the item shows the new name, and its History says "Product saved".</li>
+    <li>Edit a spare part: the Finance tab shows the item; Open in Finance opens that item.</li>
+    <li>Pick HSN 8415 on an item: "GST today" shows the rate of the HSN list; the product's GST % becomes the same.</li>
+    <li>New service "AC service visit": unit JOB, no stock section; HSN 8415 is refused ("A service needs a SAC"); SAC 998719 is taken.</li>
+    <li>A second item with a taken name, code or barcode, Track expiry without Track batch, or a factor of 0: refused with the reason under the form.</li>
+    <li>Deactivate a linked item: asked first, and the product shows Inactive too.</li>
+    <li>A user with View only on Finance Items: Read only; New and Edit are off.</li>
+    <li>Phone (390px): items are cards; New opens the form on top; the HSN picker fits the screen.</li>
   </ul></div>
 </section>
 
@@ -3832,6 +3885,8 @@
     <tr><td>2026-12-21</td><td>Finance › Reports: Outstanding (receivables and payables as on a date, ageing by due or bill date, a party's bills, bill-wise view, party statement print), Accounts (Ctrl+R: Group Summary, Group Vouchers and the books) and Registers (the voucher register by type) are built; Inventory and Profit stay Soon.</td></tr>
     <tr><td>2026-12-21</td><td>Finance: Credit Note (Ctrl+F8) and Debit Note (Ctrl+F9), accounts only, with a reason and the bills they settle; Duplicate to dates (Alt+R) and Recurring schedules with Due, Post and batches that can be undone in one step. The night run that posts automatic schedules is off until the platform switches it on (company script 84, main script 108).</td></tr>
     <tr><td>2026-12-22</td><td>HSN / SAC: the Encryptz standard list in the platform console (22,609 codes from the GST portal, rates prepared from the CBIC schedules and marked Not verified; rate changes by date, Mark verified, Import Excel). Finance › Masters › HSN / SAC: read only on the standard list, or the tenant's own list (Settings › Branches &amp; GST) with own codes, rate changes and Standard changes to take or ignore.</td></tr>
+    <tr><td>2026-12-22</td><td>Finance items (new page, Finance › Masters › Items, Alt+I; company script 86, main script 111): goods and services with groups, units and conversions, HSN / SAC with GST from the HSN list by date, stock and rate details. One item per product and spare part with the same name, code, HSN, MRP, sales rate, group and status on both sides; Finance Settings › Inventory › Create items makes them, and new products and spare parts then get their item by themselves. The Product details and the spare part edit window show a Finance part with Open in Finance. Rights: Finance Items.</td></tr>
+    <tr><td>2026-12-22</td><td>Products, spare parts and quotations: the GST rate may now be any rate of the GST law: 0, 0.1, 0.25, 1.5, 3, 5, 6, 12, 18, 28 or 40 percent (was 0, 5, 12, 18 or 28).</td></tr>
   </table>
 </section>
 

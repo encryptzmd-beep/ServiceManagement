@@ -15,6 +15,7 @@ export const AUDIT_MASTERS: { key: string; label: string }[] = [
   { key: 'Project', label: 'Project' }, { key: 'VoucherSeries', label: 'Voucher series' }, { key: 'ApprovalRule', label: 'Approval rule' },
   { key: 'FinancialYear', label: 'Financial year' }, { key: 'Group', label: 'Group' }, { key: 'Ledger', label: 'Ledger' },
   { key: 'Unit', label: 'Unit' }, { key: 'Godown', label: 'Godown' }, { key: 'Salesman', label: 'Salesman' },
+  { key: 'Item', label: 'Item' }, { key: 'ItemGroup', label: 'Item group' },
   { key: 'CustomField', label: 'Custom field' },
 ];
 
@@ -80,6 +81,8 @@ export function recordLink(r: Pick<AuditTrailRowDto, 'entityName' | 'entityId' |
     case 'Group': return { path: '/finance/masters/groups', label: 'Masters › Groups' };
     case 'Ledger': return { path: '/finance/masters/ledgers', query: { open: r.entityId }, label: 'Masters › Ledgers' };
     case 'Unit': return { path: '/finance/masters/units', label: 'Masters › Units' };
+    case 'Item': return { path: '/finance/masters/items', query: { id: r.entityId }, label: 'Masters › Items' };
+    case 'ItemGroup': return { path: '/finance/masters/items', label: 'Masters › Items' };
     case 'Godown': return { path: '/finance/masters/godowns', label: 'Masters › Godowns' };
     case 'Salesman': return { path: '/finance/masters/salesman', label: 'Masters › Salesman' };
     case 'CustomField': return { path: '/finance/settings/custom', label: 'Finance Settings › Custom fields' };

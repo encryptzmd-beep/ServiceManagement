@@ -2370,7 +2370,7 @@ namespace EncryptzBL.DTO_s
             public bool? IsActive { get; set; }
             /// <summary>HSN / SAC code: digits only; empty clears it.</summary>
             public string? HsnSac { get; set; }
-            /// <summary>GST rate in percent (0, 5, 12, 18 or 28); null when not set.</summary>
+            /// <summary>GST rate in percent (one of the GST rates in force: CrmRules.GstRates); null when not set.</summary>
             public decimal? GstPercent { get; set; }
             /// <summary>The rate a bill charges; null = the MRP.</summary>
             public decimal? SalesRate { get; set; }
@@ -2836,7 +2836,7 @@ namespace EncryptzBL.DTO_s
             public int? CompanyId { get; set; }
             /// <summary>HSN / SAC code, 2 to 8 digits; empty = none.</summary>
             public string? HsnSac { get; set; }
-            /// <summary>GST rate % (0, 5, 12, 18 or 28); null = not set.</summary>
+            /// <summary>GST rate % (one of the GST rates in force: CrmRules.GstRates); null = not set.</summary>
             public decimal? GstPercent { get; set; }
             /// <summary>Maximum retail price; null = not set.</summary>
             public decimal? MRP { get; set; }

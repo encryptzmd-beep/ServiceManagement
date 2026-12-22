@@ -26,7 +26,7 @@ import { CustomerMatch } from '../../Models/ApiModels';
 import { chargedRate, isSparePart, itemKey, productRateLabels } from '../shared/product-rates';
 import { orderChangeState } from './quotation-order-change';
 
-export const GST_RATES = [0, 5, 12, 18, 28];
+export const GST_RATES = [0, 0.1, 0.25, 1.5, 3, 5, 6, 12, 18, 28, 40];
 
 const blankLine = (sortOrder: number): QuotationItemDto => ({
   quotationItemId: 0, productMasterId: null, productName: '', hsnSac: '', qty: 1, rate: 0, discountAmount: 0, gstPercent: 18,

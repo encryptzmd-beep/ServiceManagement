@@ -4,6 +4,9 @@ import { AppToastComponent } from '../app-toast-component/app-toast-component';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { FinanceService } from '../../Services/finance-service';
+import { ItemLink } from '../../Models/ItemModels';
 import { ApiService } from '../../Services/API/api-service';
 
 export interface SparePart {
@@ -23,7 +26,7 @@ export interface SparePart {
   salesRate?: number | null;
 }
 
-export const SPARE_GST_RATES = [0, 5, 12, 18, 28];
+export const SPARE_GST_RATES = [0, 0.1, 0.25, 1.5, 3, 5, 6, 12, 18, 28, 40];
 
 /** Empty input -> null, else the number (NaN when not a number). */
 function optionalNumber(value: unknown): number | null {
@@ -39,7 +42,7 @@ export function sparePricing(form: SparePart):
   const hsnSac = (form.hsnSac ?? '').trim() || null;
   if (hsnSac && !/^\d{2,8}$/.test(hsnSac)) return 'HSN/SAC code must be 2 to 8 digits';
   const gstPercent = optionalNumber(form.gstPercent);
-  if (gstPercent != null && !SPARE_GST_RATES.includes(gstPercent)) return 'GST rate must be 0, 5, 12, 18 or 28 percent';
+  if (gstPercent != null && !SPARE_GST_RATES.includes(gstPercent)) return 'GST rate must be one of 0, 0.1, 0.25, 1.5, 3, 5, 6, 12, 18, 28 or 40 percent';
   const mrp = optionalNumber(form.mrp);
   if (mrp != null && (isNaN(mrp) || mrp < 0)) return 'MRP cannot be negative';
   const salesRate = optionalNumber(form.salesRate);
@@ -50,7 +53,7 @@ export function sparePricing(form: SparePart):
 @Component({
   selector: 'app-spare-part-master',
   standalone: true,
-  imports: [AppToastComponent, CommonModule, FormsModule],
+  imports: [AppToastComponent, CommonModule, FormsModule, RouterLink],
   template: `
     <div class="mgmt-page">
       <div class="page-header">
@@ -271,7 +274,23 @@ export function sparePricing(form: SparePart):
             </button>
           </div>
 
+          @if (financeItem()) {
+            <div class="sp-tabs" role="tablist">
+              <button type="button" role="tab" [class.on]="modalTab() === 'details'" [attr.aria-selected]="modalTab() === 'details'" (click)="modalTab.set('details')">Details</button>
+              <button type="button" role="tab" [class.on]="modalTab() === 'finance'" [attr.aria-selected]="modalTab() === 'finance'" (click)="modalTab.set('finance')">Finance</button>
+            </div>
+          }
           <div class="modal-body">
+            @if (modalTab() === 'finance' && financeItem(); as fi) {
+              <dl class="fin-kv">
+                <dt>Finance item</dt><dd>{{ fi.name }}@if (!fi.isActive) { <span class="fin-off">inactive</span> } <a class="fin-link" routerLink="/finance/masters/items" [queryParams]="{ id: fi.itemId }">Open in Finance ›</a></dd>
+                <dt>Group</dt><dd>{{ fi.groupName || 'Primary' }}</dd>
+                <dt>Unit</dt><dd>{{ fi.unitSymbol }}</dd>
+                <dt>HSN · GST today</dt><dd><span class="fin-mono">{{ fi.hsnCode || '—' }}</span> · {{ fi.gstText || '—' }}</dd>
+                <dt>Stock</dt><dd class="fin-dash">— (comes with stock openings)</dd>
+              </dl>
+              <p class="field-note fin-note">One item, the same values everywhere: name, part number, HSN, MRP, sales rate and active saved here change the Finance item too, and the GST % here follows the HSN master.</p>
+            } @else {
             <div class="role-form-grid">
               <div class="form-row vertical">
                 <label>Part Name *</label>
@@ -346,6 +365,7 @@ export function sparePricing(form: SparePart):
                 Active Spare Part
               </label>
             </div>
+            }
           </div>
 
           <div class="modal-actions sticky-actions">
@@ -1028,6 +1048,20 @@ export function sparePricing(form: SparePart):
       background: rgba(255, 255, 255, 0.22);
     }
 
+    .sp-tabs { display: flex; gap: 4px; padding: 0 24px; border-bottom: 1px solid #e5e7eb; }
+    .sp-tabs button { border: 0; background: none; padding: 10px 14px; font: inherit; font-size: 13px; color: #5a6578; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+    .sp-tabs button.on { color: #1b4a7a; font-weight: 600; border-bottom-color: #d42b2b; }
+    .fin-kv { display: grid; grid-template-columns: 140px 1fr; gap: 10px 14px; margin: 0 0 16px; font-size: 13px; }
+    .fin-kv dt { color: #6b7280; }
+    .fin-kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+    .fin-link { color: #1b4a7a; font-weight: 600; text-decoration: none; margin-left: 8px; white-space: nowrap; }
+    .fin-link:hover { text-decoration: underline; }
+    .fin-mono { font-family: Consolas, monospace; }
+    .fin-dash { color: #9aa5b5; }
+    .fin-off { font-size: 10px; font-weight: 700; color: #d42b2b; background: #fdeaea; border-radius: 8px; padding: 0 6px; margin-left: 6px; }
+    .fin-note { margin: 0; }
+    @media (max-width: 600px) { .fin-kv { grid-template-columns: 1fr; gap: 2px; } .fin-kv dd { margin-bottom: 8px; } }
+
     .modal-body {
       padding: 20px 24px 18px;
       overflow-y: auto;
@@ -1276,6 +1310,7 @@ export function sparePricing(form: SparePart):
 })
 export class SparePartMasterComponent implements OnInit {
   private api = inject(ApiService);
+  private finance = inject(FinanceService);
 
   loading = signal(false);
   saving = signal(false);
@@ -1296,6 +1331,9 @@ export class SparePartMasterComponent implements OnInit {
   readonly gstRates = SPARE_GST_RATES;
   showModal = signal(false);
   isEditing = signal(false);
+  /** The Finance item of the spare part being edited (page 23); null when Finance is off or it has none. */
+  financeItem = signal<ItemLink | null>(null);
+  modalTab = signal<'details' | 'finance'>('details');
   confirmVisible = signal(false);
   confirmMessage = signal('');
   formData: SparePart = {
@@ -1385,6 +1423,8 @@ export class SparePartMasterComponent implements OnInit {
       mrp: null,
       salesRate: null
     };
+    this.financeItem.set(null);
+    this.modalTab.set('details');
     this.isEditing.set(false);
     this.showModal.set(true);
   }
@@ -1399,6 +1439,17 @@ export class SparePartMasterComponent implements OnInit {
     };
     this.isEditing.set(true);
     this.showModal.set(true);
+    this.loadFinanceItem(item.sparePartId);
+  }
+
+  /** Shows the Finance tab only when the tenant uses Finance and this spare part has an item; any error hides it. */
+  private loadFinanceItem(id: number): void {
+    this.financeItem.set(null);
+    this.modalTab.set('details');
+    this.finance.itemLink({ sparePartId: id }).subscribe({
+      next: r => { if (this.showModal() && this.formData.sparePartId === id) this.financeItem.set(r.success ? r.data ?? null : null); },
+      error: () => this.financeItem.set(null),
+    });
   }
 
   closeModal() {
