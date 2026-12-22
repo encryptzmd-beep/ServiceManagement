@@ -68,7 +68,7 @@ export function rateProblem(f: HsnRateAdd, sourceRequired: boolean): string | nu
 /** The columns of the import sheet, in order. */
 export const IMPORT_COLUMNS = ['Code', 'Type', 'Description', 'UQC', 'Starts on', 'GST %', 'Cess %', 'Cess per unit', 'Source', 'Verified'];
 
-const cellText = (v: unknown): string => {
+export const cellText = (v: unknown): string => {
   if (v == null) return '';
   if (v instanceof Date) return v.toISOString().slice(0, 10);
   if (typeof v === 'object') {

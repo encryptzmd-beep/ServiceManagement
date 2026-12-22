@@ -87,6 +87,8 @@ namespace EncryptzAPI.Controllers
                 Recurring = FinanceMenuRightsDto.Of(rights, FinanceRecurringController.RecurringMenu),
                 Hsn = FinanceMenuRightsDto.Of(rights, FinanceHsnController.Menu),
                 Items = FinanceMenuRightsDto.Of(rights, FinanceItemsController.Menu),
+                ItemGroups = FinanceMenuRightsDto.Of(rights, FinanceItemGroupsController.Menu),
+                PriceLists = FinanceMenuRightsDto.Of(rights, FinancePriceListsController.Menu),
             }));
         }
 

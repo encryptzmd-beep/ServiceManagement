@@ -173,6 +173,8 @@
     <li><a href="#fin-recurring">Finance: Duplicate to dates and Recurring vouchers</a></li>
     <li><a href="#fin-hsn">Finance: HSN / SAC codes and GST rates (standard or own list)</a></li>
     <li><a href="#fin-items">Finance: items (goods and services), shared with products and spare parts</a></li>
+    <li><a href="#fin-item-groups">Finance: item groups (the same as product categories)</a></li>
+    <li><a href="#fin-price-lists">Finance: price lists (rates by date, quantity slabs, branch, party)</a></li>
   </ol>
   <h4>Job Portal and Wallet</h4>
   <ol>
@@ -1351,7 +1353,7 @@
     <li>When the tenant uses Finance, each product has a Finance item with the same name, code, HSN, MRP, sales rate, category and status (see Finance: items); the product details show it under <strong>Finance</strong>, and the GST rate follows the HSN rate of today.</li>
   </ul>
   <h3>Categories</h3>
-  <p>Categories and their sub categories, with the number of products. Add, rename (renames it on the products too), make inactive. A name already in the list is refused.</p>
+  <p>Categories and their sub categories, with the number of products. Add, rename (renames it on the products too), make inactive. A name already in the list is refused. When the tenant uses Finance, a rename also renames the Finance item group made from the category (see Finance: item groups).</p>
   <div class="test"><h4>Test</h4><ul>
     <li>A duplicate product code is refused.</li>
     <li>HSN with 1 digit is refused.</li>
@@ -1737,7 +1739,7 @@
   <h3>Ledgers: the form</h3>
   <ol>
     <li>Name (unique), alias, group (Alt+G). The group box is a search: type any part of the group's path (for example "credi" finds Sundry Creditors and its sub-groups), move with ↑ ↓ and press Enter. The fields that follow depend on the group.</li>
-    <li><strong>Party</strong> (Sundry Debtors / Creditors and their sub-groups): role Customer, Supplier or <strong>Both</strong> (a supplier you also sell to). a <strong>GST registered</strong> tick: off (the default) hides the GST card and asks only the state (place of supply, which decides IGST or CGST + SGST) in the address card; on shows GSTIN, registration (Regular, Composition or SEZ), state and PAN. The GSTIN is checked at once and fills the state and PAN; a registered party cannot be saved without its GSTIN; contact person, mobile, e-mail, billing address and PIN; any number of ship-to addresses (one default); bill-wise, credit days (default from Finance Settings) and credit limit with Warn or Block.</li>
+    <li><strong>Party</strong> (Sundry Debtors / Creditors and their sub-groups): role Customer, Supplier or <strong>Both</strong> (a supplier you also sell to). a <strong>GST registered</strong> tick: off (the default) hides the GST card and asks only the state (place of supply, which decides IGST or CGST + SGST) in the address card; on shows GSTIN, registration (Regular, Composition or SEZ), state and PAN. The GSTIN is checked at once and fills the state and PAN; a registered party cannot be saved without its GSTIN; contact person, mobile, e-mail, billing address and PIN; any number of ship-to addresses (one default); bill-wise, credit days (default from Finance Settings) and credit limit with Warn or Block. Once the tenant has price lists, a <strong>Price list</strong> choice under Credit sets the list the party's bills take (empty = the default list).</li>
     <li><strong>Bank</strong>: bank name, account number, IFSC, branch. <strong>Tax</strong>: CGST, SGST, IGST, Cess, TDS, TCS or other; side Both (the default: one ledger for sales and purchases), Output (sales only) or Input (purchases only). There is no rate on a tax ledger: the GST rate comes from the item on the invoice, TDS and TCS from their section.</li>
     <li><strong>Track by</strong> (Ledger card): Branch only (the default), Cost centre or Project. With Cost centre or Project the ledger's opening (and later every voucher line) carries a cost centre or a project.</li>
     <li><strong>Opening balance</strong> per branch, Dr or Cr, as on the books start date. For a bill-wise party, or a ledger tracked by cost centre or project, the opening is the sum of its bills or split rows: it is grey here, with a link "Enter it in Opening Balances". Bill-wise cannot be turned off, and Track by cannot be changed, while the ledger has opening bills or split rows.</li>
@@ -2715,6 +2717,55 @@
     <li>Deactivate a linked item: asked first, and the product shows Inactive too.</li>
     <li>A user with View only on Finance Items: Read only; New and Edit are off.</li>
     <li>Phone (390px): items are cards; New opens the form on top; the HSN picker fits the screen.</li>
+  </ul></div>
+</section>
+
+<section id="fin-item-groups" data-app="Finance">
+  <h2>62z. Finance: item groups</h2>
+  <p class="where">Finance › Masters › Item Groups (<code>/finance/masters/item-groups</code>)</p>
+  <ul>
+    <li>A tree of groups: <strong>Primary</strong> (items with no group) at the top, then each group with its sub-groups. Each row shows the items in the group itself and, for a group with sub-groups, the items with its sub-groups.</li>
+    <li>Groups made from product categories carry a tag: <strong>Category</strong> (a top group) or <strong>Sub-category</strong>. A group and its category are one thing: renaming the group renames the category and the products' category; renaming the category in Supply Chain › Items › Categories renames the group. No second group is made and the items stay where they are.</li>
+    <li><strong>New</strong>: name and parent (Primary or a group). <strong>Edit</strong>: rename, move under another group (never under itself or one of its sub-groups), active or not. Renaming a category group shows a note that the product category is renamed too.</li>
+    <li>A group that still has active items cannot be deactivated: move or deactivate the items first. A name already used by another group is refused.</li>
+    <li>The side view shows the chosen group, its counts and <strong>Open items</strong>; Enter on a row opens Finance › Masters › Items filtered to that group. <strong>History</strong> lists who created, renamed, moved or deactivated the group, and category renames done in Supply Chain.</li>
+  </ul>
+  <p class="muted">Phone: the tree rows show "1 item / N items · M with sub-groups"; the edit panel opens above the tree.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Open Item Groups: the groups from the product categories show their Category / Sub-category tag and the right item counts; Primary shows the items with no group.</li>
+    <li>Rename a sub-category group (for example Split to Split AC): the note is shown; after Save, Supply Chain › Categories and the product list show the new name, and the group's History has the rename.</li>
+    <li>Rename the same sub-category in Supply Chain › Categories: the group shows the new name, its items are still in it, and its History says "Product category renamed".</li>
+    <li>Deactivate a group that has active items: refused with the item count. Save a group with a name that is already used: refused.</li>
+    <li>Move a group under one of its own sub-groups: refused.</li>
+    <li>Enter on a group: Items opens with only that group's items.</li>
+    <li>A user with View only on Finance Item Groups: New and Edit are off.</li>
+    <li>Phone (390px): the tree, the counts and the edit panel fit the screen.</li>
+  </ul></div>
+</section>
+
+<section id="fin-price-lists" data-app="Finance">
+  <h2>62za. Finance: price lists</h2>
+  <p class="where">Finance › Masters › Price Lists (<code>/finance/masters/price-lists</code>)</p>
+  <ul>
+    <li>A price list is a named set of item rates, for example Retail or Dealer. Each list says whether its rates include GST, whether it is for all branches or one branch, and whether it is active. One list (for all branches) can be the <strong>default</strong>.</li>
+    <li>The lists column shows each list with its branch, the number of items with a rate and the number of parties using it. Choose a list to see its rates.</li>
+    <li><strong>Rates</strong>: every item with its own sales rate and the list's rate and discount % as on the chosen date, filtered by item group or search. Type a rate or a discount, add <strong>slabs</strong> (a lower rate from a quantity, for example from 5 pieces), or <strong>Clear</strong> a rate. Changes are marked; <strong>Save</strong> writes them from the "From" date (a rate from a later date waits until that date; a change on the same date corrects it). Leaving with unsaved changes asks first.</li>
+    <li><strong>Fill rates</strong> (Alt+F): fill the shown items from the item rate or from another list, plus or minus a percent, rounded to 1, 5 or 10. <strong>Import</strong>: an Excel sheet of item code, rate, discount and slab quantity; rows with an unknown code or no rate are listed with the reason. Fill and Import only mark the changes: Save writes them. <strong>Excel</strong> exports the rates shown.</li>
+    <li>Which rate a bill takes: the party's own price list (when it is active and for all branches or the bill's branch), else the default list, else the item's own sales rate. Within a list, the latest rate on or before the bill date, at the highest slab not above the quantity.</li>
+    <li><strong>Ledgers</strong>: a party ledger (Sundry Debtors or Creditors) has a <strong>Price list</strong> choice under Credit, shown once the tenant has a list. Empty means the default list (or the item's own rate when there is no default).</li>
+    <li><strong>History</strong>: list created or changed, the list that stopped being the default, and each rates save ("N rates from date").</li>
+  </ul>
+  <p class="muted">Phone: the lists come first, then the edit panel, the rates (one card per item) and the history.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>No lists yet: the empty page says how to start. Create Retail as the default.</li>
+    <li>Fill from the item rate −10 % rounded to 10: the rates are marked, not saved; Save says how many rates were saved.</li>
+    <li>Type a rate for one item with From a later date and a slab from 5: before the date the item rate is used, from the date the new rate, and for 6 pieces the slab rate.</li>
+    <li>Create Dealer for one branch: it cannot be the default. Fill it from Retail −5 %. Set Dealer on a customer's ledger: its History shows "Price list — → Dealer"; at that branch the customer gets the Dealer rate, at another branch the Retail rate.</li>
+    <li>Import a sheet with a wrong code and a blank rate: those rows are refused with the reason, the others are marked.</li>
+    <li>Change a rate and leave the list: asked to drop the changes.</li>
+    <li>A second list with a taken name, or a default that is inactive: refused.</li>
+    <li>A user with View only on Finance Price Lists: Rates cannot be typed, New and Save are off.</li>
+    <li>Phone (390px): lists, rates and the Fill sheet fit the screen.</li>
   </ul></div>
 </section>
 
@@ -3887,6 +3938,8 @@
     <tr><td>2026-12-22</td><td>HSN / SAC: the Encryptz standard list in the platform console (22,609 codes from the GST portal, rates prepared from the CBIC schedules and marked Not verified; rate changes by date, Mark verified, Import Excel). Finance › Masters › HSN / SAC: read only on the standard list, or the tenant's own list (Settings › Branches &amp; GST) with own codes, rate changes and Standard changes to take or ignore.</td></tr>
     <tr><td>2026-12-22</td><td>Finance items (new page, Finance › Masters › Items, Alt+I; company script 86, main script 111): goods and services with groups, units and conversions, HSN / SAC with GST from the HSN list by date, stock and rate details. One item per product and spare part with the same name, code, HSN, MRP, sales rate, group and status on both sides; Finance Settings › Inventory › Create items makes them, and new products and spare parts then get their item by themselves. The Product details and the spare part edit window show a Finance part with Open in Finance. Rights: Finance Items.</td></tr>
     <tr><td>2026-12-22</td><td>Products, spare parts and quotations: the GST rate may now be any rate of the GST law: 0, 0.1, 0.25, 1.5, 3, 5, 6, 12, 18, 28 or 40 percent (was 0, 5, 12, 18 or 28).</td></tr>
+    <tr><td>2026-12-22</td><td>Finance item groups (new page, Finance › Masters › Item Groups; company script 87, main script 112): a tree of groups with item counts; a group made from a product category and the category stay one: a rename on either side renames the other. A group with active items cannot be deactivated.</td></tr>
+    <tr><td>2026-12-22</td><td>Finance price lists (new page, Finance › Masters › Price Lists): lists for all branches or one branch, rates with or without GST, rates by date, quantity slabs and discounts, Fill rates, Import and Excel; one default list. A party ledger can have its own price list (under Credit). Rights: Finance Item Groups, Finance Price Lists.</td></tr>
   </table>
 </section>
 

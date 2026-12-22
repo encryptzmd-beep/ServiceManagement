@@ -4,7 +4,7 @@
  */
 /** icon (Material icon) and hint (one short line) show in the sub-menu for pages that are built. */
 /** right: the FinanceMe rights the link needs View on (hidden without it). */
-export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss' | 'balanceSheet' | 'voucherRegister' | 'outstanding' | 'accounts' | 'creditNote' | 'debitNote' | 'recurring' | 'hsn' | 'items'; }
+export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss' | 'balanceSheet' | 'voucherRegister' | 'outstanding' | 'accounts' | 'creditNote' | 'debitNote' | 'recurring' | 'hsn' | 'items' | 'itemGroups' | 'priceLists'; }
 export interface FinanceMenuGroup { id: string; label: string; icon: string; items: FinanceMenuItem[]; }
 
 export const FINANCE_MENU: FinanceMenuGroup[] = [
@@ -30,7 +30,7 @@ export const FINANCE_MENU: FinanceMenuGroup[] = [
   {
     id: 'masters', label: 'Masters', icon: 'menu_book', items: [
       { label: 'Groups', path: '/finance/masters/groups', icon: 'account_tree', hint: "Tally's 28 groups and your own" },
-      { label: 'Ledgers', path: '/finance/masters/ledgers', key: 'Alt+L', icon: 'list_alt', hint: 'Parties, bank, tax, income, expense' }, { label: 'Items', path: '/finance/masters/items', key: 'Alt+I', icon: 'inventory_2', hint: 'Goods and services, shared with products and spare parts', right: 'items' }, { label: 'Units', path: '/finance/masters/units', icon: 'straighten', hint: 'Units with their GST UQC' }, { label: 'Price Lists' },
+      { label: 'Ledgers', path: '/finance/masters/ledgers', key: 'Alt+L', icon: 'list_alt', hint: 'Parties, bank, tax, income, expense' }, { label: 'Items', path: '/finance/masters/items', key: 'Alt+I', icon: 'inventory_2', hint: 'Goods and services, shared with products and spare parts', right: 'items' }, { label: 'Item Groups', path: '/finance/masters/item-groups', icon: 'account_tree', hint: 'The groups items are filed in, shared with product categories', right: 'itemGroups' }, { label: 'Units', path: '/finance/masters/units', icon: 'straighten', hint: 'Units with their GST UQC' }, { label: 'Price Lists', path: '/finance/masters/price-lists', icon: 'sell', hint: 'Sales rates per list, from a date, with quantity slabs', right: 'priceLists' },
       { label: 'Godowns', path: '/finance/masters/godowns', icon: 'warehouse', hint: 'Godowns of each branch, In transit' }, { label: 'BOM' }, { label: 'Cost Centres & Projects', path: '/finance/settings/costs', icon: 'hub', hint: 'Branch › cost centre › project' },
       { label: 'HSN / SAC', path: '/finance/masters/hsn', icon: 'qr_code_2', hint: 'GST codes and rates: Encryptz standard list or your own', right: 'hsn' }, { label: 'TDS Sections' }, { label: 'Salesman', path: '/finance/masters/salesman', icon: 'badge', hint: 'Salesmen of each branch' },
       { label: 'Opening Balances', path: '/finance/masters/openings', icon: 'account_balance_wallet', hint: 'Ledger openings, party bills, cost centre split' },

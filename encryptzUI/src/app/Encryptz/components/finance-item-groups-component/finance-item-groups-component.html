@@ -1,0 +1,96 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" [mode]="toolbarMode()" [label]="label()" caption="Finance › Masters › Item Groups"
+      [canNew]="canNew()" [canEdit]="canEdit()" [canSave]="canSave()" [canCancel]="canCancel()" [cancelLabel]="cancelLabel()"
+      [canPrint]="true" [canDiscard]="editing()" [busy]="busy() || loading()"
+      [previousId]="editing() ? null : position().prev" [nextId]="editing() ? null : position().next"
+      (newDoc)="onNew()" (edit)="onEdit()" (discard)="onDiscard()" (save)="onSave()" (print)="onPrint()"
+      (cancelDoc)="onCancelDoc()" (previous)="onPrevious()" (next)="onNext()" (find)="onFind()">
+      <span class="tb-chips">
+        @if (!loading() && !error()) { <span class="pill navyp">{{ groups().length }} groups · {{ totalItems() }} items</span> }
+        @if (readOnly() && !loading()) { <span class="pill navyp">Read only</span> }
+      </span>
+    </app-transaction-toolbar>
+  </div>
+
+  <section class="content">
+    @if (loading()) {
+      <div class="state">Loading…</div>
+    } @else if (error()) {
+      <div class="state err">{{ error() }} <button type="button" class="btn sm" (click)="load()">Try again</button></div>
+    } @else {
+      <div class="split">
+        <div class="card list">
+          <div class="bar">
+            <span class="find"><span class="material-icons" aria-hidden="true">search</span>
+              <input class="find-box" type="search" placeholder="Find group…" aria-label="Find group" [ngModel]="find()" (ngModelChange)="setFind($event)" /></span>
+            <label class="tog"><input type="checkbox" [ngModel]="showInactive()" (ngModelChange)="showInactive.set($event)" /> Show inactive</label>
+          </div>
+          <div class="head" aria-hidden="true"><span>Group</span><span class="num">Items</span><span class="num">With sub-groups</span><span>Status</span></div>
+          <div class="rows" role="listbox" aria-label="Item groups">
+            <div class="r primary" role="option" tabindex="-1" [attr.aria-selected]="false" (dblclick)="openItems(0)" title="Double-click to open the items with no group">
+              <span class="c-name muted">Primary (no group)</span>
+              <span class="c-n num">{{ data()?.primaryCount ?? 0 }}<span class="ph">{{ (data()?.primaryCount ?? 0) === 1 ? ' item' : ' items' }}</span></span><span class="c-t num dash">—</span><span class="c-s"></span>
+            </div>
+            @for (t of rows(); track t.group.itemGroupId) {
+              <div class="r" role="option" tabindex="-1" [class.sel]="t.group.itemGroupId === selectedId()" [class.inactive]="!t.group.isActive"
+                   [attr.aria-selected]="t.group.itemGroupId === selectedId()" (click)="select(t.group.itemGroupId)" (dblclick)="onEdit()">
+                <span class="c-name" [style.padding-left.px]="t.depth * 22">
+                  @if (t.depth > 0) { <span class="ind" aria-hidden="true"></span> }
+                  @if (t.depth === 0) { <b>{{ t.group.name }}</b> } @else { {{ t.group.name }} }
+                  @if (categoryTag(t.group.categoryLevel); as tag) { <span class="tag">{{ tag }}</span> }
+                </span>
+                <span class="c-n num">{{ t.group.itemCount }}<span class="ph">{{ t.group.itemCount === 1 ? ' item' : ' items' }}@if (t.group.totalCount !== t.group.itemCount) { · {{ t.group.totalCount }} with sub-groups }</span></span>
+                <span class="c-t num">{{ t.group.totalCount }}<span class="ph"> with sub-groups</span></span>
+                <span class="c-s" [class.ok]="t.group.isActive" [class.off]="!t.group.isActive">● {{ t.group.isActive ? 'Active' : 'Inactive' }}</span>
+              </div>
+            } @empty { <div class="muted none">{{ find() ? 'No group matches.' : 'No groups yet. Press Alt+N to add one.' }}</div> }
+          </div>
+          <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open items</span><span><kbd>Alt+N</kbd> new</span><span><kbd>Ctrl+F</kbd> find</span>
+            <span>"Category" groups are also product categories in Supply Chain</span></div>
+        </div>
+
+        <aside class="side" [class.on-top]="editing()">
+          @if (editing() && form(); as f) {
+            <div class="card edit-panel">
+              <h3>{{ mode() === 'new' ? 'New group' : selected()?.name }}</h3>
+              <div class="crumb">Finance › Masters › Item Groups
+                @if (selected()?.categoryLevel && mode() === 'edit') { · <span class="shared">shared</span> with the product {{ selected()!.categoryLevel === 1 ? 'category' : 'sub-category' }} }</div>
+              <label class="f" for="ig-name">Name <span class="req">*</span>@if (selected()?.categoryLevel && mode() === 'edit') { <span class="shared">shared</span> }</label>
+              <input id="ig-name" class="inp" name="groupName" maxlength="100" autocomplete="off" [ngModel]="f.name" (ngModelChange)="patch({ name: $event })" (keydown.enter)="onSave()" />
+              <label class="f gap" for="ig-under">Under</label>
+              <select id="ig-under" class="inp" name="under" [ngModel]="f.parentId" (ngModelChange)="patch({ parentId: $event })">
+                <option [ngValue]="null">Primary</option>
+                @for (t of parents(); track t.group.itemGroupId) { <option [ngValue]="t.group.itemGroupId">{{ indent(t.depth) }}{{ t.group.name }}</option> }
+              </select>
+              @if (renameNote()) { <div class="note">{{ renameNote() }}</div> }
+              @if (formError()) { <div class="hint e" role="alert">{{ formError() }}</div> }
+              <div class="btns"><button type="button" class="btn" (click)="onDiscard()">Discard</button>
+                <button type="button" class="btn pri" [disabled]="!canSave() || busy()" (click)="onSave()">Save</button></div>
+            </div>
+          } @else if (selected(); as g) {
+            <div class="card sd">
+              <h2>{{ g.name }} @if (!g.isActive) { <span class="off-t">inactive</span> }</h2>
+              <div class="crumb">Under {{ parentName(g) }}@if (g.categoryLevel) { · {{ g.categoryLevel === 1 ? 'category' : 'sub-category' }} of products }</div>
+              <dl class="ro-list">
+                <dt>Items</dt><dd>{{ g.itemCount }}@if (g.totalCount !== g.itemCount) { <span class="muted"> · {{ g.totalCount }} with sub-groups</span> }
+                  <button type="button" class="link" (click)="openItems(g.itemGroupId)">Open items ›</button></dd>
+                <dt>Under</dt><dd>{{ parentName(g) }}</dd>
+                <dt>Product {{ g.categoryLevel === 2 ? 'sub-category' : 'category' }}</dt>
+                <dd>{{ g.categoryLevel ? 'Yes: renaming here renames it on the products' : 'No: Finance only' }}</dd>
+                <dt>Status</dt><dd [class.ok]="g.isActive" [class.off]="!g.isActive">● {{ g.isActive ? 'Active' : 'Inactive' }}</dd>
+              </dl>
+            </div>
+            <div class="card history">
+              <h3>History</h3>
+              <app-finance-history [items]="history()" [changesOf]="historyOf" />
+            </div>
+          } @else {
+            <div class="card sd muted">Choose a group to see it, or press Alt+N to add one.</div>
+          }
+        </aside>
+      </div>
+    }
+  </section>
+</div>

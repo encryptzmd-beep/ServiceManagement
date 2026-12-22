@@ -59,7 +59,7 @@ namespace EncryptzBL.Common.Finance
             {
                 l.PartyRole = null; l.GSTIN = null; l.GstRegType = null; l.StateCode = null; l.PAN = null;
                 l.ContactPerson = null; l.Mobile = null; l.Email = null; l.Address = null; l.Pin = null;
-                l.IsBillWise = false; l.CreditDays = null; l.CreditLimit = null; l.CreditLimitMode = null;
+                l.IsBillWise = false; l.CreditDays = null; l.CreditLimit = null; l.CreditLimitMode = null; l.PriceListId = null; l.PriceListName = null;
                 l.Addresses = new();
             }
             if (kind != LedgerKind.Bank) { l.BankName = null; l.AccountNo = null; l.Ifsc = null; l.BankBranch = null; }
@@ -207,7 +207,7 @@ namespace EncryptzBL.Common.Finance
             ("State", o?.StateCode?.Trim(), n.StateCode), ("PAN", o?.PAN?.Trim(), n.PAN), ("Contact", o?.ContactPerson, n.ContactPerson),
             ("Mobile", o?.Mobile, n.Mobile), ("E-mail", o?.Email, n.Email), ("Address", o?.Address, n.Address), ("PIN", o?.Pin, n.Pin),
             ("Bill-wise", o?.IsBillWise, n.IsBillWise), ("Credit days", o?.CreditDays, n.CreditDays),
-            ("Credit limit", o?.CreditLimit, n.CreditLimit), ("Credit limit check", o?.CreditLimitMode, n.CreditLimitMode),
+            ("Credit limit", o?.CreditLimit, n.CreditLimit), ("Credit limit check", o?.CreditLimitMode, n.CreditLimitMode), ("Price list", o?.PriceListName, n.PriceListName),
             ("Bank", o?.BankName, n.BankName), ("Account number", o?.AccountNo, n.AccountNo), ("IFSC", o?.Ifsc?.Trim(), n.Ifsc),
             ("Bank branch", o?.BankBranch, n.BankBranch), ("Tax type", o?.TaxType, n.TaxType), ("Tax side", o?.TaxSide, n.TaxSide),
             ("Rate", o?.TaxRate, n.TaxRate), ("Track by", TrackByText(o), TrackByText(n)), ("Notes", o?.Notes, n.Notes), ("Active", o?.IsActive, n.IsActive),

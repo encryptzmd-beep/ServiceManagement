@@ -106,6 +106,9 @@ describe('FinanceLedgersComponent', () => {
       getAudit: () => ok([]),
       getCustomFields: () => ok([]),
       getCustomValues: () => ok([]),
+      priceListPage: () => ok({ lists: [{ priceListId: 1, name: 'Retail', locationId: null, isDefault: true, isActive: true, ratesIncludeGst: false },
+        { priceListId: 2, name: 'Dealer', locationId: 5, locationName: 'Koratty', isDefault: false, isActive: true, ratesIncludeGst: false },
+        { priceListId: 3, name: 'Festival 2026', locationId: null, isDefault: false, isActive: false, ratesIncludeGst: false }], branches: [], groups: [] }),
     };
   });
 
@@ -170,6 +173,12 @@ describe('FinanceLedgersComponent', () => {
     expect(text).toContain('Credit & bills');
     expect(text).not.toContain('Account number');
     expect(btn(f, 'next')!.disabled).toBe(false);
+  });
+
+  it('a party offers the active price lists, the default named on the empty choice', async () => {
+    const f = await create(true, '?open=1');
+    const opts = [...el(f).querySelectorAll('#lg-pl option')].map(o => o.textContent!.trim());
+    expect(opts).toEqual(['None: the default list (Retail)', 'Retail', 'Dealer · Koratty']);
   });
 
   it('a new party gets the role from its group and the default credit days', async () => {

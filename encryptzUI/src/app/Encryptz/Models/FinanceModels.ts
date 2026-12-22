@@ -2,7 +2,7 @@
 
 /** Add (create) and change or deactivate (edit) on one Finance page: the same rights the save is checked against. */
 export interface FinanceRights { view?: boolean; create: boolean; edit: boolean; /** The fourth tick: cancel a voucher. */ delete?: boolean; }
-export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; godowns?: FinanceRights; salesman?: FinanceRights; auditTrail?: FinanceRights; journal?: FinanceRights; contra?: FinanceRights; receipt?: FinanceRights; payment?: FinanceRights; ledgerReport?: FinanceRights; daybook?: FinanceRights; trialBalance?: FinanceRights; cashBank?: FinanceRights; profitLoss?: FinanceRights; balanceSheet?: FinanceRights; voucherRegister?: FinanceRights; outstanding?: FinanceRights; accounts?: FinanceRights; creditNote?: FinanceRights; debitNote?: FinanceRights; recurring?: FinanceRights; hsn?: FinanceRights; items?: FinanceRights; }
+export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; godowns?: FinanceRights; salesman?: FinanceRights; auditTrail?: FinanceRights; journal?: FinanceRights; contra?: FinanceRights; receipt?: FinanceRights; payment?: FinanceRights; ledgerReport?: FinanceRights; daybook?: FinanceRights; trialBalance?: FinanceRights; cashBank?: FinanceRights; profitLoss?: FinanceRights; balanceSheet?: FinanceRights; voucherRegister?: FinanceRights; outstanding?: FinanceRights; accounts?: FinanceRights; creditNote?: FinanceRights; debitNote?: FinanceRights; recurring?: FinanceRights; hsn?: FinanceRights; items?: FinanceRights; itemGroups?: FinanceRights; priceLists?: FinanceRights; }
 
 export interface FinancialYearDto { finYearId: number; name: string; startDate: string; endDate: string; isBooksStartYear: boolean; }
 
@@ -211,6 +211,9 @@ export interface LedgerDto {
   creditDays?: number | null;
   creditLimit?: number | null;
   creditLimitMode?: number | null;
+  /** Parties: the price list (page 24); null = the default list, else the item's rate. */
+  priceListId?: number | null;
+  priceListName?: string | null;
   bankName?: string | null;
   accountNo?: string | null;
   ifsc?: string | null;

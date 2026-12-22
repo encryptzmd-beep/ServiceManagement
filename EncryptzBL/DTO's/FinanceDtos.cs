@@ -61,6 +61,8 @@ namespace EncryptzBL.DTO_s
         /// <summary>Finance › HSN / SAC (MainDB 109): View the list; on an own list Create adds a code, Edit changes one or takes standard changes. Switching the list is for the owner.</summary>
         public FinanceMenuRightsDto Hsn { get; set; } = new();
         public FinanceMenuRightsDto Items { get; set; } = new();
+        public FinanceMenuRightsDto ItemGroups { get; set; } = new();
+        public FinanceMenuRightsDto PriceLists { get; set; } = new();
     }
 
     /// <summary>Open (View), add (Create) and change or deactivate (Edit) on one Finance page.</summary>

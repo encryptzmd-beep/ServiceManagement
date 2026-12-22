@@ -122,6 +122,9 @@ export class FinanceItemsComponent {
         this.canAdd.set(!!r.me.data?.items?.create);
         this.canChange.set(!!r.me.data?.items?.edit);
         this.page.set(r.page.data);
+        // "Open items" on Item Groups comes with ?group= (0 = Primary)
+        const group = this.route.snapshot.queryParamMap.get('group');
+        if (group !== null && group !== '' && isFinite(+group)) this.groupId.set(+group);
         // "Open in Finance" on the Product and Spare parts screens comes with ?id=
         this.loadList(false, +(this.route.snapshot.queryParamMap.get('id') ?? 0) || undefined);
       },

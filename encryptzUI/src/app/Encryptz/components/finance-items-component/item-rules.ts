@@ -73,9 +73,9 @@ export function cleanItem(f: Item): Item {
 }
 
 /** Groups as a tree, for the picker: name with its depth. */
-export function groupTree(groups: ItemGroup[]): { group: ItemGroup; depth: number }[] {
-  const out: { group: ItemGroup; depth: number }[] = [];
-  const byParent = new Map<number | null, ItemGroup[]>();
+export function groupTree<T extends ItemGroup>(groups: T[]): { group: T; depth: number }[] {
+  const out: { group: T; depth: number }[] = [];
+  const byParent = new Map<number | null, T[]>();
   for (const g of groups) {
     const key = g.parentId && groups.some(p => p.itemGroupId === g.parentId) ? g.parentId : null;
     byParent.set(key, [...(byParent.get(key) ?? []), g]);

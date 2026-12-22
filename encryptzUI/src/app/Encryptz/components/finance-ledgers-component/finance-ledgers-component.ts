@@ -7,6 +7,7 @@ import { Subject, debounceTime, firstValueFrom, forkJoin } from 'rxjs';
 import {
   AccountGroupDto, CustomFieldDto, FinanceAuditDto, FinanceBranchDto, LEDGER_KIND, LedgerDto, LedgerPageDto, LedgerRowDto, PartyAddressDto,
 } from '../../Models/FinanceModels';
+import { PriceList } from '../../Models/PriceListModels';
 import { FinanceService } from '../../Services/finance-service';
 import { ApiResponse } from '../../Models/ApiModels';
 import { FinanceHistoryComponent } from '../finance-shell-component/finance-history';
@@ -38,7 +39,7 @@ const SYS_INDIRECT_EXPENSES = 8, SYS_BANK_ACCOUNTS = 16, SYS_CREDITORS = 26, SYS
 function blankLedger(groupId: number): LedgerDto {
   return {
     ledgerId: 0, groupId, ledgerKind: 0, nature: 0, name: '', alias: null, partyRole: null, gstin: null, gstRegType: null, stateCode: null, pan: null,
-    creditDays: null, creditLimit: null, creditLimitMode: null, taxType: null, taxSide: null, taxRate: null, notes: null,
+    creditDays: null, creditLimit: null, creditLimitMode: null, priceListId: null, taxType: null, taxSide: null, taxRate: null, notes: null,
     isBillWise: false, isSystem: false, isActive: true, trackBy: 0,
     openings: [], addresses: [],
   };
@@ -103,6 +104,8 @@ export class FinanceLedgersComponent implements OnInit {
   readonly settings = signal<Record<string, string>>({});
   /** The tenant's custom fields (Finance Settings › Custom fields): the form's More details. */
   readonly customFields = signal<CustomFieldDto[]>([]);
+  readonly priceLists = signal<PriceList[]>([]);
+  readonly defaultPriceList = computed(() => this.priceLists().find(p => p.isDefault)?.name ?? null);
   readonly optionsOf = optionsOf;
   readonly valueText = valueText;
 
@@ -215,6 +218,8 @@ export class FinanceLedgersComponent implements OnInit {
   constructor() {
     this.searchTyped.pipe(debounceTime(250), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadList());
     this.api.getCustomFields().subscribe({ next: r => this.customFields.set(r.success ? r.data ?? [] : []), error: () => this.customFields.set([]) });
+    // the price lists a party can carry (page 24); none while Finance price lists are not set up
+    this.api.priceListPage().subscribe({ next: r => this.priceLists.set(r.success ? r.data?.lists ?? [] : []), error: () => this.priceLists.set([]) });
   }
 
   ngOnInit(): void {
@@ -334,7 +339,7 @@ export class FinanceLedgersComponent implements OnInit {
     l.openings = l.openings ?? [];
     l.addresses = l.addresses ?? [];
     l.customValues = l.customValues ?? [];
-    l.gstRegType ??= null; l.stateCode ??= null; l.creditLimitMode ??= null; l.taxType ??= null; l.taxSide ??= null;
+    l.gstRegType ??= null; l.stateCode ??= null; l.creditLimitMode ??= null; l.priceListId ??= null; l.taxType ??= null; l.taxSide ??= null;
     if (l.gstRegType == null && l.gstin) l.gstRegType = 1;
     this.form.set(l);
     this.original.set(JSON.stringify(l));

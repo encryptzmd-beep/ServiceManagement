@@ -281,6 +281,14 @@
                     <button type="button" [class.on]="f.creditLimitMode === 1" [disabled]="!editing()" (click)="setLimitMode(1)">Warn</button>
                     <button type="button" [class.on]="f.creditLimitMode === 2" [disabled]="!editing()" (click)="setLimitMode(2)">Block</button>
                   </span></div>
+                @if (priceLists().length) {
+                  <div><label class="f" for="lg-pl">Price list</label>
+                    <select id="lg-pl" class="inp" name="priceListId" [(ngModel)]="f.priceListId" (ngModelChange)="touch()" [disabled]="!editing()">
+                      <option [ngValue]="null">None: {{ defaultPriceList() ? 'the default list (' + defaultPriceList() + ')' : 'the item\'s own rate' }}</option>
+                      @for (p of priceLists(); track p.priceListId) { @if (p.isActive || p.priceListId === f.priceListId) { <option [ngValue]="p.priceListId">{{ p.locationName ? p.name + ' · ' + p.locationName : p.name }}</option> } }
+                    </select>
+                    <div class="hint">Sales vouchers take the rate from here.</div></div>
+                }
               </div>
             </div>
           }

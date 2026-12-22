@@ -5,6 +5,7 @@ import { environment } from '../../../environments/environment';
 import { ApiResponse } from '../Models/ApiModels';
 import { HsnDetail, HsnImportResult, HsnImportRow, HsnList, HsnListQuery, HsnMode, HsnRateAdd, HsnSave, HsnStdChange } from '../Models/HsnModels';
 import { Item, ItemDetail, ItemErpSummary, ItemFromErpResult, ItemGroup, ItemLink, ItemList, ItemListQuery, ItemPage } from '../Models/ItemModels';
+import { ItemGroupTree, PriceFill, PriceFillRow, PriceImportRow, PriceList, PriceListPage, PriceRateGrid, PriceRateQuery, PriceRateSaveRow } from '../Models/PriceListModels';
 import {
   BatchResultDto, DuplicatePreviewDto, DuplicateRequestDto, RecurringPageDto, RecurringScheduleDto, VoucherBatchDto,
   DaybookDto, LedgerBillDto, LedgerReportDto, TrialBalanceDto, CashBankDto, CashBankMonthsDto, ProfitLossDto, BalanceSheetDto,
@@ -438,5 +439,23 @@ export class FinanceService {
     if (link.productMasterId) params['productMasterId'] = link.productMasterId;
     if (link.sparePartId) params['sparePartId'] = link.sparePartId;
     return this.http.get<ApiResponse<ItemLink | null>>(`${this.base}/items/link`, { params });
+  }
+
+  // ── Item groups and price lists (page 24) ──
+  itemGroupTree(): Observable<ApiResponse<ItemGroupTree>> { return this.http.get<ApiResponse<ItemGroupTree>>(`${this.base}/item-groups`); }
+  itemGroupUpdate(group: Partial<ItemGroup>): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.base}/item-groups`, group); }
+  priceListPage(): Observable<ApiResponse<PriceListPage>> { return this.http.get<ApiResponse<PriceListPage>>(`${this.base}/price-lists`); }
+  priceListSave(list: PriceList): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.base}/price-lists`, list); }
+  priceRates(id: number, q: PriceRateQuery): Observable<ApiResponse<PriceRateGrid>> {
+    const params: Record<string, string | number> = {};
+    for (const [k, v] of Object.entries(q)) if (v !== undefined && v !== null && v !== '') params[k] = v as string | number;
+    return this.http.get<ApiResponse<PriceRateGrid>>(`${this.base}/price-lists/${id}/rates`, { params });
+  }
+  priceRatesSave(id: number, fromDate: string, rows: PriceRateSaveRow[]): Observable<ApiResponse<number>> {
+    return this.http.post<ApiResponse<number>>(`${this.base}/price-lists/${id}/rates`, { fromDate, rows });
+  }
+  priceFill(id: number, dto: PriceFill): Observable<ApiResponse<PriceFillRow[]>> { return this.http.post<ApiResponse<PriceFillRow[]>>(`${this.base}/price-lists/${id}/fill`, dto); }
+  priceImport(id: number, asOn: string, rows: PriceImportRow[]): Observable<ApiResponse<PriceImportRow[]>> {
+    return this.http.post<ApiResponse<PriceImportRow[]>>(`${this.base}/price-lists/${id}/import`, { asOn, rows });
   }
 }

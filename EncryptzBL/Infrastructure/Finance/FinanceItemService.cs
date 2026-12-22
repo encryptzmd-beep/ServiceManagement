@@ -196,7 +196,7 @@ namespace EncryptzBL.Infrastructure.Finance
             if (Convert.ToInt32(r["Success"]) != 1) return ApiResponse<int>.Fail(r["Message"]?.ToString() ?? "");
             var id = Convert.ToInt32(r["Id"]);
             var saved = (await Groups(companyId)).FirstOrDefault(g => g.ItemGroupId == id) ?? dto;
-            await Audit(companyId, "ItemGroup", id, old == null ? 'C' : 'U', FinanceRules.Changes(new (string, object?, object?)[]
+            await Audit(companyId, "ItemGroup", id, old == null ? 'C' : old.IsActive && !saved.IsActive ? 'D' : 'U', FinanceRules.Changes(new (string, object?, object?)[]
             {
                 ("Name", old?.Name, saved.Name),
                 ("Under", old == null ? null : old.ParentName ?? "Primary", saved.ParentName ?? "Primary"),

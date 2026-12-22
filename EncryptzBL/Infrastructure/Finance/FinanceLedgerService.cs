@@ -127,6 +127,7 @@ namespace EncryptzBL.Infrastructure.Finance
             foreach (var o in l.Openings) o.IsComputed = LedgerRules.OpeningIsComputed(l);
             foreach (var a in l.Addresses) { a.GSTIN = a.GSTIN?.Trim(); a.StateCode = a.StateCode?.Trim(); }
             l.CustomValues = await _custom.Values(companyId, ledgerId);
+            await ReadPriceList(companyId, l);
             await ReadActivity(companyId, l);
             return l;
         }
@@ -141,6 +142,26 @@ namespace EncryptzBL.Infrastructure.Finance
                 l.LastVouchers = ds.Tables[1].ToList<LedgerVoucherRowDto>();
             }
             catch (SqlException ex) when (ex.Number == 2812 || ex.Number == 208) { }
+        }
+
+        /// <summary>The price list of a party (script 87); left empty while 87 has not run.</summary>
+        private async Task ReadPriceList(int companyId, LedgerDto l)
+        {
+            try
+            {
+                var dt = await GetDataTableAsync("fin.sp_Ledger_PriceListGet", new[] { In("@CompanyId", companyId), In("@LedgerId", l.LedgerId) });
+                if (dt.Rows.Count == 0) return;
+                l.PriceListId = dt.Rows[0]["PriceListId"] is DBNull ? null : Convert.ToInt32(dt.Rows[0]["PriceListId"]);
+                l.PriceListName = dt.Rows[0]["PriceListName"] as string;
+            }
+            catch (SqlException ex) when (ex.Number == 2812 || ex.Number == 208) { }
+        }
+
+        /// <summary>The active price lists of the tenant (script 87); none while 87 has not run.</summary>
+        private async Task<List<PriceListDto>> PriceLists(int companyId)
+        {
+            try { return await GetListAsync<PriceListDto>("fin.sp_PriceList_List", new[] { In("@CompanyId", companyId) }); }
+            catch (SqlException ex) when (ex.Number == 2812 || ex.Number == 208) { return new(); }
         }
 
         /// <summary>Bills and split rows of the ledger (script 64); none while 64 has not run.</summary>
@@ -171,6 +192,13 @@ namespace EncryptzBL.Infrastructure.Finance
             if (old == null) dto.IsActive = true;
             if (LedgerRules.CustomerLinkProblem(old, dto, group.LedgerKind) is { } link) return ApiResponse<int>.Fail(link);
             if (LedgerRules.Prepare(dto, group.LedgerKind) is { } problem) return ApiResponse<int>.Fail(problem);
+            if (dto.PriceListId is > 0)
+            {
+                var list = (await PriceLists(companyId)).FirstOrDefault(p => p.PriceListId == dto.PriceListId);
+                if (list == null || (!list.IsActive && list.PriceListId != old?.PriceListId)) return ApiResponse<int>.Fail("Choose an active price list.");
+                dto.PriceListName = list.Name;
+            }
+            else { dto.PriceListId = null; dto.PriceListName = null; }
 
             // custom fields (script 71): the group's active fields, checked before anything is saved; null = left as they are
             var customFields = dto.CustomValues == null ? new List<CustomFieldDto>() : CustomFieldRules.FieldsFor(dto.GroupId, await _custom.Fields(companyId), groups);
@@ -205,6 +233,8 @@ namespace EncryptzBL.Infrastructure.Finance
                 In("@Openings", openings), In("@Addresses", addresses), In("@UserId", userId),
             }));
             if (!a.Ok) return ApiResponse<int>.Fail(a.Message);
+            if (dto.PriceListId != null || old?.PriceListId != null)
+                await ExecuteAsync("fin.sp_Ledger_PriceListSet", new[] { In("@CompanyId", companyId), In("@LedgerId", a.Id), In("@PriceListId", dto.PriceListId) });
             var changes = LedgerRules.Changes(old, dto);
             if (customValues.Count > 0)
             {

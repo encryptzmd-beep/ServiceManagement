@@ -194,7 +194,7 @@ Branch: `feature/accounting-phase-1`.
   - reorder level, MRP, rates
   Existing product screens get a "Finance" tab when Finance is on.
 - [x] 📱 **F3.2 Screen: Item create/alter + item list.** (done 2026-12-22; stock column shows "—" until stock openings; Alt+C from pickers comes with the voucher item pickers) Stock column, group filter, Alt+C from pickers.
-- [ ] **F3.3 Screen: Item groups / categories, price lists.**
+- [x] **F3.3 Screen: Item groups / categories, price lists.** (done 2026-12-22; ProjectDB 87, MainDB 112; the sales voucher will take the rate from fin.sp_Price_For)
 - [ ] 📱 **F3.4 Screen: Stock openings.** Item × godown × batch × serial, qty and rate (D15).
 - [ ] **F3.5 GST engine.**
   - Place of supply → CGST+SGST or IGST (D16)

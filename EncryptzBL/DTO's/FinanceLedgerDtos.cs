@@ -116,6 +116,9 @@ namespace EncryptzBL.DTO_s
         public decimal? CreditLimit { get; set; }
         /// <summary>Null = the Finance Settings default, 1 Warn, 2 Block.</summary>
         public int? CreditLimitMode { get; set; }
+        /// <summary>Parties: the price list of the party (page 24, ProjectDB 87); null = the default list, else the item's rate.</summary>
+        public int? PriceListId { get; set; }
+        public string? PriceListName { get; set; }
         public string? BankName { get; set; }
         public string? AccountNo { get; set; }
         public string? Ifsc { get; set; }
