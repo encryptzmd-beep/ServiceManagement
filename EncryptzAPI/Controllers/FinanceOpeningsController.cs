@@ -16,6 +16,8 @@ namespace EncryptzAPI.Controllers
     ///   POST api/finance/openings                        typed openings of plain ledgers
     ///   GET  api/finance/openings/{ledgerId}/splits?locationId=     POST api/finance/openings/splits
     ///   GET  api/finance/openings/{ledgerId}/bills?locationId=      POST api/finance/openings/bills
+    ///   GET  api/finance/openings/stock?locationId=&amp;groupId=&amp;find=&amp;chip=   POST api/finance/openings/stock   (page 25)
+    ///   GET  api/finance/openings/stock/{itemId}?locationId=     GET api/finance/openings/stock/from-spare-parts?locationId=
     /// History: GET api/finance/audit/Ledger?id= (FinanceController).
     /// </summary>
     [ApiController]
@@ -26,11 +28,13 @@ namespace EncryptzAPI.Controllers
     {
         private const string Page = "/finance/masters/openings";
         private readonly IFinanceOpeningService _openings;
+        private readonly IFinanceStockOpeningService _stock;
         private readonly TenantContext _tenant;
 
-        public FinanceOpeningsController(IFinanceOpeningService openings, TenantContext tenant)
+        public FinanceOpeningsController(IFinanceOpeningService openings, IFinanceStockOpeningService stock, TenantContext tenant)
         {
             _openings = openings;
+            _stock = stock;
             _tenant = tenant;
         }
 
@@ -64,5 +68,24 @@ namespace EncryptzAPI.Controllers
         [MenuRight(Page, MenuRightKind.Edit)]
         public async Task<IActionResult> SaveBills([FromBody] OpeningBillSaveDto dto)
             => Ok(await _openings.SaveBills(Company(), Caller(), Ip(), dto));
+
+        // ---- Stock tab (page 25) ----
+
+        [HttpGet("stock")]
+        public async Task<IActionResult> GetStock([FromQuery] StockOpeningQuery q)
+            => Ok(await _stock.Grid(Company(), Caller(), q));
+
+        [HttpGet("stock/{itemId:int}")]
+        public async Task<IActionResult> GetStockRows(int itemId, [FromQuery] int locationId)
+            => Ok(await _stock.Detail(Company(), locationId, itemId));
+
+        [HttpPost("stock")]
+        [MenuRight(Page, MenuRightKind.Edit)]
+        public async Task<IActionResult> SaveStock([FromBody] StockOpeningSaveDto dto)
+            => Ok(await _stock.Save(Company(), Caller(), Ip(), dto));
+
+        [HttpGet("stock/from-spare-parts")]
+        public async Task<IActionResult> FromSpareParts([FromQuery] int locationId)
+            => Ok(await _stock.FromSpareParts(Company(), locationId));
     }
 }

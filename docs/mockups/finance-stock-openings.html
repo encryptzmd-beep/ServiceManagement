@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Finance › Opening Balances › Stock</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 "Segoe UI", Arial, sans-serif; color: #0f1b3d; background: #eef1f5; padding: 20px; }
+  h1 { font-size: 16px; margin: 0 0 4px; } .lead { color: #5a6578; margin: 0 0 16px; font-size: 12.5px; max-width: 1150px; }
+  .cap { font-weight: 700; font-size: 12px; color: #5a6578; margin: 22px 0 8px; text-transform: uppercase; letter-spacing: .04em; }
+  .shell { display: grid; grid-template-columns: 56px minmax(0, 1fr); border: 1px solid #dce3ec; border-radius: 12px; overflow: hidden; background: #f4f6f9; }
+  .rail { background: #0f2d4a; color: #c9d6e4; font-size: 9.5px; text-align: center; padding-top: 10px; }
+  .rail div { padding: 8px 0; } .rail .on { background: #1b4a7a; color: #fff; box-shadow: inset 3px 0 0 #d42b2b; }
+  .tb { display: flex; align-items: center; gap: 4px; background: #fff; border-bottom: 1px solid #dce3ec; padding: 6px 12px; }
+  .tb span { display: inline-flex; flex-direction: column; align-items: center; min-width: 58px; padding: 4px 6px; border-radius: 8px; font-size: 11.5px; color: #1b4a7a; font-weight: 600; }
+  .tb span small { font: 400 9.5px Consolas, monospace; color: #8a96a8; }
+  .tb span.off { color: #b4bfcd; } .tb span.save { background: #1b4a7a; color: #fff; } .tb span.save small { color: #c9d6e4; }
+  .tb .sep { width: 1px; height: 34px; background: #e3e9f1; min-width: 0; padding: 0; margin: 0 4px; }
+  .tb .title { margin-left: auto; text-align: right; align-items: flex-end; } .tb .title b { font-size: 15px; color: #0f1b3d; } .tb .title small { font: 400 11px "Segoe UI"; }
+  .content { padding: 14px; }
+  .strip { display: flex; gap: 12px; align-items: stretch; flex-wrap: wrap; margin-bottom: 12px; }
+  .box { background: #fff; border: 1px solid #dce3ec; border-radius: 12px; padding: 10px 14px; }
+  .box label { display: block; font-size: 11px; color: #5a6578; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .box b { font-size: 16px; } .box a { font-size: 11.5px; color: #1b4a7a; font-weight: 600; margin-left: 6px; }
+  .sel { border: 1px solid #cfd8e3; border-radius: 8px; height: 34px; display: flex; align-items: center; padding: 0 10px; gap: 8px; background: #fff; min-width: 190px; margin-top: 4px; }
+  .sel::after { content: "▾"; margin-left: auto; color: #8a96a8; }
+  .tot { min-width: 150px; } .tot b { font-variant-numeric: tabular-nums; }
+  .diff { border-color: #f0c4c4; background: #fdf3f3; } .diff b { color: #b02424; } .diff small { display: block; color: #b02424; font-size: 11.5px; }
+  .diff.ok { border-color: #c6e5d3; background: #f1f9f4; } .diff.ok b { color: #1e7a45; }
+  .card { background: #fff; border: 1px solid #dce3ec; border-radius: 12px; overflow: hidden; }
+  .tabs { display: flex; gap: 2px; padding: 0 14px; border-bottom: 1px solid #e3e9f1; }
+  .tabs span { padding: 11px 14px; font-weight: 600; color: #5a6578; border-bottom: 3px solid transparent; }
+  .tabs span.on { color: #1b4a7a; border-bottom-color: #d42b2b; } .tabs span.dis { color: #b4bfcd; }
+  .tabs kbd { margin-left: 4px; }
+  .bar { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-bottom: 1px solid #eef1f5; flex-wrap: wrap; }
+  .in { display: flex; align-items: center; gap: 6px; border: 1px solid #cfd8e3; border-radius: 8px; padding: 0 10px; height: 36px; color: #8a96a8; background: #fff; }
+  .in.find { width: 300px; } .in.grp { width: 220px; }
+  .chips { display: inline-flex; border: 1px solid #dce3ec; border-radius: 8px; overflow: hidden; }
+  .chips span { padding: 7px 11px; font-size: 12.5px; color: #33425c; border-right: 1px solid #eef1f5; } .chips span:last-child { border-right: 0; }
+  .chips span.on { background: #1b4a7a; color: #fff; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: #5a6578; font-weight: 700; padding: 9px 14px; background: #f7f9fc; border-bottom: 1px solid #e3e9f1; }
+  th.r, td.r { text-align: right; }
+  td { padding: 7px 14px; border-bottom: 1px solid #f0f3f7; vertical-align: middle; }
+  tr.band td { background: #fbfcfd; font-size: 11px; font-weight: 700; color: #8a96a8; text-transform: uppercase; letter-spacing: .05em; padding: 6px 14px; }
+  tr.cur td { background: #eef3f9; } tr.cur td:first-child { box-shadow: inset 3px 0 0 #d42b2b; }
+  .lg b { font-weight: 600; } .lg small { display: block; color: #8a96a8; font-size: 11.5px; }
+  .grp { color: #5a6578; }
+  .amt { display: inline-block; width: 140px; height: 32px; border: 1px solid #cfd8e3; border-radius: 8px; padding: 6px 10px; text-align: right; font-variant-numeric: tabular-nums; background: #fff; }
+  .amt.focus { border-color: #1b4a7a; box-shadow: 0 0 0 3px rgba(27,74,122,.18); }
+  .amt.ro { background: #f5f7fa; color: #33425c; border-style: dashed; }
+  .amt.z { color: #b4bfcd; }
+  .dc { display: inline-flex; border: 1px solid #cfd8e3; border-radius: 8px; overflow: hidden; height: 32px; }
+  .dc span { width: 36px; display: flex; align-items: center; justify-content: center; font-weight: 600; color: #5a6578; }
+  .dc span.on { background: #1b4a7a; color: #fff; }
+  .dc.ro { opacity: .55; }
+  .tag { font-size: 11px; font-weight: 600; border-radius: 10px; padding: 2px 9px; white-space: nowrap; }
+  .tag.b { background: #f2f4f7; color: #5a6578; } .tag.c { background: #eceffa; color: #33449a; } .tag.p { background: #e9f4ee; color: #1e7a45; }
+  .lnk { color: #1b4a7a; font-weight: 600; font-size: 12px; white-space: nowrap; }
+  .muted { color: #8a96a8; }
+  .foot { display: flex; align-items: center; gap: 14px; padding: 10px 14px; font-size: 11.5px; color: #5a6578; background: #fbfcfd; border-top: 1px solid #eef1f5; flex-wrap: wrap; }
+  .foot b { color: #33425c; } .foot .sp { margin-left: auto; }
+  kbd { font: 500 10.5px Consolas, monospace; border: 1px solid #c8d2de; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; color: #5a6578; background: #fff; }
+  /* split drawer */
+  .two { display: grid; grid-template-columns: minmax(0, 1fr) 470px; gap: 14px; align-items: start; }
+  .drawer { background: #fff; border: 1px solid #9db4cd; box-shadow: 0 0 0 2px #eef3f9; border-radius: 12px; }
+  .drawer h3 { margin: 0; padding: 12px 14px; border-bottom: 1px solid #eef1f5; font-size: 14px; display: flex; gap: 8px; align-items: center; }
+  .drawer h3 small { font-weight: 400; color: #5a6578; font-size: 12px; }
+  .drawer .x { margin-left: auto; color: #8a96a8; font-weight: 400; }
+  .drawer td { padding: 6px 10px; } .drawer th { padding: 8px 10px; }
+  .pick { display: flex; align-items: center; height: 32px; border: 1px solid #cfd8e3; border-radius: 8px; padding: 0 8px; font-size: 12.5px; gap: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pick .m { color: #8a96a8; }
+  .drawer .amt { width: 110px; }
+  .drawer .ftr { display: flex; justify-content: space-between; padding: 10px 14px; border-top: 1px solid #eef1f5; font-size: 12.5px; }
+  .add { color: #1b4a7a; font-weight: 600; font-size: 12.5px; padding: 8px 14px; display: inline-block; }
+  /* ledger form addition */
+  .form { background: #fff; border: 1px solid #dce3ec; border-radius: 12px; padding: 14px 16px; max-width: 900px; }
+  .form h3 { margin: 0 0 10px; font-size: 14px; }
+  .lab { display: block; font-weight: 600; font-size: 12.5px; color: #33425c; margin-bottom: 6px; }
+  .seg { display: inline-flex; border: 1px solid #cfd8e3; border-radius: 9px; padding: 3px; gap: 2px; background: #f5f7fa; }
+  .seg span { padding: 6px 12px; border-radius: 7px; font-weight: 600; color: #33425c; }
+  .seg span.on { background: #1b4a7a; color: #fff; }
+  .hint { font-size: 11.5px; color: #5a6578; margin-top: 6px; }
+  .new { border: 2px dashed #d42b2b; border-radius: 10px; padding: 10px 12px; }
+  .newtag { font-size: 10px; font-weight: 700; color: #d42b2b; text-transform: uppercase; letter-spacing: .05em; }
+  /* phone */
+  .phone { width: 390px; }
+  .phone .content { padding: 10px; }
+  .phone .strip { gap: 8px; } .phone .box { flex: 1 1 100%; } .phone .tot { flex: 1 1 30%; min-width: 0; padding: 8px 10px; } .phone .tot b { font-size: 13.5px; }
+  .phone .sel { min-width: 0; }
+  .pc { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #f0f3f7; }
+  .pc .m { flex: 1; min-width: 0; } .pc .m b { display: block; font-weight: 600; } .pc .m small { color: #8a96a8; font-size: 11.5px; }
+  .pc .v { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; } .pc .v small { color: #8a96a8; font-weight: 600; font-size: 10.5px; margin-left: 2px; } .pc .v.z { color: #b4bfcd; font-weight: 400; }
+  .pc .v.cr { color: #1e7a45; }
+  .phone .tabs span { padding: 10px 9px; font-size: 12.5px; }
+  .phone .in.find { width: 100%; }
+  .phone .chips { width: 100%; overflow: hidden; } .phone .chips span { padding: 6px 8px; font-size: 12px; }
+  .sheet { border-top: 1px solid #dce3ec; background: #fff; padding: 12px; border-radius: 14px 14px 0 0; box-shadow: 0 -6px 16px rgba(15,45,74,.12); }
+  .sheet b { display: block; margin-bottom: 8px; } .sheet .row { display: flex; gap: 8px; } .sheet .amt { flex: 1; width: auto; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+  .tg { font-size: 10.5px; font-weight: 600; border-radius: 10px; padding: 1px 7px; margin-left: 6px; }
+  .tg.bt { background: #eceffa; color: #33449a; } .tg.sr { background: #fdf1e6; color: #9a5a16; } .tg.nr { background: #fdf3f3; color: #b02424; }
+  .amt.hint { color: #b4bfcd; font-style: italic; }
+  .q { width: 90px; } .rt { width: 110px; }
+  .ser { border: 1px solid #cfd8e3; border-radius: 8px; padding: 6px 8px; font: 12px Consolas, monospace; line-height: 1.5; background: #fff; min-height: 32px; }
+  .warn { background: #fdf8ec; border: 1px solid #efdcae; color: #7a5a10; border-radius: 8px; padding: 8px 10px; font-size: 12px; margin: 10px 14px; }
+  .btn { display: inline-flex; align-items: center; height: 34px; padding: 0 12px; border-radius: 8px; font-weight: 600; font-size: 12.5px; border: 1px solid #cfd8e3; color: #1b4a7a; background: #fff; }
+  .btn.pri { background: #1b4a7a; color: #fff; border-color: #1b4a7a; }
+</style>
+</head>
+<body>
+<h1>Finance › Masters › Opening Balances › Stock</h1>
+<p class="lead">The goods on hand on the books start date, per branch and godown, with batches and serial numbers where the item tracks them. The value of the branch becomes the opening of its Opening Stock ledger, so the Dr / Cr totals and the difference at the top include stock. Items that track batches or serials, or that sit in more than one godown, open a panel with Enter.</p>
+
+<!-- 1. Stock tab -->
+<div class="cap">1 · Desktop: Stock tab, branch Koratty (Multiple godowns on)</div>
+<div class="shell">
+  <div class="rail"><div>Gateway</div><div>Vouchers</div><div>Inventory</div><div>Banking</div><div class="on">Masters</div><div>Reports</div><div>GST &amp; TDS</div><div>Audit</div><div>Settings</div></div>
+  <div>
+    <div class="tb">
+      <span class="off">＋<br>New<small>Alt+N</small></span><span class="off">✎<br>Edit<small>Alt+E</small></span><span class="save">💾<br>Save<small>Ctrl+A</small></span>
+      <span>⎙<br>Print<small>Alt+P</small></span><span class="off">⊘<br>Deactivate<small>Alt+D</small></span><span class="sep"></span>
+      <span class="off">‹<br>Previous<small>PgUp</small></span><span class="off">›<br>Next<small>PgDn</small></span><span>⌕<br>Find<small>Ctrl+F</small></span>
+      <span class="title"><small>Finance › Masters</small><b>Opening Balances</b></span>
+    </div>
+    <div class="content">
+      <div class="strip">
+        <div class="box"><label>Books start</label><b>01-04-2026</b><a>Change in Finance Settings</a></div>
+        <div class="box"><label>Branch</label><div class="sel">Koratty</div></div>
+        <div class="box tot"><label>Total Dr</label><b>6,20,150.00</b><small class="muted" style="display:block;font-size:11px">incl. stock 2,37,750.00</small></div>
+        <div class="box tot"><label>Total Cr</label><b>3,79,400.00</b></div>
+        <div class="box tot diff"><label>Difference</label><b>2,40,750.00 Dr</b><small>Cr side is short · sits in Suspense A/c</small></div>
+      </div>
+      <div class="card">
+        <div class="tabs"><span>Ledgers <kbd>Alt+1</kbd></span><span>Party bills <kbd>Alt+2</kbd></span><span class="on">Stock <kbd>Alt+3</kbd></span></div>
+        <div class="bar">
+          <span class="in find">⌕ Find item, code or barcode…</span>
+          <span class="chips"><span class="on">All</span><span>With stock</span><span>Without</span><span>Batch / serial</span></span>
+          <span class="in grp">☰ <span style="color:#0f1b3d">All groups</span></span>
+          <span class="btn" style="margin-left:auto">Take from spare parts stock</span>
+        </div>
+        <table>
+          <thead><tr><th>Item</th><th>Group</th><th>Unit</th><th>Godown</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Value</th><th></th></tr></thead>
+          <tbody>
+            <tr class="band"><td colspan="8">Air Conditioners › Split units</td></tr>
+            <tr><td class="lg"><b>Split AC 1.5 T Inverter<span class="tg sr">Serial</span></b><small>SAC-15-INV</small></td><td class="grp">Split units</td><td>NOS</td><td class="muted">Main godown</td><td class="r"><span class="amt ro q">3</span></td><td class="r"><span class="amt ro rt">36,900.00</span></td><td class="r">1,10,700.00</td><td><span class="lnk">3 serials ›</span></td></tr>
+            <tr><td class="lg"><b>Split AC 1 T</b><small>SAC-10</small></td><td class="grp">Split units</td><td>NOS</td><td class="muted">2 godowns</td><td class="r"><span class="amt ro q">4</span></td><td class="r"><span class="amt ro rt">29,500.00</span></td><td class="r">1,18,000.00</td><td><span class="lnk">2 godowns ›</span></td></tr>
+            <tr class="band"><td colspan="8">Spare parts</td></tr>
+            <tr><td class="lg"><b>Copper pipe 1/4"</b><small>CP-14</small></td><td class="grp">Spare parts</td><td>MTR</td><td><span class="pick" style="width:130px">Main godown</span></td><td class="r"><span class="amt q">40</span></td><td class="r"><span class="amt rt">210.00</span></td><td class="r">8,400.00</td><td></td></tr>
+            <tr class="cur"><td class="lg"><b>Run capacitor 45 µF</b><small>CAP-45</small></td><td class="grp">Spare parts</td><td>NOS</td><td><span class="pick" style="width:130px">Main godown</span></td><td class="r"><span class="amt focus q">12|</span></td><td class="r"><span class="amt hint rt">55.00</span></td><td class="r muted">—</td><td class="muted" style="font-size:11.5px">Tab rate · Enter next</td></tr>
+            <tr><td class="lg"><b>Refrigerant R32<span class="tg bt">Batch · expiry</span></b><small>GAS-R32</small></td><td class="grp">Spare parts</td><td>KGS</td><td class="muted">Main godown</td><td class="r"><span class="amt ro q">8.500</span></td><td class="r"><span class="amt ro rt">76.47</span></td><td class="r">650.00</td><td><span class="lnk">2 batches ›</span></td></tr>
+            <tr><td class="lg"><b>Remote control (universal)</b><small>RC-U</small></td><td class="grp">Spare parts</td><td>NOS</td><td><span class="pick" style="width:130px;color:#8a96a8">Main godown</span></td><td class="r"><span class="amt z q">0</span></td><td class="r"><span class="amt hint rt">180.00</span></td><td class="r muted">—</td><td></td></tr>
+          </tbody>
+        </table>
+        <div class="foot"><b>46 items · 5 with stock · value 2,37,750.00</b><span><kbd>Tab</kbd> qty → rate</span><span><kbd>Enter</kbd> next / open panel</span><span><kbd>Ctrl+A</kbd> save all</span><span class="sp">1 changed row not saved</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 2. Panels -->
+<div class="cap">2 · Desktop: Enter on a batch item and on a serial item opens its rows</div>
+<div class="row2">
+  <div class="drawer">
+    <h3>Refrigerant R32 <small>Koratty · batch and expiry · KGS (3 decimals)</small><span class="x">Esc ✕</span></h3>
+    <table>
+      <thead><tr><th>Godown</th><th>Batch no</th><th>Mfg</th><th>Expiry</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Value</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pick">Main godown</span></td><td><span class="pick">R32-2511</span></td><td><span class="pick">11-2025</span></td><td><span class="pick">10-2028</span></td><td class="r"><span class="amt" style="width:70px">5.000</span></td><td class="r"><span class="amt" style="width:80px">75.00</span></td><td class="r">375.00</td></tr>
+        <tr class="cur"><td><span class="pick">Main godown</span></td><td><span class="pick">R32-2602</span></td><td><span class="pick">02-2026</span></td><td><span class="pick">01-2029</span></td><td class="r"><span class="amt focus" style="width:70px">3.500|</span></td><td class="r"><span class="amt" style="width:80px">78.57</span></td><td class="r">275.00</td></tr>
+      </tbody>
+    </table>
+    <span class="add">＋ Add batch <kbd>Alt+N</kbd> · copy row <kbd>Ctrl+D</kbd></span>
+    <div class="ftr"><span>2 batches</span><b>8.500 KGS · 650.00</b></div>
+  </div>
+  <div class="drawer">
+    <h3>Split AC 1.5 T Inverter <small>Koratty · serial numbers · NOS</small><span class="x">Esc ✕</span></h3>
+    <table>
+      <thead><tr><th>Godown</th><th>Serial numbers (one per line)</th><th class="r">Qty</th><th class="r">Rate</th></tr></thead>
+      <tbody>
+        <tr class="cur"><td><span class="pick">Main godown</span></td><td><div class="ser">LG15IV2603118<br>LG15IV2603119<br>LG15IV2603142|</div></td><td class="r"><span class="amt ro" style="width:60px">3</span></td><td class="r"><span class="amt" style="width:100px">36,900.00</span></td></tr>
+      </tbody>
+    </table>
+    <div class="warn">Paste from Excel works. A serial already in the opening of this item (any branch) is refused: "LG15IV2603118 is already in stock at Angamaly".</div>
+    <span class="add">＋ Add godown row <kbd>Alt+N</kbd></span>
+    <div class="ftr"><span>3 serials</span><b>3 NOS · 1,10,700.00</b></div>
+  </div>
+</div>
+
+<!-- 3. Take from spare parts -->
+<div class="cap">3 · Desktop: Take from spare parts stock (owner): shows what it will fill, then marks the rows</div>
+<div class="drawer" style="max-width:640px">
+  <h3>Take from spare parts stock <small>Koratty</small><span class="x">Esc ✕</span></h3>
+  <div style="padding:12px 14px">
+    <p style="margin:0 0 8px">Spare parts with stock at Koratty and no opening yet go to <b>Main godown</b> at the item's purchase rate.</p>
+    <table>
+      <tbody>
+        <tr><td><b>18 items</b> ready</td><td class="muted">quantity and rate filled</td></tr>
+        <tr><td><b>3 items</b> <span class="tg nr">No rate</span></td><td class="muted">quantity filled; type the rate</td></tr>
+        <tr><td><b>2 items</b> <span class="tg sr">Serial</span></td><td class="muted">not filled; type their serial numbers</td></tr>
+      </tbody>
+    </table>
+    <p class="hint">The rows are only marked; Save (Ctrl+A) writes them. The spare part's own stock does not change.</p>
+  </div>
+  <div class="ftr"><span class="btn">Cancel</span><span class="btn pri">Fill 21 rows</span></div>
+</div>
+
+<!-- 4. Ledgers tab row -->
+<div class="cap">4 · Ledgers tab: Opening Stock now shows the stock value, read only</div>
+<div class="card" style="max-width:900px">
+  <table>
+    <thead><tr><th>Ledger</th><th>Group</th><th class="r">Opening</th><th>Dr / Cr</th><th></th></tr></thead>
+    <tbody><tr><td class="lg"><b>Opening Stock</b></td><td class="grp">Stock-in-Hand</td><td class="r"><span class="amt ro">2,37,750.00</span></td><td><span class="dc ro"><span class="on">Dr</span><span>Cr</span></span></td><td><span class="lnk">from the Stock tab ›</span></td></tr></tbody>
+  </table>
+</div>
+
+<!-- 5. Phone -->
+<div class="cap">5 · Phone (390px): items as cards; tap opens a sheet</div>
+<div class="row2" style="grid-template-columns: 390px 390px; justify-content: start;">
+  <div class="phone"><div class="shell" style="grid-template-columns: 1fr;"><div class="content">
+    <div class="strip">
+      <div class="box"><label>Books start · Branch</label><div class="sel">01-04-2026 · Koratty</div></div>
+      <div class="box tot"><label>Dr</label><b>6,20,150</b></div>
+      <div class="box tot"><label>Cr</label><b>3,79,400</b></div>
+      <div class="box tot diff"><label>Diff</label><b>2,40,750 Dr</b></div>
+    </div>
+    <div class="card">
+      <div class="tabs"><span>Ledgers</span><span>Party bills</span><span class="on">Stock</span></div>
+      <div class="bar"><span class="in find">⌕ Find item…</span><span class="chips"><span class="on">All</span><span>With</span><span>Without</span><span>Batch</span></span></div>
+      <div class="pc"><span class="m"><b>Split AC 1.5 T Inverter <span class="tg sr">Serial</span></b><small>3 NOS × 36,900 · 3 serials ›</small></span><span class="v">1,10,700.00</span></div>
+      <div class="pc"><span class="m"><b>Split AC 1 T</b><small>4 NOS · 2 godowns ›</small></span><span class="v">1,18,000.00</span></div>
+      <div class="pc"><span class="m"><b>Copper pipe 1/4"</b><small>40 MTR × 210 · Main godown</small></span><span class="v">8,400.00</span></div>
+      <div class="pc"><span class="m"><b>Refrigerant R32 <span class="tg bt">Batch</span></b><small>8.500 KGS · 2 batches ›</small></span><span class="v">650.00</span></div>
+      <div class="pc"><span class="m"><b>Run capacitor 45 µF</b><small>CAP-45 · no stock</small></span><span class="v z">—</span></div>
+      <div class="sheet"><b>Run capacitor 45 µF · Koratty</b><div class="row"><span class="amt focus" style="flex:1">12|</span><span class="amt hint" style="flex:1">55.00</span></div><div class="hint">Qty (NOS) · Rate · Main godown. Value 660.00</div></div>
+    </div>
+  </div></div></div>
+  <div class="phone"><div class="shell" style="grid-template-columns: 1fr;"><div class="content">
+    <div class="card">
+      <div class="tabs"><span>Ledgers</span><span>Party bills</span><span class="on">Stock</span></div>
+      <div class="drawer" style="border:0;box-shadow:none">
+        <h3>Refrigerant R32 <small>batches</small><span class="x">✕</span></h3>
+        <div class="pc"><span class="m"><b>R32-2511</b><small>Main godown · exp 10-2028</small></span><span class="v">5.000<small>KGS</small></span></div>
+        <div class="pc"><span class="m"><b>R32-2602</b><small>Main godown · exp 01-2029</small></span><span class="v">3.500<small>KGS</small></span></div>
+        <span class="add">＋ Add batch</span>
+        <div class="ftr"><span>2 batches</span><b>8.500 KGS · 650.00</b></div>
+      </div>
+    </div>
+  </div></div></div>
+</div>
+</body>
+</html>

@@ -35,6 +35,8 @@ namespace EncryptzBL.DTO_s
         public int? SparePartId { get; set; }
         public bool IsActive { get; set; }
         public int Total { get; set; }
+        /// <summary>Opening stock of all branches (null = none; stock moves come with the vouchers).</summary>
+        public decimal? StockQty { get; set; }
         /// <summary>GST today from the tenant's HSN list ("18%", "5% / 18%", "Exempt", "" when no rate).</summary>
         public string GstText { get; set; } = "";
     }
@@ -121,6 +123,8 @@ namespace EncryptzBL.DTO_s
         public string? HsnDescription { get; set; }
         /// <summary>A rate change coming on a later date ("12% from 01-04-2027"), or null.</summary>
         public string? GstComing { get; set; }
+        /// <summary>The opening stock per branch (page 25); empty when none.</summary>
+        public List<ItemStockUseDto> Stock { get; set; } = new();
     }
 
     public class ItemGroupDto

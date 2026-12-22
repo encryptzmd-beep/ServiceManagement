@@ -1,0 +1,179 @@
+<div class="bar">
+  <span class="find">
+    <span class="material-icons" aria-hidden="true">search</span>
+    <input class="inp sfind" type="search" placeholder="Find item, code or barcode…" aria-label="Find item" [ngModel]="find()" (ngModelChange)="find.set($event)" />
+  </span>
+  <span class="seg chips" role="group" aria-label="Show">
+    @for (c of chips; track c.id) { <button type="button" [class.on]="chip() === c.id" (click)="chip.set(c.id)">{{ c.name }}</button> }
+  </span>
+  <select class="inp grp-sel" aria-label="Item group" [ngModel]="groupId()" (ngModelChange)="groupId.set($event)">
+    <option [ngValue]="null">All groups</option>
+    <option [ngValue]="0">Primary (no group)</option>
+    @for (g of groupOptions(); track g.id) { <option [ngValue]="g.id">{{ g.name }}</option> }
+  </select>
+  @if (canEdit()) { <button type="button" class="btn xl" (click)="takeFromSpares()">Take from spare parts stock</button> }
+  <button type="button" class="btn" [class.xl]="!canEdit()" (click)="exportExcel()" [disabled]="!rows().length"><span class="material-icons" aria-hidden="true">download</span>Excel</button>
+</div>
+
+<div class="grid-wrap">
+  <table class="list og st">
+    <thead><tr>
+      <th>Item</th><th>Group</th><th>Unit</th>@if (multipleGodowns()) { <th>Godown</th> }
+      <th class="r">Qty</th><th class="r">Rate</th><th class="r">Value</th><th></th>
+    </tr></thead>
+    <tbody>
+      @for (b of bands(); track b.name) {
+        <tr class="band"><td [attr.colspan]="multipleGodowns() ? 8 : 7">{{ b.name }}</td></tr>
+        @for (r of b.rows; track r.itemId) {
+          <tr [class.changed]="isChanged(r)" [class.inactive]="!r.isActive">
+            <td class="lg"><b>{{ r.name }}@if (trackTag(r)) { <span class="tg" [class.sr]="r.trackSerial">{{ trackTag(r) }}</span> }</b>
+              @if (r.code) { <small>{{ r.code }}</small> }</td>
+            <td class="grp">{{ r.groupName ?? 'Primary' }}</td>
+            <td>{{ r.unitSymbol }}</td>
+            @if (needsPanel(r)) {
+              @if (multipleGodowns()) { <td class="muted">{{ r.godownCount > 1 ? r.godownCount + ' godowns' : (r.godownName ?? '') }}</td> }
+              <td class="r"><span class="amt-ro q" [class.z]="!r.qty">{{ r.qty ? qtyText(r.qty, r.decimals) : '0' }}</span></td>
+              <td class="r"><span class="amt-ro rt" [class.z]="r.rate == null">{{ r.rate != null ? rateText(r.rate) : '—' }}</span></td>
+              <td class="r val">{{ r.qty ? money(r.amount) : '—' }}</td>
+              <td><button type="button" class="lnk" data-srow [attr.data-open]="r.itemId" (keydown)="key($event, r, 'open')" (click)="openPanel(r)">{{ panelLabel(r) }}</button></td>
+            } @else {
+              @if (multipleGodowns()) {
+                <td><select class="inp gd" [ngModel]="godownOf(r)" (ngModelChange)="setDraft(r, { godownId: $event })" [disabled]="!canEdit()" [attr.aria-label]="'Godown of ' + r.name">
+                  @for (g of godowns(); track g.godownId) { <option [ngValue]="g.godownId">{{ g.name }}</option> }
+                </select></td>
+              }
+              <td class="r"><input class="inp amt-in q" type="text" inputmode="decimal" autocomplete="off" data-srow [attr.data-sqty]="r.itemId"
+                     [attr.aria-label]="'Quantity of ' + r.name" [value]="draftOf(r).qty" [disabled]="!canEdit()" placeholder="0"
+                     (input)="setDraft(r, { qty: $any($event.target).value })" (keydown)="key($event, r, 'qty')" (focus)="selectAll($event)" /></td>
+              <td class="r"><input class="inp amt-in rt" type="text" inputmode="decimal" autocomplete="off" [attr.data-srate]="r.itemId"
+                     [attr.aria-label]="'Rate of ' + r.name" [value]="draftOf(r).rate" [disabled]="!canEdit()" [placeholder]="rateText(r.purchaseRate)"
+                     (input)="setDraft(r, { rate: $any($event.target).value })" (keydown)="key($event, r, 'rate')" (focus)="selectAll($event)" /></td>
+              <td class="r val">{{ rowValue(r) != null ? money(rowValue(r)!) : '—' }}</td>
+              <td class="muted hintc">@if (isChanged(r)) { not saved } @else if (multipleGodowns() && canEdit()) { <button type="button" class="lnk sm" [attr.data-open]="r.itemId" (click)="openGodowns(r)" title="Stock in more than one godown (Ctrl+Enter)">Godowns ›</button> }</td>
+            }
+          </tr>
+        }
+      } @empty {
+        <tr><td [attr.colspan]="multipleGodowns() ? 8 : 7" class="state">{{ loading() ? 'Loading…' : rows().length ? 'No item matches.' : 'No goods that keep stock yet. Add items in Finance › Masters › Items.' }}</td></tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+<!-- phone: cards -->
+<div class="cards">
+  @for (b of bands(); track b.name) {
+    <div class="pband">{{ b.name }}</div>
+    @for (r of b.rows; track r.itemId) {
+      <button type="button" class="pc" (click)="tap(r)" [class.changed]="isChanged(r)">
+        <span class="m"><b>{{ r.name }}@if (trackTag(r)) { <span class="tg" [class.sr]="r.trackSerial">{{ trackTag(r) }}</span> }</b>
+          <small>
+            @if (needsPanel(r)) { {{ qtyText(r.qty, r.decimals) || '0' }} {{ r.unitSymbol }} · {{ panelLabel(r) }} }
+            @else if (rowValue(r) != null) { {{ draftOf(r).qty }} {{ r.unitSymbol }} × {{ draftOf(r).rate || rateText(r.purchaseRate) }}@if (multipleGodowns()) { · {{ godownName(godownOf(r)) }} } }
+            @else { {{ r.code ?? r.unitSymbol }} · no stock }
+          </small></span>
+        <span class="v" [class.z]="rowValue(r) == null">{{ rowValue(r) != null ? money(rowValue(r)!) : '—' }}</span>
+      </button>
+    }
+  } @empty { <div class="state">{{ loading() ? 'Loading…' : 'No item matches.' }}</div> }
+</div>
+
+<div class="list-foot">
+  <span class="cnt">{{ rows().length }} items · {{ totals().withStock }} with stock · value {{ money(totals().value) }}</span>
+  <span class="keys"><kbd>Enter</kbd> qty → rate → next</span>
+  <span class="keys"><kbd>Enter</kbd> on a link opens its rows</span>
+  <span class="keys"><kbd>Ctrl+A</kbd> save all</span>
+  @if (changed().length) { <span class="unsaved">{{ changed().length }} changed {{ changed().length === 1 ? 'row' : 'rows' }} not saved</span> }
+  @else if (allBranches()) { <span class="unsaved quiet">All branches: choose a branch to type the stock.</span> }
+</div>
+
+<!-- ═════════ panel: godowns, batches, serial numbers ═════════ -->
+@if (panelFor(); as p) {
+  <div class="sp-back" (click)="closePanel()"></div>
+  <aside class="spanel" role="dialog" [attr.aria-label]="'Opening stock of ' + p.name">
+    <h3>{{ p.name }} <small>{{ branchName() }} · {{ trackTag(p) || 'godowns' }} · {{ p.unitSymbol }}@if (p.decimals) { ({{ p.decimals }} decimals) }</small>
+      <button type="button" class="x" (click)="closePanel()" aria-label="Close">Esc ✕</button></h3>
+    <div class="lines">
+      @for (l of lines(); track $index; let i = $index) {
+        <div class="ln" [class.serial]="p.trackSerial">
+          @if (multipleGodowns()) {
+            <label class="f">Godown
+              <select class="inp" data-line [(ngModel)]="l.godownId" (ngModelChange)="touch()" [disabled]="!canEdit()" [attr.aria-label]="'Godown of row ' + (i + 1)">
+                @for (g of godowns(); track g.godownId) { <option [ngValue]="g.godownId">{{ g.name }}</option> }
+              </select></label>
+          }
+          @if (p.trackBatch) {
+            <label class="f">Batch no
+              <input class="inp" [attr.data-line]="multipleGodowns() ? null : ''" maxlength="40" [(ngModel)]="l.batchNo" (ngModelChange)="touch()" [disabled]="!canEdit()" [attr.aria-label]="'Batch of row ' + (i + 1)" /></label>
+            <label class="f">Mfg date
+              <input class="inp" type="date" [(ngModel)]="l.mfgDate" (ngModelChange)="touch()" [disabled]="!canEdit()" [attr.aria-label]="'Manufacturing date of row ' + (i + 1)" /></label>
+            @if (p.trackExpiry) {
+              <label class="f">Expiry
+                <input class="inp" type="date" [(ngModel)]="l.expiryDate" (ngModelChange)="touch()" [disabled]="!canEdit()" [attr.aria-label]="'Expiry date of row ' + (i + 1)" /></label>
+            }
+          }
+          @if (p.trackSerial) {
+            <label class="f wide">Serial numbers (one per line) · {{ serialCount(l) }}
+              <textarea class="inp ser" rows="3" [attr.data-line]="multipleGodowns() ? null : ''" [ngModel]="l.serialText" (ngModelChange)="serialsTyped(l, $event)" [disabled]="!canEdit()"
+                        [attr.aria-label]="'Serial numbers of row ' + (i + 1)"></textarea></label>
+          }
+          <label class="f">Qty
+            <input class="inp amt-in" type="text" inputmode="decimal" autocomplete="off" [attr.data-line]="!multipleGodowns() && !p.trackBatch && !p.trackSerial ? '' : null"
+                   [(ngModel)]="l.qty" (ngModelChange)="touch()" [disabled]="!canEdit() || p.trackSerial" [attr.aria-label]="'Quantity of row ' + (i + 1)" (focus)="selectAll($event)" /></label>
+          <label class="f">Rate
+            <input class="inp amt-in" type="text" inputmode="decimal" autocomplete="off" [(ngModel)]="l.rate" (ngModelChange)="touch()" [disabled]="!canEdit()"
+                   [attr.aria-label]="'Rate of row ' + (i + 1)" (focus)="selectAll($event)" (keydown.enter)="$event.preventDefault(); i === lines().length - 1 ? addLine() : null" /></label>
+          <span class="lv">{{ money(lineValue(l)) }}</span>
+          @if (canEdit()) { <button type="button" class="x" (click)="removeLine(i)" [attr.aria-label]="'Remove row ' + (i + 1)">×</button> }
+        </div>
+      } @empty { <div class="state">No rows.</div> }
+    </div>
+    @if (canEdit()) {
+      <div class="addl"><button type="button" class="link add" (click)="addLine()">＋ Add {{ p.trackBatch ? 'batch' : 'row' }} <kbd>Alt+N</kbd></button>
+        <button type="button" class="link add" (click)="addLine(true)" [disabled]="!lines().length">copy row <kbd>Ctrl+D</kbd></button></div>
+    }
+    @if (p.trackSerial) { <div class="note">Paste from Excel works. A serial number already in the opening of this item at another branch is refused.</div> }
+    <div class="ftr"><span>{{ lines().length }} {{ lines().length === 1 ? 'row' : 'rows' }}</span><b>{{ qtyText(panelTotal().qty, p.decimals) || '0' }} {{ p.unitSymbol }} · {{ money(panelTotal().value) }}</b></div>
+    @if (canEdit()) {
+      <div class="ftr"><button type="button" class="btn" (click)="closePanel()">Close</button>
+        <button type="button" class="btn navy" (click)="savePanel()" [disabled]="!panelDirty() || busy()">Save</button></div>
+    }
+  </aside>
+}
+
+<!-- ═════════ take from spare parts stock ═════════ -->
+@if (spare(); as s) {
+  <div class="sp-back" (click)="spare.set(null)"></div>
+  <div class="spdlg" role="dialog" aria-label="Take from spare parts stock">
+    <h3>Take from spare parts stock <small>{{ branchName() }}</small><button type="button" class="x" (click)="spare.set(null)" aria-label="Close">Esc ✕</button></h3>
+    <p>Spare parts with stock at {{ branchName() }} and no opening yet go to <b>{{ godownName(defaultGodown()) }}</b> at the item's purchase rate.</p>
+    <table class="sum"><tbody>
+      <tr><td><b>{{ s.ready.length }} {{ s.ready.length === 1 ? 'item' : 'items' }}</b> ready</td><td class="muted">quantity and rate filled</td></tr>
+      <tr><td><b>{{ s.noRate.length }} {{ s.noRate.length === 1 ? 'item' : 'items' }}</b> <span class="tg nr">No rate</span></td><td class="muted">quantity filled; type the rate</td></tr>
+      <tr><td><b>{{ s.tracked.length }} {{ s.tracked.length === 1 ? 'item' : 'items' }}</b> <span class="tg sr">Batch / serial</span></td><td class="muted">not filled; type their batches or serial numbers</td></tr>
+    </tbody></table>
+    <p class="hint">The rows are only marked; Save (Ctrl+A) writes them. The spare part's own stock does not change.</p>
+    <div class="ftr"><button type="button" class="btn" (click)="spare.set(null)">Cancel</button>
+      <button type="button" class="btn navy" (click)="fillFromSpares()" [disabled]="!(s.ready.length + s.noRate.length)">Fill {{ s.ready.length + s.noRate.length }} {{ s.ready.length + s.noRate.length === 1 ? 'row' : 'rows' }}</button></div>
+  </div>
+}
+
+<!-- ═════════ phone sheet ═════════ -->
+@if (sheet(); as r) {
+  <div class="sheet-back" (click)="closeSheet()"></div>
+  <div class="sheet" role="dialog" [attr.aria-label]="'Opening stock of ' + r.name">
+    <b>{{ r.name }} · {{ branchName() }}</b>
+    <div class="row">
+      <input class="inp amt-in" type="text" inputmode="decimal" autocomplete="off" [value]="sheetDraft().qty" (input)="sheetSet({ qty: $any($event.target).value })" (focus)="selectAll($event)" [attr.aria-label]="'Quantity (' + r.unitSymbol + ')'" placeholder="Qty" />
+      <input class="inp amt-in" type="text" inputmode="decimal" autocomplete="off" [value]="sheetDraft().rate" (input)="sheetSet({ rate: $any($event.target).value })" (focus)="selectAll($event)" aria-label="Rate" [placeholder]="rateText(r.purchaseRate) || 'Rate'" />
+    </div>
+    @if (multipleGodowns()) {
+      <select class="inp" aria-label="Godown" [ngModel]="sheetDraft().godownId ?? defaultGodown()" (ngModelChange)="sheetSet({ godownId: $event })">
+        @for (g of godowns(); track g.godownId) { <option [ngValue]="g.godownId">{{ g.name }}</option> }
+      </select>
+    }
+    <div class="hint">Qty in {{ r.unitSymbol }}. The empty rate takes the purchase rate.</div>
+    @if (multipleGodowns()) { <button type="button" class="lnk" (click)="closeSheet(); openGodowns(r)">Stock in more than one godown ›</button> }
+    <div class="row end"><button type="button" class="btn" (click)="closeSheet()">Cancel</button><button type="button" class="btn navy" (click)="sheetSave()" [disabled]="busy()">Save</button></div>
+  </div>
+}

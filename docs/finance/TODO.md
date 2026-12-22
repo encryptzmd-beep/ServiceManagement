@@ -125,7 +125,7 @@ Branch: `feature/accounting-phase-1`.
 - [ ] **F1.12 TDS sections master** (seeded 194C, 194J, 194H, 194I, 194Q…). _(moved to Phase 2, decided 2026-12-21)_
 - [x] 📱 **F1.13 Screen: Salesman.** Simple master; optional link to a user. _(done 2026-12-20, ProjectDB 69 + MainDB 93, page doc `pages/06-salesman.md`: salesmen per branch; optional code, mobile, e-mail; optional link to an ERP staff user, once per branch. Targets and commission planned later.)_
 - [x] **F1.14 Custom fields.** `fin.CustomField` + `fin.CustomFieldValue` (ProjectDB 71). Finance Settings › Custom fields (owner only), ledgers only for now; the ledger form fills them under More details. Items and voucher types later. See pages/08-custom-fields.md.
-- [~] 📱 **F1.15 Screen: Opening balances.** Ledger openings by branch, party bill-wise openings with due dates. Live difference shown; an unbalanced difference goes to Suspense with a dashboard warning (D15). _(page done 2026-12-19 with cost centre / project split (Track by on the ledger); still open: the Gateway warning tile (with the Gateway), stock openings (F3.4), Excel import (F7.4))_
+- [~] 📱 **F1.15 Screen: Opening balances.** Ledger openings by branch, party bill-wise openings with due dates. Live difference shown; an unbalanced difference goes to Suspense with a dashboard warning (D15). _(page done 2026-12-19 with cost centre / project split (Track by on the ledger); still open: the Gateway warning tile (with the Gateway), Excel import (F7.4); stock openings done with F3.4)_
 - [x] **F1.16 Master audit screen.** History per master with field-by-field compare. Built as Finance › Audit › Audit Trail (2026-12-20): every master change newest first, filters, Load more, Excel, Print; owner plus View on Finance Audit Trail (ProjectDB 70, MainDB 94). Page doc: `pages/07-audit-trail.md`.
 
 ## M2 Accounting vouchers + core reports
@@ -195,7 +195,7 @@ Branch: `feature/accounting-phase-1`.
   Existing product screens get a "Finance" tab when Finance is on.
 - [x] 📱 **F3.2 Screen: Item create/alter + item list.** (done 2026-12-22; stock column shows "—" until stock openings; Alt+C from pickers comes with the voucher item pickers) Stock column, group filter, Alt+C from pickers.
 - [x] **F3.3 Screen: Item groups / categories, price lists.** (done 2026-12-22; ProjectDB 87, MainDB 112; the sales voucher will take the rate from fin.sp_Price_For)
-- [ ] 📱 **F3.4 Screen: Stock openings.** Item × godown × batch × serial, qty and rate (D15).
+- [x] 📱 **F3.4 Screen: Stock openings.** Item × godown × batch × serial, qty and rate (D15). (done 2026-12-22 as the Stock tab of Opening Balances; ProjectDB 88, no MainDB script; the rows become the first stock moves with F3.6)
 - [ ] **F3.5 GST engine.**
   - Place of supply → CGST+SGST or IGST (D16)
   - Registration type of party and branch, reverse charge

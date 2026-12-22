@@ -42,10 +42,14 @@
           <div class="tabs" role="tablist">
             <button type="button" role="tab" [class.on]="tab() === 'ledgers'" [attr.aria-selected]="tab() === 'ledgers'" (click)="setTab('ledgers')">Ledgers <kbd>Alt+1</kbd></button>
             <button type="button" role="tab" [class.on]="tab() === 'bills'" [attr.aria-selected]="tab() === 'bills'" (click)="setTab('bills')">Party bills <kbd>Alt+2</kbd></button>
-            <button type="button" role="tab" class="dis" disabled title="Comes with Items">Stock <kbd>Alt+3</kbd><span class="soon"> · comes with Items</span></button>
+            <button type="button" role="tab" [class.on]="tab() === 'stock'" [attr.aria-selected]="tab() === 'stock'" (click)="setTab('stock')">Stock <kbd>Alt+3</kbd></button>
           </div>
 
-          @if (tab() === 'ledgers') {
+          @if (tab() === 'stock') {
+            <!-- ═════════ Tab 3: stock (page 25) ═════════ -->
+            <app-finance-stock-openings [branchId]="branchId()" [branchName]="branch()?.locationName ?? 'All branches'" [editable]="editable()"
+                                        [booksStart]="booksStart()" (saved)="loadGrid()" />
+          } @else if (tab() === 'ledgers') {
             <!-- ═════════ Tab 1: ledgers ═════════ -->
             <div class="bar">
               <span class="find">
@@ -91,8 +95,13 @@
                               <td class="muted hintc">@if (isChanged(r)) { not saved }</td>
                             }
                             @case ('stock') {
-                              <td class="r"><span class="amt-ro z">0.00</span></td><td></td>
-                              <td class="muted hintc">from stock openings (with Items)</td>
+                              <td class="r"><span class="amt-ro" [class.z]="!r.amount">{{ money(r.amount) }}</span></td>
+                              <td>@if (r.amount) { <span class="dc ro"><span [class.on]="r.drCr === 'D'">Dr</span><span [class.on]="r.drCr === 'C'">Cr</span></span> }</td>
+                              <td><button type="button" class="lnk" [attr.data-row]="r.ledgerId" (keydown)="rowKey($event)" (click)="setTab('stock')">from the Stock tab ›</button></td>
+                            }
+                            @case ('auto') {
+                              <td class="r"><span class="amt-ro z">—</span></td><td></td>
+                              <td class="muted hintc">worked out from stock</td>
                             }
                             @default {
                               <td class="r"><span class="amt-ro" [class.z]="!r.amount">{{ money(r.amount) }}</span></td>
@@ -126,7 +135,8 @@
                         @switch (srcOf(r)) {
                           @case ('bills') { {{ r.groupName }} · {{ r.billCount }} {{ r.billCount === 1 ? 'bill' : 'bills' }} › }
                           @case ('split') { by {{ trackTag(r).toLowerCase() }} · {{ r.splitCount }} rows › }
-                          @case ('stock') { with Items }
+                          @case ('stock') { from the Stock tab › }
+                          @case ('auto') { worked out from stock }
                           @default { {{ r.groupName }} }
                         }</small></span>
                       <span class="v" [class.z]="!amountOf(r)" [class.cr]="sideOf(r) === 'C' && amountOf(r)">{{ money(amountOf(r)) }}@if (amountOf(r)) {<small>{{ sideOf(r) === 'C' ? 'Cr' : 'Dr' }}</small>}</span>

@@ -1,3 +1,4 @@
+import { ItemStockUse } from './StockOpeningModels';
 /** Finance › Masters › Items (page 23): FinanceItemsController, ProjectDB 86. */
 
 /** Kind 1 goods, 2 services; source P products, S spare parts, F Finance only; groupId 0 = Primary. */
@@ -7,6 +8,8 @@ export interface ItemListRow {
   itemId: number; kind: number; name: string; code: string | null; barcode: string | null; itemGroupId: number | null; groupName: string | null;
   baseUnitId: number; unitSymbol: string; hsnCode: string | null; taxability: number; salesRate: number | null; mrp: number | null;
   productMasterId: number | null; sparePartId: number | null; isActive: boolean; total: number;
+  /** Opening stock of all branches (null = none). */
+  stockQty?: number | null;
   /** GST today from the tenant's HSN list ("18%", "5% / 18%", "Exempt", "" = none). */
   gstText: string;
 }
@@ -25,7 +28,7 @@ export interface Item {
   productMasterId: number | null; sparePartId: number | null; linkName?: string | null; linkCode?: string | null;
   isActive: boolean; version?: number | null; units: ItemUnit[];
 }
-export interface ItemDetail { item: Item; gstText: string; hsnDescription: string | null; gstComing: string | null; }
+export interface ItemDetail { item: Item; gstText: string; hsnDescription: string | null; gstComing: string | null; stock?: ItemStockUse[]; }
 
 export interface ItemGroup { itemGroupId: number; parentId: number | null; parentName?: string | null; name: string; isActive: boolean; itemCount?: number; version?: number | null; }
 export interface ItemUnitOption { unitId: number; symbol: string; name: string; uqcCode: string | null; decimals: number; isActive: boolean; }

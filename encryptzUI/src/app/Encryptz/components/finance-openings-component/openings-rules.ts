@@ -16,11 +16,12 @@ export const naturalSide = (nature: number): 'D' | 'C' => (nature === 2 || natur
 export const bandOf = (nature: number): 'liab' | 'asset' | 'pl' => (nature === 2 ? 'liab' : nature === 1 ? 'asset' : 'pl');
 export const BAND_NAMES = { liab: 'Liabilities', asset: 'Assets', pl: 'Profit & Loss ledgers (usually no opening)' } as const;
 
-export type OpeningSource = 'typed' | 'bills' | 'split' | 'stock';
+/** stock = the Opening Stock ledger, from the Stock tab; auto = another stock ledger (Closing Stock), worked out by the books. */
+export type OpeningSource = 'typed' | 'bills' | 'split' | 'stock' | 'auto';
 
 /** Where the opening of a ledger comes from: typed in the grid, its bills, its split rows, or stock (with Items). */
-export function sourceOf(r: Pick<OpeningRowDto, 'isBillWise' | 'trackBy' | 'ledgerKind'>): OpeningSource {
-  if (r.ledgerKind === LEDGER_KIND.stock) return 'stock';
+export function sourceOf(r: Pick<OpeningRowDto, 'isBillWise' | 'trackBy' | 'ledgerKind'> & { systemKey?: string | null }): OpeningSource {
+  if (r.ledgerKind === LEDGER_KIND.stock) return r.systemKey === 'OPENING_STOCK' ? 'stock' : 'auto';
   if (r.isBillWise) return 'bills';
   if (r.trackBy > 0) return 'split';
   return 'typed';

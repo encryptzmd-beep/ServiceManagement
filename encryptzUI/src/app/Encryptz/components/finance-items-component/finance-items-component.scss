@@ -132,3 +132,7 @@ label.gap { margin-top: 12px; }
   .split { display: block; }
   .rows { max-height: none; overflow: visible; }
 }
+
+/* opening stock per branch (page 25) */
+.stk-b { display: block; }
+.stk-l { font-size: 12px; font-weight: 600; color: #1b4a7a; }

@@ -101,6 +101,13 @@ namespace EncryptzBL.Infrastructure.Finance
             await ExecuteAsync("fin.sp_Item_SetErpGst", new[] { In("@CompanyId", companyId), In("@Rates", JsonSerializer.Serialize(single)), In("@ItemId", itemId) });
         }
 
+        /// <summary>The item's opening stock per branch; empty before ProjectDB 88.</summary>
+        private async Task<List<ItemStockUseDto>> StockUse(int companyId, int itemId)
+        {
+            try { return await GetListAsync<ItemStockUseDto>("fin.sp_Item_StockOpeningUse", new[] { In("@CompanyId", companyId), In("@ItemId", itemId) }); }
+            catch (SqlException ex) when (ex.Number == 2812 || ex.Number == 208) { return new(); }
+        }
+
         private async Task<ItemDto?> Read(int companyId, int itemId)
         {
             var ds = await GetDataSetAsync("fin.sp_Item_Get", new[] { In("@CompanyId", companyId), In("@ItemId", itemId) });
@@ -113,7 +120,7 @@ namespace EncryptzBL.Infrastructure.Finance
         {
             var item = await Read(companyId, itemId);
             if (item == null) return ApiResponse<ItemDetailDto>.Fail("Item not found.");
-            var detail = new ItemDetailDto { Item = item };
+            var detail = new ItemDetailDto { Item = item, Stock = await StockUse(companyId, itemId) };
             if (item.HsnCode != null)
             {
                 var row = (await _hsn.RatesFor(companyId, new[] { item.HsnCode })).GetValueOrDefault(item.HsnCode);
@@ -142,6 +149,8 @@ namespace EncryptzBL.Infrastructure.Finance
             {
                 old = await Read(companyId, dto.ItemId);
                 if (old == null) return ApiResponse<int>.Fail("Item not found.");
+                if (StockOpeningRules.ItemLockProblem(old, dto, await StockUse(companyId, dto.ItemId)) is { } locked)
+                    return ApiResponse<int>.Fail(locked);
             }
             else dto.IsActive = true;
 

@@ -19,7 +19,8 @@ describe('opening balances rules', () => {
   it('knows where an opening comes from', () => {
     expect(sourceOf({ isBillWise: true, trackBy: 2, ledgerKind: 1 })).toBe('bills');
     expect(sourceOf({ isBillWise: false, trackBy: 1, ledgerKind: 0 })).toBe('split');
-    expect(sourceOf({ isBillWise: false, trackBy: 0, ledgerKind: 7 })).toBe('stock');
+    expect(sourceOf({ isBillWise: false, trackBy: 0, ledgerKind: 7, systemKey: 'OPENING_STOCK' })).toBe('stock');
+    expect(sourceOf({ isBillWise: false, trackBy: 0, ledgerKind: 7, systemKey: 'CLOSING_STOCK' })).toBe('auto');
     expect(sourceOf({ isBillWise: false, trackBy: 0, ledgerKind: 2 })).toBe('typed');
   });
 
@@ -73,7 +74,7 @@ describe('FinanceOpeningsComponent', () => {
     r({ ledgerId: 12, name: 'Cash', groupName: 'Cash-in-Hand', ledgerKind: 3, amount: 12400 }),
     r({ ledgerId: 13, name: 'Federal Bank', groupName: 'Bank Accounts', ledgerKind: 2 }),
     r({ ledgerId: 14, name: 'Advance to Contractors', groupName: 'Loans & Advances (Asset)', trackBy: 2, amount: 60500, splitCount: 3 }),
-    r({ ledgerId: 15, name: 'Opening Stock', groupName: 'Stock-in-Hand', ledgerKind: 7 }),
+    r({ ledgerId: 15, name: 'Opening Stock', groupName: 'Stock-in-Hand', ledgerKind: 7, systemKey: 'OPENING_STOCK' }),
     r({ ledgerId: 16, name: 'Office Rent', groupName: 'Indirect Expenses', nature: 4 }),
   ];
 
@@ -94,6 +95,8 @@ describe('FinanceOpeningsComponent', () => {
       saveOpeningSplits: vi.fn(() => ok(14)),
       getOpeningBills: vi.fn(() => ok([{ openingBillId: 1, refType: 1, billNo: 'KES/2025/1184', billDate: '2026-02-12T00:00:00', dueDate: '2026-03-14T00:00:00', amount: 18500, drCr: 'C' }])),
       saveOpeningBills: vi.fn(() => ok(11)),
+      itemGroupTree: () => ok({ groups: [], primaryCount: 0 }),
+      stockOpenings: vi.fn(() => ok({ booksStart: null, multipleGodowns: false, itemCount: 0, withStock: 0, value: 0, branchValue: 0, godowns: [], rows: [] })),
     };
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
@@ -228,5 +231,39 @@ describe('FinanceOpeningsComponent', () => {
     const c = (await create(false)).componentInstance;
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'c', altKey: true, bubbles: true }));
     expect(c.ledgerAsk()).toBeNull();
+  });
+});
+
+describe('FinanceOpeningsComponent › Stock tab', () => {
+  const ok = (data: any) => of({ success: true, message: '', data });
+  it('Alt+3 opens the Stock tab for the branch; the Opening Stock row shows its value read only', async () => {
+    const api: any = {
+      me: () => ok({ userId: 1, isOwner: false, enabled: true, openings: { create: false, edit: true }, ledgers: { create: false } }),
+      getGroups: () => ok([]),
+      getStructure: () => ok({ branches: [{ locationId: 5, locationName: 'Koratty', isActive: true, isHeadOffice: true }], costCentres: [], projects: [] }),
+      getOpenings: vi.fn(() => ok({ booksStart: '2026-04-01T00:00:00', rows: [
+        { ledgerId: 15, name: 'Opening Stock', groupId: 1, groupName: 'Stock-in-Hand', nature: 1, ledgerKind: 7, isBillWise: false, trackBy: 0, creditDays: null,
+          systemKey: 'OPENING_STOCK', isActive: true, amount: 9050, drCr: 'D', billCount: 0, splitCount: 0 }] })),
+      itemGroupTree: () => ok({ groups: [], primaryCount: 0 }),
+      stockOpenings: vi.fn(() => ok({ booksStart: null, multipleGodowns: false, itemCount: 0, withStock: 0, value: 0, branchValue: 0, godowns: [], rows: [] })),
+    };
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [FinanceOpeningsComponent],
+      providers: [provideRouter([{ path: 'finance/masters/openings', component: FinanceOpeningsComponent }]), { provide: FinanceService, useValue: api }],
+    });
+    await TestBed.inject(Router).navigateByUrl('/finance/masters/openings');
+    const f = TestBed.createComponent(FinanceOpeningsComponent);
+    f.detectChanges();
+    await f.whenStable();
+    f.detectChanges();
+    expect(f.componentInstance.sums().dr).toBe(9050);
+    expect(f.nativeElement.textContent).toContain('from the Stock tab ›');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: '3', altKey: true }));
+    await f.whenStable();
+    f.detectChanges();
+    expect(f.componentInstance.tab()).toBe('stock');
+    expect(api.stockOpenings).toHaveBeenCalledWith({ locationId: 5, take: 5000 });
+    expect(f.nativeElement.querySelector('app-finance-stock-openings')).not.toBeNull();
   });
 });

@@ -6,6 +6,7 @@ import { ApiResponse } from '../Models/ApiModels';
 import { HsnDetail, HsnImportResult, HsnImportRow, HsnList, HsnListQuery, HsnMode, HsnRateAdd, HsnSave, HsnStdChange } from '../Models/HsnModels';
 import { Item, ItemDetail, ItemErpSummary, ItemFromErpResult, ItemGroup, ItemLink, ItemList, ItemListQuery, ItemPage } from '../Models/ItemModels';
 import { ItemGroupTree, PriceFill, PriceFillRow, PriceImportRow, PriceList, PriceListPage, PriceRateGrid, PriceRateQuery, PriceRateSaveRow } from '../Models/PriceListModels';
+import { SpareStock, StockOpeningGrid, StockOpeningItemSave, StockOpeningQuery, StockOpeningRow } from '../Models/StockOpeningModels';
 import {
   BatchResultDto, DuplicatePreviewDto, DuplicateRequestDto, RecurringPageDto, RecurringScheduleDto, VoucherBatchDto,
   DaybookDto, LedgerBillDto, LedgerReportDto, TrialBalanceDto, CashBankDto, CashBankMonthsDto, ProfitLossDto, BalanceSheetDto,
@@ -204,6 +205,26 @@ export class FinanceService {
 
   saveOpeningBills(ledgerId: number, locationId: number, rows: OpeningBillDto[]): Observable<ApiResponse<number>> {
     return this.http.post<ApiResponse<number>>(`${this.base}/openings/bills`, { ledgerId, locationId, rows });
+  }
+
+  // ── Opening Balances › Stock (page 25): saves need Edit on Finance Opening Balances ──
+
+  stockOpenings(q: StockOpeningQuery): Observable<ApiResponse<StockOpeningGrid>> {
+    const params: Record<string, string | number> = {};
+    for (const [k, v] of Object.entries(q)) if (v !== undefined && v !== null && v !== '') params[k] = v as string | number;
+    return this.http.get<ApiResponse<StockOpeningGrid>>(`${this.base}/openings/stock`, { params });
+  }
+
+  stockOpeningRows(itemId: number, locationId: number): Observable<ApiResponse<StockOpeningRow[]>> {
+    return this.http.get<ApiResponse<StockOpeningRow[]>>(`${this.base}/openings/stock/${itemId}`, { params: { locationId } });
+  }
+
+  saveStockOpenings(locationId: number, items: StockOpeningItemSave[]): Observable<ApiResponse<number>> {
+    return this.http.post<ApiResponse<number>>(`${this.base}/openings/stock`, { locationId, items });
+  }
+
+  spareStock(locationId: number): Observable<ApiResponse<SpareStock[]>> {
+    return this.http.get<ApiResponse<SpareStock[]>>(`${this.base}/openings/stock/from-spare-parts`, { params: { locationId } });
   }
 
   // ── Audit › Audit Trail (page 7): needs View on Finance Audit Trail ──

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -21,8 +21,9 @@ import {
   overdueText, parseAmount, sourceOf, totals,
 } from './openings-rules';
 import { DialogService } from '../../Services/dialog-service';
+import { FinanceStockOpeningsComponent } from './stock-openings';
 
-type Tab = 'ledgers' | 'bills';
+type Tab = 'ledgers' | 'bills' | 'stock';
 interface Draft { text: string; drCr: string; }
 interface Band { id: 'liab' | 'asset' | 'pl'; name: string; rows: OpeningRowDto[]; }
 /** A split row on screen: the picker value is "cc" or "cc:project". */
@@ -39,7 +40,7 @@ interface BillLine extends Omit<OpeningBillDto, 'amount'> { amount: string; auto
 @Component({
   selector: 'app-finance-openings',
   standalone: true,
-  imports: [FormsModule, RouterLink, TransactionToolbarComponent, GroupPickerComponent, LedgerPopupComponent],
+  imports: [FormsModule, RouterLink, TransactionToolbarComponent, GroupPickerComponent, LedgerPopupComponent, FinanceStockOpeningsComponent],
   templateUrl: './finance-openings-component.html',
   styleUrls: ['../finance-shell-component/finance-page.scss', './finance-openings-component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -206,9 +207,13 @@ export class FinanceOpeningsComponent {
   });
 
   // ── toolbar ──
-  readonly dirty = computed(() => this.splitDirty() || (this.tab() === 'bills' ? this.billsDirty() : this.changed().length > 0));
+  /** The Stock tab (page 25), while it is shown. */
+  readonly stock = viewChild(FinanceStockOpeningsComponent);
+  readonly dirty = computed(() => this.splitDirty()
+    || (this.tab() === 'bills' ? this.billsDirty() : this.tab() === 'stock' ? (this.stock()?.dirty() ?? false) : this.changed().length > 0));
   readonly toolbarMode = computed(() => (this.editable() ? 'edit' : 'view') as 'edit' | 'view');
-  readonly canNew = computed(() => this.editable() && (!!this.splitFor() || (this.tab() === 'bills' && !!this.partyId())));
+  readonly canNew = computed(() => this.editable()
+    && (!!this.splitFor() || (this.tab() === 'bills' && !!this.partyId()) || (this.tab() === 'stock' && !!this.stock()?.panelFor())));
   readonly canSave = computed(() => this.editable() && this.dirty());
   readonly caption = computed(() => 'Finance › Masters');
   readonly position = computed(() => this.tab() === 'bills' && !this.splitFor() ? this.partyPos() : { prev: null, next: null });
@@ -240,6 +245,7 @@ export class FinanceOpeningsComponent {
     const id = Number(q.get('ledger'));
     const row = this.rows().find(r => r.ledgerId === id);
     if (q.get('tab') === 'bills') this.tab.set('bills');
+    if (q.get('tab') === 'stock') this.tab.set('stock');
     if (!row) return;
     const src = sourceOf(row);
     if (src === 'bills') this.openBills(row);
@@ -291,8 +297,10 @@ export class FinanceOpeningsComponent {
     this.loadGrid(() => { if (this.partyId()) this.loadBills(); });
   }
 
-  setTab(t: Tab): void {
+  async setTab(t: Tab): Promise<void> {
     if (t === this.tab()) return;
+    // the Stock tab keeps its typed rows only while it is shown
+    if (this.tab() === 'stock' && this.stock()?.dirty() && !(await this.ask.confirm('Leave the Stock tab without saving the changes?'))) return;
     this.tab.set(t);
     if (t === 'bills' && !this.partyId()) setTimeout(() => this.focusEl('.party-box'));
   }
@@ -345,7 +353,8 @@ export class FinanceOpeningsComponent {
   // ── phone sheet ──
 
   tapRow(r: OpeningRowDto): void {
-    if (sourceOf(r) === 'stock') return;
+    if (sourceOf(r) === 'stock') { this.setTab('stock'); return; }
+    if (sourceOf(r) === 'auto') return;
     if (sourceOf(r) !== 'typed') { this.openRow(r); return; }
     if (this.allBranches()) return;
     this.sheet.set(r);
@@ -577,12 +586,14 @@ export class FinanceOpeningsComponent {
   onNew(): void {
     if (this.splitFor()) this.addSplit();
     else if (this.tab() === 'bills') this.addBill();
+    else if (this.tab() === 'stock') this.stock()?.newRow();
   }
 
   onSave(): void {
     if (!this.editable()) return;
     if (this.splitFor()) this.saveSplit();
     else if (this.tab() === 'bills') this.saveBills();
+    else if (this.tab() === 'stock') this.stock()?.save();
     else this.saveGrid();
   }
 
@@ -608,6 +619,7 @@ export class FinanceOpeningsComponent {
   onDiscard(): void {
     if (this.sheet()) { this.closeSheet(); return; }
     if (this.splitFor()) { this.closeSplit(); return; }
+    if (this.tab() === 'stock') { this.stock()?.discard(); return; }
     if (this.tab() === 'bills') {
       if (this.billsDirty()) { this.loadBills(); }
       return;
@@ -617,11 +629,13 @@ export class FinanceOpeningsComponent {
 
   onPrevious(): void { const id = this.position().prev; const p = this.parties().find(x => x.ledgerId === id); if (p) this.openBills(p); }
   onNext(): void { const id = this.position().next; const p = this.parties().find(x => x.ledgerId === id); if (p) this.openBills(p); }
-  onFind(): void { if (this.tab() === 'bills') this.focusEl('.party-box'); else this.focusEl('.find-box'); }
+  onFind(): void { if (this.tab() === 'bills') this.focusEl('.party-box'); else if (this.tab() === 'stock') this.stock()?.focusFind(); else this.focusEl('.find-box'); }
 
-  /** Print (Alt+P): the openings of the branch, or the party's bills, inside the tenant's letterhead. Never the screen. */
+  /** Print (Alt+P): the openings of the branch, the party's bills or the opening stock, inside the tenant's letterhead. Never the screen. */
   onPrint(): void {
-    if (this.tab() === 'bills' && this.billParty()) this.printer.print(this.billsPrint());
+    const stock = this.tab() === 'stock' ? this.stock() : undefined;
+    if (stock) this.printer.print(stock.printDoc());
+    else if (this.tab() === 'bills' && this.billParty()) this.printer.print(this.billsPrint());
     else this.printer.print(this.gridPrint());
   }
 
@@ -687,6 +701,8 @@ export class FinanceOpeningsComponent {
     if (e.key === 'Escape') { e.preventDefault(); this.onDiscard(); return; }
     if (e.altKey && !e.ctrlKey && e.key === '1') { e.preventDefault(); this.setTab('ledgers'); return; }
     if (e.altKey && !e.ctrlKey && e.key === '2') { e.preventDefault(); this.setTab('bills'); return; }
+    if (e.altKey && !e.ctrlKey && e.key === '3') { e.preventDefault(); this.setTab('stock'); return; }
+    if (e.ctrlKey && !e.altKey && e.key.toLowerCase() === 'd' && this.tab() === 'stock' && this.stock()?.panelFor()) { e.preventDefault(); this.stock()!.copyRow(); return; }
     if (e.ctrlKey && !e.altKey && e.key.toLowerCase() === 'd' && this.tab() === 'bills' && !this.splitFor()) { e.preventDefault(); this.addBill(true); }
   }
 

@@ -61,7 +61,7 @@
                 <span class="c-unit">{{ r.unitSymbol }}</span>
                 <span class="c-hsn mono">{{ r.hsnCode || '—' }}</span>
                 <span class="c-gst"><b>{{ r.gstText || '—' }}</b></span>
-                <span class="c-stk num dash">—</span>
+                <span class="c-stk num" [class.dash]="!r.stockQty" [title]="r.stockQty ? 'Opening stock, all branches' : ''">{{ stockText(r.stockQty) }}</span>
                 <span class="c-rate num">{{ money(r.salesRate) }}</span>
                 <span class="c-mrp num">{{ money(r.mrp) }}</span>
                 <span class="c-src"><span class="src" [class.p]="r.productMasterId" [class.s]="r.sparePartId">{{ sourceOf(r) }}</span></span>
@@ -72,7 +72,7 @@
             }
           </div>
           <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Alt+N</kbd> new</span><span><kbd>Ctrl+F</kbd> find</span>
-            <span>Stock shows "—" until stock openings come</span></div>
+            <span>Stock is the opening stock until vouchers come</span></div>
         </div>
 
         <aside class="side" [class.on-top]="editing()">
@@ -127,7 +127,7 @@
                 <h4>Units</h4>
                 <div class="row2">
                   <div><label class="f" for="it-base">Base unit <span class="req">*</span></label>
-                    <select id="it-base" class="inp" name="baseUnit" [ngModel]="f.baseUnitId" (ngModelChange)="patch({ baseUnitId: +$event })">
+                    <select id="it-base" class="inp" name="baseUnit" [ngModel]="f.baseUnitId" (ngModelChange)="patch({ baseUnitId: +$event })" [disabled]="!!stockAt()">
                       @for (u of units(); track u.unitId) { <option [ngValue]="u.unitId">{{ u.symbol }} · {{ u.name }}</option> }
                     </select></div>
                   <div><label class="f" for="it-rep">GST report unit</label>
@@ -198,13 +198,14 @@
                 <h4>{{ f.kind === GOODS ? 'Stock and rates' : 'Rates' }}</h4>
                 @if (f.kind === GOODS) {
                   <div class="ckrow">
-                    <label class="chk"><input type="checkbox" name="maintainStock" [ngModel]="f.maintainStock" (ngModelChange)="setTrack('maintainStock', $event)" /> Maintain stock</label>
+                    <label class="chk"><input type="checkbox" name="maintainStock" [ngModel]="f.maintainStock" (ngModelChange)="setTrack('maintainStock', $event)" [disabled]="!!stockAt()" /> Maintain stock</label>
                     @if (trackingAllowed()) {
-                      <label class="chk"><input type="checkbox" name="trackBatch" [ngModel]="f.trackBatch" (ngModelChange)="setTrack('trackBatch', $event)" /> Track batch</label>
+                      <label class="chk"><input type="checkbox" name="trackBatch" [ngModel]="f.trackBatch" (ngModelChange)="setTrack('trackBatch', $event)" [disabled]="!!stockAt()" /> Track batch</label>
                       <label class="chk"><input type="checkbox" name="trackExpiry" [ngModel]="f.trackExpiry" (ngModelChange)="setTrack('trackExpiry', $event)" /> Track expiry</label>
-                      <label class="chk"><input type="checkbox" name="trackSerial" [ngModel]="f.trackSerial" (ngModelChange)="setTrack('trackSerial', $event)" /> Track serial numbers</label>
+                      <label class="chk"><input type="checkbox" name="trackSerial" [ngModel]="f.trackSerial" (ngModelChange)="setTrack('trackSerial', $event)" [disabled]="!!stockAt()" /> Track serial numbers</label>
                     }
                   </div>
+                  @if (stockAt()) { <div class="hint">This item has opening stock at {{ stockAt() }}: Maintain stock, batch, serial numbers and the base unit stay as they are.</div> }
                   <div class="row2">
                     <div><label class="f gap" for="it-cost">Costing</label>
                       <select id="it-cost" class="inp" name="costing" [ngModel]="f.costing" (ngModelChange)="patch({ costing: $event })">
@@ -248,7 +249,9 @@
                 <dt>HSN/SAC</dt><dd><span class="mono">{{ it.hsnCode || '—' }}</span>@if (detail()?.hsnDescription) { <span class="muted hsn-d" [title]="detail()!.hsnDescription">{{ detail()!.hsnDescription }}</span> }</dd>
                 <dt>GST today</dt><dd><b>{{ detail()?.gstText || '—' }}</b>@if (detail()?.gstComing) { <span class="coming">{{ detail()!.gstComing }}</span> }</dd>
                 @if (it.kind === GOODS) {
-                  <dt>Stock</dt><dd class="muted">— (comes with stock openings)</dd>
+                  <dt>Stock</dt><dd>@for (s of detail()?.stock ?? []; track s.locationId) { <span class="stk-b">{{ s.locationName }}: {{ stockText(s.qty) }} {{ it.unitSymbol }} · {{ money(s.amount) }}</span> }
+                    @empty { <span class="muted">No opening stock</span> }
+                    <a class="stk-l" routerLink="/finance/masters/openings" [queryParams]="{ tab: 'stock' }">Opening stock ›</a></dd>
                   <dt>Tracking</dt><dd>{{ trackingText(it) }}</dd>
                 }
                 <dt>Sales rate</dt><dd>{{ money(it.salesRate) }}{{ it.ratesIncludeGst ? ' incl. GST' : '' }}</dd>

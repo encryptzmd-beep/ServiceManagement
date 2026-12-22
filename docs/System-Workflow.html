@@ -1809,8 +1809,23 @@
     <li>A bill that a receipt has settled (fully or in part) cannot be removed, moved to the other side, or made smaller than what is settled: the save says which receipt settled it ("INV-0412 is settled by RV/0001. It cannot be removed."). Cancel or change that receipt first. Other changes (dates, notes, a larger amount) keep the link.</li>
     <li>Alt+N adds a line; <strong>Ctrl+D</strong> copies the line above with the next number (KES/1184 → KES/1185). Ctrl+A saves; the net of the bills becomes the party's opening at the branch (Tab 1 shows the same).</li>
   </ol>
-  <h3>Tab 3: Stock</h3>
-  <p>Grey: stock openings (item, godown, batch, quantity, rate) come with Items.</p>
+  <h3>Tab 3: Stock (Alt+3)</h3>
+  <p>The goods on hand on the books start date at the branch: how many, in which godown, at what rate; with batches and serial numbers where the item tracks them. The total value of the branch is the opening of the <strong>Opening Stock</strong> ledger (Stock-in-Hand), so Total Dr, Total Cr and the Difference include the stock. On Tab 1 the Opening Stock row shows that amount read only with "from the Stock tab ›"; Closing Stock shows "worked out from stock".</p>
+  <ol>
+    <li>Every active item that keeps stock (goods with Maintain stock), grouped by item group. Each row: item (with a Batch or Serial tag), group, unit, godown (only when Finance Settings › Inventory › Multiple godowns is on; otherwise the branch default godown), Qty, Rate (the purchase rate shows grey until a rate is typed) and Value.</li>
+    <li>Type like Tab 1: Qty, <strong>Enter</strong> to Rate, Enter to the next row; ↑ ↓ move. <strong>Ctrl+A</strong> saves every changed row; <strong>Esc</strong> discards them (asked first). A qty of 0 removes the row. A qty with more decimals than the unit allows (NOS none, KGS three) is refused.</li>
+    <li>Find (Ctrl+F; name, code or barcode), chips All · With stock · Without · Batch / serial, and the item group filter (a group includes its sub-groups).</li>
+    <li>An item that tracks <strong>batches</strong> or <strong>serial numbers</strong>, or that has stock in more than one godown, is not typed in the grid: it shows "2 batches ›", "3 serials ›", "2 godowns ›" (or "Add batches ›", "Add serials ›"); Enter or a click opens the panel. A plain item goes into the panel with <strong>Godowns ›</strong> (or Ctrl+Enter) to spread its stock over more than one godown.</li>
+  </ol>
+  <h3>The stock panel (right side)</h3>
+  <ul>
+    <li>One row per godown and batch: Godown, Batch no, Mfg date, Expiry date (when the item tracks expiry), Qty, Rate. Alt+N adds a row; Ctrl+D copies the row above with the next batch number (R32-2511 → R32-2512).</li>
+    <li>A serial item: type the serial numbers one per line (or paste them from Excel); the Qty is their count and cannot be typed.</li>
+    <li>The footer shows the rows, total qty and value. Save writes only this item; Close asks first when something changed.</li>
+    <li>Refused with the reason: a batch item without a batch number; an expiry item without an expiry date, or expiry before the mfg date; the same godown and batch twice; the same serial number twice; a serial number already in the opening of this item at another branch; someone else changed the item meanwhile ("Open it again").</li>
+  </ul>
+  <h3>Take from spare parts stock</h3>
+  <p>For tenants who kept stock on Supply Chain › Spare Parts: the bar button looks at the spare parts linked to an item that have stock at this branch and no opening yet, and first says what it will do ("1 item · no rate", "batch / serial: type their batches or serial numbers"). <strong>Fill</strong> puts the spare part quantity in the default godown at the item purchase rate and marks the rows changed; nothing is written until Save. The spare part stock itself is not changed. Needs Edit on Opening Balances.</p>
   <p>A ledger that is missing: <strong>New ledger</strong> (Alt+C, Ledgers tab) opens the ledger form in a popup. After Save and use the grid shows the new ledger (its section opened) ready for its opening; the amounts typed but not yet saved stay.</p>
   <p>Print (Alt+P): the openings of the branch (Debit, Credit, totals and the difference), or the party's bills, inside the tenant letterhead. Excel downloads the grid.</p>
   <p class="muted">Phone: the ledgers show as cards; a tap opens a sheet at the bottom to type the amount and Dr / Cr and save. Bills show as stacked lines.</p>
@@ -1825,6 +1840,13 @@
     <li>Ledgers page: set Track by = Project on "Advance to Contractors", save. In Opening Balances it shows "Split ›"; add a row for General › General and one for another project; Ctrl+A: its opening is the total. Back on the ledger, the opening is grey and Track by cannot be changed (it has split rows).</li>
     <li>A user whose role has View only on Finance Opening Balances: Read only; the amount boxes are grey. All branches: read only for everyone.</li>
     <li>Print (Alt+P): the openings with the letterhead and the difference; on Tab 2 the party's bills.</li>
+    <li>Stock tab (Alt+3): type 2 and 45,000 on a plain item, Enter, Ctrl+A: saved; Total Dr grows by 90,000; Tab 1 shows Opening Stock 90,000.00 Dr "from the Stock tab ›" and Closing Stock "worked out from stock"; the item History shows "Opening stock Koratty: — → Back store 2 NOS @ 45,000.00".</li>
+    <li>Godowns › on that item: change the first row to 1, add a row in the same godown, Save: refused (a godown is used twice). Change it to Main godown, Save: the row shows "2 godowns ›".</li>
+    <li>Turn on Track serial on an item without stock (Items page), open "Add serials ›": type three serial numbers with one twice, Save: refused ("typed twice"); correct it: the row shows "3 serials ›" and Qty 3.</li>
+    <li>A spare part linked to an item with stock at the branch: Take from spare parts stock shows the count; Fill marks the row "not saved"; type the rate and Ctrl+A: saved.</li>
+    <li>Items page: the item with opening stock shows its quantity in the Stock column and "Koratty: 2 NOS · 91,000.00" with "Opening stock ›" in the detail; on Edit, Maintain stock, Track batch, Track serial and the base unit are grey with the reason.</li>
+    <li>Print on the Stock tab: the items with stock, godown (or "2 godowns", "3 serials"), qty, rate, value and the total, inside the letterhead.</li>
+    <li>Phone (390px): stock items are cards; a tap opens the sheet (qty, rate, godown, "Stock in more than one godown ›"); a batch or serial item opens the panel full width.</li>
     <li>Phone (390px): the header totals fit, the ledgers are cards; tapping one opens the sheet; Save keeps it.</li>
   </ul></div>
 </section>
@@ -2684,7 +2706,7 @@
   </ol>
   <h3>The list</h3>
   <ul>
-    <li>Each row: code, name, group (Primary when none), unit, HSN/SAC, <strong>GST today</strong>, stock (shows "—" until stock openings come), sales rate, MRP, and where it comes from (Product, Spare part, Finance).</li>
+    <li>Each row: code, name, group (Primary when none), unit, HSN/SAC, <strong>GST today</strong>, stock (the opening stock of all branches until vouchers come; "—" when none), sales rate, MRP, and where it comes from (Product, Spare part, Finance).</li>
     <li>Chips All · Goods · Services, and Any source · From products · From spare parts · Finance only, with counts. Group picker (a group includes its sub-groups; "Primary" = no group). Find (code, name, part number, barcode, HSN). <strong>Show inactive</strong>.</li>
     <li>100 rows at a time; <strong>Show more</strong> brings the next 100. Excel takes every item of the filter.</li>
     <li>On the right: the item's details, <strong>Linked to</strong> (the product or spare part, with Open) and History (who changed what, old → new; a change that came from the Product or Spare parts screen says so).</li>
@@ -2694,7 +2716,7 @@
     <li><strong>New</strong> (Alt+N): Goods or Service, name (required, once per tenant), code and barcode (each once per tenant when given), group (Alt+G adds a new group, under another if wanted), description.</li>
     <li><strong>Units</strong>: base unit (NOS for goods, JOB for a service), other units with how many base units each holds (1 BOX = 12 NOS) and which is the default on purchases and on sales, and the unit GST returns report in.</li>
     <li><strong>Tax</strong>: pick the HSN (goods) or SAC (services, 99…) from the tenant's HSN list. GST is <strong>not typed</strong>: the rate comes from the HSN list for the voucher date, so a rate change reaches every item on its date. Taxability Taxable, Exempt, Nil rated or Non-GST; input credit Inputs, Capital goods or Ineligible.</li>
-    <li><strong>Stock and rates</strong> (goods): maintain stock, track batch / expiry / serial numbers (only when allowed in Finance Settings › Inventory), costing and negative stock (empty = the tenant setting), reorder level, minimum order quantity. Purchase rate, sales rate, MRP, rates include GST.</li>
+    <li><strong>Stock and rates</strong> (goods): maintain stock, track batch / expiry / serial numbers (only when allowed in Finance Settings › Inventory), costing and negative stock (empty = the tenant setting), reorder level, minimum order quantity. Purchase rate, sales rate, MRP, rates include GST. Once the item has opening stock (Opening Balances › Stock), Maintain stock, Track batch, Track serial and the base unit are locked; the form says at which branch.</li>
     <li>Fields marked <strong>shared</strong> are also on the Product or Spare parts screen: saving the item changes them there too, and the product's or spare part's GST % follows the HSN rate of today.</li>
     <li><strong>Ctrl+A</strong> saves; <strong>Esc</strong> discards. <strong>Deactivate</strong> (Alt+D) asks first; a linked product or spare part is deactivated too. If someone else saved the item meanwhile, the save is refused: open it again.</li>
   </ol>
@@ -3939,6 +3961,7 @@
     <tr><td>2026-12-22</td><td>Finance items (new page, Finance › Masters › Items, Alt+I; company script 86, main script 111): goods and services with groups, units and conversions, HSN / SAC with GST from the HSN list by date, stock and rate details. One item per product and spare part with the same name, code, HSN, MRP, sales rate, group and status on both sides; Finance Settings › Inventory › Create items makes them, and new products and spare parts then get their item by themselves. The Product details and the spare part edit window show a Finance part with Open in Finance. Rights: Finance Items.</td></tr>
     <tr><td>2026-12-22</td><td>Products, spare parts and quotations: the GST rate may now be any rate of the GST law: 0, 0.1, 0.25, 1.5, 3, 5, 6, 12, 18, 28 or 40 percent (was 0, 5, 12, 18 or 28).</td></tr>
     <tr><td>2026-12-22</td><td>Finance item groups (new page, Finance › Masters › Item Groups; company script 87, main script 112): a tree of groups with item counts; a group made from a product category and the category stay one: a rename on either side renames the other. A group with active items cannot be deactivated.</td></tr>
+    <tr><td>2026-12-22</td><td>Finance stock openings (Finance › Masters › Opening Balances, new Stock tab, Alt+3; company script 88, no main script): opening quantity, godown and rate of every stock item per branch, with batches (mfg and expiry dates) and serial numbers in a side panel; the value of the branch becomes the opening of the Opening Stock ledger, so the totals and the Difference include it. Take from spare parts stock fills the rows from Supply Chain spare part stock (Save writes them). Items: the Stock column and the detail show the opening stock; Maintain stock, Track batch, Track serial and the base unit are locked once an item has opening stock. Rights: Finance Opening Balances.</td></tr>
     <tr><td>2026-12-22</td><td>Finance price lists (new page, Finance › Masters › Price Lists): lists for all branches or one branch, rates with or without GST, rates by date, quantity slabs and discounts, Fill rates, Import and Excel; one default list. A party ledger can have its own price list (under Credit). Rights: Finance Item Groups, Finance Price Lists.</td></tr>
   </table>
 </section>

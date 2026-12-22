@@ -433,6 +433,19 @@ export class FinanceItemsComponent {
     return [it.maintainStock ? 'Stock' : 'No stock', it.trackBatch ? 'Batch' : '', it.trackExpiry ? 'Expiry' : '', it.trackSerial ? 'Serial no.' : ''].filter(x => x).join(' · ');
   }
 
+  /** Opening stock (page 25) of all branches in the list: "12", "8.5"; "—" when none. */
+  stockText(qty: number | null | undefined): string {
+    return qty ? qty.toLocaleString('en-IN', { maximumFractionDigits: 3 }) : '—';
+  }
+
+  /** The branches where the open item has opening stock: its stock flags and base unit stay as they are. */
+  readonly stockAt = computed(() => {
+    const d = this.detail();
+    const f = this.form();
+    if (!d || !f || f.itemId !== d.item.itemId) return '';
+    return (d.stock ?? []).map(s => s.locationName).join(', ');
+  });
+
   readonly historyOf = (a: FinanceAuditDto) => this.changesOf(a);
   changesOf(a: FinanceAuditDto): { field: string; old: string; new: string }[] {
     const yesNo = new Set(['Active', 'Maintain stock', 'Track batch', 'Track expiry', 'Track serial', 'Rates include GST']);
