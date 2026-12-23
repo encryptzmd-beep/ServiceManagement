@@ -1829,6 +1829,14 @@
     <li>The footer shows the rows, total qty and value. Save writes only this item; Close asks first when something changed.</li>
     <li>Refused with the reason: a batch item without a batch number; an expiry item without an expiry date, or expiry before the mfg date; the same godown and batch twice; the same serial number twice; a serial number already in the opening of this item at another branch; someone else changed the item meanwhile ("Open it again").</li>
   </ul>
+  <h3>Where stock is kept (the stock engine)</h3>
+  <p>Every quantity that goes into or out of a godown is written in one place, the stock lines: the openings of a branch are its first lines, dated the books start; the Purchase, Sales, Delivery Note and Stock Journal screens will write theirs the same way. Saving the openings again rewrites the branch's opening lines. The Stock column of the Items page adds these lines up.</p>
+  <ul>
+    <li><strong>Negative stock</strong> follows the item's own choice (Items › Negative stock), else Finance Settings › Inventory: <strong>Allow</strong> says nothing, <strong>Warn</strong> saves and tells which item is short in which godown on which day, <strong>Block</strong> refuses the save with the same words ("Not enough stock of Run capacitor 45 uF in Main godown on 02-12-2026: short by 3 NOS."). A back-dated sale is checked on every later day, so a change in November cannot leave a December sale short.</li>
+    <li><strong>Serial numbers</strong>: a serial number is in stock at most once, goes out only when it is in stock, and only from the godown it is in.</li>
+    <li>A lower opening that would leave a later sale short is refused the same way when the item blocks negative stock.</li>
+    <li>The cost of an item (Average or FIFO) is worked out again from the first date a save touched; the costing itself comes with the stock valuation reports.</li>
+  </ul>
   <h3>Take from spare parts stock</h3>
   <p>For tenants who kept stock on Supply Chain › Spare Parts: the bar button looks at the spare parts linked to an item that have stock at this branch and no opening yet, and first says what it will do ("1 item · no rate", "batch / serial: type their batches or serial numbers"). <strong>Fill</strong> puts the spare part quantity in the default godown at the item purchase rate and marks the rows changed; nothing is written until Save. The spare part stock itself is not changed. Needs Edit on Opening Balances.</p>
   <p>A ledger that is missing: <strong>New ledger</strong> (Alt+C, Ledgers tab) opens the ledger form in a popup. After Save and use the grid shows the new ledger (its section opened) ready for its opening; the amounts typed but not yet saved stay.</p>
@@ -1850,6 +1858,8 @@
     <li>Turn on Track serial on an item without stock (Items page), open "Add serials ›": type three serial numbers with one twice, Save: refused ("typed twice"); correct it: the row shows "3 serials ›" and Qty 3.</li>
     <li>A spare part linked to an item with stock at the branch: Take from spare parts stock shows the count; Fill marks the row "not saved"; type the rate and Ctrl+A: saved.</li>
     <li>Items page: the item with opening stock shows its quantity in the Stock column and "Koratty: 2 NOS · 91,000.00" with "Opening stock ›" in the detail; on Edit, Maintain stock, Track batch, Track serial and the base unit are grey with the reason.</li>
+    <li>Stock lines: after saving an opening of 2 on an item, the Items page shows 2 in the Stock column; change it to 3 and save: the Items page shows 3 (the opening lines are written again, never added twice).</li>
+    <li>Serial item: an opening with serial numbers LG1 and LG2 at Koratty; the same serial number at another branch is refused ("Serial number LG1 is already in stock at Koratty.").</li>
     <li>Print on the Stock tab: the items with stock, godown (or "2 godowns", "3 serials"), qty, rate, value and the total, inside the letterhead.</li>
     <li>Phone (390px): stock items are cards; a tap opens the sheet (qty, rate, godown, "Stock in more than one godown ›"); a batch or serial item opens the panel full width.</li>
     <li>Phone (390px): the header totals fit, the ledgers are cards; tapping one opens the sheet; Save keeps it.</li>
@@ -4061,6 +4071,7 @@
     <tr><td>2026-12-22</td><td>Finance price lists (new page, Finance › Masters › Price Lists): lists for all branches or one branch, rates with or without GST, rates by date, quantity slabs and discounts, Fill rates, Import and Excel; one default list. A party ledger can have its own price list (under Credit). Rights: Finance Item Groups, Finance Price Lists.</td></tr>
     <tr><td>2026-12-23</td><td>Finance books lock (new page, Finance › Settings › Books Lock; company script 91, main script 114): one lock date for the tenant; no voucher dated on or before it can be added, edited or cancelled (vouchers show 🔒 Locked), and the opening balances are closed while the books start inside it. Reopen moves the date back or removes it, with a reason; History shows both. Right: Finance Books Lock (Edit).</td></tr>
     <tr><td>2026-12-23</td><td>Finance GST overrides (company script 92): a party ledger has "Sales to this party" (Normal, Export under LUT or with IGST, SEZ under LUT or with IGST, Deemed export, Merchant export) and a GST TDS tick; registrations UIN holder and Overseas (state 96 Outside India, with the country). Finance Settings › Branches &amp; GST keeps the LUT of each branch. The GST engine applies them, and ship-to decides the place of supply; used by the coming Sales screen. Rates 0.1% and TDS 2% are marked not verified.</td></tr>
+    <tr><td>2026-12-23</td><td>Finance stock engine (company script 93): every stock quantity in or out is kept as stock lines by branch, godown, batch and serial number; the stock openings are the first lines, and the Items Stock column reads them. Negative stock Allow / Warn / Block (item, else Finance Settings), checked on every later day; a serial number is in stock at most once and goes out only from where it is. Used by the coming Purchase and Sales screens.</td></tr>
   </table>
 </section>
 

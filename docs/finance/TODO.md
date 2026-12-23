@@ -204,7 +204,7 @@ Branch: `feature/accounting-phase-1`.
   - Tests for intra/inter-state, RCM, composition, unregistered
 - [x] **Books lock (page 26).** One lock date for the tenant; trigger on fin.Voucher refuses add / edit / cancel on or before it; openings closed while the books start inside it; Reopen with a reason; History. (done 2026-12-23; ProjectDB 91, MainDB 114; right Finance Books Lock Edit)
 - [x] **GST overrides.** Export with / without LUT, SEZ with / without payment, deemed export, merchant export 0.1%, Govt / UIN with GST TDS, bill-to / ship-to place of supply. (done 2026-12-23; ProjectDB 92; engine, party ledger, branch LUT; the voucher choice comes with the Sales screen; 0.1% and TDS 2% not verified)
-- [ ] **F3.6 Stock engine.** StockMove from vouchers. Negative stock Allow/Warn/Block. Batch/serial checks (no duplicate serial in stock, sold serial must be in stock). Cost queue entry on every change.
+- [x] **F3.6 Stock engine.** (done 2026-12-23, ProjectDB 93, page doc 28-stock-engine.md; openings are the first moves; the vouchers call it when they come) StockMove from vouchers. Negative stock Allow/Warn/Block. Batch/serial checks (no duplicate serial in stock, sold serial must be in stock). Cost queue entry on every change.
 - [ ] 📱 **F3.7 Screen: Purchase Order.** Approval when on. Line-level pending qty, short-close.
 - [ ] **F3.8 Screen: Receipt Note (GRN).** From PO with pending lines; stock in.
 - [ ] 📱 **F3.9 Screen: Purchase (F9).**

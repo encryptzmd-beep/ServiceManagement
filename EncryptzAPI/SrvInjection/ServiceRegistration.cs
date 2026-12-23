@@ -227,6 +227,7 @@ namespace EncryptzAPI.SrvInjection
             services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinancePriceListService, EncryptzBL.Infrastructure.Finance.FinancePriceListService>(); // Finance item groups and price lists (page 24)
             services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceBooksLockService, EncryptzBL.Infrastructure.Finance.FinanceBooksLockService>(); // Finance books lock (page 26)
             services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceStockOpeningService, EncryptzBL.Infrastructure.Finance.FinanceStockOpeningService>(); // Finance stock openings (page 25)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceStockService, EncryptzBL.Infrastructure.Finance.FinanceStockService>(); // Finance stock engine (ProjectDB 93)
             services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceGstService, EncryptzBL.Infrastructure.Finance.FinanceGstService>(); // Finance GST engine (F3.5)
             services.AddHostedService<FinanceRecurringWorker>();   // the night run: off until PlatformSettings.FinanceRecurringAutoPost = 1
 

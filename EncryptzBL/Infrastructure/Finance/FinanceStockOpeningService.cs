@@ -32,7 +32,7 @@ namespace EncryptzBL.Infrastructure.Finance
         {
             try { return await work(); }
             catch (SqlException ex) when (ex.Number == 2812 || ex.Number == 208) { return ApiResponse<T>.Fail(FinanceService.NotSetUp); }
-            catch (SqlException ex) when (ex.Number == 51000) { return ApiResponse<T>.Fail(ex.Message); }   // the books lock (ProjectDB 91)
+            catch (SqlException ex) when (ex.Number == 51000 || ex.Number == 51010) { return ApiResponse<T>.Fail(ex.Message); }   // the books lock (ProjectDB 91), the stock engine (93)
             catch (SqlException ex) when (ex.Number == 2627 || ex.Number == 2601) { return ApiResponse<T>.Fail("A batch or serial number is used twice. Open the page again."); }
         }
 

@@ -21,6 +21,7 @@ namespace EncryptzAPI.Controllers
     ///   GET  api/finance/items/erp-summary | POST api/finance/items/from-erp
     ///   GET  api/finance/items/link?productMasterId=&amp;sparePartId=   the Finance tab of the ERP screens
     ///   GET  api/finance/items/gst-options?code=   the rates of an HSN today when it has more than one (the item chooses)
+    ///   GET  api/finance/items/{id}/stock?locationId=&amp;godownId=&amp;asOn=   stock by branch, godown and batch, serials in stock (ProjectDB 93)
     /// History: GET api/finance/audit/Item?id= (FinanceController).
     /// </summary>
     [ApiController]
@@ -33,11 +34,13 @@ namespace EncryptzAPI.Controllers
         public const string OwnerOnly = "Only the owner (company admin) can create items from the products and spare parts.";
 
         private readonly IFinanceItemService _items;
+        private readonly IFinanceStockService _stock;
         private readonly TenantContext _tenant;
 
-        public FinanceItemsController(IFinanceItemService items, TenantContext tenant)
+        public FinanceItemsController(IFinanceItemService items, IFinanceStockService stock, TenantContext tenant)
         {
             _items = items;
+            _stock = stock;
             _tenant = tenant;
         }
 
@@ -54,6 +57,10 @@ namespace EncryptzAPI.Controllers
 
         [HttpGet("{id:int}")]
         public async Task<IActionResult> Get(int id) => Ok(await _items.Get(Company(), id));
+
+        [HttpGet("{id:int}/stock")]
+        public async Task<IActionResult> Stock(int id, [FromQuery] int? locationId, [FromQuery] int? godownId, [FromQuery] DateTime? asOn)
+            => Ok(await _stock.OnHand(Company(), id, locationId, godownId, asOn));
 
         [HttpPost]
         [MenuRight(Menu, MenuRightKind.Save, IdProperty = nameof(ItemDto.ItemId))]
