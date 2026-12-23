@@ -177,6 +177,8 @@
     <li><a href="#fin-price-lists">Finance: price lists (rates by date, quantity slabs, branch, party)</a></li>
     <li><a href="#fin-gst-engine">Finance: how GST is worked out on item vouchers</a></li>
     <li><a href="#fin-books-lock">Finance: books lock (lock a period, reopen for correction)</a></li>
+    <li><a href="#fin-purchase-order">Finance: Purchase Order (approval, received and pending, short-close)</a></li>
+    <li><a href="#fin-goods-received">Finance: Goods Received (GRV: stock in from open order lines, serial numbers, batches)</a></li>
   </ol>
   <h4>Job Portal and Wallet</h4>
   <ol>
@@ -2894,6 +2896,84 @@
   </ul></div>
 </section>
 
+<section id="fin-purchase-order" data-app="Finance">
+  <h2>62zd. Finance: Purchase Order</h2>
+  <p class="where">Finance › Vouchers › Purchase Order (<code>/finance/vouchers/purchase-order</code>)</p>
+  <p>A purchase order tells a supplier what to send: the items, how many, at what rate and by when. It moves <strong>no stock and no money</strong>. It is the first step of the purchase cycle: Purchase Order → Goods Received (GRV) → Purchase bill → Purchase Return. Every step can also be made on its own: a purchase bill can be entered without any order. Goods Received (Receive goods, Alt+G) and the Purchase bill page (coming next) pick the open lines of an order, so each order line shows what has come and what is still pending.</p>
+  <p>Rights (Users &amp; Roles): <strong>Finance Purchase Order</strong>: View opens the list, Create makes an order, Edit changes and short-closes, Delete cancels. Approving needs only View, and the approver role of the order (or the tenant admin).</p>
+  <h3>Making an order</h3>
+  <ol>
+    <li>Press New (Alt+N). The number (from the series in Finance Settings › Numbering), the date and the branch are filled; Deliver to is the branch's default godown.</li>
+    <li><strong>Supplier</strong> (required): type the name, GSTIN or mobile; only customer and supplier ledgers are offered. Its balance at the branch shows on the right.</li>
+    <li><strong>Due by</strong> (required): the date the goods should come. A line can have its own due date.</li>
+    <li>Supplier quote ref and Payment terms (days) are optional.</li>
+    <li>Lines: type an item (name, code or barcode). The unit is the item's purchase unit, the rate its purchase rate; change the quantity, unit, rate, discount % and due date as needed. The GST rate and amount are an estimate from the GST engine (CGST + SGST or IGST by the supplier's state). The item's stock shows on the right.</li>
+    <li>Terms and narration are printed under the lines. Ctrl+A saves.</li>
+  </ol>
+  <h3>Approval</h3>
+  <p>If Finance Settings › Approvals has a rule for Purchase Order and the order value is at or above its amount, the saved order is <strong>Waiting for approval</strong>: a yellow bar names the approver role. A person with that role (or the tenant admin) presses <strong>Approve</strong> (Alt+O) or <strong>Send back with a reason</strong> (the order stays waiting; the reason shows on it). An approved order that is changed keeps its approval when the value does not rise, no rate goes up and no line is added; otherwise it waits again.</p>
+  <h3>After the order</h3>
+  <ul>
+    <li>Status: <strong>Open</strong>, <strong>Waiting for approval</strong>, <strong>Partly received</strong>, <strong>Received</strong>, <strong>Closed</strong> (short-closed) or <strong>Cancelled</strong>. A saved order shows Ordered, Received and Pending for each line, with a progress bar.</li>
+    <li>A line with goods received cannot be removed, and its quantity cannot go below what came.</li>
+    <li><strong>Short-close</strong> (right side): the pending quantity will not come; a reason is required. The order is then Closed and cannot be changed.</li>
+    <li><strong>Cancel</strong> (Alt+D, with a reason): only while nothing has been received; otherwise short-close it.</li>
+    <li>The list has chips Open, Waiting approval, Overdue (a pending line past its due date, shown in red with the days late), Closed and All, a period, Find (number, supplier, item, quote ref), Excel and Print. History lists every change, approval, send back and short-close.</li>
+    <li>Print (Alt+P) is in the tenant letterhead with the supplier, due dates, lines, GST estimate and terms.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li><strong>New order</strong>: supplier Kerala Electricals Supply, Compressor relay 20 × 180.00 with 5% discount: line amount 4,035.60 (taxable 3,420.00 + GST 18%); Save gives PO/0001, status Open.</li>
+    <li><strong>Approval</strong>: with a rule "Purchase Order from 1,00,000.00, Accounts Manager", add Split AC 4 × 36,900.00 and save: status Waiting for approval; Send back with a reason shows the reason; Approve makes it Open; History shows each step.</li>
+    <li><strong>Change after approval</strong>: lower a quantity and save: still approved. Raise a rate: waiting again.</li>
+    <li><strong>Received</strong>: Receive goods (Alt+G) and save a GRV for part of a line: Partly received, the pending quantity falls; lowering the line below what came is refused.</li>
+    <li><strong>Short-close</strong>: on a partly received order, Short-close with a reason: status Closed; Edit is off.</li>
+    <li><strong>Cancel</strong>: an order with nothing received is cancelled with a reason; one with goods received cannot be cancelled.</li>
+    <li><strong>List</strong>: an order past its due date shows under Overdue with the days late in red; Excel and Print list the same rows.</li>
+    <li><strong>Refusals</strong>: no supplier, no due date, no item, quantity 0: each is refused with a clear message.</li>
+    <li><strong>Rights</strong>: without View on Finance Purchase Order the menu item is hidden and the page says so; a person without the approver role sees no Approve button.</li>
+    <li><strong>Phone (390px)</strong>: the list and a saved order fit the screen; the lines show as cards.</li>
+  </ul></div>
+</section>
+
+<section id="fin-goods-received" data-app="Finance">
+  <h2>62ze. Finance: Goods Received (GRV)</h2>
+  <p class="where">Finance › Vouchers › Goods Received (<code>/finance/vouchers/goods-received</code>)</p>
+  <p>A goods-received note (GRV) records goods that came in from a supplier, before the bill or without it. Saving it <strong>brings the stock in</strong>: the item, the quantity, the godown, the batch and the serial numbers. It posts <strong>nothing to the accounts</strong> and has no tax: the purchase bill brings the tax and what the supplier is owed. It is the second step of the purchase cycle (Purchase Order → GRV → Purchase bill → Purchase Return). Its lines can be picked from the open lines of the supplier's approved orders, or typed without an order. The purchase bill made later from a GRV will not bring the stock in again.</p>
+  <p>Rights (Users &amp; Roles): <strong>Finance Goods Received</strong>: View opens the list (and the open order lines), Create makes a GRV, Edit changes it, Delete cancels it. The number comes from the Receipt Note series in Finance Settings › Numbering.</p>
+  <h3>Making a GRV</h3>
+  <ol>
+    <li>Press New (Alt+N), or on an approved purchase order press <strong>Receive goods</strong> (Alt+G): the supplier and every pending line of that order are filled in.</li>
+    <li><strong>Date</strong>: the day the goods came (not a future date). <strong>Supplier</strong> (required): its open orders show under the box and on the right.</li>
+    <li>Choosing the supplier opens the list of its <strong>open order lines</strong> (Alt+O opens it again). Tick the lines that came and press Add: each line comes with the pending quantity, the order's unit and rate. Orders waiting for approval are not listed: they cannot be received yet.</li>
+    <li>Change <strong>Received</strong> to what actually came. More than pending is refused: put the extra on a line without the order (type the item in the empty line).</li>
+    <li><strong>Supplier challan / DC no</strong> and date, <strong>Receive into</strong> (the godown; a line can have its own), <strong>Vehicle / LR no</strong> are typed from the supplier's papers.</li>
+    <li>An item kept by <strong>batch</strong> needs the batch (and expiry when it tracks expiry) on its line. An item kept by <strong>serial number</strong> needs one serial number for each piece: press Alt+S (or click the line) and type or scan each one, Enter adds it.</li>
+    <li>The right side shows the item's stock now and after this GRV, and what is still pending on its order. Ctrl+A saves: "GRN/0001 saved: the stock is in."</li>
+  </ol>
+  <h3>After saving</h3>
+  <ul>
+    <li>The purchase order shows the quantity received; it becomes <strong>Partly received</strong> or <strong>Received</strong>.</li>
+    <li>A challan number already on another GRV of the same supplier only warns (yellow bar); a serial number already in stock is refused and nothing is saved.</li>
+    <li>Status: <strong>Not billed</strong>, <strong>Partly billed</strong>, <strong>Billed</strong> (when the purchase bill picks its lines) or <strong>Cancelled</strong>. A billed GRV cannot be changed or cancelled: change or cancel the bill first.</li>
+    <li>Edit changes the GRV and its stock together. <strong>Cancel</strong> (Alt+D, with a reason) takes its stock out again; it is refused when that stock was already used and the tenant blocks negative stock. The number is kept.</li>
+    <li>The list has chips Not billed, Billed and All, a period, Show cancelled, Find (number, supplier, challan, item, serial number), Excel and Print. Print (Alt+P) is in the tenant letterhead with the challan, lines, batches and serial numbers. History lists every change and the cancel.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li><strong>From the order</strong>: on an approved order (Compressor relay 20, Split AC 4) press Receive goods (Alt+G): a new GRV with both lines and the supplier filled.</li>
+    <li><strong>Over pending</strong>: make the AC 6: refused "Received 6 of Split AC … is more than pending on PO/0003 (4)".</li>
+    <li><strong>Serial numbers</strong>: AC 2, type two serial numbers (Alt+S), Save: "GRN/0001 saved: the stock is in". The item's stock rises by 2 and 20; the order shows Partly received.</li>
+    <li><strong>Serial again</strong>: a second GRV with one of those serial numbers is refused "… is already in stock"; nothing is saved.</li>
+    <li><strong>Same challan</strong>: a second GRV with the same supplier challan saves with a yellow warning naming the first GRV.</li>
+    <li><strong>Batch</strong>: a batch item without a batch is refused "… needs a batch".</li>
+    <li><strong>Without an order</strong>: type an item in the empty line: it comes at its purchase rate, Order shows —.</li>
+    <li><strong>Cancel</strong>: cancel a GRV with a reason: status Cancelled, the stock goes back down, the order's pending goes back up. With negative stock set to Block and the goods already used, the cancel is refused.</li>
+    <li><strong>Accounts</strong>: no ledger changes after a GRV (Trial Balance the same).</li>
+    <li><strong>List</strong>: Not billed shows the new GRV with its challan and order; Show cancelled + All shows the cancelled one struck through; Find by a serial number finds its GRV.</li>
+    <li><strong>Rights</strong>: without View on Finance Goods Received the menu item is hidden and the page says so; without Create the order page shows no Receive goods button.</li>
+    <li><strong>Phone (390px)</strong>: the list, a saved GRV and a new GRV fit the screen; saved lines show as cards.</li>
+  </ul></div>
+</section>
+
 <section id="jp-dashboard" data-app="Job Portal">
   <h2>63. Job Portal dashboard</h2>
   <p class="where">Workspace page → Personal → Job Portal (<code>/apps/jobs</code>)</p>
@@ -4072,6 +4152,8 @@
     <tr><td>2026-12-23</td><td>Finance books lock (new page, Finance › Settings › Books Lock; company script 91, main script 114): one lock date for the tenant; no voucher dated on or before it can be added, edited or cancelled (vouchers show 🔒 Locked), and the opening balances are closed while the books start inside it. Reopen moves the date back or removes it, with a reason; History shows both. Right: Finance Books Lock (Edit).</td></tr>
     <tr><td>2026-12-23</td><td>Finance GST overrides (company script 92): a party ledger has "Sales to this party" (Normal, Export under LUT or with IGST, SEZ under LUT or with IGST, Deemed export, Merchant export) and a GST TDS tick; registrations UIN holder and Overseas (state 96 Outside India, with the country). Finance Settings › Branches &amp; GST keeps the LUT of each branch. The GST engine applies them, and ship-to decides the place of supply; used by the coming Sales screen. Rates 0.1% and TDS 2% are marked not verified.</td></tr>
     <tr><td>2026-12-23</td><td>Finance stock engine (company script 93): every stock quantity in or out is kept as stock lines by branch, godown, batch and serial number; the stock openings are the first lines, and the Items Stock column reads them. Negative stock Allow / Warn / Block (item, else Finance Settings), checked on every later day; a serial number is in stock at most once and goes out only from where it is. Used by the coming Purchase and Sales screens.</td></tr>
+    <tr><td>2026-12-23</td><td>Finance Purchase Order (new page, Finance › Vouchers › Purchase Order; company script 94, main script 115): an order to a supplier with items, rates, discount, due dates and a GST estimate; no stock or money moves. Above the approval amount of Finance Settings › Approvals it waits for the approver role (Approve or Send back with a reason); a change after approval keeps it unless the value or a rate rises. Each line shows ordered, received and pending; Short-close and Cancel with a reason; list chips Open, Waiting approval, Overdue, Closed, All. Right: Finance Purchase Order.</td></tr>
+    <tr><td>2026-12-23</td><td>Finance Goods Received (new page, Finance › Vouchers › Goods Received; company script 95, main script 116): a GRV brings the stock in (godown, batch, serial numbers) and posts nothing; lines are picked from the open lines of the supplier's approved orders (Alt+O, or Receive goods Alt+G on the order) or typed without one; more than pending is refused, a challan used before only warns. Cancel takes the stock out again (refused if already used under Block). Right: Finance Goods Received. Voucher pages now fit a phone while editing.</td></tr>
   </table>
 </section>
 

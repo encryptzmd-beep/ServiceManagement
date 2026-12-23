@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Mock: Finance › Vouchers › Goods Received</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 "Segoe UI", Arial, sans-serif; color: #0f1b3d; background: #eef1f5; padding: 20px; }
+  h1 { font-size: 16px; margin: 0 0 4px; } .lead { color: #5a6578; margin: 0 0 16px; font-size: 12.5px; max-width: 1200px; }
+  .cap { font-weight: 700; font-size: 12px; color: #5a6578; margin: 22px 0 8px; text-transform: uppercase; letter-spacing: .04em; }
+  .frame { background: #f4f6f9; border: 1px solid #dce3ec; border-radius: 12px; overflow: hidden; }
+  .tb { display: flex; align-items: center; gap: 2px; background: #fff; border-bottom: 1px solid #dce3ec; padding: 8px 14px; }
+  .tb .b { display: flex; flex-direction: column; align-items: center; width: 62px; font-size: 11.5px; color: #1b4a7a; font-weight: 600; }
+  .tb .b i { font-style: normal; font-size: 15px; } .tb .b small { font: 9.5px Consolas, monospace; color: #8a96a8; }
+  .tb .b.off { color: #b4bfcd; } .tb .sep { width: 1px; height: 34px; background: #e3e9f1; margin: 0 6px; }
+  .tb .t { margin-left: auto; text-align: right; } .tb .t small { color: #5a6578; font-size: 11px; } .tb .t b { display: block; font-size: 16px; }
+  .pill { display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 10px; padding: 1px 8px; background: #eef3f9; color: #1b4a7a; }
+  .pill.warn { background: #fdf1e3; color: #8a4b00; }
+  .card { background: #fff; border: 1px solid #dce3ec; border-radius: 12px; }
+  .bar { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-bottom: 1px solid #eef1f5; flex-wrap: wrap; }
+  .find { display: flex; align-items: center; gap: 6px; border: 1px solid #dce3ec; border-radius: 8px; padding: 7px 10px; width: 300px; color: #8a96a8; }
+  .chips { display: inline-flex; border: 1px solid #dce3ec; border-radius: 8px; overflow: hidden; }
+  .chips span { padding: 6px 11px; font-size: 12.5px; color: #33425c; border-right: 1px solid #eef1f5; } .chips span:last-child { border-right: 0; }
+  .chips span.on { background: #1b4a7a; color: #fff; font-weight: 600; }
+  .tog { margin-left: auto; font-size: 12px; color: #5a6578; display: flex; align-items: center; gap: 6px; }
+  .tog i { width: 26px; height: 14px; border-radius: 8px; background: #dce3ec; display: inline-block; position: relative; }
+  .tog i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: #fff; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 10.5px; color: #8a96a8; text-transform: uppercase; letter-spacing: .05em; padding: 8px 8px; border-bottom: 1px solid #eef1f5; font-weight: 700; white-space: nowrap; }
+  td { padding: 7px 8px; border-bottom: 1px solid #f2f4f7; vertical-align: top; }
+  th.r, td.r { text-align: right; }
+  tr.sel td { background: #eef3f9; } tr.sel td:first-child { box-shadow: inset 3px 0 0 #d42b2b; }
+  .sym { font: 600 12.5px Consolas, monospace; } .muted { color: #5a6578; font-size: 12px; }
+  .foot { padding: 10px 14px; font-size: 11.5px; color: #5a6578; display: flex; gap: 12px; flex-wrap: wrap; background: #fbfcfd; border-radius: 0 0 12px 12px; }
+  kbd { font: 500 10.5px Consolas, monospace; border: 1px solid #c8d2de; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; color: #5a6578; background: #fff; }
+  label { display: block; font-size: 11.5px; font-weight: 600; color: #33425c; margin: 2px 0 4px; } .req { color: #d42b2b; }
+  .inp { border: 1px solid #c8d2de; border-radius: 8px; padding: 6px 9px; background: #fff; min-height: 32px; }
+  .inp.mono { font-family: Consolas, monospace; } .inp.dis { background: #f4f6f9; color: #5a6578; } .inp.r { text-align: right; }
+  .hint { font-size: 11px; color: #5a6578; margin-top: 3px; } .ok { color: #1e7a45; font-size: 11px; font-weight: 600; }
+  .warnt { color: #8a4b00; font-size: 11px; font-weight: 600; }
+  .vf { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; padding: 16px; align-items: start; }
+  .fc { padding: 0 0 14px; } .fc h3 { margin: 0 0 12px; padding: 11px 16px; font-size: 13.5px; border-bottom: 1px solid #eef1f5; background: #fafbfd; border-radius: 12px 12px 0 0; display: flex; gap: 8px; align-items: center; }
+  .hg { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px 14px; padding: 0 16px; }
+  .s2 { grid-column: span 2; } .s3 { grid-column: span 3; }
+  .next { color: #8a96a8; font-size: 11px; font-weight: 400; }
+  .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; margin-top: 7px; }
+  .tk { display: inline-block; width: 14px; height: 14px; border: 1px solid #9db4cd; border-radius: 3px; text-align: center; line-height: 12px; font-size: 11px; }
+  .tk.on { background: #1b4a7a; border-color: #1b4a7a; color: #fff; }
+  .lines td { font-size: 12.5px; } .lines .it b { display: block; font-size: 13px; } .lines .it small { color: #5a6578; font-size: 11px; }
+  .tag { font: 700 10px Consolas, monospace; color: #1b4a7a; background: #eef3f9; border-radius: 5px; padding: 1px 5px; margin-left: 4px; }
+  .amt { text-align: right; font: 600 12.5px Consolas, monospace; white-space: nowrap; }
+  tr.cur td { background: #f5f8fb; } tr.cur td:first-child { box-shadow: inset 3px 0 0 #d42b2b; }
+  tr.newl td { color: #8a96a8; } .x { color: #b4bfcd; text-align: center; }
+  .pop { margin: 8px 0 2px; border: 1px solid #c8d2de; border-radius: 10px; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.07); }
+  .pop h4 { margin: 0; padding: 8px 12px; font-size: 12.5px; border-bottom: 1px solid #eef1f5; background: #fafbfd; border-radius: 10px 10px 0 0; display: flex; justify-content: space-between; }
+  .pop .bd { padding: 10px 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .serials { font: 12px/1.7 Consolas, monospace; border: 1px solid #c8d2de; border-radius: 8px; padding: 6px 9px; min-height: 80px; }
+  .pfoot { display: flex; justify-content: space-between; padding: 7px 12px; font-size: 12px; border-top: 1px solid #eef1f5; background: #fbfcfd; border-radius: 0 0 10px 10px; }
+  .sub { display: flex; justify-content: space-between; padding: 6px 16px; font-size: 12.5px; } .sub b { font-family: Consolas, monospace; }
+  .sub.big { font-size: 15px; font-weight: 700; border-top: 2px solid #dce3ec; padding-top: 10px; margin-top: 4px; }
+  .sub.minus b { color: #8a4b00; }
+  .two { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 12px; margin-top: 12px; }
+  .side h3 { margin: 0 0 8px; font-size: 13px; } .side { padding: 12px 16px; }
+  .side .row { display: flex; justify-content: space-between; font-size: 12px; padding: 4px 0; border-bottom: 1px dashed #eef1f5; }
+  .side .bigv { font: 700 18px Consolas, monospace; }
+  .post td { font-size: 12px; padding: 5px 8px; } .dc { font: 700 11px Consolas, monospace; color: #1b4a7a; background: #eef3f9; border-radius: 5px; padding: 1px 6px; }
+  .dc.cr { color: #8a4b00; background: #fdf1e3; }
+  .toast { display: inline-flex; gap: 10px; align-items: center; background: #fff; border: 1px solid #f3c2c2; border-left: 4px solid #d42b2b; border-radius: 8px; padding: 10px 12px; font-size: 12.5px; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
+  .toast.w { border-color: #f0d9b5; border-left-color: #c77700; }
+  .cancelled td { color: #9aa5b5; text-decoration: line-through; } .cancelled td.st { text-decoration: none; color: #d42b2b; font-weight: 600; }
+  .st.ok { color: #1e7a45; font-weight: 600; }
+  .grid2 { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+  .nar { padding: 0 16px; }
+  /* phone */
+  .phone { width: 390px; }
+  .phone .tb { padding: 6px 8px; overflow: hidden; } .phone .tb .b { width: 44px; font-size: 10px; } .phone .tb .b small { display: none; } .phone .tb .t { display: none; }
+  .phone .vf { grid-template-columns: 1fr; padding: 10px; gap: 10px; } .phone .hg { grid-template-columns: 1fr 1fr; padding: 0 12px; }
+  .lc { padding: 10px 12px; border-bottom: 1px solid #f2f4f7; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; }
+  .lc b { font-size: 13px; } .lc small { color: #5a6578; font-size: 11.5px; grid-column: 1; }
+  .addl { margin: 10px 12px; text-align: center; border: 1px dashed #9db4cd; border-radius: 8px; padding: 8px; color: #1b4a7a; font-weight: 600; font-size: 12.5px; }
+  .sticky { display: flex; justify-content: space-between; padding: 10px 12px; background: #fbfcfd; border-top: 2px solid #dce3ec; font-size: 13px; font-weight: 700; border-radius: 0 0 12px 12px; }
+  .sheet .hg { padding: 0 12px 12px; }
+</style></head><body>
+<style>
+  .stp { display: flex; gap: 0; align-items: center; padding: 10px 16px; font-size: 12px; color: #8a96a8; flex-wrap: wrap; }
+  .stp span { padding: 3px 10px; border: 1px solid #dce3ec; border-radius: 12px; background: #fff; }
+  .stp span.done { color: #1e7a45; border-color: #bfe3cd; background: #eef8f2; font-weight: 600; }
+  .stp span.now { color: #fff; background: #1b4a7a; border-color: #1b4a7a; font-weight: 600; }
+  .stp i { width: 18px; height: 1px; background: #c8d2de; display: inline-block; }
+  .apv { display: flex; gap: 10px; align-items: center; margin: 16px 16px 0; background: #fdf8ef; border: 1px solid #f0d9b5; border-left: 4px solid #c77700; border-radius: 8px; padding: 10px 12px; font-size: 12.5px; color: #6b4300; }
+  .apv .btn { margin-left: auto; }
+  .btn { border: 1px solid #c8d2de; border-radius: 8px; padding: 5px 12px; font-size: 12.5px; background: #fff; color: #33425c; }
+  .btn.pri { background: #1b4a7a; border-color: #1b4a7a; color: #fff; font-weight: 600; }
+  .pend { font-size: 11px; color: #5a6578; } .pend b { color: #1b4a7a; }
+  .bar2 { height: 5px; border-radius: 3px; background: #eef1f5; overflow: hidden; margin-top: 3px; } .bar2 i { display: block; height: 100%; background: #1e7a45; }
+  .stt { font-size: 10.5px; font-weight: 700; border-radius: 10px; padding: 1px 8px; }
+  .stt.open { color: #1b4a7a; background: #eef3f9; } .stt.part { color: #8a4b00; background: #fdf1e3; } .stt.done { color: #1e7a45; background: #e3f3ea; }
+  .stt.apr { color: #6b4300; background: #fdf1e3; border: 1px dashed #c77700; } .stt.sc { color: #5a6578; background: #f1f3f6; } .stt.can { color: #d42b2b; background: #fdecec; }
+</style>
+<style>
+  .pick { border: 1px solid #c8d2de; border-radius: 12px; background: #fff; box-shadow: 0 4px 16px rgba(15,27,61,.12); }
+  .pick h4 { margin: 0; padding: 10px 14px; font-size: 13px; border-bottom: 1px solid #eef1f5; background: #fafbfd; border-radius: 12px 12px 0 0; display: flex; justify-content: space-between; }
+  .pick .pf { display: flex; justify-content: space-between; align-items: center; padding: 9px 14px; border-top: 1px solid #eef1f5; background: #fbfcfd; border-radius: 0 0 12px 12px; font-size: 12px; }
+  .po { font: 700 10.5px Consolas, monospace; color: #1b4a7a; background: #eef3f9; border-radius: 5px; padding: 1px 6px; }
+  .bt { display: block; font-size: 11px; color: #5a6578; margin-top: 2px; }
+  .sn { font: 11px Consolas, monospace; color: #1b4a7a; background: #eef3f9; border-radius: 4px; padding: 0 5px; margin-right: 3px; }
+  .over { color: #d42b2b; font-weight: 600; font-size: 11px; }
+  .stt.nb { color: #8a4b00; background: #fdf1e3; } .stt.pb { color: #1b4a7a; background: #eef3f9; } .stt.bl { color: #1e7a45; background: #e3f3ea; }
+</style>
+<h1>Finance › Vouchers › Goods Received (GRV)</h1>
+<p class="lead">Goods that came in from a supplier, before or without the bill. Saving it brings the stock in (godown, batch, serial numbers) through the stock engine; it posts nothing to the accounts. Made from the open lines of approved purchase orders, or on its own. The purchase bill made later from this GRV does not add the stock again.</p>
+
+<div class="cap">Order cycle</div>
+<div class="stp"><span class="done">Purchase Order</span><i></i><span class="now">Goods Received (GRV) · stock in</span><i></i><span>Purchase bill · supplier to pay, GST</span><i></i><span>Purchase Return · stock out, debit note</span></div>
+
+<div class="cap">Desktop · New GRV · Alt+O picks the open order lines of the supplier</div>
+<div class="frame">
+  <div class="tb"><span class="b off"><i>＋</i>New<small>Alt+N</small></span><span class="b off"><i>✎</i>Edit<small>Alt+E</small></span><span class="b"><i>↶</i>Discard<small>Esc</small></span><span class="b"><i>💾</i>Save<small>Ctrl+A</small></span><span class="b off"><i>🖶</i>Print<small>Alt+P</small></span><span class="b off"><i>⊘</i>Cancel<small>Alt+D</small></span><span class="sep"></span><span class="b off"><i>‹</i>Previous<small>PgUp</small></span><span class="b off"><i>›</i>Next<small>PgDn</small></span><span class="b"><i>⌕</i>Find<small>Ctrl+F</small></span>
+    <span class="t"><small>Finance › Vouchers</small><b>New goods received</b><span class="pill">Editing</span></span></div>
+  <div class="vf">
+    <div>
+      <div class="card fc"><h3>Goods received</h3>
+        <div class="hg">
+          <div><label>Series</label><div class="inp">Main ▾</div></div>
+          <div><label>Number <span class="next">given on save</span></label><div class="inp mono dis">next: GRV/0001</div></div>
+          <div><label>Date <kbd>F2</kbd></label><div class="inp">26-12-2026 📅</div></div>
+          <div><label>Branch</label><div class="inp dis">Koratty</div></div>
+          <div class="s2"><label>Supplier <span class="req">*</span></label><div class="inp"><b>Kerala Electricals Supply</b></div><div class="hint">32AABCZ1234F1ZT · 1 open order: PO/0012 · <b>Alt+O</b> pick order lines</div></div>
+          <div><label>Supplier challan / DC no</label><div class="inp mono">KES/DC/7781</div></div>
+          <div><label>Challan date</label><div class="inp">26-12-2026</div></div>
+          <div><label>Receive into</label><div class="inp">Back store ▾</div><div class="hint">Lines can have their own godown</div></div>
+          <div><label>Vehicle / LR no</label><div class="inp mono">KL-63-B-4471</div></div>
+          <div class="s2"><label>Received by</label><div class="inp dis">Leo Joseph</div></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <table class="lines">
+          <tr><th style="width:28px">#</th><th>Item</th><th style="width:90px">Order</th><th class="r" style="width:70px">Pending</th><th class="r" style="width:76px">Received</th><th style="width:52px">Unit</th><th style="width:110px">Godown</th><th class="r" style="width:90px">Rate</th><th class="r" style="width:100px">Value</th><th style="width:24px"></th></tr>
+          <tr><td class="muted">1</td><td class="it"><b>Compressor relay</b><small>CR-220 · stock 5 → 25 NOS</small></td><td><span class="po">PO/0012</span></td><td class="amt">20</td><td class="amt">20</td><td>NOS</td><td>Back store</td><td class="amt">171.00</td><td class="amt">3,420.00</td><td class="x">✕</td></tr>
+          <tr class="cur"><td class="muted">2</td><td class="it"><b>Split AC 1.5 ton Inverter 5 star</b><small>SAC-15 · tracks serial numbers</small><span class="bt"><span class="sn">LG24A0091</span><span class="sn">LG24A0092</span> 2 of 2 serials ✓</span></td><td><span class="po">PO/0012</span></td><td class="amt">4</td><td class="amt">2</td><td>NOS</td><td>Back store</td><td class="amt">36,900.00</td><td class="amt">73,800.00</td><td class="x">✕</td></tr>
+          <tr><td class="muted">3</td><td class="it"><b>Copper pipe 1/4"</b><small>CP-14 · batch item · no order</small><span class="bt">Batch <b>CP-2612</b> · expiry —</span></td><td class="muted">—</td><td class="amt muted">—</td><td class="amt">15</td><td>MTR</td><td>Main godown</td><td class="amt">95.00</td><td class="amt">1,425.00</td><td class="x">✕</td></tr>
+          <tr class="newl"><td>4</td><td colspan="9">Item: name, code or barcode · <kbd>Alt+O</kbd> order lines · <kbd>Alt+S</kbd> serial numbers / batch of the line</td></tr>
+        </table>
+        <div class="pop" style="margin:8px 12px 12px">
+          <h4><span>Serial numbers · Split AC 1.5 ton · line 2</span><span class="muted">2 needed · Enter adds · scan with a barcode reader</span></h4>
+          <div class="bd"><div><label>Serial numbers (one per line)</label><div class="serials">LG24A0091<br>LG24A0092</div></div>
+            <div><label>Batch</label><div class="inp dis">— (not a batch item)</div><div class="hint">A serial already in stock is refused: "LG24A0091 is already in stock in Back store."</div></div></div>
+          <div class="pfoot"><span class="ok">✓ 2 of 2</span><span>Esc closes</span></div>
+        </div>
+      </div>
+      <div class="two">
+        <div class="card fc"><h3>Narration</h3><div class="nar"><div class="inp" style="min-height:44px">2 ACs short, rest with the next lot. Boxes checked, no damage.</div></div></div>
+        <div class="card" style="padding:10px 0 12px">
+          <div class="sub"><span>Lines</span><b>3</b></div>
+          <div class="sub"><span>Quantity</span><b>37</b></div>
+          <div class="sub big"><span>Value (at order rate)</span><b>78,645.00</b></div>
+          <div class="sub"><span class="muted" style="font-size:11px">No tax and no accounts on a GRV: the bill brings them. The value is for the stock until the bill comes.</span><span></span></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card side"><h3>Kerala Electricals Supply <span class="muted">· supplier</span></h3>
+        <div class="row"><span>Open orders</span><b>1 · PO/0012</b></div>
+        <div class="row"><span>Pending on them</span><b>24 NOS</b></div>
+        <div class="row"><span>Goods received, not billed</span><b>0.00</b></div>
+      </div>
+      <div class="card side" style="margin-top:12px"><h3>Split AC 1.5 ton <span class="muted">· line 2</span></h3>
+        <div class="row"><span>Stock now (all godowns)</span><b>3 NOS</b></div>
+        <div class="row"><span>After this GRV</span><b>5 NOS</b></div>
+        <div class="row"><span>Still pending on PO/0012</span><b>2 NOS</b></div>
+      </div>
+      <div class="card side" style="margin-top:12px"><h3>History</h3><div class="muted">A new GRV has no history yet.</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="grid2">
+<div style="width:640px">
+<div class="cap">Alt+O · the open order lines of the supplier</div>
+<div class="pick">
+  <h4><span>Open order lines · Kerala Electricals Supply</span><span class="muted">tick and Enter · only approved orders</span></h4>
+  <table>
+    <tr><th></th><th>Order</th><th>Item</th><th class="r">Ordered</th><th class="r">Received</th><th class="r">Pending</th><th>Due</th></tr>
+    <tr><td><span class="tk on">✓</span></td><td class="sym">PO/0012</td><td>Compressor relay</td><td class="amt">20</td><td class="amt">0</td><td class="amt">20</td><td>30-12-2026</td></tr>
+    <tr><td><span class="tk on">✓</span></td><td class="sym">PO/0012</td><td>Split AC 1.5 ton Inverter 5 star</td><td class="amt">4</td><td class="amt">0</td><td class="amt">4</td><td>05-01-2027</td></tr>
+    <tr style="color:#9aa5b5"><td><span class="tk"></span></td><td class="sym">PO/0013</td><td>Fan motor 1/8 HP <span class="stt apr">Waiting for approval</span></td><td class="amt">10</td><td class="amt">0</td><td class="amt">10</td><td>02-01-2027</td></tr>
+  </table>
+  <div class="pf"><span>Received fills with the pending quantity; change it on the line. An order waiting for approval cannot be received.</span><span class="btn pri">Add 2 lines</span></div>
+</div>
+</div>
+<div>
+<div class="cap">Refusals and warnings</div>
+<span class="toast">⚠ Received 6 of Split AC 1.5 ton is more than pending on PO/0012 (4). Take the extra on a line without the order.</span><br><br>
+<span class="toast">⚠ Split AC 1.5 ton needs 2 serial numbers (1 typed).</span><br><br>
+<span class="toast">⚠ LG24A0091 is already in stock in Back store.</span><br><br>
+<span class="toast">⚠ Copper pipe 1/4" needs a batch.</span><br><br>
+<span class="toast w">⚠ Challan KES/DC/7781 of this supplier is already on GRV/0003 (19-12-2026).</span><br><br>
+<span class="toast">⚠ GRV/0001 is billed (PB/0007). Change or cancel the bill first.</span><br><br>
+<span class="toast">⚠ Not enough stock of Compressor relay in Back store on 27-12-2026: short by 5 NOS. (cancelling this GRV; the goods were already sold)</span>
+</div>
+</div>
+
+<div class="cap">Desktop · A saved GRV</div>
+<div class="frame">
+  <div class="tb"><span class="b"><i>＋</i>New</span><span class="b"><i>✎</i>Edit</span><span class="b"><i>🖶</i>Print</span><span class="b"><i>⊘</i>Cancel</span><span class="sep"></span><span class="b"><i>₹</i>Make bill<small>Alt+B</small></span>
+    <span class="t"><small>GRV/0001 · 26-12-2026</small><b>Goods received</b><span class="stt nb">Not billed</span></span></div>
+  <div style="padding:16px"><div class="card"><table class="lines">
+    <tr><th>#</th><th>Item</th><th>Order</th><th class="r">Received</th><th>Godown</th><th>Batch / serials</th><th class="r">Billed</th><th class="r">Value</th></tr>
+    <tr><td class="muted">1</td><td class="it"><b>Compressor relay</b></td><td><span class="po">PO/0012</span></td><td class="amt">20 NOS</td><td>Back store</td><td class="muted">—</td><td class="amt">0</td><td class="amt">3,420.00</td></tr>
+    <tr><td class="muted">2</td><td class="it"><b>Split AC 1.5 ton Inverter 5 star</b></td><td><span class="po">PO/0012</span></td><td class="amt">2 NOS</td><td>Back store</td><td><span class="sn">LG24A0091</span><span class="sn">LG24A0092</span></td><td class="amt">0</td><td class="amt">73,800.00</td></tr>
+    <tr><td class="muted">3</td><td class="it"><b>Copper pipe 1/4"</b></td><td class="muted">—</td><td class="amt">15 MTR</td><td>Main godown</td><td>CP-2612</td><td class="amt">0</td><td class="amt">1,425.00</td></tr>
+  </table>
+  <div class="foot"><span>Stock is in from 26-12-2026. PO/0012 is now Partly received (22 of 24). Make bill (Alt+B, with the bill page) brings these lines into a Purchase bill without adding stock again.</span></div></div></div>
+</div>
+
+<div class="cap">Desktop · Finance › Vouchers › Goods Received (the list)</div>
+<div class="frame">
+  <div class="tb"><span class="b"><i>＋</i>New<small>Alt+N</small></span><span class="b"><i>✎</i>Edit</span><span class="b"><i>🖶</i>Print</span><span class="b"><i>⊘</i>Cancel</span><span class="sep"></span><span class="b"><i>⇩</i>Excel</span>
+    <span class="t"><small>Finance › Vouchers</small><b>Goods Received</b><span class="pill">Not billed · 2</span></span></div>
+  <div style="padding:16px"><div class="card">
+    <div class="bar"><span class="find">⌕ Find number, supplier, challan, item, serial</span><span class="chips"><span class="on">Not billed 2</span><span>Billed</span><span>All</span></span><span class="chips"><span>This month</span><span class="on">This FY</span><span>From – To</span></span><span class="tog"><i></i> Show cancelled</span></div>
+    <table>
+      <tr><th style="width:100px">Date</th><th style="width:110px">Number</th><th>Supplier</th><th style="width:130px">Challan</th><th style="width:120px">Orders</th><th class="r" style="width:90px">Qty</th><th class="r" style="width:120px">Value</th><th style="width:120px">Status</th></tr>
+      <tr class="sel"><td>26-12-2026</td><td class="sym">GRV/0001</td><td>Kerala Electricals Supply</td><td class="sym">KES/DC/7781</td><td><span class="po">PO/0012</span></td><td class="amt">37</td><td class="amt">78,645.00</td><td><span class="stt nb">Not billed</span></td></tr>
+      <tr><td>24-12-2026</td><td class="sym">GRV/0000</td><td>Anand Hardware Stores</td><td class="sym">AH/551</td><td class="muted">—</td><td class="amt">50</td><td class="amt">23,600.00</td><td><span class="stt nb">Not billed</span></td></tr>
+    </table>
+    <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span>Billed / Partly billed come with the Purchase bill page</span></div>
+  </div></div>
+</div>
+
+<div class="cap">Phone · 390px · new GRV, and the list</div>
+<div class="grid2">
+<div class="frame phone">
+  <div class="tb"><span class="b off"><i>＋</i>New</span><span class="b"><i>↶</i>Discard</span><span class="b"><i>💾</i>Save</span><span class="b off"><i>🖶</i>Print</span><span class="b off"><i>⊘</i>Cancel</span></div>
+  <div class="vf">
+    <div class="card fc"><h3>New goods received <span class="pill">Editing</span></h3>
+      <div class="hg">
+        <div><label>Date</label><div class="inp">26-12-2026</div></div>
+        <div><label>Receive into</label><div class="inp">Back store ▾</div></div>
+        <div style="grid-column: span 2"><label>Supplier</label><div class="inp"><b>Kerala Electricals Supply</b></div></div>
+        <div style="grid-column: span 2"><label>Challan no</label><div class="inp mono">KES/DC/7781</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="lc"><b>Compressor relay</b><span class="amt">20 NOS</span><small>PO/0012 · pending 20 · Back store</small></div>
+      <div class="lc"><b>Split AC 1.5 ton</b><span class="amt">2 NOS</span><small>PO/0012 · pending 4 · serials LG24A0091, LG24A0092 ✓</small></div>
+      <div class="addl">＋ Order lines</div><div class="addl" style="margin-top:0">＋ Add item</div>
+      <div class="sticky"><span>Value</span><span>77,220.00</span></div>
+    </div>
+  </div>
+</div>
+<div class="frame phone">
+  <div class="vf">
+    <div class="card"><div class="bar"><span class="chips" style="flex:1"><span class="on">Not billed</span><span>Billed</span><span>All</span></span></div>
+      <div class="lc"><b>GRV/0001 · Kerala Electricals</b><span class="amt">78,645.00</span><small>26-12 · KES/DC/7781 · PO/0012 · <span class="stt nb">Not billed</span></small></div>
+      <div class="lc"><b>GRV/0000 · Anand Hardware</b><span class="amt">23,600.00</span><small>24-12 · AH/551 · <span class="stt nb">Not billed</span></small></div>
+    </div>
+  </div>
+</div>
+</div>
+</body></html>

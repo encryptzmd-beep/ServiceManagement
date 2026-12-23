@@ -132,7 +132,7 @@ button.dc { cursor: pointer; &:focus-visible { outline: 2px solid #1b4a7a; outli
 
 /* tablet */
 @media (max-width: 1200px) {
-  .split { grid-template-columns: 1fr; }
+  .split { grid-template-columns: minmax(0, 1fr); }
   .side { position: static; }
   .hg { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

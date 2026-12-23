@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Mock: Finance › Vouchers › Purchase</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 "Segoe UI", Arial, sans-serif; color: #0f1b3d; background: #eef1f5; padding: 20px; }
+  h1 { font-size: 16px; margin: 0 0 4px; } .lead { color: #5a6578; margin: 0 0 16px; font-size: 12.5px; max-width: 1200px; }
+  .cap { font-weight: 700; font-size: 12px; color: #5a6578; margin: 22px 0 8px; text-transform: uppercase; letter-spacing: .04em; }
+  .frame { background: #f4f6f9; border: 1px solid #dce3ec; border-radius: 12px; overflow: hidden; }
+  .tb { display: flex; align-items: center; gap: 2px; background: #fff; border-bottom: 1px solid #dce3ec; padding: 8px 14px; }
+  .tb .b { display: flex; flex-direction: column; align-items: center; width: 62px; font-size: 11.5px; color: #1b4a7a; font-weight: 600; }
+  .tb .b i { font-style: normal; font-size: 15px; } .tb .b small { font: 9.5px Consolas, monospace; color: #8a96a8; }
+  .tb .b.off { color: #b4bfcd; } .tb .sep { width: 1px; height: 34px; background: #e3e9f1; margin: 0 6px; }
+  .tb .t { margin-left: auto; text-align: right; } .tb .t small { color: #5a6578; font-size: 11px; } .tb .t b { display: block; font-size: 16px; }
+  .pill { display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 10px; padding: 1px 8px; background: #eef3f9; color: #1b4a7a; }
+  .pill.warn { background: #fdf1e3; color: #8a4b00; }
+  .card { background: #fff; border: 1px solid #dce3ec; border-radius: 12px; }
+  .bar { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-bottom: 1px solid #eef1f5; flex-wrap: wrap; }
+  .find { display: flex; align-items: center; gap: 6px; border: 1px solid #dce3ec; border-radius: 8px; padding: 7px 10px; width: 300px; color: #8a96a8; }
+  .chips { display: inline-flex; border: 1px solid #dce3ec; border-radius: 8px; overflow: hidden; }
+  .chips span { padding: 6px 11px; font-size: 12.5px; color: #33425c; border-right: 1px solid #eef1f5; } .chips span:last-child { border-right: 0; }
+  .chips span.on { background: #1b4a7a; color: #fff; font-weight: 600; }
+  .tog { margin-left: auto; font-size: 12px; color: #5a6578; display: flex; align-items: center; gap: 6px; }
+  .tog i { width: 26px; height: 14px; border-radius: 8px; background: #dce3ec; display: inline-block; position: relative; }
+  .tog i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: #fff; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 10.5px; color: #8a96a8; text-transform: uppercase; letter-spacing: .05em; padding: 8px 8px; border-bottom: 1px solid #eef1f5; font-weight: 700; white-space: nowrap; }
+  td { padding: 7px 8px; border-bottom: 1px solid #f2f4f7; vertical-align: top; }
+  th.r, td.r { text-align: right; }
+  tr.sel td { background: #eef3f9; } tr.sel td:first-child { box-shadow: inset 3px 0 0 #d42b2b; }
+  .sym { font: 600 12.5px Consolas, monospace; } .muted { color: #5a6578; font-size: 12px; }
+  .foot { padding: 10px 14px; font-size: 11.5px; color: #5a6578; display: flex; gap: 12px; flex-wrap: wrap; background: #fbfcfd; border-radius: 0 0 12px 12px; }
+  kbd { font: 500 10.5px Consolas, monospace; border: 1px solid #c8d2de; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; color: #5a6578; background: #fff; }
+  label { display: block; font-size: 11.5px; font-weight: 600; color: #33425c; margin: 2px 0 4px; } .req { color: #d42b2b; }
+  .inp { border: 1px solid #c8d2de; border-radius: 8px; padding: 6px 9px; background: #fff; min-height: 32px; }
+  .inp.mono { font-family: Consolas, monospace; } .inp.dis { background: #f4f6f9; color: #5a6578; } .inp.r { text-align: right; }
+  .hint { font-size: 11px; color: #5a6578; margin-top: 3px; } .ok { color: #1e7a45; font-size: 11px; font-weight: 600; }
+  .warnt { color: #8a4b00; font-size: 11px; font-weight: 600; }
+  .vf { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; padding: 16px; align-items: start; }
+  .fc { padding: 0 0 14px; } .fc h3 { margin: 0 0 12px; padding: 11px 16px; font-size: 13.5px; border-bottom: 1px solid #eef1f5; background: #fafbfd; border-radius: 12px 12px 0 0; display: flex; gap: 8px; align-items: center; }
+  .hg { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px 14px; padding: 0 16px; }
+  .s2 { grid-column: span 2; } .s3 { grid-column: span 3; }
+  .next { color: #8a96a8; font-size: 11px; font-weight: 400; }
+  .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; margin-top: 7px; }
+  .tk { display: inline-block; width: 14px; height: 14px; border: 1px solid #9db4cd; border-radius: 3px; text-align: center; line-height: 12px; font-size: 11px; }
+  .tk.on { background: #1b4a7a; border-color: #1b4a7a; color: #fff; }
+  .lines td { font-size: 12.5px; } .lines .it b { display: block; font-size: 13px; } .lines .it small { color: #5a6578; font-size: 11px; }
+  .tag { font: 700 10px Consolas, monospace; color: #1b4a7a; background: #eef3f9; border-radius: 5px; padding: 1px 5px; margin-left: 4px; }
+  .amt { text-align: right; font: 600 12.5px Consolas, monospace; white-space: nowrap; }
+  tr.cur td { background: #f5f8fb; } tr.cur td:first-child { box-shadow: inset 3px 0 0 #d42b2b; }
+  tr.newl td { color: #8a96a8; } .x { color: #b4bfcd; text-align: center; }
+  .pop { margin: 8px 0 2px; border: 1px solid #c8d2de; border-radius: 10px; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.07); }
+  .pop h4 { margin: 0; padding: 8px 12px; font-size: 12.5px; border-bottom: 1px solid #eef1f5; background: #fafbfd; border-radius: 10px 10px 0 0; display: flex; justify-content: space-between; }
+  .pop .bd { padding: 10px 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .serials { font: 12px/1.7 Consolas, monospace; border: 1px solid #c8d2de; border-radius: 8px; padding: 6px 9px; min-height: 80px; }
+  .pfoot { display: flex; justify-content: space-between; padding: 7px 12px; font-size: 12px; border-top: 1px solid #eef1f5; background: #fbfcfd; border-radius: 0 0 10px 10px; }
+  .sub { display: flex; justify-content: space-between; padding: 6px 16px; font-size: 12.5px; } .sub b { font-family: Consolas, monospace; }
+  .sub.big { font-size: 15px; font-weight: 700; border-top: 2px solid #dce3ec; padding-top: 10px; margin-top: 4px; }
+  .sub.minus b { color: #8a4b00; }
+  .two { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 12px; margin-top: 12px; }
+  .side h3 { margin: 0 0 8px; font-size: 13px; } .side { padding: 12px 16px; }
+  .side .row { display: flex; justify-content: space-between; font-size: 12px; padding: 4px 0; border-bottom: 1px dashed #eef1f5; }
+  .side .bigv { font: 700 18px Consolas, monospace; }
+  .post td { font-size: 12px; padding: 5px 8px; } .dc { font: 700 11px Consolas, monospace; color: #1b4a7a; background: #eef3f9; border-radius: 5px; padding: 1px 6px; }
+  .dc.cr { color: #8a4b00; background: #fdf1e3; }
+  .toast { display: inline-flex; gap: 10px; align-items: center; background: #fff; border: 1px solid #f3c2c2; border-left: 4px solid #d42b2b; border-radius: 8px; padding: 10px 12px; font-size: 12.5px; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
+  .toast.w { border-color: #f0d9b5; border-left-color: #c77700; }
+  .cancelled td { color: #9aa5b5; text-decoration: line-through; } .cancelled td.st { text-decoration: none; color: #d42b2b; font-weight: 600; }
+  .st.ok { color: #1e7a45; font-weight: 600; }
+  .grid2 { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+  .nar { padding: 0 16px; }
+  /* phone */
+  .phone { width: 390px; }
+  .phone .tb { padding: 6px 8px; overflow: hidden; } .phone .tb .b { width: 44px; font-size: 10px; } .phone .tb .b small { display: none; } .phone .tb .t { display: none; }
+  .phone .vf { grid-template-columns: 1fr; padding: 10px; gap: 10px; } .phone .hg { grid-template-columns: 1fr 1fr; padding: 0 12px; }
+  .lc { padding: 10px 12px; border-bottom: 1px solid #f2f4f7; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; }
+  .lc b { font-size: 13px; } .lc small { color: #5a6578; font-size: 11.5px; grid-column: 1; }
+  .addl { margin: 10px 12px; text-align: center; border: 1px dashed #9db4cd; border-radius: 8px; padding: 8px; color: #1b4a7a; font-weight: 600; font-size: 12.5px; }
+  .sticky { display: flex; justify-content: space-between; padding: 10px 12px; background: #fbfcfd; border-top: 2px solid #dce3ec; font-size: 13px; font-weight: 700; border-radius: 0 0 12px 12px; }
+  .sheet .hg { padding: 0 12px 12px; }
+</style></head><body>
+<h1>Finance › Vouchers › Purchase (F9)</h1>
+<p class="lead">A supplier's bill for goods and services bought. The header names the supplier and their bill number and date; each line is an item with godown, quantity, rate, discount and GST (from the HSN list on the bill date); freight and packing are charges, added to the cost of the items. On save: stock comes in, the supplier gets a bill to pay (the bill number is the reference), the purchase and input GST ledgers are debited.</p>
+
+<div class="cap">Desktop · New purchase from a Kerala supplier (CGST + SGST) · serial numbers of line 2 open</div>
+<div class="frame">
+  <div class="tb"><span class="b off"><i>＋</i>New<small>F9</small></span><span class="b off"><i>✎</i>Edit<small>Alt+E</small></span><span class="b"><i>↶</i>Discard<small>Esc</small></span><span class="b"><i>💾</i>Save<small>Ctrl+A</small></span><span class="b off"><i>🖶</i>Print<small>Alt+P</small></span><span class="b off"><i>⊘</i>Cancel<small>Alt+D</small></span><span class="sep"></span><span class="b off"><i>‹</i>Previous<small>PgUp</small></span><span class="b off"><i>›</i>Next<small>PgDn</small></span><span class="b"><i>⌕</i>Find<small>Ctrl+F</small></span>
+    <span class="t"><small>Finance › Vouchers</small><b>New purchase</b><span class="pill">Editing</span></span></div>
+  <div class="vf">
+    <div>
+      <div class="card fc"><h3>Purchase</h3>
+        <div class="hg">
+          <div><label>Series</label><div class="inp">Main ▾</div></div>
+          <div><label>Number <span class="next">given on save</span></label><div class="inp mono dis">next: PV/0004</div></div>
+          <div><label>Date <kbd>F2</kbd></label><div class="inp">23-12-2026 📅</div></div>
+          <div><label>Branch</label><div class="inp dis">Koratty</div></div>
+          <div class="s2"><label>Purchase ledger</label><div class="inp">Purchase Accounts ▾</div></div>
+          <div class="s2"><label>Supplier <span class="req">*</span></label><div class="inp"><b>Kerala Electricals Supply</b></div><div class="hint">32AABCZ1234F1ZT · Regular · 32 Kerala · <span class="ok">✓ GSTIN valid</span></div></div>
+          <div><label>Supplier bill no <span class="req">*</span></label><div class="inp mono">KES/2026/1412</div></div>
+          <div><label>Bill date <span class="req">*</span></label><div class="inp">21-12-2026</div></div>
+          <div><label>Place of supply</label><div class="inp">32 Kerala ▾</div><div class="hint">From the supplier's state</div></div>
+          <div><label>Due date</label><div class="inp">20-01-2027</div><div class="hint">Bill date + 30 credit days</div></div>
+          <div class="s2"><span class="chk"><span class="tk"></span> Reverse charge (the branch pays the GST)</span></div>
+          <div class="s2"><label>Reference</label><div class="inp">PO by phone, Anil</div></div>
+          <div class="s2"><label>Godown (all lines)</label><div class="inp">Main godown ▾</div></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <table class="lines">
+          <tr><th style="width:28px">#</th><th>Item</th><th style="width:110px">Godown</th><th class="r" style="width:70px">Qty</th><th class="r" style="width:56px">Free</th><th style="width:52px">Unit</th><th class="r" style="width:96px">Rate</th><th class="r" style="width:62px">Disc %</th><th class="r" style="width:110px">Taxable</th><th class="r" style="width:62px">GST</th><th class="r" style="width:110px">Amount</th><th style="width:24px"></th></tr>
+          <tr><td class="muted">1</td><td class="it"><b>Compressor relay</b><small>CR-220 · HSN 8536 · stock 5 NOS</small></td><td>Main godown</td><td class="amt">20</td><td class="amt">2</td><td>NOS</td><td class="amt">180.00</td><td class="amt">5</td><td class="amt">3,420.00</td><td class="amt">18%</td><td class="amt">4,035.60</td><td class="x">✕</td></tr>
+          <tr class="cur"><td class="muted">2</td><td class="it"><b>Split AC 1.5 ton Inverter 5 star</b> <span class="tag">SERIAL</span><small>SAC-15 · HSN 8415 · stock 3 NOS · last bought 36,900.00</small>
+            <div class="pop"><h4><span>Serial numbers · 2 NOS · Main godown</span><span class="muted">Enter on Qty opens · Esc closes</span></h4>
+              <div class="bd"><div><label>One per line (or paste from Excel)</label><div class="serials">LG15IV2612201<br>LG15IV2612202</div></div>
+                <div><label>Warranty from the supplier</label><div class="inp">12 months ▾</div><div class="hint">A serial number already in stock is refused.</div></div></div>
+              <div class="pfoot"><span>Qty <b>2</b> · Serials <b>2</b></span><span class="ok">✓ one for each piece</span></div>
+            </div></td><td>Main godown</td><td class="amt">2</td><td class="amt"></td><td>NOS</td><td class="amt">36,900.00</td><td class="amt"></td><td class="amt">73,800.00</td><td class="amt">28%</td><td class="amt">94,464.00</td><td class="x">✕</td></tr>
+          <tr><td class="muted">3</td><td class="it"><b>Copper pipe 1/4"</b> <span class="tag">BATCH</span><small>CP-14 · HSN 7411 · batch R32-2512 · 1 BOX = 15 MTR</small></td><td>Back store</td><td class="amt">2</td><td class="amt"></td><td>BOX</td><td class="amt">2,250.00</td><td class="amt"></td><td class="amt">4,500.00</td><td class="amt">18%</td><td class="amt">5,310.00</td><td class="x">✕</td></tr>
+          <tr class="newl"><td>4</td><td colspan="11">Item: name, code or barcode · <kbd>Alt+C</kbd> new item · <kbd>Alt+L</kbd> line note · Enter on Qty opens batches / serials</td></tr>
+        </table>
+        <table class="lines" style="border-top:1px solid #eef1f5">
+          <tr><th style="width:28px"></th><th>Charges</th><th class="r" style="width:110px">Amount</th><th class="r" style="width:62px">GST</th><th style="width:240px">Added to the cost of the items</th><th class="r" style="width:110px">With GST</th><th style="width:24px"></th></tr>
+          <tr><td class="muted">C1</td><td class="it"><b>Freight Inward</b><small>Direct Expenses</small></td><td class="amt">1,200.00</td><td class="amt">18%</td><td><span class="tk on">✓</span> <span class="muted">by value</span></td><td class="amt">1,416.00</td><td class="x">✕</td></tr>
+          <tr class="newl"><td></td><td colspan="6">＋ Charge: freight, packing, loading (a ledger) · <kbd>Alt+H</kbd></td></tr>
+        </table>
+      </div>
+
+      <div class="two">
+        <div class="card fc"><h3>Narration</h3>
+          <div class="nar"><div class="inp" style="min-height:44px">Bill KES/2026/1412: relays, 2 split ACs, copper pipe.</div>
+          <div class="hint">On save the supplier gets bill KES/2026/1412 of 1,05,226.00, due 20-01-2027 (Payment settles it).</div></div>
+        </div>
+        <div class="card" style="padding:10px 0 12px">
+          <div class="sub"><span>Gross</span><b>81,900.00</b></div>
+          <div class="sub minus"><span>Discount</span><b>−180.00</b></div>
+          <div class="sub"><span>Charges</span><b>1,200.00</b></div>
+          <div class="sub"><span>Taxable</span><b>82,920.00</b></div>
+          <div class="sub"><span>CGST</span><b>11,151.00</b></div>
+          <div class="sub"><span>SGST</span><b>11,151.00</b></div>
+          <div class="sub"><span>Round off</span><b>0.00</b></div>
+          <div class="sub big"><span>Bill amount</span><b>1,05,222.00</b></div>
+          <div class="sub"><span class="muted">Supplier's bill total</span><span class="inp r mono" style="width:130px; min-height:28px; padding:3px 8px">1,05,222.00</span></div>
+          <div class="sub"><span class="ok">✓ matches the bill</span><span></span></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card side"><h3>Kerala Electricals Supply <span class="muted">· supplier</span></h3>
+        <div class="muted">Balance at Koratty</div><div class="bigv">42,500.00 Cr</div>
+        <div class="row"><span>This bill</span><b>1,05,222.00 Cr</b></div>
+        <div class="row"><span>After saving</span><b>1,47,722.00 Cr</b></div>
+        <div class="row"><span>Bills to pay</span><b>2 · oldest 12-02-2026</b></div>
+      </div>
+      <div class="card side" style="margin-top:12px"><h3>Split AC 1.5 ton Inverter 5 star <span class="muted">· line 2</span></h3>
+        <div class="row"><span>Stock now (Main godown)</span><b>0 NOS</b></div>
+        <div class="row"><span>All godowns</span><b>3 NOS</b></div>
+        <div class="row"><span>After saving</span><b>5 NOS</b></div>
+        <div class="row"><span>Last purchase</span><b>36,900.00 · 01-04-2026</b></div>
+      </div>
+      <div class="card side" style="margin-top:12px"><h3>GST by HSN</h3>
+        <table class="post"><tr><th>HSN</th><th class="r">Taxable</th><th class="r">Rate</th><th class="r">Tax</th></tr>
+          <tr><td class="sym">8536</td><td class="amt">3,462.50</td><td class="amt">18%</td><td class="amt">623.25</td></tr>
+          <tr><td class="sym">8415</td><td class="amt">74,722.10</td><td class="amt">28%</td><td class="amt">20,922.19</td></tr>
+          <tr><td class="sym">7411</td><td class="amt">4,555.90</td><td class="amt">18%</td><td class="amt">820.06</td></tr></table>
+        <div class="hint">Charges added to the cost take the GST of their own ledger: 18% on freight.</div>
+      </div>
+      <div class="card side" style="margin-top:12px"><h3>History</h3><div class="muted">A new voucher has no history yet.</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="grid2">
+<div>
+<div class="cap">Refusals and warnings</div>
+<span class="toast">⚠ Type the supplier's bill number and date.</span><br><br>
+<span class="toast w">⚠ Bill KES/2026/1412 of Kerala Electricals Supply is already entered as PV/0002 on 21-12-2026. Save anyway?</span><br><br>
+<span class="toast">⚠ Type one serial number for each piece of Split AC 1.5 ton Inverter 5 star.</span><br><br>
+<span class="toast">⚠ Serial number LG15IV2603118 of Split AC 1.5 ton Inverter 5 star is already in stock.</span><br><br>
+<span class="toast">⚠ Type the batch number of Copper pipe 1/4".</span><br><br>
+<span class="toast w">⚠ The bill total you typed (1,05,300.00) differs from the voucher (1,05,222.00) by 78.00.</span><br><br>
+<span class="toast">⚠ The bill date cannot be after the voucher date.</span>
+</div>
+<div>
+<div class="cap">Saved: what it posts (Alt+V shows it)</div>
+<div class="card" style="width:600px"><table class="post">
+  <tr><th></th><th>Ledger</th><th class="r">Debit</th><th class="r">Credit</th></tr>
+  <tr><td><span class="dc">Dr</span></td><td>Purchase Accounts <span class="muted">(items, with the freight added)</span></td><td class="amt">82,920.00</td><td></td></tr>
+  <tr><td><span class="dc">Dr</span></td><td>Input CGST</td><td class="amt">11,151.00</td><td></td></tr>
+  <tr><td><span class="dc">Dr</span></td><td>Input SGST</td><td class="amt">11,151.00</td><td></td></tr>
+  <tr><td><span class="dc cr">Cr</span></td><td>Kerala Electricals Supply <span class="muted">· new bill KES/2026/1412, due 20-01-2027</span></td><td></td><td class="amt">1,05,222.00</td></tr>
+</table>
+<div class="foot">Stock in: 22 NOS relays (20 + 2 free) · 2 split ACs with serials · 30 MTR copper pipe (batch R32-2512). Freight is shared over the items by value, so their cost includes it.</div></div>
+
+<div class="cap">Reverse charge (an unregistered transporter, or a service under RCM)</div>
+<div class="card" style="width:600px"><table class="post">
+  <tr><td><span class="dc">Dr</span></td><td>Freight Inward</td><td class="amt">5,000.00</td><td></td></tr>
+  <tr><td><span class="dc">Dr</span></td><td>Input IGST (RCM)</td><td class="amt">250.00</td><td></td></tr>
+  <tr><td><span class="dc cr">Cr</span></td><td>Speed Transports · <span class="muted">bill 5,000.00</span></td><td></td><td class="amt">5,000.00</td></tr>
+  <tr><td><span class="dc cr">Cr</span></td><td>IGST Payable (RCM)</td><td></td><td class="amt">250.00</td></tr>
+</table></div>
+</div>
+</div>
+
+<div class="cap">Desktop · Finance › Vouchers › Purchase (the list)</div>
+<div class="frame">
+  <div class="tb"><span class="b"><i>＋</i>New<small>F9</small></span><span class="b"><i>✎</i>Edit<small>Alt+E</small></span><span class="b off"><i>💾</i>Save</span><span class="b"><i>🖶</i>Print<small>Alt+P</small></span><span class="b"><i>⊘</i>Cancel<small>Alt+D</small></span><span class="sep"></span><span class="b"><i>⇩</i>Excel</span>
+    <span class="t"><small>Finance › Vouchers</small><b>Purchase</b><span class="pill">This month · 3 bills</span></span></div>
+  <div style="padding:16px"><div class="card">
+    <div class="bar"><span class="find">⌕ Find number, supplier, bill no, item, amount</span><span class="chips"><span>Today</span><span class="on">This month</span><span>This FY</span><span>From – To</span></span><span class="tog"><i></i> Show cancelled</span></div>
+    <table>
+      <tr><th style="width:100px">Date</th><th style="width:100px">Number</th><th>Supplier</th><th style="width:150px">Bill no · date</th><th class="r" style="width:110px">Taxable</th><th class="r" style="width:100px">GST</th><th class="r" style="width:120px">Bill amount</th><th style="width:90px">Status</th></tr>
+      <tr class="sel"><td>23-12-2026</td><td class="sym">PV/0004</td><td>Kerala Electricals Supply</td><td class="sym">KES/2026/1412 <span class="muted">21-12</span></td><td class="amt">82,920.00</td><td class="amt">22,302.00</td><td class="amt">1,05,222.00</td><td class="st ok">● Saved</td></tr>
+      <tr><td>18-12-2026</td><td class="sym">PV/0003</td><td>Anand Hardware Stores <span class="pill warn">RCM</span></td><td class="sym">AH-88 <span class="muted">18-12</span></td><td class="amt">5,000.00</td><td class="amt">250.00</td><td class="amt">5,000.00</td><td class="st ok">● Saved</td></tr>
+      <tr class="cancelled"><td>15-12-2026</td><td class="sym">PV/0002</td><td>Kerala Electricals Supply</td><td class="sym">KES/2026/1390</td><td class="amt">8,000.00</td><td class="amt">1,440.00</td><td class="amt">9,440.00</td><td class="st">Cancelled</td></tr>
+    </table>
+    <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>F9</kbd> new purchase</span><span>Newest number first</span></div>
+  </div></div>
+</div>
+
+<div class="cap">Phone · 390px · new purchase, and the line sheet</div>
+<div class="grid2">
+<div class="frame phone">
+  <div class="tb"><span class="b off"><i>＋</i>New</span><span class="b"><i>↶</i>Discard</span><span class="b"><i>💾</i>Save</span><span class="b off"><i>🖶</i>Print</span><span class="b off"><i>⊘</i>Cancel</span><span class="b off"><i>‹</i></span><span class="b off"><i>›</i></span></div>
+  <div class="vf">
+    <div class="card fc"><h3>New purchase <span class="pill">Editing</span></h3>
+      <div class="hg">
+        <div><label>Series</label><div class="inp">Main ▾</div></div>
+        <div><label>Date</label><div class="inp">23-12-2026</div></div>
+        <div style="grid-column: span 2"><label>Supplier</label><div class="inp"><b>Kerala Electricals Supply</b></div><div class="hint">32 Kerala · CGST + SGST</div></div>
+        <div><label>Bill no</label><div class="inp mono">KES/2026/1412</div></div>
+        <div><label>Bill date</label><div class="inp">21-12-2026</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="lc"><b>Compressor relay</b><span class="amt">4,035.60</span><small>20 + 2 free NOS × 180.00 · 5% off · 18%</small></div>
+      <div class="lc"><b>Split AC 1.5 ton <span class="tag">SERIAL</span></b><span class="amt">94,464.00</span><small>2 NOS × 36,900.00 · 28% · 2 serials</small></div>
+      <div class="lc"><b>Copper pipe 1/4" <span class="tag">BATCH</span></b><span class="amt">5,310.00</span><small>2 BOX × 2,250.00 · 18% · R32-2512</small></div>
+      <div class="lc"><b>Freight Inward</b><span class="amt">1,416.00</span><small>charge · 18% · added to the cost</small></div>
+      <div class="addl">＋ Add item</div>
+      <div class="sticky"><span>Bill amount</span><span>1,05,222.00</span></div>
+    </div>
+  </div>
+</div>
+<div class="frame phone">
+  <div class="vf">
+    <div class="card sheet"><div class="bar" style="justify-content:space-between"><b>Line 2 · Split AC 1.5 ton</b><span class="muted">Done</span></div>
+      <div class="hg" style="padding-top:12px">
+        <div><label>Qty</label><div class="inp r">2</div></div>
+        <div><label>Free</label><div class="inp r"></div></div>
+        <div><label>Rate</label><div class="inp r">36,900.00</div></div>
+        <div><label>Disc %</label><div class="inp r"></div></div>
+        <div style="grid-column: span 2"><label>Godown</label><div class="inp">Main godown ▾</div></div>
+        <div style="grid-column: span 2"><label>Serial numbers (2)</label><div class="serials" style="min-height:56px">LG15IV2612201<br>LG15IV2612202</div></div>
+        <div><label>GST</label><div class="inp dis">28%</div></div>
+        <div><label>Amount</label><div class="inp dis r">94,464.00</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+</body></html>

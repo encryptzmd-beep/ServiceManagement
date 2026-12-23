@@ -4,7 +4,7 @@
  */
 /** icon (Material icon) and hint (one short line) show in the sub-menu for pages that are built. */
 /** right: the FinanceMe rights the link needs View on (hidden without it). */
-export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss' | 'balanceSheet' | 'voucherRegister' | 'outstanding' | 'accounts' | 'creditNote' | 'debitNote' | 'recurring' | 'hsn' | 'items' | 'itemGroups' | 'priceLists' | 'booksLock'; }
+export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss' | 'balanceSheet' | 'voucherRegister' | 'outstanding' | 'accounts' | 'creditNote' | 'debitNote' | 'recurring' | 'hsn' | 'items' | 'itemGroups' | 'priceLists' | 'booksLock' | 'purchaseOrder' | 'goodsReceived'; }
 export interface FinanceMenuGroup { id: string; label: string; icon: string; items: FinanceMenuItem[]; }
 
 export const FINANCE_MENU: FinanceMenuGroup[] = [
@@ -15,7 +15,7 @@ export const FINANCE_MENU: FinanceMenuGroup[] = [
       { label: 'Payment', path: '/finance/vouchers/payment', key: 'F5', icon: 'call_made', hint: 'Money paid: to a supplier, against bills, or an expense', right: 'payment' }, { label: 'Journal', path: '/finance/vouchers/journal', key: 'F7', icon: 'receipt_long', hint: 'Adjustments between ledgers, Dr = Cr', right: 'journal' }, { label: 'Contra', path: '/finance/vouchers/contra', key: 'F4', icon: 'sync_alt', hint: 'Cash and bank: deposit, withdrawal, transfer', right: 'contra' },
       { label: 'Credit Note', path: '/finance/vouchers/credit-note', key: 'Ctrl+F8', icon: 'assignment_return', hint: 'Credit a party: goods returned, discount, rate difference', right: 'creditNote' },
       { label: 'Debit Note', path: '/finance/vouchers/debit-note', key: 'Ctrl+F9', icon: 'assignment_returned', hint: 'Debit a party: purchase returns, rate difference', right: 'debitNote' }, { label: 'Proforma Invoice', key: 'Alt+F8' },
-      { label: 'Delivery Note', key: 'Alt+F6' }, { label: 'Purchase Order', key: 'Alt+F4' }, { label: 'Receipt Note', key: 'Alt+F9' },
+      { label: 'Delivery Note', key: 'Alt+F6' }, { label: 'Purchase Order', path: '/finance/vouchers/purchase-order', icon: 'shopping_cart', hint: 'Order goods from a supplier: due dates, approval, what is still to come', right: 'purchaseOrder' }, { label: 'Goods Received (GRV)', path: '/finance/vouchers/goods-received', icon: 'inventory', hint: 'Goods that came in from a supplier: stock in, picked from open orders', right: 'goodsReceived' },
       { label: 'Renumber Vouchers', key: 'Ctrl+Alt+N' }, { label: 'Convert Voucher Type', key: 'Ctrl+T' },
       { label: 'Duplicate / Recurring', path: '/finance/vouchers/recurring', key: 'Alt+R', icon: 'event_repeat', hint: 'Copy a voucher to dates; schedules, Due list, batches', right: 'recurring' }, { label: 'Voucher Register', path: '/finance/vouchers/register', key: 'Alt+V', icon: 'list_alt', hint: 'Every voucher by month, in number order; bulk print', right: 'voucherRegister' },
     ],

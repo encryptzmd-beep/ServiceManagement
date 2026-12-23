@@ -6,6 +6,8 @@ import { ApiResponse } from '../Models/ApiModels';
 import { HsnDetail, HsnImportResult, HsnImportRow, HsnList, HsnListQuery, HsnMode, HsnRateAdd, HsnSave, HsnStdChange } from '../Models/HsnModels';
 import { Item, ItemDetail, ItemErpSummary, ItemFromErpResult, ItemGroup, ItemGstOption, ItemLink, ItemList, ItemListQuery, ItemPage } from '../Models/ItemModels';
 import { ItemGroupTree, PriceFill, PriceFillRow, PriceImportRow, PriceList, PriceListPage, PriceRateGrid, PriceRateQuery, PriceRateSaveRow } from '../Models/PriceListModels';
+import { Grv, GrvListQuery, GrvPage, GrvSaved, OrderLine } from '../Models/GrvModels';
+import { GstPreview, GstResult, ItemStock, Order, OrderAction, OrderListQuery, OrderPage, OrderSaved } from '../Models/OrderModels';
 import { SpareStock, StockOpeningGrid, StockOpeningItemSave, StockOpeningQuery, StockOpeningRow } from '../Models/StockOpeningModels';
 import {
   BatchResultDto, DuplicatePreviewDto, DuplicateRequestDto, RecurringPageDto, RecurringScheduleDto, VoucherBatchDto,
@@ -486,4 +488,47 @@ export class FinanceService {
   getBooksLock(): Observable<ApiResponse<BooksLockDto>> { return this.http.get<ApiResponse<BooksLockDto>>(`${this.base}/books-lock`); }
   saveBooksLock(dto: BooksLockSave): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.base}/books-lock`, dto); }
   booksLockCount(upTo: string): Observable<ApiResponse<number>> { return this.http.get<ApiResponse<number>>(`${this.base}/books-lock/count`, { params: { upTo } }); }
+
+  // ── Purchase Order (ProjectDB 94) ──
+  private orders = () => `${this.base}/orders/purchase`;
+  newOrder(date?: string | null): Observable<ApiResponse<VoucherNewDto>> {
+    return this.http.get<ApiResponse<VoucherNewDto>>(`${this.orders()}/new`, { params: date ? { date } : {} });
+  }
+  listOrders(q: OrderListQuery): Observable<ApiResponse<OrderPage>> {
+    const params: Record<string, string> = { chip: String(q.chip), skip: String(q.skip ?? 0), take: String(q.take ?? 100) };
+    if (q.from) params['from'] = q.from;
+    if (q.to) params['to'] = q.to;
+    if (q.search) params['search'] = q.search;
+    return this.http.get<ApiResponse<OrderPage>>(this.orders(), { params });
+  }
+  getOrder(id: number): Observable<ApiResponse<Order>> { return this.http.get<ApiResponse<Order>>(`${this.orders()}/${id}`); }
+  saveOrder(o: Order): Observable<ApiResponse<OrderSaved>> { return this.http.post<ApiResponse<OrderSaved>>(this.orders(), o); }
+  approveOrder(id: number, body: OrderAction): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.orders()}/${id}/approve`, body); }
+  sendBackOrder(id: number, body: OrderAction): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.orders()}/${id}/send-back`, body); }
+  shortCloseOrder(id: number, body: OrderAction): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.orders()}/${id}/short-close`, body); }
+  cancelOrder(id: number, body: OrderAction): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.orders()}/${id}/cancel`, body); }
+  orderHistory(id: number): Observable<ApiResponse<VoucherAuditDto[]>> { return this.http.get<ApiResponse<VoucherAuditDto[]>>(`${this.orders()}/${id}/history`); }
+  /** The GST engine's estimate, nothing saved. */
+  gstPreview(dto: GstPreview): Observable<ApiResponse<GstResult>> { return this.http.post<ApiResponse<GstResult>>(`${this.base}/gst/preview`, dto); }
+  itemStock(id: number): Observable<ApiResponse<ItemStock>> { return this.http.get<ApiResponse<ItemStock>>(`${this.base}/items/${id}/stock`); }
+
+  // ── Goods Received (ProjectDB 95) ──
+  private grvs = () => `${this.base}/orders/receipt-note`;
+  newGrv(date?: string | null): Observable<ApiResponse<VoucherNewDto>> {
+    return this.http.get<ApiResponse<VoucherNewDto>>(`${this.grvs()}/new`, { params: date ? { date } : {} });
+  }
+  listGrvs(q: GrvListQuery): Observable<ApiResponse<GrvPage>> {
+    const params: Record<string, string> = { chip: String(q.chip), skip: String(q.skip ?? 0), take: String(q.take ?? 100) };
+    if (q.showCancelled) params['showCancelled'] = 'true';
+    if (q.from) params['from'] = q.from;
+    if (q.to) params['to'] = q.to;
+    if (q.search) params['search'] = q.search;
+    return this.http.get<ApiResponse<GrvPage>>(this.grvs(), { params });
+  }
+  getGrv(id: number): Observable<ApiResponse<Grv>> { return this.http.get<ApiResponse<Grv>>(`${this.grvs()}/${id}`); }
+  saveGrv(g: Grv): Observable<ApiResponse<GrvSaved>> { return this.http.post<ApiResponse<GrvSaved>>(this.grvs(), g); }
+  cancelGrv(id: number, body: OrderAction): Observable<ApiResponse<GrvSaved>> { return this.http.post<ApiResponse<GrvSaved>>(`${this.grvs()}/${id}/cancel`, body); }
+  grvHistory(id: number): Observable<ApiResponse<VoucherAuditDto[]>> { return this.http.get<ApiResponse<VoucherAuditDto[]>>(`${this.grvs()}/${id}/history`); }
+  /** The open lines of the approved orders of a supplier, to pick on a GRV. */
+  grvOrderLines(party: number): Observable<ApiResponse<OrderLine[]>> { return this.http.get<ApiResponse<OrderLine[]>>(`${this.grvs()}/order-lines`, { params: { party: String(party) } }); }
 }
