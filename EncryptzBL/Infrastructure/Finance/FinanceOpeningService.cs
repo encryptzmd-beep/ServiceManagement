@@ -33,6 +33,7 @@ namespace EncryptzBL.Infrastructure.Finance
         {
             try { return await work(); }
             catch (SqlException ex) when (ex.Number == 2812 || ex.Number == 208) { return ApiResponse<T>.Fail(FinanceService.NotSetUp); }
+            catch (SqlException ex) when (ex.Number == 51000) { return ApiResponse<T>.Fail(ex.Message); }   // the books lock (ProjectDB 91)
             catch (SqlException ex) when (ex.Number == 2627 || ex.Number == 2601) { return ApiResponse<T>.Fail("A bill number or cost centre is used twice."); }
         }
 
@@ -70,6 +71,7 @@ namespace EncryptzBL.Infrastructure.Finance
 
         public Task<ApiResponse<int>> SaveOpenings(int companyId, int userId, string? ip, OpeningSaveDto dto) => Guard(async () =>
         {
+            if (await FinanceBooksLockService.OpeningsProblem(() => GetListAsync<BooksLockDto>("fin.sp_BooksLock_Get", new[] { In("@CompanyId", companyId) })) is { } booksLocked) return ApiResponse<int>.Fail(booksLocked);
             if (OpeningRules.EntriesProblem(dto) is { } problem) return ApiResponse<int>.Fail(problem);
             var branch = await BranchName(companyId, dto.LocationId);
             if (branch == null) return ApiResponse<int>.Fail("Choose the branch.");
@@ -105,6 +107,7 @@ namespace EncryptzBL.Infrastructure.Finance
 
         public Task<ApiResponse<int>> SaveSplits(int companyId, int userId, string? ip, OpeningSplitSaveDto dto) => Guard(async () =>
         {
+            if (await FinanceBooksLockService.OpeningsProblem(() => GetListAsync<BooksLockDto>("fin.sp_BooksLock_Get", new[] { In("@CompanyId", companyId) })) is { } booksLocked) return ApiResponse<int>.Fail(booksLocked);
             var ledger = (await Rows(companyId, null)).FirstOrDefault(r => r.LedgerId == dto?.LedgerId);
             if (ledger == null) return ApiResponse<int>.Fail("Ledger not found.");
             if (ledger.IsBillWise) return ApiResponse<int>.Fail("A bill-wise party is entered bill by bill (Party bills).");
@@ -139,6 +142,7 @@ namespace EncryptzBL.Infrastructure.Finance
 
         public Task<ApiResponse<int>> SaveBills(int companyId, int userId, string? ip, OpeningBillSaveDto dto) => Guard(async () =>
         {
+            if (await FinanceBooksLockService.OpeningsProblem(() => GetListAsync<BooksLockDto>("fin.sp_BooksLock_Get", new[] { In("@CompanyId", companyId) })) is { } booksLocked) return ApiResponse<int>.Fail(booksLocked);
             var grid = (await GetGrid(companyId, userId, null)).Data;
             var ledger = grid?.Rows.FirstOrDefault(r => r.LedgerId == dto?.LedgerId);
             if (ledger == null) return ApiResponse<int>.Fail("Party not found.");

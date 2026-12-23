@@ -37,8 +37,8 @@ describe('FinanceVoucherComponent (Journal)', () => {
   const ok = (data: any, message = '') => of({ success: true, message, data });
   let api: any;
 
-  const create = async (rights: any = { view: true, create: true, edit: true, delete: true }, ledgers: any = { create: true }) => {
-    api.me = () => ok({ userId: 1, isOwner: false, enabled: true, journal: rights, ledgers });
+  const create = async (rights: any = { view: true, create: true, edit: true, delete: true }, ledgers: any = { create: true }, lockedUpTo: string | null = null) => {
+    api.me = () => ok({ userId: 1, isOwner: false, enabled: true, journal: rights, ledgers, lockedUpTo });
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       imports: [FinanceVoucherComponent],
@@ -135,6 +135,27 @@ describe('FinanceVoucherComponent (Journal)', () => {
     c.onSave(); f.detectChanges();
     expect(api.saveVoucher).toHaveBeenCalledWith(expect.objectContaining({ voucherId: 12, version: 900 }));
     expect(el(f).querySelector('.banner.warn')!.textContent).toContain('Changed by Anu Thomas at 15:20');
+  });
+
+  it('a voucher in the locked period is read only and a locked date is refused on save', async () => {
+    api.saveVoucher = vi.fn();
+    const f = await create(undefined, undefined, '2026-12-20T00:00:00');
+    const c = f.componentInstance;
+    (c as any).openFromRoute('12'); f.detectChanges();
+    expect(c.locked()).toBe(true);
+    expect(c.canEdit()).toBe(false);
+    expect(c.canCancel()).toBe(false);
+    expect(el(f).querySelector('.banner.lockb')!.textContent).toContain('books locked up to 20-12-2026');
+    expect(el(f).textContent).toContain('🔒 Locked');
+
+    const g = await create(undefined, undefined, '2026-12-19T00:00:00');
+    const d = g.componentInstance;
+    (d as any).openFromRoute('12'); g.detectChanges();
+    expect(d.locked()).toBe(false);
+    d.onEdit();
+    d.dateChanged('2026-12-19');
+    d.onSave();
+    expect(api.saveVoucher).not.toHaveBeenCalled();
   });
 
   it('cancel needs the Cancel right and a reason', async () => {

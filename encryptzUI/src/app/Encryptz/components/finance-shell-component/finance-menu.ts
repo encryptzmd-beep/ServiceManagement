@@ -4,7 +4,7 @@
  */
 /** icon (Material icon) and hint (one short line) show in the sub-menu for pages that are built. */
 /** right: the FinanceMe rights the link needs View on (hidden without it). */
-export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss' | 'balanceSheet' | 'voucherRegister' | 'outstanding' | 'accounts' | 'creditNote' | 'debitNote' | 'recurring' | 'hsn' | 'items' | 'itemGroups' | 'priceLists'; }
+export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss' | 'balanceSheet' | 'voucherRegister' | 'outstanding' | 'accounts' | 'creditNote' | 'debitNote' | 'recurring' | 'hsn' | 'items' | 'itemGroups' | 'priceLists' | 'booksLock'; }
 export interface FinanceMenuGroup { id: string; label: string; icon: string; items: FinanceMenuItem[]; }
 
 export const FINANCE_MENU: FinanceMenuGroup[] = [
@@ -63,7 +63,8 @@ export const FINANCE_MENU: FinanceMenuGroup[] = [
   },
   {
     id: 'settings', label: 'Settings', icon: 'settings', items: [
-      { label: 'Finance Settings', path: '/finance/settings', icon: 'tune', hint: 'Books, GST, numbering, approvals' }, { label: 'Users & Permissions' }, { label: 'Print Templates' },
+      { label: 'Finance Settings', path: '/finance/settings', icon: 'tune', hint: 'Books, GST, numbering, approvals' },
+      { label: 'Books Lock', path: '/finance/settings/books-lock', icon: 'lock', hint: 'Lock the books up to a date; reopen for correction', right: 'booksLock' }, { label: 'Users & Permissions' }, { label: 'Print Templates' },
       { label: 'Tally Import' }, { label: 'Switch-on Wizard' },
     ],
   },

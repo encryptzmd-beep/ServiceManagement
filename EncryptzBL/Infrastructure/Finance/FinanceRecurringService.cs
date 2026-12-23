@@ -44,6 +44,7 @@ namespace EncryptzBL.Infrastructure.Finance
         {
             try { return await work(); }
             catch (SqlException ex) when (ex.Number == 2812 || ex.Number == 208 || ex.Number == 207) { return ApiResponse<T>.Fail(FinanceService.NotSetUp); }
+            catch (SqlException ex) when (ex.Number == 51000) { return ApiResponse<T>.Fail(ex.Message); }   // the books lock (ProjectDB 91)
         }
 
         private sealed class SeriesInfo

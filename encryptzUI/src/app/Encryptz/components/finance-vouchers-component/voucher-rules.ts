@@ -342,3 +342,13 @@ function cashBankProblem(v: VoucherDto): { text: string; line?: number } | null 
   if ((v.narration ?? '').length > NARRATION_MAX) return { text: `The narration has at most ${NARRATION_MAX} characters.` };
   return null;
 }
+
+/** Books lock (Finance › Settings › Books Lock): a voucher dated on or before the lock date is closed: no add, edit or cancel. */
+export function isLockedDay(date?: string | null, lockedUpTo?: string | null): boolean {
+  return !!date && !!lockedUpTo && date.substring(0, 10) <= lockedUpTo.substring(0, 10);
+}
+/** The refusal, in the API's words. */
+export function lockedMessage(lockedUpTo: string): string {
+  const d = lockedUpTo.substring(0, 10);
+  return `Books are locked up to ${d.substring(8, 10)}-${d.substring(5, 7)}-${d.substring(0, 4)}. Choose a later date, or reopen the books for correction.`;
+}

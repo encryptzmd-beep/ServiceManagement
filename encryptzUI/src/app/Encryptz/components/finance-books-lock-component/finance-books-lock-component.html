@@ -1,0 +1,105 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" mode="view" label="Books Lock" caption="Finance › Settings › Books Lock"
+      [canNew]="false" [canSave]="false" [canCancel]="false" [canDiscard]="false"
+      editLabel="Reopen" [canEdit]="canChange() && !!current() && !reopening()" [canPrint]="true" [busy]="busy() || loading()"
+      (edit)="openReopen()" (print)="onPrint()">
+      <span class="tb-chips">
+        @if (!loading() && !canChange()) { <span class="pill navyp">Read only</span> }
+      </span>
+    </app-transaction-toolbar>
+  </div>
+
+  <section class="content">
+    @if (loading()) {
+      <div class="state">Loading…</div>
+    } @else if (error()) {
+      <div class="state err">{{ error() }} <button type="button" class="btn sm" (click)="load()">Try again</button></div>
+    } @else {
+      <div class="bl">
+        <div>
+          <div class="lockstate" [class.locked]="!!current()">
+            <span class="ic material-icons" aria-hidden="true">{{ current() ? 'lock' : 'lock_open' }}</span>
+            <div>
+              @if (current()) {
+                <b>Books are locked up to {{ showDay(current()) }}</b>
+                <span>{{ lockedLine() }}</span>
+              } @else {
+                <b>The books are open</b>
+                <span>Every voucher can be added, edited or cancelled. Lock the books once a period is checked.</span>
+              }
+            </div>
+            @if (current() && canChange() && !reopening()) {
+              <button type="button" class="btn danger reopen-btn" (click)="openReopen()"><span class="material-icons" aria-hidden="true">lock_open</span>Reopen</button>
+            }
+          </div>
+
+          @if (reopening()) {
+            <div class="card reopen">
+              <h3>Reopen for correction</h3>
+              <label class="f" for="bl-keep">Keep locked up to</label>
+              <div class="row">
+                <input id="bl-keep" class="inp" type="date" [max]="current()" [ngModel]="keepUpTo()" (ngModelChange)="keepUpTo.set($event || ''); reopenError.set('')" />
+                <span class="muted">empty = no lock</span>
+              </div>
+              <label class="f" for="bl-reason">Reason (kept in the history) <span class="req">*</span></label>
+              <input id="bl-reason" class="inp wide" maxlength="300" placeholder="What is being corrected" [ngModel]="reason()" (ngModelChange)="reason.set($event); reopenError.set('')" />
+              <div class="amb">
+                @if (reopenFrom()) { Vouchers from {{ showDay(reopenFrom()) }} to {{ showDay(current()) }} } @else { Every voucher up to {{ showDay(current()) }} }
+                can be changed again until the books are locked again (Lock up to {{ showDay(current()) }} after the correction).
+              </div>
+              @if (reopenError()) { <div class="hint e">{{ reopenError() }}</div> }
+              <div class="row end">
+                <button type="button" class="btn" (click)="closeReopen()" [disabled]="busy()">Cancel</button>
+                <button type="button" class="btn danger" (click)="onReopen()" [disabled]="busy()">Reopen</button>
+              </div>
+            </div>
+          }
+
+          <div class="card">
+            <h3>Lock the books</h3>
+            <label class="f" for="bl-date">Lock every voucher dated on or before</label>
+            <div class="row">
+              <input id="bl-date" class="inp" type="date" [max]="today" [disabled]="!canChange()" [ngModel]="lockDate()" (ngModelChange)="setLockDate($event)" />
+              <button type="button" class="btn navy" [disabled]="!canChange() || busy() || !!lockProblem()" (click)="onLock()">
+                <span class="material-icons" aria-hidden="true">lock</span>Lock</button>
+            </div>
+            @if (canChange()) {
+              <div class="qchips" role="group" aria-label="Quick dates">
+                @for (c of chips; track c.label) {
+                  <button type="button" [class.on]="lockDate() === c.date" (click)="setLockDate(c.date)">{{ c.label }} · {{ showDay(c.date) }}</button>
+                }
+              </div>
+            }
+            @if (lockProblem(); as p) {
+              @if (lockDate()) { <div class="hint e">{{ p }}</div> }
+            } @else if (lockCount() !== null) {
+              <div class="note cnt">{{ countLine() }}</div>
+            }
+            <h3 class="what-h">What a lock does</h3>
+            <ul class="what">
+              <li>No voucher dated on or before the date can be added, edited or cancelled: Journal, Contra, Receipt, Payment, Credit / Debit Notes, and Purchase and Sales when they come.</li>
+              <li>Opening balances and stock openings are locked too when the date is on or after the books start{{ booksStart() ? ' (' + showDay(booksStart()) + ')' : '' }}.</li>
+              <li>Vouchers stay readable and printable; reports do not change.</li>
+              <li>To correct a locked day, <b>Reopen</b> moves the date back (or removes the lock) with a reason; lock again when the correction is done. Both are in the history.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card hist">
+          <h3>History</h3>
+          @for (h of history(); track $index) {
+            <div class="h">
+              @if (h.kind === 'Locked') { <span class="tag l">Locked</span> up to <b>{{ h.to }}</b> }
+              @else { <span class="tag u">Reopened</span> {{ h.from }} → {{ h.to }} }
+              <div class="muted">{{ h.user }} · {{ showDay(h.at) }} {{ h.at.substring(11, 16) }}@if (h.reason) { · "{{ h.reason }}" }</div>
+            </div>
+          } @empty {
+            <div class="muted">The books have not been locked yet.</div>
+          }
+        </div>
+      </div>
+    }
+  </section>
+</div>

@@ -50,13 +50,14 @@ namespace EncryptzAPI.Controllers
         private IActionResult Refused() => StatusCode(StatusCodes.Status403Forbidden, ApiResponse<object>.Fail(OwnerOnly));
 
         [HttpGet("me")]
-        public async Task<IActionResult> Me([FromServices] EncryptzBL.Infrastructure.User.Modules.IMenuRightsService menuRights)
+        public async Task<IActionResult> Me([FromServices] EncryptzBL.Infrastructure.User.Modules.IMenuRightsService menuRights, [FromServices] IFinanceBooksLockService booksLock)
         {
             var settings = await _finance.GetSettings(Company());
             // read as MenuRightFilter reads them, so a screen offers only what the save will allow
             int? location = int.TryParse(User.FindFirst("LocationId")?.Value, out var loc) && loc > 0 ? loc : null;
             var rights = await menuRights.GetRights(MainIdentity.UserId(User), Company(), "ACCOUNTS",
                 User.FindFirst("PlatformAdmin")?.Value == "true", location);
+            var locked = await booksLock.Get(Company());
             return Ok(ApiResponse<FinanceMeDto>.Ok(new FinanceMeDto
             {
                 UserId = Caller(),
@@ -89,6 +90,8 @@ namespace EncryptzAPI.Controllers
                 Items = FinanceMenuRightsDto.Of(rights, FinanceItemsController.Menu),
                 ItemGroups = FinanceMenuRightsDto.Of(rights, FinanceItemGroupsController.Menu),
                 PriceLists = FinanceMenuRightsDto.Of(rights, FinancePriceListsController.Menu),
+                BooksLock = FinanceMenuRightsDto.Of(rights, FinanceBooksLockController.Menu),
+                LockedUpTo = locked.Success ? locked.Data!.LockedUpTo : null,
             }));
         }
 

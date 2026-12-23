@@ -17,6 +17,7 @@
           <span class="pill navyp">{{ rows().length }}{{ hasMore() ? '+' : '' }} {{ rows().length === 1 && !hasMore() ? 'voucher' : 'vouchers' }}</span>
         } @else if (form(); as f) {
           @if (cancelled()) { <span class="pill cx">Cancelled</span> }
+          @if (locked()) { <span class="pill cx">🔒 Locked</span> }
         }
       </span>
     </app-transaction-toolbar>
@@ -117,6 +118,9 @@
       @if (cancelled()) {
         <div class="banner" role="note">⊘ <b>Cancelled</b> by {{ f.cancelledByName }} on {{ f.cancelledAt | date: 'dd-MM-yyyy HH:mm' }} · Reason: {{ f.cancelReason }}.
           The number is kept; its amounts no longer count.</div>
+      }
+      @if (locked()) {
+        <div class="banner lockb" role="note">🔒 <b>Locked</b> · books locked up to {{ lockedUpTo() | date: 'dd-MM-yyyy' }}. The voucher can be read and printed; to change or cancel it, reopen the books (Finance › Settings › Books Lock).</div>
       }
       @if (conflict()) {
         <div class="banner warn" role="alert">⚠ {{ conflict() }} <button type="button" class="btn sm" (click)="reload()">Reload</button></div>

@@ -2,7 +2,7 @@
 
 /** Add (create) and change or deactivate (edit) on one Finance page: the same rights the save is checked against. */
 export interface FinanceRights { view?: boolean; create: boolean; edit: boolean; /** The fourth tick: cancel a voucher. */ delete?: boolean; }
-export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; godowns?: FinanceRights; salesman?: FinanceRights; auditTrail?: FinanceRights; journal?: FinanceRights; contra?: FinanceRights; receipt?: FinanceRights; payment?: FinanceRights; ledgerReport?: FinanceRights; daybook?: FinanceRights; trialBalance?: FinanceRights; cashBank?: FinanceRights; profitLoss?: FinanceRights; balanceSheet?: FinanceRights; voucherRegister?: FinanceRights; outstanding?: FinanceRights; accounts?: FinanceRights; creditNote?: FinanceRights; debitNote?: FinanceRights; recurring?: FinanceRights; hsn?: FinanceRights; items?: FinanceRights; itemGroups?: FinanceRights; priceLists?: FinanceRights; }
+export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; godowns?: FinanceRights; salesman?: FinanceRights; auditTrail?: FinanceRights; journal?: FinanceRights; contra?: FinanceRights; receipt?: FinanceRights; payment?: FinanceRights; ledgerReport?: FinanceRights; daybook?: FinanceRights; trialBalance?: FinanceRights; cashBank?: FinanceRights; profitLoss?: FinanceRights; balanceSheet?: FinanceRights; voucherRegister?: FinanceRights; outstanding?: FinanceRights; accounts?: FinanceRights; creditNote?: FinanceRights; debitNote?: FinanceRights; recurring?: FinanceRights; hsn?: FinanceRights; items?: FinanceRights; itemGroups?: FinanceRights; priceLists?: FinanceRights; booksLock?: FinanceRights; /** Books lock: no voucher dated on or before this day (yyyy-MM-dd…) is added, changed or cancelled. */ lockedUpTo?: string | null; }
 
 export interface FinancialYearDto { finYearId: number; name: string; startDate: string; endDate: string; isBooksStartYear: boolean; }
 
@@ -674,3 +674,8 @@ export interface VoucherBatchDto {
   scheduleName?: string | null; madeAt: string; madeByName?: string | null; status: number; undoReason?: string | null; undoneAt?: string | null;
   undoneByName?: string | null; voucherCount: number; total: number; vouchers: BatchVoucherDto[];
 }
+
+/** Finance › Settings › Books Lock (page 26). Dates come as yyyy-MM-ddT00:00:00. */
+export interface BooksLockDto { lockedUpTo?: string | null; lockedBy?: number | null; lockedByName?: string | null; lockedAt?: string | null; booksStart?: string | null; }
+/** An earlier date, or null, reopens the books: a reason is needed. */
+export interface BooksLockSave { lockedUpTo: string | null; reason?: string | null; }

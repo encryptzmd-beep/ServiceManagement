@@ -176,6 +176,7 @@
     <li><a href="#fin-item-groups">Finance: item groups (the same as product categories)</a></li>
     <li><a href="#fin-price-lists">Finance: price lists (rates by date, quantity slabs, branch, party)</a></li>
     <li><a href="#fin-gst-engine">Finance: how GST is worked out on item vouchers</a></li>
+    <li><a href="#fin-books-lock">Finance: books lock (lock a period, reopen for correction)</a></li>
   </ol>
   <h4>Job Portal and Wallet</h4>
   <ol>
@@ -1783,6 +1784,7 @@
 <section id="fin-openings" data-app="Finance">
   <h2>62c. Finance: opening balances</h2>
   <p class="where">Finance › Masters › Opening Balances (<code>/finance/masters/openings</code>)</p>
+  <p class="note">When the books are locked up to the books start date or later (Finance › Settings › Books Lock), the openings cannot change: reopen the books first.</p>
   <p>What every account had on the <strong>books start date</strong> (Finance Settings), per branch, entered once. Parties are entered bill by bill, so receivables, payables and ageing are right from day one. Everyone with Finance can look. Who may change openings is set in <strong>Settings › Roles</strong>: tick Finance, then Edit on <strong>Finance Opening Balances</strong>. The owner always may. Without it the page shows <strong>Read only</strong>. Every change is recorded in the ledger's History (who, when, branch, old → new; bills and split rows listed).</p>
   <h3>The header</h3>
   <ul>
@@ -2103,6 +2105,7 @@
     <li>A journal belongs to its branch: it is listed and opened only at that branch.</li>
     <li>Two people changing the same journal: the second save is refused with "Changed by (name) at 15:20. Reload to see the latest." and a <strong>Reload</strong> button.</li>
     <li><strong>Cancel</strong> (Alt+D) asks for a reason. The journal keeps its number, shows a red Cancelled banner and its amounts no longer count in any balance. A cancelled journal cannot be changed.</li>
+    <li><strong>Books lock</strong>: a journal dated on or before the lock date (Finance › Settings › Books Lock) shows 🔒 Locked; Edit and Cancel are off, and a new or changed date inside the locked period is refused on Save. The same holds for Contra, Receipt, Payment and the notes.</li>
   </ul>
   <h3>The side panel</h3>
   <ul>
@@ -2831,6 +2834,40 @@
     <li>Purchase from an unregistered supplier: no tax. Mark a line reverse charge: the tax shows as payable by us and the total stays the same.</li>
     <li>A tax-inclusive rate of 2,999 × 3: taxable value and tax add up to exactly 8,997.00.</li>
     <li>Invoice rounding 1: a total of 117.99 becomes 118.00 with Round Off 0.01.</li>
+  </ul></div>
+</section>
+
+<section id="fin-books-lock" data-app="Finance">
+  <h2>62zc. Finance: books lock</h2>
+  <p class="where">Finance › Settings › Books Lock (<code>/finance/settings/books-lock</code>)</p>
+  <p>Every voucher can be changed or cancelled at any time, until the accountant locks the books. The lock is <strong>one date for the whole tenant</strong> (all branches): nothing dated on or before it can be added, edited or cancelled.</p>
+  <h3>The page</h3>
+  <ul>
+    <li>The top card says "Books are locked up to <em>date</em>", who locked them and when, or "The books are open".</li>
+    <li><strong>Lock the books</strong>: choose the date (or a quick date: end of last month, last quarter, last financial year) and press <strong>Lock</strong>. The page shows how many more vouchers the date will lock, and asks once more. The date cannot be after today, nor before the books start.</li>
+    <li><strong>Reopen</strong> (for a correction): choose "Keep locked up to" an earlier date, or leave it empty to remove the lock, and give the <strong>reason</strong> (it is required). The amber note says which days open again. After the correction, lock the books again.</li>
+    <li><strong>History</strong> (right side): every Locked and Reopened with the dates, who, when and the reason. The same rows are in the Audit Trail (Books Lock).</li>
+    <li>Print (Alt+P) prints the lock and its history inside the tenant letterhead.</li>
+  </ul>
+  <h3>What a lock does</h3>
+  <ul>
+    <li>Journal, Contra, Receipt, Payment, Credit and Debit Notes (and Purchase and Sales when they come): a voucher dated on or before the date shows <strong>🔒 Locked</strong> with a red note; Edit and Cancel are off. A new voucher, or a changed date, on or before the date is refused on Save: "Books are locked up to <em>date</em>. Choose a later date, or reopen the books for correction."</li>
+    <li>Recurring vouchers: a due date inside the locked period is not posted, and Undo of a batch inside it is refused.</li>
+    <li>Opening balances (ledgers, party bills, splits) and stock openings cannot change while the lock date is on or after the books start.</li>
+    <li>Vouchers stay readable and printable; reports do not change.</li>
+  </ul>
+  <h3>Who may</h3>
+  <ul>
+    <li>Everyone with Finance sees the lock on the vouchers. Lock and Reopen need the <strong>Edit</strong> tick on <strong>Finance Books Lock</strong> in Users &amp; Roles; the owner (tenant admin) always may. Without it the page is read only.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Open Books Lock with no lock: "The books are open". Pick "End of last month": the count of vouchers shows; Lock and confirm: the top card shows the date, your name and the time; History has a Locked row.</li>
+    <li>Open a receipt dated inside the locked period: 🔒 Locked pill and red note; Edit and Cancel are off. Make a new journal dated inside the period: Save is refused with the lock message.</li>
+    <li>Open Opening Balances and change an amount: Save is refused (when the lock is on or after the books start).</li>
+    <li>Choose a date earlier than the lock in "Lock the books": Lock is off and the page says to use Reopen.</li>
+    <li>Reopen without a reason: refused. With a reason: the top card shows the earlier date (or "open"), History shows Reopened with the reason; the receipt can be edited again. Lock again.</li>
+    <li>A user without the Finance Books Lock tick: the page is read only (no Lock, no Reopen); the API refuses a lock too.</li>
+    <li>Phone (390px): the cards stack; the date, Lock and Reopen fit.</li>
   </ul></div>
 </section>
 
@@ -4009,6 +4046,7 @@
     <tr><td>2026-12-22</td><td>Finance items: for an HSN code with more than one GST rate today, the item form has "GST rate for this item" (the rates with their notification text); vouchers use the chosen rate, a line can still change it. The list shows "chosen" or "choose", History shows the change, and the product's or spare part's GST % follows the chosen rate.</td></tr>
     <tr><td>2026-12-22</td><td>Finance price lists, new layout (company script 90): the lists are cards on top and the rates use the full width; columns vs sales and Slabs (slab rows open under the item and can be changed); Only items with a list rate; a save bar with New rates count from (the Rates on date when later); History and the list form open as a side panel.</td></tr>
     <tr><td>2026-12-22</td><td>Finance price lists (new page, Finance › Masters › Price Lists): lists for all branches or one branch, rates with or without GST, rates by date, quantity slabs and discounts, Fill rates, Import and Excel; one default list. A party ledger can have its own price list (under Credit). Rights: Finance Item Groups, Finance Price Lists.</td></tr>
+    <tr><td>2026-12-23</td><td>Finance books lock (new page, Finance › Settings › Books Lock; company script 91, main script 114): one lock date for the tenant; no voucher dated on or before it can be added, edited or cancelled (vouchers show 🔒 Locked), and the opening balances are closed while the books start inside it. Reopen moves the date back or removes it, with a reason; History shows both. Right: Finance Books Lock (Edit).</td></tr>
   </table>
 </section>
 

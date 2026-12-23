@@ -234,6 +234,7 @@ export const routes: Routes = [
       .then(m => m.FinanceShellComponent),
     children: [
       { path: 'settings', redirectTo: 'settings/general', pathMatch: 'full' },
+      { path: 'settings/books-lock', loadComponent: () => import('./Encryptz/components/finance-books-lock-component/finance-books-lock-component').then(m => m.FinanceBooksLockComponent), canActivate: [authGuard], data: { title: 'Books Lock' } },
       ...['settings/:tab'].map(path => ({ path, loadComponent: () => import('./Encryptz/components/finance-settings-component/finance-settings-component').then(m => m.FinanceSettingsComponent), canActivate: [authGuard], data: { title: 'Finance Settings' } })),
       // Masters (page 2). A ledger opens in the same page: /finance/masters/ledgers?open=12 (or ?open=new).
       { path: 'masters', redirectTo: 'masters/ledgers', pathMatch: 'full' },

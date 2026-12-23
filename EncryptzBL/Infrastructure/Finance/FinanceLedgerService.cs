@@ -36,6 +36,7 @@ namespace EncryptzBL.Infrastructure.Finance
         {
             try { return await work(); }
             catch (SqlException ex) when (ex.Number == 2812 || ex.Number == 208) { return ApiResponse<T>.Fail(FinanceService.NotSetUp); }
+            catch (SqlException ex) when (ex.Number == 51000) { return ApiResponse<T>.Fail(ex.Message); }   // the books lock (ProjectDB 91)
             catch (SqlException ex) when (ex.Number == 2627 || ex.Number == 2601) { return ApiResponse<T>.Fail("That name is already used. Choose another."); }
         }
 
@@ -214,6 +215,10 @@ namespace EncryptzBL.Infrastructure.Finance
                 if (LedgerRules.OpeningIsComputed(old) || LedgerRules.OpeningIsComputed(dto)) dto.Openings = old.Openings;
             }
             else if (LedgerRules.OpeningIsComputed(dto)) dto.Openings = new();
+            // the books lock (ProjectDB 91): the opening balances stay as they are while the books start in the locked period
+            if (BooksLockRules.OpeningsChanged(old?.Openings, dto.Openings)
+                && await FinanceBooksLockService.OpeningsProblem(() => GetListAsync<BooksLockDto>("fin.sp_BooksLock_Get", new[] { In("@CompanyId", companyId) })) is { } booksLocked)
+                return ApiResponse<int>.Fail(booksLocked);
 
             var openings = JsonSerializer.Serialize(dto.Openings.Where(o => o.Amount > 0)
                 .Select(o => new { o.LocationId, o.Amount, o.DrCr }));

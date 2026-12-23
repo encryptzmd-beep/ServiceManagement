@@ -22,6 +22,7 @@ import {
   LINE_NARRATION_MAX, MAX_LINES, NARRATION_MAX, PERIODS, Period, Side, blankLine, dmy, ledgersText, lineUsed, offeredLine, periodRange, round2,
   instrumentText, sideOf, sideText, toSave, totals, voucherHistory, voucherProblem, ymd,
   ALLOC_NAMES, allocOf, allocText, allocTotals, lineLabel, overdueDays, toggleBill, withHeaderTotal, hasHeaderLine, bodySide, hasFirstLine, isNote, againstText,
+  isLockedDay, lockedMessage,
 } from './voucher-rules';
 import { DialogService } from '../../Services/dialog-service';
 import { voucherPrintDoc } from './voucher-print';
@@ -122,6 +123,8 @@ export class FinanceVoucherComponent {
   readonly busy = signal(false);
   readonly error = signal('');
   readonly rights = signal<FinanceRights>({ view: false, create: false, edit: false, delete: false });
+  /** Books lock (ProjectDB 91): vouchers dated on or before it are closed. */
+  readonly lockedUpTo = signal<string | null>(null);
   readonly canAdd = computed(() => !!this.rights().create);
   readonly canChange = computed(() => !!this.rights().edit);
   readonly canVoid = computed(() => !!this.rights().delete);
@@ -247,14 +250,16 @@ export class FinanceVoucherComponent {
   readonly toolbarMode = computed<TransactionMode>(() => this.view() === 'list' ? 'view' : this.mode() === 'new' ? 'edit' : this.mode());
   readonly label = computed(() => this.view() === 'list' ? this.typeName : this.isNew() ? `New ${this.typeName.toLowerCase()}` : this.form()?.voucherNo ?? this.typeName);
   readonly caption = computed(() => this.view() === 'list' ? 'Finance › Vouchers' : `Finance › Vouchers › ${this.typeName}`);
+  /** The voucher on screen is in the locked period: read only. */
+  readonly locked = computed(() => !!this.form() && !this.isNew() && this.mode() === 'view' && isLockedDay(this.form()!.voucherDate, this.lockedUpTo()));
   readonly canEdit = computed(() => this.canChange() && (this.view() === 'list'
-    ? !!this.selectedRow() && this.selectedRow()!.status !== VOUCHER_STATUS.cancelled
-    : this.mode() === 'view' && !!this.form() && !this.isNew() && !this.cancelled()));
+    ? !!this.selectedRow() && this.selectedRow()!.status !== VOUCHER_STATUS.cancelled && !isLockedDay(this.selectedRow()!.voucherDate, this.lockedUpTo())
+    : this.mode() === 'view' && !!this.form() && !this.isNew() && !this.cancelled() && !this.locked()));
   readonly canSave = computed(() => this.view() === 'form' && this.editing() && (this.isNew() ? this.canAdd() : this.canChange()));
   readonly canCancel = computed(() => {
     if (!this.canVoid()) return false;
-    if (this.view() === 'list') { const r = this.selectedRow(); return !!r && r.status !== VOUCHER_STATUS.cancelled; }
-    return this.mode() === 'view' && !!this.form() && !this.isNew() && !this.cancelled();
+    if (this.view() === 'list') { const r = this.selectedRow(); return !!r && r.status !== VOUCHER_STATUS.cancelled && !isLockedDay(r.voucherDate, this.lockedUpTo()); }
+    return this.mode() === 'view' && !!this.form() && !this.isNew() && !this.cancelled() && !this.locked();
   });
   readonly position = computed(() => this.view() === 'list' || this.editing()
     ? { prev: null, next: null }
@@ -267,6 +272,7 @@ export class FinanceVoucherComponent {
         const key = RIGHT_OF[this.type];
         const rt = r.me.data?.[key];
         this.enabled.set(!!r.me.data?.enabled);
+        this.lockedUpTo.set(r.me.data?.lockedUpTo ?? null);
         this.rights.set({ view: !!rt?.view, create: !!rt?.create, edit: !!rt?.edit, delete: !!rt?.delete });
         this.canNewLedger.set(!!r.me.data?.ledgers?.create);
         this.canDuplicate.set(!!r.me.data?.recurring?.create && !!rt?.create);
@@ -935,6 +941,7 @@ export class FinanceVoucherComponent {
     if (!f || !this.canSave() || this.busy()) return;
     if (!this.enabled()) { this.toasts.flash('Finance is not switched on for this tenant yet.', 'error'); return; }
     if (this.isNew() && this.series()?.method === 3 && !(f.manualNo ?? '').trim()) { this.toasts.flash('Enter the voucher number: this series is numbered by hand.', 'error'); this.focusField('manualNo'); return; }
+    if (isLockedDay(f.voucherDate, this.lockedUpTo())) { this.toasts.flash(lockedMessage(this.lockedUpTo()!), 'error'); this.focusField('voucherDate'); return; }
     const p = voucherProblem(f);
     if (p) { this.toasts.flash(p.text, 'error'); if (p.line) this.focusLine(p.line - 1, 'ledger'); return; }
     this.busy.set(true);

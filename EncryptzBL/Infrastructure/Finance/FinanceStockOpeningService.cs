@@ -32,6 +32,7 @@ namespace EncryptzBL.Infrastructure.Finance
         {
             try { return await work(); }
             catch (SqlException ex) when (ex.Number == 2812 || ex.Number == 208) { return ApiResponse<T>.Fail(FinanceService.NotSetUp); }
+            catch (SqlException ex) when (ex.Number == 51000) { return ApiResponse<T>.Fail(ex.Message); }   // the books lock (ProjectDB 91)
             catch (SqlException ex) when (ex.Number == 2627 || ex.Number == 2601) { return ApiResponse<T>.Fail("A batch or serial number is used twice. Open the page again."); }
         }
 
@@ -85,6 +86,7 @@ namespace EncryptzBL.Infrastructure.Finance
 
         public Task<ApiResponse<int>> Save(int companyId, int userId, string? ip, StockOpeningSaveDto dto) => Guard(async () =>
         {
+            if (await FinanceBooksLockService.OpeningsProblem(() => GetListAsync<BooksLockDto>("fin.sp_BooksLock_Get", new[] { In("@CompanyId", companyId) })) is { } booksLocked) return ApiResponse<int>.Fail(booksLocked);
             if (dto == null || dto.Items == null || dto.Items.Count == 0) return ApiResponse<int>.Fail("Nothing to save.");
             var branch = await BranchName(companyId, dto.LocationId);
             if (branch == null) return ApiResponse<int>.Fail("Choose the branch.");

@@ -18,6 +18,7 @@ import {
   AuditTrailPageDto, AuditTrailQuery, AuditTrailUserDto,
   CustomFieldDto, CustomValueDto,
   VoucherDto, VoucherNewDto, VoucherListQuery, VoucherPageDto, VoucherSavedDto, VoucherAuditDto, LedgerBalanceDto, PartyOpenBillsDto,
+  BooksLockDto, BooksLockSave,
 } from '../Models/FinanceModels';
 
 /** Finance (FinanceController). Tenant, branch and person come from the token. */
@@ -480,4 +481,9 @@ export class FinanceService {
   priceImport(id: number, asOn: string, rows: PriceImportRow[]): Observable<ApiResponse<PriceImportRow[]>> {
     return this.http.post<ApiResponse<PriceImportRow[]>>(`${this.base}/price-lists/${id}/import`, { asOn, rows });
   }
+
+  // ── Books Lock (page 26) ──
+  getBooksLock(): Observable<ApiResponse<BooksLockDto>> { return this.http.get<ApiResponse<BooksLockDto>>(`${this.base}/books-lock`); }
+  saveBooksLock(dto: BooksLockSave): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.base}/books-lock`, dto); }
+  booksLockCount(upTo: string): Observable<ApiResponse<number>> { return this.http.get<ApiResponse<number>>(`${this.base}/books-lock/count`, { params: { upTo } }); }
 }
