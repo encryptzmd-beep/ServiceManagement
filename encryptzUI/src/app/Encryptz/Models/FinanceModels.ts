@@ -29,6 +29,10 @@ export interface FinanceBranchDto {
   stateCode?: string | null;
   invoiceAddress?: string | null;
   invoicePin?: string | null;
+  /** The LUT / bond for exports and SEZ without IGST: the one valid today, else the latest (yyyy-MM-dd…). */
+  lutArn?: string | null;
+  lutFrom?: string | null;
+  lutTo?: string | null;
 }
 
 export interface CostCentreDto { costCentreId: number; locationId: number; code?: string | null; name: string; isDefault: boolean; isActive: boolean; }
@@ -214,6 +218,12 @@ export interface LedgerDto {
   /** Parties: the price list (page 24); null = the default list, else the item's rate. */
   priceListId?: number | null;
   priceListName?: string | null;
+  /** Parties: how sales to them are taxed: null / 1 Normal, 2 Export under LUT, 3 Export with IGST, 4 SEZ under LUT, 5 SEZ with IGST, 6 Deemed export, 7 Merchant export. */
+  gstSupplyType?: number | null;
+  /** The party deducts GST TDS (Government, local body, PSU). */
+  gstTds?: boolean;
+  /** An overseas party (registration 7, state 96). */
+  country?: string | null;
   bankName?: string | null;
   accountNo?: string | null;
   ifsc?: string | null;

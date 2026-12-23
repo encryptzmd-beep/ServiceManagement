@@ -83,7 +83,7 @@
             <div class="head-row"><div><h2>Branches &amp; GST</h2><div class="sub">One row per branch. The state comes from the GSTIN.</div></div>
               <input class="inp find-box" type="search" placeholder="Find branch, code or GSTIN…" [ngModel]="search()" (ngModelChange)="search.set($event)" /></div>
             <div class="table-wrap"><table class="list">
-              <thead><tr><th>Branch</th><th>Code</th><th>Head office</th><th>GSTIN</th><th>State</th><th>Registration</th><th>Legal name</th><th>Trade name</th><th>Invoice address</th></tr></thead>
+              <thead><tr><th>Branch</th><th>Code</th><th>Head office</th><th>GSTIN</th><th>State</th><th>Registration</th><th>LUT</th><th>Legal name</th><th>Trade name</th><th>Invoice address</th></tr></thead>
               <tbody>
                 @for (b of branches(); track b.locationId) {
                   <tr [class.sel]="branchId() === b.locationId" (click)="selectBranch(b.locationId)" (dblclick)="onEdit()">
@@ -92,10 +92,11 @@
                     <td>@if (b.isHeadOffice) { <span class="pill ok">Head office</span> }</td>
                     <td class="mono">{{ b.gstin || '—' }}@if (b.gstin && gstinProblem(b.gstin)) { <div class="hint e">{{ gstinProblem(b.gstin) }}</div> }</td>
                     <td>{{ stateName(b.stateCode) }}</td><td>{{ regName(b.gstRegType) }}</td>
+                    <td>@if (b.lutArn) { <span class="mono">{{ b.lutArn }}</span> <span class="pill" [class.ok]="lutPill(b).tone === 'ok'" [class.warn]="lutPill(b).tone === 'warn'">{{ lutPill(b).text }}</span> } @else { — }</td>
                     <td>{{ b.legalName || '—' }}</td><td>{{ b.tradeName || '—' }}</td>
                     <td class="wrap">{{ b.invoiceAddress || '—' }}@if (b.invoicePin) { , {{ b.invoicePin }} }</td>
                   </tr>
-                } @empty { <tr><td colspan="9" class="muted">No branch found.</td></tr> }
+                } @empty { <tr><td colspan="10" class="muted">No branch found.</td></tr> }
               </tbody>
             </table></div>
 
@@ -114,7 +115,7 @@
                       @for (s of states | keyvalue; track s.key) { <option [ngValue]="s.key">{{ s.key }} {{ s.value }}</option> }
                     </select></div>
                   <div><label class="f">Registration</label>
-                    <div class="seg">@for (o of [[1,'Regular'],[2,'Composition'],[3,'Unregistered']]; track o[0]) { <button type="button" [class.on]="b.gstRegType === o[0]" (click)="patchBranch({ gstRegType: +o[0] })">{{ o[1] }}</button> }</div></div>
+                    <div class="seg one">@for (o of [[1,'Regular'],[2,'Composition'],[3,'Unregistered']]; track o[0]) { <button type="button" [class.on]="b.gstRegType === o[0]" (click)="patchBranch({ gstRegType: +o[0] })">{{ o[1] }}</button> }</div></div>
                   <div><label class="f" for="bLegal">Legal name</label><input id="bLegal" class="inp" maxlength="200" [ngModel]="b.legalName" (ngModelChange)="patchBranch({ legalName: $event })" /></div>
                   <div><label class="f" for="bTrade">Trade name</label><input id="bTrade" class="inp" maxlength="200" [ngModel]="b.tradeName" (ngModelChange)="patchBranch({ tradeName: $event })" /></div>
                   <div class="span2"><label class="f" for="bAddr">Invoice address</label><input id="bAddr" class="inp" maxlength="500" [ngModel]="b.invoiceAddress" (ngModelChange)="patchBranch({ invoiceAddress: $event })" /></div>
@@ -122,6 +123,16 @@
                   <div><label class="f">Head office</label>
                     <label class="check"><input type="checkbox" [ngModel]="b.isHeadOffice" (ngModelChange)="patchBranch({ isHeadOffice: $event })" [disabled]="!!nodeBranch(b.locationId)?.isHeadOffice" /> This branch is the head office</label>
                     <div class="hint">One per tenant; choosing it here moves the mark.</div></div>
+                  <div class="lut-head"><b>LUT for exports and SEZ without IGST</b> <span class="hint">(one per financial year, filed on the GST portal: RFD-11)</span></div>
+                  <div><label class="f" for="bLut">LUT / bond ARN</label>
+                    <input id="bLut" class="inp mono" maxlength="20" [disabled]="b.gstRegType !== 1" [ngModel]="b.lutArn" (ngModelChange)="patchBranch({ lutArn: $event?.toUpperCase() })" />
+                    @if (b.gstRegType !== 1) { <div class="hint">Only a regular registration files a LUT.</div> }</div>
+                  <div><label class="f" for="bLutFrom">Valid from</label>
+                    <input id="bLutFrom" class="inp" type="date" [disabled]="b.gstRegType !== 1" [ngModel]="b.lutFrom?.substring(0, 10)" (ngModelChange)="patchBranch({ lutFrom: $event || null })" /></div>
+                  <div><label class="f" for="bLutTo">Valid to</label>
+                    <input id="bLutTo" class="inp" type="date" [disabled]="b.gstRegType !== 1" [ngModel]="b.lutTo?.substring(0, 10)" (ngModelChange)="patchBranch({ lutTo: $event || null })" />
+                    @if (lutPill(b); as p) { <div class="hint"><span class="pill" [class.ok]="p.tone === 'ok'" [class.warn]="p.tone === 'warn'">{{ p.text }}</span></div> }</div>
+                  <div class="lut-note hint">A new "Valid from" adds the LUT of the next year; earlier LUTs are kept, so an old invoice still prints the LUT of its date.</div>
                 </div>
               </div>
             } @else if (branchId() != null) {

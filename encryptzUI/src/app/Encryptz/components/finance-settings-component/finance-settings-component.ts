@@ -17,7 +17,7 @@ import { FinancePrintService, screenToBlocks } from '../finance-shell-component/
 import { ToastService } from '../../Services/toast-service';
 import { TransactionMode, TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
 import {
-  GST_NUMBER_MAX, PART_NAMES, PartCode, STATES, formatNumber, gstinProblem, longestNumberLength, partOrderOf, partValues, seriesProblem,
+  GST_NUMBER_MAX, PART_NAMES, PartCode, STATES, formatNumber, lutStatus, gstinProblem, longestNumberLength, partOrderOf, partValues, seriesProblem,
 } from './finance-rules';
 import { DialogService } from '../../Services/dialog-service';
 import { HsnMode } from '../../Models/HsnModels';
@@ -677,6 +677,13 @@ export class FinanceSettingsComponent {
       this.reloadStructure();
       this.reloadSeries();
     });
+  }
+
+  /** The LUT pill of a branch (Branches & GST). */
+  lutPill(b: FinanceBranchDto): { text: string; tone: 'ok' | 'warn' | 'off' } {
+    const d = new Date();
+    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return lutStatus(b.lutArn, b.lutFrom, b.lutTo, today);
   }
 
   patchBranch(patch: Partial<FinanceBranchDto>): void {

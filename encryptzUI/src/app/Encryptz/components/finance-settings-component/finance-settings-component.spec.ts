@@ -4,7 +4,7 @@ import { of } from 'rxjs';
 import { DialogService } from '../../Services/dialog-service';
 import { FinanceService } from '../../Services/finance-service';
 import { FinanceSettingsComponent } from './finance-settings-component';
-import { formatNumber, gstinProblem, longestNumberLength, seriesProblem } from './finance-rules';
+import { formatNumber, gstinProblem, longestNumberLength, lutStatus, seriesProblem } from './finance-rules';
 
 const series = (over: Record<string, unknown> = {}) => ({
   seriesId: 11, voucherTypeId: 1, voucherTypeName: 'Sales', locationId: 5, locationName: 'HO – Kochi', locationCode: 'HO', name: 'B2B',
@@ -351,5 +351,15 @@ describe('FinanceSettingsComponent', () => {
     c.onNew(); c.custTyped('Mary');
     c.custKey(new KeyboardEvent('keydown', { key: 'c', altKey: true }));
     expect(c.ledgerAsk()).toBeNull();
+  });
+});
+
+describe('the LUT of a branch', () => {
+  it('says valid with the days left, ends soon, expired, not yet valid or none', () => {
+    expect(lutStatus('AD320426000123X', '2026-04-01T00:00:00', '2027-03-31T00:00:00', '2026-12-23')).toEqual({ text: 'Valid · 98 days left', tone: 'ok' });
+    expect(lutStatus('AD320426000123X', '2026-04-01', '2027-03-31', '2027-03-20').tone).toBe('warn');
+    expect(lutStatus('AD320426000123X', '2026-04-01', '2027-03-31', '2027-04-01')).toEqual({ text: 'Expired', tone: 'warn' });
+    expect(lutStatus('AD320427000001X', '2027-04-01', '2028-03-31', '2027-03-01')).toEqual({ text: 'Valid from 01-04-2027', tone: 'warn' });
+    expect(lutStatus(null, null, null, '2026-12-23')).toEqual({ text: 'No LUT', tone: 'off' });
   });
 });

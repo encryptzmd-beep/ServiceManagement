@@ -13,9 +13,13 @@ namespace EncryptzBL.DTO_s
         public string? Gstin { get; set; }
         public byte? RegType { get; set; }
         public string? StateCode { get; set; }
+        /// <summary>The branch's LUT / bond valid on the voucher date (ProjectDB 92), for exports and SEZ without IGST.</summary>
+        public string? LutArn { get; set; }
+        public DateTime? LutFrom { get; set; }
+        public DateTime? LutTo { get; set; }
     }
 
-    /// <summary>The party ledger: 1 Regular, 2 Composition, 3 Unregistered, 4 Consumer, 5 SEZ.</summary>
+    /// <summary>The party ledger: 1 Regular, 2 Composition, 3 Unregistered, 4 Consumer, 5 SEZ, 6 UIN holder, 7 Overseas.</summary>
     public class GstPartyInfo
     {
         public int LedgerId { get; set; }
@@ -23,6 +27,11 @@ namespace EncryptzBL.DTO_s
         public string? Gstin { get; set; }
         public byte? RegType { get; set; }
         public string? StateCode { get; set; }
+        /// <summary>How sales to the party are taxed (ProjectDB 92): null / 1 Normal … 7 Merchant export (GstEngine.Supply*).</summary>
+        public byte? SupplyType { get; set; }
+        /// <summary>The party deducts GST TDS (Government, local body, PSU).</summary>
+        public bool GstTds { get; set; }
+        public string? Country { get; set; }
     }
 
     /// <summary>What the engine needs of an item (fin.Item).</summary>
@@ -72,6 +81,12 @@ namespace EncryptzBL.DTO_s
         /// <summary>A two-digit state code; empty = worked out.</summary>
         public string? PlaceOfSupply { get; set; }
         public bool ReverseCharge { get; set; }
+        /// <summary>How this sale is taxed; null = the party's (GstEngine.Supply*).</summary>
+        public byte? SupplyType { get; set; }
+        /// <summary>The state the goods are delivered to (ship-to), when not the party's own.</summary>
+        public string? ShipToState { get; set; }
+        /// <summary>Ship-to is another person on the buyer's direction (bill-to / ship-to): the place of supply stays the buyer's state.</summary>
+        public bool ShipToThirdParty { get; set; }
         public List<GstLineInput> Lines { get; set; } = new();
     }
 
@@ -130,6 +145,17 @@ namespace EncryptzBL.DTO_s
         public string TaxMode { get; set; } = "No GST";
         /// <summary>Outward: 1 Tax invoice, 2 Bill of supply. Inward: 0.</summary>
         public byte DocKind { get; set; }
+        /// <summary>1 Normal … 7 Merchant export (GstEngine.Supply*), and its name.</summary>
+        public byte SupplyType { get; set; } = 1;
+        public string SupplyTypeName { get; set; } = "Normal";
+        /// <summary>The line the invoice prints for the supply type (export under LUT …); null for a normal sale.</summary>
+        public string? InvoiceNote { get; set; }
+        /// <summary>The GSTR-1 table of the invoice: B2B, B2C, 6A WOPAY, 6A WPAY, 6B SEZWOP, 6B SEZWP, 6C DE.</summary>
+        public string Gstr1Table { get; set; } = "";
+        /// <summary>The LUT printed on an export or SEZ invoice without IGST.</summary>
+        public string? LutArn { get; set; }
+        /// <summary>GST TDS the buyer deducts (2% of the taxable value above ₹2,50,000), shown below the total; not in it.</summary>
+        public decimal GstTds { get; set; }
         public bool ReverseCharge { get; set; }
         public List<GstLineResult> Lines { get; set; } = new();
         public List<GstHsnRow> Hsn { get; set; } = new();

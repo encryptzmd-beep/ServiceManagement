@@ -128,6 +128,21 @@ namespace EncryptzBL.DTO_s
         public string? StateCode { get; set; }
         public string? InvoiceAddress { get; set; }
         public string? InvoicePin { get; set; }
+        /// <summary>The LUT / bond for exports and SEZ without IGST (ProjectDB 92): the one valid today, else the latest.
+        /// A save with a new Valid from adds a period; the same Valid from changes it. Empty ARN = no change.</summary>
+        public string? LutArn { get; set; }
+        public DateTime? LutFrom { get; set; }
+        public DateTime? LutTo { get; set; }
+    }
+
+    /// <summary>A row of fin.BranchLut.</summary>
+    public class BranchLutDto
+    {
+        public int LutId { get; set; }
+        public int LocationId { get; set; }
+        public string Arn { get; set; } = "";
+        public DateTime ValidFrom { get; set; }
+        public DateTime ValidTo { get; set; }
     }
 
     public class CostCentreDto

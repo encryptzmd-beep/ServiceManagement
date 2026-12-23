@@ -16,7 +16,7 @@ import { TransactionMode, TransactionToolbarComponent } from '../shared/transact
 import { STATES, gstinProblem } from '../finance-settings-component/finance-rules';
 import { exportExcel } from '../crm-reports-component/crm-export';
 import {
-  GST_REG_PICK, GST_REG_TYPES, GroupNode, LEDGER_FILTERS, NATURES, PARTY_ROLES, SortKey, TAX_SIDES, TAX_TYPES, balanceText, groupTree, isGstRegistered,
+  GST_REG_PICK, GST_REG_TYPES, GST_SUPPLY_TYPES, OUTSIDE_INDIA, fitSupplyType, supplyTypesFor, GroupNode, LEDGER_FILTERS, NATURES, PARTY_ROLES, SortKey, TAX_SIDES, TAX_TYPES, balanceText, groupTree, isGstRegistered,
   initials, ledgerTone, ledgerType, mobileText, money, panOfGstin, sortRows,
 } from './finance-masters';
 import { GroupPickerComponent } from './group-picker';
@@ -85,6 +85,8 @@ export class FinanceLedgersComponent implements OnInit {
   readonly natures = NATURES;
   readonly trackByOpts = TRACK_BY;
   readonly states = Object.entries(STATES).map(([code, name]) => ({ code, name }));
+  /** The state of an unregistered party can also be outside India (96): an overseas party. */
+  readonly partyStates = [...this.states, { code: OUTSIDE_INDIA, name: 'Outside India' }];
   readonly balanceText = balanceText;
   readonly ledgerType = ledgerType;
   readonly ledgerTone = ledgerTone;
@@ -159,10 +161,15 @@ export class FinanceLedgersComponent implements OnInit {
     const f = this.form();
     return !!f && this.editing() && JSON.stringify(f) !== this.original();
   });
+  /** An unregistered party whose state is 96: outside India (registration Overseas). */
+  readonly overseas = computed(() => { this.rev(); const f = this.form(); return !!f && !this.registered() && (f.stateCode === OUTSIDE_INDIA || f.gstRegType === 7); });
+  /** The supply types that fit the party's registration. */
+  readonly supplyOptions = computed(() => { this.rev(); const f = this.form(); return supplyTypesFor(this.overseas() ? 7 : f?.gstRegType); });
   readonly gstinCheck = computed(() => {
     this.rev();
     const g = (this.form()?.gstin ?? '').trim().toUpperCase();
     if (!g) return null;
+    if (this.form()?.gstRegType === 6) return /^[0-9A-Z]{15}$/.test(g) ? { ok: true, text: 'UIN' } : { ok: false, text: 'A UIN has 15 letters and digits.' };
     const problem = gstinProblem(g);
     return problem ? { ok: false, text: problem } : { ok: true, text: `Valid · ${STATES[g.slice(0, 2)] ?? ''}` };
   });
@@ -449,10 +456,33 @@ export class FinanceLedgersComponent implements OnInit {
     const f = this.form();
     if (!f || !this.editing()) return;
     if (on) { if (!isGstRegistered(f.gstRegType, null)) f.gstRegType = 1; }
-    else { f.gstRegType = 3; f.gstin = null; f.pan = null; }
+    else { f.gstRegType = 3; f.gstin = null; f.pan = null; f.gstTds = false; }
+    f.gstSupplyType = fitSupplyType(f.gstRegType, f.gstSupplyType);
     this.touch();
     if (on) this.focusField('gstin');
   }
+
+  /** A new registration keeps the supply type only when it still fits (an export type needs an overseas party …). */
+  regChanged(): void {
+    const f = this.form();
+    if (!f) return;
+    f.gstSupplyType = fitSupplyType(f.gstRegType, f.gstSupplyType);
+    if (f.gstRegType !== 1) f.gstTds = false;
+    this.touch();
+  }
+  /** Outside India (96) makes an unregistered party Overseas, an export by default; back to a state of India, unregistered. */
+  partyStateChanged(code: string | null): void {
+    const f = this.form();
+    if (!f) return;
+    f.stateCode = code;
+    if (code === OUTSIDE_INDIA) f.gstRegType = 7;
+    else if (f.gstRegType === 7) { f.gstRegType = 3; f.country = null; }
+    f.gstSupplyType = fitSupplyType(f.gstRegType, f.gstSupplyType);
+    this.touch();
+  }
+  /** The supply type shown: the party's, else the default of its registration. */
+  shownSupply(): number { const f = this.form(); return fitSupplyType(this.overseas() ? 7 : f?.gstRegType, f?.gstSupplyType); }
+  supplyName(id: number | null | undefined): string { return GST_SUPPLY_TYPES.find(t => t.id === (id || 1))?.name ?? ''; }
 
   setRole(id: number): void { const f = this.form(); if (f && this.editing()) { f.partyRole = id; this.touch(); } }
   setBillWise(on: boolean): void { const f = this.form(); if (f && this.editing()) { f.isBillWise = on; this.touch(); } }
@@ -478,7 +508,7 @@ export class FinanceLedgersComponent implements OnInit {
     const f = this.form();
     if (!f) return;
     f.gstin = (v ?? '').toUpperCase().replace(/\s/g, '');
-    if (f.gstin.length === 15 && !gstinProblem(f.gstin)) {
+    if (f.gstin.length === 15 && !gstinProblem(f.gstin) && f.gstRegType !== 6) {
       f.stateCode = f.gstin.slice(0, 2);
       f.pan = panOfGstin(f.gstin);
       if (!f.gstRegType || f.gstRegType === 3 || f.gstRegType === 4) f.gstRegType = 1;
@@ -637,8 +667,11 @@ export class FinanceLedgersComponent implements OnInit {
     ] }];
     if (k === LEDGER_KIND.party) {
       blocks.push({ kind: 'fields', heading: 'GST & tax', fields: this.registered()
-        ? [['GSTIN', f.gstin ?? ''], ['Registration', name(GST_REG_TYPES, f.gstRegType)], ['State', f.stateCode ? `${f.stateCode} ${STATES[f.stateCode] ?? ''}` : ''], ['PAN', f.pan ?? '']]
-        : [['GST', 'Not registered'], ['State', f.stateCode ? `${f.stateCode} ${STATES[f.stateCode] ?? ''}` : '']] });
+        ? [['GSTIN', f.gstin ?? ''], ['Registration', name(GST_REG_TYPES, f.gstRegType)], ['State', f.stateCode ? `${f.stateCode} ${STATES[f.stateCode] ?? ''}` : ''], ['PAN', f.pan ?? ''],
+           ['Sales to this party', this.supplyName(f.gstSupplyType)], ['GST TDS', f.gstTds ? 'Deducts GST TDS' : 'No']]
+        : this.overseas()
+          ? [['GST', 'Overseas (outside India)'], ['Country', f.country ?? ''], ['Sales to this party', this.supplyName(f.gstSupplyType)]]
+          : [['GST', 'Not registered'], ['State', f.stateCode ? `${f.stateCode} ${STATES[f.stateCode] ?? ''}` : '']] });
       blocks.push({ kind: 'fields', heading: 'Contact & credit', fields: [
         ['Contact person', f.contactPerson ?? ''], ['Mobile', f.mobile ?? ''], ['E-mail', f.email ?? ''], ['PIN', f.pin ?? ''],
         ['Billing address', f.address ?? ''], ['Bill-wise', f.isBillWise ? 'Yes' : 'No'], ['Credit days', f.creditDays != null ? String(f.creditDays) : ''],

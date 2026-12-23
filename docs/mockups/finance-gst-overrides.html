@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Mock: Finance GST overrides (export, SEZ, deemed export, merchant export, Govt TDS, ship-to)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.45 Inter, "Segoe UI", Arial, sans-serif; color: #1f2a3d; background: #eef1f5; }
+  h2.cap { font-size: 13px; color: #5a6578; margin: 26px 16px 8px; text-transform: uppercase; letter-spacing: .05em; }
+  .frame { background: #f5f7fa; border: 1px solid #d5dce6; margin: 0 16px; }
+  .top { height: 44px; background: #fff; border-bottom: 1px solid #e3e8ef; display: flex; align-items: center; padding: 0 16px; gap: 8px; font-weight: 700; }
+  .top .r { color: #d42b2b; } .top .br { font-weight: 400; color: #5a6578; }
+  .wrap { display: flex; } .side { width: 52px; background: #0f2d4a; min-height: 300px; } .main { flex: 1; min-width: 0; }
+  .tb { height: 58px; background: #fff; border-bottom: 1px solid #e3e8ef; display: flex; align-items: center; padding: 0 16px; gap: 18px; font-size: 12px; color: #1b4a7a; }
+  .tb .off { color: #b6bfcc; } .tb .t { margin-left: auto; text-align: right; } .tb .t b { display: block; font-size: 16px; color: #1f2a3d; }
+  .page { padding: 14px 16px; }
+  .card { background: #fff; border: 1px solid #dce3ec; border-radius: 12px; margin-bottom: 14px; }
+  .card.edit { border-color: #9db4cd; box-shadow: 0 0 0 2px #eef3f9; }
+  .card h3 { margin: 0; padding: 12px 18px; font-size: 14px; color: #0f2d4a; border-bottom: 1px solid #eef1f5; background: #fafbfd; border-radius: 12px 12px 0 0; display: flex; gap: 8px; }
+  .card h3 .r { margin-left: auto; font-weight: 400; color: #5a6578; font-size: 12px; }
+  .body { padding: 14px 18px; }
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 18px; }
+  .span2 { grid-column: span 2; } .span4 { grid-column: 1 / -1; }
+  label.f { display: block; font-weight: 600; margin: 0 0 5px; font-size: 12.5px; color: #33425c; }
+  .inp { width: 100%; border: 1px solid #cfd8e3; border-radius: 8px; padding: 7px 10px; font: inherit; background: #fff; }
+  .inp.mono, .mono { font-family: Consolas, monospace; color: #1b4a7a; }
+  .hint { font-size: 11.5px; color: #5a6578; margin-top: 3px; } .hint.ok { color: #1e7a45; } .hint.e { color: #d42b2b; }
+  .check { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; }
+  .note { background: #f3f7fb; border: 1px solid #dfe8f2; border-left: 3px solid #1b4a7a; padding: 10px 14px; color: #33425c; font-size: 12.5px; border-radius: 0 8px 8px 0; }
+  .note.amb { background: #fff8e6; border-color: #f0dca8; border-left-color: #c58a00; color: #7a5200; }
+  .pill { display: inline-block; border: 1px solid #dce3ec; border-radius: 12px; padding: 1px 9px; font-size: 11.5px; background: #fff; white-space: nowrap; }
+  .pill.ok { background: #e8f5ee; color: #1e7a45; border-color: #cfe9da; } .pill.warn { background: #fef3c7; color: #92400e; border-color: #f5d9a8; }
+  .pill.nv { background: #fff3e0; color: #a35a00; border-color: #f3d3a6; }
+  table { width: 100%; border-collapse: collapse; } th { text-align: left; font-size: 10.5px; text-transform: uppercase; color: #8a96a8; padding: 8px 10px; border-bottom: 1px solid #eef1f5; background: #fafbfd; }
+  td { padding: 8px 10px; border-bottom: 1px solid #f2f4f7; vertical-align: top; } td.n { text-align: right; font-family: Consolas, monospace; }
+  .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid #cfd8e3; border-radius: 9px; padding: 3px; gap: 2px; background: #f5f7fa; }
+  .seg span { padding: 4px 10px; border-radius: 6px; font-size: 12px; color: #33425c; } .seg span.on { background: #1b4a7a; color: #fff; }
+  .phone { width: 390px; margin: 0 16px 30px; background: #f5f7fa; border: 1px solid #d5dce6; }
+  .phone .grid { grid-template-columns: 1fr; } .phone .span2, .phone .span4 { grid-column: auto; }
+</style></head><body>
+
+<h2 class="cap">1 · Ledger › GST &amp; tax (party ledger): how sales to this party are taxed · Finance › Masters › Ledgers</h2>
+<div class="frame">
+  <div class="top">ZELOVA <span class="r">TECHNOLOGIES</span> <span class="br">· Koratty</span></div>
+  <div class="wrap"><div class="side"></div><div class="main">
+    <div class="tb"><span class="off">New</span><span class="off">Edit</span><span>Save</span><span>Print</span><span class="t">Finance › Masters › Ledgers<b>Kerala Water Authority</b></span></div>
+    <div class="page">
+      <div class="card edit"><h3>GST &amp; tax</h3><div class="body">
+        <div class="grid">
+          <div><label class="f">GSTIN</label><input class="inp mono" value="32AAAGK0123L1ZD"><div class="hint ok">✔ Kerala · PAN AAAGK0123L</div></div>
+          <div><label class="f">Registration</label><select class="inp"><option>Regular</option></select></div>
+          <div><label class="f">State (place of supply)</label><select class="inp"><option>32 Kerala</option></select></div>
+          <div><label class="f">PAN</label><input class="inp mono" value="AAAGK0123L"></div>
+
+          <div class="span2"><label class="f">Sales to this party</label>
+            <select class="inp"><option>Normal (CGST + SGST or IGST)</option></select>
+            <div class="hint">The default for new sales vouchers to this party; a voucher can change it.</div></div>
+          <div class="span2"><label class="f">GST TDS</label>
+            <label class="check"><input type="checkbox" checked> This party deducts GST TDS (Government department, local body, PSU)</label>
+            <div class="hint">The invoice shows "GST TDS 2% to be deducted by the buyer" when the taxable value of the contract is above ₹2,50,000. The receipt can take the TDS later (TDS receivable). <span class="pill nv">Rate not verified</span></div></div>
+        </div>
+      </div></div>
+    </div>
+  </div></div>
+</div>
+
+<h2 class="cap">2 · An overseas customer and a SEZ unit: the supply type list</h2>
+<div class="frame" style="padding:14px 16px">
+  <div class="card edit"><h3>GST &amp; tax <span class="r">Al Noor Trading LLC, Dubai</span></h3><div class="body">
+    <div class="grid">
+      <div><label class="f">GSTIN</label><input class="inp mono" value="" placeholder="none"><div class="hint">No GSTIN: outside India.</div></div>
+      <div><label class="f">Registration</label><select class="inp"><option>Overseas (outside India)</option></select></div>
+      <div><label class="f">State (place of supply)</label><select class="inp"><option>96 Outside India</option></select></div>
+      <div><label class="f">Country</label><input class="inp" value="United Arab Emirates"></div>
+      <div class="span2"><label class="f">Sales to this party</label>
+        <select class="inp" size="7" style="height:auto">
+          <option>Normal (CGST + SGST or IGST)</option>
+          <option selected>Export under LUT / bond (no IGST)</option>
+          <option>Export with IGST paid (refund later)</option>
+          <option>SEZ under LUT / bond (no IGST)</option>
+          <option>SEZ with IGST paid</option>
+          <option>Deemed export (tax charged, buyer claims refund)</option>
+          <option>Merchant export (0.1%)</option>
+        </select></div>
+      <div class="span2">
+        <div class="note">Export under LUT: no IGST on the invoice, which says "Supply meant for export under LUT without payment of IGST" with the LUT number of the branch:<br>
+          <b>Koratty</b> · LUT <span class="mono">AD320426000123X</span> · valid 01-04-2026 to 31-03-2027 <span class="pill ok">Valid</span></div>
+        <div class="note amb" style="margin-top:8px">A branch with no valid LUT on the voucher date cannot save "under LUT": choose "with IGST paid", or add the LUT in Finance Settings › Branches &amp; GST.</div>
+      </div>
+    </div>
+  </div></div>
+  <div class="hint">Registration list: Regular · Composition · SEZ unit / developer · UIN holder (embassy, UN body) · Overseas (outside India). A SEZ party offers only the two SEZ types and Normal is not allowed.</div>
+</div>
+
+<h2 class="cap">3 · Finance Settings › Branches &amp; GST: the LUT of each branch</h2>
+<div class="frame">
+  <div class="wrap"><div class="side" style="min-height:200px"></div><div class="main">
+    <div class="tb"><span class="off">Edit</span><span>Save</span><span class="t">Finance › Settings › Branches &amp; GST<b>Koratty</b></span></div>
+    <div class="page">
+      <div class="card edit"><h3>Branch · Koratty</h3><div class="body">
+        <div class="grid">
+          <div><label class="f">GSTIN</label><input class="inp mono" value="32AABCZ1234F1ZT"></div>
+          <div><label class="f">State</label><select class="inp"><option>32 Kerala</option></select></div>
+          <div class="span2"><label class="f">Registration</label><div class="seg"><span class="on">Regular</span><span>Composition</span><span>Unregistered</span></div></div>
+          <div class="span4" style="border-top:1px solid #eef1f5;padding-top:10px"><b style="color:#1b4a7a">LUT for exports and SEZ without IGST</b> <span class="hint">(one per financial year, filed on the GST portal: RFD-11)</span></div>
+          <div><label class="f">LUT / bond ARN</label><input class="inp mono" value="AD320426000123X"></div>
+          <div><label class="f">Valid from</label><input class="inp" value="01-04-2026"></div>
+          <div><label class="f">Valid to</label><input class="inp" value="31-03-2027"></div>
+          <div><label class="f">&nbsp;</label><span class="pill ok">Valid · 98 days left</span></div>
+          <div class="span4 hint">Earlier LUTs stay in the branch History, so an old invoice still prints the LUT of its date.</div>
+        </div>
+      </div></div>
+    </div>
+  </div></div>
+</div>
+
+<h2 class="cap">4 · What the GST engine does with each supply type (no screen: Sales and Purchase use it; checked by tests)</h2>
+<div class="frame" style="padding:14px 16px">
+  <div class="card"><table>
+    <tr><th>Supply type</th><th>Tax on the invoice</th><th>Invoice says</th><th>GSTR-1</th></tr>
+    <tr><td><b>Normal</b></td><td>CGST + SGST in the state, IGST across states</td><td>Tax invoice</td><td>B2B / B2C</td></tr>
+    <tr><td><b>Export under LUT</b></td><td>IGST 0 (the rate is shown, not charged)</td><td>"Supply meant for export under LUT without payment of IGST", LUT no.</td><td>6A · WOPAY</td></tr>
+    <tr><td><b>Export with IGST</b></td><td>IGST at the item rate, always IGST</td><td>"Supply meant for export on payment of IGST"</td><td>6A · WPAY</td></tr>
+    <tr><td><b>SEZ under LUT</b></td><td>IGST 0</td><td>"Supply to SEZ unit / developer under LUT without payment of IGST"</td><td>6B · SEZWOP</td></tr>
+    <tr><td><b>SEZ with IGST</b></td><td>IGST at the item rate (even in the same state)</td><td>"Supply to SEZ on payment of IGST"</td><td>6B · SEZWP</td></tr>
+    <tr><td><b>Deemed export</b></td><td>Normal CGST + SGST or IGST</td><td>"Deemed export"</td><td>6C · DE</td></tr>
+    <tr><td><b>Merchant export</b></td><td>0.1%: CGST 0.05 + SGST 0.05, or IGST 0.1 <span class="pill nv">not verified</span></td><td>"Supply to merchant exporter at concessional rate"</td><td>B2B</td></tr>
+    <tr><td><b>GST TDS party</b></td><td>Normal tax; TDS 2% (1 + 1, or 2 IGST) of taxable value shown below the total <span class="pill nv">not verified</span></td><td>"GST TDS ₹ … to be deducted by the buyer"</td><td>B2B</td></tr>
+    <tr><td><b>UIN holder</b></td><td>Normal tax</td><td>UIN in place of GSTIN</td><td>B2B (UIN)</td></tr>
+  </table></div>
+  <div class="card"><table>
+    <tr><th>Ship-to on the voucher (comes with the Sales screen)</th><th>Place of supply</th><th>Example: branch in Kerala</th><th class="n">Tax</th></tr>
+    <tr><td>Goods delivered to the buyer at another address</td><td>Where the goods are delivered</td><td>Buyer registered in Tamil Nadu takes delivery in Kochi</td><td class="n">CGST + SGST</td></tr>
+    <tr><td>Goods sent to a third person on the buyer's direction (bill-to / ship-to)</td><td>The buyer's (bill-to) state</td><td>Bill to Chennai buyer, ship to its customer in Kochi</td><td class="n">IGST</td></tr>
+    <tr><td>Place of supply typed on the voucher</td><td>As typed</td><td>—</td><td class="n">as typed</td></tr>
+  </table></div>
+  <div class="note amb">The rates marked "not verified" and the place-of-supply rules are to be confirmed by the tenant's CA before the Sales screen goes live; the notes on the invoice can be changed in Print Templates.</div>
+</div>
+
+<h2 class="cap">5 · Phone 390px: ledger GST &amp; tax</h2>
+<div class="phone">
+  <div class="top">ZELOVA <span class="r">TECH…</span></div>
+  <div class="page" style="padding:10px">
+    <div class="card edit"><h3>GST &amp; tax</h3><div class="body">
+      <div class="grid">
+        <div><label class="f">GSTIN</label><input class="inp mono" value="32AAAGK0123L1ZD"><div class="hint ok">✔ Kerala</div></div>
+        <div><label class="f">Registration</label><select class="inp"><option>Regular</option></select></div>
+        <div><label class="f">Sales to this party</label><select class="inp"><option>Normal (CGST + SGST or IGST)</option></select></div>
+        <div><label class="check"><input type="checkbox" checked> Deducts GST TDS (Govt, local body, PSU)</label></div>
+      </div>
+    </div></div>
+  </div>
+</div>
+</body></html>

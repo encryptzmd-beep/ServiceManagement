@@ -8,13 +8,33 @@ export const NATURES: Record<number, { name: string; letter: string }> = {
 
 export const PARTY_ROLES = [{ id: 1, name: 'Customer' }, { id: 2, name: 'Supplier' }, { id: 3, name: 'Both' }];
 export const GST_REG_TYPES = [
-  { id: 1, name: 'Regular' }, { id: 2, name: 'Composition' }, { id: 3, name: 'Unregistered' }, { id: 4, name: 'Consumer' }, { id: 5, name: 'SEZ' },
+  { id: 1, name: 'Regular' }, { id: 2, name: 'Composition' }, { id: 3, name: 'Unregistered' }, { id: 4, name: 'Consumer' }, { id: 5, name: 'SEZ unit / developer' },
+  { id: 6, name: 'UIN holder (embassy, UN body)' }, { id: 7, name: 'Overseas (outside India)' },
 ];
-/** The registrations a GST-registered party can have (unregistered = the "GST registered" tick off). */
-export const GST_REG_PICK = GST_REG_TYPES.filter(t => t.id === 1 || t.id === 2 || t.id === 5);
-/** A registered GST type: Regular, Composition or SEZ. */
+/** The registrations a GST-registered party can have (unregistered = the "GST registered" tick off; outside India = state 96). */
+export const GST_REG_PICK = GST_REG_TYPES.filter(t => t.id === 1 || t.id === 2 || t.id === 5 || t.id === 6);
+/** A registered GST type: Regular, Composition, SEZ or UIN holder. */
 export const isGstRegistered = (regType: number | null | undefined, gstin: string | null | undefined): boolean =>
-  regType === 1 || regType === 2 || regType === 5 || (regType == null && !!gstin);
+  regType === 1 || regType === 2 || regType === 5 || regType === 6 || (regType == null && !!gstin);
+/** The state code of a party outside India. */
+export const OUTSIDE_INDIA = '96';
+/** How sales to a party are taxed (the GST engine's supply types). */
+export const GST_SUPPLY_TYPES = [
+  { id: 1, name: 'Normal (CGST + SGST or IGST)' }, { id: 2, name: 'Export under LUT / bond (no IGST)' }, { id: 3, name: 'Export with IGST paid (refund later)' },
+  { id: 4, name: 'SEZ under LUT / bond (no IGST)' }, { id: 5, name: 'SEZ with IGST paid' }, { id: 6, name: 'Deemed export (tax charged, buyer claims refund)' },
+  { id: 7, name: 'Merchant export (0.1%)' },
+];
+/** The supply types that fit a registration (the API and the GST engine refuse the others). */
+export function supplyTypesFor(regType: number | null | undefined): { id: number; name: string }[] {
+  const ids = regType === 7 ? [2, 3] : regType === 5 ? [4, 5] : regType === 1 ? [1, 6, 7] : [1];
+  return GST_SUPPLY_TYPES.filter(t => ids.includes(t.id));
+}
+/** The supply type a ledger starts with, or keeps when it still fits: overseas → export under LUT, SEZ → SEZ with IGST, else Normal. */
+export function fitSupplyType(regType: number | null | undefined, current: number | null | undefined): number {
+  const ok = supplyTypesFor(regType).map(t => t.id);
+  if (current && ok.includes(current)) return current;
+  return regType === 7 ? 2 : regType === 5 ? 5 : 1;
+}
 export const TAX_TYPES = [
   { id: 1, name: 'CGST' }, { id: 2, name: 'SGST' }, { id: 3, name: 'IGST' }, { id: 4, name: 'Cess' }, { id: 5, name: 'TDS' }, { id: 6, name: 'TCS' }, { id: 9, name: 'Other' },
 ];

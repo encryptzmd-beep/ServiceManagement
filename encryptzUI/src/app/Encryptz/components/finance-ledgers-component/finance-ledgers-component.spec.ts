@@ -277,7 +277,7 @@ describe('FinanceLedgersComponent', () => {
     expect(c.groupOpen()).toBe(false);
   });
 
-  it('hides the GST card until "GST registered" is ticked and offers only Regular, Composition and SEZ', async () => {
+  it('hides the GST card until "GST registered" is ticked and offers Regular, Composition, SEZ and UIN holder', async () => {
     const f = await create(true, '?open=new');
     const c = f.componentInstance;
     c.changeGroup(27);
@@ -289,7 +289,16 @@ describe('FinanceLedgersComponent', () => {
     f.detectChanges();
     expect(c.form()!.gstRegType).toBe(1);
     const reg = el(f).querySelector('[name="reg"]') as HTMLSelectElement;
-    expect([...reg.options].map(o => o.textContent!.trim())).toEqual(['Regular', 'Composition', 'SEZ']);
+    expect([...reg.options].map(o => o.textContent!.trim())).toEqual(['Regular', 'Composition', 'SEZ unit / developer', 'UIN holder (embassy, UN body)']);
+    // how sales are taxed: what fits a regular party; GST TDS only for a regular one
+    const supply = el(f).querySelector('[name="supply"]') as HTMLSelectElement;
+    expect([...supply.options].map(o => o.textContent!.trim())).toEqual(['Normal (CGST + SGST or IGST)', 'Deemed export (tax charged, buyer claims refund)', 'Merchant export (0.1%)']);
+    expect(el(f).querySelector('[name="gsttds"]')).not.toBeNull();
+    c.form()!.gstRegType = 5; c.regChanged(); f.detectChanges();
+    expect(c.form()!.gstSupplyType).toBe(5);
+    expect(el(f).querySelector('[name="gsttds"]')).toBeNull();
+    c.form()!.gstRegType = 1; c.regChanged(); f.detectChanges();
+    expect(c.form()!.gstSupplyType).toBe(1);
     c.form()!.name = 'Anand Traders';
     c.onSave();
     expect(api.saveLedger).not.toHaveBeenCalled();
@@ -298,6 +307,25 @@ describe('FinanceLedgersComponent', () => {
     expect(c.form()!.gstRegType).toBe(3);
     expect(c.form()!.gstin).toBeNull();
     expect(c.form()!.stateCode).toBe('27');
+  });
+
+  it('an unregistered party outside India is overseas: country and an export type', async () => {
+    const f = await create(true, '?open=new');
+    const c = f.componentInstance;
+    c.changeGroup(27);
+    f.detectChanges();
+    c.partyStateChanged('96'); f.detectChanges();
+    expect(c.overseas()).toBe(true);
+    expect(c.form()!.gstRegType).toBe(7);
+    expect(c.form()!.gstSupplyType).toBe(2);
+    expect(el(f).querySelector('[name="country"]')).not.toBeNull();
+    const supply = el(f).querySelector('[name="supplyx"]') as HTMLSelectElement;
+    expect([...supply.options].map(o => o.textContent!.trim())).toEqual(['Export under LUT / bond (no IGST)', 'Export with IGST paid (refund later)']);
+    c.partyStateChanged('32'); f.detectChanges();
+    expect(c.overseas()).toBe(false);
+    expect(c.form()!.gstRegType).toBe(3);
+    expect(c.form()!.gstSupplyType).toBe(1);
+    expect(el(f).querySelector('[name="country"]')).toBeNull();
   });
 
   it('a tax ledger has no rate, offers Both, and a system one keeps its type and side', async () => {

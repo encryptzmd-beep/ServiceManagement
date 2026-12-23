@@ -119,6 +119,13 @@ namespace EncryptzBL.DTO_s
         /// <summary>Parties: the price list of the party (page 24, ProjectDB 87); null = the default list, else the item's rate.</summary>
         public int? PriceListId { get; set; }
         public string? PriceListName { get; set; }
+        /// <summary>Parties (ProjectDB 92): how sales to them are taxed: null / 1 Normal, 2 Export under LUT, 3 Export with IGST,
+        /// 4 SEZ under LUT, 5 SEZ with IGST, 6 Deemed export, 7 Merchant export.</summary>
+        public int? GstSupplyType { get; set; }
+        /// <summary>The party deducts GST TDS (Government, local body, PSU).</summary>
+        public bool GstTds { get; set; }
+        /// <summary>An overseas party (registration 7, state 96).</summary>
+        public string? Country { get; set; }
         public string? BankName { get; set; }
         public string? AccountNo { get; set; }
         public string? Ifsc { get; set; }

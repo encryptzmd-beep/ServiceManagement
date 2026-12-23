@@ -60,6 +60,7 @@ namespace EncryptzBL.Common.Finance
                 l.PartyRole = null; l.GSTIN = null; l.GstRegType = null; l.StateCode = null; l.PAN = null;
                 l.ContactPerson = null; l.Mobile = null; l.Email = null; l.Address = null; l.Pin = null;
                 l.IsBillWise = false; l.CreditDays = null; l.CreditLimit = null; l.CreditLimitMode = null; l.PriceListId = null; l.PriceListName = null;
+                l.GstSupplyType = null; l.GstTds = false; l.Country = null;
                 l.Addresses = new();
             }
             if (kind != LedgerKind.Bank) { l.BankName = null; l.AccountNo = null; l.Ifsc = null; l.BankBranch = null; }
@@ -87,14 +88,37 @@ namespace EncryptzBL.Common.Finance
 
             l.GSTIN = Upper(l.GSTIN);
             l.GstRegType ??= l.GSTIN == null ? 3 : 1;
-            if (l.GstRegType is < 1 or > 5) return "Choose the GST registration.";
-            if (l.GstRegType is 3 or 4) l.GSTIN = null;
-            else if (l.GSTIN == null) return "Enter the GSTIN of a registered party.";
-            if (l.GSTIN != null && FinanceRules.GstinProblem(l.GSTIN) is { } bad) return bad;
+            if (l.GstRegType is < 1 or > 7) return "Choose the GST registration.";
+            // an unregistered party outside India is an overseas party
+            if (l.GstRegType is 3 or 4 && Clean(l.StateCode) == Outside) l.GstRegType = Overseas;
+            if (l.GstRegType is 3 or 4 or Overseas) l.GSTIN = null;
+            else if (l.GSTIN == null) return l.GstRegType == Uin ? "Enter the UIN of the UIN holder." : "Enter the GSTIN of a registered party.";
+            if (l.GstRegType == Uin)
+            {
+                if (!UinShape.IsMatch(l.GSTIN!)) return "A UIN has 15 letters and digits.";
+            }
+            else if (l.GSTIN != null && FinanceRules.GstinProblem(l.GSTIN) is { } bad) return bad;
 
-            l.StateCode = FinanceRules.StateOfGstin(l.GSTIN) ?? Clean(l.StateCode);
-            if (l.StateCode != null && !FinanceRules.States.ContainsKey(l.StateCode)) return "Choose the state.";
-            l.PAN = PanOfGstin(l.GSTIN) ?? Upper(l.PAN);
+            if (l.GstRegType == Overseas)
+            {
+                l.StateCode = Outside; l.PAN = null;
+                l.Country = Clean(l.Country);
+                if (l.Country == null) return "Enter the country of a party outside India.";
+                if (l.Country.Length > 60) return "The country is at most 60 characters.";
+            }
+            else
+            {
+                l.Country = null;
+                l.StateCode = FinanceRules.StateOfGstin(l.GSTIN) ?? Clean(l.StateCode);
+                if (l.StateCode != null && !FinanceRules.States.ContainsKey(l.StateCode)) return "Choose the state.";
+            }
+            // how sales to the party are taxed (the GST engine refuses a voucher whose type does not fit; the ledger says it first)
+            if (l.GstSupplyType is null or 1) l.GstSupplyType = null;
+            else if (l.GstSupplyType is < 2 or > 7) return "Choose how sales to this party are taxed.";
+            else if (GstEngine.SupplyProblem((byte)l.GstSupplyType, (byte)l.GstRegType, GstEngine.RegRegular) is { } supplyProblem) return supplyProblem;
+            if (l.GstRegType == Overseas && l.GstSupplyType == null) return GstEngine.SupplyProblem(GstEngine.SupplyNormal, Overseas, GstEngine.RegRegular);
+            if (l.GstTds && l.GstRegType != 1) return "Only a regular GST-registered party (Government, local body, PSU) deducts GST TDS.";
+            l.PAN = l.GstRegType is Uin or Overseas ? null : PanOfGstin(l.GSTIN) ?? Upper(l.PAN);
             if (l.PAN != null && !PanShape.IsMatch(l.PAN)) return "This is not a PAN (e.g. AAFCK5678M).";
 
             l.ContactPerson = Clean(l.ContactPerson);
@@ -186,6 +210,9 @@ namespace EncryptzBL.Common.Finance
             return null;
         }
 
+        private static string? SupplyText(LedgerDto? l)
+            => l?.GstSupplyType is >= 2 and <= 7 ? GstEngine.SupplyNames[(byte)l.GstSupplyType] : l == null ? null : "Normal";
+
         /// <summary>The openings of a bill-wise party or of a split ledger come from Opening Balances, not the form.</summary>
         public static bool OpeningIsComputed(LedgerDto l) => l.IsBillWise || l.TrackBy > 0;
 
@@ -199,6 +226,11 @@ namespace EncryptzBL.Common.Finance
             return null;
         }
 
+        /// <summary>GST registrations added by ProjectDB 92, and the state code of a party outside India.</summary>
+        public const int Uin = 6, Overseas = 7;
+        public const string Outside = "96";
+        private static readonly System.Text.RegularExpressions.Regex UinShape = new("^[0-9A-Z]{15}$");
+
         /// <summary>The audit text (old -> new) of a ledger; old is null for a new one.</summary>
         public static string Changes(LedgerDto? o, LedgerDto n) => FinanceRules.Changes(new (string, object?, object?)[]
         {
@@ -208,6 +240,7 @@ namespace EncryptzBL.Common.Finance
             ("Mobile", o?.Mobile, n.Mobile), ("E-mail", o?.Email, n.Email), ("Address", o?.Address, n.Address), ("PIN", o?.Pin, n.Pin),
             ("Bill-wise", o?.IsBillWise, n.IsBillWise), ("Credit days", o?.CreditDays, n.CreditDays),
             ("Credit limit", o?.CreditLimit, n.CreditLimit), ("Credit limit check", o?.CreditLimitMode, n.CreditLimitMode), ("Price list", o?.PriceListName, n.PriceListName),
+            ("Sales to this party", SupplyText(o), SupplyText(n)), ("GST TDS", o?.GstTds, n.GstTds), ("Country", o?.Country, n.Country),
             ("Bank", o?.BankName, n.BankName), ("Account number", o?.AccountNo, n.AccountNo), ("IFSC", o?.Ifsc?.Trim(), n.Ifsc),
             ("Bank branch", o?.BankBranch, n.BankBranch), ("Tax type", o?.TaxType, n.TaxType), ("Tax side", o?.TaxSide, n.TaxSide),
             ("Rate", o?.TaxRate, n.TaxRate), ("Track by", TrackByText(o), TrackByText(n)), ("Notes", o?.Notes, n.Notes), ("Active", o?.IsActive, n.IsActive),

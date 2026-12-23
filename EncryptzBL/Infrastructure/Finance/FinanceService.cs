@@ -105,11 +105,24 @@ namespace EncryptzBL.Infrastructure.Finance
             {
                 Branches = await GetListAsync<FinanceBranchDto>("fin.sp_Branch_List", new[] { In("@CompanyId", companyId) }),
             };
+            await FillLuts(companyId, dto.Branches);
             var ds = await GetDataSetAsync("fin.sp_Structure_List", new[] { In("@CompanyId", companyId), In("@IncludeInactive", includeInactive) });
             dto.CostCentres = ds.Tables[0].ToList<CostCentreDto>();
             dto.Projects = ds.Tables[1].ToList<FinProjectDto>();
             return ApiResponse<FinanceStructureDto>.Ok(dto);
         });
+
+        /// <summary>The LUT of each branch (script 92): the one valid today, else the latest; none while 92 has not run.</summary>
+        private async Task FillLuts(int companyId, List<FinanceBranchDto> branches)
+        {
+            List<BranchLutDto> all;
+            try { all = await GetListAsync<BranchLutDto>("fin.sp_BranchLut_List", new[] { In("@CompanyId", companyId) }); }
+            catch (SqlException ex) when (ex.Number == 2812 || ex.Number == 208) { return; }
+            var today = DateTime.UtcNow.AddMinutes(330).Date;
+            foreach (var b in branches)
+                if (BranchLutRules.Current(all.Where(l => l.LocationId == b.LocationId), today) is { } lut)
+                { b.LutArn = lut.Arn; b.LutFrom = lut.ValidFrom; b.LutTo = lut.ValidTo; }
+        }
 
         public Task<ApiResponse<int>> SaveBranch(int companyId, int userId, string? ip, FinanceBranchDto dto) => Guard(async () =>
         {
@@ -134,7 +147,21 @@ namespace EncryptzBL.Infrastructure.Finance
             var old = (await GetListAsync<FinanceBranchDto>("fin.sp_Branch_List", new[] { In("@CompanyId", companyId) }))
                 .FirstOrDefault(b => b.LocationId == dto.LocationId);
             if (old == null) return ApiResponse<int>.Fail("Branch not found.");
+            if (BranchLutRules.Problem(dto.LutArn, dto.LutFrom, dto.LutTo, regType == 1) is { } lutProblem) return ApiResponse<int>.Fail(lutProblem);
+            await FillLuts(companyId, new List<FinanceBranchDto> { old });
+            var lutArn = BranchLutRules.Clean(dto.LutArn);
+            var lutChanged = lutArn != null && (lutArn != old.LutArn || dto.LutFrom?.Date != old.LutFrom?.Date || dto.LutTo?.Date != old.LutTo?.Date);
 
+            // the LUT first: a refused LUT (dates of another one) leaves the branch as it was
+            if (lutChanged)
+            {
+                var l = Answer(await GetDataTableAsync("fin.sp_BranchLut_Save", new[]
+                {
+                    In("@CompanyId", companyId), In("@LocationId", dto.LocationId), In("@Arn", lutArn), In("@ValidFrom", dto.LutFrom!.Value.Date),
+                    In("@ValidTo", dto.LutTo!.Value.Date), In("@UserId", userId),
+                }));
+                if (!l.Ok) return ApiResponse<int>.Fail(l.Message);
+            }
             var a = Answer(await GetDataTableAsync("fin.sp_Branch_SaveGst", new[]
             {
                 In("@CompanyId", companyId), In("@LocationId", dto.LocationId), In("@LocationCode", code), In("@GSTIN", gstin),
@@ -145,6 +172,7 @@ namespace EncryptzBL.Infrastructure.Finance
             if (!a.Ok) return ApiResponse<int>.Fail(a.Message);
             await Audit(companyId, "Branch", dto.LocationId, 'U', FinanceRules.Changes(new (string, object?, object?)[]
             {
+                ("LUT", BranchLutRules.Text(old.LutArn, old.LutFrom, old.LutTo), lutChanged ? BranchLutRules.Text(lutArn, dto.LutFrom, dto.LutTo) : BranchLutRules.Text(old.LutArn, old.LutFrom, old.LutTo)),
                 ("Code", old.LocationCode, code), ("GSTIN", old.GSTIN?.Trim(), gstin), ("Registration", old.GstRegType, regType),
                 ("Legal name", old.LegalName, Clean(dto.LegalName)), ("Trade name", old.TradeName, Clean(dto.TradeName)),
                 ("State", old.StateCode, state), ("Invoice address", old.InvoiceAddress, Clean(dto.InvoiceAddress)),

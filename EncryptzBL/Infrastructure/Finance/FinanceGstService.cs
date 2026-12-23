@@ -40,7 +40,7 @@ namespace EncryptzBL.Infrastructure.Finance
                 var ds = await GetDataSetAsync("fin.sp_Gst_Context", new[]
                 {
                     In("@CompanyId", companyId), In("@LocationId", dto.LocationId), In("@LedgerId", dto.PartyLedgerId is > 0 ? dto.PartyLedgerId : null),
-                    In("@ItemIds", JsonSerializer.Serialize(itemIds)),
+                    In("@ItemIds", JsonSerializer.Serialize(itemIds)), In("@AsOn", dto.Date.Date),
                 });
                 var branch = ds.Tables[0].ToList<GstBranchInfo>().FirstOrDefault();
                 if (branch == null) return ApiResponse<GstResultDto>.Fail("Choose the branch.");
@@ -56,7 +56,8 @@ namespace EncryptzBL.Infrastructure.Finance
                 var result = GstEngine.Compute(new GstContext
                 {
                     Date = dto.Date, Side = dto.Side, Branch = branch, Party = party, PlaceOfSupply = dto.PlaceOfSupply,
-                    ReverseCharge = dto.ReverseCharge, Rounding = rounding, Lines = lines, Items = items, Rates = rates,
+                    ReverseCharge = dto.ReverseCharge, SupplyType = dto.SupplyType, ShipToState = dto.ShipToState, ShipToThirdParty = dto.ShipToThirdParty,
+                    Rounding = rounding, Lines = lines, Items = items, Rates = rates,
                 });
                 return ApiResponse<GstResultDto>.Ok(result, result.Problems.Count == 0 ? "OK" : result.Problems[0]);
             }

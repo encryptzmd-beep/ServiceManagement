@@ -212,7 +212,7 @@
                          [class.err]="gstinCheck() && !gstinCheck()!.ok" />
                   @if (gstinCheck(); as g) { <div class="hint" [class.ok]="g.ok" [class.e]="!g.ok">{{ g.ok ? '✔ ' : '' }}{{ g.text }}</div> }</div>
                 <div><label class="f" for="lg-reg">Registration</label>
-                  <select id="lg-reg" class="inp" name="reg" [(ngModel)]="f.gstRegType" (ngModelChange)="touch()" [disabled]="!editing()">
+                  <select id="lg-reg" class="inp" name="reg" [(ngModel)]="f.gstRegType" (ngModelChange)="regChanged()" [disabled]="!editing()">
                     @for (t of regTypes; track t.id) { <option [ngValue]="t.id">{{ t.name }}</option> }
                   </select></div>
                 <div><label class="f" for="lg-state">State (place of supply)</label>
@@ -223,6 +223,16 @@
                 <div><label class="f" for="lg-pan">PAN</label>
                   <input id="lg-pan" class="inp mono" name="pan" maxlength="10" [(ngModel)]="f.pan" (ngModelChange)="touch()" [disabled]="!editing() || linked() || !!gstinCheck()?.ok" />
                   @if (f.gstin) { <div class="hint">Taken from the GSTIN.</div> }</div>
+                <div class="span2"><label class="f" for="lg-supply">Sales to this party</label>
+                  <select id="lg-supply" class="inp" name="supply" [ngModel]="shownSupply()" (ngModelChange)="f.gstSupplyType = $event; touch()" [disabled]="!editing()">
+                    @for (t of supplyOptions(); track t.id) { <option [ngValue]="t.id">{{ t.name }}</option> }
+                  </select>
+                  <div class="hint">The default for new sales vouchers to this party; a voucher can change it.</div></div>
+                @if (f.gstRegType === 1) {
+                  <div><label class="f">GST TDS</label>
+                    <label class="check"><input type="checkbox" name="gsttds" [(ngModel)]="f.gstTds" (ngModelChange)="touch()" [disabled]="!editing()" /> This party deducts GST TDS (Government department, local body, PSU)</label>
+                    <div class="hint">The invoice shows "GST TDS 2% to be deducted by the buyer" when the taxable value is above ₹2,50,000 (rate not verified).</div></div>
+                }
               </div>
             </div>
             }
@@ -242,11 +252,20 @@
                   <input id="lg-pin" class="inp" name="pin" inputmode="numeric" maxlength="6" [(ngModel)]="f.pin" (ngModelChange)="touch()" [disabled]="!editing() || linked()" /></div>
                 @if (!registered()) {
                   <div><label class="f" for="lg-state">State (place of supply)</label>
-                    <select id="lg-state" class="inp" name="state" [(ngModel)]="f.stateCode" (ngModelChange)="touch()" [disabled]="!editing() || linked()">
+                    <select id="lg-state" class="inp" name="state" [ngModel]="f.stateCode" (ngModelChange)="partyStateChanged($event)" [disabled]="!editing() || linked()">
                       <option [ngValue]="null">—</option>
-                      @for (s of states; track s.code) { <option [ngValue]="s.code">{{ s.code }} {{ s.name }}</option> }
+                      @for (s of partyStates; track s.code) { <option [ngValue]="s.code">{{ s.code }} {{ s.name }}</option> }
                     </select>
-                    <div class="hint">Decides IGST or CGST + SGST.</div></div>
+                    <div class="hint">{{ overseas() ? 'Outside India: an export.' : 'Decides IGST or CGST + SGST.' }}</div></div>
+                  @if (overseas()) {
+                    <div><label class="f" for="lg-country">Country <span class="req">*</span></label>
+                      <input id="lg-country" class="inp" name="country" maxlength="60" [(ngModel)]="f.country" (ngModelChange)="touch()" [disabled]="!editing()" /></div>
+                    <div><label class="f" for="lg-supply-x">Sales to this party</label>
+                      <select id="lg-supply-x" class="inp" name="supplyx" [ngModel]="shownSupply()" (ngModelChange)="f.gstSupplyType = $event; touch()" [disabled]="!editing()">
+                        @for (t of supplyOptions(); track t.id) { <option [ngValue]="t.id">{{ t.name }}</option> }
+                      </select>
+                      <div class="hint">Under LUT: no IGST, with the branch's LUT on the invoice.</div></div>
+                  }
                 }
                 <div class="span3"><label class="f">Ship-to addresses</label>
                   @for (a of f.addresses; track $index; let i = $index) {

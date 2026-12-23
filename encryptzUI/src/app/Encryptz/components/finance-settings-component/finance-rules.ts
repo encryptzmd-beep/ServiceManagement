@@ -117,3 +117,13 @@ export function seriesProblem(f: NumberFormat): string | null {
   if (longest > GST_NUMBER_MAX) return `The number can be ${longest} characters long; GST allows at most ${GST_NUMBER_MAX}. Shorten the prefix, suffix or digits.`;
   return null;
 }
+
+/** The LUT of a branch on a day: valid, ends soon (30 days), expired, not yet valid, or none. */
+export function lutStatus(arn: string | null | undefined, from: string | null | undefined, to: string | null | undefined, today: string): { text: string; tone: 'ok' | 'warn' | 'off' } {
+  if (!arn || !from || !to) return { text: 'No LUT', tone: 'off' };
+  const f = from.substring(0, 10), t = to.substring(0, 10);
+  if (today < f) return { text: 'Valid from ' + f.split('-').reverse().join('-'), tone: 'warn' };
+  if (today > t) return { text: 'Expired', tone: 'warn' };
+  const days = Math.round((new Date(t + 'T00:00:00').getTime() - new Date(today + 'T00:00:00').getTime()) / 86400000);
+  return { text: `Valid · ${days} day${days === 1 ? '' : 's'} left`, tone: days <= 30 ? 'warn' : 'ok' };
+}

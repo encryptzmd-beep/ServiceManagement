@@ -14,6 +14,11 @@ namespace EncryptzBL.Common.Finance
         public GstPartyInfo? Party { get; set; }
         public string? PlaceOfSupply { get; set; }
         public bool ReverseCharge { get; set; }
+        /// <summary>How this sale is taxed (GstEngine.Supply*); null = the party's, else Normal (Overseas: export under LUT, SEZ: SEZ with IGST).</summary>
+        public byte? SupplyType { get; set; }
+        /// <summary>The state goods are delivered to (ship-to); with ShipToThirdParty the place of supply stays the buyer's.</summary>
+        public string? ShipToState { get; set; }
+        public bool ShipToThirdParty { get; set; }
         /// <summary>Setting Invoice.Rounding: 0 none, 0.5 or 1.</summary>
         public decimal Rounding { get; set; }
         public List<GstLineInput> Lines { get; set; } = new();
@@ -42,7 +47,19 @@ namespace EncryptzBL.Common.Finance
         public const byte Outward = 1;
         public const byte Inward = 2;
 
-        public const byte RegRegular = 1, RegComposition = 2, RegUnregistered = 3, RegConsumer = 4, RegSez = 5;
+        public const byte RegRegular = 1, RegComposition = 2, RegUnregistered = 3, RegConsumer = 4, RegSez = 5, RegUin = 6, RegOverseas = 7;
+        /// <summary>How a sale is taxed (ProjectDB 92, the party ledger's "Sales to this party").</summary>
+        public const byte SupplyNormal = 1, SupplyExportLut = 2, SupplyExportIgst = 3, SupplySezLut = 4, SupplySezIgst = 5, SupplyDeemedExport = 6, SupplyMerchantExport = 7;
+        public static readonly IReadOnlyDictionary<byte, string> SupplyNames = new Dictionary<byte, string>
+        {
+            [SupplyNormal] = "Normal", [SupplyExportLut] = "Export under LUT / bond", [SupplyExportIgst] = "Export with IGST paid",
+            [SupplySezLut] = "SEZ under LUT / bond", [SupplySezIgst] = "SEZ with IGST paid", [SupplyDeemedExport] = "Deemed export",
+            [SupplyMerchantExport] = "Merchant export",
+        };
+        /// <summary>Concessional rate of a supply to a merchant exporter (notifications 40 / 41 of 2017): not verified by Encryptz yet.</summary>
+        public const decimal MerchantExportRate = 0.1m;
+        /// <summary>GST TDS (section 51): 2% of the taxable value when the contract is above ₹2,50,000. Not verified by Encryptz yet.</summary>
+        public const decimal GstTdsRate = 2m, GstTdsLimit = 250000m;
         public const byte Taxable = 1, Exempt = 2, NilRated = 3, NonGst = 4;
         public const byte ItcIneligible = 3;
         public const byte DocTaxInvoice = 1, DocBillOfSupply = 2;
@@ -66,7 +83,7 @@ namespace EncryptzBL.Common.Finance
 
         /// <summary>The registration: as set, else Regular with a GSTIN and Unregistered without.</summary>
         public static byte RegOf(byte? regType, string? gstin)
-            => regType is >= 1 and <= 5 ? regType.Value : string.IsNullOrWhiteSpace(gstin) ? RegUnregistered : RegRegular;
+            => regType is >= 1 and <= 7 ? regType.Value : string.IsNullOrWhiteSpace(gstin) ? RegUnregistered : RegRegular;
 
         public static decimal Paise(decimal v) => Math.Round(v, 2, MidpointRounding.AwayFromZero);
 
@@ -96,13 +113,33 @@ namespace EncryptzBL.Common.Finance
             // States
             if (branchState == null && (branchReg != RegUnregistered || !outward))
                 r.Problems.Add($"Set the state of {branchName} in Finance Settings › Branches & GST.");
+            if (partyReg == RegOverseas) partyState = Abroad;
             r.SupplierState = outward ? branchState : partyState ?? branchState;
+
+            // How this sale is taxed (inward: always the normal rule)
+            var supply = outward ? SupplyOf(c, partyReg) : SupplyNormal;
+            r.SupplyType = supply;
+            r.SupplyTypeName = SupplyNames[supply];
+            if (outward && SupplyProblem(supply, partyReg, branchReg) is { } sp) r.Problems.Add(sp);
+            var withoutTax = supply is SupplyExportLut or SupplySezLut;
+            if (withoutTax)
+            {
+                if (string.IsNullOrWhiteSpace(c.Branch.LutArn))
+                    r.Problems.Add($"{branchName} has no LUT valid on {date:dd-MM-yyyy}: choose \"with IGST paid\", or add the LUT in Finance Settings › Branches & GST.");
+                else r.LutArn = c.Branch.LutArn.Trim();
+            }
+
             var typed = c.PlaceOfSupply?.Trim();
             if (!string.IsNullOrEmpty(typed) && !IsStateCode(typed)) r.Problems.Add($"Place of supply {typed} is not a state code.");
+            var shipTo = c.ShipToState?.Trim();
+            if (!string.IsNullOrEmpty(shipTo) && !IsStateCode(shipTo)) r.Problems.Add($"Ship-to state {shipTo} is not a state code.");
+            // goods delivered to the buyer elsewhere: where they are delivered; to a third person on the buyer's direction: the buyer's state
+            var delivered = outward && !c.ShipToThirdParty && !string.IsNullOrEmpty(shipTo) && IsStateCode(shipTo) ? shipTo : null;
             r.PlaceOfSupply = !string.IsNullOrEmpty(typed) && IsStateCode(typed) ? typed
-                : outward ? partyState ?? branchState : branchState;
-            var sez = partyReg == RegSez;
-            r.InterState = sez || r.PlaceOfSupply == Abroad || (r.SupplierState != null && r.PlaceOfSupply != null && r.SupplierState != r.PlaceOfSupply);
+                : delivered ?? (outward ? partyState ?? branchState : branchState);
+            var sez = partyReg == RegSez || supply is SupplySezLut or SupplySezIgst;
+            var export = supply is SupplyExportLut or SupplyExportIgst;
+            r.InterState = sez || export || r.PlaceOfSupply == Abroad || (r.SupplierState != null && r.PlaceOfSupply != null && r.SupplierState != r.PlaceOfSupply);
 
             // a refused line (no rate, no code …) has no tax yet: it stays out of the HSN summary
             var refused = new HashSet<GstLineResult>();
@@ -165,6 +202,21 @@ namespace EncryptzBL.Common.Finance
                 res.GstRate = pick.GstRate;
                 res.CessPercent = pick.CessType is 1 or 3 ? pick.CessPercent ?? 0 : 0;
                 res.CessPerUnit = pick.CessType is 2 or 3 ? pick.CessPerUnit ?? 0 : 0;
+                if (withoutTax)
+                {
+                    // zero rated under LUT / bond: the rate is shown, nothing is charged
+                    res.Note = supply == SupplyExportLut ? "Export under LUT: no IGST" : "SEZ under LUT: no IGST";
+                    Finish(res, value, 0, 0, false);
+                    return;
+                }
+                if (supply == SupplyMerchantExport && pick.GstRate > MerchantExportRate)
+                {
+                    if (item.Kind != 1) { r.Problems.Add($"{item.Name}: merchant export is for goods only."); return; }
+                    res.GstRate = MerchantExportRate;
+                    res.Note = "Merchant export: 0.1%";
+                    const string mw = "The merchant export rate of 0.1% is not verified yet: confirm it with your CA.";
+                    if (!r.Warnings.Contains(mw)) r.Warnings.Add(mw);
+                }
                 if (!pick.IsVerified)
                 {
                     res.RateNotVerified = true;
@@ -193,6 +245,21 @@ namespace EncryptzBL.Common.Finance
             r.Total = RoundTotal(r.Gross, c.Rounding);
             r.RoundOff = r.Total - r.Gross;
             r.TaxMode = r.Tax == 0 && r.ReverseChargeTax == 0 ? "No GST" : r.InterState ? "IGST" : "CGST + SGST";
+            if (outward)
+            {
+                r.InvoiceNote = InvoiceNote(supply, r.LutArn);
+                r.Gstr1Table = supply switch
+                {
+                    SupplyExportLut => "6A WOPAY", SupplyExportIgst => "6A WPAY", SupplySezLut => "6B SEZWOP", SupplySezIgst => "6B SEZWP",
+                    SupplyDeemedExport => "6C DE", _ => partyReg is RegRegular or RegComposition or RegSez or RegUin ? "B2B" : "B2C",
+                };
+                if (c.Party?.GstTds == true && supply == SupplyNormal && r.Taxable > GstTdsLimit && r.Tax > 0)
+                {
+                    r.GstTds = Paise(r.Taxable * GstTdsRate / 100m);
+                    const string tw = "GST TDS of 2% to be deducted by the buyer is not verified yet: confirm it with your CA.";
+                    if (!r.Warnings.Contains(tw)) r.Warnings.Add(tw);
+                }
+            }
 
             r.Hsn = r.Lines.Where(l => !string.IsNullOrEmpty(l.HsnCode) && !refused.Contains(l))
                 .GroupBy(l => (l.HsnCode!, l.GstRate, l.CessPercent, l.ReverseCharge))
@@ -205,6 +272,39 @@ namespace EncryptzBL.Common.Finance
                 }).ToList();
             return r;
         }
+
+        /// <summary>The supply type of a sale: as chosen on the voucher, else the party's; an overseas party exports and a SEZ party
+        /// pays IGST (as before) unless set otherwise.</summary>
+        public static byte SupplyOf(GstContext c, byte partyReg)
+        {
+            var chosen = c.SupplyType ?? c.Party?.SupplyType;
+            if (chosen is >= SupplyNormal and <= SupplyMerchantExport) return chosen.Value;
+            return partyReg switch { RegOverseas => SupplyExportLut, RegSez => SupplySezIgst, _ => SupplyNormal };
+        }
+
+        /// <summary>Why the supply type does not fit the party or the branch; null when it does.</summary>
+        public static string? SupplyProblem(byte supply, byte partyReg, byte branchReg)
+        {
+            if (supply != SupplyNormal && branchReg != RegRegular) return $"{SupplyNames[supply]} needs a regular GST registration of the branch.";
+            if (partyReg == RegOverseas && supply is not (SupplyExportLut or SupplyExportIgst)) return "A party outside India is an export: choose \"Export under LUT\" or \"Export with IGST paid\".";
+            if (partyReg == RegSez && supply is not (SupplySezLut or SupplySezIgst)) return "A SEZ party is a SEZ supply: choose \"SEZ under LUT\" or \"SEZ with IGST paid\".";
+            if (supply is SupplyExportLut or SupplyExportIgst && partyReg != RegOverseas) return "An export is to a party outside India (set the party's state to 96 Outside India).";
+            if (supply is SupplySezLut or SupplySezIgst && partyReg != RegSez) return "A SEZ supply is to a party registered as SEZ.";
+            if (supply is SupplyDeemedExport or SupplyMerchantExport && partyReg != RegRegular) return $"{SupplyNames[supply]} is to a regular GST-registered buyer.";
+            return null;
+        }
+
+        /// <summary>The line an invoice prints for its supply type.</summary>
+        public static string? InvoiceNote(byte supply, string? lut) => supply switch
+        {
+            SupplyExportLut => "Supply meant for export under LUT without payment of IGST" + (lut != null ? $" (LUT {lut})" : ""),
+            SupplyExportIgst => "Supply meant for export on payment of IGST",
+            SupplySezLut => "Supply to SEZ unit / developer under LUT without payment of IGST" + (lut != null ? $" (LUT {lut})" : ""),
+            SupplySezIgst => "Supply to SEZ unit / developer on payment of IGST",
+            SupplyDeemedExport => "Deemed export",
+            SupplyMerchantExport => "Supply to merchant exporter at concessional rate",
+            _ => null,
+        };
 
         /// <summary>
         /// The rate row for a line: the only rate; the one the line chose; the one whose value-per-unit condition fits;

@@ -129,6 +129,7 @@ namespace EncryptzBL.Infrastructure.Finance
             foreach (var a in l.Addresses) { a.GSTIN = a.GSTIN?.Trim(); a.StateCode = a.StateCode?.Trim(); }
             l.CustomValues = await _custom.Values(companyId, ledgerId);
             await ReadPriceList(companyId, l);
+            await ReadGst(companyId, l);
             await ReadActivity(companyId, l);
             return l;
         }
@@ -156,6 +157,20 @@ namespace EncryptzBL.Infrastructure.Finance
                 l.PriceListName = dt.Rows[0]["PriceListName"] as string;
             }
             catch (SqlException ex) when (ex.Number == 2812 || ex.Number == 208) { }
+        }
+
+        /// <summary>The GST overrides of a party (script 92): supply type, GST TDS, country; left empty while 92 has not run.</summary>
+        private async Task ReadGst(int companyId, LedgerDto l)
+        {
+            try
+            {
+                var dt = await GetDataTableAsync("fin.sp_Ledger_GstGet", new[] { In("@CompanyId", companyId), In("@LedgerId", l.LedgerId) });
+                if (dt.Rows.Count == 0) return;
+                l.GstSupplyType = dt.Rows[0]["GstSupplyType"] is DBNull ? null : Convert.ToInt32(dt.Rows[0]["GstSupplyType"]);
+                l.GstTds = dt.Rows[0]["GstTds"] is not DBNull && Convert.ToBoolean(dt.Rows[0]["GstTds"]);
+                l.Country = dt.Rows[0]["Country"] as string;
+            }
+            catch (SqlException ex) when (ex.Number == 2812 || ex.Number == 208 || ex.Number == 207) { }
         }
 
         /// <summary>The active price lists of the tenant (script 87); none while 87 has not run.</summary>
@@ -240,6 +255,17 @@ namespace EncryptzBL.Infrastructure.Finance
             if (!a.Ok) return ApiResponse<int>.Fail(a.Message);
             if (dto.PriceListId != null || old?.PriceListId != null)
                 await ExecuteAsync("fin.sp_Ledger_PriceListSet", new[] { In("@CompanyId", companyId), In("@LedgerId", a.Id), In("@PriceListId", dto.PriceListId) });
+            if (dto.GstSupplyType != null || dto.GstTds || dto.Country != null || old?.GstSupplyType != null || old?.GstTds == true || old?.Country != null)
+            {
+                try
+                {
+                    await ExecuteAsync("fin.sp_Ledger_GstSet", new[]
+                    {
+                        In("@CompanyId", companyId), In("@LedgerId", a.Id), In("@GstSupplyType", dto.GstSupplyType), In("@GstTds", dto.GstTds), In("@Country", dto.Country),
+                    });
+                }
+                catch (SqlException ex) when (ex.Number == 2812) { }   // script 92 not run in this tenant yet
+            }
             var changes = LedgerRules.Changes(old, dto);
             if (customValues.Count > 0)
             {
