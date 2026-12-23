@@ -300,7 +300,7 @@
               @if (canShortClose()) {
               <button type="button" class="btn" (click)="askReason('shortClose')" [disabled]="busy()">✂ Short-close the pending quantity</button>
               }
-              <div class="hint">Goods Received picks the pending lines of this order; the Purchase bill will too (next page).</div>
+              <div class="hint">Goods Received and the Purchase bill (Alt+O) pick the pending lines of this order.</div>
             </div>
           }
           <div class="card bal">

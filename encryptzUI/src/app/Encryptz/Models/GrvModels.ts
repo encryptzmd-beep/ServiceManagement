@@ -33,6 +33,8 @@ export interface Grv {
   godownId: number | null; godownName?: string | null; createdByName?: string | null;
   state: number; previousId?: number | null; nextId?: number | null;
   items: GrvItem[];
+  /** The purchases made from it. */
+  bills?: { voucherId: number; voucherNo: string | null; voucherDate: string }[];
 }
 
 export interface GrvRow {

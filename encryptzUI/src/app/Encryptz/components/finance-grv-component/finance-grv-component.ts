@@ -80,6 +80,8 @@ export class FinanceGrvComponent {
   readonly canAdd = computed(() => !!this.rights().create);
   readonly canChange = computed(() => !!this.rights().edit);
   readonly canVoid = computed(() => !!this.rights().delete);
+  /** Create on Finance › Purchase: the Make bill button. */
+  readonly canBill = signal(false);
   readonly info = signal<VoucherNewDto | null>(null);
   readonly suppliers = signal<LedgerRowDto[]>([]);
   readonly items = signal<ItemListRow[]>([]);
@@ -202,6 +204,9 @@ export class FinanceGrvComponent {
     if (this.view() === 'list') return this.rowOpen(this.selectedRow());
     return this.mode() === 'view' && !!this.form() && !this.isNew() && !this.finished() && !this.locked();
   });
+  /** Make bill: a saved GRV with something not billed, and Create on Purchase. */
+  readonly billable = computed(() => this.canBill() && this.view() === 'form' && this.mode() === 'view' && !!this.form() && !this.isNew()
+    && (this.state() === GRV_STATE.notBilled || this.state() === GRV_STATE.partly));
   readonly position = computed(() => this.view() === 'list' || this.editing()
     ? { prev: null, next: null } : { prev: this.form()?.previousId ?? null, next: this.form()?.nextId ?? null });
 
@@ -213,6 +218,7 @@ export class FinanceGrvComponent {
         this.enabled.set(!!r.me.data?.enabled);
         this.lockedUpTo.set(r.me.data?.lockedUpTo ?? null);
         this.rights.set({ view: !!rt?.view, create: !!rt?.create, edit: !!rt?.edit, delete: !!rt?.delete });
+        this.canBill.set(!!r.me.data?.purchase?.create);
         if (!rt?.view) { this.error.set('You do not have View on Finance › Goods Received. Ask the owner to tick it in Users & Roles.'); this.loading.set(false); return; }
         if (r.info.success && r.info.data) this.info.set(r.info.data);
         this.loading.set(false);
@@ -705,6 +711,14 @@ export class FinanceGrvComponent {
   async backToList(): Promise<void> { if ((await this.confirmLeave())) this.open(null); }
   private async confirmLeave(): Promise<boolean> { return !this.dirty() || (await this.ask.confirm('Leave without saving the changes?')); }
 
+  /** Make bill (Alt+B): a new purchase with the supplier and every line of this GRV not billed. */
+  makeBill(): void {
+    const f = this.form();
+    if (!f || !this.billable()) return;
+    this.router.navigate(['/finance/vouchers/purchase'], { queryParams: { open: 'new', party: f.partyLedgerId, grv: f.voucherId } });
+  }
+  openBill(id: number): void { this.router.navigate(['/finance/vouchers/purchase'], { queryParams: { open: id } }); }
+
   // ── print (Alt+P): framed by the tenant's letterhead ──
 
   onPrint(): void {
@@ -768,6 +782,7 @@ export class FinanceGrvComponent {
       return;
     }
     const plain = !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey;
+    if (e.altKey && !e.ctrlKey && e.key.toLowerCase() === 'b' && this.billable()) { e.preventDefault(); this.makeBill(); return; }
     if (this.view() === 'form' && this.editing()) {
       if (e.altKey && !e.ctrlKey && e.key.toLowerCase() === 'o') { e.preventDefault(); this.openOrderPick(); return; }
       if (e.altKey && !e.ctrlKey && e.key.toLowerCase() === 's') { e.preventDefault(); this.focusSerials(); return; }

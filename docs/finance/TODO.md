@@ -207,7 +207,7 @@ Branch: `feature/accounting-phase-1`.
 - [x] **F3.6 Stock engine.** (done 2026-12-23, ProjectDB 93, page doc 28-stock-engine.md; openings are the first moves; the vouchers call it when they come) StockMove from vouchers. Negative stock Allow/Warn/Block. Batch/serial checks (no duplicate serial in stock, sold serial must be in stock). Cost queue entry on every change.
 - [x] 📱 **F3.7 Screen: Purchase Order.** Approval when on. Line-level pending qty, short-close. (done 2026-12-23, ProjectDB 94, MainDB 115, page doc 29-purchase-order.md; received quantities come from the Goods Received and bill lines that point at the order line (fin.VoucherItem.SourceItemId); Alt+R reorder items and the "last 3 purchases" card wait for those pages)
 - [x] 📱 **F3.8 Screen: Receipt Note (GRN).** From PO with pending lines; stock in. (done 2026-12-23 as Goods Received (GRV), ProjectDB 95, MainDB 116, page doc 30-goods-received.md; stock through fin.sp_Stock_Write in the same transaction, serial numbers and batches per line, billed state read from bill lines that point at the GRV line; "Make bill" waits for the Purchase bill page)
-- [ ] 📱 **F3.9 Screen: Purchase (F9).**
+- [x] 📱 **F3.9 Screen: Purchase (F9).** _(done 2026-12-23, ProjectDB 96, MainDB 117, page doc 31-purchase.md; Make bill on the GRV page; checked in the browser: from GRN/0001 with a charge, from PO/0003 with serials, duplicate bill number, cancel, 390px)_
   - Header: supplier invoice no/date, place of supply, RCM
   - Grid: item, description, godown, qty, free, unit, rate, disc, GST, amount; batch/serial popup on Enter
   - Charges (freight, packing) with GST and apportioning

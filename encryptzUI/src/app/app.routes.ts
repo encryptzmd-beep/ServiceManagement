@@ -259,6 +259,7 @@ export const routes: Routes = [
       // Credit / Debit Note (page 21): accounts only; the party first, with its bills, and a reason
       { path: 'vouchers/credit-note', loadComponent: () => import('./Encryptz/components/finance-vouchers-component/finance-voucher-component').then(m => m.FinanceVoucherComponent), canActivate: [authGuard], data: { title: 'Credit Note', voucherType: 7, typeName: 'Credit Note' } },
       { path: 'vouchers/purchase-order', loadComponent: () => import('./Encryptz/components/finance-orders-component/finance-order-component').then(m => m.FinanceOrderComponent), canActivate: [authGuard], data: { title: 'Purchase Order' } },
+      { path: 'vouchers/purchase', loadComponent: () => import('./Encryptz/components/finance-purchase-component/finance-purchase-component').then(m => m.FinancePurchaseComponent), canActivate: [authGuard], data: { title: 'Purchase' } },
       { path: 'vouchers/goods-received', loadComponent: () => import('./Encryptz/components/finance-grv-component/finance-grv-component').then(m => m.FinanceGrvComponent), canActivate: [authGuard], data: { title: 'Goods Received' } },
       { path: 'vouchers/debit-note', loadComponent: () => import('./Encryptz/components/finance-vouchers-component/finance-voucher-component').then(m => m.FinanceVoucherComponent), canActivate: [authGuard], data: { title: 'Debit Note', voucherType: 8, typeName: 'Debit Note' } },
       // Duplicate and Recurring (page 21): schedules, the Due list and batches

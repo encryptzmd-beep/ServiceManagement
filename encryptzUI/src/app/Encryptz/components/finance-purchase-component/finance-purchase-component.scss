@@ -1,0 +1,29 @@
+// Finance › Vouchers › Purchase (mock docs/mockups/finance-purchase.html); the order and GRV page styles come first.
+
+.list .w-bill { width: 170px; } .list .w-gst { width: 110px; }
+.thin { font-weight: 400; }
+.src { display: inline-block; font: 700 10px Consolas, monospace; color: #1e7a45; background: #e8f5ee; border-radius: 5px; padding: 1px 5px; margin-left: 4px; vertical-align: 1px;
+  &.po { color: #8a4b00; background: #fdf1e3; } }
+.chk.lft { margin-left: 0; padding-top: 6px; }
+
+table.po.pi {
+  .c-f { width: 64px; } .c-gd { width: 130px; } .c-cost { width: 250px; padding-top: 10px; }
+  td.c-a small { display: block; font-size: 10.5px; }
+  .c-gd .muted { display: inline-block; padding-top: 8px; font-size: 11.5px; }
+}
+table.po.chg { border-top: 1px solid #eef1f5; }
+
+table.post { width: 100%; border-collapse: collapse; font-size: 12.5px;
+  th { text-align: left; font-size: 11px; font-weight: 600; color: #5a6578; padding: 6px 8px; border-bottom: 1px solid #e3e8ef; }
+  td { padding: 6px 8px; border-bottom: 1px solid #f1f3f6; }
+  .r { text-align: right; }
+  .dc { display: inline-block; width: 30px; padding: 1px 0; font-size: 11px; text-align: center; &.cr { color: #8a4b00; background: #fdf1e3; border-color: #f1d9b8; } }
+}
+.bt-in { width: 140px; min-height: 30px; }
+.bad-t { color: #d42b2b; font-weight: 600; }
+
+@media (max-width: 600px) {
+  .bt-in { width: 120px; }
+  table.post { font-size: 12px; }
+}
+.warn-t { color: #8a4b00; }

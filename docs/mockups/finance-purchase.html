@@ -77,6 +77,8 @@
   .addl { margin: 10px 12px; text-align: center; border: 1px dashed #9db4cd; border-radius: 8px; padding: 8px; color: #1b4a7a; font-weight: 600; font-size: 12.5px; }
   .sticky { display: flex; justify-content: space-between; padding: 10px 12px; background: #fbfcfd; border-top: 2px solid #dce3ec; font-size: 13px; font-weight: 700; border-radius: 0 0 12px 12px; }
   .sheet .hg { padding: 0 12px 12px; }
+  .src { font: 700 10px Consolas, monospace; color: #1e7a45; background: #e8f5ee; border-radius: 5px; padding: 1px 5px; margin-left: 4px; }
+  .src.po { color: #8a4b00; background: #fdf1e3; }
 </style></head><body>
 <h1>Finance › Vouchers › Purchase (F9)</h1>
 <p class="lead">A supplier's bill for goods and services bought. The header names the supplier and their bill number and date; each line is an item with godown, quantity, rate, discount and GST (from the HSN list on the bill date); freight and packing are charges, added to the cost of the items. On save: stock comes in, the supplier gets a bill to pay (the bill number is the reference), the purchase and input GST ledgers are debited.</p>
@@ -128,7 +130,7 @@
       <div class="two">
         <div class="card fc"><h3>Narration</h3>
           <div class="nar"><div class="inp" style="min-height:44px">Bill KES/2026/1412: relays, 2 split ACs, copper pipe.</div>
-          <div class="hint">On save the supplier gets bill KES/2026/1412 of 1,05,226.00, due 20-01-2027 (Payment settles it).</div></div>
+          <div class="hint">On save the supplier gets bill KES/2026/1412 of 1,05,222.00, due 20-01-2027 (Payment settles it).</div></div>
         </div>
         <div class="card" style="padding:10px 0 12px">
           <div class="sub"><span>Gross</span><b>81,900.00</b></div>
@@ -169,6 +171,62 @@
   </div>
 </div>
 
+<div class="cap">Desktop · bill from goods received: "Make bill (Alt+B)" on GRN/0001, or Alt+O here after choosing the supplier</div>
+<div class="frame">
+  <div class="tb"><span class="b off"><i>＋</i>New<small>F9</small></span><span class="b off"><i>✎</i>Edit<small>Alt+E</small></span><span class="b"><i>↶</i>Discard<small>Esc</small></span><span class="b"><i>💾</i>Save<small>Ctrl+A</small></span><span class="b off"><i>🖶</i>Print<small>Alt+P</small></span><span class="b off"><i>⊘</i>Cancel<small>Alt+D</small></span><span class="sep"></span><span class="b" style="width:92px"><i>📦</i>From GRV / PO<small>Alt+O</small></span>
+    <span class="t"><small>Finance › Vouchers</small><b>New purchase</b><span class="pill">Editing</span></span></div>
+  <div class="vf">
+    <div>
+      <div class="card fc"><h3>Purchase <span class="muted" style="font-weight:400">· from GRN/0001</span></h3>
+        <div class="hg">
+          <div><label>Series</label><div class="inp">Main ▾</div></div>
+          <div><label>Number</label><div class="inp mono dis">next: PV/0005</div></div>
+          <div><label>Date</label><div class="inp">23-12-2026 📅</div></div>
+          <div><label>Branch</label><div class="inp dis">Koratty</div></div>
+          <div class="s2"><label>Purchase ledger</label><div class="inp">Purchase Accounts ▾</div></div>
+          <div class="s2"><label>Supplier</label><div class="inp"><b>Kerala Electricals Supply</b></div><div class="hint">Filled from GRN/0001 · 32 Kerala</div></div>
+          <div><label>Supplier bill no <span class="req">*</span></label><div class="inp mono">KES/2026/1460</div></div>
+          <div><label>Bill date <span class="req">*</span></label><div class="inp">22-12-2026</div></div>
+          <div><label>Place of supply</label><div class="inp">32 Kerala ▾</div></div>
+          <div><label>Due date</label><div class="inp">21-01-2027</div></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <table class="lines">
+          <tr><th style="width:28px">#</th><th>Item</th><th style="width:110px">Godown</th><th class="r" style="width:70px">Qty</th><th style="width:52px">Unit</th><th class="r" style="width:96px">Rate</th><th class="r" style="width:62px">Disc %</th><th class="r" style="width:110px">Taxable</th><th class="r" style="width:62px">GST</th><th class="r" style="width:110px">Amount</th><th style="width:24px"></th></tr>
+          <tr><td class="muted">1</td><td class="it"><b>Split AC 1.5 ton Inverter 5 star</b> <span class="src">GRN/0001</span><small>2 NOS received · 0 billed · serials LG24B0101, LG24B0102 · stock already in</small></td><td class="muted">Main (fixed)</td><td class="amt">2</td><td>NOS</td><td class="amt">36,900.00</td><td class="amt"></td><td class="amt">73,800.00</td><td class="amt">28%</td><td class="amt">94,464.00</td><td class="x">✕</td></tr>
+          <tr><td class="muted">2</td><td class="it"><b>Compressor relay</b> <span class="src">GRN/0001</span><small>20 NOS received · 0 billed · stock already in</small></td><td class="muted">Main (fixed)</td><td class="amt">20</td><td>NOS</td><td class="amt">130.00</td><td class="amt"></td><td class="amt">2,600.00</td><td class="amt">18%</td><td class="amt">3,068.00</td><td class="x">✕</td></tr>
+          <tr><td class="muted">3</td><td class="it"><b>Copper pipe 1/4"</b> <span class="src po">PO/0003</span><small>ordered 4 BOX · 0 received · stock comes in with this bill</small></td><td>Main godown</td><td class="amt">2</td><td>BOX</td><td class="amt">2,250.00</td><td class="amt"></td><td class="amt">4,500.00</td><td class="amt">18%</td><td class="amt">5,310.00</td><td class="x">✕</td></tr>
+          <tr class="newl"><td>4</td><td colspan="10">Item, or <kbd>Alt+O</kbd> more lines from a goods received note or an order of this supplier</td></tr>
+        </table>
+        <div class="foot"><span><span class="src">GRN</span> line: stock came in on the GRV; the bill only books the cost. Qty up to the part not billed.</span><span><span class="src po">PO</span> line: stock comes in now and the order counts it as received.</span><span>A line with no tag is a direct purchase: stock comes in now.</span></div>
+      </div>
+    </div>
+    <div>
+      <div class="card side picker" style="width:auto"><h3>Alt+O · Not billed for Kerala Electricals Supply</h3>
+        <table class="post">
+          <tr><th></th><th>From</th><th>Item</th><th class="r">Open</th><th class="r">Rate</th></tr>
+          <tr><td><span class="tk on">✓</span></td><td class="sym">GRN/0001</td><td>Split AC 1.5 ton</td><td class="amt">2 NOS</td><td class="amt">36,900.00</td></tr>
+          <tr><td><span class="tk on">✓</span></td><td class="sym">GRN/0001</td><td>Compressor relay</td><td class="amt">20 NOS</td><td class="amt">130.00</td></tr>
+          <tr><td><span class="tk on">✓</span></td><td class="sym">PO/0003</td><td>Copper pipe 1/4"</td><td class="amt">4 BOX</td><td class="amt">2,250.00</td></tr>
+        </table>
+        <div class="hint">Goods received first, then orders not yet received. Space ticks, Enter adds.</div>
+      </div>
+      <div class="card side" style="margin-top:12px"><h3>GRN/0001 <span class="muted">· after saving</span></h3>
+        <div class="row"><span>Status</span><b>Billed (PV/0005)</b></div>
+        <div class="row"><span>Stock</span><b>no change</b></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="cap">Goods Received page · GRN/0001 (not billed): the new button</div>
+<div class="frame" style="max-width:900px">
+  <div class="tb"><span class="b"><i>＋</i>New<small>F9</small></span><span class="b"><i>✎</i>Edit<small>Alt+E</small></span><span class="b"><i>🖶</i>Print<small>Alt+P</small></span><span class="b"><i>⊘</i>Cancel<small>Alt+D</small></span><span class="sep"></span><span class="b" style="width:80px"><i>🧾</i>Make bill<small>Alt+B</small></span>
+    <span class="t"><small>Finance › Vouchers</small><b>GRN/0001</b><span class="pill warn">Not billed</span></span></div>
+  <div class="foot">Opens a new purchase with the supplier and every line not billed. A billed GRV shows its bills (PV/0005) in the Order card; edit or cancel is refused until the bill is changed or cancelled.</div>
+</div>
+
 <div class="grid2">
 <div>
 <div class="cap">Refusals and warnings</div>
@@ -178,7 +236,9 @@
 <span class="toast">⚠ Serial number LG15IV2603118 of Split AC 1.5 ton Inverter 5 star is already in stock.</span><br><br>
 <span class="toast">⚠ Type the batch number of Copper pipe 1/4".</span><br><br>
 <span class="toast w">⚠ The bill total you typed (1,05,300.00) differs from the voucher (1,05,222.00) by 78.00.</span><br><br>
-<span class="toast">⚠ The bill date cannot be after the voucher date.</span>
+<span class="toast">⚠ The bill date cannot be after the voucher date.</span><br><br>
+<span class="toast">⚠ Line 2 bills 25 NOS of Compressor relay but GRN/0001 has only 20 NOS not billed.</span><br><br>
+<span class="toast">⚠ A line from GRN/0001 keeps its item, godown, batch and serial numbers: change them on the GRV.</span>
 </div>
 <div>
 <div class="cap">Saved: what it posts (Alt+V shows it)</div>
@@ -190,6 +250,15 @@
   <tr><td><span class="dc cr">Cr</span></td><td>Kerala Electricals Supply <span class="muted">· new bill KES/2026/1412, due 20-01-2027</span></td><td></td><td class="amt">1,05,222.00</td></tr>
 </table>
 <div class="foot">Stock in: 22 NOS relays (20 + 2 free) · 2 split ACs with serials · 30 MTR copper pipe (batch R32-2512). Freight is shared over the items by value, so their cost includes it.</div></div>
+
+<div class="cap">Saved from GRN/0001 + PO/0003: what it posts</div>
+<div class="card" style="width:600px"><table class="post">
+  <tr><td><span class="dc">Dr</span></td><td>Purchase Accounts</td><td class="amt">80,900.00</td><td></td></tr>
+  <tr><td><span class="dc">Dr</span></td><td>Input CGST</td><td class="amt">10,971.00</td><td></td></tr>
+  <tr><td><span class="dc">Dr</span></td><td>Input SGST</td><td class="amt">10,971.00</td><td></td></tr>
+  <tr><td><span class="dc cr">Cr</span></td><td>Kerala Electricals Supply <span class="muted">· new bill KES/2026/1460</span></td><td></td><td class="amt">1,02,842.00</td></tr>
+</table>
+<div class="foot">Stock: the GRN lines do not move again; the copper pipe (PO line) comes in now. If the bill rate differs from the GRV rate, the stock value of those pieces takes the bill rate. GRN/0001 becomes Billed; PO/0003 counts 2 BOX received.</div></div>
 
 <div class="cap">Reverse charge (an unregistered transporter, or a service under RCM)</div>
 <div class="card" style="width:600px"><table class="post">

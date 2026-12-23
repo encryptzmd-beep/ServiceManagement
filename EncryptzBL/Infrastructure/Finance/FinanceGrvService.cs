@@ -75,6 +75,8 @@ namespace EncryptzBL.Infrastructure.Finance
             g.Items = ds.Tables[1].ToList<GrvItemDto>();
             var serials = ds.Tables[2].ToList<GrvSerialRow>().ToLookup(s => s.LineNum, s => s.SerialNo ?? "");
             foreach (var i in g.Items) i.Serials = serials[i.LineNum].ToList();
+            try { g.Bills = await GetListAsync<GrvBillDto>("fin.sp_Grv_Bills", new[] { In("@CompanyId", companyId), In("@VoucherId", voucherId) }); }
+            catch (SqlException ex) when (ex.Number == 2812) { g.Bills = new(); }   // purchase invoice (ProjectDB 96) not run yet
             return g;
         }
 

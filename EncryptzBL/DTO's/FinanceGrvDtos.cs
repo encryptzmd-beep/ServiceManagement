@@ -74,6 +74,8 @@ namespace EncryptzBL.DTO_s
         public int? PreviousId { get; set; }
         public int? NextId { get; set; }
         public List<GrvItemDto> Items { get; set; } = new();
+        /// <summary>The purchases made from it (ProjectDB 96).</summary>
+        public List<GrvBillDto> Bills { get; set; } = new();
     }
 
     public class GrvRowDto

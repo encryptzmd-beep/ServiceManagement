@@ -7,6 +7,7 @@ import { HsnDetail, HsnImportResult, HsnImportRow, HsnList, HsnListQuery, HsnMod
 import { Item, ItemDetail, ItemErpSummary, ItemFromErpResult, ItemGroup, ItemGstOption, ItemLink, ItemList, ItemListQuery, ItemPage } from '../Models/ItemModels';
 import { ItemGroupTree, PriceFill, PriceFillRow, PriceImportRow, PriceList, PriceListPage, PriceRateGrid, PriceRateQuery, PriceRateSaveRow } from '../Models/PriceListModels';
 import { Grv, GrvListQuery, GrvPage, GrvSaved, OrderLine } from '../Models/GrvModels';
+import { Purchase, PurchaseComputed, PurchaseListQuery, PurchaseOpenLine, PurchasePage, PurchaseSaved } from '../Models/PurchaseModels';
 import { GstPreview, GstResult, ItemStock, Order, OrderAction, OrderListQuery, OrderPage, OrderSaved } from '../Models/OrderModels';
 import { SpareStock, StockOpeningGrid, StockOpeningItemSave, StockOpeningQuery, StockOpeningRow } from '../Models/StockOpeningModels';
 import {
@@ -531,4 +532,28 @@ export class FinanceService {
   grvHistory(id: number): Observable<ApiResponse<VoucherAuditDto[]>> { return this.http.get<ApiResponse<VoucherAuditDto[]>>(`${this.grvs()}/${id}/history`); }
   /** The open lines of the approved orders of a supplier, to pick on a GRV. */
   grvOrderLines(party: number): Observable<ApiResponse<OrderLine[]>> { return this.http.get<ApiResponse<OrderLine[]>>(`${this.grvs()}/order-lines`, { params: { party: String(party) } }); }
+
+  // ── Purchase invoice (ProjectDB 96) ──
+  private purchases = () => `${this.base}/purchase`;
+  newPurchase(date?: string | null): Observable<ApiResponse<VoucherNewDto>> {
+    return this.http.get<ApiResponse<VoucherNewDto>>(`${this.purchases()}/new`, { params: date ? { date } : {} });
+  }
+  listPurchases(q: PurchaseListQuery): Observable<ApiResponse<PurchasePage>> {
+    const params: Record<string, string> = { skip: String(q.skip ?? 0), take: String(q.take ?? 100) };
+    if (q.showCancelled) params['showCancelled'] = 'true';
+    if (q.from) params['from'] = q.from;
+    if (q.to) params['to'] = q.to;
+    if (q.search) params['search'] = q.search;
+    return this.http.get<ApiResponse<PurchasePage>>(this.purchases(), { params });
+  }
+  getPurchase(id: number): Observable<ApiResponse<Purchase>> { return this.http.get<ApiResponse<Purchase>>(`${this.purchases()}/${id}`); }
+  /** The GST, charges, totals and postings of a bill being typed; nothing saved. */
+  computePurchase(p: Purchase): Observable<ApiResponse<PurchaseComputed>> { return this.http.post<ApiResponse<PurchaseComputed>>(`${this.purchases()}/compute`, p); }
+  savePurchase(p: Purchase): Observable<ApiResponse<PurchaseSaved>> { return this.http.post<ApiResponse<PurchaseSaved>>(this.purchases(), p); }
+  cancelPurchase(id: number, body: OrderAction): Observable<ApiResponse<PurchaseSaved>> { return this.http.post<ApiResponse<PurchaseSaved>>(`${this.purchases()}/${id}/cancel`, body); }
+  purchaseHistory(id: number): Observable<ApiResponse<VoucherAuditDto[]>> { return this.http.get<ApiResponse<VoucherAuditDto[]>>(`${this.purchases()}/${id}/history`); }
+  /** The GRV lines not billed and the order lines not received of a supplier, to pick on a bill. */
+  purchaseOpenLines(party: number, id = 0): Observable<ApiResponse<PurchaseOpenLine[]>> {
+    return this.http.get<ApiResponse<PurchaseOpenLine[]>>(`${this.purchases()}/open-lines`, { params: { party: String(party), id: String(id) } });
+  }
 }

@@ -4,14 +4,14 @@
  */
 /** icon (Material icon) and hint (one short line) show in the sub-menu for pages that are built. */
 /** right: the FinanceMe rights the link needs View on (hidden without it). */
-export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss' | 'balanceSheet' | 'voucherRegister' | 'outstanding' | 'accounts' | 'creditNote' | 'debitNote' | 'recurring' | 'hsn' | 'items' | 'itemGroups' | 'priceLists' | 'booksLock' | 'purchaseOrder' | 'goodsReceived'; }
+export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss' | 'balanceSheet' | 'voucherRegister' | 'outstanding' | 'accounts' | 'creditNote' | 'debitNote' | 'recurring' | 'hsn' | 'items' | 'itemGroups' | 'priceLists' | 'booksLock' | 'purchaseOrder' | 'goodsReceived' | 'purchase'; }
 export interface FinanceMenuGroup { id: string; label: string; icon: string; items: FinanceMenuItem[]; }
 
 export const FINANCE_MENU: FinanceMenuGroup[] = [
   { id: 'gateway', label: 'Gateway', icon: 'home', items: [{ label: 'Gateway (Finance home)', key: 'Alt+G' }] },
   {
     id: 'vouchers', label: 'Vouchers', icon: 'receipt_long', items: [
-      { label: 'Sales Invoice', key: 'F8' }, { label: 'Purchase', key: 'F9' }, { label: 'Receipt', path: '/finance/vouchers/receipt', key: 'F6', icon: 'call_received', hint: 'Money received: from a customer, against bills', right: 'receipt' },
+      { label: 'Sales Invoice', key: 'F8' }, { label: 'Purchase', path: '/finance/vouchers/purchase', key: 'F9', icon: 'receipt_long', hint: "A supplier's bill: input GST, the supplier's balance, stock not received on a GRV", right: 'purchase' }, { label: 'Receipt', path: '/finance/vouchers/receipt', key: 'F6', icon: 'call_received', hint: 'Money received: from a customer, against bills', right: 'receipt' },
       { label: 'Payment', path: '/finance/vouchers/payment', key: 'F5', icon: 'call_made', hint: 'Money paid: to a supplier, against bills, or an expense', right: 'payment' }, { label: 'Journal', path: '/finance/vouchers/journal', key: 'F7', icon: 'receipt_long', hint: 'Adjustments between ledgers, Dr = Cr', right: 'journal' }, { label: 'Contra', path: '/finance/vouchers/contra', key: 'F4', icon: 'sync_alt', hint: 'Cash and bank: deposit, withdrawal, transfer', right: 'contra' },
       { label: 'Credit Note', path: '/finance/vouchers/credit-note', key: 'Ctrl+F8', icon: 'assignment_return', hint: 'Credit a party: goods returned, discount, rate difference', right: 'creditNote' },
       { label: 'Debit Note', path: '/finance/vouchers/debit-note', key: 'Ctrl+F9', icon: 'assignment_returned', hint: 'Debit a party: purchase returns, rate difference', right: 'debitNote' }, { label: 'Proforma Invoice', key: 'Alt+F8' },
@@ -95,11 +95,16 @@ export const PAGE_KEYS: { path: string; keys: string[] }[] = [
   { path: '/finance/reports/accounts/', keys: ['F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'Alt+P'] },
   // the Voucher Register: new vouchers, Alt+2 duplicate, Alt+D cancel, Alt+P print the ticked
   { path: '/finance/vouchers/register', keys: ['F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'Alt+D', 'Alt+P', 'Alt+V'] },
+  // Purchase: Alt+V shows what the bill posts; Goods Received: Alt+B makes the bill
+  { path: '/finance/vouchers/purchase', keys: ['Alt+V'] },
+  { path: '/finance/vouchers/goods-received', keys: ['Alt+B'] },
 ];
 
 export function pageOwnsKey(url: string, key: string): boolean {
   const path = (url || '').split(/[?#]/, 1)[0];
-  return PAGE_KEYS.some(p => path.startsWith(p.path) && p.keys.includes(key));
+  // a page path owns its sub-paths, not a longer name (purchase is not purchase-order)
+  const under = (p: string) => path.startsWith(p) && (p.endsWith('/') || path.length === p.length || path[p.length] === '/');
+  return PAGE_KEYS.some(p => under(p.path) && p.keys.includes(key));
 }
 
 /** The group a page is in (the first group with an item for that path). */

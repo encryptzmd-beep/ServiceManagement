@@ -32,7 +32,7 @@ Cycle: Purchase Order → GRV → Purchase bill → Purchase Return. A GRV can b
 
 ## Deviations from the mock
 
-- "Make bill (Alt+B)" and the Billed / Partly billed chips' content wait for the Purchase bill page.
+- "Make bill (Alt+B)" came with the Purchase page (31-purchase.md), with the bills named in the Billed bar.
 - An order waiting for approval is not shown greyed in the Alt+O list; it is left out, with a note.
 - "Goods received, not billed" on the supplier card is left out until the bill exists.
 - On a phone, editing keeps the lines table (scrolls sideways) like the Purchase Order page; saved lines show as cards.

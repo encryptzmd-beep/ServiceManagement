@@ -11,6 +11,7 @@
         @if (view() === 'list') {
           <span class="pill navyp">{{ chips[chip()].name }} · {{ rows().length }}{{ hasMore() ? '+' : '' }} GRV</span>
         } @else if (form()) {
+          @if (billable()) { <button type="button" class="btn sm" (click)="makeBill()">🧾 Make bill <kbd>Alt+B</kbd></button> }
           @if (!isNew()) { <span [class]="'stt ' + stateClass(state())">{{ stateName(state()) }}</span> }
           @if (locked()) { <span class="pill cx">🔒 Locked</span> }
         }
@@ -108,7 +109,7 @@
         <div class="banner" role="note">⊘ <b>Cancelled</b> · Reason: {{ f.cancelReason }}. Its stock went out again; the number is kept.</div>
       }
       @if (state() === S.billed || state() === S.partly) {
-        <div class="banner grey" role="note">🧾 <b>{{ stateName(state()) }}</b> · a bill was made from this GRV. Change or cancel the bill first to change it.</div>
+        <div class="banner grey" role="note">🧾 <b>{{ stateName(state()) }}</b> · @if (f.bills?.length) { by @for (b of f.bills!; track b.voucherId; let last = $last) { <button type="button" class="link mono" (click)="openBill(b.voucherId)">{{ b.voucherNo }}</button> ({{ dmy(b.voucherDate) }}){{ last ? '' : ', ' }} } } @else { a bill was made from this GRV }. Change or cancel the bill first to change it.</div>
       }
       @if (locked()) {
         <div class="banner lockb" role="note">🔒 <b>Locked</b> · books locked up to {{ dmy(lockedUpTo()) }}. The GRV can be read and printed.</div>
