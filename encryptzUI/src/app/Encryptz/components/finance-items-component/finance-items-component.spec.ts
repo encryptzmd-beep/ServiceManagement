@@ -100,6 +100,40 @@ describe('FinanceItemsComponent', () => {
     expect(api.itemSave).toHaveBeenCalledWith(expect.objectContaining({ name: 'Copper pipe 1/4"', code: null, hsnCode: '741110', itemId: 0 }));
   });
 
+  it('a code with more than one rate today: the item chooses its rate, and saves it', () => {
+    api.itemGstOptions = vi.fn(() => ok([{ rate: 5, text: 'As described in 9/2025-CT(R) Sch I S.No 437', isVerified: true },
+      { rate: 18, text: 'As described in 9/2025-CT(R) Sch II S.No 387', isVerified: false }]));
+    const f = create();
+    const c = f.componentInstance;
+    c.onNew(); f.detectChanges();
+    c.patch({ name: 'Compressor relay' });
+    c.pickHsn({ code: '8536', description: 'Switches and relays', minRate: 5, maxRate: 18, rateText: '5% / 18%' } as any);
+    f.detectChanges();
+    expect(api.itemGstOptions).toHaveBeenCalledWith('8536');
+    const sel = el(f).querySelector('#it-rate') as HTMLSelectElement;
+    expect(sel).toBeTruthy();
+    expect(sel.textContent).toContain('18% · As described in 9/2025-CT(R) Sch II S.No 387 (not verified)');
+    expect(el(f).textContent).toContain('every voucher line will ask for the rate');
+    c.patch({ gstRateChoice: 18 }); f.detectChanges();
+    expect(el(f).textContent).toContain('GST today: 18% (CGST 9 + SGST 9)');
+    expect(el(f).textContent).not.toContain('every voucher line will ask for the rate');
+    c.onSave();
+    expect(api.itemSave).toHaveBeenCalledWith(expect.objectContaining({ hsnCode: '8536', gstRateChoice: 18 }));
+  });
+
+  it('another code clears the rate choice; a code with one rate shows no choice', () => {
+    api.itemGstOptions = vi.fn(() => ok([{ rate: 5, text: 'A', isVerified: true }, { rate: 18, text: 'B', isVerified: true }]));
+    const f = create();
+    const c = f.componentInstance;
+    c.onNew(); f.detectChanges();
+    c.pickHsn({ code: '8536', description: 'Switches and relays', minRate: 5, maxRate: 18, rateText: '5% / 18%' } as any);
+    c.patch({ gstRateChoice: 18 }); f.detectChanges();
+    c.pickHsn({ code: '741110', description: 'Copper tubes', minRate: 18, maxRate: 18, rateText: '18%' } as any);
+    f.detectChanges();
+    expect(c.form()!.gstRateChoice ?? null).toBeNull();
+    expect(el(f).querySelector('#it-rate')).toBeNull();
+  });
+
   it('a service: unit JOB, no stock section, SAC asked', () => {
     const f = create();
     const c = f.componentInstance;

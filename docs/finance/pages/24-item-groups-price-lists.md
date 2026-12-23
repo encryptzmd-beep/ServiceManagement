@@ -38,6 +38,12 @@ A price list is a named set of sales rates (Retail, Wholesale, Dealer…). A par
 - Name (unique), Branches: all branches or one branch, Rates include GST yes / no, Active.
 - **Default list** (optional, one per tenant): used for parties without a list. Without a default: the item's sales rate.
 
+### Layout (changed 2026-12-22, mock `docs/mockups/finance-price-lists-v2.html`, ProjectDB 90)
+- The lists are cards on top (name, branch / Default tag, rates count, branches, with or without GST, "+ New list"); the grid takes the full width below. New / Edit list and History open as a right-side panel.
+- Grid columns: code, item, unit, sales rate, list rate, disc %, net, **vs sales** (net against the sales rate, %), from, **slabs** ("+ Add" or "N slabs ▾"; the slab rows open under the item, each with its own rate, discount and ✕).
+- **Only items with a list rate** tick: `fin.sp_PriceListRate_Grid @WithRate = 1` (ProjectDB 90; the API sends it only when ticked).
+- A save bar under the grid appears with changes: count, **New rates count from** (defaults to the Rates on date when that is later than today, else today), Discard, Save.
+
 ### Rates (the grid)
 - Opens on one list, **as on a date** (today by default). Columns: code, item, group, unit, item's sales rate, **list rate**, discount %, net rate, from date.
 - Filter by group (with sub-groups) and find; only goods and services that are active.

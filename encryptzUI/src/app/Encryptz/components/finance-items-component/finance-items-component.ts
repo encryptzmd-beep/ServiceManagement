@@ -4,7 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { FinanceAuditDto } from '../../Models/FinanceModels';
 import { HsnListRow } from '../../Models/HsnModels';
-import { Item, ItemCounts, ItemDetail, ItemGroup, ItemListRow, ItemPage, ItemUnit } from '../../Models/ItemModels';
+import { Item, ItemCounts, ItemDetail, ItemGroup, ItemGstOption, ItemListRow, ItemPage, ItemUnit } from '../../Models/ItemModels';
 import { DialogService } from '../../Services/dialog-service';
 import { FinanceService } from '../../Services/finance-service';
 import { ToastService } from '../../Services/toast-service';
@@ -12,7 +12,7 @@ import { FinanceHistoryComponent } from '../finance-shell-component/finance-hist
 import { FinancePrintService, PrintRow } from '../finance-shell-component/finance-print';
 import { downloadSheet } from '../shared/hsn/hsn-rules';
 import { TransactionMode, TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
-import { GOODS, ITC_TYPES, SERVICE, TAXABILITY, blankItem, cleanItem, groupTree, itemProblem, money, sourceOf, taxabilityName } from './item-rules';
+import { GOODS, ITC_TYPES, SERVICE, TAXABILITY, blankItem, cleanItem, groupTree, itemProblem, money, pct, sourceOf, taxabilityName } from './item-rules';
 
 const PAGE = 100;
 const EMPTY_COUNTS: ItemCounts = { allCount: 0, goods: 0, services: 0, fromProducts: 0, fromSpareParts: 0, financeOnly: 0 };
@@ -76,6 +76,8 @@ export class FinanceItemsComponent {
   /** GST today for the code in the form (from the HSN list). */
   readonly formGst = signal('');
   readonly formHsnText = signal('');
+  /** The rates of the form's HSN today when it has more than one (the item chooses one). */
+  readonly formGstOptions = signal<ItemGstOption[]>([]);
 
   // HSN picker
   readonly hsnText = signal('');
@@ -184,20 +186,21 @@ export class FinanceItemsComponent {
     const f = blankItem(nos);
     if (this.kind() === SERVICE) this.applyKind(f, SERVICE);
     if (this.groupId()) f.itemGroupId = this.groupId();
-    this.openForm(f, '', '');
+    this.openForm(f, '', '', []);
     this.mode.set('new');
   }
 
   onEdit(): void {
     const d = this.detail();
     if (!this.canEdit() || !d) return;
-    this.openForm(structuredClone(d.item), d.gstText, d.hsnDescription ?? '');
+    this.openForm(structuredClone(d.item), d.gstText, d.hsnDescription ?? '', d.gstOptions ?? []);
     this.mode.set('edit');
   }
 
-  private openForm(f: Item, gst: string, hsnText: string): void {
+  private openForm(f: Item, gst: string, hsnText: string, options: ItemGstOption[]): void {
     this.form.set(f);
     this.formGst.set(gst);
+    this.formGstOptions.set(options);
     this.formHsnText.set(hsnText);
     this.formError.set('');
     this.hsnText.set('');
@@ -358,7 +361,12 @@ export class FinanceItemsComponent {
     } else if (e.key === 'Escape' && this.hsnOpen()) { e.preventDefault(); e.stopPropagation(); this.hsnOpen.set(false); }
   }
   pickHsn(h: HsnListRow | null): void {
-    this.patch({ hsnCode: h?.code ?? null });
+    this.patch({ hsnCode: h?.code ?? null, gstRateChoice: null });
+    this.formGstOptions.set([]);
+    if (h && h.minRate != null && h.maxRate != null && h.minRate !== h.maxRate) {
+      const code = h.code;
+      this.api.itemGstOptions(code).subscribe(r => { if (this.form()?.hsnCode === code) this.formGstOptions.set(r.data ?? []); });
+    }
     this.formGst.set(h ? (h.minRate == null ? '' : h.rateText) : '');
     this.formHsnText.set(h?.description ?? '');
     this.hsnText.set('');
@@ -376,8 +384,12 @@ export class FinanceItemsComponent {
     const f = this.form();
     if (!f) return '';
     if (f.taxability !== 1) return taxabilityName(f.taxability);
+    if (this.formGstOptions().length > 1 && f.gstRateChoice != null) return pct(f.gstRateChoice);
     return this.formGst();
   }
+  /** "18% · as described in …" for the rate choice. */
+  optionText(o: ItemGstOption): string { return pct(o.rate) + (o.text ? ' · ' + o.text : '') + (o.isVerified ? '' : ' (not verified)'); }
+  readonly pct = pct;
   splitText(gst: string): string {
     const m = /^(\d+(?:\.\d+)?)%$/.exec(gst);
     if (!m) return '';

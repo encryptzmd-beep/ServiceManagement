@@ -62,6 +62,8 @@ namespace EncryptzBL.DTO_s
         public string? Find { get; set; }
         public int Skip { get; set; }
         public int Take { get; set; } = 200;
+        /// <summary>Only items with a list rate or a slab on the date.</summary>
+        public bool WithRate { get; set; }
     }
 
     public class PriceSlabDto

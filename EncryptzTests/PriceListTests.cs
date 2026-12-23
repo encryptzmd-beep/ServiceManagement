@@ -143,6 +143,10 @@ namespace EncryptzTests
             Assert.True(t.GetCustomAttribute<AppModuleAttribute>()!.Accepts("ACCOUNTS"));
             Assert.Contains("\"ItemGroup\", \"PriceList\"", Source("EncryptzBL", "Common", "Finance", "AuditTrailRules.cs"));
             Assert.Contains("87_Finance_Item_Groups_Price_Lists.sql", Source("EncryptzAPI", "EncryptzAPI.csproj"));
+            Assert.Contains("90_Finance_Price_List_Filter.sql", Source("EncryptzAPI", "EncryptzAPI.csproj"));
+            var filter = Project("90_Finance_Price_List_Filter.sql");
+            Assert.DoesNotMatch(@"(?im)^\s*(DROP\s+|TRUNCATE|ALTER\s+TABLE|CREATE\s+TABLE)", filter);
+            Assert.Contains("@WithRate    BIT = 0", filter);
             var menu = Main("112_Finance_Item_Groups_Price_Lists_Menu.sql");
             Assert.Contains("N'/finance/masters/item-groups'", menu);
             Assert.Contains("N'/finance/masters/price-lists'", menu);
@@ -226,6 +230,8 @@ VALUES ('AC-15S', 'Split AC 1.5 Ton 5 Star', 'Air conditioners', 'Split', 1, 7, 
             await Exec(cs, Project("86_Finance_Items.sql"));
             await Exec(cs, Project("87_Finance_Item_Groups_Price_Lists.sql"));
             await Exec(cs, Project("87_Finance_Item_Groups_Price_Lists.sql"));   // twice: safe to re-run
+            await Exec(cs, Project("90_Finance_Price_List_Filter.sql"));
+            await Exec(cs, Project("90_Finance_Price_List_Filter.sql"));
             await Exec(cs, "EXEC fin.sp_Item_FromErp @CompanyId = 7, @UserId = 11");
         }
 
@@ -298,6 +304,21 @@ VALUES ('AC-15S', 'Split AC 1.5 Ton 5 Star', 'Air conditioners', 'Split', 1, 7, 
                 await Rates(retail, "2027-01-01", $"[{{\"itemId\":{item},\"rate\":41500}},{{\"itemId\":{item},\"fromQty\":5,\"rate\":40500}}]");
                 await Rates(retail, "2027-02-01", $"[{{\"itemId\":{item},\"rate\":41900}}]");
                 await Rates(dealer, "2027-01-01", $"[{{\"itemId\":{item},\"rate\":39000,\"discountPct\":2}}]");
+                // the grid: every item, or (ProjectDB 90) only the items with a list rate on the date
+                async Task<int> GridCount(int list, string date, int? withRate)
+                {
+                    await using var c = new SqlConnection(cs);
+                    await c.OpenAsync();
+                    await using var cmd = new SqlCommand($"EXEC fin.sp_PriceListRate_Grid @CompanyId = 7, @PriceListId = {list}, @AsOn = '{date}'{(withRate == null ? "" : $", @WithRate = {withRate}")}", c);
+                    await using var r = await cmd.ExecuteReaderAsync();
+                    var n = 0;
+                    while (await r.ReadAsync()) n++;
+                    return n;
+                }
+                Assert.Equal(1, await GridCount(retail, "2026-12-31", null));     // as before: every item
+                Assert.Equal(0, await GridCount(retail, "2026-12-31", 1));        // no list rate yet on that date
+                Assert.Equal(1, await GridCount(retail, "2027-01-15", 1));
+                Assert.Equal(1, await GridCount(retail, "2026-12-31", 0));
                 await Exec(cs, "INSERT INTO fin.Ledger (CompanyId, Name) VALUES (7, N'Malabar Traders'), (7, N'Walk-in')");
                 await Exec(cs, $"EXEC fin.sp_Ledger_PriceListSet @CompanyId = 7, @LedgerId = 1, @PriceListId = {dealer}");
                 // another tenant's list is refused

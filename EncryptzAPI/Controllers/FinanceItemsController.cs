@@ -20,6 +20,7 @@ namespace EncryptzAPI.Controllers
     ///   POST api/finance/items/groups          create / alter a group
     ///   GET  api/finance/items/erp-summary | POST api/finance/items/from-erp
     ///   GET  api/finance/items/link?productMasterId=&amp;sparePartId=   the Finance tab of the ERP screens
+    ///   GET  api/finance/items/gst-options?code=   the rates of an HSN today when it has more than one (the item chooses)
     /// History: GET api/finance/audit/Item?id= (FinanceController).
     /// </summary>
     [ApiController]
@@ -73,6 +74,9 @@ namespace EncryptzAPI.Controllers
         }
 
         // called from the Product and Spare parts screens, which run under their own modules; it only reads the item of the tenant's own product or part
+        [HttpGet("gst-options")]
+        public async Task<IActionResult> GstOptions([FromQuery] string? code) => Ok(await _items.GstOptions(Company(), code));
+
         [HttpGet("link")]
         [AppModule("ACCOUNTS", "SUPPLYCHAIN", "SALES", "SERVICE")]
         public async Task<IActionResult> Link([FromQuery] int? productMasterId, [FromQuery] int? sparePartId)

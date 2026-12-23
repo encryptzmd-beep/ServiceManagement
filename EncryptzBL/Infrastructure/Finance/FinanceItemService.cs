@@ -5,6 +5,7 @@ using EncryptzBL.Common;
 using EncryptzBL.Common.Finance;
 using EncryptzBL.DTO_s;
 using Microsoft.Data.SqlClient;
+using EncryptzBL.Infrastructure.Platform;
 
 namespace EncryptzBL.Infrastructure.Finance
 {
@@ -19,6 +20,8 @@ namespace EncryptzBL.Infrastructure.Finance
         Task<ApiResponse<ItemErpSummaryDto>> ErpSummary(int companyId);
         Task<ApiResponse<ItemFromErpResultDto>> FromErp(int companyId, int userId);
         Task<ApiResponse<ItemLinkDto?>> Link(int companyId, int? productMasterId, int? sparePartId);
+        /// <summary>The rates of an HSN today when it has more than one (the item form offers them); empty otherwise.</summary>
+        Task<ApiResponse<List<ItemGstOptionDto>>> GstOptions(int companyId, string? code);
     }
 
     /// <summary>
@@ -87,8 +90,14 @@ namespace EncryptzBL.Infrastructure.Finance
             list.Total = list.Rows.FirstOrDefault()?.Total ?? 0;
 
             var rates = await _hsn.RatesFor(companyId, list.Rows.Select(r => r.HsnCode!).Where(c => c != null));
+            var choices = await Choices(companyId, list.Rows.Select(r => r.ItemId));
             foreach (var r in list.Rows)
-                r.GstText = ItemRules.GstText(r.Taxability, r.HsnCode, r.HsnCode == null ? null : rates.GetValueOrDefault(r.HsnCode));
+            {
+                var row = r.HsnCode == null ? null : rates.GetValueOrDefault(r.HsnCode);
+                r.GstText = ItemRules.GstText(r.Taxability, r.HsnCode, row);
+                r.GstMulti = r.Taxability == 1 && row?.MinRate != null && row.MinRate != row.MaxRate;
+                r.GstRateChoice = r.GstMulti && choices.TryGetValue(r.ItemId, out var ch) ? ch : null;
+            }
             // the linked products / spare parts on this page take today's rate (cheap: only rows that differ change)
             if (list.Rows.Any(r => r.ProductMasterId != null || r.SparePartId != null)) await SetErpGst(companyId, rates, null);
             return ApiResponse<ItemListDto>.Ok(list);
@@ -97,9 +106,40 @@ namespace EncryptzBL.Infrastructure.Finance
         private async Task SetErpGst(int companyId, Dictionary<string, HsnListRowDto> rates, int? itemId)
         {
             var single = rates.Values.Select(r => new { code = r.Code, rate = ItemRules.SingleRate(r) }).Where(x => x.rate != null).ToList();
-            if (single.Count == 0) return;
-            await ExecuteAsync("fin.sp_Item_SetErpGst", new[] { In("@CompanyId", companyId), In("@Rates", JsonSerializer.Serialize(single)), In("@ItemId", itemId) });
+            if (single.Count > 0)
+                await ExecuteAsync("fin.sp_Item_SetErpGst", new[] { In("@CompanyId", companyId), In("@Rates", JsonSerializer.Serialize(single)), In("@ItemId", itemId) });
+            // codes with more than one rate: the rate chosen on the item (ProjectDB 89)
+            try { await ExecuteAsync("fin.sp_Item_SetErpGstChosen", new[] { In("@CompanyId", companyId), In("@ItemId", itemId) }); }
+            catch (SqlException ex) when (ex.Number == 2812 || ex.Number == 208) { }
         }
+
+        /// <summary>The rates chosen on these items (ProjectDB 89); empty before it.</summary>
+        private async Task<Dictionary<int, decimal>> Choices(int companyId, IEnumerable<int> itemIds)
+        {
+            var ids = itemIds.Distinct().ToList();
+            if (ids.Count == 0) return new();
+            try
+            {
+                var dt = await GetDataTableAsync("fin.sp_Item_GstChoices", new[] { In("@CompanyId", companyId), In("@ItemIds", JsonSerializer.Serialize(ids)) });
+                return dt.AsEnumerable().ToDictionary(r => Convert.ToInt32(r["ItemId"]), r => Convert.ToDecimal(r["GstRateChoice"]));
+            }
+            catch (SqlException ex) when (ex.Number == 2812 || ex.Number == 208) { return new(); }
+        }
+
+        /// <summary>Today's rates of a code to choose from (empty when it has one rate).</summary>
+        private async Task<List<ItemGstOptionDto>> Options(int companyId, string? code)
+        {
+            if (string.IsNullOrWhiteSpace(code)) return new();
+            try
+            {
+                var rows = await _hsn.RatesOn(companyId, new[] { code }, HsnStandardService.Today());
+                return ItemRules.GstOptions(rows.GetValueOrDefault(code) ?? new List<HsnRateDto>());
+            }
+            catch (SqlException ex) when (ex.Number == 2812 || ex.Number == 208) { return new(); }
+        }
+
+        public Task<ApiResponse<List<ItemGstOptionDto>>> GstOptions(int companyId, string? code) => Guard(async () =>
+            ApiResponse<List<ItemGstOptionDto>>.Ok(await Options(companyId, code?.Trim())));
 
         /// <summary>The item's opening stock per branch; empty before ProjectDB 88.</summary>
         private async Task<List<ItemStockUseDto>> StockUse(int companyId, int itemId)
@@ -113,6 +153,7 @@ namespace EncryptzBL.Infrastructure.Finance
             var ds = await GetDataSetAsync("fin.sp_Item_Get", new[] { In("@CompanyId", companyId), In("@ItemId", itemId) });
             var item = ds.Tables[0].ToList<ItemDto>().FirstOrDefault();
             if (item != null && ds.Tables.Count > 1) item.Units = ds.Tables[1].ToList<ItemUnitDto>();
+            if (item != null) item.GstRateChoice = (await Choices(companyId, new[] { item.ItemId })).TryGetValue(item.ItemId, out var c) ? c : null;
             return item;
         }
 
@@ -127,6 +168,8 @@ namespace EncryptzBL.Infrastructure.Finance
                 detail.HsnDescription = row?.Description;
                 if (row?.ComingFrom is { } from) detail.GstComing = "A change from " + from.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
                 detail.GstText = ItemRules.GstText(item.Taxability, item.HsnCode, row);
+                if (item.Taxability == 1) detail.GstOptions = await Options(companyId, item.HsnCode);
+                if (detail.GstOptions.Count == 0) item.GstRateChoice = null;
             }
             else detail.GstText = ItemRules.GstText(item.Taxability, null, null);
             return ApiResponse<ItemDetailDto>.Ok(detail);
@@ -143,6 +186,7 @@ namespace EncryptzBL.Infrastructure.Finance
                 rates = await _hsn.RatesFor(companyId, new[] { dto.HsnCode });
                 if (!rates.ContainsKey(dto.HsnCode)) return ApiResponse<int>.Fail($"HSN/SAC {dto.HsnCode} is not in your HSN list.");
             }
+            if (ItemRules.RateChoiceProblem(dto, await Options(companyId, dto.HsnCode)) is { } rateProblem) return ApiResponse<int>.Fail(rateProblem);
 
             ItemDto? old = null;
             if (dto.ItemId > 0)
@@ -170,6 +214,8 @@ namespace EncryptzBL.Infrastructure.Finance
             var r = dt.Rows[0];
             if (Convert.ToInt32(r["Success"]) != 1) return ApiResponse<int>.Fail(r["Message"]?.ToString() ?? "");
             var id = Convert.ToInt32(r["Id"]);
+            try { await ExecuteAsync("fin.sp_Item_SetGstChoice", new[] { In("@CompanyId", companyId), In("@ItemId", id), In("@Rate", dto.GstRateChoice) }); }
+            catch (SqlException ex) when (ex.Number == 2812 || ex.Number == 208) { }
 
             var saved = await Read(companyId, id) ?? dto;
             var unitNames = (await GetListAsync<ItemUnitOptionDto>("fin.sp_Unit_List", new[] { In("@CompanyId", companyId) }))

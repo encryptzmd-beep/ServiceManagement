@@ -90,14 +90,16 @@ namespace EncryptzBL.Infrastructure.Finance
             return ApiResponse<int>.Ok(id, r["Message"]?.ToString() ?? "");
         });
 
-        private async Task<List<PriceRateRowDto>> Grid(int companyId, int priceListId, DateTime asOn, int? groupId, string? find, int skip, int take)
+        private async Task<List<PriceRateRowDto>> Grid(int companyId, int priceListId, DateTime asOn, int? groupId, string? find, int skip, int take, bool withRate = false)
         {
-            var rows = await GetListAsync<PriceRateRowDto>("fin.sp_PriceListRate_Grid", new[]
+            var args = new List<SqlParameter>
             {
                 In("@CompanyId", companyId), In("@PriceListId", priceListId), In("@AsOn", asOn.Date),
                 In("@GroupId", groupId is >= 0 ? groupId : null), In("@Find", string.IsNullOrWhiteSpace(find) ? null : find.Trim()),
                 In("@Skip", Math.Max(0, skip)), In("@Take", take),
-            });
+            };
+            if (withRate) args.Add(In("@WithRate", true));   // only then: a database without ProjectDB 90 still answers the plain grid
+            var rows = await GetListAsync<PriceRateRowDto>("fin.sp_PriceListRate_Grid", args.ToArray());
             foreach (var row in rows)
             {
                 if (string.IsNullOrEmpty(row.Slabs)) continue;
@@ -114,7 +116,7 @@ namespace EncryptzBL.Infrastructure.Finance
         {
             q ??= new PriceRateQuery();
             if (!await ListExists(companyId, priceListId)) return ApiResponse<PriceRateGridDto>.Fail("Price list not found.");
-            var rows = await Grid(companyId, priceListId, q.AsOn ?? Today(), q.GroupId, q.Find, q.Skip, q.Take is >= 1 and <= 2000 ? q.Take : 200);
+            var rows = await Grid(companyId, priceListId, q.AsOn ?? Today(), q.GroupId, q.Find, q.Skip, q.Take is >= 1 and <= 2000 ? q.Take : 200, q.WithRate);
             return ApiResponse<PriceRateGridDto>.Ok(new PriceRateGridDto { Rows = rows, Total = rows.FirstOrDefault()?.Total ?? 0 });
         });
 

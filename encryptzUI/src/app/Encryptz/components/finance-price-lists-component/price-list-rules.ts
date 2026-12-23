@@ -110,3 +110,9 @@ export function groupProblem(f: { itemGroupId: number; name: string; parentId: n
 
 /** "Category", "Sub-category" or "". */
 export function categoryTag(level: number): string { return level === 1 ? 'Category' : level === 2 ? 'Sub-category' : ''; }
+
+/** A net rate against the item's sales rate, in % (1 decimal); null without either. */
+export function vsSales(net: number | null | undefined, salesRate: number | null | undefined): number | null {
+  if (net == null || salesRate == null || !(salesRate > 0)) return null;
+  return Math.round((net - salesRate) / salesRate * 1000) / 10;
+}

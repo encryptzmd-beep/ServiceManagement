@@ -60,7 +60,9 @@
                 <span class="c-grp muted">{{ r.groupName || 'Primary' }}</span>
                 <span class="c-unit">{{ r.unitSymbol }}</span>
                 <span class="c-hsn mono">{{ r.hsnCode || '—' }}</span>
-                <span class="c-gst"><b>{{ r.gstText || '—' }}</b></span>
+                <span class="c-gst">@if (r.gstMulti && r.gstRateChoice != null) { <b>{{ pct(r.gstRateChoice) }}</b> <span class="gtag ch">chosen</span> }
+                  @else if (r.gstMulti) { {{ r.gstText }} <span class="gtag amb">choose</span> }
+                  @else { <b>{{ r.gstText || '—' }}</b> }</span>
                 <span class="c-stk num" [class.dash]="!r.stockQty" [title]="r.stockQty ? 'Opening stock, all branches' : ''">{{ stockText(r.stockQty) }}</span>
                 <span class="c-rate num">{{ money(r.salesRate) }}</span>
                 <span class="c-mrp num">{{ money(r.mrp) }}</span>
@@ -183,6 +185,18 @@
                       @for (t of taxabilities; track t.id) { <option [ngValue]="t.id">{{ t.label }}</option> }
                     </select></div>
                 </div>
+                @if (f.taxability === 1 && formGstOptions().length > 1) {
+                  <label class="f gap" for="it-rate">GST rate for this item</label>
+                  <select id="it-rate" class="inp" name="gstRate" [class.need]="f.gstRateChoice == null" [ngModel]="f.gstRateChoice ?? null" (ngModelChange)="patch({ gstRateChoice: $event })">
+                    <option [ngValue]="null">Choose the rate</option>
+                    @for (o of formGstOptions(); track o.rate) { <option [ngValue]="o.rate">{{ optionText(o) }}</option> }
+                  </select>
+                  <div class="hint">{{ f.hsnCode }} has {{ formGst() }} today. Pick the one that fits this item; vouchers use it (a line can still change it).</div>
+                  @if (f.gstRateChoice == null) {
+                    <div class="note amb"><span class="material-icons" aria-hidden="true">warning</span>
+                      <span>Not chosen: the item can be saved, but every voucher line will ask for the rate until it is chosen here.</span></div>
+                  }
+                }
                 <div class="note ex"><span class="material-icons" aria-hidden="true">info</span>
                   @if (gstNow()) { <span>GST today: <b>{{ gstNow() }}</b>{{ f.taxability === 1 ? splitText(gstNow()) : '' }}. A voucher takes the rate of its own date.</span> }
                   @else if (f.hsnCode) { <span>This code has no rate today in your HSN list: vouchers will ask for the rate.</span> }
@@ -247,7 +261,9 @@
               <dl class="ro-list">
                 <dt>Unit</dt><dd>{{ it.unitSymbol }}@for (u of it.units; track u.unitId) { <span class="muted"> · 1 {{ u.unitSymbol }} = {{ u.factor }} {{ it.unitSymbol }}</span> }</dd>
                 <dt>HSN/SAC</dt><dd><span class="mono">{{ it.hsnCode || '—' }}</span>@if (detail()?.hsnDescription) { <span class="muted hsn-d" [title]="detail()!.hsnDescription">{{ detail()!.hsnDescription }}</span> }</dd>
-                <dt>GST today</dt><dd><b>{{ detail()?.gstText || '—' }}</b>@if (detail()?.gstComing) { <span class="coming">{{ detail()!.gstComing }}</span> }</dd>
+                <dt>GST today</dt><dd>@if (detail()?.gstOptions?.length && it.gstRateChoice != null) { <b>{{ pct(it.gstRateChoice) }}</b> <span class="gtag ch">chosen of {{ detail()!.gstText }}</span> }
+                  @else if (detail()?.gstOptions?.length) { {{ detail()!.gstText }} <span class="gtag amb">choose on Edit</span> }
+                  @else { <b>{{ detail()?.gstText || '—' }}</b> }@if (detail()?.gstComing) { <span class="coming">{{ detail()!.gstComing }}</span> }</dd>
                 @if (it.kind === GOODS) {
                   <dt>Stock</dt><dd>@for (s of detail()?.stock ?? []; track s.locationId) { <span class="stk-b">{{ s.locationName }}: {{ stockText(s.qty) }} {{ it.unitSymbol }} · {{ money(s.amount) }}</span> }
                     @empty { <span class="muted">No opening stock</span> }

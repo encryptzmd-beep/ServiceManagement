@@ -196,7 +196,7 @@ Branch: `feature/accounting-phase-1`.
 - [x] 📱 **F3.2 Screen: Item create/alter + item list.** (done 2026-12-22; stock column shows "—" until stock openings; Alt+C from pickers comes with the voucher item pickers) Stock column, group filter, Alt+C from pickers.
 - [x] **F3.3 Screen: Item groups / categories, price lists.** (done 2026-12-22; ProjectDB 87, MainDB 112; the sales voucher will take the rate from fin.sp_Price_For)
 - [x] 📱 **F3.4 Screen: Stock openings.** Item × godown × batch × serial, qty and rate (D15). (done 2026-12-22 as the Stock tab of Opening Balances; ProjectDB 88, no MainDB script; the rows become the first stock moves with F3.6)
-- [ ] **F3.5 GST engine.**
+- [~] **F3.5 GST engine.** _(engine done 2026-12-22: EncryptzBL/Common/Finance/GstEngine.cs, POST api/finance/gst/preview, ProjectDB 89 (fin.VoucherGst, fin.Voucher PlaceOfSupply / IsReverseCharge / GstDocKind, fin.Item GstRateChoice), MainDB 113 (dbo.sp_Hsn_RatesOn); Items page rate choice done 2026-12-22 ("GST rate for this item", api/finance/items/gst-options, checked in the browser); still open: posting to the GST ledgers and the browser check with Purchase F3.9)_
   - Place of supply → CGST+SGST or IGST (D16)
   - Registration type of party and branch, reverse charge
   - Tax-inclusive rates, rounding rules

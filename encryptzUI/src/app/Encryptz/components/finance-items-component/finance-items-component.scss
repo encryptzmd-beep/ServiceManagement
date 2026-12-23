@@ -22,7 +22,7 @@
 .tog { margin-left: auto; font-size: 12px; color: #5a6578; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .xl { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; .material-icons { font-size: 15px; } }
 
-$cols: 110px minmax(0, 1.6fr) minmax(0, 1fr) 52px 78px 78px 60px 86px 80px 92px;
+$cols: 110px minmax(0, 1.6fr) minmax(0, 1fr) 52px 78px 124px 60px 86px 80px 92px;
 .head, .r { display: grid; grid-template-columns: $cols; gap: 10px; align-items: center; padding: 0 14px; }
 .head { font-size: 10.5px; color: #8a96a8; text-transform: uppercase; letter-spacing: .05em; font-weight: 700; height: 34px; border-bottom: 1px solid #eef1f5; }
 .rows { max-height: calc(100vh - 330px); overflow-y: auto; }
@@ -95,7 +95,7 @@ label.gap { margin-top: 12px; }
   dt { color: #5a6578; } dd { margin: 0; min-width: 0; overflow-wrap: anywhere; } }
 
 @media (max-width: 1280px) {
-  $mid: 96px minmax(0, 1.6fr) minmax(0, 1fr) 48px 72px 72px 80px 86px;
+  $mid: 96px minmax(0, 1.6fr) minmax(0, 1fr) 48px 72px 116px 80px 86px;
   .head, .r { grid-template-columns: $mid; }
   .head span:nth-child(7), .head span:nth-child(9), .r .c-stk, .r .c-mrp { display: none; }
 }
@@ -136,3 +136,11 @@ label.gap { margin-top: 12px; }
 /* opening stock per branch (page 25) */
 .stk-b { display: block; }
 .stk-l { font-size: 12px; font-weight: 600; color: #1b4a7a; }
+
+/* GST rate chosen on the item (codes with more than one rate today) */
+.gtag { font-size: 10.5px; font-weight: 700; border-radius: 10px; padding: 1px 7px; margin-left: 4px; white-space: nowrap; }
+.gtag.ch { background: #eef3f9; color: #1b4a7a; }
+.gtag.amb { background: #fff4e0; color: #9a5b00; }
+select.inp.need { border-color: #e0a030; box-shadow: 0 0 0 2px #fff4e0; }
+.note.amb { display: flex; gap: 6px; align-items: flex-start; margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: #fffaf0; border: 1px solid #f3dfb8; border-left: 3px solid #e0a030; font-size: 12px; color: #33425c;
+  .material-icons { font-size: 15px; color: #9a5b00; } }

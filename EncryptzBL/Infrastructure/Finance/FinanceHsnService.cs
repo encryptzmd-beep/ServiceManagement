@@ -26,6 +26,8 @@ namespace EncryptzBL.Infrastructure.Finance
         Task<ApiResponse<int>> Decide(int companyId, int userId, HsnDecideDto dto);
         /// <summary>The codes asked, from the list the tenant uses (standard or own), with the rates on the date. Codes not in the list are left out.</summary>
         Task<Dictionary<string, HsnListRowDto>> RatesFor(int companyId, IEnumerable<string> codes, DateTime? asOn = null);
+        /// <summary>The rate rows of the codes valid on the date, from the list the tenant uses (for the GST engine).</summary>
+        Task<Dictionary<string, List<HsnRateDto>>> RatesOn(int companyId, IEnumerable<string> codes, DateTime asOn);
     }
 
     public sealed class FinanceHsnService : BaseRepository, IFinanceHsnService
@@ -174,6 +176,21 @@ namespace EncryptzBL.Infrastructure.Finance
             if (m.Mode == HsnRules.Own) return await OwnRows(companyId, list, asOn);
             var std = await _std.List(new HsnListQuery { AsOn = asOn }, list);
             return std.Data?.Rows.ToDictionary(r => r.Code) ?? new Dictionary<string, HsnListRowDto>();
+        }
+
+        public async Task<Dictionary<string, List<HsnRateDto>>> RatesOn(int companyId, IEnumerable<string> codes, DateTime asOn)
+        {
+            var list = codes.Where(c => !string.IsNullOrWhiteSpace(c) && c.Length <= 8).Select(c => c.Trim()).Distinct().ToList();
+            if (list.Count == 0) return new Dictionary<string, List<HsnRateDto>>(StringComparer.OrdinalIgnoreCase);
+            List<HsnRateOnDto> rows;
+            if ((await ReadMode(companyId)).Mode == HsnRules.Own)
+                rows = (await GetDataTableAsync("fin.sp_Hsn_RatesOn", new[]
+                {
+                    In("@CompanyId", companyId), In("@Codes", System.Text.Json.JsonSerializer.Serialize(list)), In("@AsOn", asOn.Date),
+                })).ToList<HsnRateOnDto>();
+            else rows = await _std.RatesOn(list, asOn);
+            return rows.GroupBy(r => r.Code, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.Cast<HsnRateDto>().ToList(), StringComparer.OrdinalIgnoreCase);
         }
 
         /// <summary>Own list codes by code (only those asked).</summary>

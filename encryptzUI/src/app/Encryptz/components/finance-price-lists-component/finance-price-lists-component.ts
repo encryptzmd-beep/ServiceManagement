@@ -13,13 +13,14 @@ import { dmy, downloadSheet, readSheet, todayIso } from '../shared/hsn/hsn-rules
 import { TransactionMode, TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
 import {
   MAX_PRICE_ROWS, PRICE_IMPORT_COLUMNS, ROUND_OPTIONS, RateChange, changeKey, changesProblem, differs, listLabel, listProblem, netRate, parseRate,
-  priceImportRows, toSaveRows,
+  priceImportRows, toSaveRows, vsSales,
 } from './price-list-rules';
 
 const PAGE = 200;
 
 /**
- * Finance › Masters › Price Lists (page 24): named sets of sales rates. The grid shows the rates of one list as on a
+ * Finance › Masters › Price Lists (page 24; layout docs/mockups/finance-price-lists-v2.html): the lists as cards on top,
+ * the grid of one list below at full width. The grid shows the rates of one list as on a
  * date; rates typed are saved from the "New rates count from" date, so older vouchers keep their rate. Quantity slabs,
  * Fill rates (Alt+F), Excel export and import. Keys: Alt+N new list, Alt+E edit list, Ctrl+A save, Esc discard,
  * Alt+F fill rates, Ctrl+F find, Alt+P print, Enter next rate.
@@ -58,6 +59,11 @@ export class FinancePriceListsComponent {
   readonly fromDate = signal(todayIso());
   readonly groupId = signal<number | null>(null);
   readonly find = signal('');
+  /** Only the items with a list rate or a slab on the date. */
+  readonly withRate = signal(false);
+  readonly historyOpen = signal(false);
+  /** Items whose slab rows are open. */
+  readonly openSlabs = signal<ReadonlySet<number>>(new Set());
   readonly rows = signal<PriceRateRow[]>([]);
   readonly total = signal(0);
   readonly history = signal<FinanceAuditDto[] | null>(null);
@@ -139,7 +145,7 @@ export class FinancePriceListsComponent {
     if (!id) { this.rows.set([]); this.total.set(0); return; }
     const seq = ++this.gridSeq;
     this.gridBusy.set(true);
-    this.api.priceRates(id, { asOn: this.asOn(), groupId: this.groupId(), find: this.find().trim() || undefined, skip: more ? this.rows().length : 0, take: PAGE }).subscribe({
+    this.api.priceRates(id, { asOn: this.asOn(), groupId: this.groupId(), find: this.find().trim() || undefined, withRate: this.withRate() || undefined, skip: more ? this.rows().length : 0, take: PAGE }).subscribe({
       next: r => {
         if (seq !== this.gridSeq) return;
         this.gridBusy.set(false);
@@ -164,6 +170,7 @@ export class FinancePriceListsComponent {
     if (!(await this.leaveChanges())) return;
     this.listId.set(id);
     this.slabFor.set(null);
+    this.openSlabs.set(new Set());
     this.loadGrid();
     this.loadHistory();
   }
@@ -171,8 +178,11 @@ export class FinancePriceListsComponent {
     if (!v || v === this.asOn()) return;
     if (!(await this.leaveChanges())) { this.asOn.set(this.asOn()); return; }
     this.asOn.set(v);
+    // rates typed while looking at a later date count from that date, else a later rate would hide them
+    this.fromDate.set(v > todayIso() ? v : todayIso());
     this.loadGrid();
   }
+  setWithRate(on: boolean): void { this.withRate.set(!!on); this.loadGrid(); }
   setGroup(g: number | string | null): void { this.groupId.set(g === null || g === '' ? null : +g); this.loadGrid(); }
   setFind(v: string): void {
     this.find.set(v);
@@ -192,6 +202,12 @@ export class FinancePriceListsComponent {
     return c ? c.discountPct : r.discountPct;
   }
   isChanged(r: PriceRateRow): boolean { return Object.values(this.changes()).some(c => c.itemId === r.itemId); }
+  /** The rate for any quantity (not a slab) was changed. */
+  isRateChanged(r: PriceRateRow): boolean { return !!this.changes()[changeKey(r.itemId)]; }
+  /** Net rate against the item's sales rate, in %; null without a list rate or a sales rate. */
+  vsSales(r: PriceRateRow): number | null { return this.rateOf(r) == null ? null : this.vsOf(r, this.netOf(r)); }
+  vsOf(r: PriceRateRow, net: number | null): number | null { return vsSales(net, r.salesRate); }
+  pctText(v: number | null): string { return v == null ? '' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + '%'; }
   netOf(r: PriceRateRow): number | null { const rate = this.rateOf(r); return rate == null ? r.salesRate : netRate(rate, this.discOf(r)); }
 
   private put(row: PriceRateRow | undefined, c: RateChange): void {
@@ -217,7 +233,35 @@ export class FinancePriceListsComponent {
     for (const c of Object.values(this.changes())) if (c.itemId === r.itemId && c.fromQty > 0) out.set(c.fromQty, { fromQty: c.fromQty, rate: c.rate, discountPct: c.discountPct, changed: true });
     return [...out.values()].filter(s => s.rate != null).sort((a, b) => a.fromQty - b.fromQty);
   }
-  openSlab(r: PriceRateRow): void { this.slabFor.set({ itemId: r.itemId, fromQty: '', rate: '', discountPct: '' }); this.slabError.set(''); this.focus('slabQty'); }
+  isOpen(r: PriceRateRow): boolean { return this.openSlabs().has(r.itemId); }
+  toggleSlabs(r: PriceRateRow): void {
+    const next = new Set(this.openSlabs());
+    if (next.has(r.itemId)) { next.delete(r.itemId); if (this.slabFor()?.itemId === r.itemId) this.slabFor.set(null); } else next.add(r.itemId);
+    this.openSlabs.set(next);
+  }
+  openSlab(r: PriceRateRow): void {
+    this.openSlabs.set(new Set([...this.openSlabs(), r.itemId]));
+    this.slabFor.set({ itemId: r.itemId, fromQty: '', rate: '', discountPct: '' }); this.slabError.set(''); this.focus('slabQty');
+  }
+  patchSlab(change: Partial<{ fromQty: string; rate: string; discountPct: string }>): void {
+    const s = this.slabFor();
+    if (!s) return;
+    this.slabFor.set({ ...s, ...change });
+    this.slabError.set('');
+  }
+  /** A slab's rate or discount typed in its row. A rate left empty keeps the slab (use ✕ to remove it). */
+  setSlab(r: PriceRateRow, fromQty: number, rate: string | number | null, disc: string | number | null): void {
+    const v = parseRate(rate);
+    const d = parseRate(disc);
+    if (v == null || isNaN(v) || v < 0) { this.saveError.set('Enter the rate of the slab, or remove it with ✕.'); return; }
+    if (d != null && (isNaN(d) || d < 0 || d > 100)) { this.saveError.set('The discount is 0 to 100 %.'); return; }
+    const saved = r.slabList.find(x => x.fromQty === fromQty);
+    const key = changeKey(r.itemId, fromQty);
+    const next = { ...this.changes() };
+    if (saved && saved.rate === v && (saved.discountPct ?? null) === d) delete next[key]; else next[key] = { itemId: r.itemId, fromQty, rate: v, discountPct: d };
+    this.changes.set(next);
+    this.saveError.set('');
+  }
   addSlab(r: PriceRateRow): void {
     const s = this.slabFor();
     if (!s) return;
@@ -244,6 +288,7 @@ export class FinancePriceListsComponent {
 
   onNew(): void {
     if (!this.canNew()) return;
+    this.historyOpen.set(false);
     this.listForm.set({ priceListId: 0, name: '', locationId: null, ratesIncludeGst: false, isDefault: this.lists().length === 0, isActive: true });
     this.oneBranch.set(false);
     this.listError.set('');
@@ -344,7 +389,7 @@ export class FinancePriceListsComponent {
     if (!id || !l) return;
     const all: PriceRateRow[] = [];
     for (let skip = 0; skip < 100000; skip += 2000) {
-      const r = await new Promise<PriceRateRow[]>(done => this.api.priceRates(id, { asOn: this.asOn(), groupId: this.groupId(), find: this.find().trim() || undefined, skip, take: 2000 })
+      const r = await new Promise<PriceRateRow[]>(done => this.api.priceRates(id, { asOn: this.asOn(), groupId: this.groupId(), find: this.find().trim() || undefined, withRate: this.withRate() || undefined, skip, take: 2000 })
         .subscribe({ next: x => done(x.data?.rows ?? []), error: () => done([]) }));
       all.push(...r);
       if (r.length < 2000) break;
@@ -436,6 +481,7 @@ export class FinancePriceListsComponent {
     if (e.key === 'Escape') {
       if (this.fillOpen()) { e.preventDefault(); this.fillOpen.set(false); return; }
       if (this.importOpen()) { e.preventDefault(); this.importOpen.set(false); return; }
+      if (this.historyOpen()) { e.preventDefault(); this.historyOpen.set(false); return; }
       if (this.slabFor()) { e.preventDefault(); this.slabFor.set(null); return; }
       if (this.editingList()) { e.preventDefault(); void this.onDiscard(); }
     }

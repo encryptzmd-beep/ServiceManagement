@@ -7,6 +7,8 @@ export const ITC_TYPES = [{ id: 1, label: 'Inputs' }, { id: 2, label: 'Capital g
 export const RATE_MAX = 9_999_999_999.99;
 
 export function taxabilityName(t: number): string { return TAXABILITY.find(x => x.id === t)?.label ?? 'Taxable'; }
+/** "18%", "0.25%" (a GST rate as people write it). */
+export function pct(rate: number): string { return `${+rate}%`; }
 
 /** A new item: goods, the base unit given (NOS), Primary group. */
 export function blankItem(baseUnitId: number): Item {

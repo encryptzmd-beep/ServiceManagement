@@ -1,5 +1,5 @@
 import { PriceRateRow } from '../../Models/PriceListModels';
-import { categoryTag, changesProblem, descendants, differs, groupProblem, listLabel, listProblem, netRate, parseRate, priceImportRows } from './price-list-rules';
+import { categoryTag, changesProblem, descendants, differs, groupProblem, listLabel, listProblem, netRate, parseRate, priceImportRows, vsSales } from './price-list-rules';
 
 const row = (change: Partial<PriceRateRow> = {}): PriceRateRow => ({
   itemId: 4, code: 'SAC-15', name: 'Split AC', kind: 1, groupName: 'Split', unitSymbol: 'NOS', salesRate: 41000, rate: 39500, discountPct: null,
@@ -58,5 +58,13 @@ describe('price-list-rules', () => {
     expect(groupProblem({ itemGroupId: 3, name: 'Inverter', parentId: 2, isActive: false }, groups)).toBeNull();
     expect(categoryTag(1)).toBe('Category');
     expect(categoryTag(2)).toBe('Sub-category');
+  });
+
+  it('vsSales: the net against the sales rate in %, none without either', () => {
+    expect(vsSales(215, 240)).toBe(-10.4);
+    expect(vsSales(260, 240)).toBe(8.3);
+    expect(vsSales(null, 240)).toBeNull();
+    expect(vsSales(200, 0)).toBeNull();
+    expect(vsSales(200, null)).toBeNull();
   });
 });

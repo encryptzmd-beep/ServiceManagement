@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse } from '../Models/ApiModels';
 import { HsnDetail, HsnImportResult, HsnImportRow, HsnList, HsnListQuery, HsnMode, HsnRateAdd, HsnSave, HsnStdChange } from '../Models/HsnModels';
-import { Item, ItemDetail, ItemErpSummary, ItemFromErpResult, ItemGroup, ItemLink, ItemList, ItemListQuery, ItemPage } from '../Models/ItemModels';
+import { Item, ItemDetail, ItemErpSummary, ItemFromErpResult, ItemGroup, ItemGstOption, ItemLink, ItemList, ItemListQuery, ItemPage } from '../Models/ItemModels';
 import { ItemGroupTree, PriceFill, PriceFillRow, PriceImportRow, PriceList, PriceListPage, PriceRateGrid, PriceRateQuery, PriceRateSaveRow } from '../Models/PriceListModels';
 import { SpareStock, StockOpeningGrid, StockOpeningItemSave, StockOpeningQuery, StockOpeningRow } from '../Models/StockOpeningModels';
 import {
@@ -455,6 +455,7 @@ export class FinanceService {
   itemGroupSave(group: Partial<ItemGroup>): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.base}/items/groups`, group); }
   itemErpSummary(): Observable<ApiResponse<ItemErpSummary>> { return this.http.get<ApiResponse<ItemErpSummary>>(`${this.base}/items/erp-summary`); }
   itemFromErp(): Observable<ApiResponse<ItemFromErpResult>> { return this.http.post<ApiResponse<ItemFromErpResult>>(`${this.base}/items/from-erp`, {}); }
+  itemGstOptions(code: string): Observable<ApiResponse<ItemGstOption[]>> { return this.http.get<ApiResponse<ItemGstOption[]>>(`${this.base}/items/gst-options`, { params: { code } }); }
   itemLink(link: { productMasterId?: number; sparePartId?: number }): Observable<ApiResponse<ItemLink | null>> {
     const params: Record<string, number> = {};
     if (link.productMasterId) params['productMasterId'] = link.productMasterId;

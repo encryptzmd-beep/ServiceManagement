@@ -39,6 +39,10 @@ namespace EncryptzBL.DTO_s
         public decimal? StockQty { get; set; }
         /// <summary>GST today from the tenant's HSN list ("18%", "5% / 18%", "Exempt", "" when no rate).</summary>
         public string GstText { get; set; } = "";
+        /// <summary>The rate chosen on the item (codes with more than one rate).</summary>
+        public decimal? GstRateChoice { get; set; }
+        /// <summary>The HSN has more than one rate today.</summary>
+        public bool GstMulti { get; set; }
     }
 
     public class ItemCountsDto
@@ -105,6 +109,8 @@ namespace EncryptzBL.DTO_s
         public decimal? SalesRate { get; set; }
         public decimal? Mrp { get; set; }
         public bool RatesIncludeGst { get; set; }
+        /// <summary>The GST rate chosen for this item when its HSN has more than one rate (ProjectDB 89); null = none.</summary>
+        public decimal? GstRateChoice { get; set; }
         public int? ProductMasterId { get; set; }
         public int? SparePartId { get; set; }
         /// <summary>The product / spare part's name and code (side card "Linked to").</summary>
@@ -116,6 +122,15 @@ namespace EncryptzBL.DTO_s
     }
 
     /// <summary>The side panel: the item, today's GST from the HSN list, and the tenant's stock settings.</summary>
+    /// <summary>One rate of an HSN today, to choose on the item.</summary>
+    public class ItemGstOptionDto
+    {
+        public decimal Rate { get; set; }
+        /// <summary>"as described in 9/2025-CT(R) Sch II S.No 387" (or the note).</summary>
+        public string Text { get; set; } = "";
+        public bool IsVerified { get; set; }
+    }
+
     public class ItemDetailDto
     {
         public ItemDto Item { get; set; } = new();
@@ -125,6 +140,8 @@ namespace EncryptzBL.DTO_s
         public string? GstComing { get; set; }
         /// <summary>The opening stock per branch (page 25); empty when none.</summary>
         public List<ItemStockUseDto> Stock { get; set; } = new();
+        /// <summary>The rates of the HSN today when it has more than one (the item chooses one); empty otherwise.</summary>
+        public List<ItemGstOptionDto> GstOptions { get; set; } = new();
     }
 
     public class ItemGroupDto

@@ -175,6 +175,7 @@
     <li><a href="#fin-items">Finance: items (goods and services), shared with products and spare parts</a></li>
     <li><a href="#fin-item-groups">Finance: item groups (the same as product categories)</a></li>
     <li><a href="#fin-price-lists">Finance: price lists (rates by date, quantity slabs, branch, party)</a></li>
+    <li><a href="#fin-gst-engine">Finance: how GST is worked out on item vouchers</a></li>
   </ol>
   <h4>Job Portal and Wallet</h4>
   <ol>
@@ -2706,7 +2707,7 @@
   </ol>
   <h3>The list</h3>
   <ul>
-    <li>Each row: code, name, group (Primary when none), unit, HSN/SAC, <strong>GST today</strong>, stock (the opening stock of all branches until vouchers come; "—" when none), sales rate, MRP, and where it comes from (Product, Spare part, Finance).</li>
+    <li>Each row: code, name, group (Primary when none), unit, HSN/SAC, <strong>GST today</strong> (for a code with more than one rate: the chosen rate with a blue <strong>chosen</strong> tag, or the rates with an amber <strong>choose</strong> tag), stock (the opening stock of all branches until vouchers come; "—" when none), sales rate, MRP, and where it comes from (Product, Spare part, Finance).</li>
     <li>Chips All · Goods · Services, and Any source · From products · From spare parts · Finance only, with counts. Group picker (a group includes its sub-groups; "Primary" = no group). Find (code, name, part number, barcode, HSN). <strong>Show inactive</strong>.</li>
     <li>100 rows at a time; <strong>Show more</strong> brings the next 100. Excel takes every item of the filter.</li>
     <li>On the right: the item's details, <strong>Linked to</strong> (the product or spare part, with Open) and History (who changed what, old → new; a change that came from the Product or Spare parts screen says so).</li>
@@ -2716,6 +2717,7 @@
     <li><strong>New</strong> (Alt+N): Goods or Service, name (required, once per tenant), code and barcode (each once per tenant when given), group (Alt+G adds a new group, under another if wanted), description.</li>
     <li><strong>Units</strong>: base unit (NOS for goods, JOB for a service), other units with how many base units each holds (1 BOX = 12 NOS) and which is the default on purchases and on sales, and the unit GST returns report in.</li>
     <li><strong>Tax</strong>: pick the HSN (goods) or SAC (services, 99…) from the tenant's HSN list. GST is <strong>not typed</strong>: the rate comes from the HSN list for the voucher date, so a rate change reaches every item on its date. Taxability Taxable, Exempt, Nil rated or Non-GST; input credit Inputs, Capital goods or Ineligible.</li>
+    <li><strong>GST rate for this item</strong>: some codes have more than one rate today, each "as described" in the CBIC notification (for example 8536: 5% or 18%). For such a code the form shows a list of its rates with the notification text; pick the one that fits the item. The item can be saved without it, but then every voucher line asks for the rate. A rate that is not a rate of the code today is refused. Another HSN clears the choice. The chosen rate goes to the product's or spare part's GST %.</li>
     <li><strong>Stock and rates</strong> (goods): maintain stock, track batch / expiry / serial numbers (only when allowed in Finance Settings › Inventory), costing and negative stock (empty = the tenant setting), reorder level, minimum order quantity. Purchase rate, sales rate, MRP, rates include GST. Once the item has opening stock (Opening Balances › Stock), Maintain stock, Track batch, Track serial and the base unit are locked; the form says at which branch.</li>
     <li>Fields marked <strong>shared</strong> are also on the Product or Spare parts screen: saving the item changes them there too, and the product's or spare part's GST % follows the HSN rate of today.</li>
     <li><strong>Ctrl+A</strong> saves; <strong>Esc</strong> discards. <strong>Deactivate</strong> (Alt+D) asks first; a linked product or spare part is deactivated too. If someone else saved the item meanwhile, the save is refused: open it again.</li>
@@ -2734,6 +2736,7 @@
     <li>Add a product in Supply Chain › Products: it appears in Items (From products) at once. Change its sales rate on the item: the product list shows the new rate. Change its name on the product: the item shows the new name, and its History says "Product saved".</li>
     <li>Edit a spare part: the Finance tab shows the item; Open in Finance opens that item.</li>
     <li>Pick HSN 8415 on an item: "GST today" shows the rate of the HSN list; the product's GST % becomes the same.</li>
+    <li>An item with HSN 8536 (5% / 18%): the list shows the amber "choose" tag. Edit: "GST rate for this item" lists 5% and 18% with their notification text and the amber "Not chosen" note. Choose 18%, Save: the list shows "18% chosen", the detail "chosen of 5% / 18%", History "GST rate — → 18%", and the spare part's GST % is 18. Pick another HSN: the choice is cleared.</li>
     <li>New service "AC service visit": unit JOB, no stock section; HSN 8415 is refused ("A service needs a SAC"); SAC 998719 is taken.</li>
     <li>A second item with a taken name, code or barcode, Track expiry without Track batch, or a factor of 0: refused with the reason under the form.</li>
     <li>Deactivate a linked item: asked first, and the product shows Inactive too.</li>
@@ -2770,14 +2773,16 @@
   <p class="where">Finance › Masters › Price Lists (<code>/finance/masters/price-lists</code>)</p>
   <ul>
     <li>A price list is a named set of item rates, for example Retail or Dealer. Each list says whether its rates include GST, whether it is for all branches or one branch, and whether it is active. One list (for all branches) can be the <strong>default</strong>.</li>
-    <li>The lists column shows each list with its branch, the number of items with a rate and the number of parties using it. Choose a list to see its rates.</li>
-    <li><strong>Rates</strong>: every item with its own sales rate and the list's rate and discount % as on the chosen date, filtered by item group or search. Type a rate or a discount, add <strong>slabs</strong> (a lower rate from a quantity, for example from 5 pieces), or <strong>Clear</strong> a rate. Changes are marked; <strong>Save</strong> writes them from the "From" date (a rate from a later date waits until that date; a change on the same date corrects it). Leaving with unsaved changes asks first.</li>
+    <li>The lists are cards across the top: name, branch tag or <strong>Default</strong> tag, the number of rates, all branches or one branch, and with or without GST. <strong>+ New list</strong> is the last card. Choose a card to see its rates below; the rates use the full width of the screen. New list and Edit list open in a panel on the right.</li>
+    <li><strong>Rates</strong>: every item with its sales rate, the list rate, discount %, net rate, <strong>vs sales</strong> (how far the net rate is below or above the sales rate, in %), the date the rate counts from and its <strong>slabs</strong>, as on the chosen <strong>Rates on</strong> date. Filter by item group, search, or tick <strong>Only items with a list rate</strong>.</li>
+    <li>Type a rate or a discount, or <strong>Clear</strong> a rate (back to the sales rate). <strong>Slabs</strong> (a lower rate from a quantity, for example from 5 pieces): "+ Add" or "N slabs" opens the slab rows under the item, where a slab's rate and discount can be changed, ✕ removes it and "+ Slab" adds one.</li>
+    <li>Changed rows are marked amber and a bar appears under the grid: "N rates changed", <strong>New rates count from</strong> (the Rates on date when it is a later date, else today), Discard and <strong>Save</strong>. A rate from a later date waits until that date; a change on the same date corrects it. Leaving with unsaved changes asks first.</li>
     <li><strong>Fill rates</strong> (Alt+F): fill the shown items from the item rate or from another list, plus or minus a percent, rounded to 1, 5 or 10. <strong>Import</strong>: an Excel sheet of item code, rate, discount and slab quantity; rows with an unknown code or no rate are listed with the reason. Fill and Import only mark the changes: Save writes them. <strong>Excel</strong> exports the rates shown.</li>
     <li>Which rate a bill takes: the party's own price list (when it is active and for all branches or the bill's branch), else the default list, else the item's own sales rate. Within a list, the latest rate on or before the bill date, at the highest slab not above the quantity.</li>
     <li><strong>Ledgers</strong>: a party ledger (Sundry Debtors or Creditors) has a <strong>Price list</strong> choice under Credit, shown once the tenant has a list. Empty means the default list (or the item's own rate when there is no default).</li>
-    <li><strong>History</strong>: list created or changed, the list that stopped being the default, and each rates save ("N rates from date").</li>
+    <li><strong>History</strong> (toolbar) opens in a panel on the right: list created or changed, the list that stopped being the default, and each rates save ("N rates from date").</li>
   </ul>
-  <p class="muted">Phone: the lists come first, then the edit panel, the rates (one card per item) and the history.</p>
+  <p class="muted">Phone: the list cards scroll sideways; each item is a card (name and code, sales rate, rate and discount boxes, slabs and vs sales); the save bar stays at the bottom.</p>
   <div class="test"><h4>Test</h4><ul>
     <li>No lists yet: the empty page says how to start. Create Retail as the default.</li>
     <li>Fill from the item rate −10 % rounded to 10: the rates are marked, not saved; Save says how many rates were saved.</li>
@@ -2785,9 +2790,47 @@
     <li>Create Dealer for one branch: it cannot be the default. Fill it from Retail −5 %. Set Dealer on a customer's ledger: its History shows "Price list — → Dealer"; at that branch the customer gets the Dealer rate, at another branch the Retail rate.</li>
     <li>Import a sheet with a wrong code and a blank rate: those rows are refused with the reason, the others are marked.</li>
     <li>Change a rate and leave the list: asked to drop the changes.</li>
+    <li>Rates on a later date (for example 01-01-2027): New rates count from shows the same date; a rate saved there is shown in the grid with that From date.</li>
+    <li>Tick Only items with a list rate: only the items with a rate or a slab on the Rates on date are listed.</li>
+    <li>Open the slabs of an item, change a slab's rate: the row is marked and the bar counts it; ✕ removes the slab after Save.</li>
+    <li>History and Edit list open as a panel on the right; Esc closes them.</li>
     <li>A second list with a taken name, or a default that is inactive: refused.</li>
     <li>A user with View only on Finance Price Lists: Rates cannot be typed, New and Save are off.</li>
-    <li>Phone (390px): lists, rates and the Fill sheet fit the screen.</li>
+    <li>Phone (390px): list cards, item cards, slab rows, the save bar and the Fill sheet fit the screen.</li>
+  </ul></div>
+</section>
+
+<section id="fin-gst-engine" data-app="Finance">
+  <h2>62zb. Finance: how GST is worked out on item vouchers</h2>
+  <p class="where">Used by Purchase, Sales and the notes with items (no page of its own)</p>
+  <p>Every item line of a voucher gets its GST the same way, so the invoice, the books and the GST returns agree. Nothing here is typed by hand except the place of supply (when it differs) and reverse charge.</p>
+  <h3>Which tax</h3>
+  <ul>
+    <li><strong>Place of supply</strong>: on a sale the customer's state (from the GSTIN, else the ledger's state or its default address; the branch's own state for a walk-in customer); on a purchase the branch's state. It can be changed on the voucher.</li>
+    <li>Same state as the supplier (the branch on a sale, the party on a purchase): <strong>CGST + SGST</strong>, half the rate each. Another state, a SEZ party or outside India: <strong>IGST</strong>.</li>
+    <li>No tax: exempt, nil-rated and non-GST items; a sale by a composition or unregistered branch (the voucher is a <strong>Bill of supply</strong>); a purchase from a composition, unregistered or consumer supplier.</li>
+    <li><strong>Reverse charge</strong> (a line or the whole voucher): the tax is worked out but the supplier does not charge it; it is payable by the receiver and is not in the invoice total.</li>
+    <li>Input credit: a purchase line can be claimed only when the branch is regular and the item is not marked "Ineligible".</li>
+  </ul>
+  <h3>Which rate</h3>
+  <ul>
+    <li>The rate comes from the HSN / SAC list the tenant uses (standard or own), <strong>as on the voucher date</strong>: a rate change from 22-09-2025 is used only for vouchers from that day.</li>
+    <li>A rate that depends on the value per unit ("up to" / "above") is picked from the line's value after discount.</li>
+    <li>About a third of the codes have more than one rate "as described" (for example 8536: 5% or 18%). The item can keep the chosen rate; otherwise the line must choose it, and the voucher is not saved until it does.</li>
+    <li>A rate not yet verified by Encryptz is used with a warning. Cess is added as a percent, per unit, or both.</li>
+  </ul>
+  <h3>Amounts</h3>
+  <ul>
+    <li>Taxable value = qty × rate − discount. A tax-inclusive rate is split back so that taxable value + tax is exactly the amount typed.</li>
+    <li>Tax is rounded to paise on each line; the invoice total follows Finance Settings › Invoice rounding (none, 0.50 or 1) and the difference goes to Round Off.</li>
+    <li>Each saved voucher keeps its HSN summary (code, rate, quantity, taxable value, CGST, SGST, IGST, cess) for the GST returns.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Sale of an 18% item to a customer of the same state: CGST 9% and SGST 9%; to a customer of another state (or place of supply changed): IGST 18%.</li>
+    <li>Sale of an item whose code has 5% and 18% "as described" with no rate chosen: the voucher asks to choose the rate; after choosing, it saves.</li>
+    <li>Purchase from an unregistered supplier: no tax. Mark a line reverse charge: the tax shows as payable by us and the total stays the same.</li>
+    <li>A tax-inclusive rate of 2,999 × 3: taxable value and tax add up to exactly 8,997.00.</li>
+    <li>Invoice rounding 1: a total of 117.99 becomes 118.00 with Round Off 0.01.</li>
   </ul></div>
 </section>
 
@@ -3961,7 +4004,10 @@
     <tr><td>2026-12-22</td><td>Finance items (new page, Finance › Masters › Items, Alt+I; company script 86, main script 111): goods and services with groups, units and conversions, HSN / SAC with GST from the HSN list by date, stock and rate details. One item per product and spare part with the same name, code, HSN, MRP, sales rate, group and status on both sides; Finance Settings › Inventory › Create items makes them, and new products and spare parts then get their item by themselves. The Product details and the spare part edit window show a Finance part with Open in Finance. Rights: Finance Items.</td></tr>
     <tr><td>2026-12-22</td><td>Products, spare parts and quotations: the GST rate may now be any rate of the GST law: 0, 0.1, 0.25, 1.5, 3, 5, 6, 12, 18, 28 or 40 percent (was 0, 5, 12, 18 or 28).</td></tr>
     <tr><td>2026-12-22</td><td>Finance item groups (new page, Finance › Masters › Item Groups; company script 87, main script 112): a tree of groups with item counts; a group made from a product category and the category stay one: a rename on either side renames the other. A group with active items cannot be deactivated.</td></tr>
+    <tr><td>2026-12-22</td><td>Finance GST engine (company script 89, main script 113; no screen yet, used by the coming Purchase and Sales vouchers): CGST + SGST or IGST by place of supply, registration of branch and party, reverse charge, composition, exempt items, cess, rates by voucher date from the HSN list, a rate chosen on the item when the code has more than one, tax-inclusive rates, rounding and the HSN summary per voucher.</td></tr>
     <tr><td>2026-12-22</td><td>Finance stock openings (Finance › Masters › Opening Balances, new Stock tab, Alt+3; company script 88, no main script): opening quantity, godown and rate of every stock item per branch, with batches (mfg and expiry dates) and serial numbers in a side panel; the value of the branch becomes the opening of the Opening Stock ledger, so the totals and the Difference include it. Take from spare parts stock fills the rows from Supply Chain spare part stock (Save writes them). Items: the Stock column and the detail show the opening stock; Maintain stock, Track batch, Track serial and the base unit are locked once an item has opening stock. Rights: Finance Opening Balances.</td></tr>
+    <tr><td>2026-12-22</td><td>Finance items: for an HSN code with more than one GST rate today, the item form has "GST rate for this item" (the rates with their notification text); vouchers use the chosen rate, a line can still change it. The list shows "chosen" or "choose", History shows the change, and the product's or spare part's GST % follows the chosen rate.</td></tr>
+    <tr><td>2026-12-22</td><td>Finance price lists, new layout (company script 90): the lists are cards on top and the rates use the full width; columns vs sales and Slabs (slab rows open under the item and can be changed); Only items with a list rate; a save bar with New rates count from (the Rates on date when later); History and the list form open as a side panel.</td></tr>
     <tr><td>2026-12-22</td><td>Finance price lists (new page, Finance › Masters › Price Lists): lists for all branches or one branch, rates with or without GST, rates by date, quantity slabs and discounts, Fill rates, Import and Excel; one default list. A party ledger can have its own price list (under Credit). Rights: Finance Item Groups, Finance Price Lists.</td></tr>
   </table>
 </section>

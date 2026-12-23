@@ -26,6 +26,8 @@ namespace EncryptzBL.Infrastructure.Platform
         Task<List<HsnStdChangeDto>> Changes(long sinceId, int skip, int take);
         /// <summary>Every code and rate as JSON for fin.sp_Hsn_Copy, and the last change id.</summary>
         Task<(string Codes, string Rates, long LastChangeId)> Export();
+        /// <summary>The rate rows of the codes valid on the date (MainDB 113), for the GST engine.</summary>
+        Task<List<HsnRateOnDto>> RatesOn(IReadOnlyCollection<string> codes, DateTime asOn);
     }
 
     public sealed class HsnStandardService : BaseRepository, IHsnStandardService
@@ -53,6 +55,13 @@ namespace EncryptzBL.Infrastructure.Platform
         }
 
         internal static int Take(int take) => take is > 0 and <= 500 ? take : 50;
+
+        public async Task<List<HsnRateOnDto>> RatesOn(IReadOnlyCollection<string> codes, DateTime asOn)
+        {
+            if (codes.Count == 0) return new List<HsnRateOnDto>();
+            var dt = await GetDataTableAsync("dbo.sp_Hsn_RatesOn", new[] { In("@Codes", JsonSerializer.Serialize(codes)), In("@AsOn", asOn.Date) });
+            return dt.ToList<HsnRateOnDto>();
+        }
 
         public Task<ApiResponse<HsnStatsDto>> Stats(DateTime? asOn) => Guard(async () =>
         {

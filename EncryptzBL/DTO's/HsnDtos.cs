@@ -123,6 +123,12 @@ namespace EncryptzBL.DTO_s
         public long? Version { get; set; }
     }
 
+    /// <summary>A rate row with its code (dbo / fin.sp_Hsn_RatesOn), for the GST engine.</summary>
+    public class HsnRateOnDto : HsnRateDto
+    {
+        public string Code { get; set; } = "";
+    }
+
     public class HsnRateAddDto
     {
         public int HsnSacId { get; set; }

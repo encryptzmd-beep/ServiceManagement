@@ -114,6 +114,7 @@ namespace EncryptzBL.Common.Finance
             ("GST report unit", old == null ? null : unitName(old.ReportUnitId ?? old.BaseUnitId), unitName(dto.ReportUnitId ?? dto.BaseUnitId)),
             ("Other units", old == null ? null : UnitsText(old.Units, unitName), UnitsText(dto.Units, unitName)),
             ("HSN/SAC", old?.HsnCode, dto.HsnCode),
+            ("GST rate", old == null ? null : RateChoiceText(old.GstRateChoice), RateChoiceText(dto.GstRateChoice)),
             ("Taxability", old == null ? null : TaxabilityName(old.Taxability), TaxabilityName(dto.Taxability)),
             ("Input credit", old == null ? null : ItcName(old.ItcType), ItcName(dto.ItcType)),
             ("Maintain stock", old?.MaintainStock, dto.MaintainStock),
@@ -130,6 +131,40 @@ namespace EncryptzBL.Common.Finance
             ("Rates include GST", old?.RatesIncludeGst, dto.RatesIncludeGst),
             ("Active", old?.IsActive, dto.IsActive),
         });
+
+        /// <summary>"18%" for a chosen rate; null when none is chosen.</summary>
+        public static string? RateChoiceText(decimal? rate) => rate is { } r ? GstEngine.Pct(r) : null;
+
+        /// <summary>
+        /// The rates of an HSN today to choose from, one per rate with what the notification says; empty when the code
+        /// has one rate (nothing to choose).
+        /// </summary>
+        public static List<ItemGstOptionDto> GstOptions(IEnumerable<HsnRateDto> rows)
+        {
+            var list = rows.GroupBy(r => r.GstRate).OrderBy(g => g.Key).Select(g => new ItemGstOptionDto
+            {
+                Rate = g.Key,
+                Text = string.Join("; ", g.Select(CondPhrase).Where(t => t.Length > 0).Distinct()),
+                IsVerified = g.All(x => x.IsVerified),
+            }).ToList();
+            return list.Count > 1 ? list : new List<ItemGstOptionDto>();
+        }
+
+        private static string CondPhrase(HsnRateDto r) => r.CondType switch
+        {
+            1 when r.CondValue is { } v => "value up to " + v.ToString("0.##", CultureInfo.InvariantCulture) + " per unit",
+            2 when r.CondValue is { } v => "value above " + v.ToString("0.##", CultureInfo.InvariantCulture) + " per unit",
+            _ => (r.CondText ?? r.Note ?? "").Trim(),
+        };
+
+        /// <summary>The chosen rate must be one of the rates today; with one rate (or none) nothing is kept.</summary>
+        public static string? RateChoiceProblem(ItemDto dto, List<ItemGstOptionDto> options)
+        {
+            if (dto.Taxability != 1 || options.Count == 0) { dto.GstRateChoice = null; return null; }
+            if (dto.GstRateChoice is { } c && !options.Any(o => o.Rate == c))
+                return $"{GstEngine.Pct(c)} is not a GST rate of HSN {dto.HsnCode} today. Choose one of {string.Join(", ", options.Select(o => GstEngine.Pct(o.Rate)))}.";
+            return null;
+        }
 
         /// <summary>"BOX = 12 NOS (purchase), PKT = 6 NOS".</summary>
         public static string UnitsText(IEnumerable<ItemUnitDto> units, Func<int?, string?> unitName)

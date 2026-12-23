@@ -16,7 +16,7 @@ export interface PriceListBranch { locationId: number; locationName: string; }
 export interface PriceListPage { lists: PriceList[]; branches: PriceListBranch[]; groups: ItemGroup[]; }
 
 /** groupId: null all, 0 Primary, else the group with its sub-groups. asOn: yyyy-MM-dd. */
-export interface PriceRateQuery { asOn?: string; groupId?: number | null; find?: string; skip?: number; take?: number; }
+export interface PriceRateQuery { asOn?: string; groupId?: number | null; find?: string; withRate?: boolean; skip?: number; take?: number; }
 export interface PriceSlab { fromQty: number; rate: number | null; discountPct: number | null; }
 export interface PriceRateRow {
   itemId: number; code: string | null; name: string; kind: number; groupName: string | null; unitSymbol: string | null;

@@ -43,6 +43,7 @@ Proposed (to be approved with the mock):
    - HSN/SAC: picker over the tenant's HSN list, shows the description and today's rate. Required for goods when the branch is GST registered (warning only otherwise). Goods take an HSN code, services a SAC (99…).
    - Taxability: Taxable (rate from HSN) · Exempt · Nil rated · Non-GST.
    - Shows "GST today: 18% (CGST 9 + SGST 9)" and a coming change, from the HSN master.
+   - **GST rate for this item** (added 2026-12-22, ProjectDB 89): when the code has more than one rate today ("as described" in the notification, e.g. 8536 5% / 18%), a list of those rates with the notification text. Optional; until chosen every voucher line asks. A rate not in the list is refused; another HSN clears it. Kept in `fin.Item.GstRateChoice`; pushed to the product / spare part GST %. List tag "chosen" / "choose".
    - Type for input credit: Inputs (default) · Capital goods · Ineligible.
 4. **Stock and rates** (goods only for the stock part)
    - Maintain stock: on for goods (can be turned off for non-stock goods such as packing material bought for use).
@@ -99,6 +100,7 @@ Tenant database, schema `fin`. Scripts (additive, safe to re-run):
 | ReportUnitId | INT | FK fin.Unit; unit for GSTR-1 (default base) |
 | HsnCode | VARCHAR(8) NULL | the tenant's HSN list (standard or own) |
 | Taxability | TINYINT | 1 Taxable, 2 Exempt, 3 Nil rated, 4 Non-GST |
+| GstRateChoice | DECIMAL(5,3) NULL | rate chosen when the HSN code has more than one rate today (ProjectDB 89) |
 | ItcType | TINYINT | 1 Inputs, 2 Capital goods, 3 Ineligible |
 | MaintainStock | BIT | 0 for services (CHECK) |
 | Costing | TINYINT NULL | NULL = tenant setting; 1 Average, 2 FIFO |
@@ -138,6 +140,7 @@ Indexes: (CompanyId, Name) unique; (CompanyId, Code) and (CompanyId, Barcode) fi
 - `GET api/finance/items` (list, paging), `GET api/finance/items/{id}`, `POST api/finance/items` (save, with version), `POST api/finance/items/{id}/deactivate`.
 - `GET/POST api/finance/item-groups`.
 - `POST api/finance/items/from-erp` (owner only).
+- `GET api/finance/items/gst-options?code=` (the rates of a code today, for the rate choice).
 - Rights: menu `/finance/masters/items`; Create for new, Edit for alter and deactivate.
 - Product and spare part saves call the sync when Finance is on (no change when off).
 

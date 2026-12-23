@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Mock: Finance › Masters › Price Lists (new layout)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 Inter, "Segoe UI", Arial, sans-serif; color: #1f2a3d; background: #eef1f5; }
+  h2.cap { font-size: 13px; color: #5a6578; margin: 26px 16px 8px; text-transform: uppercase; letter-spacing: .05em; }
+  .frame { background: #f5f7fa; border: 1px solid #d5dce6; margin: 0 16px; }
+  .top { height: 44px; background: #fff; border-bottom: 1px solid #e3e8ef; display: flex; align-items: center; padding: 0 16px; gap: 8px; font-weight: 700; }
+  .top .r { color: #d42b2b; } .top .br { font-weight: 400; color: #5a6578; }
+  .wrap { display: flex; }
+  .side { width: 52px; background: #0f2d4a; min-height: 560px; }
+  .main { flex: 1; min-width: 0; }
+  .tb { height: 58px; background: #fff; border-bottom: 1px solid #e3e8ef; display: flex; align-items: center; padding: 0 16px; gap: 18px; font-size: 12px; color: #1b4a7a; }
+  .tb .off { color: #b6bfcc; } .tb .t { margin-left: auto; text-align: right; } .tb .t b { display: block; font-size: 16px; color: #1f2a3d; }
+  .page { padding: 14px 16px; }
+  /* list strip */
+  .lists { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; margin-bottom: 12px; }
+  .lc { background: #fff; border: 1px solid #dce3ec; border-radius: 8px; padding: 8px 12px; min-width: 170px; }
+  .lc b { display: block; font-size: 13.5px; } .lc span { font-size: 11.5px; color: #5a6578; }
+  .lc.on { border-color: #1b4a7a; box-shadow: inset 0 -3px 0 #1b4a7a; }
+  .lc.add { display: flex; align-items: center; justify-content: center; color: #1b4a7a; font-weight: 600; border-style: dashed; min-width: 120px; }
+  .tag { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 10px; margin-left: 4px; vertical-align: 1px; }
+  .tag.def { background: #e3f4ea; color: #1d7a45; } .tag.br { background: #e8eef6; color: #1b4a7a; } .tag.amb { background: #fff3dc; color: #9a6200; }
+  .card { background: #fff; border: 1px solid #dce3ec; border-radius: 10px; }
+  .bar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid #eef1f5; flex-wrap: wrap; }
+  .bar .info { font-size: 12.5px; color: #33425c; } .bar .info b { color: #1f2a3d; }
+  .inp { border: 1px solid #cfd8e3; border-radius: 7px; padding: 6px 9px; font: inherit; background: #fff; }
+  .sp { margin-left: auto; } .btn { border: 1px solid #cfd8e3; background: #fff; border-radius: 7px; padding: 6px 11px; color: #1b4a7a; font-weight: 600; font-size: 12px; }
+  .btn.p { background: #1b4a7a; color: #fff; border-color: #1b4a7a; }
+  .lbl { font-size: 12px; color: #5a6578; }
+  table { width: 100%; border-collapse: collapse; }
+  th { font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: #8a96a8; text-align: left; padding: 9px 10px; border-bottom: 1px solid #eef1f5; font-weight: 700; }
+  td { padding: 8px 10px; border-bottom: 1px solid #f2f4f7; vertical-align: middle; }
+  .n { text-align: right; font-variant-numeric: tabular-nums; } .mono { font-family: Consolas, monospace; font-size: 12px; color: #5a6578; }
+  .rate { width: 96px; text-align: right; } .disc { width: 58px; text-align: right; }
+  .rate.ch { background: #fff8e6; border-color: #e0b354; }
+  .muted { color: #8a96a8; } .dn { color: #1d7a45; font-size: 11.5px; } .up { color: #b3261e; font-size: 11.5px; }
+  .sl { color: #1b4a7a; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  tr.sub td { background: #f8fafc; font-size: 12px; padding: 6px 10px; }
+  tr.chg td:first-child { box-shadow: inset 3px 0 0 #e0b354; }
+  .save { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: #fff8e6; border-top: 1px solid #f0dca8; border-radius: 0 0 10px 10px; flex-wrap: wrap; }
+  .hist { position: absolute; right: 0; top: 0; bottom: 0; width: 330px; background: #fff; border-left: 1px solid #dce3ec; padding: 14px; }
+  .note { font-size: 12px; color: #5a6578; padding: 8px 14px; }
+  /* phone */
+  .phone { width: 390px; margin: 0 16px 30px; background: #f5f7fa; border: 1px solid #d5dce6; }
+  .phone .top { padding: 0 12px; }
+  .phone .lists { flex-wrap: nowrap; overflow: hidden; padding: 10px 10px 0; }
+  .phone .lc { min-width: 150px; }
+  .pc { background: #fff; border-bottom: 1px solid #eef1f5; padding: 10px 12px; }
+  .pc .r1 { display: flex; justify-content: space-between; font-weight: 600; } .pc .r2 { display: flex; gap: 8px; align-items: center; margin-top: 6px; font-size: 12px; color: #5a6578; }
+  .pc .r2 .rate { width: 90px; } .pc .r2 .disc { width: 54px; }
+</style></head><body>
+
+<h2 class="cap">1 · Desktop: lists as a strip on top, the grid takes the full width</h2>
+<div class="frame">
+  <div class="top">ZELOVA <span class="r">TECHNOLOGIES</span> <span class="br">· Koratty</span></div>
+  <div class="wrap"><div class="side"></div><div class="main">
+    <div class="tb"><span>＋ New list</span><span>✎ Edit list</span><span class="off">Save</span><span>Print</span><span>Fill rates</span><span>History</span><span class="off">Cancel</span>
+      <span class="t">Finance › Masters › Price Lists<b>Dealer</b></span></div>
+    <div class="page">
+      <div class="lists">
+        <div class="lc on"><b>Dealer <span class="tag br">Koratty</span></b><span>4 rates · rates without GST</span></div>
+        <div class="lc"><b>Retail <span class="tag def">Default</span></b><span>0 rates · all branches</span></div>
+        <div class="lc add">＋ New list</div>
+      </div>
+      <div class="card">
+        <div class="bar">
+          <span class="lbl">Rates on</span><input class="inp" value="01-01-2027" size="10">
+          <select class="inp"><option>All groups</option></select>
+          <input class="inp" placeholder="Find code or item" size="22">
+          <label class="lbl"><input type="checkbox"> Only items with a list rate</label>
+          <span class="sp"></span><span class="btn">Excel</span><span class="btn">Import</span><span class="btn">Fill rates</span>
+        </div>
+        <table>
+          <tr><th>Code</th><th>Item</th><th>Unit</th><th class="n">Sales rate</th><th class="n">List rate</th><th class="n">Disc %</th><th class="n">Net</th><th class="n">vs sales</th><th>From</th><th>Slabs</th></tr>
+          <tr><td class="mono">—</td><td>AC service visit</td><td>JOB</td><td class="n">750.00</td><td class="n"><input class="inp rate" value="700.00"></td><td class="n"><input class="inp disc" placeholder="—"></td><td class="n"><b>700.00</b></td><td class="n dn">−6.7%</td><td>01-01-2027</td><td><span class="sl">＋ Add</span></td></tr>
+          <tr><td class="mono">—</td><td>Cassette AC 2 ton</td><td>NOS</td><td class="n muted">—</td><td class="n"><input class="inp rate" placeholder="sales rate"></td><td class="n"><input class="inp disc" placeholder="—"></td><td class="n muted">—</td><td></td><td class="muted">—</td><td><span class="sl">＋ Add</span></td></tr>
+          <tr class="chg"><td class="mono">CR-220</td><td>Compressor relay</td><td>NOS</td><td class="n">240.00</td><td class="n"><input class="inp rate ch" value="215.00"></td><td class="n"><input class="inp disc" placeholder="—"></td><td class="n"><b>215.00</b></td><td class="n dn">−10.4%</td><td>01-01-2027</td><td><span class="sl">2 slabs ▾</span></td></tr>
+          <tr class="sub"><td></td><td colspan="2">↳ 5 or more</td><td></td><td class="n"><input class="inp rate" value="205.00"></td><td class="n"><input class="inp disc" placeholder="—"></td><td class="n">205.00</td><td class="n dn">−14.6%</td><td></td><td class="muted">✕</td></tr>
+          <tr class="sub"><td></td><td colspan="2">↳ 20 or more</td><td></td><td class="n"><input class="inp rate" value="200.00"></td><td class="n"><input class="inp disc" value="2"></td><td class="n">196.00</td><td class="n dn">−18.3%</td><td></td><td class="muted">✕</td></tr>
+          <tr class="sub"><td></td><td colspan="9"><span class="sl">＋ Slab</span></td></tr>
+          <tr><td class="mono">SAC-15</td><td>Split AC 1.5 ton Inverter 5 star</td><td>NOS</td><td class="n">41,000.00</td><td class="n"><input class="inp rate" value="38,500.00"></td><td class="n"><input class="inp disc" placeholder="—"></td><td class="n"><b>38,500.00</b></td><td class="n dn">−6.1%</td><td>01-01-2027</td><td><span class="sl">＋ Add</span></td></tr>
+        </table>
+        <div class="save"><b>1 rate changed</b><span class="lbl">New rates count from</span><input class="inp" value="01-01-2027" size="10"><span class="lbl">Older rates stay for older vouchers.</span><span class="sp"></span><span class="btn">Discard</span><span class="btn p">Save  Ctrl+A</span></div>
+      </div>
+      <div class="note">An item without a list rate is sold at its own sales rate. Parties without a list use the default list (Retail).</div>
+    </div>
+  </div></div>
+</div>
+
+<h2 class="cap">2 · History opens as a side panel (toolbar History), not under the lists</h2>
+<div class="frame" style="position:relative;height:300px;overflow:hidden">
+  <div class="hist">
+    <b style="font-size:14px">History · Dealer</b><span class="lbl" style="float:right">✕</span>
+    <div style="margin-top:12px;border-left:2px solid #dce3ec;padding-left:12px">
+      <div><span class="tag br">Changed</span> Leo Joseph <span class="lbl" style="float:right">22-12-2026 15:24</span></div>
+      <div class="lbl" style="margin:4px 0 12px">Rates: 4 rates from 01-01-2027</div>
+      <div><span class="tag def">Created</span> Leo Joseph <span class="lbl" style="float:right">22-12-2026 15:23</span></div>
+      <div class="lbl" style="margin-top:4px">Name Dealer · Branch Koratty · Rates without GST</div>
+    </div>
+  </div>
+  <div style="padding:16px;color:#8a96a8">(page behind)</div>
+</div>
+
+<h2 class="cap">3 · Phone 390px</h2>
+<div class="phone">
+  <div class="top">ZELOVA <span class="r">TECH…</span></div>
+  <div class="lists">
+    <div class="lc on"><b>Dealer <span class="tag br">Koratty</span></b><span>4 rates</span></div>
+    <div class="lc"><b>Retail <span class="tag def">Default</span></b><span>0 rates</span></div>
+  </div>
+  <div style="padding:10px"><input class="inp" style="width:100%" placeholder="Find code or item"></div>
+  <div class="pc"><div class="r1"><span>Compressor relay</span><span class="mono">CR-220</span></div>
+    <div class="r2">Sales 240.00 <input class="inp rate ch" value="215.00"> <input class="inp disc" placeholder="%"> <span class="dn">−10.4%</span></div>
+    <div class="r2"><span class="sl">2 slabs ▾</span></div></div>
+  <div class="pc"><div class="r1"><span>Split AC 1.5 ton Inverter…</span><span class="mono">SAC-15</span></div>
+    <div class="r2">Sales 41,000 <input class="inp rate" value="38,500"> <input class="inp disc" placeholder="%"> <span class="dn">−6.1%</span></div></div>
+  <div class="save" style="border-radius:0"><b>1 changed</b><span class="lbl">from</span><input class="inp" value="01-01-2027" size="9"><span class="sp"></span><span class="btn p">Save</span></div>
+</div>
+</body></html>

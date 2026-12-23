@@ -12,6 +12,9 @@ export interface ItemListRow {
   stockQty?: number | null;
   /** GST today from the tenant's HSN list ("18%", "5% / 18%", "Exempt", "" = none). */
   gstText: string;
+  /** The HSN has more than one rate today; gstRateChoice = the rate chosen on the item. */
+  gstMulti?: boolean;
+  gstRateChoice?: number | null;
 }
 export interface ItemCounts { allCount: number; goods: number; services: number; fromProducts: number; fromSpareParts: number; financeOnly: number; }
 export interface ItemList { counts: ItemCounts; rows: ItemListRow[]; total: number; }
@@ -25,10 +28,14 @@ export interface Item {
   /** 1 Inputs, 2 Capital goods, 3 Ineligible. */ itcType: number;
   maintainStock: boolean; costing: number | null; trackBatch: boolean; trackExpiry: boolean; trackSerial: boolean; negativeStock: number | null;
   reorderLevel: number | null; minOrderQty: number | null; purchaseRate: number | null; salesRate: number | null; mrp: number | null; ratesIncludeGst: boolean;
+  /** The GST rate chosen when the HSN has more than one rate today (null = none chosen). */
+  gstRateChoice?: number | null;
   productMasterId: number | null; sparePartId: number | null; linkName?: string | null; linkCode?: string | null;
   isActive: boolean; version?: number | null; units: ItemUnit[];
 }
-export interface ItemDetail { item: Item; gstText: string; hsnDescription: string | null; gstComing: string | null; stock?: ItemStockUse[]; }
+export interface ItemDetail { item: Item; gstText: string; hsnDescription: string | null; gstComing: string | null; stock?: ItemStockUse[]; gstOptions?: ItemGstOption[]; }
+/** One rate of an HSN today, when the code has more than one (the item chooses). */
+export interface ItemGstOption { rate: number; text: string; isVerified: boolean; }
 
 export interface ItemGroup { itemGroupId: number; parentId: number | null; parentName?: string | null; name: string; isActive: boolean; itemCount?: number; version?: number | null; }
 export interface ItemUnitOption { unitId: number; symbol: string; name: string; uqcCode: string | null; decimals: number; isActive: boolean; }

@@ -4,6 +4,7 @@ import { of } from 'rxjs';
 import { DialogService } from '../../Services/dialog-service';
 import { FinanceService } from '../../Services/finance-service';
 import { ToastService } from '../../Services/toast-service';
+import { todayIso } from '../shared/hsn/hsn-rules';
 import { FinancePriceListsComponent } from './finance-price-lists-component';
 
 const LISTS = [
@@ -47,14 +48,58 @@ describe('FinancePriceListsComponent', () => {
     };
   });
 
-  it('shows the lists with the default and the branch, and the rates of the first list', () => {
+  it('shows the lists as cards on top with the default and the branch, and the rates of the first list', () => {
     const f = create();
-    const lists = [...el(f).querySelectorAll('.li .nm')].map(n => n.textContent!.trim());
-    expect(lists).toEqual(['Retail', 'Dealer · Koratty']);
-    expect(el(f).querySelector('.def')!.textContent).toContain('Default');
+    const lists = [...el(f).querySelectorAll('.strip .lc .nm')].map(n => n.textContent!.replace(/\s+/g, ' ').trim());
+    expect(lists).toEqual(['Retail Default', 'Dealer Koratty']);
+    expect(el(f).querySelector('.strip .lc.on .meta')!.textContent).toContain('2 rates · all branches · rates without GST');
+    expect(el(f).querySelector('.strip .lc.add')).toBeTruthy();
     expect(api.priceRates).toHaveBeenCalledWith(1, expect.objectContaining({ skip: 0, take: 200 }));
-    expect(el(f).querySelector('.slab')!.textContent).toContain('from 5 NOS: 38,900.00');
-    expect((el(f).querySelectorAll('input.rin')[1] as HTMLInputElement).placeholder).toBe('item rate');
+    expect(api.priceRates.mock.calls[0][1].withRate).toBeUndefined();
+    // slabs: a count that opens the slab rows; the vs-sales column
+    const slabBtn = el(f).querySelector('.c-slab .link') as HTMLButtonElement;
+    expect(slabBtn.textContent).toContain('1 slab');
+    expect(el(f).querySelector('.r.srow')).toBeNull();
+    slabBtn.click(); f.detectChanges();
+    expect(el(f).querySelector('.r.srow')!.textContent).toContain('5 NOS or more');
+    expect((el(f).querySelector('.r.srow input.sin') as HTMLInputElement).value).toBe('38900');
+    expect(el(f).querySelector('.c-vs')!.textContent!.trim()).toBe('−3.7%');
+    expect((el(f).querySelectorAll('input.rin')[1] as HTMLInputElement).placeholder).toBe('sales rate');
+    expect(el(f).querySelector('.save')).toBeNull();
+  });
+
+  it('Only items with a list rate asks the API for them; History opens as a side panel', () => {
+    const f = create();
+    const c = f.componentInstance;
+    c.setWithRate(true);
+    expect(api.priceRates).toHaveBeenLastCalledWith(1, expect.objectContaining({ withRate: true }));
+    c.historyOpen.set(true); f.detectChanges();
+    expect(el(f).querySelector('.drawer h2')!.textContent).toContain('History · Retail');
+    c.onKey(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(c.historyOpen()).toBe(false);
+  });
+
+  it('looking at a later date: new rates count from that date; back to an earlier date: from today', async () => {
+    const f = create();
+    const c = f.componentInstance;
+    await c.setAsOn('2099-01-01');
+    expect(c.fromDate()).toBe('2099-01-01');
+    await c.setAsOn('2020-01-01');
+    expect(c.fromDate()).toBe(todayIso());
+  });
+
+  it('a slab rate typed in its row is a change; the same rate again is not', () => {
+    const f = create();
+    const c = f.componentInstance;
+    c.setSlab(ROWS[0] as any, 5, '38500', null);
+    expect(c.changeCount()).toBe(1);
+    expect(c.isRateChanged(ROWS[0] as any)).toBe(false);
+    c.setSlab(ROWS[0] as any, 5, '38900', null);
+    expect(c.changeCount()).toBe(0);
+    c.setSlab(ROWS[0] as any, 5, '', null);
+    expect(c.saveError()).toContain('remove it');
+    c.openSlab(ROWS[1] as any);
+    expect(c.isOpen(ROWS[1] as any)).toBe(true);
   });
 
   it('typed rates are marked changed and saved from the chosen date; the same value again is no change', () => {
@@ -69,7 +114,8 @@ describe('FinancePriceListsComponent', () => {
     expect(c.changeCount()).toBe(2);
     expect(c.netOf(ROWS[1] as any)).toBe(210.7);
     f.detectChanges();
-    expect(el(f).textContent).toContain('2 rates changed, not saved');
+    expect(el(f).querySelector('.save')!.textContent).toContain('2 rates changed');
+    expect(el(f).querySelector('.save')!.textContent).toContain('New rates count from');
     c.fromDate.set('2027-04-01');
     c.onSave();
     expect(api.priceRatesSave).toHaveBeenCalledWith(1, '2027-04-01', [
