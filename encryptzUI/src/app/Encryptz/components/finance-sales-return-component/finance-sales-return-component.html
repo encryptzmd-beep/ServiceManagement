@@ -1,7 +1,7 @@
 <div class="fp-page">
   <div class="tb-wrap">
     <app-transaction-toolbar
-      [keys]="true" [canBack]="view() !== 'list' && !loading()" backLabel="Back to returns" (back)="backToList()" [mode]="toolbarMode()" [label]="label()" [caption]="caption()"
+      [keys]="true" [canBack]="view() !== 'list' && !loading()" [backLabel]="backTo() ? 'Back to ' + backTo()!.name : 'Back to returns'" (back)="backToList()" [mode]="toolbarMode()" [label]="label()" [caption]="caption()"
       [canNew]="canAdd()" [canEdit]="canEdit()" [canSave]="canSave()" [canCancel]="canCancel()" cancelLabel="Cancel"
       [canPrint]="view() === 'list' || (!!form() && !isNew())" [canDiscard]="mode() === 'new' || dirty() || editing()" [busy]="busy() || loading()"
       [previousId]="position().prev" [nextId]="position().next"

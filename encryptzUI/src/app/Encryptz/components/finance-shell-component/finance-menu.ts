@@ -4,7 +4,7 @@
  */
 /** icon (Material icon) and hint (one short line) show in the sub-menu for pages that are built. */
 /** right: the FinanceMe rights the link needs View on (hidden without it). */
-export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss' | 'balanceSheet' | 'voucherRegister' | 'outstanding' | 'accounts' | 'creditNote' | 'debitNote' | 'recurring' | 'hsn' | 'items' | 'itemGroups' | 'priceLists' | 'booksLock' | 'purchaseOrder' | 'goodsReceived' | 'purchase' | 'purchaseReturn' | 'salesInvoice' | 'deliveryNote' | 'salesReturn'; }
+export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss' | 'balanceSheet' | 'voucherRegister' | 'outstanding' | 'accounts' | 'creditNote' | 'debitNote' | 'recurring' | 'hsn' | 'items' | 'itemGroups' | 'priceLists' | 'booksLock' | 'purchaseOrder' | 'goodsReceived' | 'purchase' | 'purchaseReturn' | 'salesInvoice' | 'deliveryNote' | 'salesReturn' | 'salesRegister' | 'purchaseRegister'; }
 /** section: a small heading shown above the group in the open menu. */
 export interface FinanceMenuGroup { id: string; label: string; icon: string; section?: string; items: FinanceMenuItem[]; }
 
@@ -48,6 +48,8 @@ export const FINANCE_MENU: FinanceMenuGroup[] = [
       { label: 'Accounts', path: '/finance/reports/accounts', key: 'Ctrl+R', icon: 'library_books', hint: 'Group Summary, Group Vouchers and the books', right: 'accounts' },
       { label: 'Outstanding', path: '/finance/reports/outstanding', icon: 'pending_actions', hint: 'Receivables and payables, bill-wise, ageing', right: 'outstanding' },
       { label: 'Registers', path: '/finance/reports/registers', icon: 'list_alt', hint: 'The voucher registers, type by type', right: 'voucherRegister' },
+      { label: 'Sales Register', path: '/finance/reports/sales-register', icon: 'receipt_long', hint: 'Invoices less returns by month, with GST', right: 'salesRegister' },
+      { label: 'Purchase Register', path: '/finance/reports/purchase-register', icon: 'inventory', hint: 'Bills less returns by month, with GST (ITC)', right: 'purchaseRegister' },
       { label: 'Inventory' }, { label: 'Profit' },
     ],
   },

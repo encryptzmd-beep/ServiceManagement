@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Mock: Finance › Reports › Sales Register / Purchase Register</title>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 Inter, "Segoe UI", Arial, sans-serif; color: #14233a; background: #e9edf2; padding: 20px; }
+  h1 { font-size: 17px; margin: 0 0 4px; } .lead { color: #4b5a70; margin: 0 0 16px; font-size: 12.5px; max-width: 1200px; }
+  .cap { font-weight: 600; font-size: 12px; color: #4b5a70; margin: 24px 0 8px; }
+  .material-icons { font-size: 18px; }
+  .frame { background: #f3f5f8; border: 1px solid #dde3ea; border-radius: 12px; overflow: hidden; }
+  /* toolbar (the approved ribbon) */
+  .tb { display: flex; align-items: center; background: #fff; border-bottom: 1px solid #dde3ea; padding: 8px 18px; min-height: 74px; }
+  .grp { display: flex; gap: 8px; align-items: center; position: relative; }
+  .grp + .grp { margin-left: 16px; padding-left: 16px; } .grp + .grp::before { content: ""; position: absolute; left: 0; top: 50%; height: 40px; transform: translateY(-50%); border-left: 1px solid #dde3ea; }
+  .b { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 64px; padding: 5px 8px; font-size: 11.5px; font-weight: 600; color: #33425c; }
+  .b .ic { width: 36px; height: 28px; border-radius: 8px; background: #eef3f9; color: #1b4a7a; display: flex; align-items: center; justify-content: center; }
+  .b small { font-size: 9.5px; font-weight: 500; color: #8a96a8; }
+  .b.save .ic { width: 44px; background: #1b4a7a; color: #fff; } .b.save { color: #1b4a7a; font-weight: 700; }
+  .b.back .ic { width: 30px; height: 30px; border-radius: 50%; background: #f2f4f7; color: #33425c; } .b.back { min-width: 50px; }
+  .b.off { color: #b4bfcd; } .b.off .ic { background: #f2f4f7; color: #c3ccd8; }
+  .doc { margin-left: auto; text-align: right; } .doc small { display: block; color: #6b778a; font-size: 11px; } .doc b { font-size: 16px; }
+  .pill { display: inline-block; font-size: 11.5px; font-weight: 600; border-radius: 999px; padding: 2px 9px; background: #fdf1e3; color: #8a4b00; margin-left: 8px; }
+  .pill.ok { background: #e8f5ee; color: #1e7a45; } .pill.inf { background: #eef3f9; color: #1b4a7a; }
+  .pill::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-right: 5px; vertical-align: 1px; }
+  /* page */
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 12px; padding: 14px 18px 22px; align-items: start; }
+  .card { background: #fff; border: 1px solid #e6eaf0; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(15,27,45,.04), 0 2px 8px rgba(15,27,45,.04); }
+  .card.np { padding: 0; } .card h3 { margin: 0 0 12px; font-size: 13.5px; }
+  .hg { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px 12px; } .s2 { grid-column: span 2; }
+  label { display: block; font-size: 12px; font-weight: 500; color: #5a6578; margin: 0 0 4px; } .req { color: #d42b2b; }
+  .inp { border: 1px solid #e6eaf0; border-radius: 8px; padding: 7px 10px; background: #f2f4f7; min-height: 36px; font-size: 13px; }
+  .inp.ro { background: transparent; border: 1px dashed #dde3ea; color: #5a6578; } .inp.mono { font-family: Consolas, monospace; } .inp.r { text-align: right; }
+  .hint { font-size: 11px; color: #6b778a; margin-top: 3px; } .ok { color: #1e7a45; font-weight: 600; } .muted { color: #6b778a; font-size: 12px; }
+  .who { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #f6f8fb; }
+  .av { width: 34px; height: 34px; border-radius: 50%; background: #1b4a7a; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; }
+  .who b { display: block; } .who .ws { margin-left: auto; display: flex; gap: 18px; text-align: right; } .who .ws b { font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 11.5px; color: #6b778a; font-weight: 600; padding: 9px 8px; border-bottom: 1px solid #eef1f5; white-space: nowrap; }
+  td { padding: 8px; border-bottom: 1px solid #f2f4f7; vertical-align: top; font-size: 12.5px; }
+  th.r, td.r { text-align: right; } .amt { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .it b { display: block; font-size: 13px; } .it small { color: #6b778a; font-size: 11px; }
+  tr.cur td { background: #f3f7fc; } tr.cur td:first-child { box-shadow: inset 3px 0 0 #1b4a7a; }
+  tr.newl td { color: #8a96a8; } .x { color: #b4bfcd; text-align: center; }
+  .src { font: 600 10.5px Inter, sans-serif; color: #1e7a45; background: #e8f5ee; border-radius: 5px; padding: 1px 6px; margin-left: 4px; }
+  .tag { font: 600 10.5px Inter, sans-serif; color: #1b4a7a; background: #eef3f9; border-radius: 5px; padding: 1px 6px; margin-left: 4px; }
+  .sym { font-family: Consolas, monospace; font-size: 12.5px; }
+  .tk { display: inline-block; width: 15px; height: 15px; border: 1.5px solid #9db4cd; border-radius: 4px; text-align: center; line-height: 12px; font-size: 11px; }
+  .tk.on { background: #1b4a7a; border-color: #1b4a7a; color: #fff; }
+  .pop { margin: 8px 0 2px; border: 1px solid #dde3ea; border-radius: 10px; background: #fff; box-shadow: 0 4px 14px rgba(15,27,45,.08); }
+  .pop h4 { margin: 0; padding: 8px 12px; font-size: 12.5px; border-bottom: 1px solid #eef1f5; display: flex; justify-content: space-between; }
+  .pop td { border: 0; padding: 4px 12px; background: #fff !important; box-shadow: none !important; } .pf b { display: inline !important; } .pf { display: flex; justify-content: space-between; padding: 7px 12px; font-size: 12px; border-top: 1px solid #eef1f5; }
+  .foot { padding: 10px 14px; font-size: 11.5px; color: #6b778a; display: flex; gap: 14px; flex-wrap: wrap; }
+  kbd { font: 500 10.5px Inter, sans-serif; border: 1px solid #c8d2de; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; color: #5a6578; background: #fff; }
+  /* summary */
+  .sum-top small { color: #6b778a; font-size: 12px; } .sum-big { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; margin: 2px 0; }
+  .sum-w { font-size: 11.5px; color: #6b778a; padding-bottom: 10px; border-bottom: 1px solid #eef1f5; margin-bottom: 8px; }
+  .row { display: flex; justify-content: space-between; font-size: 12.5px; padding: 4px 0; } .row b { font-variant-numeric: tabular-nums; }
+  .go { margin-top: 12px; height: 38px; border-radius: 9px; background: #1b4a7a; color: #fff; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; }
+  .go kbd { background: transparent; color: #cfe0f1; border-color: #4d76a1; }
+  .side h3 { margin: 0 0 8px; font-size: 13px; }
+  .grid2 { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+  .toast { display: inline-flex; gap: 10px; align-items: center; background: #fff; border: 1px solid #f3c2c2; border-left: 4px solid #d42b2b; border-radius: 8px; padding: 9px 12px; font-size: 12.5px; margin-bottom: 8px; }
+  .toast.w { border-color: #f0d9b5; border-left-color: #c77700; }
+  .dc { font: 700 11px Inter, sans-serif; color: #1b4a7a; background: #eef3f9; border-radius: 5px; padding: 1px 6px; } .dc.cr { color: #8a4b00; background: #fdf1e3; }
+  .bar { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-bottom: 1px solid #eef1f5; flex-wrap: wrap; }
+  .find { display: flex; align-items: center; gap: 6px; background: #f2f4f7; border-radius: 8px; padding: 8px 10px; width: 320px; color: #8a96a8; }
+  .seg { display: inline-flex; background: #f2f4f7; border-radius: 8px; padding: 2px; } .seg span { padding: 5px 11px; font-size: 12.5px; border-radius: 6px; } .seg .on { background: #1b4a7a; color: #fff; font-weight: 600; }
+  tr.sel td { background: #f3f7fc; } tr.sel td:first-child { box-shadow: inset 3px 0 0 #1b4a7a; } .st { color: #1e7a45; font-weight: 600; }
+  /* phone */
+  .phone { width: 390px; } .phone .tb { padding: 6px; min-height: 0; } .phone .b { min-width: 0; padding: 3px 1px; } .phone .b span.t, .phone .b small { display: none; }
+  .phone .b .ic { width: 30px; } .phone .b.save .ic { width: 34px; } .phone .grp { gap: 2px; } .phone .grp + .grp { margin-left: 3px; padding-left: 3px; } .phone .grp + .grp::before { height: 24px; }
+  .phone .split { grid-template-columns: 1fr; padding: 10px; } .phone .hg { grid-template-columns: 1fr 1fr; }
+  .lc { padding: 10px 12px; border-bottom: 1px solid #f2f4f7; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; } .lc small { color: #6b778a; font-size: 11.5px; grid-column: 1; }
+  .addl { margin: 10px 12px; text-align: center; border: 1px dashed #9db4cd; border-radius: 8px; padding: 8px; color: #1b4a7a; font-weight: 600; font-size: 12.5px; }
+  .sticky { display: flex; justify-content: space-between; padding: 10px 12px; border-top: 1px solid #e6eaf0; font-weight: 700; }
+  .strip { display: flex; gap: 10px; padding: 12px 14px; border-bottom: 1px solid #eef1f5; flex-wrap: wrap; }
+  .kp { background: #f6f8fb; border-radius: 10px; padding: 8px 14px; min-width: 130px; } .kp small { display: block; color: #6b778a; font-size: 11.5px; } .kp b { font-size: 16px; font-variant-numeric: tabular-nums; }
+  tr.empty td { color: #b4bfcd; } tr.tot td { font-weight: 700; border-top: 2px solid #dde3ea; background: #fafbfc; } tr.ret td.amt, .neg { color: #8a4b00; }
+  .rt { font: 600 10.5px Inter, sans-serif; color: #8a4b00; background: #fdf1e3; border-radius: 5px; padding: 1px 6px; margin-left: 4px; }
+  .crumb { padding: 10px 14px; font-size: 12.5px; border-bottom: 1px solid #eef1f5; display: flex; gap: 10px; align-items: center; } .crumb a { color: #1b4a7a; font-weight: 600; }
+  .chk { font-size: 12.5px; color: #33425c; display: flex; gap: 6px; align-items: center; }
+</style></head><body>
+<h1>Finance › Reports › Registers › Sales Register and Purchase Register</h1>
+<p class="lead">The GST registers of the branch. First the months of the period with count, taxable, CGST, SGST, IGST, Cess and total; Enter on a month lists its documents in number order with the party, GSTIN, place of supply and the tax; Enter on a row opens the invoice on its own page (Back returns here). Returns (Sales Return, Purchase Return) are in the same month as minus rows tagged Return, so every total is net; "Show returns" off hides them. Cancelled documents are never in the totals; Show cancelled lists them greyed. Read only: nothing is changed here.</p>
+
+<div class="cap">Desktop · Sales Register · This FY · months</div>
+<div class="frame">
+  <div class="tb">
+    <div class="grp"><div class="b back"><span class="ic material-icons">arrow_back</span>Back<small>Alt+←</small></div></div>
+    <div class="grp"><div class="b"><span class="ic material-icons">print</span>Print<small>Alt+P</small></div><div class="b"><span class="ic material-icons">download</span>Excel<small>Alt+E</small></div><div class="b"><span class="ic material-icons">search</span>Find<small>Ctrl+F</small></div></div>
+    <div class="doc"><small>Finance › Reports › Registers</small><b>Sales Register</b><span class="pill inf">Koratty · 2026-27</span></div>
+  </div>
+  <div style="padding:14px 18px 22px">
+    <div class="card np">
+      <div class="bar">
+        <span class="seg"><span class="on">Sales</span><span>Purchase</span></span>
+        <span class="seg"><span>This month</span><span class="on">This FY</span><span>From – To</span></span>
+        <span class="seg"><span class="on">All series</span><span>Main</span><span>Counter</span></span>
+        <label class="chk"><span class="tk on">✓</span> Show returns</label>
+        <label class="chk"><span class="tk"></span> Show cancelled</label>
+      </div>
+      <div class="strip">
+        <div class="kp"><small>Invoices</small><b>4</b></div>
+        <div class="kp"><small>Returns</small><b class="neg">1</b></div>
+        <div class="kp"><small>Taxable (net)</small><b>1,23,370.00</b></div>
+        <div class="kp"><small>GST (net)</small><b>22,206.60</b></div>
+        <div class="kp"><small>Total (net)</small><b>1,45,577.00</b></div>
+        <div class="kp"><small>Cancelled</small><b>0</b></div>
+      </div>
+      <table>
+        <thead><tr><th>Month</th><th class="r">Invoices</th><th class="r">Returns</th><th class="r">Taxable</th><th class="r">CGST</th><th class="r">SGST</th><th class="r">IGST</th><th class="r">Cess</th><th class="r">Total</th></tr></thead>
+        <tbody>
+          <tr class="empty"><td>April 2026</td><td class="r">—</td><td class="r">—</td><td class="amt">—</td><td class="amt">—</td><td class="amt">—</td><td class="amt">—</td><td class="amt">—</td><td class="amt">—</td></tr>
+          <tr class="empty"><td>… May to November 2026</td><td class="r">—</td><td class="r">—</td><td class="amt">—</td><td class="amt">—</td><td class="amt">—</td><td class="amt">—</td><td class="amt">—</td><td class="amt">—</td></tr>
+          <tr class="sel"><td><b>December 2026</b></td><td class="r">4</td><td class="r neg">1</td><td class="amt">1,23,370.00</td><td class="amt">2,880.00</td><td class="amt">2,880.00</td><td class="amt">16,446.60</td><td class="amt">0.00</td><td class="amt">1,45,577.00</td></tr>
+          <tr class="empty"><td>January 2027</td><td class="r">—</td><td class="r">—</td><td class="amt">—</td><td class="amt">—</td><td class="amt">—</td><td class="amt">—</td><td class="amt">—</td><td class="amt">—</td></tr>
+          <tr class="empty"><td>… February, March 2027</td><td class="r">—</td><td class="r">—</td><td class="amt">—</td><td class="amt">—</td><td class="amt">—</td><td class="amt">—</td><td class="amt">—</td><td class="amt">—</td></tr>
+          <tr class="tot"><td>Total</td><td class="r">4</td><td class="r neg">1</td><td class="amt">1,23,370.00</td><td class="amt">2,880.00</td><td class="amt">2,880.00</td><td class="amt">16,446.60</td><td class="amt">0.00</td><td class="amt">1,45,577.00</td></tr>
+        </tbody>
+      </table>
+      <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> the month's invoices</span><span>Returns are minus; totals are net. Cancelled documents are never counted.</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="cap">Desktop · Sales Register · December 2026 · the documents (number order, a return as a minus row)</div>
+<div class="frame">
+  <div class="tb">
+    <div class="grp"><div class="b back"><span class="ic material-icons">arrow_back</span>Back<small>Esc</small></div></div>
+    <div class="grp"><div class="b"><span class="ic material-icons">print</span>Print<small>Alt+P</small></div><div class="b"><span class="ic material-icons">download</span>Excel<small>Alt+E</small></div><div class="b"><span class="ic material-icons">search</span>Find<small>Ctrl+F</small></div></div>
+    <div class="doc"><small>Finance › Reports › Sales Register</small><b>December 2026</b><span class="pill inf">5 documents</span></div>
+  </div>
+  <div style="padding:14px 18px 22px">
+    <div class="card np">
+      <div class="crumb"><a>‹ All months</a><span class="muted">Sales Register · 2026-27 · Koratty</span>
+        <span class="find" style="margin-left:auto;width:300px"><span class="material-icons">search</span>Find number, party, GSTIN, amount</span>
+        <label class="chk"><span class="tk on">✓</span> Show returns</label><label class="chk"><span class="tk"></span> Show cancelled</label></div>
+      <table>
+        <thead><tr><th>Date</th><th>Number</th><th>Customer</th><th>GSTIN</th><th>POS</th><th class="r">Taxable</th><th class="r">CGST</th><th class="r">SGST</th><th class="r">IGST</th><th class="r">Cess</th><th class="r">Total</th></tr></thead>
+        <tbody>
+          <tr><td>21-12-2026</td><td class="sym">INV/26-27/0001</td><td>Mary Thomas Clinic</td><td class="sym">—</td><td>32</td><td class="amt">32,000.00</td><td class="amt">2,880.00</td><td class="amt">2,880.00</td><td class="amt">0.00</td><td class="amt">0.00</td><td class="amt">37,760.00</td></tr>
+          <tr><td>24-12-2026</td><td class="sym">INV/26-27/0002</td><td>ABC Hospital</td><td class="sym">27AAPFU0939F1ZV</td><td>27</td><td class="amt">8,850.00</td><td class="amt">0.00</td><td class="amt">0.00</td><td class="amt">1,593.00</td><td class="amt">0.00</td><td class="amt">10,443.00</td></tr>
+          <tr class="sel"><td>24-12-2026</td><td class="sym">INV/26-27/0003</td><td>Joseph Engineering Works</td><td class="sym">33AAACJ4521K1ZT</td><td>33</td><td class="amt">82,960.00</td><td class="amt">0.00</td><td class="amt">0.00</td><td class="amt">14,932.80</td><td class="amt">0.00</td><td class="amt">97,893.00</td></tr>
+          <tr><td>24-12-2026</td><td class="sym">INV/26-27/0004</td><td>Joseph Engineering Works</td><td class="sym">33AAACJ4521K1ZT</td><td>33</td><td class="amt">2,640.00</td><td class="amt">0.00</td><td class="amt">0.00</td><td class="amt">475.20</td><td class="amt">0.00</td><td class="amt">3,115.00</td></tr>
+          <tr class="ret"><td>24-12-2026</td><td class="sym">CN/0006 <span class="rt">Return</span><br><small class="muted">against INV/26-27/0003</small></td><td>Joseph Engineering Works</td><td class="sym">33AAACJ4521K1ZT</td><td>33</td><td class="amt">−3,080.00</td><td class="amt">0.00</td><td class="amt">0.00</td><td class="amt">−554.40</td><td class="amt">0.00</td><td class="amt">−3,634.00</td></tr>
+          <tr class="tot"><td colspan="5">December 2026 · 4 invoices, 1 return (net)</td><td class="amt">1,23,370.00</td><td class="amt">2,880.00</td><td class="amt">2,880.00</td><td class="amt">16,446.60</td><td class="amt">0.00</td><td class="amt">1,45,577.00</td></tr>
+        </tbody>
+      </table>
+      <div class="foot"><span><kbd>Enter</kbd> opens the invoice or return (Back comes here)</span><span><kbd>Esc</kbd> all months</span><span>B2B = with GSTIN, B2C = without · POS = place of supply (state code)</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="cap">Desktop · Purchase Register · December 2026 · supplier's bill number and ITC (input GST) columns; a reverse-charge bill tagged RCM</div>
+<div class="frame">
+  <div class="tb">
+    <div class="grp"><div class="b back"><span class="ic material-icons">arrow_back</span>Back<small>Esc</small></div></div>
+    <div class="grp"><div class="b"><span class="ic material-icons">print</span>Print<small>Alt+P</small></div><div class="b"><span class="ic material-icons">download</span>Excel<small>Alt+E</small></div><div class="b"><span class="ic material-icons">search</span>Find<small>Ctrl+F</small></div></div>
+    <div class="doc"><small>Finance › Reports › Purchase Register</small><b>December 2026</b><span class="pill inf">4 documents</span></div>
+  </div>
+  <div style="padding:14px 18px 22px">
+    <div class="card np">
+      <div class="crumb"><a>‹ All months</a><span class="muted">Purchase Register · 2026-27 · Koratty</span></div>
+      <table>
+        <thead><tr><th>Date</th><th>Number</th><th>Supplier</th><th>Supplier's bill</th><th>GSTIN</th><th class="r">Taxable</th><th class="r">CGST</th><th class="r">SGST</th><th class="r">IGST</th><th class="r">Cess</th><th class="r">Total</th></tr></thead>
+        <tbody>
+          <tr><td>02-12-2026</td><td class="sym">PI/0004</td><td>Joseph Engineering Works</td><td class="sym">JEW/2026/0870<br><small class="muted">02-12-2026</small></td><td class="sym">32AAEFJ4821K1Z6</td><td class="amt">2,250.00</td><td class="amt">202.50</td><td class="amt">202.50</td><td class="amt">0.00</td><td class="amt">0.00</td><td class="amt">2,655.00</td></tr>
+          <tr><td>20-12-2026</td><td class="sym">PI/0009</td><td>Joseph Engineering Works</td><td class="sym">JEW/2026/0912<br><small class="muted">20-12-2026</small></td><td class="sym">32AAEFJ4821K1Z6</td><td class="amt">3,21,500.00</td><td class="amt">28,935.00</td><td class="amt">28,935.00</td><td class="amt">0.00</td><td class="amt">0.00</td><td class="amt">3,79,370.00</td></tr>
+          <tr><td>24-12-2026</td><td class="sym">PI/0011 <span class="tag">RCM</span></td><td>Al Noor Trading LLC</td><td class="sym">AN/551<br><small class="muted">24-12-2026</small></td><td class="sym">—</td><td class="amt">12,000.00</td><td class="amt">1,080.00</td><td class="amt">1,080.00</td><td class="amt">0.00</td><td class="amt">0.00</td><td class="amt">12,000.00</td></tr>
+          <tr class="ret"><td>22-12-2026</td><td class="sym">DN/0006 <span class="rt">Return</span><br><small class="muted">against PI/0004</small></td><td>Joseph Engineering Works</td><td class="sym">—</td><td class="sym">32AAEFJ4821K1Z6</td><td class="amt">−2,250.00</td><td class="amt">−202.50</td><td class="amt">−202.50</td><td class="amt">0.00</td><td class="amt">0.00</td><td class="amt">−2,655.00</td></tr>
+          <tr class="tot"><td colspan="5">December 2026 · 3 bills, 1 return (net)</td><td class="amt">3,33,500.00</td><td class="amt">30,015.00</td><td class="amt">30,015.00</td><td class="amt">0.00</td><td class="amt">0.00</td><td class="amt">3,91,370.00</td></tr>
+        </tbody>
+      </table>
+      <div class="foot"><span>RCM: the tax is paid by the branch, not on the bill: shown in the GST columns, not in the total.</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="cap">Phone 390px · months, then the documents of a month as cards</div>
+<div class="grid2">
+  <div class="frame phone">
+    <div class="tb"><div class="grp"><div class="b back"><span class="ic material-icons">arrow_back</span></div></div><div class="grp"><div class="b"><span class="ic material-icons">print</span></div><div class="b"><span class="ic material-icons">download</span></div><div class="b"><span class="ic material-icons">search</span></div></div><div class="doc"><b>Sales Register</b></div></div>
+    <div class="bar" style="padding:10px"><span class="seg"><span class="on">Sales</span><span>Purchase</span></span><span class="seg"><span>Month</span><span class="on">FY</span><span>Range</span></span></div>
+    <div class="strip" style="padding:10px"><div class="kp" style="min-width:0;flex:1"><small>Taxable</small><b>1,23,370</b></div><div class="kp" style="min-width:0;flex:1"><small>GST</small><b>22,206.60</b></div></div>
+    <div class="lc"><b>December 2026</b><span class="amt">1,45,577.00</span><small>4 invoices · 1 return · GST 22,206.60</small></div>
+    <div class="lc" style="color:#b4bfcd"><b>January 2027</b><span>—</span><small>nothing</small></div>
+    <div class="sticky"><span>Total (net)</span><span>1,45,577.00</span></div>
+  </div>
+  <div class="frame phone">
+    <div class="tb"><div class="grp"><div class="b back"><span class="ic material-icons">arrow_back</span></div></div><div class="grp"><div class="b"><span class="ic material-icons">print</span></div><div class="b"><span class="ic material-icons">download</span></div></div><div class="doc"><b>December 2026</b></div></div>
+    <div class="lc"><b class="sym">INV/26-27/0003</b><span class="amt">97,893.00</span><small>24-12 · Joseph Engineering Works · 33AAACJ4521K1ZT</small><small>Taxable 82,960.00 · IGST 14,932.80</small></div>
+    <div class="lc"><b class="sym">INV/26-27/0004</b><span class="amt">3,115.00</span><small>24-12 · Joseph Engineering Works</small><small>Taxable 2,640.00 · IGST 475.20</small></div>
+    <div class="lc"><b class="sym">CN/0006 <span class="rt">Return</span></b><span class="amt neg">−3,634.00</span><small>24-12 · against INV/26-27/0003</small><small>Taxable −3,080.00 · IGST −554.40</small></div>
+    <div class="sticky"><span>December (net)</span><span>1,45,577.00</span></div>
+  </div>
+</div>
+
+<div class="cap">Print (Alt+P) · tenant letterhead, black on white, landscape</div>
+<div class="frame" style="background:#fff;padding:16px;color:#000;font-family:Arial">
+  <b>ZELOVA TECHNOLOGIES</b> · Koratty, Thrissur<hr style="border:0;border-top:1px solid #000">
+  <b>Sales Register · December 2026</b> <span style="float:right">Branch Koratty · printed 24-12-2026</span>
+  <table style="margin-top:8px"><thead><tr><th style="color:#000">Date</th><th style="color:#000">Number</th><th style="color:#000">Customer</th><th style="color:#000">GSTIN</th><th class="r" style="color:#000">Taxable</th><th class="r" style="color:#000">CGST</th><th class="r" style="color:#000">SGST</th><th class="r" style="color:#000">IGST</th><th class="r" style="color:#000">Total</th></tr></thead>
+  <tbody><tr><td>24-12-2026</td><td>INV/26-27/0003</td><td>Joseph Engineering Works</td><td>33AAACJ4521K1ZT</td><td class="r">82,960.00</td><td class="r">0.00</td><td class="r">0.00</td><td class="r">14,932.80</td><td class="r">97,893.00</td></tr>
+  <tr><td colspan="4"><b>Total (net)</b></td><td class="r"><b>1,23,370.00</b></td><td class="r"><b>2,880.00</b></td><td class="r"><b>2,880.00</b></td><td class="r"><b>16,446.60</b></td><td class="r"><b>1,45,577.00</b></td></tr></tbody></table>
+</div>
+</body></html>

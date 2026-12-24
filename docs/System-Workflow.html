@@ -184,6 +184,7 @@
     <li><a href="#fin-sales-invoice">Finance: Sales Invoice (a bill to a customer: output GST, stock out, money received now)</a></li>
     <li><a href="#fin-delivery-note">Finance: Delivery Note (DC: goods sent before the invoice, challan or stock out)</a></li>
     <li><a href="#fin-sales-return">Finance: Sales Return (goods sent back by a customer: stock in, output GST back, taken off the invoice)</a></li>
+    <li><a href="#fin-gst-registers">Finance: Sales Register and Purchase Register (invoices and bills by month, with GST; returns minus)</a></li>
   </ol>
   <h4>Job Portal and Wallet</h4>
   <ol>
@@ -3228,6 +3229,50 @@
   </ul></div>
 </section>
 
+<section id="fin-gst-registers" data-app="Finance">
+  <h2>62zk. Finance: Sales Register and Purchase Register (invoices and bills by month, with GST)</h2>
+  <p class="where">Finance › Reports › Sales Register (<code>/finance/reports/sales-register</code>) and Purchase Register (<code>/finance/reports/purchase-register</code>); also tiles S and U on Finance › Reports › Registers</p>
+  <p>The two registers list the branch's sales invoices and purchase bills month by month, with the taxable value and the GST (CGST, SGST, IGST, Cess) of each. They are used to check the books against the GST returns. <strong>Returns are minus</strong>: a Sales Return (a credit note with items) is taken off the sales, a Purchase Return (a debit note with items) off the purchases, so every total is <strong>net</strong>. Credit and debit notes without items are not in the registers. Cancelled documents are never counted. The registers only read; nothing is saved here.</p>
+  <p>Rights (Users &amp; Roles): <strong>Finance Sales Register</strong> and <strong>Finance Purchase Register</strong> (View). Opening a document from the register also needs View on its own page (Sales Invoice, Sales Return, Purchase or Purchase Return).</p>
+  <h3>The months</h3>
+  <ol>
+    <li><strong>Register</strong>: Sales or Purchase (the switch shows only with both rights). <strong>Period</strong>: This month, This FY (the default) or From – To (Alt+F2 moves between them).</li>
+    <li><strong>Series</strong> chips show when there is more than one invoice series; choose one to see only its invoices and the returns against them.</li>
+    <li><strong>Show returns</strong> (on by default): off leaves the returns out and shows the invoices or bills alone. <strong>Show cancelled</strong>: lists cancelled documents, greyed and struck through; they are never in the totals.</li>
+    <li>The strip shows the invoices (bills), the returns, the taxable value, the GST and the total (all net) and how many were cancelled.</li>
+    <li>The table has one line for each month with documents: Invoices (Bills), Returns, Taxable, CGST, SGST, IGST, Cess, Total, and a <strong>Total (net)</strong> line. Months with nothing are joined into one grey line (for example "April – November 2026").</li>
+    <li>↑ ↓ move; <strong>Enter</strong> (or a click) on a month lists its documents.</li>
+  </ol>
+  <h3>The documents of a month</h3>
+  <ul>
+    <li>In date and number order: Date, Number, Customer (Supplier), GSTIN, POS (the place of supply, state code) on sales, or the supplier's bill number and date on purchases, then the tax columns and the total.</li>
+    <li>A return has a <strong>Return</strong> tag, says which invoices or bills it is against ("against INV/26-27/0004"), and its amounts have a minus sign.</li>
+    <li>A purchase bill under reverse charge has an <strong>RCM</strong> tag: its GST shows in the GST columns (the branch pays it) but not in the total.</li>
+    <li>The find box finds a number, a party, a GSTIN, the supplier's bill number, the invoice a return is against, or an amount.</li>
+    <li><strong>Enter</strong> on a row opens the invoice, bill or return on its own page. Its <strong>Back</strong> (Alt+←) comes back to the register on the same row. Esc (or "‹ All months") goes back to the months.</li>
+    <li>A long month shows 200 documents first and a "Show more" button.</li>
+  </ul>
+  <h3>Excel and print</h3>
+  <ul>
+    <li><strong>Excel</strong> (Alt+E): the months, or the documents of the month open, with the same columns.</li>
+    <li><strong>Print</strong> (Alt+P): the months or the month's documents in the tenant letterhead, black on white, landscape, with the period, the series and whether returns are in.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li><strong>Months</strong>: Sales Register, This FY: December 2026 shows the invoices and returns of the month; April – November 2026 is one grey line; the Total (net) line matches the strip.</li>
+    <li><strong>A month</strong>: Enter on December 2026: INV/26-27/0001, 0003, 0004 and CN/0006 with a Return tag, "against INV/26-27/0004" and −480.00 / −86.40 / −566.00; the total line says "3 invoices, 1 return (net)".</li>
+    <li><strong>Net</strong>: the month's taxable is the invoices less the returns; with Show returns off, the return is gone and the taxable goes up by its amount.</li>
+    <li><strong>Cancelled</strong>: Show cancelled lists INV/26-27/0002 and CN/0005 greyed with a Cancelled tag; the totals do not change.</li>
+    <li><strong>Open and back</strong>: Enter on CN/0006 opens it on Sales Return; Back returns to the December list with CN/0006 selected.</li>
+    <li><strong>Purchase</strong>: switch to Purchase: Bills and the supplier's bill number and date; PI/0006 and PI/0012 have the RCM tag and their total is the taxable only; DN/0002 (cancelled) shows only with Show cancelled.</li>
+    <li><strong>Find</strong>: type 0012: only PI/0012.</li>
+    <li><strong>Excel</strong> and <strong>Print</strong>: the file downloads; the print has the tenant letterhead and the same totals.</li>
+    <li><strong>Registers hub</strong>: tiles Sales register (S) and Purchase register (U) open the two pages; without the right the tile is not shown.</li>
+    <li><strong>Rights</strong>: without View on Finance Sales Register the page says so; without View on Sales Return, Enter on a return says so.</li>
+    <li><strong>Themes</strong>: both registers in Navy, Teal, Light and Dark.</li>
+    <li><strong>Phone (390px)</strong>: the months and the documents show as cards and fit the screen.</li>
+  </ul></div>
+</section>
+
 <section id="jp-dashboard" data-app="Job Portal">
   <h2>63. Job Portal dashboard</h2>
   <p class="where">Workspace page → Personal → Job Portal (<code>/apps/jobs</code>)</p>
@@ -4420,6 +4465,7 @@
     <tr><td>2026-12-24</td><td>Finance menu (full menu and the phone drawer): Find a page (Ctrl+K), a tile and the number of pages ready for each group, only the group you are in open (click to open or close), the page you are on highlighted with its key, pages not built yet folded into one "coming soon" line, Theme and Collapse at the bottom. The toolbar has more space between its buttons.</td></tr>
     <tr><td>2026-12-24</td><td>Finance look: Back (Alt+←) is the first toolbar button on every open document and master (the "‹ All …" link is gone); the toolbar buttons are icon tiles with the name and key under them; cards, boxes and labels have the fresh look on every Finance page in all four themes; Sales Invoice header in rows of six with a customer strip, and a summary on the right (amount in words, Received now switch, credit bar, Save invoice).</td></tr>
     <tr><td>2026-12-24</td><td>Finance Sales Return (new page, Finance › Vouchers › Sales Return; company script 100, main script 122): goods a customer sends back, a Credit Note with items (CN numbers). Lines from the customer's invoices (Alt+O) keep the invoice's unit, rate (with or without GST), discount, GST and batch, up to what is left to return; serial numbers ticked from those sold on that line; the godown can be changed. The stock comes back at the cost it went out at; Sales and output GST are taken back; taken off the invoice, the rest On account (Alt+B chooses). Sales Invoice: Return goods (Alt+U), Part returned, and an invoice with returns cannot be changed or cancelled. The Credit Note page no longer opens notes with items. Credit Note print. Tenant scripts may now be numbered up to 999 (a script numbered 100 runs after 99 for new tenants and in the platform console). Right: Finance Sales Return.</td></tr>
+    <tr><td>2026-12-24</td><td>Finance Sales Register and Purchase Register (new pages, Finance › Reports, and tiles S and U on Registers; company script 101, main script 123): the invoices or bills of the branch month by month with taxable, CGST, SGST, IGST, Cess and total; returns (credit / debit notes with items) are minus, so the totals are net; cancelled documents never counted (shown greyed with Show cancelled); series chips; Enter on a month lists its documents (Return and RCM tags, the supplier's bill, the place of supply), Enter on a row opens the document, and its Back comes back to the register on that row. Excel and print. Rights: Finance Sales Register, Finance Purchase Register.</td></tr>
   </table>
 </section>
 

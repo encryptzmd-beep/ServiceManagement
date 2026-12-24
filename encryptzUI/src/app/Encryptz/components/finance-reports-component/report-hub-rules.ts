@@ -29,8 +29,8 @@ export const REGISTERS_HUB: HubSection[] = [
     { key: 'Y', name: 'Payment register', hint: 'Voucher Register, Payment', path: '/finance/vouchers/register', query: { t: 4 }, right: 'payment' },
     { key: 'J', name: 'Journal register', hint: 'Voucher Register, Journal', path: '/finance/vouchers/register', query: { t: 5 }, right: 'journal' },
     { key: 'C', name: 'Contra register', hint: 'Voucher Register, Contra', path: '/finance/vouchers/register', query: { t: 6 }, right: 'contra' },
-    { name: 'Sales register', hint: 'Soon: with the Sales invoice (GST columns)' },
-    { name: 'Purchase register', hint: 'Soon: with the Purchase voucher' },
+    { key: 'S', name: 'Sales register', hint: 'Invoices less returns, by month, with GST', path: '/finance/reports/sales-register', right: 'salesRegister' },
+    { key: 'U', name: 'Purchase register', hint: 'Bills less returns, by month, with GST', path: '/finance/reports/purchase-register', right: 'purchaseRegister' },
   ] },
 ];
 

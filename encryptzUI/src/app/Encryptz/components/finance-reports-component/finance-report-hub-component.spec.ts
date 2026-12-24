@@ -7,11 +7,12 @@ import { FinanceReportHubComponent } from './finance-report-hub-component';
 import { ACCOUNTS_HUB, REGISTERS_HUB, hubFor } from './report-hub-rules';
 
 describe('report hub rules', () => {
-  it('a book without its right is not shown; a type register needs the type and the Voucher Register; Soon tiles stay', () => {
+  it('a book without its right is not shown; a type register needs the type and the Voucher Register; Sales / Purchase register need their own right', () => {
     const me: any = { accounts: { view: true }, ledgerReport: { view: true }, voucherRegister: { view: true }, receipt: { view: true } };
     expect(hubFor(ACCOUNTS_HUB, me).flatMap(s => s.tiles).map(t => t.key)).toEqual(['G', 'V', 'L']);
-    expect(hubFor(REGISTERS_HUB, me).flatMap(s => s.tiles).map(t => t.name)).toEqual(['All vouchers', 'Receipt register', 'Sales register', 'Purchase register']);
-    expect(hubFor(REGISTERS_HUB, { receipt: { view: true } } as any).flatMap(s => s.tiles).map(t => t.name)).toEqual(['Sales register', 'Purchase register']);
+    expect(hubFor(REGISTERS_HUB, me).flatMap(s => s.tiles).map(t => t.name)).toEqual(['All vouchers', 'Receipt register']);
+    expect(hubFor(REGISTERS_HUB, { receipt: { view: true } } as any).flatMap(s => s.tiles).map(t => t.name)).toEqual([]);
+    expect(hubFor(REGISTERS_HUB, { salesRegister: { view: true }, purchaseRegister: { view: true } } as any).flatMap(s => s.tiles).map(t => t.name)).toEqual(['Sales register', 'Purchase register']);
   });
 });
 

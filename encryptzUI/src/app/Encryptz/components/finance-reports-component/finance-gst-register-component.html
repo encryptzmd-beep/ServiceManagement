@@ -1,0 +1,165 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" mode="view" [label]="info.title" caption="Finance › Reports › Registers"
+      [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="false" [canDiscard]="false"
+      [canBack]="month() !== null" backLabel="Back to the months" (back)="backToMonths()"
+      [canPrint]="!!months()" [busy]="busy() || loading()" [previousId]="null" [nextId]="null"
+      (print)="onPrint()" (find)="onFind()">
+      <span class="tb-chips">
+        @if (month() !== null) { <span class="pill navyp">{{ listTitle() }} · {{ list()?.allCount ?? '…' }} documents</span> }
+        @else if (months(); as r) { <span class="pill navyp">{{ dmy(r.from) }} – {{ dmy(r.to) }}</span> }
+      </span>
+    </app-transaction-toolbar>
+  </div>
+
+  <section class="content">
+    @if (error()) {
+      <div class="card denied"><span class="material-icons">lock</span><span>{{ error() }}</span></div>
+    } @else if (loading()) {
+      <div class="card none">Loading…</div>
+    } @else {
+      <div class="card list vr gr">
+        <div class="choose">
+          @if (other(); as o) {
+            <div class="per">
+              <label>Register</label>
+              <span class="chips">
+                <button type="button" [class.on]="side === 'sales'" (click)="side === 'sales' || switchSide()">Sales</button>
+                <button type="button" [class.on]="side === 'purchase'" (click)="side === 'purchase' || switchSide()">Purchase</button>
+              </span>
+            </div>
+          }
+          <div class="per">
+            <label>Period</label>
+            <span class="chips">
+              @for (p of periods; track p.id) { <button type="button" [class.on]="period() === p.id" (click)="setPeriod(p.id)"><span class="lg">{{ p.name }}</span><span class="sh">{{ p.short }}</span></button> }
+            </span>
+            @if (period() === 'range') {
+              <span class="dates">
+                <input type="date" name="from" [value]="range().from" (change)="setRange('from', $any($event.target).value)" />–
+                <input type="date" name="to" [value]="range().to" (change)="setRange('to', $any($event.target).value)" />
+              </span>
+            }
+          </div>
+          @if ((months()?.series?.length ?? 0) > 1) {
+            <div class="per">
+              <label>Series</label>
+              <span class="chips">
+                <button type="button" [class.on]="!seriesId()" (click)="setSeries(null)">All series</button>
+                @for (s of months()!.series; track s.seriesId) { <button type="button" [class.on]="seriesId() === s.seriesId" (click)="setSeries(s.seriesId)">{{ s.name }}</button> }
+              </span>
+            </div>
+          }
+          <button type="button" class="tog push" [class.on]="showReturns()" (click)="toggleReturns()"><i></i> Show returns</button>
+          <button type="button" class="tog" [class.on]="showCancelled()" (click)="toggleCancelled()"><i></i> Show cancelled</button>
+        </div>
+
+        @if (month() === null) {
+          <!-- 1 · the months -->
+          @if (months(); as r) {
+            <div class="strip">
+              <div><small>{{ side === 'sales' ? 'Invoices' : 'Bills' }}</small><b>{{ r.totals.invoices }}</b></div>
+              <div><small>Returns</small><b class="ret">{{ r.totals.returns }}</b></div>
+              <div><small>Taxable (net)</small><b>{{ money(r.totals.taxable) }}</b></div>
+              <div class="hide-ph"><small>GST (net)</small><b>{{ money(r.totals.gst) }}</b></div>
+              <div><small>Total (net)</small><b>{{ money(r.totals.total) }}</b></div>
+              <div class="hide-ph"><small>Cancelled</small><b>{{ r.totals.cancelled }}</b></div>
+            </div>
+            <div class="mt-wrap">
+              <table class="mt">
+                <thead><tr><th>Month</th><th class="a hide-ph">{{ side === 'sales' ? 'Invoices' : 'Bills' }}</th><th class="a hide-ph">Returns</th><th class="a">Taxable</th>
+                  <th class="a hide-ph">CGST</th><th class="a hide-ph">SGST</th><th class="a hide-ph">IGST</th><th class="a hide-ph">Cess</th><th class="a">Total</th></tr></thead>
+                <tbody>
+                  @for (l of lines(); track l.key; let i = $index) {
+                    <tr class="mo" [class.empty]="l.empty" [class.sel]="i === cursor()" (click)="pick(i)" (dblclick)="openMonth(l)">
+                      <td><a (click)="$event.stopPropagation(); pick(i); openMonth(l)">{{ l.name }}</a>
+                        <small class="ph-only">@if (l.month; as m) { {{ m.invoices }} {{ m.invoices === 1 ? info.doc : info.docs }}@if (m.returns) { · {{ m.returns }} {{ m.returns === 1 ? 'return' : 'returns' }} } · GST {{ money(m.gst) }} } @else { nothing }</small></td>
+                      @if (l.month; as m) {
+                        <td class="a hide-ph">{{ m.invoices || '' }}</td><td class="a hide-ph ret">{{ m.returns || '' }}</td><td class="a amt">{{ money(m.taxable) }}</td>
+                        <td class="a amt hide-ph">{{ money(m.cgst) }}</td><td class="a amt hide-ph">{{ money(m.sgst) }}</td><td class="a amt hide-ph">{{ money(m.igst) }}</td>
+                        <td class="a amt hide-ph">{{ money(m.cess) }}</td><td class="a amt">{{ money(m.total) }}</td>
+                      } @else {
+                        <td class="a hide-ph">—</td><td class="a hide-ph">—</td><td class="a">—</td><td class="a hide-ph">—</td><td class="a hide-ph">—</td><td class="a hide-ph">—</td><td class="a hide-ph">—</td><td class="a">—</td>
+                      }
+                    </tr>
+                  }
+                  <tr class="tt" (click)="openAll()">
+                    <td><a>Total (net)</a></td><td class="a hide-ph">{{ r.totals.invoices }}</td><td class="a hide-ph ret">{{ r.totals.returns || '' }}</td>
+                    <td class="a amt">{{ money(r.totals.taxable) }}</td><td class="a amt hide-ph">{{ money(r.totals.cgst) }}</td><td class="a amt hide-ph">{{ money(r.totals.sgst) }}</td>
+                    <td class="a amt hide-ph">{{ money(r.totals.igst) }}</td><td class="a amt hide-ph">{{ money(r.totals.cess) }}</td><td class="a amt">{{ money(r.totals.total) }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> the month's {{ info.docs }}</span><span><kbd>Alt+F2</kbd> period</span>
+              <span>Returns are minus; totals are net. Cancelled documents are never counted.</span>
+              <button type="button" class="xbtn xl" (click)="onExcel()"><span class="material-icons">download</span> Excel <small class="hide-ph">Alt+E</small></button></div>
+          } @else {
+            <div class="none">Loading…</div>
+          }
+        } @else {
+          <!-- 2 · the documents of a month (or of the period) -->
+          <div class="crumb2"><a class="lnk" (click)="backToMonths()">‹ All months</a> · <b>{{ listTitle() }}</b> · {{ info.title }}@if (seriesName()) { · {{ seriesName() }} }
+            <span class="muted hide-ph"><kbd>Esc</kbd> back to the months</span></div>
+          <div class="bar">
+            <div class="find"><span class="material-icons">search</span>
+              <input class="find-box" type="text" name="find" placeholder="Find number, party, GSTIN, amount" [value]="find()" (input)="find.set($any($event.target).value); cursor.set(0)" />
+            </div>
+            <button type="button" class="xbtn xl" (click)="onExcel()"><span class="material-icons">download</span> Excel <small class="hide-ph">Alt+E</small></button>
+          </div>
+          @if (list(); as r) {
+            <div class="mt-wrap gt-wrap">
+              <table class="mt gt">
+                <thead><tr><th>Date</th><th>Number</th><th>{{ info.party }}</th>@if (side === 'purchase') { <th>Supplier's bill</th> }<th>GSTIN</th>@if (side === 'sales') { <th>POS</th> }
+                  <th class="a">Taxable</th><th class="a">CGST</th><th class="a">SGST</th><th class="a">IGST</th><th class="a">Cess</th><th class="a">Total</th></tr></thead>
+                <tbody>
+                  @for (x of rows(); track x.voucherId; let i = $index) {
+                    <tr class="mo" [class.sel]="i === cursor()" [class.retr]="x.isReturn" [class.cxl]="x.status === 3" (click)="pick(i)" (dblclick)="openDoc(x)">
+                      <td>{{ dmy(x.voucherDate) }}</td>
+                      <td class="mono"><a (click)="$event.stopPropagation(); pick(i); openDoc(x)">{{ x.voucherNo }}</a>
+                        @if (x.isReturn) { <span class="rt">Return</span> }@if (x.isReverseCharge) { <span class="tag">RCM</span> }@if (x.status === 3) { <span class="tag cx">Cancelled</span> }
+                        @if (x.against) { <small>against {{ x.against }}</small> }</td>
+                      <td>{{ x.partyName }}</td>
+                      @if (side === 'purchase') { <td class="mono">{{ x.partyRefNo || '—' }}@if (x.partyRefDate) { <small>{{ dmy(x.partyRefDate) }}</small> }</td> }
+                      <td class="mono">{{ x.gstin || '—' }}</td>
+                      @if (side === 'sales') { <td>{{ x.placeOfSupply || '—' }}</td> }
+                      <td class="a amt">{{ money(x.taxable) }}</td><td class="a amt">{{ money(x.cgst) }}</td><td class="a amt">{{ money(x.sgst) }}</td>
+                      <td class="a amt">{{ money(x.igst) }}</td><td class="a amt">{{ money(x.cess) }}</td><td class="a amt"><b>{{ money(x.total) }}</b></td>
+                    </tr>
+                  } @empty {
+                    <tr><td [attr.colspan]="11" class="none">{{ find() ? 'Nothing matches the find.' : 'Nothing in ' + listTitle() + '.' }}</td></tr>
+                  }
+                  @if (r.rows.length) {
+                    <tr class="tt"><td colspan="5"><b>{{ listTitle() }} · {{ r.totals.invoices }} {{ r.totals.invoices === 1 ? info.doc : info.docs }}, {{ r.totals.returns }} {{ r.totals.returns === 1 ? 'return' : 'returns' }} (net)</b></td>
+                      <td class="a amt">{{ money(r.totals.taxable) }}</td><td class="a amt">{{ money(r.totals.cgst) }}</td><td class="a amt">{{ money(r.totals.sgst) }}</td>
+                      <td class="a amt">{{ money(r.totals.igst) }}</td><td class="a amt">{{ money(r.totals.cess) }}</td><td class="a amt">{{ money(r.totals.total) }}</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            <!-- phone: cards -->
+            <div class="gcards">
+              @for (x of rows(); track x.voucherId; let i = $index) {
+                <button type="button" class="gc" [class.retr]="x.isReturn" [class.cxl]="x.status === 3" (click)="pick(i); openDoc(x)">
+                  <span class="m"><b class="mono">{{ x.voucherNo }}@if (x.isReturn) { <span class="rt">Return</span> }@if (x.status === 3) { <span class="tag cx">Cancelled</span> }</b>
+                    <small>{{ dmy(x.voucherDate) }} · {{ x.partyName }}@if (x.gstin) { · {{ x.gstin }} }@if (x.against) { · against {{ x.against }} }</small>
+                    <small>Taxable {{ money(x.taxable) }}@if (+x.igst) { · IGST {{ money(x.igst) }} } @else { · CGST {{ money(x.cgst) }} · SGST {{ money(x.sgst) }} }</small></span>
+                  <span class="amt">{{ money(x.total) }}</span>
+                </button>
+              } @empty { <div class="none">{{ find() ? 'Nothing matches the find.' : 'Nothing in ' + listTitle() + '.' }}</div> }
+              @if (r.rows.length) { <div class="gtot"><span>{{ listTitle() }} (net)</span><b>{{ money(r.totals.total) }}</b></div> }
+            </div>
+
+            @if (r.hasMore && !find()) { <div class="more"><button type="button" class="xbtn" (click)="loadList(true)">Show more ({{ r.rows.length }} of {{ r.allCount }})</button></div> }
+            <div class="foot"><span><kbd>Enter</kbd> opens the {{ info.doc }} or return (its Back comes here)</span><span><kbd>Esc</kbd> all months</span>
+              <span>B2B = with GSTIN, B2C = without · POS = place of supply (state code)@if (side === 'purchase') { · RCM: the tax is paid by the branch, in the GST columns but not in the total }</span></div>
+          } @else {
+            <div class="none">Loading…</div>
+          }
+        }
+      </div>
+    }
+  </section>
+</div>

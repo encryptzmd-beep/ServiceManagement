@@ -11,6 +11,7 @@ import { DcOpenLine, DcPending, DeliveryNote, DeliveryNoteListQuery, DeliveryNot
 import { Purchase, PurchaseComputed, PurchaseListQuery, PurchaseOpenLine, PurchasePage, PurchaseSaved } from '../Models/PurchaseModels';
 import { PurchaseReturn, PurchaseReturnable, PurchaseReturnPage } from '../Models/PurchaseReturnModels';
 import { SalesReturn, SalesReturnable, SalesReturnPage } from '../Models/SalesReturnModels';
+import { GstRegisterMonths, GstRegisterQuery, GstRegisterRows, GstSide } from '../Models/GstRegisterModels';
 import { SalesInvoice, SalesInvoiceComputed, SalesInvoiceListQuery, SalesInvoicePage, SalesInvoiceSaved, SalesItemInfo, SalesParty, SalesmanPick } from '../Models/SalesInvoiceModels';
 import { GstPreview, GstResult, ItemStock, Order, OrderAction, OrderListQuery, OrderPage, OrderSaved } from '../Models/OrderModels';
 import { SpareStock, StockOpeningGrid, StockOpeningItemSave, StockOpeningQuery, StockOpeningRow } from '../Models/StockOpeningModels';
@@ -682,5 +683,19 @@ export class FinanceService {
     const params: Record<string, string> = { party: String(party), id: String(id) };
     if (invoice) params['invoice'] = String(invoice);
     return this.http.get<ApiResponse<SalesReturnable>>(`${this.salesReturns()}/returnable`, { params });
+  }
+
+  // ── Sales Register / Purchase Register (page 36, ProjectDB 101): read only ──
+  private gstParams(q: GstRegisterQuery): Record<string, string | number | boolean> {
+    const p: Record<string, string | number | boolean> = { from: q.from, to: q.to, returns: q.returns ?? true, cancelled: q.cancelled ?? false, skip: q.skip ?? 0, take: q.take ?? 200 };
+    if (q.seriesId) p['seriesId'] = q.seriesId;
+    if (q.search) p['search'] = q.search;
+    return p;
+  }
+  gstRegisterMonths(side: GstSide, q: GstRegisterQuery): Observable<ApiResponse<GstRegisterMonths>> {
+    return this.http.get<ApiResponse<GstRegisterMonths>>(`${this.base}/gst-register/${side}/months`, { params: this.gstParams(q) });
+  }
+  gstRegisterRows(side: GstSide, q: GstRegisterQuery): Observable<ApiResponse<GstRegisterRows>> {
+    return this.http.get<ApiResponse<GstRegisterRows>>(`${this.base}/gst-register/${side}/rows`, { params: this.gstParams(q) });
   }
 }

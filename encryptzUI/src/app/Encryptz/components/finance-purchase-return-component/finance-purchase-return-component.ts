@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListene
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { FinanceBackTo, financeBackTo } from '../finance-shell-component/finance-back';
 import { Subject, debounceTime, firstValueFrom, forkJoin } from 'rxjs';
 import { FinanceAuditDto, FinanceRights, GodownDto, LedgerPageDto, LedgerRowDto, OpenBillDto, VoucherNewDto, VoucherSeriesPickDto } from '../../Models/FinanceModels';
 import { ItemListRow, ItemUnit } from '../../Models/ItemModels';
@@ -272,6 +273,8 @@ export class FinancePurchaseReturnComponent {
         this.loadMasters();
         this.loadList();
         this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(p => {
+          const backTo = financeBackTo(p.get('back'), p.get('backName'));
+          if (backTo) this.backTo.set(backTo);   // kept while the page moves between documents
           const party = Number(p.get('party')), bill = Number(p.get('bill'));
           this.fromBillNote = party > 0 && bill > 0 ? { party, bill } : null;
           if (p.get('open') !== this.openKey) { this.openKey = p.get('open'); this.openFromRoute(this.openKey); }
@@ -927,7 +930,13 @@ export class FinancePurchaseReturnComponent {
     if (this.view() === 'form') { if (!(await this.confirmLeave())) return; this.open(null).then(() => this.focusFind()); return; }
     this.focusFind();
   }
-  async backToList(): Promise<void> { if ((await this.confirmLeave())) this.open(null); }
+  /** Opened from a report (&back=): Back goes there; else to the list. */
+  readonly backTo = signal<FinanceBackTo | null>(null);
+  async backToList(): Promise<void> {
+    if (!(await this.confirmLeave())) return;
+    const b = this.backTo();
+    if (b && this.view() === 'form') this.router.navigateByUrl(b.url); else this.open(null);
+  }
   private async confirmLeave(): Promise<boolean> { return !this.dirty() || (await this.ask.confirm('Leave without saving the changes?')); }
 
   // ── print (Alt+P): framed by the tenant's letterhead ──
