@@ -82,11 +82,15 @@ describe('FinanceShellComponent', () => {
   });
 
   it('shows the Audit Trail link only with View on it', () => {
-    const audit = (el: HTMLElement) => Array.from(el.querySelectorAll('a.ti')).some(a => a.textContent?.includes('Audit Trail'));
-    expect(audit(create().nativeElement)).toBe(false);
+    const audit = (f: any) => {
+      f.componentInstance.toggleGroup(FINANCE_MENU.find(g => g.id === 'audit')!);
+      f.detectChanges();
+      return Array.from((f.nativeElement as HTMLElement).querySelectorAll('.fm a.ti')).some(a => a.textContent?.includes('Audit Trail'));
+    };
+    expect(audit(create())).toBe(false);
     rights = { auditTrail: { view: true, create: false, edit: false } };
     const f = create();
-    expect(audit(f.nativeElement)).toBe(true);
+    expect(audit(f)).toBe(true);
     expect(financeGroupOf('/finance/audit/trail')).toBe('audit');
   });
 
@@ -112,6 +116,82 @@ describe('FinanceShellComponent', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F9', ctrlKey: true, cancelable: true }));
     expect(go).not.toHaveBeenCalled();
     f.destroy();
+  });
+
+  describe('open menu', () => {
+    const pinned = () => { localStorage.setItem(FINANCE_PIN_KEY, '1'); const f = create(); return { f, el: f.nativeElement as HTMLElement }; };
+
+    it('shows every group with a tile, the pages ready (or soon), sections, and Theme and Collapse at the foot', () => {
+      const { el } = pinned();
+      expect(el.querySelector('.fin-side.full')).not.toBeNull();
+      const groups = Array.from(el.querySelectorAll('.fm .fg')) as HTMLElement[];
+      expect(groups.length).toBe(FINANCE_MENU.length);
+      expect(groups.every(g => !!g.querySelector('.tile'))).toBe(true);
+      expect(groups.find(g => g.textContent?.includes('Inventory'))!.querySelector('.cnt')!.textContent!.trim()).toBe('soon');
+      expect(groups.find(g => g.textContent?.includes('Settings'))!.querySelector('.cnt')!.textContent!.trim()).toBe('1');
+      expect(Array.from(el.querySelectorAll('.fm-sec')).map(s => s.textContent!.trim())).toEqual(['Books', 'Reports & returns']);
+      expect(el.querySelector('.fm-foot')!.textContent).toContain('Theme');
+      expect(el.querySelector('.fm-foot .pin')!.textContent).toContain('Collapse');
+      expect(el.querySelectorAll('.fm a.ti').length).toBe(0);   // no group open on a page outside the menu
+    });
+
+    it('a click opens a group: its pages with their keys and one "coming soon" line; a second click closes it', () => {
+      const { f, el } = pinned();
+      const settings = Array.from(el.querySelectorAll('.fm .fg')).find(g => g.textContent?.includes('Settings')) as HTMLButtonElement;
+      settings.click(); f.detectChanges();
+      expect(settings.classList).toContain('open');
+      expect(Array.from(el.querySelectorAll('.fm a.ti')).map(a => a.textContent!.trim())).toEqual(['Finance Settings']);
+      const more = el.querySelector('.fm .more') as HTMLElement;
+      expect(more.textContent).toContain('4 more coming soon');
+      expect(more.title).toContain('Print Templates');
+      settings.click(); f.detectChanges();
+      expect(el.querySelectorAll('.fm a.ti').length).toBe(0);
+    });
+
+    it('opens the group of the page you are on', async () => {
+      rights = { journal: { view: true, create: true, edit: true } };
+      const f = create();
+      const router = TestBed.inject(Router);
+      router.resetConfig([{ path: '**', component: FakeFooter }]);
+      await router.navigateByUrl('/finance/vouchers/journal');
+      expect(f.componentInstance.isOpen(FINANCE_MENU.find(g => g.id === 'vouchers')!)).toBe(true);
+    });
+
+    it('Find a page lists the pages found; Enter opens the first, Esc clears the words', () => {
+      rights = { journal: { view: true, create: true, edit: true }, ledgerReport: { view: true, create: false, edit: false } };
+      const { f, el } = pinned();
+      const go = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+      f.componentInstance.query.set('led');
+      f.detectChanges();
+      const found = Array.from(el.querySelectorAll('.fm-list > a.ti')).map(a => a.textContent!.trim());
+      expect(found[0]).toContain('Ledgers');
+      expect(found.some(x => x.includes('Ledger') && x.includes('Reports'))).toBe(true);
+      expect(el.querySelectorAll('.fm .fg').length).toBe(0);
+      const input = el.querySelector('.fm-find input') as HTMLInputElement;
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
+      expect(go).toHaveBeenCalledWith('/finance/masters/ledgers');
+      f.componentInstance.query.set('zzz'); f.detectChanges();
+      expect(el.querySelector('.fm-none')!.textContent).toContain('No page called "zzz"');
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+      expect(f.componentInstance.query()).toBe('');
+      // pages without View on them are not found
+      expect(f.componentInstance.found().length).toBe(0);
+      f.componentInstance.query.set('audit trail');
+      expect(f.componentInstance.found().length).toBe(0);
+    });
+
+    it('Ctrl+K shows the open menu over the page while collapsed; Esc closes it, the menu stays collapsed', () => {
+      const f = create();
+      const el = f.nativeElement as HTMLElement;
+      const ev = new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, cancelable: true });
+      document.dispatchEvent(ev); f.detectChanges();
+      expect(ev.defaultPrevented).toBe(true);
+      expect(el.querySelector('.fin-side.full:not(.pinned)')).not.toBeNull();
+      expect(el.querySelector('.fm-foot .pin')!.textContent).toContain('Keep open');
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); f.detectChanges();
+      expect(el.querySelector('.fin-side.full')).toBeNull();
+      expect(localStorage.getItem(FINANCE_PIN_KEY)).toBeNull();
+    });
   });
 
   it('knows the group of a page', () => {

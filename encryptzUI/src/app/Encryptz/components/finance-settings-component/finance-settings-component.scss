@@ -48,11 +48,11 @@ h2 { margin: 0 0 4px; font-size: 20px; font-weight: 700; color: var(--fin-ink); 
 .filters .inp { width: auto; min-width: 150px; }
 .state { padding: 40px; text-align: center; color: var(--fin-muted); &.err { color: var(--fin-danger-ink); } }
 
-.card { background: var(--fin-surface); border: 1px solid var(--fin-line); border-radius: 12px; padding: 18px 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(15,45,74,.05);
-  h3 { margin: -18px -20px 14px; padding: 12px 20px; font-size: 14px; font-weight: 700; color: var(--fin-ink); display: flex; gap: 8px; align-items: center;
-    border-bottom: 1px solid var(--fin-line-2); background: var(--fin-surface-2); border-radius: 12px 12px 0 0; }
+.card { background: var(--fin-surface); border: 1px solid var(--fin-line-2); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px;
+  box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 4px 14px rgba(16,24,40,.04);
+  h3 { margin: 0 0 12px; padding: 0; font-size: 14px; font-weight: 650; color: var(--fin-ink); display: flex; gap: 8px; align-items: center; }
 }
-.card.edit-panel { border-color: var(--fin-focus); box-shadow: 0 0 0 2px var(--fin-tint-2); }
+.card.edit-panel { border-color: var(--fin-tint-2); box-shadow: 0 0 0 3px var(--fin-tint), 0 4px 14px rgba(16,24,40,.04); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px 22px; margin-top: 4px; }
 .span2 { grid-column: span 2; }
 /* the customer of a project: a search box with a list, as the ledger form's group box */
@@ -67,14 +67,16 @@ h2 { margin: 0 0 4px; font-size: 20px; font-weight: 700; color: var(--fin-ink); 
   &:hover, &.on { background: var(--fin-tint); } }
 .cs-none { padding: 10px 12px; color: var(--fin-subtle); font-size: 12.5px; }
 .cs-help { padding: 6px 12px; font-size: 11.5px; color: var(--fin-muted); border-top: 1px solid var(--fin-line-2); position: sticky; bottom: 0; background: var(--fin-surface); }
-label.f { display: block; font-weight: 600; margin: 0 0 6px; font-size: 12.5px; color: var(--fin-ink-2); .muted { font-weight: 400; } }
+label.f { display: block; font-weight: 500; margin: 0 0 4px; font-size: 12px; color: var(--fin-muted); .muted { font-weight: 400; } }
 .req { color: var(--fin-danger-ink); }
 .inp {
-  border: 1px solid var(--fin-line); border-radius: 8px; padding: 7px 11px; width: 100%; background: var(--fin-surface); color: var(--fin-ink); min-height: 38px; font: inherit;
-  &:focus { border-color: var(--fin-pri); box-shadow: 0 0 0 2px var(--fin-tint-2); outline: none; }
+  border: 1px solid var(--fin-line-2); border-radius: 8px; padding: 6px 11px; width: 100%; background: var(--fin-fill); color: var(--fin-ink); min-height: 36px; font: inherit;
+  transition: background .12s, border-color .12s, box-shadow .12s;
+  &:hover:not(:disabled):not(:focus):not(.ro) { border-color: var(--fin-line); }
+  &:focus { background: var(--fin-surface); border-color: var(--fin-pri); box-shadow: 0 0 0 3px var(--fin-tint-2); outline: none; }
   &.err { border-color: var(--fin-danger); }
-  &:disabled { background: var(--fin-surface-2); color: var(--fin-ink-2); }
-  &.ro { background: var(--fin-surface-2); display: flex; align-items: center; }
+  &:disabled { background: transparent; border: 1px dashed var(--fin-line); color: var(--fin-ink-2); opacity: 1; }
+  &.ro { background: transparent; border: 1px dashed var(--fin-line); display: flex; align-items: center; }
   &.flex { justify-content: space-between; gap: 8px; }
   &.num { width: 110px; text-align: right; }
 }

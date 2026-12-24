@@ -21,6 +21,7 @@ import { PickedLines } from '../finance-shell-component/picked-lines';
 import { FinancePrintDoc, FinancePrintService } from '../finance-shell-component/finance-print';
 import { exportExcel } from '../crm-reports-component/crm-export';
 import QRCode from 'qrcode';
+import { amountInWords } from '../shared/document-print/document-print';
 import { money } from '../finance-ledgers-component/finance-masters';
 import { PERIODS, Period, dmy, isLockedDay, lockedMessage, periodRange, round2, ymd } from '../finance-vouchers-component/voucher-rules';
 import { qtyText } from '../finance-orders-component/order-rules';
@@ -832,6 +833,26 @@ export class FinanceSalesInvoiceComponent {
   chargeGroup(c: PurchaseCharge): string { return this.incomeLedgers().find(l => l.ledgerId === c.ledgerId)?.groupName ?? ''; }
 
   // ── Alt+R: received now ──
+
+  /** The switch in the summary: on opens Received now (Alt+R); off takes the money now out. */
+  toggleReceived(): void {
+    const f = this.form();
+    if (!f || !this.editing()) return;
+    if (this.showReceived() || this.received() > 0) {
+      this.showReceived.set(false);
+      f.receivedAmount = 0;
+      this.changed();
+    } else this.openReceived();
+  }
+  /** The invoice amount in words, under the amount in the summary. */
+  readonly amountWords = computed(() => amountInWords(this.total()));
+  /** Two letters for the customer strip, e.g. "Joseph Engineering Works" gives "JE". */
+  initials(name: string): string {
+    const w = (name || '').trim().split(/\s+/).filter(x => /[A-Za-z0-9]/.test(x));
+    return ((w[0]?.[0] ?? '') + (w[1]?.[0] ?? '')).toUpperCase() || '?';
+  }
+  /** How much of the credit limit the balance after this invoice uses, 0 to 100. */
+  creditPct(after: number, limit: number): number { return limit > 0 ? Math.max(0, Math.min(100, Math.round(after / limit * 100))) : 0; }
 
   openReceived(): void {
     const f = this.form();

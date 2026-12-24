@@ -162,6 +162,42 @@ describe('FinanceSalesInvoiceComponent', () => {
     expect(api.listSalesInvoices.mock.calls.at(-1)[0].seriesId).toBe(7);
   });
 
+  it('the fresh layout: Back in the toolbar, the customer strip, the summary with words, the Received now switch', async () => {
+    params.next(convertToParamMap({ open: 'new' }));
+    const f = await create();
+    const c = f.componentInstance;
+    expect(el(f).querySelector('.link.back')).toBeNull();
+    expect(el(f).querySelector('[data-tb="back"]')).not.toBeNull();
+    c.pickCustomer(c.customers()[0]);
+    await tick();
+    f.detectChanges();
+    expect(el(f).querySelector('.who .av')?.textContent?.trim()).toBe('JE');
+    expect(el(f).querySelector('.sum-card .sum-big')).not.toBeNull();
+    expect(c.initials('Joseph Engineering Works')).toBe('JE');
+    expect(c.initials('  abc ')).toBe('A');
+    expect(c.initials('')).toBe('?');
+    expect(c.creditPct(68000, 100000)).toBe(68);
+    expect(c.creditPct(150000, 100000)).toBe(100);
+    expect(c.creditPct(-5000, 100000)).toBe(0);
+    // the switch: on opens Received now with the cash ledger; off takes the money out
+    c.toggleReceived();
+    expect(c.showReceived()).toBe(true);
+    expect(c.form()!.receivedLedgerId).toBe(1);
+    c.form()!.receivedAmount = 500;
+    c.touch();
+    c.toggleReceived();
+    expect(c.showReceived()).toBe(false);
+    expect(c.form()!.receivedAmount).toBe(0);
+  });
+
+  it('Back (Alt+←) goes to the list', async () => {
+    params.next(convertToParamMap({ open: 'new' }));
+    const f = await create();
+    const spy = vi.spyOn(f.componentInstance, 'backToList').mockResolvedValue();
+    (el(f).querySelector('[data-tb="back"]') as HTMLButtonElement).click();
+    expect(spy).toHaveBeenCalled();
+  });
+
   it('without View it says so', async () => {
     const f = await create({ view: false });
     expect(el(f).textContent).toContain('You do not have View on Finance › Sales Invoice');

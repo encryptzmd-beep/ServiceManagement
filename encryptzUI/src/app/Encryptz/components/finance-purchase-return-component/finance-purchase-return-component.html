@@ -1,7 +1,7 @@
 <div class="fp-page">
   <div class="tb-wrap">
     <app-transaction-toolbar
-      [keys]="true" [mode]="toolbarMode()" [label]="label()" [caption]="caption()"
+      [keys]="true" [canBack]="view() !== 'list' && !loading()" backLabel="Back to purchase returns" (back)="backToList()" [mode]="toolbarMode()" [label]="label()" [caption]="caption()"
       [canNew]="canAdd()" [canEdit]="canEdit()" [canSave]="canSave()" [canCancel]="canCancel()" cancelLabel="Cancel"
       [canPrint]="view() === 'list' || (!!form() && !isNew())" [canDiscard]="mode() === 'new' || dirty() || editing()" [busy]="busy() || loading()"
       [previousId]="position().prev" [nextId]="position().next"
@@ -101,9 +101,6 @@
       </div>
     } @else if (form(); as f) {
       <!-- ═════════ the return ═════════ -->
-      <div class="back-row">
-        <button type="button" class="link back" (click)="backToList()">‹ All purchase returns</button>
-      </div>
 
       @if (cancelled()) {
         <div class="banner" role="note">⊘ <b>Cancelled</b> · Reason: {{ f.cancelReason }}. Its postings are taken out and the stock is back in; the number is kept.</div>

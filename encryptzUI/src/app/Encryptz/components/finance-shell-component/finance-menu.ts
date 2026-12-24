@@ -5,12 +5,13 @@
 /** icon (Material icon) and hint (one short line) show in the sub-menu for pages that are built. */
 /** right: the FinanceMe rights the link needs View on (hidden without it). */
 export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss' | 'balanceSheet' | 'voucherRegister' | 'outstanding' | 'accounts' | 'creditNote' | 'debitNote' | 'recurring' | 'hsn' | 'items' | 'itemGroups' | 'priceLists' | 'booksLock' | 'purchaseOrder' | 'goodsReceived' | 'purchase' | 'purchaseReturn' | 'salesInvoice' | 'deliveryNote'; }
-export interface FinanceMenuGroup { id: string; label: string; icon: string; items: FinanceMenuItem[]; }
+/** section: a small heading shown above the group in the open menu. */
+export interface FinanceMenuGroup { id: string; label: string; icon: string; section?: string; items: FinanceMenuItem[]; }
 
 export const FINANCE_MENU: FinanceMenuGroup[] = [
   { id: 'gateway', label: 'Gateway', icon: 'home', items: [{ label: 'Gateway (Finance home)', key: 'Alt+G' }] },
   {
-    id: 'vouchers', label: 'Vouchers', icon: 'receipt_long', items: [
+    id: 'vouchers', label: 'Vouchers', icon: 'receipt_long', section: 'Books', items: [
       { label: 'Sales Invoice', path: '/finance/vouchers/sales-invoice', key: 'F8', icon: 'point_of_sale', hint: 'A bill to a customer: output GST, the stock out, money received now', right: 'salesInvoice' }, { label: 'Purchase', path: '/finance/vouchers/purchase', key: 'F9', icon: 'receipt_long', hint: "A supplier's bill: input GST, the supplier's balance, stock not received on a GRV", right: 'purchase' }, { label: 'Receipt', path: '/finance/vouchers/receipt', key: 'F6', icon: 'call_received', hint: 'Money received: from a customer, against bills', right: 'receipt' },
       { label: 'Payment', path: '/finance/vouchers/payment', key: 'F5', icon: 'call_made', hint: 'Money paid: to a supplier, against bills, or an expense', right: 'payment' }, { label: 'Journal', path: '/finance/vouchers/journal', key: 'F7', icon: 'receipt_long', hint: 'Adjustments between ledgers, Dr = Cr', right: 'journal' }, { label: 'Contra', path: '/finance/vouchers/contra', key: 'F4', icon: 'sync_alt', hint: 'Cash and bank: deposit, withdrawal, transfer', right: 'contra' },
       { label: 'Credit Note', path: '/finance/vouchers/credit-note', key: 'Ctrl+F8', icon: 'assignment_return', hint: 'Credit a party: goods returned, discount, rate difference', right: 'creditNote' },
@@ -37,7 +38,7 @@ export const FINANCE_MENU: FinanceMenuGroup[] = [
     ],
   },
   {
-    id: 'reports', label: 'Reports', icon: 'bar_chart', items: [
+    id: 'reports', label: 'Reports', icon: 'bar_chart', section: 'Reports & returns', items: [
       { label: 'Daybook', path: '/finance/reports/daybook', icon: 'event_note', hint: 'Every voucher of a day or period, in order', right: 'daybook' },
       { label: 'Trial Balance', path: '/finance/reports/trial-balance', icon: 'balance', hint: 'Every group and ledger, debit and credit', right: 'trialBalance' },
       { label: 'Balance Sheet', path: '/finance/reports/balance-sheet', icon: 'account_balance', hint: 'Capital, liabilities and assets as at a date', right: 'balanceSheet' },

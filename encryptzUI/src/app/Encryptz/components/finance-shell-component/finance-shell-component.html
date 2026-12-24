@@ -1,8 +1,8 @@
 <div class="fin-layout">
   <app-header (toggleSidebar)="toggleMenu()" />
 
-  <aside class="fin-side" [class.pinned]="pinned()" [class.drawer-open]="drawerOpen()" aria-label="Finance menu">
-    <!-- collapsed: icons only; pinned (or the phone drawer): every group with its pages -->
+  <aside class="fin-side" [class.pinned]="pinned()" [class.full]="pinned() || peek()" [class.drawer-open]="drawerOpen()" aria-label="Finance menu">
+    <!-- collapsed: icons only, with a flyout per group (the open menu below is used when pinned, by Ctrl+K and on a phone) -->
     <nav class="rail">
       @for (g of menu; track g.id) {
         <button type="button" class="ri" [class.on]="activeGroup() === g.id" [class.open]="flyout()?.id === g.id"
@@ -10,15 +10,6 @@
           <span class="material-icons">{{ g.icon }}</span>
           <span class="ri-label">{{ g.label }}</span>
         </button>
-        <div class="tree-items">
-          @for (i of g.items; track i.label) {
-            @if (i.path && visible(i)) {
-              <a class="ti" [routerLink]="i.path" routerLinkActive="active">{{ i.label }}</a>
-            } @else if (!i.path) {
-              <span class="ti soon" title="Not built yet">{{ i.label }} <small>Soon</small></span>
-            }
-          }
-        </div>
       }
       <button type="button" class="ri theme" [class.open]="themeOpen()" aria-haspopup="dialog" [attr.aria-expanded]="themeOpen()"
         title="Theme: how Finance looks for you" (click)="toggleTheme()">
@@ -29,6 +20,55 @@
         <span class="material-icons">{{ pinned() ? 'keyboard_double_arrow_left' : 'keyboard_double_arrow_right' }}</span>
         <span class="ri-label">{{ pinned() ? 'Collapse' : 'Expand' }}</span>
       </button>
+    </nav>
+
+    <!-- open menu (docs/mockups/finance-sidebar.html): find a page, groups with a tile, the open group's pages, the rest folded as "coming soon" -->
+    <nav class="fm" aria-label="Finance pages">
+      <div class="fm-top">
+        <label class="fm-find"><span class="material-icons" aria-hidden="true">search</span>
+          <input #findBox type="search" placeholder="Find a page" aria-label="Find a page" autocomplete="off" [value]="query()"
+            (input)="query.set(findBox.value)" (keydown)="findKey($event)">
+          <kbd>Ctrl+K</kbd></label>
+      </div>
+      <div class="fm-list">
+        @if (query().trim()) {
+          @for (r of found(); track r.item.label; let first = $first) {
+            <a class="ti" [class.first]="first" [routerLink]="r.item.path" routerLinkActive="a" (click)="query.set('')">{{ r.item.label }}<kbd>{{ r.group }}</kbd></a>
+          } @empty { <div class="fm-none">No page called "{{ query().trim() }}"</div> }
+        } @else {
+          @for (g of menu; track g.id) {
+            @if (g.section) { <div class="fm-sec">{{ g.section }}</div> }
+            @if (g.items.length === 1) {
+              @if (g.items[0].path && visible(g.items[0])) {
+                <a class="fg one" [routerLink]="g.items[0].path" routerLinkActive="open"><span class="tile"><span class="material-icons" aria-hidden="true">{{ g.icon }}</span></span>{{ g.label }}</a>
+              } @else if (!g.items[0].path) {
+                <span class="fg one soon" title="Not built yet"><span class="tile"><span class="material-icons" aria-hidden="true">{{ g.icon }}</span></span>{{ g.label }}<span class="cnt">soon</span></span>
+              }
+            } @else {
+              <button type="button" class="fg" [class.open]="isOpen(g)" [class.here]="activeGroup() === g.id" [attr.aria-expanded]="isOpen(g)" (click)="toggleGroup(g)">
+                <span class="tile"><span class="material-icons" aria-hidden="true">{{ g.icon }}</span></span>{{ g.label }}
+                <span class="cnt">{{ readyOf(g).length || 'soon' }}</span><span class="material-icons chev" aria-hidden="true">chevron_right</span>
+              </button>
+              @if (isOpen(g)) {
+                <div class="fm-items">
+                  @for (i of readyOf(g); track i.label) {
+                    <a class="ti" [routerLink]="i.path" routerLinkActive="a">{{ i.label }}@if (i.key) { <kbd>{{ i.key }}</kbd> }</a>
+                  }
+                  @if (soonOf(g).length; as n) {
+                    <span class="more" [title]="'Not built yet: ' + soonNames(g)"><span class="material-icons" aria-hidden="true">schedule</span>{{ n }} {{ readyOf(g).length ? 'more ' : '' }}coming soon</span>
+                  }
+                </div>
+              }
+            }
+          }
+        }
+      </div>
+      <div class="fm-foot">
+        <button type="button" class="fb2 theme" [class.on]="themeOpen()" aria-haspopup="dialog" [attr.aria-expanded]="themeOpen()" title="Theme: how Finance looks for you" (click)="toggleTheme()">
+          <span class="material-icons" aria-hidden="true">palette</span>Theme</button>
+        <button type="button" class="fb2 pin" (click)="togglePin()" [title]="pinned() ? 'Collapse the menu' : 'Keep the menu open'">
+          <span class="material-icons" aria-hidden="true">{{ pinned() ? 'keyboard_double_arrow_left' : 'push_pin' }}</span>{{ pinned() ? 'Collapse' : 'Keep open' }}</button>
+      </div>
     </nav>
 
     @if (flyout(); as g) {
@@ -55,13 +95,13 @@
     }
   </aside>
 
-  @if (drawerOpen()) {
-    <div class="fin-backdrop" (click)="drawerOpen.set(false)"></div>
+  @if (drawerOpen() || peek()) {
+    <div class="fin-backdrop" [class.peek]="peek()" (click)="closeMenus()"></div>
   }
 
   @if (themeOpen()) {
     <div class="tp-shade" (click)="themeOpen.set(false)"></div>
-    <div class="tp" [class.pinned]="pinned()" role="dialog" aria-label="Theme" (keydown)="themeKey($event)">
+    <div class="tp" [class.pinned]="pinned() || peek()" role="dialog" aria-label="Theme" (keydown)="themeKey($event)">
       <div class="tp-grab" aria-hidden="true"></div>
       <div class="tp-h"><b>Theme</b><small>How Finance looks for you. Prints stay black on white.</small></div>
       <div class="tp-opts" role="radiogroup" aria-label="Theme">

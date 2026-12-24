@@ -6,7 +6,7 @@
   }
   <div class="tb-wrap">
     <app-transaction-toolbar
-      [keys]="true" [mode]="toolbarMode()" [label]="label()" [caption]="caption()"
+      [keys]="true" [canBack]="view() !== 'list' && !loading()" backLabel="Back to vouchers" (back)="backToList()" [mode]="toolbarMode()" [label]="label()" [caption]="caption()"
       [canNew]="canAdd()" [canEdit]="canEdit()" [canSave]="canSave()" [canCancel]="canCancel()" cancelLabel="Cancel"
       [canPrint]="view() === 'list' || (!!form() && !isNew())" [canDiscard]="mode() === 'new' || dirty() || editing()" [busy]="busy() || loading()"
       [previousId]="position().prev" [nextId]="position().next"
@@ -107,7 +107,6 @@
     } @else if (form(); as f) {
       <!-- ═════════ the voucher ═════════ -->
       <div class="back-row">
-        <button type="button" class="link back" (click)="backToList()">‹ All {{ typeName.toLowerCase() }} vouchers</button>
         @if (!isNew() && !editing() && !cancelled() && canDuplicate()) { <button type="button" class="link sm" (click)="openDuplicate()">⧉ Duplicate to dates <kbd>Alt+R</kbd></button> }
         @if (f.batchNo) { <span class="muted sm">Made by batch {{ f.batchNo }}</span> }
       </div>

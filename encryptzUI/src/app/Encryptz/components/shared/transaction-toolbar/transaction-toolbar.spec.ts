@@ -49,6 +49,37 @@ describe('TransactionToolbarComponent', () => {
     for (const b of ['new', 'edit', 'print', 'cancel', 'previous', 'next', 'find']) expect(btn(f, b)!.disabled).toBe(true);
   });
 
+  it('shows Back first only when the screen offers it', () => {
+    expect(btn(create({ mode: 'view' }), 'back')).toBeNull();
+    const f = create({ mode: 'view', canBack: true, backLabel: 'Back to invoices', keys: true });
+    const b = btn(f, 'back')!;
+    expect(b).not.toBeNull();
+    expect((f.nativeElement as HTMLElement).querySelector('[data-tb]')).toBe(b);
+    expect(b.title).toBe('Back to invoices (Alt+←)');
+    expect(b.textContent).toContain('Alt+←');
+  });
+
+  it('Back by click and by Alt+← (keys on, Back offered)', () => {
+    const f = create({ mode: 'view', canBack: true, keys: true });
+    let back = 0;
+    f.componentInstance.back.subscribe(() => back++);
+    btn(f, 'back')!.click();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', altKey: true, cancelable: true }));
+    expect(back).toBe(2);
+    const g = create({ mode: 'view', canBack: false, keys: true });
+    let none = 0;
+    g.componentInstance.back.subscribe(() => none++);
+    const e = new KeyboardEvent('keydown', { key: 'ArrowLeft', altKey: true, cancelable: true });
+    document.dispatchEvent(e);
+    expect(none).toBe(0);
+    expect(e.defaultPrevented).toBe(false);
+  });
+
+  it('each Finance button has its icon tile', () => {
+    const f = create({ mode: 'new', keys: true });
+    for (const b of ['new', 'save', 'print', 'cancel', 'previous', 'next', 'find']) expect(btn(f, b)!.querySelector('.tb-ic .material-icons')).not.toBeNull();
+  });
+
   it('tells the screen what was pressed', () => {
     const f = create({ mode: 'view', canEdit: true, canCancel: true, previousId: 3, nextId: 5 });
     const got: string[] = [];

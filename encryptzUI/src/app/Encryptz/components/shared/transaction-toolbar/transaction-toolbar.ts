@@ -44,6 +44,10 @@ export class TransactionToolbarComponent {
   caption = input('');
   /** Discard is offered (off when nothing has changed). */
   canDiscard = input(true);
+  /** Back to the list (Finance): shown first when on; Alt+← presses it. */
+  canBack = input(false);
+  /** The words of the Back tip, e.g. "Back to invoices". */
+  backLabel = input("Back");
 
   newDoc = output<void>();
   edit = output<void>();
@@ -55,6 +59,7 @@ export class TransactionToolbarComponent {
   previous = output<void>();
   next = output<void>();
   find = output<void>();
+  back = output<void>();
 
   readonly saveOn = computed(() => !this.busy() && this.mode() !== 'view' && this.canSave());
   readonly editOn = computed(() => !this.busy() && this.canEdit());
@@ -66,7 +71,7 @@ export class TransactionToolbarComponent {
   readonly nextOn = computed(() => !this.busy() && this.nextId() != null);
 
   /** The key of each button, shown when keys() is on. */
-  static readonly KEYS = { new: 'Alt+N', edit: 'Alt+E', save: 'Ctrl+A', print: 'Alt+P', cancel: 'Alt+D', previous: 'PgUp', next: 'PgDn', find: 'Ctrl+F' } as const;
+  static readonly KEYS = { new: 'Alt+N', edit: 'Alt+E', save: 'Ctrl+A', print: 'Alt+P', cancel: 'Alt+D', previous: 'PgUp', next: 'PgDn', find: 'Ctrl+F', back: 'Alt+←' } as const;
   readonly k = TransactionToolbarComponent.KEYS;
 
   /** Title with the key, e.g. "Save (Ctrl+A)". */
@@ -81,6 +86,7 @@ export class TransactionToolbarComponent {
     const fire = (ok: boolean, run: () => void) => { e.preventDefault(); if (ok) run(); };
     if (e.ctrlKey && !e.altKey && key === 'a') return fire(this.saveOn(), () => this.save.emit());
     if (e.ctrlKey && !e.altKey && key === 'f') return fire(true, () => this.find.emit());
+    if (e.altKey && !e.ctrlKey && e.key === 'ArrowLeft' && this.canBack()) return fire(true, () => this.back.emit());
     if (e.altKey && !e.ctrlKey) {
       if (key === 'n') return fire(this.canNew(), () => this.newDoc.emit());
       if (key === 'e') return fire(this.mode() === 'view' && this.editOn(), () => this.edit.emit());

@@ -1,42 +1,49 @@
 <div class="tb" [class.ribbon]="keys()" role="toolbar" aria-label="Document actions">
+  @if (canBack()) {
+    <div class="tb-group tb-back">
+      <button type="button" class="tb-btn back" data-tb="back" (click)="back.emit()" [title]="keys() ? backLabel() + ' (Alt+←)' : backLabel()" [attr.aria-label]="backLabel()">
+        <span class="tb-ic"><span class="material-icons" aria-hidden="true">arrow_back</span></span><span class="tb-text">Back</span>@if (keys()) {<kbd class="tb-key">{{ k.back }}</kbd>}
+      </button>
+    </div>
+  }
   <div class="tb-group">
     <button type="button" class="tb-btn" data-tb="new" [disabled]="busy() || !canNew()" (click)="newDoc.emit()" [title]="tip('New', 'new')">
-      <span class="material-icons" aria-hidden="true">add</span><span class="tb-text">New</span>@if (keys()) {<kbd class="tb-key">{{ k.new }}</kbd>}
+      <span class="tb-ic"><span class="material-icons" aria-hidden="true">add</span></span><span class="tb-text">New</span>@if (keys()) {<kbd class="tb-key">{{ k.new }}</kbd>}
     </button>
     @if (mode() === 'edit') {
       <button type="button" class="tb-btn" data-tb="discard" [disabled]="busy() || !canDiscard()" (click)="discard.emit()" title="Discard the changes">
-        <span class="material-icons" aria-hidden="true">undo</span><span class="tb-text">Discard</span>@if (keys()) {<kbd class="tb-key">Esc</kbd>}
+        <span class="tb-ic"><span class="material-icons" aria-hidden="true">undo</span></span><span class="tb-text">Discard</span>@if (keys()) {<kbd class="tb-key">Esc</kbd>}
       </button>
     } @else if (mode() === 'view') {
       <button type="button" class="tb-btn" data-tb="edit" [disabled]="!editOn()" (click)="edit.emit()" [title]="tip(editLabel(), 'edit')">
-        <span class="material-icons" aria-hidden="true">edit</span><span class="tb-text">{{ editLabel() }}</span>@if (keys()) {<kbd class="tb-key">{{ k.edit }}</kbd>}
+        <span class="tb-ic"><span class="material-icons" aria-hidden="true">edit</span></span><span class="tb-text">{{ editLabel() }}</span>@if (keys()) {<kbd class="tb-key">{{ k.edit }}</kbd>}
       </button>
     }
     <button type="button" class="tb-btn primary" data-tb="save" [disabled]="!saveOn()" (click)="save.emit()" [title]="tip('Save', 'save')">
-      <span class="material-icons" aria-hidden="true">save</span><span class="tb-text">Save</span>@if (keys()) {<kbd class="tb-key">{{ k.save }}</kbd>}
+      <span class="tb-ic"><span class="material-icons" aria-hidden="true">save</span></span><span class="tb-text">Save</span>@if (keys()) {<kbd class="tb-key">{{ k.save }}</kbd>}
     </button>
     <button type="button" class="tb-btn" data-tb="print" [disabled]="!printOn()" (click)="print.emit()" [title]="tip('Print', 'print')">
-      <span class="material-icons" aria-hidden="true">print</span><span class="tb-text">Print</span>@if (keys()) {<kbd class="tb-key">{{ k.print }}</kbd>}
+      <span class="tb-ic"><span class="material-icons" aria-hidden="true">print</span></span><span class="tb-text">Print</span>@if (keys()) {<kbd class="tb-key">{{ k.print }}</kbd>}
     </button>
     @if (canPdf()) {
       <button type="button" class="tb-btn" data-tb="pdf" [disabled]="!pdfOn()" (click)="downloadPdf.emit()" title="Download as PDF" aria-label="Download as PDF">
-        <span class="material-icons" aria-hidden="true">picture_as_pdf</span><span class="tb-text">{{ pdfBusy() ? 'Preparing…' : 'PDF' }}</span>
+        <span class="tb-ic"><span class="material-icons" aria-hidden="true">picture_as_pdf</span></span><span class="tb-text">{{ pdfBusy() ? 'Preparing…' : 'PDF' }}</span>
       </button>
     }
     <button type="button" class="tb-btn danger" data-tb="cancel" [disabled]="!cancelOn()" (click)="cancelDoc.emit()" [title]="keys() ? tip(cancelLabel(), 'cancel') : 'Cancel (void) this document'">
-      <span class="material-icons" aria-hidden="true">block</span><span class="tb-text">{{ cancelLabel() }}</span>@if (keys()) {<kbd class="tb-key">{{ cancelKey() }}</kbd>}
+      <span class="tb-ic"><span class="material-icons" aria-hidden="true">block</span></span><span class="tb-text">{{ cancelLabel() }}</span>@if (keys()) {<kbd class="tb-key">{{ cancelKey() }}</kbd>}
     </button>
   </div>
 
   <div class="tb-group">
     <button type="button" class="tb-btn icon" data-tb="previous" [disabled]="!previousOn()" (click)="previous.emit()" [title]="tip('Previous', 'previous')" aria-label="Previous">
-      <span class="material-icons" aria-hidden="true">chevron_left</span>@if (keys()) {<span class="tb-text">Previous</span><kbd class="tb-key">{{ k.previous }}</kbd>}
+      <span class="tb-ic"><span class="material-icons" aria-hidden="true">chevron_left</span></span>@if (keys()) {<span class="tb-text">Previous</span><kbd class="tb-key">{{ k.previous }}</kbd>}
     </button>
     <button type="button" class="tb-btn icon" data-tb="next" [disabled]="!nextOn()" (click)="next.emit()" [title]="tip('Next', 'next')" aria-label="Next">
-      <span class="material-icons" aria-hidden="true">chevron_right</span>@if (keys()) {<span class="tb-text">Next</span><kbd class="tb-key">{{ k.next }}</kbd>}
+      <span class="tb-ic"><span class="material-icons" aria-hidden="true">chevron_right</span></span>@if (keys()) {<span class="tb-text">Next</span><kbd class="tb-key">{{ k.next }}</kbd>}
     </button>
     <button type="button" class="tb-btn" data-tb="find" [disabled]="busy()" (click)="find.emit()" [title]="keys() ? tip('Find', 'find') : 'Find a document'">
-      <span class="material-icons" aria-hidden="true">search</span><span class="tb-text">Find</span>@if (keys()) {<kbd class="tb-key">{{ k.find }}</kbd>}
+      <span class="tb-ic"><span class="material-icons" aria-hidden="true">search</span></span><span class="tb-text">Find</span>@if (keys()) {<kbd class="tb-key">{{ k.find }}</kbd>}
     </button>
   </div>
 

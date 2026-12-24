@@ -1,7 +1,7 @@
 <div class="fp-page">
   <div class="tb-wrap">
     <app-transaction-toolbar
-      [keys]="true" [mode]="toolbarMode()" [label]="label()" [caption]="caption()"
+      [keys]="true" [canBack]="view() !== 'list' && !loading()" backLabel="Back to invoices" (back)="backToList()" [mode]="toolbarMode()" [label]="label()" [caption]="caption()"
       [canNew]="canAdd()" [canEdit]="canEdit()" [canSave]="canSave()" [canCancel]="canCancel()" cancelLabel="Cancel"
       [canPrint]="view() === 'list' || (!!form() && !isNew())" [canDiscard]="mode() === 'new' || dirty() || editing()" [busy]="busy() || loading()"
       [previousId]="position().prev" [nextId]="position().next"
@@ -11,9 +11,6 @@
         @if (view() === 'list') {
           <span class="pill navyp">{{ rows().length }}{{ hasMore() ? '+' : '' }} {{ rows().length === 1 && !hasMore() ? 'invoice' : 'invoices' }} · {{ money(listTotal()) }}</span>
         } @else if (form()) {
-          @if (editing()) {
-            <button type="button" class="btn sm" (click)="openReceived()">₹ Received <kbd>Alt+R</kbd></button>
-          }
           @if (cancelled()) { <span class="stt can">Cancelled</span> }
           @else if (!isNew() && !editing()) { <span [class]="statusClass({ status: form()!.status, amount: form()!.amount, toReceive: toReceive() })">{{ statusText({ status: form()!.status, amount: form()!.amount, toReceive: toReceive() }) }}</span> }
           @if (locked()) { <span class="pill cx">🔒 Locked</span> }
@@ -109,9 +106,6 @@
       </div>
     } @else if (form(); as f) {
       <!-- ═════════ the invoice ═════════ -->
-      <div class="back-row">
-        <button type="button" class="link back" (click)="backToList()">‹ All invoices</button>
-      </div>
 
       @if (cancelled()) {
         <div class="banner" role="note">⊘ <b>Cancelled</b> · Reason: {{ f.cancelReason }}. Its postings, the customer's bill, the receipt saved with it and the stock out are taken back; the number is kept.</div>
@@ -135,41 +129,8 @@
 
       <div class="split">
         <div class="main">
-          <div class="card" [class.edit-panel]="editing()">
-            <h3>Sales invoice @if (!isNew()) { <span class="muted thin">· {{ f.voucherNo }}@if (f.seriesName) { · {{ f.seriesName }} series }</span> }</h3>
-            <div class="hg po-hg">
-              <div><label class="f" for="s-series">Series</label>
-                @if (isNew() && (info()?.series?.length ?? 0) > 1) {
-                  <select id="s-series" class="inp" name="seriesId" [ngModel]="f.seriesId" (ngModelChange)="setSeries($event)">
-                    @for (s of info()!.series; track s.seriesId) { <option [ngValue]="s.seriesId">{{ s.name }}</option> }
-                  </select>
-                } @else { <div class="inp ro" id="s-series">{{ f.seriesName || series()?.name || '—' }}</div> }
-              </div>
-              <div>
-                @if (isNew()) {
-                  @if (series()?.method === 1 || !series()) {
-                    <label class="f">Number <span class="next">given on save</span></label>
-                    <div class="inp ro mono">next: {{ series()?.nextNo }}</div>
-                  } @else {
-                    <label class="f" for="s-no">Number @if (series()?.method === 3) { <span class="req">*</span> } @else { <span class="next">blank = automatic</span> }</label>
-                    <input id="s-no" class="inp mono" name="manualNo" maxlength="30" [placeholder]="series()?.nextNo ? 'next: ' + series()?.nextNo : 'Type the number'"
-                           [(ngModel)]="f.manualNo" (ngModelChange)="touch()" />
-                  }
-                } @else { <label class="f">Number</label><div class="inp ro mono">{{ f.voucherNo }}</div> }
-              </div>
-              <div><label class="f" for="s-date">Date <span class="req">*</span> @if (editing()) { <kbd>F2</kbd> }</label>
-                <input id="s-date" class="inp" type="date" name="voucherDate" [min]="info()?.booksStart ? ymd(info()!.booksStart) : null" [max]="ymd(today)"
-                       [(ngModel)]="f.voucherDate" (ngModelChange)="changed()" [disabled]="!editing()" /></div>
-              <div><label class="f">Branch</label><div class="inp ro">{{ branchName() }}</div></div>
-
-              <div class="s2"><label class="f" for="s-led">Sales ledger</label>
-                @if (editing()) {
-                  <select id="s-led" class="inp" name="itemLedgerId" [(ngModel)]="f.itemLedgerId" (ngModelChange)="changed()">
-                    <option [ngValue]="null">Sales (default)</option>
-                    @for (l of incomeLedgers(); track l.ledgerId) { <option [ngValue]="l.ledgerId">{{ l.name }} · {{ l.groupName }}</option> }
-                  </select>
-                } @else { <div class="inp ro">{{ f.itemLedgerName || 'Sales' }}</div> }
-              </div>
+          <div class="card hdr-card" [class.edit-panel]="editing()">
+            <div class="hg po-hg si-hg">
               <div class="s2 lp"><label class="f" for="s-party">Customer <span class="req">*</span></label>
                 @if (editing() && !settled() && !f.receiptId) {
                   <input id="s-party" class="inp" name="party" autocomplete="off" placeholder="Customer: name, GSTIN, mobile"
@@ -185,13 +146,33 @@
                     </div>
                   }
                 } @else { <div class="inp ro"><b>{{ f.partyName }}</b></div> }
-                @if (f.partyLedgerId) {
-                  <div class="hint">{{ f.partyGstin || customer()?.gstin || 'No GSTIN (B2C)' }}@if (worked()?.taxMode) { · {{ worked()!.interState ? 'IGST' : 'CGST + SGST' }} }@if (worked()?.gstr1Table) { · GSTR-1 {{ worked()!.gstr1Table }} }@if (editing() && freeDcLines().length) { · <b>Alt+O</b> {{ freeDcLines().length }} delivery note {{ freeDcLines().length === 1 ? 'line' : 'lines' }} to invoice }</div>
-                }
               </div>
-
+              <div><label class="f" for="s-date">Date <span class="req">*</span> @if (editing()) { <kbd>F2</kbd> }</label>
+                <input id="s-date" class="inp" type="date" name="voucherDate" [min]="info()?.booksStart ? ymd(info()!.booksStart) : null" [max]="ymd(today)"
+                       [(ngModel)]="f.voucherDate" (ngModelChange)="changed()" [disabled]="!editing()" /></div>
+              <div><label class="f" for="s-due">Due date</label>
+                <input id="s-due" class="inp" type="date" name="dueDate" [min]="f.voucherDate" [(ngModel)]="f.dueDate" (ngModelChange)="touch()" [disabled]="!editing()" />
+                @if (editing() && !f.dueDate && worked()?.dueDate) { <div class="hint">blank = {{ dmy(worked()!.dueDate) }} (credit days)</div> }</div>
+              <div><label class="f" for="s-pos">Place of supply</label>
+                <input id="s-pos" class="inp mono" name="placeOfSupply" maxlength="2" [placeholder]="worked()?.placeOfSupply || 'state code'"
+                       [(ngModel)]="f.placeOfSupply" (ngModelChange)="changed()" [disabled]="!editing()" />
+                @if (editing()) { <div class="hint">{{ f.placeOfSupply ? 'Typed' : 'From the ship-to or customer\'s state' }}</div> }</div>
+              <div><label class="f" for="s-series">Series</label>
+                @if (isNew() && (info()?.series?.length ?? 0) > 1) {
+                  <select id="s-series" class="inp" name="seriesId" [ngModel]="f.seriesId" (ngModelChange)="setSeries($event)">
+                    @for (s of info()!.series; track s.seriesId) { <option [ngValue]="s.seriesId">{{ s.name }}</option> }
+                  </select>
+                } @else { <div class="inp ro" id="s-series">{{ f.seriesName || series()?.name || '—' }}</div> }
+              </div>
+              <div><label class="f" for="s-led">Sales ledger</label>
+                @if (editing()) {
+                  <select id="s-led" class="inp" name="itemLedgerId" [(ngModel)]="f.itemLedgerId" (ngModelChange)="changed()">
+                    <option [ngValue]="null">Sales (default)</option>
+                    @for (l of incomeLedgers(); track l.ledgerId) { <option [ngValue]="l.ledgerId">{{ l.name }} · {{ l.groupName }}</option> }
+                  </select>
+                } @else { <div class="inp ro">{{ f.itemLedgerName || 'Sales' }}</div> }
+              </div>
               @if (f.partyLedgerId) {
-                <div class="s2"><label class="f">Bill to</label><div class="inp ro">{{ billTo() || f.partyAddress || '—' }}</div></div>
                 <div class="s2"><label class="f" for="s-ship">Ship to</label>
                   @if (editing() && shipToList().length) {
                     <select id="s-ship" class="inp" name="shipToAddressId" [ngModel]="f.shipToAddressId ?? null" (ngModelChange)="setShipTo($event)">
@@ -201,15 +182,8 @@
                   } @else { <div class="inp ro">{{ f.shipTo || 'Same as bill to' }}</div> }
                   @if (editing()) { <div class="hint">{{ shipToList().length ? 'The customer\'s ship-to addresses (Finance › Ledgers)' : 'No ship-to address: the goods go to the bill-to address' }}</div> }
                 </div>
-              }
-              <div><label class="f" for="s-pos">Place of supply</label>
-                <input id="s-pos" class="inp mono" name="placeOfSupply" maxlength="2" [placeholder]="worked()?.placeOfSupply || 'state code'"
-                       [(ngModel)]="f.placeOfSupply" (ngModelChange)="changed()" [disabled]="!editing()" />
-                @if (editing()) { <div class="hint">{{ f.placeOfSupply ? 'Typed' : 'From the ship-to or customer\'s state' }}</div> }</div>
-              <div><label class="f" for="s-due">Due date</label>
-                <input id="s-due" class="inp" type="date" name="dueDate" [min]="f.voucherDate" [(ngModel)]="f.dueDate" (ngModelChange)="touch()" [disabled]="!editing()" />
-                @if (editing() && !f.dueDate && worked()?.dueDate) { <div class="hint">blank = {{ dmy(worked()!.dueDate) }} (credit days)</div> }</div>
-              <div class="s2"><label class="f" for="s-sm">Salesman</label>
+              } @else { <div class="s2"><label class="f">Ship to</label><div class="inp ro">Choose the customer first</div></div> }
+              <div><label class="f" for="s-sm">Salesman</label>
                 @if (editing()) {
                   <select id="s-sm" class="inp" name="salesmanId" [(ngModel)]="f.salesmanId" (ngModelChange)="touch()">
                     <option [ngValue]="null">—</option>
@@ -221,16 +195,41 @@
                 <input id="s-ord" class="inp mono" name="partyRefNo" maxlength="40" [(ngModel)]="f.partyRefNo" (ngModelChange)="touch()" [disabled]="!editing()" /></div>
               <div><label class="f" for="s-ordd">Order date</label>
                 <input id="s-ordd" class="inp" type="date" name="partyRefDate" [max]="f.voucherDate" [(ngModel)]="f.partyRefDate" (ngModelChange)="touch()" [disabled]="!editing()" /></div>
-              <div class="s2"><label class="f" for="s-god">Godown (all lines)</label>
+              <div><label class="f" for="s-god">Godown (all lines)</label>
                 @if (editing()) {
                   <select id="s-god" class="inp" name="godownId" [(ngModel)]="f.godownId" (ngModelChange)="changed()">
                     @for (g of branchGodowns(); track g.godownId) { <option [ngValue]="g.godownId">{{ g.name }}</option> }
                   </select>
                 } @else { <div class="inp ro">{{ f.godownName || '—' }}</div> }
               </div>
-              <div class="s2"><label class="f" for="s-ref">Reference</label>
+              <div>
+                @if (isNew()) {
+                  @if (series()?.method === 1 || !series()) {
+                    <label class="f">Number <span class="next">given on save</span></label>
+                    <div class="inp ro mono">next: {{ series()?.nextNo }}</div>
+                  } @else {
+                    <label class="f" for="s-no">Number @if (series()?.method === 3) { <span class="req">*</span> } @else { <span class="next">blank = automatic</span> }</label>
+                    <input id="s-no" class="inp mono" name="manualNo" maxlength="30" [placeholder]="series()?.nextNo ? 'next: ' + series()?.nextNo : 'Type the number'"
+                           [(ngModel)]="f.manualNo" (ngModelChange)="touch()" />
+                  }
+                } @else { <label class="f">Number</label><div class="inp ro mono">{{ f.voucherNo }}</div> }
+              </div>
+              <div><label class="f">Branch</label><div class="inp ro">{{ branchName() }}</div></div>
+              <div><label class="f" for="s-ref">Reference</label>
                 <input id="s-ref" class="inp" name="reference" maxlength="50" [(ngModel)]="f.reference" (ngModelChange)="touch()" [disabled]="!editing()" /></div>
             </div>
+            @if (f.partyLedgerId) {
+              <div class="who">
+                <span class="av" aria-hidden="true">{{ initials(f.partyName || customer()?.name || '') }}</span>
+                <span class="who-m"><b>{{ f.partyName || customer()?.name }}</b>
+                  <small>{{ f.partyGstin || customer()?.gstin || 'No GSTIN (B2C)' }}@if (worked()?.taxMode) { · {{ worked()!.interState ? 'IGST' : 'CGST + SGST' }} }@if (worked()?.gstr1Table) { · GSTR-1 {{ worked()!.gstr1Table }} }@if (editing() && freeDcLines().length) { · <b>Alt+O</b> {{ freeDcLines().length }} delivery note {{ freeDcLines().length === 1 ? 'line' : 'lines' }} to invoice }</small>
+                  @if (billTo() || f.partyAddress) { <small class="who-a">Bill to: {{ billTo() || f.partyAddress }}</small> }</span>
+                @if (credit(); as c) {
+                  <span class="who-s"><span>Balance <b>{{ money(Math.abs(c.balance)) }} {{ c.balance >= 0 ? 'Dr' : 'Cr' }}</b></span>
+                    @if (c.limit !== null) { <span>Credit limit <b>{{ money(c.limit) }}</b></span> }</span>
+                }
+              </div>
+            }
           </div>
 
           <!-- the lines -->
@@ -354,7 +353,6 @@
             @if (editing()) {
               <div class="po-hint muted">
                 <button type="button" class="btn sm" (click)="addCharge()">+ Charge <kbd>Alt+H</kbd></button>
-                <button type="button" class="btn sm" (click)="openReceived()">₹ Received now <kbd>Alt+R</kbd></button>
                 <button type="button" class="btn sm" (click)="openDcPick()" [disabled]="!f.partyLedgerId">🚚 Delivery note lines <kbd>Alt+O</kbd></button>
                 <kbd>Alt+S</kbd> serial numbers · the rate comes from the customer's price list, the default list or the item's sale rate
               </div>
@@ -397,9 +395,8 @@
             </div>
           }
 
-          <div class="two">
+          @if (showReceived() || received() > 0) {
             <div class="card" [class.edit-panel]="editing() && showReceived()">
-              @if (showReceived() || received() > 0) {
                 <h3>Received now @if (editing()) { <kbd>Alt+R</kbd> } <span class="muted thin">· optional</span></h3>
                 <div class="hg rcv">
                   <div class="s2"><label class="f" for="s-into">Into</label>
@@ -429,30 +426,16 @@
                     <input id="s-rref" class="inp mono" name="receivedRef" maxlength="50" [(ngModel)]="f.receivedRef" (ngModelChange)="touch()" [disabled]="!editing()" /></div>
                 </div>
                 @if (editing()) { <div class="hint">On save a receipt{{ f.receiptNo ? ' (' + f.receiptNo + ')' : '' }} is saved against this bill. 0 = no money now{{ f.receiptNo ? ': the receipt is cancelled' : '' }}.</div> }
-              }
-              <h3 class="nar-h">Narration</h3>
+            </div>
+          }
+          <div class="card nar-card">
+            <label class="f" for="s-nar">Narration</label>
               @if (editing()) {
-                <textarea class="inp" name="narration" maxlength="500" rows="3" placeholder="What the invoice is for" [(ngModel)]="f.narration" (ngModelChange)="touch()"></textarea>
+                <textarea id="s-nar" class="inp" name="narration" maxlength="500" rows="2" placeholder="What the invoice is for" [(ngModel)]="f.narration" (ngModelChange)="touch()"></textarea>
               } @else { <div class="narro">{{ f.narration || '—' }}</div> }
               @if (editing() && f.partyLedgerId && sum().lines) {
                 <div class="hint">On save: bill of {{ money(total()) }}@if (f.dueDate || worked()?.dueDate) { , due {{ dmy(f.dueDate || worked()!.dueDate) }} }.@if (received() > 0) { A receipt of {{ money(received()) }} is set against it, so {{ money(toReceive()) }} is left to receive. }</div>
               }
-            </div>
-            <div class="card tots">
-              <div class="sub"><span>Gross</span><b>{{ money(sum().gross) }}</b></div>
-              @if (sum().discount) { <div class="sub minus"><span>Discount</span><b>−{{ money(sum().discount) }}</b></div> }
-              @if (sum().charges) { <div class="sub"><span>Charges</span><b>{{ money(sum().charges) }}</b></div> }
-              <div class="sub"><span>Taxable</span><b>{{ money(sum().taxable) }}</b></div>
-              @if (sum().igst) { <div class="sub"><span>IGST</span><b>{{ money(sum().igst) }}</b></div> }
-              @else { <div class="sub"><span>CGST</span><b>{{ money(sum().cgst) }}</b></div><div class="sub"><span>SGST</span><b>{{ money(sum().sgst) }}</b></div> }
-              @if (sum().cess) { <div class="sub"><span>Cess</span><b>{{ money(sum().cess) }}</b></div> }
-              <div class="sub"><span>Round off</span><b>{{ money(sum().roundOff) }}</b></div>
-              <div class="sub big"><span>Invoice amount @if (computing()) { <small class="muted">…</small> }</span><b>{{ money(total()) }}</b></div>
-              @if (received() > 0) { <div class="sub"><span>Received now</span><b>{{ money(received()) }}</b></div> }
-              @if (!editing() && settled() > 0) { <div class="sub"><span>Received later</span><b>{{ money(settled()) }}</b></div> }
-              @if (received() > 0 || (!editing() && settled() > 0)) { <div class="sub"><span>Balance to receive</span><b>{{ money(toReceive()) }}</b></div> }
-              <div class="sub"><button type="button" class="link" (click)="showPostings.set(!showPostings())">{{ showPostings() ? 'Hide' : 'Show' }} what it posts <kbd>Alt+V</kbd></button><span></span></div>
-            </div>
           </div>
 
           @if (showPostings()) {
@@ -475,6 +458,39 @@
         </div>
 
         <aside class="side">
+          <div class="card sum-card">
+            <div class="sum-top"><span class="muted">Invoice amount @if (computing()) { … }</span>
+              <div class="sum-big">{{ money(total()) }}</div>
+              @if (total() > 0) { <div class="sum-w">{{ amountWords() }}</div> }</div>
+            <div class="sum-rows">
+              <div class="sub"><span>Gross</span><b>{{ money(sum().gross) }}</b></div>
+              @if (sum().discount) { <div class="sub minus"><span>Discount</span><b>−{{ money(sum().discount) }}</b></div> }
+              @if (sum().charges) { <div class="sub"><span>Charges</span><b>{{ money(sum().charges) }}</b></div> }
+              <div class="sub"><span>Taxable</span><b>{{ money(sum().taxable) }}</b></div>
+              @if (sum().igst) { <div class="sub"><span>IGST</span><b>{{ money(sum().igst) }}</b></div> }
+              @else { <div class="sub"><span>CGST</span><b>{{ money(sum().cgst) }}</b></div><div class="sub"><span>SGST</span><b>{{ money(sum().sgst) }}</b></div> }
+              @if (sum().cess) { <div class="sub"><span>Cess</span><b>{{ money(sum().cess) }}</b></div> }
+              <div class="sub"><span>Round off</span><b>{{ money(sum().roundOff) }}</b></div>
+              @if (received() > 0) { <div class="sub"><span>Received now</span><b>{{ money(received()) }}</b></div> }
+              @if (!editing() && settled() > 0) { <div class="sub"><span>Received later</span><b>{{ money(settled()) }}</b></div> }
+              @if (received() > 0 || (!editing() && settled() > 0)) { <div class="sub"><span>Balance to receive</span><b>{{ money(toReceive()) }}</b></div> }
+              <div class="sub"><button type="button" class="link" (click)="showPostings.set(!showPostings())">{{ showPostings() ? 'Hide' : 'Show' }} what it posts <kbd>Alt+V</kbd></button><span></span></div>
+            </div>
+            @if (editing()) {
+              <button type="button" class="recv" [class.on]="showReceived() || received() > 0" (click)="toggleReceived()" [attr.aria-pressed]="showReceived() || received() > 0">
+                <span class="sw" aria-hidden="true"></span><span><b>Received now</b> <kbd>Alt+R</kbd><small>Cash or bank, saved as a receipt against this bill</small></span>
+              </button>
+            }
+            @if (f.partyLedgerId && credit(); as c) {
+              @if (c.limit !== null && c.limit > 0) {
+                <div class="cr-use"><div class="cr-l"><span>Customer credit used</span><span>{{ money(Math.max(0, c.after)) }} of {{ money(c.limit) }}</span></div>
+                  <div class="cr-bar" [class.over]="c.over"><i [style.width.%]="creditPct(c.after, c.limit)"></i></div></div>
+              }
+            }
+            @if (editing()) {
+              <div class="sum-go"><button type="button" class="btn navy big" (click)="onSave()" [disabled]="!canSave() || busy()">Save invoice <kbd>Ctrl+A</kbd></button></div>
+            }
+          </div>
           <div class="card bal">
             @if (f.partyLedgerId && credit(); as c) {
               <h3>{{ f.partyName }} <span class="muted">· customer</span></h3>

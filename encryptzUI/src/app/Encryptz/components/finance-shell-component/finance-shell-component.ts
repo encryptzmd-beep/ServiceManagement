@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, HostListener, inject, signal } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -17,7 +17,8 @@ export const FINANCE_PIN_KEY = 'ez.finance.menuPinned';
 /**
  * The frame of the Finance pages: the main header and footer, and a side menu that is collapsed by default
  * (icons only). Clicking an icon opens its sub-menu beside it (the flyout); "»" pins the full menu open.
- * On a phone the menu is a drawer with every group open.
+ * On a phone the menu is a drawer. The open menu (pinned, Ctrl+K, the phone drawer) has Find a page, groups that open and close
+ * (the one you are in is open) and the pages not built yet folded into one line (docs/mockups/finance-sidebar.html).
  */
 @Component({
   selector: 'app-finance-shell',
@@ -45,6 +46,21 @@ export class FinanceShellComponent {
   /** How Finance looks for this person: kept against the person (MainDB 121), shown at once from this device's copy. */
   readonly theme = signal<FinanceTheme>(this.readTheme());
   readonly themeOpen = signal(false);
+  /** The open menu shown over the page for a moment (Ctrl+K while collapsed); closes on a page, Esc or a click outside. */
+  readonly peek = signal(false);
+  /** Find a page: the typed words. */
+  readonly query = signal('');
+  /** Groups opened in the open menu, for this visit; the group you are in is always added. */
+  readonly openGroups = signal<ReadonlySet<string>>(new Set(this.activeGroup() ? [this.activeGroup()!] : []));
+  /** Built pages whose name (or group) has every typed word, first the ones whose name starts with it. */
+  readonly found = computed(() => {
+    const words = this.query().trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    const all = this.menu.flatMap(g => g.items.filter(i => !!i.path && this.visible(i)).map(item => ({ item, group: g.label })));
+    const hit = all.filter(r => words.every(w => (r.item.label + ' ' + r.group).toLowerCase().includes(w)));
+    const starts = (r: { item: FinanceMenuItem }) => r.item.label.toLowerCase().startsWith(words[0]) ? 0 : 1;
+    return hit.sort((a, b) => starts(a) - starts(b));
+  });
 
   constructor() {
     this.applyTheme(this.theme());
@@ -61,6 +77,10 @@ export class FinanceShellComponent {
       .pipe(filter(e => e instanceof NavigationEnd), takeUntilDestroyed(inject(DestroyRef)))
       .subscribe(() => {
         this.activeGroup.set(financeGroupOf(this.router.url));
+        const g = this.activeGroup();
+        if (g && !this.openGroups().has(g)) this.openGroups.update(s => new Set([...s, g]));
+        this.peek.set(false);
+        this.query.set('');
         this.flyout.set(null);
         this.drawerOpen.set(false);
         this.themeOpen.set(false);
@@ -103,6 +123,7 @@ export class FinanceShellComponent {
     const next = !this.pinned();
     this.pinned.set(next);
     this.flyout.set(null);
+    this.peek.set(false);
     try { localStorage.setItem(FINANCE_PIN_KEY, next ? '1' : '0'); } catch { /* private mode */ }
   }
 
@@ -118,6 +139,40 @@ export class FinanceShellComponent {
   soonOf(g: FinanceMenuGroup): FinanceMenuItem[] { return g.items.filter(i => !i.path); }
 
   closeFlyout(): void { this.flyout.set(null); }
+
+  isOpen(g: FinanceMenuGroup): boolean { return this.openGroups().has(g.id); }
+
+  /** A click on a group in the open menu opens or closes it. */
+  toggleGroup(g: FinanceMenuGroup): void {
+    this.openGroups.update(s => { const n = new Set(s); if (n.has(g.id)) n.delete(g.id); else n.add(g.id); return n; });
+  }
+
+  soonNames(g: FinanceMenuGroup): string { return this.soonOf(g).map(i => i.label).join(', '); }
+
+  /** Find a page: Enter opens the first page found, Esc clears the words (then closes the menu shown by Ctrl+K). */
+  findKey(e: KeyboardEvent): void {
+    if (e.key === 'Enter') {
+      const first = this.found()[0];
+      if (!first) return;
+      e.preventDefault();
+      this.query.set('');
+      this.router.navigateByUrl(first.item.path!);
+    } else if (e.key === 'Escape' && this.query()) {
+      e.preventDefault();
+      e.stopPropagation();
+      this.query.set('');
+    }
+  }
+
+  /** Ctrl+K: the open menu with the cursor in Find a page (shown over the page when the menu is collapsed; the drawer on a phone). */
+  openFind(): void {
+    this.flyout.set(null);
+    if (this.isPhone()) this.drawerOpen.set(true);
+    else if (!this.pinned()) this.peek.set(true);
+    setTimeout(() => (this.host.nativeElement.querySelector('.fm-find input') as HTMLInputElement | null)?.focus());
+  }
+
+  closeMenus(): void { this.drawerOpen.set(false); this.peek.set(false); }
 
   /** ↑ ↓ move between the sub-menu entries, Esc closes it. */
   flyKey(e: KeyboardEvent): void {
@@ -143,7 +198,7 @@ export class FinanceShellComponent {
   onEscape(): void {
     if (this.themeOpen()) this.themeOpen.set(false);
     else if (this.flyout()) this.flyout.set(null);
-    else if (this.drawerOpen()) this.drawerOpen.set(false);
+    else if (this.drawerOpen() || this.peek()) this.closeMenus();
   }
 
   /** The key of a built menu entry opens it (Alt+L Ledgers). Keys the page itself uses (Alt+N, Alt+E …) are not menu keys. */
@@ -151,6 +206,7 @@ export class FinanceShellComponent {
   onMenuKey(e: KeyboardEvent): void {
     if (this.onPrintKey(e)) return;   // one document keydown listener per component: Angular keeps only the last
     if (e.defaultPrevented) return;
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); this.openFind(); return; }
     // F7 and the other voucher keys: open the page with a new voucher (on that page, the page itself handles the key)
     // (Ctrl+F8 Credit Note, Ctrl+F9 Debit Note: the same with Ctrl)
     if (/^F\d{1,2}$/.test(e.key) && !e.altKey && !e.shiftKey && !e.metaKey) {
@@ -181,10 +237,10 @@ export class FinanceShellComponent {
   /** A click outside the menu closes the sub-menu. */
   @HostListener('document:click', ['$event'])
   onDocClick(e: MouseEvent): void {
-    if (this.themeOpen() && !(e.target as HTMLElement | null)?.closest?.('.tp, .ri.theme')) this.themeOpen.set(false);
-    if (!this.flyout()) return;
+    if (this.themeOpen() && !(e.target as HTMLElement | null)?.closest?.('.tp, .ri.theme, .fb2.theme')) this.themeOpen.set(false);
+    if (!this.flyout() && !this.peek()) return;
     const side = this.host.nativeElement.querySelector('.fin-side');
-    if (side && !side.contains(e.target as Node)) this.flyout.set(null);
+    if (side && !side.contains(e.target as Node) && !(e.target as HTMLElement | null)?.closest?.('.tp')) { this.flyout.set(null); this.peek.set(false); }
   }
 
   private flyItems(): HTMLElement[] {

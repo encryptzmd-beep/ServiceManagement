@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Finance menu (open), beautified: mock</title>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<style>
+  body { margin: 0; font: 13px Inter, "Segoe UI", sans-serif; background: #e9edf2; color: #1f2937; }
+  h1 { font-size: 18px; margin: 18px 24px 4px; }
+  p.lead { margin: 0 24px 16px; color: #4b5563; max-width: 900px; }
+  .row { display: flex; gap: 28px; padding: 0 24px 24px; align-items: flex-start; flex-wrap: wrap; }
+  .col { display: flex; flex-direction: column; gap: 8px; }
+  .cap { font-weight: 600; font-size: 12px; color: #374151; }
+  .frame { width: 248px; height: 860px; border-radius: 10px; overflow: hidden; box-shadow: 0 6px 20px rgba(0,0,0,.15); display: flex; }
+  .frame.short { height: 560px; }
+  .material-icons { font-size: 18px; }
+
+  /* ── today (as in the screenshot) ── */
+  .old { width: 240px; background: #1f2a37; padding: 8px; box-sizing: border-box; color: #a9b6c6; overflow: hidden; }
+  .old .g { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 8px; color: #e5e7eb; font-weight: 600; font-size: 12.5px; }
+  .old .g.on { background: #0f766e; box-shadow: inset 3px 0 0 #5eead4; color: #fff; }
+  .old .ti { display: flex; flex-direction: column; margin: 0 0 6px 28px; border-left: 1px solid rgba(255,255,255,.08); }
+  .old .ti span { padding: 5px 10px; font-size: 12px; color: #cbd5e1; border-radius: 6px; }
+  .old .ti span.a { background: #0f766e; color: #fff; }
+  .old .ti span.s { color: #6b7a8c; } .old small { font-size: 10px; }
+
+  /* ── new ── */
+  .nm { --side:#0b2239; --hover:rgba(255,255,255,.06); --on:rgba(255,255,255,.10); --ink:#9fb3c8; --ink2:#c9d8e8; --white:#fff; --mute:#5f7894; --line:rgba(255,255,255,.08); --mark:#d42b2b; --tile:rgba(255,255,255,.07); --tile-on:#1b4a7a; --search:rgba(255,255,255,.06);
+        width: 248px; background: var(--side); display: flex; flex-direction: column; box-sizing: border-box; color: var(--ink); }
+  .nm.teal { --side:#1f2a37; --on:rgba(94,234,212,.12); --mark:#5eead4; --tile-on:#0f766e; --ink:#a9b6c6; --ink2:#d5dde7; --mute:#6b7a8c; }
+  .nm.light { --side:#fff; --hover:#f1f5f9; --on:#e8effd; --ink:#4b5563; --ink2:#374151; --white:#1d4ed8; --mute:#9ca3af; --line:#e5e7eb; --mark:#1d4ed8; --tile:#f1f5f9; --tile-on:#1d4ed8; --search:#f3f4f6; border-right: 1px solid #e5e7eb; }
+  .nm.dark { --side:#0b0f14; --on:rgba(75,143,214,.14); --mark:#4b8fd6; --tile-on:#1e3a5f; --ink:#a8b3c2; --ink2:#c3cdd9; --white:#e6edf6; --mute:#5d6b7d; --line:#1e2632; }
+  .nm .top { padding: 12px 12px 8px; }
+  .nm .find { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; border-radius: 9px; background: var(--search); color: var(--mute); font-size: 12.5px; }
+  .nm .find .material-icons { font-size: 17px; }
+  .nm .find kbd { margin-left: auto; font: 500 10px Inter, sans-serif; border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; color: var(--ink); }
+  .nm .scroll { flex: 1; overflow: hidden; padding: 0 10px; }
+  .nm .home { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 9px; color: var(--ink2); font-weight: 600; font-size: 13px; margin-bottom: 6px; }
+  .nm .lab { font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--mute); padding: 10px 8px 6px; }
+  .nm .g { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 9px; color: var(--ink2); font-weight: 600; font-size: 13px; }
+  .nm .g:hover, .nm .home:hover { background: var(--hover); }
+  .nm .tile { width: 28px; height: 28px; border-radius: 8px; background: var(--tile); display: flex; align-items: center; justify-content: center; flex: none; }
+  .nm .tile .material-icons { font-size: 16px; }
+  .nm .g.open { color: var(--white); }
+  .nm .g.open .tile { background: var(--tile-on); color: #fff; }
+  .nm .g .cnt { margin-left: auto; font-size: 11px; font-weight: 500; color: var(--mute); }
+  .nm .g .chev { font-size: 18px; color: var(--mute); }
+  .nm .g.open .chev { transform: rotate(90deg); }
+  .nm .items { display: flex; flex-direction: column; gap: 1px; margin: 2px 0 8px; }
+  .nm .it { position: relative; display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 8px 0 46px; border-radius: 8px; color: var(--ink); font-size: 12.5px; }
+  .nm .it:hover { background: var(--hover); color: var(--ink2); }
+  .nm .it kbd { margin-left: auto; font: 500 10px Inter, sans-serif; color: var(--mute); }
+  .nm .it.a { background: var(--on); color: var(--white); font-weight: 600; }
+  .nm .it.a::before { content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 3px; border-radius: 2px; background: var(--mark); }
+  .nm .it.a kbd { color: var(--ink2); }
+  .nm .more { display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px 0 46px; color: var(--mute); font-size: 11.5px; }
+  .nm .more .material-icons { font-size: 14px; }
+  .nm .foot { border-top: 1px solid var(--line); padding: 8px 10px; display: flex; gap: 6px; }
+  .nm .fb { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; height: 32px; border-radius: 8px; color: var(--ink); font-size: 12px; font-weight: 600; }
+  .nm .fb:hover { background: var(--hover); }
+  .notes { max-width: 520px; background: #fff; border-radius: 10px; padding: 14px 18px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+  .notes h3 { margin: 0 0 8px; font-size: 14px; } .notes li { margin: 4px 0; color: #374151; }
+  .phone { width: 390px; height: 690px; border-radius: 22px; overflow: hidden; box-shadow: 0 6px 20px rgba(0,0,0,.2); display: flex; background: rgba(15,23,42,.45); }
+  .phone .nm { width: 280px; }
+</style>
+</head>
+<body>
+<h1>Finance menu (open): beautified</h1>
+<p class="lead">The same menu, groups and pages, in the same place. A search box at the top, a small tile for each group, the open group shows its pages with their keys, and pages that are not built yet are folded into one "coming soon" line. Only the group you are in is open; click another group to open it.</p>
+
+<div class="row">
+  <div class="col"><div class="cap">Today (Teal)</div>
+    <div class="frame"><div class="old">
+      <div class="g"><span class="material-icons">home</span>Gateway</div>
+      <div class="ti"><span class="s">Gateway (Finance home)</span></div>
+      <div class="g on"><span class="material-icons">receipt_long</span>Vouchers</div>
+      <div class="ti"><span>Sales Invoice</span><span>Purchase</span><span class="a">Receipt</span><span>Payment</span><span>Journal</span><span>Contra</span><span>Credit Note</span><span>Debit Note</span><span>Purchase Return</span><span class="s">Proforma Invoice <small>Soon</small></span><span>Delivery Note</span><span>Purchase Order</span><span>Goods Received (GRV)</span><span class="s">Renumber Vouchers <small>Soon</small></span><span class="s">Convert Voucher Type <small>Soon</small></span><span>Duplicate / Recurring</span><span>Voucher Register</span></div>
+      <div class="g"><span class="material-icons">inventory_2</span>Inventory</div>
+      <div class="ti"><span class="s">Stock Journal <small>Soon</small></span><span class="s">Physical Stock <small>Soon</small></span><span class="s">Godown Transfer <small>Soon</small></span></div>
+    </div></div></div>
+
+  <div class="col"><div class="cap">New: Navy (default)</div>
+    <div class="frame"><div class="nm">
+      <div class="top"><div class="find"><span class="material-icons">search</span>Find a page<kbd>Ctrl+K</kbd></div></div>
+      <div class="scroll">
+        <div class="home"><span class="tile"><span class="material-icons">home</span></span>Gateway</div>
+        <div class="lab">Books</div>
+        <div class="g open"><span class="tile"><span class="material-icons">receipt_long</span></span>Vouchers<span class="cnt">14</span><span class="material-icons chev">chevron_right</span></div>
+        <div class="items">
+          <div class="it">Sales Invoice<kbd>F8</kbd></div><div class="it">Purchase<kbd>F9</kbd></div><div class="it a">Receipt<kbd>F6</kbd></div><div class="it">Payment<kbd>F5</kbd></div><div class="it">Journal<kbd>F7</kbd></div><div class="it">Contra<kbd>F4</kbd></div><div class="it">Credit Note<kbd>Ctrl+F8</kbd></div><div class="it">Debit Note<kbd>Ctrl+F9</kbd></div><div class="it">Purchase Return</div><div class="it">Delivery Note<kbd>Alt+F6</kbd></div><div class="it">Purchase Order</div><div class="it">Goods Received (GRV)</div><div class="it">Duplicate / Recurring<kbd>Alt+R</kbd></div><div class="it">Voucher Register<kbd>Alt+V</kbd></div>
+          <div class="more"><span class="material-icons">schedule</span>3 more coming soon</div>
+        </div>
+        <div class="g"><span class="tile"><span class="material-icons">inventory_2</span></span>Inventory<span class="cnt">soon</span><span class="material-icons chev">chevron_right</span></div>
+        <div class="g"><span class="tile"><span class="material-icons">account_balance</span></span>Banking<span class="cnt">soon</span><span class="material-icons chev">chevron_right</span></div>
+        <div class="g"><span class="tile"><span class="material-icons">menu_book</span></span>Masters<span class="cnt">11</span><span class="material-icons chev">chevron_right</span></div>
+        <div class="lab">Reports &amp; returns</div>
+        <div class="g"><span class="tile"><span class="material-icons">bar_chart</span></span>Reports<span class="cnt">9</span><span class="material-icons chev">chevron_right</span></div>
+        <div class="g"><span class="tile"><span class="material-icons">percent</span></span>GST &amp; TDS<span class="cnt">soon</span><span class="material-icons chev">chevron_right</span></div>
+        <div class="g"><span class="tile"><span class="material-icons">visibility</span></span>Audit<span class="cnt">1</span><span class="material-icons chev">chevron_right</span></div>
+        <div class="g"><span class="tile"><span class="material-icons">settings</span></span>Settings<span class="cnt">2</span><span class="material-icons chev">chevron_right</span></div>
+      </div>
+      <div class="foot"><div class="fb"><span class="material-icons">palette</span>Theme</div><div class="fb"><span class="material-icons">keyboard_double_arrow_left</span>Collapse</div></div>
+    </div></div></div>
+
+  <div class="col"><div class="cap">New: Teal</div>
+    <div class="frame"><div class="nm teal">
+      <div class="top"><div class="find"><span class="material-icons">search</span>Find a page<kbd>Ctrl+K</kbd></div></div>
+      <div class="scroll">
+        <div class="home"><span class="tile"><span class="material-icons">home</span></span>Gateway</div>
+        <div class="lab">Books</div>
+        <div class="g open"><span class="tile"><span class="material-icons">receipt_long</span></span>Vouchers<span class="cnt">14</span><span class="material-icons chev">chevron_right</span></div>
+        <div class="items">
+          <div class="it">Sales Invoice<kbd>F8</kbd></div><div class="it">Purchase<kbd>F9</kbd></div><div class="it a">Receipt<kbd>F6</kbd></div><div class="it">Payment<kbd>F5</kbd></div><div class="it">Journal<kbd>F7</kbd></div><div class="it">Contra<kbd>F4</kbd></div><div class="it">Credit Note<kbd>Ctrl+F8</kbd></div><div class="it">Debit Note<kbd>Ctrl+F9</kbd></div><div class="it">Purchase Return</div><div class="it">Delivery Note<kbd>Alt+F6</kbd></div><div class="it">Purchase Order</div><div class="it">Goods Received (GRV)</div><div class="it">Duplicate / Recurring<kbd>Alt+R</kbd></div><div class="it">Voucher Register<kbd>Alt+V</kbd></div>
+          <div class="more"><span class="material-icons">schedule</span>3 more coming soon</div>
+        </div>
+        <div class="g"><span class="tile"><span class="material-icons">inventory_2</span></span>Inventory<span class="cnt">soon</span><span class="material-icons chev">chevron_right</span></div>
+        <div class="g"><span class="tile"><span class="material-icons">account_balance</span></span>Banking<span class="cnt">soon</span><span class="material-icons chev">chevron_right</span></div>
+        <div class="g"><span class="tile"><span class="material-icons">menu_book</span></span>Masters<span class="cnt">11</span><span class="material-icons chev">chevron_right</span></div>
+        <div class="lab">Reports &amp; returns</div>
+        <div class="g"><span class="tile"><span class="material-icons">bar_chart</span></span>Reports<span class="cnt">9</span><span class="material-icons chev">chevron_right</span></div>
+        <div class="g"><span class="tile"><span class="material-icons">percent</span></span>GST &amp; TDS<span class="cnt">soon</span><span class="material-icons chev">chevron_right</span></div>
+        <div class="g"><span class="tile"><span class="material-icons">visibility</span></span>Audit<span class="cnt">1</span><span class="material-icons chev">chevron_right</span></div>
+        <div class="g"><span class="tile"><span class="material-icons">settings</span></span>Settings<span class="cnt">2</span><span class="material-icons chev">chevron_right</span></div>
+      </div>
+      <div class="foot"><div class="fb"><span class="material-icons">palette</span>Theme</div><div class="fb"><span class="material-icons">keyboard_double_arrow_left</span>Collapse</div></div>
+    </div></div></div>
+</div>
+
+<div class="row">
+  <div class="col"><div class="cap">New: Light (Masters open, Ledgers page)</div>
+    <div class="frame short"><div class="nm light">
+      <div class="top"><div class="find"><span class="material-icons">search</span>Find a page<kbd>Ctrl+K</kbd></div></div>
+      <div class="scroll">
+        <div class="home"><span class="tile"><span class="material-icons">home</span></span>Gateway</div>
+        <div class="lab">Books</div>
+        <div class="g"><span class="tile"><span class="material-icons">receipt_long</span></span>Vouchers<span class="cnt">14</span><span class="material-icons chev">chevron_right</span></div>
+        <div class="g"><span class="tile"><span class="material-icons">inventory_2</span></span>Inventory<span class="cnt">soon</span><span class="material-icons chev">chevron_right</span></div>
+        <div class="g"><span class="tile"><span class="material-icons">account_balance</span></span>Banking<span class="cnt">soon</span><span class="material-icons chev">chevron_right</span></div>
+        <div class="g open"><span class="tile"><span class="material-icons">menu_book</span></span>Masters<span class="cnt">11</span><span class="material-icons chev">chevron_right</span></div>
+        <div class="items"><div class="it">Groups</div><div class="it a">Ledgers<kbd>Alt+L</kbd></div><div class="it">Items<kbd>Alt+I</kbd></div><div class="it">Item Groups</div><div class="it">Units</div><div class="it">Price Lists</div><div class="more"><span class="material-icons">schedule</span>2 more coming soon</div></div>
+      </div>
+    </div></div></div>
+
+  <div class="col"><div class="cap">New: Dark</div>
+    <div class="frame short"><div class="nm dark">
+      <div class="top"><div class="find"><span class="material-icons">search</span>Find a page<kbd>Ctrl+K</kbd></div></div>
+      <div class="scroll">
+        <div class="home"><span class="tile"><span class="material-icons">home</span></span>Gateway</div>
+        <div class="lab">Books</div>
+        <div class="g"><span class="tile"><span class="material-icons">receipt_long</span></span>Vouchers<span class="cnt">14</span><span class="material-icons chev">chevron_right</span></div>
+        <div class="g"><span class="tile"><span class="material-icons">inventory_2</span></span>Inventory<span class="cnt">soon</span><span class="material-icons chev">chevron_right</span></div>
+        <div class="g"><span class="tile"><span class="material-icons">account_balance</span></span>Banking<span class="cnt">soon</span><span class="material-icons chev">chevron_right</span></div>
+        <div class="g open"><span class="tile"><span class="material-icons">menu_book</span></span>Masters<span class="cnt">11</span><span class="material-icons chev">chevron_right</span></div>
+        <div class="items"><div class="it">Groups</div><div class="it a">Ledgers<kbd>Alt+L</kbd></div><div class="it">Items<kbd>Alt+I</kbd></div><div class="it">Item Groups</div><div class="it">Units</div><div class="it">Price Lists</div><div class="more"><span class="material-icons">schedule</span>2 more coming soon</div></div>
+      </div>
+    </div></div></div>
+
+  <div class="col"><div class="cap">390px phone: the menu drawer</div>
+    <div class="phone"><div class="nm">
+      <div class="top"><div class="find"><span class="material-icons">search</span>Find a page</div></div>
+      <div class="scroll">
+        <div class="home"><span class="tile"><span class="material-icons">home</span></span>Gateway</div>
+        <div class="lab">Books</div>
+        <div class="g open"><span class="tile"><span class="material-icons">receipt_long</span></span>Vouchers<span class="cnt">14</span><span class="material-icons chev">chevron_right</span></div>
+        <div class="items"><div class="it">Sales Invoice</div><div class="it">Purchase</div><div class="it a">Receipt</div><div class="it">Payment</div><div class="it">Journal</div><div class="it">Contra</div><div class="it">Credit Note</div><div class="it">Debit Note</div><div class="it">Purchase Return</div><div class="it">Delivery Note</div><div class="more"><span class="material-icons">schedule</span>…</div></div>
+        <div class="g"><span class="tile"><span class="material-icons">menu_book</span></span>Masters<span class="cnt">11</span><span class="material-icons chev">chevron_right</span></div>
+        <div class="g"><span class="tile"><span class="material-icons">bar_chart</span></span>Reports<span class="cnt">9</span><span class="material-icons chev">chevron_right</span></div>
+      </div>
+    </div></div></div>
+
+  <div class="notes"><h3>What changes</h3><ul>
+    <li>Only the look of the open menu (Expand) and the phone drawer. The collapsed icon rail and its flyout stay as they are.</li>
+    <li><b>Find a page</b> (Ctrl+K): type to filter the pages; Enter opens the first.</li>
+    <li>Each group has a small icon tile and the number of pages ready; groups with none ready say "soon".</li>
+    <li>Only the group you are in is open; a click opens or closes any group (kept for the visit).</li>
+    <li>The page you are on: a soft highlight with a short marker bar, not a solid block. Keys shown on the right.</li>
+    <li>Pages not built yet: folded into one "N more coming soon" line (hover lists them).</li>
+    <li>Theme and Collapse move to the bottom bar.</li>
+    <li>Colours come from each theme's menu colours; red only as the Navy marker, as today.</li>
+  </ul></div>
+</div>
+</body>
+</html>

@@ -1,7 +1,7 @@
 <div class="fp-page">
   <div class="tb-wrap">
     <app-transaction-toolbar
-      [keys]="true" [mode]="toolbarMode()" [label]="label()" [caption]="caption()"
+      [keys]="true" [canBack]="view() !== 'list' && !loading()" backLabel="Back to schedules" (back)="backToList()" [mode]="toolbarMode()" [label]="label()" [caption]="caption()"
       [canNew]="!!rt()?.create" [canEdit]="canEdit()" [canSave]="canSave()" [canCancel]="canPause()" [cancelLabel]="pauseLabel()" cancelKey="Alt+X"
       [canPrint]="view() === 'list'" [canDiscard]="view() === 'form'" [busy]="busy() || loading()"
       (newDoc)="onNew()" (edit)="onEdit()" (discard)="onDiscard()" (save)="onSave()" (print)="onPrint()" (cancelDoc)="togglePause()">
@@ -141,7 +141,6 @@
       }
     } @else {
       <!-- ═════════ a schedule ═════════ -->
-      <button type="button" class="link back" (click)="backToList()">‹ All schedules</button>
       @if (!form()) {
         <div class="card edit-panel">
           <h3>New schedule: choose the voucher it repeats</h3>
