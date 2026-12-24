@@ -166,6 +166,7 @@ namespace EncryptzAPI.SrvInjection
             services.AddScoped<IPlatformService, PlatformService>();                // MainDB registry administration
             services.AddScoped<ICompanyAccessService, CompanyAccessService>();      // a company's users and roles (MainDB)
             services.AddScoped<IMenuRightsService, MenuRightsService>();            // add / edit / delete rights of a user (MainDB)
+            services.AddScoped<IUserPreferenceService, UserPreferenceService>();      // a person's own screen choices: Finance theme (MainDB 121)
             services.AddScoped<IPlatformUnlockService, PlatformUnlockService>();    // e-mailed access code for Platform Admin
             services.AddScoped<IPlatformAuthService, PlatformAuthService>();        // platform console sign-in (own users, own tokens)
             services.AddScoped<IPlatformUserService, PlatformUserService>();        // platform users, permissions and the audit log

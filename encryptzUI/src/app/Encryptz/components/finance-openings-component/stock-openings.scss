@@ -5,22 +5,22 @@ table.st {
   .q { width: 100px; } .rt { width: 120px; }
   .gd { width: 150px; height: 32px; min-height: 32px; padding: 4px 8px; }
   .val { font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .amt-in::placeholder { color: #b4bfcd; font-style: italic; }
+  .amt-in::placeholder { color: var(--fin-faint); font-style: italic; }
 }
 .amt-ro.q { width: 100px; } .amt-ro.rt { width: 120px; }
-.tg { font-size: 10.5px; font-weight: 600; border-radius: 10px; padding: 1px 7px; margin-left: 6px; background: #eceffa; color: #33449a; white-space: nowrap;
-  &.sr { background: #fdf1e6; color: #9a5a16; } &.nr { background: #fdf3f3; color: #b02424; } }
+.tg { font-size: 10.5px; font-weight: 600; border-radius: 10px; padding: 1px 7px; margin-left: 6px; background: var(--fin-alt-tint); color: var(--fin-alt-ink); white-space: nowrap;
+  &.sr { background: var(--fin-warn-tint); color: var(--fin-warn-ink); } &.nr { background: var(--fin-danger-tint); color: var(--fin-danger-ink); } }
 
 /* the panel: a drawer on the right */
 .sp-back { position: fixed; inset: 0; background: rgba(15,45,74,.25); z-index: 1000; }
-.spanel { position: fixed; top: 0; right: 0; bottom: 0; width: min(640px, 100vw); z-index: 1001; background: #fff; display: flex; flex-direction: column;
-  box-shadow: -6px 0 18px rgba(15,45,74,.14); border-left: 1px solid #9db4cd;
-  h3 { margin: 0; padding: 14px 16px; border-bottom: 1px solid #eef1f5; font-size: 15px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
-    small { font-weight: 400; color: #5a6578; font-size: 12px; } .x { margin-left: auto; font-size: 12px; } }
+.spanel { position: fixed; top: 0; right: 0; bottom: 0; width: min(640px, 100vw); z-index: 1001; background: var(--fin-surface); display: flex; flex-direction: column;
+  box-shadow: -6px 0 18px rgba(15,45,74,.14); border-left: 1px solid var(--fin-focus);
+  h3 { margin: 0; padding: 14px 16px; border-bottom: 1px solid var(--fin-line-2); font-size: 15px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+    small { font-weight: 400; color: var(--fin-muted); font-size: 12px; } .x { margin-left: auto; font-size: 12px; } }
   .lines { flex: 1; overflow: auto; padding: 4px 0; }
-  .ln { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: flex-end; padding: 10px 16px; border-bottom: 1px solid #f0f3f7;
-    &:focus-within { background: #f6f9fc; box-shadow: inset 3px 0 0 #d42b2b; }
-    .f { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: #5a6578; font-weight: 600; text-transform: uppercase; letter-spacing: .03em;
+  .ln { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: flex-end; padding: 10px 16px; border-bottom: 1px solid var(--fin-line-2);
+    &:focus-within { background: var(--fin-surface-2); box-shadow: inset 3px 0 0 var(--fin-marker); }
+    .f { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--fin-muted); font-weight: 600; text-transform: uppercase; letter-spacing: .03em;
       .inp { height: 32px; min-height: 32px; padding: 4px 8px; text-transform: none; letter-spacing: 0; font-weight: 400; } }
     .f select { width: 150px; } .f input[maxlength] { width: 130px; } .f input[type=date] { width: 140px; }
     .amt-in { width: 100px; }
@@ -28,21 +28,21 @@ table.st {
     .lv { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; padding-bottom: 7px; }
   }
   .addl { padding: 8px 16px; }
-  .note { margin: 4px 16px 8px; background: #fdf8ec; border: 1px solid #efdcae; color: #7a5a10; border-radius: 8px; padding: 8px 10px; font-size: 12px; }
-  .ftr { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 16px; border-top: 1px solid #eef1f5; font-size: 12.5px; }
+  .note { margin: 4px 16px 8px; background: var(--fin-warn-tint); border: 1px solid var(--fin-warn-line); color: var(--fin-warn-ink); border-radius: 8px; padding: 8px 10px; font-size: 12px; }
+  .ftr { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--fin-line-2); font-size: 12.5px; }
 }
 
 /* take from spare parts */
-.spdlg { position: fixed; top: 12vh; left: 50%; transform: translateX(-50%); width: min(600px, calc(100vw - 24px)); z-index: 1001; background: #fff;
-  border: 1px solid #9db4cd; border-radius: 12px; box-shadow: 0 10px 30px rgba(15,45,74,.18);
-  h3 { margin: 0; padding: 12px 14px; border-bottom: 1px solid #eef1f5; font-size: 14px; display: flex; gap: 8px; align-items: center;
-    small { font-weight: 400; color: #5a6578; font-size: 12px; } .x { margin-left: auto; font-size: 12px; } }
-  p { margin: 10px 14px; font-size: 13px; } .hint { font-size: 11.5px; color: #5a6578; }
-  .sum { width: calc(100% - 28px); margin: 0 14px; border-collapse: collapse; td { padding: 7px 4px; border-bottom: 1px solid #f0f3f7; font-size: 13px; } }
-  .ftr { display: flex; justify-content: space-between; padding: 10px 14px; border-top: 1px solid #eef1f5; }
+.spdlg { position: fixed; top: 12vh; left: 50%; transform: translateX(-50%); width: min(600px, calc(100vw - 24px)); z-index: 1001; background: var(--fin-surface);
+  border: 1px solid var(--fin-focus); border-radius: 12px; box-shadow: 0 10px 30px rgba(15,45,74,.18);
+  h3 { margin: 0; padding: 12px 14px; border-bottom: 1px solid var(--fin-line-2); font-size: 14px; display: flex; gap: 8px; align-items: center;
+    small { font-weight: 400; color: var(--fin-muted); font-size: 12px; } .x { margin-left: auto; font-size: 12px; } }
+  p { margin: 10px 14px; font-size: 13px; } .hint { font-size: 11.5px; color: var(--fin-muted); }
+  .sum { width: calc(100% - 28px); margin: 0 14px; border-collapse: collapse; td { padding: 7px 4px; border-bottom: 1px solid var(--fin-line-2); font-size: 13px; } }
+  .ftr { display: flex; justify-content: space-between; padding: 10px 14px; border-top: 1px solid var(--fin-line-2); }
 }
 
-.sheet { .row .amt-in { flex: 1 1 0; min-width: 0; width: auto; } select { width: 100%; margin-bottom: 8px; height: 40px; } .hint { font-size: 11.5px; color: #5a6578; margin-bottom: 10px; } }
+.sheet { .row .amt-in { flex: 1 1 0; min-width: 0; width: auto; } select { width: 100%; margin-bottom: 8px; height: 40px; } .hint { font-size: 11.5px; color: var(--fin-muted); margin-bottom: 10px; } }
 
 @media (max-width: 600px) {
   .grp-sel { width: 100%; }

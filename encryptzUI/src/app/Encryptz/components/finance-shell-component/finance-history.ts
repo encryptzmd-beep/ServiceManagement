@@ -44,27 +44,27 @@ interface Entry {
   styles: [`
     :host { display: block; }
     .hx { position: relative; padding-left: 18px; }
-    .hx:has(.he)::before { content: ""; position: absolute; left: 5px; top: 6px; bottom: 6px; width: 2px; background: #e3e9f1; }
+    .hx:has(.he)::before { content: ""; position: absolute; left: 5px; top: 6px; bottom: 6px; width: 2px; background: var(--fin-line); }
     .none { margin-left: -18px; font-size: 12.5px; }
     .he { position: relative; margin-bottom: 14px; }
     .he:last-child { margin-bottom: 0; }
-    .he::before { content: ""; position: absolute; left: -17px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: #1b4a7a;
-      border: 2px solid #fff; box-shadow: 0 0 0 1px #1b4a7a; }
-    .he.c::before { background: #1e7a45; box-shadow: 0 0 0 1px #1e7a45; }
-    .he.d::before { background: #d42b2b; box-shadow: 0 0 0 1px #d42b2b; }
+    .he::before { content: ""; position: absolute; left: -17px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--fin-pri);
+      border: 2px solid var(--fin-surface); box-shadow: 0 0 0 1px var(--fin-pri); }
+    .he.c::before { background: var(--fin-success); box-shadow: 0 0 0 1px var(--fin-success); }
+    .he.d::before { background: var(--fin-danger); box-shadow: 0 0 0 1px var(--fin-danger); }
     .hh { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; }
-    .act { font-weight: 700; font-size: 11px; padding: 1px 7px; border-radius: 10px; background: #e7eef7; color: #1b4a7a; }
-    .he.c .act { background: #e3f3ea; color: #1e7a45; }
-    .he.d .act { background: #fbe9e9; color: #d42b2b; }
-    .who { font-weight: 600; color: #33425c; }
-    .when { color: #8a96a8; margin-left: auto; }
-    .hc { margin-top: 6px; background: #f8fafc; border: 1px solid #eef1f5; border-radius: 8px; padding: 6px 10px; }
+    .act { font-weight: 700; font-size: 11px; padding: 1px 7px; border-radius: 10px; background: var(--fin-tint); color: var(--fin-pri-ink); }
+    .he.c .act { background: var(--fin-success-tint); color: var(--fin-success-ink); }
+    .he.d .act { background: var(--fin-danger-tint); color: var(--fin-danger-ink); }
+    .who { font-weight: 600; color: var(--fin-ink-2); }
+    .when { color: var(--fin-subtle); margin-left: auto; }
+    .hc { margin-top: 6px; background: var(--fin-surface-2); border: 1px solid var(--fin-line-2); border-radius: 8px; padding: 6px 10px; }
     .hf { display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 8px; padding: 3px 0; font-size: 12px; overflow-wrap: anywhere; }
-    .k { color: #5a6578; }
-    s { color: #9aa5b5; }
-    b { color: #0f1b3d; }
-    .ar { color: #9aa5b5; margin: 0 4px; }
-    .more { background: none; border: 0; padding: 4px 0 0; font: inherit; font-size: 11.5px; color: #1b4a7a; font-weight: 600; cursor: pointer; }
+    .k { color: var(--fin-muted); }
+    s { color: var(--fin-subtle); }
+    b { color: var(--fin-ink); }
+    .ar { color: var(--fin-subtle); margin: 0 4px; }
+    .more { background: none; border: 0; padding: 4px 0 0; font: inherit; font-size: 11.5px; color: var(--fin-pri-ink); font-weight: 600; cursor: pointer; }
     .more:hover { text-decoration: underline; }
   `],
 })

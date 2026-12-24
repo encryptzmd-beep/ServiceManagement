@@ -37,6 +37,11 @@ export class FinanceService {
     return this.http.get<ApiResponse<FinanceMe>>(`${this.base}/me`);
   }
 
+  /** Keeps the Finance theme against the signed-in person (MainDB 121), for every device. */
+  saveTheme(theme: string): Observable<ApiResponse<string>> {
+    return this.http.put<ApiResponse<string>>(`${this.base}/me/theme`, { theme });
+  }
+
   /** The tenant's letterhead (Settings › Print) every Finance print is framed in. Read only. */
   getPrintHeader(): Observable<ApiResponse<Record<string, string>>> {
     return this.http.get<ApiResponse<Record<string, string>>>(`${this.base}/print-header`);

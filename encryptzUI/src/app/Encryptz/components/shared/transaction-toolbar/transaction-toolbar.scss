@@ -34,31 +34,38 @@
 }
 .tb-editing { font-size: 12px; font-weight: 600; color: #c2410c; }
 
-/* ── Ribbon (Finance, keys on): icon above the name, key below; a full-width bar under the header ── */
+/* ── Ribbon (Finance, keys on): icon above the name, key below; a full-width bar under the header.
+   Finance only, so its colours are the Finance theme tokens (finance-shell-component/_finance-theme.scss). ── */
 .tb.ribbon {
-  margin: 0; border: 0; border-bottom: 1px solid #dce3ec; border-radius: 0; padding: 0 14px; gap: 0; align-items: stretch;
+  margin: 0; border: 0; border-bottom: 1px solid var(--fin-line); background: var(--fin-surface); border-radius: 0; padding: 0 14px; gap: 0; align-items: stretch;
   box-shadow: 0 2px 6px rgba(15,45,74,.06); flex-wrap: nowrap; min-height: 64px;
-  .tb-group { padding: 7px 6px; gap: 2px; border-right: 1px solid #e8edf3; &:last-of-type { border-right: 0; } }
+  .tb-group { padding: 7px 6px; gap: 2px; border-right: 1px solid var(--fin-line-2); &:last-of-type { border-right: 0; } }
   .tb-btn {
     flex-direction: column; justify-content: center; gap: 1px; height: auto; min-width: 66px; padding: 5px 10px; border-radius: 10px;
-    font-size: 12.5px; font-weight: 600; color: #1b4a7a;
+    font-size: 12.5px; font-weight: 600; color: var(--fin-pri-ink);
     .material-icons { font-size: 21px; }
-    &:hover:not(:disabled) { background: #eef3f9; }
+    &:hover:not(:disabled) { background: var(--fin-tint); }
     &.icon { width: auto; padding: 5px 10px; }
-    &.primary:not(:disabled) { background: #1b4a7a; color: #fff; box-shadow: 0 2px 6px rgba(27,74,122,.3); &:hover { background: #163d65; } }
+    &.primary:not(:disabled) { background: var(--fin-pri); color: var(--fin-on-pri); box-shadow: 0 2px 6px rgba(27,74,122,.3); &:hover { background: var(--fin-pri-hover); } }
   }
-  .tb-key { border: 0; padding: 0; margin: 0; font-weight: 500; font-size: 10px; color: #8a9ab0; letter-spacing: .02em; }
-  .tb-btn.primary:not(:disabled) .tb-key { color: #c9d6e4; }
-  .tb-btn:disabled { color: #b9c3d1; .tb-key { color: #d3d9e2; } }
-  .tb-btn.danger:not(:disabled) { color: #d42b2b; }
-  .tb-btn.danger:disabled { color: #ebc3c3; }
+  .tb-key { border: 0; padding: 0; margin: 0; font-weight: 500; font-size: 10px; letter-spacing: .02em; color: var(--fin-subtle); }
+  .tb-btn.primary:not(:disabled) .tb-key { color: var(--fin-on-pri-2); }
+  .tb-btn:disabled { color: var(--fin-faint); .tb-key { color: var(--fin-line-strong); } }
+  .tb-btn.danger:not(:disabled) { color: var(--fin-danger-ink); &:hover { background: var(--fin-danger-tint); } }
+  .tb-btn.danger:disabled { color: var(--fin-danger-line); }
   .tb-doc {
     flex-direction: column; justify-content: center; align-items: flex-end; gap: 3px; padding: 0 6px 0 16px; text-align: right; min-width: 0;
-    .tb-caption { font-size: 11.5px; color: #6b7890; white-space: nowrap; }
-    .tb-no { font-size: 16px; font-weight: 700; color: #0f1b3d; }
+    .tb-caption { font-size: 11.5px; color: var(--fin-muted); white-space: nowrap; }
+    .tb-no { font-size: 16px; font-weight: 700; color: var(--fin-ink); }
   }
   .tb-badges { display: inline-flex; gap: 6px; align-items: center; }
-  .tb-editing { background: #fef3c7; color: #92400e; border: 1px solid #f5d9a8; border-radius: 999px; padding: 1px 9px; font-size: 11px; }
+  .tb-editing { background: var(--fin-warn-tint); color: var(--fin-warn-ink); border: 1px solid var(--fin-warn-line); border-radius: 999px; padding: 1px 9px; font-size: 11px; }
+  .tb-status {
+    background: var(--fin-tint); color: var(--fin-pri-ink);
+    &[data-status="Cancelled"], &[data-status="Rejected"] { background: var(--fin-danger-tint); color: var(--fin-danger-ink); }
+    &[data-status="Despatched"], &[data-status="Accepted"] { background: var(--fin-success-tint); color: var(--fin-success-ink); }
+    &[data-status="Sent"] { background: var(--fin-warn-tint); color: var(--fin-warn-ink); }
+  }
 }
 .tb-badges { display: inline-flex; gap: 8px; align-items: center; }
 

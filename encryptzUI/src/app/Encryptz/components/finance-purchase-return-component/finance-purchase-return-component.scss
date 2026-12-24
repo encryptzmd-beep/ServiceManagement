@@ -1,6 +1,6 @@
 /* Purchase Return: the rest is the Purchase page's (finance-purchase-component.scss). */
-.chip.tick { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; border: 1px solid #c9d3df; background: #fff; }
-.chip.tick.on { border-color: #1b4a7a; background: #eef3f9; font-weight: 600; }
+.chip.tick { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; border: 1px solid var(--fin-line); background: var(--fin-surface); }
+.chip.tick.on { border-color: var(--fin-pri); background: var(--fin-tint); font-weight: 600; }
 .chip.tick input { margin: 0; }
 .link.sm { font-size: 12px; margin-left: 8px; font-weight: 400; }
 .ask [name="pickFind"] { width: 100%; margin-bottom: 8px; }

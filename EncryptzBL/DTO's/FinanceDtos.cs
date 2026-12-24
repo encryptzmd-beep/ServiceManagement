@@ -78,6 +78,32 @@ namespace EncryptzBL.DTO_s
         public FinanceMenuRightsDto DeliveryNote { get; set; } = new();
         /// <summary>Books lock (ProjectDB 91): no voucher dated on or before this day is added, changed or cancelled. Null = no lock.</summary>
         public DateTime? LockedUpTo { get; set; }
+        /// <summary>How Finance looks for this person (MainDB 121, kept against the person): navy, teal, light or dark.</summary>
+        public string Theme { get; set; } = FinanceThemeRules.Default;
+    }
+
+    /// <summary>PUT api/finance/me/theme</summary>
+    public class FinanceThemeDto
+    {
+        public string? Theme { get; set; }
+    }
+
+    /// <summary>The Finance themes a person may choose (MainDB 121, key Finance.Theme).</summary>
+    public static class FinanceThemeRules
+    {
+        public const string Key = "Finance.Theme";
+        public const string Default = "navy";
+        public static readonly string[] All = { "navy", "teal", "light", "dark" };
+
+        /// <summary>A known theme in lower case, or null when the value is not one of them.</summary>
+        public static string? Parse(string? value)
+        {
+            var v = value?.Trim().ToLowerInvariant();
+            return v != null && Array.IndexOf(All, v) >= 0 ? v : null;
+        }
+
+        /// <summary>What a stored value shows: an unknown or missing value shows the default.</summary>
+        public static string OrDefault(string? stored) => Parse(stored) ?? Default;
     }
 
     /// <summary>Open (View), add (Create) and change or deactivate (Edit) on one Finance page.</summary>

@@ -1,5 +1,5 @@
 .bl { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
-.bl .card h3 { font-size: 13px; font-weight: 700; color: #1b4a7a; margin: 0 0 10px; padding: 0; background: none; border: 0; border-radius: 0; display: block; text-transform: uppercase; letter-spacing: .04em; }
+.bl .card h3 { font-size: 13px; font-weight: 700; color: var(--fin-pri-ink); margin: 0 0 10px; padding: 0; background: none; border: 0; border-radius: 0; display: block; text-transform: uppercase; letter-spacing: .04em; }
 .bl .card h3.what-h { margin-top: 18px; }
 label.f { margin-top: 10px; }
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
@@ -7,30 +7,30 @@ label.f { margin-top: 10px; }
 .inp { width: auto; }
 .inp.wide { width: 100%; }
 
-.lockstate { display: flex; gap: 14px; align-items: center; padding: 14px 16px; border-radius: 12px; border: 1px solid #dce3ec; background: #fff; margin-bottom: 16px;
-  .ic { width: 42px; height: 42px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; background: #e3f3ea; color: #1e7a45; }
-  &.locked .ic { background: #fde8e8; color: #d42b2b; }
-  b { font-size: 16px; display: block; color: #1f2a3d; }
-  span:not(.ic) { color: #5a6578; font-size: 12.5px; }
+.lockstate { display: flex; gap: 14px; align-items: center; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--fin-line); background: var(--fin-surface); margin-bottom: 16px;
+  .ic { width: 42px; height: 42px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; background: var(--fin-success-tint); color: var(--fin-success-ink); }
+  &.locked .ic { background: var(--fin-danger-tint); color: var(--fin-danger-ink); }
+  b { font-size: 16px; display: block; color: var(--fin-ink); }
+  span:not(.ic) { color: var(--fin-muted); font-size: 12.5px; }
   > div { flex: 1; min-width: 0; }
   .reopen-btn { margin-left: auto; }
 }
 
-.reopen { border-color: #efc4c4; }
-.amb { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: #fff8e6; color: #7a5200; border: 1px solid #f0dca8; font-size: 12.5px; }
+.reopen { border-color: var(--fin-danger-line); }
+.amb { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: var(--fin-warn-tint); color: var(--fin-warn-ink); border: 1px solid var(--fin-warn-line); font-size: 12.5px; }
 
 .qchips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px;
-  button { border: 1px solid #dce3ec; border-radius: 14px; padding: 3px 10px; font: inherit; font-size: 12px; color: #33425c; background: #fff; cursor: pointer;
-    &.on { border-color: #1b4a7a; color: #1b4a7a; background: #eef3f9; font-weight: 600; } }
+  button { border: 1px solid var(--fin-line); border-radius: 14px; padding: 3px 10px; font: inherit; font-size: 12px; color: var(--fin-ink-2); background: var(--fin-surface); cursor: pointer;
+    &.on { border-color: var(--fin-pri); color: var(--fin-pri-ink); background: var(--fin-tint); font-weight: 600; } }
 }
 .note.cnt { margin-top: 12px; }
-ul.what { margin: 6px 0 0; padding-left: 18px; color: #33425c; li { margin: 3px 0; } }
+ul.what { margin: 6px 0 0; padding-left: 18px; color: var(--fin-ink-2); li { margin: 3px 0; } }
 
-.hist .h { border-left: 2px solid #dce3ec; padding: 0 0 12px 12px; position: relative; margin-left: 5px;
-  &::before { content: ''; position: absolute; left: -6px; top: 3px; width: 10px; height: 10px; border-radius: 50%; background: #1b4a7a; }
+.hist .h { border-left: 2px solid var(--fin-line); padding: 0 0 12px 12px; position: relative; margin-left: 5px;
+  &::before { content: ''; position: absolute; left: -6px; top: 3px; width: 10px; height: 10px; border-radius: 50%; background: var(--fin-pri); }
 }
 .tag { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 10px;
-  &.l { background: #fde8e8; color: #b3261e; } &.u { background: #e3f3ea; color: #1d7a45; } }
+  &.l { background: var(--fin-danger-tint); color: var(--fin-danger-ink); } &.u { background: var(--fin-success-tint); color: var(--fin-success-ink); } }
 
 @media (max-width: 900px) {
   .bl { grid-template-columns: 1fr; }

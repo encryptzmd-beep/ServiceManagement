@@ -5,7 +5,7 @@
 @media (max-width: 600px) {
   .choose .gp { width: 100%; .inp { width: 100%; min-width: 0; } }
   .rows > .r.gv { grid-template-columns: minmax(0, 1fr) auto; }
-  .r.gv > .phd { display: block; grid-column: 1; font-size: 12px; color: #5a6578; }
+  .r.gv > .phd { display: block; grid-column: 1; font-size: 12px; color: var(--fin-muted); }
   .r.gv .ph small { display: block; }
   .r.gv > .pt.pm { display: none; }
   .r.gv:not(.ob):not(.tt) > .pt:not(.pm) { display: none; }

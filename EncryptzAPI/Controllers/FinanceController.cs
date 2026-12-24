@@ -13,7 +13,7 @@ namespace EncryptzAPI.Controllers
     /// Finance (application ACCOUNTS). Page 1: Finance Settings. The person and the company come from
     /// the token, never from the request. Everyone with Finance may read; only the owner (company admin)
     /// changes settings.
-    ///   GET  api/finance/me
+    ///   GET  api/finance/me                    PUT api/finance/me/theme
     ///   GET  api/finance/settings              PUT api/finance/settings
     ///   GET  api/finance/structure             branches, cost centres, projects
     ///   PUT  api/finance/branches/{id}         GST details and code of a branch
@@ -50,7 +50,8 @@ namespace EncryptzAPI.Controllers
         private IActionResult Refused() => StatusCode(StatusCodes.Status403Forbidden, ApiResponse<object>.Fail(OwnerOnly));
 
         [HttpGet("me")]
-        public async Task<IActionResult> Me([FromServices] EncryptzBL.Infrastructure.User.Modules.IMenuRightsService menuRights, [FromServices] IFinanceBooksLockService booksLock)
+        public async Task<IActionResult> Me([FromServices] EncryptzBL.Infrastructure.User.Modules.IMenuRightsService menuRights, [FromServices] IFinanceBooksLockService booksLock,
+            [FromServices] EncryptzBL.Infrastructure.User.Modules.IUserPreferenceService prefs)
         {
             var settings = await _finance.GetSettings(Company());
             // read as MenuRightFilter reads them, so a screen offers only what the save will allow
@@ -58,6 +59,7 @@ namespace EncryptzAPI.Controllers
             var rights = await menuRights.GetRights(MainIdentity.UserId(User), Company(), "ACCOUNTS",
                 User.FindFirst("PlatformAdmin")?.Value == "true", location);
             var locked = await booksLock.Get(Company());
+            var theme = FinanceThemeRules.OrDefault(await prefs.Get(MainIdentity.UserId(User), FinanceThemeRules.Key));
             return Ok(ApiResponse<FinanceMeDto>.Ok(new FinanceMeDto
             {
                 UserId = Caller(),
@@ -98,7 +100,20 @@ namespace EncryptzAPI.Controllers
                 SalesInvoice = FinanceMenuRightsDto.Of(rights, FinanceSalesInvoiceController.Menu),
                 DeliveryNote = FinanceMenuRightsDto.Of(rights, FinanceDeliveryNoteController.Menu),
                 LockedUpTo = locked.Success ? locked.Data!.LockedUpTo : null,
+                Theme = theme,
             }));
+        }
+
+        /// <summary>The person chooses how Finance looks; kept against the person (MainDB 121), for every device.</summary>
+        [HttpPut("me/theme")]
+        public async Task<IActionResult> SaveTheme([FromBody] FinanceThemeDto dto, [FromServices] EncryptzBL.Infrastructure.User.Modules.IUserPreferenceService prefs)
+        {
+            var theme = FinanceThemeRules.Parse(dto?.Theme);
+            if (theme == null) return BadRequest(ApiResponse<object>.Fail("Choose one of the themes: " + string.Join(", ", FinanceThemeRules.All) + "."));
+            var userId = MainIdentity.UserId(User);
+            if (userId <= 0) return StatusCode(StatusCodes.Status403Forbidden, ApiResponse<object>.Fail("Sign in to keep a theme."));
+            var saved = await prefs.Set(userId, FinanceThemeRules.Key, theme);
+            return saved ? Ok(ApiResponse<string>.Ok(theme)) : BadRequest(ApiResponse<object>.Fail("The theme could not be kept."));
         }
 
         /// <summary>The letterhead keys of Settings › Print, which every Finance print is framed in.</summary>

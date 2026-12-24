@@ -20,6 +20,11 @@
           }
         </div>
       }
+      <button type="button" class="ri theme" [class.open]="themeOpen()" aria-haspopup="dialog" [attr.aria-expanded]="themeOpen()"
+        title="Theme: how Finance looks for you" (click)="toggleTheme()">
+        <span class="material-icons">palette</span>
+        <span class="ri-label">Theme</span>
+      </button>
       <button type="button" class="ri pin" (click)="togglePin()" [title]="pinned() ? 'Collapse the menu' : 'Keep the menu open'">
         <span class="material-icons">{{ pinned() ? 'keyboard_double_arrow_left' : 'keyboard_double_arrow_right' }}</span>
         <span class="ri-label">{{ pinned() ? 'Collapse' : 'Expand' }}</span>
@@ -52,6 +57,25 @@
 
   @if (drawerOpen()) {
     <div class="fin-backdrop" (click)="drawerOpen.set(false)"></div>
+  }
+
+  @if (themeOpen()) {
+    <div class="tp-shade" (click)="themeOpen.set(false)"></div>
+    <div class="tp" [class.pinned]="pinned()" role="dialog" aria-label="Theme" (keydown)="themeKey($event)">
+      <div class="tp-grab" aria-hidden="true"></div>
+      <div class="tp-h"><b>Theme</b><small>How Finance looks for you. Prints stay black on white.</small></div>
+      <div class="tp-opts" role="radiogroup" aria-label="Theme">
+        @for (t of themes; track t.id) {
+          <button type="button" class="tp-op" [class]="'tp-op p-' + t.id" [class.on]="theme() === t.id" role="radio"
+            [attr.aria-checked]="theme() === t.id" [attr.data-theme]="t.id" (click)="chooseTheme(t.id)">
+            <span class="pv" aria-hidden="true"><span class="s"></span><span class="m"><i class="a"></i><i class="t"></i><i></i><i class="w"></i></span></span>
+            <span class="nm"><span class="rd"></span>{{ t.label }}</span>
+            <small>{{ t.hint }}</small>
+          </button>
+        }
+      </div>
+      <div class="tp-f"><span>Kept for you on every device</span><span class="keys"><kbd>←</kbd> <kbd>→</kbd> choose · <kbd>Esc</kbd> close</span></div>
+    </div>
   }
 
   <main class="fin-main" [class.pinned]="pinned()">

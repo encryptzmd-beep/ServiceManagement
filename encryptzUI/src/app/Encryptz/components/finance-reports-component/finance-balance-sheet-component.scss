@@ -1,11 +1,11 @@
 /* Finance › Reports › Balance Sheet: the approved mock docs/mockups/finance-balance-sheet.html (on top of the Profit & Loss styles). */
 
-.strip.bss { grid-template-columns: repeat(5, minmax(0, 1fr)); .grn b { color: #1e7a45; } .red b { color: #d42b2b; } > div.only-ph { display: none; } }
-.pr.k-pl { font-weight: 700; color: #0f1b3d; cursor: pointer; }
-.pr.k-pl.loss { color: #d42b2b; }
-.pr.k-part { color: #5a6578; }
+.strip.bss { grid-template-columns: repeat(5, minmax(0, 1fr)); .grn b { color: var(--fin-success-ink); } .red b { color: var(--fin-danger-ink); } > div.only-ph { display: none; } }
+.pr.k-pl { font-weight: 700; color: var(--fin-ink); cursor: pointer; }
+.pr.k-pl.loss { color: var(--fin-danger-ink); }
+.pr.k-part { color: var(--fin-muted); }
 .pr.k-diff { font-style: italic; font-weight: 600; }
-.diffnote { color: #d42b2b; }
+.diffnote { color: var(--fin-danger-ink); }
 
 $bcols: minmax(0, 1fr) 150px 140px 140px 160px;
 .bsc .th.gs, .bsc .t.gs { grid-template-columns: $bcols; }

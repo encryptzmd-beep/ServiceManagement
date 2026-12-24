@@ -66,6 +66,7 @@ Both documents are kept in git under `docs/` and shown to every platform user in
 - **Live clients (NNV) first**: database scripts only add (new tables, columns, procedures) and are safe to re-run; new behaviour is off by default; no forced logout.
 - **Platform quality bar**: security, multi-tenancy (CompanyId / ProjectId / LocationId on every business row and query), multi-branch, performance, responsive (technician, customer portal and quick-complaint pages fit a 390px phone).
 - **UI**: match the existing theme (navy #1b4a7a, sidebar #0f2d4a, red #d42b2b); no gradients, glass or blobs.
+- **Finance themes**: Finance has four themes (Navy default, Teal, Light, Dark; `finance-shell-component/_finance-theme.scss`, kept per person in MainDB 121). Finance styles use only the `var(--fin-*)` tokens, never a colour of their own; check every new Finance screen in all four. Red is for errors only. Prints stay black on white.
 - **Automate**: prefer one tested, idempotent script over a list of manual steps.
 - Never commit `EncryptzAPI/appsettings.json` (it holds secrets).
 - UI tests: `NODE_OPTIONS=--no-experimental-webstorage npx ng test --watch=false --include "<glob>.spec.ts"`.

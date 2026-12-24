@@ -37,21 +37,21 @@ import { GroupNode } from './finance-masters';
   styles: [`
     :host { display: inline-block; }
     .gp { position: relative; }
-    .ic { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); font-size: 17px; color: #8a96a8; pointer-events: none; }
-    .inp { border: 1px solid #cfd8e3; border-radius: 8px; padding: 7px 26px 7px 32px; width: 100%; background: #fff; color: #0f1b3d; min-height: 38px; font: inherit; font-size: 13px; box-sizing: border-box; }
-    .inp:focus { border-color: #1b4a7a; box-shadow: 0 0 0 2px #d3e0ee; outline: none; }
-    .inp::placeholder { color: #8a96a8; }
-    .clr { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: none; color: #8a96a8; font-size: 16px; cursor: pointer; line-height: 1; }
-    .clr:hover { color: #d42b2b; }
+    .ic { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); font-size: 17px; color: var(--fin-subtle); pointer-events: none; }
+    .inp { border: 1px solid var(--fin-line); border-radius: 8px; padding: 7px 26px 7px 32px; width: 100%; background: var(--fin-surface); color: var(--fin-ink); min-height: 38px; font: inherit; font-size: 13px; box-sizing: border-box; }
+    .inp:focus { border-color: var(--fin-pri); box-shadow: 0 0 0 2px var(--fin-tint-2); outline: none; }
+    .inp::placeholder { color: var(--fin-subtle); }
+    .clr { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: none; color: var(--fin-subtle); font-size: 16px; cursor: pointer; line-height: 1; }
+    .clr:hover { color: var(--fin-danger-ink); }
     .gp-list { position: absolute; left: 0; min-width: 100%; width: max-content; max-width: min(460px, 92vw); top: calc(100% + 4px); z-index: 40; max-height: 320px; overflow: auto;
-      background: #fff; border: 1px solid #dce3ec; border-radius: 8px; box-shadow: 0 6px 16px rgba(15, 45, 74, .12); }
+      background: var(--fin-surface); border: 1px solid var(--fin-line); border-radius: 8px; box-shadow: 0 6px 16px rgba(15, 45, 74, .12); }
     .gp-opt { display: flex; align-items: center; gap: 4px; padding: 8px 12px; cursor: pointer; font-size: 13px; white-space: nowrap; }
-    .gp-opt .muted { color: #8a96a8; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-    .gp-opt:hover, .gp-opt.on { background: #eef3f9; }
-    .gp-opt.all { border-bottom: 1px solid #eef1f5; }
-    .gp-none { padding: 10px 12px; color: #8a96a8; font-size: 12.5px; }
-    .gp-help { padding: 6px 12px; font-size: 11.5px; color: #5a6578; border-top: 1px solid #eef1f5; position: sticky; bottom: 0; background: #fff; }
-    kbd { font: 500 10.5px Consolas, monospace; border: 1px solid #c8d2de; border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; color: #5a6578; background: #fff; }
+    .gp-opt .muted { color: var(--fin-subtle); overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .gp-opt:hover, .gp-opt.on { background: var(--fin-tint); }
+    .gp-opt.all { border-bottom: 1px solid var(--fin-line-2); }
+    .gp-none { padding: 10px 12px; color: var(--fin-subtle); font-size: 12.5px; }
+    .gp-help { padding: 6px 12px; font-size: 11.5px; color: var(--fin-muted); border-top: 1px solid var(--fin-line-2); position: sticky; bottom: 0; background: var(--fin-surface); }
+    kbd { font: 500 10.5px Consolas, monospace; border: 1px solid var(--fin-line-strong); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; color: var(--fin-muted); background: var(--fin-surface); }
   `],
 })
 export class GroupPickerComponent {

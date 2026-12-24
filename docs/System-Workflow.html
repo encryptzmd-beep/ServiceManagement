@@ -1698,6 +1698,14 @@
     <li>Click an icon: its pages open beside it. Arrow keys move, Enter opens, Esc or a click outside closes. Pages not built yet are grey with <em>Soon</em>.</li>
     <li><strong>» Expand</strong> at the bottom keeps the full menu open; the choice is remembered in this browser. On a phone the menu button opens the full menu as a drawer.</li>
   </ul>
+  <h3>Theme (how Finance looks for you)</h3>
+  <ul>
+    <li><strong>Theme</strong> (palette icon) sits at the bottom of the menu, above Expand. It opens a small panel with four themes: <strong>Navy</strong> (the brand colours, the default), <strong>Teal</strong> (slate and teal), <strong>Light</strong> (white menu, blue actions) and <strong>Dark</strong> (dark screens for night work).</li>
+    <li>A click changes the look at once. The arrow keys move through the themes; Enter, Esc or a click outside closes the panel. On a phone the panel opens from the bottom of the screen.</li>
+    <li>The choice is kept for <strong>you</strong> (your account), so it comes back on every computer and phone you sign in on. Each person has their own; nobody can change another person's theme.</li>
+    <li>Only the Finance pages change. The top bar and the other applications keep their own look. Printed bills, challans and reports always print black on white with the tenant header, whatever the theme.</li>
+    <li>In every theme red is used only for mistakes and refusals; the row you are on is marked in the theme colour.</li>
+  </ul>
   <h3>The toolbar (same on every Finance page)</h3>
   <p>New (Alt+N) · Edit (Alt+E) · Save (Ctrl+A) · Print (Alt+P) · Deactivate (Alt+D) · Previous (PgUp) · Next (PgDn) · Find (Ctrl+F). The keys are shown on the buttons. Buttons that do not apply are grey. While editing, Edit becomes Discard (Esc does the same).</p>
   <h3>Finance Settings</h3>
@@ -1715,6 +1723,9 @@
   <div class="test"><h4>Test</h4><ul>
     <li>Projects: New project, type "Mary Thomas Clinic" in Customer, Alt+C: the popup starts in Sundry Debtors as Customer; Save and use: the Customer box shows it and the project form is as typed.</li>
     <li>Open Finance: the menu shows icons only; click Settings: the sub-menu opens; Esc closes it; » keeps the full menu open after a reload.</li>
+    <li>Theme: a new user sees Navy. Open Theme, choose Dark: the menu and the page turn dark at once. Reload: still Dark. Sign in on another browser: Dark there too. Open Operations: it keeps its own look. Print an invoice: black on white.</li>
+    <li>Theme: try Teal and Light on a list (the selected row is marked in the theme colour, not red), a voucher with a mistake (the mistake is red) and a report. Arrow keys change the theme; Esc closes the panel.</li>
+    <li>Theme on a phone (390px): menu › Theme opens the panel from the bottom; tap a theme; tap outside closes it.</li>
     <li>General: change Quantity decimals; Save lights up; Ctrl+A saves; History shows old → new.</li>
     <li>Sign in as a user who is not the owner: every field is read only and Save stays grey.</li>
     <li>Branches: Edit a branch, type a GSTIN with a wrong last character: "check digit does not match", Save refused. A correct GSTIN fills the state.</li>
@@ -4345,6 +4356,7 @@
     <tr><td>2026-12-24</td><td>Finance Purchase: on Edit, a line in the bill's own godown shows that godown again (the box was blank).</td></tr>
     <tr><td>2026-12-24</td><td>Finance Sales Invoice print: a UPI QR for the balance to receive (UPI ID from Finance Settings › Approvals &amp; printing), in place of the UPI text line.</td></tr>
     <tr><td>2026-12-24</td><td>Finance Delivery Note (new page, Finance › Vouchers › Delivery Note, Alt+F6; company script 99, main script 120): goods sent to a customer before the invoice, with ship-to, salesman, customer's order, vehicle and transporter / LR; rates without GST from the price list; batches and serial numbers from stock. Stock reduces on Despatch: the DC takes the stock out; Invoice: a challan only, the invoice takes it out; each DC keeps what it did. Make invoice (Alt+I), and Alt+O on the Sales Invoice picks DC lines (part invoicing; no second stock out). An invoiced DC cannot be changed or cancelled. Right: Finance Delivery Note.</td></tr>
+    <tr><td>2026-12-24</td><td>Finance Theme (main script 121): a Theme button at the bottom of the Finance menu chooses Navy (default), Teal, Light or Dark. The choice is kept for each person and follows them to every device; only Finance pages change, prints stay black on white. Every Finance colour now comes from one set of theme colours; red is for mistakes only and the selected row is marked in the theme colour.</td></tr>
   </table>
 </section>
 

@@ -6,6 +6,8 @@ import { FinanceService } from '../../Services/finance-service';
 import { FINANCE_PIN_KEY, FinanceShellComponent } from './finance-shell-component';
 import { FINANCE_MENU, financeGroupOf, pageOwnsKey } from './finance-menu';
 import { Router } from '@angular/router';
+import { vi } from 'vitest';
+import { FINANCE_THEME_ATTR, FINANCE_THEME_KEY, financeTheme, nextTheme } from './finance-theme';
 
 @Component({ selector: 'app-header', standalone: true, template: '' }) class FakeHeader {}
 @Component({ selector: 'app-footer', standalone: true, template: '' }) class FakeFooter {}
@@ -13,10 +15,11 @@ import { Router } from '@angular/router';
 
 describe('FinanceShellComponent', () => {
   let rights: any = {};
+  let saveTheme = vi.fn((t: string) => of({ success: true, message: '', data: t }));
   const create = () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({ imports: [FinanceShellComponent], providers: [provideRouter([]),
-      { provide: FinanceService, useValue: { me: () => of({ success: true, message: '', data: { userId: 1, isOwner: false, enabled: true, ...rights } }) } }] });
+      { provide: FinanceService, useValue: { me: () => of({ success: true, message: '', data: { userId: 1, isOwner: false, enabled: true, ...rights } }), saveTheme: (t: string) => saveTheme(t) } }] });
     TestBed.overrideComponent(FinanceShellComponent, {
       set: { imports: [FakeHeader, FakeFooter, FakeNotices], schemas: [NO_ERRORS_SCHEMA] },
     });
@@ -25,12 +28,16 @@ describe('FinanceShellComponent', () => {
     return f;
   };
 
-  beforeEach(() => { localStorage.removeItem(FINANCE_PIN_KEY); rights = {}; });
+  beforeEach(() => {
+    localStorage.removeItem(FINANCE_PIN_KEY); localStorage.removeItem(FINANCE_THEME_KEY); rights = {};
+    document.documentElement.removeAttribute(FINANCE_THEME_ATTR);
+    saveTheme = vi.fn((t: string) => of({ success: true, message: '', data: t }));
+  });
 
   it('starts collapsed: icons only, no sub-menu open', () => {
     const f = create();
     const el = f.nativeElement as HTMLElement;
-    expect(el.querySelectorAll('.ri').length).toBe(FINANCE_MENU.length + 1);   // the groups and the pin
+    expect(el.querySelectorAll('.ri').length).toBe(FINANCE_MENU.length + 2);   // the groups, Theme and the pin
     expect(el.querySelector('.fin-side.pinned')).toBeNull();
     expect(el.querySelector('.fly')).toBeNull();
   });
@@ -110,5 +117,80 @@ describe('FinanceShellComponent', () => {
   it('knows the group of a page', () => {
     expect(financeGroupOf('/finance/settings/general')).toBe('settings');
     expect(financeGroupOf('/finance/unknown')).toBeNull();
+  });
+
+  describe('theme chooser', () => {
+    const themeButton = (el: HTMLElement) => el.querySelector('.ri.theme') as HTMLButtonElement;
+
+    it('starts with Navy and sets it on the page', () => {
+      create();
+      expect(document.documentElement.getAttribute(FINANCE_THEME_ATTR)).toBe('navy');
+    });
+
+    it('opens with four themes, the chosen one ticked', () => {
+      const f = create();
+      const el = f.nativeElement as HTMLElement;
+      themeButton(el).click();
+      f.detectChanges();
+      const ops = Array.from(el.querySelectorAll('.tp-op')) as HTMLElement[];
+      expect(ops.map(o => o.dataset['theme'])).toEqual(['navy', 'teal', 'light', 'dark']);
+      expect(el.querySelector('.tp-op.on')!.textContent).toContain('Navy');
+    });
+
+    it('a click changes the look at once, keeps it against the person and on this device', () => {
+      const f = create();
+      const el = f.nativeElement as HTMLElement;
+      themeButton(el).click();
+      f.detectChanges();
+      (el.querySelector('.tp-op[data-theme="dark"]') as HTMLButtonElement).click();
+      f.detectChanges();
+      expect(document.documentElement.getAttribute(FINANCE_THEME_ATTR)).toBe('dark');
+      expect(saveTheme).toHaveBeenCalledWith('dark');
+      expect(localStorage.getItem(FINANCE_THEME_KEY)).toBe('dark');
+      expect(el.querySelector('.tp-op.on')!.textContent).toContain('Dark');
+    });
+
+    it('choosing the theme already on saves nothing', () => {
+      const f = create();
+      const el = f.nativeElement as HTMLElement;
+      themeButton(el).click();
+      f.detectChanges();
+      (el.querySelector('.tp-op[data-theme="navy"]') as HTMLButtonElement).click();
+      expect(saveTheme).not.toHaveBeenCalled();
+    });
+
+    it("the person's theme from the server wins over this device's copy", () => {
+      localStorage.setItem(FINANCE_THEME_KEY, 'teal');
+      rights = { theme: 'light' };
+      create();
+      expect(document.documentElement.getAttribute(FINANCE_THEME_ATTR)).toBe('light');
+      expect(localStorage.getItem(FINANCE_THEME_KEY)).toBe('light');
+    });
+
+    it('arrow keys move through the themes; Esc closes', () => {
+      const f = create();
+      const el = f.nativeElement as HTMLElement;
+      themeButton(el).click();
+      f.detectChanges();
+      el.querySelector('.tp')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      f.detectChanges();
+      expect(document.documentElement.getAttribute(FINANCE_THEME_ATTR)).toBe('teal');
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      f.detectChanges();
+      expect(el.querySelector('.tp')).toBeNull();
+    });
+
+    it('leaving Finance takes the theme off the page', () => {
+      const f = create();
+      f.destroy();
+      expect(document.documentElement.hasAttribute(FINANCE_THEME_ATTR)).toBe(false);
+    });
+
+    it('an unknown value shows Navy; the keys go round', () => {
+      expect(financeTheme('pink')).toBe('navy');
+      expect(financeTheme(' DARK ')).toBe('dark');
+      expect(nextTheme('dark', 1)).toBe('navy');
+      expect(nextTheme('navy', -1)).toBe('dark');
+    });
   });
 });

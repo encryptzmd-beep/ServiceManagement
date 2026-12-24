@@ -29,7 +29,7 @@ export function isCreateKey(e: KeyboardEvent): boolean {
     :host { position: fixed; inset: 0; z-index: 1500; display: block; }
     .lpop-bg { position: absolute; inset: 0; background: rgba(15, 27, 61, .4); }
     .lpop { position: absolute; left: 50%; top: 24px; bottom: 24px; transform: translateX(-50%); width: min(1180px, calc(100vw - 48px));
-      background: #f5f7fb; border-radius: 12px; overflow: hidden; box-shadow: 0 12px 36px rgba(15, 45, 74, .3); display: flex; flex-direction: column; }
+      background: var(--fin-fill); border-radius: 12px; overflow: hidden; box-shadow: 0 12px 36px rgba(15, 45, 74, .3); display: flex; flex-direction: column; }
     .lpop > app-finance-ledgers { flex: 1; min-height: 0; display: block; }
     @media (max-width: 600px) { .lpop { inset: 0; transform: none; width: auto; border-radius: 0; } }
   `],
