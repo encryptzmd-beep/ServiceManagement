@@ -35,6 +35,8 @@ export interface Purchase {
   billRef?: string | null; settled?: number; previousId?: number | null; nextId?: number | null;
   confirmDuplicate?: boolean;
   items: PurchaseItem[]; charges: PurchaseCharge[]; postings?: PurchasePosting[]; hsn?: HsnRow[];
+  /** The purchase returns (Debit Notes with items) of this bill: it is not changed or cancelled while there are any. */
+  returns?: GrvBill[];
 }
 
 /** The bill worked out by the server (POST compute): nothing saved. */

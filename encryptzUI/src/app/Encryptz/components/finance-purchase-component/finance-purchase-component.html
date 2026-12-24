@@ -14,6 +14,10 @@
           @if (editing()) {
             <button type="button" class="btn sm" (click)="showOpenPick()" [disabled]="!form()!.partyLedgerId">📦 From GRV / PO <kbd>Alt+O</kbd></button>
           }
+          @if (canReturnGoods()) {
+            <button type="button" class="btn sm" (click)="returnGoods()">↩ Return goods <kbd>Alt+U</kbd></button>
+          }
+          @if (returns().length && !cancelled()) { <span class="pill">Part returned</span> }
           @if (cancelled()) { <span class="stt can">Cancelled</span> }
           @if (form()!.isReverseCharge) { <span class="pill">Reverse charge</span> }
           @if (locked()) { <span class="pill cx">🔒 Locked</span> }
@@ -110,6 +114,9 @@
       }
       @if (!cancelled() && settled() > 0) {
         <div class="banner grey" role="note">💳 Bill {{ f.billRef }} is settled by {{ money(settled()) }}. The supplier stays; the bill cannot go below that, and it cannot be cancelled until the payment is.</div>
+      }
+      @if (returns().length) {
+        <div class="banner grey" role="note">↩ Returned on @for (r of returns(); track r.voucherId; let last = $last) { <a class="name-link mono" [href]="'/finance/vouchers/purchase-return?open=' + r.voucherId" (click)="$event.preventDefault(); openReturn(r.voucherId)">{{ r.voucherNo }}</a>@if (!last) {, } }. The bill cannot be changed or cancelled until the return is cancelled.</div>
       }
       @if (locked()) {
         <div class="banner lockb" role="note">🔒 <b>Locked</b> · books locked up to {{ dmy(lockedUpTo()) }}. The bill can be read and printed.</div>

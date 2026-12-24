@@ -244,6 +244,7 @@ namespace EncryptzBL.Common.Finance
             r.Gross = r.Taxable + r.Tax;
             r.Total = RoundTotal(r.Gross, c.Rounding);
             r.RoundOff = r.Total - r.Gross;
+            r.RoundingStep = c.Rounding;
             r.TaxMode = r.Tax == 0 && r.ReverseChargeTax == 0 ? "No GST" : r.InterState ? "IGST" : "CGST + SGST";
             if (outward)
             {

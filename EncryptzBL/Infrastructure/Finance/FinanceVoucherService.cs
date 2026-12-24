@@ -114,11 +114,23 @@ namespace EncryptzBL.Infrastructure.Finance
 
         public const string NotFound = "Voucher not found in this branch.";
 
+        /// <summary>A Debit Note with items is a purchase return (ProjectDB 97): it is opened, changed and cancelled on its own page. null = not one.</summary>
+        private async Task<string?> ItemNote(int companyId, VoucherDto v)
+        {
+            if (v.VoucherTypeId != PurchaseReturnTypes.DebitNote) return null;
+            var dt = await GetDataTableByQueryAsync("SELECT TOP 1 1 AS X FROM fin.VoucherItem WHERE CompanyId = @CompanyId AND VoucherId = @VoucherId",
+                new[] { In("@CompanyId", companyId), In("@VoucherId", v.VoucherId) });
+            return dt.Rows.Count == 0 ? null : PurchaseReturnElsewhere(v.VoucherNo);
+        }
+
+        public static string PurchaseReturnElsewhere(string? no) => $"{no} is a purchase return: open it on Finance › Vouchers › Purchase Return.";
+
         public Task<ApiResponse<VoucherDto>> Get(int companyId, int locationId, int type, int voucherId) => Guard(async () =>
         {
             var v = await Read(companyId, voucherId);
             // a voucher of another branch is not shown here: the branch at the top decides; nor one of another type
             if (v == null || v.LocationId != locationId || v.VoucherTypeId != type) return ApiResponse<VoucherDto>.Fail(NotFound);
+            if (await ItemNote(companyId, v) is { } elsewhere) return ApiResponse<VoucherDto>.Fail(elsewhere);
             return ApiResponse<VoucherDto>.Ok(v);
         });
 
@@ -182,6 +194,7 @@ namespace EncryptzBL.Infrastructure.Finance
             {
                 var old = await Read(companyId, dto.VoucherId);
                 if (old == null || old.VoucherTypeId != type) return ApiResponse<VoucherSavedDto>.Fail(NotFound);
+                if (await ItemNote(companyId, old) is { } elsewhere) return ApiResponse<VoucherSavedDto>.Fail(elsewhere);
             }
             if (VoucherRules.Prepare(dto) is { } problem) return ApiResponse<VoucherSavedDto>.Fail(problem);
             var date = dto.VoucherDate!.Value.Date;
@@ -216,6 +229,7 @@ namespace EncryptzBL.Infrastructure.Finance
             if (locationId <= 0) return ApiResponse<int>.Fail(NoBranch);
             var v = await Read(companyId, voucherId);
             if (v == null || v.LocationId != locationId || v.VoucherTypeId != type) return ApiResponse<int>.Fail(NotFound);
+            if (await ItemNote(companyId, v) is { } elsewhere) return ApiResponse<int>.Fail(elsewhere);
             var reason = dto?.Reason?.Trim();
             if (string.IsNullOrEmpty(reason)) return ApiResponse<int>.Fail("Type why the voucher is cancelled.");
             if (reason.Length > 200) return ApiResponse<int>.Fail("The reason is at most 200 characters.");

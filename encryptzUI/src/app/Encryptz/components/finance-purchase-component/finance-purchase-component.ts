@@ -83,6 +83,8 @@ export class FinancePurchaseComponent {
   readonly canAdd = computed(() => !!this.rights().create);
   readonly canChange = computed(() => !!this.rights().edit);
   readonly canVoid = computed(() => !!this.rights().delete);
+  /** Create on Finance › Purchase Return: the Return goods button. */
+  readonly canReturn = signal(false);
   readonly info = signal<VoucherNewDto | null>(null);
   readonly suppliers = signal<LedgerRowDto[]>([]);
   /** Expense ledgers: the purchase ledger of the items and the charges. */
@@ -159,6 +161,9 @@ export class FinancePurchaseComponent {
   readonly isNew = computed(() => (this.form()?.voucherId ?? 0) === 0);
   readonly cancelled = computed(() => { this.rev(); return this.form()?.status === 3; });
   readonly settled = computed(() => { this.rev(); return +(this.form()?.settled ?? 0); });
+  /** The purchase returns of this bill: it is not changed or cancelled while there are any. */
+  readonly returns = computed(() => { this.rev(); return this.form()?.returns ?? []; });
+  readonly returnsText = computed(() => this.returns().map(r => r.voucherNo).join(', '));
   readonly lines = computed(() => { this.rev(); return [...(this.form()?.items ?? [])]; });
   readonly charges = computed(() => { this.rev(); return [...(this.form()?.charges ?? [])]; });
   readonly dirty = computed(() => { this.rev(); const f = this.form(); return !!f && this.editing() && JSON.stringify(f) !== this.original(); });
@@ -223,13 +228,14 @@ export class FinancePurchaseComponent {
   private rowOpen(r: PurchaseRow | null): boolean { return !!r && r.status !== 3 && !isLockedDay(r.voucherDate, this.lockedUpTo()); }
   readonly canEdit = computed(() => this.canChange() && (this.view() === 'list'
     ? this.rowOpen(this.selectedRow())
-    : this.mode() === 'view' && !!this.form() && !this.isNew() && !this.cancelled() && !this.locked()));
+    : this.mode() === 'view' && !!this.form() && !this.isNew() && !this.cancelled() && !this.locked() && !this.returns().length));
   readonly canSave = computed(() => this.view() === 'form' && this.editing() && (this.isNew() ? this.canAdd() : this.canChange()));
   readonly canCancel = computed(() => {
     if (!this.canVoid()) return false;
     if (this.view() === 'list') return this.rowOpen(this.selectedRow());
-    return this.mode() === 'view' && !!this.form() && !this.isNew() && !this.cancelled() && !this.locked() && !this.settled();
+    return this.mode() === 'view' && !!this.form() && !this.isNew() && !this.cancelled() && !this.locked() && !this.settled() && !this.returns().length;
   });
+  readonly canReturnGoods = computed(() => this.canReturn() && this.view() === 'form' && this.mode() === 'view' && !!this.form() && !this.isNew() && !this.cancelled());
   readonly position = computed(() => this.view() === 'list' || this.editing()
     ? { prev: null, next: null } : { prev: this.form()?.previousId ?? null, next: this.form()?.nextId ?? null });
 
@@ -242,6 +248,7 @@ export class FinancePurchaseComponent {
         this.enabled.set(!!r.me.data?.enabled);
         this.lockedUpTo.set(r.me.data?.lockedUpTo ?? null);
         this.rights.set({ view: !!rt?.view, create: !!rt?.create, edit: !!rt?.edit, delete: !!rt?.delete });
+        this.canReturn.set(!!r.me.data?.purchaseReturn?.create);
         if (!rt?.view) { this.error.set('You do not have View on Finance › Purchase. Ask the owner to tick it in Users & Roles.'); this.loading.set(false); return; }
         if (r.info.success && r.info.data) this.info.set(r.info.data);
         this.loading.set(false);
@@ -797,9 +804,19 @@ export class FinancePurchaseComponent {
     if (this.view() === 'list') { const r = this.selectedRow(); if (r) this.open(r.voucherId).then(() => setTimeout(() => this.askCancel(), 300)); return; }
     this.askCancel();
   }
+  openReturn(id: number): void { this.router.navigate(['/finance/vouchers/purchase-return'], { queryParams: { open: id } }); }
+
+  /** Return goods (Alt+U): a new purchase return with this supplier and every line of this bill that can still go back. */
+  returnGoods(): void {
+    const f = this.form();
+    if (!f || !this.canReturnGoods()) return;
+    this.router.navigate(['/finance/vouchers/purchase-return'], { queryParams: { open: 'new', party: f.partyLedgerId, bill: f.voucherId } });
+  }
+
   private askCancel(): void {
     if (!this.canCancel()) {
-      if (this.settled()) this.toasts.flash(`${this.form()?.billRef ?? 'This bill'} is settled by a payment. Cancel that first.`, 'error');
+      if (this.returns().length) this.toasts.flash(`${this.form()?.voucherNo} has returns (${this.returnsText()}): cancel the return first.`, 'error');
+      else if (this.settled()) this.toasts.flash(`${this.form()?.billRef ?? 'This bill'} is settled by a payment. Cancel that first.`, 'error');
       return;
     }
     this.reason.set('');
@@ -911,6 +928,7 @@ export class FinancePurchaseComponent {
     const plain = !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey;
     const alt = (k: string) => e.altKey && !e.ctrlKey && e.key.toLowerCase() === k;
     if (this.view() === 'form' && alt('v')) { e.preventDefault(); this.showPostings.set(!this.showPostings()); return; }
+    if (this.view() === 'form' && !this.editing() && alt('u')) { e.preventDefault(); this.returnGoods(); return; }
     if (this.view() === 'form' && this.editing()) {
       if (alt('o')) { e.preventDefault(); this.showOpenPick(); return; }
       if (alt('h')) { e.preventDefault(); this.addCharge(); return; }

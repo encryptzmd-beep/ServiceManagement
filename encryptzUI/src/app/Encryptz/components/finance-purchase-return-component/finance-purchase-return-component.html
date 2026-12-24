@@ -1,0 +1,525 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" [mode]="toolbarMode()" [label]="label()" [caption]="caption()"
+      [canNew]="canAdd()" [canEdit]="canEdit()" [canSave]="canSave()" [canCancel]="canCancel()" cancelLabel="Cancel"
+      [canPrint]="view() === 'list' || (!!form() && !isNew())" [canDiscard]="mode() === 'new' || dirty() || editing()" [busy]="busy() || loading()"
+      [previousId]="position().prev" [nextId]="position().next"
+      (newDoc)="onNew()" (edit)="onEdit()" (discard)="onDiscard()" (save)="onSave()" (print)="onPrint()"
+      (cancelDoc)="onCancelDoc()" (previous)="onPrevious()" (next)="onNext()" (find)="onFind()">
+      <span class="tb-chips">
+        @if (view() === 'list') {
+          <span class="pill navyp">{{ rows().length }}{{ hasMore() ? '+' : '' }} {{ rows().length === 1 && !hasMore() ? 'return' : 'returns' }} · {{ money(listTotal()) }}</span>
+        } @else if (form()) {
+          @if (editing()) {
+            <button type="button" class="btn sm" (click)="showReturnablePick()" [disabled]="!form()!.partyLedgerId">🧾 From bills <kbd>Alt+O</kbd></button>
+          }
+          @if (cancelled()) { <span class="stt can">Cancelled</span> }
+          @if (form()!.isReverseCharge) { <span class="pill">Reverse charge</span> }
+          @if (locked()) { <span class="pill cx">🔒 Locked</span> }
+        }
+      </span>
+    </app-transaction-toolbar>
+  </div>
+
+  <section class="content">
+    @if (loading()) {
+      <div class="state">Loading…</div>
+    } @else if (error()) {
+      <div class="state err">{{ error() }}</div>
+    } @else if (view() === 'list') {
+      <!-- ═════════ the list ═════════ -->
+      <div class="lcard">
+        <div class="bar">
+          <span class="find">
+            <span class="material-icons" aria-hidden="true">search</span>
+            <input class="inp find-box" type="search" placeholder="Find number, supplier, bill no, item, serial, amount…" aria-label="Find purchase return"
+                   [ngModel]="search()" (ngModelChange)="onSearch($event)" />
+          </span>
+          <span class="seg chips" role="group" aria-label="Period">
+            @for (p of periods; track p.id) {
+              <button type="button" [class.on]="period() === p.id" (click)="setPeriod(p.id)">{{ p.name }}</button>
+            }
+          </span>
+          @if (period() === 'range') {
+            <span class="range">
+              <input class="inp" type="date" aria-label="From" [ngModel]="range().from" (ngModelChange)="setRange('from', $event)" />
+              <span class="muted">to</span>
+              <input class="inp" type="date" aria-label="To" [ngModel]="range().to" (ngModelChange)="setRange('to', $event)" />
+            </span>
+          }
+          <label class="chk"><input type="checkbox" [checked]="showCancelled()" (change)="toggleCancelled()" /> Show cancelled</label>
+          <button type="button" class="btn xl" (click)="exportList()" [disabled]="!rows().length"><span class="material-icons" aria-hidden="true">download</span>Excel</button>
+        </div>
+
+        <div class="list-table">
+          <table class="list">
+            <thead>
+              <tr><th class="w-date">Date</th><th class="w-no">Number</th><th>Supplier</th><th class="w-ord">Against bill</th><th class="w-bill">Reason</th>
+                <th class="r w-amt">Taxable</th><th class="r w-gst">GST</th><th class="r w-amt">Amount</th><th class="w-st">Status</th></tr>
+            </thead>
+            <tbody>
+              @for (r of rows(); track r.voucherId; let i = $index) {
+                <tr [class.sel]="i === cursor()" [class.cx]="r.status === 3" (click)="pick(i)" (dblclick)="open(r.voucherId)">
+                  <td>{{ dmy(r.voucherDate) }}</td>
+                  <td><button type="button" class="name-link mono" (click)="open(r.voucherId)">{{ r.voucherNo }}</button></td>
+                  <td class="led-t">{{ r.partyName }}</td>
+                  <td>@if (r.sources) { <span class="ord">{{ r.sources }}</span>@if (r.hasTyped) { <span class="muted"> + typed</span> } } @else { <span class="muted">typed</span> }</td>
+                  <td>{{ reasonName(r.noteReason) }}</td>
+                  <td class="r amt">{{ money(r.taxable) }}</td>
+                  <td class="r amt">{{ money(r.gst) }}</td>
+                  <td class="r"><span class="amt">{{ money(r.amount) }}</span></td>
+                  <td>@if (r.status === 3) { <span class="stt can">Cancelled</span> } @else if (r.isReverseCharge) { <span class="stt apr">Reverse charge</span> } @else { <span class="stt done">Saved</span> }</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="9" class="state">{{ listBusy() ? 'Loading…' : 'No purchase return here.' + (canAdd() ? ' Press Alt+N for a new return.' : '') }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <!-- phone: cards -->
+        <div class="cards">
+          @for (r of rows(); track r.voucherId) {
+            <button type="button" class="vc" [class.cx]="r.status === 3" (click)="open(r.voucherId)">
+              <span class="m"><b class="mono">{{ r.voucherNo }} · {{ r.partyName }}</b>
+                <small>{{ dmy(r.voucherDate) }} · {{ againstText(r) }} · {{ reasonName(r.noteReason) }}</small>
+                @if (r.status === 3) { <small><span class="stt can">Cancelled</span></small> }</span>
+              <span class="r"><span class="amt">{{ money(r.amount) }}</span><small class="muted">GST {{ money(r.gst) }}</small></span>
+            </button>
+          } @empty { <div class="state">{{ listBusy() ? 'Loading…' : 'No purchase return here.' }}</div> }
+        </div>
+
+        <div class="list-foot">
+          <span class="cnt">{{ rows().length }}{{ hasMore() ? '+' : '' }} {{ rows().length === 1 && !hasMore() ? 'return' : 'returns' }} · {{ money(listTotal()) }}</span>
+          <span class="keys"><kbd>↑</kbd> <kbd>↓</kbd> move</span>
+          <span class="keys"><kbd>Enter</kbd> open</span>
+          <span class="keys"><kbd>Alt+N</kbd> new return</span>
+          <span class="foot-note">Newest first. Accounts-only debit notes (rate difference, a charge) stay on the Debit Note page.</span>
+          @if (hasMore()) { <button type="button" class="btn more" (click)="loadList(true)" [disabled]="listBusy()">Load more</button> }
+        </div>
+      </div>
+    } @else if (form(); as f) {
+      <!-- ═════════ the return ═════════ -->
+      <div class="back-row">
+        <button type="button" class="link back" (click)="backToList()">‹ All purchase returns</button>
+      </div>
+
+      @if (cancelled()) {
+        <div class="banner" role="note">⊘ <b>Cancelled</b> · Reason: {{ f.cancelReason }}. Its postings are taken out and the stock is back in; the number is kept.</div>
+      }
+      @if (locked()) {
+        <div class="banner lockb" role="note">🔒 <b>Locked</b> · books locked up to {{ dmy(lockedUpTo()) }}. The return can be read and printed.</div>
+      }
+      @if (conflict()) {
+        <div class="banner warn" role="alert">⚠ {{ conflict() }} <button type="button" class="btn sm" (click)="reload()">Reload</button></div>
+      }
+      @for (w of warnings(); track $index) {
+        <div class="banner warn" role="note">⚠ {{ w }}</div>
+      }
+
+      <div class="split">
+        <div class="main">
+          <div class="card" [class.edit-panel]="editing()">
+            <h3>Purchase return @if (sources()) { <span class="muted thin">· from {{ sources() }}</span> }</h3>
+            <div class="hg po-hg">
+              <div><label class="f" for="r-series">Series</label>
+                @if (isNew() && (info()?.series?.length ?? 0) > 1) {
+                  <select id="r-series" class="inp" name="seriesId" [ngModel]="f.seriesId" (ngModelChange)="setSeries($event)">
+                    @for (s of info()!.series; track s.seriesId) { <option [ngValue]="s.seriesId">{{ s.name }}</option> }
+                  </select>
+                } @else { <div class="inp ro" id="r-series">{{ f.seriesName || series()?.name || '—' }}</div> }
+              </div>
+              <div>
+                @if (isNew()) {
+                  @if (series()?.method === 1 || !series()) {
+                    <label class="f">Number <span class="next">given on save</span></label>
+                    <div class="inp ro mono">next: {{ series()?.nextNo }}</div>
+                  } @else {
+                    <label class="f" for="r-no">Number @if (series()?.method === 3) { <span class="req">*</span> } @else { <span class="next">blank = automatic</span> }</label>
+                    <input id="r-no" class="inp mono" name="manualNo" maxlength="30" [placeholder]="series()?.nextNo ? 'next: ' + series()?.nextNo : 'Type the number'"
+                           [(ngModel)]="f.manualNo" (ngModelChange)="touch()" />
+                  }
+                } @else { <label class="f">Number</label><div class="inp ro mono">{{ f.voucherNo }}</div> }
+              </div>
+              <div><label class="f" for="r-date">Date <span class="req">*</span> @if (editing()) { <kbd>F2</kbd> }</label>
+                <input id="r-date" class="inp" type="date" name="voucherDate" [min]="info()?.booksStart ? ymd(info()!.booksStart) : null" [max]="ymd(today)"
+                       [(ngModel)]="f.voucherDate" (ngModelChange)="changed()" [disabled]="!editing()" /></div>
+              <div><label class="f">Branch</label><div class="inp ro">{{ branchName() }}</div></div>
+
+              <div><label class="f" for="r-reason">Reason <span class="req">*</span></label>
+                @if (editing()) {
+                  <select id="r-reason" class="inp" name="noteReason" [(ngModel)]="f.noteReason" (ngModelChange)="touch()">
+                    @for (r of reasons; track r.id) { <option [ngValue]="r.id">{{ r.name }}</option> }
+                  </select>
+                } @else { <div class="inp ro">{{ reasonName(f.noteReason) }}</div> }
+              </div>
+              <div class="s2 lp"><label class="f" for="r-party">Supplier <span class="req">*</span></label>
+                @if (editing()) {
+                  <input id="r-party" class="inp" name="party" autocomplete="off" placeholder="Supplier: name, GSTIN, mobile"
+                         [ngModel]="pickAt() === -1 ? pickText() : (f.partyName || supplier()?.name || '')" (focus)="openPickAt(-1, '')" (blur)="closePick()"
+                         (ngModelChange)="onPickText(-1, $event)" (keydown)="pickKey(-1, $event)" />
+                  @if (pickAt() === -1) {
+                    <div class="lp-list" role="listbox" floatList>
+                      @for (s of supplierMatches(); track s.ledgerId; let k = $index) {
+                        <div class="lp-opt" role="option" [class.on]="k === pickCursor()" (mousedown)="pickSupplier(s)">
+                          <span><b>{{ s.name }}</b><small class="muted"> {{ s.groupName }}@if (s.gstin) { · {{ s.gstin }} }</small></span><span class="muted">{{ s.mobile }}</span>
+                        </div>
+                      } @empty { <div class="lp-none">No supplier ledger matches. Add one in Finance › Ledgers.</div> }
+                    </div>
+                  }
+                } @else { <div class="inp ro"><b>{{ f.partyName }}</b></div> }
+                @if (f.partyLedgerId) {
+                  <div class="hint">{{ f.partyGstin || supplier()?.gstin || 'No GSTIN' }}@if (worked()?.taxMode) { · {{ worked()!.interState ? 'IGST' : 'CGST + SGST' }} }@if (editing() && freeReturnable().length) { · <b>Alt+O</b> {{ freeReturnable().length }} bill lines can go back }</div>
+                }
+              </div>
+              <div class="gap-cell"></div>
+
+              <div><label class="f" for="r-cn">Supplier's credit note no</label>
+                <input id="r-cn" class="inp mono" name="partyRefNo" maxlength="40" [(ngModel)]="f.partyRefNo" (ngModelChange)="touch()" [disabled]="!editing()" />
+                @if (editing()) { <div class="hint">Optional: when the supplier sends one</div> }</div>
+              <div><label class="f" for="r-cnd">Credit note date</label>
+                <input id="r-cnd" class="inp" type="date" name="partyRefDate" [max]="f.voucherDate" [(ngModel)]="f.partyRefDate" (ngModelChange)="touch()" [disabled]="!editing()" /></div>
+              <div><label class="f" for="r-pos">Place of supply</label>
+                <input id="r-pos" class="inp mono" name="placeOfSupply" maxlength="2" [placeholder]="worked()?.placeOfSupply || 'state code'"
+                       [(ngModel)]="f.placeOfSupply" (ngModelChange)="changed()" [disabled]="!editing()" />
+                @if (editing()) { <div class="hint">{{ sources() && f.placeOfSupply ? 'From ' + sources() : f.placeOfSupply ? 'Typed' : 'From the branch\'s state' }}</div> }</div>
+              <div><label class="f" for="r-led">Purchase ledger</label>
+                @if (editing()) {
+                  <select id="r-led" class="inp" name="itemLedgerId" [(ngModel)]="f.itemLedgerId" (ngModelChange)="changed()">
+                    <option [ngValue]="null">Purchase (default)</option>
+                    @for (l of costLedgers(); track l.ledgerId) { <option [ngValue]="l.ledgerId">{{ l.name }} · {{ l.groupName }}</option> }
+                  </select>
+                } @else { <div class="inp ro">{{ f.itemLedgerName || 'Purchase' }}</div> }
+              </div>
+              <div class="s2"><label class="f" for="r-ref">Reference</label>
+                <input id="r-ref" class="inp" name="reference" maxlength="50" [(ngModel)]="f.reference" (ngModelChange)="touch()" [disabled]="!editing()" /></div>
+              <div class="rc-cell"><label class="chk lft"><input type="checkbox" name="isReverseCharge" [(ngModel)]="f.isReverseCharge" (ngModelChange)="changed()" [disabled]="!editing()" />
+                Reverse charge @if (sources()) { <span class="muted">(as the bill)</span> }</label></div>
+              <div><label class="f" for="r-god">Godown (typed lines)</label>
+                @if (editing()) {
+                  <select id="r-god" class="inp" name="godownId" [(ngModel)]="f.godownId" (ngModelChange)="touch()">
+                    @for (g of branchGodowns(); track g.godownId) { <option [ngValue]="g.godownId">{{ g.name }}</option> }
+                  </select>
+                } @else { <div class="inp ro">{{ f.godownName || '—' }}</div> }
+              </div>
+            </div>
+          </div>
+
+          <!-- the lines -->
+          <div class="card lines-card po-card" [class.edit-panel]="editing()">
+            <div class="po-wrap">
+              <table class="po pi">
+                <thead>
+                  <tr><th class="c-n">#</th><th>Item</th><th class="c-gd">Godown</th><th class="r c-q">Qty</th><th class="c-u">Unit</th>
+                    <th class="r c-r">Rate</th><th class="r c-d">Disc %</th><th class="r c-a">Taxable</th><th class="r c-g">GST</th><th class="r c-a">Amount</th>@if (editing()) { <th class="c-x"></th> }</tr>
+                </thead>
+                <tbody>
+                  @for (l of lines(); track $index; let i = $index) {
+                    @if (editing()) {
+                      <tr [class.cur]="i === cur()" [class.bad]="over(l)" (focusin)="focusLine(i)" (click)="focusLine(i)">
+                        <td class="c-n muted">{{ i + 1 }}</td>
+                        <td class="it lp">
+                          @if (l.sourceItemId) {
+                            <b>{{ l.itemName }}</b> <span class="src">{{ l.sourceNo }}</span>
+                            <small>{{ l.itemCode }}@if (l.hsnCode) { · HSN {{ l.hsnCode }} } · {{ srcNote(l) }}@if (l.batchNo) { · batch {{ l.batchNo }} }</small>
+                          } @else {
+                            <input class="inp" [attr.name]="'item' + i" autocomplete="off" placeholder="Item: name, code or barcode, or Alt+O lines from the bills" [attr.aria-label]="'Line ' + (i + 1) + ' item'"
+                                   [ngModel]="pickAt() === i ? pickText() : (l.itemName ?? '')" (focus)="openPickAt(i, '')" (blur)="closePick()"
+                                   (ngModelChange)="onPickText(i, $event)" (keydown)="pickKey(i, $event)" />
+                            @if (pickAt() === i) {
+                              <div class="lp-list" role="listbox" floatList>
+                                @for (m of itemMatches(); track m.itemId; let k = $index) {
+                                  <div class="lp-opt" role="option" [class.on]="k === pickCursor()" (mousedown)="pickItem(i, m)">
+                                    <span><b>{{ m.name }}</b><small class="muted"> {{ m.code }}@if (m.hsnCode) { · HSN {{ m.hsnCode }} }@if (m.gstText) { · {{ m.gstText }} }</small></span><span class="muted">{{ m.unitSymbol }}</span>
+                                  </div>
+                                } @empty { <div class="lp-none">No item matches. Add one in Finance › Items.</div> }
+                              </div>
+                            }
+                            @if (l.itemId) { <small>{{ l.itemCode }}@if (l.hsnCode) { · HSN {{ l.hsnCode }} } · typed: rate and GST typed@if (l.maintainStock === false) { · keeps no stock }</small> }
+                          }
+                          @if (l.itemId && l.trackBatch && !fromBill(l) && l.maintainStock !== false) {
+                            <div class="bt">
+                              <input class="inp mono" [attr.name]="'batch' + i" maxlength="40" placeholder="Batch *" [(ngModel)]="l.batchNo" (ngModelChange)="touch()" [attr.aria-label]="'Line ' + (i + 1) + ' batch'" />
+                            </div>
+                          }
+                          @if (l.itemId && l.trackSerial && l.maintainStock !== false) {
+                            <small class="srl" [class.ok]="l.serials.length === baseQty(l)">@for (s of l.serials; track $index) { <span class="chip">{{ s }}</span> }
+                              {{ l.serials.length }} of {{ qtyText(baseQty(l)) }} serials @if (l.serials.length === baseQty(l)) { ✓ } @else { · <b>Alt+S</b> }</small>
+                          }
+                        </td>
+                        <td class="c-gd">
+                          @if (fromBill(l)) { <span class="muted">{{ l.godownName || f.godownName }}</span> }
+                          @else if (isGoods(l)) {
+                            <select class="inp" [attr.name]="'godown' + i" [(ngModel)]="l.godownId" (ngModelChange)="touch()" [attr.aria-label]="'Line ' + (i + 1) + ' godown'">
+                              <option [ngValue]="null">{{ godownName(f.godownId) || '—' }}</option>
+                              @for (g of branchGodowns(); track g.godownId) { @if (g.godownId !== f.godownId) { <option [ngValue]="g.godownId">{{ g.name }}</option> } }
+                            </select>
+                          } @else { <span class="muted">—</span> }
+                        </td>
+                        <td class="c-q"><input class="inp r" type="number" min="0" [attr.name]="'qty' + i" [(ngModel)]="l.qty" (ngModelChange)="qtyChanged(l)" [attr.aria-label]="'Line ' + (i + 1) + ' quantity'" /></td>
+                        <td class="c-u">
+                          <select class="inp" [attr.name]="'unit' + i" [ngModel]="l.unitId" (ngModelChange)="setUnit(i, $event)" [disabled]="!l.itemId || fromBill(l)" [attr.aria-label]="'Line ' + (i + 1) + ' unit'">
+                            @for (u of unitsOf(l); track u.unitId) { <option [ngValue]="u.unitId">{{ u.symbol }}</option> }
+                          </select>
+                        </td>
+                        <td class="c-r">@if (fromBill(l)) { <span class="amt">{{ money(l.rate) }}</span> }
+                          @else { <input class="inp r" type="number" min="0" step="0.01" [attr.name]="'rate' + i" [(ngModel)]="l.rate" (ngModelChange)="picked.rateTyped(l); changed()" [attr.aria-label]="'Line ' + (i + 1) + ' rate'" /> }</td>
+                        <td class="c-d">@if (fromBill(l)) { <span class="amt">{{ l.discountPct ? l.discountPct : '' }}</span> }
+                          @else { <input class="inp r" type="number" min="0" max="100" step="0.01" [attr.name]="'disc' + i" [(ngModel)]="l.discountPct" (ngModelChange)="changed()" [attr.aria-label]="'Line ' + (i + 1) + ' discount'" /> }</td>
+                        <td class="c-a r amt">{{ l.itemId ? money(l.taxable) : '' }}</td>
+                        <td class="c-g r amt">{{ l.itemId && l.gstRate != null ? l.gstRate + '%' : '' }}</td>
+                        <td class="c-a r amt">{{ l.itemId ? money(l.amount) : '' }}</td>
+                        <td class="c-x">@if (l.itemId) { <button type="button" class="xb" (click)="removeLine(i)" [attr.aria-label]="'Remove line ' + (i + 1)">✕</button> }</td>
+                      </tr>
+                    } @else {
+                      <tr [class.cur]="i === cur()" (click)="focusLine(i)">
+                        <td class="c-n muted">{{ i + 1 }}</td>
+                        <td class="it"><b>{{ l.itemName }}</b>@if (l.sourceNo) { <span class="src">{{ l.sourceNo }}</span> } @else { <span class="muted"> · typed</span> }
+                          <small>{{ l.itemCode }}@if (l.hsnCode) { · HSN {{ l.hsnCode }} }@if (l.batchNo) { · batch {{ l.batchNo }} }</small>
+                          @if (l.serials.length) { <small class="srl ok">@for (s of l.serials; track $index) { <span class="chip">{{ s }}</span> }</small> }</td>
+                        <td class="amt">{{ isGoods(l) ? (l.godownName || godownName(l.godownId) || f.godownName) : '—' }}</td>
+                        <td class="r amt"><b>{{ qtyText(l.qty) }}</b></td><td class="amt">{{ l.unitSymbol }}</td>
+                        <td class="r amt">{{ money(l.rate) }}</td><td class="r amt">{{ l.discountPct ? l.discountPct : '' }}</td>
+                        <td class="r amt">{{ money(l.taxable) }}</td><td class="r amt">{{ l.gstRate != null ? l.gstRate + '%' : '' }}</td><td class="r amt">{{ money(l.amount) }}</td>
+                      </tr>
+                    }
+                  }
+                </tbody>
+              </table>
+            </div>
+            @if (editing()) {
+              <div class="po-hint muted">
+                <button type="button" class="btn sm" (click)="showReturnablePick()" [disabled]="!f.partyLedgerId">+ From bills <kbd>Alt+O</kbd></button>
+                <span class="src">PI</span> a bill line: its unit, rate, discount, GST, godown and batch stay the bill's; only the qty and serial numbers change, up to what is left to return ·
+                no tag: typed, the rate and GST typed, the stock goes out at its cost now · <kbd>Alt+S</kbd> serial numbers
+              </div>
+            }
+          </div>
+
+          <!-- phone: the lines as cards -->
+          <div class="card po-cards">
+            @for (l of lines(); track $index; let i = $index) {
+              @if (l.itemId) {
+                <div class="lc" (click)="focusLine(i)"><b>{{ l.itemName }}@if (l.sourceNo) { <span class="src">{{ l.sourceNo }}</span> }</b><span class="amt">{{ money(l.amount) }}</span>
+                  <small>{{ qtyText(l.qty) }} {{ l.unitSymbol }} × {{ money(l.rate) }}@if (l.discountPct) { less {{ l.discountPct }}% }@if (l.gstRate != null) { · GST {{ l.gstRate }}% }@if (l.serials.length) { · {{ l.serials.join(', ') }} }@if (!l.sourceNo) { · typed }</small></div>
+              }
+            }
+          </div>
+
+          <!-- the serial numbers of the line the cursor is on -->
+          @if (serialLine(); as sl) {
+            <div class="card srl-card" [class.edit-panel]="editing()">
+              <h3>Serial numbers · {{ sl.itemName }} · line {{ cur() + 1 }}
+                <span class="muted sm">{{ qtyText(baseQty(sl)) }} needed@if (editing() && fromBill(sl)) { · only those that came on {{ sl.sourceNo }} and are in stock } @else if (editing()) { · Enter adds · scan with a barcode reader }</span></h3>
+              @if (editing() && fromBill(sl)) {
+                <div class="srl-list">
+                  @for (s of serialChoices(); track s.serialNo; let k = $index) {
+                    <label class="chip big tick" [class.on]="serialOn(s.serialNo)">
+                      <input type="checkbox" [attr.name]="'serialTick' + k" [checked]="serialOn(s.serialNo)" (change)="tickSerial(s.serialNo)" />
+                      {{ s.serialNo }} <small class="muted">{{ s.godownName }}</small></label>
+                  } @empty { <span class="muted">None of the serial numbers of this bill line is in stock now.</span> }
+                </div>
+              } @else {
+                <div class="srl-list">
+                  @for (s of sl.serials; track $index; let k = $index) {
+                    <span class="chip big">{{ s }}@if (editing()) { <button type="button" class="xb" (click)="removeSerial(k)" [attr.aria-label]="'Remove ' + s">✕</button> }</span>
+                  }
+                  @if (editing() && sl.serials.length < baseQty(sl)) {
+                    <input class="inp mono" name="serialNo" maxlength="60" placeholder="Serial number in stock" [ngModel]="serialText()" (ngModelChange)="serialText.set($event)" (keydown)="serialKey($event)" aria-label="Serial number" />
+                  }
+                </div>
+              }
+              <div class="hint" [class.okt]="sl.serials.length === baseQty(sl)">{{ sl.serials.length === baseQty(sl) ? '✓' : '' }} {{ fromBill(sl) ? 'Ticked' : 'Typed' }} {{ sl.serials.length }} of {{ qtyText(baseQty(sl)) }}</div>
+            </div>
+          }
+
+          <div class="two">
+            <div class="card">
+              <h3>Narration</h3>
+              @if (editing()) {
+                <textarea class="inp" name="narration" maxlength="500" rows="3" placeholder="What is sent back and why" [(ngModel)]="f.narration" (ngModelChange)="touch()"></textarea>
+              } @else { <div class="narro">{{ f.narration || '—' }}</div> }
+              @if (editing() && takenText()) { <div class="hint">{{ takenText() }}@if (billWise()) { <b>Alt+B</b> changes it. }</div> }
+            </div>
+            <div class="card tots">
+              <div class="sub"><span>Gross</span><b>{{ money(sum().gross) }}</b></div>
+              @if (sum().discount) { <div class="sub minus"><span>Discount</span><b>−{{ money(sum().discount) }}</b></div> }
+              <div class="sub"><span>Taxable</span><b>{{ money(sum().taxable) }}</b></div>
+              @if (sum().igst) { <div class="sub"><span>IGST</span><b>{{ money(sum().igst) }}</b></div> }
+              @else { <div class="sub"><span>CGST</span><b>{{ money(sum().cgst) }}</b></div><div class="sub"><span>SGST</span><b>{{ money(sum().sgst) }}</b></div> }
+              @if (sum().cess) { <div class="sub"><span>Cess</span><b>{{ money(sum().cess) }}</b></div> }
+              @if (sum().reverseChargeTax) { <div class="sub"><span>GST on reverse charge <small class="muted">(reversed, not from the supplier)</small></span><b>{{ money(sum().reverseChargeTax) }}</b></div> }
+              <div class="sub"><span>Round off</span><b>{{ money(sum().roundOff) }}</b></div>
+              <div class="sub big"><span>Return amount @if (computing()) { <small class="muted">…</small> }</span><b>{{ money(total()) }}</b></div>
+              @if (editing()) {
+                <div class="sub"><label class="muted" for="r-tot">Supplier's credit note total</label>
+                  <input id="r-tot" class="inp r mono bt-in" type="number" step="0.01" name="noteTotal" [ngModel]="noteTotal()" (ngModelChange)="noteTotal.set($event === '' ? null : $event)" /></div>
+                @if (difference() !== null) {
+                  <div class="sub">@if (difference() === 0) { <span class="okt">✓ matches</span> } @else { <span class="bad-t">⚠ differs by {{ money(difference()!) }}</span> }<span></span></div>
+                }
+              }
+              <div class="sub"><button type="button" class="link" (click)="showPostings.set(!showPostings())">{{ showPostings() ? 'Hide' : 'Show' }} what it posts <kbd>Alt+V</kbd></button><span></span></div>
+            </div>
+          </div>
+
+          @if (showPostings()) {
+            <div class="card">
+              <h3>What it posts</h3>
+              @if (postings().length) {
+                <table class="post">
+                  <thead><tr><th></th><th>Ledger</th><th class="r">Debit</th><th class="r">Credit</th></tr></thead>
+                  <tbody>
+                    @for (p of postings(); track $index) {
+                      <tr><td><span class="dc" [class.cr]="p.drCr === 'C'">{{ p.drCr === 'D' ? 'Dr' : 'Cr' }}</span></td><td>{{ p.ledgerName }}</td>
+                        <td class="r amt">{{ p.drCr === 'D' ? money(p.amount) : '' }}</td><td class="r amt">{{ p.drCr === 'C' ? money(p.amount) : '' }}</td></tr>
+                    }
+                  </tbody>
+                </table>
+              } @else { <div class="muted">Choose the supplier and an item: the postings show here.</div> }
+            </div>
+          }
+        </div>
+
+        <aside class="side">
+          <div class="card bal">
+            @if (supplier(); as s) {
+              <h3>{{ s.name }} <span class="muted">· supplier</span></h3>
+              <div class="muted">Balance</div><div class="big">{{ money(Math.abs(s.balance)) }} {{ s.balance > 0 ? 'Dr' : 'Cr' }}</div>
+              @if (editing()) {
+                <div class="row"><span>This return</span><b>{{ money(total()) }} Dr</b></div>
+                <div class="row"><span>After saving</span><b>{{ money(Math.abs(balanceAfter(s.balance))) }} {{ balanceAfter(s.balance) > 0 ? 'Dr' : 'Cr' }}</b></div>
+              }
+            } @else { <h3>Supplier</h3><div class="muted">Choose the supplier: the lines of its bills that can go back show here.</div> }
+          </div>
+          @if (billWise() && (allocations().length || editing())) {
+            <div class="card bal">
+              <h3>Taken off @if (editing()) { <button type="button" class="link sm" (click)="showBills()">change <kbd>Alt+B</kbd></button> }</h3>
+              @if (allocations().length) {
+                <table class="post">
+                  <thead><tr><th>Bill</th>@if (editing()) { <th class="r">Pending</th> }<th class="r">This return</th></tr></thead>
+                  <tbody>
+                    @for (a of allocations(); track $index) {
+                      <tr>@if (a.allocType === 4) { <td>On account</td>@if (editing()) { <td></td> } }
+                        @else { <td class="mono">{{ a.refNo }} <small class="muted">{{ a.billVoucherNo }}</small></td>@if (editing()) { <td class="r amt">{{ billPending(a) === null ? '' : money(billPending(a)!) }}</td> } }
+                        <td class="r amt">{{ money(a.amount) }}</td></tr>
+                    }
+                  </tbody>
+                </table>
+              } @else { <div class="muted">Add a line: the bill it came from shows here.</div> }
+              @if (editing()) { <div class="hint">{{ f.allocations ? 'Chosen by hand.' : 'The bill the lines came from, up to its pending; the rest On account (the supplier owes it back, or a later payment takes it).' }}</div> }
+            </div>
+          }
+          @if (itemPanel(); as p) {
+            <div class="card bal">
+              <h3>{{ p.name }} <span class="muted">· line {{ p.line }}</span></h3>
+              @if (p.keeps) {
+                <div class="row"><span>Stock now (all godowns)</span><b>{{ p.stock === null ? '…' : qtyText(p.stock) + ' ' + p.unit }}</b></div>
+                @if (p.showAfter && p.after !== null) { <div class="row"><span>After saving</span><b>{{ qtyText(p.after) }} {{ p.unit }}</b></div> }
+                @if (p.cost !== null) { <div class="row"><span>Goes out at</span><b>{{ money(p.cost) }} each</b></div><div class="hint">The cost it came in at on {{ p.bill }}.</div> }
+                @else if (!p.bill) { <div class="hint">A typed line goes out at the cost the stock has now.</div> }
+              } @else { <div class="muted">A service or an item that keeps no stock.</div> }
+            </div>
+          }
+          @if (hsn().length) {
+            <div class="card bal">
+              <h3>GST by HSN</h3>
+              <table class="post">
+                <thead><tr><th>HSN</th><th class="r">Taxable</th><th class="r">Rate</th><th class="r">Tax</th></tr></thead>
+                <tbody>
+                  @for (h of hsn(); track $index) {
+                    <tr><td class="mono">{{ h.hsnCode || '—' }}</td><td class="r amt">{{ money(h.taxable) }}</td><td class="r amt">{{ h.gstRate }}%</td>
+                      <td class="r amt">{{ money(+h.cgst + +h.sgst + +h.igst + +h.cess) }}</td></tr>
+                  }
+                </tbody>
+              </table>
+              @if (editing()) { @for (w of worked()?.warnings ?? []; track $index) { <div class="hint warn-t">⚠ {{ w }}</div> } }
+            </div>
+          }
+          <div class="card history">
+            <h3>History</h3>
+            <app-finance-history [items]="history()" [changesOf]="historyOf" [empty]="isNew() ? 'A new voucher has no history yet.' : 'No changes recorded yet.'" />
+          </div>
+        </aside>
+      </div>
+
+      @if (editing()) {
+        <div class="sticky-tot"><span>Return amount</span><span>{{ money(total()) }}</span></div>
+      }
+
+      @if (openPick()) {
+        <div class="ask-bg" (click)="openPick.set(false)"></div>
+        <div class="ask wide" role="dialog" aria-modal="true" aria-labelledby="op-t">
+          <h3 id="op-t">Can be returned · {{ f.partyName }}</h3>
+          <input class="inp" name="pickFind" placeholder="Find bill no or item" aria-label="Find bill no or item" [ngModel]="pickFind()" (ngModelChange)="pickFind.set($event)" />
+          @if (freeReturnable().length) {
+            <div class="op-wrap">
+              <table class="po op">
+                <thead><tr><th class="c-x"></th><th>Bill</th><th>Supplier bill · date</th><th>Item</th><th class="r">Billed</th><th class="r">Returned</th><th class="r">Can return</th><th class="r">Rate</th><th class="r">GST</th></tr></thead>
+                <tbody>
+                  @for (o of freeReturnable(); track o.voucherItemId) {
+                    <tr (click)="tick(o.voucherItemId)">
+                      <td><input type="checkbox" [checked]="ticked().has(o.voucherItemId)" (click)="$event.stopPropagation(); tick(o.voucherItemId)" [attr.aria-label]="'Pick ' + o.itemName" /></td>
+                      <td><span class="src">{{ o.billNo }}</span></td><td class="mono">{{ o.partyRefNo }} · {{ dmy(o.partyRefDate || o.billDate) }}</td><td>{{ o.itemName }}</td>
+                      <td class="r amt">{{ qtyText(o.billed) }}</td><td class="r amt">{{ qtyText(o.returned) }}</td>
+                      <td class="r amt"><b>{{ qtyText(o.returnable) }}</b> {{ o.unitSymbol }}</td><td class="r amt">{{ money(o.rate) }}</td><td class="r amt">{{ o.gstRate }}%</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else { <p class="muted">Nothing left to return on the bills of this supplier at this branch (cancelled bills and lines returned in full are not listed).</p> }
+          <p class="muted sm">Newest bill first. Enter adds the ticked lines (qty = what can be returned; change it on the line).</p>
+          <div class="ask-b">
+            <button type="button" class="btn" (click)="openPick.set(false)">Close</button>
+            <button type="button" class="btn pri-f" (click)="addTicked()" [disabled]="!ticked().size">Add {{ ticked().size }} {{ ticked().size === 1 ? 'line' : 'lines' }}</button>
+          </div>
+        </div>
+      }
+
+      @if (billsAsk()) {
+        <div class="ask-bg" (click)="billsAsk.set(false)"></div>
+        <div class="ask wide" role="dialog" aria-modal="true" aria-labelledby="bw-t">
+          <h3 id="bw-t">Take {{ money(total()) }} off · {{ f.partyName }}</h3>
+          @if (openBills().length) {
+            <div class="op-wrap">
+              <table class="po op">
+                <thead><tr><th>Bill</th><th>Date</th><th class="r">Pending</th><th class="r">This return</th><th></th></tr></thead>
+                <tbody>
+                  @for (b of openBills(); track billKey(b); let k = $index) {
+                    <tr>
+                      <td class="mono">{{ b.refNo }} <small class="muted">{{ b.voucherNo || (b.source === 'O' ? 'opening' : '') }}</small></td><td>{{ dmy(b.refDate) }}</td>
+                      <td class="r amt">{{ money(b.pending) }}</td>
+                      <td class="r"><input class="inp r bt-in" type="number" min="0" step="0.01" [attr.name]="'billAmt' + k" [ngModel]="billDraft()[billKey(b)]" (ngModelChange)="setBillAmount(b, $event)" [attr.aria-label]="'Amount off ' + b.refNo" /></td>
+                      <td><button type="button" class="btn sm" (click)="fillBill(b)">Fill</button></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else { <p class="muted">The supplier has no open bill at this branch: the return goes On account.</p> }
+          <p class="muted sm">Off bills {{ money(draftTotal()) }} · On account {{ money(Math.max(0, total() - draftTotal())) }}</p>
+          <div class="ask-b">
+            <button type="button" class="btn" (click)="billsAuto()">As the lines (automatic)</button>
+            <button type="button" class="btn" (click)="billsAsk.set(false)">Close</button>
+            <button type="button" class="btn pri-f" (click)="billsDone()">Use these</button>
+          </div>
+        </div>
+      }
+
+      @if (cancelAsk()) {
+        <div class="ask-bg" (click)="cancelAsk.set(false)"></div>
+        <div class="ask" role="dialog" aria-modal="true" aria-labelledby="rs-t">
+          <h3 id="rs-t">Cancel {{ f.voucherNo }}?</h3>
+          <p class="muted">Its postings and what it took off the bills are taken out, and the stock comes back in. The number is kept and shown as cancelled. This cannot be undone.</p>
+          <label class="f" for="rs-r">Reason <span class="req">*</span></label>
+          <textarea id="rs-r" class="inp" name="actionReason" maxlength="200" [ngModel]="reason()" (ngModelChange)="reason.set($event)"></textarea>
+          <div class="ask-b">
+            <button type="button" class="btn" (click)="cancelAsk.set(false)">Keep it</button>
+            <button type="button" class="btn danger-f" (click)="confirmCancel()" [disabled]="busy() || !reason().trim()">Cancel</button>
+          </div>
+        </div>
+      }
+    }
+  </section>
+</div>

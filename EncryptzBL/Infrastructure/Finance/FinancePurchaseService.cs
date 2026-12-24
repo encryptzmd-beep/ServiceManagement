@@ -84,6 +84,7 @@ namespace EncryptzBL.Infrastructure.Finance
             p.Charges = ds.Tables[3].ToList<PurchaseChargeDto>();
             p.Postings = ds.Tables[4].ToList<PurchasePostingDto>();
             p.Hsn = ds.Tables[5].ToList<GstHsnRow>();
+            p.Returns = await GetListAsync<GrvBillDto>("fin.sp_Purchase_Returns", new[] { In("@CompanyId", companyId), In("@VoucherId", voucherId) });
             return p;
         }
 
@@ -178,6 +179,7 @@ namespace EncryptzBL.Infrastructure.Finance
             {
                 var old = await Read(companyId, dto.VoucherId);
                 if (old == null || old.LocationId != locationId) return ApiResponse<PurchaseSavedDto>.Fail(NotFound);
+                if (PurchaseReturnRules.HasReturns(old.VoucherNo, old.Returns) is { } kept) return ApiResponse<PurchaseSavedDto>.Fail(kept);
             }
             if (PurchaseRules.Prepare(dto, Today()) is { } problem) return ApiResponse<PurchaseSavedDto>.Fail(problem);
             var date = dto.VoucherDate!.Value.Date;
@@ -228,6 +230,9 @@ namespace EncryptzBL.Infrastructure.Finance
         {
             if (locationId <= 0) return ApiResponse<PurchaseSavedDto>.Fail(FinanceVoucherService.NoBranch);
             if (OrderRules.Reason(dto?.Reason, "Type why the purchase is cancelled.") is { } bad) return ApiResponse<PurchaseSavedDto>.Fail(bad);
+            var bill = await Read(companyId, voucherId);
+            if (bill == null || bill.LocationId != locationId) return ApiResponse<PurchaseSavedDto>.Fail(NotFound);
+            if (PurchaseReturnRules.HasReturns(bill.VoucherNo, bill.Returns) is { } kept) return ApiResponse<PurchaseSavedDto>.Fail(kept);
             var dt = await GetDataTableAsync("fin.sp_Purchase_Cancel", new[]
             {
                 In("@CompanyId", companyId), In("@LocationId", locationId), In("@VoucherId", voucherId), In("@Version", dto!.Version),

@@ -470,6 +470,8 @@ export class FinanceVoucherComponent {
     this.api.getVoucher(id, this.type).subscribe({
       next: r => {
         this.busy.set(false);
+        // a Debit Note with items is a purchase return: it opens on its own page
+        if (!r.success && /is a purchase return/.test(r.message ?? '')) { this.router.navigate(['/finance/vouchers/purchase-return'], { queryParams: { open: id }, replaceUrl: true }); return; }
         if (!r.success || !r.data) { this.toasts.flash(r.message || 'Voucher not found.', 'error'); this.open(null); return; }
         const v = r.data;
         v.voucherDate = ymd(v.voucherDate);

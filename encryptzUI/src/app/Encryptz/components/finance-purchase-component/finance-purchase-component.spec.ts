@@ -194,4 +194,18 @@ describe('FinancePurchaseComponent', () => {
     f.componentInstance.onSave();
     expect(api.savePurchase).not.toHaveBeenCalled();
   });
+
+  it('a bill with returns shows them, cannot be changed or cancelled, and Return goods opens a new return', async () => {
+    api.getPurchase = vi.fn(() => ok({ voucherId: 50, voucherNo: 'PI/0001', voucherDate: '2026-12-23T00:00:00', amount: 105222, status: 1, partyLedgerId: 23,
+      partyName: 'Kerala Electricals Supply', partyRefNo: 'KES/2026/1412', partyRefDate: '2026-12-21T00:00:00', godownId: 1, isReverseCharge: false,
+      items: [], charges: [], returns: [{ voucherId: 80, voucherNo: 'DN/0007', voucherDate: '2026-12-24T00:00:00' }] }));
+    api.me = () => ok({ userId: 1, isOwner: false, enabled: true, purchase: { view: true, create: true, edit: true, delete: true }, purchaseReturn: { view: true, create: true } });
+    params.next(convertToParamMap({ open: '50' }));
+    const f = await create({ view: true, create: true, edit: true, delete: true });
+    const c = f.componentInstance;
+    expect(c.returnsText()).toBe('DN/0007');
+    expect(c.canEdit()).toBe(false);
+    expect(c.canCancel()).toBe(false);
+    expect(el(f).textContent).toContain('Part returned');
+  });
 });

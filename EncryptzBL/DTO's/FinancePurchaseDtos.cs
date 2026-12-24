@@ -126,6 +126,8 @@ namespace EncryptzBL.DTO_s
         public List<PurchaseChargeDto> Charges { get; set; } = new();
         public List<PurchasePostingDto> Postings { get; set; } = new();
         public List<GstHsnRow> Hsn { get; set; } = new();
+        /// <summary>Read: the purchase returns (Debit Notes with items) of this bill that are not cancelled.</summary>
+        public List<GrvBillDto> Returns { get; set; } = new();
     }
 
     /// <summary>The bill worked out (POST api/finance/purchase/compute and before every save); nothing saved.</summary>

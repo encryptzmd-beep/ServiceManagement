@@ -172,6 +172,8 @@ namespace EncryptzBL.DTO_s
         public decimal Gross { get; set; }
         public decimal RoundOff { get; set; }
         public decimal Total { get; set; }
+        /// <summary>The rounding step used for the total (Invoice.Rounding: 0 none, 0.5 or 1): a total worked out again uses the same.</summary>
+        public decimal RoundingStep { get; set; }
         /// <summary>Shown, the voucher can still be saved (rate not verified …).</summary>
         public List<string> Warnings { get; set; } = new();
         /// <summary>The voucher cannot be saved until these are fixed.</summary>

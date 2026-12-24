@@ -214,7 +214,7 @@ Branch: `feature/accounting-phase-1`.
   - Totals: gross, discount, taxable, tax, charges, round off, net
   - From PO/GRN without double stock
   - Duplicate supplier invoice no warning
-- [ ] **F3.10 Screen: Debit Note (Ctrl+F9) / Purchase return.** From the bill. Tax and rate copied from the source line, never from the item master. Allocations kept.
+- [x] **F3.10 Screen: Debit Note (Ctrl+F9) / Purchase return.** Built as its own page Purchase Return (page 32, ProjectDB 97, MainDB 118). From the bill. Tax and rate copied from the source line, never from the item master. Allocations kept.
 - [ ] 📱 **F3.11 Screen: Quotation link + Proforma.** The CRM quotation stays. Proforma in Finance, convertible to an invoice with all party defaults.
 - [ ] 📱 **F3.12 Screen: Sales Invoice (F8).** New in the ERP (D2).
   - Several series (D18), salesman, ship-to, place of supply, credit limit check
@@ -320,3 +320,4 @@ e-Invoice, e-Way bill, multi-currency, budgets, cheque printing, WhatsApp remind
 - 2026-12-20: Alt+C creates a ledger from the ledger boxes (Journal, Godowns job worker, Projects customer, Opening Balances): the full ledger form in a popup, Save and use fills the box. UI only.
 - 2026-12-20: Contra (F2.5) built on the voucher shell (ProjectDB 73, MainDB 96); voucher toolbar Cancel label shortened.
 - 2026-12-21: Credit Note / Debit Note (accounts only), Duplicate to dates and Recurring schedules with batch undo built (page 21, ProjectDB 84, MainDB 108). F3.10 / F3.14 returns with items stay open.
+- 2026-12-24: Purchase Return (F3.10) built: Debit Note with items from the supplier's bills or typed, bill rates kept, serials from the bill, stock out at cost in, automatic bill-wise with Alt+B (page 32, ProjectDB 97, MainDB 118).
