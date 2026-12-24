@@ -181,6 +181,7 @@
     <li><a href="#fin-goods-received">Finance: Goods Received (GRV: stock in from open order lines, serial numbers, batches)</a></li>
     <li><a href="#fin-purchase">Finance: Purchase (the supplier's bill: GST, charges, from GRV / order, bill to pay)</a></li>
     <li><a href="#fin-purchase-return">Finance: Purchase Return (goods sent back: stock out, GST credit back, taken off the bill)</a></li>
+    <li><a href="#fin-sales-invoice">Finance: Sales Invoice (a bill to a customer: output GST, stock out, money received now)</a></li>
   </ol>
   <h4>Job Portal and Wallet</h4>
   <ol>
@@ -2186,6 +2187,7 @@
 <section id="fin-receipt" data-app="Finance">
   <h2>62k. Finance: Receipt (money received, bill-wise)</h2>
   <p class="where">Finance › Vouchers › Receipt (<code>/finance/vouchers/receipt</code>, F6 anywhere in Finance opens a new receipt)</p>
+  <p>A receipt saved with a <a href="#fin-sales-invoice">Sales Invoice</a> (Received now) opens here but is changed and cancelled only on the invoice: Save or Cancel here says "RV/… is the money received with invoice INV/…: change or cancel it on Finance › Vouchers › Sales Invoice."</p>
   <p>A receipt records money that comes in: a customer pays a bill, an advance is received, interest or a refund comes into the bank. It uses the same screen as Journal (see Journal): series, number given on save, date, reference, narration, edit, cancel with a reason, History, list, Excel and Print work the same way.</p>
   <p>Rights (Users &amp; Roles › Finance Receipt): <strong>View</strong>, <strong>Create</strong>, <strong>Edit</strong>, and the fourth tick (<strong>Delete</strong>) to cancel. They are separate from the Journal and Contra rights. The owner has all four.</p>
   <h3>How a receipt is entered</h3>
@@ -3066,6 +3068,51 @@
     <li><strong>Cancel</strong>: cancel with a reason: Cancelled bar, the stock comes back, the supplier's balance goes back, PI/0009 can be changed again.</li>
     <li><strong>Rights</strong>: without View on Finance Purchase Return the page says so; without Create the Purchase page shows no Return goods.</li>
     <li><strong>Phone (390px)</strong>: the list (cards), a saved return (lines as cards, serial numbers) and a new return fit the screen.</li>
+  </ul></div>
+</section>
+
+<section id="fin-sales-invoice" data-app="Finance">
+  <h2>62zh. Finance: Sales Invoice (a bill to a customer)</h2>
+  <p class="where">Finance › Vouchers › Sales Invoice (<code>/finance/vouchers/sales-invoice</code>, F8 in the Finance menu)</p>
+  <p>A sales invoice is the bill given to a customer for goods and services sold. Saving it gives the customer <strong>a bill to receive</strong> (the invoice number is the reference a Receipt settles), credits the sales ledger with the items, the charge ledgers with the charges and the output GST ledgers with the tax, and <strong>takes the stock out</strong> of the godown, every time (even when Finance Settings say stock reduces on despatch). Money received with the sale is typed on the invoice itself: it saves a <strong>receipt</strong> set against the bill.</p>
+  <p>Rights (Users &amp; Roles): <strong>Finance Sales Invoice</strong>: View opens the list and works out the figures, Create makes an invoice, Edit changes it, Delete cancels it.</p>
+  <h3>Making an invoice</h3>
+  <ol>
+    <li>Press New (Alt+N). Choose the <strong>Series</strong> when the branch has more than one (Main, Counter …); the number is given on save.</li>
+    <li><strong>Customer</strong> (required): find by name, GSTIN or mobile. Its GSTIN shows (No GSTIN = a B2C sale), with IGST or CGST + SGST once an item is added. The <strong>Bill to</strong> address comes from the ledger. <strong>Ship to</strong> lists the customer's ship-to addresses (Finance › Ledgers); the default one is taken, "Same as bill to" when there is none.</li>
+    <li><strong>Place of supply</strong>: blank = the ship-to or customer's state; it decides IGST or CGST + SGST. <strong>Due date</strong>: blank = date + the customer's credit days. <strong>Salesman</strong>, the <strong>customer's order no</strong> and date, Reference: optional.</li>
+    <li><strong>Lines</strong>: pick the item (name, code or barcode). The <strong>rate</strong> comes from the customer's price list, else the default price list, else the item's sale rate (the line says which); the price list's discount comes too. Tick <strong>incl. GST</strong> when the rate includes the tax. The right side shows the stock at the godown, what is left after saving, and the <strong>last rate</strong> sold to this customer.</li>
+    <li>A line can go out of another godown of the branch. A <strong>batch</strong> item chooses its batch from those in stock there (with what is left); a <strong>serial</strong> item ticks its serial numbers (Alt+S) from those in stock at that godown, one for each piece; a scanned number is ticked with Enter.</li>
+    <li><strong>Charges</strong> (Alt+H): freight, packing, loading: an income ledger and an amount. They are shared over the items by value and take the GST of those items.</li>
+    <li><strong>Received now</strong> (Alt+R, optional): the cash or bank ledger it went into (cash first), the amount ("all" fills the invoice amount), the mode for a bank (UPI, NEFT, IMPS, RTGS, Cheque, Other) and the reference / UTR. It cannot be more than the invoice.</li>
+    <li>The customer card shows the balance at all branches, this invoice less what is received, after saving and the <strong>credit limit</strong>. Over the limit, Save asks first (Warn) or refuses (Block), as set on the ledger or in Finance Settings (Party.CreditLimitMode).</li>
+    <li>Alt+V shows what it posts. Save (Ctrl+A): "INV/0012 saved."</li>
+  </ol>
+  <h3>After saving</h3>
+  <ul>
+    <li>Posting: Dr the customer with the invoice amount; Cr Sales (or the sales ledger chosen) with the items; Cr each charge ledger; Cr output CGST / SGST / IGST / Cess; Dr or Cr Round Off.</li>
+    <li>The customer gets a bill (New ref) of the invoice number, due on the due date; Outstanding shows it.</li>
+    <li>Received now saves a receipt (RV/…, the receipt series of the branch): Dr the cash or bank ledger, Cr the customer, against this bill. The invoice shows "Received … on RV/…" and the list shows Part paid or Paid. The receipt is changed only from the invoice: changing the amount changes the receipt, 0 cancels it. The Receipt page opens it but refuses a change or cancel there.</li>
+    <li>Stock: each line goes out of its godown (batch and serial numbers too), costed later at the stock's cost. Negative stock Allow / Warn / Block applies.</li>
+    <li>Edit changes the invoice, its postings, its stock and its receipt together. <strong>Cancel</strong> (Alt+D, with a reason) takes them all out, cancels the receipt saved with it and brings the stock back. An invoice settled by other receipts or credit notes cannot be cancelled until those are.</li>
+    <li>The list: series chips, Date, Number, Customer, Salesman, Taxable, GST, Amount, To receive, Status (To receive / Part paid / Paid / Cancelled); period, Show cancelled, Find, Excel, Print. Print (Alt+P) is a tax invoice in the tenant letterhead: bill to, ship to, place of supply, lines with HSN, the HSN tax table, totals, received and balance, and, while something is left to receive and Finance Settings › Approvals &amp; printing has a UPI ID, a <strong>UPI QR</strong> for the balance with "Scan to pay … by UPI to … · quote INV/…" (a UPI app that scans it fills the payee, the amount and the invoice number).</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li><strong>Same state</strong>: Joseph Engineering Works (Kerala), Compressor relay 10 × rate from the list: CGST + SGST, the line says where the rate came from. Save: "INV/… saved."; Alt+V balanced; the stock drops by 10.</li>
+    <li><strong>Other state</strong>: a Tamil Nadu customer or ship-to: IGST.</li>
+    <li><strong>Serial</strong>: Split AC quantity 2: only the serial numbers in stock at the godown are listed; with one ticked Save says "Tick one serial number for each piece of … (1 of 2)."</li>
+    <li><strong>Batch</strong>: a batch item lists its batches with what is left; without one Save says "Choose the batch of …".</li>
+    <li><strong>Rate incl. GST</strong>: tick incl. GST: the taxable value goes down and the amount stays the rate × quantity.</li>
+    <li><strong>Charge</strong>: Alt+H Freight Outward 800: shared over the lines, taxed at their GST.</li>
+    <li><strong>Received now</strong>: Alt+R, Federal Bank, UPI, 50,000, UTR: saves "INV/… saved" with RV/…; the list shows Part paid and To receive the rest. Typing more than the invoice: "Received now (…) is more than the invoice amount (…)."</li>
+    <li><strong>Receipt page</strong>: open that RV on Finance › Receipt, press Edit and Save: "RV/… is the money received with invoice INV/…: change or cancel it on Finance › Vouchers › Sales Invoice."</li>
+    <li><strong>Edit</strong>: change Received now to 0: the receipt is cancelled; the list shows To receive.</li>
+    <li><strong>Credit limit</strong>: a customer with a limit, Warn: Save asks "… goes over the credit limit …"; Yes saves. With Block: refused.</li>
+    <li><strong>Cancel</strong>: cancel with a reason: Cancelled bar, the receipt is cancelled, the stock comes back, the customer's balance goes back.</li>
+    <li><strong>Print</strong>: Alt+P: tenant header, Bill to / Ship to, HSN table, received and balance.</li>
+    <li><strong>UPI QR</strong>: set a UPI ID and payee name in Finance Settings › Approvals &amp; printing; print an invoice with a balance: the QR and "Scan to pay (balance) by UPI to …" are printed; scan it with a UPI app: it shows the payee, the balance and the invoice number. A paid or cancelled invoice prints no QR.</li>
+    <li><strong>Rights</strong>: without View on Finance Sales Invoice the page says so.</li>
+    <li><strong>Phone (390px)</strong>: the list (cards), a saved invoice (lines as cards, received now) and a new invoice fit the screen.</li>
   </ul></div>
 </section>
 
@@ -4253,6 +4300,9 @@
     <tr><td>2026-12-23</td><td>Finance Purchase Order, Goods Received and Purchase: the item list (and the charge list on the bill) now shows under the box instead of being cut off by the lines, and the supplier list fits a phone screen; a purchase order line needs a rate above 0 (company script 94 changed); a supplier's bill total that differs asks before the save; the Place of supply hint says the branch's state; the GRV hint says to put more than pending on a line without the order.</td></tr>
     <tr><td>2026-12-24</td><td>Finance Purchase Order, Goods Received and Purchase: a rate (0 too) or unit typed or chosen right after picking an item stays; the item's purchase rate and unit, which arrive a moment later, fill only a line left untouched.</td></tr>
     <tr><td>2026-12-24</td><td>Finance Purchase Return (new page, Finance › Vouchers › Purchase Return; company script 97, main script 118): goods sent back to a supplier as a Debit Note with items (DN series), with a reason (Goods returned, Damaged / short, Wrong item, Other) and the supplier's credit note (optional). Lines come from the supplier's bills (Alt+O; the bill's unit, rate, discount, GST rate, godown and batch; up to what is left to return; serial numbers ticked from those that came on the bill and are in stock) or are typed. The stock goes out (bill lines at their cost in), the purchase and input GST are taken back, and the return is taken off the bill it came from (the rest On account; Alt+B chooses). The Purchase page has Return goods (Alt+U) and shows a bill's returns; a bill with returns cannot be changed or cancelled. The Debit Note page no longer lists or opens debit notes with items. Right: Finance Purchase Return.</td></tr>
+    <tr><td>2026-12-24</td><td>Finance Sales Invoice (new page, Finance › Vouchers › Sales Invoice, F8; company script 98, main script 119): a bill to a customer with series, ship-to address, salesman, place of supply, due date and the customer's order. Rates from the customer's price list, the default list or the item's sale rate, with or without GST, and the customer's last rate; batches chosen and serial numbers ticked from those in stock at the godown; charges take the items' GST. The stock goes out on every invoice. Money received now saves a receipt set against the bill (changed and cancelled with the invoice only; the Receipt page refuses it). Credit limit Warn / Block. Print as a tax invoice with the UPI ID. Right: Finance Sales Invoice.</td></tr>
+    <tr><td>2026-12-24</td><td>Finance Purchase: on Edit, a line in the bill's own godown shows that godown again (the box was blank).</td></tr>
+    <tr><td>2026-12-24</td><td>Finance Sales Invoice print: a UPI QR for the balance to receive (UPI ID from Finance Settings › Approvals &amp; printing), in place of the UPI text line.</td></tr>
   </table>
 </section>
 

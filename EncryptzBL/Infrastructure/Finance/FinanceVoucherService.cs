@@ -125,6 +125,18 @@ namespace EncryptzBL.Infrastructure.Finance
 
         public static string PurchaseReturnElsewhere(string? no) => $"{no} is a purchase return: open it on Finance › Vouchers › Purchase Return.";
 
+        /// <summary>A receipt saved with a sales invoice (ProjectDB 98) is changed and cancelled with the invoice only. null = not one.</summary>
+        private async Task<string?> LinkedReceipt(int companyId, VoucherDto v)
+        {
+            if (v.VoucherTypeId != SalesInvoiceRules.Receipt) return null;
+            try
+            {
+                var dt = await GetDataTableAsync("fin.sp_Voucher_LinkedTo", new[] { In("@CompanyId", companyId), In("@VoucherId", v.VoucherId) });
+                return dt.Rows.Count == 0 ? null : SalesInvoiceRules.ReceiptElsewhere(v.VoucherNo, dt.Rows[0]["VoucherNo"]?.ToString());
+            }
+            catch (SqlException ex) when (ex.Number == 2812) { return null; }   // ProjectDB 98 not run yet: no linked receipts
+        }
+
         public Task<ApiResponse<VoucherDto>> Get(int companyId, int locationId, int type, int voucherId) => Guard(async () =>
         {
             var v = await Read(companyId, voucherId);
@@ -195,6 +207,7 @@ namespace EncryptzBL.Infrastructure.Finance
                 var old = await Read(companyId, dto.VoucherId);
                 if (old == null || old.VoucherTypeId != type) return ApiResponse<VoucherSavedDto>.Fail(NotFound);
                 if (await ItemNote(companyId, old) is { } elsewhere) return ApiResponse<VoucherSavedDto>.Fail(elsewhere);
+                if (await LinkedReceipt(companyId, old) is { } linked) return ApiResponse<VoucherSavedDto>.Fail(linked);
             }
             if (VoucherRules.Prepare(dto) is { } problem) return ApiResponse<VoucherSavedDto>.Fail(problem);
             var date = dto.VoucherDate!.Value.Date;
@@ -230,6 +243,7 @@ namespace EncryptzBL.Infrastructure.Finance
             var v = await Read(companyId, voucherId);
             if (v == null || v.LocationId != locationId || v.VoucherTypeId != type) return ApiResponse<int>.Fail(NotFound);
             if (await ItemNote(companyId, v) is { } elsewhere) return ApiResponse<int>.Fail(elsewhere);
+            if (await LinkedReceipt(companyId, v) is { } linked) return ApiResponse<int>.Fail(linked);
             var reason = dto?.Reason?.Trim();
             if (string.IsNullOrEmpty(reason)) return ApiResponse<int>.Fail("Type why the voucher is cancelled.");
             if (reason.Length > 200) return ApiResponse<int>.Fail("The reason is at most 200 characters.");

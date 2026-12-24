@@ -232,6 +232,7 @@ namespace EncryptzAPI.SrvInjection
             services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceGrvService, EncryptzBL.Infrastructure.Finance.FinanceGrvService>(); // Finance goods received (ProjectDB 95)
             services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinancePurchaseService, EncryptzBL.Infrastructure.Finance.FinancePurchaseService>(); // Finance purchase invoice (ProjectDB 96)
             services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinancePurchaseReturnService, EncryptzBL.Infrastructure.Finance.FinancePurchaseReturnService>(); // Finance purchase return (ProjectDB 97)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceSalesInvoiceService, EncryptzBL.Infrastructure.Finance.FinanceSalesInvoiceService>(); // Finance sales invoice (ProjectDB 98)
             services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceGstService, EncryptzBL.Infrastructure.Finance.FinanceGstService>(); // Finance GST engine (F3.5)
             services.AddHostedService<FinanceRecurringWorker>();   // the night run: off until PlatformSettings.FinanceRecurringAutoPost = 1
 

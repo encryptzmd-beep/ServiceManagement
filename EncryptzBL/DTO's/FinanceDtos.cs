@@ -72,6 +72,8 @@ namespace EncryptzBL.DTO_s
         public FinanceMenuRightsDto Purchase { get; set; } = new();
         /// <summary>Finance › Purchase Return (MainDB 118).</summary>
         public FinanceMenuRightsDto PurchaseReturn { get; set; } = new();
+        /// <summary>Finance › Sales Invoice (MainDB 119).</summary>
+        public FinanceMenuRightsDto SalesInvoice { get; set; } = new();
         /// <summary>Books lock (ProjectDB 91): no voucher dated on or before this day is added, changed or cancelled. Null = no lock.</summary>
         public DateTime? LockedUpTo { get; set; }
     }

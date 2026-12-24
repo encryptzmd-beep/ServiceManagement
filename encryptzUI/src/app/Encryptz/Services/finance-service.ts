@@ -9,6 +9,7 @@ import { ItemGroupTree, PriceFill, PriceFillRow, PriceImportRow, PriceList, Pric
 import { Grv, GrvListQuery, GrvPage, GrvSaved, OrderLine } from '../Models/GrvModels';
 import { Purchase, PurchaseComputed, PurchaseListQuery, PurchaseOpenLine, PurchasePage, PurchaseSaved } from '../Models/PurchaseModels';
 import { PurchaseReturn, PurchaseReturnable, PurchaseReturnPage } from '../Models/PurchaseReturnModels';
+import { SalesInvoice, SalesInvoiceComputed, SalesInvoiceListQuery, SalesInvoicePage, SalesInvoiceSaved, SalesItemInfo, SalesParty, SalesmanPick } from '../Models/SalesInvoiceModels';
 import { GstPreview, GstResult, ItemStock, Order, OrderAction, OrderListQuery, OrderPage, OrderSaved } from '../Models/OrderModels';
 import { SpareStock, StockOpeningGrid, StockOpeningItemSave, StockOpeningQuery, StockOpeningRow } from '../Models/StockOpeningModels';
 import {
@@ -557,6 +558,39 @@ export class FinanceService {
   purchaseOpenLines(party: number, id = 0): Observable<ApiResponse<PurchaseOpenLine[]>> {
     return this.http.get<ApiResponse<PurchaseOpenLine[]>>(`${this.purchases()}/open-lines`, { params: { party: String(party), id: String(id) } });
   }
+  // ── Sales invoice (ProjectDB 98) ──
+  private salesInvoices = () => `${this.base}/sales-invoice`;
+  newSalesInvoice(date?: string | null): Observable<ApiResponse<VoucherNewDto>> {
+    return this.http.get<ApiResponse<VoucherNewDto>>(`${this.salesInvoices()}/new`, { params: date ? { date } : {} });
+  }
+  listSalesInvoices(q: SalesInvoiceListQuery): Observable<ApiResponse<SalesInvoicePage>> {
+    const params: Record<string, string> = { skip: String(q.skip ?? 0), take: String(q.take ?? 100) };
+    if (q.showCancelled) params['showCancelled'] = 'true';
+    if (q.seriesId) params['seriesId'] = String(q.seriesId);
+    if (q.from) params['from'] = q.from;
+    if (q.to) params['to'] = q.to;
+    if (q.search) params['search'] = q.search;
+    return this.http.get<ApiResponse<SalesInvoicePage>>(this.salesInvoices(), { params });
+  }
+  getSalesInvoice(id: number): Observable<ApiResponse<SalesInvoice>> { return this.http.get<ApiResponse<SalesInvoice>>(`${this.salesInvoices()}/${id}`); }
+  computeSalesInvoice(p: SalesInvoice): Observable<ApiResponse<SalesInvoiceComputed>> { return this.http.post<ApiResponse<SalesInvoiceComputed>>(`${this.salesInvoices()}/compute`, p); }
+  saveSalesInvoice(p: SalesInvoice): Observable<ApiResponse<SalesInvoiceSaved>> { return this.http.post<ApiResponse<SalesInvoiceSaved>>(this.salesInvoices(), p); }
+  cancelSalesInvoice(id: number, body: OrderAction): Observable<ApiResponse<SalesInvoiceSaved>> { return this.http.post<ApiResponse<SalesInvoiceSaved>>(`${this.salesInvoices()}/${id}/cancel`, body); }
+  salesInvoiceHistory(id: number): Observable<ApiResponse<VoucherAuditDto[]>> { return this.http.get<ApiResponse<VoucherAuditDto[]>>(`${this.salesInvoices()}/${id}/history`); }
+  /** The customer: credit limit, balance at all branches (without invoice id), ship-to addresses. */
+  salesParty(party: number, id = 0): Observable<ApiResponse<SalesParty>> {
+    return this.http.get<ApiResponse<SalesParty>>(`${this.salesInvoices()}/party/${party}`, { params: { id: String(id) } });
+  }
+  /** An item on an invoice line: the rate it takes, batches and serial numbers in stock at the branch, the customer's last rate. */
+  salesItemInfo(itemId: number, party: number | null, id = 0, date?: string | null, qty?: number | null): Observable<ApiResponse<SalesItemInfo>> {
+    const params: Record<string, string> = { id: String(id) };
+    if (party) params['party'] = String(party);
+    if (date) params['date'] = date;
+    if (qty) params['qty'] = String(qty);
+    return this.http.get<ApiResponse<SalesItemInfo>>(`${this.salesInvoices()}/item/${itemId}`, { params });
+  }
+  salesInvoiceSalesmen(): Observable<ApiResponse<SalesmanPick[]>> { return this.http.get<ApiResponse<SalesmanPick[]>>(`${this.salesInvoices()}/salesmen`); }
+
   // ── Purchase return: Debit Note with items (ProjectDB 97) ──
   private purchaseReturns = () => `${this.base}/purchase-return`;
   newPurchaseReturn(date?: string | null): Observable<ApiResponse<VoucherNewDto>> {

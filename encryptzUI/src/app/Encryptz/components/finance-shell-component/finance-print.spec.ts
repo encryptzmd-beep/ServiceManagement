@@ -8,6 +8,13 @@ const doc = {
 };
 
 describe('Finance print frame', () => {
+  it('prints a QR block only from a data:image picture, with its caption escaped', () => {
+    const ok = financePrintHtml({ title: 'T', blocks: [{ kind: 'qr', image: 'data:image/png;base64,AAAA', text: 'Pay <now>' }] }, {}, who);
+    expect(ok).toContain('<div class="qr"><img src="data:image/png;base64,AAAA"');
+    expect(ok).toContain('Pay &lt;now&gt;');
+    const bad = financePrintHtml({ title: 'T', blocks: [{ kind: 'qr', image: 'javascript:alert(1)', text: 'x' }] }, {}, who);
+    expect(bad).not.toContain('javascript:');
+  });
   it('frames the content in the letterhead from Settings › Print and a footer on every page', () => {
     const html = financePrintHtml(doc, {
       'Print.CompanyName': 'ZELOVA TECHNOLOGIES', 'Print.CompanyGSTIN': '32AABCZ1234F1ZT', 'Print.CompanyAddress': 'Infopark\nKoratty',

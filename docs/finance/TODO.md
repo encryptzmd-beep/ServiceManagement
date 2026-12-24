@@ -216,7 +216,7 @@ Branch: `feature/accounting-phase-1`.
   - Duplicate supplier invoice no warning
 - [x] **F3.10 Screen: Debit Note (Ctrl+F9) / Purchase return.** Built as its own page Purchase Return (page 32, ProjectDB 97, MainDB 118). From the bill. Tax and rate copied from the source line, never from the item master. Allocations kept.
 - [ ] 📱 **F3.11 Screen: Quotation link + Proforma.** The CRM quotation stays. Proforma in Finance, convertible to an invoice with all party defaults.
-- [ ] 📱 **F3.12 Screen: Sales Invoice (F8).** New in the ERP (D2).
+- [x] 📱 **F3.12 Screen: Sales Invoice (F8).** New in the ERP (D2). Built as page 33 (ProjectDB 98, MainDB 119): price list rates, batches and serials from stock, charges at the items' GST, credit limit Warn / Block, money received now as a linked receipt.
   - Several series (D18), salesman, ship-to, place of supply, credit limit check
   - Grid as Purchase, serials picked from stock
   - Charges, round off
@@ -321,3 +321,4 @@ e-Invoice, e-Way bill, multi-currency, budgets, cheque printing, WhatsApp remind
 - 2026-12-20: Contra (F2.5) built on the voucher shell (ProjectDB 73, MainDB 96); voucher toolbar Cancel label shortened.
 - 2026-12-21: Credit Note / Debit Note (accounts only), Duplicate to dates and Recurring schedules with batch undo built (page 21, ProjectDB 84, MainDB 108). F3.10 / F3.14 returns with items stay open.
 - 2026-12-24: Purchase Return (F3.10) built: Debit Note with items from the supplier's bills or typed, bill rates kept, serials from the bill, stock out at cost in, automatic bill-wise with Alt+B (page 32, ProjectDB 97, MainDB 118).
+- 2026-12-24: Sales Invoice (F3.12) built: customer, ship-to, salesman, price list rates with or without GST, batches and serials from stock, charges at the items' GST, stock out on every invoice, credit limit Warn / Block, Received now saves a linked receipt (page 33, ProjectDB 98, MainDB 119).

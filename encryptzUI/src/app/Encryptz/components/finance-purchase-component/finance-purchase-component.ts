@@ -433,7 +433,7 @@ export class FinancePurchaseComponent {
         p.voucherDate = ymd(p.voucherDate);
         p.partyRefDate = p.partyRefDate ? ymd(p.partyRefDate) : null;
         p.dueDate = p.dueDate ? ymd(p.dueDate) : null;
-        p.items = (p.items ?? []).map(i => ({ ...i, godownId: i.godownId ?? null, qty: +i.qty, freeQty: +(i.freeQty ?? 0), rate: +i.rate, discountPct: +i.discountPct, factor: +i.factor,
+        p.items = (p.items ?? []).map(i => ({ ...i, godownId: i.godownId && (i.godownId !== p.godownId || fromGrv(i)) ? i.godownId : null, qty: +i.qty, freeQty: +(i.freeQty ?? 0), rate: +i.rate, discountPct: +i.discountPct, factor: +i.factor,
           amount: +i.amount, taxable: +i.taxable, expiryDate: i.expiryDate ? ymd(i.expiryDate) : null, openQty: i.openQty == null ? null : +i.openQty, serials: i.serials ?? [] }));
         p.charges = (p.charges ?? []).map(c => ({ ...c, amount: +c.amount }));
         const saved = new Map<number, number>();

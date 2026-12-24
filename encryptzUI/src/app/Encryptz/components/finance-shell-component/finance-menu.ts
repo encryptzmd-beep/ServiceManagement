@@ -4,14 +4,14 @@
  */
 /** icon (Material icon) and hint (one short line) show in the sub-menu for pages that are built. */
 /** right: the FinanceMe rights the link needs View on (hidden without it). */
-export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss' | 'balanceSheet' | 'voucherRegister' | 'outstanding' | 'accounts' | 'creditNote' | 'debitNote' | 'recurring' | 'hsn' | 'items' | 'itemGroups' | 'priceLists' | 'booksLock' | 'purchaseOrder' | 'goodsReceived' | 'purchase' | 'purchaseReturn'; }
+export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss' | 'balanceSheet' | 'voucherRegister' | 'outstanding' | 'accounts' | 'creditNote' | 'debitNote' | 'recurring' | 'hsn' | 'items' | 'itemGroups' | 'priceLists' | 'booksLock' | 'purchaseOrder' | 'goodsReceived' | 'purchase' | 'purchaseReturn' | 'salesInvoice'; }
 export interface FinanceMenuGroup { id: string; label: string; icon: string; items: FinanceMenuItem[]; }
 
 export const FINANCE_MENU: FinanceMenuGroup[] = [
   { id: 'gateway', label: 'Gateway', icon: 'home', items: [{ label: 'Gateway (Finance home)', key: 'Alt+G' }] },
   {
     id: 'vouchers', label: 'Vouchers', icon: 'receipt_long', items: [
-      { label: 'Sales Invoice', key: 'F8' }, { label: 'Purchase', path: '/finance/vouchers/purchase', key: 'F9', icon: 'receipt_long', hint: "A supplier's bill: input GST, the supplier's balance, stock not received on a GRV", right: 'purchase' }, { label: 'Receipt', path: '/finance/vouchers/receipt', key: 'F6', icon: 'call_received', hint: 'Money received: from a customer, against bills', right: 'receipt' },
+      { label: 'Sales Invoice', path: '/finance/vouchers/sales-invoice', key: 'F8', icon: 'point_of_sale', hint: 'A bill to a customer: output GST, the stock out, money received now', right: 'salesInvoice' }, { label: 'Purchase', path: '/finance/vouchers/purchase', key: 'F9', icon: 'receipt_long', hint: "A supplier's bill: input GST, the supplier's balance, stock not received on a GRV", right: 'purchase' }, { label: 'Receipt', path: '/finance/vouchers/receipt', key: 'F6', icon: 'call_received', hint: 'Money received: from a customer, against bills', right: 'receipt' },
       { label: 'Payment', path: '/finance/vouchers/payment', key: 'F5', icon: 'call_made', hint: 'Money paid: to a supplier, against bills, or an expense', right: 'payment' }, { label: 'Journal', path: '/finance/vouchers/journal', key: 'F7', icon: 'receipt_long', hint: 'Adjustments between ledgers, Dr = Cr', right: 'journal' }, { label: 'Contra', path: '/finance/vouchers/contra', key: 'F4', icon: 'sync_alt', hint: 'Cash and bank: deposit, withdrawal, transfer', right: 'contra' },
       { label: 'Credit Note', path: '/finance/vouchers/credit-note', key: 'Ctrl+F8', icon: 'assignment_return', hint: 'Credit a party: goods returned, discount, rate difference', right: 'creditNote' },
       { label: 'Debit Note', path: '/finance/vouchers/debit-note', key: 'Ctrl+F9', icon: 'assignment_returned', hint: 'Debit a party, accounts only: rate difference, a charge', right: 'debitNote' }, { label: 'Purchase Return', path: '/finance/vouchers/purchase-return', icon: 'assignment_return', hint: 'Goods sent back to a supplier: stock out, GST credit taken back, taken off the bill', right: 'purchaseReturn' }, { label: 'Proforma Invoice', key: 'Alt+F8' },
@@ -100,6 +100,8 @@ export const PAGE_KEYS: { path: string; keys: string[] }[] = [
   // Purchase Return: Alt+O the bill lines that can go back, Alt+B the bills it is taken off, Alt+V what it posts
   { path: '/finance/vouchers/purchase-return', keys: ['Alt+O', 'Alt+B', 'Alt+V'] },
   { path: '/finance/vouchers/goods-received', keys: ['Alt+B'] },
+  // Sales Invoice: Alt+R received now, Alt+H charge, Alt+S serial numbers, Alt+V what it posts
+  { path: '/finance/vouchers/sales-invoice', keys: ['Alt+R', 'Alt+H', 'Alt+S', 'Alt+V'] },
 ];
 
 export function pageOwnsKey(url: string, key: string): boolean {

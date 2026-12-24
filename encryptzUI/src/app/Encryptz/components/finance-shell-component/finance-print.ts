@@ -17,7 +17,9 @@ export interface PrintRow { cells: string[]; cls?: string; }
 export type PrintBlock =
   | { kind: 'table'; heading?: string; columns: PrintColumn[]; rows: PrintRow[] }
   | { kind: 'fields'; heading?: string; fields: [string, string][] }
-  | { kind: 'note'; text: string };
+  | { kind: 'note'; text: string }
+  /** A QR picture (a data:image URL made in the app) with its caption beside it. */
+  | { kind: 'qr'; image: string; text: string };
 
 export interface FinancePrintDoc {
   title: string;
@@ -66,6 +68,10 @@ export function letterheadHtml(h: Letterhead, fallback: { name?: string | null; 
 function blockHtml(b: PrintBlock): string {
   const head = 'heading' in b && b.heading ? `<div class="sec">${esc(b.heading)}</div>` : '';
   if (b.kind === 'note') return `<div class="note">${esc(b.text)}</div>`;
+  if (b.kind === 'qr') {
+    const src = /^data:image\//i.test(b.image) ? b.image : '';
+    return `<div class="qr">${src ? `<img src="${esc(src)}" alt="">` : ''}<div>${esc(b.text)}</div></div>`;
+  }
   if (b.kind === 'fields') {
     return `${head}<dl>${b.fields.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v || '—')}</dd>`).join('')}</dl>`;
   }
@@ -131,6 +137,8 @@ tr.l1 td:first-child { padding-left: 18px; } tr.l2 td:first-child { padding-left
 tr.grp td { background: #eef3f9 !important; font-weight: 700; color: #1b4a7a; }
 td.empty { text-align: center; color: #6b7280; padding: 14px; }
 .note { font-size: 8pt; color: #4b5563; margin-top: 6px; }
+.qr { display: flex; gap: 10px; align-items: center; margin-top: 8px; font-size: 8.5pt; page-break-inside: avoid; }
+.qr img { width: 92px; height: 92px; flex: none; }
 </style></head>
 <body>
 ${docs.map(d => `<table class="frame">

@@ -1,0 +1,229 @@
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { BehaviorSubject, of } from 'rxjs';
+import { FinanceService } from '../../Services/finance-service';
+import { DialogService } from '../../Services/dialog-service';
+import { FinanceSalesInvoiceComponent } from './finance-sales-invoice-component';
+import { batchQty, blankSalesItem, payState, rateOf, salesHistory, salesProblem, salesToSave, serialsAt, upiPayLink } from './sales-invoice-rules';
+import { SalesInvoice, SalesItem, SalesItemInfo } from '../../Models/SalesInvoiceModels';
+
+const line = (extra: Partial<SalesItem> = {}): SalesItem => ({ ...blankSalesItem(), itemId: 5, itemName: 'Compressor relay', qty: 10, unitId: 1, rate: 260, ...extra });
+const inv = (items: SalesItem[], extra: Partial<SalesInvoice> = {}): SalesInvoice =>
+  ({ voucherId: 0, voucherDate: '2026-12-24', partyLedgerId: 38, godownId: 1, amount: 0, status: 1, receivedAmount: 0, items, charges: [], ...extra });
+const INFO: SalesItemInfo = {
+  rate: 45000, source: 'Item', discountPct: null, rateIncludesGst: false, lastRate: 44500, lastInclGst: false, lastDate: '2026-11-02T00:00:00', lastNo: 'INV/0004',
+  batches: [{ godownId: 1, godownName: 'Main', batchNo: null, expiryDate: null, qty: 5 }, { godownId: 2, godownName: 'Back store', batchNo: 'R32-2512', expiryDate: null, qty: 18 }],
+  serials: [{ serialNo: 'LG15IV2612201', godownId: 1, godownName: 'Main' }, { serialNo: 'LG15IV2612202', godownId: 1, godownName: 'Main' }, { serialNo: 'LG24B0101', godownId: 2, godownName: 'Back store' }],
+};
+
+describe('Sales invoice rules', () => {
+  it('the UPI QR carries the payee, name, amount left and the invoice number', () => {
+    expect(upiPayLink('zelova@federal', 'Zelova Technologies', 50536, 'INV/26-27/0001'))
+      .toBe('upi://pay?pa=zelova%40federal&pn=Zelova%20Technologies&am=50536.00&cu=INR&tn=INV%2F26-27%2F0001');
+    expect(upiPayLink(' zelova@federal ', null, 10.5, null)).toBe('upi://pay?pa=zelova%40federal&am=10.50&cu=INR');
+  });
+  it('the rate is per base unit times the unit factor; batches and serials are those at the godown', () => {
+    expect(rateOf(INFO, 1)).toBe(45000);
+    expect(rateOf({ ...INFO, rate: 13 }, 15)).toBe(195);
+    expect(rateOf({ ...INFO, rate: null }, 1)).toBe(0);
+    expect(batchQty(INFO, 2, 'R32-2512')).toBe(18);
+    expect(batchQty(INFO, 1, 'R32-2512')).toBe(0);
+    expect(batchQty(INFO, null, 'R32-2512')).toBeNull();
+    expect(serialsAt(INFO, 1)).toEqual(['LG15IV2612201', 'LG15IV2612202']);
+  });
+
+  it('refuses before the API: customer, rate, serials, batch, received now', () => {
+    const today = '2026-12-24';
+    expect(salesProblem(inv([line()], { partyLedgerId: null }), today, 0)).toBe('Choose the customer.');
+    expect(salesProblem(inv([line()], { voucherDate: '2026-12-25' }), today, 0)).toBe('An invoice cannot be on a future date.');
+    expect(salesProblem(inv([line({ rate: 0 })]), today, 0)).toBe('Line 1 rate 0.00: type the selling rate of Compressor relay.');
+    expect(salesProblem(inv([line({ itemName: 'Split AC', qty: 2, trackSerial: true, serials: ['LG1'] })]), today, 0)).toBe('Tick one serial number for each piece of Split AC (1 of 2).');
+    expect(salesProblem(inv([line({ itemName: 'Copper pipe', trackBatch: true })]), today, 0)).toBe('Choose the batch of Copper pipe.');
+    // a service keeps no stock: no batch or serial asked
+    expect(salesProblem(inv([line({ itemKind: 2, trackSerial: true })]), today, 0)).toBeNull();
+    expect(salesProblem(inv([line()], { receivedAmount: 100 }), today, 3068)).toBe('Received now: choose the cash or bank ledger it went into.');
+    expect(salesProblem(inv([line()], { receivedAmount: 4000, receivedLedgerId: 1 }), today, 3068)).toBe('Received now (4,000.00) is more than the invoice amount (3,068.00).');
+    expect(salesProblem(inv([line()], { receivedAmount: 3068, receivedLedgerId: 1 }), today, 3068)).toBeNull();
+  });
+
+  it('sends only the used lines; no money now sends no receipt ledger', () => {
+    const sent = salesToSave(inv([line({ batchNo: ' X ', serials: ['A'] }), blankSalesItem()], { receivedAmount: 0, receivedLedgerId: 1, receivedInstrument: 5, receivedRef: 'U1',
+      charges: [{ ledgerId: 41, amount: 800.004, addToCost: true }] }));
+    expect(sent.items.length).toBe(1);
+    expect(sent.items[0].batchNo).toBeNull();
+    expect(sent.items[0].serials).toEqual([]);
+    expect(sent.receivedLedgerId).toBeNull();
+    expect(sent.receivedInstrument).toBeNull();
+    expect(sent.charges[0]).toEqual(expect.objectContaining({ amount: 800, addToCost: false }));
+  });
+
+  it('paid, part paid, to receive; the history shows the money received', () => {
+    expect(payState(100, 0)).toBe('paid');
+    expect(payState(100, 40)).toBe('part');
+    expect(payState(100, 100)).toBe('open');
+    expect(payState(100, null)).toBeNull();
+    const h = salesHistory([
+      { auditId: 1, version: 1, action: 'C', snapshot: JSON.stringify({ voucherNo: 'INV/0012', customer: 'Joseph Engineering Works', received: { receipt: 'RV/0031', amount: 50000, ledger: 'Federal Bank' }, items: [] }), changedByName: 'Leo', changedAt: '2026-12-24T10:00:00' },
+      { auditId: 2, version: 2, action: 'X', snapshot: JSON.stringify({ reason: 'Wrong customer' }), changedByName: 'Leo', changedAt: '2026-12-24T11:00:00' },
+    ]);
+    expect(h.changes.get(2)).toEqual([{ field: 'Cancelled', old: '', new: 'Wrong customer' }]);
+    expect(h.changes.get(1)!.find(c => c.field === 'Received now')!.new).toBe('50,000.00 · Federal Bank · RV/0031');
+  });
+});
+
+const NEW_INFO = { voucherTypeId: 1, locationId: 1, seriesId: 1, voucherDate: '2026-12-24T00:00:00', booksStart: '2026-04-01T00:00:00',
+  series: [{ seriesId: 1, name: 'Main', method: 1, nextNo: 'INV/0012' }, { seriesId: 7, name: 'Counter', method: 1, nextNo: 'CS/0001' }], narrations: [] };
+const ROWS = [
+  { voucherId: 60, voucherNo: 'INV/0011', voucherDate: '2026-12-24T00:00:00', amount: 125360, status: 1, partyLedgerId: 38, partyName: 'Joseph Engineering Works',
+    partyGstin: '32AAEFJ4821K1Z6', seriesId: 1, seriesName: 'Main', salesmanName: 'Rahul Menon', narration: null, taxable: 98610, gst: 26749.8, toReceive: 75360, receivedNow: 50000 },
+];
+const PARTY = { ledgerId: 38, name: 'Joseph Engineering Works', isBillWise: true, creditDays: 30, gstin: '32AAEFJ4821K1Z6', stateCode: '32', creditLimit: 150000, creditLimitMode: 1,
+  address: 'Market Road, Chalakudy', pin: '680307', balance: 68400, shipTo: [{ addressId: 3, label: 'Site', address: 'Mala, Thrissur', pin: '680732', stateCode: '32', gstin: null, isDefault: true }] };
+
+describe('FinanceSalesInvoiceComponent', () => {
+  const ok = (data: any, message = '') => of({ success: true, message, data });
+  let api: any;
+  let params: BehaviorSubject<any>;
+  let confirm: any;
+
+  const create = async (rights: any = { view: true, create: true, edit: true, delete: true }) => {
+    api.me = () => ok({ userId: 1, isOwner: false, enabled: true, salesInvoice: rights });
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [FinanceSalesInvoiceComponent],
+      providers: [provideRouter([]), { provide: FinanceService, useValue: api }, { provide: DialogService, useValue: { confirm } },
+        { provide: ActivatedRoute, useValue: { snapshot: { data: {} }, queryParamMap: params } }],
+    });
+    const fixture = TestBed.createComponent(FinanceSalesInvoiceComponent);
+    fixture.detectChanges();
+    await new Promise(r => setTimeout(r));
+    fixture.detectChanges();
+    return fixture;
+  };
+  const el = (f: any) => f.nativeElement as HTMLElement;
+  const tick = () => new Promise(r => setTimeout(r, 10));
+
+  beforeEach(() => {
+    params = new BehaviorSubject(convertToParamMap({}));
+    confirm = vi.fn(async () => true);
+    api = {
+      newSalesInvoice: vi.fn(() => ok(NEW_INFO)),
+      listSalesInvoices: vi.fn(() => ok({ allCount: 1, total: 125360, rows: ROWS, hasMore: false })),
+      salesInvoiceHistory: vi.fn(() => ok([])),
+      salesInvoiceSalesmen: vi.fn(() => ok([{ salesmanId: 2, name: 'Rahul Menon', code: 'RM' }])),
+      salesParty: vi.fn(() => ok(PARTY)),
+      salesItemInfo: vi.fn(() => ok(INFO)),
+      computeSalesInvoice: vi.fn(() => ok(null)),
+      listLedgers: vi.fn(() => ok({ rows: [
+        { ledgerId: 38, name: 'Joseph Engineering Works', groupName: 'Sundry Debtors', groupId: 1, ledgerKind: 1, nature: 1, isSystem: false, isActive: true, balance: 68400 },
+        { ledgerId: 45, name: 'Freight Outward', groupName: 'Direct Incomes', groupId: 2, ledgerKind: 0, nature: 3, isSystem: false, isActive: true, balance: 0 },
+        { ledgerId: 41, name: 'Courier Charges', groupName: 'Direct Expenses', groupId: 3, ledgerKind: 0, nature: 4, isSystem: false, isActive: true, balance: 0 },
+        { ledgerId: 1, name: 'Main Cash', groupName: 'Cash-in-hand', groupId: 4, ledgerKind: 3, nature: 1, isSystem: true, isActive: true, balance: 0 },
+        { ledgerId: 28, name: 'Federal Bank', groupName: 'Bank Accounts', groupId: 5, ledgerKind: 2, nature: 1, isSystem: false, isActive: true, balance: 0 },
+      ], hasMore: false })),
+      getGodowns: () => ok({ multipleGodowns: true, branches: [], godowns: [{ godownId: 1, locationId: 1, locationName: 'Koratty', name: 'Main', kind: 1, isDefault: true, isSystem: false, isActive: true }] }),
+      itemList: () => ok({ counts: {}, rows: [{ itemId: 4, kind: 1, name: 'Split AC 1.5 ton', code: 'SAC-15', baseUnitId: 1, unitSymbol: 'NOS', isActive: true, gstText: '28%' }], total: 1 }),
+      itemGet: (id: number) => ok({ item: { itemId: id, kind: 1, baseUnitId: 1, unitSymbol: 'NOS', salesRate: 45000, units: [], trackSerial: id === 4, trackBatch: false, trackExpiry: false, maintainStock: true } }),
+      saveSalesInvoice: vi.fn(() => ok({ voucherId: 61, voucherNo: 'INV/0012', receiptNo: null, needsConfirm: false, warnings: [] }, 'INV/0012 saved.')),
+    };
+  });
+
+  it('lists the invoices with the salesman, what is left to receive and the status; series chips filter', async () => {
+    const f = await create();
+    const text = el(f).textContent ?? '';
+    expect(text).toContain('INV/0011');
+    expect(text).toContain('Rahul Menon');
+    expect(text).toContain('75,360.00');
+    expect(text).toContain('Part paid');
+    f.componentInstance.setSeriesFilter(7);
+    expect(api.listSalesInvoices.mock.calls.at(-1)[0].seriesId).toBe(7);
+  });
+
+  it('without View it says so', async () => {
+    const f = await create({ view: false });
+    expect(el(f).textContent).toContain('You do not have View on Finance › Sales Invoice');
+  });
+
+  it('customers, income ledgers and cash/bank are the choices; picking the customer takes the default ship-to', async () => {
+    params.next(convertToParamMap({ open: 'new' }));
+    const f = await create();
+    const c = f.componentInstance;
+    expect(c.customers().map(l => l.ledgerId)).toEqual([38]);
+    expect(c.incomeLedgers().map(l => l.ledgerId)).toEqual([45]);
+    expect(c.cashBank().map(l => l.ledgerId)).toEqual([1, 28]);
+    c.pickCustomer(c.customers()[0]);
+    await tick();
+    expect(api.salesParty).toHaveBeenCalledWith(38, 0);
+    expect(c.form()!.shipToAddressId).toBe(3);
+    expect(c.form()!.shipTo).toBe('Site · Mala, Thrissur · 680732');
+  });
+
+  it('picking an item takes the sale rate; serials are ticked from those in stock at the godown', async () => {
+    params.next(convertToParamMap({ open: 'new' }));
+    const f = await create();
+    const c = f.componentInstance;
+    c.pickCustomer(c.customers()[0]);
+    c.pickItem(0, c.items()[0]);
+    await tick();
+    const l = c.form()!.items[0];
+    expect(l.rate).toBe(45000);
+    expect(l.rateSource).toBe('Item');
+    l.qty = 2;
+    c.cur.set(0);
+    c.touch();
+    expect(c.serialChoices()).toEqual(['LG15IV2612201', 'LG15IV2612202']);
+    c.tickSerial('LG15IV2612201');
+    c.tickSerial('LG15IV2612202');
+    expect(l.serials.length).toBe(2);
+    expect(c.itemPanel()!.lastRate).toBe(44500);
+  });
+
+  it('a credit warning asks, then saves with the confirmation', async () => {
+    params.next(convertToParamMap({ open: 'new' }));
+    const f = await create();
+    const c = f.componentInstance;
+    c.pickCustomer(c.customers()[0]);
+    c.pickItem(0, c.items()[0]);
+    await tick();
+    const l = c.form()!.items[0];
+    l.qty = 1; l.serials = ['LG15IV2612201'];
+    api.saveSalesInvoice = vi.fn()
+      .mockReturnValueOnce(of({ success: false, message: 'Joseph Engineering Works goes over the credit limit of 1,50,000.00 by 8,600.00. Save anyway?', data: { voucherId: 0, voucherNo: null, receiptNo: null, needsConfirm: true, warnings: [] } }))
+      .mockReturnValueOnce(ok({ voucherId: 61, voucherNo: 'INV/0012', receiptNo: null, needsConfirm: false, warnings: [] }, 'INV/0012 saved.'));
+    c.onSave();
+    await tick();
+    expect(confirm).toHaveBeenCalled();
+    expect(api.saveSalesInvoice).toHaveBeenCalledTimes(2);
+    expect(api.saveSalesInvoice.mock.calls[0][0].confirmCredit).toBe(false);
+    expect(api.saveSalesInvoice.mock.calls[1][0].confirmCredit).toBe(true);
+  });
+
+  it('Received now (Alt+R) starts with the cash ledger; a bank ledger takes UPI', async () => {
+    params.next(convertToParamMap({ open: 'new' }));
+    const f = await create();
+    const c = f.componentInstance;
+    c.openReceived();
+    expect(c.form()!.receivedLedgerId).toBe(1);
+    expect(c.receivedIsBank()).toBe(false);
+    c.setReceivedLedger(28);
+    expect(c.form()!.receivedInstrument).toBe(5);
+    c.setReceivedLedger(1);
+    expect(c.form()!.receivedInstrument).toBeNull();
+  });
+
+  it('a saved invoice with money received shows its receipt and cannot be cancelled while other receipts settle it', async () => {
+    api.getSalesInvoice = vi.fn(() => ok({ voucherId: 60, voucherNo: 'INV/0011', voucherDate: '2026-12-24T00:00:00', amount: 125360, status: 1, partyLedgerId: 38,
+      partyName: 'Joseph Engineering Works', godownId: 1, receiptId: 70, receiptNo: 'RV/0031', receivedAmount: 50000, receivedLedgerId: 28, receivedLedgerName: 'Federal Bank',
+      receivedInstrument: 5, receivedRef: '436512998801', settled: 10000, items: [], charges: [] }));
+    params.next(convertToParamMap({ open: '60' }));
+    const f = await create();
+    const c = f.componentInstance;
+    f.detectChanges();
+    const text = el(f).textContent ?? '';
+    expect(text).toContain('RV/0031');
+    expect(text).toContain('UPI');
+    expect(c.toReceive()).toBe(65360);
+    expect(c.canCancel()).toBe(false);
+    expect(c.canEdit()).toBe(true);
+  });
+});
