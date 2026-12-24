@@ -155,6 +155,39 @@ describe('FinancePurchaseComponent', () => {
     expect(api.savePurchase.mock.calls[1][0].confirmDuplicate).toBe(true);
   });
 
+  it('a typed supplier bill total that differs asks before the save: No keeps it unsaved, Yes saves', async () => {
+    params.next(convertToParamMap({ open: 'new', party: '23', grv: '28' }));
+    const f = await create();
+    const c = f.componentInstance;
+    c.form()!.partyRefNo = 'KES/2026/1500';
+    c.form()!.partyRefDate = '2026-12-21';
+    c.billTotal.set(c.total() + 3);
+    confirm.mockResolvedValueOnce(false);
+    c.onSave();
+    await new Promise(r => setTimeout(r));
+    expect(confirm.mock.calls[0][0]).toContain('differs from this bill');
+    expect(api.savePurchase).not.toHaveBeenCalled();
+    c.onSave();
+    await new Promise(r => setTimeout(r));
+    expect(api.savePurchase).toHaveBeenCalledTimes(1);
+  });
+
+  it('Save right after a change works the bill out first, then checks the typed total against it', async () => {
+    params.next(convertToParamMap({ open: 'new', party: '23', grv: '28' }));
+    const f = await create();
+    const c = f.componentInstance;
+    c.form()!.partyRefNo = 'KES/2026/1501';
+    c.form()!.partyRefDate = '2026-12-21';
+    c.billTotal.set(c.total());
+    api.computePurchase.mockClear();
+    c.changed();
+    c.onSave();
+    await new Promise(r => setTimeout(r));
+    expect(api.computePurchase).toHaveBeenCalled();
+    expect(confirm).not.toHaveBeenCalled();
+    expect(api.savePurchase).toHaveBeenCalledTimes(1);
+  });
+
   it('refuses a save without the bill number', async () => {
     params.next(convertToParamMap({ open: 'new' }));
     const f = await create();

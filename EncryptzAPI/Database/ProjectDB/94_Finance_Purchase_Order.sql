@@ -206,9 +206,12 @@ BEGIN
         WHERE t.IsActive = 0 AND NOT EXISTS (SELECT 1 FROM fin.VoucherItem o WHERE o.VoucherId = @VoucherId AND o.ItemId = x.ItemId) ORDER BY x.LineNum;
     IF @msg IS NULL
         SELECT TOP (1) @msg = N'Type a quantity above 0 for ' + t.Name + N'.' FROM @i x JOIN fin.Item t ON t.ItemId = x.ItemId WHERE x.Qty IS NULL OR x.Qty <= 0 ORDER BY x.LineNum;
+    IF @msg IS NULL   -- an order line needs a rate: an order of value 0 is refused
+        SELECT TOP (1) @msg = N'Type the rate of ' + t.Name + N' (above 0).' FROM @i x JOIN fin.Item t ON t.ItemId = x.ItemId
+        WHERE x.Rate IS NULL OR x.Rate <= 0 ORDER BY x.LineNum;
     IF @msg IS NULL
-        SELECT TOP (1) @msg = N'The rate of ' + t.Name + N' is 0 or more, the discount 0 to 100%.' FROM @i x JOIN fin.Item t ON t.ItemId = x.ItemId
-        WHERE x.Rate < 0 OR x.DiscountPct < 0 OR x.DiscountPct > 100 ORDER BY x.LineNum;
+        SELECT TOP (1) @msg = N'The discount of ' + t.Name + N' is 0 to 100%.' FROM @i x JOIN fin.Item t ON t.ItemId = x.ItemId
+        WHERE x.DiscountPct < 0 OR x.DiscountPct > 100 ORDER BY x.LineNum;
     IF @msg IS NULL
         SELECT TOP (1) @msg = N'Choose a unit of ' + t.Name + N'.' FROM @i x JOIN fin.Item t ON t.ItemId = x.ItemId
         WHERE NOT (x.UnitId = t.BaseUnitId AND x.Factor = 1) AND NOT EXISTS (SELECT 1 FROM fin.ItemUnit u WHERE u.ItemId = x.ItemId AND u.UnitId = x.UnitId AND u.Factor = x.Factor)

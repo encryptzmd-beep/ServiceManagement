@@ -91,7 +91,8 @@ export function orderProblem(o: Order): string | null {
   for (const [n, i] of used.entries()) {
     if (!i.itemId) return `Line ${n + 1}: choose an item.`;
     if (!(+i.qty > 0)) return `Type a quantity above 0 for ${i.itemName || 'line ' + (n + 1)}.`;
-    if (+i.rate < 0 || +i.discountPct < 0 || +i.discountPct > 100) return `The rate of ${i.itemName} is 0 or more, the discount 0 to 100%.`;
+    if (!(+i.rate > 0)) return `Type the rate of ${i.itemName} (above 0).`;
+    if (+i.discountPct < 0 || +i.discountPct > 100) return `The discount of ${i.itemName} is 0 to 100%.`;
     if (i.dueDate && i.dueDate.slice(0, 10) < o.voucherDate.slice(0, 10)) return `The due date of ${i.itemName} is before the order date.`;
   }
   return null;

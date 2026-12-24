@@ -156,7 +156,7 @@
                          [ngModel]="pickAt() === -1 ? pickText() : (f.partyName ?? '')" (focus)="openPick(-1, '')" (blur)="closePick()"
                          (ngModelChange)="onPickText(-1, $event)" (keydown)="pickKey(-1, $event)" />
                   @if (pickAt() === -1) {
-                    <div class="lp-list" role="listbox">
+                    <div class="lp-list" role="listbox" floatList>
                       @for (s of supplierMatches(); track s.ledgerId; let k = $index) {
                         <div class="lp-opt" role="option" [class.on]="k === pickCursor()" (mousedown)="pickSupplier(s)">
                           <span><b>{{ s.name }}</b><small class="muted"> {{ s.groupName }}@if (s.gstin) { · {{ s.gstin }} }</small></span><span class="muted">{{ s.mobile }}</span>
@@ -208,7 +208,7 @@
                                    [ngModel]="pickAt() === i ? pickText() : (l.itemName ?? '')" (focus)="openPick(i, '')" (blur)="closePick()"
                                    (ngModelChange)="onPickText(i, $event)" (keydown)="pickKey(i, $event)" />
                             @if (pickAt() === i) {
-                              <div class="lp-list" role="listbox">
+                              <div class="lp-list" role="listbox" floatList>
                                 @for (m of itemMatches(); track m.itemId; let k = $index) {
                                   <div class="lp-opt" role="option" [class.on]="k === pickCursor()" (mousedown)="pickItem(i, m)">
                                     <span><b>{{ m.name }}</b><small class="muted"> {{ m.code }}@if (m.groupName) { · {{ m.groupName }} }</small></span><span class="muted">{{ m.unitSymbol }}</span>
@@ -243,7 +243,7 @@
                             @for (g of branchGodowns(); track g.godownId) { @if (g.godownId !== f.godownId) { <option [ngValue]="g.godownId">{{ g.name }}</option> } }
                           </select>
                         </td>
-                        <td class="c-r"><input class="inp r" type="number" min="0" step="0.01" [attr.name]="'rate' + i" [(ngModel)]="l.rate" (ngModelChange)="lineChanged()" [attr.aria-label]="'Line ' + (i + 1) + ' rate'" /></td>
+                        <td class="c-r"><input class="inp r" type="number" min="0" step="0.01" [attr.name]="'rate' + i" [(ngModel)]="l.rate" (ngModelChange)="picked.rateTyped(l); lineChanged()" [attr.aria-label]="'Line ' + (i + 1) + ' rate'" /></td>
                         <td class="c-a r amt">{{ l.itemId ? money(l.amount) : '' }}</td>
                         <td class="c-x">@if (l.itemId) { <button type="button" class="xb" (click)="removeLine(i)" [attr.aria-label]="'Remove line ' + (i + 1)">✕</button> }</td>
                       </tr>
@@ -266,7 +266,7 @@
             @if (editing()) {
               <div class="po-hint muted">
                 <button type="button" class="btn sm" (click)="openOrderPick()" [disabled]="!f.partyLedgerId">+ Order lines <kbd>Alt+O</kbd></button>
-                Type an item for a line without an order · <kbd>Alt+S</kbd> serial numbers of the line · more than pending goes on a line without the order.
+                Type an item for a line without an order · <kbd>Alt+S</kbd> serial numbers of the line · more than pending: add the extra as a line without the order.
               </div>
             }
           </div>

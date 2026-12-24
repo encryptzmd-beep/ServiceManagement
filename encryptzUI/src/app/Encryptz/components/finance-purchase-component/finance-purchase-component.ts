@@ -12,6 +12,8 @@ import { ToastService } from '../../Services/toast-service';
 import { DialogService } from '../../Services/dialog-service';
 import { TransactionMode, TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
 import { FinanceHistoryComponent, HistoryChange } from '../finance-shell-component/finance-history';
+import { FloatListDirective } from '../finance-shell-component/float-list.directive';
+import { PickedLines } from '../finance-shell-component/picked-lines';
 import { FinancePrintDoc, FinancePrintService } from '../finance-shell-component/finance-print';
 import { exportExcel } from '../crm-reports-component/crm-export';
 import { money } from '../finance-ledgers-component/finance-masters';
@@ -42,7 +44,7 @@ interface ItemInfo {
 @Component({
   selector: 'app-finance-purchase',
   standalone: true,
-  imports: [FormsModule, TransactionToolbarComponent, FinanceHistoryComponent],
+  imports: [FormsModule, TransactionToolbarComponent, FinanceHistoryComponent, FloatListDirective],
   templateUrl: './finance-purchase-component.html',
   styleUrls: ['../finance-shell-component/finance-page.scss', '../finance-vouchers-component/finance-voucher-component.scss',
     '../finance-orders-component/finance-order-component.scss', '../finance-grv-component/finance-grv-component.scss', './finance-purchase-component.scss'],
@@ -88,6 +90,8 @@ export class FinancePurchaseComponent {
   readonly items = signal<ItemListRow[]>([]);
   readonly godowns = signal<GodownDto[]>([]);
   readonly itemInfo = signal<ReadonlyMap<number, ItemInfo>>(new Map());
+  /** what each line held when its item was picked: the late defaults fill only what is unchanged */
+  protected readonly picked = new PickedLines();
   /** Goods received not billed and open order lines of the supplier. */
   readonly openLines = signal<PurchaseOpenLine[] | null>(null);
 
@@ -454,26 +458,31 @@ export class FinancePurchaseComponent {
   touch(): void { this.rev.update(v => v + 1); }
   /** A figure changed: show it now and ask the server for the tax (debounced). */
   changed(): void { this.touch(); this.recalc(); }
-  private recalc(): void { this.recalcAsked.next(); }
+  /** A change is waiting for the server's working (the debounce has not run it yet). */
+  private calcDue = false;
+  private recalc(): void { this.calcDue = true; this.recalcAsked.next(); }
   setSeries(id: number): void { const f = this.form(); if (f) { f.seriesId = id; this.touch(); } }
 
-  private compute(): void {
+  /** Asks the server for the tax and the totals; resolves when the answer is in. */
+  private compute(): Promise<void> {
+    this.calcDue = false;
     const f = this.form();
-    if (!f || !f.partyLedgerId || !f.items.some(i => i.itemId > 0 && +i.qty > 0)) { this.worked.set(null); this.touch(); return; }
+    if (!f || !f.partyLedgerId || !f.items.some(i => i.itemId > 0 && +i.qty > 0)) { this.worked.set(null); this.touch(); return Promise.resolve(); }
     const body = purchaseToSave(f);
     body.items = body.items.filter(i => i.itemId > 0);
     this.computing.set(true);
-    this.api.computePurchase(body).subscribe({
+    return new Promise(done => this.api.computePurchase(body).subscribe({
       next: r => {
         this.computing.set(false);
-        if (this.form() !== f) return;
-        if (!r.success || !r.data) { this.worked.set(null); this.touch(); return; }
-        this.worked.set(r.data);
-        if (this.editing()) applyComputed(f.items.filter(i => i.itemId > 0), r.data);
-        this.touch();
+        if (this.form() === f) {
+          if (!r.success || !r.data) this.worked.set(null);
+          else { this.worked.set(r.data); if (this.editing()) applyComputed(f.items.filter(i => i.itemId > 0), r.data); }
+          this.touch();
+        }
+        done();
       },
-      error: () => { this.computing.set(false); this.worked.set(null); this.touch(); },
-    });
+      error: () => { this.computing.set(false); this.worked.set(null); this.touch(); done(); },
+    }));
   }
 
   // ── pickers ──
@@ -545,6 +554,7 @@ export class FinancePurchaseComponent {
     this.ensureBlank();
     this.cur.set(i);
     this.changed();
+    this.picked.mark(l);
     this.loadItemInfo(row.itemId, i);
     this.focus('qty' + i);
   }
@@ -583,9 +593,10 @@ export class FinancePurchaseComponent {
     }
     const l = line === undefined ? null : f.items[line];
     if (l && this.editing() && !l.sourceItemId) {
+      const may = this.picked.take(l, itemId);
       const u = info.units.find(x => x.unitId === info.purchaseUnitId) ?? info.units[0];
-      if (u) { l.unitId = u.unitId; l.unitSymbol = u.symbol; l.factor = u.factor; }
-      if (!+l.rate && info.purchaseRate) l.rate = +(+info.purchaseRate * (u?.factor ?? 1)).toFixed(2);
+      if (u && may.unit) { l.unitId = u.unitId; l.unitSymbol = u.symbol; l.factor = u.factor; }
+      if (may.rate && info.purchaseRate) l.rate = +(+info.purchaseRate * (+l.factor || 1)).toFixed(2);
       this.recalc();
     }
     if (keep && this.mode() === 'view') this.original.set(JSON.stringify(f));
@@ -727,7 +738,8 @@ export class FinancePurchaseComponent {
     if (f) this.loadPurchase(f.voucherId);
   }
 
-  onSave(confirmDuplicate = false): void {
+  /** totalChecked: the person said yes to a typed supplier's bill total that differs from the bill. */
+  onSave(confirmDuplicate = false, totalChecked = false): void {
     const f = this.form();
     if (!f || !this.canSave() || this.busy()) return;
     if (!this.enabled()) { this.toasts.flash('Finance is not switched on for this tenant yet.', 'error'); return; }
@@ -735,6 +747,17 @@ export class FinancePurchaseComponent {
     if (isLockedDay(f.voucherDate, this.lockedUpTo())) { this.toasts.flash(lockedMessage(this.lockedUpTo()!), 'error'); this.focus('voucherDate'); return; }
     const p = purchaseProblem(f, ymd(new Date()));
     if (p) { this.toasts.flash(p, 'error'); return; }
+    // a typed bill total is checked against the bill as worked out after the last change, never a stale one
+    if (!totalChecked && this.billTotal() !== null && (this.calcDue || this.computing())) {
+      void this.compute().then(() => this.onSave(confirmDuplicate, false));
+      return;
+    }
+    const d = this.difference();
+    if (d && !totalChecked) {
+      void this.ask.confirm(`The supplier's bill total you typed (${money(+this.billTotal()!)}) differs from this bill (${money(this.total())}) by ${money(Math.abs(d))}. Save anyway?`)
+        .then(yes => { if (yes) this.onSave(confirmDuplicate, true); else this.focus('billTotal'); });
+      return;
+    }
     const body = purchaseToSave(f);
     body.confirmDuplicate = confirmDuplicate;
     this.busy.set(true);
@@ -743,7 +766,7 @@ export class FinancePurchaseComponent {
       next: async r => {
         this.busy.set(false);
         if (r.data?.needsConfirm && !r.success) {
-          if (await this.ask.confirm(r.message || 'This bill number is already entered. Save anyway?')) this.onSave(true);
+          if (await this.ask.confirm(r.message || 'This bill number is already entered. Save anyway?')) this.onSave(true, true);
           return;
         }
         if (!r.success || !r.data) {
@@ -755,8 +778,6 @@ export class FinancePurchaseComponent {
         this.toasts.flash(r.message || `${r.data.voucherNo} saved.`);
         const id = r.data.voucherId;
         const w = [...(r.data.warnings ?? [])];
-        const d = this.difference();
-        if (d) w.push(`The bill total you typed (${money(+this.billTotal()!)}) differs from the voucher (${money(this.total())}) by ${money(Math.abs(d))}.`);
         this.itemInfo.set(new Map());
         this.loadList();
         this.loadLedgers();

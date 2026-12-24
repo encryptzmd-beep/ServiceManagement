@@ -13,6 +13,8 @@ import { ToastService } from '../../Services/toast-service';
 import { DialogService } from '../../Services/dialog-service';
 import { TransactionMode, TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
 import { FinanceHistoryComponent, HistoryChange } from '../finance-shell-component/finance-history';
+import { FloatListDirective } from '../finance-shell-component/float-list.directive';
+import { PickedLines } from '../finance-shell-component/picked-lines';
 import { FinancePrintDoc, FinancePrintService } from '../finance-shell-component/finance-print';
 import { exportExcel } from '../crm-reports-component/crm-export';
 import { money } from '../finance-ledgers-component/finance-masters';
@@ -39,7 +41,7 @@ interface ItemInfo { units: UnitPick[]; purchaseUnitId: number; purchaseRate: nu
 @Component({
   selector: 'app-finance-order',
   standalone: true,
-  imports: [FormsModule, DatePipe, TransactionToolbarComponent, FinanceHistoryComponent],
+  imports: [FormsModule, DatePipe, TransactionToolbarComponent, FinanceHistoryComponent, FloatListDirective],
   templateUrl: './finance-order-component.html',
   styleUrls: ['../finance-shell-component/finance-page.scss', '../finance-vouchers-component/finance-voucher-component.scss', './finance-order-component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -84,6 +86,8 @@ export class FinanceOrderComponent {
   readonly godowns = signal<GodownDto[]>([]);
   readonly rules = signal<ApprovalRuleDto[]>([]);
   readonly itemInfo = signal<ReadonlyMap<number, ItemInfo>>(new Map());
+  /** what each line held when its item was picked: the late defaults fill only what is unchanged */
+  protected readonly picked = new PickedLines();
   readonly supplierBalance = signal<number | null>(null);
 
   // ── list ──
@@ -408,6 +412,7 @@ export class FinanceOrderComponent {
     if (i === f.items.length - 1 && f.items.length < MAX_ORDER_LINES) f.items.push(blankItem());
     this.cur.set(i);
     this.touch(true);
+    this.picked.mark(l);
     this.loadItemInfo(row.itemId, i);
     this.focus('qty' + i);
   }
@@ -435,9 +440,10 @@ export class FinanceOrderComponent {
   private fillLine(i: number, info: ItemInfo): void {
     const l = this.form()?.items[i];
     if (!l || !this.editing()) return;
+    const may = this.picked.take(l, l.itemId);
     const u = info.units.find(x => x.unitId === info.purchaseUnitId) ?? info.units[0];
-    if (u) { l.unitId = u.unitId; l.unitSymbol = u.symbol; l.factor = u.factor; }
-    if (!+l.rate && info.purchaseRate) l.rate = +(+info.purchaseRate * (u?.factor ?? 1)).toFixed(2);
+    if (u && may.unit) { l.unitId = u.unitId; l.unitSymbol = u.symbol; l.factor = u.factor; }
+    if (may.rate && info.purchaseRate) l.rate = +(+info.purchaseRate * (+l.factor || 1)).toFixed(2);
     this.touch(true);
   }
   unitsOf(l: OrderItem): UnitPick[] {

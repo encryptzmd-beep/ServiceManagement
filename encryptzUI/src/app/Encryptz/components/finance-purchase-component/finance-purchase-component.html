@@ -164,7 +164,7 @@
                          [ngModel]="pickAt() === -1 ? pickText() : (f.partyName || supplier()?.name || '')" (focus)="openPickAt(-1, '')" (blur)="closePick()"
                          (ngModelChange)="onPickText(-1, $event)" (keydown)="pickKey(-1, $event)" />
                   @if (pickAt() === -1) {
-                    <div class="lp-list" role="listbox">
+                    <div class="lp-list" role="listbox" floatList>
                       @for (s of supplierMatches(); track s.ledgerId; let k = $index) {
                         <div class="lp-opt" role="option" [class.on]="k === pickCursor()" (mousedown)="pickSupplier(s)">
                           <span><b>{{ s.name }}</b><small class="muted"> {{ s.groupName }}@if (s.gstin) { · {{ s.gstin }} }</small></span><span class="muted">{{ s.mobile }}</span>
@@ -185,7 +185,7 @@
               <div><label class="f" for="p-pos">Place of supply</label>
                 <input id="p-pos" class="inp mono" name="placeOfSupply" maxlength="2" [placeholder]="worked()?.placeOfSupply || 'state code'"
                        [(ngModel)]="f.placeOfSupply" (ngModelChange)="changed()" [disabled]="!editing()" />
-                @if (editing()) { <div class="hint">{{ f.placeOfSupply ? 'Typed' : 'From the supplier\'s state' }}</div> }</div>
+                @if (editing()) { <div class="hint">{{ f.placeOfSupply ? 'Typed' : 'From the branch\'s state' }}</div> }</div>
               <div><label class="f" for="p-due">Due date</label>
                 <input id="p-due" class="inp" type="date" name="dueDate" [min]="f.partyRefDate" [(ngModel)]="f.dueDate" (ngModelChange)="touch()" [disabled]="!editing()" />
                 @if (editing() && !f.dueDate && worked()?.dueDate) { <div class="hint">blank = {{ dmy(worked()!.dueDate) }} (credit days)</div> }</div>
@@ -225,7 +225,7 @@
                                    [ngModel]="pickAt() === i ? pickText() : (l.itemName ?? '')" (focus)="openPickAt(i, '')" (blur)="closePick()"
                                    (ngModelChange)="onPickText(i, $event)" (keydown)="pickKey(i, $event)" />
                             @if (pickAt() === i) {
-                              <div class="lp-list" role="listbox">
+                              <div class="lp-list" role="listbox" floatList>
                                 @for (m of itemMatches(); track m.itemId; let k = $index) {
                                   <div class="lp-opt" role="option" [class.on]="k === pickCursor()" (mousedown)="pickItem(i, m)">
                                     <span><b>{{ m.name }}</b><small class="muted"> {{ m.code }}@if (m.hsnCode) { · HSN {{ m.hsnCode }} }@if (m.gstText) { · {{ m.gstText }} }</small></span><span class="muted">{{ m.unitSymbol }}</span>
@@ -266,7 +266,7 @@
                             @for (u of unitsOf(l); track u.unitId) { <option [ngValue]="u.unitId">{{ u.symbol }}</option> }
                           </select>
                         </td>
-                        <td class="c-r"><input class="inp r" type="number" min="0" step="0.01" [attr.name]="'rate' + i" [(ngModel)]="l.rate" (ngModelChange)="changed()" [attr.aria-label]="'Line ' + (i + 1) + ' rate'" /></td>
+                        <td class="c-r"><input class="inp r" type="number" min="0" step="0.01" [attr.name]="'rate' + i" [(ngModel)]="l.rate" (ngModelChange)="picked.rateTyped(l); changed()" [attr.aria-label]="'Line ' + (i + 1) + ' rate'" /></td>
                         <td class="c-d"><input class="inp r" type="number" min="0" max="100" step="0.01" [attr.name]="'disc' + i" [(ngModel)]="l.discountPct" (ngModelChange)="changed()" [attr.aria-label]="'Line ' + (i + 1) + ' discount'" /></td>
                         <td class="c-a r amt">{{ l.itemId ? money(l.taxable) : '' }}@if (l.itemId && +(l.chargeShare ?? 0)) { <small class="muted">+{{ money(l.chargeShare ?? 0) }} charges</small> }</td>
                         <td class="c-g r amt">{{ l.itemId && l.gstRate != null ? l.gstRate + '%' : '' }}</td>
@@ -303,7 +303,7 @@
                                    [ngModel]="pickAt() === 1000 + k ? pickText() : (c.ledgerName ?? '')" (focus)="openPickAt(1000 + k, '')" (blur)="closePick()"
                                    (ngModelChange)="onPickText(1000 + k, $event)" (keydown)="pickKey(1000 + k, $event)" />
                             @if (pickAt() === 1000 + k) {
-                              <div class="lp-list" role="listbox">
+                              <div class="lp-list" role="listbox" floatList>
                                 @for (m of ledgerMatches(); track m.ledgerId; let n = $index) {
                                   <div class="lp-opt" role="option" [class.on]="n === pickCursor()" (mousedown)="pickChargeLedger(k, m)">
                                     <span><b>{{ m.name }}</b><small class="muted"> {{ m.groupName }}</small></span>

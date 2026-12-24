@@ -43,7 +43,8 @@ namespace EncryptzTests
             Assert.Equal("The due date is before the order date.", OrderRules.Prepare(o));
             Assert.Equal("Add at least one item.", OrderRules.Prepare(Order(new OrderItemDto())));
             Assert.Equal("Line 1: type a quantity above 0.", OrderRules.Prepare(Order(Line(1, 0, 10))));
-            Assert.Equal("Line 1: the rate is 0 or more, the discount 0 to 100%.", OrderRules.Prepare(Order(Line(1, 1, 10, 101))));
+            Assert.Equal("Line 1: the discount is 0 to 100%.", OrderRules.Prepare(Order(Line(1, 1, 10, 101))));
+            Assert.Equal("Line 1: type the rate (above 0).", OrderRules.Prepare(Order(Line(1, 1, 0))));
             Assert.Equal("Line 1: choose an item.", OrderRules.Prepare(Order(new OrderItemDto { Qty = 1, UnitId = 1 })));
         }
 

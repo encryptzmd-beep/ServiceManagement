@@ -12,6 +12,8 @@ import { ToastService } from '../../Services/toast-service';
 import { DialogService } from '../../Services/dialog-service';
 import { TransactionMode, TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
 import { FinanceHistoryComponent, HistoryChange } from '../finance-shell-component/finance-history';
+import { FloatListDirective } from '../finance-shell-component/float-list.directive';
+import { PickedLines } from '../finance-shell-component/picked-lines';
 import { FinancePrintDoc, FinancePrintService } from '../finance-shell-component/finance-print';
 import { exportExcel } from '../crm-reports-component/crm-export';
 import { money } from '../finance-ledgers-component/finance-masters';
@@ -42,7 +44,7 @@ interface ItemInfo {
 @Component({
   selector: 'app-finance-grv',
   standalone: true,
-  imports: [FormsModule, TransactionToolbarComponent, FinanceHistoryComponent],
+  imports: [FormsModule, TransactionToolbarComponent, FinanceHistoryComponent, FloatListDirective],
   templateUrl: './finance-grv-component.html',
   styleUrls: ['../finance-shell-component/finance-page.scss', '../finance-vouchers-component/finance-voucher-component.scss',
     '../finance-orders-component/finance-order-component.scss', './finance-grv-component.scss'],
@@ -87,6 +89,8 @@ export class FinanceGrvComponent {
   readonly items = signal<ItemListRow[]>([]);
   readonly godowns = signal<GodownDto[]>([]);
   readonly itemInfo = signal<ReadonlyMap<number, ItemInfo>>(new Map());
+  /** what each line held when its item was picked: the late defaults fill only what is unchanged */
+  protected readonly picked = new PickedLines();
   /** The open lines of the supplier's approved orders. */
   readonly orderLines = signal<OrderLine[] | null>(null);
 
@@ -480,6 +484,7 @@ export class FinanceGrvComponent {
     this.cur.set(i);
     applyValues(f.items);
     this.touch();
+    this.picked.mark(l);
     this.loadItemInfo(row.itemId, i);
     this.focus('qty' + i);
   }
@@ -520,9 +525,10 @@ export class FinanceGrvComponent {
     }
     const l = line === undefined ? null : f.items[line];
     if (l && this.editing() && !l.sourceItemId) {
+      const may = this.picked.take(l, itemId);
       const u = info.units.find(x => x.unitId === info.purchaseUnitId) ?? info.units[0];
-      if (u) { l.unitId = u.unitId; l.unitSymbol = u.symbol; l.factor = u.factor; }
-      if (!+l.rate && info.purchaseRate) l.rate = +(+info.purchaseRate * (u?.factor ?? 1)).toFixed(2);
+      if (u && may.unit) { l.unitId = u.unitId; l.unitSymbol = u.symbol; l.factor = u.factor; }
+      if (may.rate && info.purchaseRate) l.rate = +(+info.purchaseRate * (+l.factor || 1)).toFixed(2);
       applyValues(f.items);
     }
     if (keep && this.mode() === 'view') this.original.set(JSON.stringify(f));

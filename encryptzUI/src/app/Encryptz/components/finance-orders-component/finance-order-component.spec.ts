@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { BehaviorSubject, of } from 'rxjs';
+import { BehaviorSubject, of, Subject } from 'rxjs';
 import { FinanceService } from '../../Services/finance-service';
 import { FinanceOrderComponent } from './finance-order-component';
 import { applyGst, approvalRule, blankItem, lineTaxable, orderHistory, orderProblem, orderToSave, orderTotals, receivedText, stateClass, stateName } from './order-rules';
@@ -35,6 +35,8 @@ describe('order rules', () => {
     expect(orderProblem(order([item()], { dueDate: '2026-12-01' }))).toBe('The due date is before the order date.');
     expect(orderProblem(order([blankItem()]))).toBe('Add at least one item.');
     expect(orderProblem(order([item({ qty: 0, rate: 10 })]))).toBe('Type a quantity above 0 for Compressor relay.');
+    expect(orderProblem(order([item({ rate: 0 })]))).toBe('Type the rate of Compressor relay (above 0).');
+    expect(orderProblem(order([item({ discountPct: 120 })]))).toBe('The discount of Compressor relay is 0 to 100%.');
     expect(orderProblem(order([item()]))).toBeNull();
   });
 
@@ -165,6 +167,21 @@ describe('FinanceOrderComponent', () => {
     const sent = api.saveOrder.mock.calls[0][0];
     expect(sent.items.length).toBe(1);
     expect(sent.partyLedgerId).toBe(9);
+  });
+
+  it('a rate typed before the item details arrive stays: the late purchase rate fills only an untouched rate', async () => {
+    params.next(convertToParamMap({ open: 'new' }));
+    const late = new Subject<any>();
+    api.itemGet = () => late;
+    const f = await create();
+    const c = f.componentInstance;
+    const o = c.form()!;
+    c.pickItem(0, c.items()[0]);
+    o.items[0].rate = 0;
+    (c as any).picked.rateTyped(o.items[0]);
+    late.next({ success: true, message: '', data: { item: { itemId: 5, baseUnitId: 1, unitSymbol: 'NOS', purchaseRate: 180, reorderLevel: 10, units: [] } } });
+    late.complete();
+    expect(o.items[0].rate).toBe(0);
   });
 
   it('refuses a save without the supplier', async () => {

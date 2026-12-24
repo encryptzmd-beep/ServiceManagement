@@ -53,7 +53,8 @@ namespace EncryptzBL.Common.Finance
                 var i = dto.Items[n];
                 if (i.ItemId <= 0) return $"Line {n + 1}: choose an item.";
                 if (i.Qty <= 0) return $"Line {n + 1}: type a quantity above 0.";
-                if (i.Rate < 0 || i.DiscountPct < 0 || i.DiscountPct > 100) return $"Line {n + 1}: the rate is 0 or more, the discount 0 to 100%.";
+                if (i.Rate <= 0) return $"Line {n + 1}: type the rate (above 0).";   // an order of value 0 is refused
+                if (i.DiscountPct < 0 || i.DiscountPct > 100) return $"Line {n + 1}: the discount is 0 to 100%.";
                 if (i.UnitId <= 0) return $"Line {n + 1}: choose a unit.";
                 if (i.Factor <= 0) i.Factor = 1;
                 if (i.GodownId is <= 0) i.GodownId = null;

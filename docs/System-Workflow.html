@@ -2908,7 +2908,7 @@
     <li><strong>Supplier</strong> (required): type the name, GSTIN or mobile; only customer and supplier ledgers are offered. Its balance at the branch shows on the right.</li>
     <li><strong>Due by</strong> (required): the date the goods should come. A line can have its own due date.</li>
     <li>Supplier quote ref and Payment terms (days) are optional.</li>
-    <li>Lines: type an item (name, code or barcode). The unit is the item's purchase unit, the rate its purchase rate; change the quantity, unit, rate, discount % and due date as needed. The GST rate and amount are an estimate from the GST engine (CGST + SGST or IGST by the supplier's state). The item's stock shows on the right.</li>
+    <li>Lines: type an item (name, code or barcode). The unit is the item's purchase unit, the rate its purchase rate (a rate or unit you type or choose before they arrive stays); change the quantity, unit, rate, discount % and due date as needed. The GST rate and amount are an estimate from the GST engine (CGST + SGST or IGST by the supplier's state). The item's stock shows on the right. The rate must be above 0: a line without a rate is refused "Type the rate of … (above 0)". The item list opens under the box as you type (also on a phone, where the lines scroll sideways); click a name or use the arrow keys and Enter.</li>
     <li>Terms and narration are printed under the lines. Ctrl+A saves.</li>
   </ol>
   <h3>Approval</h3>
@@ -2930,7 +2930,9 @@
     <li><strong>Short-close</strong>: on a partly received order, Short-close with a reason: status Closed; Edit is off.</li>
     <li><strong>Cancel</strong>: an order with nothing received is cancelled with a reason; one with goods received cannot be cancelled.</li>
     <li><strong>List</strong>: an order past its due date shows under Overdue with the days late in red; Excel and Print list the same rows.</li>
-    <li><strong>Refusals</strong>: no supplier, no due date, no item, quantity 0: each is refused with a clear message.</li>
+    <li><strong>Refusals</strong>: no supplier, no due date, no item, quantity 0, rate 0: each is refused with a clear message (rate 0: "Type the rate of Compressor relay (above 0).").</li>
+    <li><strong>Item list</strong>: type "a" in an item line: the list of items shows under the box and a click picks one; the same at 390px.</li>
+    <li><strong>Rate typed at once</strong>: pick an item and type its rate (0 too) straight away: the rate you typed stays, the item's purchase rate does not replace it; pick an item and type nothing: its purchase rate fills in.</li>
     <li><strong>Rights</strong>: without View on Finance Purchase Order the menu item is hidden and the page says so; a person without the approver role sees no Approve button.</li>
     <li><strong>Phone (390px)</strong>: the list and a saved order fit the screen; the lines show as cards.</li>
   </ul></div>
@@ -2946,7 +2948,7 @@
     <li>Press New (Alt+N), or on an approved purchase order press <strong>Receive goods</strong> (Alt+G): the supplier and every pending line of that order are filled in.</li>
     <li><strong>Date</strong>: the day the goods came (not a future date). <strong>Supplier</strong> (required): its open orders show under the box and on the right.</li>
     <li>Choosing the supplier opens the list of its <strong>open order lines</strong> (Alt+O opens it again). Tick the lines that came and press Add: each line comes with the pending quantity, the order's unit and rate. Orders waiting for approval are not listed: they cannot be received yet.</li>
-    <li>Change <strong>Received</strong> to what actually came. More than pending is refused: put the extra on a line without the order (type the item in the empty line).</li>
+    <li>Change <strong>Received</strong> to what actually came. More than pending is refused: put the extra on a line without the order (type the item in the empty line); the hint under the lines says the same. The item list opens under the box as you type, also on a phone.</li>
     <li><strong>Supplier challan / DC no</strong> and date, <strong>Receive into</strong> (the godown; a line can have its own), <strong>Vehicle / LR no</strong> are typed from the supplier's papers.</li>
     <li>An item kept by <strong>batch</strong> needs the batch (and expiry when it tracks expiry) on its line. An item kept by <strong>serial number</strong> needs one serial number for each piece: press Alt+S (or click the line) and type or scan each one, Enter adds it.</li>
     <li>The right side shows the item's stock now and after this GRV, and what is still pending on its order. Ctrl+A saves: "GRN/0001 saved: the stock is in."</li>
@@ -2967,7 +2969,8 @@
     <li><strong>Serial again</strong>: a second GRV with one of those serial numbers is refused "… is already in stock"; nothing is saved.</li>
     <li><strong>Same challan</strong>: a second GRV with the same supplier challan saves with a yellow warning naming the first GRV.</li>
     <li><strong>Batch</strong>: a batch item without a batch is refused "… needs a batch".</li>
-    <li><strong>Without an order</strong>: type an item in the empty line: it comes at its purchase rate, Order shows —.</li>
+    <li><strong>Without an order</strong>: type an item in the empty line: the item list shows under the box, a click picks; it comes at its purchase rate, Order shows —.</li>
+    <li><strong>Rate typed at once</strong>: on a line without the order, pick an item and type its rate straight away: the rate you typed stays.</li>
     <li><strong>Cancel</strong>: cancel a GRV with a reason: status Cancelled, the stock goes back down, the order's pending goes back up. With negative stock set to Block and the goods already used, the cancel is refused.</li>
     <li><strong>Accounts</strong>: no ledger changes after a GRV (Trial Balance the same).</li>
     <li><strong>List</strong>: Not billed shows the new GRV with its challan and order; Show cancelled + All shows the cancelled one struck through; Find by a serial number finds its GRV.</li>
@@ -2986,12 +2989,12 @@
     <li>Press New (Alt+N), or on a GRV press <strong>Make bill</strong> (Alt+B): the supplier and every line of that GRV not billed are filled in.</li>
     <li><strong>Supplier</strong> (required): its GSTIN shows under the box, with CGST + SGST or IGST once the tax is worked out. Choosing it opens the list of what is <strong>not billed</strong> (Alt+O, or the From GRV / PO button): goods received not billed come first and are ticked, then open lines of approved orders. Tick and press Add.</li>
     <li><strong>Supplier bill no</strong> and <strong>Bill date</strong> are required, from the supplier's paper. The bill date cannot be after the voucher date.</li>
-    <li><strong>Due date</strong>: blank = bill date + the supplier's credit days (shown under it). <strong>Place of supply</strong>: blank = the supplier's state. <strong>Reverse charge</strong>: tick when the branch pays the GST, not the supplier. <strong>Purchase ledger</strong>: blank = the system Purchase ledger; another expense ledger can be chosen.</li>
+    <li><strong>Due date</strong>: blank = bill date + the supplier's credit days (shown under it). <strong>Place of supply</strong>: blank = the branch's state (where the goods come in). <strong>Reverse charge</strong>: tick when the branch pays the GST, not the supplier. <strong>Purchase ledger</strong>: blank = the system Purchase ledger; another expense ledger can be chosen.</li>
     <li>Each line: item, godown, quantity, <strong>free</strong> quantity (goods only, comes into stock at no charge), unit, rate, discount %. The GST rate comes from the item's HSN on the bill date; taxable, GST and amount are worked out by the system as you type.</li>
     <li>A line from a GRV is tagged <strong>GRN</strong>: its stock already came in, so its godown, unit, batch and serial numbers stay as on the GRV; only quantity, rate and discount change. A line from an order is tagged <strong>PO</strong>: its stock comes in now and the order counts it as received. A line with no tag is a direct purchase.</li>
     <li>Batch items need a batch, serial items one serial number per piece (Alt+S), as on the GRV (not for GRN lines).</li>
     <li><strong>Charges</strong> (Alt+H): freight, packing, loading as an expense ledger and an amount. They are shared over the item lines by value and take the GST of those lines. Ticked "added to the cost", the charge goes into the stock value of the items.</li>
-    <li>Type the <strong>Supplier's bill total</strong> to check it: "✓ matches the bill" or "differs by …". Alt+V shows what the bill posts. Ctrl+A saves: "PI/0001 saved."</li>
+    <li>Type the <strong>Supplier's bill total</strong> to check it: "✓ matches the bill" or "differs by …". When it differs, Save first asks "… differs from this bill … by … Save anyway?": No goes back to the box, Yes saves. Alt+V shows what the bill posts. Ctrl+A saves: "PI/0001 saved."</li>
   </ol>
   <h3>After saving</h3>
   <ul>
@@ -3007,7 +3010,9 @@
     <li><strong>Required</strong>: Save without the bill number: "Type the supplier's bill number and date."</li>
     <li><strong>GST</strong>: GST and amount fill on each line; the GST by HSN card and the totals show CGST and SGST for a Kerala supplier.</li>
     <li><strong>Charge</strong>: Alt+H, Courier Charges 500: each line shows its share; taxable rises by 500 and GST on it.</li>
-    <li><strong>Bill total</strong>: type a different total: "differs by …" shows and comes as a warning after the save.</li>
+    <li><strong>Bill total</strong>: type a total 3.00 more: "differs by 3.00" shows; Save asks "… differs from this bill … by 3.00. Save anyway?"; No saves nothing, Yes saves.</li>
+    <li><strong>Item and charge lists</strong>: type in an item line and in a charge line (Alt+H): the list shows under the box and a click picks; the same at 390px.</li>
+    <li><strong>Rate typed at once</strong>: pick an item and type its rate straight away: the rate you typed stays; pick and type nothing: the item's purchase rate fills in.</li>
     <li><strong>Save</strong>: "PI/0001 saved." The GRV shows Billed by PI/0001; the item stock does not change; the Trial Balance shows Purchase, Courier, CGST, SGST and the supplier.</li>
     <li><strong>Over the GRV</strong>: bill more than the GRV has not billed: refused "Line 1 bills … but GRN/… has only … not billed."</li>
     <li><strong>From an order</strong>: Alt+O, tick an order line (Split AC), two serial numbers, Save: the stock rises by 2 and the order shows the quantity received.</li>
@@ -4199,6 +4204,8 @@
     <tr><td>2026-12-23</td><td>Finance Purchase Order (new page, Finance › Vouchers › Purchase Order; company script 94, main script 115): an order to a supplier with items, rates, discount, due dates and a GST estimate; no stock or money moves. Above the approval amount of Finance Settings › Approvals it waits for the approver role (Approve or Send back with a reason); a change after approval keeps it unless the value or a rate rises. Each line shows ordered, received and pending; Short-close and Cancel with a reason; list chips Open, Waiting approval, Overdue, Closed, All. Right: Finance Purchase Order.</td></tr>
     <tr><td>2026-12-23</td><td>Finance Goods Received (new page, Finance › Vouchers › Goods Received; company script 95, main script 116): a GRV brings the stock in (godown, batch, serial numbers) and posts nothing; lines are picked from the open lines of the supplier's approved orders (Alt+O, or Receive goods Alt+G on the order) or typed without one; more than pending is refused, a challan used before only warns. Cancel takes the stock out again (refused if already used under Block). Right: Finance Goods Received. Voucher pages now fit a phone while editing.</td></tr>
     <tr><td>2026-12-23</td><td>Finance Purchase (new page, Finance › Vouchers › Purchase): the supplier's bill with bill number and date, place of supply, reverse charge, due date, purchase ledger; lines typed or picked (Alt+O) from goods received not billed and open order lines; free quantity; charges shared over the lines (Alt+H); GST worked out as you type; supplier's bill total check; postings (Alt+V); duplicate bill number asks; cancel with a reason. Goods Received: Make bill (Alt+B) and the bills of a billed GRV.</td></tr>
+    <tr><td>2026-12-23</td><td>Finance Purchase Order, Goods Received and Purchase: the item list (and the charge list on the bill) now shows under the box instead of being cut off by the lines, and the supplier list fits a phone screen; a purchase order line needs a rate above 0 (company script 94 changed); a supplier's bill total that differs asks before the save; the Place of supply hint says the branch's state; the GRV hint says to put more than pending on a line without the order.</td></tr>
+    <tr><td>2026-12-24</td><td>Finance Purchase Order, Goods Received and Purchase: a rate (0 too) or unit typed or chosen right after picking an item stays; the item's purchase rate and unit, which arrive a moment later, fill only a line left untouched.</td></tr>
   </table>
 </section>
 
