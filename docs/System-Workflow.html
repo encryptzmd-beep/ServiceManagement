@@ -183,6 +183,7 @@
     <li><a href="#fin-purchase-return">Finance: Purchase Return (goods sent back: stock out, GST credit back, taken off the bill)</a></li>
     <li><a href="#fin-sales-invoice">Finance: Sales Invoice (a bill to a customer: output GST, stock out, money received now)</a></li>
     <li><a href="#fin-delivery-note">Finance: Delivery Note (DC: goods sent before the invoice, challan or stock out)</a></li>
+    <li><a href="#fin-sales-return">Finance: Sales Return (goods sent back by a customer: stock in, output GST back, taken off the invoice)</a></li>
   </ol>
   <h4>Job Portal and Wallet</h4>
   <ol>
@@ -2635,7 +2636,7 @@
 <section id="fin-credit-debit-note" data-app="Finance">
   <h2>62v. Finance: Credit Note and Debit Note (accounts only)</h2>
   <p class="where">Finance › Vouchers › Credit Note (<code>/finance/vouchers/credit-note</code>, Ctrl+F8) and Debit Note (<code>/finance/vouchers/debit-note</code>, Ctrl+F9)</p>
-  <p>A <strong>Credit Note</strong> lowers what a customer owes (goods returned, a rate difference, a discount, damaged or short goods). A <strong>Debit Note</strong> is the mirror: it lowers what the branch owes a supplier. These notes post to the accounts only. Goods sent back to a supplier are entered on <a href="#fin-purchase-return">Purchase Return</a> (a Debit Note with items, same DN numbers): those do not show in the Debit Note list, and opening one here goes to the Purchase Return page. Sales returns come with the Sales page.</p>
+  <p>A <strong>Credit Note</strong> lowers what a customer owes (goods returned, a rate difference, a discount, damaged or short goods). A <strong>Debit Note</strong> is the mirror: it lowers what the branch owes a supplier. These notes post to the accounts only. Goods sent back to a supplier are entered on <a href="#fin-purchase-return">Purchase Return</a> (a Debit Note with items, same DN numbers): those do not show in the Debit Note list, and opening one here goes to the Purchase Return page. Goods a customer sends back are entered on <a href="#fin-sales-return">Sales Return</a> (a Credit Note with items, same CN numbers): those do not show in the Credit Note list, and opening one here says to open it on the Sales Return page.</p>
   <p>Rights (Users &amp; Roles): <strong>Finance Credit Note</strong> and <strong>Finance Debit Note</strong>, each with View, Create, Edit and Delete (cancel). The owner has all of them.</p>
   <h3>Entering a note</h3>
   <ol>
@@ -3118,6 +3119,7 @@
     <li>Received now saves a receipt (RV/…, the receipt series of the branch): Dr the cash or bank ledger, Cr the customer, against this bill. The invoice shows "Received … on RV/…" and the list shows Part paid or Paid. The receipt is changed only from the invoice: changing the amount changes the receipt, 0 cancels it. The Receipt page opens it but refuses a change or cancel there.</li>
     <li>Stock: each line goes out of its godown (batch and serial numbers too), costed later at the stock's cost. Negative stock Allow / Warn / Block applies.</li>
     <li>Edit changes the invoice, its postings, its stock and its receipt together. <strong>Cancel</strong> (Alt+D, with a reason) takes them all out, cancels the receipt saved with it and brings the stock back. An invoice settled by other receipts or credit notes cannot be cancelled until those are.</li>
+    <li><strong>Return goods</strong> (Alt+U, with Create on Finance Sales Return) opens a new <a href="#fin-sales-return">Sales Return</a> with this customer and the lines that can still come back. An invoice with returns shows Part returned and "Returned on CN/…", and cannot be changed or cancelled until the returns are cancelled.</li>
     <li>The list: series chips, Date, Number, Customer, Salesman, Taxable, GST, Amount, To receive, Status (To receive / Part paid / Paid / Cancelled); period, Show cancelled, Find, Excel, Print. Print (Alt+P) is a tax invoice in the tenant letterhead: bill to, ship to, place of supply, lines with HSN, the HSN tax table, totals, received and balance, and, while something is left to receive and Finance Settings › Approvals &amp; printing has a UPI ID, a <strong>UPI QR</strong> for the balance with "Scan to pay … by UPI to … · quote INV/…" (a UPI app that scans it fills the payee, the amount and the invoice number).</li>
   </ul>
   <div class="test"><h4>Test</h4><ul>
@@ -3137,6 +3139,7 @@
     <li><strong>UPI QR</strong>: set a UPI ID and payee name in Finance Settings › Approvals &amp; printing; print an invoice with a balance: the QR and "Scan to pay (balance) by UPI to …" are printed; scan it with a UPI app: it shows the payee, the balance and the invoice number. A paid or cancelled invoice prints no QR.</li>
     <li><strong>Rights</strong>: without View on Finance Sales Invoice the page says so.</li>
     <li><strong>From a delivery note</strong>: Alt+O lists the customer's DC lines not invoiced; Add a line with 2 left, type 3: Save says "…: 3 is more than is left on DC/… (2)." Invoice 1 of 2: the DC shows Part invoiced.</li>
+    <li><strong>Return goods</strong>: on a saved invoice press Alt+U: a new sales return with its lines; after saving it the invoice shows Part returned and Edit and Cancel are greyed out.</li>
     <li><strong>Phone (390px)</strong>: the list (cards), a saved invoice (lines as cards, received now) and a new invoice fit the screen.</li>
   </ul></div>
 </section>
@@ -3176,6 +3179,52 @@
     <li><strong>Print</strong>: Alt+P: tenant header, ship to, vehicle, lines with batch and serial numbers, "Not a tax invoice".</li>
     <li><strong>Rights</strong>: without View on Finance Delivery Note the page says so; without Create on Sales Invoice there is no Make invoice.</li>
     <li><strong>Phone (390px)</strong>: the list (cards), a saved DC and a new DC fit the screen.</li>
+  </ul></div>
+</section>
+
+<section id="fin-sales-return" data-app="Finance">
+  <h2>62zj. Finance: Sales Return (goods a customer sends back)</h2>
+  <p class="where">Finance › Vouchers › Sales Return (<code>/finance/vouchers/sales-return</code>)</p>
+  <p>A sales return records goods a customer sends back: damaged, short, the wrong item or not wanted. It is the last step of the sales cycle (Delivery Note → Sales Invoice → <strong>Sales Return</strong>). It is a Credit Note with items and takes its number from the Credit Note series (CN/…). Saving it brings the stock back in, takes back the sale and the output GST, and lowers what the customer owes: taken off the invoice the goods came from, the rest <strong>On account</strong>. The Credit Note page stays for notes without items (a discount, a rate difference); a sales return does not show there, and opening one there says "… is a sales return: open it on Finance › Vouchers › Sales Return."</p>
+  <p>Rights (Users &amp; Roles): <strong>Finance Sales Return</strong>: View opens the list and works out the figures, Create makes a return (and shows Return goods on the Sales Invoice page), Edit changes it, Delete cancels it.</p>
+  <h3>Making a return</h3>
+  <ol>
+    <li>Press New (Alt+N), or on a saved sales invoice press <strong>Return goods</strong> (Alt+U): the customer and every line of that invoice that can still come back are filled in.</li>
+    <li><strong>Reason</strong> (required): Goods returned, Damaged / short, Wrong item or Other.</li>
+    <li><strong>Customer</strong> (required). The strip under the header shows the customer's GSTIN, the tax (IGST or CGST + SGST), the balance now and the balance after saving. Choosing the customer opens the list of what <strong>can be returned</strong> (Alt+O, or the From invoices button): the lines of the customer's invoices at this branch, newest first, with sold, returned and can return. Find by invoice number or item, tick and press Add. Cancelled invoices, services and lines returned in full are not listed.</li>
+    <li>A line from an invoice is tagged with the invoice number (INV/…). Its unit, rate (with or without GST, as on the invoice), discount, GST rate and batch stay those of the invoice line; only the quantity, the godown and the serial numbers change. The quantity can be at most what is left to return on that invoice line.</li>
+    <li><strong>Godown</strong>: a line comes back to the godown it went out of; choose another godown on the line (for example a damaged-goods store).</li>
+    <li>A line can also be typed (no tag): pick the item, type the quantity and the rate (above 0); the GST comes from the item's HSN on the return date. It comes in at the item's average cost at this branch.</li>
+    <li><strong>Serial numbers</strong> (Alt+S): an invoice line ticks them from the serial numbers sold on that invoice line (click, or scan into the find box), one for each piece. A serial number that was not sold on that line is refused. A typed line types them.</li>
+    <li><strong>Customer's debit note no</strong> and date: optional, when the customer sends one. Type the <strong>Debit note total</strong> to check it ("✓ matches" or "differs by …").</li>
+    <li><strong>Place of supply</strong> and the <strong>Sales ledger</strong> are taken from the first invoice picked; they can be changed.</li>
+    <li><strong>Taken off</strong> (right side, for a bill-wise customer) shows which invoice the return comes off: the invoice the lines came from, up to what is still to be received on it; the rest On account. <strong>Alt+B</strong> chooses the bills by hand (Fill, or "As the lines (automatic)" to go back). A bill cannot take more than its pending, and the bills together not more than the return.</li>
+    <li>The item card on the right shows the stock now, after saving, the godown it comes back to and <strong>Comes in at</strong>: the cost it went out at on that invoice.</li>
+    <li>The summary on the right shows the return amount in words, gross, taxable, GST and round off. Alt+V shows what it posts. Save return (Ctrl+A): "CN/0005 saved."</li>
+  </ol>
+  <h3>After saving</h3>
+  <ul>
+    <li>Posting: Cr the customer with the return amount; Dr Sales (the invoice's sales ledger) with the items; Dr output CGST / SGST / IGST / Cess; Dr or Cr Round Off.</li>
+    <li>Stock: each line comes back into its godown (batch and serial numbers too) at the cost it went out at on the invoice (or on the Delivery Note that took the stock out); a typed line at the average cost.</li>
+    <li>The invoice counts the quantity as returned; it shows "Returned on CN/…" and <strong>Part returned</strong>, and cannot be changed or cancelled while the return stands.</li>
+    <li>Outstanding: the invoice's pending goes down by what was taken off it; On account shows as an amount owed back to the customer (a Payment to them or their next invoice takes it).</li>
+    <li>Edit changes the return, its postings, its stock and what it takes off together. <strong>Cancel</strong> (Alt+D, with a reason) takes them all out; the goods go out of stock again and the invoice can be changed again. A return whose credit is used by another voucher cannot be cancelled until that one is. The number is kept.</li>
+    <li>The list: Date, Number, Customer, Against invoice (+ typed), Reason, Taxable, GST, Amount, Status; period, Show cancelled, Find, Excel, Print. Print (Alt+P) is a Credit Note in the tenant letterhead: the invoices it is against with their dates, the reason, the customer's debit note, the lines with HSN and serial numbers, the HSN tax table, the amount in words and what it took off.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li><strong>From an invoice</strong>: on INV/26-27/0004 press Return goods (Alt+U): a new return for Joseph Engineering Works with that invoice's lines tagged INV/26-27/0004, place of supply "From INV/26-27/0004".</li>
+    <li><strong>Invoice line</strong>: the rate, discount and unit cannot be typed; the line shows sold, returned and can return; the godown is the invoice line's and can be changed.</li>
+    <li><strong>Over what is left</strong>: type more than can return: the line turns red and Save says "Line 1 returns … but INV/… has only … left to return."</li>
+    <li><strong>Serial numbers</strong>: on an AC line of INV/26-27/0003 with quantity 2 only SAC15-T2601 and SAC15-T2602 are listed; tick one and Save: "Tick one serial number for each piece of … (1 of 2)."; tick both and it saves.</li>
+    <li><strong>Reason</strong>: without the reason Save says "Choose the reason for the return."</li>
+    <li><strong>Save</strong>: "CN/0005 saved." Alt+V: Cr the customer, Dr Sales, Dr IGST (or CGST + SGST), Round Off, balanced. The stock of the item goes up by the quantity; Taken off shows the invoices; the customer's balance moves by the return.</li>
+    <li><strong>Sales Invoice</strong>: INV/26-27/0004 shows Part returned and "Returned on CN/0005"; Edit and Cancel are greyed out.</li>
+    <li><strong>Credit Note page</strong>: the Credit Note list does not show CN/0005; opening it there says it is a sales return.</li>
+    <li><strong>Print</strong>: Alt+P: "Credit Note · CN/0005" in the tenant letterhead, black on white, with the invoices, reason, HSN table and amount in words.</li>
+    <li><strong>Cancel</strong>: cancel with a reason: Cancelled bar, the goods go out of stock again, the customer's balance goes back, the invoice can be changed again.</li>
+    <li><strong>Rights</strong>: without View on Finance Sales Return the page says so; without Create the Sales Invoice page shows no Return goods.</li>
+    <li><strong>Themes</strong>: the page in Navy, Teal, Light and Dark.</li>
+    <li><strong>Phone (390px)</strong>: the list (cards), a saved return (lines as cards) and a new return fit the screen.</li>
   </ul></div>
 </section>
 
@@ -4370,6 +4419,7 @@
     <tr><td>2026-12-24</td><td>Finance Theme (main script 121): a Theme button at the bottom of the Finance menu chooses Navy (default), Teal, Light or Dark. The choice is kept for each person and follows them to every device; only Finance pages change, prints stay black on white. Every Finance colour now comes from one set of theme colours; red is for mistakes only and the selected row is marked in the theme colour.</td></tr>
     <tr><td>2026-12-24</td><td>Finance menu (full menu and the phone drawer): Find a page (Ctrl+K), a tile and the number of pages ready for each group, only the group you are in open (click to open or close), the page you are on highlighted with its key, pages not built yet folded into one "coming soon" line, Theme and Collapse at the bottom. The toolbar has more space between its buttons.</td></tr>
     <tr><td>2026-12-24</td><td>Finance look: Back (Alt+←) is the first toolbar button on every open document and master (the "‹ All …" link is gone); the toolbar buttons are icon tiles with the name and key under them; cards, boxes and labels have the fresh look on every Finance page in all four themes; Sales Invoice header in rows of six with a customer strip, and a summary on the right (amount in words, Received now switch, credit bar, Save invoice).</td></tr>
+    <tr><td>2026-12-24</td><td>Finance Sales Return (new page, Finance › Vouchers › Sales Return; company script 100, main script 122): goods a customer sends back, a Credit Note with items (CN numbers). Lines from the customer's invoices (Alt+O) keep the invoice's unit, rate (with or without GST), discount, GST and batch, up to what is left to return; serial numbers ticked from those sold on that line; the godown can be changed. The stock comes back at the cost it went out at; Sales and output GST are taken back; taken off the invoice, the rest On account (Alt+B chooses). Sales Invoice: Return goods (Alt+U), Part returned, and an invoice with returns cannot be changed or cancelled. The Credit Note page no longer opens notes with items. Credit Note print. Tenant scripts may now be numbered up to 999 (a script numbered 100 runs after 99 for new tenants and in the platform console). Right: Finance Sales Return.</td></tr>
   </table>
 </section>
 

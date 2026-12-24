@@ -114,16 +114,19 @@ namespace EncryptzBL.Infrastructure.Finance
 
         public const string NotFound = "Voucher not found in this branch.";
 
-        /// <summary>A Debit Note with items is a purchase return (ProjectDB 97): it is opened, changed and cancelled on its own page. null = not one.</summary>
+        /// <summary>A Debit Note with items is a purchase return (ProjectDB 97), a Credit Note with items a sales return (ProjectDB 100):
+        /// each is opened, changed and cancelled on its own page. null = not one.</summary>
         private async Task<string?> ItemNote(int companyId, VoucherDto v)
         {
-            if (v.VoucherTypeId != PurchaseReturnTypes.DebitNote) return null;
+            if (v.VoucherTypeId != PurchaseReturnTypes.DebitNote && v.VoucherTypeId != SalesReturnTypes.CreditNote) return null;
             var dt = await GetDataTableByQueryAsync("SELECT TOP 1 1 AS X FROM fin.VoucherItem WHERE CompanyId = @CompanyId AND VoucherId = @VoucherId",
                 new[] { In("@CompanyId", companyId), In("@VoucherId", v.VoucherId) });
-            return dt.Rows.Count == 0 ? null : PurchaseReturnElsewhere(v.VoucherNo);
+            if (dt.Rows.Count == 0) return null;
+            return v.VoucherTypeId == SalesReturnTypes.CreditNote ? SalesReturnElsewhere(v.VoucherNo) : PurchaseReturnElsewhere(v.VoucherNo);
         }
 
         public static string PurchaseReturnElsewhere(string? no) => $"{no} is a purchase return: open it on Finance › Vouchers › Purchase Return.";
+        public static string SalesReturnElsewhere(string? no) => $"{no} is a sales return: open it on Finance › Vouchers › Sales Return.";
 
         /// <summary>A receipt saved with a sales invoice (ProjectDB 98) is changed and cancelled with the invoice only. null = not one.</summary>
         private async Task<string?> LinkedReceipt(int companyId, VoucherDto v)

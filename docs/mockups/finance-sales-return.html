@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Mock: Finance › Vouchers › Sales Return</title>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 Inter, "Segoe UI", Arial, sans-serif; color: #14233a; background: #e9edf2; padding: 20px; }
+  h1 { font-size: 17px; margin: 0 0 4px; } .lead { color: #4b5a70; margin: 0 0 16px; font-size: 12.5px; max-width: 1200px; }
+  .cap { font-weight: 600; font-size: 12px; color: #4b5a70; margin: 24px 0 8px; }
+  .material-icons { font-size: 18px; }
+  .frame { background: #f3f5f8; border: 1px solid #dde3ea; border-radius: 12px; overflow: hidden; }
+  /* toolbar (the approved ribbon) */
+  .tb { display: flex; align-items: center; background: #fff; border-bottom: 1px solid #dde3ea; padding: 8px 18px; min-height: 74px; }
+  .grp { display: flex; gap: 8px; align-items: center; position: relative; }
+  .grp + .grp { margin-left: 16px; padding-left: 16px; } .grp + .grp::before { content: ""; position: absolute; left: 0; top: 50%; height: 40px; transform: translateY(-50%); border-left: 1px solid #dde3ea; }
+  .b { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 64px; padding: 5px 8px; font-size: 11.5px; font-weight: 600; color: #33425c; }
+  .b .ic { width: 36px; height: 28px; border-radius: 8px; background: #eef3f9; color: #1b4a7a; display: flex; align-items: center; justify-content: center; }
+  .b small { font-size: 9.5px; font-weight: 500; color: #8a96a8; }
+  .b.save .ic { width: 44px; background: #1b4a7a; color: #fff; } .b.save { color: #1b4a7a; font-weight: 700; }
+  .b.back .ic { width: 30px; height: 30px; border-radius: 50%; background: #f2f4f7; color: #33425c; } .b.back { min-width: 50px; }
+  .b.off { color: #b4bfcd; } .b.off .ic { background: #f2f4f7; color: #c3ccd8; }
+  .doc { margin-left: auto; text-align: right; } .doc small { display: block; color: #6b778a; font-size: 11px; } .doc b { font-size: 16px; }
+  .pill { display: inline-block; font-size: 11.5px; font-weight: 600; border-radius: 999px; padding: 2px 9px; background: #fdf1e3; color: #8a4b00; margin-left: 8px; }
+  .pill.ok { background: #e8f5ee; color: #1e7a45; } .pill.inf { background: #eef3f9; color: #1b4a7a; }
+  .pill::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-right: 5px; vertical-align: 1px; }
+  /* page */
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 12px; padding: 14px 18px 22px; align-items: start; }
+  .card { background: #fff; border: 1px solid #e6eaf0; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(15,27,45,.04), 0 2px 8px rgba(15,27,45,.04); }
+  .card.np { padding: 0; } .card h3 { margin: 0 0 12px; font-size: 13.5px; }
+  .hg { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px 12px; } .s2 { grid-column: span 2; }
+  label { display: block; font-size: 12px; font-weight: 500; color: #5a6578; margin: 0 0 4px; } .req { color: #d42b2b; }
+  .inp { border: 1px solid #e6eaf0; border-radius: 8px; padding: 7px 10px; background: #f2f4f7; min-height: 36px; font-size: 13px; }
+  .inp.ro { background: transparent; border: 1px dashed #dde3ea; color: #5a6578; } .inp.mono { font-family: Consolas, monospace; } .inp.r { text-align: right; }
+  .hint { font-size: 11px; color: #6b778a; margin-top: 3px; } .ok { color: #1e7a45; font-weight: 600; } .muted { color: #6b778a; font-size: 12px; }
+  .who { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #f6f8fb; }
+  .av { width: 34px; height: 34px; border-radius: 50%; background: #1b4a7a; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; }
+  .who b { display: block; } .who .ws { margin-left: auto; display: flex; gap: 18px; text-align: right; } .who .ws b { font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 11.5px; color: #6b778a; font-weight: 600; padding: 9px 8px; border-bottom: 1px solid #eef1f5; white-space: nowrap; }
+  td { padding: 8px; border-bottom: 1px solid #f2f4f7; vertical-align: top; font-size: 12.5px; }
+  th.r, td.r { text-align: right; } .amt { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .it b { display: block; font-size: 13px; } .it small { color: #6b778a; font-size: 11px; }
+  tr.cur td { background: #f3f7fc; } tr.cur td:first-child { box-shadow: inset 3px 0 0 #1b4a7a; }
+  tr.newl td { color: #8a96a8; } .x { color: #b4bfcd; text-align: center; }
+  .src { font: 600 10.5px Inter, sans-serif; color: #1e7a45; background: #e8f5ee; border-radius: 5px; padding: 1px 6px; margin-left: 4px; }
+  .tag { font: 600 10.5px Inter, sans-serif; color: #1b4a7a; background: #eef3f9; border-radius: 5px; padding: 1px 6px; margin-left: 4px; }
+  .sym { font-family: Consolas, monospace; font-size: 12.5px; }
+  .tk { display: inline-block; width: 15px; height: 15px; border: 1.5px solid #9db4cd; border-radius: 4px; text-align: center; line-height: 12px; font-size: 11px; }
+  .tk.on { background: #1b4a7a; border-color: #1b4a7a; color: #fff; }
+  .pop { margin: 8px 0 2px; border: 1px solid #dde3ea; border-radius: 10px; background: #fff; box-shadow: 0 4px 14px rgba(15,27,45,.08); }
+  .pop h4 { margin: 0; padding: 8px 12px; font-size: 12.5px; border-bottom: 1px solid #eef1f5; display: flex; justify-content: space-between; }
+  .pop td { border: 0; padding: 4px 12px; background: #fff !important; box-shadow: none !important; } .pf b { display: inline !important; } .pf { display: flex; justify-content: space-between; padding: 7px 12px; font-size: 12px; border-top: 1px solid #eef1f5; }
+  .foot { padding: 10px 14px; font-size: 11.5px; color: #6b778a; display: flex; gap: 14px; flex-wrap: wrap; }
+  kbd { font: 500 10.5px Inter, sans-serif; border: 1px solid #c8d2de; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; color: #5a6578; background: #fff; }
+  /* summary */
+  .sum-top small { color: #6b778a; font-size: 12px; } .sum-big { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; margin: 2px 0; }
+  .sum-w { font-size: 11.5px; color: #6b778a; padding-bottom: 10px; border-bottom: 1px solid #eef1f5; margin-bottom: 8px; }
+  .row { display: flex; justify-content: space-between; font-size: 12.5px; padding: 4px 0; } .row b { font-variant-numeric: tabular-nums; }
+  .go { margin-top: 12px; height: 38px; border-radius: 9px; background: #1b4a7a; color: #fff; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; }
+  .go kbd { background: transparent; color: #cfe0f1; border-color: #4d76a1; }
+  .side h3 { margin: 0 0 8px; font-size: 13px; }
+  .grid2 { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+  .toast { display: inline-flex; gap: 10px; align-items: center; background: #fff; border: 1px solid #f3c2c2; border-left: 4px solid #d42b2b; border-radius: 8px; padding: 9px 12px; font-size: 12.5px; margin-bottom: 8px; }
+  .toast.w { border-color: #f0d9b5; border-left-color: #c77700; }
+  .dc { font: 700 11px Inter, sans-serif; color: #1b4a7a; background: #eef3f9; border-radius: 5px; padding: 1px 6px; } .dc.cr { color: #8a4b00; background: #fdf1e3; }
+  .bar { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-bottom: 1px solid #eef1f5; flex-wrap: wrap; }
+  .find { display: flex; align-items: center; gap: 6px; background: #f2f4f7; border-radius: 8px; padding: 8px 10px; width: 320px; color: #8a96a8; }
+  .seg { display: inline-flex; background: #f2f4f7; border-radius: 8px; padding: 2px; } .seg span { padding: 5px 11px; font-size: 12.5px; border-radius: 6px; } .seg .on { background: #1b4a7a; color: #fff; font-weight: 600; }
+  tr.sel td { background: #f3f7fc; } tr.sel td:first-child { box-shadow: inset 3px 0 0 #1b4a7a; } .st { color: #1e7a45; font-weight: 600; }
+  /* phone */
+  .phone { width: 390px; } .phone .tb { padding: 6px; min-height: 0; } .phone .b { min-width: 0; padding: 3px 1px; } .phone .b span.t, .phone .b small { display: none; }
+  .phone .b .ic { width: 30px; } .phone .b.save .ic { width: 34px; } .phone .grp { gap: 2px; } .phone .grp + .grp { margin-left: 3px; padding-left: 3px; } .phone .grp + .grp::before { height: 24px; }
+  .phone .split { grid-template-columns: 1fr; padding: 10px; } .phone .hg { grid-template-columns: 1fr 1fr; }
+  .lc { padding: 10px 12px; border-bottom: 1px solid #f2f4f7; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; } .lc small { color: #6b778a; font-size: 11.5px; grid-column: 1; }
+  .addl { margin: 10px 12px; text-align: center; border: 1px dashed #9db4cd; border-radius: 8px; padding: 8px; color: #1b4a7a; font-weight: 600; font-size: 12.5px; }
+  .sticky { display: flex; justify-content: space-between; padding: 10px 12px; border-top: 1px solid #e6eaf0; font-weight: 700; }
+</style></head><body>
+<h1>Finance › Vouchers › Sales Return (Credit Note with items)</h1>
+<p class="lead">Goods a customer sends back. Lines come from the customer's invoices (Alt+O: item, unit, rate, discount, GST, batch and godown are those of the invoice line, never the item master; up to what is left to return; serial numbers ticked from those sold on that invoice) or are typed. On save: the stock comes back in (at the cost it went out at; the godown can be changed, for example to a Damaged godown), the sales and output GST ledgers are debited and the customer is credited: taken off the invoice it came from, the rest On account. Number from the Credit Note series (CN/…). The Credit Note page keeps the accounts-only notes (discount, rate difference).</p>
+
+<div class="cap">Desktop · New return from Mary Thomas Clinic (CGST + SGST) · lines from INV/26-27/0004, serial numbers of line 1 open</div>
+<div class="frame">
+  <div class="tb">
+    <div class="grp"><span class="b back"><span class="ic"><span class="material-icons">arrow_back</span></span><span class="t">Back</span><small>Alt+←</small></span></div>
+    <div class="grp"><span class="b off"><span class="ic"><span class="material-icons">add</span></span><span class="t">New</span><small>Alt+N</small></span><span class="b"><span class="ic"><span class="material-icons">undo</span></span><span class="t">Discard</span><small>Esc</small></span><span class="b save"><span class="ic"><span class="material-icons">save</span></span><span class="t">Save</span><small>Ctrl+A</small></span><span class="b off"><span class="ic"><span class="material-icons">print</span></span><span class="t">Print</span><small>Alt+P</small></span><span class="b off"><span class="ic"><span class="material-icons">block</span></span><span class="t">Cancel</span><small>Alt+D</small></span></div>
+    <div class="grp"><span class="b off"><span class="ic"><span class="material-icons">chevron_left</span></span><span class="t">Previous</span><small>PgUp</small></span><span class="b off"><span class="ic"><span class="material-icons">chevron_right</span></span><span class="t">Next</span><small>PgDn</small></span><span class="b"><span class="ic"><span class="material-icons">search</span></span><span class="t">Find</span><small>Ctrl+F</small></span></div>
+    <div class="grp"><span class="b"><span class="ic"><span class="material-icons">receipt_long</span></span><span class="t">From invoices</span><small>Alt+O</small></span></div>
+    <div class="doc"><small>Finance › Vouchers › Sales Return</small><b>New sales return</b><span class="pill">Editing</span></div>
+  </div>
+  <div class="split">
+    <div>
+      <div class="card">
+        <div class="hg">
+          <div class="s2"><label>Customer <span class="req">*</span></label><div class="inp"><b>Mary Thomas Clinic</b></div></div>
+          <div><label>Date <span class="req">*</span> <kbd>F2</kbd></label><div class="inp">24-12-2026</div></div>
+          <div><label>Reason <span class="req">*</span></label><div class="inp">Goods returned ▾</div></div>
+          <div><label>Place of supply</label><div class="inp ro">32 Kerala</div><div class="hint">From INV/26-27/0004</div></div>
+          <div><label>Series</label><div class="inp">Main ▾</div></div>
+          <div><label>Sales ledger</label><div class="inp">Sales (default) ▾</div><div class="hint">The invoice's</div></div>
+          <div><label>Godown (all lines)</label><div class="inp">Back store ▾</div></div>
+          <div><label>Customer's debit note no</label><div class="inp mono">MTC/DN/12</div></div>
+          <div><label>Its date</label><div class="inp">23-12-2026</div></div>
+          <div><label>Number <span class="muted">given on save</span></label><div class="inp ro mono">next: CN/0005</div></div>
+          <div><label>Branch</label><div class="inp ro">Koratty</div></div>
+        </div>
+        <div class="who"><span class="av">MT</span><div><b>Mary Thomas Clinic</b><span class="muted">32AAKFM3310C1Z4 · Regular · CGST + SGST · invoices Alt+O</span></div>
+          <div class="ws"><div><span class="muted">Balance</span><b>1,24,500.00 Dr</b></div><div><span class="muted">After saving</span><b>1,12,674.00 Dr</b></div></div></div>
+      </div>
+
+      <div class="card np">
+        <table>
+          <tr><th style="width:28px">#</th><th>Item</th><th style="width:110px">Godown</th><th class="r" style="width:64px">Qty</th><th style="width:52px">Unit</th><th class="r" style="width:96px">Rate</th><th class="r" style="width:60px">Disc %</th><th class="r" style="width:104px">Taxable</th><th class="r" style="width:56px">GST</th><th class="r" style="width:104px">Amount</th><th style="width:24px"></th></tr>
+          <tr class="cur"><td class="muted">1</td><td class="it"><b>Patient monitor PM-12 <span class="src">INV/26-27/0004</span> <span class="tag">Serial</span></b><small>sold 3 · returned 0 · can return 3 · invoice of 18-12-2026</small>
+            <div class="pop"><h4><span>Serial numbers · 1 NOS</span><span class="muted">Only those sold on INV/26-27/0004</span></h4>
+              <table><tr><td style="width:24px"><span class="tk on">✓</span></td><td class="sym">PM12-24A0193</td><td class="muted">sold on INV/26-27/0004</td></tr>
+                <tr><td><span class="tk"></span></td><td class="sym">PM12-24A0194</td><td class="muted">sold on INV/26-27/0004</td></tr>
+                <tr><td><span class="tk"></span></td><td class="sym">PM12-24A0197</td><td class="muted">sold on INV/26-27/0004</td></tr></table>
+              <div class="pf"><span>Qty <b>1</b> · Ticked <b>1</b></span><span class="ok">✓ one for each piece</span></div></div></td>
+            <td class="muted">Damaged ▾</td><td class="amt">1</td><td>NOS</td><td class="amt">8,500.00</td><td class="amt"></td><td class="amt">8,500.00</td><td class="amt">18%</td><td class="amt">10,030.00</td><td class="x">✕</td></tr>
+          <tr><td class="muted">2</td><td class="it"><b>ECG electrodes (pack of 50) <span class="src">INV/26-27/0004</span> <span class="tag">Batch EL-2611</span></b><small>sold 20 · returned 0 · can return 20 · rate, discount and GST of the invoice</small></td><td class="muted">Back store</td><td class="amt">5</td><td>PKT</td><td class="amt">360.00</td><td class="amt">5</td><td class="amt">1,710.00</td><td class="amt">5%</td><td class="amt">1,795.50</td><td class="x">✕</td></tr>
+          <tr class="newl"><td>3</td><td colspan="10">Item: name, code or barcode, or <kbd>Alt+O</kbd> lines from this customer's invoices · Enter on Qty opens batches / serials</td></tr>
+        </table>
+        <div class="foot"><span><span class="src">INV</span> a line from an invoice: item, unit, rate (with or without GST, as the invoice), discount, GST and batch are the invoice's; only the qty, godown and serials change.</span><span>A line with no tag is typed: rate and GST are typed; it comes in at the item's cost now.</span></div>
+      </div>
+
+      <div class="card"><label>Narration</label><div class="inp" style="min-height:44px">1 monitor dead on arrival (to Damaged godown), 5 packs of electrodes not opened.</div>
+        <div class="hint">On save Mary Thomas Clinic owes 11,826.00 less: taken off INV/26-27/0004 (pending 54,280.00 → 42,454.00). <kbd>Alt+B</kbd> changes it.</div></div>
+    </div>
+
+    <div>
+      <div class="card">
+        <div class="sum-top"><small>Return amount</small><div class="sum-big">11,826.00</div><div class="sum-w">Rupees Eleven Thousand Eight Hundred Twenty Six only</div></div>
+        <div class="row"><span>Gross</span><b>10,300.00</b></div><div class="row"><span>Discount</span><b>90.00</b></div><div class="row"><span>Taxable</span><b>10,210.00</b></div>
+        <div class="row"><span>CGST</span><b>807.75</b></div><div class="row"><span>SGST</span><b>807.75</b></div><div class="row"><span>Round off</span><b>0.50</b></div>
+        <div class="go"><span class="material-icons">save</span>Save return <kbd>Ctrl+A</kbd></div>
+      </div>
+      <div class="card side"><h3>Taken off <span class="muted">· Alt+B</span></h3>
+        <table><tr><th>Invoice</th><th class="r">Pending</th><th class="r">This return</th></tr>
+          <tr><td class="sym">INV/26-27/0004</td><td class="amt">54,280.00</td><td class="amt">11,826.00</td></tr>
+          <tr><td class="muted">On account</td><td></td><td class="amt">0.00</td></tr></table>
+        <div class="hint">The invoice the lines came from, up to what is still to be received; the rest On account (paid back by a Payment, or taken by the next invoice).</div></div>
+      <div class="card side"><h3>Patient monitor PM-12 <span class="muted">· line 1</span></h3>
+        <div class="row"><span>Stock now (Damaged)</span><b>0 NOS</b></div><div class="row"><span>After saving</span><b>1 NOS</b></div>
+        <div class="row"><span>Comes in at</span><b>6,920.00 each</b></div><div class="hint">The cost it went out at on INV/26-27/0004.</div></div>
+      <div class="card side"><h3>History</h3><div class="muted">A new voucher has no history yet.</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="cap">Alt+O · what Mary Thomas Clinic can return (invoices, newest first)</div>
+<div class="frame" style="max-width:960px"><div style="padding:14px"><div class="card np">
+  <div class="bar"><span class="find"><span class="material-icons">search</span>Find invoice no or item</span></div>
+  <table>
+    <tr><th></th><th>Invoice</th><th>Date</th><th>Item</th><th class="r">Sold</th><th class="r">Returned</th><th class="r">Can return</th><th class="r">Rate</th><th class="r">GST</th></tr>
+    <tr><td><span class="tk on">✓</span></td><td class="sym">INV/26-27/0004</td><td>18-12-2026</td><td>Patient monitor PM-12</td><td class="amt">3</td><td class="amt">0</td><td class="amt">3 NOS</td><td class="amt">8,500.00</td><td class="amt">18%</td></tr>
+    <tr><td><span class="tk on">✓</span></td><td class="sym">INV/26-27/0004</td><td>18-12-2026</td><td>ECG electrodes (pack of 50) · EL-2611</td><td class="amt">20</td><td class="amt">0</td><td class="amt">20 PKT</td><td class="amt">360.00</td><td class="amt">5%</td></tr>
+    <tr><td><span class="tk"></span></td><td class="sym">INV/26-27/0002</td><td>10-12-2026</td><td>Pulse oximeter</td><td class="amt">10</td><td class="amt">2</td><td class="amt">8 NOS</td><td class="amt">1,150.00</td><td class="amt">12%</td></tr>
+  </table>
+  <div class="foot">Space ticks, Enter adds (qty = what can be returned; change it on the line). Cancelled invoices, services and fully returned lines are not listed.</div>
+</div></div></div>
+
+<div class="cap">Sales Invoice page · INV/26-27/0004 saved: the new button, and its returns</div>
+<div class="frame" style="max-width:960px">
+  <div class="tb">
+    <div class="grp"><span class="b back"><span class="ic"><span class="material-icons">arrow_back</span></span><span class="t">Back</span><small>Alt+←</small></span></div>
+    <div class="grp"><span class="b"><span class="ic"><span class="material-icons">add</span></span><span class="t">New</span><small>Alt+N</small></span><span class="b off"><span class="ic"><span class="material-icons">edit</span></span><span class="t">Edit</span><small>Alt+E</small></span><span class="b"><span class="ic"><span class="material-icons">print</span></span><span class="t">Print</span><small>Alt+P</small></span><span class="b off"><span class="ic"><span class="material-icons">block</span></span><span class="t">Cancel</span><small>Alt+D</small></span></div>
+    <div class="grp"><span class="b"><span class="ic"><span class="material-icons">assignment_return</span></span><span class="t">Return goods</span><small>Alt+U</small></span></div>
+    <div class="doc"><small>Finance › Vouchers › Sales Invoice</small><b>INV/26-27/0004</b><span class="pill inf">Part returned</span></div>
+  </div>
+  <div class="foot">Return goods opens a new sales return with the customer and every line of this invoice that can still come back. The invoice shows its returns (CN/0005 · 11,826.00); an invoice with a return cannot be changed or cancelled until the return is cancelled.</div>
+</div>
+
+<div class="grid2">
+<div>
+<div class="cap">Refusals and warnings</div>
+<span class="toast">Choose the reason for the return.</span><br>
+<span class="toast">Line 2 returns 25 PKT of ECG electrodes but INV/26-27/0004 has only 20 PKT left to return.</span><br>
+<span class="toast">Tick one serial number for each piece of Patient monitor PM-12.</span><br>
+<span class="toast">Serial number PM12-24A0201 was not sold on INV/26-27/0004.</span><br>
+<span class="toast">A line from INV/26-27/0004 keeps the invoice's item, unit, rate, discount and GST.</span><br>
+<span class="toast">INV/26-27/0002 is of another customer / is cancelled.</span><br>
+<span class="toast">Type the rate of Pulse oximeter (above 0).</span><br>
+<span class="toast">INV/26-27/0004 has returns (CN/0005): cancel the return first.</span><br>
+<span class="toast w">The return date is before the invoice date (18-12-2026).</span> <span class="muted">refused</span>
+</div>
+<div>
+<div class="cap">Saved: what it posts (Alt+V shows it)</div>
+<div class="card np" style="width:600px"><table>
+  <tr><th></th><th>Ledger</th><th class="r">Debit</th><th class="r">Credit</th></tr>
+  <tr><td><span class="dc">Dr</span></td><td>Sales <span class="muted">(the invoice's sales ledger)</span></td><td class="amt">10,210.00</td><td></td></tr>
+  <tr><td><span class="dc">Dr</span></td><td>Output CGST</td><td class="amt">807.75</td><td></td></tr>
+  <tr><td><span class="dc">Dr</span></td><td>Output SGST</td><td class="amt">807.75</td><td></td></tr>
+  <tr><td><span class="dc">Dr</span></td><td>Round off</td><td class="amt">0.50</td><td></td></tr>
+  <tr><td><span class="dc cr">Cr</span></td><td>Mary Thomas Clinic <span class="muted">· against INV/26-27/0004</span></td><td></td><td class="amt">11,826.00</td></tr>
+</table>
+<div class="foot">Stock in: 1 monitor (PM12-24A0193) to Damaged at 6,920.00, 5 packs (batch EL-2611) to Back store at their cost out. INV/26-27/0004 counts 1 monitor and 5 packs returned.</div></div>
+
+<div class="cap">Invoice already received in full</div>
+<div class="card" style="width:600px">INV/26-27/0002 was paid when it was made (Received now), so its 2,576.00 return goes <b>On account</b>: the customer balance shows 2,576.00 Cr (owed to them). A Payment to them, or the next invoice's receipt Alt+B, takes it.</div>
+<div class="cap">Print · Credit Note</div>
+<div class="card" style="width:600px">Black on white with the tenant header: "Credit Note", CN/0005 and date, the customer with GSTIN and place of supply, <b>against invoice INV/26-27/0004 of 18-12-2026</b>, the reason, the lines, the HSN table, totals in words, signature.</div>
+</div>
+</div>
+
+<div class="cap">Finance › Vouchers › Sales Return (the list)</div>
+<div class="frame">
+  <div style="padding:14px 18px"><div class="card np">
+    <div class="bar"><span class="find"><span class="material-icons">search</span>Find number, customer, invoice, item, amount</span><span class="seg"><span>Today</span><span class="on">This month</span><span>This FY</span><span>From – To</span></span></div>
+    <table>
+      <tr><th style="width:100px">Date</th><th style="width:100px">Number</th><th>Customer</th><th style="width:150px">Against invoice</th><th style="width:130px">Reason</th><th class="r" style="width:110px">Taxable</th><th class="r" style="width:100px">GST</th><th class="r" style="width:120px">Amount</th><th style="width:90px">Status</th></tr>
+      <tr class="sel"><td>24-12-2026</td><td class="sym">CN/0005</td><td>Mary Thomas Clinic</td><td class="sym">INV/26-27/0004</td><td>Goods returned</td><td class="amt">10,210.00</td><td class="amt">1,615.50</td><td class="amt">11,826.00</td><td class="st">● Saved</td></tr>
+      <tr><td>22-12-2026</td><td class="sym">CN/0004</td><td>ABC HOSPITAL</td><td class="sym">INV/26-27/0001</td><td>Damaged / short</td><td class="amt">2,300.00</td><td class="amt">276.00</td><td class="amt">2,576.00</td><td class="st">● Saved</td></tr>
+    </table>
+    <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Alt+N</kbd> new return</span><span>Accounts-only credit notes stay on the Credit Note page</span></div>
+  </div></div>
+</div>
+
+<div class="cap">Phone · 390px · new return</div>
+<div class="frame phone">
+  <div class="tb">
+    <div class="grp"><span class="b back"><span class="ic"><span class="material-icons">arrow_back</span></span></span></div>
+    <div class="grp"><span class="b off"><span class="ic"><span class="material-icons">add</span></span></span><span class="b"><span class="ic"><span class="material-icons">undo</span></span></span><span class="b save"><span class="ic"><span class="material-icons">save</span></span></span><span class="b off"><span class="ic"><span class="material-icons">print</span></span></span><span class="b off"><span class="ic"><span class="material-icons">block</span></span></span></div>
+    <div class="grp"><span class="b"><span class="ic"><span class="material-icons">search</span></span></span></div>
+    <div class="grp"><span class="b"><span class="ic"><span class="material-icons">receipt_long</span></span></span></div>
+  </div>
+  <div class="split">
+    <div class="card"><div class="hg">
+      <div class="s2"><label>Customer</label><div class="inp"><b>Mary Thomas Clinic</b></div></div>
+      <div><label>Date</label><div class="inp">24-12-2026</div></div><div><label>Reason</label><div class="inp">Goods returned ▾</div></div>
+    </div></div>
+    <div class="card np">
+      <div class="lc"><b>Patient monitor PM-12 <span class="src">INV/0004</span></b><span class="amt">10,030.00</span><small>1 NOS × 8,500.00 · 18% · PM12-24A0193 · Damaged</small></div>
+      <div class="lc"><b>ECG electrodes <span class="src">INV/0004</span></b><span class="amt">1,795.50</span><small>5 PKT × 360.00 − 5% · 5% · EL-2611</small></div>
+      <div class="addl">＋ Add item · From invoices</div>
+      <div class="sticky"><span>Return amount</span><span>11,826.00</span></div>
+    </div>
+  </div>
+</div>
+</body></html>

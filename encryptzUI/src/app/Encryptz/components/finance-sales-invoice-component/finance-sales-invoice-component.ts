@@ -94,6 +94,8 @@ export class FinanceSalesInvoiceComponent {
   readonly canAdd = computed(() => !!this.rights().create);
   readonly canChange = computed(() => !!this.rights().edit);
   readonly canVoid = computed(() => !!this.rights().delete);
+  /** Create on Finance › Sales Return: the Return goods button. */
+  readonly canReturn = signal(false);
   readonly info = signal<VoucherNewDto | null>(null);
   readonly customers = signal<LedgerRowDto[]>([]);
   /** Income ledgers: the sales ledger of the items and the charges. */
@@ -177,6 +179,10 @@ export class FinanceSalesInvoiceComponent {
   readonly cancelled = computed(() => { this.rev(); return this.form()?.status === 3; });
   /** Settled by other receipts or credit notes (not the one saved with the invoice). */
   readonly settled = computed(() => { this.rev(); return +(this.form()?.settled ?? 0); });
+  /** The sales returns of this invoice: it is not changed or cancelled while there are any. */
+  readonly returns = computed(() => { this.rev(); return this.form()?.returns ?? []; });
+  readonly returnsText = computed(() => this.returns().map(r => r.voucherNo).join(', '));
+  readonly canReturnGoods = computed(() => this.canReturn() && this.view() === 'form' && this.mode() === 'view' && !!this.form() && !this.isNew() && !this.cancelled());
   readonly lines = computed(() => { this.rev(); return [...(this.form()?.items ?? [])]; });
   readonly charges = computed(() => { this.rev(); return [...(this.form()?.charges ?? [])]; });
   readonly dirty = computed(() => { this.rev(); const f = this.form(); return !!f && this.editing() && JSON.stringify(f) !== this.original(); });
@@ -286,12 +292,12 @@ export class FinanceSalesInvoiceComponent {
   private rowOpen(r: SalesInvoiceRow | null): boolean { return !!r && r.status !== 3 && !isLockedDay(r.voucherDate, this.lockedUpTo()); }
   readonly canEdit = computed(() => this.canChange() && (this.view() === 'list'
     ? this.rowOpen(this.selectedRow())
-    : this.mode() === 'view' && !!this.form() && !this.isNew() && !this.cancelled() && !this.locked()));
+    : this.mode() === 'view' && !!this.form() && !this.isNew() && !this.cancelled() && !this.locked() && !this.returns().length));
   readonly canSave = computed(() => this.view() === 'form' && this.editing() && (this.isNew() ? this.canAdd() : this.canChange()));
   readonly canCancel = computed(() => {
     if (!this.canVoid()) return false;
     if (this.view() === 'list') return this.rowOpen(this.selectedRow());
-    return this.mode() === 'view' && !!this.form() && !this.isNew() && !this.cancelled() && !this.locked() && !this.settled();
+    return this.mode() === 'view' && !!this.form() && !this.isNew() && !this.cancelled() && !this.locked() && !this.settled() && !this.returns().length;
   });
   readonly position = computed(() => this.view() === 'list' || this.editing()
     ? { prev: null, next: null } : { prev: this.form()?.previousId ?? null, next: this.form()?.nextId ?? null });
@@ -305,6 +311,7 @@ export class FinanceSalesInvoiceComponent {
         this.enabled.set(!!r.me.data?.enabled);
         this.lockedUpTo.set(r.me.data?.lockedUpTo ?? null);
         this.rights.set({ view: !!rt?.view, create: !!rt?.create, edit: !!rt?.edit, delete: !!rt?.delete });
+        this.canReturn.set(!!r.me.data?.salesReturn?.create);
         if (!rt?.view) { this.error.set('You do not have View on Finance › Sales Invoice. Ask the owner to tick it in Users & Roles.'); this.loading.set(false); return; }
         if (r.info.success && r.info.data) this.info.set(r.info.data);
         this.loading.set(false);
@@ -875,6 +882,13 @@ export class FinanceSalesInvoiceComponent {
     else if (!f.receivedInstrument) f.receivedInstrument = 5;
     this.changed();
   }
+  openReturn(id: number): void { this.router.navigate(['/finance/vouchers/sales-return'], { queryParams: { open: id } }); }
+  /** Return goods (Alt+U): a new sales return with this customer and every line of this invoice that can still come back. */
+  returnGoods(): void {
+    const f = this.form();
+    if (!f || !this.canReturnGoods()) return;
+    this.router.navigate(['/finance/vouchers/sales-return'], { queryParams: { open: 'new', party: f.partyLedgerId, invoice: f.voucherId } });
+  }
   openReceipt(): void { const id = this.form()?.receiptId; if (id) this.router.navigate(['/finance/vouchers/receipt'], { queryParams: { open: id } }); }
 
   // ── Alt+S: serial numbers ticked from those in stock ──
@@ -987,7 +1001,8 @@ export class FinanceSalesInvoiceComponent {
   }
   private askCancel(): void {
     if (!this.canCancel()) {
-      if (this.settled()) this.toasts.flash(`${this.form()?.billRef ?? 'This bill'} is settled by ${money(this.settled())} of other receipts or credit notes. Cancel those first.`, 'error');
+      if (this.returns().length) this.toasts.flash(`${this.form()?.voucherNo} has returns (${this.returnsText()}): cancel the return first.`, 'error');
+      else if (this.settled()) this.toasts.flash(`${this.form()?.billRef ?? 'This bill'} is settled by ${money(this.settled())} of other receipts or credit notes. Cancel those first.`, 'error');
       return;
     }
     this.reason.set('');
@@ -1115,6 +1130,7 @@ export class FinanceSalesInvoiceComponent {
     const plain = !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey;
     const alt = (k: string) => e.altKey && !e.ctrlKey && e.key.toLowerCase() === k;
     if (this.view() === 'form' && alt('v')) { e.preventDefault(); this.showPostings.set(!this.showPostings()); return; }
+    if (this.view() === 'form' && !this.editing() && alt('u')) { e.preventDefault(); this.returnGoods(); return; }
     if (this.view() === 'form' && this.editing()) {
       if (alt('r')) { e.preventDefault(); this.openReceived(); return; }
       if (alt('h')) { e.preventDefault(); this.addCharge(); return; }

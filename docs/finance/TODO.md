@@ -225,7 +225,7 @@ Branch: `feature/accounting-phase-1`.
   - Print with UPI QR
   - e-invoice / e-way fields hidden (Phase 2)
 - [x] **F3.13 Screen: Delivery Note (DC).** Stock-out when the setting is Despatch; invoice from DC without a second stock-out. Built as page 34 (ProjectDB 99, MainDB 120): challan or stock out per the setting, kept per DC; Make invoice (Alt+I) and Sales Invoice Alt+O pick DC lines, part invoicing.
-- [ ] 📱 **F3.14 Screen: Credit Note (Ctrl+F8) / Sales return.** From the invoice, source tax copied, allocations kept, stock back in.
+- [x] 📱 **F3.14 Screen: Credit Note (Ctrl+F8) / Sales return.** From the invoice, source tax copied, allocations kept, stock back in. Built as page 35, Sales Return (ProjectDB 100, MainDB 122): invoice lines (Alt+O) at the invoice rates, serials sold on the line, stock back at the cost it went out at, taken off the invoice (Alt+B); Sales Invoice Return goods (Alt+U); Credit Note page for notes without items.
 - [ ] **F3.15 Print templates.** Invoice (B2B / B2C / export layout), purchase, notes, receipt, payment, DC. Reuse the print template pattern (38_Print_Template.sql). UPI QR on the invoice.
 - [ ] **F3.16 Report: Sales register / Purchase register.** Monthly → voucher drill, GST columns.
 - [ ] 📱 **F3.17 Report: Stock summary + Stock item ledger.** Qty and value by group/item/godown/batch, drill to vouchers, at cost.

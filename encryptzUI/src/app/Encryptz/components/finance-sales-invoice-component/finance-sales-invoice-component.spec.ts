@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject, of } from 'rxjs';
 import { FinanceService } from '../../Services/finance-service';
 import { DialogService } from '../../Services/dialog-service';
@@ -284,6 +284,34 @@ describe('FinanceSalesInvoiceComponent', () => {
     expect(c.toReceive()).toBe(65360);
     expect(c.canCancel()).toBe(false);
     expect(c.canEdit()).toBe(true);
+  });
+
+  it('an invoice with returns shows Part returned and its returns, cannot be changed or cancelled; Return goods (Alt+U) opens a new return', async () => {
+    api.getSalesInvoice = vi.fn(() => ok({ voucherId: 60, voucherNo: 'INV/0011', voucherDate: '2026-12-24T00:00:00', amount: 3115, status: 1, partyLedgerId: 38,
+      partyName: 'Joseph Engineering Works', godownId: 1, receivedAmount: 0, settled: 0, items: [], charges: [],
+      returns: [{ voucherId: 67, voucherNo: 'CN/0005', voucherDate: '2026-12-24T00:00:00', amount: 566.4 }] }));
+    api.me = () => ok({ userId: 1, isOwner: false, enabled: true, salesInvoice: { view: true, create: true, edit: true, delete: true }, salesReturn: { view: true, create: true } });
+    params.next(convertToParamMap({ open: '60' }));
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [FinanceSalesInvoiceComponent],
+      providers: [provideRouter([]), { provide: FinanceService, useValue: api }, { provide: DialogService, useValue: { confirm } },
+        { provide: ActivatedRoute, useValue: { snapshot: { data: {} }, queryParamMap: params } }],
+    });
+    const f = TestBed.createComponent(FinanceSalesInvoiceComponent);
+    f.detectChanges();
+    await tick();
+    f.detectChanges();
+    const c = f.componentInstance;
+    const text = el(f).textContent ?? '';
+    expect(text).toContain('Part returned');
+    expect(text).toContain('CN/0005');
+    expect(c.canEdit()).toBe(false);
+    expect(c.canCancel()).toBe(false);
+    expect(c.canReturnGoods()).toBe(true);
+    const nav = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    c.returnGoods();
+    expect(nav).toHaveBeenCalledWith(['/finance/vouchers/sales-return'], { queryParams: { open: 'new', party: 38, invoice: 60 } });
   });
 
   it('Make invoice from a DC (?party&dc) brings the customer and the lines of that DC; Alt+O offers the rest', async () => {

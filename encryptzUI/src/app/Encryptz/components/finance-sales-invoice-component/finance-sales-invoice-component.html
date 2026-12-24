@@ -11,6 +11,10 @@
         @if (view() === 'list') {
           <span class="pill navyp">{{ rows().length }}{{ hasMore() ? '+' : '' }} {{ rows().length === 1 && !hasMore() ? 'invoice' : 'invoices' }} · {{ money(listTotal()) }}</span>
         } @else if (form()) {
+          @if (canReturnGoods()) {
+            <button type="button" class="btn sm" (click)="returnGoods()">↩ Return goods <kbd>Alt+U</kbd></button>
+          }
+          @if (returns().length && !cancelled()) { <span class="pill">Part returned</span> }
           @if (cancelled()) { <span class="stt can">Cancelled</span> }
           @else if (!isNew() && !editing()) { <span [class]="statusClass({ status: form()!.status, amount: form()!.amount, toReceive: toReceive() })">{{ statusText({ status: form()!.status, amount: form()!.amount, toReceive: toReceive() }) }}</span> }
           @if (locked()) { <span class="pill cx">🔒 Locked</span> }
@@ -116,6 +120,9 @@
       @if (!cancelled() && f.receiptNo && !editing()) {
         <div class="banner grey" role="note">₹ Received {{ money(f.receivedAmount) }} on <a class="name-link mono" [href]="'/finance/vouchers/receipt?open=' + f.receiptId" (click)="$event.preventDefault(); openReceipt()">{{ f.receiptNo }}</a>
           into {{ f.receivedLedgerName }}@if (f.receivedInstrument) { · {{ instrumentName(f.receivedInstrument) }} }@if (f.receivedRef) { · {{ f.receivedRef }} }. The receipt is changed from this invoice.</div>
+      }
+      @if (returns().length && !cancelled()) {
+        <div class="banner grey" role="note">↩ Returned on @for (r of returns(); track r.voucherId; let last = $last) { <a class="name-link mono" [href]="'/finance/vouchers/sales-return?open=' + r.voucherId" (click)="$event.preventDefault(); openReturn(r.voucherId)">{{ r.voucherNo }}</a>@if (!last) {, } }. The invoice cannot be changed or cancelled until the return is cancelled.</div>
       }
       @if (locked()) {
         <div class="banner lockb" role="note">🔒 <b>Locked</b> · books locked up to {{ dmy(lockedUpTo()) }}. The invoice can be read and printed.</div>

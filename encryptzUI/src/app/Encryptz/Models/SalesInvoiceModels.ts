@@ -1,5 +1,5 @@
 // Finance › Vouchers › Sales Invoice (ProjectDB 98, MainDB 119). Dates come as yyyy-MM-ddT00:00:00.
-import { HsnRow, PurchaseCharge, PurchaseItem, PurchasePosting } from './PurchaseModels';
+import { GrvBill, HsnRow, PurchaseCharge, PurchaseItem, PurchasePosting } from './PurchaseModels';
 
 /** One item line of an invoice: quantity and rate in the line's unit (no free quantity). */
 export interface SalesItem extends PurchaseItem {
@@ -38,6 +38,8 @@ export interface SalesInvoice {
   previousId?: number | null; nextId?: number | null;
   confirmCredit?: boolean;
   items: SalesItem[]; charges: PurchaseCharge[]; postings?: PurchasePosting[]; hsn?: HsnRow[];
+  /** Read: the sales returns of the invoice (not cancelled); while there are any it is not changed or cancelled. */
+  returns?: GrvBill[];
 }
 
 /** The invoice worked out by the server (POST compute): nothing saved. */

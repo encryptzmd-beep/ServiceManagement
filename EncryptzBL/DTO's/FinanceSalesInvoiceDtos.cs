@@ -84,6 +84,8 @@ namespace EncryptzBL.DTO_s
         public List<PurchaseChargeDto> Charges { get; set; } = new();
         public List<PurchasePostingDto> Postings { get; set; } = new();
         public List<GstHsnRow> Hsn { get; set; } = new();
+        /// <summary>Read: the sales returns of the invoice, not cancelled (ProjectDB 100); while there are any it is not changed or cancelled.</summary>
+        public List<GrvBillDto> Returns { get; set; } = new();
     }
 
     /// <summary>The invoice worked out (POST api/finance/sales-invoice/compute and before every save); nothing saved.</summary>

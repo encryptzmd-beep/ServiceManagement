@@ -10,6 +10,7 @@ import { Grv, GrvListQuery, GrvPage, GrvSaved, OrderLine } from '../Models/GrvMo
 import { DcOpenLine, DcPending, DeliveryNote, DeliveryNoteListQuery, DeliveryNoteNew, DeliveryNotePage, DeliveryNoteSaved } from '../Models/DeliveryNoteModels';
 import { Purchase, PurchaseComputed, PurchaseListQuery, PurchaseOpenLine, PurchasePage, PurchaseSaved } from '../Models/PurchaseModels';
 import { PurchaseReturn, PurchaseReturnable, PurchaseReturnPage } from '../Models/PurchaseReturnModels';
+import { SalesReturn, SalesReturnable, SalesReturnPage } from '../Models/SalesReturnModels';
 import { SalesInvoice, SalesInvoiceComputed, SalesInvoiceListQuery, SalesInvoicePage, SalesInvoiceSaved, SalesItemInfo, SalesParty, SalesmanPick } from '../Models/SalesInvoiceModels';
 import { GstPreview, GstResult, ItemStock, Order, OrderAction, OrderListQuery, OrderPage, OrderSaved } from '../Models/OrderModels';
 import { SpareStock, StockOpeningGrid, StockOpeningItemSave, StockOpeningQuery, StockOpeningRow } from '../Models/StockOpeningModels';
@@ -651,5 +652,35 @@ export class FinanceService {
     const params: Record<string, string> = { party: String(party), id: String(id) };
     if (bill) params['bill'] = String(bill);
     return this.http.get<ApiResponse<PurchaseReturnable>>(`${this.purchaseReturns()}/returnable`, { params });
+  }
+
+  // ── Sales return: Credit Note with items (ProjectDB 100) ──
+  private salesReturns = () => `${this.base}/sales-return`;
+  newSalesReturn(date?: string | null): Observable<ApiResponse<VoucherNewDto>> {
+    return this.http.get<ApiResponse<VoucherNewDto>>(`${this.salesReturns()}/new`, { params: date ? { date } : {} });
+  }
+  listSalesReturns(q: PurchaseListQuery): Observable<ApiResponse<SalesReturnPage>> {
+    const params: Record<string, string> = { skip: String(q.skip ?? 0), take: String(q.take ?? 100) };
+    if (q.showCancelled) params['showCancelled'] = 'true';
+    if (q.from) params['from'] = q.from;
+    if (q.to) params['to'] = q.to;
+    if (q.search) params['search'] = q.search;
+    return this.http.get<ApiResponse<SalesReturnPage>>(this.salesReturns(), { params });
+  }
+  getSalesReturn(id: number): Observable<ApiResponse<SalesReturn>> { return this.http.get<ApiResponse<SalesReturn>>(`${this.salesReturns()}/${id}`); }
+  /** The GST (at the invoice's rates), totals, postings and the customer's balance of a return being typed; nothing saved. */
+  computeSalesReturn(p: SalesReturn): Observable<ApiResponse<SalesInvoiceComputed>> { return this.http.post<ApiResponse<SalesInvoiceComputed>>(`${this.salesReturns()}/compute`, p); }
+  saveSalesReturn(p: SalesReturn): Observable<ApiResponse<PurchaseSaved>> { return this.http.post<ApiResponse<PurchaseSaved>>(this.salesReturns(), p); }
+  cancelSalesReturn(id: number, body: OrderAction): Observable<ApiResponse<PurchaseSaved>> { return this.http.post<ApiResponse<PurchaseSaved>>(`${this.salesReturns()}/${id}/cancel`, body); }
+  salesReturnHistory(id: number): Observable<ApiResponse<VoucherAuditDto[]>> { return this.http.get<ApiResponse<VoucherAuditDto[]>>(`${this.salesReturns()}/${id}/history`); }
+  /** The customer's open bills at the branch (Alt+B), without this return. */
+  salesReturnOpenBills(party: number, id = 0): Observable<ApiResponse<PartyOpenBillsDto>> {
+    return this.http.get<ApiResponse<PartyOpenBillsDto>>(`${this.salesReturns()}/open-bills/${party}`, { params: { id: String(id) } });
+  }
+  /** The invoice lines of a customer that can still come back, and the serials sold on them (invoice = one invoice only). */
+  salesReturnable(party: number, id = 0, invoice?: number | null): Observable<ApiResponse<SalesReturnable>> {
+    const params: Record<string, string> = { party: String(party), id: String(id) };
+    if (invoice) params['invoice'] = String(invoice);
+    return this.http.get<ApiResponse<SalesReturnable>>(`${this.salesReturns()}/returnable`, { params });
   }
 }

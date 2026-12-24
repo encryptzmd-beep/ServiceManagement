@@ -89,7 +89,15 @@ namespace EncryptzBL.Infrastructure.Finance
             p.Charges = ds.Tables[3].ToList<PurchaseChargeDto>();
             p.Postings = ds.Tables[4].ToList<PurchasePostingDto>();
             p.Hsn = ds.Tables[5].ToList<GstHsnRow>();
+            p.Returns = await Returns(companyId, voucherId);
             return p;
+        }
+
+        /// <summary>The sales returns of the invoice (ProjectDB 100); none when that script has not run yet.</summary>
+        private async Task<List<GrvBillDto>> Returns(int companyId, int voucherId)
+        {
+            try { return await GetListAsync<GrvBillDto>("fin.sp_SalesInvoice_Returns", new[] { In("@CompanyId", companyId), In("@VoucherId", voucherId) }); }
+            catch (SqlException ex) when (ex.Number == 2812) { return new(); }
         }
 
         public Task<ApiResponse<SalesInvoiceDto>> Get(int companyId, int locationId, int voucherId) => Guard(async () =>
@@ -235,6 +243,7 @@ namespace EncryptzBL.Infrastructure.Finance
             {
                 old = await Read(companyId, dto.VoucherId);
                 if (old == null || old.LocationId != locationId) return ApiResponse<SalesInvoiceSavedDto>.Fail(NotFound);
+                if (SalesReturnRules.HasReturns(old.VoucherNo, old.Returns) is { } kept) return ApiResponse<SalesInvoiceSavedDto>.Fail(kept);
             }
             if (SalesInvoiceRules.Prepare(dto, Today()) is { } problem) return ApiResponse<SalesInvoiceSavedDto>.Fail(problem);
             var date = dto.VoucherDate!.Value.Date;
@@ -309,6 +318,7 @@ namespace EncryptzBL.Infrastructure.Finance
             if (OrderRules.Reason(dto?.Reason, "Type why the invoice is cancelled.") is { } bad) return ApiResponse<SalesInvoiceSavedDto>.Fail(bad);
             var inv = await Read(companyId, voucherId);
             if (inv == null || inv.LocationId != locationId) return ApiResponse<SalesInvoiceSavedDto>.Fail(NotFound);
+            if (SalesReturnRules.HasReturns(inv.VoucherNo, inv.Returns) is { } kept) return ApiResponse<SalesInvoiceSavedDto>.Fail(kept);
             var dt = await GetDataTableAsync("fin.sp_SalesInvoice_Cancel", new[]
             {
                 In("@CompanyId", companyId), In("@LocationId", locationId), In("@VoucherId", voucherId), In("@Version", dto!.Version),

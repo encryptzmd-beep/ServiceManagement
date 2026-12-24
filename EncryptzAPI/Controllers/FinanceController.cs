@@ -99,6 +99,7 @@ namespace EncryptzAPI.Controllers
                 PurchaseReturn = FinanceMenuRightsDto.Of(rights, FinancePurchaseReturnController.Menu),
                 SalesInvoice = FinanceMenuRightsDto.Of(rights, FinanceSalesInvoiceController.Menu),
                 DeliveryNote = FinanceMenuRightsDto.Of(rights, FinanceDeliveryNoteController.Menu),
+                SalesReturn = FinanceMenuRightsDto.Of(rights, FinanceSalesReturnController.Menu),
                 LockedUpTo = locked.Success ? locked.Data!.LockedUpTo : null,
                 Theme = theme,
             }));

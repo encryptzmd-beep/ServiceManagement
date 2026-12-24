@@ -1,0 +1,10 @@
+/* Sales Return: the rest is the Purchase / Sales Invoice pages' styles. */
+.chip.tick { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; border: 1px solid var(--fin-line); background: var(--fin-surface); }
+.chip.tick.on { border-color: var(--fin-pri); background: var(--fin-tint); font-weight: 600; }
+.link.sm { font-size: 12px; margin-left: 8px; font-weight: 400; }
+.ask [name="pickFind"] { width: 100%; margin-bottom: 8px; }
+.srl-find { width: 100%; max-width: 320px; margin-bottom: 8px; }
+.sch { border: 1px solid var(--fin-line); background: var(--fin-surface); color: var(--fin-ink); border-radius: 14px; padding: 4px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+.sch.on { border-color: var(--fin-pri); background: var(--fin-tint); font-weight: 600; }
+.incl { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--fin-muted); white-space: nowrap; }
+.incl input { margin: 0; }

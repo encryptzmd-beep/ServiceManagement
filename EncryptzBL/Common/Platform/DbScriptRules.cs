@@ -23,7 +23,7 @@ namespace EncryptzBL.Common.Platform
         public static readonly string[] RunModes = { "Test", "Selected", "AllPending" };
 
         [GeneratedRegex(@"^(?<number>[0-9]{2,4})_[A-Za-z0-9_]{1,90}$")] private static partial Regex KeyPattern();
-        [GeneratedRegex(@"^(?<number>[0-9]{2})_[A-Za-z0-9_]+\.sql$", RegexOptions.IgnoreCase)] private static partial Regex FilePattern();
+        [GeneratedRegex(@"^(?<number>[0-9]{2,3})_[A-Za-z0-9_]+\.sql$", RegexOptions.IgnoreCase)] private static partial Regex FilePattern();
         [GeneratedRegex(@"CREATE\s+TABLE\s+(\[?dbo\]?\s*\.\s*)?\[?SchemaHistory\]?", RegexOptions.IgnoreCase)] private static partial Regex CreatesHistory();
 
         /// <summary>The text a checksum is taken of: no byte order mark, line feeds only, no blanks at the end.</summary>
