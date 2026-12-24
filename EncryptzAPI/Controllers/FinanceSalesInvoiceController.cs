@@ -19,6 +19,7 @@ namespace EncryptzAPI.Controllers
     ///   POST api/finance/sales-invoice/{id}/cancel            GET  api/finance/sales-invoice/{id}/history
     ///   GET  api/finance/sales-invoice/party/{id}?id=         the customer: credit limit, balance, ship-to addresses
     ///   GET  api/finance/sales-invoice/item/{itemId}?party&amp;id&amp;date&amp;qty   the rate, batches and serial numbers in stock
+    ///   GET  api/finance/sales-invoice/dc-lines?party&amp;id    delivery note lines not invoiced yet (ProjectDB 99)
     /// </summary>
     [ApiController]
     [Route("api/finance/sales-invoice")]
@@ -29,11 +30,13 @@ namespace EncryptzAPI.Controllers
         public const string Menu = "/finance/vouchers/sales-invoice";
 
         private readonly IFinanceSalesInvoiceService _sales;
+        private readonly IFinanceDeliveryNoteService _dc;
         private readonly TenantContext _tenant;
 
-        public FinanceSalesInvoiceController(IFinanceSalesInvoiceService sales, TenantContext tenant)
+        public FinanceSalesInvoiceController(IFinanceSalesInvoiceService sales, IFinanceDeliveryNoteService dc, TenantContext tenant)
         {
             _sales = sales;
+            _dc = dc;
             _tenant = tenant;
         }
 
@@ -68,6 +71,11 @@ namespace EncryptzAPI.Controllers
         [MenuRight(Menu, MenuRightKind.View)]
         public async Task<IActionResult> Item(int itemId, [FromQuery] int? party = null, [FromQuery] int id = 0, [FromQuery] DateTime? date = null, [FromQuery] decimal? qty = null)
             => Ok(await _sales.ItemInfo(Company(), Branch(), itemId, party, id, date, qty));
+
+        /// <summary>The delivery note lines of a customer not fully invoiced (Alt+O), besides invoice <paramref name="id"/> (ProjectDB 99).</summary>
+        [HttpGet("dc-lines")]
+        [MenuRight(Menu, MenuRightKind.View)]
+        public async Task<IActionResult> DcLines([FromQuery] int party, [FromQuery] int id = 0) => Ok(await _dc.OpenLines(Company(), Branch(), party, id));
 
         /// <summary>The active salesmen of the branch.</summary>
         [HttpGet("salesmen")]

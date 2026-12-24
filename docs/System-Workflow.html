@@ -182,6 +182,7 @@
     <li><a href="#fin-purchase">Finance: Purchase (the supplier's bill: GST, charges, from GRV / order, bill to pay)</a></li>
     <li><a href="#fin-purchase-return">Finance: Purchase Return (goods sent back: stock out, GST credit back, taken off the bill)</a></li>
     <li><a href="#fin-sales-invoice">Finance: Sales Invoice (a bill to a customer: output GST, stock out, money received now)</a></li>
+    <li><a href="#fin-delivery-note">Finance: Delivery Note (DC: goods sent before the invoice, challan or stock out)</a></li>
   </ol>
   <h4>Job Portal and Wallet</h4>
   <ol>
@@ -3074,7 +3075,7 @@
 <section id="fin-sales-invoice" data-app="Finance">
   <h2>62zh. Finance: Sales Invoice (a bill to a customer)</h2>
   <p class="where">Finance › Vouchers › Sales Invoice (<code>/finance/vouchers/sales-invoice</code>, F8 in the Finance menu)</p>
-  <p>A sales invoice is the bill given to a customer for goods and services sold. Saving it gives the customer <strong>a bill to receive</strong> (the invoice number is the reference a Receipt settles), credits the sales ledger with the items, the charge ledgers with the charges and the output GST ledgers with the tax, and <strong>takes the stock out</strong> of the godown, every time (even when Finance Settings say stock reduces on despatch). Money received with the sale is typed on the invoice itself: it saves a <strong>receipt</strong> set against the bill.</p>
+  <p>A sales invoice is the bill given to a customer for goods and services sold. Saving it gives the customer <strong>a bill to receive</strong> (the invoice number is the reference a Receipt settles), credits the sales ledger with the items, the charge ledgers with the charges and the output GST ledgers with the tax, and <strong>takes the stock out</strong> of the godown. The only exception: lines picked from a <a href="#fin-delivery-note">Delivery Note</a> that already took the stock out (Stock reduces on Despatch) take no stock again. Money received with the sale is typed on the invoice itself: it saves a <strong>receipt</strong> set against the bill.</p>
   <p>Rights (Users &amp; Roles): <strong>Finance Sales Invoice</strong>: View opens the list and works out the figures, Create makes an invoice, Edit changes it, Delete cancels it.</p>
   <h3>Making an invoice</h3>
   <ol>
@@ -3086,6 +3087,7 @@
     <li><strong>Charges</strong> (Alt+H): freight, packing, loading: an income ledger and an amount. They are shared over the items by value and take the GST of those items.</li>
     <li><strong>Received now</strong> (Alt+R, optional): the cash or bank ledger it went into (cash first), the amount ("all" fills the invoice amount), the mode for a bank (UPI, NEFT, IMPS, RTGS, Cheque, Other) and the reference / UTR. It cannot be more than the invoice.</li>
     <li>The customer card shows the balance at all branches, this invoice less what is received, after saving and the <strong>credit limit</strong>. Over the limit, Save asks first (Warn) or refuses (Block), as set on the ledger or in Finance Settings (Party.CreditLimitMode).</li>
+    <li><strong>Delivery note lines</strong> (Alt+O, or Make invoice on the Delivery Note page): the customer's delivery note lines not yet invoiced are listed (DC, date, item, sent, left, rate, Out / Challan); tick and Add. Such a line shows its DC number under the item and keeps the DC's godown, unit, batch and serial numbers (the serial numbers are ticked from those sent on the DC); the quantity can be lowered to invoice a part, never above what is left; rate and discount can change; GST comes from the item.</li>
     <li>Alt+V shows what it posts. Save (Ctrl+A): "INV/0012 saved."</li>
   </ol>
   <h3>After saving</h3>
@@ -3112,7 +3114,46 @@
     <li><strong>Print</strong>: Alt+P: tenant header, Bill to / Ship to, HSN table, received and balance.</li>
     <li><strong>UPI QR</strong>: set a UPI ID and payee name in Finance Settings › Approvals &amp; printing; print an invoice with a balance: the QR and "Scan to pay (balance) by UPI to …" are printed; scan it with a UPI app: it shows the payee, the balance and the invoice number. A paid or cancelled invoice prints no QR.</li>
     <li><strong>Rights</strong>: without View on Finance Sales Invoice the page says so.</li>
+    <li><strong>From a delivery note</strong>: Alt+O lists the customer's DC lines not invoiced; Add a line with 2 left, type 3: Save says "…: 3 is more than is left on DC/… (2)." Invoice 1 of 2: the DC shows Part invoiced.</li>
     <li><strong>Phone (390px)</strong>: the list (cards), a saved invoice (lines as cards, received now) and a new invoice fit the screen.</li>
+  </ul></div>
+</section>
+
+<section id="fin-delivery-note" data-app="Finance">
+  <h2>62zi. Finance: Delivery Note (goods sent to a customer before the invoice)</h2>
+  <p class="where">Finance › Vouchers › Delivery Note (<code>/finance/vouchers/delivery-note</code>, Alt+F6 in the Finance menu)</p>
+  <p>A delivery note (DC, delivery challan) goes with the goods to a customer before the invoice is made, for example goods sent for installation. It posts <strong>nothing to the accounts</strong> and carries no GST. Whether it takes the goods out of stock follows <strong>Finance Settings › Inventory › Stock reduces on</strong>:</p>
+  <ul>
+    <li><strong>Despatch</strong>: the DC takes the stock out. The invoice made from it does not take it out again.</li>
+    <li><strong>Invoice</strong> (the default): the DC is a challan only; the stock stays until the invoice made from it takes it out.</li>
+  </ul>
+  <p>Each DC keeps what it did on the day it was saved: changing the setting later does not change old DCs (the list shows Stock: Out or Challan). Every DC is a sale: it waits for an invoice.</p>
+  <p>Rights (Users &amp; Roles): <strong>Finance Delivery Note</strong>: View opens the list, Create makes a DC, Edit changes it, Delete cancels it. Make invoice needs Create on Finance Sales Invoice.</p>
+  <h3>Making a delivery note</h3>
+  <ol>
+    <li>Press New (Alt+N). A bar says which way the stock goes: "Stock reduces on Despatch: this DC takes the goods out of stock" or "Stock reduces on Invoice: this DC is a challan only".</li>
+    <li><strong>Customer</strong> (required): find by name, GSTIN or mobile. <strong>Ship to</strong> lists the customer's ship-to addresses; the default one is taken. The customer card shows the balance, the credit limit and the DCs already <strong>delivered, not invoiced</strong>.</li>
+    <li><strong>Despatch from</strong> (the godown, required; a line can have its own), <strong>Salesman</strong>, the <strong>customer's order no</strong> and date, <strong>Vehicle no</strong> and <strong>Transporter / LR no</strong>: optional.</li>
+    <li><strong>Lines</strong> (goods only): pick the item; the <strong>rate</strong> comes from the customer's price list, else the default list, else the item's sale rate, <strong>without GST</strong> (the invoice adds it). A batch item chooses its batch from those in stock; a serial item ticks its serial numbers (Alt+S) from those in stock at the line's godown, one for each piece, also when the DC is a challan only.</li>
+    <li>The item card shows the stock at the godown and, when the DC takes the stock out, what is left after it. Save (Ctrl+A): "DC/… saved." If the customer's order number is already on another DC, a warning says so after the save.</li>
+  </ol>
+  <h3>After saving</h3>
+  <ul>
+    <li><strong>Make invoice</strong> (Alt+I) opens a new Sales Invoice with the customer and every line of this DC not yet invoiced; or, on the Sales Invoice, Alt+O picks DC lines of the customer. A DC can be invoiced in parts.</li>
+    <li>Status: <strong>Not invoiced</strong>, <strong>Part invoiced</strong>, <strong>Invoiced</strong>, Cancelled; a DC with an invoice shows the invoice numbers and is read only (change or cancel the invoice first).</li>
+    <li>Edit changes a DC not invoiced (it keeps its stock mode). <strong>Cancel</strong> (Alt+D, with a reason) brings the stock back when the DC took it out; refused when it is invoiced.</li>
+    <li>The list: chips Not invoiced / Part invoiced / Invoiced / All, Date, Number, Customer, Customer order, Vehicle, Qty, Value, Stock (Out / Challan), Status; period, Show cancelled, Find, Excel, Print. Print (Alt+P) is a delivery challan in the tenant letterhead (not a tax invoice) with a signature line for the customer.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li><strong>Challan only</strong> (Stock reduces on Invoice): new DC: the grey bar says challan only. Joseph Engineering Works, Split AC × 2 with 2 serial numbers ticked: "DC/… saved."; the list shows Challan; the stock does not change. Make invoice (Alt+I): the invoice has the line with DC/… under the item and the same serial numbers; save it: the stock goes down by 2 and the DC shows Invoiced.</li>
+    <li><strong>Stock out</strong> (set Stock reduces on Despatch): new DC: the blue bar says it takes the stock out. Compressor relay × 10: saved; the stock goes down by 10; the list shows Out. Invoice it: the stock does not go down again.</li>
+    <li><strong>Part invoice</strong>: invoice 4 of 10: the DC shows Part invoiced; Alt+O on a new invoice offers the 6 left; typing 7 is refused.</li>
+    <li><strong>Refusals</strong>: a serial item with one of two ticked: "Tick one serial number for each piece of …"; a batch item without a batch: "Choose the batch of …"; a future date is refused.</li>
+    <li><strong>Invoiced DC</strong>: Edit and Cancel are off; cancelling the invoice makes the DC Not invoiced again.</li>
+    <li><strong>Cancel</strong>: cancel a stock-out DC with a reason: the stock comes back.</li>
+    <li><strong>Print</strong>: Alt+P: tenant header, ship to, vehicle, lines with batch and serial numbers, "Not a tax invoice".</li>
+    <li><strong>Rights</strong>: without View on Finance Delivery Note the page says so; without Create on Sales Invoice there is no Make invoice.</li>
+    <li><strong>Phone (390px)</strong>: the list (cards), a saved DC and a new DC fit the screen.</li>
   </ul></div>
 </section>
 
@@ -4303,6 +4344,7 @@
     <tr><td>2026-12-24</td><td>Finance Sales Invoice (new page, Finance › Vouchers › Sales Invoice, F8; company script 98, main script 119): a bill to a customer with series, ship-to address, salesman, place of supply, due date and the customer's order. Rates from the customer's price list, the default list or the item's sale rate, with or without GST, and the customer's last rate; batches chosen and serial numbers ticked from those in stock at the godown; charges take the items' GST. The stock goes out on every invoice. Money received now saves a receipt set against the bill (changed and cancelled with the invoice only; the Receipt page refuses it). Credit limit Warn / Block. Print as a tax invoice with the UPI ID. Right: Finance Sales Invoice.</td></tr>
     <tr><td>2026-12-24</td><td>Finance Purchase: on Edit, a line in the bill's own godown shows that godown again (the box was blank).</td></tr>
     <tr><td>2026-12-24</td><td>Finance Sales Invoice print: a UPI QR for the balance to receive (UPI ID from Finance Settings › Approvals &amp; printing), in place of the UPI text line.</td></tr>
+    <tr><td>2026-12-24</td><td>Finance Delivery Note (new page, Finance › Vouchers › Delivery Note, Alt+F6; company script 99, main script 120): goods sent to a customer before the invoice, with ship-to, salesman, customer's order, vehicle and transporter / LR; rates without GST from the price list; batches and serial numbers from stock. Stock reduces on Despatch: the DC takes the stock out; Invoice: a challan only, the invoice takes it out; each DC keeps what it did. Make invoice (Alt+I), and Alt+O on the Sales Invoice picks DC lines (part invoicing; no second stock out). An invoiced DC cannot be changed or cancelled. Right: Finance Delivery Note.</td></tr>
   </table>
 </section>
 

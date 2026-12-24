@@ -72,14 +72,14 @@ namespace EncryptzTests
         }
 
         [Fact]
-        public void Prepare_drops_free_qty_sources_and_charge_cost()
+        public void Prepare_drops_free_qty_and_charge_cost_and_keeps_the_dc_line()
         {
             var l = Line(1, 2, 10); l.FreeQty = 1; l.SourceItemId = 9; l.Factor = 0;
             var r = Inv(l, new SalesItemDto()); r.Charges = new() { new PurchaseChargeDto { LedgerId = 45, Amount = 800.004m, AddToCost = true } };
             Assert.Null(SalesInvoiceRules.Prepare(r, Today));
             Assert.Single(r.Items);
             Assert.Equal(0, r.Items[0].FreeQty);
-            Assert.Null(r.Items[0].SourceItemId);
+            Assert.Equal(9, r.Items[0].SourceItemId);   // a delivery note line (ProjectDB 99)
             Assert.Equal(1, r.Items[0].Factor);
             Assert.False(r.Charges[0].AddToCost);
             Assert.Equal(800m, r.Charges[0].Amount);

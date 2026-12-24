@@ -7,6 +7,7 @@ import { HsnDetail, HsnImportResult, HsnImportRow, HsnList, HsnListQuery, HsnMod
 import { Item, ItemDetail, ItemErpSummary, ItemFromErpResult, ItemGroup, ItemGstOption, ItemLink, ItemList, ItemListQuery, ItemPage } from '../Models/ItemModels';
 import { ItemGroupTree, PriceFill, PriceFillRow, PriceImportRow, PriceList, PriceListPage, PriceRateGrid, PriceRateQuery, PriceRateSaveRow } from '../Models/PriceListModels';
 import { Grv, GrvListQuery, GrvPage, GrvSaved, OrderLine } from '../Models/GrvModels';
+import { DcOpenLine, DcPending, DeliveryNote, DeliveryNoteListQuery, DeliveryNoteNew, DeliveryNotePage, DeliveryNoteSaved } from '../Models/DeliveryNoteModels';
 import { Purchase, PurchaseComputed, PurchaseListQuery, PurchaseOpenLine, PurchasePage, PurchaseSaved } from '../Models/PurchaseModels';
 import { PurchaseReturn, PurchaseReturnable, PurchaseReturnPage } from '../Models/PurchaseReturnModels';
 import { SalesInvoice, SalesInvoiceComputed, SalesInvoiceListQuery, SalesInvoicePage, SalesInvoiceSaved, SalesItemInfo, SalesParty, SalesmanPick } from '../Models/SalesInvoiceModels';
@@ -590,6 +591,32 @@ export class FinanceService {
     return this.http.get<ApiResponse<SalesItemInfo>>(`${this.salesInvoices()}/item/${itemId}`, { params });
   }
   salesInvoiceSalesmen(): Observable<ApiResponse<SalesmanPick[]>> { return this.http.get<ApiResponse<SalesmanPick[]>>(`${this.salesInvoices()}/salesmen`); }
+  /** The DC lines of a customer an invoice can pick (what is left besides invoice id). */
+  salesDcLines(party: number, id = 0): Observable<ApiResponse<DcOpenLine[]>> {
+    return this.http.get<ApiResponse<DcOpenLine[]>>(`${this.salesInvoices()}/dc-lines`, { params: { party: String(party), id: String(id) } });
+  }
+
+  // ── Delivery Note (ProjectDB 99) ──
+  private deliveryNotes = () => `${this.base}/delivery-note`;
+  newDeliveryNote(date?: string | null): Observable<ApiResponse<DeliveryNoteNew>> {
+    return this.http.get<ApiResponse<DeliveryNoteNew>>(`${this.deliveryNotes()}/new`, { params: date ? { date } : {} });
+  }
+  listDeliveryNotes(q: DeliveryNoteListQuery): Observable<ApiResponse<DeliveryNotePage>> {
+    const params: Record<string, string> = { chip: String(q.chip), skip: String(q.skip ?? 0), take: String(q.take ?? 100) };
+    if (q.showCancelled) params['showCancelled'] = 'true';
+    if (q.from) params['from'] = q.from;
+    if (q.to) params['to'] = q.to;
+    if (q.search) params['search'] = q.search;
+    return this.http.get<ApiResponse<DeliveryNotePage>>(this.deliveryNotes(), { params });
+  }
+  getDeliveryNote(id: number): Observable<ApiResponse<DeliveryNote>> { return this.http.get<ApiResponse<DeliveryNote>>(`${this.deliveryNotes()}/${id}`); }
+  saveDeliveryNote(d: DeliveryNote): Observable<ApiResponse<DeliveryNoteSaved>> { return this.http.post<ApiResponse<DeliveryNoteSaved>>(this.deliveryNotes(), d); }
+  cancelDeliveryNote(id: number, body: OrderAction): Observable<ApiResponse<DeliveryNoteSaved>> { return this.http.post<ApiResponse<DeliveryNoteSaved>>(`${this.deliveryNotes()}/${id}/cancel`, body); }
+  deliveryNoteHistory(id: number): Observable<ApiResponse<VoucherAuditDto[]>> { return this.http.get<ApiResponse<VoucherAuditDto[]>>(`${this.deliveryNotes()}/${id}/history`); }
+  /** The customer's DCs not fully invoiced (besides DC id). */
+  dcPending(party: number, id = 0): Observable<ApiResponse<DcPending>> {
+    return this.http.get<ApiResponse<DcPending>>(`${this.deliveryNotes()}/pending/${party}`, { params: { id: String(id) } });
+  }
 
   // ── Purchase return: Debit Note with items (ProjectDB 97) ──
   private purchaseReturns = () => `${this.base}/purchase-return`;

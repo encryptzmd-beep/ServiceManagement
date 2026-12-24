@@ -186,7 +186,7 @@
                   }
                 } @else { <div class="inp ro"><b>{{ f.partyName }}</b></div> }
                 @if (f.partyLedgerId) {
-                  <div class="hint">{{ f.partyGstin || customer()?.gstin || 'No GSTIN (B2C)' }}@if (worked()?.taxMode) { · {{ worked()!.interState ? 'IGST' : 'CGST + SGST' }} }@if (worked()?.gstr1Table) { · GSTR-1 {{ worked()!.gstr1Table }} }</div>
+                  <div class="hint">{{ f.partyGstin || customer()?.gstin || 'No GSTIN (B2C)' }}@if (worked()?.taxMode) { · {{ worked()!.interState ? 'IGST' : 'CGST + SGST' }} }@if (worked()?.gstr1Table) { · GSTR-1 {{ worked()!.gstr1Table }} }@if (editing() && freeDcLines().length) { · <b>Alt+O</b> {{ freeDcLines().length }} delivery note {{ freeDcLines().length === 1 ? 'line' : 'lines' }} to invoice }</div>
                 }
               </div>
 
@@ -247,10 +247,14 @@
                       <tr [class.cur]="i === cur()" (focusin)="focusLine(i)" (click)="focusLine(i)">
                         <td class="c-n muted">{{ i + 1 }}</td>
                         <td class="it lp">
+                          @if (l.sourceItemId) { <b>{{ l.itemName }}</b> <span class="ord">{{ l.sourceNo }}</span>
+                            <small class="muted">up to {{ qtyText(l.openQty ?? 0) }} · {{ l.sourceStockOut ? 'the DC took the stock out' : 'stock goes out with this invoice' }}</small> }
+                          @else {
                           <input class="inp" [attr.name]="'item' + i" autocomplete="off" placeholder="Item: name, code or barcode" [attr.aria-label]="'Line ' + (i + 1) + ' item'"
                                  [ngModel]="pickAt() === i ? pickText() : (l.itemName ?? '')" (focus)="openPickAt(i, '')" (blur)="closePick()"
                                  (ngModelChange)="onPickText(i, $event)" (keydown)="pickKey(i, $event)" />
-                          @if (pickAt() === i) {
+                          }
+                          @if (pickAt() === i && !l.sourceItemId) {
                             <div class="lp-list" role="listbox" floatList>
                               @for (m of itemMatches(); track m.itemId; let k = $index) {
                                 <div class="lp-opt" role="option" [class.on]="k === pickCursor()" (mousedown)="pickItem(i, m)">
@@ -260,7 +264,8 @@
                             </div>
                           }
                           @if (l.itemId) { <small>{{ l.itemCode }}@if (l.hsnCode) { · HSN {{ l.hsnCode }} }@if (!keepsStock(l)) { · no stock }@if (l.rateSource) { · {{ sourceText(l.rateSource) }} }</small> }
-                          @if (l.itemId && l.trackBatch && keepsStock(l)) {
+                          @if (l.itemId && l.trackBatch && keepsStock(l) && l.sourceItemId) { <small>batch {{ l.batchNo }}</small> }
+                          @else if (l.itemId && l.trackBatch && keepsStock(l)) {
                             <div class="bt">
                               <select class="inp mono" [attr.name]="'batch' + i" [(ngModel)]="l.batchNo" (ngModelChange)="touch()" [attr.aria-label]="'Line ' + (i + 1) + ' batch'">
                                 <option [ngValue]="null">Batch *</option>
@@ -274,7 +279,7 @@
                           }
                         </td>
                         <td class="c-gd">
-                          @if (isGoods(l)) {
+                          @if (l.sourceItemId) { <span class="amt">{{ l.godownName || godownName(l.godownId) }}</span> } @else if (isGoods(l)) {
                             <select class="inp" [attr.name]="'godown' + i" [(ngModel)]="l.godownId" (ngModelChange)="setGodown(i)" [attr.aria-label]="'Line ' + (i + 1) + ' godown'">
                               <option [ngValue]="null">{{ godownName(f.godownId) || '—' }}</option>
                               @for (g of branchGodowns(); track g.godownId) { @if (g.godownId !== f.godownId) { <option [ngValue]="g.godownId">{{ g.name }}</option> } }
@@ -283,7 +288,7 @@
                         </td>
                         <td class="c-q"><input class="inp r" type="number" min="0" [attr.name]="'qty' + i" [(ngModel)]="l.qty" (ngModelChange)="changed()" [attr.aria-label]="'Line ' + (i + 1) + ' quantity'" /></td>
                         <td class="c-u">
-                          <select class="inp" [attr.name]="'unit' + i" [ngModel]="l.unitId" (ngModelChange)="setUnit(i, $event)" [disabled]="!l.itemId" [attr.aria-label]="'Line ' + (i + 1) + ' unit'">
+                          <select class="inp" [attr.name]="'unit' + i" [ngModel]="l.unitId" (ngModelChange)="setUnit(i, $event)" [disabled]="!l.itemId || !!l.sourceItemId" [attr.aria-label]="'Line ' + (i + 1) + ' unit'">
                             @for (u of unitsOf(l); track u.unitId) { <option [ngValue]="u.unitId">{{ u.symbol }}</option> }
                           </select>
                         </td>
@@ -298,7 +303,7 @@
                     } @else {
                       <tr [class.cur]="i === cur()" (click)="focusLine(i)">
                         <td class="c-n muted">{{ i + 1 }}</td>
-                        <td class="it"><b>{{ l.itemName }}</b>
+                        <td class="it"><b>{{ l.itemName }}</b>@if (l.sourceNo && l.sourceItemId) { <span class="ord">{{ l.sourceNo }}</span> }
                           <small>{{ l.itemCode }}@if (l.hsnCode) { · HSN {{ l.hsnCode }} }@if (l.batchNo) { · batch {{ l.batchNo }} }</small>
                           @if (l.serials.length) { <small class="srl ok">@for (s of l.serials; track $index) { <span class="chip">{{ s }}</span> }</small> }</td>
                         <td class="amt">{{ isGoods(l) ? (l.godownName || godownName(l.godownId) || f.godownName) : '—' }}</td>
@@ -350,6 +355,7 @@
               <div class="po-hint muted">
                 <button type="button" class="btn sm" (click)="addCharge()">+ Charge <kbd>Alt+H</kbd></button>
                 <button type="button" class="btn sm" (click)="openReceived()">₹ Received now <kbd>Alt+R</kbd></button>
+                <button type="button" class="btn sm" (click)="openDcPick()" [disabled]="!f.partyLedgerId">🚚 Delivery note lines <kbd>Alt+O</kbd></button>
                 <kbd>Alt+S</kbd> serial numbers · the rate comes from the customer's price list, the default list or the item's sale rate
               </div>
             }
@@ -376,7 +382,7 @@
           @if (serialLine(); as sl) {
             <div class="card srl-card" [class.edit-panel]="editing()">
               <h3>Serial numbers · {{ sl.itemName }} · line {{ cur() + 1 }}
-                <span class="muted sm">{{ qtyText(salesBase(sl)) }} needed @if (editing()) { · in stock at {{ godownName(sl.godownId ?? f.godownId) }} · click to tick · Enter ticks the match or a scanned number } </span></h3>
+                <span class="muted sm">{{ qtyText(salesBase(sl)) }} needed @if (editing()) { · {{ sl.sourceItemId ? 'sent on ' + sl.sourceNo : 'in stock at ' + godownName(sl.godownId ?? f.godownId) }} · click to tick · Enter ticks the match or a scanned number } </span></h3>
               @if (editing()) {
                 <input class="inp mono srl-find" name="serialFind" maxlength="60" placeholder="Find or scan a serial number" [ngModel]="serialFind()" (ngModelChange)="serialFind.set($event)" (keydown)="serialKey($event)" aria-label="Find serial number" />
                 <div class="srl-list">
@@ -491,6 +497,7 @@
               @if (p.keeps) {
                 <div class="row"><span>Stock now ({{ p.godown || 'godown' }})</span><b>{{ p.stock === null ? '…' : qtyText(p.stock) + ' ' + p.unit }}</b></div>
                 @if (p.showAfter && p.after !== null) { <div class="row" [class.bad-t]="p.after < 0"><span>After saving</span><b>{{ qtyText(p.after) }} {{ p.unit }}</b></div> }
+                @if (p.dcNo) { <div class="row"><span>From {{ p.dcNo }}</span><b>{{ p.dcOut ? 'the DC took the stock out' : 'stock goes out now' }}</b></div> }
               } @else { <div class="muted">A service or an item that keeps no stock.</div> }
               @if (p.source) { <div class="row"><span>Rate</span><b>{{ p.source }}</b></div> }
               @if (p.lastRate !== null) { <div class="row"><span>Last sold to this customer</span><b>{{ money(p.lastRate) }}{{ p.lastIncl ? ' incl.' : '' }}@if (p.lastDate) { · {{ dmy(p.lastDate) }} }</b></div> }
@@ -521,6 +528,36 @@
 
       @if (editing()) {
         <div class="sticky-tot"><span>Invoice amount@if (received() > 0) { · to receive {{ money(toReceive()) }} }</span><span>{{ money(total()) }}</span></div>
+      }
+
+      @if (dcPick()) {
+        <div class="ask-bg" (click)="dcPick.set(false)"></div>
+        <div class="ask wide" role="dialog" aria-modal="true" aria-labelledby="dc-t">
+          <h3 id="dc-t">Delivered, not invoiced · {{ f.partyName || customer()?.name }}</h3>
+          @if (freeDcLines().length) {
+            <div class="op-wrap">
+              <table class="po op">
+                <thead><tr><th class="c-x"></th><th>DC</th><th>Date</th><th>Item</th><th class="r">Sent</th><th class="r">Left</th><th class="r">Rate</th><th>Stock</th></tr></thead>
+                <tbody>
+                  @for (o of freeDcLines(); track o.voucherItemId) {
+                    <tr (click)="tickDc(o.voucherItemId)">
+                      <td><input type="checkbox" [checked]="dcTicked().has(o.voucherItemId)" (click)="$event.stopPropagation(); tickDc(o.voucherItemId)" [attr.aria-label]="'Pick ' + o.itemName" /></td>
+                      <td class="mono">{{ o.sourceNo }}</td><td>{{ dmy(o.sourceDate) }}</td>
+                      <td>{{ o.itemName }}@if (o.batchNo) { <small class="muted"> · {{ o.batchNo }}</small> }@if (o.serials.length) { <small class="srl ok">@for (s of o.serials; track s) { <span class="chip">{{ s }}</span> }</small> }</td>
+                      <td class="r amt">{{ qtyText(o.qty) }} {{ o.unitSymbol }}</td><td class="r amt"><b>{{ qtyText(o.openQty) }}</b></td>
+                      <td class="r amt">{{ money(o.rate) }}</td><td>{{ o.stockOut ? 'Out' : 'Challan' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else { <p class="muted">No delivery note line of this customer is left to invoice.</p> }
+          <p class="muted sm">The line keeps the DC's godown, unit, batch and serial numbers; the quantity can be lowered to invoice a part; the rate and discount can change; GST comes from the item.</p>
+          <div class="ask-b">
+            <button type="button" class="btn" (click)="dcPick.set(false)">Close</button>
+            <button type="button" class="btn pri-f" (click)="addTickedDc()" [disabled]="!dcTicked().size">Add {{ dcTicked().size }} {{ dcTicked().size === 1 ? 'line' : 'lines' }}</button>
+          </div>
+        </div>
       }
 
       @if (cancelAsk()) {

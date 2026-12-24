@@ -7,6 +7,8 @@ export interface SalesItem extends PurchaseItem {
   rateIncludesGst?: boolean | null;
   /** Where the rate came from when the item was picked: Party (the customer's list), Default (the default list), Item (its sale rate). */
   rateSource?: string | null;
+  /** Picked from a delivery note that took the stock out: the invoice takes no stock for it (ProjectDB 99). */
+  sourceStockOut?: boolean;
 }
 
 /** 1 Cheque, 2 NEFT, 3 RTGS, 4 IMPS, 5 UPI, 9 Other (bank ledgers only). */

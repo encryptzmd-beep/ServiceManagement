@@ -7,6 +7,8 @@ namespace EncryptzBL.DTO_s
     {
         /// <summary>The rate includes GST (null = the item's own setting).</summary>
         public bool? RateIncludesGst { get; set; }
+        /// <summary>Read: the line was picked from a DC that took the stock out (the invoice moves no stock for it).</summary>
+        public bool SourceStockOut { get; set; }
     }
 
     /// <summary>A sales invoice (voucher type 1, ProjectDB 98).</summary>

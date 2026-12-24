@@ -10,6 +10,7 @@ import {
   INSTRUMENTS, SalesInvoice, SalesInvoiceComputed, SalesInvoicePage, SalesInvoiceRow, SalesItem, SalesItemInfo, SalesParty, SalesmanPick, instrumentName,
 } from '../../Models/SalesInvoiceModels';
 import { ApiResponse } from '../../Models/ApiModels';
+import { DcOpenLine } from '../../Models/DeliveryNoteModels';
 import { FinanceService } from '../../Services/finance-service';
 import { ToastService } from '../../Services/toast-service';
 import { DialogService } from '../../Services/dialog-service';
@@ -25,7 +26,7 @@ import { PERIODS, Period, dmy, isLockedDay, lockedMessage, periodRange, round2, 
 import { qtyText } from '../finance-orders-component/order-rules';
 import { lineValue } from '../finance-purchase-component/purchase-rules';
 import {
-  MAX_SALES_CHARGES, MAX_SALES_LINES, applySalesComputed, batchQty, blankSalesItem, keepsStock, payState, rateOf, salesBase, salesHistory, salesItemUsed,
+  MAX_SALES_CHARGES, MAX_SALES_LINES, applySalesComputed, batchQty, blankSalesItem, keepsStock, lineFromDc, payState, rateOf, salesBase, salesHistory, salesItemUsed,
   salesProblem, salesToSave, serialsAt, upiPayLink,
 } from './sales-invoice-rules';
 
@@ -45,7 +46,9 @@ interface ItemMaster {
  * is chosen from those in stock, serial numbers are ticked from those in stock at the line's godown. Money received now (Alt+R)
  * saves a receipt with the invoice, set against its bill. On save the customer gets a bill to receive, sales and output GST are
  * credited and the stock goes out. Keys: Alt+N new, Alt+E edit, Ctrl+A save, Esc discard, Alt+D cancel, Alt+P print,
- * Alt+R received now, Alt+H charge, Alt+S serial numbers, Alt+V postings, PgUp/PgDn, Ctrl+F, F2 date.
+ * Alt+R received now, Alt+H charge, Alt+S serial numbers, Alt+V postings, Alt+O delivery note lines, PgUp/PgDn, Ctrl+F, F2 date.
+ * Lines picked from the customer's delivery notes (Alt+O, or Make invoice on the DC page) keep the DC's item, godown, unit, batch and
+ * serial numbers; they take no stock when the DC took it out (ProjectDB 99).
  */
 @Component({
   selector: 'app-finance-sales-invoice',
@@ -105,6 +108,11 @@ export class FinanceSalesInvoiceComponent {
   /** The customer: balance at all branches, credit limit, ship-to addresses. */
   readonly party = signal<SalesParty | null>(null);
   protected readonly picked = new PickedLines();
+  /** The customer's delivery note lines not fully invoiced (besides this invoice). */
+  readonly dcLines = signal<DcOpenLine[] | null>(null);
+  readonly dcPick = signal(false);
+  readonly dcTicked = signal<ReadonlySet<number>>(new Set());
+  private fromDc: { party: number; dc: number } | null = null;
 
   // ── list ──
   readonly rows = signal<SalesInvoiceRow[]>([]);
@@ -234,14 +242,21 @@ export class FinanceSalesInvoiceComponent {
     // the server gives back what this invoice took out as saved: the stock without it
     const without = s ? s.batches.filter(b => b.godownId === g).reduce((t, b) => t + +b.qty, 0) : null;
     const at = without === null ? null : without - (this.savedBase().get(l.itemId) ?? 0);
-    const goes = all.filter(x => x.itemId === l.itemId && (x.godownId ?? this.form()?.godownId) === g).reduce((t, x) => t + salesBase(x), 0);
+    const goes = all.filter(x => x.itemId === l.itemId && !x.sourceStockOut && (x.godownId ?? this.form()?.godownId) === g).reduce((t, x) => t + salesBase(x), 0);
     const m = this.masters().get(l.itemId);
     return {
       line: this.cur() + 1, name: l.itemName ?? '', unit: m?.unit ?? l.unitSymbol ?? '', keeps: keepsStock(l), godown: this.godownName(g),
+      dcNo: l.sourceNo ?? null, dcOut: !!l.sourceStockOut,
       stock: at, after: without === null ? null : without - goes, showAfter: this.editing() && !this.cancelled(),
       source: l.rateSource ? this.sourceText(l.rateSource) : null, rate: s?.rate ?? null,
       lastRate: s?.lastRate ?? null, lastDate: s?.lastDate ?? null, lastNo: s?.lastNo ?? null, lastIncl: !!s?.lastInclGst,
     };
+  });
+  /** The DC lines not on this invoice, for the Alt+O picker. */
+  readonly freeDcLines = computed(() => {
+    this.rev();
+    const on = new Set((this.form()?.items ?? []).map(i => i.sourceItemId).filter(Boolean));
+    return (this.dcLines() ?? []).filter(o => !on.has(o.voucherItemId) && +o.openQty > 0);
   });
   readonly serialLine = computed(() => {
     this.rev();
@@ -255,7 +270,8 @@ export class FinanceSalesInvoiceComponent {
     if (!l) return [];
     const g = l.godownId ?? this.form()?.godownId ?? null;
     const taken = new Set(this.lines().filter(x => x !== l && x.itemId === l.itemId).flatMap(x => x.serials.map(s => s.toUpperCase())));
-    const inStock = serialsAt(this.stockInfo().get(l.itemId), g).filter(s => !taken.has(s.toUpperCase()));
+    const dc = l.sourceItemId ? this.dcLines()?.find(o => o.voucherItemId === l.sourceItemId) : null;
+    const inStock = (l.sourceItemId ? dc?.serials ?? [] : serialsAt(this.stockInfo().get(l.itemId), g)).filter(s => !taken.has(s.toUpperCase()));
     const all = [...new Set([...l.serials, ...inStock])];
     const w = this.serialFind().trim().toUpperCase();
     return (w ? all.filter(s => s.toUpperCase().includes(w)) : all).slice(0, 200);
@@ -294,6 +310,8 @@ export class FinanceSalesInvoiceComponent {
         this.loadMasters();
         this.loadList();
         this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(p => {
+          const party = Number(p.get('party')), dc = Number(p.get('dc'));
+          this.fromDc = party > 0 && dc > 0 ? { party, dc } : null;
           if (p.get('open') !== this.openKey) { this.openKey = p.get('open'); this.openFromRoute(this.openKey); }
         });
       },
@@ -363,7 +381,7 @@ export class FinanceSalesInvoiceComponent {
   setRange(part: 'from' | 'to', v: string): void { this.range.set({ ...this.range(), [part]: v }); if (this.range().from && this.range().to) this.loadList(); }
   pick(i: number): void { this.cursor.set(i); }
   open(id: number | 'new' | null, replaceUrl = false): Promise<boolean> {
-    return this.router.navigate([], { relativeTo: this.route, queryParams: { open: id }, queryParamsHandling: 'merge', replaceUrl });
+    return this.router.navigate([], { relativeTo: this.route, queryParams: { open: id, party: null, dc: null }, queryParamsHandling: 'merge', replaceUrl });
   }
   statusText(r: { status: number; amount: number; toReceive: number | null }): string {
     if (r.status === 3) return 'Cancelled';
@@ -414,6 +432,7 @@ export class FinanceSalesInvoiceComponent {
     this.conflict.set('');
     this.warnings.set([]);
     this.cancelAsk.set(false);
+    this.dcPick.set(false);
     this.showPostings.set(false);
     this.history.set(null);
     this.pickAt.set(null);
@@ -435,13 +454,39 @@ export class FinanceSalesInvoiceComponent {
       items: [blankSalesItem()], charges: [],
     };
     this.party.set(null);
+    this.dcLines.set(null);
     this.stockInfo.set(new Map());
     this.savedBase.set(new Map());
     this.worked.set(null);
     this.showReceived.set(false);
     this.setForm(f, 'new');
     this.original.set(JSON.stringify(f));
-    this.focus('party');
+    const from = this.fromDc;
+    this.fromDc = null;
+    if (from) this.invoiceDc(from.party, from.dc);
+    else this.focus('party');
+  }
+
+  /** Make invoice (from the delivery note page): the customer and every line of that DC not invoiced. */
+  private invoiceDc(party: number, dc: number): void {
+    const f = this.form();
+    if (!f) return;
+    f.partyLedgerId = party;
+    f.partyName = this.customers().find(c => c.ledgerId === party)?.name ?? null;
+    this.touch();
+    this.loadParty(true);
+    this.api.salesDcLines(party, 0).subscribe({
+      next: r => {
+        if (this.form() !== f || !this.isNew()) return;
+        const lines = r.success && r.data ? r.data : [];
+        this.dcLines.set(lines);
+        const mine = lines.filter(x => x.sourceId === dc && +x.openQty > 0);
+        if (!mine.length) { this.toasts.flash('That delivery note has nothing left to invoice.', 'error'); return; }
+        this.addDcLines(mine);
+        this.original.set('');
+      },
+      error: () => this.toasts.flash('Could not load the delivery note lines.', 'error'),
+    });
   }
   private branchGodownsOf(loc: number): GodownDto[] { return this.godowns().filter(g => g.isActive && g.locationId === loc); }
 
@@ -456,7 +501,7 @@ export class FinanceSalesInvoiceComponent {
         p.partyRefDate = p.partyRefDate ? ymd(p.partyRefDate) : null;
         p.dueDate = p.dueDate ? ymd(p.dueDate) : null;
         p.receivedAmount = +(p.receivedAmount ?? 0);
-        p.items = (p.items ?? []).map(i => ({ ...i, godownId: i.godownId && i.godownId !== p.godownId ? i.godownId : null, qty: +i.qty, freeQty: 0, rate: +i.rate, discountPct: +i.discountPct, factor: +i.factor,
+        p.items = (p.items ?? []).map(i => ({ ...i, godownId: i.godownId && (i.sourceItemId || i.godownId !== p.godownId) ? i.godownId : null, openQty: i.openQty == null ? null : +i.openQty, qty: +i.qty, freeQty: 0, rate: +i.rate, discountPct: +i.discountPct, factor: +i.factor,
           amount: +i.amount, taxable: +i.taxable, expiryDate: i.expiryDate ? ymd(i.expiryDate) : null, serials: i.serials ?? [] }));
         p.charges = (p.charges ?? []).map(c => ({ ...c, amount: +c.amount }));
         const saved = new Map<number, number>();
@@ -533,11 +578,16 @@ export class FinanceSalesInvoiceComponent {
     } else if (e.key === 'Escape' && this.pickAt() !== null) { e.preventDefault(); e.stopPropagation(); this.pickAt.set(null); }
   }
 
-  pickCustomer(l: LedgerRowDto | undefined): void {
+  async pickCustomer(l: LedgerRowDto | undefined): Promise<void> {
     const f = this.form();
     if (!f || !l) return;
     this.pickAt.set(null);
     if (f.partyLedgerId === l.ledgerId) return;
+    if (f.items.some(i => i.sourceItemId)) {
+      if (!(await this.ask.confirm('The lines picked from the delivery notes of the other customer will be removed. Change the customer?'))) return;
+      f.items = f.items.filter(i => !i.sourceItemId);
+      if (!f.items.some(i => !salesItemUsed(i))) f.items.push(blankSalesItem());
+    }
     f.partyLedgerId = l.ledgerId;
     f.partyName = l.name;
     f.partyGstin = l.gstin ?? null;
@@ -558,10 +608,12 @@ export class FinanceSalesInvoiceComponent {
     const id = f?.partyLedgerId;
     this.party.set(null);
     if (!id) return;
+    this.loadDcLines();
     this.api.salesParty(id, f?.voucherId ?? 0).subscribe({
       next: r => {
         if (this.form()?.partyLedgerId !== id || !r.success || !r.data) return;
         this.party.set(r.data);
+        if (!this.form()!.partyName) this.form()!.partyName = r.data.name;
         const keep = !this.dirty();
         if (pick && this.editing()) {
           const d = r.data.shipTo.find(s => s.isDefault);
@@ -652,7 +704,7 @@ export class FinanceSalesInvoiceComponent {
       l.trackBatch = info.trackBatch; l.trackSerial = info.trackSerial; l.trackExpiry = info.trackExpiry; l.maintainStock = info.maintainStock && info.kind === 1; l.itemKind = info.kind;
     }
     const l = line === undefined ? null : f.items[line];
-    if (l && this.editing() && l.itemId === itemId) {
+    if (l && this.editing() && l.itemId === itemId && !l.sourceItemId) {
       const may = this.picked.take(l, itemId);
       const u = info.units.find(x => x.unitId === info.salesUnitId) ?? info.units[0];
       if (u && may.unit) { l.unitId = u.unitId; l.unitSymbol = u.symbol; l.factor = u.factor; }
@@ -710,6 +762,51 @@ export class FinanceSalesInvoiceComponent {
   isGoods(l: SalesItem): boolean { return (l.itemKind ?? 1) === 1; }
   sourceText(s: string | null | undefined): string {
     return s === 'Party' ? "rate from the customer's price list" : s === 'Default' ? 'rate from the default price list' : s === 'Item' ? "item's sale rate" : '';
+  }
+
+  // ── Alt+O: the customer's delivery note lines not invoiced ──
+
+  private loadDcLines(offer = false): void {
+    const f = this.form();
+    const id = f?.partyLedgerId;
+    if (!id) { this.dcLines.set(null); return; }
+    this.api.salesDcLines(id, f?.voucherId ?? 0).subscribe({
+      next: r => {
+        if (this.form()?.partyLedgerId !== id) return;
+        this.dcLines.set(r.success && r.data ? r.data : []);
+        if (offer) this.openDcPick();
+        else this.touch();
+      },
+      error: () => this.dcLines.set([]),
+    });
+  }
+  openDcPick(): void {
+    const f = this.form();
+    if (!f || !this.editing()) return;
+    if (!f.partyLedgerId) { this.toasts.flash('Choose the customer first: the lines of its delivery notes show here.', 'error'); this.focus('party'); return; }
+    if (this.dcLines() === null) { this.loadDcLines(true); return; }
+    this.dcTicked.set(new Set(this.freeDcLines().map(o => o.voucherItemId)));
+    this.dcPick.set(true);
+  }
+  tickDc(id: number): void { const s = new Set(this.dcTicked()); if (s.has(id)) s.delete(id); else s.add(id); this.dcTicked.set(s); }
+  addTickedDc(): void {
+    const picked = this.freeDcLines().filter(o => this.dcTicked().has(o.voucherItemId));
+    this.dcPick.set(false);
+    if (picked.length) this.addDcLines(picked);
+  }
+  private addDcLines(picked: DcOpenLine[]): void {
+    const f = this.form();
+    if (!f) return;
+    f.items = f.items.filter(salesItemUsed);
+    for (const o of picked) {
+      if (f.items.length >= MAX_SALES_LINES) break;
+      f.items.push(lineFromDc(o));
+    }
+    this.ensureBlank();
+    picked.forEach(o => this.loadItemInfo(o.itemId));
+    const first = f.items.findIndex(x => x.sourceItemId === picked[0]?.voucherItemId);
+    if (first >= 0) { this.cur.set(first); this.focus('qty' + first); }
+    this.changed();
   }
 
   // ── charges (Alt+H) ──
@@ -989,12 +1086,18 @@ export class FinanceSalesInvoiceComponent {
   onKey(e: KeyboardEvent): void {
     if (e.defaultPrevented) return;
     if (this.cancelAsk()) { if (e.key === 'Escape') { e.preventDefault(); this.cancelAsk.set(false); } return; }
+    if (this.dcPick()) {
+      if (e.key === 'Escape') { e.preventDefault(); this.dcPick.set(false); }
+      else if (e.key === 'Enter') { e.preventDefault(); this.addTickedDc(); }
+      return;
+    }
     const plain = !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey;
     const alt = (k: string) => e.altKey && !e.ctrlKey && e.key.toLowerCase() === k;
     if (this.view() === 'form' && alt('v')) { e.preventDefault(); this.showPostings.set(!this.showPostings()); return; }
     if (this.view() === 'form' && this.editing()) {
       if (alt('r')) { e.preventDefault(); this.openReceived(); return; }
       if (alt('h')) { e.preventDefault(); this.addCharge(); return; }
+      if (alt('o')) { e.preventDefault(); this.openDcPick(); return; }
       if (alt('s')) { e.preventDefault(); this.focusSerials(); return; }
       if (plain && e.key === 'F2') { e.preventDefault(); this.focus('voucherDate'); return; }
       if (e.key === 'Escape' && this.pickAt() === null) { e.preventDefault(); this.onDiscard(); return; }

@@ -4,7 +4,7 @@ import { BehaviorSubject, of } from 'rxjs';
 import { FinanceService } from '../../Services/finance-service';
 import { DialogService } from '../../Services/dialog-service';
 import { FinanceSalesInvoiceComponent } from './finance-sales-invoice-component';
-import { batchQty, blankSalesItem, payState, rateOf, salesHistory, salesProblem, salesToSave, serialsAt, upiPayLink } from './sales-invoice-rules';
+import { batchQty, blankSalesItem, lineFromDc, payState, rateOf, salesHistory, salesProblem, salesToSave, serialsAt, upiPayLink } from './sales-invoice-rules';
 import { SalesInvoice, SalesItem, SalesItemInfo } from '../../Models/SalesInvoiceModels';
 
 const line = (extra: Partial<SalesItem> = {}): SalesItem => ({ ...blankSalesItem(), itemId: 5, itemName: 'Compressor relay', qty: 10, unitId: 1, rate: 260, ...extra });
@@ -80,6 +80,28 @@ const ROWS = [
 const PARTY = { ledgerId: 38, name: 'Joseph Engineering Works', isBillWise: true, creditDays: 30, gstin: '32AAEFJ4821K1Z6', stateCode: '32', creditLimit: 150000, creditLimitMode: 1,
   address: 'Market Road, Chalakudy', pin: '680307', balance: 68400, shipTo: [{ addressId: 3, label: 'Site', address: 'Mala, Thrissur', pin: '680732', stateCode: '32', gstin: null, isDefault: true }] };
 
+const DC_LINES = [
+  { voucherItemId: 501, sourceId: 90, sourceNo: 'DC/0001', sourceDate: '2026-12-24T00:00:00', stockOut: true, lineNum: 1, itemId: 4, itemName: 'Split AC 1.5 ton', itemCode: 'SAC-15',
+    itemKind: 1, hsnCode: '8415', trackBatch: false, trackSerial: true, trackExpiry: false, maintainStock: true, godownId: 2, godownName: 'Back store', qty: 2, unitId: 1,
+    unitSymbol: 'NOS', decimals: 0, factor: 1, rate: 41000, discountPct: 0, batchNo: null, openQty: 2, serials: ['LG15IV2603120', 'LG15IV2603121'] },
+  { voucherItemId: 502, sourceId: 91, sourceNo: 'DC/0002', sourceDate: '2026-12-24T00:00:00', stockOut: false, lineNum: 1, itemId: 5, itemName: 'Compressor relay', itemCode: 'CR-220',
+    itemKind: 1, hsnCode: '8536', trackBatch: false, trackSerial: false, trackExpiry: false, maintainStock: true, godownId: 1, godownName: 'Main', qty: 10, unitId: 1,
+    unitSymbol: 'NOS', decimals: 0, factor: 1, rate: 240, discountPct: 0, batchNo: null, openQty: 6, serials: [] },
+];
+
+describe('Sales invoice lines from a delivery note', () => {
+  it('a DC line keeps its godown, unit and rate without GST; all its serials when all that is left is taken; not more than is left', () => {
+    const l = lineFromDc(DC_LINES[0] as any);
+    expect(l).toEqual(expect.objectContaining({ sourceItemId: 501, sourceNo: 'DC/0001', godownId: 2, qty: 2, rate: 41000, rateIncludesGst: false, sourceStockOut: true, amount: 82000 }));
+    expect(l.serials).toEqual(['LG15IV2603120', 'LG15IV2603121']);
+    const r = lineFromDc(DC_LINES[1] as any);
+    r.qty = 7;
+    expect(salesProblem(inv([r]), '2026-12-24', 0)).toBe('Compressor relay: 7 is more than is left on DC/0002 (6).');
+    r.qty = 6;
+    expect(salesProblem(inv([r]), '2026-12-24', 0)).toBeNull();
+  });
+});
+
 describe('FinanceSalesInvoiceComponent', () => {
   const ok = (data: any, message = '') => of({ success: true, message, data });
   let api: any;
@@ -113,6 +135,7 @@ describe('FinanceSalesInvoiceComponent', () => {
       salesInvoiceSalesmen: vi.fn(() => ok([{ salesmanId: 2, name: 'Rahul Menon', code: 'RM' }])),
       salesParty: vi.fn(() => ok(PARTY)),
       salesItemInfo: vi.fn(() => ok(INFO)),
+      salesDcLines: vi.fn(() => ok([])),
       computeSalesInvoice: vi.fn(() => ok(null)),
       listLedgers: vi.fn(() => ok({ rows: [
         { ledgerId: 38, name: 'Joseph Engineering Works', groupName: 'Sundry Debtors', groupId: 1, ledgerKind: 1, nature: 1, isSystem: false, isActive: true, balance: 68400 },
@@ -225,5 +248,25 @@ describe('FinanceSalesInvoiceComponent', () => {
     expect(c.toReceive()).toBe(65360);
     expect(c.canCancel()).toBe(false);
     expect(c.canEdit()).toBe(true);
+  });
+
+  it('Make invoice from a DC (?party&dc) brings the customer and the lines of that DC; Alt+O offers the rest', async () => {
+    api.salesDcLines = vi.fn(() => ok(DC_LINES));
+    params.next(convertToParamMap({ open: 'new', party: '38', dc: '90' }));
+    const f = await create();
+    const c = f.componentInstance;
+    await tick();
+    expect(c.form()!.partyLedgerId).toBe(38);
+    const used = c.form()!.items.filter(i => i.itemId);
+    expect(used.map(i => i.sourceItemId)).toEqual([501]);
+    expect(c.freeDcLines().map(o => o.voucherItemId)).toEqual([502]);
+    // the serial choices of a DC line are the DC's serial numbers
+    c.cur.set(0);
+    c.touch();
+    expect(c.serialChoices()).toEqual(['LG15IV2603120', 'LG15IV2603121']);
+    c.openDcPick();
+    expect(c.dcPick()).toBe(true);
+    c.addTickedDc();
+    expect(c.form()!.items.filter(i => i.itemId).map(i => i.sourceItemId)).toEqual([501, 502]);
   });
 });

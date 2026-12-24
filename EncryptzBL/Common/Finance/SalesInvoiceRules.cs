@@ -72,7 +72,7 @@ namespace EncryptzBL.Common.Finance
                 if (i.Factor <= 0) i.Factor = 1;
                 i.FreeQty = 0;
                 if (i.GodownId is <= 0) i.GodownId = null;
-                i.SourceItemId = null;
+                if (i.SourceItemId is <= 0) i.SourceItemId = null;
                 i.LineNote = Clean(i.LineNote);
                 if (i.LineNote?.Length > 200) return $"Line {n + 1}: the note is at most 200 characters.";
                 i.BatchNo = Clean(i.BatchNo);
@@ -218,7 +218,7 @@ namespace EncryptzBL.Common.Finance
         public static string ItemsJson(IEnumerable<SalesItemDto> items)
             => System.Text.Json.JsonSerializer.Serialize(items.Select(i => new
             {
-                itemId = i.ItemId, godownId = i.GodownId, qty = i.Qty, unitId = i.UnitId, factor = i.Factor, rate = i.Rate, rateIncludesGst = i.RateIncludesGst,
+                sourceItemId = i.SourceItemId, itemId = i.ItemId, godownId = i.GodownId, qty = i.Qty, unitId = i.UnitId, factor = i.Factor, rate = i.Rate, rateIncludesGst = i.RateIncludesGst,
                 discountPct = i.DiscountPct, chargeShare = i.ChargeShare, taxable = i.Taxable, gstRate = i.GstRate, cgst = i.Cgst, sgst = i.Sgst, igst = i.Igst,
                 cess = i.Cess, amount = i.Amount, batchNo = i.BatchNo, lineNote = i.LineNote, serials = i.Serials,
             }));

@@ -1,5 +1,6 @@
 import { FinanceAuditDto, VoucherAuditDto } from '../../Models/FinanceModels';
 import { SalesInvoice, SalesInvoiceComputed, SalesItem, SalesItemInfo } from '../../Models/SalesInvoiceModels';
+import { DcOpenLine } from '../../Models/DeliveryNoteModels';
 import { money } from '../finance-ledgers-component/finance-masters';
 import { dmy, round2 } from '../finance-vouchers-component/voucher-rules';
 import { qtyText } from '../finance-orders-component/order-rules';
@@ -15,6 +16,22 @@ export function salesItemUsed(i: SalesItem): boolean { return i.itemId > 0 || (+
 
 /** Base units the line takes out of stock. */
 export function salesBase(i: SalesItem): number { return (+i.qty || 0) * (+i.factor || 1); }
+
+/** A line picked from a delivery note line (Alt+O): what is left on it, at the DC's godown, unit, batch and rate (without GST); its serial
+ *  numbers ticked when all that is left is taken. */
+export function lineFromDc(o: DcOpenLine): SalesItem {
+  const qty = +o.openQty || 0;
+  const i: SalesItem = {
+    voucherItemId: 0, itemId: o.itemId, itemName: o.itemName, itemCode: o.itemCode, itemKind: o.itemKind, hsnCode: o.hsnCode,
+    trackBatch: o.trackBatch, trackSerial: o.trackSerial, trackExpiry: o.trackExpiry, maintainStock: o.maintainStock,
+    godownId: o.godownId, godownName: o.godownName, qty, freeQty: 0, unitId: o.unitId, unitSymbol: o.unitSymbol, decimals: o.decimals, factor: +o.factor || 1,
+    rate: +o.rate || 0, discountPct: +o.discountPct || 0, taxable: 0, amount: 0, batchNo: o.batchNo, expiryDate: null,
+    serials: o.trackSerial && o.serials.length === qty * (+o.factor || 1) ? [...o.serials] : [],
+    sourceItemId: o.voucherItemId, sourceId: o.sourceId, sourceNo: o.sourceNo, sourceType: 11, openQty: qty, sourceStockOut: o.stockOut, rateIncludesGst: false,
+  };
+  i.taxable = i.amount = lineValue(i.qty, i.rate, i.discountPct);
+  return i;
+}
 
 /** A line of goods that keeps stock (it takes a godown, a batch, serial numbers). */
 export function keepsStock(i: SalesItem): boolean { return (i.itemKind ?? 1) === 1 && i.maintainStock !== false; }
@@ -67,6 +84,7 @@ export function salesProblem(p: SalesInvoice, today: string, total: number): str
     if (!(+i.qty > 0)) return `Type the quantity of ${i.itemName || 'line ' + (n + 1)}.`;
     if (!(+i.rate > 0)) return `Line ${n + 1} rate 0.00: type the selling rate of ${i.itemName}.`;
     if (+i.discountPct < 0 || +i.discountPct > 100) return `The discount of ${i.itemName} is 0 to 100%.`;
+    if (i.sourceItemId && i.openQty != null && +i.qty > +i.openQty + 1e-9) return `${i.itemName}: ${qtyText(+i.qty)} is more than is left on ${i.sourceNo} (${qtyText(+i.openQty)}).`;
     if (!keepsStock(i)) continue;
     if (i.trackBatch && !(i.batchNo ?? '').trim()) return `Choose the batch of ${i.itemName}.`;
     if (i.trackSerial) {

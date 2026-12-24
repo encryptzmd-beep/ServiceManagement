@@ -224,7 +224,7 @@ Branch: `feature/accounting-phase-1`.
   - Stock reduced per setting (D13)
   - Print with UPI QR
   - e-invoice / e-way fields hidden (Phase 2)
-- [ ] **F3.13 Screen: Delivery Note (DC).** Stock-out when the setting is Despatch; invoice from DC without a second stock-out.
+- [x] **F3.13 Screen: Delivery Note (DC).** Stock-out when the setting is Despatch; invoice from DC without a second stock-out. Built as page 34 (ProjectDB 99, MainDB 120): challan or stock out per the setting, kept per DC; Make invoice (Alt+I) and Sales Invoice Alt+O pick DC lines, part invoicing.
 - [ ] 📱 **F3.14 Screen: Credit Note (Ctrl+F8) / Sales return.** From the invoice, source tax copied, allocations kept, stock back in.
 - [ ] **F3.15 Print templates.** Invoice (B2B / B2C / export layout), purchase, notes, receipt, payment, DC. Reuse the print template pattern (38_Print_Template.sql). UPI QR on the invoice.
 - [ ] **F3.16 Report: Sales register / Purchase register.** Monthly → voucher drill, GST columns.
@@ -322,3 +322,4 @@ e-Invoice, e-Way bill, multi-currency, budgets, cheque printing, WhatsApp remind
 - 2026-12-21: Credit Note / Debit Note (accounts only), Duplicate to dates and Recurring schedules with batch undo built (page 21, ProjectDB 84, MainDB 108). F3.10 / F3.14 returns with items stay open.
 - 2026-12-24: Purchase Return (F3.10) built: Debit Note with items from the supplier's bills or typed, bill rates kept, serials from the bill, stock out at cost in, automatic bill-wise with Alt+B (page 32, ProjectDB 97, MainDB 118).
 - 2026-12-24: Sales Invoice (F3.12) built: customer, ship-to, salesman, price list rates with or without GST, batches and serials from stock, charges at the items' GST, stock out on every invoice, credit limit Warn / Block, Received now saves a linked receipt (page 33, ProjectDB 98, MainDB 119).
+- 2026-12-24: Delivery Note (F3.13) built: stock out on Despatch or a challan only on Invoice (kept per DC), price list rates without GST, batches and serials from stock, Make invoice and Sales Invoice Alt+O (part invoicing, no second stock out) (page 34, ProjectDB 99, MainDB 120).
