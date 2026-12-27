@@ -35,6 +35,53 @@ Branch: `feature/accounting-phase-1`.
 
 ---
 
+## Issues from the deep test (28-12-2026)
+
+Steps and expected results, by the same numbers: `docs/finance/TESTING-2026-12-28.md`. None is fixed yet. Fix the High ones first.
+
+### High
+
+- [ ] **Issue 1.** Sales Invoice from a Delivery Note: GST charged twice when the item rate includes GST (59.00, not 50.00).
+- [ ] **Issue 2.** Prints: seller GSTIN missing on the tax invoice and Credit Note; every branch prints the Koratty address.
+- [ ] **Issue 3.** View-only role cannot open Sales Invoice, Purchase, Receipt, Journal, Delivery Note, Goods Received ("Could not load Finance"); check the other voucher pages too.
+- [ ] **Issue 4.** Credit / Debit Notes without goods do not open from Daybook, Ledger, Group Vouchers (came with `cfd4ddc`).
+- [ ] **Issue 5.** Saves fail when several people save at once: one lock order for stock and financial year in all save procedures.
+
+### Medium
+
+- [ ] **Issue 6.** GST rate box on the voucher line for an item whose HSN has two rates (Sales Invoice, Purchase).
+- [ ] **Issue 7.** Items: an HSN typed but not picked is lost without a message.
+- [ ] **Issue 8.** Salesman and Godowns pages open on the header branch, not always Koratty.
+- [ ] **Issue 9.** Sales Return from two invoices: take each invoice's own lines off it; check Purchase Return for the same.
+- [ ] **Issue 10.** Warning or refusal when an item, godown or customer with stock or a balance is deactivated.
+- [ ] **Issue 11.** Ledger report, Bills tab: show "On account".
+- [ ] **Issue 12.** Daybook: Enter opens a Purchase Order.
+- [ ] **Issue 13.** Esc and the "back to the report" bar on Purchase, Sales Invoice, Goods Received, Delivery Note.
+- [ ] **Issue 14.** F8 Sales and F9 Purchase in the reports and the Voucher Register.
+- [ ] **Issue 15.** Daybook: filter by every voucher type.
+- [ ] **Issue 16.** 📱 Sales Invoice: readable line form at 390px.
+
+### Low
+
+- [ ] **Issue 17.** Find button does nothing in 13 places.
+- [ ] **Issue 18.** Sales Invoice list: status "To receive" with 0.00 for a customer who is not bill-wise.
+- [ ] **Issue 19.** Stock Summary: count a batch below zero as negative stock.
+- [ ] **Issue 20.** Daybook: keep the opened row selected after coming back from stock and transfer vouchers.
+- [ ] **Issue 21.** Sales Invoice: customer balance at the side is old after saving.
+- [ ] **Issue 22.** Old texts on Godowns, Items and Books Lock.
+- [ ] **Issue 23.** Purchase cancel message says the stock is taken out when it came in on a GRV.
+- [ ] **Issue 24.** "HSN rate is not verified yet" shown after almost every save.
+- [ ] **Issue 25.** Outstanding table is cut at 1,536px.
+- [ ] **Issue 26.** Sales / Purchase Register prints: name the branch.
+- [ ] **Issue 27.** Ledger Excel file name has a time in it.
+- [ ] **Issue 28.** Sales Return through the API: an invoice line without the "rate includes GST" mark is credited 18% too much.
+
+### Still to test
+
+- [ ] Changing Finance Settings, approvals, recurring vouchers at night.
+- [ ] On the screens: BOM, price list, opening balance, receiving a branch transfer, saving a Purchase Return.
+- [ ] Content of the Excel files; Teal, Light and Dark themes; average and FIFO cost worked out by hand.
+
 ## M0 Foundation
 
 ### Database and engine
@@ -331,3 +378,4 @@ e-Invoice, e-Way bill, multi-currency, budgets, cheque printing, WhatsApp remind
 - 2026-12-27: page 41 Stock Journal: goods used and goods made; the made item takes the cost of the used goods and extra costs, and follows it when it changes. No ledger entry; BOM later.
 - 2026-12-27: page 42 BOM: what an item is made of; a stock journal is filled from it for the quantity made. A BOM changes no stock.
 - 2026-12-27: page 43 Branch Transfer: goods to another branch by challan or tax invoice, received there with shortage handling; an account of the other branch in each branch.
+- 2026-12-28: deep test of pages 1 to 43 on a test copy: 28 issues listed (5 High, 11 Medium, 12 Low), none fixed yet.
