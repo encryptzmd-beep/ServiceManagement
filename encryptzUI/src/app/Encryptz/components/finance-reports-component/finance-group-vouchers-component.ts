@@ -10,6 +10,7 @@ import { FinancePrintDoc, FinancePrintService, PrintRow } from '../finance-shell
 import { TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
 import { PERIODS, Period, dmy, periodRange, ymd } from '../finance-vouchers-component/voucher-rules';
 import { NEW_KEYS, VOUCHER_PATH, VOUCHER_RIGHT, balText, newVoucherDate } from './ledger-report-rules';
+import { movePage } from './stock-summary-rules';
 
 /** Every group in tree order, each with its depth (the picker). */
 export function groupTree(groups: AccountGroupDto[]): { id: number; name: string; depth: number }[] {
@@ -149,6 +150,12 @@ export class FinanceGroupVouchersComponent {
 
   open(r: GroupVoucherRowDto | null = this.selected()): void {
     if (!r) return;
+    const goods = movePage(r.voucherTypeId);   // sales, purchase and stock vouchers have their own pages
+    if (goods) {
+      if (!(this.me()?.[goods.right] as { view?: boolean } | undefined)?.view) { this.toasts.flash(`You do not have View on Finance › ${goods.name}.`, 'error'); return; }
+      this.router.navigate([goods.path], { queryParams: { [goods.param ?? 'open']: r.voucherId, back: this.backUrl(), backName: this.backName() } });
+      return;
+    }
     const path = VOUCHER_PATH[r.voucherTypeId];
     const rt = VOUCHER_RIGHT[r.voucherTypeId];
     if (!path || !rt) { this.toasts.flash('That voucher type has no page yet.', 'error'); return; }

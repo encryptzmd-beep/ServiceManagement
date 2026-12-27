@@ -8,7 +8,7 @@ Menu: Finance › Masters › Godowns. Who can do what:
 
 Decided with the user (2026-12-19):
 - Godowns belong to a **branch**. Each branch has exactly one **default** godown.
-- Each branch has its own **In transit** godown. Stock sent from another branch waits there until it is received, so reports show "stock on its way to Koratty" per branch.
+- Each branch has its own **In transit** godown. _(As built with page 43: no stock is booked in it. Goods on the way are worked out from the transfers and shown as a line of their own under the Stock Summary of the receiving branch.)_
 - The Finance Settings switch **Multiple godowns** is off by default.
   - **Off:** all stock goes to the branch's default godown and vouchers show no godown column. This page lists the godowns, but New is switched off.
   - **On:** New is open on this page, and vouchers show a godown column (built with the voucher pages).

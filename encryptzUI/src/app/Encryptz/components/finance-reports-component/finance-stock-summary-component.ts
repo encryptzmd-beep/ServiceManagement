@@ -248,6 +248,12 @@ export class FinanceStockSummaryComponent {
     this.router.navigate([page.path], { queryParams: { [page.param ?? 'open']: r.voucherId, back: this.router.serializeUrl(t), backName: `Stock: ${this.ledger()?.item.name ?? ''}` } });
   }
 
+  /** The transfers that wait to be received by the branch. */
+  openComing(): void {
+    if (!this.me()?.branchTransfer?.view) { this.toasts.flash('You do not have View on Finance › Branch Transfer.', 'error'); return; }
+    this.router.navigate(['/finance/inventory/branch-transfer'], { queryParams: { side: 'coming', back: this.router.url, backName: 'Stock Summary' } });
+  }
+
   onFind(): void { (this.host.nativeElement.querySelector('.find-box') as HTMLInputElement | null)?.focus(); }
   private scrollCursor(): void { setTimeout(() => this.host.nativeElement.querySelector('.sel')?.scrollIntoView?.({ block: 'nearest' })); }
 

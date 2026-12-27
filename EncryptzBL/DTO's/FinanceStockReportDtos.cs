@@ -117,6 +117,8 @@ namespace EncryptzBL.DTO_s
         public List<StockBatchDto> Batches { get; set; } = new();
         /// <summary>Items whose cost is still being worked out (their value may change).</summary>
         public List<string> Updating { get; set; } = new();
+        /// <summary>Goods on the way from other branches (page 43): in no branch's stock, not in the totals. Null = nothing.</summary>
+        public BranchOnTheWayDto? OnTheWay { get; set; }
     }
 
     public class StockLedgerQueryDto

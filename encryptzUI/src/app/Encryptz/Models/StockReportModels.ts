@@ -14,6 +14,8 @@ export interface StockBatch { itemId: number; batchNo: string; expiryDate: strin
 export interface StockSummary {
   from: string; to: string; godownId: number | null; showValue: boolean; items: StockItem[]; groups: StockGroup[]; godowns: StockGodown[];
   byGodown: StockGodownItem[]; batches: StockBatch[]; updating: string[];
+  /** Sent by other branches and not received yet: in no total. */
+  onTheWay?: { transfers: number; qty: number; value: number | null } | null;
 }
 export interface StockSummaryQuery { from: string; to: string; godownId?: number | null; all?: boolean; }
 

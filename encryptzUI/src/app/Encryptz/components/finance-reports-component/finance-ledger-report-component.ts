@@ -12,6 +12,7 @@ import { FinancePrintDoc, FinancePrintService, PrintRow } from '../finance-shell
 import { TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
 import { ALLOC_NAMES, PERIODS, Period, dmy, periodRange, ymd } from '../finance-vouchers-component/voucher-rules';
 import { NEW_KEYS, VOUCHER_PATH, VOUCHER_RIGHT, balText, detailLines, newVoucherDate, particulars, rowMatches, typeTakes } from './ledger-report-rules';
+import { movePage } from './stock-summary-rules';
 
 const PAGE = 500;
 
@@ -269,6 +270,12 @@ export class FinanceLedgerReportComponent {
   /** Enter: the voucher opens to change (Tally Alter); to view only without the Edit right. */
   alter(r: LedgerReportRowDto | null = this.selected()): void {
     if (!r) return;
+    const goods = movePage(r.voucherTypeId);   // sales, purchase and stock vouchers have their own pages
+    if (goods) {
+      if (!(this.me()?.[goods.right] as { view?: boolean } | undefined)?.view) { this.toasts.flash(`You do not have View on Finance › ${goods.name}.`, 'error'); return; }
+      this.router.navigate([goods.path], { queryParams: { [goods.param ?? 'open']: r.voucherId, back: this.backUrl(), backName: `Ledger: ${this.head()?.name ?? this.ledger()?.name ?? ''}` } });
+      return;
+    }
     const rt = this.rightOf(r.voucherTypeId);
     if (!rt?.view) { this.toasts.flash(`You do not have View on Finance › ${r.voucherTypeName ?? 'this voucher'}.`, 'error'); return; }
     this.goVoucher(r.voucherTypeId, { open: r.voucherId, edit: rt.edit ? 1 : null });

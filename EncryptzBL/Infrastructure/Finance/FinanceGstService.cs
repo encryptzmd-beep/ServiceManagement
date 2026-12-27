@@ -46,6 +46,12 @@ namespace EncryptzBL.Infrastructure.Finance
                 if (branch == null) return ApiResponse<GstResultDto>.Fail("Choose the branch.");
                 var party = ds.Tables[1].ToList<GstPartyInfo>().FirstOrDefault();
                 if (dto.PartyLedgerId is > 0 && party == null) return ApiResponse<GstResultDto>.Fail("Party ledger not found.");
+                if (dto.PartyLocationId is > 0)
+                {
+                    var other = (await GetDataSetAsync("fin.sp_Gst_Context", new[] { In("@CompanyId", companyId), In("@LocationId", dto.PartyLocationId), In("@AsOn", dto.Date.Date) })).Tables[0].ToList<GstBranchInfo>().FirstOrDefault();
+                    if (other == null) return ApiResponse<GstResultDto>.Fail("Choose the branch.");
+                    party = new GstPartyInfo { Name = other.Name, Gstin = other.Gstin, RegType = other.RegType, StateCode = other.StateCode };
+                }
                 var items = ds.Tables[2].ToList<GstItemInfo>().ToDictionary(i => i.ItemId);
                 var rounding = decimal.TryParse(ds.Tables[3].Rows.Count > 0 ? ds.Tables[3].Rows[0]["Rounding"]?.ToString() : "0",
                     NumberStyles.Number, CultureInfo.InvariantCulture, out var step) ? step : 0;

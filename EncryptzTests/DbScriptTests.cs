@@ -70,6 +70,7 @@ namespace EncryptzTests
         [InlineData("105_Finance_Godown_Transfer.sql", "105_Finance_Godown_Transfer")]
         [InlineData("106_Finance_Stock_Journal.sql", "106_Finance_Stock_Journal")]
         [InlineData("107_Finance_Bom.sql", "107_Finance_Bom")]
+        [InlineData("108_Finance_Branch_Transfer.sql", "108_Finance_Branch_Transfer")]
         [InlineData("01_Initial_Schema.sql", null)]     // the base scripts are not company scripts
         [InlineData("readme.txt", null)]
         public void Only_numbered_files_from_10_up_are_company_scripts(string file, string? key)

@@ -191,6 +191,7 @@
     <li><a href="#fin-godown-transfer">Finance: Godown Transfer (moving goods from one godown to another)</a></li>
     <li><a href="#fin-stock-journal">Finance: Stock Journal (goods used and goods made)</a></li>
     <li><a href="#fin-bom">Finance: BOM (what an item is made of)</a></li>
+    <li><a href="#fin-branch-transfer">Finance: Branch Transfer (goods to another branch)</a></li>
   </ol>
   <h4>Job Portal and Wallet</h4>
   <ol>
@@ -1938,7 +1939,7 @@
   <p>The places where a branch keeps its stock. Godowns belong to a <strong>branch</strong>. Every branch starts with two:</p>
   <ul>
     <li><strong>Main godown</strong>: the branch's <strong>default</strong> godown (★).</li>
-    <li><strong>In transit</strong> (lock): stock sent from another branch waits here until this branch receives it. Only branch transfers use it; nothing on it can change.</li>
+    <li><strong>In transit</strong> (lock): kept for <a href="#fin-branch-transfer">branch transfers</a>. No stock is booked in it: goods on the way show as a line of their own under the Stock Summary. Nothing on it can change.</li>
   </ul>
   <p>A business that keeps all its stock in one place does nothing here. The switch <strong>Multiple godowns</strong> in Finance Settings › Inventory is off by default. While it is off:</p>
   <ul>
@@ -3307,6 +3308,7 @@
   <ul>
     <li>Every movement of the item: date, voucher number, type, party, godown, inward and outward (quantity, rate, value) and the running balance. Batch and serial numbers show under the number.</li>
     <li>The find box finds a number, a party, a godown, a batch or a serial number.</li>
+    <li><strong>On the way from other branches</strong>, under the table: goods other branches have sent and this one has not received. They are in no total. Click the number of transfers to open them in <a href="#fin-branch-transfer">Branch Transfer</a>.</li>
     <li>A <a href="#fin-godown-transfer">godown transfer</a> shows only when a godown is chosen, with "to" or "from" the other godown. For all godowns together it changes nothing, so it is neither inward nor outward there, and not in the summary of the branch either.</li>
     <li>A <a href="#fin-stock-journal">stock journal</a> shows as "made" (inward) or "used" (outward, with what for). What is made is worth the goods used for it: when their cost changes, its cost changes too.</li>
     <li><strong>Enter</strong> on a movement opens its voucher (Purchase, Goods Received, Purchase Return, Sales Invoice, Delivery Note, Sales Return, Physical Stock, Godown Transfer or Stock Journal); its <strong>Back</strong> (Alt+←) comes back to the same row. Esc goes back to the summary.</li>
@@ -3509,6 +3511,60 @@
     <li><strong>Change the BOM</strong>: the old journal keeps its lines. <strong>Deactivate</strong>: Fill from BOM does not offer it.</li>
     <li><strong>Rights</strong>: View only shows no New, Edit or Deactivate. Without Finance Stock Value no cost shows; a journal filled then still has the right by-product and extra costs when somebody with the right opens it.</li>
     <li><strong>Print</strong>, <strong>themes</strong> and <strong>phone (390px)</strong>: a card for each line, Save BOM stays at the bottom.</li>
+  </ul></div>
+</section>
+
+<section id="fin-branch-transfer" data-app="Finance">
+  <h2>62zr. Finance: Branch Transfer (goods to another branch)</h2>
+  <p class="where">Finance › Inventory › Branch Transfer (<code>/finance/inventory/branch-transfer</code>)</p>
+  <p>Goods sent from one branch of the tenant to another. They leave the stock of the sending branch when they are sent, are <strong>on the way</strong>, and come into the stock of the other branch when it receives them. The page has two lists: <strong>Sent by</strong> your branch and <strong>Coming to</strong> your branch; the number on the second one is what waits to be received.</p>
+  <p>Rights (Users &amp; Roles): <strong>Finance Branch Transfer</strong>: View opens the page, Create sends, receives and takes back, Edit changes a transfer, Delete cancels. Values on the screen need View on <strong>Finance Stock Value</strong>; the printed challan and invoice always show them.</p>
+  <h3>Which document</h3>
+  <ul>
+    <li><strong>The same GSTIN</strong> in both branches: a <strong>delivery challan</strong>, no GST.</li>
+    <li><strong>Another GSTIN</strong>: a <strong>tax invoice</strong>. The same state gives CGST + SGST, another state IGST. The rate comes from the item's HSN code; when the code has two rates, choose on the line.</li>
+    <li>The page decides by the GSTINs in Finance Settings › Branches &amp; GST. A branch in another state without a GSTIN cannot get goods until it has one.</li>
+  </ul>
+  <h3>Sending</h3>
+  <ol>
+    <li><strong>New</strong> (Alt+N). Choose the <strong>Date</strong>, <strong>From godown</strong> and <strong>To branch</strong>. Type the vehicle, the driver and the e-way bill number (usually needed above ₹50,000).</li>
+    <li>Add the goods: type, <strong>scan</strong>, or <strong>Pick from stock</strong> (Alt+O). Tick the serial numbers of serial items.</li>
+    <li>The <strong>value</strong> starts at the cost. Change it when the goods go at another value; an emptied box is the cost again.</li>
+    <li><strong>Send goods</strong> (Ctrl+A). The transfer gets its BTO number. Print (Alt+P) the challan or the invoice; it goes with the goods.</li>
+  </ol>
+  <h3>Receiving</h3>
+  <ol>
+    <li>In the other branch open <strong>Coming to</strong> and press <strong>Receive</strong> (Alt+R). Everything is filled as received.</li>
+    <li>Check the goods. <strong>Scan to check</strong> counts what was scanned. Type only what is different; untick a serial number that did not come.</li>
+    <li>For short goods say what happened: <strong>Not sent</strong> (the sender takes them back), <strong>Lost or damaged on the way</strong> (a loss of the receiving branch), or leave them <strong>still on the way</strong> and receive them later.</li>
+    <li><strong>Receive</strong> (Ctrl+A). The receipt gets a BTI number and the goods are in the stock at the value they were sent at.</li>
+  </ol>
+  <h3>Taking back what was not sent</h3>
+  <p>The sender sees <strong>To take back</strong> and "… was not sent". Look for the goods, then <strong>Take back</strong> (Alt+B): they come back into the stock. With a tax invoice this is a credit note for the GST.</p>
+  <h3>Changing and cancelling</h3>
+  <ul>
+    <li>A transfer can be changed (Alt+E) or cancelled (Alt+D, with a reason) while nothing of it is received.</li>
+    <li>After that, cancel the last step first: the take back in the sending branch, then the receipt in the receiving branch (Cancel beside it under Receipts), then the transfer. Nothing is deleted.</li>
+    <li>A step cannot be cancelled when its serial numbers have been sold or moved since, or when the books are locked for its date.</li>
+  </ul>
+  <h3>Ledger entries (Alt+V)</h3>
+  <ul>
+    <li>Sending branch: the other branch's account Dr, <strong>Branch Transfer Out</strong> Cr (and output GST). Receiving branch: <strong>Branch Transfer In</strong> Dr (and input GST, <strong>Stock Lost in Transit</strong>), the sending branch's account Cr. The ledgers are made the first time.</li>
+    <li>When everything is received or taken back, the two branch accounts are equal and opposite. Goods still on the way are the difference.</li>
+    <li>These invoices are not in the Sales Register and the Purchase Register; they are transfers, not sales.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li><strong>Same GSTIN</strong>: Delivery challan, no GST. After Send goods the stock of the sender is less; the other branch's Stock Summary shows "On the way from other branches".</li>
+    <li><strong>Another state</strong>: Tax invoice with IGST. <strong>Another GSTIN in the same state</strong>: CGST + SGST. The invoice value is rounded.</li>
+    <li><strong>Receive all</strong>: the stock of the other branch has the goods at the value sent; batch, expiry and serial numbers are the same.</li>
+    <li><strong>Short</strong>: 1 not sent, 1 lost, 1 still on the way. The loss is in Stock Lost in Transit; the last one can be received later.</li>
+    <li><strong>Take back</strong>: the goods are in the stock again; the two branch accounts are equal and opposite (Ledger report in both branches).</li>
+    <li><strong>Refusals</strong>: more than sent, a date before the goods were sent, a future date, a serial number that is not there, Edit or Cancel after a receipt.</li>
+    <li><strong>Two people</strong>: the transfer is changed while somebody receives it: "Reload to see the latest".</li>
+    <li><strong>Cancel</strong>: take back, receipt, transfer, in that order. The stock is as before.</li>
+    <li><strong>Reports</strong>: Enter on the voucher in the Daybook, the Ledger or the Stock Item Ledger opens the transfer; Back returns.</li>
+    <li><strong>Rights</strong>: View only shows no New, Receive or Cancel. Without Finance Stock Value no value on the screen; the goods go at cost. A third branch does not see the transfer.</li>
+    <li><strong>Print</strong>: challan, tax invoice, credit note, goods received, list. <strong>Themes</strong> and <strong>phone (390px)</strong>: Receive in the list, the buttons stay at the bottom.</li>
   </ul></div>
 </section>
 
@@ -4711,6 +4767,7 @@
     <tr><td>2026-12-27</td><td>Finance › Inventory › Godown Transfer: goods from one godown of the branch to another, by item, batch and serial number (Pick from stock Alt+O, scan); the stock and value of the branch stay the same; transfer slip; the Stock Item Ledger shows a transfer when a godown is chosen.</td></tr>
     <tr><td>2026-12-27</td><td>Finance › Inventory › Stock Journal (Alt+F7): goods used and goods made, by item, batch and serial number; the made item takes the cost of the used goods and extra costs and follows it when it changes; by-products at a typed cost; own use, wastage, free sample; slip without cost; the Stock Item Ledger shows made and used.</td></tr>
     <tr><td>2026-12-27</td><td>Finance › Masters › BOM: what an item is made of (components with a loss %, by-products and scrap, extra costs), the cost of one at today's stock cost, Deactivate, history, print without cost. Stock Journal: Fill from BOM (Alt+B). An item on a BOM keeps its base unit.</td></tr>
+    <tr><td>2026-12-27</td><td>Finance › Inventory › Branch Transfer: goods sent to another branch with a delivery challan (same GSTIN) or a tax invoice (another GSTIN), received there; short goods are not sent (taken back), lost, or still on the way; an account of the other branch in each branch. Stock Summary shows what is on the way. The Daybook, Ledger, Group Vouchers and Outstanding now open sales, purchase and stock vouchers too.</td></tr>
   </table>
 </section>
 

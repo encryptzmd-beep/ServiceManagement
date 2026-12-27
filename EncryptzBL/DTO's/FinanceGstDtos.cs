@@ -75,6 +75,8 @@ namespace EncryptzBL.DTO_s
     {
         public int LocationId { get; set; }
         public int? PartyLedgerId { get; set; }
+        /// <summary>The other party is a branch of the tenant (Branch Transfer), not a ledger.</summary>
+        public int? PartyLocationId { get; set; }
         public DateTime Date { get; set; }
         /// <summary>1 outward (sales side), 2 inward (purchase side).</summary>
         public byte Side { get; set; } = 1;

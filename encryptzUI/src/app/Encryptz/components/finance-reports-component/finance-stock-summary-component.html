@@ -129,6 +129,11 @@
                 </tbody>
               </table>
             </div>
+            @if (d.onTheWay?.transfers) {
+              <div class="way"><span class="material-icons" aria-hidden="true">local_shipping</span><span>On the way from other branches</span>
+                <button type="button" class="wl" (click)="openComing()">{{ d.onTheWay!.transfers }} {{ d.onTheWay!.transfers === 1 ? 'transfer' : 'transfers' }} ›</button>
+                <span class="wr">{{ qty(d.onTheWay!.qty) }}@if (val() && d.onTheWay!.value !== null) { · <b>{{ amt(d.onTheWay!.value) }}</b> }</span><small>not in the total</small></div>
+            }
 
             <!-- phone: cards -->
             <div class="scards">

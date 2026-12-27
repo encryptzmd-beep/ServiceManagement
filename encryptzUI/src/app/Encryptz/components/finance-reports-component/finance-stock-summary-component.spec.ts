@@ -67,6 +67,7 @@ describe('Stock Summary rules', () => {
   it('a movement: its page, its rate, and what the find box looks in', () => {
     expect(movePage(12)!.path).toBe('/finance/vouchers/goods-received');
     expect(movePage(14)).toEqual(expect.objectContaining({ path: '/finance/inventory/physical-stock', param: 'voucher' }));
+    expect([movePage(15)!.path, movePage(16)!.path]).toEqual(['/finance/inventory/branch-transfer', '/finance/inventory/branch-transfer']);
     expect(movePage(20)!.path).toBe('/finance/inventory/godown-transfer');
     expect(movePage(5)).toBeNull();
     expect(moveRate(LEDGER.rows[1] as any)).toBeCloseTo(235.066);
@@ -175,6 +176,15 @@ describe('FinanceStockSummaryComponent', () => {
   it('says when values are still being worked out', async () => {
     api.stockSummary = vi.fn(() => ok({ ...DATA, updating: ['Compressor relay'] }));
     expect((await create()).text()).toContain('the value of Compressor relay may still change');
+  });
+
+  it('goods on the way from other branches stand under the table, in no total', async () => {
+    expect((await create()).text()).not.toContain('On the way');
+    api.stockSummary = vi.fn(() => ok({ ...DATA, onTheWay: { transfers: 1, qty: 24, value: 188521.22 } }));
+    const f = (await create()).text();
+    expect(f).toContain('On the way from other branches');
+    expect(f).toContain('1 transfer');
+    expect(f).toContain('1,88,521.22');
   });
 
   it('without View the report is not loaded', async () => {

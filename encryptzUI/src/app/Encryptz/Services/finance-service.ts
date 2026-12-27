@@ -12,6 +12,7 @@ import { Purchase, PurchaseComputed, PurchaseListQuery, PurchaseOpenLine, Purcha
 import { PurchaseReturn, PurchaseReturnable, PurchaseReturnPage } from '../Models/PurchaseReturnModels';
 import { SalesReturn, SalesReturnable, SalesReturnPage } from '../Models/SalesReturnModels';
 import { GodownStock, GodownStockQuery, GodownTransfer, GodownTransferListQuery, GodownTransferPage, GodownTransferSaved } from '../Models/GodownTransferModels';
+import { BranchReceive, BranchTransfer, BranchTransferListQuery, BranchTransferNew, BranchTransferPage, BranchTransferPreview } from '../Models/BranchTransferModels';
 import { StockCount, StockCountListQuery, StockCountPage, StockCountSaved, StockCountSheet, StockCountSheetQuery } from '../Models/StockCountModels';
 import { Bom, BomItem, BomPage, BomRow } from '../Models/BomModels';
 import { StockJournal, StockJournalItem, StockJournalListQuery, StockJournalPage } from '../Models/StockJournalModels';
@@ -770,6 +771,41 @@ export class FinanceService {
   saveGodownTransfer(t: GodownTransfer): Observable<ApiResponse<GodownTransferSaved>> { return this.http.post<ApiResponse<GodownTransferSaved>>(this.transfers(), t); }
   cancelGodownTransfer(id: number, body: OrderAction): Observable<ApiResponse<GodownTransferSaved>> { return this.http.post<ApiResponse<GodownTransferSaved>>(`${this.transfers()}/${id}/cancel`, body); }
   godownTransferHistory(id: number): Observable<ApiResponse<VoucherAuditDto[]>> { return this.http.get<ApiResponse<VoucherAuditDto[]>>(`${this.transfers()}/${id}/history`); }
+
+  // ── Branch Transfer (page 43, ProjectDB 108) ──
+  private branchTransfers = () => `${this.base}/branch-transfers`;
+  newBranchTransfer(date?: string | null): Observable<ApiResponse<BranchTransferNew>> {
+    return this.http.get<ApiResponse<BranchTransferNew>>(`${this.branchTransfers()}/new`, { params: date ? { date } : {} });
+  }
+  /** Number series of a receipt (BTI) in this branch. */
+  newBranchReceipt(): Observable<ApiResponse<VoucherNewDto>> { return this.http.get<ApiResponse<VoucherNewDto>>(`${this.branchTransfers()}/new-receipt`); }
+  listBranchTransfers(q: BranchTransferListQuery): Observable<ApiResponse<BranchTransferPage>> {
+    const params: Record<string, string> = { side: String(q.side), skip: String(q.skip ?? 0), take: String(q.take ?? 100) };
+    if (q.otherId) params['otherId'] = String(q.otherId);
+    if (q.state) params['state'] = String(q.state);
+    if (q.showCancelled) params['showCancelled'] = 'true';
+    if (q.from) params['from'] = q.from;
+    if (q.to) params['to'] = q.to;
+    if (q.search) params['search'] = q.search;
+    return this.http.get<ApiResponse<BranchTransferPage>>(this.branchTransfers(), { params });
+  }
+  /** What can be sent from a godown on a date; voucherId: the transfer being changed, left out. */
+  branchStock(q: GodownStockQuery): Observable<ApiResponse<GodownStock>> {
+    const params: Record<string, string | number> = { asOn: q.asOn, fromGodownId: q.fromGodownId };
+    if (q.voucherId) params['voucherId'] = q.voucherId;
+    return this.http.get<ApiResponse<GodownStock>>(`${this.branchTransfers()}/stock`, { params });
+  }
+  /** The value and the GST of what is typed; nothing is saved. */
+  previewBranchTransfer(t: BranchTransfer): Observable<ApiResponse<BranchTransferPreview>> { return this.http.post<ApiResponse<BranchTransferPreview>>(`${this.branchTransfers()}/preview`, t); }
+  /** id: the transfer, or one of its receipts. */
+  getBranchTransfer(id: number): Observable<ApiResponse<BranchTransfer>> { return this.http.get<ApiResponse<BranchTransfer>>(`${this.branchTransfers()}/${id}`); }
+  /** With the values: a challan and an invoice must show them. */
+  printBranchTransfer(id: number): Observable<ApiResponse<BranchTransfer>> { return this.http.get<ApiResponse<BranchTransfer>>(`${this.branchTransfers()}/${id}/print`); }
+  saveBranchTransfer(t: BranchTransfer): Observable<ApiResponse<GodownTransferSaved>> { return this.http.post<ApiResponse<GodownTransferSaved>>(this.branchTransfers(), t); }
+  receiveBranchTransfer(id: number, body: BranchReceive): Observable<ApiResponse<GodownTransferSaved>> { return this.http.post<ApiResponse<GodownTransferSaved>>(`${this.branchTransfers()}/${id}/receive`, body); }
+  takeBackBranchTransfer(id: number, body: BranchReceive): Observable<ApiResponse<GodownTransferSaved>> { return this.http.post<ApiResponse<GodownTransferSaved>>(`${this.branchTransfers()}/${id}/take-back`, body); }
+  cancelBranchTransfer(id: number, body: OrderAction): Observable<ApiResponse<GodownTransferSaved>> { return this.http.post<ApiResponse<GodownTransferSaved>>(`${this.branchTransfers()}/${id}/cancel`, body); }
+  branchTransferHistory(id: number): Observable<ApiResponse<VoucherAuditDto[]>> { return this.http.get<ApiResponse<VoucherAuditDto[]>>(`${this.branchTransfers()}/${id}/history`); }
 
   // ── Stock Journal (page 41, ProjectDB 106) ──
   private journals = () => `${this.base}/stock-journals`;

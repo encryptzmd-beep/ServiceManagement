@@ -120,10 +120,24 @@ namespace EncryptzBL.Infrastructure.Finance
                 From = from, To = to, GodownId = q.GodownId > 0 ? q.GodownId : null, ShowValue = showValue,
                 Groups = ds.Tables[2].ToList<StockGroupDto>(), Godowns = ds.Tables[3].ToList<StockSummaryGodownDto>(),
                 Updating = showValue ? ds.Tables[5].ToList<StockPendingRow>().Select(p => p.Name).ToList() : new(),
+                OnTheWay = await OnTheWay(companyId, locationId, to, showValue),
             };
             return ApiResponse<StockSummaryDto>.Ok(StockSummaryRules.Build(s, ds.Tables[0].ToList<StockFigureRow>(),
                 ds.Tables[1].ToList<StockSummaryItemDto>(), ds.Tables[4].ToList<StockBatchRow>()));
         });
+
+        /// <summary>What other branches sent and this one has not received by the day; null = nothing, or ProjectDB 108 has not run.</summary>
+        private async Task<BranchOnTheWayDto?> OnTheWay(int companyId, int locationId, DateTime on, bool showValue)
+        {
+            try
+            {
+                var way = (await GetListAsync<BranchOnTheWayDto>("fin.sp_BranchTransfer_OnTheWay", new[] { In("@CompanyId", companyId), In("@LocationId", locationId), In("@On", on) })).FirstOrDefault();
+                if (way == null || way.Transfers == 0) return null;
+                if (!showValue) way.Value = null;
+                return way;
+            }
+            catch (SqlException ex) when (ex.Number is 2812 or 208) { return null; }
+        }
 
         public Task<ApiResponse<StockLedgerDto>> Ledger(int companyId, int locationId, int itemId, StockLedgerQueryDto q, bool showValue) => Guard(async () =>
         {

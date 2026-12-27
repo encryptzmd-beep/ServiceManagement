@@ -238,10 +238,11 @@ Branch: `feature/accounting-phase-1`.
 - [x] 📱 **F4.3 Screen: Stock Journal / Manufacturing.** Used and made goods; the made item takes the cost of the used goods and extra costs; by-products at a typed cost. Built as page 41 (ProjectDB 106, MainDB 128), page doc 41-stock-journal.md. "Fill from BOM" added with page 42.
 - [x] 📱 **F4.4 Screen: Physical Stock / stock take.** Counted vs book; wastage and consumed; adjustment of the stock (no ledger posting). Built as page 39 (ProjectDB 104, MainDB 126), page doc 39-physical-stock.md; checked in the browser 2026-12-27.
 - [x] 📱 **F4.5 Screen: Godown transfer** (same branch). One From, one To, items by batch and serial number; no value change, no ledger posting. Built as page 40 (ProjectDB 105, MainDB 127), page doc 40-godown-transfer.md.
-- [ ] **F4.6 Screen: Branch Transfer Out / In.**
-  - In transit until the receiving branch accepts
+- [x] 📱 **F4.6 Screen: Branch Transfer Out / In.** Built as page 43 (ProjectDB 108, MainDB 130), page doc 43-branch-transfer.md; checked in the browser 2026-12-27.
+  - On the way until the receiving branch receives it
   - Same GSTIN → challan; different GSTIN → tax invoice with CGST+SGST or IGST (D16)
-  - Receive step with shortage handling
+  - Receive with shortage: not sent (the sender takes it back), lost or damaged, still on the way
+  - Open for the GST returns (GSTR-1 / 3B): the tax invoices and credit notes between branches; their GST is stored, the Sales and Purchase Registers do not list them
 - [ ] **F4.7 Screen: Job Work Out / Job Work In.** Material out to a job worker godown, finished goods in, per-unit cost shown as unit and total before saving, pending material report.
 - [ ] **F4.8 Report: Batch / expiry.** Near-expiry, expired, batch-wise stock.
 - [ ] **F4.9 Report: Serial tracking.** Serial → purchase, sale, customer, warranty; search by serial.
@@ -253,7 +254,7 @@ Branch: `feature/accounting-phase-1`.
 
 - [x] 📱 **F5.1 Report: Profit & Loss (branch view).** Built 2026-12-21: ProjectDB 80 (fin.sp_Report_ProfitLoss), MainDB 103 (menu); page /finance/reports/profit-loss: Trading (opening / closing stock from Stock-in-Hand ledgers until inventory) → Gross Profit, then indirect → Nett Profit and margin; horizontal / vertical (Ctrl+V, phone); Alt+F5 Detailed; Group Summary → Ledger report → voucher; F4–F7; doc pages/17-profit-loss.md. Still open: by cost centre / project / consolidated (with F5.5), period comparison.
 - [x] 📱 **F5.2 Report: Balance Sheet (branch view).** Built 2026-12-21: ProjectDB 81 (fin.sp_Report_BalanceSheet), MainDB 104 (menu); page /finance/reports/balance-sheet: liabilities + Profit & Loss A/c (opening + period Nett Profit from the P&L build) against assets as at the period end; difference in opening balances; strip (own funds, working capital, current ratio); horizontal / vertical (Ctrl+V, phone); Alt+F5 Detailed; Group Summary → Ledger report → voucher; Profit & Loss A/c → P&L page (back bar); doc pages/18-balance-sheet.md. Still open: consolidated with inter-branch entries (F5.3), project view with the "Common" line (D14).
-- [ ] **F5.3 Inter-branch accounts.** Automatic branch control entries so each branch Balance Sheet balances. Test: branch BS totals agree, consolidated agrees.
+- [~] **F5.3 Inter-branch accounts.** _(branch accounts of goods transfers done with page 43: each branch keeps an account of the other one; money between branches is open)_ Automatic branch control entries so each branch Balance Sheet balances. Test: branch BS totals agree, consolidated agrees.
 - [x] 📱 **F5.4 Report: Receivables / Payables.** Bill-wise, ageing buckets, overdue, by branch; party statement print / e-mail. Built 2026-12-21: ProjectDB 83 (fin.sp_Report_Outstanding, fin.sp_Report_GroupVouchers), MainDB 106 (Outstanding menu), 107 (Accounts menu); page /finance/reports/outstanding: Receivables (F6) / Payables (F5) as on a date, ageing by due or bill date, group, overdue only; party → bills → voucher → Esc back; Alt+F5 bill-wise; F6 / F5 in a party's bills a Receipt / Payment for it; Ctrl+L Ledger report; Ctrl+P party statement in the letterhead (print only); Excel. Also Accounts (Ctrl+R) with Group Summary and Group Vouchers, and Registers (the Voucher Register by type). Doc pages/20-outstanding-accounts.md. Still open: statement by e-mail, all branches together (F5.3).
 - [ ] **F5.5 Report: Cost centre / Project statement.** Income, expense, material, profit per project; compare projects.
 - [ ] **F5.6 GST: GSTR-1.** Per GSTIN (B2B, B2CL, B2CS, CDNR, CDNUR, EXP, HSN, docs). JSON + Excel export. Validation list (missing GSTIN, wrong state).
@@ -329,3 +330,4 @@ e-Invoice, e-Way bill, multi-currency, budgets, cheque printing, WhatsApp remind
 - 2026-12-27: page 40 Godown Transfer: goods from one godown of the branch to another; branch stock and value unchanged.
 - 2026-12-27: page 41 Stock Journal: goods used and goods made; the made item takes the cost of the used goods and extra costs, and follows it when it changes. No ledger entry; BOM later.
 - 2026-12-27: page 42 BOM: what an item is made of; a stock journal is filled from it for the quantity made. A BOM changes no stock.
+- 2026-12-27: page 43 Branch Transfer: goods to another branch by challan or tax invoice, received there with shortage handling; an account of the other branch in each branch.
