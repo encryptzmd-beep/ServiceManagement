@@ -12,15 +12,17 @@ export const STOCK_SHOWS: { id: StockShow; name: string }[] = [
 ];
 
 /** The page and the right of a movement's voucher. */
-const PAGES: Record<number, { path: string; right: keyof FinanceMe; name: string }> = {
+interface MovePage { path: string; right: keyof FinanceMe; name: string; /** The page opens a voucher by this parameter (open when not given). */ param?: string; }
+const PAGES: Record<number, MovePage> = {
   1: { path: '/finance/vouchers/sales-invoice', right: 'salesInvoice', name: 'Sales Invoice' },
   2: { path: '/finance/vouchers/purchase', right: 'purchase', name: 'Purchase' },
   7: { path: '/finance/vouchers/sales-return', right: 'salesReturn', name: 'Sales Return' },
   8: { path: '/finance/vouchers/purchase-return', right: 'purchaseReturn', name: 'Purchase Return' },
   11: { path: '/finance/vouchers/delivery-note', right: 'deliveryNote', name: 'Delivery Note' },
   12: { path: '/finance/vouchers/goods-received', right: 'goodsReceived', name: 'Goods Received' },
+  14: { path: '/finance/inventory/physical-stock', right: 'physicalStock', name: 'Physical Stock', param: 'voucher' },
 };
-export function movePage(voucherTypeId: number): { path: string; right: keyof FinanceMe; name: string } | null { return PAGES[voucherTypeId] ?? null; }
+export function movePage(voucherTypeId: number): MovePage | null { return PAGES[voucherTypeId] ?? null; }
 
 /** 1,200 or 2.5, with a minus sign; "" shows as a dash on the page. */
 export function qty(n: number | null | undefined): string {

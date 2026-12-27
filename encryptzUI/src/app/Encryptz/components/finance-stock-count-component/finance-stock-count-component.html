@@ -1,0 +1,317 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" [canBack]="view() !== 'list' && !loading()" [backLabel]="backTo() ? 'Back to ' + backTo()!.name : 'Back to the counts'" (back)="goBack()"
+      [mode]="toolbarMode()" [label]="label()" [caption]="caption()"
+      [canNew]="canAdd() && !editing()" [canEdit]="canEdit()" [canSave]="canSave()" [canCancel]="canCancel()" cancelLabel="Cancel"
+      [canPrint]="view() === 'list' || !!form()" [canDiscard]="editing()" [busy]="busy() || loading()"
+      [previousId]="position().prev" [nextId]="position().next"
+      (newDoc)="onNew()" (edit)="onEdit()" (discard)="onDiscard()" (save)="onSave()" (print)="onPrint()"
+      (cancelDoc)="onCancelDoc()" (previous)="onPrevious()" (next)="onNext()" (find)="onFind()">
+      <span class="tb-chips">
+        @if (view() === 'list') { @if (branchName()) { <span class="pill navyp">{{ branchName() }}</span> } }
+        @else if (form(); as f) {
+          <span [class]="'stt ' + statusClass(status())">{{ statusName(status()) }}@if (editing()) { {{ sum().counted }} of {{ sum().lines }} }</span>
+          @if (!editing()) { <span class="pill navyp">{{ dmy(f.asOn) }}</span> }
+          @if (locked()) { <span class="pill cx">Locked</span> }
+        }
+      </span>
+    </app-transaction-toolbar>
+  </div>
+
+  <section class="content">
+    @if (loading()) {
+      <div class="state">Loading…</div>
+    } @else if (error()) {
+      <div class="state err">{{ error() }}</div>
+    } @else if (view() === 'list') {
+      <!-- ═════════ the list ═════════ -->
+      <div class="lcard">
+        <div class="bar">
+          <span class="find">
+            <span class="material-icons" aria-hidden="true">search</span>
+            <input class="inp find-box" type="search" placeholder="Find number, godown, note, item" aria-label="Find a count" [ngModel]="search()" (ngModelChange)="onSearch($event)" />
+          </span>
+          <span class="seg chips" role="group" aria-label="Show">
+            @for (c of chips; track c.id) {
+              <button type="button" [class.on]="chip() === c.id" (click)="setChip(c.id)">{{ c.name }}@if (c.id === 1 && page()?.countingCount) { <b class="cn">{{ page()!.countingCount }}</b> }</button>
+            }
+          </span>
+          <span class="seg chips" role="group" aria-label="Period">
+            @for (p of periods; track p.id) { <button type="button" [class.on]="period() === p.id" (click)="setPeriod(p.id)">{{ p.name }}</button> }
+          </span>
+          @if (period() === 'range') {
+            <span class="range">
+              <input class="inp" type="date" aria-label="From" [ngModel]="range().from" (ngModelChange)="setRange('from', $event)" />
+              <span class="muted">to</span>
+              <input class="inp" type="date" aria-label="To" [ngModel]="range().to" (ngModelChange)="setRange('to', $event)" />
+            </span>
+          }
+          <label class="chk"><input type="checkbox" [checked]="showCancelled()" (change)="toggleCancelled()" /> Show cancelled</label>
+        </div>
+        <div class="list-table">
+          <table class="list">
+            <thead><tr><th class="w-no">Number</th><th class="w-date">As on</th><th>Godown</th><th>Items counted</th>
+              @if (page()?.showValue) { <th class="r">Short</th><th class="r">Extra</th><th class="r">Net value</th> } @else { <th class="r">Different</th> }
+              <th class="w-st">Status</th><th>By</th></tr></thead>
+            <tbody>
+              @for (r of rows(); track r.stockCountId; let i = $index) {
+                <tr [class.sel]="i === cursor()" [class.cx]="r.status === S.cancelled" (click)="cursor.set(i)" (dblclick)="open(r.stockCountId)">
+                  <td><button type="button" class="name-link" [class.mono]="r.voucherNo" [class.muted]="!r.voucherNo" (click)="open(r.stockCountId)">{{ r.voucherNo || (r.status === S.cancelled ? 'not adjusted' : 'given on Adjust') }}</button></td>
+                  <td>{{ dmy(r.asOn) }}</td>
+                  <td>{{ r.godownName }}@if (r.note) { <small class="sub2">{{ r.note }}</small> }</td>
+                  <td>{{ r.counted }} of {{ r.lines }}</td>
+                  @if (page()?.showValue) {
+                    <td class="r amt">{{ money(r.shortValue) }}</td><td class="r amt">{{ money(r.extraValue) }}</td><td class="r amt"><b>{{ signedMoney(rowNet(r)) }}</b></td>
+                  } @else { <td class="r amt">{{ r.different }}</td> }
+                  <td class="st-c"><span [class]="'stt ' + statusClass(r.status)">{{ statusName(r.status) }}</span></td>
+                  <td>{{ r.userName || '—' }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="9" class="state">{{ listBusy() ? 'Loading…' : 'No count here yet.' + (canAdd() ? ' Press Alt+N to start one.' : '') }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="cards">
+          @for (r of rows(); track r.stockCountId) {
+            <button type="button" class="vc" [class.cx]="r.status === S.cancelled" (click)="open(r.stockCountId)">
+              <span class="m"><b>{{ r.voucherNo || r.godownName }}</b><small>@if (r.voucherNo) { {{ r.godownName }} · }{{ dmy(r.asOn) }} · {{ r.counted }} of {{ r.lines }} counted</small></span>
+              <span class="r"><span [class]="'stt ' + statusClass(r.status)">{{ statusName(r.status) }}</span>@if (page()?.showValue) { <small class="amt">{{ signedMoney(rowNet(r)) }}</small> }</span>
+            </button>
+          } @empty { <div class="state">{{ listBusy() ? 'Loading…' : 'No count here yet.' }}</div> }
+        </div>
+        <div class="list-foot">
+          <span class="keys"><kbd>Enter</kbd> open</span><span class="keys"><kbd>Alt+N</kbd> new count</span>
+          <span>Counting does not change the stock; Adjust stock does.</span>
+          @if (page()?.hasMore) { <button type="button" class="btn sm" (click)="loadList(true)" [disabled]="listBusy()">Show more</button> }
+        </div>
+      </div>
+    } @else if (form(); as f) {
+      <!-- ═════════ one count ═════════ -->
+      @if (conflict()) { <div class="apv" role="alert">{{ conflict() }} <span class="apv-b"><button type="button" class="btn sm" (click)="reload()">Reload</button></span></div> }
+      @if (notice()) { <div class="apv" role="status">{{ notice() }}</div> }
+      @for (w of warnings(); track w) { <div class="apv" role="status">{{ w }}</div> }
+      @if (status() === S.cancelled) { <div class="apv">Cancelled: {{ f.cancelReason }}</div> }
+      @if (fixed() && f.changedItems) {
+        <div class="apv" role="status">The book stock of {{ f.changedItems }} {{ f.changedItems === 1 ? 'item has' : 'items has' }} changed since this count.
+          @if (canEdit()) { <span class="apv-b"><button type="button" class="btn sm" (click)="workOutAgain()">Work out again</button></span> }</div>
+      }
+
+      <div class="split pc">
+        <div class="main">
+          <div class="card head">
+            <h3>Count</h3>
+            <div class="hf">
+              <div><label class="f" for="pc-on">As on <span class="req">*</span></label>
+                <input id="pc-on" class="inp" name="asOn" type="date" [disabled]="!editing()" [ngModel]="f.asOn" (ngModelChange)="patch({ asOn: $event })" />
+                <div class="hint">stock at the end of this day</div></div>
+              <div><label class="f" for="pc-gd">Godown <span class="req">*</span></label>
+                <select id="pc-gd" class="inp" name="godownId" [disabled]="!editing()" [ngModel]="f.godownId" (ngModelChange)="patch({ godownId: +$event })">
+                  @for (g of branchGodowns(); track g.godownId) { <option [ngValue]="g.godownId">{{ g.name }}</option> }
+                </select></div>
+              <div><label class="f" for="pc-gr">Item group</label>
+                <select id="pc-gr" class="inp" name="itemGroupId" [disabled]="!editing()" [ngModel]="f.itemGroupId ?? 0" (ngModelChange)="patch({ itemGroupId: +$event || null })">
+                  <option [ngValue]="0">All groups</option>
+                  @for (g of groupPicks(); track g.id) { <option [ngValue]="g.id">{{ g.name }}</option> }
+                </select></div>
+              <div><label class="f" for="pc-it">Items</label>
+                <select id="pc-it" class="inp" name="allItems" [disabled]="!editing()" [ngModel]="f.allItems" (ngModelChange)="patch({ allItems: $event })">
+                  <option [ngValue]="false">With stock</option><option [ngValue]="true">All items</option>
+                </select></div>
+              <div><label class="f" for="pc-by">Counted by</label>
+                <input id="pc-by" class="inp" name="countedBy" maxlength="100" autocomplete="off" [disabled]="!editing()" [ngModel]="f.countedBy" (ngModelChange)="patch({ countedBy: $event })" /></div>
+              <div><label class="f" for="pc-nt">Note</label>
+                <input id="pc-nt" class="inp" name="note" maxlength="200" autocomplete="off" [disabled]="!editing()" [ngModel]="f.note" (ngModelChange)="patch({ note: $event })" /></div>
+            </div>
+          </div>
+
+          <div class="lcard">
+            <div class="bar">
+              <span class="find">
+                <span class="material-icons" aria-hidden="true">search</span>
+                <input class="inp find-box" type="search" name="lineFind" placeholder="Find or scan item, batch, serial" aria-label="Find or scan" [ngModel]="find()" (ngModelChange)="onFindLine($event)" (keydown.enter)="scan($event)" />
+              </span>
+              <span class="seg chips" role="group" aria-label="Lines">
+                <button type="button" [class.on]="lineChip() === 'all'" (click)="setLineChip('all')">All {{ sum().lines }}</button>
+                @if (!fixed()) { <button type="button" [class.on]="lineChip() === 'open'" (click)="setLineChip('open')">Not counted {{ sum().open }}</button> }
+                @if (!hideBook()) { <button type="button" [class.on]="lineChip() === 'diff'" (click)="setLineChip('diff')">Different {{ sum().different }}</button> }
+              </span>
+              @if (editing()) {
+                <label class="tog hb"><input type="checkbox" [checked]="hideBook()" (change)="hideBook.set(!hideBook()); setLineChip('all')" /><span class="sw" aria-hidden="true"></span> Hide book quantity</label>
+                <button type="button" class="btn" (click)="openAdd()">＋ Add item</button>
+              }
+            </div>
+
+            <div class="ct" [class.val]="showValue() && !hideBook()" [class.blind]="hideBook()" role="table" aria-label="Lines">
+              <div class="ch" role="row"><span>#</span><span>Item</span><span class="r c-bk">Book</span><span class="r">Counted</span><span class="r c-df">Difference</span><span class="c-rs">Reason</span><span class="r c-co">Cost</span><span class="r c-va">Value</span></div>
+              @for (l of visible(); track l; let i = $index) {
+                <div class="cr" role="row" [class.cur]="l === cur()" [class.un]="!counted(l)" [attr.data-k]="keyOf(l)" (focusin)="cur.set(l)">
+                  <span class="c-n">{{ i + 1 }}</span>
+                  <span class="c-it"><b>{{ l.itemName }}</b>
+                    <small>{{ l.itemCode }}@if (l.batchNo && !l.added) { @if (l.itemCode) { · } Batch {{ l.batchNo }}{{ l.expiryDate ? ', exp ' + dmy(l.expiryDate) : '' }} }<span class="ph">@if (!hideBook()) { @if (l.itemCode || (l.batchNo && !l.added)) { · } Book {{ qtyText(l.bookQty) }} {{ l.unitSymbol }} }</span></small>
+                    @if (editing() && l.trackBatch && (l.added || !l.batchNo)) {
+                      <span class="bt"><input class="inp" [attr.name]="'batch' + l.itemId" placeholder="Batch number" maxlength="40" aria-label="Batch number" [ngModel]="l.batchNo" (ngModelChange)="setBatch(l, 'batchNo', $event); l.added = true" />
+                        @if (l.trackExpiry) { <input class="inp" type="date" [attr.name]="'exp' + l.itemId" aria-label="Expiry date" [ngModel]="l.expiryDate" (ngModelChange)="setBatch(l, 'expiryDate', $event)" /> }</span>
+                    }
+                    @if (!hideBook() && out(l).length) { <small class="sx">Out: {{ out(l).join(', ') }}</small> }
+                    @if (!hideBook() && into(l).length) { <small class="sx">In: {{ into(l).join(', ') }}</small> }
+                  </span>
+                  <span class="r c-bk num">{{ qtyText(l.bookQty) }} {{ l.unitSymbol }}</span>
+                  <span class="r c-cn">
+                    @if (!editing()) { <span class="num">{{ counted(l) ? qtyText(l.countedQty!) + ' ' + l.unitSymbol : 'not counted' }}</span> }
+                    @else if (l.trackSerial) {
+                      <button type="button" class="cb sn" [class.empty]="!counted(l)" (click)="openSerials(l)" (keydown.arrowdown)="moveBox($event, 1)" (keydown.arrowup)="moveBox($event, -1)" [attr.aria-label]="'Serial numbers of ' + l.itemName">{{ counted(l) ? qtyText(l.countedQty!) : 'Serials' }}</button>
+                    } @else {
+                      <input #box class="cb" [class.empty]="!l.text" [class.bad]="l.bad" inputmode="decimal" autocomplete="off" maxlength="16" [attr.aria-label]="'Counted ' + l.itemName + (l.batchNo ? ' batch ' + l.batchNo : '')"
+                             [value]="l.text" (input)="type(l, box.value, box)" (keydown.enter)="nextBox($event)" (keydown.arrowdown)="moveBox($event, 1)" (keydown.arrowup)="moveBox($event, -1)" />
+                    }
+                    @if (l.added && editing()) { <button type="button" class="xb" (click)="removeLine(l)" [attr.aria-label]="'Remove ' + l.itemName">✕</button> }
+                  </span>
+                  <span class="r c-df">
+                    @if (!counted(l)) { <span class="muted">{{ l.bad ? 'not a number' : 'not counted' }}</span> }
+                    @else if (diff(l) === 0 && !different(l)) { <span class="muted agree">agrees</span><span class="muted dash">—</span> }
+                    @else { <b [class.neg]="diff(l)! < 0" [class.pos]="diff(l)! > 0">{{ signedQty(diff(l)!) }}</b> }
+                  </span>
+                  <span class="c-rs">
+                    @if (diff(l)! < 0) {
+                      @if (editing()) { <select class="inp rs" aria-label="Reason" [ngModel]="l.reason ?? 1" (ngModelChange)="setReason(l, $event)">@for (r of reasons; track r.id) { <option [ngValue]="r.id">{{ r.name }}</option> }</select> }
+                      @else { {{ reasonName(l.reason) }} }
+                    } @else if (different(l)) { Difference }
+                  </span>
+                  <span class="r c-co num">{{ different(l) && l.unitCost != null ? money(l.unitCost) : '' }}</span>
+                  <span class="r c-va num">{{ different(l) ? signedMoney(value(l)) : '' }}</span>
+                </div>
+              } @empty { <div class="state">{{ sheetBusy() ? 'Reading the stock…' : sum().lines ? 'No line here.' : 'The books have nothing in this godown. Use Add item, or show all items.' }}</div> }
+              @if (more()) { <div class="mr"><button type="button" class="btn" (click)="shown.set(shown() + 200)">Show more ({{ more() }} left)</button></div> }
+              @if (fixed() && showValue()) { <div class="cr tot"><span></span><b>Net change</b><span class="c-tv r num"><b>{{ signedMoney(sum().net) }}</b></span></div> }
+            </div>
+            <div class="list-foot">
+              @if (editing()) {
+                <span class="keys"><kbd>Enter</kbd> next line</span><span class="keys"><kbd>=</kbd> as the book</span>
+                <span>A line left empty is not counted and is not changed. Type 0 when there is none.</span>
+                @if (showValue() && !hideBook()) { <span>Values are at the cost on this date; Adjust stock works out the final value.</span> }
+              } @else if (adjusted()) { <span>The stock report, the item ledger and the Closing Stock page show the corrected stock. No ledger entry is made.</span> }
+              @if (showValue() && updating()) { <span>{{ updating() }} items are still being costed.</span> }
+            </div>
+          </div>
+        </div>
+
+        <aside class="side">
+          <div class="card">
+            <h3>Summary</h3>
+            <div class="sm-l">
+              <div><span>Lines</span><b>{{ sum().lines }}</b></div>
+              <div><span>Counted</span><b>{{ sum().counted }}</b></div>
+              @if (!hideBook()) {
+                <div><span>Agree</span><b>{{ sum().agree }}</b></div>
+                <div><span>Different</span><b>{{ sum().different }}</b></div>
+                @if (showValue()) {
+                  @if (fixed()) { @for (r of sum().reasons; track r.name) { <div><span>Short: {{ r.name.toLowerCase() }}</span><b>{{ money(r.value) }}</b></div> } }
+                  @else { <div><span>Short</span><b>{{ money(sum().short) }}</b></div> }
+                  <div><span>Extra</span><b>{{ money(sum().extra) }}</b></div>
+                  <div class="tot"><span>Net change of the stock value</span><b>{{ signedMoney(sum().net) }}</b></div>
+                }
+              }
+            </div>
+            @if (sum().open) { <div class="note">{{ sum().open }} {{ sum().open === 1 ? 'line is' : 'lines are' }} not counted: {{ sum().open === 1 ? 'it stays' : 'they stay' }} as in the books.</div> }
+            @if (editing()) {
+              <div class="btns">
+                @if (!adjusted()) { <button type="button" class="btn" [disabled]="!canSave() || busy()" (click)="onSave()">Save count <kbd>Ctrl+A</kbd></button> }
+                @if (canAdjust()) { <button type="button" class="btn navy" [disabled]="busy()" (click)="onAdjust()">Adjust stock <kbd>Alt+S</kbd></button> }
+              </div>
+              @if (canCancel()) { <button type="button" class="lnk" (click)="onCancelDoc()">Cancel this count</button> }
+              @if (!canAdjust()) { <div class="hint">Someone with Edit on Physical Stock adjusts the stock.</div> }
+            }
+          </div>
+          @if (!isNew()) {
+            <div class="card history"><h3>History</h3>
+              <app-finance-history [items]="history()" [changesOf]="historyOf" [empty]="status() === S.counting ? 'The history starts when the stock is adjusted.' : 'No changes recorded yet.'" />
+            </div>
+          }
+        </aside>
+      </div>
+
+      @if (editing()) {
+        <div class="stick">
+          @if (!adjusted()) { <button type="button" class="btn" [disabled]="!canSave() || busy()" (click)="onSave()">Save count</button> }
+          @if (canAdjust()) { <button type="button" class="btn navy" [disabled]="busy()" (click)="onAdjust()">Adjust stock</button> }
+        </div>
+      }
+
+      @if (serialLine(); as l) {
+        <div class="ask-bg" (click)="closeSerials()"></div>
+        <div class="ask wide srl" role="dialog" aria-modal="true" aria-labelledby="sr-t">
+          <h3 id="sr-t">{{ l.itemName }} · serial numbers · {{ counted(l) ? qtyText(l.countedQty!) + (hideBook() ? '' : ' of ' + qtyText(l.bookQty)) + ' found' : 'not counted' }}</h3>
+          <div class="sg">
+            @for (s of serialRows(); track s.serialNo) {
+              <label [class.off]="counted(l) && !s.found" [class.new]="!s.inBook"><input type="checkbox" [checked]="s.found" (change)="tickSerial(s.serialNo)" /> {{ s.serialNo }}@if (!s.inBook) { <em>new</em> }</label>
+            } @empty { <p class="muted">The books have no serial number of this item here.</p> }
+          </div>
+          <div class="sadd"><input class="inp" name="serialNo" placeholder="Scan or type a serial number" maxlength="60" autocomplete="off" aria-label="Serial number" [ngModel]="serialText()" (ngModelChange)="serialText.set($event)" (keydown.enter)="$event.preventDefault(); addFound()" />
+            <button type="button" class="btn" (click)="addFound()">＋ Serial found</button></div>
+          <div class="note">A serial not ticked goes out of stock. A serial found that is not in the books is typed or scanned here and comes in.</div>
+          <div class="ask-b">
+            <button type="button" class="btn" (click)="notCounted()" [disabled]="!counted(l)">Not counted</button>
+            <button type="button" class="btn" (click)="noneFound()">None there</button>
+            <button type="button" class="btn" (click)="tickAll()">Tick all</button>
+            <button type="button" class="btn navy" (click)="closeSerials()">Done</button>
+          </div>
+        </div>
+      }
+
+      @if (adding()) {
+        <div class="ask-bg" (click)="adding.set(false)"></div>
+        <div class="ask" role="dialog" aria-modal="true" aria-labelledby="ad-t">
+          <h3 id="ad-t">Add item</h3>
+          <input class="inp" name="addItem" type="search" placeholder="Name, code or barcode" aria-label="Item" autocomplete="off" [ngModel]="addText()" (ngModelChange)="addText.set($event)" (keydown.enter)="$event.preventDefault(); addItem(addMatches()[0])" />
+          <div class="al">
+            @for (i of addMatches(); track i.itemId) { <button type="button" (click)="addItem(i)"><b>{{ i.name }}</b><small>{{ i.code }}</small></button> }
+            @empty { <p class="muted">{{ items() === null ? 'Loading…' : 'No goods item found.' }}</p> }
+          </div>
+          <div class="ask-b"><button type="button" class="btn" (click)="adding.set(false)">Close</button></div>
+        </div>
+      }
+
+      @if (adjustAsk()) {
+        <div class="ask-bg" (click)="adjustAsk.set(false)"></div>
+        <div class="ask" role="dialog" aria-modal="true" aria-labelledby="aj-t">
+          <h3 id="aj-t">Adjust the stock of {{ godownName() }} on {{ dmy(f.asOn) }}?</h3>
+          <p>
+            @if (sum().different) { {{ sum().different }} {{ sum().different === 1 ? 'line differs' : 'lines differ' }}@if (showValue()) {: short {{ money(sum().short) }}, extra {{ money(sum().extra) }}, net {{ signedMoney(sum().net) }}}. The stock is corrected to the count. }
+            @else { The count agrees with the books: the stock does not change. }
+            @if (sum().open) { {{ sum().open }} {{ sum().open === 1 ? 'line is' : 'lines are' }} not counted and {{ sum().open === 1 ? 'stays' : 'stay' }} as in the books. }
+          </p>
+          @if (!f.voucherId) {
+            @if (series().length > 1) {
+              <label class="f" for="aj-s">Series</label>
+              <select id="aj-s" class="inp" name="seriesId" [ngModel]="pickedSeries()?.seriesId" (ngModelChange)="patch({ seriesId: +$event })">@for (s of series(); track s.seriesId) { <option [ngValue]="s.seriesId">{{ s.name }}</option> }</select>
+            }
+            @if ((pickedSeries()?.method ?? 1) !== 1) {
+              <label class="f" for="aj-n">Number @if (pickedSeries()?.method === 3) { <span class="req">*</span> }</label>
+              <input id="aj-n" class="inp" name="manualNo" maxlength="30" autocomplete="off" [placeholder]="pickedSeries()?.method === 3 ? '' : 'next number'" [ngModel]="f.manualNo" (ngModelChange)="patch({ manualNo: $event })" />
+            }
+          }
+          <div class="ask-b">
+            <button type="button" class="btn" (click)="adjustAsk.set(false)">Not yet</button>
+            <button type="button" class="btn navy" name="adjustGo" [disabled]="busy()" (click)="confirmAdjust()">Adjust stock</button>
+          </div>
+        </div>
+      }
+
+      @if (cancelAsk()) {
+        <div class="ask-bg" (click)="cancelAsk.set(false)"></div>
+        <div class="ask" role="dialog" aria-modal="true" aria-labelledby="rs-t">
+          <h3 id="rs-t">Cancel {{ f.voucherNo || 'this count' }}?</h3>
+          <p class="muted">@if (adjusted()) { The stock goes back to what it was before the count. The number is kept and shown as cancelled. } @else { The stock was not changed. } This cannot be undone.</p>
+          <label class="f" for="rs-r">Reason <span class="req">*</span></label>
+          <textarea id="rs-r" class="inp" name="actionReason" maxlength="200" [ngModel]="reason()" (ngModelChange)="reason.set($event)"></textarea>
+          <div class="ask-b">
+            <button type="button" class="btn" (click)="cancelAsk.set(false)">Keep it</button>
+            <button type="button" class="btn danger-f" (click)="confirmCancel()" [disabled]="busy() || !reason().trim()">Cancel</button>
+          </div>
+        </div>
+      }
+    }
+  </section>
+</div>

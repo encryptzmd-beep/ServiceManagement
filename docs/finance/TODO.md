@@ -236,7 +236,7 @@ Branch: `feature/accounting-phase-1`.
 - [~] **F4.1 Costing worker.** _(first part 2026-12-27 with page 37: cost of every stock movement, Average / FIFO, `StockCosting`, `FinanceStockCostingWorker` (off by default); closing stock in P&L / Balance Sheet done as page 38: entered by the user, ProjectDB 103, MainDB 125; COGS postings not required, user decision 2026-12-27)_ API hosted service that drains `CostRecalcQueue` per tenant. Weighted average and FIFO from the date forward, set-based. Rewrites StockMove values and COGS postings, updates month balances. "Stock values updating" banner. Tests with back-dated edits.
 - [ ] **F4.2 Screen: BOM.** Item → components with qty, by-products, scrap %.
 - [ ] **F4.3 Screen: Stock Journal / Manufacturing.** Consumed from the BOM; the produced item takes the consumed cost by default; additional cost lines.
-- [ ] 📱 **F4.4 Screen: Physical Stock / stock take.** Counted vs book; wastage and consumed; adjustment posting.
+- [x] 📱 **F4.4 Screen: Physical Stock / stock take.** Counted vs book; wastage and consumed; adjustment of the stock (no ledger posting). Built as page 39 (ProjectDB 104, MainDB 126), page doc 39-physical-stock.md; checked in the browser 2026-12-27.
 - [ ] **F4.5 Screen: Godown transfer** (same branch).
 - [ ] **F4.6 Screen: Branch Transfer Out / In.**
   - In transit until the receiving branch accepts
@@ -325,3 +325,4 @@ e-Invoice, e-Way bill, multi-currency, budgets, cheque printing, WhatsApp remind
 - 2026-12-24: Delivery Note (F3.13) built: stock out on Despatch or a challan only on Invoice (kept per DC), price list rates without GST, batches and serials from stock, Make invoice and Sales Invoice Alt+O (part invoicing, no second stock out) (page 34, ProjectDB 99, MainDB 120).
 - 2026-12-27: page 37 Stock Summary and Stock Item Ledger; first part of the costing worker (cost of every stock movement).
 - 2026-12-27: page 38 Closing Stock: the user enters the closing stock value by date; the Profit & Loss and the Balance Sheet use it. COGS postings are not required.
+- 2026-12-27: page 39 Physical Stock: counts by godown, saved without touching the stock; Adjust stock writes the differences.

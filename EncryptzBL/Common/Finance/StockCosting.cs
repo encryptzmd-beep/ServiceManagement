@@ -28,15 +28,16 @@ namespace EncryptzBL.Common.Finance
     /// What each stock movement of one item at one branch costs (Average or FIFO). Purchases keep their own value;
     /// a sale goes out at cost; a sales return comes back at what its sale went out at; a purchase return goes out at
     /// its bill's cost. Stock sold before it came in takes the last known cost, corrected by the purchase that covers it.
-    /// When the quantity reaches 0 the value does too, so rounding never leaves money on an empty shelf.
+    /// A physical stock (page 39) corrects the quantity at the end of its day: a shortage goes out at cost, an extra comes in
+    /// at the average cost of what is there, or at the last known cost. When the quantity reaches 0 the value does too, so rounding never leaves money on an empty shelf.
     /// </summary>
     public static class StockCosting
     {
         public const int Average = 1, Fifo = 2;
-        public const int SalesReturnType = 7;
+        public const int SalesReturnType = 7, PhysicalStockType = 14;
 
-        /// <summary>The order on one day: inward, outward, then sales returns (as fin.sp_StockItemLedger lists them).</summary>
-        public static int DayRank(StockCostMove m) => m.QtyOut > 0 ? 1 : m.VoucherTypeId == SalesReturnType ? 2 : 0;
+        /// <summary>The order on one day: inward, outward, sales returns, then the physical stock (as fin.sp_StockItemLedger lists them, ProjectDB 104).</summary>
+        public static int DayRank(StockCostMove m) => m.VoucherTypeId == PhysicalStockType ? 3 : m.QtyOut > 0 ? 1 : m.VoucherTypeId == SalesReturnType ? 2 : 0;
 
         private sealed class Layer { public long MoveId; public decimal Qty; public decimal Value; }
         private sealed class Short { public long MoveId; public decimal Qty; public decimal Value; }
@@ -70,6 +71,12 @@ namespace EncryptzBL.Common.Finance
                     var value = m.Value ?? Money(m.QtyIn * (m.Rate ?? 0));
                     if (m.VoucherTypeId == SalesReturnType && m.FromMoveId is { } sale && outQty.TryGetValue(sale, out var sold))
                         value = Part(cost[sale], m.QtyIn, sold);
+                    if (m.VoucherTypeId == PhysicalStockType)      // found at a count: what the others cost; never costed before: as it was written
+                    {
+                        var there = layers.Sum(l => l.Value);
+                        if (onHand > 0 && there > 0) value = Money(m.QtyIn * there / onHand);
+                        else if (lastUnit > 0) value = Money(m.QtyIn * lastUnit);
+                    }
                     cost[m.StockMoveId] = value;
                     if (value > 0) lastUnit = value / m.QtyIn;
 

@@ -187,6 +187,7 @@
     <li><a href="#fin-gst-registers">Finance: Sales Register and Purchase Register (invoices and bills by month, with GST; returns minus)</a></li>
     <li><a href="#fin-stock-summary">Finance: Stock Summary and Stock Item Ledger (what is in stock and what it is worth)</a></li>
     <li><a href="#fin-closing-stock">Finance: Closing Stock (the stock value for the Profit &amp; Loss and the Balance Sheet)</a></li>
+    <li><a href="#fin-physical-stock">Finance: Physical Stock (counting a godown and correcting the stock)</a></li>
   </ol>
   <h4>Job Portal and Wallet</h4>
   <ol>
@@ -3354,6 +3355,45 @@
   </ul></div>
 </section>
 
+<section id="fin-physical-stock" data-app="Finance">
+  <h2>62zn. Finance: Physical Stock (counting a godown and correcting the stock)</h2>
+  <p class="where">Finance › Inventory › Physical Stock, Ctrl+F7 (<code>/finance/inventory/physical-stock</code>)</p>
+  <p>The goods of a godown are counted and compared with the books. Counting changes nothing; <strong>Adjust stock</strong> corrects the stock to the count. No ledger entry is made.</p>
+  <p>Rights (Users &amp; Roles): <strong>Finance Physical Stock</strong>: View opens the page, Create starts a count, Edit goes on with a saved count and adjusts the stock, Delete cancels. Costs and values show only with View on <strong>Finance Stock Value</strong>.</p>
+  <h3>Counting</h3>
+  <ol>
+    <li><strong>New</strong> (Alt+N). Choose <strong>As on</strong> (the stock at the end of that day) and the <strong>Godown</strong>; an item group and "All items" are optional. The page lists what the books have there.</li>
+    <li><strong>Print</strong> (Alt+P) gives a count sheet for the store. The book quantity is left out of it. <strong>Hide book quantity</strong> does the same on the screen.</li>
+    <li>Type the counted quantity; Enter goes to the next line, <strong>=</strong> takes the book quantity. <strong>A line left empty is not counted and not changed. Type 0 when there is none.</strong></li>
+    <li>Items with serial numbers: open <strong>Serials</strong> and tick those found. A number that is not in the books is typed or scanned there. <strong>None there</strong> counts 0; <strong>Not counted</strong> clears the line.</li>
+    <li>A scanner may be used in Find: a serial number is ticked, an item code or batch goes to its box. Goods the books do not have: <strong>Add item</strong> (a new batch with its number and expiry too).</li>
+    <li>A line that is short gets a reason: Difference, Wastage, Damaged or Used.</li>
+    <li><strong>Save count</strong> (Ctrl+A) as often as needed. The status is Counting and the number is not given yet.</li>
+  </ol>
+  <h3>Adjusting</h3>
+  <ul>
+    <li><strong>Adjust stock</strong> (Alt+S) shows what it will change and asks. The count gets its number (PS), the status becomes Adjusted, short goods go out and extra goods come in, dated As on, after every other movement of that day.</li>
+    <li>Extra goods come in at the average cost of that day; short goods go out at the tenant's costing (Average or FIFO). While counting, the values are at the cost of the date; the final value is worked out on Adjust.</li>
+    <li>If a voucher changed the stock while the page was open, Adjust is refused, the book quantities are read again and the counted quantities stay. Check the difference and adjust again.</li>
+    <li>If a voucher dated on or before the count is entered later, the count says "The book stock of 1 item has changed since this count". <strong>Work out again</strong> reads the books again; then Adjust stock.</li>
+    <li><strong>Edit</strong> (Alt+E) on an adjusted count changes it and keeps its number. <strong>Cancel</strong> (Alt+D, a reason is asked) puts the stock back; the number is kept. A count not adjusted yet is cancelled from the list, or with "Cancel this count".</li>
+    <li>A count dated later this year may be saved, but is adjusted only from that day on. On or before the books lock nothing can be saved, adjusted or cancelled.</li>
+    <li>The Stock Summary and the Stock Item Ledger show the correction; Enter on it in the ledger opens the count. The value on <a href="#fin-closing-stock">Closing Stock</a> is still entered by the user.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li><strong>Count</strong>: leave one line empty, type 0 on one, = on one, one short and one extra; Save count: the Stock Summary has not changed and the list says "given on Adjust".</li>
+    <li><strong>Adjust</strong>: the short line goes down, the extra one up, the empty one stays; the Stock Item Ledger shows PS/… with the same balance as the count.</li>
+    <li><strong>Serial numbers</strong>: untick one and add another: the quantity is the same, one goes out and one comes in.</li>
+    <li><strong>New batch</strong>: Add item, batch number and expiry, quantity 1: the batch is in stock.</li>
+    <li><strong>Back-dated voucher</strong>: enter a Goods Received dated before the count: Work out again appears; after it the stock equals the count again.</li>
+    <li><strong>Edit</strong> keeps the number; <strong>Cancel</strong> brings back the stock from before the count.</li>
+    <li><strong>Two people</strong>: open the same count twice and save both: the second is told to reload.</li>
+    <li><strong>Refusals</strong>: a letter as quantity, a decimal in a whole-number unit, the same batch twice, a locked date, adjusting a date still to come.</li>
+    <li><strong>Rights</strong>: View only shows no New, Edit or Cancel; Create only saves but cannot adjust; without Finance Stock Value no cost or value is shown or printed. Another branch does not see the count.</li>
+    <li><strong>Print</strong> (count sheet, result, list), <strong>themes</strong> and <strong>phone (390px)</strong>: a card for each line, Save count and Adjust stock stay at the bottom.</li>
+  </ul></div>
+</section>
+
 <section id="jp-dashboard" data-app="Job Portal">
   <h2>63. Job Portal dashboard</h2>
   <p class="where">Workspace page → Personal → Job Portal (<code>/apps/jobs</code>)</p>
@@ -4549,6 +4589,7 @@
     <tr><td>2026-12-24</td><td>Finance Sales Register and Purchase Register (new pages, Finance › Reports, and tiles S and U on Registers; company script 101, main script 123): the invoices or bills of the branch month by month with taxable, CGST, SGST, IGST, Cess and total; returns (credit / debit notes with items) are minus, so the totals are net; cancelled documents never counted (shown greyed with Show cancelled); series chips; Enter on a month lists its documents (Return and RCM tags, the supplier's bill, the place of supply), Enter on a row opens the document, and its Back comes back to the register on that row. Excel and print. Rights: Finance Sales Register, Finance Purchase Register.</td></tr>
     <tr><td>2026-12-27</td><td>Finance Stock Summary and Stock Item Ledger (new page, Finance › Reports; company script 102, main script 124): opening, inward, outward and closing stock of the branch in quantity and at cost, by group, item, godown or batch; Enter on an item lists its movements with the running balance, Enter on a movement opens the voucher and its Back comes back. The cost of every sale is now worked out (Average or FIFO), again after a back-dated change; no ledger or statement changes. Cost and value only with the right Finance Stock Value. Delivery Note and Goods Received: Back returns to the report they were opened from. Every Finance print: an amount or a date is no longer broken over two lines.</td></tr>
     <tr><td>2026-12-27</td><td>Finance Closing Stock (new page, Finance › Inventory; company script 103, main script 125): the user enters the value of the branch's stock on a date, with the Stock Summary's value offered. The Profit &amp; Loss and the Balance Sheet use the last entry on or before their last day as closing stock and the one before their first day as opening stock, in place of the Stock-in-Hand ledgers; without an entry nothing changes. Enter on the stock line opens the page. Guarded by the books lock, recorded in the Audit Trail. Rights: Finance Closing Stock.</td></tr>
+    <tr><td>2026-12-27</td><td>Finance Physical Stock (new page, Finance › Inventory; company script 104, main script 126): the goods of a godown are counted against the books by item, batch and serial number, and saved without changing the stock; Adjust stock gives the count its number and writes only the differences, short goods with a reason (Difference, Wastage, Damaged, Used). An empty line is not changed. Work out again after a back-dated voucher; Edit, Cancel with a reason, count sheet print, Hide book quantity. The Stock Item Ledger opens the count. No ledger entry. Right: Finance Physical Stock.</td></tr>
   </table>
 </section>
 

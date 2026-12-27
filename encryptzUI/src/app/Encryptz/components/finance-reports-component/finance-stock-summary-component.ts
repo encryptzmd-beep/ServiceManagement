@@ -245,7 +245,7 @@ export class FinanceStockSummaryComponent {
     if (!(this.me()?.[page.right] as { view?: boolean } | undefined)?.view) { this.toasts.flash(`You do not have View on Finance › ${page.name}.`, 'error'); return; }
     const t = this.router.parseUrl(this.router.url);
     t.queryParams['row'] = String(r.voucherId);
-    this.router.navigate([page.path], { queryParams: { open: r.voucherId, back: this.router.serializeUrl(t), backName: `Stock: ${this.ledger()?.item.name ?? ''}` } });
+    this.router.navigate([page.path], { queryParams: { [page.param ?? 'open']: r.voucherId, back: this.router.serializeUrl(t), backName: `Stock: ${this.ledger()?.item.name ?? ''}` } });
   }
 
   onFind(): void { (this.host.nativeElement.querySelector('.find-box') as HTMLInputElement | null)?.focus(); }

@@ -11,6 +11,7 @@ import { DcOpenLine, DcPending, DeliveryNote, DeliveryNoteListQuery, DeliveryNot
 import { Purchase, PurchaseComputed, PurchaseListQuery, PurchaseOpenLine, PurchasePage, PurchaseSaved } from '../Models/PurchaseModels';
 import { PurchaseReturn, PurchaseReturnable, PurchaseReturnPage } from '../Models/PurchaseReturnModels';
 import { SalesReturn, SalesReturnable, SalesReturnPage } from '../Models/SalesReturnModels';
+import { StockCount, StockCountListQuery, StockCountPage, StockCountSaved, StockCountSheet, StockCountSheetQuery } from '../Models/StockCountModels';
 import { StockLedger, StockLedgerQuery, StockSummary, StockSummaryQuery } from '../Models/StockReportModels';
 import { GstRegisterMonths, GstRegisterQuery, GstRegisterRows, GstSide } from '../Models/GstRegisterModels';
 import { SalesInvoice, SalesInvoiceComputed, SalesInvoiceListQuery, SalesInvoicePage, SalesInvoiceSaved, SalesItemInfo, SalesParty, SalesmanPick } from '../Models/SalesInvoiceModels';
@@ -713,6 +714,33 @@ export class FinanceService {
   deleteClosingStock(id: number, version: number): Observable<ApiResponse<number>> {
     return this.http.delete<ApiResponse<number>>(`${this.base}/closing-stock/${id}`, { params: { version } });
   }
+
+  // ── Physical Stock (page 39, ProjectDB 104) ──
+  private counts = () => `${this.base}/stock-counts`;
+  newStockCount(date?: string | null): Observable<ApiResponse<VoucherNewDto>> {
+    return this.http.get<ApiResponse<VoucherNewDto>>(`${this.counts()}/new`, { params: date ? { date } : {} });
+  }
+  listStockCounts(q: StockCountListQuery): Observable<ApiResponse<StockCountPage>> {
+    const params: Record<string, string> = { chip: String(q.chip), skip: String(q.skip ?? 0), take: String(q.take ?? 100) };
+    if (q.showCancelled) params['showCancelled'] = 'true';
+    if (q.from) params['from'] = q.from;
+    if (q.to) params['to'] = q.to;
+    if (q.search) params['search'] = q.search;
+    return this.http.get<ApiResponse<StockCountPage>>(this.counts(), { params });
+  }
+  stockCountSheet(q: StockCountSheetQuery): Observable<ApiResponse<StockCountSheet>> {
+    const params: Record<string, string | number | boolean> = { asOn: q.asOn, godownId: q.godownId, allItems: q.allItems };
+    if (q.itemGroupId) params['itemGroupId'] = q.itemGroupId;
+    if (q.id) params['id'] = q.id;
+    return this.http.get<ApiResponse<StockCountSheet>>(`${this.counts()}/sheet`, { params });
+  }
+  getStockCount(id: number): Observable<ApiResponse<StockCount>> { return this.http.get<ApiResponse<StockCount>>(`${this.counts()}/${id}`); }
+  /** The count of a voucher (from the Stock Item Ledger). */
+  stockCountOfVoucher(voucherId: number): Observable<ApiResponse<StockCount>> { return this.http.get<ApiResponse<StockCount>>(`${this.counts()}/voucher/${voucherId}`); }
+  saveStockCount(c: StockCount): Observable<ApiResponse<StockCountSaved>> { return this.http.post<ApiResponse<StockCountSaved>>(this.counts(), c); }
+  adjustStockCount(c: StockCount): Observable<ApiResponse<StockCountSaved>> { return this.http.post<ApiResponse<StockCountSaved>>(`${this.counts()}/adjust`, c); }
+  cancelStockCount(id: number, body: OrderAction): Observable<ApiResponse<StockCountSaved>> { return this.http.post<ApiResponse<StockCountSaved>>(`${this.counts()}/${id}/cancel`, body); }
+  stockCountHistory(id: number): Observable<ApiResponse<VoucherAuditDto[]>> { return this.http.get<ApiResponse<VoucherAuditDto[]>>(`${this.counts()}/${id}/history`); }
 
   // ── Stock Summary and Stock Item Ledger (page 37, ProjectDB 102): read only ──
   stockSummary(q: StockSummaryQuery): Observable<ApiResponse<StockSummary>> {

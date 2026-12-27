@@ -282,6 +282,8 @@ export const routes: Routes = [
       { path: 'reports/accounts/group-vouchers', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-group-vouchers-component').then(m => m.FinanceGroupVouchersComponent), canActivate: [authGuard], data: { title: 'Group Vouchers' } },
       { path: 'reports/sales-register', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-gst-register-component').then(m => m.FinanceGstRegisterComponent), canActivate: [authGuard], data: { title: 'Sales Register', side: 'sales' } },
       { path: 'reports/purchase-register', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-gst-register-component').then(m => m.FinanceGstRegisterComponent), canActivate: [authGuard], data: { title: 'Purchase Register', side: 'purchase' } },
+      // Physical Stock (page 39): /finance/inventory/physical-stock?open=5 (or ?voucher=, from the Stock Item Ledger)
+      { path: 'inventory/physical-stock', loadComponent: () => import('./Encryptz/components/finance-stock-count-component/finance-stock-count-component').then(m => m.FinanceStockCountComponent), canActivate: [authGuard], data: { title: 'Physical Stock' } },
       // Closing Stock (page 38): /finance/inventory/closing-stock?on=2026-12-31&new=1
       { path: 'inventory/closing-stock', loadComponent: () => import('./Encryptz/components/finance-closing-stock-component/finance-closing-stock-component').then(m => m.FinanceClosingStockComponent), canActivate: [authGuard], data: { title: 'Closing Stock' } },
       // Stock Summary and Stock Item Ledger (page 37): /finance/reports/stock-summary?v=items&item=5

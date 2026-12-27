@@ -242,6 +242,7 @@ namespace EncryptzAPI.SrvInjection
             services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceGstService, EncryptzBL.Infrastructure.Finance.FinanceGstService>(); // Finance GST engine (F3.5)
             services.AddHostedService<FinanceRecurringWorker>();   // the night run: off until PlatformSettings.FinanceRecurringAutoPost = 1
             services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceClosingStockService, EncryptzBL.Infrastructure.Finance.FinanceClosingStockService>(); // Finance closing stock, entered by the user (ProjectDB 103)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceStockCountService, EncryptzBL.Infrastructure.Finance.FinanceStockCountService>(); // Finance physical stock: count and correct (ProjectDB 104)
             services.AddHostedService<FinanceStockCostingWorker>();   // stock costs in the background: off until PlatformSettings.FinanceStockCosting = 1
 
             return services;
