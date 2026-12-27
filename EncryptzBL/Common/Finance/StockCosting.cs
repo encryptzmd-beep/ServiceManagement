@@ -29,15 +29,21 @@ namespace EncryptzBL.Common.Finance
     /// a sale goes out at cost; a sales return comes back at what its sale went out at; a purchase return goes out at
     /// its bill's cost. Stock sold before it came in takes the last known cost, corrected by the purchase that covers it.
     /// A physical stock (page 39) corrects the quantity at the end of its day: a shortage goes out at cost, an extra comes in
-    /// at the average cost of what is there, or at the last known cost. When the quantity reaches 0 the value does too, so rounding never leaves money on an empty shelf.
+    /// at the average cost of what is there, or at the last known cost. A godown transfer (page 40) changes neither the quantity nor
+    /// the value of the branch: both its movements are worth the goods at their cost after the day's inward. When the quantity reaches 0 the value does too, so rounding never leaves money on an empty shelf.
     /// </summary>
     public static class StockCosting
     {
         public const int Average = 1, Fifo = 2;
-        public const int SalesReturnType = 7, PhysicalStockType = 14;
+        public const int SalesReturnType = 7, PhysicalStockType = 14, GodownTransferType = 20;
 
-        /// <summary>The order on one day: inward, outward, sales returns, then the physical stock (as fin.sp_StockItemLedger lists them, ProjectDB 104).</summary>
-        public static int DayRank(StockCostMove m) => m.VoucherTypeId == PhysicalStockType ? 3 : m.QtyOut > 0 ? 1 : m.VoucherTypeId == SalesReturnType ? 2 : 0;
+        /// <summary>The order on one day: inward, godown transfers, outward, sales returns, then the physical stock (as fin.sp_StockItemLedger lists them, ProjectDB 105).</summary>
+        public static int DayRank(StockCostMove m) => m.VoucherTypeId switch
+        {
+            PhysicalStockType => 4,
+            GodownTransferType => 1,
+            _ => m.QtyOut > 0 ? 2 : m.VoucherTypeId == SalesReturnType ? 3 : 0,
+        };
 
         private sealed class Layer { public long MoveId; public decimal Qty; public decimal Value; }
         private sealed class Short { public long MoveId; public decimal Qty; public decimal Value; }
@@ -54,6 +60,7 @@ namespace EncryptzBL.Common.Finance
             var outQty = new Dictionary<long, decimal>();
             var layers = new LinkedList<Layer>();            // Average keeps one
             var shorts = new Queue<Short>();
+            var moved = new Dictionary<(int, int), decimal>();      // a transfer's line: its two movements are worth the same
             decimal onHand = 0, lastUnit = 0;
 
             decimal Take(Layer l, decimal qty)
@@ -64,8 +71,29 @@ namespace EncryptzBL.Common.Finance
                 return v;
             }
 
+            // what these pieces cost, without taking them
+            decimal Peek(decimal qty)
+            {
+                decimal total = 0;
+                foreach (var l in layers)
+                {
+                    if (qty <= 0) break;
+                    var n = Math.Min(qty, l.Qty);
+                    total += Part(l.Value, n, l.Qty);
+                    qty -= n;
+                }
+                return total + (qty > 0 ? Money(qty * lastUnit) : 0);
+            }
+
             foreach (var m in moves.OrderBy(x => x.MoveDate).ThenBy(DayRank).ThenBy(x => x.SourceId).ThenBy(x => x.SourceLine).ThenBy(x => x.StockMoveId))
             {
+                if (m.VoucherTypeId == GodownTransferType)
+                {
+                    var line = (m.SourceId, m.SourceLine);
+                    if (!moved.TryGetValue(line, out var worth)) moved[line] = worth = Peek(m.QtyIn + m.QtyOut);
+                    cost[m.StockMoveId] = worth;
+                    continue;
+                }
                 if (m.QtyIn > 0)
                 {
                     var value = m.Value ?? Money(m.QtyIn * (m.Rate ?? 0));

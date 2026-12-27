@@ -48,6 +48,11 @@ namespace EncryptzBL.DTO_s
         public decimal InValue { get; set; }
         public decimal OutQty { get; set; }
         public decimal OutValue { get; set; }
+        /// <summary>Of the In and Out: what only moved between the godowns of the branch (page 40).</summary>
+        public decimal MovedInQty { get; set; }
+        public decimal MovedInValue { get; set; }
+        public decimal MovedOutQty { get; set; }
+        public decimal MovedOutValue { get; set; }
         public decimal CloseQty => OpenQty + InQty - OutQty;
         public decimal CloseValue => OpenValue + InValue - OutValue;
     }

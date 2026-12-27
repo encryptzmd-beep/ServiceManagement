@@ -188,6 +188,7 @@
     <li><a href="#fin-stock-summary">Finance: Stock Summary and Stock Item Ledger (what is in stock and what it is worth)</a></li>
     <li><a href="#fin-closing-stock">Finance: Closing Stock (the stock value for the Profit &amp; Loss and the Balance Sheet)</a></li>
     <li><a href="#fin-physical-stock">Finance: Physical Stock (counting a godown and correcting the stock)</a></li>
+    <li><a href="#fin-godown-transfer">Finance: Godown Transfer (moving goods from one godown to another)</a></li>
   </ol>
   <h4>Job Portal and Wallet</h4>
   <ol>
@@ -3287,7 +3288,7 @@
     <li>Each item is costed by its own method (Items › Costing), else by Finance Settings › Inventory › Default costing: <strong>Average</strong> (all the stock there is on that day at one average cost) or <strong>FIFO</strong> (the oldest stock goes out first). The cost is worked out for each item at each branch.</li>
     <li>A purchase comes in at the bill's value (with the charges added to the cost). A sale goes out at cost. A sales return comes back at what its sale went out at. A purchase return goes out at its bill's cost.</li>
     <li>Stock sold before it came in takes the last known cost; the purchase that covers it later corrects it.</li>
-    <li>On one day the order is: inward, then outward, then sales returns.</li>
+    <li>On one day the order is: inward, godown transfers, outward, sales returns, then the physical stock.</li>
     <li>When an older purchase, a bill or the costing method is changed, the items concerned are costed again from the start. While that is still running, the page says "Stock values are updating"; the quantities are always right.</li>
     <li>This changes only the cost kept on the stock movements. No voucher, ledger or statement is changed; The Profit &amp; Loss and the Balance Sheet do not take this value by themselves: the user enters the closing stock (<a href="#fin-closing-stock">Closing Stock</a>), where this value is offered.</li>
   </ul>
@@ -3304,7 +3305,8 @@
   <ul>
     <li>Every movement of the item: date, voucher number, type, party, godown, inward and outward (quantity, rate, value) and the running balance. Batch and serial numbers show under the number.</li>
     <li>The find box finds a number, a party, a godown, a batch or a serial number.</li>
-    <li><strong>Enter</strong> on a movement opens its voucher (Purchase, Goods Received, Purchase Return, Sales Invoice, Delivery Note or Sales Return); its <strong>Back</strong> (Alt+←) comes back to the same row. Esc goes back to the summary.</li>
+    <li>A <a href="#fin-godown-transfer">godown transfer</a> shows only when a godown is chosen, with "to" or "from" the other godown. For all godowns together it changes nothing, so it is neither inward nor outward there, and not in the summary of the branch either.</li>
+    <li><strong>Enter</strong> on a movement opens its voucher (Purchase, Goods Received, Purchase Return, Sales Invoice, Delivery Note, Sales Return, Physical Stock or Godown Transfer); its <strong>Back</strong> (Alt+←) comes back to the same row. Esc goes back to the summary.</li>
   </ul>
   <p><strong>Excel</strong> (Alt+E) and <strong>Print</strong> (Alt+P, tenant letterhead, black on white) give what the page shows, with every group open.</p>
   <p>Platform setting <code>FinanceStockCosting</code>: 0 (default) works costs out when the report is opened; 1 also does it in the background every five minutes.</p>
@@ -3391,6 +3393,41 @@
     <li><strong>Refusals</strong>: a letter as quantity, a decimal in a whole-number unit, the same batch twice, a locked date, adjusting a date still to come.</li>
     <li><strong>Rights</strong>: View only shows no New, Edit or Cancel; Create only saves but cannot adjust; without Finance Stock Value no cost or value is shown or printed. Another branch does not see the count.</li>
     <li><strong>Print</strong> (count sheet, result, list), <strong>themes</strong> and <strong>phone (390px)</strong>: a card for each line, Save count and Adjust stock stay at the bottom.</li>
+  </ul></div>
+</section>
+
+<section id="fin-godown-transfer" data-app="Finance">
+  <h2>62zo. Finance: Godown Transfer (moving goods from one godown to another)</h2>
+  <p class="where">Finance › Inventory › Godown Transfer (<code>/finance/inventory/godown-transfer</code>)</p>
+  <p>Goods are moved from one godown of the branch to another, for example from the back store to the shop. <strong>Saving moves them at once.</strong> The stock of the branch and its value stay the same and no ledger entry is made.</p>
+  <p>Rights (Users &amp; Roles): <strong>Finance Godown Transfer</strong>: View opens the page, Create moves goods, Edit changes a transfer, Delete cancels one. Cost and value show only with View on <strong>Finance Stock Value</strong>. The branch needs two godowns: with one only, the page says so and opens Masters › Godowns.</p>
+  <h3>Moving goods</h3>
+  <ol>
+    <li><strong>New</strong> (Alt+N). Choose the <strong>Date</strong> (not a future one), <strong>From godown</strong> and <strong>To godown</strong>; Moved by and Note are optional. "In transit" and job workers' godowns are not offered: they belong to branch transfers and Job Work.</li>
+    <li>Add the goods in one of three ways: type the name, code or barcode in the last line; <strong>scan</strong> an item, batch or serial number; or <strong>Pick from stock</strong> (Alt+O), which lists everything in the From godown: tick a line for all of it, or type the quantity. Only goods that are in the From godown on that date are offered.</li>
+    <li>Type the quantity to <strong>Move</strong>; <strong>=</strong> takes all of it, Enter goes to the next box. The line shows what is left there and what the other godown has after it. Quantities are in the item's base unit.</li>
+    <li>Items with serial numbers: tick the pieces that move. Items by batch have one line for each batch.</li>
+    <li><strong>Save transfer</strong> (Ctrl+A). It gets its number (GT) and the goods are in the other godown.</li>
+  </ol>
+  <h3>Afterwards</h3>
+  <ul>
+    <li><strong>Edit</strong> (Alt+E) changes a transfer and keeps its number. <strong>Cancel</strong> (Alt+D, a reason is asked) puts the goods back; the number is kept. Both are refused when a serial number of it has left the To godown since.</li>
+    <li>More than there is: the item's or the tenant's negative stock setting decides. Warn saves and says so, Block refuses.</li>
+    <li>On or before the books lock nothing can be saved, changed or cancelled.</li>
+    <li><strong>Print</strong> (Alt+P): a transfer slip to go with the goods, with room for the signatures and without any cost; from the list, the list.</li>
+    <li>In the <a href="#fin-stock-summary">Stock Item Ledger</a> a transfer shows when a godown is chosen; Enter opens it.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li><strong>Move</strong> a plain item, a batch and two serial numbers: the From godown has less and the To godown more by the same quantity; the closing quantity and value of the branch in the Stock Summary have not changed.</li>
+    <li><strong>Pick from stock</strong>: tick two lines, change one quantity, Add to transfer; open it again and untick one: its line goes away.</li>
+    <li><strong>Scan</strong> a serial number: it is ticked; one that is not in the From godown is refused.</li>
+    <li><strong>Edit</strong> the quantity: the number stays and both godowns are right. <strong>Cancel</strong>: the goods are back.</li>
+    <li><strong>Refusals</strong>: the same godown twice, a future date, a locked date, a letter as quantity, a serial item without a tick.</li>
+    <li><strong>Moved on</strong>: move a serial number on to a third place or back: the first transfer cannot be cancelled any more.</li>
+    <li><strong>Two people</strong>: open the same transfer twice and save both: the second is told to reload.</li>
+    <li><strong>Ledger</strong>: choose the godown in the Stock Item Ledger: GT/… shows with "to" the other godown; Enter opens it, Back returns.</li>
+    <li><strong>Rights</strong>: View only shows no New, Edit or Cancel; without Finance Stock Value no cost or value is shown. Another branch does not see the transfer.</li>
+    <li><strong>Print</strong>, <strong>themes</strong> and <strong>phone (390px)</strong>: a card for each line, Save transfer stays at the bottom.</li>
   </ul></div>
 </section>
 
@@ -4590,6 +4627,7 @@
     <tr><td>2026-12-27</td><td>Finance Stock Summary and Stock Item Ledger (new page, Finance › Reports; company script 102, main script 124): opening, inward, outward and closing stock of the branch in quantity and at cost, by group, item, godown or batch; Enter on an item lists its movements with the running balance, Enter on a movement opens the voucher and its Back comes back. The cost of every sale is now worked out (Average or FIFO), again after a back-dated change; no ledger or statement changes. Cost and value only with the right Finance Stock Value. Delivery Note and Goods Received: Back returns to the report they were opened from. Every Finance print: an amount or a date is no longer broken over two lines.</td></tr>
     <tr><td>2026-12-27</td><td>Finance Closing Stock (new page, Finance › Inventory; company script 103, main script 125): the user enters the value of the branch's stock on a date, with the Stock Summary's value offered. The Profit &amp; Loss and the Balance Sheet use the last entry on or before their last day as closing stock and the one before their first day as opening stock, in place of the Stock-in-Hand ledgers; without an entry nothing changes. Enter on the stock line opens the page. Guarded by the books lock, recorded in the Audit Trail. Rights: Finance Closing Stock.</td></tr>
     <tr><td>2026-12-27</td><td>Finance Physical Stock (new page, Finance › Inventory; company script 104, main script 126): the goods of a godown are counted against the books by item, batch and serial number, and saved without changing the stock; Adjust stock gives the count its number and writes only the differences, short goods with a reason (Difference, Wastage, Damaged, Used). An empty line is not changed. Work out again after a back-dated voucher; Edit, Cancel with a reason, count sheet print, Hide book quantity. The Stock Item Ledger opens the count. No ledger entry. Right: Finance Physical Stock.</td></tr>
+    <tr><td>2026-12-27</td><td>Finance › Inventory › Godown Transfer: goods from one godown of the branch to another, by item, batch and serial number (Pick from stock Alt+O, scan); the stock and value of the branch stay the same; transfer slip; the Stock Item Ledger shows a transfer when a godown is chosen.</td></tr>
   </table>
 </section>
 

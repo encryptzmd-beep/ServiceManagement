@@ -67,6 +67,7 @@ describe('Stock Summary rules', () => {
   it('a movement: its page, its rate, and what the find box looks in', () => {
     expect(movePage(12)!.path).toBe('/finance/vouchers/goods-received');
     expect(movePage(14)).toEqual(expect.objectContaining({ path: '/finance/inventory/physical-stock', param: 'voucher' }));
+    expect(movePage(20)!.path).toBe('/finance/inventory/godown-transfer');
     expect(movePage(5)).toBeNull();
     expect(moveRate(LEDGER.rows[1] as any)).toBeCloseTo(235.066);
     expect(moveMatches(LEDGER.rows[1] as any, 'lg2')).toBe(true);

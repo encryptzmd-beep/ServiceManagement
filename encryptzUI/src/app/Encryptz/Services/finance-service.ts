@@ -11,6 +11,7 @@ import { DcOpenLine, DcPending, DeliveryNote, DeliveryNoteListQuery, DeliveryNot
 import { Purchase, PurchaseComputed, PurchaseListQuery, PurchaseOpenLine, PurchasePage, PurchaseSaved } from '../Models/PurchaseModels';
 import { PurchaseReturn, PurchaseReturnable, PurchaseReturnPage } from '../Models/PurchaseReturnModels';
 import { SalesReturn, SalesReturnable, SalesReturnPage } from '../Models/SalesReturnModels';
+import { GodownStock, GodownStockQuery, GodownTransfer, GodownTransferListQuery, GodownTransferPage, GodownTransferSaved } from '../Models/GodownTransferModels';
 import { StockCount, StockCountListQuery, StockCountPage, StockCountSaved, StockCountSheet, StockCountSheetQuery } from '../Models/StockCountModels';
 import { StockLedger, StockLedgerQuery, StockSummary, StockSummaryQuery } from '../Models/StockReportModels';
 import { GstRegisterMonths, GstRegisterQuery, GstRegisterRows, GstSide } from '../Models/GstRegisterModels';
@@ -741,6 +742,32 @@ export class FinanceService {
   adjustStockCount(c: StockCount): Observable<ApiResponse<StockCountSaved>> { return this.http.post<ApiResponse<StockCountSaved>>(`${this.counts()}/adjust`, c); }
   cancelStockCount(id: number, body: OrderAction): Observable<ApiResponse<StockCountSaved>> { return this.http.post<ApiResponse<StockCountSaved>>(`${this.counts()}/${id}/cancel`, body); }
   stockCountHistory(id: number): Observable<ApiResponse<VoucherAuditDto[]>> { return this.http.get<ApiResponse<VoucherAuditDto[]>>(`${this.counts()}/${id}/history`); }
+
+  // ── Godown Transfer (page 40, ProjectDB 105) ──
+  private transfers = () => `${this.base}/godown-transfers`;
+  newGodownTransfer(date?: string | null): Observable<ApiResponse<VoucherNewDto>> {
+    return this.http.get<ApiResponse<VoucherNewDto>>(`${this.transfers()}/new`, { params: date ? { date } : {} });
+  }
+  listGodownTransfers(q: GodownTransferListQuery): Observable<ApiResponse<GodownTransferPage>> {
+    const params: Record<string, string> = { skip: String(q.skip ?? 0), take: String(q.take ?? 100) };
+    if (q.godownId) params['godownId'] = String(q.godownId);
+    if (q.showCancelled) params['showCancelled'] = 'true';
+    if (q.from) params['from'] = q.from;
+    if (q.to) params['to'] = q.to;
+    if (q.search) params['search'] = q.search;
+    return this.http.get<ApiResponse<GodownTransferPage>>(this.transfers(), { params });
+  }
+  /** What can be moved out of a godown on a date; voucherId: the transfer being changed, left out. */
+  godownStock(q: GodownStockQuery): Observable<ApiResponse<GodownStock>> {
+    const params: Record<string, string | number> = { asOn: q.asOn, fromGodownId: q.fromGodownId };
+    if (q.toGodownId) params['toGodownId'] = q.toGodownId;
+    if (q.voucherId) params['voucherId'] = q.voucherId;
+    return this.http.get<ApiResponse<GodownStock>>(`${this.transfers()}/stock`, { params });
+  }
+  getGodownTransfer(id: number): Observable<ApiResponse<GodownTransfer>> { return this.http.get<ApiResponse<GodownTransfer>>(`${this.transfers()}/${id}`); }
+  saveGodownTransfer(t: GodownTransfer): Observable<ApiResponse<GodownTransferSaved>> { return this.http.post<ApiResponse<GodownTransferSaved>>(this.transfers(), t); }
+  cancelGodownTransfer(id: number, body: OrderAction): Observable<ApiResponse<GodownTransferSaved>> { return this.http.post<ApiResponse<GodownTransferSaved>>(`${this.transfers()}/${id}/cancel`, body); }
+  godownTransferHistory(id: number): Observable<ApiResponse<VoucherAuditDto[]>> { return this.http.get<ApiResponse<VoucherAuditDto[]>>(`${this.transfers()}/${id}/history`); }
 
   // ── Stock Summary and Stock Item Ledger (page 37, ProjectDB 102): read only ──
   stockSummary(q: StockSummaryQuery): Observable<ApiResponse<StockSummary>> {

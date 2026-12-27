@@ -39,8 +39,9 @@ namespace EncryptzBL.Common.Finance
                 if (s.GodownId != null && chosen.Count == 0 && rows.Count > 0) continue;       // nothing of it in that godown
 
                 item.OpenQty = chosen.Sum(r => r.OpenQty);
-                item.InQty = chosen.Sum(r => r.InQty);
-                item.OutQty = chosen.Sum(r => r.OutQty);
+                var all = s.GodownId == null;                                                  // the branch: a godown transfer is neither in nor out
+                item.InQty = chosen.Sum(r => r.InQty - (all ? r.MovedInQty : 0));
+                item.OutQty = chosen.Sum(r => r.OutQty - (all ? r.MovedOutQty : 0));
                 item.CloseQty = chosen.Sum(r => r.CloseQty);
                 if (s.ShowValue)
                 {
@@ -49,8 +50,8 @@ namespace EncryptzBL.Common.Finance
                     if (s.GodownId == null)
                     {
                         item.OpenValue = rows.Sum(r => r.OpenValue);
-                        item.InValue = rows.Sum(r => r.InValue);
-                        item.OutValue = rows.Sum(r => r.OutValue);
+                        item.InValue = rows.Sum(r => r.InValue - r.MovedInValue);
+                        item.OutValue = rows.Sum(r => r.OutValue - r.MovedOutValue);
                     }
                 }
                 s.Items.Add(item);

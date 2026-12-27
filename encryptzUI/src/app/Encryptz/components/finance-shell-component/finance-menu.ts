@@ -4,7 +4,7 @@
  */
 /** icon (Material icon) and hint (one short line) show in the sub-menu for pages that are built. */
 /** right: the FinanceMe rights the link needs View on (hidden without it). */
-export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss' | 'balanceSheet' | 'voucherRegister' | 'outstanding' | 'accounts' | 'creditNote' | 'debitNote' | 'recurring' | 'hsn' | 'items' | 'itemGroups' | 'priceLists' | 'booksLock' | 'purchaseOrder' | 'goodsReceived' | 'purchase' | 'purchaseReturn' | 'salesInvoice' | 'deliveryNote' | 'salesReturn' | 'salesRegister' | 'purchaseRegister' | 'stockSummary' | 'closingStock' | 'physicalStock'; }
+export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss' | 'balanceSheet' | 'voucherRegister' | 'outstanding' | 'accounts' | 'creditNote' | 'debitNote' | 'recurring' | 'hsn' | 'items' | 'itemGroups' | 'priceLists' | 'booksLock' | 'purchaseOrder' | 'goodsReceived' | 'purchase' | 'purchaseReturn' | 'salesInvoice' | 'deliveryNote' | 'salesReturn' | 'salesRegister' | 'purchaseRegister' | 'stockSummary' | 'closingStock' | 'physicalStock' | 'godownTransfer'; }
 /** section: a small heading shown above the group in the open menu. */
 export interface FinanceMenuGroup { id: string; label: string; icon: string; section?: string; items: FinanceMenuItem[]; }
 
@@ -23,7 +23,7 @@ export const FINANCE_MENU: FinanceMenuGroup[] = [
   },
   {
     id: 'inventory', label: 'Inventory', icon: 'inventory_2', items: [
-      { label: 'Stock Journal', key: 'Alt+F7' }, { label: 'Physical Stock', path: '/finance/inventory/physical-stock', key: 'Ctrl+F7', icon: 'fact_check', hint: 'Count the goods of a godown and correct the stock to the count', right: 'physicalStock' }, { label: 'Closing Stock', path: '/finance/inventory/closing-stock', icon: 'inventory', hint: 'The value of the stock on a date, for the Profit & Loss and the Balance Sheet', right: 'closingStock' }, { label: 'Godown Transfer' },
+      { label: 'Stock Journal', key: 'Alt+F7' }, { label: 'Physical Stock', path: '/finance/inventory/physical-stock', key: 'Ctrl+F7', icon: 'fact_check', hint: 'Count the goods of a godown and correct the stock to the count', right: 'physicalStock' }, { label: 'Closing Stock', path: '/finance/inventory/closing-stock', icon: 'inventory', hint: 'The value of the stock on a date, for the Profit & Loss and the Balance Sheet', right: 'closingStock' }, { label: 'Godown Transfer', path: '/finance/inventory/godown-transfer', icon: 'swap_horiz', hint: 'Move goods from one godown of the branch to another', right: 'godownTransfer' },
       { label: 'Branch Transfer' }, { label: 'Job Work' }, { label: 'Material to Project' },
     ],
   },
@@ -106,6 +106,8 @@ export const PAGE_KEYS: { path: string; keys: string[] }[] = [
   { path: '/finance/vouchers/goods-received', keys: ['Alt+B'] },
   // Physical Stock: Alt+S adjusts the stock
   { path: '/finance/inventory/physical-stock', keys: ['Alt+S'] },
+  // Godown Transfer: Alt+O picks from the stock of the From godown
+  { path: '/finance/inventory/godown-transfer', keys: ['Alt+O'] },
   { path: '/finance/vouchers/delivery-note', keys: ['Alt+I', 'Alt+S'] },
   // Sales Invoice: Alt+R received now, Alt+H charge, Alt+S serial numbers, Alt+V what it posts
   { path: '/finance/vouchers/sales-invoice', keys: ['Alt+R', 'Alt+H', 'Alt+S', 'Alt+V', 'Alt+O', 'Alt+U'] },

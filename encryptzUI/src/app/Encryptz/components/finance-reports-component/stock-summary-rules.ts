@@ -21,6 +21,7 @@ const PAGES: Record<number, MovePage> = {
   11: { path: '/finance/vouchers/delivery-note', right: 'deliveryNote', name: 'Delivery Note' },
   12: { path: '/finance/vouchers/goods-received', right: 'goodsReceived', name: 'Goods Received' },
   14: { path: '/finance/inventory/physical-stock', right: 'physicalStock', name: 'Physical Stock', param: 'voucher' },
+  20: { path: '/finance/inventory/godown-transfer', right: 'godownTransfer', name: 'Godown Transfer' },
 };
 export function movePage(voucherTypeId: number): MovePage | null { return PAGES[voucherTypeId] ?? null; }
 

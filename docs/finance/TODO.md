@@ -237,7 +237,7 @@ Branch: `feature/accounting-phase-1`.
 - [ ] **F4.2 Screen: BOM.** Item → components with qty, by-products, scrap %.
 - [ ] **F4.3 Screen: Stock Journal / Manufacturing.** Consumed from the BOM; the produced item takes the consumed cost by default; additional cost lines.
 - [x] 📱 **F4.4 Screen: Physical Stock / stock take.** Counted vs book; wastage and consumed; adjustment of the stock (no ledger posting). Built as page 39 (ProjectDB 104, MainDB 126), page doc 39-physical-stock.md; checked in the browser 2026-12-27.
-- [ ] **F4.5 Screen: Godown transfer** (same branch).
+- [x] 📱 **F4.5 Screen: Godown transfer** (same branch). One From, one To, items by batch and serial number; no value change, no ledger posting. Built as page 40 (ProjectDB 105, MainDB 127), page doc 40-godown-transfer.md.
 - [ ] **F4.6 Screen: Branch Transfer Out / In.**
   - In transit until the receiving branch accepts
   - Same GSTIN → challan; different GSTIN → tax invoice with CGST+SGST or IGST (D16)
@@ -326,3 +326,4 @@ e-Invoice, e-Way bill, multi-currency, budgets, cheque printing, WhatsApp remind
 - 2026-12-27: page 37 Stock Summary and Stock Item Ledger; first part of the costing worker (cost of every stock movement).
 - 2026-12-27: page 38 Closing Stock: the user enters the closing stock value by date; the Profit & Loss and the Balance Sheet use it. COGS postings are not required.
 - 2026-12-27: page 39 Physical Stock: counts by godown, saved without touching the stock; Adjust stock writes the differences.
+- 2026-12-27: page 40 Godown Transfer: goods from one godown of the branch to another; branch stock and value unchanged.

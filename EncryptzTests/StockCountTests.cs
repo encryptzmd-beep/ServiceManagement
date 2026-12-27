@@ -21,12 +21,12 @@ namespace EncryptzTests
             while (dir != null && !Directory.Exists(Path.Combine(dir.FullName, "EncryptzAPI", "Database"))) dir = dir.Parent;
             return dir!.FullName;
         }
-        private static string Source(params string[] parts) => File.ReadAllText(Path.Combine(new[] { Root() }.Concat(parts).ToArray())).Replace("\r\n", "\n");
-        private static string Project(string file) => Source("EncryptzAPI", "Database", "ProjectDB", file);
+        internal static string Source(params string[] parts) => File.ReadAllText(Path.Combine(new[] { Root() }.Concat(parts).ToArray())).Replace("\r\n", "\n");
+        internal static string Project(string file) => Source("EncryptzAPI", "Database", "ProjectDB", file);
 
         // ── what the correction costs ─────
 
-        private static StockCostMove Move(long id, int day, decimal qin, decimal qout, decimal? value = null, int type = 2)
+        internal static StockCostMove Move(long id, int day, decimal qin, decimal qout, decimal? value = null, int type = 2)
             => new() { StockMoveId = id, SourceId = (int)id, MoveDate = new DateTime(2026, 12, day), QtyIn = qin, QtyOut = qout, Value = value, IsCosted = value != null, VoucherTypeId = type };
 
         [Fact]
@@ -55,9 +55,9 @@ namespace EncryptzTests
             // counted first (id 1), then a purchase of the same day is saved (id 9)
             var v = StockCosting.Values(1, new[] { Move(1, 5, 0, 1, type: 14), Move(2, 1, 1, 0, 100), Move(9, 5, 1, 0, 300) });
             Assert.Equal(200m, v[1]);
-            Assert.Equal(3, StockCosting.DayRank(Move(1, 5, 1, 0, type: 14)));
-            Assert.Equal(new[] { 0, 1, 2 }, new[] { Move(1, 5, 1, 0), Move(1, 5, 0, 1, type: 1), Move(1, 5, 1, 0, type: 7) }.Select(StockCosting.DayRank));
-            Assert.Contains("WHEN v.VoucherTypeId = 14 THEN 3 WHEN m.QtyOut > 0 THEN 1 WHEN v.VoucherTypeId = 7 THEN 2 ELSE 0 END AS DayRank", Project("104_Finance_Physical_Stock.sql"));
+            Assert.Equal(4, StockCosting.DayRank(Move(1, 5, 1, 0, type: 14)));
+            Assert.Equal(new[] { 0, 1, 1, 2, 3 }, new[] { Move(1, 5, 1, 0), Move(1, 5, 1, 0, type: 20), Move(1, 5, 0, 1, type: 20), Move(1, 5, 0, 1, type: 1), Move(1, 5, 1, 0, type: 7) }.Select(StockCosting.DayRank));
+            Assert.Contains("WHEN v.VoucherTypeId = 14 THEN 4 WHEN v.VoucherTypeId = 20 THEN 1 WHEN m.QtyOut > 0 THEN 2 WHEN v.VoucherTypeId = 7 THEN 3 ELSE 0 END AS DayRank", Project("105_Finance_Godown_Transfer.sql"));
         }
 
         // ── the rules ─────
@@ -120,7 +120,7 @@ namespace EncryptzTests
 
         // ── on a real server (LocalDB; only when EZ_LOCALDB_TESTS=1) ─────
 
-        private static async Task Exec(string cs, string sql)
+        internal static async Task Exec(string cs, string sql)
         {
             await using var c = new SqlConnection(cs);
             await c.OpenAsync();
@@ -130,7 +130,7 @@ namespace EncryptzTests
                 await cmd.ExecuteNonQueryAsync();
             }
         }
-        private static async Task<object?> One(string cs, string sql)
+        internal static async Task<object?> One(string cs, string sql)
         {
             await using var c = new SqlConnection(cs);
             await c.OpenAsync();
@@ -147,7 +147,7 @@ namespace EncryptzTests
                 : throw new NotSupportedException(m.Name);
         }
 
-        private const string Schema = @"
+        internal const string Schema = @"
 CREATE SCHEMA fin;
 GO
 CREATE TABLE dbo.Locations (LocationId INT PRIMARY KEY, CompanyId INT, LocationName NVARCHAR(100), LocationCode NVARCHAR(10));
