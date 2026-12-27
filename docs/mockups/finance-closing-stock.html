@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Mock: closing stock entry for Profit &amp; Loss and Balance Sheet</title><style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 "Segoe UI", Arial, sans-serif; color: #0f1b3d; background: #eef1f5; padding: 20px; }
+  h1 { font-size: 16px; margin: 0 0 4px; } .lead { color: #5a6578; margin: 0 0 16px; font-size: 12.5px; max-width: 1100px; }
+  .cap { font-weight: 700; font-size: 12px; color: #5a6578; margin: 22px 0 8px; text-transform: uppercase; letter-spacing: .04em; }
+  .frame { background: #f4f6f9; border: 1px solid #dce3ec; border-radius: 12px; overflow: hidden; }
+  .tb { display: flex; align-items: center; gap: 2px; background: #fff; border-bottom: 1px solid #dce3ec; padding: 8px 14px; }
+  .tb .b { display: flex; flex-direction: column; align-items: center; width: 62px; font-size: 11.5px; color: #1b4a7a; font-weight: 600; }
+  .tb .b i { font-style: normal; font-size: 15px; } .tb .b small { font: 9.5px Consolas, monospace; color: #8a96a8; }
+  .tb .b.off { color: #b4bfcd; } .tb .b.red { color: #d42b2b; } .tb .sep { width: 1px; height: 34px; background: #e3e9f1; margin: 0 6px; }
+  .tb .t { margin-left: auto; text-align: right; } .tb .t small { color: #5a6578; font-size: 11px; } .tb .t b { display: block; font-size: 16px; }
+  .pill { display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 10px; padding: 1px 8px; background: #eef3f9; color: #1b4a7a; }
+  .page { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; padding: 16px; }
+  .card { background: #fff; border: 1px solid #dce3ec; border-radius: 12px; }
+  .bar { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-bottom: 1px solid #eef1f5; flex-wrap: wrap; }
+  .find { display: flex; align-items: center; gap: 6px; border: 1px solid #dce3ec; border-radius: 8px; padding: 7px 10px; width: 280px; color: #8a96a8; }
+  .chips { display: inline-flex; border: 1px solid #dce3ec; border-radius: 8px; overflow: hidden; }
+  .chips span { padding: 6px 11px; font-size: 12.5px; color: #33425c; border-right: 1px solid #eef1f5; } .chips span:last-child { border-right: 0; }
+  .chips span.on { background: #1b4a7a; color: #fff; font-weight: 600; } .chips small { color: #8a96a8; margin-left: 3px; } .chips .on small { color: #c9d6e4; }
+  .tog { margin-left: auto; font-size: 12px; color: #5a6578; display: flex; align-items: center; gap: 6px; }
+  .tog i { width: 26px; height: 14px; border-radius: 8px; background: #dce3ec; display: inline-block; position: relative; }
+  .tog i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: #fff; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 10.5px; color: #8a96a8; text-transform: uppercase; letter-spacing: .05em; padding: 9px 12px; border-bottom: 1px solid #eef1f5; font-weight: 700; }
+  td { padding: 8px 12px; border-bottom: 1px solid #f2f4f7; vertical-align: middle; }
+  tr.sel td { background: #eef3f9; } tr.sel td:first-child { box-shadow: inset 3px 0 0 #d42b2b; }
+  .sym { font: 600 12.5px Consolas, monospace; color: #0f1b3d; }
+  .uqc { font: 600 11.5px Consolas, monospace; color: #1b4a7a; background: #eef3f9; border-radius: 5px; padding: 1px 6px; }
+  .muted { color: #5a6578; font-size: 12px; }
+  .lock { color: #b4bfcd; font-size: 11px; } .own { font-size: 10.5px; font-weight: 700; color: #1e7a45; background: #e3f3ea; border-radius: 10px; padding: 1px 8px; }
+  .ok { color: #1e7a45; font-size: 11.5px; font-weight: 600; } .num { text-align: center; }
+  .foot { padding: 10px 14px; font-size: 11.5px; color: #5a6578; display: flex; gap: 12px; flex-wrap: wrap; background: #fbfcfd; border-radius: 0 0 12px 12px; }
+  kbd { font: 500 10.5px Consolas, monospace; border: 1px solid #c8d2de; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; color: #5a6578; background: #fff; }
+  .sd { padding: 16px; } .sd h2 { margin: 0 0 2px; font-size: 15px; } .sd .crumb { color: #5a6578; font-size: 11.5px; margin-bottom: 12px; }
+  label { display: block; font-size: 11.5px; font-weight: 600; color: #33425c; margin: 10px 0 4px; } .req { color: #d42b2b; }
+  .inp { border: 1px solid #c8d2de; border-radius: 8px; padding: 7px 10px; background: #fff; min-height: 33px; }
+  .inp.mono { font-family: Consolas, monospace; } .inp.dis { background: #f4f6f9; color: #5a6578; }
+  .conv { display: grid; grid-template-columns: auto 1fr 1.4fr; gap: 6px; align-items: center; }
+  .conv .eq { font-size: 12.5px; color: #33425c; white-space: nowrap; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .hint { font-size: 11.5px; color: #5a6578; margin-top: 4px; }
+  .note { display: flex; gap: 8px; background: #f5f8fb; border: 1px solid #e3e9f1; border-left: 3px solid #1b4a7a; border-radius: 8px; padding: 9px 11px; font-size: 12px; color: #33425c; margin-top: 12px; }
+  .side2 { margin-top: 12px; padding: 12px 16px; } .side2 h3 { margin: 0 0 8px; font-size: 13px; }
+  .hist { font-size: 12px; color: #33425c; } .hist b { color: #1e7a45; font-size: 11px; background: #e3f3ea; border-radius: 8px; padding: 1px 7px; margin-right: 6px; }
+  .btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  .btn { border: 1px solid #c8d2de; border-radius: 8px; padding: 6px 14px; font-size: 12.5px; background: #fff; color: #33425c; }
+  .btn.pri { background: #1b4a7a; border-color: #1b4a7a; color: #fff; font-weight: 600; }
+  .err { color: #d42b2b; font-size: 11.5px; margin-top: 4px; }
+  /* phone */
+  .phone { width: 390px; }
+  .phone .tb { padding: 6px 8px; overflow: hidden; } .phone .tb .b { width: 44px; font-size: 10px; } .phone .tb .b small { display: none; } .phone .tb .t { display: none; }
+  .phone .page { grid-template-columns: 1fr; padding: 10px; gap: 10px; }
+  .phone .find { width: 100%; } .phone .chips { flex: 1; } .phone .chips span { flex: 1; text-align: center; padding: 6px 4px; }
+  .phone .tog { margin-left: 0; }
+  .pc { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #f2f4f7; }
+  .pc .l { flex: 1; min-width: 0; } .pc .l .muted { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pc .r { text-align: right; font-size: 12px; color: #33425c; } .pc.sel { background: #eef3f9; box-shadow: inset 3px 0 0 #d42b2b; }
+  .grid2 { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+  .strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; border: 1px solid #e3e8ef; border-radius: 10px; background: #fff; margin-bottom: 12px; }
+  .strip div { padding: 10px 14px; border-right: 1px solid #eef1f5; } .strip div:last-child { border-right: 0; }
+  .strip small { display: block; color: #6b7a90; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; } .strip b { font: 700 15px Consolas, monospace; color: #14263d; }
+  .strip .red b { color: #d42b2b; }
+  .choose { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; padding: 12px 16px; border-bottom: 1px solid #eef1f5; }
+  .choose .inp { min-width: 120px; }
+  tr.ob td, tr.cb td { background: #f6f8fb; font-weight: 700; } tr.tt td { border-top: 2px solid #d6dde7; font-weight: 700; }
+  .part small { display: block; color: #6b7a90; font-size: 11.5px; }
+  .tabs2 { display: flex; gap: 4px; padding: 0 16px; border-bottom: 1px solid #eef1f5; } .tabs2 span { padding: 9px 12px; font-size: 13px; color: #5a6578; } .tabs2 .on { color: #1b4a7a; font-weight: 700; border-bottom: 2px solid #d42b2b; }
+  .phone .strip { grid-template-columns: 1fr 1fr; } .phone .strip div:nth-child(n+3) { display: none; }
+.od{color:#d42b2b;font-weight:600;margin-left:6px} .pr td{white-space:nowrap}
+.wk{display:flex;align-items:stretch} .rk{width:178px;flex:none;background:#fff;border-left:1px solid #dce3ec;padding:8px 0;font-size:12px}
+.rk h4{margin:8px 12px 4px;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#8a96a8}
+.rk div{display:flex;justify-content:space-between;padding:5px 12px;color:#1b4a7a;font-weight:600} .rk div:hover{background:#eef3f9}
+.rk div kbd{font:10.5px Consolas,monospace;color:#5a6578;background:#f4f6f9;border:1px solid #dce3ec;border-radius:4px;padding:0 4px}
+.rk div.off{color:#b4bfcd} .rk div.off kbd{color:#b4bfcd}
+tr.dl td{background:#fafbfd;font-size:12px;color:#5a6578;padding-top:3px;padding-bottom:3px} tr.dl td.part{padding-left:28px}
+.altbar{display:flex;gap:12px;align-items:center;background:#0f2d4a;color:#fff;padding:8px 14px;font-size:12.5px} .altbar b{color:#fff} .altbar span.k{margin-left:auto;opacity:.8}
+.newrow td{background:#fff7e0 !important}
+@media (max-width:900px){.rk{display:none}}
+
+
+tr.g td{font-weight:700;color:#0f1b3d} tr.sg td:first-child{padding-left:28px;font-weight:600;color:#1b4a7a}
+tr.l1 td:first-child{padding-left:28px} tr.l2 td:first-child{padding-left:44px} tr.l1 td, tr.l2 td{font-size:12.5px;color:#33425c}
+tr.diff td{color:#d42b2b;font-weight:600;font-style:italic;background:#fff6f6}
+td.amt{text-align:right;font:600 12.5px Consolas,monospace;white-space:nowrap}
+.tog i.onT{background:#1b4a7a} .tog i.onT::after{left:14px}
+.crumb2{padding:10px 16px;border-bottom:1px solid #eef1f5;font-size:13px} .lnk{color:#1b4a7a;text-decoration:underline}
+.diffp{color:#d42b2b;background:#fff6f6}
+
+
+.pl2{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #eef1f5}
+.pl2>div{min-width:0} .pl2>div:first-child{border-right:2px solid #d6dde7}
+.pl2 .h{display:flex;justify-content:space-between;font-size:10.5px;color:#8a96a8;text-transform:uppercase;letter-spacing:.05em;font-weight:700;padding:9px 14px;border-bottom:1px solid #eef1f5}
+.r{display:grid;grid-template-columns:minmax(0,1fr) 120px 130px;gap:8px;padding:7px 14px;border-bottom:1px solid #f2f4f7;font-size:12.5px;align-items:center}
+.r .a{text-align:right;font:12.5px Consolas,monospace;white-space:nowrap} .r.g{font-weight:700;color:#0f1b3d} .r.g .a2{font-weight:700}
+.r.l{color:#33425c} .r.l .n{padding-left:16px} .r.gp{font-weight:700;color:#1e7a45;background:#f3faf6} .r.np{font-weight:700;color:#1e7a45;background:#e3f3ea}
+.r.nl{font-weight:700;color:#d42b2b;background:#fff6f6} .r.tt{border-top:2px solid #d6dde7;font-weight:700;background:#fbfcfd} .r.sel{background:#eef3f9;box-shadow:inset 3px 0 0 #d42b2b}
+.r.sp{height:8px;padding:0;border:0} .r.st small{display:block;color:#8a96a8;font-size:11px;font-weight:400}
+.sec{font-size:10.5px;color:#8a96a8;letter-spacing:.06em;text-transform:uppercase;font-weight:700;padding:8px 14px;background:#f6f8fb;border-bottom:1px solid #eef1f5}
+.tog i.onT{background:#1b4a7a} .tog i.onT::after{left:14px}
+.crumb2{padding:10px 16px;border-bottom:1px solid #eef1f5;font-size:13px} .lnk{color:#1b4a7a;text-decoration:underline}
+td.amt{text-align:right;font:600 12.5px Consolas,monospace;white-space:nowrap}
+.v .r{grid-template-columns:minmax(0,1fr) auto}
+
+.new{outline:2px dashed #d99a1c;outline-offset:-3px}.key{display:inline-block;width:22px;height:12px;border:2px dashed #d99a1c;vertical-align:middle;margin-right:6px}
+.set{display:flex;gap:16px;align-items:center;padding:12px 16px;border-bottom:1px solid #eef1f5}.set>div:first-child{flex:1}.set small{display:block;color:#5a6578}
+.pc .r{display:block;padding:0;border:0;white-space:nowrap}.phones{display:flex;gap:24px;flex-wrap:wrap}
+@media(max-width:700px){body{padding:8px}.pl2{grid-template-columns:1fr}.strip{grid-template-columns:1fr 1fr}.set{flex-wrap:wrap}.phone{width:100%}}
+</style></head><body>
+<h1>Closing stock entered by the user, in Profit &amp; Loss and Balance Sheet</h1>
+<p class="lead">Figures: Zelova dev tenant, Koratty, 2026-27. <span class="key"></span>marks what is new; the marks are not part of the page.</p>
+
+<div class="cap">1 · New page: Finance › Inventory › Closing Stock</div>
+<div class="frame"><div class="tb"><span class="b"><i>＋</i>New<small>Alt+N</small></span><span class="b"><i>✎</i>Edit<small>Alt+E</small></span><span class="b"><i>💾</i>Save<small>Ctrl+A</small></span><span class="b"><i>🖶</i>Print<small>Alt+P</small></span><span class="t"><small>Finance › Inventory</small><b>Closing Stock</b><span class="pill">Koratty · 2026-27</span></span></div>
+<div class="page"><div class="card"><table><thead><tr><th>As on</th><th style="text-align:right">Closing stock</th><th style="text-align:right">Stock Summary</th><th style="text-align:right">Difference</th><th>Entered by</th></tr></thead><tbody>
+<tr class="sel"><td><b>31-12-2026</b></td><td class="amt">10,81,953.67</td><td class="amt">10,81,953.67</td><td class="amt">—</td><td>Nisha Varghese<div class="muted">27-12-2026</div></td></tr>
+<tr class="ob"><td>01-04-2026 <span class="muted">Opening</span></td><td class="amt">2,02,600.00</td><td class="amt">2,02,600.00</td><td class="amt">—</td><td class="muted">Stock openings</td></tr>
+</tbody></table><div class="foot"><span><kbd>Enter</kbd> open</span><span><kbd>Alt+N</kbd> new date</span><span>A report uses the last entry on or before its last day.</span></div></div>
+<div class="card sd"><h2>Closing stock</h2><div class="crumb">Koratty</div><label>As on <span class="req">*</span></label><div class="inp">31-12-2026</div><label>Closing stock value <span class="req">*</span></label><div class="inp mono">10,81,953.67</div>
+<div class="note"><span>▤</span><span>Stock Summary on this date: <b>10,81,953.67</b> at cost. <a class="lnk">Use this value</a><br>It includes 135.00 of goods received whose bill has not come.</span></div>
+<label>Note</label><div class="inp">Counted by the store</div><div class="btns"><span class="btn">Discard</span><span class="btn pri">Save Ctrl+A</span></div></div></div></div>
+
+<div class="cap">2 · Profit &amp; Loss, horizontal</div>
+<div class="frame"><div class="tb"><span class="b"><i>🖶</i>Print<small>Alt+P</small></span><span class="b"><i>⌕</i>Find<small>Ctrl+F</small></span><span class="t"><small>Finance › Reports</small><b>Profit &amp; Loss</b><span class="pill">01-04-2026 – 31-03-2027</span></span></div><div style="padding:16px"><div class="card">
+<div class="choose"><div><label>Period</label><span class="chips"><span>This month</span><span class="on">This FY</span><span>From – To</span></span></div></div>
+<div style="padding:12px 16px"><div class="strip" style="margin:0"><div><small>Sales and direct incomes</small><b>2,09,520.00</b></div><div><small>Gross Profit</small><b style="color:#1e7a45">65,328.67</b></div><div><small>Indirect expenses</small><b>50,049.70</b></div><div><small>Nett Profit</small><b style="color:#1e7a45">16,078.97</b></div><div><small>Nett margin</small><b>7.67 %</b></div></div></div>
+<div class="new" style="padding:2px 0;margin:0 0 10px"><div class="note" style="margin:0 16px 12px"><span>◷</span><span>Shown only when nothing is entered in the period: Closing stock is not entered for this period; the last known stock is used. <a class="lnk">Enter closing stock</a></span></div></div>
+<div class="pl2"><div><div class="h"><span>Particulars</span><span>Koratty · 01-04-2026 to 31-03-2027</span></div>
+<div class="r g st"><span class="n">Opening Stock<small>Stock openings, 01-04-2026</small></span><span class="a"></span><span class="a">2,02,600.00</span></div><div class="r g"><span class="n">Purchase Accounts</span><span class="a"></span><span class="a">10,23,545.00</span></div>
+<div class="r gp"><span class="n">Gross Profit c/o</span><span class="a"></span><span class="a">65,328.67</span></div><div class="r tt"><span class="n"></span><span class="a"></span><span class="a">12,91,473.67</span></div><div class="r g"><span class="n">Indirect Expenses</span><span class="a"></span><span class="a">50,049.70</span></div><div class="r np"><span class="n">Nett Profit</span><span class="a"></span><span class="a">16,078.97</span></div><div class="r tt"><span class="n">Total</span><span class="a"></span><span class="a">66,128.67</span></div></div>
+<div><div class="h"><span>Particulars</span><span>Koratty · 01-04-2026 to 31-03-2027</span></div><div class="r g"><span class="n">Sales Accounts</span><span class="a"></span><span class="a">2,09,520.00</span></div><div class="r g st sel new"><span class="n">Closing Stock<small>Entered as on 31-12-2026</small></span><span class="a"></span><span class="a">10,81,953.67</span></div><div class="r sp" style="height:86px"></div><div class="r tt"><span class="n"></span><span class="a"></span><span class="a">12,91,473.67</span></div><div class="r gp"><span class="n">Gross Profit b/f</span><span class="a"></span><span class="a">65,328.67</span></div><div class="r g"><span class="n">Indirect Incomes</span><span class="a"></span><span class="a">800.00</span></div><div class="r tt"><span class="n">Total</span><span class="a"></span><span class="a">66,128.67</span></div></div></div>
+<div class="foot"><span><kbd>Enter</kbd> on Closing Stock opens the Closing Stock page; its Back returns here</span><span>Closing stock as entered by the user</span></div>
+</div></div></div>
+
+<div class="cap">3 · Balance Sheet, detailed (Alt+F5)</div>
+<div class="frame"><div class="tb"><span class="b"><i>🖶</i>Print<small>Alt+P</small></span><span class="b"><i>⌕</i>Find<small>Ctrl+F</small></span><span class="t"><small>Finance › Reports</small><b>Balance Sheet</b><span class="pill">As at 31-03-2027</span></span></div><div style="padding:16px"><div class="card">
+<div style="padding:12px 16px"><div class="strip" style="margin:0"><div><small>Own funds</small><b>3,23,978.97</b></div><div><small>Loans and current liabilities</small><b>9,50,060.70</b></div><div><small>Current assets</small><b>15,02,639.67</b></div><div><small>Working capital</small><b>5,02,078.97</b></div><div><small>Current ratio</small><b>1.50</b></div></div></div>
+<div class="pl2"><div><div class="h"><span>Liabilities</span><span>as at 31-03-2027</span></div>
+<div class="r g"><span class="n">Capital Account</span><span class="a"></span><span class="a">3,07,900.00</span></div><div class="r g"><span class="n">Loans (Liability)</span><span class="a"></span><span class="a">(50,500.00)</span></div><div class="r g"><span class="n">Current Liabilities</span><span class="a"></span><span class="a">10,00,560.70</span></div><div class="r l"><span class="n">Duties &amp; Taxes</span><span class="a">(1,36,311.30)</span><span class="a"></span></div><div class="r l"><span class="n">Sundry Creditors</span><span class="a">11,36,872.00</span><span class="a"></span></div>
+<div class="r g"><span class="n">Profit &amp; Loss A/c</span><span class="a"></span><span class="a">16,078.97</span></div><div class="r l"><span class="n">Current Period</span><span class="a">16,078.97</span><span class="a"></span></div><div class="r nl"><span class="n">Difference in opening balances</span><span class="a"></span><span class="a">2,28,600.00</span></div><div class="r tt"><span class="n">Total</span><span class="a"></span><span class="a">15,02,639.67</span></div></div>
+<div><div class="h"><span>Assets</span><span>as at 31-03-2027</span></div><div class="r g"><span class="n">Current Assets</span><span class="a"></span><span class="a">15,02,639.67</span></div><div class="r l"><span class="n">Bank Accounts</span><span class="a">1,38,500.00</span><span class="a"></span></div><div class="r l"><span class="n">Cash-in-Hand</span><span class="a">1,22,650.00</span><span class="a"></span></div><div class="r l"><span class="n">Loans &amp; Advances (Asset)</span><span class="a">66,500.00</span><span class="a"></span></div><div class="r l new"><span class="n">Stock-in-Hand</span><span class="a">10,81,953.67</span><span class="a"></span></div><div class="r l"><span class="n">Sundry Debtors</span><span class="a">93,036.00</span><span class="a"></span></div><div class="r sp" style="height:118px"></div><div class="r tt"><span class="n">Total</span><span class="a"></span><span class="a">15,02,639.67</span></div></div></div>
+<div class="foot"><span><kbd>Enter</kbd> on Stock-in-Hand opens the Closing Stock page</span><span>Closing stock as entered by the user</span></div>
+</div></div></div>
+
+<div class="cap">4 · Phone (390px)</div>
+<div class="phones"><div class="frame phone"><div class="tb"><span class="b"><i>＋</i>New</span><span class="b"><i>💾</i>Save</span></div><div style="padding:10px"><div class="card sd"><h2>Closing stock</h2><div class="crumb">Koratty</div><label>As on *</label><div class="inp">31-12-2026</div><label>Closing stock value *</label><div class="inp mono">10,81,953.67</div><div class="note"><span>Stock Summary: <b>10,81,953.67</b> <a class="lnk">Use this value</a></span></div><div class="btns"><span class="btn pri">Save</span></div></div>
+<div class="card" style="margin-top:10px"><div class="pc sel"><div class="l"><b>31-12-2026</b><span class="muted">Nisha Varghese</span></div><div class="r"><b>10,81,953.67</b></div></div><div class="pc"><div class="l"><b>01-04-2026</b><span class="muted">Stock openings</span></div><div class="r"><b>2,02,600.00</b></div></div></div></div></div><div class="frame phone"><div class="tb"><span class="b"><i>🖶</i>Print<small>Alt+P</small></span><span class="b"><i>⌕</i>Find<small>Ctrl+F</small></span><span class="t"><small>Finance › Reports</small><b>Profit &amp; Loss</b><span class="pill"></span></span></div><div style="padding:10px"><div class="card v">
+<div style="padding:12px"><b style="font-size:15px">Profit &amp; Loss</b> <span class="pill">2026-27</span></div>
+<div style="padding:12px 16px"><div class="strip" style="margin:0"><div><small>Gross Profit</small><b style="color:#1e7a45">65,328.67</b></div><div><small>Nett Profit</small><b style="color:#1e7a45">16,078.97</b></div></div></div>
+<div class="sec">Trading</div><div class="r g"><span class="n">Sales Accounts</span><span class="a">2,09,520.00</span></div><div class="r g st new"><span class="n">Closing Stock<small>Entered as on 31-12-2026</small></span><span class="a">10,81,953.67</span></div><div class="r g st"><span class="n">Less: Opening Stock<small>Stock openings, 01-04-2026</small></span><span class="a">(2,02,600.00)</span></div><div class="r g"><span class="n">Less: Purchase Accounts</span><span class="a">(10,23,545.00)</span></div><div class="r gp"><span class="n">Gross Profit</span><span class="a">65,328.67</span></div>
+<div class="sec">Profit &amp; Loss</div><div class="r g"><span class="n">Indirect Incomes</span><span class="a">800.00</span></div><div class="r g"><span class="n">Less: Indirect Expenses</span><span class="a">(50,049.70)</span></div><div class="r np"><span class="n">Nett Profit</span><span class="a">16,078.97</span></div></div></div></div>
+<div class="frame phone"><div class="tb"><span class="b"><i>🖶</i>Print<small>Alt+P</small></span><span class="b"><i>⌕</i>Find<small>Ctrl+F</small></span><span class="t"><small>Finance › Reports</small><b>Balance Sheet</b><span class="pill"></span></span></div><div style="padding:10px"><div class="card v">
+<div style="padding:12px"><b style="font-size:15px">Balance Sheet</b> <span class="pill">31-03-2027</span></div>
+<div style="padding:12px 16px"><div class="strip" style="margin:0"><div><small>Total</small><b>15,02,639.67</b></div><div><small>Working capital</small><b>5,02,078.97</b></div></div></div>
+<div class="sec">Liabilities</div><div class="r g"><span class="n">Capital Account</span><span class="a">3,07,900.00</span></div><div class="r g"><span class="n">Loans (Liability)</span><span class="a">(50,500.00)</span></div><div class="r g"><span class="n">Current Liabilities</span><span class="a">10,00,560.70</span></div><div class="r g"><span class="n">Profit &amp; Loss A/c</span><span class="a">16,078.97</span></div><div class="r nl"><span class="n">Difference in opening balances</span><span class="a">2,28,600.00</span></div><div class="r tt"><span class="n">Total</span><span class="a">15,02,639.67</span></div>
+<div class="sec">Assets</div><div class="r g"><span class="n">Current Assets</span><span class="a">15,02,639.67</span></div><div class="r l new"><span class="n">Stock-in-Hand</span><span class="a">10,81,953.67</span></div><div class="r tt"><span class="n">Total</span><span class="a">15,02,639.67</span></div></div></div></div></div>
+</body></html>

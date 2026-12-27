@@ -16,7 +16,7 @@ export const AUDIT_MASTERS: { key: string; label: string }[] = [
   { key: 'FinancialYear', label: 'Financial year' }, { key: 'Group', label: 'Group' }, { key: 'Ledger', label: 'Ledger' },
   { key: 'Unit', label: 'Unit' }, { key: 'Godown', label: 'Godown' }, { key: 'Salesman', label: 'Salesman' },
   { key: 'Item', label: 'Item' }, { key: 'ItemGroup', label: 'Item group' }, { key: 'PriceList', label: 'Price list' },
-  { key: 'CustomField', label: 'Custom field' },
+  { key: 'ClosingStock', label: 'Closing stock' }, { key: 'CustomField', label: 'Custom field' },
 ];
 
 export const AUDIT_ACTIONS: Record<string, string> = { C: 'Created', U: 'Changed', D: 'Deactivated' };
@@ -86,6 +86,7 @@ export function recordLink(r: Pick<AuditTrailRowDto, 'entityName' | 'entityId' |
     case 'PriceList': return { path: '/finance/masters/price-lists', label: 'Masters › Price Lists' };
     case 'Godown': return { path: '/finance/masters/godowns', label: 'Masters › Godowns' };
     case 'Salesman': return { path: '/finance/masters/salesman', label: 'Masters › Salesman' };
+    case 'ClosingStock': return { path: '/finance/inventory/closing-stock', label: 'Inventory › Closing Stock' };
     case 'CustomField': return { path: '/finance/settings/custom', label: 'Finance Settings › Custom fields' };
     default: return null;
   }
@@ -243,7 +244,8 @@ export class FinanceAuditTrailComponent {
   masterLabel(key: string): string { return this.masters.find(m => m.key === key)?.label ?? key; }
   recordText(r: AuditTrailRowDto): string { return r.entityName === 'Setting' ? settingLabel(r.recordName) : r.recordName; }
   summary(r: AuditTrailRowDto): string { return auditSummary(r.changes); }
-  actionText(a: string): string { return this.actions[a] ?? a; }
+  /** A closing stock is deleted; every other master is only made inactive. */
+  actionText(a: string, entity = ''): string { return a === 'D' && entity === 'ClosingStock' ? 'Deleted' : this.actions[a] ?? a; }
 
   /** "2026-12-19T17:31:54" → "19-12-2026 17:31". */
   when(at: string): string {

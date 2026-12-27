@@ -27,7 +27,7 @@ import {
   AuditTrailPageDto, AuditTrailQuery, AuditTrailUserDto,
   CustomFieldDto, CustomValueDto,
   VoucherDto, VoucherNewDto, VoucherListQuery, VoucherPageDto, VoucherSavedDto, VoucherAuditDto, LedgerBalanceDto, PartyOpenBillsDto,
-  BooksLockDto, BooksLockSave,
+  BooksLockDto, BooksLockSave, ClosingStockDto, ClosingStockPageDto, ClosingStockValueDto,
 } from '../Models/FinanceModels';
 
 /** Finance (FinanceController). Tenant, branch and person come from the token. */
@@ -698,6 +698,20 @@ export class FinanceService {
   }
   gstRegisterRows(side: GstSide, q: GstRegisterQuery): Observable<ApiResponse<GstRegisterRows>> {
     return this.http.get<ApiResponse<GstRegisterRows>>(`${this.base}/gst-register/${side}/rows`, { params: this.gstParams(q) });
+  }
+
+  // ── Closing Stock (page 38, ProjectDB 103) ──
+  closingStock(): Observable<ApiResponse<ClosingStockPageDto>> {
+    return this.http.get<ApiResponse<ClosingStockPageDto>>(`${this.base}/closing-stock`);
+  }
+  closingStockValue(asOn: string): Observable<ApiResponse<ClosingStockValueDto>> {
+    return this.http.get<ApiResponse<ClosingStockValueDto>>(`${this.base}/closing-stock/value`, { params: { asOn } });
+  }
+  saveClosingStock(dto: ClosingStockDto): Observable<ApiResponse<number>> {
+    return this.http.post<ApiResponse<number>>(`${this.base}/closing-stock`, dto);
+  }
+  deleteClosingStock(id: number, version: number): Observable<ApiResponse<number>> {
+    return this.http.delete<ApiResponse<number>>(`${this.base}/closing-stock/${id}`, { params: { version } });
   }
 
   // ── Stock Summary and Stock Item Ledger (page 37, ProjectDB 102): read only ──

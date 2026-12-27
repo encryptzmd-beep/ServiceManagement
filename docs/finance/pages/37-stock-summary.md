@@ -13,7 +13,7 @@ Where: Finance › Reports › Stock Summary (`/finance/reports/stock-summary`; 
 - The opening stock is Opening even when it is dated inside the period.
 - With one godown only the closing stock has a value.
 - Cost needs its own right (Finance Stock Value); without it the API sends no value.
-- No posting: P&L and Balance Sheet still use the Stock-in-Hand ledgers.
+- No posting: the P&L and the Balance Sheet use the closing stock the user enters (page 38), where this value is offered.
 
 ## Tables and procedures (ProjectDB 102, MainDB 124)
 

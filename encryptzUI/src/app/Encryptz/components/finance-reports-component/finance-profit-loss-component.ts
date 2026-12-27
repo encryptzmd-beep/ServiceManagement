@@ -18,7 +18,7 @@ import { PlLine, plAmount, plMatches, plOpens, plSides, plTreeOf, plVertical } f
  * Finance › Reports › Profit & Loss (page 17): Tally's Profit & Loss A/c of the branch chosen at the top for a period.
  * Horizontal on a desktop (Trading on top: Gross Profit; then Indirect: Nett Profit), vertical with Ctrl+V and on a phone.
  * Alt+F5 Detailed shows the ledgers. Enter opens a group (Group Summary), then a ledger (its Ledger report), then a voucher;
- * Esc goes back up. Until inventory is built the stock is the balance of the Stock-in-Hand ledgers.
+ * Esc goes back up. The stock is the closing stock entered by the user (page 38; Enter on it opens that page), else the balance of the Stock-in-Hand ledgers.
  */
 @Component({
   selector: 'app-finance-profit-loss',
@@ -81,6 +81,7 @@ export class FinanceProfitLossComponent {
   readonly grows = computed(() => tbVisible(this.tree()?.rows ?? [], this.group(), true));
   readonly gselected = computed(() => this.grows()[this.gcur()]?.row ?? null);
   readonly canLedger = computed(() => !!this.me()?.ledgerReport?.view);
+  readonly canStock = computed(() => !!this.me()?.closingStock?.view);
 
   canNew(type: number | null): boolean { return !!type && !!this.me()?.[VOUCHER_RIGHT[type]]?.create; }
   hit(l: PlLine): boolean { return plMatches(l, this.find()); }
@@ -94,6 +95,7 @@ export class FinanceProfitLossComponent {
     this.vertical.set(q.get('v') === '1');
     this.group.set(Number(q.get('g')) || null);
     this.want = Number(q.get('row')) || 0;
+    if (/^stock-(opening|closing)$/.test(q.get('at') ?? '')) this.selKey.set(q.get('at')!);   // back from the Closing Stock page
     const back = q.get('back');
     this.backTo.set(back && /^\/finance\//.test(back) ? { url: back, name: q.get('backName') || 'Report' } : null);
     this.init();
@@ -160,7 +162,7 @@ export class FinanceProfitLossComponent {
     this.router.navigate([], {
       relativeTo: this.route, replaceUrl: true,
       queryParams: { p: p === 'fy' ? null : p, from: p === 'range' ? this.range().from || null : null, to: p === 'range' ? this.range().to || null : null,
-                     d: this.detailed() ? 1 : null, v: this.vertical() ? 1 : null, g: this.group(), row: null,
+                     d: this.detailed() ? 1 : null, v: this.vertical() ? 1 : null, g: this.group(), row: null, at: null,
                      back: this.backTo()?.url ?? null, backName: this.backTo()?.name ?? null },
     });
   }
@@ -211,7 +213,20 @@ export class FinanceProfitLossComponent {
   open(l: PlLine | null = this.selected()): void {
     if (!l) return;
     if (l.kind === 'G') { this.openGroup(l.id!); return; }
+    if (l.kind === 'stock') { this.openStock(l.key); return; }
     if (l.kind === 'L' || l.kind === 'S') this.openLedger(l.id!);
+  }
+  /** The Closing Stock page on the entry used; enter: a new entry on the period's last day (today when the period runs past it). */
+  openStock(key = 'stock-closing', enter = false): void {
+    if (!this.canStock()) { this.toasts.flash('You do not have View on Finance › Closing Stock.', 'error'); return; }
+    const r = this.report()!;
+    const last = ymd(r.to) > this.today && ymd(r.from) <= this.today ? this.today : ymd(r.to);
+    const back = this.router.parseUrl(this.backUrl());
+    back.queryParams = { ...back.queryParams, at: key };
+    this.router.navigate(['/finance/inventory/closing-stock'], {
+      queryParams: { on: enter ? last : ymd(key === 'stock-opening' ? r.openingStockOn : r.closingStockOn) || null, new: enter ? 1 : null,
+                     back: this.router.serializeUrl(back), backName: this.backName() },
+    });
   }
   openGroup(id: number | null): void {
     this.group.set(id);
@@ -319,16 +334,18 @@ export class FinanceProfitLossComponent {
 
   // ── print and Excel: what is on screen ──
 
+  /** Closing Stock (entered as on 31-12-2026): print and Excel have no second line. */
+  private printName(l: PlLine): string { return l.kind === 'stock' && l.note?.startsWith('Entered') ? `${l.name} (${l.note.toLowerCase()})` : l.name; }
   private printLines(lines: PlLine[]): PrintRow[] {
     const b = '\u00a0';
     return lines.filter(l => l.kind !== 'gap').map(l => ({
       cls: l.kind === 'G' || l.kind === 'stock' || l.kind === 'sec' ? 'bold' : l.kind === 'total' || l.kind === 'sum' || l.kind === 'gp' || l.kind === 'np' ? 'total' : undefined,
-      cells: ['\u00a0'.repeat(l.indent * 4) + (l.name || b), l.inner ? plAmount(l) || b : b, !l.inner ? plAmount(l) || b : b],
+      cells: ['\u00a0'.repeat(l.indent * 4) + (this.printName(l) || b), l.inner ? plAmount(l) || b : b, !l.inner ? plAmount(l) || b : b],
     }));
   }
   private printSides(left: PlLine[], right: PlLine[]): PrintRow[] {
     const b = '\u00a0';
-    const cell = (l: PlLine | undefined) => l ? ['\u00a0'.repeat(l.indent * 3) + (l.name || b), l.inner ? plAmount(l) || b : b, !l.inner ? plAmount(l) || b : b] : [b, b, b];
+    const cell = (l: PlLine | undefined) => l ? ['\u00a0'.repeat(l.indent * 3) + (this.printName(l) || b), l.inner ? plAmount(l) || b : b, !l.inner ? plAmount(l) || b : b] : [b, b, b];
     const rows: PrintRow[] = [];
     for (let i = 0; i < Math.max(left.length, right.length); i++) {
       const l = left[i], r = right[i];
@@ -368,7 +385,7 @@ export class FinanceProfitLossComponent {
     try {
       const rows: Record<string, string | number | null>[] = this.vlines().map(l => {
         const v = l.amount === null ? null : (l.less ? -l.amount : l.amount);
-        return { name: '    '.repeat(l.indent) + l.name, ledger: l.inner ? v : null, amount: l.inner ? null : v };
+        return { name: '    '.repeat(l.indent) + this.printName(l), ledger: l.inner ? v : null, amount: l.inner ? null : v };
       });
       await exportExcel({
         key: 'profit-loss', title: 'Profit & Loss A/c', filters: [r.branchName ?? '', `${dmy(r.from)} to ${dmy(r.to)}`].filter(Boolean).join(' · '),

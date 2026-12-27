@@ -17,7 +17,7 @@ Tally's Profit & Loss A/c for the branch chosen at the top of the screen and a p
 - **Vertical** (Ctrl+V; always on a phone): Trading and Profit & Loss one under the other, incomes first, "Less:" lines in brackets.
 - Groups are those of nature Income / Expense: the Trading part takes groups that affect gross profit (Sales Accounts, Direct Incomes, Purchase Accounts, Direct Expenses and a tenant's own groups set so), the rest go below. A tenant's own sub-group shows inside its group.
 - Amount of a group / ledger = its debit − credit of the period (an income shows its credit balance). A ledger with the "wrong" side (for example a refund bigger than the sales) shows the amount in brackets on its side.
-- **Stock**: until inventory is built, Opening Stock = the balance of the Stock-in-Hand ledgers on the first day of the period, Closing Stock = their balance on the last day. When inventory comes (M3), closing stock comes from the stock valuation.
+- **Stock** (since page 38): Closing Stock = the last value entered on Closing Stock on or before the last day, Opening Stock = the last one before the first day; without an entry, the balance of the Stock-in-Hand ledgers.
 - Cancelled vouchers have no effect. Zero groups and ledgers are hidden.
 
 ### Detailed and drill (Tally keys)
@@ -41,7 +41,7 @@ View only. Opening a ledger needs View on Finance Ledger Report. The owner alway
 - Coming back from a ledger uses `row` (the ledger) and `g` (the open Group Summary); with groups only, the ledger's top group is selected.
 
 ### Not in this page
-Cost centre / project / consolidated view (with F5.5), comparison of two periods and percentage columns, the Balance Sheet (next page), inventory-based closing stock (M3).
+Cost centre / project / consolidated view (with F5.5), comparison of two periods and percentage columns, the Balance Sheet (next page).
 
 ## Table design (ProjectDB 80, additive, safe to re-run)
 

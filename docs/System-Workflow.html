@@ -186,6 +186,7 @@
     <li><a href="#fin-sales-return">Finance: Sales Return (goods sent back by a customer: stock in, output GST back, taken off the invoice)</a></li>
     <li><a href="#fin-gst-registers">Finance: Sales Register and Purchase Register (invoices and bills by month, with GST; returns minus)</a></li>
     <li><a href="#fin-stock-summary">Finance: Stock Summary and Stock Item Ledger (what is in stock and what it is worth)</a></li>
+    <li><a href="#fin-closing-stock">Finance: Closing Stock (the stock value for the Profit &amp; Loss and the Balance Sheet)</a></li>
   </ol>
   <h4>Job Portal and Wallet</h4>
   <ol>
@@ -2455,7 +2456,8 @@
     <li>The strip shows <strong>Sales and direct incomes</strong>, <strong>Gross Profit</strong>, <strong>Indirect expenses</strong>, <strong>Nett Profit</strong> (or Nett Loss, in red) and the <strong>Nett margin</strong> (nett profit as a percentage of sales; empty without sales).</li>
     <li>On a desktop the account has two sides. Left (expenses): Opening Stock, purchases and direct expenses, Gross Profit c/o; then indirect expenses and Nett Profit. Right (incomes): sales and direct incomes, Closing Stock, Gross Loss c/o if any; then Gross Profit b/f, indirect incomes and Nett Loss if any. Both sides add up to the same Total.</li>
     <li>Groups whose ledgers count for the gross profit (Sales Accounts, Purchase Accounts, Direct Incomes, Direct Expenses and the tenant's own groups marked so) go in the Trading part; every other income and expense group goes in the lower part. A sub-group shows inside its group.</li>
-    <li>Stock: until inventory is built, the Opening and Closing Stock are the balances of the ledgers under Stock-in-Hand on the first and last day of the period.</li>
+    <li><strong>Closing Stock</strong> is the last value entered on <a href="#fin-closing-stock">Finance › Inventory › Closing Stock</a> on or before the last day of the period; <strong>Opening Stock</strong> is the last one entered before the first day. The line shows the date ("Entered as on 31-12-2026"). Where nothing is entered, the balance of the ledgers under Stock-in-Hand is used.</li>
+    <li>Enter on the stock line opens the Closing Stock page; Back returns to the line. When the branch keeps stock and nothing is entered inside the period, a notice says so with the link <strong>Enter closing stock</strong>.</li>
     <li><strong>Ctrl+V</strong> shows the vertical form (incomes first, deductions in brackets, Gross Profit, then Nett Profit). A phone always shows the vertical form.</li>
     <li>Cancelled vouchers have no effect.</li>
   </ol>
@@ -2495,7 +2497,7 @@
     <li>On a desktop the left side has the liability groups (Capital Account, Loans, Current Liabilities and the tenant's own) and the <strong>Profit &amp; Loss A/c</strong>; the right side has the asset groups (Fixed Assets, Investments, Current Assets and the tenant's own). A group with nothing in it is left out. An amount on the unusual side (for example a bank OD with money in it) is shown in brackets.</li>
     <li><strong>Profit &amp; Loss A/c</strong> = Opening (the profit of the days before the period, and anything entered on the Profit &amp; Loss A/c ledger) + this period's Nett Profit (the same figure as the Profit &amp; Loss page). A loss is in brackets and red.</li>
     <li><strong>Difference in opening balances</strong> (red) shows when the opening balances entered do not agree (debit ≠ credit), on the side that is short, as in the Trial Balance. Correct it in Opening balances.</li>
-    <li>Stock: until inventory is built, the stock is the balance of the ledgers under Stock-in-Hand.</li>
+    <li>Stock-in-Hand shows the closing stock entered by the user (the last entry on or before the last day), in place of the balances of the ledgers under it; Enter on it opens the Closing Stock page. Where nothing is entered, the ledgers' balance is used.</li>
     <li><strong>Ctrl+V</strong> shows the vertical form: Capital and Liabilities with their total, then Assets with theirs. A phone always shows the vertical form.</li>
     <li>Cancelled vouchers have no effect.</li>
   </ol>
@@ -3286,7 +3288,7 @@
     <li>Stock sold before it came in takes the last known cost; the purchase that covers it later corrects it.</li>
     <li>On one day the order is: inward, then outward, then sales returns.</li>
     <li>When an older purchase, a bill or the costing method is changed, the items concerned are costed again from the start. While that is still running, the page says "Stock values are updating"; the quantities are always right.</li>
-    <li>This changes only the cost kept on the stock movements. No voucher, ledger or statement is changed; Profit &amp; Loss and the Balance Sheet still take the closing stock from the Stock-in-Hand ledgers.</li>
+    <li>This changes only the cost kept on the stock movements. No voucher, ledger or statement is changed; The Profit &amp; Loss and the Balance Sheet do not take this value by themselves: the user enters the closing stock (<a href="#fin-closing-stock">Closing Stock</a>), where this value is offered.</li>
   </ul>
   <h3>The summary</h3>
   <ol>
@@ -3317,6 +3319,38 @@
     <li><strong>Rights</strong>: without Finance Stock Value only quantities show; without Finance Stock Summary the page says so. Another branch shows its own stock.</li>
     <li><strong>Excel</strong> and <strong>Print</strong>: the same figures as the page.</li>
     <li><strong>Themes</strong>: Navy, Teal, Light and Dark. <strong>Phone (390px)</strong>: cards that fit the screen.</li>
+  </ul></div>
+</section>
+
+<section id="fin-closing-stock" data-app="Finance">
+  <h2>62zm. Finance: Closing Stock (the stock value for the Profit &amp; Loss and the Balance Sheet)</h2>
+  <p class="where">Finance › Inventory › Closing Stock (<code>/finance/inventory/closing-stock</code>)</p>
+  <p>As in Tally, the user enters what the stock of the branch is worth at the end of a day. The Profit &amp; Loss and the Balance Sheet use it. No voucher is made and no cost of goods sold is booked.</p>
+  <p>Rights (Users &amp; Roles): <strong>Finance Closing Stock</strong>: View opens the page, Create adds, Edit changes, Delete deletes. The value of the Stock Summary beside each entry shows only with View on <strong>Finance Stock Value</strong>.</p>
+  <h3>Entering it</h3>
+  <ol>
+    <li><strong>New</strong> (Alt+N). Fill <strong>As on</strong> (the last day of the month or the year) and <strong>Closing stock value</strong>; the note is optional.</li>
+    <li>The box shows the Stock Summary's value at cost on that date; <strong>Use this value</strong> fills it in. It also says how much of it is goods received whose bill has not come: the purchase is not in the books yet, so take that part off if it should not count.</li>
+    <li><strong>Save</strong> (Ctrl+A). One entry per branch and date. <strong>Edit</strong> (Alt+E or Enter) changes it, <strong>Delete</strong> (Alt+D) removes it after asking.</li>
+  </ol>
+  <h3>How the reports use it</h3>
+  <ul>
+    <li>Closing stock of a period = the last entry on or before its last day. Opening stock = the last entry before its first day. So the closing stock of one month is the opening stock of the next.</li>
+    <li>The entered value takes the place of all the ledgers under Stock-in-Hand; it is never added to them. The opening on the books start is still the stock of Opening Balances.</li>
+    <li>Nothing entered: the reports show the balance of the Stock-in-Hand ledgers, as before. The Trial Balance never changes.</li>
+    <li>A date before the books start, after this financial year, or on or before the books lock is refused. A locked entry cannot be changed or deleted.</li>
+    <li>Every change is in the History at the side and in Audit › Audit Trail.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li><strong>Enter</strong>: enter the Stock Summary's value as on the last day of the month: the Profit &amp; Loss shows it as Closing Stock with "Entered as on …"; the Gross Profit rises or falls by the change.</li>
+    <li><strong>Balance Sheet</strong>: Stock-in-Hand shows the same value; the difference in opening balances is the same as before the entry.</li>
+    <li><strong>Next period</strong>: open the next month: its Opening Stock is this entry; its Balance Sheet still ties.</li>
+    <li><strong>Notice</strong>: a period with no entry inside it says so; Enter closing stock opens a new entry on the right date and Back returns to the report.</li>
+    <li><strong>Refusals</strong>: the same date twice, a date before the books start, after this financial year or locked, an empty or negative value.</li>
+    <li><strong>Two people</strong>: open the same entry twice and save both: the second is refused.</li>
+    <li><strong>Delete</strong>: the reports go back to the entry before it; the Audit Trail shows Deleted with the branch and date.</li>
+    <li><strong>Rights</strong>: without View the page and the menu item are away; without Finance Stock Value the Stock Summary columns are away. Another branch has its own entries.</li>
+    <li><strong>Print</strong>, <strong>themes</strong> and <strong>phone (390px)</strong>.</li>
   </ul></div>
 </section>
 
@@ -4514,6 +4548,7 @@
     <tr><td>2026-12-24</td><td>Finance Sales Return (new page, Finance › Vouchers › Sales Return; company script 100, main script 122): goods a customer sends back, a Credit Note with items (CN numbers). Lines from the customer's invoices (Alt+O) keep the invoice's unit, rate (with or without GST), discount, GST and batch, up to what is left to return; serial numbers ticked from those sold on that line; the godown can be changed. The stock comes back at the cost it went out at; Sales and output GST are taken back; taken off the invoice, the rest On account (Alt+B chooses). Sales Invoice: Return goods (Alt+U), Part returned, and an invoice with returns cannot be changed or cancelled. The Credit Note page no longer opens notes with items. Credit Note print. Tenant scripts may now be numbered up to 999 (a script numbered 100 runs after 99 for new tenants and in the platform console). Right: Finance Sales Return.</td></tr>
     <tr><td>2026-12-24</td><td>Finance Sales Register and Purchase Register (new pages, Finance › Reports, and tiles S and U on Registers; company script 101, main script 123): the invoices or bills of the branch month by month with taxable, CGST, SGST, IGST, Cess and total; returns (credit / debit notes with items) are minus, so the totals are net; cancelled documents never counted (shown greyed with Show cancelled); series chips; Enter on a month lists its documents (Return and RCM tags, the supplier's bill, the place of supply), Enter on a row opens the document, and its Back comes back to the register on that row. Excel and print. Rights: Finance Sales Register, Finance Purchase Register.</td></tr>
     <tr><td>2026-12-27</td><td>Finance Stock Summary and Stock Item Ledger (new page, Finance › Reports; company script 102, main script 124): opening, inward, outward and closing stock of the branch in quantity and at cost, by group, item, godown or batch; Enter on an item lists its movements with the running balance, Enter on a movement opens the voucher and its Back comes back. The cost of every sale is now worked out (Average or FIFO), again after a back-dated change; no ledger or statement changes. Cost and value only with the right Finance Stock Value. Delivery Note and Goods Received: Back returns to the report they were opened from. Every Finance print: an amount or a date is no longer broken over two lines.</td></tr>
+    <tr><td>2026-12-27</td><td>Finance Closing Stock (new page, Finance › Inventory; company script 103, main script 125): the user enters the value of the branch's stock on a date, with the Stock Summary's value offered. The Profit &amp; Loss and the Balance Sheet use the last entry on or before their last day as closing stock and the one before their first day as opening stock, in place of the Stock-in-Hand ledgers; without an entry nothing changes. Enter on the stock line opens the page. Guarded by the books lock, recorded in the Audit Trail. Rights: Finance Closing Stock.</td></tr>
   </table>
 </section>
 

@@ -4,7 +4,7 @@
  */
 /** icon (Material icon) and hint (one short line) show in the sub-menu for pages that are built. */
 /** right: the FinanceMe rights the link needs View on (hidden without it). */
-export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss' | 'balanceSheet' | 'voucherRegister' | 'outstanding' | 'accounts' | 'creditNote' | 'debitNote' | 'recurring' | 'hsn' | 'items' | 'itemGroups' | 'priceLists' | 'booksLock' | 'purchaseOrder' | 'goodsReceived' | 'purchase' | 'purchaseReturn' | 'salesInvoice' | 'deliveryNote' | 'salesReturn' | 'salesRegister' | 'purchaseRegister' | 'stockSummary'; }
+export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss' | 'balanceSheet' | 'voucherRegister' | 'outstanding' | 'accounts' | 'creditNote' | 'debitNote' | 'recurring' | 'hsn' | 'items' | 'itemGroups' | 'priceLists' | 'booksLock' | 'purchaseOrder' | 'goodsReceived' | 'purchase' | 'purchaseReturn' | 'salesInvoice' | 'deliveryNote' | 'salesReturn' | 'salesRegister' | 'purchaseRegister' | 'stockSummary' | 'closingStock'; }
 /** section: a small heading shown above the group in the open menu. */
 export interface FinanceMenuGroup { id: string; label: string; icon: string; section?: string; items: FinanceMenuItem[]; }
 
@@ -23,7 +23,7 @@ export const FINANCE_MENU: FinanceMenuGroup[] = [
   },
   {
     id: 'inventory', label: 'Inventory', icon: 'inventory_2', items: [
-      { label: 'Stock Journal', key: 'Alt+F7' }, { label: 'Physical Stock', key: 'Ctrl+F7' }, { label: 'Godown Transfer' },
+      { label: 'Stock Journal', key: 'Alt+F7' }, { label: 'Physical Stock', key: 'Ctrl+F7' }, { label: 'Closing Stock', path: '/finance/inventory/closing-stock', icon: 'inventory', hint: 'The value of the stock on a date, for the Profit & Loss and the Balance Sheet', right: 'closingStock' }, { label: 'Godown Transfer' },
       { label: 'Branch Transfer' }, { label: 'Job Work' }, { label: 'Material to Project' },
     ],
   },

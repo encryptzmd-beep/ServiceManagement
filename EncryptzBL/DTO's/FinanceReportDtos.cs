@@ -389,10 +389,15 @@ namespace EncryptzBL.DTO_s
         public List<TrialBalanceRowDto> PlDr { get; set; } = new();
         /// <summary>Profit &amp; Loss, right: Indirect Incomes.</summary>
         public List<TrialBalanceRowDto> PlCr { get; set; } = new();
-        /// <summary>The Stock-in-Hand ledgers, balance on the first and the last day (until inventory is built).</summary>
+        /// <summary>The Stock-in-Hand ledgers, balance on the first and the last day; not used on a day with an entered closing stock (page 38).</summary>
         public List<ProfitLossStockDto> Stock { get; set; } = new();
         public decimal OpeningStock { get; set; }
         public decimal ClosingStock { get; set; }
+        /// <summary>The date of the closing stock entered by the user that is the opening / closing stock; null = the ledgers' balance.</summary>
+        public DateTime? OpeningStockOn { get; set; }
+        public DateTime? ClosingStockOn { get; set; }
+        /// <summary>The branch keeps stock but no closing stock is entered inside the period.</summary>
+        public bool ClosingStockMissing { get; set; }
         /// <summary>Sales and direct incomes (credit − debit).</summary>
         public decimal Sales { get; set; }
         /// <summary>Purchase and direct expenses (debit − credit).</summary>
@@ -463,6 +468,8 @@ namespace EncryptzBL.DTO_s
         public List<TrialBalanceRowDto> Liabilities { get; set; } = new();
         /// <summary>Right: Fixed Assets, Investments, Current Assets and the other asset groups.</summary>
         public List<TrialBalanceRowDto> Assets { get; set; } = new();
+        /// <summary>The date of the closing stock entered by the user (page 38) shown under Stock-in-Hand; null = the ledgers' balance.</summary>
+        public DateTime? ClosingStockOn { get; set; }
         /// <summary>Profit &amp; Loss A/c: the profit before the period (with the ledger's own opening), + profit, − loss.</summary>
         public decimal PlOpening { get; set; }
         /// <summary>The Nett Profit (+) or Loss (−) of the period: the same as the Profit &amp; Loss page.</summary>

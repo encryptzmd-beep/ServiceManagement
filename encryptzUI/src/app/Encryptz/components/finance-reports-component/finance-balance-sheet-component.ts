@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, HostListener, computed,
 import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { BalanceSheetDto, FinanceMe, TrialBalanceRowDto } from '../../Models/FinanceModels';
+import { BalanceSheetDto, CLOSING_STOCK_LINE, FinanceMe, TrialBalanceRowDto } from '../../Models/FinanceModels';
 import { FinanceService } from '../../Services/finance-service';
 import { ToastService } from '../../Services/toast-service';
 import { exportExcel } from '../crm-reports-component/crm-export';
@@ -19,7 +19,8 @@ import { bsSides, bsTreeOf, bsVertical } from './balance-sheet-rules';
  * Finance › Reports › Balance Sheet (page 18): Tally's Balance Sheet of the branch chosen at the top, as at the last day of the period.
  * Horizontal on a desktop (Capital and Liabilities left, Assets right), vertical with Ctrl+V and on a phone. Alt+F5 Detailed shows
  * sub-groups and ledgers. Enter opens a group (Group Summary), then a ledger (its Ledger report), then a voucher; Enter on
- * Profit & Loss A/c opens the Profit & Loss page; Esc goes back up. Until inventory is built the stock is the Stock-in-Hand ledgers' balance.
+ * Profit & Loss A/c opens the Profit & Loss page; Esc goes back up. Stock-in-Hand is the closing stock
+ * entered by the user (page 38; Enter on it opens that page), else the Stock-in-Hand ledgers' balance.
  */
 @Component({
   selector: 'app-finance-balance-sheet',
@@ -82,6 +83,7 @@ export class FinanceBalanceSheetComponent {
   readonly grows = computed(() => tbVisible(this.tree()?.rows ?? [], this.group(), true));
   readonly gselected = computed(() => this.grows()[this.gcur()]?.row ?? null);
   readonly canLedger = computed(() => !!this.me()?.ledgerReport?.view);
+  readonly canStock = computed(() => !!this.me()?.closingStock?.view);
   readonly canPl = computed(() => !!this.me()?.profitLoss?.view);
 
   canNew(type: number | null): boolean { return !!type && !!this.me()?.[VOUCHER_RIGHT[type]]?.create; }
@@ -211,7 +213,7 @@ export class FinanceBalanceSheetComponent {
 
   open(l: PlLine | null = this.selected()): void {
     if (!l) return;
-    if (l.kind === 'G') { this.openGroup(l.id!); return; }
+    if (l.kind === 'G') { if (this.isStockGroup(l.id!)) this.openStock(); else this.openGroup(l.id!); return; }
     if (l.kind === 'L') { this.openLedger(l.id!); return; }
     if (l.kind === 'pl') this.openProfitLoss();
   }
@@ -242,11 +244,27 @@ export class FinanceBalanceSheetComponent {
   private allRows(): TrialBalanceRowDto[] { const r = this.report(); return r ? [...r.liabilities, ...r.assets] : []; }
   openRow(r: TrialBalanceRowDto | null = this.gselected()): void {
     if (!r) return;
+    if (r.kind === 'G' && this.isStockGroup(r.id)) { this.openStock(); return; }
     if (r.kind === 'G') { this.group.set(r.id); this.gcur.set(0); this.syncUrl(); this.scrollCursor(); return; }
     this.openLedger(r.id);
   }
 
+  /** Stock-in-Hand holding only the entered closing stock: there is nothing more to open than the entry itself. */
+  private isStockGroup(id: number): boolean {
+    const under = this.allRows().filter(x => x.parentGroupId === id);
+    return under.length === 1 && under[0].kind === 'L' && under[0].id === CLOSING_STOCK_LINE;
+  }
+  openStock(): void {
+    if (!this.canStock()) { this.toasts.flash('You do not have View on Finance › Closing Stock.', 'error'); return; }
+    const back = this.router.parseUrl(this.backUrl());
+    back.queryParams = { ...back.queryParams, row: CLOSING_STOCK_LINE };
+    this.router.navigate(['/finance/inventory/closing-stock'], {
+      queryParams: { on: ymd(this.report()?.closingStockOn) || null, back: this.router.serializeUrl(back), backName: this.backName() },
+    });
+  }
+
   openLedger(id: number): void {
+    if (id === CLOSING_STOCK_LINE) { this.openStock(); return; }
     if (!this.canLedger()) { this.toasts.flash('You do not have View on Finance › Ledger Report.', 'error'); return; }
     const { from, to } = this.dates();
     this.router.navigate(['/finance/reports/ledger'], {

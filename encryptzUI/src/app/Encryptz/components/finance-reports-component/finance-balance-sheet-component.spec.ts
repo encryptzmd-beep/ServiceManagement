@@ -158,6 +158,26 @@ describe('FinanceBalanceSheetComponent', () => {
     expect((await create('?g=3&row=39')).c.gselected()?.name).toBe('Mary Thomas Clinic');
   });
 
+  it('the entered closing stock under Stock-in-Hand opens the Closing Stock page, and back selects it', async () => {
+    const stock = { ...BS, closingStockOn: '2026-12-31T00:00:00',
+      assets: [...BS.assets, row('G', 25, 3, 1, 'Stock-in-Hand', 90000, 1), row('L', -1, 25, 2, 'Closing Stock', 90000, 1)] };
+    api.balanceSheet = vi.fn(() => ok(stock));
+    const { c, router, text, fixture } = await create('?g=3&row=-1', { ...rights, closingStock: all });
+    expect(c.gselected()!.name).toBe('Closing Stock');
+    const nav = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    c.openRow();
+    c.openRow(stock.assets.find(x => x.id === 25) as any);
+    for (const call of nav.mock.calls) {
+      expect(call[0]).toEqual(['/finance/inventory/closing-stock']);
+      expect(call[1]!.queryParams!['on']).toBe('2026-12-31');
+      expect(call[1]!.queryParams!['back']).toContain('row=-1');
+    }
+    expect(nav).toHaveBeenCalledTimes(2);
+    c.openGroup(null); fixture.detectChanges();
+    expect(text()).toContain('closing stock as entered by the user, 31-12-2026');
+    fixture.destroy();
+  });
+
   it('F7 makes a journal with the way back; without the rights nothing opens; without View nothing loads', async () => {
     const { router } = await create();
     const nav = vi.spyOn(router, 'navigate').mockResolvedValue(true);

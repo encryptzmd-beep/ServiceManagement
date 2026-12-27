@@ -65,6 +65,7 @@ namespace EncryptzTests
         [InlineData("100_Finance_Sales_Return.sql", "100_Finance_Sales_Return")]   // after 99 the numbers have three digits
         [InlineData("101_Finance_Gst_Registers.sql", "101_Finance_Gst_Registers")]
         [InlineData("102_Finance_Stock_Summary.sql", "102_Finance_Stock_Summary")]
+        [InlineData("103_Finance_Closing_Stock.sql", "103_Finance_Closing_Stock")]
         [InlineData("01_Initial_Schema.sql", null)]     // the base scripts are not company scripts
         [InlineData("readme.txt", null)]
         public void Only_numbered_files_from_10_up_are_company_scripts(string file, string? key)

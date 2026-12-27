@@ -42,7 +42,7 @@
     <button type="button" class="tb-btn icon" data-tb="next" [disabled]="!nextOn()" (click)="next.emit()" [title]="tip('Next', 'next')" aria-label="Next">
       <span class="tb-ic"><span class="material-icons" aria-hidden="true">chevron_right</span></span>@if (keys()) {<span class="tb-text">Next</span><kbd class="tb-key">{{ k.next }}</kbd>}
     </button>
-    <button type="button" class="tb-btn" data-tb="find" [disabled]="busy()" (click)="find.emit()" [title]="keys() ? tip('Find', 'find') : 'Find a document'">
+    <button type="button" class="tb-btn" data-tb="find" [disabled]="busy() || !canFind()" (click)="find.emit()" [title]="keys() ? tip('Find', 'find') : 'Find a document'">
       <span class="tb-ic"><span class="material-icons" aria-hidden="true">search</span></span><span class="tb-text">Find</span>@if (keys()) {<kbd class="tb-key">{{ k.find }}</kbd>}
     </button>
   </div>

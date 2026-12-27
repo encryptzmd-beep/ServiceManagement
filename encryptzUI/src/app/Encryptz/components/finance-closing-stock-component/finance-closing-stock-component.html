@@ -1,0 +1,101 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" [canBack]="!!backTo()" [backLabel]="'Back to ' + (backTo()?.name ?? '')" (back)="goBack()"
+      [mode]="toolbarMode()" label="Closing Stock" caption="Finance › Inventory"
+      [canNew]="canNew()" [canEdit]="canEdit()" [canSave]="canSave()" [canCancel]="canDelete()" cancelLabel="Delete"
+      [canPrint]="!!page()" [canFind]="false" [canDiscard]="editing()" [busy]="busy() || loading()"
+      [previousId]="editing() ? null : position().prev" [nextId]="editing() ? null : position().next"
+      (newDoc)="onNew()" (edit)="onEdit()" (discard)="onDiscard()" (save)="onSave()" (print)="onPrint()"
+      (cancelDoc)="onDelete()" (previous)="onPrevious()" (next)="onNext()">
+      <span class="tb-chips">
+        @if (branchName()) { <span class="pill navyp">{{ branchName() }} · {{ year() }}</span> }
+        @if (page() && readOnly()) { <span class="pill navyp">Read only</span> }
+        @if (page()?.lockedUpTo) { <span class="pill warn">Locked up to {{ dmy(page()!.lockedUpTo) }}</span> }
+      </span>
+    </app-transaction-toolbar>
+  </div>
+
+  <section class="content">
+    @if (loading()) {
+      <div class="state">Loading…</div>
+    } @else if (error()) {
+      <div class="state err">{{ error() }} <button type="button" class="btn sm" (click)="load()">Try again</button></div>
+    } @else if (page(); as p) {
+      <div class="split">
+        <div class="card list" [class.val]="showValue()">
+          <div class="head" aria-hidden="true"><span>As on</span><span class="a">Closing stock</span>@if (showValue()) { <span class="a">Stock Summary</span><span class="a">Difference</span> }<span>Entered by</span></div>
+          <div class="rows" role="listbox" aria-label="Closing stock">
+            @for (e of entries(); track e.closingStockId) {
+              <div class="s" role="option" [class.sel]="e.closingStockId === selectedId()" [attr.aria-selected]="e.closingStockId === selectedId()"
+                   (click)="select(e.closingStockId)" (dblclick)="onEdit()">
+                <span class="c-on"><b>{{ dmy(e.asOn) }}</b>@if (e.note) { <small>{{ e.note }}</small> }</span>
+                <span class="c-amt a">{{ money(e.amount) }}</span>
+                @if (showValue()) {
+                  <span class="c-sum a">{{ (e.stockValue ?? 0) < 0 ? '−' : '' }}{{ money(e.stockValue) }}</span>
+                  <span class="c-dif a">{{ diff(e.amount, e.stockValue ?? 0) }}</span>
+                }
+                <span class="c-by">{{ e.userName || '—' }}<small>{{ dmy(e.at) }}</small></span>
+              </div>
+            } @empty {
+              <div class="muted none">No closing stock is entered for {{ branchName() }} yet.{{ canNew() ? ' Press Alt+N to enter one.' : '' }}</div>
+            }
+            <div class="s ob">
+              <span class="c-on">{{ dmy(p.booksStart) }} <small>Opening</small></span>
+              <span class="c-amt a">{{ money(p.openingStock) }}</span>
+              @if (showValue()) {
+                <span class="c-sum a">{{ money(p.openingStockValue) }}</span>
+                <span class="c-dif a">{{ diff(p.openingStock, p.openingStockValue ?? 0) }}</span>
+              }
+              <span class="c-by muted">Stock openings</span>
+            </div>
+          </div>
+          <div class="foot"><span class="k"><kbd>Enter</kbd> open</span><span class="k"><kbd>Alt+N</kbd> new date</span><span>A report uses the last entry on or before its last day.</span>
+            @if (p.updating) { <span>{{ p.updating }} items are still being costed.</span> }</div>
+        </div>
+
+        <aside class="side" [class.on-top]="editing()">
+          @if (editing() && form(); as f) {
+            <div class="card edit-panel">
+              <h3>{{ mode() === 'new' ? 'New closing stock' : 'Closing stock' }}</h3>
+              <div class="crumb">{{ branchName() }}</div>
+              <label class="f" for="cs-on">As on <span class="req">*</span></label>
+              <input id="cs-on" class="inp" name="asOn" type="date" [ngModel]="f.asOn" (ngModelChange)="patch({ asOn: $event })" />
+              <label class="f gap" for="cs-amt">Closing stock value <span class="req">*</span></label>
+              <input id="cs-amt" class="inp mono amt" name="amount" inputmode="decimal" maxlength="20" autocomplete="off" [ngModel]="f.amount" (ngModelChange)="patch({ amount: $event })" (blur)="tidyAmount()" />
+              @if (stock(); as v) {
+                <div class="note vn">Stock Summary on this date: <b>{{ v.stockValue < 0 ? '−' : '' }}{{ money(v.stockValue) }}</b> at cost.
+                  @if (v.stockValue >= 0) { <button type="button" class="lnk" (click)="useValue()">Use this value</button> }
+                  @if (v.notBilled >= 0.005) { <div>It includes {{ money(v.notBilled) }} of goods received whose bill has not come.</div> }
+                  @if (v.updating) { <div>{{ v.updating }} items are still being costed; the value may change.</div> }
+                </div>
+              }
+              <label class="f gap" for="cs-note">Note</label>
+              <input id="cs-note" class="inp" name="note" maxlength="200" autocomplete="off" [ngModel]="f.note" (ngModelChange)="patch({ note: $event })" />
+              @if (formError()) { <div class="hint e" role="alert">{{ formError() }}</div> }
+              <div class="btns">
+                <button type="button" class="btn" (click)="onDiscard()">Discard</button>
+                <button type="button" class="btn pri" [disabled]="!canSave() || busy()" (click)="onSave()">Save</button>
+              </div>
+            </div>
+          } @else if (selected(); as e) {
+            <div class="card sd">
+              <h2>Closing stock on {{ dmy(e.asOn) }}</h2>
+              <div class="crumb">{{ branchName() }}</div>
+              <dl class="ro-list">
+                <dt>Value</dt><dd><b>{{ money(e.amount) }}</b></dd>
+                <dt>Note</dt><dd>{{ e.note || '—' }}</dd>
+                <dt>Entered by</dt><dd>{{ e.userName || '—' }}, {{ dmy(e.at) }}</dd>
+              </dl>
+              @if (lockedOn(e)) { <div class="hint">The books are locked up to {{ dmy(p.lockedUpTo) }}: this entry cannot be changed.</div> }
+            </div>
+            <div class="card history">
+              <h3>History</h3>
+              <app-finance-history [items]="history()" [changesOf]="historyOf" />
+            </div>
+          }
+        </aside>
+      </div>
+    }
+  </section>
+</div>

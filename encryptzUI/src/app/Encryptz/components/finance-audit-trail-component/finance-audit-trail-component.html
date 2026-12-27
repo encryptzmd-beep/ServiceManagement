@@ -63,7 +63,7 @@
                   <span class="c-user">{{ r.userName || '—' }}</span>
                   <span class="c-mst"><span class="tag">{{ masterLabel(r.entityName) }}</span></span>
                   <span class="c-rec"><b>{{ recordText(r) }}</b> <span class="tag ph">{{ masterLabel(r.entityName) }}</span></span>
-                  <span class="c-act"><span class="act" [class]="'act ' + r.action.toLowerCase()">{{ actionText(r.action) }}</span></span>
+                  <span class="c-act"><span class="act" [class]="'act ' + r.action.toLowerCase()">{{ actionText(r.action, r.entityName) }}</span></span>
                   <span class="c-sum muted">{{ summary(r) }}</span>
                   <span class="c-sub ph muted">{{ r.userName || '—' }} · {{ short(r.at) }}</span>
                 </div>
@@ -83,7 +83,7 @@
             <button type="button" class="btn back" (click)="back()"><span class="material-icons" aria-hidden="true">chevron_left</span>Back</button>
             <div class="card sd">
               <h2>{{ recordText(s) }} <span class="tag">{{ masterLabel(s.entityName) }}</span></h2>
-              <div class="crumb"><span [class]="'act ' + s.action.toLowerCase()">{{ actionText(s.action) }}</span>
+              <div class="crumb"><span [class]="'act ' + s.action.toLowerCase()">{{ actionText(s.action, s.entityName) }}</span>
                 by {{ s.userName || 'unknown' }} · {{ when(s.at) }}@if (s.ip) { · from {{ s.ip }} }</div>
               @if (changes().length) {
                 <table class="cmp">

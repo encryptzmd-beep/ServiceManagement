@@ -104,6 +104,7 @@ namespace EncryptzAPI.Controllers
                 PurchaseRegister = FinanceMenuRightsDto.Of(rights, FinanceGstRegisterController.PurchaseMenu),
                 StockSummary = FinanceMenuRightsDto.Of(rights, FinanceStockReportController.Menu),
                 StockValue = FinanceMenuRightsDto.Of(rights, FinanceStockReportController.ValueMenu),
+                ClosingStock = FinanceMenuRightsDto.Of(rights, FinanceClosingStockController.Menu),
                 LockedUpTo = locked.Success ? locked.Data!.LockedUpTo : null,
                 Theme = theme,
             }));

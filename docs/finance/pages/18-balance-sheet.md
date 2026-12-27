@@ -12,7 +12,7 @@ Finance › Reports › Balance Sheet (`/finance/reports/balance-sheet`). Mock: 
 - **Profit & Loss A/c** line on the left: Opening Balance (the profit from the books start to the day before the period) + Current Period (the Nett Profit of the period, the same figure as the Profit & Loss page). A loss is in brackets and red.
 - **Difference in opening balances** (red, on the side that is short) when the openings entered do not agree, as in the Trial Balance.
 - Strip: Own funds (capital + profit), Loans and current liabilities, Current assets, Working capital (current assets − current liabilities), Current ratio. Phone: Total and Working capital.
-- Stock: until inventory is built, the Stock-in-Hand ledgers' balance (the same as the Profit & Loss closing stock).
+- Stock (since page 38): Stock-in-Hand = the closing stock entered by the user (page 38); without an entry, the Stock-in-Hand ledgers' balance (the same as the Profit & Loss closing stock).
 
 ### Detailed and drill (Tally keys)
 - Alt+F5 Detailed: one level of sub-groups and ledgers under each group in the inner column; the Profit & Loss A/c shows Opening Balance and Current Period.
@@ -31,12 +31,12 @@ Finance › Reports › Balance Sheet (`/finance/reports/balance-sheet`). Mock: 
 ### Built differently (2026-12-21)
 - The Profit & Loss A/c ledger (SystemKey PROFIT_LOSS) is not listed under Reserves & Surplus: its balance on the first day is part of the line's Opening, its entries in the period show as "Transferred".
 - The Current Period profit is taken from the Profit & Loss build itself (the API runs fin.sp_Report_ProfitLoss), so the two pages can never disagree.
-- The difference line is the whole gap between the sides; when it is not the openings' difference, a red note says how much comes from entries on Stock-in-Hand ledgers (counted again as closing stock until inventory is built).
+- The difference line is the whole gap between the sides; when it is not the openings' difference, a red note says how much comes from entries on Stock-in-Hand ledgers (counted again as closing stock).
 - The Profit & Loss page got a back bar: opened from the Balance Sheet, Esc returns to the Profit & Loss A/c line (URL `at=pl`).
 - Strip figures below zero are in brackets and red (a bank OD with money in it makes "Loans and current liabilities" negative).
 
 ### Not in this page
-All branches together and inter-branch accounts (F5.3), cost centre / project view (F5.5), two dates side by side, schedules (Schedule III form), closing stock from the inventory (M3).
+All branches together and inter-branch accounts (F5.3), cost centre / project view (F5.5), two dates side by side, schedules (Schedule III form).
 
 ## Table design (ProjectDB 81, additive, safe to re-run)
 

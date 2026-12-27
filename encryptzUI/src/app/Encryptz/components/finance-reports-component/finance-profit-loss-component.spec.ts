@@ -110,15 +110,19 @@ describe('FinanceProfitLossComponent', () => {
     expect(t).toContain('3,20,000.00');
     expect(t).toContain('1,15,000.00');
     expect(t).toContain('19.17');
-    expect(c.selected()?.name).toBe('Purchase Accounts');
+    expect(c.selected()?.name).toBe('Opening Stock');
   });
 
   it('arrows move in a side and across; Alt+F5 Detailed and Ctrl+V vertical', async () => {
     const { c } = await create();
     key('ArrowDown');
+    expect(c.selected()?.name).toBe('Purchase Accounts');
+    key('ArrowDown');
     expect(c.selected()?.name).toBe('Indirect Expenses');
     key('ArrowRight');
     expect(c.selected()?.name).toBe('Indirect Incomes');
+    key('ArrowUp');
+    expect(c.selected()?.name).toBe('Closing Stock');
     key('ArrowUp');
     expect(c.selected()?.name).toBe('Sales Accounts');
     key('F5', { altKey: true });
@@ -183,5 +187,41 @@ describe('FinanceProfitLossComponent', () => {
     const b = await create('', { profitLoss: { view: false } });
     expect(b.text()).toContain('You do not have View on Finance › Profit Loss');
     expect(api.profitLoss.mock.calls.length).toBe(2);                      // not loaded without View
+  });
+
+  it('an entered closing stock: its date on the line, no stock ledgers, Enter opens the Closing Stock page and back selects the line', async () => {
+    const entered = { ...PL, closingStock: 90000, closingStockOn: '2026-12-31T00:00:00', openingStockOn: null, closingStockMissing: false };
+    api.profitLoss = vi.fn(() => ok(entered));
+    const { c, router, text, fixture } = await create('?d=1&at=stock-closing', { profitLoss: { view: true }, closingStock: all });
+    expect(c.selKey()).toBe('stock-closing');
+    expect(c.selected()!.note).toBe('Entered as on 31-12-2026');
+    expect(c.sides().right.some(l => l.kind === 'S')).toBe(false);
+    expect(c.sides().left.some(l => l.kind === 'S')).toBe(true);               // the opening is still the ledgers'
+    expect(c.sides().left[0].note).toBe('Stock openings, 01-04-2026');
+    expect(text()).toContain('closing stock as entered by the user');
+    expect(text()).not.toContain('is not entered for this period');
+    const nav = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    key('Enter');
+    expect(nav.mock.calls[0][0]).toEqual(['/finance/inventory/closing-stock']);
+    const q = nav.mock.calls[0][1]!.queryParams!;
+    expect(q['on']).toBe('2026-12-31');
+    expect(q['back']).toContain('at=stock-closing');
+    fixture.destroy();
+  });
+
+  it('nothing entered in the period: says so and offers the entry; without the right the line does not open', async () => {
+    api.profitLoss = vi.fn(() => ok({ ...PL, closingStockMissing: true }));
+    const { fixture, router, text } = await create('', { profitLoss: { view: true }, closingStock: all });
+    expect(text()).toContain('Closing stock is not entered for this period');
+    const nav = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    ((fixture.nativeElement as HTMLElement).querySelector('.csn .lnk') as HTMLButtonElement).click();
+    expect(nav.mock.calls[0][1]!.queryParams!['new']).toBe(1);
+    fixture.destroy();
+    const no = await create('', { profitLoss: { view: true } });
+    expect((no.fixture.nativeElement as HTMLElement).querySelector('.csn .lnk')).toBeNull();
+    const nav2 = vi.spyOn(no.router, 'navigate').mockResolvedValue(true);
+    no.c.openStock();
+    expect(nav2).not.toHaveBeenCalled();
+    no.fixture.destroy();
   });
 });

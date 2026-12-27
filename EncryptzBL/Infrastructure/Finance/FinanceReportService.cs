@@ -385,7 +385,7 @@ namespace EncryptzBL.Infrastructure.Finance
         // ---------------------------------------------------------------------
 
         /// <summary>The four sides, the stock and the gross and nett figures, from the groups and ledgers of the period.</summary>
-        public static ProfitLossDto BuildProfitLoss(IReadOnlyList<ProfitLossGroupRow> groups, IReadOnlyList<ProfitLossLedgerRow> ledgers)
+        public static ProfitLossDto BuildProfitLoss(IReadOnlyList<ProfitLossGroupRow> groups, IReadOnlyList<ProfitLossLedgerRow> ledgers, EnteredStockRow? entered = null)
         {
             var r = new ProfitLossDto();
             var tb = ledgers.Where(l => !l.Stock)
@@ -404,8 +404,11 @@ namespace EncryptzBL.Infrastructure.Finance
             static decimal Top(List<TrialBalanceRowDto> rows) => rows.Where(x => x.Level == 0).Sum(x => x.Closing);
 
             r.Stock = ledgers.Where(l => l.Stock).Select(l => new ProfitLossStockDto { LedgerId = l.LedgerId, Name = l.Name, Opening = l.OpenBal, Closing = l.CloseBal }).ToList();
-            r.OpeningStock = r.Stock.Sum(x => x.Opening);
-            r.ClosingStock = r.Stock.Sum(x => x.Closing);
+            // a closing stock entered by the user (page 38) takes the place of every Stock-in-Hand ledger's balance
+            r.OpeningStock = entered?.OpenAmount ?? r.Stock.Sum(x => x.Opening);
+            r.ClosingStock = entered?.CloseAmount ?? r.Stock.Sum(x => x.Closing);
+            r.OpeningStockOn = entered?.OpenOn;
+            r.ClosingStockOn = entered?.CloseOn;
             r.DirectCost = Top(r.TradingDr);
             r.Sales = -Top(r.TradingCr);
             r.IndirectExpenses = Top(r.PlDr);
@@ -422,6 +425,17 @@ namespace EncryptzBL.Infrastructure.Finance
             return r;
         }
 
+        /// <summary>The closing stocks entered by the user that a period uses; null on a database without script 103.</summary>
+        private async Task<EnteredStockRow?> EnteredStock(int companyId, int locationId, DateTime from, DateTime to)
+        {
+            try
+            {
+                return (await GetListAsync<EnteredStockRow>("fin.sp_ClosingStock_ForPeriod", new[]
+                    { In("@CompanyId", companyId), In("@LocationId", locationId), In("@From", from), In("@To", to) })).FirstOrDefault();
+            }
+            catch (SqlException ex) when (ex.Number == 2812 || ex.Number == 208) { return null; }
+        }
+
         public Task<ApiResponse<ProfitLossDto>> ProfitLoss(int companyId, int locationId, ProfitLossQueryDto q) => Guard(async () =>
         {
             if (locationId <= 0) return ApiResponse<ProfitLossDto>.Fail(FinanceVoucherService.NoBranch);
@@ -435,8 +449,11 @@ namespace EncryptzBL.Infrastructure.Finance
             });
             if (ds.Tables.Count < 3) return ApiResponse<ProfitLossDto>.Fail(FinanceService.NotSetUp);
             var head = ds.Tables[0].Rows[0];
-            var report = BuildProfitLoss(ds.Tables[1].ToList<ProfitLossGroupRow>(), ds.Tables[2].ToList<ProfitLossLedgerRow>());
+            // the From the procedure used: never before the books start
+            var entered = await EnteredStock(companyId, locationId, Convert.ToDateTime(head["FromDate"]), to);
+            var report = BuildProfitLoss(ds.Tables[1].ToList<ProfitLossGroupRow>(), ds.Tables[2].ToList<ProfitLossLedgerRow>(), entered);
             report.From = Convert.ToDateTime(head["FromDate"]);
+            report.ClosingStockMissing = entered != null && (entered.CloseOn == null ? entered.HasStock : entered.CloseOn < report.From);
             report.To = Convert.ToDateTime(head["ToDate"]);
             report.BooksStart = Convert.ToDateTime(head["BooksStart"]);
             report.BranchName = head["LocationName"]?.ToString();
@@ -448,13 +465,36 @@ namespace EncryptzBL.Infrastructure.Finance
         // ---------------------------------------------------------------------
 
         /// <summary>
+        /// One line "Closing Stock" in place of every Stock-in-Hand ledger: the stock entered before the period (else the
+        /// ledgers' balance) and the entered closing stock. The profit before the period changes by the same amount.
+        /// </summary>
+        private static (IReadOnlyList<BalanceSheetLedgerRow>, decimal) WithEnteredStock(IReadOnlyList<BalanceSheetGroupRow> groups,
+            IReadOnlyList<BalanceSheetLedgerRow> ledgers, decimal priorProfit, EnteredStockRow entered)
+        {
+            var stock = groups.Where(g => g.LedgerKind == 7).OrderBy(g => g.SystemNo == 25 ? 0 : 1).Select(g => g.GroupId).ToList();
+            if (stock.Count == 0) return (ledgers, priorProfit);
+            var old = ledgers.Where(l => stock.Contains(l.GroupId)).ToList();
+            var ledgerOpening = old.Sum(l => l.Opening);
+            var opening = entered.OpenAmount ?? ledgerOpening;
+            var change = entered.CloseAmount!.Value - opening;
+            var line = new BalanceSheetLedgerRow
+            {
+                LedgerId = ClosingStockRules.LineId, Name = "Closing Stock", GroupId = stock[0], IsActive = true,
+                Opening = opening, Debit = Math.Max(0, change), Credit = Math.Max(0, -change),
+            };
+            return (ledgers.Except(old).Append(line).ToList(), priorProfit + opening - ledgerOpening);
+        }
+
+        /// <summary>
         /// The two sides as at To, the Profit &amp; Loss A/c line and the figures of the strip. priorProfit: the profit before
         /// the period; nettProfit: the period's, from the Profit &amp; Loss build; openingDifference: the openings' Dr − Cr.
         /// </summary>
         public static BalanceSheetDto BuildBalanceSheet(IReadOnlyList<BalanceSheetGroupRow> groups, IReadOnlyList<BalanceSheetLedgerRow> ledgers,
-                                                        decimal priorProfit, decimal nettProfit, decimal openingDifference)
+                                                        decimal priorProfit, decimal nettProfit, decimal openingDifference, EnteredStockRow? entered = null)
         {
             var r = new BalanceSheetDto();
+            if (entered?.CloseOn != null) (ledgers, priorProfit) = WithEnteredStock(groups, ledgers, priorProfit, entered);
+            r.ClosingStockOn = entered?.CloseOn;
             var pl = ledgers.Where(l => l.PlLedger).ToList();
             var tb = ledgers.Where(l => !l.PlLedger).Cast<TrialBalanceLedgerRow>().ToList();
             List<TrialBalanceRowDto> Side(int nature)
@@ -515,7 +555,8 @@ namespace EncryptzBL.Infrastructure.Finance
             var head = ds.Tables[0].Rows[0];
             var extra = ds.Tables[3].Rows[0];
             var report = BuildBalanceSheet(ds.Tables[1].ToList<BalanceSheetGroupRow>(), ds.Tables[2].ToList<BalanceSheetLedgerRow>(),
-                                           Convert.ToDecimal(extra["PriorProfit"]), plr.Data.NettProfit, Convert.ToDecimal(extra["OpeningDifference"]));
+                                           Convert.ToDecimal(extra["PriorProfit"]), plr.Data.NettProfit, Convert.ToDecimal(extra["OpeningDifference"]),
+                                           await EnteredStock(companyId, locationId, Convert.ToDateTime(head["FromDate"]), to));
             report.From = Convert.ToDateTime(head["FromDate"]);
             report.To = Convert.ToDateTime(head["ToDate"]);
             report.BooksStart = Convert.ToDateTime(head["BooksStart"]);

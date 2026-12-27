@@ -1,0 +1,47 @@
+/* Finance › Inventory › Closing Stock: the approved mock docs/mockups/finance-closing-stock.html. */
+
+.split { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; }
+.card.list { padding: 0; overflow: hidden; }
+
+.head, .s { display: grid; grid-template-columns: minmax(120px, 1fr) 150px minmax(140px, 1fr); gap: 12px; align-items: center; padding: 0 14px; }
+.val .head, .val .s { grid-template-columns: minmax(120px, 1.2fr) 140px 140px 130px minmax(130px, 1fr); }
+.head { font-size: 10.5px; color: var(--fin-subtle); text-transform: uppercase; letter-spacing: .05em; font-weight: 700; height: 34px; border-bottom: 1px solid var(--fin-line-2); }
+.a { text-align: right; }
+.head > span:last-child { padding-left: 12px; }
+.rows { max-height: calc(100vh - 250px); overflow-y: auto; }
+.s { min-height: 46px; padding-top: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--fin-line-2); font-size: 13px; cursor: pointer; color: var(--fin-ink-2);
+  .a { font: 13px Consolas, monospace; white-space: nowrap; }
+  .c-amt { font-weight: 600; color: var(--fin-ink); }
+  .c-by { padding-left: 12px; }
+  small { display: block; color: var(--fin-muted); font-size: 11.5px; font-weight: 400; overflow-wrap: anywhere; }
+  &:hover { background: var(--fin-surface-2); }
+  &.sel { background: var(--fin-tint); box-shadow: inset 3px 0 0 var(--fin-marker); }
+  &.ob { cursor: default; background: var(--fin-surface-2); small { display: inline; margin-left: 6px; } .c-amt { font-weight: 400; } }
+}
+.none { padding: 16px 14px; border-bottom: 1px solid var(--fin-line-2); }
+.foot { padding: 10px 14px; font-size: 11.5px; color: var(--fin-muted); display: flex; gap: 12px; flex-wrap: wrap; background: var(--fin-surface-2); }
+
+.side { position: sticky; top: 130px; }
+.edit-panel h3, .sd h2 { margin: 0 0 2px; font-size: 15px; }
+.crumb { color: var(--fin-muted); font-size: 11.5px; margin-bottom: 8px; }
+label.gap { margin-top: 12px; }
+.amt { text-align: right; }
+.vn { margin-top: 8px; div { margin-top: 4px; } }
+.lnk { border: 0; background: none; padding: 0; font: inherit; color: var(--fin-pri-ink); text-decoration: underline; cursor: pointer; }
+.btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.btn.pri { background: var(--fin-pri); border-color: var(--fin-pri); color: var(--fin-on-pri); &:disabled { opacity: .5; cursor: default; } }
+.ro-list { display: grid; grid-template-columns: 90px 1fr; gap: 8px 12px; margin: 10px 0 4px; font-size: 12.5px;
+  dt { color: var(--fin-muted); } dd { margin: 0; overflow-wrap: anywhere; } }
+
+@media (max-width: 1100px) {
+  .split { grid-template-columns: 1fr; }
+  .side { position: static; }
+  .side.on-top { order: -1; }
+}
+/* phone: each entry is a card: date and who, the amount on the right */
+@media (max-width: 600px) {
+  .head, .foot .k { display: none; }
+  .rows { max-height: none; }
+  .s, .val .s { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'on amt' 'by dif'; gap: 2px 10px; padding: 9px 12px;
+    .c-on { grid-area: on; } .c-amt { grid-area: amt; } .c-by { grid-area: by; padding-left: 0; font-size: 12px; small { display: inline; margin-left: 6px; } } .c-dif { grid-area: dif; font-size: 12px; } .c-sum { display: none; } }
+}

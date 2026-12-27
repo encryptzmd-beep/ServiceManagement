@@ -115,8 +115,8 @@
                   </div>
                 }
                 <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> move</span><span><kbd>Enter</kbd> open the group, the ledger or the Profit &amp; Loss</span><span><kbd>F4</kbd>–<kbd>F7</kbd> new voucher</span>
-                  <span>Cancelled vouchers have no effect · stock from the Stock-in-Hand ledgers until inventory is built</span>
-                  @if (r.difference !== r.openingDifference) { <span class="diffnote">{{ money(r.difference - r.openingDifference) }} of the difference comes from entries on Stock-in-Hand ledgers (counted again as closing stock until inventory is built)</span> }</div>
+                  <span>Cancelled vouchers have no effect · {{ r.closingStockOn ? 'closing stock as entered by the user, ' + dmy(r.closingStockOn) : 'stock from the Stock-in-Hand ledgers' }}</span>
+                  @if (r.difference !== r.openingDifference) { <span class="diffnote">{{ money(r.difference - r.openingDifference) }} of the difference comes from entries on Stock-in-Hand ledgers ({{ r.closingStockOn ? 'the entered closing stock takes their place' : 'counted again as closing stock' }})</span> }</div>
               }
             } @else {
               <div class="none">Loading…</div>

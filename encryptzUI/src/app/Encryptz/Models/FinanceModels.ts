@@ -2,7 +2,7 @@
 
 /** Add (create) and change or deactivate (edit) on one Finance page: the same rights the save is checked against. */
 export interface FinanceRights { view?: boolean; create: boolean; edit: boolean; /** The fourth tick: cancel a voucher. */ delete?: boolean; }
-export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; godowns?: FinanceRights; salesman?: FinanceRights; auditTrail?: FinanceRights; journal?: FinanceRights; contra?: FinanceRights; receipt?: FinanceRights; payment?: FinanceRights; ledgerReport?: FinanceRights; daybook?: FinanceRights; trialBalance?: FinanceRights; cashBank?: FinanceRights; profitLoss?: FinanceRights; balanceSheet?: FinanceRights; voucherRegister?: FinanceRights; outstanding?: FinanceRights; accounts?: FinanceRights; creditNote?: FinanceRights; debitNote?: FinanceRights; recurring?: FinanceRights; hsn?: FinanceRights; items?: FinanceRights; itemGroups?: FinanceRights; priceLists?: FinanceRights; booksLock?: FinanceRights; purchaseOrder?: FinanceRights; goodsReceived?: FinanceRights; purchase?: FinanceRights; purchaseReturn?: FinanceRights; salesInvoice?: FinanceRights; deliveryNote?: FinanceRights; salesReturn?: FinanceRights; salesRegister?: FinanceRights; purchaseRegister?: FinanceRights; stockSummary?: FinanceRights; /** What stock costs, on the Stock Summary. */ stockValue?: FinanceRights; /** Books lock: no voucher dated on or before this day (yyyy-MM-dd…) is added, changed or cancelled. */ lockedUpTo?: string | null; /** How Finance looks for this person (MainDB 121): navy, teal, light or dark. */ theme?: string; }
+export interface FinanceMe { userId: number; isOwner: boolean; enabled: boolean; groups?: FinanceRights; ledgers?: FinanceRights; openings?: FinanceRights; units?: FinanceRights; godowns?: FinanceRights; salesman?: FinanceRights; auditTrail?: FinanceRights; journal?: FinanceRights; contra?: FinanceRights; receipt?: FinanceRights; payment?: FinanceRights; ledgerReport?: FinanceRights; daybook?: FinanceRights; trialBalance?: FinanceRights; cashBank?: FinanceRights; profitLoss?: FinanceRights; balanceSheet?: FinanceRights; voucherRegister?: FinanceRights; outstanding?: FinanceRights; accounts?: FinanceRights; creditNote?: FinanceRights; debitNote?: FinanceRights; recurring?: FinanceRights; hsn?: FinanceRights; items?: FinanceRights; itemGroups?: FinanceRights; priceLists?: FinanceRights; booksLock?: FinanceRights; purchaseOrder?: FinanceRights; goodsReceived?: FinanceRights; purchase?: FinanceRights; purchaseReturn?: FinanceRights; salesInvoice?: FinanceRights; deliveryNote?: FinanceRights; salesReturn?: FinanceRights; salesRegister?: FinanceRights; purchaseRegister?: FinanceRights; stockSummary?: FinanceRights; /** What stock costs, on the Stock Summary. */ stockValue?: FinanceRights; closingStock?: FinanceRights; /** Books lock: no voucher dated on or before this day (yyyy-MM-dd…) is added, changed or cancelled. */ lockedUpTo?: string | null; /** How Finance looks for this person (MainDB 121): navy, teal, light or dark. */ theme?: string; }
 
 export interface FinancialYearDto { finYearId: number; name: string; startDate: string; endDate: string; isBooksStartYear: boolean; }
 
@@ -588,6 +588,10 @@ export interface ProfitLossDto {
   from: string; to: string; booksStart: string; branchName: string | null;
   tradingDr: TrialBalanceRowDto[]; tradingCr: TrialBalanceRowDto[]; plDr: TrialBalanceRowDto[]; plCr: TrialBalanceRowDto[];
   stock: ProfitLossStockDto[]; openingStock: number; closingStock: number;
+  /** The date of the entered closing stock used (page 38); null: the Stock-in-Hand ledgers' balance. */
+  openingStockOn?: string | null; closingStockOn?: string | null;
+  /** The branch keeps stock but nothing is entered inside the period. */
+  closingStockMissing?: boolean;
   sales: number; directCost: number; grossProfit: number; indirectExpenses: number; indirectIncomes: number; nettProfit: number;
   tradingTotal: number; plTotal: number; margin: number | null;
 }
@@ -599,9 +603,21 @@ export interface BalanceSheetDto {
   plOpening: number; plCurrent: number; plTransferred: number; plTotal: number;
   /** Assets − (liabilities + Profit & Loss A/c): + on the liabilities side, − on the assets side. */
   difference: number; openingDifference: number;
+  /** The date of the entered closing stock used (page 38); null: the Stock-in-Hand ledgers' balance. */
+  closingStockOn?: string | null;
   total: number; totalAssets: number; totalLiabilities: number;
   ownFunds: number; otherLiabilities: number; currentAssets: number; currentLiabilities: number; workingCapital: number; currentRatio: number | null;
 }
+// ── Finance › Inventory › Closing Stock (page 38, ProjectDB 103) ──
+export interface ClosingStockDto { closingStockId: number; asOn: string; amount: number; note?: string | null; stockValue?: number | null; userName?: string | null; at?: string | null; version?: number | null; }
+export interface ClosingStockPageDto {
+  branchName: string | null; booksStart: string | null; lockedUpTo: string | null; openingStock: number; openingStockValue: number | null;
+  hasStock: boolean; updating: number; showValue: boolean; entries: ClosingStockDto[];
+}
+export interface ClosingStockValueDto { stockValue: number; notBilled: number; updating: number; }
+/** The id of the entered stock in the Balance Sheet's assets: not a ledger, it opens the Closing Stock page. */
+export const CLOSING_STOCK_LINE = -1;
+
 // ── Finance › Vouchers › Voucher Register (page 19) ──
 export interface VoucherRegisterMonthRow { ym: number; voucherTypeId: number; vouchers: number; cancelled: number; amount: number; }
 export interface VoucherRegisterMonthDto { ym: number; from: string; to: string; vouchers: number; cancelled: number; amount: number; byType: VoucherRegisterMonthRow[]; }

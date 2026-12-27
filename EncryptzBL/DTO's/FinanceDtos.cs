@@ -86,6 +86,8 @@ namespace EncryptzBL.DTO_s
         public FinanceMenuRightsDto StockSummary { get; set; } = new();
         /// <summary>What stock costs, on the Stock Summary (MainDB 124); without it only quantities are sent.</summary>
         public FinanceMenuRightsDto StockValue { get; set; } = new();
+        /// <summary>Finance › Inventory › Closing Stock (MainDB 125).</summary>
+        public FinanceMenuRightsDto ClosingStock { get; set; } = new();
         /// <summary>Books lock (ProjectDB 91): no voucher dated on or before this day is added, changed or cancelled. Null = no lock.</summary>
         public DateTime? LockedUpTo { get; set; }
         /// <summary>How Finance looks for this person (MainDB 121, kept against the person): navy, teal, light or dark.</summary>

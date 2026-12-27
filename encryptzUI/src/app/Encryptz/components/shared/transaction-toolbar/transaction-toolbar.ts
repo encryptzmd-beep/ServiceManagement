@@ -40,6 +40,8 @@ export class TransactionToolbarComponent {
   cancelKey = input('Alt+D');
   /** Print is offered (off on pages with nothing to print). */
   canPrint = input(true);
+  /** Off on a page with nothing to find (Finance Closing Stock): the button is grey. */
+  canFind = input(true);
   /** A small line above the label (Finance: the breadcrumb). */
   caption = input('');
   /** Discard is offered (off when nothing has changed). */
@@ -85,7 +87,7 @@ export class TransactionToolbarComponent {
     const key = e.key.toLowerCase();
     const fire = (ok: boolean, run: () => void) => { e.preventDefault(); if (ok) run(); };
     if (e.ctrlKey && !e.altKey && key === 'a') return fire(this.saveOn(), () => this.save.emit());
-    if (e.ctrlKey && !e.altKey && key === 'f') return fire(true, () => this.find.emit());
+    if (e.ctrlKey && !e.altKey && key === 'f' && this.canFind()) return fire(true, () => this.find.emit());
     if (e.altKey && !e.ctrlKey && e.key === 'ArrowLeft' && this.canBack()) return fire(true, () => this.back.emit());
     if (e.altKey && !e.ctrlKey) {
       if (key === 'n') return fire(this.canNew(), () => this.newDoc.emit());

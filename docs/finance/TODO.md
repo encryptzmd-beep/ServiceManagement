@@ -233,7 +233,7 @@ Branch: `feature/accounting-phase-1`.
 
 ## M4 Inventory vouchers + costing
 
-- [~] **F4.1 Costing worker.** _(first part 2026-12-27 with page 37: cost of every stock movement, Average / FIFO, `StockCosting`, `FinanceStockCostingWorker` (off by default); still open: COGS postings, closing stock in P&L / Balance Sheet)_ API hosted service that drains `CostRecalcQueue` per tenant. Weighted average and FIFO from the date forward, set-based. Rewrites StockMove values and COGS postings, updates month balances. "Stock values updating" banner. Tests with back-dated edits.
+- [~] **F4.1 Costing worker.** _(first part 2026-12-27 with page 37: cost of every stock movement, Average / FIFO, `StockCosting`, `FinanceStockCostingWorker` (off by default); closing stock in P&L / Balance Sheet done as page 38: entered by the user, ProjectDB 103, MainDB 125; COGS postings not required, user decision 2026-12-27)_ API hosted service that drains `CostRecalcQueue` per tenant. Weighted average and FIFO from the date forward, set-based. Rewrites StockMove values and COGS postings, updates month balances. "Stock values updating" banner. Tests with back-dated edits.
 - [ ] **F4.2 Screen: BOM.** Item → components with qty, by-products, scrap %.
 - [ ] **F4.3 Screen: Stock Journal / Manufacturing.** Consumed from the BOM; the produced item takes the consumed cost by default; additional cost lines.
 - [ ] 📱 **F4.4 Screen: Physical Stock / stock take.** Counted vs book; wastage and consumed; adjustment posting.
@@ -324,3 +324,4 @@ e-Invoice, e-Way bill, multi-currency, budgets, cheque printing, WhatsApp remind
 - 2026-12-24: Sales Invoice (F3.12) built: customer, ship-to, salesman, price list rates with or without GST, batches and serials from stock, charges at the items' GST, stock out on every invoice, credit limit Warn / Block, Received now saves a linked receipt (page 33, ProjectDB 98, MainDB 119).
 - 2026-12-24: Delivery Note (F3.13) built: stock out on Despatch or a challan only on Invoice (kept per DC), price list rates without GST, batches and serials from stock, Make invoice and Sales Invoice Alt+O (part invoicing, no second stock out) (page 34, ProjectDB 99, MainDB 120).
 - 2026-12-27: page 37 Stock Summary and Stock Item Ledger; first part of the costing worker (cost of every stock movement).
+- 2026-12-27: page 38 Closing Stock: the user enters the closing stock value by date; the Profit & Loss and the Balance Sheet use it. COGS postings are not required.

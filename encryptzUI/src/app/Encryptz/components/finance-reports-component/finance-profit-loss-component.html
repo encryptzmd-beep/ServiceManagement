@@ -65,6 +65,11 @@
                 <div class="hide-ph"><small>Nett margin</small><b>{{ r.margin === null ? '—' : r.margin.toFixed(2) + ' %' }}</b></div>
               </div>
 
+              @if (r.closingStockMissing) {
+                <div class="note csn">Closing stock is not entered for this period; {{ r.closingStockOn ? 'the last known stock is used' : 'the balance of the Stock-in-Hand ledgers is used' }}.
+                  @if (canStock() && me()?.closingStock?.create) { <button type="button" class="lnk" (click)="openStock('stock-closing', true)">Enter closing stock</button> }</div>
+              }
+
               @if (group() !== null) {
                 <div class="crumb">
                   <button type="button" class="lnk" (click)="openGroup(null)">Profit &amp; Loss</button>
@@ -117,8 +122,8 @@
                     </div>
                   </div>
                 }
-                <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> move</span><span><kbd>Enter</kbd> open the group or the ledger</span><span><kbd>F4</kbd>–<kbd>F7</kbd> new voucher</span>
-                  <span>Cancelled vouchers have no effect · stock from the Stock-in-Hand ledgers until inventory is built</span></div>
+                <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> move</span><span><kbd>Enter</kbd> open the group, the ledger or the closing stock</span><span><kbd>F4</kbd>–<kbd>F7</kbd> new voucher</span>
+                  <span>Cancelled vouchers have no effect · {{ r.closingStockOn ? 'closing stock as entered by the user' : 'stock from the Stock-in-Hand ledgers' }}</span></div>
               }
             } @else {
               <div class="none">Loading…</div>

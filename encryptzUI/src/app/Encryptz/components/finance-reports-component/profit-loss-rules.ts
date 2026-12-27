@@ -7,7 +7,7 @@ import { tbVisible } from './trial-balance-rules';
 
 /**
  * One line of a side. kind: G a group (opens its Group Summary), L a ledger and S a stock ledger (open the Ledger report),
- * stock the Opening / Closing Stock line, gp gross profit or loss, np nett profit or loss, sum the Trading total,
+ * stock the Opening / Closing Stock line (opens the Closing Stock page), gp gross profit or loss, np nett profit or loss, sum the Trading total,
  * total the Total, gap an empty line that keeps the two sides level, sec a heading (vertical);
  * Balance Sheet: pl the Profit & Loss A/c line (opens the Profit & Loss), part a part of it, diff the difference in opening balances.
  * inner: the amount sits in the inner column (a ledger or sub-group under its group).
@@ -18,7 +18,7 @@ export interface PlLine {
   name: string; amount: number | null; inner: boolean; indent: number; id?: number; note?: string; loss?: boolean; less?: boolean;
 }
 
-export const plOpens = (l: PlLine | null | undefined): boolean => !!l && (l.kind === 'G' || l.kind === 'L' || l.kind === 'S' || l.kind === 'pl');
+export const plOpens = (l: PlLine | null | undefined): boolean => !!l && (l.kind === 'G' || l.kind === 'L' || l.kind === 'S' || l.kind === 'pl' || l.kind === 'stock');
 
 /** "1,20,000.00"; a deduction or an amount on the wrong side in brackets. */
 export function plAmount(l: PlLine): string {
@@ -39,11 +39,14 @@ export function treeLines(rows: TrialBalanceRowDto[], side: 'dr' | 'cr', detaile
 
 function stockLines(r: ProfitLossDto, which: 'opening' | 'closing', detailed: boolean, less = false): PlLine[] {
   const amt = which === 'opening' ? r.openingStock : r.closingStock;
-  if (!r.stock.length && Math.abs(amt) < 0.005) return [];
+  const on = which === 'opening' ? r.openingStockOn : r.closingStockOn;
+  if (!on && !r.stock.length && Math.abs(amt) < 0.005) return [];
   const day = which === 'opening' ? r.from : r.to;
+  const note = on ? `Entered as on ${dmy(on)}` : which === 'opening' && dmy(r.from) === dmy(r.booksStart) ? `Stock openings, ${dmy(day)}` : `Stock-in-Hand on ${dmy(day)}`;
   const out: PlLine[] = [{ key: 'stock-' + which, kind: 'stock', name: (less ? 'Less: ' : '') + (which === 'opening' ? 'Opening Stock' : 'Closing Stock'),
-                           amount: amt, inner: false, indent: 0, note: `Stock-in-Hand on ${dmy(day)}`, less }];
-  if (detailed) for (const s of r.stock) {
+                           amount: amt, inner: false, indent: 0, note, less }];
+  // an entered closing stock takes the place of every Stock-in-Hand ledger
+  if (detailed && !on) for (const s of r.stock) {
     out.push({ key: `S${s.ledgerId}-${which}`, kind: 'S', id: s.ledgerId, name: s.name ?? '', amount: which === 'opening' ? s.opening : s.closing, inner: true, indent: 1 });
   }
   return out;
@@ -56,7 +59,7 @@ export function level(a: PlLine[], b: PlLine[], k: string): void {
 }
 
 export const hasTrading = (r: ProfitLossDto): boolean =>
-  !!(r.tradingDr.length || r.tradingCr.length || r.stock.length || Math.abs(r.tradingTotal) >= 0.005);
+  !!(r.tradingDr.length || r.tradingCr.length || r.stock.length || r.closingStockOn || Math.abs(r.tradingTotal) >= 0.005);
 
 /** Tally's horizontal form: the left (Dr) and right (Cr) side, the Trading part on top, kept level line by line. */
 export function plSides(r: ProfitLossDto, detailed: boolean): { left: PlLine[]; right: PlLine[] } {
