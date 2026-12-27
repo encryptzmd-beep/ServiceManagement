@@ -20,6 +20,7 @@ const PAGES: Record<number, MovePage> = {
   8: { path: '/finance/vouchers/purchase-return', right: 'purchaseReturn', name: 'Purchase Return' },
   11: { path: '/finance/vouchers/delivery-note', right: 'deliveryNote', name: 'Delivery Note' },
   12: { path: '/finance/vouchers/goods-received', right: 'goodsReceived', name: 'Goods Received' },
+  13: { path: '/finance/inventory/stock-journal', right: 'stockJournal', name: 'Stock Journal' },
   14: { path: '/finance/inventory/physical-stock', right: 'physicalStock', name: 'Physical Stock', param: 'voucher' },
   20: { path: '/finance/inventory/godown-transfer', right: 'godownTransfer', name: 'Godown Transfer' },
 };

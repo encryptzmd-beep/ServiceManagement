@@ -55,9 +55,9 @@ namespace EncryptzTests
             // counted first (id 1), then a purchase of the same day is saved (id 9)
             var v = StockCosting.Values(1, new[] { Move(1, 5, 0, 1, type: 14), Move(2, 1, 1, 0, 100), Move(9, 5, 1, 0, 300) });
             Assert.Equal(200m, v[1]);
-            Assert.Equal(4, StockCosting.DayRank(Move(1, 5, 1, 0, type: 14)));
-            Assert.Equal(new[] { 0, 1, 1, 2, 3 }, new[] { Move(1, 5, 1, 0), Move(1, 5, 1, 0, type: 20), Move(1, 5, 0, 1, type: 20), Move(1, 5, 0, 1, type: 1), Move(1, 5, 1, 0, type: 7) }.Select(StockCosting.DayRank));
-            Assert.Contains("WHEN v.VoucherTypeId = 14 THEN 4 WHEN v.VoucherTypeId = 20 THEN 1 WHEN m.QtyOut > 0 THEN 2 WHEN v.VoucherTypeId = 7 THEN 3 ELSE 0 END AS DayRank", Project("105_Finance_Godown_Transfer.sql"));
+            Assert.Equal(5, StockCosting.DayRank(Move(1, 5, 1, 0, type: 14)));
+            Assert.Equal(new[] { 0, 1, 1, 2, 2, 3, 4 }, new[] { Move(1, 5, 1, 0), Move(1, 5, 1, 0, type: 13), Move(1, 5, 0, 1, type: 13), Move(1, 5, 1, 0, type: 20), Move(1, 5, 0, 1, type: 20), Move(1, 5, 0, 1, type: 1), Move(1, 5, 1, 0, type: 7) }.Select(StockCosting.DayRank));
+            Assert.Contains("WHEN v.VoucherTypeId = 14 THEN 5 WHEN v.VoucherTypeId = 13 THEN 1 WHEN v.VoucherTypeId = 20 THEN 2 WHEN m.QtyOut > 0 THEN 3 WHEN v.VoucherTypeId = 7 THEN 4 ELSE 0 END AS DayRank", Project("106_Finance_Stock_Journal.sql"));
         }
 
         // ── the rules ─────

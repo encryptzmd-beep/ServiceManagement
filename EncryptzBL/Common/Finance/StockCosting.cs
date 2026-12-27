@@ -15,7 +15,7 @@ namespace EncryptzBL.Common.Finance
         public bool IsCosted { get; set; }
         /// <summary>0 = the opening stock.</summary>
         public int VoucherTypeId { get; set; }
-        /// <summary>A purchase return from a bill goes out at the cost of the bill line.</summary>
+        /// <summary>A purchase return from a bill goes out at the cost of the bill line; an item made in a stock journal comes in at what was used for it (ProjectDB 106).</summary>
         public decimal? FixedValue { get; set; }
         /// <summary>A sales return's sale, or a purchase return's purchase.</summary>
         public long? FromMoveId { get; set; }
@@ -30,19 +30,21 @@ namespace EncryptzBL.Common.Finance
     /// its bill's cost. Stock sold before it came in takes the last known cost, corrected by the purchase that covers it.
     /// A physical stock (page 39) corrects the quantity at the end of its day: a shortage goes out at cost, an extra comes in
     /// at the average cost of what is there, or at the last known cost. A godown transfer (page 40) changes neither the quantity nor
-    /// the value of the branch: both its movements are worth the goods at their cost after the day's inward. When the quantity reaches 0 the value does too, so rounding never leaves money on an empty shelf.
+    /// the value of the branch: both its movements are worth the goods at their cost after the day's inward. An item made in a stock journal
+    /// (page 41) comes in at the cost of the goods used for it, given in FixedValue. When the quantity reaches 0 the value does too, so rounding never leaves money on an empty shelf.
     /// </summary>
     public static class StockCosting
     {
         public const int Average = 1, Fifo = 2;
-        public const int SalesReturnType = 7, PhysicalStockType = 14, GodownTransferType = 20;
+        public const int SalesReturnType = 7, PhysicalStockType = 14, GodownTransferType = 20, StockJournalType = 13;
 
-        /// <summary>The order on one day: inward, godown transfers, outward, sales returns, then the physical stock (as fin.sp_StockItemLedger lists them, ProjectDB 105).</summary>
+        /// <summary>The order on one day: inward, stock journals, godown transfers, outward, sales returns, then the physical stock (as fin.sp_StockItemLedger lists them, ProjectDB 106).</summary>
         public static int DayRank(StockCostMove m) => m.VoucherTypeId switch
         {
-            PhysicalStockType => 4,
-            GodownTransferType => 1,
-            _ => m.QtyOut > 0 ? 2 : m.VoucherTypeId == SalesReturnType ? 3 : 0,
+            PhysicalStockType => 5,
+            StockJournalType => 1,
+            GodownTransferType => 2,
+            _ => m.QtyOut > 0 ? 3 : m.VoucherTypeId == SalesReturnType ? 4 : 0,
         };
 
         private sealed class Layer { public long MoveId; public decimal Qty; public decimal Value; }
@@ -97,6 +99,7 @@ namespace EncryptzBL.Common.Finance
                 if (m.QtyIn > 0)
                 {
                     var value = m.Value ?? Money(m.QtyIn * (m.Rate ?? 0));
+                    if (m.VoucherTypeId == StockJournalType && m.FixedValue is { } made) value = made;
                     if (m.VoucherTypeId == SalesReturnType && m.FromMoveId is { } sale && outQty.TryGetValue(sale, out var sold))
                         value = Part(cost[sale], m.QtyIn, sold);
                     if (m.VoucherTypeId == PhysicalStockType)      // found at a count: what the others cost; never costed before: as it was written

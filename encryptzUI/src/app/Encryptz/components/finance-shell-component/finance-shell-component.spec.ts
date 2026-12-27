@@ -106,6 +106,15 @@ describe('FinanceShellComponent', () => {
     f.destroy();
   });
 
+  it('Alt+F7 opens a new stock journal, only with View on it', () => {
+    const go = vi.fn();
+    const press = (r: any) => { rights = r; const f = create(); vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockImplementation(go as any); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F7', altKey: true, cancelable: true })); f.destroy(); };
+    press({ journal: { view: true, create: true, edit: true } });
+    expect(go).not.toHaveBeenCalled();
+    press({ stockJournal: { view: true, create: true, edit: true } });
+    expect(go).toHaveBeenCalledWith('/finance/inventory/stock-journal?open=new');
+  });
+
   it('Ctrl+F8 opens a new credit note and Ctrl+F9 a debit note, each only with View on it', () => {
     rights = { creditNote: { view: true, create: true, edit: true } };
     const f = create();

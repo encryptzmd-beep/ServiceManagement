@@ -16,6 +16,8 @@ const AC = () => raw(2, 'Split AC', 3, { trackSerial: true, unitCost: 33679.96, 
 const PHONE = () => raw(3, 'Samsung S26', 3, { trackBatch: true, batchNo: 'S26-B1', expiryDate: '2027-12-31T00:00:00', unitCost: 58230 });
 const doc = (extra: Partial<GodownTransfer> = {}): GodownTransfer => ({ voucherId: 0, voucherDate: TODAY, fromGodownId: 3, toGodownId: 1, status: 1, lines: [], ...extra });
 
+(globalThis as any).CSS ??= { escape: (t: string) => t.replace(/[^\w-]/g, c => '\\' + c) };   // jsdom has none
+
 describe('Godown Transfer rules', () => {
   it('reads a quantity: = is all of it, decimals follow the unit; what is left and what the other godown has', () => {
     expect([parseQty('', 0, 5), parseQty('=', 0, 5), parseQty('=', 0, -2), parseQty('1,250.5', 2, 5)]).toEqual([0, 5, 0, 1250.5]);

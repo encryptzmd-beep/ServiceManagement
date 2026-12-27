@@ -16,6 +16,8 @@ const PHONE = () => raw(3, 'Samsung S26', 3, { trackBatch: true, trackExpiry: tr
 const TODAY = '2026-12-27';
 const count = (extra: Partial<StockCount> = {}): StockCount => ({ stockCountId: 0, asOn: TODAY, godownId: 3, allItems: false, status: 1, lines: [], ...extra });
 
+(globalThis as any).CSS ??= { escape: (t: string) => t.replace(/[^\w-]/g, c => '\\' + c) };   // jsdom has none
+
 describe('Physical Stock rules', () => {
   it('reads a count: empty is not counted, 0 is none there, = is the book, decimals follow the unit', () => {
     expect(parseCount('', 0, 5)).toBeNull();

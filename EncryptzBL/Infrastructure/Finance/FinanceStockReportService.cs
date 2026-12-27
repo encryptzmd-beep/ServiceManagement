@@ -8,7 +8,7 @@ using Microsoft.Data.SqlClient;
 
 namespace EncryptzBL.Infrastructure.Finance
 {
-    /// <summary>Works out what stock costs (ProjectDB 102): takes fin.CostRecalcQueue, writes the movements whose cost changed. No posting is touched.</summary>
+    /// <summary>Works out what stock costs (ProjectDB 102, 106): takes fin.CostRecalcQueue, writes the movements whose cost changed. No posting is touched.</summary>
     public interface IFinanceStockCostingService
     {
         /// <summary>Costs the waiting items (of one branch, or all) for at most the time given; the rest stay queued. Returns how many were done.</summary>
@@ -24,11 +24,16 @@ namespace EncryptzBL.Infrastructure.Finance
         public sealed class PendingRow { public int ItemId { get; set; } public int LocationId { get; set; } }
         public sealed class StampRow { public int Costing { get; set; } public int Moves { get; set; } public long MaxId { get; set; } public decimal InValue { get; set; } }
 
+        /// <summary>How often one item may be costed again in a run because something it was made from changed. A circle of stock journals over
+        /// goods sold before they were made has no end; after this the last cost stays.</summary>
+        public const int MaxAgain = 25;
+
         public async Task<int> RunPending(int companyId, int? locationId, TimeSpan limit, CancellationToken stop = default)
         {
             var clock = Stopwatch.StartNew();
             var done = 0;
             var missed = new HashSet<(int, int)>();
+            var times = new Dictionary<(int, int), int>();
             while (clock.Elapsed < limit)
             {
                 var ds = await GetDataSetAsync("fin.sp_StockCost_Pending", new[] { In("@CompanyId", companyId), In("@LocationId", locationId), In("@Take", 200) });
@@ -38,25 +43,28 @@ namespace EncryptzBL.Infrastructure.Finance
                 {
                     stop.ThrowIfCancellationRequested();
                     if (clock.Elapsed >= limit) return done;
-                    if (await One(companyId, p.ItemId, p.LocationId) || await One(companyId, p.ItemId, p.LocationId)) done++;
+                    var follow = (times[(p.ItemId, p.LocationId)] = times.GetValueOrDefault((p.ItemId, p.LocationId)) + 1) < MaxAgain;
+                    if (await One(companyId, p.ItemId, p.LocationId, follow) || await One(companyId, p.ItemId, p.LocationId, follow)) done++;
                     else missed.Add((p.ItemId, p.LocationId));      // stock keeps moving: the next run takes it
                 }
             }
             return done;
         }
 
-        private async Task<bool> One(int companyId, int itemId, int locationId)
+        private async Task<bool> One(int companyId, int itemId, int locationId, bool follow)
         {
             var ds = await GetDataSetAsync("fin.sp_StockCost_Load", new[] { In("@CompanyId", companyId), In("@ItemId", itemId), In("@LocationId", locationId) });
             var stamp = ds.Tables[0].ToList<StampRow>().FirstOrDefault();
             if (stamp == null) return false;
             var changes = StockCosting.Changes(stamp.Costing, ds.Tables[1].ToList<StockCostMove>());
-            var result = await GetDataSetAsync("fin.sp_StockCost_Apply", new[]
+            var write = new List<SqlParameter>
             {
                 In("@CompanyId", companyId), In("@ItemId", itemId), In("@LocationId", locationId), In("@Costing", stamp.Costing),
                 In("@Moves", stamp.Moves), In("@MaxId", stamp.MaxId), In("@InValue", stamp.InValue),
                 In("@Rows", JsonSerializer.Serialize(changes.Select(c => new { id = c.Id, rate = c.Rate, value = c.Value }))),
-            });
+            };
+            if (!follow) write.Add(In("@Follow", false));      // a parameter of ProjectDB 106
+            var result = await GetDataSetAsync("fin.sp_StockCost_Apply", write.ToArray());
             return Convert.ToBoolean(result.Tables[0].Rows[0]["Done"]);
         }
     }

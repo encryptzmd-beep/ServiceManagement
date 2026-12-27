@@ -76,7 +76,7 @@ function blockHtml(b: PrintBlock): string {
     return `${head}<dl>${b.fields.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v || '—')}</dd>`).join('')}</dl>`;
   }
   // an amount or a date is never broken over two lines; the text columns give way
-  const cls = (c: PrintColumn, v: string) => [c.right ? 'r' : '', c.mono ? 'mono' : '', /^\d\d-\d\d-\d{4}$/.test(v) ? 'nw' : ''].filter(Boolean).join(' ');
+  const cls = (c: PrintColumn, v: string) => [c.right ? 'r' : '', c.mono ? 'mono' : '', /^\d\d-\d\d-\d{4}$/.test(v) || (c.mono && /^\S{1,16}$/.test(v)) ? 'nw' : ''].filter(Boolean).join(' ');
   const th = b.columns.map(c => `<th${c.right ? ' class="r"' : ''}>${esc(c.title)}</th>`).join('');
   const body = b.rows.map(r => r.cls === 'group'
     ? `<tr class="grp"><td colspan="${b.columns.length}">${esc(r.cells[0])}</td></tr>`

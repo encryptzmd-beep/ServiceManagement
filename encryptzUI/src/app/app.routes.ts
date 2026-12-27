@@ -286,6 +286,8 @@ export const routes: Routes = [
       { path: 'inventory/physical-stock', loadComponent: () => import('./Encryptz/components/finance-stock-count-component/finance-stock-count-component').then(m => m.FinanceStockCountComponent), canActivate: [authGuard], data: { title: 'Physical Stock' } },
       // Godown Transfer (page 40): /finance/inventory/godown-transfer?open=5
       { path: 'inventory/godown-transfer', loadComponent: () => import('./Encryptz/components/finance-godown-transfer-component/finance-godown-transfer-component').then(m => m.FinanceGodownTransferComponent), canActivate: [authGuard], data: { title: 'Godown Transfer' } },
+      // Stock Journal (page 41): /finance/inventory/stock-journal?open=5
+      { path: 'inventory/stock-journal', loadComponent: () => import('./Encryptz/components/finance-stock-journal-component/finance-stock-journal-component').then(m => m.FinanceStockJournalComponent), canActivate: [authGuard], data: { title: 'Stock Journal' } },
       // Closing Stock (page 38): /finance/inventory/closing-stock?on=2026-12-31&new=1
       { path: 'inventory/closing-stock', loadComponent: () => import('./Encryptz/components/finance-closing-stock-component/finance-closing-stock-component').then(m => m.FinanceClosingStockComponent), canActivate: [authGuard], data: { title: 'Closing Stock' } },
       // Stock Summary and Stock Item Ledger (page 37): /finance/reports/stock-summary?v=items&item=5

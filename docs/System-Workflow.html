@@ -189,6 +189,7 @@
     <li><a href="#fin-closing-stock">Finance: Closing Stock (the stock value for the Profit &amp; Loss and the Balance Sheet)</a></li>
     <li><a href="#fin-physical-stock">Finance: Physical Stock (counting a godown and correcting the stock)</a></li>
     <li><a href="#fin-godown-transfer">Finance: Godown Transfer (moving goods from one godown to another)</a></li>
+    <li><a href="#fin-stock-journal">Finance: Stock Journal (goods used and goods made)</a></li>
   </ol>
   <h4>Job Portal and Wallet</h4>
   <ol>
@@ -3306,7 +3307,8 @@
     <li>Every movement of the item: date, voucher number, type, party, godown, inward and outward (quantity, rate, value) and the running balance. Batch and serial numbers show under the number.</li>
     <li>The find box finds a number, a party, a godown, a batch or a serial number.</li>
     <li>A <a href="#fin-godown-transfer">godown transfer</a> shows only when a godown is chosen, with "to" or "from" the other godown. For all godowns together it changes nothing, so it is neither inward nor outward there, and not in the summary of the branch either.</li>
-    <li><strong>Enter</strong> on a movement opens its voucher (Purchase, Goods Received, Purchase Return, Sales Invoice, Delivery Note, Sales Return, Physical Stock or Godown Transfer); its <strong>Back</strong> (Alt+←) comes back to the same row. Esc goes back to the summary.</li>
+    <li>A <a href="#fin-stock-journal">stock journal</a> shows as "made" (inward) or "used" (outward, with what for). What is made is worth the goods used for it: when their cost changes, its cost changes too.</li>
+    <li><strong>Enter</strong> on a movement opens its voucher (Purchase, Goods Received, Purchase Return, Sales Invoice, Delivery Note, Sales Return, Physical Stock, Godown Transfer or Stock Journal); its <strong>Back</strong> (Alt+←) comes back to the same row. Esc goes back to the summary.</li>
   </ul>
   <p><strong>Excel</strong> (Alt+E) and <strong>Print</strong> (Alt+P, tenant letterhead, black on white) give what the page shows, with every group open.</p>
   <p>Platform setting <code>FinanceStockCosting</code>: 0 (default) works costs out when the report is opened; 1 also does it in the background every five minutes.</p>
@@ -3428,6 +3430,43 @@
     <li><strong>Ledger</strong>: choose the godown in the Stock Item Ledger: GT/… shows with "to" the other godown; Enter opens it, Back returns.</li>
     <li><strong>Rights</strong>: View only shows no New, Edit or Cancel; without Finance Stock Value no cost or value is shown. Another branch does not see the transfer.</li>
     <li><strong>Print</strong>, <strong>themes</strong> and <strong>phone (390px)</strong>: a card for each line, Save transfer stays at the bottom.</li>
+  </ul></div>
+</section>
+
+<section id="fin-stock-journal" data-app="Finance">
+  <h2>62zp. Finance: Stock Journal (goods used and goods made)</h2>
+  <p class="where">Finance › Inventory › Stock Journal (<code>/finance/inventory/stock-journal</code>), or <strong>Alt+F7</strong> on any Finance page for a new one</p>
+  <p>For goods that change inside the branch: parts put together into a kit, goods taken for own use, wastage, free samples. What is <strong>Used</strong> goes out of stock, what is <strong>Made</strong> comes into stock. <strong>Saving changes the stock at once.</strong> No ledger entry is made.</p>
+  <p>Rights (Users &amp; Roles): <strong>Finance Stock Journal</strong>: View opens the page, Create, Edit and Delete (cancel). Costs show and can be typed only with View on <strong>Finance Stock Value</strong>.</p>
+  <h3>Making goods</h3>
+  <ol>
+    <li><strong>New</strong> (Alt+N). Choose the <strong>Date</strong> (not a future one), <strong>Use from godown</strong> and <strong>Put into godown</strong>. Done by and Note are optional. "In transit" and job workers' godowns are not offered.</li>
+    <li><strong>Used</strong>: type the name, code or barcode, <strong>scan</strong> an item, batch or serial number, or <strong>Pick from stock</strong> (Alt+O). Only goods in that godown on the date are offered. <strong>=</strong> takes all of it. Tick the serial numbers of a serial item.</li>
+    <li><strong>Made</strong>: add the items and quantities. A batch item needs a batch number; a serial item a new serial number for each piece (type, paste or scan).</li>
+    <li><strong>Cost each</strong>: leave it empty and it is worked out. Type it for a by-product or scrap: that value is taken off first, the rest goes to the other made items by quantity.</li>
+    <li><strong>Extra costs</strong> (labour, freight, power) are added to the cost of the made items. Only the stock cost changes: enter the payment itself in Payment or Journal.</li>
+    <li><strong>Save stock journal</strong> (Ctrl+A). It gets its number (SJ).</li>
+  </ol>
+  <h3>Using goods without making anything</h3>
+  <p>Leave Made empty and choose <strong>Used for</strong>: Own use, Wastage, Free sample or Other. For the first three the GST credit may have to be reversed: ask the accountant and enter it in Journal. Goods can also be made without using any; then type their cost.</p>
+  <h3>Afterwards</h3>
+  <ul>
+    <li><strong>Edit</strong> (Alt+E) keeps the number. <strong>Cancel</strong> (Alt+D, a reason is asked) puts the used goods back and takes the made goods out; the number is kept. A cancelled journal shows no costs. The history lists every change; costs in it show only with Finance Stock Value. Both are refused when a made serial number has left since.</li>
+    <li>When the purchase rate of a used item is corrected later, the cost of the made item is worked out again by itself.</li>
+    <li>The same item cannot be used and made in one journal. More than there is: the negative stock setting decides (Warn saves and says so, Block refuses). On or before the books lock nothing can be changed.</li>
+    <li><strong>Print</strong> (Alt+P): a slip without any cost; from the list, the list.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li><strong>Make a kit</strong> from two items with an extra cost and a by-product with a typed cost: used goods + extra costs − by-product = value of the kit; the closing value of the branch goes up by the extra costs only.</li>
+    <li><strong>Used only</strong>: Wastage: the stock and its value go down; the ledger says "used: Wastage".</li>
+    <li><strong>Made only</strong> without a cost is refused; with a typed cost it is saved.</li>
+    <li><strong>Batch and serial</strong>: use a serial number, make two new ones (paste them), make a new batch.</li>
+    <li><strong>Cost follows</strong>: change the rate of the purchase of a used item: the cost of the made item changes.</li>
+    <li><strong>Edit</strong> and <strong>Cancel</strong>: the number stays; after the cancel stock and value are as before.</li>
+    <li><strong>Refusals</strong>: the same item on both sides, a future date, a locked date, a letter as quantity, a serial number that is already in stock, a made serial number that has been sold (edit and cancel).</li>
+    <li><strong>Ledger</strong>: SJ/… shows as made or used; Enter opens it, Back returns to the row.</li>
+    <li><strong>Rights</strong>: View only shows no New, Edit or Cancel; without Finance Stock Value no cost shows, and saving keeps the costs typed before. Another branch does not see the journal.</li>
+    <li><strong>Print</strong>, <strong>themes</strong> and <strong>phone (390px)</strong>: a card for each line, Save stays at the bottom.</li>
   </ul></div>
 </section>
 
@@ -4628,6 +4667,7 @@
     <tr><td>2026-12-27</td><td>Finance Closing Stock (new page, Finance › Inventory; company script 103, main script 125): the user enters the value of the branch's stock on a date, with the Stock Summary's value offered. The Profit &amp; Loss and the Balance Sheet use the last entry on or before their last day as closing stock and the one before their first day as opening stock, in place of the Stock-in-Hand ledgers; without an entry nothing changes. Enter on the stock line opens the page. Guarded by the books lock, recorded in the Audit Trail. Rights: Finance Closing Stock.</td></tr>
     <tr><td>2026-12-27</td><td>Finance Physical Stock (new page, Finance › Inventory; company script 104, main script 126): the goods of a godown are counted against the books by item, batch and serial number, and saved without changing the stock; Adjust stock gives the count its number and writes only the differences, short goods with a reason (Difference, Wastage, Damaged, Used). An empty line is not changed. Work out again after a back-dated voucher; Edit, Cancel with a reason, count sheet print, Hide book quantity. The Stock Item Ledger opens the count. No ledger entry. Right: Finance Physical Stock.</td></tr>
     <tr><td>2026-12-27</td><td>Finance › Inventory › Godown Transfer: goods from one godown of the branch to another, by item, batch and serial number (Pick from stock Alt+O, scan); the stock and value of the branch stay the same; transfer slip; the Stock Item Ledger shows a transfer when a godown is chosen.</td></tr>
+    <tr><td>2026-12-27</td><td>Finance › Inventory › Stock Journal (Alt+F7): goods used and goods made, by item, batch and serial number; the made item takes the cost of the used goods and extra costs and follows it when it changes; by-products at a typed cost; own use, wastage, free sample; slip without cost; the Stock Item Ledger shows made and used.</td></tr>
   </table>
 </section>
 

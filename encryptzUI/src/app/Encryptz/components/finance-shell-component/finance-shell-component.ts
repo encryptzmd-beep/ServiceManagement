@@ -208,9 +208,9 @@ export class FinanceShellComponent {
     if (e.defaultPrevented) return;
     if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); this.openFind(); return; }
     // F7 and the other voucher keys: open the page with a new voucher (on that page, the page itself handles the key)
-    // (Ctrl+F8 Credit Note, Ctrl+F9 Debit Note: the same with Ctrl)
-    if (/^F\d{1,2}$/.test(e.key) && !e.altKey && !e.shiftKey && !e.metaKey) {
-      const name = (e.ctrlKey ? 'Ctrl+' : '') + e.key;
+    // (Ctrl+F8 Credit Note, Ctrl+F9 Debit Note: the same with Ctrl; Alt+F7 Stock Journal: with Alt)
+    if (/^F\d{1,2}$/.test(e.key) && !(e.altKey && e.ctrlKey) && !e.shiftKey && !e.metaKey) {
+      const name = (e.ctrlKey ? 'Ctrl+' : e.altKey ? 'Alt+' : '') + e.key;
       const f = this.menu.flatMap(g => g.items).find(i => i.path && i.key === name && this.visible(i));
       if (!f || this.router.url.split(/[?#]/, 1)[0] === f.path || pageOwnsKey(this.router.url, name)) return;
       e.preventDefault();
