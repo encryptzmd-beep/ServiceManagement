@@ -11,6 +11,7 @@ import { DcOpenLine, DcPending, DeliveryNote, DeliveryNoteListQuery, DeliveryNot
 import { Purchase, PurchaseComputed, PurchaseListQuery, PurchaseOpenLine, PurchasePage, PurchaseSaved } from '../Models/PurchaseModels';
 import { PurchaseReturn, PurchaseReturnable, PurchaseReturnPage } from '../Models/PurchaseReturnModels';
 import { SalesReturn, SalesReturnable, SalesReturnPage } from '../Models/SalesReturnModels';
+import { StockLedger, StockLedgerQuery, StockSummary, StockSummaryQuery } from '../Models/StockReportModels';
 import { GstRegisterMonths, GstRegisterQuery, GstRegisterRows, GstSide } from '../Models/GstRegisterModels';
 import { SalesInvoice, SalesInvoiceComputed, SalesInvoiceListQuery, SalesInvoicePage, SalesInvoiceSaved, SalesItemInfo, SalesParty, SalesmanPick } from '../Models/SalesInvoiceModels';
 import { GstPreview, GstResult, ItemStock, Order, OrderAction, OrderListQuery, OrderPage, OrderSaved } from '../Models/OrderModels';
@@ -697,5 +698,17 @@ export class FinanceService {
   }
   gstRegisterRows(side: GstSide, q: GstRegisterQuery): Observable<ApiResponse<GstRegisterRows>> {
     return this.http.get<ApiResponse<GstRegisterRows>>(`${this.base}/gst-register/${side}/rows`, { params: this.gstParams(q) });
+  }
+
+  // ── Stock Summary and Stock Item Ledger (page 37, ProjectDB 102): read only ──
+  stockSummary(q: StockSummaryQuery): Observable<ApiResponse<StockSummary>> {
+    const params: Record<string, string | number | boolean> = { from: q.from, to: q.to, all: q.all ?? false };
+    if (q.godownId) params['godownId'] = q.godownId;
+    return this.http.get<ApiResponse<StockSummary>>(`${this.base}/stock-report/summary`, { params });
+  }
+  stockLedger(itemId: number, q: StockLedgerQuery): Observable<ApiResponse<StockLedger>> {
+    const params: Record<string, string | number | boolean> = { from: q.from, to: q.to, skip: q.skip ?? 0, take: q.take ?? 500 };
+    if (q.godownId) params['godownId'] = q.godownId;
+    return this.http.get<ApiResponse<StockLedger>>(`${this.base}/stock-report/items/${itemId}`, { params });
   }
 }

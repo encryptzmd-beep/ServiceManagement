@@ -1,0 +1,218 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" mode="view" [label]="itemId() ? ledger()?.item?.name ?? 'Stock Item Ledger' : 'Stock Summary'" [caption]="itemId() ? 'Finance › Reports › Stock Summary' : 'Finance › Reports'"
+      [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="false" [canDiscard]="false"
+      [canBack]="!!itemId()" backLabel="Back to the Stock Summary" (back)="closeLedger()"
+      [canPrint]="itemId() ? !!ledger() : !!data()" [busy]="busy() || loading()" [previousId]="null" [nextId]="null"
+      (print)="onPrint()" (find)="onFind()">
+      <span class="tb-chips">
+        @if (itemId()) { @if (ledger()?.item; as h) { <span class="pill navyp">{{ h.code ? h.code + ' · ' : '' }}{{ h.unitSymbol }}@if (val()) { · {{ h.costing === 2 ? 'FIFO' : 'Average' }} }</span> } }
+        @else if (data(); as d) { <span class="pill navyp">{{ dmy(d.from) }} – {{ dmy(d.to) }}</span> }
+      </span>
+    </app-transaction-toolbar>
+  </div>
+
+  <section class="content">
+    @if (error()) {
+      <div class="card denied"><span class="material-icons">lock</span><span>{{ error() }}</span></div>
+    } @else if (loading()) {
+      <div class="card none">Loading…</div>
+    } @else {
+      <div class="card list vr ss">
+        <div class="choose">
+          @if (!itemId()) {
+            <div class="per"><label>View</label>
+              <span class="chips">@for (v of views; track v.id) { <button type="button" [class.on]="view() === v.id" (click)="setView(v.id)">{{ v.name }}</button> }</span></div>
+          }
+          <div class="per"><label>Period</label>
+            <span class="chips">
+              @for (p of periods; track p.id) { <button type="button" [class.on]="period() === p.id" (click)="setPeriod(p.id)"><span class="lg">{{ p.name }}</span><span class="sh">{{ p.short }}</span></button> }
+            </span>
+            @if (period() === 'range') {
+              <span class="dates">
+                <input type="date" name="from" [value]="range().from" (change)="setRange('from', $any($event.target).value)" />–
+                <input type="date" name="to" [value]="range().to" (change)="setRange('to', $any($event.target).value)" />
+              </span>
+            }
+          </div>
+          @if (data(); as d) {
+            @if (!itemId() && d.groups.length) {
+              <div class="per pk"><label for="ss-group">Group</label>
+                <select id="ss-group" name="group" (change)="setGroup($any($event.target).value)">
+                  <option value="" [selected]="groupId() === null">All groups</option>
+                  @for (g of d.groups; track g.itemGroupId) { <option [value]="g.itemGroupId" [selected]="groupId() === g.itemGroupId">{{ g.name }}</option> }
+                  <option value="0" [selected]="groupId() === 0">No group</option>
+                </select></div>
+            }
+            @if (d.godowns.length > 1) {
+              <div class="per pk"><label for="ss-godown">Godown</label>
+                <select id="ss-godown" name="godown" (change)="setGodown($any($event.target).value)">
+                  <option value="" [selected]="!godownId()">All godowns</option>
+                  @for (g of d.godowns; track g.godownId) { <option [value]="g.godownId" [selected]="godownId() === g.godownId">{{ g.name }}</option> }
+                </select></div>
+            }
+          }
+          @if (!itemId()) {
+            <div class="per"><label>Show</label>
+              <span class="chips">@for (s of shows; track s.id) { <button type="button" [class.on]="show() === s.id" (click)="setShow(s.id)">{{ s.name }}</button> }</span></div>
+          }
+        </div>
+
+        @if (!itemId()) {
+          <!-- 1 · the summary -->
+          @if (data(); as d) {
+            @if (d.updating.length) {
+              <div class="upd"><span class="material-icons">schedule</span><span>Stock values are updating: quantities are right; the value of {{ d.updating.length === 1 ? d.updating[0] : d.updating.length + ' items' }} may still change.</span>
+                <button type="button" class="xbtn" (click)="load()">Refresh</button></div>
+            }
+            <div class="strip" [class.two]="!val()">
+              <div class="k"><small>Items in stock</small><b>{{ inStock() }}</b></div>
+              @if (flowVal() && full()) {
+                <div class="hide-ph"><small>Opening value</small><b>{{ amt(totals().openValue) }}</b></div>
+                <div class="hide-ph"><small>Inward</small><b>{{ amt(totals().inValue) }}</b></div>
+                <div class="hide-ph"><small>Outward (at cost)</small><b>{{ amt(totals().outValue) }}</b></div>
+              }
+              @if (val()) { <div class="k"><small>Closing value</small><b>{{ amt(viewTotals()) }}</b></div> }
+              <div class="k"><small>Negative stock</small><b [class.neg]="negative()">{{ negative() }}</b></div>
+            </div>
+            <div class="bar">
+              <div class="find"><span class="material-icons">search</span>
+                <input class="find-box" type="text" name="find" placeholder="Find item or code" [value]="find()" (input)="setFind($any($event.target).value)" /></div>
+              <button type="button" class="xbtn xl" (click)="onExcel()"><span class="material-icons">download</span> Excel <small class="hide-ph">Alt+E</small></button>
+            </div>
+
+            <div class="mt-wrap st-wrap">
+              <table class="mt st">
+                <thead>
+                  @if (full()) {
+                    <tr class="top"><th></th><th class="bl" [attr.colspan]="flowVal() ? 2 : 1">Opening</th><th class="bl" [attr.colspan]="flowVal() ? 2 : 1">Inward</th>
+                      <th class="bl" [attr.colspan]="flowVal() ? 2 : 1">Outward</th><th class="bl" [attr.colspan]="val() ? 3 : 1">Closing</th></tr>
+                    <tr><th>{{ view() === 'groups' ? 'Group / item' : 'Item' }}</th>
+                      <th class="a bl">Qty</th>@if (flowVal()) { <th class="a">Value</th> }<th class="a bl">Qty</th>@if (flowVal()) { <th class="a">Value</th> }
+                      <th class="a bl">Qty</th>@if (flowVal()) { <th class="a">Value</th> }<th class="a bl">Qty</th>@if (val()) { <th class="a">Rate</th><th class="a">Value</th> }</tr>
+                  } @else {
+                    <tr><th>{{ view() === 'godowns' ? 'Godown / item' : 'Item / batch' }}</th>@if (view() === 'batches') { <th>Expiry</th> }
+                      <th class="a">Closing qty</th>@if (val()) { <th class="a">Rate</th><th class="a">Value</th> }</tr>
+                  }
+                </thead>
+                <tbody>
+                  @for (l of shown(); track l.key; let i = $index) {
+                    <tr class="mo" [class.hd]="l.kind === 'head'" [class.sel]="i === cursor()" (click)="pick(i)" (dblclick)="l.kind !== 'head' && openLine(l)">
+                      <td [style.padding-left.px]="16 + l.depth * 20">
+                        @if (l.kind === 'head') {
+                          <button type="button" class="tw" [attr.aria-expanded]="l.open" [attr.aria-label]="(l.open ? 'Close ' : 'Open ') + l.name" (click)="$event.stopPropagation(); pick(i); toggle(l)"><span class="material-icons">{{ l.open ? 'expand_more' : 'chevron_right' }}</span></button>
+                        }
+                        <a [class.mono]="l.kind === 'batch'" (click)="$event.stopPropagation(); pick(i); openLine(l)">{{ l.name }}</a>@if (l.code) { <small class="cd">{{ l.code }}</small> }</td>
+                      @if (full()) {
+                        <td class="a qn bl">{{ l.unit ? q0(l.figures.openQty) : '' }}</td>@if (flowVal()) { <td class="a amt">{{ amt(l.figures.openValue) }}</td> }
+                        <td class="a qn bl">{{ l.unit ? q0(l.figures.inQty) : '' }}</td>@if (flowVal()) { <td class="a amt">{{ amt(l.figures.inValue) }}</td> }
+                        <td class="a qn bl">{{ l.unit ? q0(l.figures.outQty) : '' }}</td>@if (flowVal()) { <td class="a amt">{{ amt(l.figures.outValue) }}</td> }
+                      }
+                      @if (view() === 'batches') { <td>{{ l.expiry ? dmy(l.expiry) : l.kind === 'batch' ? '—' : '' }}</td> }
+                      <td class="a qn cl" [class.bl]="full()" [class.neg]="+l.figures.closeQty < 0">@if (l.unit) { {{ qty(l.figures.closeQty) }} <small>{{ l.unit }}</small> }</td>
+                      @if (val()) { <td class="a amt">{{ l.kind === 'head' && view() !== 'batches' ? '' : amt(l.rate) }}</td><td class="a amt cl">{{ amt(l.figures.closeValue) }}</td> }
+                    </tr>
+                  } @empty {
+                    <tr><td colspan="11" class="none">{{ find() ? 'Nothing matches the find.' : view() === 'batches' ? 'No item that tracks batches has stock.' : show() === 'negative' ? 'No item has negative stock.' : 'Nothing in stock and nothing moved in this period.' }}</td></tr>
+                  }
+                  @if (shown().length) {
+                    <tr class="tt tot"><td>Total</td>
+                      @if (full()) {
+                        <td class="a qn bl">{{ totals().unit ? q0(totals().openQty) : '' }}</td>@if (flowVal()) { <td class="a amt">{{ amt(totals().openValue) }}</td> }
+                        <td class="a qn bl">{{ totals().unit ? q0(totals().inQty) : '' }}</td>@if (flowVal()) { <td class="a amt">{{ amt(totals().inValue) }}</td> }
+                        <td class="a qn bl">{{ totals().unit ? q0(totals().outQty) : '' }}</td>@if (flowVal()) { <td class="a amt">{{ amt(totals().outValue) }}</td> }
+                        <td class="a qn bl">@if (totals().unit) { {{ qty(totals().closeQty) }} <small>{{ totals().unit }}</small> }</td>
+                      } @else { @if (view() === 'batches') { <td></td> }<td></td> }
+                      @if (val()) { <td></td><td class="a amt">{{ amt(viewTotals()) }}</td> }</tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            <!-- phone: cards -->
+            <div class="scards">
+              @for (l of shown(); track l.key; let i = $index) {
+                <button type="button" class="sc" [class.hd]="l.kind === 'head'" (click)="pick(i); openLine(l)">
+                  <span class="n">@if (l.kind === 'head') { <span class="material-icons">{{ l.open ? 'expand_more' : 'chevron_right' }}</span> }{{ l.name }}</span>
+                  <b class="q" [class.neg]="+l.figures.closeQty < 0">{{ l.unit ? qty(l.figures.closeQty) + ' ' + l.unit : '' }}</b>
+                  <small>@if (full() && l.unit) { Open {{ qty(l.figures.openQty) }} · In {{ qty(l.figures.inQty) }} · Out {{ qty(l.figures.outQty) }} } @else if (l.expiry) { Expires {{ dmy(l.expiry) }} }</small>
+                  @if (val()) { <span class="v">{{ amt(l.figures.closeValue) }}</span> }
+                </button>
+              } @empty { <div class="none">{{ find() ? 'Nothing matches the find.' : show() === 'negative' ? 'No item has negative stock.' : 'Nothing to show.' }}</div> }
+              @if (shown().length && val()) { <div class="stot"><span>Closing value</span><b>{{ amt(viewTotals()) }}</b></div> }
+            </div>
+
+            @if (lines().length > shown().length) { <div class="more"><button type="button" class="xbtn" (click)="showMore()">Show more ({{ shown().length }} of {{ lines().length }})</button></div> }
+            <div class="foot"><span><kbd>→</kbd> <kbd>←</kbd> open / close</span><span><kbd>Enter</kbd> the item's ledger</span><span><kbd>Alt+F2</kbd> period</span>
+              <span>@if (val()) { Values are at cost, never at the selling rate. @if (godownId()) { With one godown only its closing stock has a value. } } A quantity is added up only for one unit.</span></div>
+          } @else { <div class="none">Loading…</div> }
+        } @else {
+          <!-- 2 · the ledger of an item -->
+          @if (ledger(); as g) {
+            <div class="crumb2"><a class="lnk" (click)="closeLedger()">‹ Stock Summary</a> · <b>{{ g.item.name }}</b>@if (g.item.groupName) { · {{ g.item.groupName }} } · {{ dmy(g.from) }} to {{ dmy(g.to) }}
+              <span class="muted hide-ph"><kbd>Esc</kbd> back</span></div>
+            @if (g.item.updating) {
+              <div class="upd"><span class="material-icons">schedule</span><span>Stock values are updating: quantities are right; the cost of this item may still change.</span>
+                <button type="button" class="xbtn" (click)="loadLedger()">Refresh</button></div>
+            }
+            <div class="strip" [class.four]="!flowVal()">
+              <div class="hide-ph"><small>Opening</small><b>{{ qty(g.item.openQty) }}</b></div>
+              <div class="hide-ph"><small>Inward</small><b>{{ qty(g.item.inQty) }}</b></div>
+              <div class="hide-ph"><small>Outward</small><b>{{ qty(g.item.outQty) }}</b></div>
+              <div class="k"><small>Closing</small><b [class.neg]="+g.item.closeQty < 0">{{ qty(g.item.closeQty) }} {{ g.item.unitSymbol }}</b></div>
+              @if (flowVal()) {
+                <div class="hide-ph"><small>Cost per {{ g.item.unitSymbol }}</small><b>{{ amt(g.item.rate) }}</b></div>
+                <div class="k"><small>Closing value</small><b>{{ amt(g.item.closeValue) }}</b></div>
+              }
+            </div>
+            <div class="bar">
+              <div class="find"><span class="material-icons">search</span>
+                <input class="find-box" type="text" name="find" placeholder="Find number, party, batch, serial" [value]="find()" (input)="setFind($any($event.target).value)" /></div>
+              <button type="button" class="xbtn xl" (click)="onExcel()"><span class="material-icons">download</span> Excel <small class="hide-ph">Alt+E</small></button>
+            </div>
+            <div class="mt-wrap st-wrap">
+              <table class="mt st lg">
+                <thead>
+                  <tr class="top"><th colspan="5"></th><th class="bl" [attr.colspan]="val() ? 3 : 1">Inward</th><th class="bl" [attr.colspan]="val() ? 3 : 1">Outward{{ val() ? ' (at cost)' : '' }}</th><th class="bl" [attr.colspan]="flowVal() ? 2 : 1">Balance</th></tr>
+                  <tr><th>Date</th><th>Number</th><th>Type</th><th>Party</th><th>Godown</th><th class="a bl">Qty</th>@if (val()) { <th class="a">Rate</th><th class="a">Value</th> }
+                    <th class="a bl">Qty</th>@if (val()) { <th class="a">Rate</th><th class="a">Value</th> }<th class="a bl">Qty</th>@if (flowVal()) { <th class="a">Value</th> }</tr>
+                </thead>
+                <tbody>
+                  <tr class="hd"><td colspan="5">Opening</td><td class="bl"></td>@if (val()) { <td></td><td></td> }<td class="bl"></td>@if (val()) { <td></td><td></td> }
+                    <td class="a qn bl">{{ qty(g.item.openQty) }}</td>@if (flowVal()) { <td class="a amt">{{ amt(g.item.openValue) }}</td> }</tr>
+                  @for (r of rows(); track r.stockMoveId; let i = $index) {
+                    <tr class="mo" [class.sel]="i === cursor()" (click)="pick(i)" (dblclick)="openDoc(r)">
+                      <td class="nw">{{ dmy(r.moveDate) }}</td>
+                      <td class="mono"><a (click)="$event.stopPropagation(); pick(i); openDoc(r)">{{ r.voucherNo }}</a>@if (r.batchNo) { <small>Batch {{ r.batchNo }}</small> }@if (r.serials) { <small>{{ r.serials }}</small> }</td>
+                      <td>{{ movePage(r.voucherTypeId)?.name }}</td><td>{{ r.partyName }}</td><td>{{ r.godownName }}</td>
+                      <td class="a qn bl">{{ +r.qtyIn ? qty(r.qtyIn) : '' }}</td>@if (val()) { <td class="a amt">{{ +r.qtyIn ? amt(moveRate(r)) : '' }}</td><td class="a amt">{{ +r.qtyIn ? amt(r.value) : '' }}</td> }
+                      <td class="a qn bl">{{ +r.qtyOut ? qty(r.qtyOut) : '' }}</td>@if (val()) { <td class="a amt">{{ +r.qtyOut ? amt(moveRate(r)) : '' }}</td><td class="a amt">{{ +r.qtyOut ? amt(r.value) : '' }}</td> }
+                      <td class="a qn bl cl" [class.neg]="+r.balQty < 0">{{ qty(r.balQty) }}</td>@if (flowVal()) { <td class="a amt">{{ amt(r.balValue) }}</td> }
+                    </tr>
+                  } @empty { <tr><td colspan="13" class="none">{{ find() ? 'Nothing matches the find.' : 'No movement in this period.' }}</td></tr> }
+                  <tr class="tt tot"><td colspan="5">Closing on {{ dmy(g.to) }}</td><td class="a qn bl">{{ q0(g.item.inQty) }}</td>@if (val()) { <td></td><td class="a amt">{{ flowVal() ? amt(g.item.inValue) : '' }}</td> }
+                    <td class="a qn bl">{{ q0(g.item.outQty) }}</td>@if (val()) { <td></td><td class="a amt">{{ flowVal() ? amt(g.item.outValue) : '' }}</td> }
+                    <td class="a qn bl">{{ qty(g.item.closeQty) }}</td>@if (flowVal()) { <td class="a amt">{{ amt(g.item.closeValue) }}</td> }</tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="scards">
+              <div class="sc still"><span class="n">Opening</span><b class="q">{{ qty(g.item.openQty) }}</b></div>
+              @for (r of rows(); track r.stockMoveId; let i = $index) {
+                <button type="button" class="sc" (click)="pick(i); openDoc(r)">
+                  <span class="n mono">{{ r.voucherNo }}</span><b class="q">{{ +r.qtyIn ? '+' + qty(r.qtyIn) : '−' + qty(r.qtyOut) }}</b>
+                  <small>{{ dmy(r.moveDate) }} · {{ movePage(r.voucherTypeId)?.name }}@if (r.partyName) { · {{ r.partyName }} }@if (r.batchNo) { · Batch {{ r.batchNo }} }@if (r.serials) { · {{ r.serials }} }</small>
+                  <span class="v">Bal {{ qty(r.balQty) }}</span>
+                </button>
+              } @empty { <div class="none">{{ find() ? 'Nothing matches the find.' : 'No movement in this period.' }}</div> }
+              <div class="stot"><span>Closing</span><b>{{ qty(g.item.closeQty) }} {{ g.item.unitSymbol }}</b></div>
+            </div>
+            @if (g.hasMore) { <div class="more"><button type="button" class="xbtn" (click)="loadLedger(true)">Show more ({{ g.rows.length }} of {{ g.item.allCount }})</button></div> }
+            <div class="foot"><span><kbd>Enter</kbd> opens the voucher (its Back comes here)</span><span><kbd>Esc</kbd> Stock Summary</span><span>On one day: inward first, then outward, then sales returns.</span></div>
+          } @else { <div class="none">Loading…</div> }
+        }
+      </div>
+    }
+  </section>
+</div>

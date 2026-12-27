@@ -55,3 +55,14 @@ describe('Finance print frame', () => {
     expect(blocks[1]).toEqual({ kind: 'table', heading: undefined, columns: [{ title: 'Year' }, { title: 'From' }], rows: [{ cells: ['2026-27', '01-04-2026'] }] });
   });
 });
+
+describe('print tables', () => {
+  it('never break an amount or a date over two lines', () => {
+    const html = financePrintHtml({ title: 'T', blocks: [{ kind: 'table', columns: [{ title: 'Date' }, { title: 'Party' }, { title: 'Value', right: true }],
+      rows: [{ cells: ['23-12-2026', 'Anand Hardware Stores', '1,84,977.86'] }] }] }, {}, { printedBy: 'Nisha', printedAt: new Date() });
+    expect(html).toContain('<td class="nw">23-12-2026</td>');
+    expect(html).toContain('<td>Anand Hardware Stores</td>');
+    expect(html).toContain('<td class="r">1,84,977.86</td>');
+    expect(html).toContain('table.data td.r, table.data td.nw { white-space: nowrap; }');
+  });
+});

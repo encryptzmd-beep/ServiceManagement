@@ -9,6 +9,7 @@ import { DC_STATE, DcItem, DcPending, DeliveryNote, DeliveryNoteCounts, Delivery
 import { SalesItemInfo, SalesParty, SalesmanPick } from '../../Models/SalesInvoiceModels';
 import { ApiResponse } from '../../Models/ApiModels';
 import { FinanceService } from '../../Services/finance-service';
+import { FinanceBackTo, financeBackTo } from '../finance-shell-component/finance-back';
 import { ToastService } from '../../Services/toast-service';
 import { DialogService } from '../../Services/dialog-service';
 import { TransactionMode, TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
@@ -235,6 +236,8 @@ export class FinanceDeliveryNoteComponent {
         this.loadMasters();
         this.loadList();
         this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(p => {
+          const backTo = financeBackTo(p.get('back'), p.get('backName'));
+          if (backTo) this.backTo.set(backTo);   // kept while the page moves between documents
           if (p.get('open') !== this.openKey) { this.openKey = p.get('open'); this.openFromRoute(this.openKey); }
         });
       },
@@ -741,7 +744,13 @@ export class FinanceDeliveryNoteComponent {
     if (this.view() === 'form') { if (!(await this.confirmLeave())) return; this.open(null).then(() => this.focusFind()); return; }
     this.focusFind();
   }
-  async backToList(): Promise<void> { if ((await this.confirmLeave())) this.open(null); }
+  /** Opened from a report (&back=): Back goes there; else to the list. */
+  readonly backTo = signal<FinanceBackTo | null>(null);
+  async backToList(): Promise<void> {
+    if (!(await this.confirmLeave())) return;
+    const b = this.backTo();
+    if (b && this.view() === 'form') this.router.navigateByUrl(b.url); else this.open(null);
+  }
   private async confirmLeave(): Promise<boolean> { return !this.dirty() || (await this.ask.confirm('Leave without saving the changes?')); }
 
   /** Make invoice (Alt+I): a new sales invoice with the customer and the lines of this DC not invoiced. */

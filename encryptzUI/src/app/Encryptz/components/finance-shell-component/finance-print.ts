@@ -75,11 +75,12 @@ function blockHtml(b: PrintBlock): string {
   if (b.kind === 'fields') {
     return `${head}<dl>${b.fields.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v || '—')}</dd>`).join('')}</dl>`;
   }
-  const cls = (c: PrintColumn) => [c.right ? 'r' : '', c.mono ? 'mono' : ''].filter(Boolean).join(' ');
+  // an amount or a date is never broken over two lines; the text columns give way
+  const cls = (c: PrintColumn, v: string) => [c.right ? 'r' : '', c.mono ? 'mono' : '', /^\d\d-\d\d-\d{4}$/.test(v) ? 'nw' : ''].filter(Boolean).join(' ');
   const th = b.columns.map(c => `<th${c.right ? ' class="r"' : ''}>${esc(c.title)}</th>`).join('');
   const body = b.rows.map(r => r.cls === 'group'
     ? `<tr class="grp"><td colspan="${b.columns.length}">${esc(r.cells[0])}</td></tr>`
-    : `<tr${r.cls ? ` class="${esc(r.cls)}"` : ''}>${r.cells.map((v, i) => `<td${cls(b.columns[i] ?? { title: '' }) ? ` class="${cls(b.columns[i] ?? { title: '' })}"` : ''}>${esc(v || (r.cls === 'total' ? '' : '—'))}</td>`).join('')}</tr>`).join('\n');
+    : `<tr${r.cls ? ` class="${esc(r.cls)}"` : ''}>${r.cells.map((v, i) => `<td${cls(b.columns[i] ?? { title: '' }, v) ? ` class="${cls(b.columns[i] ?? { title: '' }, v)}"` : ''}>${esc(v || (r.cls === 'total' ? '' : '—'))}</td>`).join('')}</tr>`).join('\n');
   return `${head}<table class="data"><thead><tr>${th}</tr></thead><tbody>${body || `<tr><td colspan="${b.columns.length}" class="empty">Nothing to print.</td></tr>`}</tbody></table>`;
 }
 
@@ -128,6 +129,7 @@ table.data { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
 table.data th { background: #1b4a7a; color: #fff; padding: 5px 6px; text-align: left; font-size: 8pt; }
 table.data th.r { text-align: right; }
 table.data td { padding: 4px 6px; border-bottom: 1px solid #e5e7eb; font-size: 8.5pt; word-break: break-word; }
+table.data td.r, table.data td.nw { white-space: nowrap; }
 table.data tbody tr:nth-child(even) td { background: #f8fafc; }
 table.data tr { page-break-inside: avoid; }
 .r { text-align: right; } .mono { font-family: Consolas, monospace; font-size: 8pt; }

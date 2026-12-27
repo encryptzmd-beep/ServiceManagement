@@ -185,6 +185,7 @@
     <li><a href="#fin-delivery-note">Finance: Delivery Note (DC: goods sent before the invoice, challan or stock out)</a></li>
     <li><a href="#fin-sales-return">Finance: Sales Return (goods sent back by a customer: stock in, output GST back, taken off the invoice)</a></li>
     <li><a href="#fin-gst-registers">Finance: Sales Register and Purchase Register (invoices and bills by month, with GST; returns minus)</a></li>
+    <li><a href="#fin-stock-summary">Finance: Stock Summary and Stock Item Ledger (what is in stock and what it is worth)</a></li>
   </ol>
   <h4>Job Portal and Wallet</h4>
   <ol>
@@ -3273,6 +3274,52 @@
   </ul></div>
 </section>
 
+<section id="fin-stock-summary" data-app="Finance">
+  <h2>62zl. Finance: Stock Summary and Stock Item Ledger (what is in stock and what it is worth)</h2>
+  <p class="where">Finance › Reports › Stock Summary (<code>/finance/reports/stock-summary</code>)</p>
+  <p>The Stock Summary shows, for the branch and the period, the <strong>opening</strong> stock, what came in (<strong>inward</strong>), what went out (<strong>outward</strong>) and the <strong>closing</strong> stock, in quantity and in value. Opening + inward − outward = closing, always. Values are at <strong>cost</strong>, never at the selling rate. The report only reads; nothing is saved here.</p>
+  <p>Rights (Users &amp; Roles): <strong>Finance Stock Summary</strong> (View) opens the page. <strong>Finance Stock Value</strong> (View) shows the cost and value columns. A person with only the first right sees quantities and no cost anywhere: not on the screen, not in Excel, not in print.</p>
+  <h3>How the cost is worked out</h3>
+  <ul>
+    <li>Each item is costed by its own method (Items › Costing), else by Finance Settings › Inventory › Default costing: <strong>Average</strong> (all the stock there is on that day at one average cost) or <strong>FIFO</strong> (the oldest stock goes out first). The cost is worked out for each item at each branch.</li>
+    <li>A purchase comes in at the bill's value (with the charges added to the cost). A sale goes out at cost. A sales return comes back at what its sale went out at. A purchase return goes out at its bill's cost.</li>
+    <li>Stock sold before it came in takes the last known cost; the purchase that covers it later corrects it.</li>
+    <li>On one day the order is: inward, then outward, then sales returns.</li>
+    <li>When an older purchase, a bill or the costing method is changed, the items concerned are costed again from the start. While that is still running, the page says "Stock values are updating"; the quantities are always right.</li>
+    <li>This changes only the cost kept on the stock movements. No voucher, ledger or statement is changed; Profit &amp; Loss and the Balance Sheet still take the closing stock from the Stock-in-Hand ledgers.</li>
+  </ul>
+  <h3>The summary</h3>
+  <ol>
+    <li><strong>View</strong>: <strong>Groups</strong> (item groups with their sub-groups and items; → and ← open and close a group), <strong>Items</strong> (a plain list), <strong>Godowns</strong> (the closing stock of each godown), <strong>Batches</strong> (the closing stock of each batch, the first to expire first).</li>
+    <li><strong>Period</strong>: This month, This FY (the default) or From – To (Alt+F2). <strong>Group</strong> and <strong>Godown</strong> boxes narrow the list. With one godown chosen, only the closing stock has a value.</li>
+    <li><strong>Show</strong>: In stock or moved (the default), In stock, Negative, All items.</li>
+    <li>The strip shows how many items are in stock, the opening, inward, outward and closing value, and how many items are negative (red when there are any).</li>
+    <li>Quantities are added up only when all the items under a line have the same unit.</li>
+    <li><strong>Enter</strong> (or a click on the name) on an item opens its ledger.</li>
+  </ol>
+  <h3>The Stock Item Ledger</h3>
+  <ul>
+    <li>Every movement of the item: date, voucher number, type, party, godown, inward and outward (quantity, rate, value) and the running balance. Batch and serial numbers show under the number.</li>
+    <li>The find box finds a number, a party, a godown, a batch or a serial number.</li>
+    <li><strong>Enter</strong> on a movement opens its voucher (Purchase, Goods Received, Purchase Return, Sales Invoice, Delivery Note or Sales Return); its <strong>Back</strong> (Alt+←) comes back to the same row. Esc goes back to the summary.</li>
+  </ul>
+  <p><strong>Excel</strong> (Alt+E) and <strong>Print</strong> (Alt+P, tenant letterhead, black on white) give what the page shows, with every group open.</p>
+  <p>Platform setting <code>FinanceStockCosting</code>: 0 (default) works costs out when the report is opened; 1 also does it in the background every five minutes.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li><strong>Ties</strong>: in Groups, Items and Godowns the closing value is the same; for each item opening + inward − outward = closing, in quantity and value.</li>
+    <li><strong>Average</strong>: Compressor relay: 25 went out at about 235.06 each; the item's closing value is the last balance of its ledger.</li>
+    <li><strong>FIFO</strong>: set Costing to FIFO on an item and open the report again: the outward cost and the closing value change, the quantities do not.</li>
+    <li><strong>Back-dated change</strong>: change the rate of an old purchase: the cost of the later sales and the closing value change.</li>
+    <li><strong>Return</strong>: a sales return comes in at the same rate as its sale went out.</li>
+    <li><strong>Cancel</strong>: a cancelled voucher is not in the ledger and the stock is back.</li>
+    <li><strong>Open and back</strong>: Enter on a sale in the ledger opens the invoice; Back returns to the ledger on that row. The same with a Delivery Note and a Goods Received.</li>
+    <li><strong>Godown and batch</strong>: choose Main godown: only its items; the Batches view lists each batch with its expiry.</li>
+    <li><strong>Rights</strong>: without Finance Stock Value only quantities show; without Finance Stock Summary the page says so. Another branch shows its own stock.</li>
+    <li><strong>Excel</strong> and <strong>Print</strong>: the same figures as the page.</li>
+    <li><strong>Themes</strong>: Navy, Teal, Light and Dark. <strong>Phone (390px)</strong>: cards that fit the screen.</li>
+  </ul></div>
+</section>
+
 <section id="jp-dashboard" data-app="Job Portal">
   <h2>63. Job Portal dashboard</h2>
   <p class="where">Workspace page → Personal → Job Portal (<code>/apps/jobs</code>)</p>
@@ -4466,6 +4513,7 @@
     <tr><td>2026-12-24</td><td>Finance look: Back (Alt+←) is the first toolbar button on every open document and master (the "‹ All …" link is gone); the toolbar buttons are icon tiles with the name and key under them; cards, boxes and labels have the fresh look on every Finance page in all four themes; Sales Invoice header in rows of six with a customer strip, and a summary on the right (amount in words, Received now switch, credit bar, Save invoice).</td></tr>
     <tr><td>2026-12-24</td><td>Finance Sales Return (new page, Finance › Vouchers › Sales Return; company script 100, main script 122): goods a customer sends back, a Credit Note with items (CN numbers). Lines from the customer's invoices (Alt+O) keep the invoice's unit, rate (with or without GST), discount, GST and batch, up to what is left to return; serial numbers ticked from those sold on that line; the godown can be changed. The stock comes back at the cost it went out at; Sales and output GST are taken back; taken off the invoice, the rest On account (Alt+B chooses). Sales Invoice: Return goods (Alt+U), Part returned, and an invoice with returns cannot be changed or cancelled. The Credit Note page no longer opens notes with items. Credit Note print. Tenant scripts may now be numbered up to 999 (a script numbered 100 runs after 99 for new tenants and in the platform console). Right: Finance Sales Return.</td></tr>
     <tr><td>2026-12-24</td><td>Finance Sales Register and Purchase Register (new pages, Finance › Reports, and tiles S and U on Registers; company script 101, main script 123): the invoices or bills of the branch month by month with taxable, CGST, SGST, IGST, Cess and total; returns (credit / debit notes with items) are minus, so the totals are net; cancelled documents never counted (shown greyed with Show cancelled); series chips; Enter on a month lists its documents (Return and RCM tags, the supplier's bill, the place of supply), Enter on a row opens the document, and its Back comes back to the register on that row. Excel and print. Rights: Finance Sales Register, Finance Purchase Register.</td></tr>
+    <tr><td>2026-12-27</td><td>Finance Stock Summary and Stock Item Ledger (new page, Finance › Reports; company script 102, main script 124): opening, inward, outward and closing stock of the branch in quantity and at cost, by group, item, godown or batch; Enter on an item lists its movements with the running balance, Enter on a movement opens the voucher and its Back comes back. The cost of every sale is now worked out (Average or FIFO), again after a back-dated change; no ledger or statement changes. Cost and value only with the right Finance Stock Value. Delivery Note and Goods Received: Back returns to the report they were opened from. Every Finance print: an amount or a date is no longer broken over two lines.</td></tr>
   </table>
 </section>
 

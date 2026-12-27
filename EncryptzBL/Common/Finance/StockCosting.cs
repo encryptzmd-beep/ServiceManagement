@@ -1,0 +1,140 @@
+namespace EncryptzBL.Common.Finance
+{
+    /// <summary>One stock movement of an item at a branch, as fin.sp_StockCost_Load gives it (ProjectDB 102).</summary>
+    public class StockCostMove
+    {
+        public long StockMoveId { get; set; }
+        public DateTime MoveDate { get; set; }
+        public int SourceKind { get; set; }
+        public int SourceId { get; set; }
+        public int SourceLine { get; set; }
+        public decimal QtyIn { get; set; }
+        public decimal QtyOut { get; set; }
+        public decimal? Rate { get; set; }
+        public decimal? Value { get; set; }
+        public bool IsCosted { get; set; }
+        /// <summary>0 = the opening stock.</summary>
+        public int VoucherTypeId { get; set; }
+        /// <summary>A purchase return from a bill goes out at the cost of the bill line.</summary>
+        public decimal? FixedValue { get; set; }
+        /// <summary>A sales return's sale, or a purchase return's purchase.</summary>
+        public long? FromMoveId { get; set; }
+    }
+
+    /// <summary>The cost of a movement that is not what the database has.</summary>
+    public sealed record StockCostChange(long Id, decimal Rate, decimal Value);
+
+    /// <summary>
+    /// What each stock movement of one item at one branch costs (Average or FIFO). Purchases keep their own value;
+    /// a sale goes out at cost; a sales return comes back at what its sale went out at; a purchase return goes out at
+    /// its bill's cost. Stock sold before it came in takes the last known cost, corrected by the purchase that covers it.
+    /// When the quantity reaches 0 the value does too, so rounding never leaves money on an empty shelf.
+    /// </summary>
+    public static class StockCosting
+    {
+        public const int Average = 1, Fifo = 2;
+        public const int SalesReturnType = 7;
+
+        /// <summary>The order on one day: inward, outward, then sales returns (as fin.sp_StockItemLedger lists them).</summary>
+        public static int DayRank(StockCostMove m) => m.QtyOut > 0 ? 1 : m.VoucherTypeId == SalesReturnType ? 2 : 0;
+
+        private sealed class Layer { public long MoveId; public decimal Qty; public decimal Value; }
+        private sealed class Short { public long MoveId; public decimal Qty; public decimal Value; }
+
+        private static decimal Money(decimal v) => Math.Round(v, 2, MidpointRounding.AwayFromZero);
+
+        /// <summary>The value of a part of something: all of it when the part is the whole.</summary>
+        private static decimal Part(decimal value, decimal part, decimal whole) => part >= whole ? value : Money(value * part / whole);
+
+        /// <summary>The value of every movement, by its id.</summary>
+        public static Dictionary<long, decimal> Values(int costing, IEnumerable<StockCostMove> moves)
+        {
+            var cost = new Dictionary<long, decimal>();
+            var outQty = new Dictionary<long, decimal>();
+            var layers = new LinkedList<Layer>();            // Average keeps one
+            var shorts = new Queue<Short>();
+            decimal onHand = 0, lastUnit = 0;
+
+            decimal Take(Layer l, decimal qty)
+            {
+                var v = Part(l.Value, qty, l.Qty);
+                l.Qty -= qty; l.Value -= v; onHand -= qty;
+                if (l.Qty <= 0) layers.Remove(l);
+                return v;
+            }
+
+            foreach (var m in moves.OrderBy(x => x.MoveDate).ThenBy(DayRank).ThenBy(x => x.SourceId).ThenBy(x => x.SourceLine).ThenBy(x => x.StockMoveId))
+            {
+                if (m.QtyIn > 0)
+                {
+                    var value = m.Value ?? Money(m.QtyIn * (m.Rate ?? 0));
+                    if (m.VoucherTypeId == SalesReturnType && m.FromMoveId is { } sale && outQty.TryGetValue(sale, out var sold))
+                        value = Part(cost[sale], m.QtyIn, sold);
+                    cost[m.StockMoveId] = value;
+                    if (value > 0) lastUnit = value / m.QtyIn;
+
+                    decimal qty = m.QtyIn, left = value;
+                    while (qty > 0 && shorts.Count > 0)      // it covers what was sold before it came in
+                    {
+                        var s = shorts.Peek();
+                        var n = Math.Min(s.Qty, qty);
+                        var real = Part(left, n, qty);
+                        var guess = Part(s.Value, n, s.Qty);
+                        cost[s.MoveId] += real - guess;
+                        s.Qty -= n; s.Value -= guess; qty -= n; left -= real;
+                        if (s.Qty <= 0) shorts.Dequeue();
+                    }
+                    if (qty <= 0) continue;
+                    onHand += qty;
+                    if (costing != Fifo && layers.First is { } pool) { pool.Value.Qty += qty; pool.Value.Value += left; }
+                    else layers.AddLast(new Layer { MoveId = m.StockMoveId, Qty = qty, Value = left });
+                    continue;
+                }
+
+                decimal need = m.QtyOut, total = 0;
+                if (need <= onHand && costing != Fifo && m.FixedValue is { } bill && layers.First is { } only && need < only.Value.Qty)
+                {
+                    total = Math.Clamp(bill, 0, only.Value.Value);
+                    only.Value.Qty -= need; only.Value.Value -= total; onHand -= need;
+                    need = 0;
+                }
+                if (costing == Fifo && m.FixedValue != null && m.FromMoveId is { } bought && layers.FirstOrDefault(l => l.MoveId == bought) is { } own)
+                {
+                    var n = Math.Min(need, own.Qty);
+                    total += Take(own, n);
+                    need -= n;
+                }
+                while (need > 0 && layers.First is { } first)
+                {
+                    var n = Math.Min(need, first.Value.Qty);
+                    total += Take(first.Value, n);
+                    need -= n;
+                }
+                if (m.QtyOut > need && total > 0) lastUnit = total / (m.QtyOut - need);
+                if (need > 0)
+                {
+                    var guess = Money(need * lastUnit);
+                    shorts.Enqueue(new Short { MoveId = m.StockMoveId, Qty = need, Value = guess });
+                    total += guess;
+                }
+                cost[m.StockMoveId] = total;
+                outQty[m.StockMoveId] = m.QtyOut;
+            }
+            return cost;
+        }
+
+        /// <summary>Only the movements whose cost must be written: outward and sales returns that changed, and those never costed.</summary>
+        public static List<StockCostChange> Changes(int costing, IReadOnlyList<StockCostMove> moves)
+        {
+            var values = Values(costing, moves);
+            var list = new List<StockCostChange>();
+            foreach (var m in moves)
+            {
+                var v = values[m.StockMoveId];
+                if (m.IsCosted && m.Value == v) continue;
+                list.Add(new StockCostChange(m.StockMoveId, Math.Round(v / (m.QtyIn + m.QtyOut), 4, MidpointRounding.AwayFromZero), v));
+            }
+            return list;
+        }
+    }
+}

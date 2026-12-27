@@ -1,0 +1,146 @@
+using System.Data;
+using System.Diagnostics;
+using System.Text.Json;
+using EncryptzBL.Common;
+using EncryptzBL.Common.Finance;
+using EncryptzBL.DTO_s;
+using Microsoft.Data.SqlClient;
+
+namespace EncryptzBL.Infrastructure.Finance
+{
+    /// <summary>Works out what stock costs (ProjectDB 102): takes fin.CostRecalcQueue, writes the movements whose cost changed. No posting is touched.</summary>
+    public interface IFinanceStockCostingService
+    {
+        /// <summary>Costs the waiting items (of one branch, or all) for at most the time given; the rest stay queued. Returns how many were done.</summary>
+        Task<int> RunPending(int companyId, int? locationId, TimeSpan limit, CancellationToken stop = default);
+    }
+
+    public sealed class FinanceStockCostingService : BaseRepository, IFinanceStockCostingService
+    {
+        public FinanceStockCostingService(DbHelper db) : base(db) { }
+
+        private static SqlParameter In(string name, object? value) => SqlParameterHelper.Input(name, value ?? DBNull.Value);
+
+        public sealed class PendingRow { public int ItemId { get; set; } public int LocationId { get; set; } }
+        public sealed class StampRow { public int Costing { get; set; } public int Moves { get; set; } public long MaxId { get; set; } public decimal InValue { get; set; } }
+
+        public async Task<int> RunPending(int companyId, int? locationId, TimeSpan limit, CancellationToken stop = default)
+        {
+            var clock = Stopwatch.StartNew();
+            var done = 0;
+            var missed = new HashSet<(int, int)>();
+            while (clock.Elapsed < limit)
+            {
+                var ds = await GetDataSetAsync("fin.sp_StockCost_Pending", new[] { In("@CompanyId", companyId), In("@LocationId", locationId), In("@Take", 200) });
+                var next = ds.Tables[0].ToList<PendingRow>().Where(p => !missed.Contains((p.ItemId, p.LocationId))).ToList();
+                if (next.Count == 0) break;
+                foreach (var p in next)
+                {
+                    stop.ThrowIfCancellationRequested();
+                    if (clock.Elapsed >= limit) return done;
+                    if (await One(companyId, p.ItemId, p.LocationId) || await One(companyId, p.ItemId, p.LocationId)) done++;
+                    else missed.Add((p.ItemId, p.LocationId));      // stock keeps moving: the next run takes it
+                }
+            }
+            return done;
+        }
+
+        private async Task<bool> One(int companyId, int itemId, int locationId)
+        {
+            var ds = await GetDataSetAsync("fin.sp_StockCost_Load", new[] { In("@CompanyId", companyId), In("@ItemId", itemId), In("@LocationId", locationId) });
+            var stamp = ds.Tables[0].ToList<StampRow>().FirstOrDefault();
+            if (stamp == null) return false;
+            var changes = StockCosting.Changes(stamp.Costing, ds.Tables[1].ToList<StockCostMove>());
+            var result = await GetDataSetAsync("fin.sp_StockCost_Apply", new[]
+            {
+                In("@CompanyId", companyId), In("@ItemId", itemId), In("@LocationId", locationId), In("@Costing", stamp.Costing),
+                In("@Moves", stamp.Moves), In("@MaxId", stamp.MaxId), In("@InValue", stamp.InValue),
+                In("@Rows", JsonSerializer.Serialize(changes.Select(c => new { id = c.Id, rate = c.Rate, value = c.Value }))),
+            });
+            return Convert.ToBoolean(result.Tables[0].Rows[0]["Done"]);
+        }
+    }
+
+    /// <summary>Finance › Reports › Stock Summary and Stock Item Ledger (page 37). Read only, of the caller's branch.</summary>
+    public interface IFinanceStockReportService
+    {
+        Task<ApiResponse<StockSummaryDto>> Summary(int companyId, int locationId, StockSummaryQueryDto q, bool showValue);
+        Task<ApiResponse<StockLedgerDto>> Ledger(int companyId, int locationId, int itemId, StockLedgerQueryDto q, bool showValue);
+    }
+
+    public sealed class FinanceStockReportService : BaseRepository, IFinanceStockReportService
+    {
+        /// <summary>How long opening the report may wait for costs; what is left shows as updating.</summary>
+        public static readonly TimeSpan CostWait = TimeSpan.FromSeconds(5);
+
+        private readonly IFinanceStockCostingService _costing;
+        public FinanceStockReportService(DbHelper db, IFinanceStockCostingService costing) : base(db) => _costing = costing;
+
+        private static SqlParameter In(string name, object? value) => SqlParameterHelper.Input(name, value ?? DBNull.Value);
+
+        private static async Task<ApiResponse<T>> Guard<T>(Func<Task<ApiResponse<T>>> work)
+        {
+            try { return await work(); }
+            catch (SqlException ex) when (ex.Number == 2812 || ex.Number == 208) { return ApiResponse<T>.Fail(FinanceService.NotSetUp); }
+            catch (SqlException ex) when (ex.Number == 51000) { return ApiResponse<T>.Fail(ex.Message); }
+        }
+
+        private static DateTime Today() => DateTime.UtcNow.AddMinutes(330).Date;
+
+        /// <summary>A lock or a timeout must not close the report: the items stay queued and show as updating.</summary>
+        private async Task Cost(int companyId, int locationId)
+        {
+            try { await _costing.RunPending(companyId, locationId, CostWait); }
+            catch (SqlException ex) when (ex.Number is 1205 or 1222 or -2) { }
+        }
+
+        public Task<ApiResponse<StockSummaryDto>> Summary(int companyId, int locationId, StockSummaryQueryDto q, bool showValue) => Guard(async () =>
+        {
+            if (locationId <= 0) return ApiResponse<StockSummaryDto>.Fail(FinanceVoucherService.NoBranch);
+            q ??= new StockSummaryQueryDto();
+            var (from, to, problem) = FinanceReportService.Period(q.From, q.To, Today());
+            if (problem != null) return ApiResponse<StockSummaryDto>.Fail(problem);
+            if (showValue) await Cost(companyId, locationId);
+
+            var ds = await GetDataSetAsync("fin.sp_StockSummary", new[]
+            {
+                In("@CompanyId", companyId), In("@LocationId", locationId), In("@From", from), In("@To", to), In("@AllItems", q.All),
+            });
+            if (ds.Tables.Count < 6) return ApiResponse<StockSummaryDto>.Fail(FinanceService.NotSetUp);
+            var s = new StockSummaryDto
+            {
+                From = from, To = to, GodownId = q.GodownId > 0 ? q.GodownId : null, ShowValue = showValue,
+                Groups = ds.Tables[2].ToList<StockGroupDto>(), Godowns = ds.Tables[3].ToList<StockSummaryGodownDto>(),
+                Updating = showValue ? ds.Tables[5].ToList<StockPendingRow>().Select(p => p.Name).ToList() : new(),
+            };
+            return ApiResponse<StockSummaryDto>.Ok(StockSummaryRules.Build(s, ds.Tables[0].ToList<StockFigureRow>(),
+                ds.Tables[1].ToList<StockSummaryItemDto>(), ds.Tables[4].ToList<StockBatchRow>()));
+        });
+
+        public Task<ApiResponse<StockLedgerDto>> Ledger(int companyId, int locationId, int itemId, StockLedgerQueryDto q, bool showValue) => Guard(async () =>
+        {
+            if (locationId <= 0) return ApiResponse<StockLedgerDto>.Fail(FinanceVoucherService.NoBranch);
+            q ??= new StockLedgerQueryDto();
+            var (from, to, problem) = FinanceReportService.Period(q.From, q.To, Today());
+            if (problem != null) return ApiResponse<StockLedgerDto>.Fail(problem);
+            if (showValue && q.Skip <= 0) await Cost(companyId, locationId);
+            var take = q.Take < 1 || q.Take > StockSummaryRules.MaxTake ? 500 : q.Take;
+
+            var ds = await GetDataSetAsync("fin.sp_StockItemLedger", new[]
+            {
+                In("@CompanyId", companyId), In("@LocationId", locationId), In("@ItemId", itemId), In("@From", from), In("@To", to),
+                In("@GodownId", q.GodownId > 0 ? q.GodownId : null), In("@Skip", Math.Max(0, q.Skip)), In("@Take", take),
+            });
+            var head = ds.Tables.Count > 1 ? ds.Tables[0].ToList<StockLedgerHeadDto>().FirstOrDefault() : null;
+            if (head == null) return ApiResponse<StockLedgerDto>.Fail("Item not found.");
+            var rows = ds.Tables[1].ToList<StockLedgerRowDto>();
+            var more = rows.Count > take;
+            if (more) rows = rows.Take(take).ToList();
+            if (!showValue) head.Updating = false;
+            return ApiResponse<StockLedgerDto>.Ok(StockSummaryRules.Shape(new StockLedgerDto
+            {
+                From = from, To = to, GodownId = q.GodownId > 0 ? q.GodownId : null, ShowValue = showValue, Item = head, Rows = rows, HasMore = more,
+            }));
+        });
+    }
+}

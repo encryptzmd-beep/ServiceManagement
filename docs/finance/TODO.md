@@ -228,12 +228,12 @@ Branch: `feature/accounting-phase-1`.
 - [x] 📱 **F3.14 Screen: Credit Note (Ctrl+F8) / Sales return.** From the invoice, source tax copied, allocations kept, stock back in. Built as page 35, Sales Return (ProjectDB 100, MainDB 122): invoice lines (Alt+O) at the invoice rates, serials sold on the line, stock back at the cost it went out at, taken off the invoice (Alt+B); Sales Invoice Return goods (Alt+U); Credit Note page for notes without items.
 - [ ] **F3.15 Print templates.** Invoice (B2B / B2C / export layout), purchase, notes, receipt, payment, DC. Reuse the print template pattern (38_Print_Template.sql). UPI QR on the invoice.
 - [x] 📱 **F3.16 Report: Sales register / Purchase register.** Monthly → voucher drill, GST columns. Built as page 36 (ProjectDB 101, MainDB 123): months with net totals (returns with items minus, cancelled never counted), series, Enter on a month lists its documents (Return and RCM tags), Enter on a row opens the document and its Back comes back; Excel, print.
-- [ ] 📱 **F3.17 Report: Stock summary + Stock item ledger.** Qty and value by group/item/godown/batch, drill to vouchers, at cost.
+- [x] 📱 **F3.17 Report: Stock summary + Stock item ledger.** Qty and value by group/item/godown/batch, drill to vouchers, at cost. Built as page 37 (ProjectDB 102, MainDB 124), page doc 37-stock-summary.md; checked in the browser 2026-12-27.
 - [ ] **F3.18 Tests: the edit-anything journey.** Purchase → sale → payment → edit the purchase rate and qty: stock value, COGS, outstanding and allocations all correct afterwards.
 
 ## M4 Inventory vouchers + costing
 
-- [ ] **F4.1 Costing worker.** API hosted service that drains `CostRecalcQueue` per tenant. Weighted average and FIFO from the date forward, set-based. Rewrites StockMove values and COGS postings, updates month balances. "Stock values updating" banner. Tests with back-dated edits.
+- [~] **F4.1 Costing worker.** _(first part 2026-12-27 with page 37: cost of every stock movement, Average / FIFO, `StockCosting`, `FinanceStockCostingWorker` (off by default); still open: COGS postings, closing stock in P&L / Balance Sheet)_ API hosted service that drains `CostRecalcQueue` per tenant. Weighted average and FIFO from the date forward, set-based. Rewrites StockMove values and COGS postings, updates month balances. "Stock values updating" banner. Tests with back-dated edits.
 - [ ] **F4.2 Screen: BOM.** Item → components with qty, by-products, scrap %.
 - [ ] **F4.3 Screen: Stock Journal / Manufacturing.** Consumed from the BOM; the produced item takes the consumed cost by default; additional cost lines.
 - [ ] 📱 **F4.4 Screen: Physical Stock / stock take.** Counted vs book; wastage and consumed; adjustment posting.
@@ -323,3 +323,4 @@ e-Invoice, e-Way bill, multi-currency, budgets, cheque printing, WhatsApp remind
 - 2026-12-24: Purchase Return (F3.10) built: Debit Note with items from the supplier's bills or typed, bill rates kept, serials from the bill, stock out at cost in, automatic bill-wise with Alt+B (page 32, ProjectDB 97, MainDB 118).
 - 2026-12-24: Sales Invoice (F3.12) built: customer, ship-to, salesman, price list rates with or without GST, batches and serials from stock, charges at the items' GST, stock out on every invoice, credit limit Warn / Block, Received now saves a linked receipt (page 33, ProjectDB 98, MainDB 119).
 - 2026-12-24: Delivery Note (F3.13) built: stock out on Despatch or a challan only on Invoice (kept per DC), price list rates without GST, batches and serials from stock, Make invoice and Sales Invoice Alt+O (part invoicing, no second stock out) (page 34, ProjectDB 99, MainDB 120).
+- 2026-12-27: page 37 Stock Summary and Stock Item Ledger; first part of the costing worker (cost of every stock movement).

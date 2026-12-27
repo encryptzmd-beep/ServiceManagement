@@ -1,0 +1,42 @@
+/* Finance › Reports › Stock Summary and Stock Item Ledger: the approved mock docs/mockups/finance-stock-summary.html
+   (on top of the Ledger report's and the Voucher Register's styles). Theme tokens only. */
+.ss .choose { flex-wrap: wrap; }
+.ss .pk select { display: block; border: 1px solid var(--fin-line); border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 13px; color: var(--fin-ink); background: var(--fin-surface); max-width: 190px;
+  &:focus { outline: 0; border-color: var(--fin-pri); box-shadow: 0 0 0 2px var(--fin-tint-2); } }
+.ss .strip { grid-template-columns: repeat(6, minmax(0, 1fr)); &.two { grid-template-columns: repeat(2, minmax(0, 220px)); } &.four { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.ss .neg { color: var(--fin-danger-ink); }
+.upd { display: flex; align-items: center; gap: 8px; padding: 9px 16px; font-size: 12.5px; background: var(--fin-warn-tint); color: var(--fin-warn-ink); border-bottom: 1px solid var(--fin-warn-line);
+  .material-icons { font-size: 18px; } .xbtn { margin-left: auto; } }
+.bar .xl { margin-left: auto; }
+
+table.st {
+  th, td { padding: 7px 10px; } td { vertical-align: top; } th:first-child, td:first-child { padding-left: 16px; } th:last-child, td:last-child { padding-right: 16px; }
+  tr.top th { text-align: center; border-bottom: 0; padding-bottom: 0; color: var(--fin-ink-2); }
+  .bl { border-left: 1px solid var(--fin-line-2); }
+  .qn { font-variant-numeric: tabular-nums; white-space: nowrap; small { color: var(--fin-subtle); font-size: 10.5px; } }
+  .cl { font-weight: 650; }
+  tr.hd td { background: var(--fin-surface-2); font-weight: 650; }
+  tr.mo.sel td { background: var(--fin-tint); }
+  tr.mo.sel td:first-child { box-shadow: inset 3px 0 0 var(--fin-marker); }
+  tr.tot { cursor: default; }
+  .cd { color: var(--fin-subtle); font-size: 11.5px; margin-left: 6px; }
+  .tw { border: 0; background: none; color: var(--fin-subtle); padding: 0; margin: 0 2px 0 -4px; cursor: pointer; line-height: 1; vertical-align: -4px; .material-icons { font-size: 18px; } &:focus-visible { outline: 2px solid var(--fin-focus); border-radius: 4px; } }
+  a.mono, td.mono { font: 12.5px Consolas, monospace; }
+  &.lg td.mono small { display: block; font-size: 11px; color: var(--fin-subtle); max-width: 260px; }
+  .nw { white-space: nowrap; }
+}
+.scards { display: none; }
+.more { padding: 10px 16px; }
+
+@media (max-width: 600px) {
+  .st-wrap { display: none; }
+  .ss .choose { gap: 10px; .per { width: 100%; } .pk { width: calc(50% - 5px); select { width: 100%; max-width: none; } } }
+  .ss .chips button { white-space: nowrap; }
+  .ss .strip, .ss .strip.two, .ss .strip.four { grid-template-columns: 1fr 1fr; > div { display: none !important; } > div.k { display: block !important; } }
+  .scards { display: block;
+    .sc { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--fin-line-2); background: var(--fin-surface); color: var(--fin-ink);
+      padding: 10px 12px; font: inherit; cursor: pointer; &.still { cursor: default; } &.hd { background: var(--fin-surface-2); .n { font-weight: 700; } }
+      .n { font-weight: 600; font-size: 13px; min-width: 0; overflow-wrap: anywhere; .material-icons { font-size: 18px; vertical-align: -4px; } &.mono { font: 600 12.5px Consolas, monospace; } }
+      .q { text-align: right; white-space: nowrap; font-size: 13px; } .v { text-align: right; white-space: nowrap; font: 12.5px Consolas, monospace; } small { font-size: 11.5px; color: var(--fin-subtle); min-width: 0; overflow-wrap: anywhere; } }
+    .stot { display: flex; justify-content: space-between; padding: 10px 12px; font-weight: 700; } }
+}
