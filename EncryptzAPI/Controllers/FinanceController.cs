@@ -108,6 +108,7 @@ namespace EncryptzAPI.Controllers
                 PhysicalStock = FinanceMenuRightsDto.Of(rights, FinanceStockCountController.Menu),
                 GodownTransfer = FinanceMenuRightsDto.Of(rights, FinanceGodownTransferController.Menu),
                 StockJournal = FinanceMenuRightsDto.Of(rights, FinanceStockJournalController.Menu),
+                Bom = FinanceMenuRightsDto.Of(rights, FinanceBomController.Menu),
                 LockedUpTo = locked.Success ? locked.Data!.LockedUpTo : null,
                 Theme = theme,
             }));

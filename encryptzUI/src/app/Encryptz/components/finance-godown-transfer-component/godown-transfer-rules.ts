@@ -10,7 +10,7 @@ export const statusName = (s: number): string => s === CANCELLED ? 'Cancelled' :
 export const statusClass = (s: number): string => s === CANCELLED ? 'can' : 'done';
 
 /** A line on screen: what is there, what is typed; serials = those that move, have = those in the From godown. */
-export interface MoveLine extends GodownTransferLine { fromQty: number; toQty: number; have: string[]; text: string; bad?: boolean; }
+export interface MoveLine extends GodownTransferLine { /** Filled from a BOM: how many serial numbers to tick. */ need?: number; fromQty: number; toQty: number; have: string[]; text: string; bad?: boolean; }
 
 const round2 = (n: number): number => Math.round((n + Number.EPSILON) * 100) / 100;
 const round4 = (n: number): number => Math.round((n + Number.EPSILON) * 10000) / 10000;
@@ -39,7 +39,7 @@ export function mergeStock(lines: MoveLine[], rows: GodownStockRow[]): MoveLine[
     const r = by.get(lineKey(l));
     if (!r) return { ...l, fromQty: 0, toQty: 0, have: [] };
     const s = fromStock(r);
-    return { ...s, qty: l.qty, text: l.text, bad: l.bad, serials: l.serials };
+    return { ...s, qty: l.qty, text: l.text, bad: l.bad, serials: l.serials, need: l.need };
   });
 }
 

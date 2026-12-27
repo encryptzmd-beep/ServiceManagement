@@ -140,7 +140,8 @@
                   <span class="material-icons" aria-hidden="true">search</span>
                   <input class="inp find-box" type="search" name="scan" placeholder="Scan item, batch or serial" aria-label="Scan item, batch or serial" autocomplete="off" [ngModel]="scanText()" (ngModelChange)="scanText.set($event)" (keydown.enter)="scan($event)" />
                 </span>
-                <button type="button" class="btn pk-b" (click)="openPick()">Pick from stock <kbd>Alt+O</kbd></button>
+                <button type="button" class="btn pk-b" (click)="openFill()">Fill from BOM <kbd>Alt+B</kbd></button>
+                <button type="button" class="btn" (click)="openPick()">Pick from stock <kbd>Alt+O</kbd></button>
               }
             </div>
 
@@ -162,7 +163,7 @@
                   <span class="r c-cn">
                     @if (!editing()) { <span class="num">{{ qtyText(l.qty) }} {{ l.unitSymbol }}</span> }
                     @else if (l.trackSerial) {
-                      <button type="button" class="cb sn-b" [class.empty]="!l.qty" (click)="openSerials(l)" (keydown.arrowdown)="nextBox($event)" (keydown.arrowup)="nextBox($event, -1)" [attr.aria-label]="'Serial numbers of ' + l.itemName">{{ l.qty ? qtyText(l.qty) : 'Serials' }}</button>
+                      <button type="button" class="cb sn-b" [class.empty]="!l.qty" (click)="openSerials(l)" (keydown.arrowdown)="nextBox($event)" (keydown.arrowup)="nextBox($event, -1)" [attr.aria-label]="'Serial numbers of ' + l.itemName">{{ l.qty ? qtyText(l.qty) : 'Serials' }}</button>@if (l.need && l.need !== l.qty) { <small class="need">{{ qtyText(l.need) }} needed</small> }
                     } @else {
                       <input #box class="cb" [class.empty]="!l.text" [class.bad]="l.bad" inputmode="decimal" autocomplete="off" maxlength="16" [attr.aria-label]="'Used ' + l.itemName + (l.batchNo ? ' batch ' + l.batchNo : '')"
                              [value]="l.text" (input)="type(l, box.value, box)" (keydown.enter)="nextBox($event)" (keydown.arrowdown)="nextBox($event)" (keydown.arrowup)="nextBox($event, -1)" />
@@ -226,7 +227,7 @@
                     <span class="c-gd">{{ toName() }}</span>
                     <span class="r c-cn">
                       @if (!editing()) { <span class="num">{{ qtyText(l.qty) }} {{ l.unitSymbol }}</span> }
-                      @else if (l.trackSerial) { <button type="button" class="cb sn-b" [class.empty]="!l.qty" [attr.name]="'made' + i" (click)="openMadeSerials(l)" [attr.aria-label]="'Serial numbers made of ' + l.itemName">{{ l.qty ? qtyText(l.qty) : 'Serials' }}</button> }
+                      @else if (l.trackSerial) { <button type="button" class="cb sn-b" [class.empty]="!l.qty" [attr.name]="'made' + i" (click)="openMadeSerials(l)" [attr.aria-label]="'Serial numbers made of ' + l.itemName">{{ l.qty ? qtyText(l.qty) : 'Serials' }}</button>@if (l.need && l.need !== l.qty) { <small class="need">{{ qtyText(l.need) }} to make</small> } }
                       @else { <input #mq class="cb" [attr.name]="'made' + i" [class.empty]="!l.text" [class.bad]="l.bad" inputmode="decimal" autocomplete="off" maxlength="16" [attr.aria-label]="'Made ' + l.itemName" [value]="l.text" (input)="typeMade(l, mq.value)" (keydown.enter)="nextBox($event, 1, '.made .cb')" /> }
                     </span>
                     <span class="r c-co num">
@@ -343,6 +344,40 @@
           </div>
           <div class="note">One new serial number for each piece made. Type, paste or scan.</div>
           <div class="ask-b"><button type="button" class="btn navy" (click)="closeMadeSerials()">Done</button></div>
+        </div>
+      } @else if (fill(); as b) {
+        <div class="ask-bg" (click)="fill.set(null)"></div>
+        <div class="ask wide pick bmf" role="dialog" aria-modal="true" aria-labelledby="bf-t">
+          <h3 id="bf-t">Fill from BOM</h3>
+          <div class="bf-h">
+            <div class="lp"><label class="f" for="bf-i">Item to make <span class="req">*</span></label>
+              <input id="bf-i" class="inp" name="bomItem" autocomplete="off" placeholder="Item name, code or barcode" role="combobox" [attr.aria-expanded]="b.open" [value]="bomText()" #bi (input)="onBomText(bi.value)" (click)="openBoms()" (blur)="closeBoms()" (keydown)="onBomKey($event)" />
+              @if (b.open) {
+                <div class="lp-list" role="listbox" floatList>
+                  @for (r of bomOffered(); track r.bomId; let i = $index) {
+                    <button type="button" class="ai" role="option" [class.on]="i === b.at" [attr.aria-selected]="i === b.at" (mousedown)="$event.preventDefault()" (click)="chooseBom(r)"><span><b>{{ r.itemName }}</b><small>{{ r.itemCode }}</small></span><span class="num">{{ r.unitSymbol }}</span></button>
+                  } @empty { <div class="state">{{ !boms() ? 'Reading the BOMs…' : boms()!.length ? 'No item like this has an active BOM.' : 'No BOM yet. Add one in Masters › BOM.' }}</div> }
+                </div>
+              }</div>
+            <div><label class="f" for="bf-q">Quantity to make <span class="req">*</span></label>
+              <span class="qu"><input id="bf-q" class="inp" name="bomQty" inputmode="decimal" autocomplete="off" maxlength="16" [class.bad]="b.bad" [disabled]="!b.bom" [value]="b.qtyText" #bq (input)="typeFill(bq.value)" (keydown.enter)="$event.preventDefault(); fillNow()" /><span class="muted">{{ b.row?.unitSymbol }}</span></span></div>
+          </div>
+          @if (plan(); as p) {
+            <div class="pl">
+              <div class="pr nd ph-r"><span>Component</span><span class="r">Needed</span><span class="r">In {{ fromName() }}</span><span class="r">Left</span></div>
+              @for (n of p.rows; track n.line.itemId) {
+                <div class="pr nd">
+                  <span class="c-it"><b>{{ n.line.itemName }}</b><small>{{ n.line.itemCode }}</small>@if (n.line.hasBom) { <span class="own">has its own BOM</span> }</span>
+                  <span class="r num">{{ qtyText(n.needed) }} {{ n.line.unitSymbol }}</span>
+                  <span class="r num hv">{{ qtyText(n.have) }} {{ n.line.unitSymbol }}</span>
+                  <span class="r num">@if (n.left < 0) { <span class="warn-t">short by {{ qtyText(abs(n.left)) }}</span> } @else { {{ qtyText(n.left) }} {{ n.line.unitSymbol }} }</span>
+                </div>
+              }
+            </div>
+            <div class="note">The stock of {{ fromName() }} is enough for {{ qtyText(p.enough) }} {{ b.row?.unitSymbol }}.@if (alsoFilled()) { Also filled: {{ alsoFilled() }}. }@if (ownBomShort()) { An item that has its own BOM is made first, with its own stock journal. }@if (serialNeeded()) { The serial numbers of {{ serialNeeded() }} are ticked after filling. }</div>
+          } @else if (b.row && !b.bom) { <p class="muted">Reading the BOM…</p> }
+          <div class="ask-b"><button type="button" class="btn" (click)="fill.set(null)">Close</button>
+            <button type="button" class="btn navy" (click)="fillNow()" [disabled]="!plan()">Fill</button></div>
         </div>
       } @else if (picks(); as all) {
         <div class="ask-bg" (click)="picks.set(null)"></div>

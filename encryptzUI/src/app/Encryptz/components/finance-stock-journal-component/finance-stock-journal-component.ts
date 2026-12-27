@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { Subject, debounceTime, firstValueFrom, forkJoin } from 'rxjs';
 import { ApiResponse } from '../../Models/ApiModels';
+import { Bom, BomRow } from '../../Models/BomModels';
 import { FinanceAuditDto, FinanceRights, GodownDto, VoucherNewDto } from '../../Models/FinanceModels';
 import { GodownStockRow } from '../../Models/GodownTransferModels';
 import { StockJournal, StockJournalItem, StockJournalPage, StockJournalRow } from '../../Models/StockJournalModels';
@@ -19,8 +20,9 @@ import { FloatListDirective } from '../finance-shell-component/float-list.direct
 import { PERIODS, Period, dmy, isLockedDay, periodRange, ymd } from '../finance-vouchers-component/voucher-rules';
 import { TransactionMode, TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
 import {
-  MoveLine, batchText, fromSaved, fromStock, itemText, left, lineKey, lineValue, matches, mergeStock, scanned, serialRows, setQty, setSerials, takeAll, tickSerial, usable,
-} from '../finance-godown-transfer-component/godown-transfer-rules';
+  MoveLine, batchText, fromSaved, fromStock, itemText, left, lineKey, lineValue, matches, mergeStock, scanned, serialRows, setQty, setSerials, takeAll, tickSerial, usable, parseQty } from '../finance-godown-transfer-component/godown-transfer-rules';
+import { matchesItem } from '../finance-bom-component/bom-rules';
+import { fillExtras, fillMade, fillPlan, fillUsed } from './bom-fill';
 import {
   CANCELLED, ExtraLine, JournalForm, KINDS, MadeLine, PURPOSES, addSerials, blankExtra, journalHistory, journalProblem, journalSum, kindName, madeText, newMade, purposeName, removeSerial, savedExtra, savedMade,
   setExtra, setMadeQty, setRate, statusClass, statusName, toSave, usedText, withBlank,
@@ -32,8 +34,8 @@ const PAGE = 100;
  * Finance › Inventory › Stock Journal (page 41, approved mock docs/mockups/finance-stock-journal.html, ProjectDB 106).
  * Goods used and goods made from them: Save takes the used goods out and puts the made goods in. What is made costs what was used and the
  * extra costs; a cost typed for a by-product is taken off first. Only used (with what for) and only made (with a typed cost) can be saved
- * too. Nothing is posted. ?open=new | <voucher id>; &back= returns to where it came from.
- * Keys: Alt+F7 opens it, Alt+N new, Alt+E edit, Ctrl+A save, Alt+O pick from stock, Esc discard, Alt+D cancel, Alt+P print, Ctrl+F find; Enter next box, = all of it.
+ * too. Nothing is posted. ?open=new | <voucher id>; with new, &bom=<item id> opens Fill from BOM for that item; &back= returns to where it came from.
+ * Keys: Alt+F7 opens it, Alt+N new, Alt+E edit, Ctrl+A save, Alt+O pick from stock, Alt+B fill from BOM, Esc discard, Alt+D cancel, Alt+P print, Ctrl+F find; Enter next box, = all of it.
  */
 @Component({
   selector: 'app-finance-stock-journal',
@@ -174,6 +176,21 @@ export class FinanceStockJournalComponent {
   readonly pickRows = computed(() => { this.rev(); return (this.picks() ?? []).filter(l => matches(l, this.pickFind())); });
   readonly pickCount = computed(() => { this.rev(); return (this.picks() ?? []).filter(l => l.qty > 0 || l.bad).length; });
 
+  // ── Fill from BOM (page 42) ──
+  readonly boms = signal<BomRow[] | null>(null);
+  readonly fill = signal<{ row: BomRow | null; text: string; open: boolean; at: number; qty: number; qtyText: string; bad: boolean; bom: Bom | null } | null>(null);
+  /** Make this item on the BOM page: opened once the stock is read. */
+  private fillItem = 0;
+  readonly bomOffered = computed(() => { const f = this.fill(); return f?.open ? (this.boms() ?? []).filter(b => matchesItem(b, f.text)).slice(0, 50) : []; });
+  readonly plan = computed(() => { const f = this.fill(); return f?.bom && !f.bad && f.qty > 0 ? fillPlan(f.bom, f.qty, this.stock()) : null; });
+  /** The rest of what is filled: by-products, extra costs. */
+  readonly alsoFilled = computed(() => {
+    const p = this.plan();
+    return p ? [...p.byProducts.map(b => `${b.line.itemName} ${qtyText(b.qty)} ${b.line.unitSymbol ?? ''}${b.line.unitCost != null ? ' at ' + money(b.line.unitCost) : ''}`), ...p.extras.map(e => `${e.name} ${money(e.amount)}`)].join(', ') : '';
+  });
+  readonly ownBomShort = computed(() => !!this.plan()?.rows.some(r => r.line.hasBom && r.left < 0));
+  readonly serialNeeded = computed(() => { const f = this.fill(); return !f?.bom ? '' : f.bom.components.filter(l => l.trackSerial).map(l => l.itemName).join(', '); });
+
   // ── toolbar ──
   readonly toolbarMode = computed<TransactionMode>(() => this.view() === 'list' ? 'view' : this.mode() === 'new' ? 'edit' : this.mode());
   readonly label = computed(() => { this.rev(); return this.view() === 'list' ? 'Stock Journal' : this.form()?.voucherNo ?? 'New stock journal'; });
@@ -217,12 +234,12 @@ export class FinanceStockJournalComponent {
     this.warnings.set([]); this.conflict.set('');
     if (!key) { this.view.set('list'); this.form.set(null); this.all.set([]); this.allMade.set([]); this.allExtras.set([]); this.mode.set('view'); this.loadList(); return; }
     this.view.set('form');
-    if (key === 'new') { this.startNew(); return; }
+    if (key === 'new') { this.fillItem = Number(p.get('bom')) || 0; this.startNew(); return; }
     const edit = this.editNext;
     this.editNext = false;
     this.load(Number(key), edit);
   }
-  private closeDialogs(): void { this.cancelAsk.set(false); this.serialLine.set(null); this.madeSerial.set(null); this.picks.set(null); this.addOpen.set(false); this.makeOpen.set(false); }
+  private closeDialogs(): void { this.cancelAsk.set(false); this.serialLine.set(null); this.madeSerial.set(null); this.picks.set(null); this.fill.set(null); this.fillItem = 0; this.addOpen.set(false); this.makeOpen.set(false); }
 
   // ── list ──
 
@@ -249,7 +266,7 @@ export class FinanceStockJournalComponent {
   setPeriod(p: Period): void { this.period.set(p); if (p !== 'range') this.loadList(); }
   setRange(part: 'from' | 'to', v: string): void { this.range.set({ ...this.range(), [part]: v }); if (this.range().from && this.range().to) this.loadList(); }
   open(id: number | 'new' | null, replaceUrl = false): Promise<boolean> {
-    return this.router.navigate([], { relativeTo: this.route, queryParams: { open: id }, queryParamsHandling: 'merge', replaceUrl });
+    return this.router.navigate([], { relativeTo: this.route, queryParams: { open: id, bom: null }, queryParamsHandling: 'merge', replaceUrl });
   }
 
   // ── opening a journal ──
@@ -265,7 +282,7 @@ export class FinanceStockJournalComponent {
     this.show({ voucherId: 0, voucherDate: this.today, fromGodownId: from, toGodownId: from, purpose: null, doneBy: '', note: '', status: 1, used: [], made: [], extras: [] }, 'new');
     this.loadStock();
     this.loadItems();
-    this.focus('fromGodownId');
+    if (!this.fillItem) this.focus('fromGodownId');
   }
 
   private load(id: number, edit = false): void {
@@ -333,6 +350,7 @@ export class FinanceStockJournalComponent {
         this.stock.set(r.data.rows);
         this.all.set(this.keepCost(mergeStock(this.all(), r.data.rows)));
         this.touch();
+        if (this.fillItem) { const id = this.fillItem; this.fillItem = 0; this.openFill(id); }
       },
       error: () => { this.stockBusy.set(false); this.toasts.flash('Could not read the stock.', 'error'); },
     });
@@ -486,7 +504,7 @@ export class FinanceStockJournalComponent {
   // ── Pick from stock ──
 
   openPick(): void {
-    if (!this.editing() || this.picks() || this.serialLine() || this.madeSerial()) return;
+    if (!this.editing() || this.picks() || this.fill() || this.serialLine() || this.madeSerial()) return;
     if (this.stockBusy()) { this.toasts.flash('Reading the stock. Try again in a moment.'); return; }
     const on = new Map(this.all().map(l => [lineKey(l), l]));
     this.pickFind.set('');
@@ -515,6 +533,66 @@ export class FinanceStockJournalComponent {
     this.touch();
   }
 
+  // ── Fill from BOM ──
+
+  openFill(itemId = 0): void {
+    if (!this.editing() || this.fill() || this.picks() || this.serialLine() || this.madeSerial()) return;
+    if (this.stockBusy()) { this.toasts.flash('Reading the stock. Try again in a moment.'); return; }
+    this.fill.set({ row: null, text: '', open: false, at: 0, qty: 0, qtyText: '', bad: false, bom: null });
+    this.focus('bomItem');
+    this.api.stockJournalBoms().subscribe({
+      next: r => {
+        if (!r.success || !r.data) { this.toasts.flash(r.message || 'Could not read the BOMs.', 'error'); return; }
+        this.boms.set(r.data);
+        const row = r.data.find(b => b.itemId === itemId);
+        if (row) this.chooseBom(row);
+      },
+      error: () => this.toasts.flash('Could not read the BOMs.', 'error'),
+    });
+  }
+  private patchFill(change: Partial<NonNullable<ReturnType<typeof this.fill>>>): void { const f = this.fill(); if (f) this.fill.set({ ...f, ...change }); }
+  bomText(): string { const f = this.fill(); return !f ? '' : f.open || !f.row ? f.text : f.row.itemName + (f.row.itemCode ? ` · ${f.row.itemCode}` : ''); }
+  onBomText(text: string): void { this.patchFill({ text, open: true, at: 0 }); }
+  openBoms(): void { if (!this.fill()?.open) this.patchFill({ text: '', open: true, at: 0 }); }
+  closeBoms(): void { setTimeout(() => this.patchFill({ open: false }), 150); }
+  onBomKey(e: KeyboardEvent): void {
+    const f = this.fill()!, n = this.bomOffered().length;
+    if (e.key === 'ArrowDown') { e.preventDefault(); if (f.open) this.patchFill({ at: Math.min(Math.max(0, n - 1), f.at + 1) }); else this.openBoms(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); this.patchFill({ at: Math.max(0, f.at - 1) }); }
+    else if (e.key === 'Enter') { e.preventDefault(); const b = this.bomOffered()[f.at]; if (f.open && b) this.chooseBom(b); else if (f.row) this.focus('bomQty'); else if (f.text.trim()) this.toasts.flash(`${f.text.trim()} has no active BOM.`, 'error'); }
+    else if (e.key === 'Escape' && f.open) { e.preventDefault(); this.patchFill({ open: false, text: '' }); }
+  }
+  chooseBom(row: BomRow): void {
+    this.patchFill({ row, text: '', open: false, at: 0, bom: null, qty: +row.qty, qtyText: String(+row.qty), bad: false });
+    this.api.stockJournalBom(row.itemId, this.form()?.voucherDate || this.today).subscribe({
+      next: r => {
+        if (this.fill()?.row?.itemId !== row.itemId) return;                // another item was chosen meanwhile
+        if (!r.success || !r.data) { this.toasts.flash(r.message || 'Could not read the BOM.', 'error'); this.patchFill({ row: null }); return; }
+        this.patchFill({ bom: r.data });
+        const box = () => this.host.nativeElement.querySelector('[name="bomQty"]') as HTMLInputElement | null;
+        setTimeout(() => { box()?.focus(); box()?.select(); }, 30);
+      },
+      error: () => { this.toasts.flash('Could not read the BOM.', 'error'); this.patchFill({ row: null }); },
+    });
+  }
+  typeFill(text: string): void { const n = parseQty(text.replace('=', ''), this.fill()?.row?.decimals ?? 0, 0); this.patchFill({ qtyText: text, qty: n ?? 0, bad: n === undefined }); }
+  async fillNow(): Promise<void> {
+    const f = this.fill(), form = this.form(), plan = this.plan();
+    if (!f || !form) return;
+    if (!f.row || !f.bom) { this.toasts.flash('Choose the item to make.', 'error'); return; }
+    if (!plan) { this.toasts.flash(`Type how many ${f.row.itemName} are made${f.bad ? ' as a number' : ''}.`, 'error'); return; }
+    if ((this.all().length || this.allMade().length || this.allExtras().some(e => !blankExtra(e))) && !(await this.ask.confirm('Replace the lines already on this journal?'))) return;
+    this.all.set(fillUsed(plan, this.stock()));
+    this.allMade.set(fillMade(f.bom, f.qty, plan));
+    this.allExtras.set(fillExtras(plan));
+    form.purpose = null;
+    form.bomItemId = this.showValue() ? null : f.bom.itemId;                // the server puts the costs in
+    this.fill.set(null);
+    this.touch();
+    const at = this.allMade()[0], first = this.all().find(l => l.trackSerial);
+    if (first) this.focusBox(first); else if (at?.trackBatch) this.focus('batch0'); else this.focus('made0');
+  }
+
   // ── toolbar actions ──
 
   onNew(): void { if (this.canAdd() && !this.editing()) this.open('new'); }
@@ -532,7 +610,7 @@ export class FinanceStockJournalComponent {
 
   onSave(): void {
     const f = this.form();
-    if (!f || !this.canSave() || this.busy() || this.stockBusy() || this.serialLine() || this.madeSerial() || this.picks()) return;
+    if (!f || !this.canSave() || this.busy() || this.stockBusy() || this.serialLine() || this.madeSerial() || this.picks() || this.fill()) return;
     const isNew = !f.voucherId;
     let p = journalProblem(this.doc(f), this.today, this.lockedUpTo(), this.fromName());
     if (!p && isNew && !this.series().length) p = 'Stock Journal has no number series in this branch. Add one in Finance Settings › Numbering.';
@@ -645,7 +723,9 @@ export class FinanceStockJournalComponent {
     if (this.serialLine()) { if (e.key === 'Escape') { e.preventDefault(); this.closeSerials(); } return; }
     if (this.madeSerial()) { if (e.key === 'Escape') { e.preventDefault(); this.closeMadeSerials(); } return; }
     if (this.picks()) { if (e.key === 'Escape') { e.preventDefault(); this.picks.set(null); } return; }
+    if (this.fill()) { if (e.key === 'Escape') { e.preventDefault(); this.fill.set(null); } return; }
     if (this.view() === 'form') {
+      if (e.altKey && !e.ctrlKey && e.key.toLowerCase() === 'b' && this.editing()) { e.preventDefault(); this.openFill(); return; }
       if (e.altKey && !e.ctrlKey && e.key.toLowerCase() === 'o' && this.editing()) { e.preventDefault(); this.openPick(); return; }
       if (e.key !== 'Escape') return;
       e.preventDefault();

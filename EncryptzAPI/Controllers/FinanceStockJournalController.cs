@@ -15,6 +15,7 @@ namespace EncryptzAPI.Controllers
     /// changes one, the fourth tick (Delete) cancels. Costs are sent, and taken, only with View on Finance Stock Value.
     ///   GET  api/finance/stock-journals?kind&amp;showCancelled&amp;from&amp;to&amp;search&amp;skip     GET api/finance/stock-journals/new?date=
     ///   GET  api/finance/stock-journals/stock?asOn&amp;fromGodownId&amp;voucherId    what can be used     GET api/finance/stock-journals/items   what can be made
+    ///   GET  api/finance/stock-journals/boms     the items that can be filled from a BOM     GET api/finance/stock-journals/boms/{itemId}?asOn=     one BOM
     ///   GET  api/finance/stock-journals/{id}     GET api/finance/stock-journals/{id}/history
     ///   POST api/finance/stock-journals          POST api/finance/stock-journals/{id}/cancel
     /// </summary>
@@ -27,12 +28,14 @@ namespace EncryptzAPI.Controllers
         public const string Menu = "/finance/inventory/stock-journal";
 
         private readonly IFinanceStockJournalService _journals;
+        private readonly IFinanceBomService _boms;
         private readonly IMenuRightsService _rights;
         private readonly TenantContext _tenant;
 
-        public FinanceStockJournalController(IFinanceStockJournalService journals, IMenuRightsService rights, TenantContext tenant)
+        public FinanceStockJournalController(IFinanceStockJournalService journals, IFinanceBomService boms, IMenuRightsService rights, TenantContext tenant)
         {
             _journals = journals;
+            _boms = boms;
             _rights = rights;
             _tenant = tenant;
         }
@@ -65,6 +68,15 @@ namespace EncryptzAPI.Controllers
         [HttpGet("items")]
         [MenuRight(Menu, MenuRightKind.View)]
         public async Task<IActionResult> Items() => Ok(await _journals.Items(Company()));
+
+        /// <summary>Fill from BOM: the active BOMs, without costs. The right on this page is enough; the BOM page has its own.</summary>
+        [HttpGet("boms")]
+        [MenuRight(Menu, MenuRightKind.View)]
+        public async Task<IActionResult> Boms() => Ok(await _boms.Usable(Company(), Branch()));
+
+        [HttpGet("boms/{itemId:int}")]
+        [MenuRight(Menu, MenuRightKind.View)]
+        public async Task<IActionResult> Bom(int itemId, [FromQuery] DateTime? asOn = null) => Ok(await _boms.OfItem(Company(), Branch(), itemId, asOn, await MaySeeValue()));
 
         [HttpGet("{id:int}")]
         [MenuRight(Menu, MenuRightKind.View)]

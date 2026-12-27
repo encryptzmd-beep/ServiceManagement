@@ -1,12 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject, of } from 'rxjs';
+import { Bom } from '../../Models/BomModels';
 import { GodownStockRow } from '../../Models/GodownTransferModels';
 import { StockJournal, StockJournalItem } from '../../Models/StockJournalModels';
 import { DialogService } from '../../Services/dialog-service';
 import { FinanceService } from '../../Services/finance-service';
 import { fromStock, setQty } from '../finance-godown-transfer-component/godown-transfer-rules';
 import { ymd } from '../finance-vouchers-component/voucher-rules';
+import { fillExtras, fillMade, fillPlan, fillUsed } from './bom-fill';
 import { FinanceStockJournalComponent } from './finance-stock-journal-component';
 import { JournalForm, addSerials, journalHistory, journalProblem, journalSum, madeText, newExtra, newMade, parseMoney, removeSerial, savedExtra, savedMade, setExtra, setMadeQty, setRate, toSave, withBlank } from './stock-journal-rules';
 
@@ -94,6 +96,37 @@ describe('Stock Journal rules', () => {
   });
 });
 
+const BOM = (): Bom => ({ bomId: 5, itemId: 11, itemName: 'Installation kit', itemCode: 'M11', unitSymbol: 'NOS', decimals: 0, qty: 10, isActive: true, itemUsable: true,
+  components: [{ itemId: 1, itemName: 'Copper pipe', unitSymbol: 'MTR', decimals: 2, qty: 30, lossPct: 3 }, { itemId: 2, itemName: 'Wall bracket', unitSymbol: 'NOS', decimals: 0, qty: 10, lossPct: 0 }],
+  byProducts: [{ itemId: 12, itemName: 'Copper scrap', unitSymbol: 'KGS', decimals: 3, qty: 1.5, unitCost: 610 }], extras: [{ name: 'Packing labour', amount: 750 }] });
+
+describe('Fill from BOM', () => {
+  it('for 20: twice as much, with the loss; how many the stock is enough for', () => {
+    const p = fillPlan(BOM(), 20, [PIPE(), BRACKET()]);
+    expect(p.rows.map(r => [r.needed, r.have, r.left])).toEqual([[61.8, 120, 58.2], [20, 24, 4]]);
+    expect([p.enough, p.byProducts[0].qty, p.extras]).toEqual([24, 3, [{ name: 'Packing labour', amount: 1500 }]]);
+    const short = fillPlan(BOM(), 30, [BRACKET()]);
+    expect([short.enough, short.rows[0].left, short.rows[1].left]).toEqual([0, -92.7, -6]);
+    expect(fillPlan(BOM(), 1, []).rows[0].needed).toBe(3.09);
+  });
+
+  it('the batch that expires first is used first; what is short stays on the last batch', () => {
+    const bom: Bom = { ...BOM(), components: [{ itemId: 9, itemName: 'Gas', decimals: 0, qty: 10 }], byProducts: [], extras: [] };
+    const rows = [raw(9, 'Gas', 3, { batchNo: 'B1', trackBatch: true }), raw(9, 'Gas', 4, { batchNo: 'B2', trackBatch: true })];
+    const used = (n: number) => fillUsed(fillPlan(bom, n, rows), rows).map(l => [l.batchNo, l.qty]);
+    expect([used(2), used(5), used(9)]).toEqual([[['B1', 2]], [['B1', 3], ['B2', 2]], [['B1', 3], ['B2', 6]]]);
+  });
+
+  it('serial numbers are left to the person, with how many; an item not in stock is a line that is short', () => {
+    const bom: Bom = { ...BOM(), components: [{ itemId: 3, itemName: 'Split AC', trackSerial: true, qty: 10 }, { itemId: 7, itemName: 'Relay', decimals: 0, qty: 10 }], trackSerial: true };
+    const plan = fillPlan(bom, 2, [AC()]), l = fillUsed(plan, [AC()]);
+    expect(l.map(x => [x.itemName, x.qty, x.need, x.fromQty])).toEqual([['Split AC', 0, 2, 3], ['Relay', 2, undefined, 0]]);
+    const m = fillMade(bom, 2, plan);
+    expect(m.map(x => [x.itemId, x.qty, x.need, x.typedRate])).toEqual([[11, 0, 2, null], [12, 0.3, undefined, 610]]);
+    expect(fillExtras(plan)[0]).toEqual(expect.objectContaining({ name: 'Packing labour', amount: 150 }));
+  });
+});
+
 describe('FinanceStockJournalComponent', () => {
   const ok = (data: any, message = '') => of({ success: true, message, data });
   const today = ymd(new Date());
@@ -129,6 +162,8 @@ describe('FinanceStockJournalComponent', () => {
       listStockJournals: vi.fn(() => ok({ showValue: true, hasMore: false, rows: [{ voucherId: 9, voucherNo: 'SJ/0001', voucherDate: today, kind: 1, status: 1, userName: 'Leo', usedLines: 5, usedItem: 'Copper pipe', madeLines: 2, madeItem: 'Installation kit', value: 27015 }, { voucherId: 8, voucherNo: 'SJ/0002', voucherDate: today, kind: 2, purpose: 1, status: 1, usedLines: 1, usedItem: 'Relay', madeLines: 0, value: 470.13 }] })),
       stockJournalStock: vi.fn(() => ok({ showValue: true, rows: [PIPE(), AC(), BRACKET()] })),
       stockJournalItems: vi.fn(() => ok([GAS, SCRAP, KIT, SERIAL, item(1, 'Copper pipe')])),
+      stockJournalBoms: vi.fn(() => ok([{ ...BOM(), components: 2, byProducts: 1 }])),
+      stockJournalBom: vi.fn(() => ok(BOM())),
       getStockJournal: vi.fn(() => ok(saved())),
       stockJournalHistory: () => ok([]),
       saveStockJournal: vi.fn(() => ok({ voucherId: 9, voucherNo: 'SJ/0001', warnings: ['Not enough stock of Copper pipe'] }, 'SJ/0001 saved.')),
@@ -229,6 +264,35 @@ describe('FinanceStockJournalComponent', () => {
     expect(f.componentInstance.showValue()).toBe(false);
     expect(text(f)).toContain('The stock is as it was before it.');
     expect(text(f)).not.toContain('To be shared');
+  });
+
+  it('Make this item: the dialog opens for it; Fill puts the lines, by-product and labour in, and asks before replacing', async () => {
+    params.next(convertToParamMap({ open: 'new', bom: '11' }));
+    const f = await create(), c = f.componentInstance;
+    expect(c.fill()?.row?.itemId).toBe(11);
+    c.typeFill('20'); f.detectChanges();
+    expect(text(f)).toContain('The stock of Back store is enough for 24 NOS. Also filled: Copper scrap 3 KGS at 610.00, Packing labour 1,500.00.');
+    await c.fillNow(); f.detectChanges();
+    expect([c.lines().map(l => l.qty), c.made().map(l => l.qty), c.extras()[0].amount, c.fill()]).toEqual([[61.8, 20], [20, 3], 1500, null]);
+    const ask = vi.spyOn(TestBed.inject(DialogService), 'confirm').mockResolvedValue(false);
+    c.openFill(11); c.typeFill('5');
+    await c.fillNow();
+    expect(ask).toHaveBeenCalled();
+    expect(c.made()[0].qty).toBe(20);                                                // kept
+    c.fill.set(null);
+    c.onSave();
+    expect(api.saveStockJournal.mock.calls[0][0].bomItemId).toBeUndefined();
+  });
+
+  it('filled without the value right: the server is told which BOM the costs come from', async () => {
+    api.stockJournalStock = () => ok({ showValue: false, rows: [PIPE(), BRACKET()].map(r => ({ ...r, unitCost: null })) });
+    api.stockJournalBom = () => ok({ ...BOM(), extras: [], byProducts: [{ ...BOM().byProducts[0], unitCost: null }] });
+    params.next(convertToParamMap({ open: 'new', bom: '11' }));
+    const f = await create(), c = f.componentInstance;
+    expect(text(f)).toContain('Also filled: Copper scrap 1.5 KGS.');
+    await c.fillNow();
+    c.onSave();
+    expect(api.saveStockJournal.mock.calls[0][0]).toEqual(expect.objectContaining({ bomItemId: 11, extras: [] }));
   });
 
   it('View only: no New, Edit or Cancel; without the value right no cost anywhere', async () => {

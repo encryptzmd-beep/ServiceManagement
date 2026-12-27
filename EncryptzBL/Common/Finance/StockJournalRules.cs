@@ -87,6 +87,21 @@ namespace EncryptzBL.Common.Finance
             dto.Extras = dto.Made.Count > 0 ? saved?.Extras.ToList() ?? new() : new();
         }
 
+        /// <summary>
+        /// Someone who may not see costs filled the journal from a BOM: the typed costs of its by-products and its extra costs
+        /// (for the quantity made) come from the BOM, so that the made item costs the same whoever fills it.
+        /// </summary>
+        public static void TakeCosts(StockJournalDto dto, BomDto? bom)
+        {
+            dto.Made ??= new();
+            var qty = bom == null ? 0 : dto.Made.Where(l => l.ItemId == bom.ItemId).Sum(l => l.Qty);
+            if (bom == null || bom.Qty <= 0 || qty <= 0) return;
+            foreach (var l in dto.Made)
+                if (bom.ByProducts.FirstOrDefault(b => b.ItemId == l.ItemId) is { } by) l.TypedRate = by.UnitCost;
+            dto.Extras = bom.Extras.Select(e => new StockJournalExtraDto { Name = e.Name, Amount = Math.Round(e.Amount * qty / bom.Qty, 2, MidpointRounding.AwayFromZero) })
+                .Where(e => e.Amount > 0).ToList();
+        }
+
         public static void HideCosts(StockJournalDto j)
         {
             foreach (var l in j.Used.Concat(j.Made)) l.UnitCost = l.Value = l.TypedRate = null;

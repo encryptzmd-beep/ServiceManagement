@@ -136,7 +136,7 @@ INSERT INTO fin.VoucherSeries VALUES (13, 7, 13, 1, N'Main', N'SJ', NULL, N'/', 
                 {
                     var h = Db();
                     var (v, f, c) = (DispatchProxy.Create<IFinanceVoucherService, On>(), DispatchProxy.Create<IFinanceService, On>(), new FinanceStockCostingService(h));
-                    return new(h, v, f, c, new FinanceGodownTransferService(h, v, f, c));
+                    return new(h, v, f, c, new FinanceGodownTransferService(h, v, f, c), new FinanceBomService(h, c));
                 }
                 async Task<StockJournalDto> Get(int id) => (await Svc().Get(7, 1, id, true)).Data!;
                 Task<ApiResponse<GodownTransferSavedDto>> Save(StockJournalDto j, bool value = true) => Svc().Save(7, 1, 5, null, j, value);

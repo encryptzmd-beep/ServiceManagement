@@ -17,6 +17,8 @@ export interface StockJournal {
   fromGodownId: number; fromGodown?: string | null; toGodownId: number; toGodown?: string | null; purpose?: number | null; doneBy?: string | null; note?: string | null;
   status: number; cancelReason?: string | null; version?: number | null; userName?: string | null; at?: string | null; branchName?: string | null;
   updating?: number; previousId?: number | null; nextId?: number | null; showValue?: boolean;
+  /** Filled from this item's BOM by someone who may not see costs: the server takes its costs. */
+  bomItemId?: number | null;
   used: StockJournalLine[]; made: StockJournalLine[]; extras: StockJournalExtra[];
 }
 /** kind: 1 made, 2 used only, 3 made only (nothing used). */

@@ -15,7 +15,7 @@ export const KINDS = [{ id: 1, name: 'Made' }, { id: 2, name: 'Used only' }, { i
 export const kindName = (k: number): string => KINDS.find(x => x.id === k)?.name ?? '';
 
 /** A made item on screen: the typed texts beside the numbers. An empty cost is worked out. */
-export interface MadeLine extends StockJournalLine { text: string; bad?: boolean; rateText: string; rateBad?: boolean; }
+export interface MadeLine extends StockJournalLine { text: string; bad?: boolean; rateText: string; rateBad?: boolean; /** Filled from a BOM: how many serial numbers to type. */ need?: number; }
 export interface ExtraLine { name: string; text: string; amount: number; bad?: boolean; }
 
 const round2 = (n: number): number => Math.round((n + Number.EPSILON) * 100) / 100;
@@ -125,7 +125,7 @@ const badQty = (name: string, decimals?: number): string => `Type the quantity o
 export function toSave(j: JournalForm): StockJournal {
   const t = j.form, x = (s: string | null | undefined) => (s ?? '').trim() || null;
   return { voucherId: t.voucherId, voucherDate: t.voucherDate, fromGodownId: j.used.length ? t.fromGodownId : 0, toGodownId: j.made.length ? t.toGodownId : 0, purpose: j.made.length ? null : t.purpose || null,
-    doneBy: x(t.doneBy), note: x(t.note), status: t.status, version: t.version ?? null, seriesId: t.seriesId ?? null, manualNo: x(t.manualNo),
+    doneBy: x(t.doneBy), note: x(t.note), status: t.status, version: t.version ?? null, seriesId: t.seriesId ?? null, manualNo: x(t.manualNo), ...(t.bomItemId ? { bomItemId: t.bomItemId } : {}),
     used: j.used.map(l => ({ itemId: l.itemId, itemName: l.itemName, batchNo: l.batchNo || null, qty: l.qty, serials: l.trackSerial ? l.serials : [] })),
     made: j.made.map(l => ({ itemId: l.itemId, itemName: l.itemName, batchNo: x(l.batchNo), expiryDate: l.trackExpiry ? l.expiryDate || null : null, qty: l.qty, typedRate: l.typedRate ?? null, serials: l.trackSerial ? l.serials : [] })),
     extras: j.made.length ? j.extras.filter(e => !blankExtra(e)).map(e => ({ name: e.name.trim(), amount: e.amount })) : [] };

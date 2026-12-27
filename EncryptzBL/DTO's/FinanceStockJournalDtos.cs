@@ -66,6 +66,8 @@ namespace EncryptzBL.DTO_s
         public int? PreviousId { get; set; }
         public int? NextId { get; set; }
         public bool ShowValue { get; set; }
+        /// <summary>Filled from the BOM of this item by someone who may not see costs: its by-product and extra costs are taken from the BOM on the save.</summary>
+        public int? BomItemId { get; set; }
         public List<StockJournalLineDto> Used { get; set; } = new();
         public List<StockJournalLineDto> Made { get; set; } = new();
         public List<StockJournalExtraDto> Extras { get; set; } = new();

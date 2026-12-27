@@ -29,13 +29,15 @@ namespace EncryptzBL.Infrastructure.Finance
         private readonly IFinanceService _finance;
         private readonly IFinanceStockCostingService _costing;
         private readonly IFinanceGodownTransferService _transfers;
+        private readonly IFinanceBomService _boms;
 
-        public FinanceStockJournalService(DbHelper db, IFinanceVoucherService vouchers, IFinanceService finance, IFinanceStockCostingService costing, IFinanceGodownTransferService transfers) : base(db)
+        public FinanceStockJournalService(DbHelper db, IFinanceVoucherService vouchers, IFinanceService finance, IFinanceStockCostingService costing, IFinanceGodownTransferService transfers, IFinanceBomService boms) : base(db)
         {
             _vouchers = vouchers;
             _finance = finance;
             _costing = costing;
             _transfers = transfers;
+            _boms = boms;
         }
 
         private static SqlParameter In(string name, object? value) => SqlParameterHelper.Input(name, value ?? DBNull.Value);
@@ -116,7 +118,11 @@ namespace EncryptzBL.Infrastructure.Finance
             if (locationId <= 0) return ApiResponse<GodownTransferSavedDto>.Fail(FinanceVoucherService.NoBranch);
             var s = await _finance.GetSettings(companyId);
             if (!s.Success || s.Data!.Values.GetValueOrDefault("Finance.Enabled") != "1") return ApiResponse<GodownTransferSavedDto>.Fail(FinanceVoucherService.NotOn);
-            if (!showValue) StockJournalRules.KeepCosts(dto, dto.VoucherId > 0 ? await Read(companyId, locationId, dto.VoucherId) : null);
+            if (!showValue)
+            {
+                StockJournalRules.KeepCosts(dto, dto.VoucherId > 0 ? await Read(companyId, locationId, dto.VoucherId) : null);
+                if (dto.BomItemId is > 0) StockJournalRules.TakeCosts(dto, (await _boms.OfItem(companyId, locationId, dto.BomItemId.Value, dto.VoucherDate, true)).Data);
+            }
             if (StockJournalRules.Prepare(dto, Today()) is { } problem) return ApiResponse<GodownTransferSavedDto>.Fail(problem);
 
             string template = "{N}", period = "ALL";

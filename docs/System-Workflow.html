@@ -190,6 +190,7 @@
     <li><a href="#fin-physical-stock">Finance: Physical Stock (counting a godown and correcting the stock)</a></li>
     <li><a href="#fin-godown-transfer">Finance: Godown Transfer (moving goods from one godown to another)</a></li>
     <li><a href="#fin-stock-journal">Finance: Stock Journal (goods used and goods made)</a></li>
+    <li><a href="#fin-bom">Finance: BOM (what an item is made of)</a></li>
   </ol>
   <h4>Job Portal and Wallet</h4>
   <ol>
@@ -3441,7 +3442,7 @@
   <h3>Making goods</h3>
   <ol>
     <li><strong>New</strong> (Alt+N). Choose the <strong>Date</strong> (not a future one), <strong>Use from godown</strong> and <strong>Put into godown</strong>. Done by and Note are optional. "In transit" and job workers' godowns are not offered.</li>
-    <li><strong>Used</strong>: type the name, code or barcode, <strong>scan</strong> an item, batch or serial number, or <strong>Pick from stock</strong> (Alt+O). Only goods in that godown on the date are offered. <strong>=</strong> takes all of it. Tick the serial numbers of a serial item.</li>
+    <li><strong>Used</strong>: type the name, code or barcode, <strong>scan</strong> an item, batch or serial number, or <strong>Pick from stock</strong> (Alt+O). Only goods in that godown on the date are offered. <strong>=</strong> takes all of it. Tick the serial numbers of a serial item. An item that has a BOM: <strong>Fill from BOM</strong> (Alt+B) fills both sides, see <a href="#fin-bom">BOM</a>.</li>
     <li><strong>Made</strong>: add the items and quantities. A batch item needs a batch number; a serial item a new serial number for each piece (type, paste or scan).</li>
     <li><strong>Cost each</strong>: leave it empty and it is worked out. Type it for a by-product or scrap: that value is taken off first, the rest goes to the other made items by quantity.</li>
     <li><strong>Extra costs</strong> (labour, freight, power) are added to the cost of the made items. Only the stock cost changes: enter the payment itself in Payment or Journal.</li>
@@ -3467,6 +3468,47 @@
     <li><strong>Ledger</strong>: SJ/… shows as made or used; Enter opens it, Back returns to the row.</li>
     <li><strong>Rights</strong>: View only shows no New, Edit or Cancel; without Finance Stock Value no cost shows, and saving keeps the costs typed before. Another branch does not see the journal.</li>
     <li><strong>Print</strong>, <strong>themes</strong> and <strong>phone (390px)</strong>: a card for each line, Save stays at the bottom.</li>
+  </ul></div>
+</section>
+
+<section id="fin-bom" data-app="Finance">
+  <h2>62zq. Finance: BOM (what an item is made of)</h2>
+  <p class="where">Finance › Masters › BOM (<code>/finance/masters/bom</code>)</p>
+  <p>A BOM (bill of materials) says once what goes into an item, so that nobody types it again each time it is made. <strong>A BOM changes no stock.</strong> The stock changes when a <a href="#fin-stock-journal">Stock Journal</a>, filled from the BOM, is saved. One BOM for an item, for all branches.</p>
+  <p>Rights (Users &amp; Roles): <strong>Finance BOM</strong>: View opens the page, Create, Edit, and Delete (deactivate and activate). Costs show and can be typed only with View on <strong>Finance Stock Value</strong>.</p>
+  <h3>Making a BOM</h3>
+  <ol>
+    <li><strong>New</strong> (Alt+N). Choose the <strong>Item made</strong>. It cannot be changed after the first save.</li>
+    <li><strong>Quantities below are for</strong>: how many are made with the quantities you type, for example 10.</li>
+    <li><strong>Components</strong>: item, quantity and, when something is wasted while making, <strong>Loss %</strong>. "With loss" is what is really taken: 30 MTR with 3 % is 30.9 MTR; pieces are rounded up.</li>
+    <li><strong>By-products and scrap</strong>: what also comes out, with the cost of one (0 when it is worth nothing).</li>
+    <li><strong>Extra costs</strong>: labour, freight, power for that quantity.</li>
+    <li><strong>Save BOM</strong> (Ctrl+A). The right side shows the cost at today's stock cost. It is only an estimate: the Stock Journal works out the real cost on its date.</li>
+  </ol>
+  <h3>Making the item</h3>
+  <ol>
+    <li>On the BOM press <strong>Make this item</strong> (Alt+M), or in a new Stock Journal <strong>Fill from BOM</strong> (Alt+B) and choose the item.</li>
+    <li>Type the <strong>Quantity to make</strong>. The table shows what is needed, what the godown has and what is left; "short by" when it is not enough, and below it for how many the stock is enough.</li>
+    <li><strong>Fill</strong> puts in the used goods (the batch that expires first), the made item, by-products and extra costs. Lines already there are replaced after a question.</li>
+    <li>Tick the serial numbers of serial items ("1 needed"), change what was really used or made, and save the journal.</li>
+  </ol>
+  <h3>Afterwards</h3>
+  <ul>
+    <li><strong>Edit</strong> (Alt+E) changes the BOM for the next time. Journals already saved stay as they are.</li>
+    <li><strong>Deactivate</strong> (Alt+X): Stock Journal no longer offers it. Nothing is deleted; <strong>Show inactive</strong> in the list and Alt+X activate it again.</li>
+    <li>A component that has its own BOM is marked so. Make it first, with its own journal.</li>
+    <li>An item on a BOM keeps its base unit and Maintain stock (Masters › Items refuses the change).</li>
+    <li>The history and the Audit Trail list every change; of a cost they only say that it changed. <strong>Print</strong> (Alt+P) has no cost.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li><strong>New BOM</strong> with a loss, a by-product and an extra cost: components + extra costs − by-products = cost; divided by the quantity = cost of one. The stock has not changed.</li>
+    <li><strong>Refusals</strong>: a second BOM for the item, the item as its own component, an item that is made from it (also through another BOM), a service, an inactive item, no component.</li>
+    <li><strong>Make this item</strong>: for twice the quantity everything is twice as much; after the save the cost of one is what the BOM showed for the same date.</li>
+    <li><strong>Short stock</strong>: "short by" and "enough for" agree with the Stock Summary of the godown.</li>
+    <li><strong>Batch and serial</strong>: the earliest expiry is used first; the journal is not saved before the serial numbers are ticked.</li>
+    <li><strong>Change the BOM</strong>: the old journal keeps its lines. <strong>Deactivate</strong>: Fill from BOM does not offer it.</li>
+    <li><strong>Rights</strong>: View only shows no New, Edit or Deactivate. Without Finance Stock Value no cost shows; a journal filled then still has the right by-product and extra costs when somebody with the right opens it.</li>
+    <li><strong>Print</strong>, <strong>themes</strong> and <strong>phone (390px)</strong>: a card for each line, Save BOM stays at the bottom.</li>
   </ul></div>
 </section>
 
@@ -4668,6 +4710,7 @@
     <tr><td>2026-12-27</td><td>Finance Physical Stock (new page, Finance › Inventory; company script 104, main script 126): the goods of a godown are counted against the books by item, batch and serial number, and saved without changing the stock; Adjust stock gives the count its number and writes only the differences, short goods with a reason (Difference, Wastage, Damaged, Used). An empty line is not changed. Work out again after a back-dated voucher; Edit, Cancel with a reason, count sheet print, Hide book quantity. The Stock Item Ledger opens the count. No ledger entry. Right: Finance Physical Stock.</td></tr>
     <tr><td>2026-12-27</td><td>Finance › Inventory › Godown Transfer: goods from one godown of the branch to another, by item, batch and serial number (Pick from stock Alt+O, scan); the stock and value of the branch stay the same; transfer slip; the Stock Item Ledger shows a transfer when a godown is chosen.</td></tr>
     <tr><td>2026-12-27</td><td>Finance › Inventory › Stock Journal (Alt+F7): goods used and goods made, by item, batch and serial number; the made item takes the cost of the used goods and extra costs and follows it when it changes; by-products at a typed cost; own use, wastage, free sample; slip without cost; the Stock Item Ledger shows made and used.</td></tr>
+    <tr><td>2026-12-27</td><td>Finance › Masters › BOM: what an item is made of (components with a loss %, by-products and scrap, extra costs), the cost of one at today's stock cost, Deactivate, history, print without cost. Stock Journal: Fill from BOM (Alt+B). An item on a BOM keeps its base unit.</td></tr>
   </table>
 </section>
 

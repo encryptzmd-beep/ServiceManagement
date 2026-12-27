@@ -13,6 +13,7 @@ import { PurchaseReturn, PurchaseReturnable, PurchaseReturnPage } from '../Model
 import { SalesReturn, SalesReturnable, SalesReturnPage } from '../Models/SalesReturnModels';
 import { GodownStock, GodownStockQuery, GodownTransfer, GodownTransferListQuery, GodownTransferPage, GodownTransferSaved } from '../Models/GodownTransferModels';
 import { StockCount, StockCountListQuery, StockCountPage, StockCountSaved, StockCountSheet, StockCountSheetQuery } from '../Models/StockCountModels';
+import { Bom, BomItem, BomPage, BomRow } from '../Models/BomModels';
 import { StockJournal, StockJournalItem, StockJournalListQuery, StockJournalPage } from '../Models/StockJournalModels';
 import { StockLedger, StockLedgerQuery, StockSummary, StockSummaryQuery } from '../Models/StockReportModels';
 import { GstRegisterMonths, GstRegisterQuery, GstRegisterRows, GstSide } from '../Models/GstRegisterModels';
@@ -792,9 +793,25 @@ export class FinanceService {
   }
   /** What can be made. */
   stockJournalItems(): Observable<ApiResponse<StockJournalItem[]>> { return this.http.get<ApiResponse<StockJournalItem[]>>(`${this.journals()}/items`); }
+  /** Fill from BOM: the items that have one, and one BOM with the costs of a day. */
+  stockJournalBoms(): Observable<ApiResponse<BomRow[]>> { return this.http.get<ApiResponse<BomRow[]>>(`${this.journals()}/boms`); }
+  stockJournalBom(itemId: number, asOn: string): Observable<ApiResponse<Bom>> { return this.http.get<ApiResponse<Bom>>(`${this.journals()}/boms/${itemId}`, { params: { asOn } }); }
   getStockJournal(id: number): Observable<ApiResponse<StockJournal>> { return this.http.get<ApiResponse<StockJournal>>(`${this.journals()}/${id}`); }
   saveStockJournal(j: StockJournal): Observable<ApiResponse<GodownTransferSaved>> { return this.http.post<ApiResponse<GodownTransferSaved>>(this.journals(), j); }
   cancelStockJournal(id: number, body: OrderAction): Observable<ApiResponse<GodownTransferSaved>> { return this.http.post<ApiResponse<GodownTransferSaved>>(`${this.journals()}/${id}/cancel`, body); }
+
+  // ── BOM (page 42) ──
+  listBoms(q: { showInactive: boolean; search: string | null; skip: number; take: number }): Observable<ApiResponse<BomPage>> {
+    const params: Record<string, string | number | boolean> = { showInactive: q.showInactive, skip: q.skip, take: q.take };
+    if (q.search) params['search'] = q.search;
+    return this.http.get<ApiResponse<BomPage>>(`${this.base}/boms`, { params });
+  }
+  bomItems(): Observable<ApiResponse<BomItem[]>> { return this.http.get<ApiResponse<BomItem[]>>(`${this.base}/boms/items`); }
+  bomCost(itemId: number): Observable<ApiResponse<{ itemId: number; unitCost: number | null }>> { return this.http.get<ApiResponse<{ itemId: number; unitCost: number | null }>>(`${this.base}/boms/cost/${itemId}`); }
+  getBom(id: number): Observable<ApiResponse<Bom>> { return this.http.get<ApiResponse<Bom>>(`${this.base}/boms/${id}`); }
+  bomHistory(id: number): Observable<ApiResponse<FinanceAuditDto[]>> { return this.http.get<ApiResponse<FinanceAuditDto[]>>(`${this.base}/boms/${id}/history`); }
+  saveBom(b: Bom): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.base}/boms`, b); }
+  setBomActive(id: number, isActive: boolean, version?: number | null): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.base}/boms/${id}/active`, { isActive, version }); }
   stockJournalHistory(id: number): Observable<ApiResponse<VoucherAuditDto[]>> { return this.http.get<ApiResponse<VoucherAuditDto[]>>(`${this.journals()}/${id}/history`); }
 
   // ── Stock Summary and Stock Item Ledger (page 37, ProjectDB 102): read only ──

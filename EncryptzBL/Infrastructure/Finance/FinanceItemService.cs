@@ -175,6 +175,17 @@ namespace EncryptzBL.Infrastructure.Finance
             return ApiResponse<ItemDetailDto>.Ok(detail);
         });
 
+        /// <summary>The BOMs an item is on; none where script 107 has not run yet.</summary>
+        private async Task<List<string>> BomsWith(int companyId, int itemId)
+        {
+            try
+            {
+                var dt = await GetDataTableAsync("fin.sp_Bom_UsedBy", new[] { In("@CompanyId", companyId), In("@ItemId", itemId) });
+                return dt.Rows.Cast<DataRow>().Select(r => r["Name"]?.ToString() ?? "").ToList();
+            }
+            catch (SqlException ex) when (ex.Number == 2812) { return new List<string>(); }
+        }
+
         public Task<ApiResponse<int>> Save(int companyId, int userId, string? ip, ItemDto dto) => Guard(async () =>
         {
             if (dto == null) return ApiResponse<int>.Fail("Nothing to save.");
@@ -195,6 +206,8 @@ namespace EncryptzBL.Infrastructure.Finance
                 if (old == null) return ApiResponse<int>.Fail("Item not found.");
                 if (StockOpeningRules.ItemLockProblem(old, dto, await StockUse(companyId, dto.ItemId)) is { } locked)
                     return ApiResponse<int>.Fail(locked);
+                if (BomRules.ItemChanges(old, dto) && BomRules.ItemLockProblem(await BomsWith(companyId, dto.ItemId)) is { } onBom)
+                    return ApiResponse<int>.Fail(onBom);
             }
             else dto.IsActive = true;
 

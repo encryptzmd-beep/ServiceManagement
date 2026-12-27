@@ -15,7 +15,7 @@ export const AUDIT_MASTERS: { key: string; label: string }[] = [
   { key: 'Project', label: 'Project' }, { key: 'VoucherSeries', label: 'Voucher series' }, { key: 'ApprovalRule', label: 'Approval rule' },
   { key: 'FinancialYear', label: 'Financial year' }, { key: 'Group', label: 'Group' }, { key: 'Ledger', label: 'Ledger' },
   { key: 'Unit', label: 'Unit' }, { key: 'Godown', label: 'Godown' }, { key: 'Salesman', label: 'Salesman' },
-  { key: 'Item', label: 'Item' }, { key: 'ItemGroup', label: 'Item group' }, { key: 'PriceList', label: 'Price list' },
+  { key: 'Item', label: 'Item' }, { key: 'ItemGroup', label: 'Item group' }, { key: 'PriceList', label: 'Price list' }, { key: 'Bom', label: 'BOM' },
   { key: 'ClosingStock', label: 'Closing stock' }, { key: 'CustomField', label: 'Custom field' },
 ];
 
@@ -84,6 +84,7 @@ export function recordLink(r: Pick<AuditTrailRowDto, 'entityName' | 'entityId' |
     case 'Item': return { path: '/finance/masters/items', query: { id: r.entityId }, label: 'Masters › Items' };
     case 'ItemGroup': return { path: '/finance/masters/item-groups', label: 'Masters › Item Groups' };
     case 'PriceList': return { path: '/finance/masters/price-lists', label: 'Masters › Price Lists' };
+    case 'Bom': return { path: '/finance/masters/bom', query: { open: r.entityId }, label: 'Masters › BOM' };
     case 'Godown': return { path: '/finance/masters/godowns', label: 'Masters › Godowns' };
     case 'Salesman': return { path: '/finance/masters/salesman', label: 'Masters › Salesman' };
     case 'ClosingStock': return { path: '/finance/inventory/closing-stock', label: 'Inventory › Closing Stock' };

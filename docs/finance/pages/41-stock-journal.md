@@ -17,7 +17,7 @@ Where: Finance › Inventory › Stock Journal (`/finance/inventory/stock-journa
 - When the cost of a used item changes later (a purchase corrected), the made item is costed again, and what is made from it too. Journals that feed each other in a circle are worked out a limited number of times.
 - On a day the order is inward, stock journal, godown transfer, outward, sales return, physical stock.
 - Costs only with Finance Stock Value. Someone without it can save; typed costs and extra costs already there stay. The printed slip never has a cost.
-- BOM is a page of its own, later; "Fill from BOM" is added here then.
+- "Fill from BOM" (Alt+B) came with page 42: see 42-bom.md.
 
 ## Tables and procedures (ProjectDB 106, MainDB 128)
 

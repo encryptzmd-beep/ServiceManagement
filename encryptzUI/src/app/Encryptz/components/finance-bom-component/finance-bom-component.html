@@ -1,0 +1,206 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" [canBack]="view() !== 'list' && !loading()" [backLabel]="backTo() ? 'Back to ' + backTo()!.name : 'Back to the BOMs'" (back)="goBack()"
+      [mode]="toolbarMode()" [label]="label()" [caption]="caption()"
+      [canNew]="canAdd() && !editing()" [canEdit]="canEdit()" [canSave]="canSave()" [canCancel]="canSwitch()" [cancelLabel]="switchLabel()" cancelKey="Alt+X"
+      [canPrint]="view() === 'list' || (!!form() && !editing())" [canDiscard]="editing()" [busy]="busy() || loading()"
+      [previousId]="position().prev" [nextId]="position().next"
+      (newDoc)="onNew()" (edit)="onEdit()" (discard)="onDiscard()" (save)="onSave()" (print)="onPrint()"
+      (cancelDoc)="onSwitch()" (previous)="onPrevious()" (next)="onNext()" (find)="onFind()">
+      <span class="tb-chips">
+        @if (view() === 'form' && form() && !editing()) { <span [class]="'stt ' + (active() ? 'done' : 'can')">{{ active() ? 'Active' : 'Inactive' }}</span> }
+      </span>
+    </app-transaction-toolbar>
+  </div>
+
+  <!-- one box to choose an item in: the item made, a component, a by-product -->
+  <ng-template #itemBox let-box="box" let-label="label">
+    <input class="inp" [attr.name]="box" autocomplete="off" placeholder="Item name, code or barcode" [attr.aria-label]="label" role="combobox" [attr.aria-expanded]="pick().open && pick().box === box"
+           [value]="textOf(box)" #tx (input)="onPickText(box, tx.value)" (click)="openPick(box)" (blur)="closePick(box)" (keydown)="onPickKey(box, $event)" />
+    @if (pick().open && pick().box === box) {
+      <div class="lp-list" role="listbox" floatList>
+        @for (r of offered(); track r.itemId; let i = $index) {
+          <button type="button" class="ai" role="option" [class.on]="i === pick().at" [attr.aria-selected]="i === pick().at" (mousedown)="$event.preventDefault()" (click)="choose(box, r)">
+            <span><b>{{ r.itemName }}</b><small>{{ r.itemCode }}@if (r.bomId) { @if (r.itemCode) { · } has a BOM }</small></span><span class="num">{{ r.unitSymbol }}</span></button>
+        } @empty { <div class="state">{{ items().length ? 'No item like this can be chosen. Press Enter to see why.' : 'Reading the items…' }}</div> }
+      </div>
+    }
+  </ng-template>
+
+  <section class="content">
+    @if (loading()) {
+      <div class="state">Loading…</div>
+    } @else if (error()) {
+      <div class="state err">{{ error() }}</div>
+    } @else if (view() === 'list') {
+      <!-- ═════════ the list ═════════ -->
+      <div class="lcard">
+        <div class="bar">
+          <span class="find">
+            <span class="material-icons" aria-hidden="true">search</span>
+            <input class="inp find-box" type="search" placeholder="Find item made or component" aria-label="Find a BOM" [ngModel]="search()" (ngModelChange)="onSearch($event)" />
+          </span>
+          <label class="chk"><input type="checkbox" [checked]="showInactive()" (change)="toggleInactive()" /> Show inactive</label>
+        </div>
+        <div class="list-table">
+          <table class="list">
+            <thead><tr><th>Item made</th><th>For</th><th class="r">Components</th><th>By-products</th>@if (page()?.showValue) { <th class="r">Cost of one now</th> }<th class="w-st">Status</th><th>Changed</th></tr></thead>
+            <tbody>
+              @for (r of rows(); track r.bomId; let i = $index) {
+                <tr [class.sel]="i === cursor()" [class.off]="!r.isActive" (click)="cursor.set(i)" (dblclick)="open(r.bomId)">
+                  <td><button type="button" class="name-link" (click)="open(r.bomId)">{{ r.itemName }}</button><small class="sub2">{{ r.itemCode }}</small></td>
+                  <td>{{ forText(r) }}</td>
+                  <td class="r">{{ r.components }}</td>
+                  <td>{{ byText(r) }}</td>
+                  @if (page()?.showValue) { <td class="r amt">{{ money(r.costOfOne) }}</td> }
+                  <td class="st-c"><span [class]="'stt ' + (r.isActive ? 'done' : 'can')">{{ r.isActive ? 'Active' : 'Inactive' }}</span></td>
+                  <td>{{ dmy(r.changedAt) }}<small class="sub2">{{ r.changedBy }}</small></td>
+                </tr>
+              } @empty {
+                <tr><td colspan="7" class="state">{{ listBusy() ? 'Loading…' : search().trim() ? 'No BOM like this.' : 'No BOM yet.' + (canAdd() ? ' Press Alt+N to say what an item is made of.' : '') }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="cards">
+          @for (r of rows(); track r.bomId) {
+            <button type="button" class="vc" (click)="open(r.bomId)">
+              <span class="m"><b>{{ r.itemName }}</b><small>For {{ forText(r) }} · {{ r.components }} {{ r.components === 1 ? 'component' : 'components' }}</small></span>
+              <span class="r">@if (!r.isActive) { <span class="stt can">Inactive</span> } @else if (page()?.showValue) { <b class="num">{{ money(r.costOfOne) }}</b><small>cost of one</small> }</span>
+            </button>
+          } @empty { <div class="state">{{ listBusy() ? 'Loading…' : 'No BOM here yet.' }}</div> }
+        </div>
+        <div class="list-foot">
+          <span class="keys"><kbd>Enter</kbd> open</span>@if (canAdd()) { <span class="keys"><kbd>Alt+N</kbd> new BOM</span> }
+          <span>By item name.</span>
+          @if (page()?.hasMore) { <button type="button" class="btn sm" (click)="loadList(true)" [disabled]="listBusy()">Show more</button> }
+        </div>
+      </div>
+    } @else if (form(); as f) {
+      <!-- ═════════ one BOM ═════════ -->
+      @if (conflict()) { <div class="apv" role="alert">{{ conflict() }} <span class="apv-b"><button type="button" class="btn sm" (click)="reload()">Reload</button></span></div> }
+      @if (!editing() && !active()) { <div class="apv">Inactive: Stock Journal does not offer this BOM.</div> }
+      @if (!editing() && active() && f.itemUsable === false) { <div class="apv">{{ f.itemName }} is inactive or not kept in stock any more, so it cannot be made from this BOM.</div> }
+
+      <div class="split pc">
+        <div class="main">
+          <div class="card head">
+            <h3>Bill of materials</h3>
+            <div class="hf">
+              <div class="w2 lp"><label class="f">Item made <span class="req">*</span></label>
+                @if (isNew()) { <ng-container *ngTemplateOutlet="itemBox; context: { box: 'made', label: 'Item made' }" /> }
+                @else { <input class="inp" aria-label="Item made" disabled [value]="textOf('made')" /> }</div>
+              <div><label class="f" for="bm-q">Quantities below are for <span class="req">*</span></label>
+                <span class="qu"><input id="bm-q" class="inp" name="forQty" inputmode="decimal" autocomplete="off" maxlength="16" [class.bad]="forBad()" [disabled]="!editing()" [value]="forQty()" #fq (input)="typeFor(fq.value)" (keydown.enter)="$event.preventDefault(); focusLine()" /><span class="muted">{{ f.unitSymbol }}</span></span></div>
+              <div class="w2"><label class="f" for="bm-n">Note</label>
+                <input id="bm-n" class="inp" name="note" maxlength="200" autocomplete="off" [disabled]="!editing()" [ngModel]="f.note" (ngModelChange)="patch({ note: $event })" /></div>
+            </div>
+          </div>
+
+          <div class="lcard comp">
+            <div class="bar"><b class="gt-t">Components</b><span class="muted">used to make {{ made() || 'it' }}</span></div>
+            <div class="ct gt bm" [class.val]="showValue()" [class.ro]="!editing()" role="table" aria-label="Components">
+              <div class="ch" role="row"><span>#</span><span>Item</span><span class="r">Quantity</span><span class="r c-df">Loss %</span><span class="r c-wl">With loss</span><span class="r c-co">Cost now</span><span class="r c-va">Value</span>@if (editing()) { <span class="c-x"></span> }</div>
+              @for (l of comps(); track l; let i = $index) {
+                <div class="cr" role="row">
+                  <span class="c-n">{{ i + 1 }}</span>
+                  <span class="c-it"><b>{{ l.itemName }}</b><small>{{ l.itemCode }}@if (l.lossPct) { <span class="ph">@if (l.itemCode) { · } with loss {{ qtyText(withLoss(l)) }} {{ l.unitSymbol }}</span> }</small>@if (l.hasBom) { <span class="own">has its own BOM</span> }</span>
+                  <span class="r c-cn">
+                    @if (!editing()) { <b class="num">{{ forText(l) }}</b> }
+                    @else { <input #q class="cb" [attr.name]="'comp' + i" [class.empty]="!l.text" [class.bad]="l.bad" inputmode="decimal" autocomplete="off" maxlength="16" [attr.aria-label]="'Quantity of ' + l.itemName" [value]="l.text" (input)="typeQty(l, q.value)" (keydown.enter)="nextBox($event, 'comp')" /> <span class="u">{{ l.unitSymbol }}</span> }
+                  </span>
+                  <span class="r c-df">
+                    @if (!editing()) { @if (l.lossPct) { <span class="ph">loss </span>{{ l.lossPct }} % } }
+                    @else { <span class="ph">loss %</span><input #ls class="cb ls" [class.empty]="!l.lossText" [class.bad]="l.lossBad" inputmode="decimal" autocomplete="off" maxlength="7" [attr.aria-label]="'Loss % of ' + l.itemName" [value]="l.lossText" (input)="typeLoss(l, ls.value)" (keydown.enter)="nextBox($event, 'comp')" /> }
+                  </span>
+                  <span class="r c-wl num">{{ qtyText(withLoss(l)) }} {{ l.unitSymbol }}</span>
+                  <span class="r c-co num">{{ l.unitCost != null ? money(l.unitCost) : '' }}</span>
+                  <span class="r c-va num">{{ money(compValue(l)) }}</span>
+                  @if (editing()) { <button type="button" class="rm" (click)="remove(l)" [attr.aria-label]="'Remove ' + l.itemName">✕</button> }
+                </div>
+              }
+              @if (editing()) {
+                <div class="cr newl"><span class="c-n">{{ comps().length + 1 }}</span><span class="c-it lp"><ng-container *ngTemplateOutlet="itemBox; context: { box: 'comp', label: 'Add a component' }" /></span></div>
+              }
+              @if (showValue() && comps().length) { <div class="cr tot"><span class="c-n"></span><b class="c-it">Components total</b><span class="r num"><b>{{ money(sum().components) }}</b></span></div> }
+            </div>
+            @if (editing()) { <div class="list-foot"><span class="keys"><kbd>Enter</kbd> next box</span><span>Loss % is what is wasted while making (cutting, filling). It is added to the quantity.</span></div> }
+          </div>
+
+          @if (editing() || bys().length) {
+            <div class="lcard by">
+              <div class="bar"><b class="gt-t">By-products and scrap</b><span class="muted">also come into stock</span></div>
+              <div class="ct gt bb" [class.val]="showValue()" [class.ro]="!editing()" role="table" aria-label="By-products and scrap">
+                @if (bys().length) { <div class="ch" role="row"><span>#</span><span>Item</span><span class="r">Quantity</span><span class="r c-co">Cost each</span><span class="r c-va">Value</span>@if (editing()) { <span class="c-x"></span> }</div> }
+                @for (l of bys(); track l; let i = $index) {
+                  <div class="cr" role="row">
+                    <span class="c-n">{{ i + 1 }}</span>
+                    <span class="c-it"><b>{{ l.itemName }}</b><small>{{ l.itemCode }}</small></span>
+                    <span class="r c-cn">
+                      @if (!editing()) { <b class="num">{{ forText(l) }}</b> }
+                      @else { <input #q class="cb" [attr.name]="'by' + i" [class.empty]="!l.text" [class.bad]="l.bad" inputmode="decimal" autocomplete="off" maxlength="16" [attr.aria-label]="'Quantity of ' + l.itemName" [value]="l.text" (input)="typeQty(l, q.value)" (keydown.enter)="nextBox($event, 'by')" /> <span class="u">{{ l.unitSymbol }}</span> }
+                    </span>
+                    <span class="r c-co num">
+                      @if (!editing()) { <span class="ph">cost each</span>{{ l.unitCost != null ? money(l.unitCost) : 'not typed' }} }
+                      @else if (showValue()) { <span class="ph">cost each</span><input #c class="cb rt" [class.empty]="!l.rateText" [class.bad]="l.rateBad" inputmode="decimal" autocomplete="off" maxlength="18" placeholder="cost each" [attr.aria-label]="'Cost of one ' + l.itemName" [value]="l.rateText" (input)="typeCost(l, c.value)" (keydown.enter)="nextBox($event, 'by')" /> }
+                    </span>
+                    <span class="r c-va num">{{ money(byValue(l)) }}</span>
+                    @if (editing()) { <button type="button" class="rm" (click)="remove(l)" [attr.aria-label]="'Remove ' + l.itemName">✕</button> }
+                  </div>
+                }
+                @if (editing()) { <div class="cr newl"><span class="c-n">{{ bys().length + 1 }}</span><span class="c-it lp"><ng-container *ngTemplateOutlet="itemBox; context: { box: 'by', label: 'Add a by-product or scrap' }" /></span></div> }
+              </div>
+            </div>
+          }
+
+          @if (showValue() && (editing() || extras().length)) {
+            <div class="lcard xt">
+              <div class="bar"><b class="gt-t">Extra costs</b><span class="muted">for {{ made() || 'it' }}</span></div>
+              @for (e of extras(); track $index; let i = $index) {
+                <div class="xr">
+                  <span class="c-n">{{ i + 1 }}</span>
+                  @if (editing()) {
+                    <input #xn class="inp" maxlength="100" autocomplete="off" placeholder="Labour, freight, power" [attr.aria-label]="'Extra cost ' + (i + 1)" [value]="e.name" (input)="typeExtra(e, { name: xn.value })" />
+                    <input #xa class="cb rt" [class.empty]="!e.text" [class.bad]="e.bad" inputmode="decimal" autocomplete="off" maxlength="16" [attr.aria-label]="'Amount of extra cost ' + (i + 1)" [value]="e.text" (input)="typeExtra(e, { text: xa.value })" />
+                    @if (e.name || e.text) { <button type="button" class="rm" (click)="removeExtra(e)" [attr.aria-label]="'Remove extra cost ' + (i + 1)">✕</button> } @else { <span></span> }
+                  } @else { <b>{{ e.name }}</b><span class="r num">{{ money(e.amount) }}</span> }
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <aside class="side">
+          <div class="card">
+            @if (showValue()) {
+              <h3>Cost at today's stock cost</h3>
+              <div class="sm-l">
+                <div><span>Components</span><b>{{ money(sum().components) }}</b></div>
+                <div><span>Extra costs</span><b>{{ money(sum().extra) }}</b></div>
+                <div><span>Less by-products</span><b>{{ money(sum().less) }}</b></div>
+                <div class="tot"><span>{{ made() || 'All' }} cost</span><b>{{ money(sum().whole) }}</b></div>
+                <div class="tot"><span>Cost of one</span><b>{{ money(sum().one) }}</b></div>
+              </div>
+              <div class="note">Only an estimate. The real cost is worked out by the Stock Journal on its date.</div>
+            } @else {
+              <h3>Summary</h3>
+              <div class="sm-l"><div><span>Components</span><b>{{ comps().length }}</b></div><div><span>By-products</span><b>{{ bys().length }}</b></div></div>
+              <div class="note">A BOM changes no stock. Stock Journal is filled from it.</div>
+            }
+            @if (editing()) { <div class="btns"><button type="button" class="btn navy" [disabled]="!canSave() || busy()" (click)="onSave()">Save BOM <kbd>Ctrl+A</kbd></button></div> }
+            @else if (canMake()) { <div class="btns mk-b"><button type="button" class="btn navy" (click)="makeItem()">Make this item <kbd>Alt+M</kbd></button></div> }
+          </div>
+          @if (!isNew()) {
+            <div class="card history"><h3>History</h3>
+              <app-finance-history [items]="history()" [changesOf]="historyOf" empty="No changes recorded yet." />
+            </div>
+          }
+        </aside>
+      </div>
+
+      @if (editing()) { <div class="stick"><button type="button" class="btn navy" [disabled]="!canSave() || busy()" (click)="onSave()">Save BOM</button></div> }
+      @else if (canMake()) { <div class="stick"><button type="button" class="btn navy" (click)="makeItem()">Make this item</button></div> }
+    }
+  </section>
+</div>

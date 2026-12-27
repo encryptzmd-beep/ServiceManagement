@@ -4,7 +4,7 @@
  */
 /** icon (Material icon) and hint (one short line) show in the sub-menu for pages that are built. */
 /** right: the FinanceMe rights the link needs View on (hidden without it). */
-export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss' | 'balanceSheet' | 'voucherRegister' | 'outstanding' | 'accounts' | 'creditNote' | 'debitNote' | 'recurring' | 'hsn' | 'items' | 'itemGroups' | 'priceLists' | 'booksLock' | 'purchaseOrder' | 'goodsReceived' | 'purchase' | 'purchaseReturn' | 'salesInvoice' | 'deliveryNote' | 'salesReturn' | 'salesRegister' | 'purchaseRegister' | 'stockSummary' | 'closingStock' | 'physicalStock' | 'godownTransfer' | 'stockJournal'; }
+export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'bom' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss' | 'balanceSheet' | 'voucherRegister' | 'outstanding' | 'accounts' | 'creditNote' | 'debitNote' | 'recurring' | 'hsn' | 'items' | 'itemGroups' | 'priceLists' | 'booksLock' | 'purchaseOrder' | 'goodsReceived' | 'purchase' | 'purchaseReturn' | 'salesInvoice' | 'deliveryNote' | 'salesReturn' | 'salesRegister' | 'purchaseRegister' | 'stockSummary' | 'closingStock' | 'physicalStock' | 'godownTransfer' | 'stockJournal'; }
 /** section: a small heading shown above the group in the open menu. */
 export interface FinanceMenuGroup { id: string; label: string; icon: string; section?: string; items: FinanceMenuItem[]; }
 
@@ -32,7 +32,7 @@ export const FINANCE_MENU: FinanceMenuGroup[] = [
     id: 'masters', label: 'Masters', icon: 'menu_book', items: [
       { label: 'Groups', path: '/finance/masters/groups', icon: 'account_tree', hint: "Tally's 28 groups and your own" },
       { label: 'Ledgers', path: '/finance/masters/ledgers', key: 'Alt+L', icon: 'list_alt', hint: 'Parties, bank, tax, income, expense' }, { label: 'Items', path: '/finance/masters/items', key: 'Alt+I', icon: 'inventory_2', hint: 'Goods and services, shared with products and spare parts', right: 'items' }, { label: 'Item Groups', path: '/finance/masters/item-groups', icon: 'account_tree', hint: 'The groups items are filed in, shared with product categories', right: 'itemGroups' }, { label: 'Units', path: '/finance/masters/units', icon: 'straighten', hint: 'Units with their GST UQC' }, { label: 'Price Lists', path: '/finance/masters/price-lists', icon: 'sell', hint: 'Sales rates per list, from a date, with quantity slabs', right: 'priceLists' },
-      { label: 'Godowns', path: '/finance/masters/godowns', icon: 'warehouse', hint: 'Godowns of each branch, In transit' }, { label: 'BOM' }, { label: 'Cost Centres & Projects', path: '/finance/settings/costs', icon: 'hub', hint: 'Branch › cost centre › project' },
+      { label: 'Godowns', path: '/finance/masters/godowns', icon: 'warehouse', hint: 'Godowns of each branch, In transit' }, { label: 'BOM', path: '/finance/masters/bom', icon: 'schema', hint: 'What an item is made of; fills a stock journal', right: 'bom' }, { label: 'Cost Centres & Projects', path: '/finance/settings/costs', icon: 'hub', hint: 'Branch › cost centre › project' },
       { label: 'HSN / SAC', path: '/finance/masters/hsn', icon: 'qr_code_2', hint: 'GST codes and rates: Encryptz standard list or your own', right: 'hsn' }, { label: 'TDS Sections' }, { label: 'Salesman', path: '/finance/masters/salesman', icon: 'badge', hint: 'Salesmen of each branch' },
       { label: 'Opening Balances', path: '/finance/masters/openings', icon: 'account_balance_wallet', hint: 'Ledger openings, party bills, cost centre split' },
     ],
@@ -109,7 +109,10 @@ export const PAGE_KEYS: { path: string; keys: string[] }[] = [
   // Godown Transfer: Alt+O picks from the stock of the From godown
   { path: '/finance/inventory/godown-transfer', keys: ['Alt+O'] },
   // Stock Journal: Alt+O picks from the stock of the godown the goods are used from
-  { path: '/finance/inventory/stock-journal', keys: ['Alt+O'] },
+  // and Alt+B fills it from a BOM
+  { path: '/finance/inventory/stock-journal', keys: ['Alt+O', 'Alt+B'] },
+  // BOM: Alt+M makes the item, in a new stock journal
+  { path: '/finance/masters/bom', keys: ['Alt+M', 'Alt+X'] },
   { path: '/finance/vouchers/delivery-note', keys: ['Alt+I', 'Alt+S'] },
   // Sales Invoice: Alt+R received now, Alt+H charge, Alt+S serial numbers, Alt+V what it posts
   { path: '/finance/vouchers/sales-invoice', keys: ['Alt+R', 'Alt+H', 'Alt+S', 'Alt+V', 'Alt+O', 'Alt+U'] },
