@@ -15,6 +15,9 @@ namespace EncryptzAPI.Controllers
     /// token. View on Finance Stock Summary opens it; cost and value are sent only with View on Finance Stock Value (MainDB 124).
     ///   GET api/finance/stock-report/summary?from=&amp;to=&amp;godownId=&amp;all=
     ///   GET api/finance/stock-report/items/{itemId}?from=&amp;to=&amp;godownId=&amp;skip=&amp;take=
+    /// and Batch / Expiry (page 45), opened by View on Finance Batch Expiry (MainDB 132):
+    ///   GET api/finance/stock-report/batches?on=&amp;usedUp=
+    ///   GET api/finance/stock-report/batches/{itemId}?batch=&amp;on=
     /// </summary>
     [ApiController]
     [Route("api/finance/stock-report")]
@@ -24,6 +27,7 @@ namespace EncryptzAPI.Controllers
     {
         public const string Menu = "/finance/reports/stock-summary";
         public const string ValueMenu = "/finance/reports/stock-summary/value";
+        public const string BatchMenu = "/finance/reports/batches";
 
         private readonly IFinanceStockReportService _stock;
         private readonly IMenuRightsService _rights;
@@ -54,5 +58,15 @@ namespace EncryptzAPI.Controllers
         [MenuRight(Menu, MenuRightKind.View)]
         public async Task<IActionResult> Ledger(int itemId, [FromQuery] StockLedgerQueryDto q)
             => Ok(await _stock.Ledger(_tenant.CompanyId, _tenant.LocationId, itemId, q, await MaySeeValue()));
+
+        [HttpGet("batches")]
+        [MenuRight(BatchMenu, MenuRightKind.View)]
+        public async Task<IActionResult> Batches([FromQuery] DateTime? on, [FromQuery] bool usedUp = false)
+            => Ok(await _stock.Batches(_tenant.CompanyId, _tenant.LocationId, on, usedUp, await MaySeeValue()));
+
+        [HttpGet("batches/{itemId:int}")]
+        [MenuRight(BatchMenu, MenuRightKind.View)]
+        public async Task<IActionResult> Batch(int itemId, [FromQuery] string? batch, [FromQuery] DateTime? on)
+            => Ok(await _stock.Batch(_tenant.CompanyId, _tenant.LocationId, itemId, batch, on, await MaySeeValue()));
     }
 }

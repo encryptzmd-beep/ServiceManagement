@@ -18,6 +18,7 @@ import { Bom, BomItem, BomPage, BomRow } from '../Models/BomModels';
 import { StockJournal, StockJournalItem, StockJournalListQuery, StockJournalPage } from '../Models/StockJournalModels';
 import { JobWork, JobWorkListQuery, JobWorkPage, JobWorkPending, JobWorkReceive } from '../Models/JobWorkModels';
 import { StockLedger, StockLedgerQuery, StockSummary, StockSummaryQuery } from '../Models/StockReportModels';
+import { BatchDetail, BatchList } from '../Models/BatchExpiryModels';
 import { GstRegisterMonths, GstRegisterQuery, GstRegisterRows, GstSide } from '../Models/GstRegisterModels';
 import { SalesInvoice, SalesInvoiceComputed, SalesInvoiceListQuery, SalesInvoicePage, SalesInvoiceSaved, SalesItemInfo, SalesParty, SalesmanPick } from '../Models/SalesInvoiceModels';
 import { GstPreview, GstResult, ItemStock, Order, OrderAction, OrderListQuery, OrderPage, OrderSaved } from '../Models/OrderModels';
@@ -904,5 +905,12 @@ export class FinanceService {
     const params: Record<string, string | number | boolean> = { from: q.from, to: q.to, skip: q.skip ?? 0, take: q.take ?? 500 };
     if (q.godownId) params['godownId'] = q.godownId;
     return this.http.get<ApiResponse<StockLedger>>(`${this.base}/stock-report/items/${itemId}`, { params });
+  }
+  /** Batch / Expiry (page 45): the batches in stock on a day. */
+  stockBatches(on: string, usedUp: boolean): Observable<ApiResponse<BatchList>> {
+    return this.http.get<ApiResponse<BatchList>>(`${this.base}/stock-report/batches`, { params: { on, usedUp } });
+  }
+  stockBatch(itemId: number, batch: string, on: string): Observable<ApiResponse<BatchDetail>> {
+    return this.http.get<ApiResponse<BatchDetail>>(`${this.base}/stock-report/batches/${itemId}`, { params: { batch, on } });
   }
 }

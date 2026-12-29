@@ -74,6 +74,9 @@ namespace EncryptzBL.Infrastructure.Finance
     {
         Task<ApiResponse<StockSummaryDto>> Summary(int companyId, int locationId, StockSummaryQueryDto q, bool showValue);
         Task<ApiResponse<StockLedgerDto>> Ledger(int companyId, int locationId, int itemId, StockLedgerQueryDto q, bool showValue);
+        /// <summary>Batch / Expiry (page 45): the batches in stock on a day, or also the used up ones.</summary>
+        Task<ApiResponse<StockBatchListDto>> Batches(int companyId, int locationId, DateTime? on, bool usedUp, bool showValue);
+        Task<ApiResponse<StockBatchDetailDto>> Batch(int companyId, int locationId, int itemId, string? batchNo, DateTime? on, bool showValue);
     }
 
     public sealed class FinanceStockReportService : BaseRepository, IFinanceStockReportService
@@ -163,6 +166,49 @@ namespace EncryptzBL.Infrastructure.Finance
             {
                 From = from, To = to, GodownId = q.GodownId > 0 ? q.GodownId : null, ShowValue = showValue, Item = head, Rows = rows, HasMore = more,
             }));
+        });
+
+        private async Task<StockBatchListDto> BatchList(int companyId, int locationId, DateTime on, bool usedUp, int? itemId, bool showValue)
+        {
+            var ds = await GetDataSetAsync("fin.sp_StockBatches", new[]
+            {
+                In("@CompanyId", companyId), In("@LocationId", locationId), In("@On", on), In("@UsedUp", usedUp), In("@ItemId", itemId),
+            });
+            var s = new StockBatchListDto
+            {
+                On = on, ShowValue = showValue, Groups = ds.Tables[2].ToList<StockGroupDto>(), Godowns = ds.Tables[3].ToList<StockSummaryGodownDto>(),
+                Updating = showValue ? ds.Tables[4].ToList<StockPendingRow>().Select(p => p.Name).ToList() : new(),
+            };
+            return StockBatchRules.Build(s, ds.Tables[0].ToList<BatchItemRow>(), ds.Tables[1].ToList<StockBatchLineDto>());
+        }
+
+        /// <summary>The day of the report: today when none is given.</summary>
+        private static DateTime Day(DateTime? on) => on is { } d && d.Year is >= 2000 and <= 2100 ? d.Date : Today();
+
+        public Task<ApiResponse<StockBatchListDto>> Batches(int companyId, int locationId, DateTime? on, bool usedUp, bool showValue) => Guard(async () =>
+        {
+            if (locationId <= 0) return ApiResponse<StockBatchListDto>.Fail(FinanceVoucherService.NoBranch);
+            if (showValue) await Cost(companyId, locationId);
+            return ApiResponse<StockBatchListDto>.Ok(await BatchList(companyId, locationId, Day(on), usedUp, null, showValue));
+        });
+
+        public Task<ApiResponse<StockBatchDetailDto>> Batch(int companyId, int locationId, int itemId, string? batchNo, DateTime? on, bool showValue) => Guard(async () =>
+        {
+            if (locationId <= 0) return ApiResponse<StockBatchDetailDto>.Fail(FinanceVoucherService.NoBranch);
+            if (showValue) await Cost(companyId, locationId);
+            var batch = (batchNo ?? "").Trim();
+            var day = Day(on);
+            var b = StockBatchRules.Detail(await BatchList(companyId, locationId, day, true, itemId, showValue), itemId, batch);
+            if (b == null) return ApiResponse<StockBatchDetailDto>.Fail($"This branch had no batch {batch} of the item up to {day:dd-MM-yyyy}.");
+            var ds = await GetDataSetAsync("fin.sp_StockBatchMoves", new[]
+            {
+                In("@CompanyId", companyId), In("@LocationId", locationId), In("@ItemId", itemId), In("@BatchNo", batch), In("@On", day),
+            });
+            var t = ds.Tables[0].ToList<StockBatchTotalsRow>()[0];
+            (b.Moves, b.QtyIn, b.QtyOut) = (t.Moves, t.QtyIn, t.QtyOut);
+            b.Lines = ds.Tables[1].ToList<StockBatchMoveDto>();
+            b.Customers = ds.Tables[2].ToList<StockBatchCustomerDto>();
+            return ApiResponse<StockBatchDetailDto>.Ok(b);
         });
     }
 }

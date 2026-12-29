@@ -261,7 +261,7 @@
                             <select class="inp" [attr.name]="'batch' + i" [(ngModel)]="l.batchNo" (ngModelChange)="touch()" [attr.aria-label]="'Line ' + (i + 1) + ' batch'">
                               <option [ngValue]="null">Choose</option>
                               @for (b of batchesOf(l); track b.batchNo) { <option [ngValue]="b.batchNo">{{ b.batchNo }} · {{ qtyText(b.qty) }} left@if (b.expiryDate) { · exp {{ dmy(b.expiryDate) }} }</option> }
-                            </select></div> }
+                            </select>@if (expired(l); as x) { <span class="expd" role="note">⚠ This batch expired on {{ dmy(x) }}</span> }</div> }
                           @if (l.itemId && l.trackSerial && l.maintainStock !== false) { <div class="w"><span class="f">Serial numbers</span>
                             <button type="button" class="inp pick" [class.ok]="l.serials.length === dcBase(l)" (click)="focusSerials()"><span>{{ l.serials.length }} of {{ qtyText(dcBase(l)) }} picked</span><b>Pick</b></button></div> }
                         </div>
@@ -297,6 +297,7 @@
                                 @for (b of batchesOf(l); track b.batchNo) { <option [ngValue]="b.batchNo">{{ b.batchNo }} · {{ qtyText(b.qty) }} left@if (b.expiryDate) { · exp {{ dmy(b.expiryDate) }} }</option> }
                               </select>
                             </div>
+                            @if (expired(l); as x) { <span class="expd" role="note">⚠ This batch expired on {{ dmy(x) }}</span> }
                           }
                           @if (l.itemId && l.trackSerial && l.maintainStock !== false) {
                             <small class="srl" [class.ok]="l.serials.length === dcBase(l)">@for (s of l.serials; track $index) { <span class="chip">{{ s }}</span> }

@@ -95,6 +95,8 @@ namespace EncryptzBL.DTO_s
         public FinanceMenuRightsDto Bom { get; set; } = new();
         public FinanceMenuRightsDto BranchTransfer { get; set; } = new();
         public FinanceMenuRightsDto JobWork { get; set; } = new();
+        /// <summary>Finance › Reports › Batch / Expiry (MainDB 132).</summary>
+        public FinanceMenuRightsDto BatchExpiry { get; set; } = new();
         /// <summary>Books lock (ProjectDB 91): no voucher dated on or before this day is added, changed or cancelled. Null = no lock.</summary>
         public DateTime? LockedUpTo { get; set; }
         /// <summary>How Finance looks for this person (MainDB 121, kept against the person): navy, teal, light or dark.</summary>

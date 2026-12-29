@@ -29,6 +29,7 @@ import {
   DC_CHIPS, MAX_DC_LINES, applyDcValues, blankDcItem, dcBase, dcHistory, dcItemUsed, dcProblem, dcSerialsAt, dcStateClass, dcStateName, dcToSave, dcTotals,
 } from './dc-rules';
 import { godownOffered, usable } from '../finance-godown-transfer-component/godown-transfer-rules';
+import { expiredOn } from '../finance-reports-component/batch-expiry-rules';
 
 const PAGE = 100;
 
@@ -598,6 +599,8 @@ export class FinanceDeliveryNoteComponent {
     }
     this.touch();
   }
+  /** The day the line's batch expired, when it is before the voucher's date: a warning, the save is not refused. */
+  expired(l: DcItem): string | null { return expiredOn(this.stockInfo().get(l.itemId)?.batches, l.batchNo, this.form()?.voucherDate ?? ''); }
   /** The batches of the line's item in stock at its godown. */
   batchesOf(l: DcItem) {
     const g = l.godownId ?? this.form()?.godownId ?? null;

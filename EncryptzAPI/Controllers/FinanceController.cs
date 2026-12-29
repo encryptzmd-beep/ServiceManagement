@@ -111,6 +111,7 @@ namespace EncryptzAPI.Controllers
                 Bom = FinanceMenuRightsDto.Of(rights, FinanceBomController.Menu),
                 BranchTransfer = FinanceMenuRightsDto.Of(rights, FinanceBranchTransferController.Menu),
                 JobWork = FinanceMenuRightsDto.Of(rights, FinanceJobWorkController.Menu),
+                BatchExpiry = FinanceMenuRightsDto.Of(rights, FinanceStockReportController.BatchMenu),
                 LockedUpTo = locked.Success ? locked.Data!.LockedUpTo : null,
                 Theme = theme,
             }));

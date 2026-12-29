@@ -3654,6 +3654,40 @@
   </ul></div>
 </section>
 
+<section id="fin-batch-expiry" data-app="Finance">
+  <h2>62zt. Finance: Batch / Expiry (what is expired, and who has a batch)</h2>
+  <p class="where">Finance › Reports › Batch / Expiry (<code>/finance/reports/batches</code>)</p>
+  <p>Shows every batch in stock of the items that <strong>track batches</strong> (a tick on the item): when it expires, how many days are left, when and from whom it came in, how many there are and what they are worth. It is a report: it changes nothing. It covers the branch you work in.</p>
+  <p>Rights (Users &amp; Roles): <strong>Finance Batch Expiry</strong>: View opens the page. Cost and value show only with View on <strong>Finance Stock Value</strong>; without it the cards show the number of batches.</p>
+  <h3>The list</h3>
+  <ol>
+    <li>Five cards: <strong>Expired</strong> (red), <strong>Next 30 days</strong>, <strong>31 to 90 days</strong>, <strong>Later</strong>, <strong>No expiry date</strong>. Press a card to see only its batches; press it again for all.</li>
+    <li><strong>By expiry</strong>: the batch that expires first is on top. <strong>By item</strong>: the batches of each item together; → and ← open and close an item.</li>
+    <li>Filters: group (with its sub-groups), godown, <strong>As at</strong> (any day, F2), <strong>Soon</strong> (15, 30, 60 or 90 days), <strong>Also used up</strong> (batches with nothing left). Find looks in item, code, batch and supplier. On a phone the filters are under the Filter button.</li>
+    <li>A batch is still good on its expiry date ("expires today"); it is expired from the next day.</li>
+    <li>A batch in two godowns has two lines but counts as one batch. The value is the quantity at the cost of the item, so the total is the same as on Stock Summary › Batches.</li>
+    <li>Print (Alt+P) and Excel (Alt+E) hold every batch of the filters.</li>
+  </ol>
+  <h3>One batch (Enter)</h3>
+  <ol>
+    <li>The card shows where it came from, when, its expiry, the quantity in each godown, what customers have and the value in stock.</li>
+    <li>Movements: every purchase, sale and return with the balance. Enter opens the voucher; its Back comes back to the line. A move between godowns of the branch is not shown.</li>
+    <li><strong>Customers with this batch</strong>: phone, sold, returned and what they have. Use it when a supplier calls a batch back.</li>
+    <li>If the vouchers carry two expiry dates for one batch, a warning shows both; the later one is counted.</li>
+  </ol>
+  <p>When an expired batch is chosen on a <strong>Sales Invoice</strong> or <strong>Delivery Note</strong>, the line says "This batch expired on …". It is a warning only: the voucher can be saved. To take expired goods out of the stock, use Physical Stock (Wastage).</p>
+  <h3>Test</h3>
+  <ul>
+    <li>Buy one item in batches with an expiry in the past, in 10 days, in 60 days, next year and without a date: each is under its card, with the right days.</li>
+    <li>Sell from one batch, return a part: Enter on the batch shows the customer with sold, returned and what they have; the balance is the stock.</li>
+    <li>The total is the closing value of Stock Summary › Batches on the same day.</li>
+    <li>Sell a batch completely: it is gone from the list and comes back with Also used up, quantity 0.</li>
+    <li>Choose the expired batch on a Sales Invoice and a Delivery Note: the warning shows, saving works. A batch that is not expired: no warning.</li>
+    <li>Another branch shows only its own batches. Without the right: the page and the menu line are closed. Without Finance Stock Value: no cost, no value.</li>
+    <li>Phone (390px): cards, no sideways scrolling.</li>
+  </ul>
+</section>
+
 <section id="jp-dashboard" data-app="Job Portal">
   <h2>63. Job Portal dashboard</h2>
   <p class="where">Workspace page → Personal → Job Portal (<code>/apps/jobs</code>)</p>
@@ -4859,6 +4893,7 @@
     <tr><td>2026-12-29</td><td>Finance deep test, issues 7 to 15 and 17 to 28 (company script 111): an HSN typed in full is taken, an unknown one refused; Salesman and Godowns open on the branch signed in to; a return of several bills reduces each bill by its own lines; a godown with stock cannot be deactivated, an item or ledger asks first with its stock or balance; On account in the Bills tab; F8 Sales Invoice and F9 Purchase, every voucher type, the bar and Esc back to the same row in the reports; Find is grey where there is nothing to find; batches below zero counted; clearer texts, status, prints and widths.</td></tr>
     <tr><td>2026-12-29</td><td>Finance deep test, issues 6 and 16: a voucher line whose HSN has more than one GST rate has a box to choose the rate (Sales Invoice, Purchase, Purchase Order, and Credit / Debit Note lines typed without a bill), and the voucher is refused with the line and the rates until one is chosen (not the order); on a phone the lines of Sales Invoice, Purchase and Delivery Note are a form, one line open at a time, with the total and Save at the bottom.</td></tr>
     <tr><td>2026-12-29</td><td>Finance › Inventory › Job Work (new page; company script 112, main script 131): material sent to a job worker on a delivery challan (JWO), finished goods received (JWI) with the material used, back unused, lost or still there, by-products, job work charge and other costs in the cost of the goods; Fill from BOM; pending material by challan or item with the last day to return, print and Excel. The godowns of job workers are used on this page only. Rights: Finance Job Work, off until ticked. The list under a box in a Finance dialog now opens right under the box.</td></tr>
+    <tr><td>2026-12-29</td><td>Finance › Reports › Batch / Expiry (new page; company script 113, main script 132): batches in stock by the days left or by item, cards for expired, soon and later, any day, print and Excel; one batch with its movements and the customers who have it. An expired batch on a Sales Invoice or Delivery Note line gives a warning; saving is not refused. Right: Finance Batch Expiry (View), nobody has it until it is ticked.</td></tr>
   </table>
 </section>
 

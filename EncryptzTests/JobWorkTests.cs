@@ -122,7 +122,7 @@ namespace EncryptzTests
         /// <summary>A service the test does not reach.</summary>
         public class Never : DispatchProxy { protected override object? Invoke(MethodInfo? m, object?[]? args) => throw new NotSupportedException(m!.Name); }
 
-        private const string More = @"
+        internal const string More = @"
 ALTER TABLE dbo.Locations ADD GSTIN VARCHAR(15), GstRegType TINYINT, StateCode CHAR(2), IsActive BIT NOT NULL DEFAULT 1, Address NVARCHAR(200), InvoiceAddress NVARCHAR(200);
 ALTER TABLE fin.Item ADD HsnCode VARCHAR(8);
 ALTER TABLE fin.Voucher ADD Reference NVARCHAR(50), LinkedVoucherId INT, PlaceOfSupply CHAR(2), IsReverseCharge BIT, GstDocKind TINYINT;
@@ -146,7 +146,7 @@ SET IDENTITY_INSERT fin.Godown OFF;
 INSERT INTO fin.Item (ItemId, CompanyId, Kind, Name, BaseUnitId, MaintainStock, TrackBatch, TrackExpiry, TrackSerial, NegativeStock, IsActive) VALUES (11, 7, 1, N'Outdoor unit stand', 1, 1, 0, 0, 0, 1, 1), (12, 7, 1, N'Steel scrap', 1, 1, 0, 0, 0, 1, 1);
 INSERT INTO fin.VoucherSeries SELECT t.T * 10 + l.L, 7, t.T, l.L, N'Main', CASE t.T WHEN 17 THEN N'JWO' ELSE N'JWI' END, NULL, N'/', 0, 0, 0, 'P,B,Y,M,N,S', 4, 1, 1, 1, 1, 1 FROM (VALUES (17), (18)) t (T) CROSS JOIN (VALUES (1), (2)) l (L);";
 
-        private static string Proc(string file, string name)
+        internal static string Proc(string file, string name)
         {
             var sql = Project(file);
             var at = sql.IndexOf("CREATE OR ALTER PROCEDURE " + name, StringComparison.Ordinal);

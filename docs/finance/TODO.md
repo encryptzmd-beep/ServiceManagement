@@ -291,7 +291,7 @@ Steps and expected results, by the same numbers: `docs/finance/TESTING-2026-12-2
   - Receive with shortage: not sent (the sender takes it back), lost or damaged, still on the way
   - Open for the GST returns (GSTR-1 / 3B): the tax invoices and credit notes between branches; their GST is stored, the Sales and Purchase Registers do not list them
 - [x] 📱 **F4.7 Screen: Job Work Out / Job Work In.** Built as page 44 (ProjectDB 112, MainDB 131), page doc 44-job-work.md; checked in the browser 2026-12-29.
-- [ ] **F4.8 Report: Batch / expiry.** Near-expiry, expired, batch-wise stock.
+- [x] **F4.8 Report: Batch / expiry.** (done 2026-12-29, ProjectDB 113, MainDB 132, page doc 45-batch-expiry.md) Near-expiry, expired, batch-wise stock; one batch with its customers; warning for an expired batch on Sales Invoice and Delivery Note.
 - [ ] **F4.9 Report: Serial tracking.** Serial → purchase, sale, customer, warranty; search by serial.
 - [ ] **F4.10 Report: Godown summary, movement analysis, reorder, stock ageing.**
 - [ ] **F4.11 Report: Gross profit by invoice / item / project.**
@@ -384,3 +384,4 @@ e-Invoice, e-Way bill, multi-currency, budgets, cheque printing, WhatsApp remind
 - 2026-12-29: issues 7 to 15 and 17 to 28 of the deep test fixed (ProjectDB 111); 6 and 16 change the layout: mocks first.
 - 2026-12-29: issues 6 and 16 of the deep test fixed (mock docs/mockups/finance-voucher-line.html approved): GST rate box on the line, phone line form. All 28 issues are fixed.
 - 2026-12-29: page 44 Job Work: challan out, goods received with used / back / lost / still there, cost for each and total before saving, pending material report; job worker godowns are off every other page (ProjectDB 112, MainDB 131).
+- 2026-12-29: page 45 Batch / Expiry: batches by the days left or by item, one batch with movements and customers, warning for an expired batch on Sales Invoice and Delivery Note (ProjectDB 113, MainDB 132).

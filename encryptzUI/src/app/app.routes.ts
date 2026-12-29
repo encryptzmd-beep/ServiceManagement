@@ -295,6 +295,8 @@ export const routes: Routes = [
       { path: 'inventory/stock-journal', loadComponent: () => import('./Encryptz/components/finance-stock-journal-component/finance-stock-journal-component').then(m => m.FinanceStockJournalComponent), canActivate: [authGuard], data: { title: 'Stock Journal' } },
       // Closing Stock (page 38): /finance/inventory/closing-stock?on=2026-12-31&new=1
       { path: 'inventory/closing-stock', loadComponent: () => import('./Encryptz/components/finance-closing-stock-component/finance-closing-stock-component').then(m => m.FinanceClosingStockComponent), canActivate: [authGuard], data: { title: 'Closing Stock' } },
+      // Batch / Expiry (page 45): /finance/reports/batches?item=9&batch=B1
+      { path: 'reports/batches', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-batch-expiry-component').then(m => m.FinanceBatchExpiryComponent), canActivate: [authGuard], data: { title: 'Batch / Expiry' } },
       // Stock Summary and Stock Item Ledger (page 37): /finance/reports/stock-summary?v=items&item=5
       { path: 'reports/stock-summary', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-stock-summary-component').then(m => m.FinanceStockSummaryComponent), canActivate: [authGuard], data: { title: 'Stock Summary' } },
       { path: 'reports/registers', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-report-hub-component').then(m => m.FinanceReportHubComponent), canActivate: [authGuard], data: { title: 'Registers', hub: 'registers' } },
