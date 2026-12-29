@@ -84,6 +84,7 @@ label.gap { margin-top: 12px; }
     &.cur, &:hover { background: var(--fin-tint); }
     .rt { float: right; color: var(--fin-pri-ink); font-weight: 600; }
     small { color: var(--fin-muted); } } }
+.hint.war { align-self: end; }
 .hint.clip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .note.ex { display: flex; gap: 6px; align-items: flex-start; margin-top: 10px; .material-icons { font-size: 15px; color: var(--fin-pri-ink); } }
 .ckrow { display: flex; gap: 6px 18px; flex-wrap: wrap; }

@@ -27,6 +27,7 @@ export interface Item {
   /** 1 Taxable, 2 Exempt, 3 Nil rated, 4 Non-GST. */ taxability: number;
   /** 1 Inputs, 2 Capital goods, 3 Ineligible. */ itcType: number;
   maintainStock: boolean; costing: number | null; trackBatch: boolean; trackExpiry: boolean; trackSerial: boolean; negativeStock: number | null;
+  /** Months of warranty from the day of the sale; empty = the linked product's, 0 = none. */ warrantyMonths?: number | null; linkWarrantyMonths?: number | null;
   reorderLevel: number | null; minOrderQty: number | null; purchaseRate: number | null; salesRate: number | null; mrp: number | null; ratesIncludeGst: boolean;
   /** The GST rate chosen when the HSN has more than one rate today (null = none chosen). */
   gstRateChoice?: number | null;

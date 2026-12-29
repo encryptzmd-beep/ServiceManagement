@@ -101,6 +101,10 @@ namespace EncryptzBL.DTO_s
         public bool TrackBatch { get; set; }
         public bool TrackExpiry { get; set; }
         public bool TrackSerial { get; set; }
+        /// <summary>Months of warranty from the day of the sale (ProjectDB 114), for items with serial numbers; null = the linked product's, 0 = none.</summary>
+        public int? WarrantyMonths { get; set; }
+        /// <summary>The months on the linked product (read only).</summary>
+        public int? LinkWarrantyMonths { get; set; }
         /// <summary>Null = the tenant setting; 1 Allow, 2 Warn, 3 Block.</summary>
         public int? NegativeStock { get; set; }
         public decimal? ReorderLevel { get; set; }

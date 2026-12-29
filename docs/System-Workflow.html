@@ -2776,7 +2776,7 @@
     <li><strong>Units</strong>: base unit (NOS for goods, JOB for a service), other units with how many base units each holds (1 BOX = 12 NOS) and which is the default on purchases and on sales, and the unit GST returns report in.</li>
     <li><strong>Tax</strong>: pick the HSN (goods) or SAC (services, 99…) from the tenant's HSN list. GST is <strong>not typed</strong>: the rate comes from the HSN list for the voucher date, so a rate change reaches every item on its date. Taxability Taxable, Exempt, Nil rated or Non-GST; input credit Inputs, Capital goods or Ineligible.</li>
     <li><strong>GST rate for this item</strong>: some codes have more than one rate today, each "as described" in the CBIC notification (for example 8536: 5% or 18%). For such a code the form shows a list of its rates with the notification text; pick the one that fits the item. The item can be saved without it, but then every voucher line asks for the rate. A rate that is not a rate of the code today is refused. Another HSN clears the choice. The chosen rate goes to the product's or spare part's GST %.</li>
-    <li><strong>Stock and rates</strong> (goods): maintain stock, track batch / expiry / serial numbers (only when allowed in Finance Settings › Inventory), costing and negative stock (empty = the tenant setting), reorder level, minimum order quantity. Purchase rate, sales rate, MRP, rates include GST. Once the item has opening stock (Opening Balances › Stock), Maintain stock, Track batch, Track serial and the base unit are locked; the form says at which branch.</li>
+    <li><strong>Stock and rates</strong> (goods): maintain stock, track batch / expiry / serial numbers (only when allowed in Finance Settings › Inventory), costing and negative stock (empty = the tenant setting), reorder level, minimum order quantity; with serial numbers also the warranty in months from the day of the sale (empty = the linked product's, 0 = none). Purchase rate, sales rate, MRP, rates include GST. Once the item has opening stock (Opening Balances › Stock), Maintain stock, Track batch, Track serial and the base unit are locked; the form says at which branch.</li>
     <li>Fields marked <strong>shared</strong> are also on the Product or Spare parts screen: saving the item changes them there too, and the product's or spare part's GST % follows the HSN rate of today.</li>
     <li><strong>Ctrl+A</strong> saves; <strong>Esc</strong> discards. <strong>Deactivate</strong> (Alt+D) asks first; a linked product or spare part is deactivated too. If someone else saved the item meanwhile, the save is refused: open it again.</li>
   </ol>
@@ -3688,6 +3688,41 @@
   </ul>
 </section>
 
+<section id="fin-serial-tracking" data-app="Finance">
+  <h2>62zu. Finance: Serial Tracking (where a piece is, and its warranty)</h2>
+  <p class="where">Finance › Reports › Serial Tracking (<code>/finance/reports/serials</code>)</p>
+  <p>Shows every piece of the items that <strong>track serial numbers</strong> (a tick on the item): where it is now, when it went out and to whom, until when its warranty runs, and when and from whom it came in. It is a report: it changes nothing. It covers the branch you work in.</p>
+  <p>Rights (Users &amp; Roles): <strong>Finance Serial Tracking</strong>: View opens the page. It shows no cost.</p>
+  <h3>The warranty</h3>
+  <ol>
+    <li>Items page, Stock and rates: <strong>Warranty (months)</strong> shows when Track serial numbers is ticked. Empty = the warranty of the linked product; 0 = none.</li>
+    <li>It runs from the day of the sale: the Sales Invoice, or the Delivery Note that took the goods. Sold on 24-12-2026 with 12 months: the last day is 23-12-2027.</li>
+    <li>The months are kept with the sale. A change on the item counts for new sales only, also when an old invoice is edited. Pieces sold before this page came, or while the item had no months, take the present months of the item.</li>
+  </ol>
+  <h3>The list</h3>
+  <ol>
+    <li>The cursor is in the find box: <strong>scan a serial number and press Enter</strong>, the piece opens at once. You can also type a part of a number, an item, a customer or a supplier.</li>
+    <li>Five cards: <strong>In stock</strong>, <strong>With customers</strong>, <strong>Warranty ends in 30 days</strong>, <strong>Warranty over</strong> (red), <strong>Other</strong> (at a job worker, back to the supplier, to another branch, used). Press a card to see only its pieces; press it again for all.</li>
+    <li>Filters: item and godown. On a phone they are under the Filter button, with Excel.</li>
+    <li>The piece that moved last is on top. 100 are shown; Show more brings the next.</li>
+    <li>Print (Alt+P) and Excel (Alt+E) hold every piece of the filters, up to 5,000.</li>
+  </ol>
+  <h3>One piece (Enter)</h3>
+  <ol>
+    <li>The card shows who has it with the phone number, the day of the sale, the invoice, the warranty and what is left of it; and the supplier, the day it came in and the bill.</li>
+    <li>Every voucher that moved it, oldest first: In, Out, or Moved (between godowns, or to a job worker). Enter opens the voucher; its Back comes back to the line. Esc goes back to the list, ready for the next scan.</li>
+  </ol>
+  <h3>Test</h3>
+  <ul>
+    <li>Buy a piece, transfer it to another godown, sell it, take it back: after each step "Now" and "Where" are right, and the history has a line for each.</li>
+    <li>Set the warranty to 12 months and sell a piece; change it to 24 and edit that invoice: it still says 12. A piece sold now says 24. With 0: no warranty.</li>
+    <li>Sell with a date long ago: under Warranty over, in red. Sell with 1 month today: under Warranty ends in 30 days.</li>
+    <li>Return a piece to the supplier, send one to a job worker and one to another branch: all three are under Other with the right place.</li>
+    <li>Scan a number and press Enter: it opens at once. Type an item name with several pieces: the list shows, nothing opens by itself.</li>
+    <li>Another branch shows only the pieces it had. Without the right: the page and the menu line are closed.</li>
+    <li>Phone (390px): cards, no sideways scrolling.</li>
+  </ul>
+</section>
 <section id="jp-dashboard" data-app="Job Portal">
   <h2>63. Job Portal dashboard</h2>
   <p class="where">Workspace page → Personal → Job Portal (<code>/apps/jobs</code>)</p>
@@ -4894,6 +4929,7 @@
     <tr><td>2026-12-29</td><td>Finance deep test, issues 6 and 16: a voucher line whose HSN has more than one GST rate has a box to choose the rate (Sales Invoice, Purchase, Purchase Order, and Credit / Debit Note lines typed without a bill), and the voucher is refused with the line and the rates until one is chosen (not the order); on a phone the lines of Sales Invoice, Purchase and Delivery Note are a form, one line open at a time, with the total and Save at the bottom.</td></tr>
     <tr><td>2026-12-29</td><td>Finance › Inventory › Job Work (new page; company script 112, main script 131): material sent to a job worker on a delivery challan (JWO), finished goods received (JWI) with the material used, back unused, lost or still there, by-products, job work charge and other costs in the cost of the goods; Fill from BOM; pending material by challan or item with the last day to return, print and Excel. The godowns of job workers are used on this page only. Rights: Finance Job Work, off until ticked. The list under a box in a Finance dialog now opens right under the box.</td></tr>
     <tr><td>2026-12-29</td><td>Finance › Reports › Batch / Expiry (new page; company script 113, main script 132): batches in stock by the days left or by item, cards for expired, soon and later, any day, print and Excel; one batch with its movements and the customers who have it. An expired batch on a Sales Invoice or Delivery Note line gives a warning; saving is not refused. Right: Finance Batch Expiry (View), nobody has it until it is ticked.</td></tr>
+    <tr><td>2026-12-29</td><td>Finance › Reports › Serial Tracking (new page; company script 114, main script 133): where every serial number is now, who bought it, until when its warranty runs, and its whole history; a scan and Enter opens the piece; cards, print and Excel. New on Items: Warranty (months), kept with each sale, so a later change does not touch what is sold. Right: Finance Serial Tracking (View), nobody has it until it is ticked.</td></tr>
   </table>
 </section>
 

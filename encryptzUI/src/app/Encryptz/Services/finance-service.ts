@@ -19,6 +19,7 @@ import { StockJournal, StockJournalItem, StockJournalListQuery, StockJournalPage
 import { JobWork, JobWorkListQuery, JobWorkPage, JobWorkPending, JobWorkReceive } from '../Models/JobWorkModels';
 import { StockLedger, StockLedgerQuery, StockSummary, StockSummaryQuery } from '../Models/StockReportModels';
 import { BatchDetail, BatchList } from '../Models/BatchExpiryModels';
+import { SerialDetail, SerialList, SerialQuery } from '../Models/SerialTrackingModels';
 import { GstRegisterMonths, GstRegisterQuery, GstRegisterRows, GstSide } from '../Models/GstRegisterModels';
 import { SalesInvoice, SalesInvoiceComputed, SalesInvoiceListQuery, SalesInvoicePage, SalesInvoiceSaved, SalesItemInfo, SalesParty, SalesmanPick } from '../Models/SalesInvoiceModels';
 import { GstPreview, GstResult, ItemStock, Order, OrderAction, OrderListQuery, OrderPage, OrderSaved } from '../Models/OrderModels';
@@ -912,5 +913,13 @@ export class FinanceService {
   }
   stockBatch(itemId: number, batch: string, on: string): Observable<ApiResponse<BatchDetail>> {
     return this.http.get<ApiResponse<BatchDetail>>(`${this.base}/stock-report/batches/${itemId}`, { params: { batch, on } });
+  }
+  /** Serial Tracking (page 46): where the pieces of the branch are now, a part of the list at a time. */
+  serials(q: SerialQuery): Observable<ApiResponse<SerialList>> {
+    const params: Record<string, string | number> = { card: q.card, skip: q.skip, take: q.take, ...(q.itemId ? { itemId: q.itemId } : {}), ...(q.godownId ? { godownId: q.godownId } : {}), ...(q.find ? { find: q.find } : {}) };
+    return this.http.get<ApiResponse<SerialList>>(`${this.base}/stock-report/serials`, { params });
+  }
+  serial(itemId: number, serial: string): Observable<ApiResponse<SerialDetail>> {
+    return this.http.get<ApiResponse<SerialDetail>>(`${this.base}/stock-report/serials/${itemId}`, { params: { serial } });
   }
 }

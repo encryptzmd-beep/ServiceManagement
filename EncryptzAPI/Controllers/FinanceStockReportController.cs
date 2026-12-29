@@ -18,6 +18,9 @@ namespace EncryptzAPI.Controllers
     /// and Batch / Expiry (page 45), opened by View on Finance Batch Expiry (MainDB 132):
     ///   GET api/finance/stock-report/batches?on=&amp;usedUp=
     ///   GET api/finance/stock-report/batches/{itemId}?batch=&amp;on=
+    /// and Serial Tracking (page 46), opened by View on Finance Serial Tracking (MainDB 133); it has no cost:
+    ///   GET api/finance/stock-report/serials?card=&amp;itemId=&amp;godownId=&amp;find=&amp;skip=&amp;take=
+    ///   GET api/finance/stock-report/serials/{itemId}?serial=
     /// </summary>
     [ApiController]
     [Route("api/finance/stock-report")]
@@ -28,6 +31,7 @@ namespace EncryptzAPI.Controllers
         public const string Menu = "/finance/reports/stock-summary";
         public const string ValueMenu = "/finance/reports/stock-summary/value";
         public const string BatchMenu = "/finance/reports/batches";
+        public const string SerialMenu = "/finance/reports/serials";
 
         private readonly IFinanceStockReportService _stock;
         private readonly IMenuRightsService _rights;
@@ -68,5 +72,15 @@ namespace EncryptzAPI.Controllers
         [MenuRight(BatchMenu, MenuRightKind.View)]
         public async Task<IActionResult> Batch(int itemId, [FromQuery] string? batch, [FromQuery] DateTime? on)
             => Ok(await _stock.Batch(_tenant.CompanyId, _tenant.LocationId, itemId, batch, on, await MaySeeValue()));
+
+        [HttpGet("serials")]
+        [MenuRight(SerialMenu, MenuRightKind.View)]
+        public async Task<IActionResult> Serials([FromQuery] SerialQueryDto q)
+            => Ok(await _stock.Serials(_tenant.CompanyId, _tenant.LocationId, q));
+
+        [HttpGet("serials/{itemId:int}")]
+        [MenuRight(SerialMenu, MenuRightKind.View)]
+        public async Task<IActionResult> Serial(int itemId, [FromQuery] string? serial)
+            => Ok(await _stock.Serial(_tenant.CompanyId, _tenant.LocationId, itemId, serial));
     }
 }

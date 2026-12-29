@@ -1,0 +1,118 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" mode="view" [label]="open()?.serialNo ?? 'Serial Tracking'" [caption]="open() ? 'Finance › Reports › Serial Tracking' : 'Finance › Reports'"
+      [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="false" [canDiscard]="false"
+      [canBack]="!!open()" backLabel="Back to Serial Tracking" (back)="closePiece()"
+      [canPrint]="open() ? !!detail() : !!data()" [busy]="busy() || loading()" [previousId]="null" [nextId]="null"
+      (print)="onPrint()" (find)="onFind()" />
+  </div>
+
+  <section class="content">
+    @if (error()) {
+      <div class="card denied"><span class="material-icons">lock</span><span>{{ error() }}</span></div>
+    } @else if (loading()) {
+      <div class="card none">Loading…</div>
+    } @else if (!open()) {
+      <!-- 1 · every piece -->
+      @if (data(); as d) {
+        <div class="bcards">
+          @for (c of cards; track c.id) {
+            <button type="button" class="bc" [class.last]="c.id === 5" [class.ex]="c.id === 4 && c.count(d.counts)" [class.on]="card() === c.id" [attr.aria-pressed]="card() === c.id" (click)="setCard(c.id)">
+              <span>{{ c.name }}</span><b>{{ c.count(d.counts) }}</b><small>{{ c.note === 'pieces' && c.count(d.counts) === 1 ? 'piece' : c.note }}</small></button>
+          }
+        </div>
+        <div class="card list ss be se">
+          <div class="bar">
+            <div class="find"><span class="material-icons">search</span>
+              <input class="find-box" type="text" name="find" autocomplete="off" aria-label="Serial number, item, customer or supplier" placeholder="Type or scan a serial number, item, customer, supplier" [value]="find()" (input)="setFind($any($event.target).value)" /></div>
+            <button type="button" class="xbtn fbtn" [attr.aria-expanded]="filters()" (click)="filters.set(!filters())"><span class="material-icons">tune</span> Filter@if (chosen()) { ({{ chosen() }}) }</button>
+            <div class="fl" [class.show]="filters()">
+              <div class="per pk"><select name="item" aria-label="Item" (change)="setItem($any($event.target).value)">
+                <option value="" [selected]="!itemId()">All items</option>
+                @for (i of d.items; track i.itemId) { <option [value]="i.itemId" [selected]="itemId() === i.itemId">{{ i.name }}</option> }
+              </select></div>
+              @if (d.godowns.length > 1 || godownId()) {
+                <div class="per pk"><select name="godown" aria-label="Godown" (change)="setGodown($any($event.target).value)">
+                  <option value="" [selected]="!godownId()">All godowns</option>
+                  @for (g of d.godowns; track g.godownId) { <option [value]="g.godownId" [selected]="godownId() === g.godownId">{{ g.name }}</option> }
+                </select></div>
+              }
+            </div>
+            <button type="button" class="xbtn xl" (click)="onExcel()"><span class="material-icons">download</span> Excel <small class="hide-ph">Alt+E</small></button>
+          </div>
+
+          <div class="mt-wrap st-wrap">
+            <table class="mt st">
+              <thead><tr><th>Serial number</th><th>Item</th><th>Now</th><th>Where</th><th>Went out</th><th>Warranty till</th><th>Came in</th></tr></thead>
+              <tbody>
+                @for (r of rows(); track r.itemId + '|' + r.serialNo; let i = $index) {
+                  <tr class="mo" [class.sel]="i === cursor()" (click)="pick(i)" (dblclick)="openRow(r)">
+                    <td class="nw"><a class="mono" (click)="$event.stopPropagation(); pick(i); openRow(r)">{{ r.serialNo }}</a></td>
+                    <td><b>{{ r.itemName }}</b>@if (r.code) { <small class="ln2">{{ r.code }}</small> }</td>
+                    <td class="nw"><span class="now n{{ r.state }}">{{ stateText(r.state) }}</span></td><td>{{ r.whereName }}</td>
+                    <td class="nw">{{ r.outDate ? dmy(r.outDate) : '—' }}@if (r.outVoucherNo) { <small class="ln2">{{ r.outVoucherNo }}</small> }</td>
+                    <td class="nw">{{ r.warrantyTill ? dmy(r.warrantyTill) : '—' }}@if (r.warrantyTill) { <span class="ln3 lf {{ warrantyClass(r.daysLeft) }}">{{ warrantyLeft(r.daysLeft) }}</span> }</td>
+                    <td>{{ r.inDate ? dmy(r.inDate) : '' }}@if (r.inFrom) { <small class="ln2">{{ r.inFrom }}</small> }</td>
+                  </tr>
+                } @empty { <tr><td colspan="7" class="none">{{ find() ? 'Nothing matches the find.' : card() || chosen() ? 'No piece for these filters.' : 'No serial number yet. Tick Track serial numbers on the item.' }}</td></tr> }
+                @if (rows().length) { <tr class="tt tot"><td colspan="7">{{ piecesText(total()) }}</td></tr> }
+              </tbody>
+            </table>
+          </div>
+
+          <!-- phone: cards -->
+          <div class="scards">
+            @for (r of rows(); track r.itemId + '|' + r.serialNo; let i = $index) {
+              <button type="button" class="sc" (click)="pick(i); openRow(r)">
+                <span class="n mono">{{ r.serialNo }}</span><span class="v">{{ r.outDate ? dmy(r.outDate) : r.inDate ? dmy(r.inDate) : '' }}</span>
+                <small>{{ r.itemName }}<br />{{ stateText(r.state) }}{{ r.whereName ? ' · ' + r.whereName : '' }}</small>
+                <span class="v">@if (r.warrantyTill) { <span class="lf {{ warrantyClass(r.daysLeft) }}">{{ warrantyLeft(r.daysLeft) }}</span> }</span>
+              </button>
+            } @empty { <div class="none">{{ find() ? 'Nothing matches the find.' : 'Nothing to show.' }}</div> }
+            @if (rows().length) { <div class="stot"><span>{{ piecesText(total()) }}</span></div> }
+          </div>
+
+          @if (total() > rows().length) { <div class="more"><button type="button" class="xbtn" [disabled]="busy()" (click)="load(true)">Show more ({{ rows().length }} of {{ total() }})</button></div> }
+          <div class="foot"><span><kbd>Enter</kbd> the history of the piece</span><span>Warranty runs from the day of the sale, for the months the item had that day.</span></div>
+        </div>
+      } @else { <div class="card none">Loading…</div> }
+    } @else {
+      <!-- 2 · one piece -->
+      @if (detail(); as d) {
+        <div class="one">
+          <div class="side card">
+            <h3>{{ nowText(d.piece) }}</h3>
+            <dl>@for (f of facts().now; track f[0]) { <div><dt>{{ f[0] }}</dt><dd>@if (f[0] === 'Phone') { <a [href]="'tel:' + f[1]">{{ f[1] }}</a> } @else if (f[0] === 'Left' || f[0] === 'Ended') { <span class="lf {{ warrantyClass(d.piece.daysLeft) }}">{{ f[1] }}</span> } @else { {{ f[1] }} }</dd></div> }</dl>
+            <h3 class="h2">{{ facts().supplier ? 'Bought' : 'Came in' }}</h3>
+            <dl>@for (f of facts().bought; track f[0]) { <div><dt>{{ f[0] }}</dt><dd>{{ f[1] }}</dd></div> }</dl>
+          </div>
+
+          <div class="card list ss mv">
+            <div class="bar"><b>{{ d.piece.itemName }} · {{ d.piece.serialNo }}</b><span class="now n{{ d.piece.state }}">{{ stateText(d.piece.state) }}</span>
+              <button type="button" class="xbtn xl" (click)="onExcel()"><span class="material-icons">download</span> Excel <small class="hide-ph">Alt+E</small></button></div>
+            <div class="mt-wrap st-wrap">
+              <table class="mt st">
+                <thead><tr><th>Date</th><th>Number</th><th>Type</th><th>Party</th><th>Godown</th><th></th></tr></thead>
+                <tbody>
+                  @for (r of d.lines; track r.moveId; let i = $index) {
+                    <tr class="mo" [class.sel]="i === cursor()" (click)="pick(i)" (dblclick)="openDoc(r)">
+                      <td class="nw">{{ dmy(r.moveDate) }}</td><td class="mono nw"><a (click)="$event.stopPropagation(); pick(i); openDoc(r)">{{ r.voucherNo }}</a></td><td>{{ typeName(r) }}</td><td>{{ r.partyName }}</td><td>{{ r.godownName }}</td><td class="nw"><b>{{ moveText(r) }}</b></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <div class="scards">
+              @for (r of d.lines; track r.moveId; let i = $index) {
+                <button type="button" class="sc" (click)="pick(i); openDoc(r)"><span class="n">{{ r.partyName || typeName(r) }}</span><b class="q">{{ moveText(r) }}</b>
+                  <small>{{ r.voucherNo ? r.voucherNo + ' · ' : '' }}{{ typeName(r) }} · {{ r.godownName }}</small><span class="v">{{ dmy(r.moveDate) }}</span></button>
+              }
+            </div>
+            <div class="foot"><span><kbd>Enter</kbd> opens the voucher (its Back comes here)</span><span><kbd>Esc</kbd> all serial numbers</span></div>
+          </div>
+        </div>
+      } @else { <div class="card none">Loading…</div> }
+    }
+  </section>
+</div>

@@ -1,0 +1,19 @@
+/* Finance › Reports › Serial Tracking: the approved mock docs/mockups/finance-serial-tracking.html
+   (on top of the styles of Batch / Expiry). Theme tokens only; red only for a warranty that is over. */
+.se .bar { flex-wrap: wrap; .find { flex: 1 1 340px; max-width: 560px; } .pk select { max-width: 260px; } .xl { margin-left: auto; } }
+.ln3 { display: block; }
+.now { display: inline-block; font-size: 11.5px; font-weight: 700; border-radius: 10px; padding: 2px 9px; white-space: nowrap; background: var(--fin-fill); color: var(--fin-ink-2);
+  &.n1 { background: var(--fin-success-tint); color: var(--fin-success-ink); } &.n2 { background: var(--fin-tint); color: var(--fin-pri-ink); } &.n3 { background: var(--fin-warn-tint); color: var(--fin-warn-ink); } }
+.side h3.h2 { margin-top: 16px; }
+.side dd a { color: var(--fin-pri-ink); }
+
+@media (max-width: 600px) {
+  .se .bar { .find { flex: 1; max-width: none; } .pk, .pk select { width: 100%; max-width: none; } .fl { order: 5; } }
+  .se.be .bar { flex-wrap: wrap; .find { flex: 1 1 200px; } }
+  .se .xl { order: 4; }
+}
+@media (max-width: 600px) {
+  .bc.last { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 8px; b { font-size: 14px; margin: 0; } }
+  .se .xl { display: none; }
+  .se .fl.show ~ .xl { display: inline-flex; }
+}

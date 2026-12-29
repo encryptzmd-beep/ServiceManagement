@@ -32,6 +32,9 @@ describe('item rules', () => {
     expect(itemProblem(item({ maintainStock: false, trackSerial: true }))).toBe('Batch and serial numbers need Maintain stock.');
     expect(itemProblem(item({ mrp: -1 }))).toBe('MRP must be between 0 and 9,999,999,999.99.');
     expect(itemProblem(item({ reorderLevel: -2 }))).toBe('Reorder level cannot be less than 0.');
+    for (const warrantyMonths of [-1, 601, 1.5]) expect(itemProblem(item({ trackSerial: true, warrantyMonths }))).toBe('Warranty is 0 to 600 months.');
+    expect(itemProblem(item({ trackSerial: true, warrantyMonths: 0 }))).toBeNull();
+    expect([true, false].map(trackSerial => cleanItem(item({ trackSerial, warrantyMonths: 12 })).warrantyMonths)).toEqual([12, null]);     // only with serial numbers
   });
 
   it('checks the other units: not the base unit, no repeats, factor above 0, one default each', () => {

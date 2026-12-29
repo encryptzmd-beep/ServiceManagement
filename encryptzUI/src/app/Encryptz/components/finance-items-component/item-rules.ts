@@ -14,7 +14,7 @@ export function pct(rate: number): string { return `${+rate}%`; }
 export function blankItem(baseUnitId: number): Item {
   return {
     itemId: 0, kind: GOODS, name: '', code: null, barcode: null, itemGroupId: null, description: null, baseUnitId, reportUnitId: null, hsnCode: null,
-    taxability: 1, itcType: 1, maintainStock: true, costing: null, trackBatch: false, trackExpiry: false, trackSerial: false, negativeStock: null,
+    taxability: 1, itcType: 1, maintainStock: true, costing: null, trackBatch: false, trackExpiry: false, trackSerial: false, negativeStock: null, warrantyMonths: null,
     reorderLevel: null, minOrderQty: null, purchaseRate: null, salesRate: null, mrp: null, ratesIncludeGst: false,
     productMasterId: null, sparePartId: null, isActive: true, version: null, units: [],
   };
@@ -41,6 +41,7 @@ export function itemProblem(f: Item): string | null {
   if (f.kind === GOODS) {
     if (!f.maintainStock && (f.trackBatch || f.trackSerial)) return 'Batch and serial numbers need Maintain stock.';
     if (f.trackExpiry && !f.trackBatch) return 'Track expiry needs Track batch.';
+    if (f.trackSerial && f.warrantyMonths != null && (f.warrantyMonths < 0 || f.warrantyMonths > 600 || !Number.isInteger(f.warrantyMonths))) return 'Warranty is 0 to 600 months.';
   }
   for (const [label, v] of [['Purchase rate', f.purchaseRate], ['Sales rate', f.salesRate], ['MRP', f.mrp]] as const)
     if (v != null && (v < 0 || v > RATE_MAX)) return `${label} must be between 0 and 9,999,999,999.99.`;
@@ -69,7 +70,7 @@ export function cleanItem(f: Item): Item {
     description: blank(f.description) ? null : f.description!.trim(), hsnCode: blank(f.hsnCode) ? null : f.hsnCode!.replace(/[\s.]/g, ''),
     maintainStock: svc ? false : f.maintainStock, trackBatch: svc ? false : f.trackBatch, trackExpiry: svc ? false : f.trackExpiry,
     trackSerial: svc ? false : f.trackSerial, costing: svc ? null : f.costing, negativeStock: svc ? null : f.negativeStock,
-    reorderLevel: svc ? null : f.reorderLevel, minOrderQty: svc ? null : f.minOrderQty,
+    warrantyMonths: svc || !f.trackSerial ? null : f.warrantyMonths ?? null, reorderLevel: svc ? null : f.reorderLevel, minOrderQty: svc ? null : f.minOrderQty,
     reportUnitId: f.reportUnitId === f.baseUnitId ? null : f.reportUnitId,
   };
 }

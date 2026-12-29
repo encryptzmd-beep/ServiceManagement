@@ -236,6 +236,13 @@
                     <div><label class="f gap" for="it-moq">Minimum order qty</label>
                       <input id="it-moq" class="inp num" type="number" min="0" step="any" name="moq" [ngModel]="f.minOrderQty" (ngModelChange)="setNum('minOrderQty', $event)" /></div>
                   </div>
+                  @if (f.trackSerial) {
+                    <div class="row2">
+                      <div><label class="f gap" for="it-war">Warranty (months)</label>
+                        <input id="it-war" class="inp num" type="number" min="0" max="600" step="1" name="warranty" [placeholder]="f.linkWarrantyMonths ? f.linkWarrantyMonths + ' (linked product)' : ''" [ngModel]="f.warrantyMonths" (ngModelChange)="setNum('warrantyMonths', $event)" /></div>
+                      <div class="hint war">From the day of the sale. Empty = the warranty of the linked product; 0 = none. A change counts for new sales only.</div>
+                    </div>
+                  }
                 }
                 <div class="row3">
                   <div><label class="f gap" for="it-pr">Purchase rate</label>

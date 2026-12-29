@@ -159,6 +159,16 @@ namespace EncryptzBL.Infrastructure.Finance
             var item = ds.Tables[0].ToList<ItemDto>().FirstOrDefault();
             if (item != null && ds.Tables.Count > 1) item.Units = ds.Tables[1].ToList<ItemUnitDto>();
             if (item != null) item.GstRateChoice = (await Choices(companyId, new[] { item.ItemId })).TryGetValue(item.ItemId, out var c) ? c : null;
+            if (item != null)
+            {
+                // the months of warranty (ProjectDB 114); none before it
+                try
+                {
+                    var w = (await GetListAsync<ItemWarrantyRow>("fin.sp_Item_Warranty", new[] { In("@CompanyId", companyId), In("@ItemId", itemId) })).FirstOrDefault();
+                    (item.WarrantyMonths, item.LinkWarrantyMonths) = (w?.WarrantyMonths, w?.LinkWarrantyMonths);
+                }
+                catch (SqlException ex) when (ex.Number == 2812 || ex.Number == 208) { }
+            }
             return item;
         }
 
@@ -233,6 +243,9 @@ namespace EncryptzBL.Infrastructure.Finance
             if (Convert.ToInt32(r["Success"]) != 1) return ApiResponse<int>.Fail(r["Message"]?.ToString() ?? "");
             var id = Convert.ToInt32(r["Id"]);
             try { await ExecuteAsync("fin.sp_Item_SetGstChoice", new[] { In("@CompanyId", companyId), In("@ItemId", id), In("@Rate", dto.GstRateChoice) }); }
+            catch (SqlException ex) when (ex.Number == 2812 || ex.Number == 208) { }
+
+            try { await ExecuteAsync("fin.sp_Item_SetWarranty", new[] { In("@CompanyId", companyId), In("@ItemId", id), In("@Months", dto.WarrantyMonths) }); }
             catch (SqlException ex) when (ex.Number == 2812 || ex.Number == 208) { }
 
             var saved = await Read(companyId, id) ?? dto;

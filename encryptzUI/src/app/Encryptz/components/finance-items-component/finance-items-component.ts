@@ -309,7 +309,7 @@ export class FinanceItemsComponent {
     this.form.set(next);
     this.formError.set('');
   }
-  setNum(field: 'reorderLevel' | 'minOrderQty' | 'purchaseRate' | 'salesRate' | 'mrp', v: unknown): void {
+  setNum(field: 'warrantyMonths' | 'reorderLevel' | 'minOrderQty' | 'purchaseRate' | 'salesRate' | 'mrp', v: unknown): void {
     this.patch({ [field]: v === '' || v == null ? null : +v } as Partial<Item>);
   }
   setTrack(field: 'trackBatch' | 'trackExpiry' | 'trackSerial' | 'maintainStock', on: boolean): void {

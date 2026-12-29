@@ -77,6 +77,9 @@ namespace EncryptzBL.Infrastructure.Finance
         /// <summary>Batch / Expiry (page 45): the batches in stock on a day, or also the used up ones.</summary>
         Task<ApiResponse<StockBatchListDto>> Batches(int companyId, int locationId, DateTime? on, bool usedUp, bool showValue);
         Task<ApiResponse<StockBatchDetailDto>> Batch(int companyId, int locationId, int itemId, string? batchNo, DateTime? on, bool showValue);
+        /// <summary>Serial Tracking (page 46): where every piece of the branch is now, a part of the list at a time.</summary>
+        Task<ApiResponse<SerialListDto>> Serials(int companyId, int locationId, SerialQueryDto q);
+        Task<ApiResponse<SerialDetailDto>> Serial(int companyId, int locationId, int itemId, string? serialNo);
     }
 
     public sealed class FinanceStockReportService : BaseRepository, IFinanceStockReportService
@@ -209,6 +212,47 @@ namespace EncryptzBL.Infrastructure.Finance
             b.Lines = ds.Tables[1].ToList<StockBatchMoveDto>();
             b.Customers = ds.Tables[2].ToList<StockBatchCustomerDto>();
             return ApiResponse<StockBatchDetailDto>.Ok(b);
+        });
+
+        private async Task<SerialListDto> SerialList(int companyId, int locationId, SerialQueryDto q, string? serialNo = null)
+        {
+            var on = Today();
+            var find = q.Find?.Trim();
+            var ds = await GetDataSetAsync("fin.sp_SerialList", new[]
+            {
+                In("@CompanyId", companyId), In("@LocationId", locationId), In("@Today", on), In("@Card", q.Card is >= 0 and <= 5 ? q.Card : 0),
+                In("@ItemId", q.ItemId > 0 ? q.ItemId : null), In("@GodownId", q.GodownId > 0 ? q.GodownId : null),
+                In("@Find", string.IsNullOrEmpty(find) ? null : find.Length > 100 ? find[..100] : find), In("@SerialNo", serialNo),
+                In("@Skip", Math.Max(0, q.Skip)), In("@Take", Math.Clamp(q.Take, 1, 5000)),
+            });
+            return new SerialListDto
+            {
+                On = on, Counts = ds.Tables[0].ToList<SerialCountsDto>()[0], Rows = ds.Tables[1].ToList<SerialRowDto>(),
+                Items = ds.Tables[2].ToList<SerialItemDto>(), Godowns = ds.Tables[3].ToList<StockSummaryGodownDto>(),
+            };
+        }
+
+        public Task<ApiResponse<SerialListDto>> Serials(int companyId, int locationId, SerialQueryDto q) => Guard(async () => locationId <= 0
+            ? ApiResponse<SerialListDto>.Fail(FinanceVoucherService.NoBranch)
+            : ApiResponse<SerialListDto>.Ok(await SerialList(companyId, locationId, q ?? new())));
+
+        public Task<ApiResponse<SerialDetailDto>> Serial(int companyId, int locationId, int itemId, string? serialNo) => Guard(async () =>
+        {
+            if (locationId <= 0) return ApiResponse<SerialDetailDto>.Fail(FinanceVoucherService.NoBranch);
+            var serial = (serialNo ?? "").Trim();
+            if (serial.Length is 0 or > 60) return ApiResponse<SerialDetailDto>.Fail("Choose a serial number.");
+            var list = await SerialList(companyId, locationId, new SerialQueryDto { ItemId = itemId, Take = 1 }, serial);
+            var piece = list.Rows.FirstOrDefault();
+            if (piece == null) return ApiResponse<SerialDetailDto>.Fail($"This branch never had serial number {serial} of the item.");
+            var ds = await GetDataSetAsync("fin.sp_SerialHistory", new[]
+            {
+                In("@CompanyId", companyId), In("@LocationId", locationId), In("@ItemId", itemId), In("@SerialNo", piece.SerialNo),
+                In("@OutVoucherId", piece.OutVoucherId), In("@InVoucherId", piece.InVoucherId),
+            });
+            return ApiResponse<SerialDetailDto>.Ok(new SerialDetailDto
+            {
+                On = list.On, Piece = piece, Papers = ds.Tables[0].ToList<SerialPapersDto>()[0], Lines = ds.Tables[1].ToList<SerialMoveDto>(),
+            });
         });
     }
 }

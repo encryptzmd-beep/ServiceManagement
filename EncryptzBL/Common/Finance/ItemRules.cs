@@ -12,6 +12,7 @@ namespace EncryptzBL.Common.Finance
         public const int NameMax = 200, CodeMax = 100, BarcodeMax = 40, DescriptionMax = 500, GroupNameMax = 100;
         public const int Goods = 1, Service = 2;
         public const decimal RateMax = 9_999_999_999.99m, QtyMax = 99_999_999_999m;
+        public const int WarrantyMax = 600;
 
         public static string KindName(int kind) => kind == Service ? "Service" : "Goods";
         public static string TaxabilityName(int t) => t switch { 2 => "Exempt", 3 => "Nil rated", 4 => "Non-GST", _ => "Taxable" };
@@ -62,6 +63,8 @@ namespace EncryptzBL.Common.Finance
             }
             if (!dto.MaintainStock && (dto.TrackBatch || dto.TrackSerial)) return "Batch and serial numbers need Maintain stock.";
             if (dto.TrackExpiry && !dto.TrackBatch) return "Track expiry needs Track batch.";
+            if (!dto.TrackSerial) dto.WarrantyMonths = null;
+            if (dto.WarrantyMonths is < 0 or > WarrantyMax) return $"Warranty is 0 to {WarrantyMax} months.";
 
             foreach (var (label, v) in new[] { ("Purchase rate", dto.PurchaseRate), ("Sales rate", dto.SalesRate), ("MRP", dto.Mrp) })
                 if (v is < 0 or > RateMax) return $"{label} must be between 0 and {RateMax:N2}.";
@@ -122,6 +125,7 @@ namespace EncryptzBL.Common.Finance
             ("Track batch", old?.TrackBatch, dto.TrackBatch),
             ("Track expiry", old?.TrackExpiry, dto.TrackExpiry),
             ("Track serial", old?.TrackSerial, dto.TrackSerial),
+            ("Warranty (months)", old?.WarrantyMonths, dto.WarrantyMonths),
             ("Negative stock", old == null ? null : NegativeName(old.NegativeStock), NegativeName(dto.NegativeStock)),
             ("Reorder level", old?.ReorderLevel, dto.ReorderLevel),
             ("Minimum order qty", old?.MinOrderQty, dto.MinOrderQty),
