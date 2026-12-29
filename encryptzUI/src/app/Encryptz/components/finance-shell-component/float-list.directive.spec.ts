@@ -44,4 +44,15 @@ describe('placeList (picker list outside a sideways-scrolling box)', () => {
     expect(list.style.top).toBe('499px');
     expect(list.style.width).toBe('330px');
   });
+
+  it('in a dialog moved with a transform the place counts from the dialog', () => {
+    const list = make({ left: 355, top: 151, bottom: 187, width: 473 }), dialog = document.createElement('div');
+    dialog.style.transform = 'translateX(-50%)';
+    dialog.getBoundingClientRect = () => ({ left: 337, top: 76, right: 1097, bottom: 260 }) as DOMRect;
+    dialog.append(list.parentElement!);
+    document.body.append(dialog);
+    placeList(list, 1440, 950);
+    dialog.remove();
+    expect([list.style.left, list.style.top]).toEqual(['18px', '115px']);
+  });
 });

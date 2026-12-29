@@ -290,7 +290,7 @@ Steps and expected results, by the same numbers: `docs/finance/TESTING-2026-12-2
   - Same GSTIN → challan; different GSTIN → tax invoice with CGST+SGST or IGST (D16)
   - Receive with shortage: not sent (the sender takes it back), lost or damaged, still on the way
   - Open for the GST returns (GSTR-1 / 3B): the tax invoices and credit notes between branches; their GST is stored, the Sales and Purchase Registers do not list them
-- [ ] **F4.7 Screen: Job Work Out / Job Work In.** Material out to a job worker godown, finished goods in, per-unit cost shown as unit and total before saving, pending material report.
+- [x] 📱 **F4.7 Screen: Job Work Out / Job Work In.** Built as page 44 (ProjectDB 112, MainDB 131), page doc 44-job-work.md; checked in the browser 2026-12-29.
 - [ ] **F4.8 Report: Batch / expiry.** Near-expiry, expired, batch-wise stock.
 - [ ] **F4.9 Report: Serial tracking.** Serial → purchase, sale, customer, warranty; search by serial.
 - [ ] **F4.10 Report: Godown summary, movement analysis, reorder, stock ageing.**
@@ -383,3 +383,4 @@ e-Invoice, e-Way bill, multi-currency, budgets, cheque printing, WhatsApp remind
 - 2026-12-29: issues 2 to 5 of the deep test fixed: branch address and GSTIN on every print; View-only roles open the voucher pages; notes without goods open from the reports; one lock order for all saves (ProjectDB 110; 1,094 saves by 4 at once, none failed).
 - 2026-12-29: issues 7 to 15 and 17 to 28 of the deep test fixed (ProjectDB 111); 6 and 16 change the layout: mocks first.
 - 2026-12-29: issues 6 and 16 of the deep test fixed (mock docs/mockups/finance-voucher-line.html approved): GST rate box on the line, phone line form. All 28 issues are fixed.
+- 2026-12-29: page 44 Job Work: challan out, goods received with used / back / lost / still there, cost for each and total before saving, pending material report; job worker godowns are off every other page (ProjectDB 112, MainDB 131).

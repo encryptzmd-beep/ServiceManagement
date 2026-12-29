@@ -44,7 +44,7 @@ namespace EncryptzBL.Infrastructure.Finance
         {
             var dt = await GetDataTableAsync("fin.sp_Godown_List", new[] { In("@CompanyId", companyId), In("@LocationId", locationId) });
             return dt.AsEnumerable()
-                .Where(r => Convert.ToBoolean(r["IsActive"]) && Convert.ToInt32(r["Kind"]) != 9)
+                .Where(r => Convert.ToBoolean(r["IsActive"]) && Convert.ToInt32(r["Kind"]) is not (5 or 9))   // the stock at a job worker comes from Job Work
                 .Select(r => new StockGodownDto { GodownId = Convert.ToInt32(r["GodownId"]), Name = r["Name"].ToString() ?? "", IsDefault = Convert.ToBoolean(r["IsDefault"]) })
                 .ToList();
         }

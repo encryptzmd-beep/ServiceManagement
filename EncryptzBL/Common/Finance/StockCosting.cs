@@ -15,10 +15,12 @@ namespace EncryptzBL.Common.Finance
         public bool IsCosted { get; set; }
         /// <summary>0 = the opening stock.</summary>
         public int VoucherTypeId { get; set; }
-        /// <summary>A purchase return from a bill goes out at the cost of the bill line; an item made in a stock journal comes in at what was used for it (ProjectDB 106).</summary>
+        /// <summary>A purchase return from a bill goes out at the cost of the bill line; an item made in a stock journal or by a job worker comes in at what was used for it (ProjectDB 106, 112).</summary>
         public decimal? FixedValue { get; set; }
         /// <summary>A sales return's sale, or a purchase return's purchase.</summary>
         public long? FromMoveId { get; set; }
+        /// <summary>One side of a move between two godowns of the branch: a godown transfer, goods sent to a job worker, or back unused (ProjectDB 112).</summary>
+        public bool Moved { get; set; }
     }
 
     /// <summary>The cost of a movement that is not what the database has.</summary>
@@ -31,19 +33,20 @@ namespace EncryptzBL.Common.Finance
     /// A physical stock (page 39) corrects the quantity at the end of its day: a shortage goes out at cost, an extra comes in
     /// at the average cost of what is there, or at the last known cost. A godown transfer (page 40) changes neither the quantity nor
     /// the value of the branch: both its movements are worth the goods at their cost after the day's inward. An item made in a stock journal
-    /// (page 41) comes in at the cost of the goods used for it, given in FixedValue. When the quantity reaches 0 the value does too, so rounding never leaves money on an empty shelf.
+    /// (page 41) or by a job worker (page 44) comes in at the cost of the goods used for it, given in FixedValue; goods sent to a job worker and
+    /// back unused are moved like a godown transfer. When the quantity reaches 0 the value does too, so rounding never leaves money on an empty shelf.
     /// </summary>
     public static class StockCosting
     {
         public const int Average = 1, Fifo = 2;
-        public const int SalesReturnType = 7, PhysicalStockType = 14, GodownTransferType = 20, StockJournalType = 13;
+        public const int SalesReturnType = 7, PhysicalStockType = 14, GodownTransferType = 20, StockJournalType = 13, JobWorkOutType = 17, JobWorkInType = 18;
 
-        /// <summary>The order on one day: inward, stock journals, godown transfers, outward, sales returns, then the physical stock (as fin.sp_StockItemLedger lists them, ProjectDB 106).</summary>
+        /// <summary>The order on one day: inward, stock journals, godown transfers and job work, outward, sales returns, then the physical stock (as fin.sp_StockItemLedger lists them, ProjectDB 112).</summary>
         public static int DayRank(StockCostMove m) => m.VoucherTypeId switch
         {
             PhysicalStockType => 5,
             StockJournalType => 1,
-            GodownTransferType => 2,
+            GodownTransferType or JobWorkOutType or JobWorkInType => 2,
             _ => m.QtyOut > 0 ? 3 : m.VoucherTypeId == SalesReturnType ? 4 : 0,
         };
 
@@ -89,7 +92,7 @@ namespace EncryptzBL.Common.Finance
 
             foreach (var m in moves.OrderBy(x => x.MoveDate).ThenBy(DayRank).ThenBy(x => x.SourceId).ThenBy(x => x.SourceLine).ThenBy(x => x.StockMoveId))
             {
-                if (m.VoucherTypeId == GodownTransferType)
+                if (m.VoucherTypeId == GodownTransferType || m.Moved)
                 {
                     var line = (m.SourceId, m.SourceLine);
                     if (!moved.TryGetValue(line, out var worth)) moved[line] = worth = Peek(m.QtyIn + m.QtyOut);
@@ -99,7 +102,7 @@ namespace EncryptzBL.Common.Finance
                 if (m.QtyIn > 0)
                 {
                     var value = m.Value ?? Money(m.QtyIn * (m.Rate ?? 0));
-                    if (m.VoucherTypeId == StockJournalType && m.FixedValue is { } made) value = made;
+                    if (m.VoucherTypeId is StockJournalType or JobWorkInType && m.FixedValue is { } made) value = made;
                     if (m.VoucherTypeId == SalesReturnType && m.FromMoveId is { } sale && outQty.TryGetValue(sale, out var sold))
                         value = Part(cost[sale], m.QtyIn, sold);
                     if (m.VoucherTypeId == PhysicalStockType)      // found at a count: what the others cost; never costed before: as it was written

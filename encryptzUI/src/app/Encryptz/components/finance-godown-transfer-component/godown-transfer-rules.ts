@@ -23,6 +23,10 @@ export const batchText = (l: { batchNo?: string | null; expiryDate?: string | nu
 /** In transit (9) belongs to branch transfers, a job worker's godown (5) to Job Work. */
 export const usable = (g: GodownDto): boolean => g.isActive && g.kind !== 9 && g.kind !== 5;
 
+/** A godown a voucher can choose: the usable ones, and the one it was saved with. */
+export const godownOffered = (g: GodownDto, doc?: { godownId?: number | null; items?: { godownId?: number | null }[] | null } | null): boolean =>
+  usable(g) || (g.isActive && !!doc && (doc.godownId === g.godownId || !!doc.items?.some(i => i.godownId === g.godownId)));
+
 export function fromStock(r: GodownStockRow): MoveLine {
   return { ...r, fromQty: +r.fromQty, toQty: +r.toQty, unitCost: r.unitCost == null ? null : +r.unitCost, expiryDate: r.expiryDate ? r.expiryDate.substring(0, 10) : null,
     qty: 0, have: r.serials ?? [], serials: [], text: '' };

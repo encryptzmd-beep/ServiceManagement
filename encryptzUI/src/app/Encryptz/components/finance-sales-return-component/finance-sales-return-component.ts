@@ -32,6 +32,7 @@ import { MAX_PURCHASE_LINES, baseQty, billDifference, purchaseItemUsed } from '.
 import { allocationProblem, autoAllocations, billOf, withOnAccount } from '../finance-purchase-return-component/purchase-return-rules';
 import { applySalesComputed, blankSalesItem } from '../finance-sales-invoice-component/sales-invoice-rules';
 import { fromInvoice, lineFromReturnable, overReturnable, returnHistory, returnLineValue, returnProblem, returnToSave } from './sales-return-rules';
+import { godownOffered, usable } from '../finance-godown-transfer-component/godown-transfer-rules';
 
 const PAGE = 100;
 
@@ -177,7 +178,7 @@ export class FinanceSalesReturnComponent {
   readonly lines = computed(() => { this.rev(); return [...(this.form()?.items ?? [])]; });
   readonly dirty = computed(() => { this.rev(); const f = this.form(); return !!f && this.editing() && JSON.stringify(f) !== this.original(); });
   readonly series = computed<VoucherSeriesPickDto | null>(() => { this.rev(); return this.info()?.series.find(s => s.seriesId === this.form()?.seriesId) ?? null; });
-  readonly branchGodowns = computed(() => this.godowns().filter(g => g.isActive && g.locationId === (this.form()?.locationId || this.info()?.locationId)));
+  readonly branchGodowns = computed(() => this.godowns().filter(g => godownOffered(g, this.form()) && g.locationId === (this.form()?.locationId || this.info()?.locationId)));
   readonly branchName = computed(() => this.form()?.locationName || this.branchGodowns()[0]?.locationName || '');
   readonly customer = computed(() => { this.rev(); const id = this.form()?.partyLedgerId; return id ? this.customers().find(s => s.ledgerId === id) ?? null : null; });
   /** The invoice lines not yet on this return, for the picker (newest invoice first), filtered by the find box. */
@@ -442,7 +443,7 @@ export class FinanceSalesReturnComponent {
     if (from) this.returnInvoice(from.party, from.invoice);
     else this.focus('party');
   }
-  private branchGodownsOf(loc: number): GodownDto[] { return this.godowns().filter(g => g.isActive && g.locationId === loc); }
+  private branchGodownsOf(loc: number): GodownDto[] { return this.godowns().filter(g => usable(g) && g.locationId === loc); }
 
   /** Return goods (from the Sales Invoice page): the customer and every line of that invoice that can still come back. */
   private returnInvoice(party: number, invoice: number): void {

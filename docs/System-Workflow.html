@@ -1962,7 +1962,7 @@
       <ul>
         <li><strong>Name</strong>: once per branch; the same name in another branch is fine.</li>
         <li><strong>Type</strong>.</li>
-        <li><strong>Party ledger</strong>: for a Job worker godown only, and then required. Type a few letters and pick the job worker's ledger from the party ledgers. A new job worker: <strong>Alt+C</strong> opens the ledger form in a popup (Sundry Creditors, Supplier) with the typed name; Save and use fills the box and the godown form stays as typed.</li>
+        <li><strong>Party ledger</strong>: for a Job worker godown only, and then required. A job worker godown is also made by itself the first time material is sent on Job Work, and only that page moves goods in and out of it. Type a few letters and pick the job worker's ledger from the party ledgers. A new job worker: <strong>Alt+C</strong> opens the ledger form in a popup (Sundry Creditors, Supplier) with the typed name; Save and use fills the box and the godown form stays as typed.</li>
         <li><strong>Address</strong>: leave it empty when the godown is at the branch address.</li>
         <li><strong>Default godown for this branch</strong>.</li>
       </ul>
@@ -3598,6 +3598,62 @@
   </ul></div>
 </section>
 
+<section id="fin-job-work" data-app="Finance">
+  <h2>62zs. Finance: Job Work (material sent to a job worker)</h2>
+  <p class="where">Finance › Inventory › Job Work (<code>/finance/inventory/job-work</code>)</p>
+  <p>Material sent to somebody outside who makes, paints, repairs or finishes something for us, and the finished goods that come back. The material <strong>stays our stock</strong> the whole time: it is in the godown of the job worker until it is used, comes back or is lost.</p>
+  <p>The page has three lists: <strong>Sent out</strong> (the challans, JWO numbers; it opens on the open ones of all years), <strong>Received</strong> (JWI numbers) and <strong>With job workers</strong> (what is still there).</p>
+  <p>Rights (Users &amp; Roles): <strong>Finance Job Work</strong>: View opens the page, Create sends and receives, Edit changes a challan, Delete cancels. Costs and values on the screen need View on <strong>Finance Stock Value</strong>; the printed challan always shows the value.</p>
+  <h3>Sending</h3>
+  <ol>
+    <li><strong>New</strong> (Alt+N). Choose the <strong>Date</strong>, the <strong>Job worker</strong> (a party ledger; Alt+C makes a new one) and <strong>From godown</strong>. The godown of the job worker is made the first time.</li>
+    <li><strong>To be made</strong> (optional): the item and how many. <strong>Fill from BOM</strong> (Alt+B) then puts in the material the BOM needs and says what is short.</li>
+    <li>Add the material: type, <strong>scan</strong>, or <strong>Pick from stock</strong> (Alt+O). <strong>=</strong> takes all of it. Tick the serial numbers of serial items.</li>
+    <li><strong>Return within</strong>: 1 year for material, 3 years for machines, no limit for moulds and dies. The last day is shown and kept.</li>
+    <li>Type the vehicle, the driver and the e-way bill number. To another state a number is needed at any value; the page says so after saving when it is empty.</li>
+    <li><strong>Send material</strong> (Ctrl+A), then print (Alt+P) the <strong>delivery challan</strong>. No GST is charged.</li>
+  </ol>
+  <h3>Receiving</h3>
+  <ol>
+    <li><strong>Receive</strong> (Alt+R) on the challan, or in the list: choose the challan the goods came with.</li>
+    <li><strong>Finished goods received</strong>: type how many came. Add another item for a by-product or scrap and type its cost.</li>
+    <li><strong>Material</strong>: for each line type what was <strong>Used</strong>, came <strong>Back unused</strong>, or was <strong>Lost</strong>. The rest is <strong>Still there</strong> and is received later. <strong>Fill used material from BOM</strong> (Alt+B) types the used quantity; a difference from the BOM is told, not refused.</li>
+    <li><strong>Job work charge and other costs</strong>: for each or in total, without GST. This is only for the cost of the stock. The bill of the job worker is entered in <strong>Purchase</strong>.</li>
+    <li><strong>Cost before you save</strong> shows the cost of one and of all: used material + charge + other costs − by-products. Lost material is not in it.</li>
+    <li><strong>Receive</strong> (Ctrl+A). When nothing is left at the job worker the challan is <strong>Closed</strong>.</li>
+  </ol>
+  <h3>With job workers (pending material)</h3>
+  <ul>
+    <li>By challan or by item, on any day (As at), with the days gone and the last day to return. <strong>Due soon</strong> = 60 days or less left; <strong>Over the time</strong> = the day has passed. Print and Excel.</li>
+    <li>Material that is not back in time counts as a sale on the day it was sent (GST law): ask the accountant.</li>
+  </ul>
+  <h3>Changing and cancelling</h3>
+  <ul>
+    <li>A challan can be changed (Alt+E) or cancelled (Alt+D, with a reason) while nothing of it is received.</li>
+    <li>After that cancel the receipts first, the last one first: open it under <strong>Receipts</strong>, then Cancel. Nothing is deleted.</li>
+  </ul>
+  <h3>Good to know</h3>
+  <ul>
+    <li>Nothing is posted to the ledgers. The stock value moves with the goods.</li>
+    <li>The godown of a job worker is not offered on sales, purchase, transfer, stock journal, count and opening stock pages: goods go in and out of it only here.</li>
+    <li>Stock Summary counts the material in the godown of the job worker; sending and Back unused are moves between godowns, not inward or outward. The Stock Item Ledger shows what was made, used and lost, and opens the challan.</li>
+    <li>When the cost of the material changes later, the cost of the finished goods is worked out again.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li><strong>Send with BOM</strong>: Fill from BOM for 10: the material is filled, what is short is shown. Save: JWO number, status With job worker.</li>
+    <li><strong>Receive a part</strong>: 6 of 10 with a charge of 85 each and freight 150: cost of one = (used material + 510 + 150) ÷ 6. The challan is Partly back, 4 still to be made.</li>
+    <li><strong>Used, Back, Lost</strong>: back goods are in the chosen godown at their own cost; lost goods are out of the stock and not in the cost.</li>
+    <li><strong>Batch and serial</strong>: the batches sent come back as the same batches; a serial number is on one side only, and one that is not there is refused.</li>
+    <li><strong>Receive the rest</strong>: the challan is Closed and Receive is off.</li>
+    <li><strong>Refusals</strong>: more than is there; finished goods without used material; used material without finished goods; a date before the challan; a future date; a costs line when nothing was made.</li>
+    <li><strong>Edit and Cancel</strong>: off after a receipt. Cancel the last receipt: the material is with the job worker again. An earlier receipt has no Cancel.</li>
+    <li><strong>More than in the godown</strong>: refused or warned, as Negative stock is set in Finance Settings.</li>
+    <li><strong>Pending</strong>: by challan and by item give the same total; it is the value of the job worker godowns in Stock Summary.</li>
+    <li><strong>Rights</strong>: View only shows no New, Receive or Cancel. Without Finance Stock Value no money on the screen. Another branch does not see the challan.</li>
+    <li><strong>Print</strong>: challan, goods received, lists, pending. <strong>Excel</strong> of the pending list. <strong>Themes</strong> and <strong>phone (390px)</strong>.</li>
+  </ul></div>
+</section>
+
 <section id="jp-dashboard" data-app="Job Portal">
   <h2>63. Job Portal dashboard</h2>
   <p class="where">Workspace page → Personal → Job Portal (<code>/apps/jobs</code>)</p>
@@ -4802,6 +4858,7 @@
     <tr><td>2026-12-29</td><td>Finance deep test, issues 2 to 5 (company script 110): every Finance print shows the branch with its own address and GSTIN; a role with View only opens every voucher page, with New off; Credit and Debit Notes without goods open their own page from the reports; saves of several people at the same time wait their turn, so none fails.</td></tr>
     <tr><td>2026-12-29</td><td>Finance deep test, issues 7 to 15 and 17 to 28 (company script 111): an HSN typed in full is taken, an unknown one refused; Salesman and Godowns open on the branch signed in to; a return of several bills reduces each bill by its own lines; a godown with stock cannot be deactivated, an item or ledger asks first with its stock or balance; On account in the Bills tab; F8 Sales Invoice and F9 Purchase, every voucher type, the bar and Esc back to the same row in the reports; Find is grey where there is nothing to find; batches below zero counted; clearer texts, status, prints and widths.</td></tr>
     <tr><td>2026-12-29</td><td>Finance deep test, issues 6 and 16: a voucher line whose HSN has more than one GST rate has a box to choose the rate (Sales Invoice, Purchase, Purchase Order, and Credit / Debit Note lines typed without a bill), and the voucher is refused with the line and the rates until one is chosen (not the order); on a phone the lines of Sales Invoice, Purchase and Delivery Note are a form, one line open at a time, with the total and Save at the bottom.</td></tr>
+    <tr><td>2026-12-29</td><td>Finance › Inventory › Job Work (new page; company script 112, main script 131): material sent to a job worker on a delivery challan (JWO), finished goods received (JWI) with the material used, back unused, lost or still there, by-products, job work charge and other costs in the cost of the goods; Fill from BOM; pending material by challan or item with the last day to return, print and Excel. The godowns of job workers are used on this page only. Rights: Finance Job Work, off until ticked. The list under a box in a Finance dialog now opens right under the box.</td></tr>
   </table>
 </section>
 

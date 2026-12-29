@@ -21,6 +21,7 @@ import {
   COUNT_CHIPS, CountLine, LineChip, REASONS, addSerial, clearSerials, countHistory, countProblem, countSerials, difference, filterLines, isCounted, isDifferent, lineKey, lineNet, mergeSheet,
   reasonName, rowNet, scanned, serialsIn, serialsOut, setCount, signed, statusClass, statusName, sumCount, toLine, toSave,
 } from './stock-count-rules';
+import { usable } from '../finance-godown-transfer-component/godown-transfer-rules';
 
 const PAGE = 100;
 /** Lines drawn at a time: a big godown has thousands. */
@@ -134,7 +135,7 @@ export class FinanceStockCountComponent {
   private readonly filtered = computed(() => filterLines(this.lines(), this.lineChip(), this.find()));
   readonly visible = computed(() => this.filtered().slice(0, this.shown()));
   readonly more = computed(() => Math.max(0, this.filtered().length - this.shown()));
-  readonly branchGodowns = computed(() => { this.rev(); return this.godowns().filter(g => g.locationId === this.info()?.locationId && (g.isActive || g.godownId === this.form()?.godownId)); });
+  readonly branchGodowns = computed(() => { this.rev(); return this.godowns().filter(g => g.locationId === this.info()?.locationId && (usable(g) || g.godownId === this.form()?.godownId)); });
   readonly godownName = computed(() => { this.rev(); const f = this.form(); return this.godowns().find(g => g.godownId === f?.godownId)?.name ?? f?.godownName ?? ''; });
   readonly branchName = computed(() => this.branchGodowns()[0]?.locationName ?? '');
   /** The groups, sub-groups under their parent. */

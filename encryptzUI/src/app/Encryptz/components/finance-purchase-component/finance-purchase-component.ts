@@ -29,6 +29,7 @@ import {
   KIND_GRV, MAX_CHARGES, MAX_PURCHASE_LINES, applyComputed, baseQty, billDifference, blankPurchaseItem, fromGrv, lineFromOpen, lineTax, lineValue, overOpen,
   purchaseHistory, purchaseItemUsed, purchaseProblem, purchaseToSave,
 } from './purchase-rules';
+import { godownOffered, usable } from '../finance-godown-transfer-component/godown-transfer-rules';
 
 const PAGE = 100;
 
@@ -178,7 +179,7 @@ export class FinancePurchaseComponent {
   readonly charges = computed(() => { this.rev(); return [...(this.form()?.charges ?? [])]; });
   readonly dirty = computed(() => { this.rev(); const f = this.form(); return !!f && this.editing() && JSON.stringify(f) !== this.original(); });
   readonly series = computed<VoucherSeriesPickDto | null>(() => { this.rev(); return this.info()?.series.find(s => s.seriesId === this.form()?.seriesId) ?? null; });
-  readonly branchGodowns = computed(() => this.godowns().filter(g => g.isActive && g.locationId === (this.form()?.locationId || this.info()?.locationId)));
+  readonly branchGodowns = computed(() => this.godowns().filter(g => godownOffered(g, this.form()) && g.locationId === (this.form()?.locationId || this.info()?.locationId)));
   readonly branchName = computed(() => this.form()?.locationName || this.branchGodowns()[0]?.locationName || '');
   readonly supplier = computed(() => { this.rev(); const id = this.form()?.partyLedgerId; return id ? this.suppliers().find(s => s.ledgerId === id) ?? null : null; });
   /** The GRV / order lines not yet on this bill, for the picker. */
@@ -432,7 +433,7 @@ export class FinancePurchaseComponent {
     this.touch();
     this.focus('partyRefNo');
   }
-  private branchGodownsOf(loc: number): GodownDto[] { return this.godowns().filter(g => g.isActive && g.locationId === loc); }
+  private branchGodownsOf(loc: number): GodownDto[] { return this.godowns().filter(g => usable(g) && g.locationId === loc); }
 
   /** Make bill (from the GRV page): the supplier and every line of that GRV not billed. */
   private billGrv(party: number, grv: number): void {

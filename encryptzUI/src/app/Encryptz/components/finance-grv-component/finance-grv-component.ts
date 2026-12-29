@@ -25,6 +25,7 @@ import {
   GRV_CHIPS, MAX_GRV_LINES, applyValues, baseQty, blankGrvItem, grvHistory, grvItemUsed, grvProblem, grvStateClass, grvStateName, grvToSave, grvTotals,
   lineFromOrder, overPending,
 } from './grv-rules';
+import { godownOffered, usable } from '../finance-godown-transfer-component/godown-transfer-rules';
 
 const PAGE = 100;
 
@@ -157,7 +158,7 @@ export class FinanceGrvComponent {
   readonly sum = computed(() => grvTotals(this.lines()));
   readonly dirty = computed(() => { this.rev(); const f = this.form(); return !!f && this.editing() && JSON.stringify(f) !== this.original(); });
   readonly series = computed<VoucherSeriesPickDto | null>(() => { this.rev(); return this.info()?.series.find(s => s.seriesId === this.form()?.seriesId) ?? null; });
-  readonly branchGodowns = computed(() => this.godowns().filter(g => g.isActive && g.locationId === (this.form()?.locationId || this.info()?.locationId)));
+  readonly branchGodowns = computed(() => this.godowns().filter(g => godownOffered(g, this.form()) && g.locationId === (this.form()?.locationId || this.info()?.locationId)));
   readonly branchName = computed(() => this.form()?.locationName || this.branchGodowns()[0]?.locationName || '');
   readonly supplier = computed(() => { this.rev(); const id = this.form()?.partyLedgerId; return id ? this.suppliers().find(s => s.ledgerId === id) ?? null : null; });
   /** The order lines not yet on this GRV, for the picker. */
@@ -363,7 +364,7 @@ export class FinanceGrvComponent {
     if (from) this.receiveOrder(from.party, from.order);
     else this.focus('party');
   }
-  private branchGodownsOf(loc: number): GodownDto[] { return this.godowns().filter(g => g.isActive && g.locationId === loc); }
+  private branchGodownsOf(loc: number): GodownDto[] { return this.godowns().filter(g => usable(g) && g.locationId === loc); }
 
   /** Receive (from the purchase order page): the supplier and every open line of that order. */
   private receiveOrder(party: number, order: number): void {

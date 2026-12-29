@@ -31,6 +31,7 @@ import { MAX_PURCHASE_LINES, applyComputed, baseQty, billDifference, blankPurcha
 import {
   allocationProblem, autoAllocations, billOf, fromBill, lineFromReturnable, overReturnable, returnHistory, returnProblem, returnToSave, withOnAccount,
 } from './purchase-return-rules';
+import { godownOffered, usable } from '../finance-godown-transfer-component/godown-transfer-rules';
 
 const PAGE = 100;
 
@@ -173,7 +174,7 @@ export class FinancePurchaseReturnComponent {
   readonly lines = computed(() => { this.rev(); return [...(this.form()?.items ?? [])]; });
   readonly dirty = computed(() => { this.rev(); const f = this.form(); return !!f && this.editing() && JSON.stringify(f) !== this.original(); });
   readonly series = computed<VoucherSeriesPickDto | null>(() => { this.rev(); return this.info()?.series.find(s => s.seriesId === this.form()?.seriesId) ?? null; });
-  readonly branchGodowns = computed(() => this.godowns().filter(g => g.isActive && g.locationId === (this.form()?.locationId || this.info()?.locationId)));
+  readonly branchGodowns = computed(() => this.godowns().filter(g => godownOffered(g, this.form()) && g.locationId === (this.form()?.locationId || this.info()?.locationId)));
   readonly branchName = computed(() => this.form()?.locationName || this.branchGodowns()[0]?.locationName || '');
   readonly supplier = computed(() => { this.rev(); const id = this.form()?.partyLedgerId; return id ? this.suppliers().find(s => s.ledgerId === id) ?? null : null; });
   /** The bill lines not yet on this return, for the picker (newest bill first), filtered by the find box. */
@@ -428,7 +429,7 @@ export class FinancePurchaseReturnComponent {
     if (from) this.returnBill(from.party, from.bill);
     else this.focus('party');
   }
-  private branchGodownsOf(loc: number): GodownDto[] { return this.godowns().filter(g => g.isActive && g.locationId === loc); }
+  private branchGodownsOf(loc: number): GodownDto[] { return this.godowns().filter(g => usable(g) && g.locationId === loc); }
 
   /** Return goods (from the Purchase page): the supplier and every line of that bill that can still go back. */
   private returnBill(party: number, bill: number): void {

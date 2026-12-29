@@ -16,6 +16,7 @@ import { BranchReceive, BranchTransfer, BranchTransferListQuery, BranchTransferN
 import { StockCount, StockCountListQuery, StockCountPage, StockCountSaved, StockCountSheet, StockCountSheetQuery } from '../Models/StockCountModels';
 import { Bom, BomItem, BomPage, BomRow } from '../Models/BomModels';
 import { StockJournal, StockJournalItem, StockJournalListQuery, StockJournalPage } from '../Models/StockJournalModels';
+import { JobWork, JobWorkListQuery, JobWorkPage, JobWorkPending, JobWorkReceive } from '../Models/JobWorkModels';
 import { StockLedger, StockLedgerQuery, StockSummary, StockSummaryQuery } from '../Models/StockReportModels';
 import { GstRegisterMonths, GstRegisterQuery, GstRegisterRows, GstSide } from '../Models/GstRegisterModels';
 import { SalesInvoice, SalesInvoiceComputed, SalesInvoiceListQuery, SalesInvoicePage, SalesInvoiceSaved, SalesItemInfo, SalesParty, SalesmanPick } from '../Models/SalesInvoiceModels';
@@ -777,6 +778,43 @@ export class FinanceService {
   saveGodownTransfer(t: GodownTransfer): Observable<ApiResponse<GodownTransferSaved>> { return this.http.post<ApiResponse<GodownTransferSaved>>(this.transfers(), t); }
   cancelGodownTransfer(id: number, body: OrderAction): Observable<ApiResponse<GodownTransferSaved>> { return this.http.post<ApiResponse<GodownTransferSaved>>(`${this.transfers()}/${id}/cancel`, body); }
   godownTransferHistory(id: number): Observable<ApiResponse<VoucherAuditDto[]>> { return this.http.get<ApiResponse<VoucherAuditDto[]>>(`${this.transfers()}/${id}/history`); }
+
+  // ── Job Work (page 44, ProjectDB 112) ──
+  private jobWork = () => `${this.base}/job-work`;
+  /** The number series of a challan (JWO), or of a receipt (JWI). */
+  newJobWork(receipt = false): Observable<ApiResponse<VoucherNewDto>> { return this.http.get<ApiResponse<VoucherNewDto>>(`${this.jobWork()}/${receipt ? 'new-receipt' : 'new'}`); }
+  listJobWork(q: JobWorkListQuery): Observable<ApiResponse<JobWorkPage>> {
+    const params: Record<string, string> = { side: String(q.side), skip: String(q.skip ?? 0), take: String(q.take ?? 100) };
+    if (q.workerId) params['workerId'] = String(q.workerId);
+    if (q.state) params['state'] = String(q.state);
+    if (q.showCancelled) params['showCancelled'] = 'true';
+    if (q.from) params['from'] = q.from;
+    if (q.to) params['to'] = q.to;
+    if (q.search) params['search'] = q.search;
+    return this.http.get<ApiResponse<JobWorkPage>>(this.jobWork(), { params });
+  }
+  /** The material with the job workers at the end of a day. */
+  jobWorkPending(asOn: string, workerId?: number | null): Observable<ApiResponse<JobWorkPending>> {
+    return this.http.get<ApiResponse<JobWorkPending>>(`${this.jobWork()}/pending`, { params: { asOn, ...(workerId ? { workerId } : {}) } });
+  }
+  /** What a godown has on a date; toGodownId: the job worker's godown (Already there); voucherId: the challan being changed, left out. */
+  jobWorkStock(q: GodownStockQuery): Observable<ApiResponse<GodownStock>> {
+    const params: Record<string, string | number> = { asOn: q.asOn, fromGodownId: q.fromGodownId };
+    if (q.toGodownId) params['toGodownId'] = q.toGodownId;
+    if (q.voucherId) params['voucherId'] = q.voucherId;
+    return this.http.get<ApiResponse<GodownStock>>(`${this.jobWork()}/stock`, { params });
+  }
+  jobWorkItems(): Observable<ApiResponse<StockJournalItem[]>> { return this.http.get<ApiResponse<StockJournalItem[]>>(`${this.jobWork()}/items`); }
+  jobWorkBoms(): Observable<ApiResponse<BomRow[]>> { return this.http.get<ApiResponse<BomRow[]>>(`${this.jobWork()}/boms`); }
+  jobWorkBom(itemId: number, asOn: string): Observable<ApiResponse<Bom>> { return this.http.get<ApiResponse<Bom>>(`${this.jobWork()}/boms/${itemId}`, { params: { asOn } }); }
+  /** id: the challan, or one of its receipts. */
+  getJobWork(id: number): Observable<ApiResponse<JobWork>> { return this.http.get<ApiResponse<JobWork>>(`${this.jobWork()}/${id}`); }
+  /** With the values: the delivery challan must show them. */
+  printJobWork(id: number): Observable<ApiResponse<JobWork>> { return this.http.get<ApiResponse<JobWork>>(`${this.jobWork()}/${id}/print`); }
+  jobWorkHistory(id: number): Observable<ApiResponse<VoucherAuditDto[]>> { return this.http.get<ApiResponse<VoucherAuditDto[]>>(`${this.jobWork()}/${id}/history`); }
+  sendJobWork(j: JobWork): Observable<ApiResponse<GodownTransferSaved>> { return this.http.post<ApiResponse<GodownTransferSaved>>(this.jobWork(), j); }
+  receiveJobWork(id: number, body: JobWorkReceive): Observable<ApiResponse<GodownTransferSaved>> { return this.http.post<ApiResponse<GodownTransferSaved>>(`${this.jobWork()}/${id}/receive`, body); }
+  cancelJobWork(id: number, body: OrderAction): Observable<ApiResponse<GodownTransferSaved>> { return this.http.post<ApiResponse<GodownTransferSaved>>(`${this.jobWork()}/${id}/cancel`, body); }
 
   // ── Branch Transfer (page 43, ProjectDB 108) ──
   private branchTransfers = () => `${this.base}/branch-transfers`;
