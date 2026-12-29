@@ -27,6 +27,8 @@ export interface SalesInvoice {
   /** The customer's order number and date (optional). */
   partyRefNo?: string | null; partyRefDate?: string | null; dueDate?: string | null;
   godownId: number | null; godownName?: string | null; itemLedgerId?: number | null; itemLedgerName?: string | null;
+  /** The project the sale belongs to (ProjectDB 116); empty = none. */
+  finProjectId?: number | null; projectName?: string | null;
   salesmanId?: number | null; salesmanName?: string | null; shipToAddressId?: number | null; shipTo?: string | null;
   placeOfSupply?: string | null; gstDocKind?: number | null; createdByName?: string | null;
   billRef?: string | null; settled?: number;
@@ -73,4 +75,5 @@ export interface SalesParty {
   ledgerId: number; name: string | null; isBillWise: boolean; creditDays: number; gstin: string | null; stateCode: string | null;
   creditLimit: number | null; creditLimitMode: number | null; address: string | null; pin: string | null; balance: number; shipTo: SalesShipTo[];
 }
+export interface SalesProjectPick { finProjectId: number; name: string; costCentre: string | null; customerLedgerId: number | null; }
 export interface SalesmanPick { salesmanId: number; name: string; code: string | null; }

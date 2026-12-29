@@ -84,6 +84,9 @@ namespace EncryptzBL.Infrastructure.Finance
         Task<ApiResponse<StockMovementDto>> Movement(int companyId, int locationId, DateTime? on, int? days, bool showValue);
         Task<ApiResponse<StockReorderDto>> Reorder(int companyId, int locationId, bool showRate);
         Task<ApiResponse<StockAgeingDto>> Ageing(int companyId, int locationId, DateTime? on, bool showValue);
+        /// <summary>Gross Profit (page 48): sales less the cost of the goods in a period, by invoice, item or project.</summary>
+        Task<ApiResponse<GrossProfitDto>> GrossProfit(int companyId, int locationId, GrossProfitQueryDto q);
+        Task<ApiResponse<List<ProfitLineDto>>> ProfitLines(int companyId, int locationId, int voucherId);
         /// <summary>The reorder level of an item at the branch; null = the level on the item again.</summary>
         Task<ApiResponse<bool>> SetLevel(int companyId, int locationId, int itemId, decimal? level, int userId, string? ip);
     }
@@ -262,6 +265,40 @@ namespace EncryptzBL.Infrastructure.Finance
         });
 
         private static List<string> Names(DataTable pending, bool showValue) => showValue ? pending.ToList<StockPendingRow>().Select(p => p.Name).ToList() : new();
+
+        public Task<ApiResponse<GrossProfitDto>> GrossProfit(int companyId, int locationId, GrossProfitQueryDto q) => Guard(async () =>
+        {
+            if (locationId <= 0) return ApiResponse<GrossProfitDto>.Fail(FinanceVoucherService.NoBranch);
+            q ??= new GrossProfitQueryDto();
+            var (from, to, problem) = FinanceReportService.Period(q.From, q.To, Today());
+            if (problem != null) return ApiResponse<GrossProfitDto>.Fail(problem);
+            await Cost(companyId, locationId);
+            var view = q.View == "item" ? 2 : q.View == "project" ? 3 : 1;
+            var ds = await GetDataSetAsync("fin.sp_GrossProfit", new[]
+            {
+                In("@CompanyId", companyId), In("@LocationId", locationId), In("@From", from), In("@To", to), In("@View", view),
+                In("@ItemId", view == 1 ? q.ItemId : null), In("@FinProjectId", view == 1 ? q.ProjectId : null),
+            });
+            return ApiResponse<GrossProfitDto>.Ok(new GrossProfitDto
+            {
+                From = from, To = to, Totals = ds.Tables[0].ToList<ProfitTotalsDto>()[0],
+                Invoices = view == 1 ? ds.Tables[1].ToList<ProfitInvoiceRowDto>() : null,
+                Items = view == 2 ? ds.Tables[1].ToList<ProfitItemRowDto>() : null,
+                Projects = view == 3 ? ds.Tables[1].ToList<ProfitProjectRowDto>() : null,
+                LeftOut = ds.Tables[2].ToList<ProfitLeftOutDto>(), Groups = ds.Tables[3].ToList<StockGroupDto>(), Updating = Names(ds.Tables[4], true),
+            });
+        });
+
+        public Task<ApiResponse<List<ProfitLineDto>>> ProfitLines(int companyId, int locationId, int voucherId) => Guard(async () =>
+        {
+            if (locationId <= 0) return ApiResponse<List<ProfitLineDto>>.Fail(FinanceVoucherService.NoBranch);
+            var rows = await GetListAsync<ProfitLineDto>("fin.sp_GrossProfit", new[]
+            {
+                In("@CompanyId", companyId), In("@LocationId", locationId), In("@From", Today()), In("@To", Today()), In("@View", 4), In("@VoucherId", voucherId),
+            });
+            foreach (var r in rows) r.NoCost = r.State == 1;
+            return rows.Count == 0 ? ApiResponse<List<ProfitLineDto>>.Fail("That voucher is not in this branch.") : ApiResponse<List<ProfitLineDto>>.Ok(rows);
+        });
 
         public Task<ApiResponse<StockMovementDto>> Movement(int companyId, int locationId, DateTime? on, int? days, bool showValue) => Guard(async () =>
         {

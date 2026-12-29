@@ -139,7 +139,7 @@ export function payState(amount: number, toReceive: number | null | undefined): 
 }
 
 interface Snap {
-  voucherNo?: string; voucherDate?: string; customer?: string; orderNo?: string; orderDate?: string; dueDate?: string; salesLedger?: string; salesman?: string;
+  voucherNo?: string; voucherDate?: string; customer?: string; orderNo?: string; orderDate?: string; dueDate?: string; salesLedger?: string; salesman?: string; project?: string;
   shipTo?: string; placeOfSupply?: string; reference?: string; narration?: string; amount?: number; reason?: string;
   received?: { receipt?: string; amount?: number; ledger?: string };
   items?: { lineNum: number; item: string; qty: number; unit: string; rate: number; inclGst?: boolean; discountPct?: number; gstRate?: number; godown?: string; batch?: string; amount: number }[];
@@ -180,6 +180,7 @@ export function salesHistory(rows: VoucherAuditDto[]): { items: FinanceAuditDto[
       add('Due date', d(p.dueDate), d(s.dueDate));
       add('Sales ledger', p.salesLedger, s.salesLedger);
       add('Salesman', p.salesman, s.salesman);
+      if (p.project || s.project) add('Project', p.project, s.project);
       add('Ship to', p.shipTo, s.shipTo);
       add('Invoice amount', p.amount != null ? money(+p.amount) : null, s.amount != null ? money(+s.amount) : null);
       add('Received now', recd(p.received), recd(s.received));

@@ -3131,6 +3131,7 @@
     <li>Press New (Alt+N). Choose the <strong>Series</strong> when the branch has more than one (Main, Counter …); the number is given on save.</li>
     <li><strong>Customer</strong> (required): find by name, GSTIN or mobile. Its GSTIN shows (No GSTIN = a B2C sale), with IGST or CGST + SGST once an item is added. The <strong>Bill to</strong> address comes from the ledger. <strong>Ship to</strong> lists the customer's ship-to addresses (Finance › Ledgers); the default one is taken, "Same as bill to" when there is none.</li>
     <li><strong>Place of supply</strong>: blank = the ship-to or customer's state; it decides IGST or CGST + SGST. <strong>Due date</strong>: blank = date + the customer's credit days. <strong>Salesman</strong>, the <strong>customer's order no</strong> and date, Reference: optional.</li>
+    <li><strong>Project</strong> (optional; shown only when the branch has a project besides General): the projects of the customer come first. It is used in <a href="#fin-gross-profit">Gross Profit</a> › By project. A closed project is refused. A return takes the project of its invoice.</li>
     <li><strong>Lines</strong>: pick the item (name, code or barcode). The <strong>rate</strong> comes from the customer's price list, else the default price list, else the item's sale rate (the line says which); the price list's discount comes too. Tick <strong>incl. GST</strong> when the rate includes the tax. The right side shows the stock at the godown, what is left after saving, and the <strong>last rate</strong> sold to this customer.</li>
     <li>A line can go out of another godown of the branch. A <strong>batch</strong> item chooses its batch from those in stock there (with what is left); a <strong>serial</strong> item ticks its serial numbers (Alt+S) from those in stock at that godown, one for each piece; a scanned number is ticked with Enter.</li>
     <li><strong>Charges</strong> (Alt+H): freight, packing, loading: an income ledger and an amount. They are shared over the items by value and take the GST of those items.</li>
@@ -3155,6 +3156,7 @@
   <div class="test"><h4>Test</h4><ul>
     <li><strong>Layout</strong>: New: Customer is the first box; pick Joseph Engineering Works: the strip shows JE, the GSTIN and the balance; the summary shows the amount and the words; turn Received now on: the Received now card opens with the cash ledger; turn it off: the amount goes back to 0. Back (Alt+←) goes to the list.</li>
     <li><strong>Same state</strong>: Joseph Engineering Works (Kerala), Compressor relay 10 × rate from the list: CGST + SGST, the line says where the rate came from. Save: "INV/… saved."; Alt+V balanced; the stock drops by 10.</li>
+    <li><strong>Project</strong>: a branch without projects has no Project box. With one: choose it, save, open again: it is there; the history shows it. An invoice without a project saves as before.</li>
     <li><strong>Other state</strong>: a Tamil Nadu customer or ship-to: IGST.</li>
     <li><strong>Serial</strong>: Split AC quantity 2: only the serial numbers in stock at the godown are listed; with one ticked Save says "Tick one serial number for each piece of … (1 of 2)."</li>
     <li><strong>Batch</strong>: a batch item lists its batches with what is left; without one Save says "Choose the batch of …".</li>
@@ -3758,6 +3760,40 @@
     <li>With a minimum order of 50 and 14 missing: To order says 50.</li>
     <li>Another branch has its own stock and its own levels.</li>
     <li>View only: no level boxes. Without Finance Stock Value: no values. Without Purchase Order: no order button. Without the page right: the page and its menu line are closed.</li>
+    <li>Phone (390px): cards, no sideways scrolling.</li>
+  </ul></div>
+</section>
+<section id="fin-gross-profit" data-app="Finance">
+  <h2>62zw. Finance: Gross Profit (what is earned on each invoice, item and project)</h2>
+  <p class="where">Finance › Reports › Gross Profit (<code>/finance/reports/gross-profit</code>)</p>
+  <p><strong>Gross profit = sales without GST, less returns, less the cost of the goods.</strong> The cost is the one of <a href="#fin-stock-summary">Stock Summary</a>. Rent, salary and other expenses are not taken off here.</p>
+  <p>Right (Users &amp; Roles): <strong>Finance Gross Profit</strong> (View). Nobody has it until it is ticked. It shows cost and profit, also to a role without Finance Stock Value. Opening a voucher needs View on that voucher's page.</p>
+  <h3>The three tabs</h3>
+  <ol>
+    <li><strong>By invoice</strong>: every sales invoice and return of the period with sales, cost, profit and margin. Space opens its lines, Enter opens the voucher, Back returns to the same row. Show: All, Below cost, Cost not known.</li>
+    <li><strong>By item</strong>: quantity sold less returned, with the profit of each item; choose an item group (its sub-groups come too). Enter lists the invoices of the item; Esc comes back.</li>
+    <li><strong>By project</strong>: the invoices of each project; invoices without one are under <strong>No project</strong>. Material and expenses of the project are not in it yet.</li>
+  </ol>
+  <p>The period is this month, this financial year or two dates (Alt+F2). The three tabs always have the same total. Print (Alt+P, tenant letterhead) and Excel (Alt+E) give the tab as it is filtered.</p>
+  <h3>How the figures are made</h3>
+  <ul>
+    <li>An invoice made from a delivery note takes the cost of the goods that went with the note.</li>
+    <li>A service has no cost: the whole amount is profit.</li>
+    <li>A return takes off its sale and the cost of the goods that came back.</li>
+    <li>A credit or debit note without goods changes only the sales; by item it is the row "Credit and debit notes without goods".</li>
+    <li><strong>Cost not known</strong>: goods were sold before any purchase or opening gave them a cost. The whole voucher is left out of the totals, and a line names it. It comes in by itself when the purchase is entered.</li>
+    <li>Red = sold below its cost.</li>
+    <li>The gross profit of <strong>Profit &amp; Loss</strong> can differ: it also has direct expenses and the closing stock that was entered.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Sell 10 pieces that cost 100 for 1,500 without GST: cost 1,000, profit 500, margin 33.3%.</li>
+    <li>The total is the same in the three tabs.</li>
+    <li>Send goods on a delivery note and invoice only half: the cost is that of the half.</li>
+    <li>Return a part: sales and cost both go down. Cancel the invoice: it is gone from the report.</li>
+    <li>Sell below cost: red, and counted on the Below cost card.</li>
+    <li>Sell an item that never came in: "not known", not in the totals, named in the line. Enter its purchase: it is in the totals.</li>
+    <li>Choose a project on an invoice: By project shows it there; its return too.</li>
+    <li>Another branch shows only its own sales. Without the right: the page and its menu line are closed.</li>
     <li>Phone (390px): cards, no sideways scrolling.</li>
   </ul></div>
 </section>
@@ -4969,6 +5005,7 @@
     <tr><td>2026-12-29</td><td>Finance › Reports › Batch / Expiry (new page; company script 113, main script 132): batches in stock by the days left or by item, cards for expired, soon and later, any day, print and Excel; one batch with its movements and the customers who have it. An expired batch on a Sales Invoice or Delivery Note line gives a warning; saving is not refused. Right: Finance Batch Expiry (View), nobody has it until it is ticked.</td></tr>
     <tr><td>2026-12-29</td><td>Finance › Reports › Serial Tracking (new page; company script 114, main script 133): where every serial number is now, who bought it, until when its warranty runs, and its whole history; a scan and Enter opens the piece; cards, print and Excel. New on Items: Warranty (months), kept with each sale, so a later change does not touch what is sold. Right: Finance Serial Tracking (View), nobody has it until it is ticked.</td></tr>
     <tr><td>2026-12-29</td><td>Finance › Reports › Stock Analysis (new page; company script 115, main script 134): Movement (fast, normal, slow, not moving, out of stock), Reorder (what to buy, with a reorder level for each branch and a Purchase Order filled in for each supplier) and Ageing (how long the stock has been here); print and Excel. Right: Finance Stock Analysis (View; Edit sets the level), nobody has it until it is ticked.</td></tr>
+    <tr><td>2026-12-29</td><td>Finance › Reports › Gross Profit (new page; company script 116, main script 135): profit by invoice, item and project, below cost in red, vouchers with an unknown cost named and left out, print and Excel. New on Sales Invoice: Project, shown only when the branch has a project; it is kept on the invoice, its income posting and its returns. Right: Finance Gross Profit (View), nobody has it until it is ticked.</td></tr>
   </table>
 </section>
 

@@ -222,6 +222,9 @@ namespace EncryptzBL.Infrastructure.Finance
             var r = dt.Rows[0];
             if (Convert.ToInt32(r["Success"]) != 1) return ApiResponse<PurchaseSavedDto>.Fail(r["Message"]?.ToString() ?? "");
             var warnings = GstEngine.AfterSave(bill.Warnings).Concat(PurchaseRules.Warnings(r["Warnings"] == DBNull.Value ? null : r["Warnings"]?.ToString())).Distinct().ToList();
+            // the project of its invoice (ProjectDB 116); the Gross Profit report reads it from the invoice anyway
+            try { await ExecuteAsync("fin.sp_Voucher_SetProject", new[] { In("@CompanyId", companyId), In("@LocationId", locationId), In("@VoucherId", Convert.ToInt32(r["Id"])) }); }
+            catch (SqlException) { }
             return ApiResponse<PurchaseSavedDto>.Ok(new PurchaseSavedDto
             {
                 VoucherId = Convert.ToInt32(r["Id"]), VoucherNo = r["VoucherNo"]?.ToString(), Warnings = warnings,

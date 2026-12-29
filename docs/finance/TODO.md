@@ -294,7 +294,7 @@ Steps and expected results, by the same numbers: `docs/finance/TESTING-2026-12-2
 - [x] **F4.8 Report: Batch / expiry.** (done 2026-12-29, ProjectDB 113, MainDB 132, page doc 45-batch-expiry.md) Near-expiry, expired, batch-wise stock; one batch with its customers; warning for an expired batch on Sales Invoice and Delivery Note.
 - [x] **F4.9 Report: Serial tracking.** (done 2026-12-29, ProjectDB 114, MainDB 133, page doc 46-serial-tracking.md) Serial → purchase, sale, customer, warranty; search by serial; months of warranty on the item, kept with the sale.
 - [x] **F4.10 Report: Godown summary, movement analysis, reorder, stock ageing.** (done 2026-12-29, ProjectDB 115, MainDB 134, page doc 47-stock-analysis.md) One page, Stock Analysis; the godown summary is Stock Summary › Godowns; reorder level for each branch.
-- [ ] **F4.11 Report: Gross profit by invoice / item / project.**
+- [x] **F4.11 Report: Gross profit by invoice / item / project.** (done 2026-12-29, ProjectDB 116, MainDB 135, page doc 48-gross-profit.md)
 - [ ] **F4.12 Project material.** Issue to a project (stock journal or consumption voucher) posts the cost to the project; project material report.
 
 ## M5 Final statements, GST returns, TDS, banking
@@ -387,3 +387,4 @@ e-Invoice, e-Way bill, multi-currency, budgets, cheque printing, WhatsApp remind
 - 2026-12-29: page 45 Batch / Expiry: batches by the days left or by item, one batch with movements and customers, warning for an expired batch on Sales Invoice and Delivery Note (ProjectDB 113, MainDB 132).
 - 2026-12-29: page 46 Serial Tracking: where every piece is now, its warranty and its history, scan to open; Warranty (months) on Items, kept with the sale (ProjectDB 114, MainDB 133).
 - 2026-12-29: page 47 Stock Analysis: movement, reorder with a level for each branch and a Purchase Order for each supplier, ageing (ProjectDB 115, MainDB 134).
+- 2026-12-29: page 48 Gross Profit: by invoice, item and project, below cost, vouchers with an unknown cost left out and named; optional Project on Sales Invoice (ProjectDB 116, MainDB 135).

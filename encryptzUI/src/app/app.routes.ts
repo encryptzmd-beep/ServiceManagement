@@ -301,6 +301,8 @@ export const routes: Routes = [
       { path: 'reports/serials', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-serial-tracking-component').then(m => m.FinanceSerialTrackingComponent), canActivate: [authGuard], data: { title: 'Serial Tracking' } },
       // Stock Analysis (page 47): /finance/reports/stock-analysis?v=reorder
       { path: 'reports/stock-analysis', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-stock-analysis-component').then(m => m.FinanceStockAnalysisComponent), canActivate: [authGuard], data: { title: 'Stock Analysis' } },
+      // Gross Profit (page 48): /finance/reports/gross-profit?v=item
+      { path: 'reports/gross-profit', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-gross-profit-component').then(m => m.FinanceGrossProfitComponent), canActivate: [authGuard], data: { title: 'Gross Profit' } },
       // Stock Summary and Stock Item Ledger (page 37): /finance/reports/stock-summary?v=items&item=5
       { path: 'reports/stock-summary', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-stock-summary-component').then(m => m.FinanceStockSummaryComponent), canActivate: [authGuard], data: { title: 'Stock Summary' } },
       { path: 'reports/registers', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-report-hub-component').then(m => m.FinanceReportHubComponent), canActivate: [authGuard], data: { title: 'Registers', hub: 'registers' } },

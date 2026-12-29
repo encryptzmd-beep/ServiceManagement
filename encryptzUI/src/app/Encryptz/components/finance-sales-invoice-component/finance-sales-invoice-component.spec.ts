@@ -133,6 +133,7 @@ describe('FinanceSalesInvoiceComponent', () => {
       newSalesInvoice: vi.fn(() => ok(NEW_INFO)),
       listSalesInvoices: vi.fn(() => ok({ allCount: 1, total: 125360, rows: ROWS, hasMore: false })),
       salesInvoiceHistory: vi.fn(() => ok([])),
+      salesInvoiceProjects: vi.fn(() => ok([])),
       salesInvoiceSalesmen: vi.fn(() => ok([{ salesmanId: 2, name: 'Rahul Menon', code: 'RM' }])),
       salesParty: vi.fn(() => ok(PARTY)),
       salesItemInfo: vi.fn(() => ok(INFO)),
@@ -333,6 +334,23 @@ describe('FinanceSalesInvoiceComponent', () => {
     expect(c.dcPick()).toBe(true);
     c.addTickedDc();
     expect(c.form()!.items.filter(i => i.itemId).map(i => i.sourceItemId)).toEqual([501, 502]);
+  });
+
+  it('Project: the box shows only when the branch has projects, the customer\'s first', async () => {
+    params.next(convertToParamMap({ open: 'new' }));
+    let f = await create();
+    expect(el(f).querySelector('[name=partyRefNo]')).not.toBeNull();
+    expect(el(f).querySelector('[name=finProjectId]')).toBeNull();
+    api.salesInvoiceProjects = vi.fn(() => ok([{ finProjectId: 3, name: 'ABC Hospital AMC', costCentre: 'Service', customerLedgerId: 9 }, { finProjectId: 4, name: 'Joseph site', costCentre: 'Projects', customerLedgerId: 38 }]));
+    f = await create();
+    const box = () => el(f).querySelector('[name=finProjectId]') as HTMLSelectElement;
+    expect([...box().options].map(o => o.text.trim())).toEqual(['—', 'ABC Hospital AMC · Service', 'Joseph site · Projects']);
+    f.componentInstance.form()!.partyLedgerId = 38; f.componentInstance.touch(); f.detectChanges();
+    expect(f.componentInstance.projectList().map(p => p.finProjectId)).toEqual([4, 3]);
+    f.componentInstance.form()!.finProjectId = 8; f.componentInstance.form()!.projectName = 'Closed one'; f.componentInstance.touch();
+    expect(f.componentInstance.projectList().map(p => p.name)).toContain('Closed one');       // a closed project already on it stays
+    const h = salesHistory([{ auditId: 1, version: 1, action: 'C', snapshot: JSON.stringify({ project: 'ABC Hospital AMC', items: [] }), changedByName: 'Leo', changedAt: '2026-12-24T10:00:00' }]);
+    expect(h.changes.get(1)!.find(c => c.field === 'Project')!.new).toBe('ABC Hospital AMC');
   });
 
   it('issue 6: a line whose HSN has two rates gets a box, the save is refused until a rate is chosen, and the rate is sent', async () => {

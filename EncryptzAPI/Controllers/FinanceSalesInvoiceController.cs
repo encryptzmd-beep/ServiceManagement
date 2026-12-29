@@ -82,6 +82,11 @@ namespace EncryptzAPI.Controllers
         [MenuRight(Menu, MenuRightKind.View)]
         public async Task<IActionResult> Salesmen() => Ok(await _sales.Salesmen(Company(), Branch()));
 
+        /// <summary>The open projects of the branch besides General (ProjectDB 116).</summary>
+        [HttpGet("projects")]
+        [MenuRight(Menu, MenuRightKind.View)]
+        public async Task<IActionResult> Projects() => Ok(await _sales.Projects(Company(), Branch()));
+
         /// <summary>The figures of an invoice being typed: nothing is saved.</summary>
         [HttpPost("compute")]
         [MenuRight(Menu, MenuRightKind.View)]

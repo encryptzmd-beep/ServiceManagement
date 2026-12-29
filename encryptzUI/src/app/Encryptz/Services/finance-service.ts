@@ -20,9 +20,10 @@ import { JobWork, JobWorkListQuery, JobWorkPage, JobWorkPending, JobWorkReceive 
 import { StockLedger, StockLedgerQuery, StockSummary, StockSummaryQuery } from '../Models/StockReportModels';
 import { BatchDetail, BatchList } from '../Models/BatchExpiryModels';
 import { SerialDetail, SerialList, SerialQuery } from '../Models/SerialTrackingModels';
+import { GrossProfit, GrossProfitQuery, ProfitLine } from '../Models/GrossProfitModels';
 import { Ageing, Movement, Reorder } from '../Models/StockAnalysisModels';
 import { GstRegisterMonths, GstRegisterQuery, GstRegisterRows, GstSide } from '../Models/GstRegisterModels';
-import { SalesInvoice, SalesInvoiceComputed, SalesInvoiceListQuery, SalesInvoicePage, SalesInvoiceSaved, SalesItemInfo, SalesParty, SalesmanPick } from '../Models/SalesInvoiceModels';
+import { SalesInvoice, SalesInvoiceComputed, SalesInvoiceListQuery, SalesInvoicePage, SalesInvoiceSaved, SalesItemInfo, SalesParty, SalesProjectPick, SalesmanPick } from '../Models/SalesInvoiceModels';
 import { GstPreview, GstResult, ItemStock, Order, OrderAction, OrderListQuery, OrderPage, OrderSaved } from '../Models/OrderModels';
 import { SpareStock, StockOpeningGrid, StockOpeningItemSave, StockOpeningQuery, StockOpeningRow } from '../Models/StockOpeningModels';
 import {
@@ -613,6 +614,8 @@ export class FinanceService {
     if (qty) params['qty'] = String(qty);
     return this.http.get<ApiResponse<SalesItemInfo>>(`${this.salesInvoices()}/item/${itemId}`, { params });
   }
+  /** The open projects of the branch besides General; empty = the invoice has no Project box. */
+  salesInvoiceProjects(): Observable<ApiResponse<SalesProjectPick[]>> { return this.http.get<ApiResponse<SalesProjectPick[]>>(`${this.salesInvoices()}/projects`); }
   salesInvoiceSalesmen(): Observable<ApiResponse<SalesmanPick[]>> { return this.http.get<ApiResponse<SalesmanPick[]>>(`${this.salesInvoices()}/salesmen`); }
   /** The DC lines of a customer an invoice can pick (what is left besides invoice id). */
   salesDcLines(party: number, id = 0): Observable<ApiResponse<DcOpenLine[]>> {
@@ -923,6 +926,14 @@ export class FinanceService {
   serial(itemId: number, serial: string): Observable<ApiResponse<SerialDetail>> {
     return this.http.get<ApiResponse<SerialDetail>>(`${this.base}/stock-report/serials/${itemId}`, { params: { serial } });
   }
+  /** Gross Profit (page 48): sales less the cost of the goods, by invoice, item or project. */
+  grossProfit(q: GrossProfitQuery): Observable<ApiResponse<GrossProfit>> {
+    const params: Record<string, string | number> = { from: q.from, to: q.to, view: q.view };
+    if (q.itemId != null) params['itemId'] = q.itemId;
+    if (q.projectId != null) params['projectId'] = q.projectId;
+    return this.http.get<ApiResponse<GrossProfit>>(`${this.base}/stock-report/gross-profit`, { params });
+  }
+  grossProfitLines(voucherId: number): Observable<ApiResponse<ProfitLine[]>> { return this.http.get<ApiResponse<ProfitLine[]>>(`${this.base}/stock-report/gross-profit/${voucherId}`); }
   /** Stock Analysis (page 47): what moved in the last days up to a day, what to order today, how old the stock is. */
   stockMovement(on: string, days: number): Observable<ApiResponse<Movement>> {
     return this.http.get<ApiResponse<Movement>>(`${this.base}/stock-report/movement`, { params: { on, days } });

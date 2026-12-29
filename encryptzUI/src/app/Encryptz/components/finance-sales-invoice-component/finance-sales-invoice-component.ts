@@ -9,7 +9,7 @@ import { FinanceAuditDto, FinanceRights, GodownDto, LedgerPageDto, LedgerRowDto,
 import { ItemListRow, ItemUnit } from '../../Models/ItemModels';
 import { GstRateLine, PurchaseCharge, PurchasePosting } from '../../Models/PurchaseModels';
 import {
-  INSTRUMENTS, SalesInvoice, SalesInvoiceComputed, SalesInvoicePage, SalesInvoiceRow, SalesItem, SalesItemInfo, SalesParty, SalesmanPick, instrumentName,
+  INSTRUMENTS, SalesInvoice, SalesInvoiceComputed, SalesInvoicePage, SalesInvoiceRow, SalesItem, SalesItemInfo, SalesParty, SalesProjectPick, SalesmanPick, instrumentName,
 } from '../../Models/SalesInvoiceModels';
 import { ApiResponse } from '../../Models/ApiModels';
 import { DcOpenLine } from '../../Models/DeliveryNoteModels';
@@ -115,6 +115,14 @@ export class FinanceSalesInvoiceComponent {
   /** Cash and bank ledgers: where money received now goes. */
   readonly cashBank = signal<LedgerRowDto[]>([]);
   readonly salesmen = signal<SalesmanPick[]>([]);
+  readonly projects = signal<SalesProjectPick[]>([]);
+  /** The projects of the customer first; a closed project already on the invoice stays in the list. */
+  readonly projectList = computed(() => {
+    this.rev();
+    const f = this.form(), all = [...this.projects()], mine = (p: SalesProjectPick) => p.customerLedgerId !== null && p.customerLedgerId === f?.partyLedgerId ? 0 : 1;
+    if (f?.finProjectId && !all.some(p => p.finProjectId === f.finProjectId)) all.push({ finProjectId: f.finProjectId, name: f.projectName ?? 'Project', costCentre: null, customerLedgerId: null });
+    return all.sort((a, b) => mine(a) - mine(b) || a.name.localeCompare(b.name));
+  });
   readonly items = signal<ItemListRow[]>([]);
   readonly godowns = signal<GodownDto[]>([]);
   readonly masters = signal<ReadonlyMap<number, ItemMaster>>(new Map());
@@ -347,6 +355,7 @@ export class FinanceSalesInvoiceComponent {
     this.api.getGodowns().subscribe(r => { if (r.success && r.data) { this.godowns.set(r.data.godowns); this.defaultGodown(); } });
     this.api.itemList({ take: 5000 }).subscribe(r => { if (r.success && r.data) this.items.set(r.data.rows.filter(i => i.isActive)); });
     this.api.salesInvoiceSalesmen().subscribe(r => { if (r.success && r.data) this.salesmen.set(r.data); });
+    this.api.salesInvoiceProjects().subscribe({ next: r => { if (r.success && r.data) this.projects.set(r.data); }, error: () => { } });
     await this.loadLedgers();
   }
   /** Customers, the income ledgers and the cash and bank ledgers. */
@@ -475,7 +484,7 @@ export class FinanceSalesInvoiceComponent {
     const g = this.branchGodownsOf(info?.locationId ?? 0);
     const f: SalesInvoice = {
       voucherId: 0, locationId: info?.locationId, seriesId: info?.seriesId ?? null, voucherDate: this.takeNewDate() ?? ymd(info?.voucherDate ?? new Date()), amount: 0, status: 1,
-      partyLedgerId: null, partyRefNo: null, partyRefDate: null, dueDate: null, itemLedgerId: null, salesmanId: null, shipToAddressId: null, placeOfSupply: null,
+      partyLedgerId: null, partyRefNo: null, partyRefDate: null, dueDate: null, itemLedgerId: null, finProjectId: null, salesmanId: null, shipToAddressId: null, placeOfSupply: null,
       godownId: (g.find(x => x.isDefault) ?? g[0])?.godownId ?? null, receivedAmount: 0, receivedLedgerId: null, receivedInstrument: null, receivedRef: null,
       items: [blankSalesItem()], charges: [],
     };
@@ -1133,7 +1142,7 @@ export class FinanceSalesInvoiceComponent {
     const blocks: FinancePrintDoc['blocks'] = [
       { kind: 'fields', fields: [['Invoice no', f.voucherNo ?? ''], ['Date', dmy(f.voucherDate)], ['Bill to', billTo], ['Ship to', f.shipTo || 'Same as bill to'],
         ['Place of supply', f.placeOfSupply ?? ''], ['Due date', f.dueDate ? dmy(f.dueDate) : ''],
-        ['Customer order', [f.partyRefNo, f.partyRefDate ? dmy(f.partyRefDate) : ''].filter(Boolean).join(' · ')], ['Salesman', f.salesmanName ?? '']] },
+        ['Customer order', [f.partyRefNo, f.partyRefDate ? dmy(f.partyRefDate) : ''].filter(Boolean).join(' · ')], ['Salesman', f.salesmanName ?? ''], ...(f.projectName ? [['Project', f.projectName] as [string, string]] : [])] },
       { kind: 'table', columns: [{ title: '#' }, { title: 'Item' }, { title: 'HSN/SAC' }, { title: 'Qty', right: true }, { title: 'Unit' }, { title: 'Rate', right: true },
           { title: 'Disc %', right: true }, { title: 'Taxable', right: true }, { title: 'GST', right: true }, { title: 'Amount', right: true }],
         rows: used.map((l, n) => ({ cells: [String(n + 1),

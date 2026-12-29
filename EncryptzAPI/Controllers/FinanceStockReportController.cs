@@ -24,6 +24,7 @@ namespace EncryptzAPI.Controllers
     /// and Stock Analysis (page 47), opened by View on Finance Stock Analysis (MainDB 134); Edit sets the reorder level of the branch:
     ///   GET api/finance/stock-report/movement?on=&amp;days=     GET .../reorder     GET .../ageing?on=
     ///   PUT api/finance/stock-report/reorder/{itemId}/level
+    ///   GET api/finance/stock-report/gross-profit?from=&amp;to=&amp;view=&amp;itemId=&amp;projectId=     GET .../gross-profit/{voucherId}
     /// </summary>
     [ApiController]
     [Route("api/finance/stock-report")]
@@ -36,6 +37,7 @@ namespace EncryptzAPI.Controllers
         public const string BatchMenu = "/finance/reports/batches";
         public const string SerialMenu = "/finance/reports/serials";
         public const string AnalysisMenu = "/finance/reports/stock-analysis";
+        public const string ProfitMenu = "/finance/reports/gross-profit";
 
         private readonly IFinanceStockReportService _stock;
         private readonly IMenuRightsService _rights;
@@ -104,6 +106,17 @@ namespace EncryptzAPI.Controllers
         [MenuRight(AnalysisMenu, MenuRightKind.Edit)]
         public async Task<IActionResult> SetLevel(int itemId, [FromBody] ReorderLevelDto dto)
             => Ok(await _stock.SetLevel(_tenant.CompanyId, _tenant.LocationId, itemId, dto?.Level, MainIdentity.UserId(User), HttpContext.Connection.RemoteIpAddress?.ToString()));
+
+        /// <summary>The right to this page is the right to see what the goods cost: no Stock Value needed.</summary>
+        [HttpGet("gross-profit")]
+        [MenuRight(ProfitMenu, MenuRightKind.View)]
+        public async Task<IActionResult> GrossProfit([FromQuery] GrossProfitQueryDto q)
+            => Ok(await _stock.GrossProfit(_tenant.CompanyId, _tenant.LocationId, q));
+
+        [HttpGet("gross-profit/{voucherId:int}")]
+        [MenuRight(ProfitMenu, MenuRightKind.View)]
+        public async Task<IActionResult> ProfitLines(int voucherId)
+            => Ok(await _stock.ProfitLines(_tenant.CompanyId, _tenant.LocationId, voucherId));
 
         [HttpGet("ageing")]
         [MenuRight(AnalysisMenu, MenuRightKind.View)]

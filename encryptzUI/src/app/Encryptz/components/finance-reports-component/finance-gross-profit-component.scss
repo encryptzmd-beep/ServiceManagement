@@ -1,0 +1,20 @@
+/* Finance › Reports › Gross Profit: the approved mock docs/mockups/finance-gross-profit.html (on top of the styles of
+   Stock Summary and Stock Analysis). Theme tokens only. */
+.gpk { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px;
+  div { background: var(--fin-surface); border: 1px solid var(--fin-line); border-radius: 12px; padding: 10px 14px; min-width: 0; }
+  span, small { display: block; color: var(--fin-muted); font-size: 12px; } small { font-size: 11.5px; }
+  b { display: block; font-size: 18px; color: var(--fin-ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; } }
+.gpk b.loss, .gp .loss, .gp table.st td.loss { color: var(--fin-danger-ink); }
+.gp td.dim { color: var(--fin-muted); font-weight: 400; }
+.gp .dates { display: inline-flex; align-items: center; gap: 6px; color: var(--fin-muted); }
+.gp .xp { border: 0; background: none; padding: 0; margin: 0 4px 0 -4px; color: var(--fin-muted); cursor: pointer; vertical-align: -4px; border-radius: 4px; .material-icons { font-size: 18px; display: block; }
+  &:focus-visible { outline: 2px solid var(--fin-focus); } }
+.gp .tagk { display: inline-block; margin-left: 6px; font-size: 10.5px; font-weight: 700; border-radius: 10px; padding: 1px 8px; background: var(--fin-fill); color: var(--fin-ink-2); }
+.gp tr.inl td { background: var(--fin-fill); color: var(--fin-ink-2); font-size: 12px; padding-top: 5px; padding-bottom: 5px; } .gp tr.inl td:nth-child(2) { padding-left: 30px; }
+.gp .only { display: inline-flex; align-items: center; gap: 4px; max-width: 320px; border: 1px solid var(--fin-pri); border-radius: 14px; background: var(--fin-tint); color: var(--fin-pri-ink); padding: 4px 8px 4px 12px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; text-align: left;
+  .material-icons { font-size: 15px; } &:focus-visible { outline: 2px solid var(--fin-focus); outline-offset: 2px; } }
+
+@media (max-width: 600px) {
+  .gpk { grid-template-columns: 1fr 1fr; b { font-size: 16px; } }
+  .gp .dates { width: 100%; input { flex: 1; min-width: 0; } } .gp .only { order: 4; max-width: 100%; }
+}

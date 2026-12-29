@@ -50,6 +50,9 @@ namespace EncryptzBL.DTO_s
         public string? ItemLedgerName { get; set; }
         public int? SalesmanId { get; set; }
         public string? SalesmanName { get; set; }
+        /// <summary>The project the sale belongs to (fin.Project, ProjectDB 116); empty = none.</summary>
+        public int? FinProjectId { get; set; }
+        public string? ProjectName { get; set; }
         /// <summary>A ship-to address of the customer (fin.PartyAddress); null = the bill-to address.</summary>
         public int? ShipToAddressId { get; set; }
         /// <summary>The ship-to address as saved on the invoice.</summary>

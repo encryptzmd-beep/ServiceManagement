@@ -203,6 +203,17 @@
                   </select>
                 } @else { <div class="inp ro">{{ f.salesmanName || '—' }}</div> }
               </div>
+              @if (projectList().length) {
+                <div><label class="f" for="s-prj">Project</label>
+                  @if (editing()) {
+                    <select id="s-prj" class="inp" name="finProjectId" [(ngModel)]="f.finProjectId" (ngModelChange)="touch()">
+                      <option [ngValue]="null">—</option>
+                      @for (p of projectList(); track p.finProjectId) { <option [ngValue]="p.finProjectId">{{ p.name }}@if (p.costCentre) { · {{ p.costCentre }} }</option> }
+                    </select>
+                    @if (f.partyLedgerId && projectList()[0].customerLedgerId === f.partyLedgerId) { <div class="hint">Projects of this customer first</div> }
+                  } @else { <div class="inp ro">{{ f.projectName || '—' }}</div> }
+                </div>
+              }
               <div><label class="f" for="s-ord">Customer order no</label>
                 <input id="s-ord" class="inp mono" name="partyRefNo" maxlength="40" [(ngModel)]="f.partyRefNo" (ngModelChange)="touch()" [disabled]="!editing()" /></div>
               <div><label class="f" for="s-ordd">Order date</label>

@@ -25,6 +25,8 @@ namespace EncryptzBL.Infrastructure.Finance
         Task<ApiResponse<SalesItemInfoDto>> ItemInfo(int companyId, int locationId, int itemId, int? partyLedgerId, int voucherId, DateTime? date, decimal? qty);
         /// <summary>The active salesmen of the branch (for the invoice header).</summary>
         Task<ApiResponse<List<SalesmanPickDto>>> Salesmen(int companyId, int locationId);
+        /// <summary>The open projects of the branch besides General (ProjectDB 116); empty = no Project box.</summary>
+        Task<ApiResponse<List<SalesProjectPickDto>>> Projects(int companyId, int locationId);
     }
 
     /// <summary>On the company database (ProjectDB/98_Finance_Sales_Invoice.sql); GST by the engine (ProjectDB 89), stock through
@@ -90,8 +92,35 @@ namespace EncryptzBL.Infrastructure.Finance
             p.Postings = ds.Tables[4].ToList<PurchasePostingDto>();
             p.Hsn = ds.Tables[5].ToList<GstHsnRow>();
             p.Returns = await Returns(companyId, voucherId);
+            await ReadProject(companyId, p);
             return p;
         }
+
+        /// <summary>The project of the invoice; none while ProjectDB 116 has not run.</summary>
+        private async Task ReadProject(int companyId, SalesInvoiceDto p)
+        {
+            try
+            {
+                var dt = await GetDataTableByQueryAsync(
+                    "SELECT v.FinProjectId, p.Name FROM fin.Voucher v JOIN fin.Project p ON p.FinProjectId = v.FinProjectId WHERE v.VoucherId = @VoucherId AND v.CompanyId = @CompanyId",
+                    new[] { In("@VoucherId", p.VoucherId), In("@CompanyId", companyId) });
+                if (dt.Rows.Count == 0) return;
+                p.FinProjectId = Convert.ToInt32(dt.Rows[0]["FinProjectId"]);
+                p.ProjectName = dt.Rows[0]["Name"]?.ToString();
+            }
+            catch (SqlException ex) when (ex.Number == 207) { }
+        }
+
+        public Task<ApiResponse<List<SalesProjectPickDto>>> Projects(int companyId, int locationId) => Guard(async () =>
+        {
+            if (locationId <= 0) return ApiResponse<List<SalesProjectPickDto>>.Fail(FinanceVoucherService.NoBranch);
+            // before ProjectDB 116 an invoice cannot keep a project: no box
+            var dt = await GetDataTableByQueryAsync(
+                "SELECT p.FinProjectId, p.Name, c.Name AS CostCentre, p.CustomerLedgerId FROM fin.Project p JOIN fin.CostCentre c ON c.CostCentreId = p.CostCentreId " +
+                "WHERE p.CompanyId = @CompanyId AND p.LocationId = @LocationId AND p.IsActive = 1 AND p.Status = 1 AND p.IsDefault = 0 AND OBJECT_ID('fin.sp_Voucher_SetProject') IS NOT NULL ORDER BY p.Name",
+                new[] { In("@CompanyId", companyId), In("@LocationId", locationId) });
+            return ApiResponse<List<SalesProjectPickDto>>.Ok(dt.ToList<SalesProjectPickDto>());
+        });
 
         /// <summary>The sales returns of the invoice (ProjectDB 100); none when that script has not run yet.</summary>
         private async Task<List<GrvBillDto>> Returns(int companyId, int voucherId)
@@ -260,6 +289,9 @@ namespace EncryptzBL.Infrastructure.Finance
             }
             if (SalesInvoiceRules.Prepare(dto, Today()) is { } problem) return ApiResponse<SalesInvoiceSavedDto>.Fail(problem);
             var date = dto.VoucherDate!.Value.Date;
+            if (dto.FinProjectId is <= 0) dto.FinProjectId = null;
+            if (dto.FinProjectId != null && dto.FinProjectId != old?.FinProjectId && (await Projects(companyId, locationId)).Data?.Any(x => x.FinProjectId == dto.FinProjectId) != true)
+                return ApiResponse<SalesInvoiceSavedDto>.Fail("Choose an open project of this branch.");
 
             var (bill, ledger, p2) = await Work(companyId, locationId, dto);
             if (bill == null || ledger == null) return ApiResponse<SalesInvoiceSavedDto>.Fail(p2 ?? "The invoice could not be worked out.");
@@ -318,6 +350,10 @@ namespace EncryptzBL.Infrastructure.Finance
             }
             // the credit warning comes back from the procedure when it was saved anyway
             var warnings = GstEngine.AfterSave(bill.Warnings).Where(w => !w.Contains("credit limit")).Concat(PurchaseRules.Warnings(r["Warnings"] == DBNull.Value ? null : r["Warnings"]?.ToString())).Distinct().ToList();
+            // an invoice that has no project and had none is saved as before
+            if (dto.FinProjectId != null || old?.FinProjectId != null)
+                try { await ExecuteAsync("fin.sp_Voucher_SetProject", new[] { In("@CompanyId", companyId), In("@LocationId", locationId), In("@VoucherId", Convert.ToInt32(r["Id"])), In("@FinProjectId", dto.FinProjectId) }); }
+                catch (SqlException) { warnings.Insert(0, "The invoice is saved, but its project is not: open it and save again."); }
             return ApiResponse<SalesInvoiceSavedDto>.Ok(new SalesInvoiceSavedDto
             {
                 VoucherId = Convert.ToInt32(r["Id"]), VoucherNo = r["VoucherNo"]?.ToString(), ReceiptNo = r["ReceiptNo"] == DBNull.Value ? null : r["ReceiptNo"]?.ToString(),
