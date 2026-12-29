@@ -64,7 +64,11 @@ namespace EncryptzAPI.Controllers
 
         [HttpGet("{id:int}/stock")]
         public async Task<IActionResult> Stock(int id, [FromQuery] int? locationId, [FromQuery] int? godownId, [FromQuery] DateTime? asOn)
-            => Ok(await _stock.OnHand(Company(), id, locationId, godownId, asOn));
+        {
+            var r = await _stock.OnHand(Company(), id, locationId, godownId, asOn);
+            if (r.Data != null) r.Data.BranchLevel = await _stock.BranchLevel(Company(), _tenant.LocationId, id);
+            return Ok(r);
+        }
 
         [HttpPost]
         [MenuRight(Menu, MenuRightKind.Save, IdProperty = nameof(ItemDto.ItemId))]

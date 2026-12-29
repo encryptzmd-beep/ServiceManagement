@@ -1,0 +1,181 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" mode="view" label="Stock Analysis" caption="Finance › Reports"
+      [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="false" [canDiscard]="false" [canBack]="false"
+      [canPrint]="!!data()" [busy]="busy() || loading()" [previousId]="null" [nextId]="null"
+      (print)="onPrint()" (find)="onFind()">
+      <span class="tb-chips"><span class="pill navyp">{{ chip() }}</span></span>
+    </app-transaction-toolbar>
+  </div>
+
+  @if (!error() && !loading()) {
+    <div class="antabs" role="tablist">
+      @for (t of tabs; track t.id) {
+        <button type="button" role="tab" [class.on]="tab() === t.id" [attr.aria-selected]="tab() === t.id" (click)="setTab(t.id)">{{ t.name }}@if (t.id === 'reorder' && toOrder()) { <span class="cnt">{{ toOrder() }}</span> }</button>
+      }
+    </div>
+  }
+
+  <section class="content">
+    @if (error()) {
+      <div class="card denied"><span class="material-icons">lock</span><span>{{ error() }}</span></div>
+    } @else if (loading() || !data()) {
+      <div class="card none">{{ loading() || busy() ? 'Loading…' : 'The report did not load.' }}</div>
+    } @else {
+      @if (tab() === 'movement') {
+        <div class="bcards">
+          @for (c of moveCards(); track c.id) {
+            <button type="button" class="bc" [class.on]="card() === c.id" [attr.aria-pressed]="card() === c.id" (click)="setCard(c.id)"><span>{{ c.name }}</span><b>{{ itemsText(c.items) }}</b><small>{{ c.id === 5 ? 'wanted, none left' : val() ? amt(c.value) : 'in stock' }}</small></button>
+          }
+        </div>
+      } @else if (tab() === 'ageing') {
+        <div class="bcards">
+          @for (c of ageCards(); track $index; let i = $index) {
+            <button type="button" class="bc" [class.on]="card() === i" [attr.aria-pressed]="card() === i" (click)="setCard(i)"><span>{{ ageNames[i] }}</span><b>{{ val() ? amt(c.value) : itemsText(c.items) }}</b><small>{{ val() ? c.share + '% · ' + itemsText(c.items) : 'in stock' }}</small></button>
+          }
+        </div>
+      }
+
+      <div class="card list ss be an">
+        <div class="bar">
+          <div class="find"><span class="material-icons">search</span>
+            <input class="find-box" type="text" name="find" [placeholder]="tab() === 'reorder' ? 'Find item, code, group, supplier' : 'Find item, code, group'" [value]="find()" (input)="setFind($any($event.target).value)" /></div>
+          <button type="button" class="xbtn fbtn" [attr.aria-expanded]="filters()" (click)="filters.set(!filters())"><span class="material-icons">tune</span> Filter@if (chosen()) { ({{ chosen() }}) }</button>
+          <div class="fl" [class.show]="filters()">
+            <div class="per pk"><select name="group" aria-label="Group" (change)="setGroup($any($event.target).value)">
+              <option value="" [selected]="groupId() === null">All groups</option>
+              @for (g of groups(); track g.itemGroupId) { <option [value]="g.itemGroupId" [selected]="groupId() === g.itemGroupId">{{ g.name }}</option> }
+              <option value="0" [selected]="groupId() === 0">No group</option>
+            </select></div>
+            @if (tab() === 'movement') {
+              <div class="per pk"><select name="days" aria-label="Period" (change)="setDays($any($event.target).value)">@for (n of periods; track n) { <option [value]="n" [selected]="days() === n">Last {{ n }} days</option> }</select></div>
+            }
+            @if (tab() !== 'reorder') {
+              <div class="per pk asat"><label for="an-on">As at</label><input id="an-on" class="on-date" type="date" name="on" [value]="on()" (change)="setOn($any($event.target).value)" /></div>
+            } @else {
+              <div class="per pk"><select name="supplier" aria-label="Supplier" (change)="setSupplier($any($event.target).value)">
+                <option value="" [selected]="supplierId() === null">All suppliers</option>
+                @for (s of suppliers(); track s.id) { <option [value]="s.id" [selected]="supplierId() === s.id">{{ s.name }}</option> }
+              </select></div>
+            }
+          </div>
+          @if (tab() === 'reorder') { <span class="chips">@for (s of shows; track s.id) { <button type="button" [class.on]="show() === s.id" (click)="setShow(s.id)">{{ s.name }}</button> }</span> }
+          @if (tab() === 'ageing' && val()) { <span class="chips"><button type="button" [class.on]="!inValue()" (click)="setInValue(false)">Quantity</button><button type="button" [class.on]="inValue()" (click)="setInValue(true)">Value</button></span> }
+          <button type="button" class="xbtn xl" (click)="onExcel()"><span class="material-icons">download</span> Excel <small class="hide-ph">Alt+E</small></button>
+        </div>
+        @if (updating().length) {
+          <div class="upd"><span class="material-icons">schedule</span><span>Stock values are updating: quantities are right; the value of {{ updating().length === 1 ? updating()[0] : updating().length + ' items' }} may still change.</span>
+            <button type="button" class="xbtn" (click)="load()">Refresh</button></div>
+        }
+        @if (tab() === 'movement' && movement()!.days < movement()!.asked) { <div class="upd"><span class="material-icons">info</span><span>The stock of this branch starts on {{ dmy(movement()!.from) }}: the pace is of {{ daysText(movement()!.days) }}.</span></div> }
+        @if (tab() === 'ageing' && belowText()) { <div class="upd"><span class="material-icons">info</span><span>{{ belowText() }}</span></div> }
+
+        <div class="mt-wrap st-wrap">
+          @switch (tab()) {
+            @case ('movement') {
+              <table class="mt st">
+                <thead><tr><th>Item</th><th>Moves</th><th class="a">Went out</th><th class="a">In a month</th><th class="a">In stock</th><th class="a">Stock lasts</th><th>Last went out</th>@if (val()) { <th class="a">Value</th> }</tr></thead>
+                <tbody>
+                  @for (r of movedShown(); track r.itemId; let i = $index) {
+                    <tr class="mo" [class.sel]="i === cursor()" (click)="pick(i)" (dblclick)="openItem(r)">
+                      <td><a (click)="$event.stopPropagation(); pick(i); openItem(r)"><b>{{ r.name }}</b></a>@if (r.code) { <small class="ln2">{{ r.code }}</small> }</td>
+                      <td><span [class]="'mv ' + movesOf(r).css">{{ movesOf(r).name }}</span></td>
+                      <td class="a qn">{{ qty(r.wentOut) }} <small>{{ r.unitSymbol }}</small></td><td class="a qn">{{ qty(r.inMonth) }}</td><td class="a qn cl" [class.neg]="+r.qty < 0">{{ qty(r.qty) }} <small>{{ r.unitSymbol }}</small></td>
+                      <td class="a nw">{{ r.lasts === null ? '—' : daysText(r.lasts) }}</td><td>{{ last(r) }}</td>
+                      @if (val()) { <td class="a amt cl">{{ amt(r.value) }}</td> }
+                    </tr>
+                  } @empty { <tr><td colspan="8" class="none">{{ find() || card() || groupId() !== null ? 'No item for these filters.' : 'No stock in this branch yet.' }}</td></tr> }
+                  @if (moved().length) { <tr class="tt tot"><td colspan="7">Total of {{ itemsText(moved().length) }}</td>@if (val()) { <td class="a amt">{{ amt(movedValue()) }}</td> }</tr> }
+                </tbody>
+              </table>
+            }
+            @case ('reorder') {
+              <table class="mt st">
+                <thead><tr><th class="tk"><input type="checkbox" aria-label="Tick all to order" [checked]="allTicked()" (change)="tickAll($any($event.target).checked)" /></th><th>Item</th><th class="a">In stock</th><th class="a">On order</th><th class="a">Level here</th><th class="a">In a month</th><th class="a">Min. order</th><th class="a">To order</th><th>Last supplier</th>@if (reorder()!.showRate) { <th class="a">Last rate</th><th class="a">Amount</th> }</tr></thead>
+                <tbody>
+                  @for (r of buyShown(); track r.itemId; let i = $index) {
+                    <tr class="mo" [class.sel]="i === cursor()" (click)="pick(i)" (dblclick)="openItem(r)">
+                      <td class="tk">@if (+r.toOrder > 0) { <input type="checkbox" [attr.aria-label]="'Order ' + r.name" [checked]="ticked().has(r.itemId)" (click)="$event.stopPropagation()" (change)="pick(i); tick(r)" /> }</td>
+                      <td><a (click)="$event.stopPropagation(); pick(i); openItem(r)"><b>{{ r.name }}</b></a>@if (r.code) { <small class="ln2">{{ r.code }}</small> }</td>
+                      <td class="a qn" [class.neg]="+r.qty < 0">{{ qty(r.qty) }} <small>{{ r.unitSymbol }}</small></td>
+                      <td class="a qn">{{ qty(r.onOrder) }}@if (+r.onTheWay) { <small class="ln2">+ {{ qty(r.onTheWay) }} on the way</small> }</td>
+                      <td class="a qn">@if (canLevel()) { <input class="lvl" type="number" min="0" step="any" [attr.aria-label]="'Reorder level of ' + r.name + ' at this branch'" [value]="r.branchLevel ?? ''" [placeholder]="r.itemLevel === null ? 'none' : qty(r.itemLevel)" (click)="$event.stopPropagation()" (change)="setLevel(r, $any($event.target))" /> } @else { {{ levelOf(r) === null ? '—' : qty(levelOf(r)) }} }</td>
+                      <td class="a qn">{{ qty(r.inMonth) }}</td><td class="a qn">{{ q0(r.minOrderQty ?? 0) }}</td>
+                      <td class="a qn cl">@if (+r.toOrder) { {{ qty(r.toOrder) }} <small>{{ r.unitSymbol }}</small> } @else { — }</td>
+                      <td>{{ r.supplierName }}@if (r.lastDate) { <small class="ln2">{{ dmy(r.lastDate) }}</small> }</td>
+                      @if (reorder()!.showRate) { <td class="a amt">{{ amt(r.lastRate) }}</td><td class="a amt cl">{{ amt(r.amount) }}</td> }
+                    </tr>
+                  } @empty { <tr><td colspan="11" class="none">{{ find() || groupId() !== null || supplierId() !== null ? 'No item for these filters.' : show() === 'order' ? 'Nothing to order: no item is below its level. Items without a level are under No level.' : 'No item.' }}</td></tr> }
+                  @if (buy().length) { <tr class="tt tot"><td></td><td [attr.colspan]="8">{{ tickedRows().length ? tickedRows().length + ' ticked' : 'Total of ' + itemsText(buy().length) }}</td>@if (reorder()!.showRate) { <td></td><td class="a amt">{{ amt(buyAmount()) }}</td> }</tr> }
+                </tbody>
+              </table>
+            }
+            @default {
+              <table class="mt st">
+                <thead><tr><th>Item</th><th class="a">In stock</th>@for (h of ageHeads; track h) { <th class="a">{{ h }}</th> }<th>Oldest from</th>@if (val()) { <th class="a">Value</th> }</tr></thead>
+                <tbody>
+                  @for (r of agedShown(); track r.itemId; let i = $index) {
+                    <tr class="mo" [class.sel]="i === cursor()" (click)="pick(i)" (dblclick)="openItem(r)">
+                      <td><a (click)="$event.stopPropagation(); pick(i); openItem(r)"><b>{{ r.name }}</b></a>@if (r.code) { <small class="ln2">{{ r.code }}</small> }</td>
+                      <td class="a qn">{{ qty(r.qty) }} <small>{{ r.unitSymbol }}</small></td>
+                      @for (a of agesOf(r); track $index) { <td class="a qn">{{ a }}</td> }
+                      <td class="nw">{{ oldest(r) }}</td>@if (val()) { <td class="a amt cl">{{ amt(r.value) }}</td> }
+                    </tr>
+                  } @empty { <tr><td colspan="9" class="none">{{ find() || card() !== null || groupId() !== null ? 'No item for these filters.' : 'No stock in this branch on that day.' }}</td></tr> }
+                  @if (aged().length) { <tr class="tt tot"><td colspan="2">Total of {{ itemsText(aged().length) }}</td>@for (s of agedSums(); track $index) { <td class="a amt">{{ val() && inValue() ? amt(s.value) : '' }}</td> }<td></td>@if (val()) { <td class="a amt">{{ amt(agedValue()) }}</td> }</tr> }
+                </tbody>
+              </table>
+            }
+          }
+        </div>
+
+        <!-- phone: cards -->
+        <div class="scards">
+          @switch (tab()) {
+            @case ('movement') {
+              @for (r of movedShown(); track r.itemId; let i = $index) {
+                <button type="button" class="sc" (click)="pick(i); openItem(r)"><span class="n">{{ r.name }}</span><b class="q" [class.neg]="+r.qty < 0">{{ qty(r.qty) }} {{ r.unitSymbol }}</b>
+                  <small><span [class]="'mv ' + movesOf(r).css">{{ movesOf(r).name }}</span> {{ r.moves === 4 ? (r.lastOut ? 'since ' + last(r) : last(r)) : qty(r.inMonth) + ' in a month' }}</small>
+                  <span class="v">{{ r.lasts === null ? '' : 'lasts ' + daysText(r.lasts) }}@if (val() && +r.qty) { <br />{{ amt(r.value) }} }</span></button>
+              }
+              @if (moved().length && val()) { <div class="stot"><span>Total</span><b>{{ amt(movedValue()) }}</b></div> }
+            }
+            @case ('reorder') {
+              @for (r of buyShown(); track r.itemId; let i = $index) {
+                <div class="sc still"><label class="n">@if (+r.toOrder > 0) { <input type="checkbox" [checked]="ticked().has(r.itemId)" (change)="pick(i); tick(r)" /> }{{ r.name }}</label><b class="q">{{ +r.toOrder ? qty(r.toOrder) + ' ' + r.unitSymbol : '—' }}</b>
+                  <small>Stock {{ qty(r.qty) }} · on order {{ qty(r.onOrder) }}@if (+r.onTheWay) { · on the way {{ qty(r.onTheWay) }} }<br />{{ r.supplierName || 'No supplier yet' }}</small>
+                  <span class="v">@if (r.amount) { {{ amt(r.amount) }}<br /> }@if (canLevel()) { <label class="lv">level <input class="lvl" type="number" min="0" step="any" [value]="r.branchLevel ?? ''" [placeholder]="r.itemLevel === null ? 'none' : qty(r.itemLevel)" (change)="setLevel(r, $any($event.target))" /></label> } @else { level {{ levelOf(r) === null ? '—' : qty(levelOf(r)) }} }</span></div>
+              }
+              @if (buy().length && buyAmount() !== null) { <div class="stot"><span>{{ tickedRows().length ? tickedRows().length + ' ticked' : 'Total' }}</span><b>{{ amt(buyAmount()) }}</b></div> }
+            }
+            @default {
+              @for (r of agedShown(); track r.itemId; let i = $index) {
+                <button type="button" class="sc" (click)="pick(i); openItem(r)"><span class="n">{{ r.name }}</span><b class="q">{{ qty(r.qty) }} {{ r.unitSymbol }}</b>
+                  <small>@for (a of agesOf(r); track $index) { @if (a) { <span class="ag">{{ ageHeads[$index] }}: {{ a }}</span> } }<br />Oldest {{ oldest(r) }}</small><span class="v">@if (val()) { {{ amt(r.value) }} }</span></button>
+              }
+              @if (aged().length && val()) { <div class="stot"><span>Total</span><b>{{ amt(agedValue()) }}</b></div> }
+            }
+          }
+          @if (!rows().length) { <div class="none">{{ tab() === 'reorder' && show() === 'order' && !find() ? 'Nothing to order.' : 'Nothing to show.' }}</div> }
+        </div>
+
+        @if (rows().length > limit()) { <div class="more"><button type="button" class="xbtn" (click)="showMore()">Show more ({{ limit() }} of {{ rows().length }})</button></div> }
+        @if (tab() === 'reorder' && canOrder() && buy().length) {
+          <div class="mk">
+            @for (o of orders(); track o.supplierId; let first = $first) {
+              <button type="button" class="pbtn" (click)="order(o)"><span class="material-icons">shopping_cart</span> Purchase Order: {{ o.name }} ({{ o.lines.length }})@if (first) { <small class="hide-ph">Alt+O</small> }</button>
+            } @empty { <span class="muted">Tick the items to order. Each supplier gets its own Purchase Order.</span> }
+          </div>
+        }
+        <div class="foot"><span><kbd>Enter</kbd> Stock Item Ledger (Back returns here)</span>
+          @switch (tab()) {
+            @case ('movement') { <span><kbd>F2</kbd> date</span><span>Went out = sold (less returned), used and sent to branches. Fast: the stock lasts up to 30 days; Normal: up to 90; Slow: more.</span> }
+            @case ('reorder') { <span><kbd>Space</kbd> tick</span><span>To order = up to the level, at least the minimum order. On order counts orders waiting for approval.</span>@if (canLevel()) { <span>Level here: of this branch; empty = the level on the item (in grey).</span> } }
+            @default { <span><kbd>F2</kbd> date</span><span>What came in first goes out first. A sales return does not make goods new.</span>@if (val()) { <span>Values are at the cost of the item, as in Stock Summary.</span> } }
+          }
+        </div>
+      </div>
+    }
+  </section>
+</div>

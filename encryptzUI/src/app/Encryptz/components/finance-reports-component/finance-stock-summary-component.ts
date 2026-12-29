@@ -6,6 +6,7 @@ import { StockLedger, StockLedgerRow, StockSummary } from '../../Models/StockRep
 import { FinanceService } from '../../Services/finance-service';
 import { ToastService } from '../../Services/toast-service';
 import { exportExcel } from '../crm-reports-component/crm-export';
+import { FinanceBackTo, financeBackTo } from '../finance-shell-component/finance-back';
 import { FinancePrintDoc, FinancePrintService, PrintColumn, PrintRow } from '../finance-shell-component/finance-print';
 import { TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
 import { REG_PERIODS, RegPeriod } from '../finance-vouchers-component/voucher-register-rules';
@@ -101,6 +102,7 @@ export class FinanceStockSummaryComponent {
     this.groupId.set(q.get('gr') === null ? null : Number(q.get('gr')) || 0);
     this.godownId.set(Number(q.get('gd')) || null);
     this.itemId.set(Number(q.get('item')) || null);
+    if (this.itemId()) this.backTo.set(financeBackTo(q.get('back'), q.get('backName')));
     this.backRow = Number(q.get('row')) || 0;
     this.init();
   }
@@ -181,7 +183,8 @@ export class FinanceStockSummaryComponent {
     this.router.navigate([], {
       relativeTo: this.route, replaceUrl: true,
       queryParams: { p: p === 'fy' ? null : p, from: p === 'range' ? this.range().from || null : null, to: p === 'range' ? this.range().to || null : null,
-                     v: this.view() === 'groups' ? null : this.view(), s: this.show() === 'moved' ? null : this.show(), gr: this.groupId(), gd: this.godownId(), item: this.itemId(), row: null },
+                     v: this.view() === 'groups' ? null : this.view(), s: this.show() === 'moved' ? null : this.show(), gr: this.groupId(), gd: this.godownId(), item: this.itemId(), row: null,
+                     back: this.itemId() ? this.backTo()?.url ?? null : null, backName: this.itemId() ? this.backTo()?.name ?? null : null },
     });
   }
 
@@ -227,7 +230,11 @@ export class FinanceStockSummaryComponent {
     this.loadLedger();
   }
   private lastKey = '';
+  /** The ledger was opened from another report (Stock Analysis): Back and Esc go there. */
+  readonly backTo = signal<FinanceBackTo | null>(null);
   closeLedger(): void {
+    const back = this.backTo();
+    if (back) { this.router.navigateByUrl(back.url); return; }
     const id = this.itemId();
     this.itemId.set(null);
     this.ledger.set(null);

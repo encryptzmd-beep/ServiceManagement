@@ -21,6 +21,9 @@ namespace EncryptzAPI.Controllers
     /// and Serial Tracking (page 46), opened by View on Finance Serial Tracking (MainDB 133); it has no cost:
     ///   GET api/finance/stock-report/serials?card=&amp;itemId=&amp;godownId=&amp;find=&amp;skip=&amp;take=
     ///   GET api/finance/stock-report/serials/{itemId}?serial=
+    /// and Stock Analysis (page 47), opened by View on Finance Stock Analysis (MainDB 134); Edit sets the reorder level of the branch:
+    ///   GET api/finance/stock-report/movement?on=&amp;days=     GET .../reorder     GET .../ageing?on=
+    ///   PUT api/finance/stock-report/reorder/{itemId}/level
     /// </summary>
     [ApiController]
     [Route("api/finance/stock-report")]
@@ -32,6 +35,7 @@ namespace EncryptzAPI.Controllers
         public const string ValueMenu = "/finance/reports/stock-summary/value";
         public const string BatchMenu = "/finance/reports/batches";
         public const string SerialMenu = "/finance/reports/serials";
+        public const string AnalysisMenu = "/finance/reports/stock-analysis";
 
         private readonly IFinanceStockReportService _stock;
         private readonly IMenuRightsService _rights;
@@ -45,12 +49,14 @@ namespace EncryptzAPI.Controllers
         }
 
         /// <summary>Whether the caller may see what stock costs (read as MenuRightFilter reads the rights).</summary>
-        private async Task<bool> MaySeeValue()
+        private Task<bool> MaySeeValue() => MayView(ValueMenu);
+
+        private async Task<bool> MayView(params string[] menus)
         {
             int? location = int.TryParse(User.FindFirst("LocationId")?.Value, out var loc) && loc > 0 ? loc : null;
             var rights = await _rights.GetRights(MainIdentity.UserId(User), _tenant.CompanyId, "ACCOUNTS",
                 User.FindFirst("PlatformAdmin")?.Value == "true", location);
-            return FinanceMenuRightsDto.Of(rights, ValueMenu).View;
+            return menus.Any(m => FinanceMenuRightsDto.Of(rights, m).View);
         }
 
         [HttpGet("summary")]
@@ -82,5 +88,26 @@ namespace EncryptzAPI.Controllers
         [MenuRight(SerialMenu, MenuRightKind.View)]
         public async Task<IActionResult> Serial(int itemId, [FromQuery] string? serial)
             => Ok(await _stock.Serial(_tenant.CompanyId, _tenant.LocationId, itemId, serial));
+
+        [HttpGet("movement")]
+        [MenuRight(AnalysisMenu, MenuRightKind.View)]
+        public async Task<IActionResult> Movement([FromQuery] DateTime? on, [FromQuery] int? days)
+            => Ok(await _stock.Movement(_tenant.CompanyId, _tenant.LocationId, on, days, await MaySeeValue()));
+
+        /// <summary>The last rate is a purchase rate, not a stock value: who may see purchase orders sees it too.</summary>
+        [HttpGet("reorder")]
+        [MenuRight(AnalysisMenu, MenuRightKind.View)]
+        public async Task<IActionResult> Reorder()
+            => Ok(await _stock.Reorder(_tenant.CompanyId, _tenant.LocationId, await MayView(ValueMenu, FinanceOrdersController.Menu)));
+
+        [HttpPut("reorder/{itemId:int}/level")]
+        [MenuRight(AnalysisMenu, MenuRightKind.Edit)]
+        public async Task<IActionResult> SetLevel(int itemId, [FromBody] ReorderLevelDto dto)
+            => Ok(await _stock.SetLevel(_tenant.CompanyId, _tenant.LocationId, itemId, dto?.Level, MainIdentity.UserId(User), HttpContext.Connection.RemoteIpAddress?.ToString()));
+
+        [HttpGet("ageing")]
+        [MenuRight(AnalysisMenu, MenuRightKind.View)]
+        public async Task<IActionResult> Ageing([FromQuery] DateTime? on)
+            => Ok(await _stock.Ageing(_tenant.CompanyId, _tenant.LocationId, on, await MaySeeValue()));
     }
 }

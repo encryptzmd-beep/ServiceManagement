@@ -113,6 +113,7 @@ namespace EncryptzAPI.Controllers
                 JobWork = FinanceMenuRightsDto.Of(rights, FinanceJobWorkController.Menu),
                 BatchExpiry = FinanceMenuRightsDto.Of(rights, FinanceStockReportController.BatchMenu),
                 SerialTracking = FinanceMenuRightsDto.Of(rights, FinanceStockReportController.SerialMenu),
+                StockAnalysis = FinanceMenuRightsDto.Of(rights, FinanceStockReportController.AnalysisMenu),
                 LockedUpTo = locked.Success ? locked.Data!.LockedUpTo : null,
                 Theme = theme,
             }));

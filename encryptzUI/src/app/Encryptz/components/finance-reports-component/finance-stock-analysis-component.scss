@@ -1,0 +1,25 @@
+/* Finance › Reports › Stock Analysis: the approved mock docs/mockups/finance-stock-analysis.html
+   (on top of the styles of Stock Summary and Batch / Expiry). Theme tokens only. */
+.antabs { display: flex; gap: 4px; padding: 0 16px; background: var(--fin-surface); border-bottom: 1px solid var(--fin-line);
+  button { border: 0; background: none; padding: 11px 14px 9px; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--fin-muted); border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap;
+    &:hover { color: var(--fin-ink); } &.on { color: var(--fin-pri-ink); border-bottom-color: var(--fin-pri); } &:focus-visible { outline: 2px solid var(--fin-focus); outline-offset: -2px; } }
+  .cnt { display: inline-block; margin-left: 6px; border-radius: 10px; padding: 1px 7px; font-size: 11px; background: var(--fin-warn-tint); color: var(--fin-warn-ink); border: 1px solid var(--fin-warn-line); } }
+.an .bar { flex-wrap: wrap; .find { flex: 0 1 300px; } .pk { margin: 0; } .asat { display: flex; flex-direction: row; align-items: center; gap: 6px; label { margin: 0; } } .xl { margin-left: auto; } }
+.an table.st a { color: var(--fin-ink); cursor: pointer; &:hover { color: var(--fin-pri-ink); text-decoration: underline; } }
+.an th.tk, .an td.tk { width: 30px; padding-right: 0; }
+.an input[type=checkbox] { accent-color: var(--fin-pri); width: 15px; height: 15px; margin: 0; vertical-align: -2px; cursor: pointer; }
+.lvl { width: 72px; box-sizing: border-box; text-align: right; border: 1px solid var(--fin-line-strong); border-radius: 6px; padding: 3px 7px; font: inherit; color: var(--fin-ink); background: var(--fin-surface); appearance: textfield; -moz-appearance: textfield;
+  &::-webkit-inner-spin-button { display: none; } &::placeholder { color: var(--fin-subtle); opacity: 1; } &:focus { outline: 0; border-color: var(--fin-pri); box-shadow: 0 0 0 2px var(--fin-tint-2); } }
+.mv { display: inline-block; font-size: 11.5px; font-weight: 700; border-radius: 10px; padding: 2px 9px; white-space: nowrap; background: var(--fin-fill); color: var(--fin-ink-2);
+  &.m1 { background: var(--fin-success-tint); color: var(--fin-success-ink); } &.m2 { background: var(--fin-tint); color: var(--fin-pri-ink); } &.m3 { background: var(--fin-warn-tint); color: var(--fin-warn-ink); } }
+.mk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 16px; border-top: 1px solid var(--fin-line-2); font-size: 12.5px; color: var(--fin-muted);
+  .pbtn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--fin-pri); border-radius: 8px; background: var(--fin-pri); color: var(--fin-on-pri); padding: 7px 14px; font: inherit; font-weight: 600; cursor: pointer; text-align: left;
+    &:hover { background: var(--fin-pri-hover); } &:focus-visible { outline: 2px solid var(--fin-focus); outline-offset: 2px; } .material-icons { font-size: 17px; } small { opacity: .8; font-weight: 400; } } }
+
+@media (max-width: 600px) {
+  .antabs { padding: 0 6px; button { flex: 1; padding: 11px 6px 9px; } }
+  .an.be .bar { flex-wrap: wrap; .find { flex: 1 1 200px; } .fl.show { order: 5; } .chips { order: 4; } .xl { display: none; } .fl.show ~ .xl { display: inline-flex; order: 6; } }
+  .an .fl .pk { width: calc(50% - 5px); select { width: 100%; max-width: none; } } .an .fl .asat { width: 100%; input { flex: 1; } }
+  .an .scards { .sc.still label.n { display: flex; gap: 8px; align-items: flex-start; } .lv { color: var(--fin-subtle); font: inherit; } .ag { display: inline-block; margin-right: 8px; } }
+  .mk { padding: 10px 12px; .pbtn { width: 100%; justify-content: center; } }
+}

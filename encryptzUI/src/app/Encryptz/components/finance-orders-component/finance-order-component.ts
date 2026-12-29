@@ -25,8 +25,7 @@ import { money } from '../finance-ledgers-component/finance-masters';
 import { PERIODS, Period, dmy, isLockedDay, lockedMessage, periodRange, ymd } from '../finance-vouchers-component/voucher-rules';
 import {
   MAX_ORDER_LINES, ORDER_CHIPS, applyGst, approvalRule, blankItem, itemUsed, orderHistory, orderProblem, orderToSave, orderTotals, qtyText,
-  receivedText, stateClass, stateName,
-} from './order-rules';
+  receivedText, stateClass, stateName, WantedLine, inUnit, wantedLines } from './order-rules';
 import { godownOffered, usable } from '../finance-godown-transfer-component/godown-transfer-rules';
 
 const PAGE = 100;
@@ -211,12 +210,13 @@ export class FinanceOrderComponent {
         if (!rt?.view) { this.error.set('You do not have View on Finance › Purchase Order. Ask the owner to tick it in Users & Roles.'); this.loading.set(false); return; }
         if (r.info.success && r.info.data) this.info.set(r.info.data);
         this.loading.set(false);
-        this.loadMasters();
+        this.masters = this.loadMasters();
         this.loadList();
         this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(p => {
           const backTo = financeBackTo(p.get('back'), p.get('backName'));
           if (backTo) this.backTo.set(backTo);   // kept while the page moves between orders
           this.newDate = financeNewDate(p.get('date'));
+          this.wanted = p.get('open') === 'new' && p.get('lines') ? { supplierId: Number(p.get('supplier')) || 0, lines: wantedLines(p.get('lines')) } : null;
           if (p.get('open') !== this.openKey) { this.openKey = p.get('open'); this.openFromRoute(this.openKey); }
         });
       },
@@ -225,9 +225,9 @@ export class FinanceOrderComponent {
   }
 
   private async loadMasters(): Promise<void> {
-    this.api.getGodowns().subscribe(r => { if (r.success && r.data) this.godowns.set(r.data.godowns); });
+    const godowns = firstValueFrom(this.api.getGodowns()).then(r => { if (r.success && r.data) this.godowns.set(r.data.godowns); }).catch(() => {});
     this.api.getApprovalRules().subscribe({ next: r => { if (r.success && r.data) this.rules.set(r.data); }, error: () => {} });
-    this.api.itemList({ take: 5000 }).subscribe(r => { if (r.success && r.data) this.items.set(r.data.rows.filter(i => i.isActive && i.kind === 1)); });
+    const items = firstValueFrom(this.api.itemList({ take: 5000 })).then(r => { if (r.success && r.data) this.items.set(r.data.rows.filter(i => i.isActive && i.kind === 1)); }).catch(() => {});
     let all: LedgerRowDto[] = [];
     let after: string | null = null;
     for (let i = 0; i < 20; i++) {
@@ -238,6 +238,7 @@ export class FinanceOrderComponent {
       after = r.data.rows[r.data.rows.length - 1].name;
     }
     this.suppliers.set(all.filter(l => l.isActive && l.ledgerKind === 1));
+    await Promise.all([godowns, items]);
   }
 
   // ── list ──
@@ -268,7 +269,7 @@ export class FinanceOrderComponent {
   setRange(part: 'from' | 'to', v: string): void { this.range.set({ ...this.range(), [part]: v }); if (this.range().from && this.range().to) this.loadList(); }
   pick(i: number): void { this.cursor.set(i); }
   open(id: number | 'new' | null, replaceUrl = false): Promise<boolean> {
-    return this.router.navigate([], { relativeTo: this.route, queryParams: { open: id }, queryParamsHandling: 'merge', replaceUrl });
+    return this.router.navigate([], { relativeTo: this.route, queryParams: { open: id, lines: null, supplier: null }, queryParamsHandling: 'merge', replaceUrl });
   }
   countOf(c: (typeof ORDER_CHIPS)[number]): number { return this.counts()[c.count] ?? 0; }
 
@@ -311,7 +312,19 @@ export class FinanceOrderComponent {
     this.pickAt.set(null);
     if (!id) { this.view.set('list'); this.form.set(null); this.mode.set('view'); return; }
     this.view.set('form');
-    if (id === 'new') { this.startNew(); return; }
+    if (id === 'new') {
+      const w = this.wanted;
+      this.startNew();
+      const f = this.form();
+      if (w) this.busy.set(true);
+      this.masters.then(() => {
+        if (w) this.busy.set(false);
+        if (!f || this.form() !== f) return;
+        if (!f.godownId) this.defaultGodown(f);      // opened by a link, before the godowns were there
+        if (w) this.fillWanted(w);
+      });
+      return;
+    }
     this.loadOrder(Number(id), this.editNext && this.canChange());
     this.editNext = false;
   }
@@ -330,6 +343,13 @@ export class FinanceOrderComponent {
     this.setForm(f, 'new');
     this.original.set(JSON.stringify(f));
     this.focus('party');
+  }
+  /** The default godown of the branch, without making the order look changed. */
+  private defaultGodown(f: Order): void {
+    const same = JSON.stringify(f) === this.original(), g = this.branchGodownsOf(f.locationId ?? 0);
+    f.godownId = (g.find(x => x.isDefault) ?? g[0])?.godownId ?? null;
+    if (same) this.original.set(JSON.stringify(f));
+    this.touch();
   }
   private branchGodownsOf(loc: number): GodownDto[] { return this.godowns().filter(g => usable(g) && g.locationId === loc); }
 
@@ -407,6 +427,30 @@ export class FinanceOrderComponent {
     this.focus('dueDate');
   }
 
+  /** The suppliers, items and godowns are there. */
+  private masters: Promise<void> = Promise.resolve();
+  /** The supplier and the lines another page asked this new order for. */
+  private wanted: { supplierId: number; lines: WantedLine[] } | null = null;
+  /** The quantity and rate of such a line in the base unit, until the purchase unit of its item is known. */
+  private readonly inBase = new WeakMap<OrderItem, WantedLine>();
+  private fillWanted(w: { supplierId: number; lines: WantedLine[] }): void {
+    const f = this.form();
+    if (!f || f.items.some(itemUsed)) return;
+    const found = w.lines.flatMap(l => { const row = this.items().find(i => i.itemId === l.itemId); return row ? [{ l, row }] : []; });
+    f.items = found.map(({ l, row }) => {
+      const o: OrderItem = { ...blankItem(), itemId: row.itemId, itemName: row.name, itemCode: row.code, hsnCode: row.hsnCode, unitId: row.baseUnitId, unitSymbol: row.unitSymbol, qty: l.qty, rate: l.rate };
+      this.picked.mark(o);
+      this.inBase.set(o, l);
+      return o;
+    });
+    if (f.items.length < MAX_ORDER_LINES) f.items.push(blankItem());
+    if (found.length < w.lines.length) this.toasts.flash(`${w.lines.length - found.length} of the items cannot be ordered (switched off, or not found).`, 'error');
+    this.touch(true);
+    found.forEach(({ row }, i) => this.loadItemInfo(row.itemId, i));
+    const s = this.suppliers().find(x => x.ledgerId === w.supplierId);
+    if (s) this.pickSupplier(s); else this.focus('party');
+  }
+
   /** The GST rate picked in the box of the line. */
   chooseRate(l: OrderItem, rate: number): void { l.gstRateChoice = rate; l.gstRate = rate; l.gstRateKept = false; l.needsRate = false; this.touch(true); }
   pickItem(i: number, row: ItemListRow | undefined): void {
@@ -444,7 +488,7 @@ export class FinanceOrderComponent {
         const base: UnitPick = { unitId: it.baseUnitId, symbol: it.unitSymbol ?? '', factor: 1 };
         const units = [base, ...(it.units ?? []).filter(u => u.unitId !== it.baseUnitId).map((u: ItemUnit) => ({ unitId: u.unitId, symbol: u.unitSymbol ?? '', factor: +u.factor }))];
         const pu = (it.units ?? []).find(u => u.isPurchaseDefault);
-        const info: ItemInfo = { units, purchaseUnitId: pu?.unitId ?? it.baseUnitId, purchaseRate: it.purchaseRate, reorderLevel: it.reorderLevel, stock: s.success && s.data ? +s.data.total : null };
+        const info: ItemInfo = { units, purchaseUnitId: pu?.unitId ?? it.baseUnitId, purchaseRate: it.purchaseRate, reorderLevel: s.data?.branchLevel ?? it.reorderLevel, stock: s.success && s.data ? +s.data.total : null };
         const m = new Map(this.itemInfo()); m.set(itemId, info); this.itemInfo.set(m);
         if (line !== undefined) this.fillLine(line, info);
         this.touch();
@@ -458,6 +502,12 @@ export class FinanceOrderComponent {
     const may = this.picked.take(l, l.itemId);
     const u = info.units.find(x => x.unitId === info.purchaseUnitId) ?? info.units[0];
     if (u && may.unit) { l.unitId = u.unitId; l.unitSymbol = u.symbol; l.factor = u.factor; }
+    const b = this.inBase.get(l);
+    if (b && may.unit && +l.factor !== 1) {      // asked for in the base unit, ordered in the purchase unit
+      if (+l.qty === b.qty) l.qty = inUnit(b.qty, +l.factor);
+      if (+l.rate === b.rate) l.rate = +(b.rate * +l.factor).toFixed(2);
+    }
+    this.inBase.delete(l);
     if (may.rate && info.purchaseRate) l.rate = +(+info.purchaseRate * (+l.factor || 1)).toFixed(2);
     this.touch(true);
   }

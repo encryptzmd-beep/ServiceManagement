@@ -293,7 +293,7 @@ Steps and expected results, by the same numbers: `docs/finance/TESTING-2026-12-2
 - [x] 📱 **F4.7 Screen: Job Work Out / Job Work In.** Built as page 44 (ProjectDB 112, MainDB 131), page doc 44-job-work.md; checked in the browser 2026-12-29.
 - [x] **F4.8 Report: Batch / expiry.** (done 2026-12-29, ProjectDB 113, MainDB 132, page doc 45-batch-expiry.md) Near-expiry, expired, batch-wise stock; one batch with its customers; warning for an expired batch on Sales Invoice and Delivery Note.
 - [x] **F4.9 Report: Serial tracking.** (done 2026-12-29, ProjectDB 114, MainDB 133, page doc 46-serial-tracking.md) Serial → purchase, sale, customer, warranty; search by serial; months of warranty on the item, kept with the sale.
-- [ ] **F4.10 Report: Godown summary, movement analysis, reorder, stock ageing.**
+- [x] **F4.10 Report: Godown summary, movement analysis, reorder, stock ageing.** (done 2026-12-29, ProjectDB 115, MainDB 134, page doc 47-stock-analysis.md) One page, Stock Analysis; the godown summary is Stock Summary › Godowns; reorder level for each branch.
 - [ ] **F4.11 Report: Gross profit by invoice / item / project.**
 - [ ] **F4.12 Project material.** Issue to a project (stock journal or consumption voucher) posts the cost to the project; project material report.
 
@@ -386,3 +386,4 @@ e-Invoice, e-Way bill, multi-currency, budgets, cheque printing, WhatsApp remind
 - 2026-12-29: page 44 Job Work: challan out, goods received with used / back / lost / still there, cost for each and total before saving, pending material report; job worker godowns are off every other page (ProjectDB 112, MainDB 131).
 - 2026-12-29: page 45 Batch / Expiry: batches by the days left or by item, one batch with movements and customers, warning for an expired batch on Sales Invoice and Delivery Note (ProjectDB 113, MainDB 132).
 - 2026-12-29: page 46 Serial Tracking: where every piece is now, its warranty and its history, scan to open; Warranty (months) on Items, kept with the sale (ProjectDB 114, MainDB 133).
+- 2026-12-29: page 47 Stock Analysis: movement, reorder with a level for each branch and a Purchase Order for each supplier, ageing (ProjectDB 115, MainDB 134).

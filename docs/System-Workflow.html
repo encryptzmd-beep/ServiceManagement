@@ -2776,7 +2776,7 @@
     <li><strong>Units</strong>: base unit (NOS for goods, JOB for a service), other units with how many base units each holds (1 BOX = 12 NOS) and which is the default on purchases and on sales, and the unit GST returns report in.</li>
     <li><strong>Tax</strong>: pick the HSN (goods) or SAC (services, 99…) from the tenant's HSN list. GST is <strong>not typed</strong>: the rate comes from the HSN list for the voucher date, so a rate change reaches every item on its date. Taxability Taxable, Exempt, Nil rated or Non-GST; input credit Inputs, Capital goods or Ineligible.</li>
     <li><strong>GST rate for this item</strong>: some codes have more than one rate today, each "as described" in the CBIC notification (for example 8536: 5% or 18%). For such a code the form shows a list of its rates with the notification text; pick the one that fits the item. The item can be saved without it, but then every voucher line asks for the rate. A rate that is not a rate of the code today is refused. Another HSN clears the choice. The chosen rate goes to the product's or spare part's GST %.</li>
-    <li><strong>Stock and rates</strong> (goods): maintain stock, track batch / expiry / serial numbers (only when allowed in Finance Settings › Inventory), costing and negative stock (empty = the tenant setting), reorder level, minimum order quantity; with serial numbers also the warranty in months from the day of the sale (empty = the linked product's, 0 = none). Purchase rate, sales rate, MRP, rates include GST. Once the item has opening stock (Opening Balances › Stock), Maintain stock, Track batch, Track serial and the base unit are locked; the form says at which branch.</li>
+    <li><strong>Stock and rates</strong> (goods): maintain stock, track batch / expiry / serial numbers (only when allowed in Finance Settings › Inventory), costing and negative stock (empty = the tenant setting), reorder level (a branch can have its own, in <a href="#fin-stock-analysis">Stock Analysis</a> › Reorder), minimum order quantity; with serial numbers also the warranty in months from the day of the sale (empty = the linked product's, 0 = none). Purchase rate, sales rate, MRP, rates include GST. Once the item has opening stock (Opening Balances › Stock), Maintain stock, Track batch, Track serial and the base unit are locked; the form says at which branch.</li>
     <li>Fields marked <strong>shared</strong> are also on the Product or Spare parts screen: saving the item changes them there too, and the product's or spare part's GST % follows the HSN rate of today.</li>
     <li><strong>Ctrl+A</strong> saves; <strong>Esc</strong> discards. <strong>Deactivate</strong> (Alt+D) asks first; a linked product or spare part is deactivated too. If someone else saved the item meanwhile, the save is refused: open it again.</li>
   </ol>
@@ -2952,6 +2952,7 @@
     <li>Supplier quote ref and Payment terms (days) are optional.</li>
     <li>Lines: type an item (name, code or barcode). The unit is the item's purchase unit, the rate its purchase rate (a rate or unit you type or choose before they arrive stays); change the quantity, unit, rate, discount % and due date as needed. The GST rate and amount are an estimate from the GST engine (CGST + SGST or IGST by the supplier's state). The item's stock shows on the right. The rate must be above 0: a line without a rate is refused "Type the rate of … (above 0)". The item list opens under the box as you type (also on a phone, where the lines scroll sideways); click a name or use the arrow keys and Enter.</li>
     <li>Terms and narration are printed under the lines. Ctrl+A saves.</li>
+    <li>The items below their reorder level can be brought in at once: <a href="#fin-stock-analysis">Stock Analysis</a> › Reorder opens an order with the supplier and the lines filled in.</li>
   </ol>
   <h3>Approval</h3>
   <p>If Finance Settings › Approvals has a rule for Purchase Order and the order value is at or above its amount, the saved order is <strong>Waiting for approval</strong>: a yellow bar names the approver role. A person with that role (or the tenant admin) presses <strong>Approve</strong> (Alt+O) or <strong>Send back with a reason</strong> (the order stays waiting; the reason shows on it). An approved order that is changed keeps its approval when the value does not rise, no rate goes up and no line is added; otherwise it waits again.</p>
@@ -3722,6 +3723,43 @@
     <li>Another branch shows only the pieces it had. Without the right: the page and the menu line are closed.</li>
     <li>Phone (390px): cards, no sideways scrolling.</li>
   </ul>
+</section>
+<section id="fin-stock-analysis" data-app="Finance">
+  <h2>62zv. Finance: Stock Analysis (what moves, what to buy, how old the stock is)</h2>
+  <p class="where">Finance › Reports › Stock Analysis (<code>/finance/reports/stock-analysis</code>)</p>
+  <p>Three questions about the stock of the branch you work in, one tab for each: <strong>Movement</strong> (how fast does it go), <strong>Reorder</strong> (what must be bought) and <strong>Ageing</strong> (how long has it been here). The stock of each godown is in <a href="#fin-stock-summary">Stock Summary</a> › Godowns.</p>
+  <p>Rights (Users &amp; Roles): <strong>Finance Stock Analysis</strong>: View opens the page, Edit sets the reorder level of the branch. Values show only with <strong>Finance Stock Value</strong>. The last rate shows with that right or with View on Finance Purchase Order. The order buttons need Create on Finance Purchase Order.</p>
+  <h3>Movement</h3>
+  <ol>
+    <li>Choose the period (last 30, 90, 180 or 365 days) and the day (F2). <strong>Went out</strong> = sold less returned, used, and sent to other branches. A move between two godowns is not counted.</li>
+    <li><strong>Stock lasts</strong>: for how many days the stock is enough at that pace. <strong>Fast</strong> up to 30 days, <strong>Normal</strong> up to 90, <strong>Slow</strong> more, <strong>Not moving</strong> when nothing went out, <strong>Out of stock</strong> when it is wanted and none is left.</li>
+    <li>Press a card to see only its items; press it again for all.</li>
+    <li>When the stock of the branch began later than the period, a line says from when the pace is counted.</li>
+  </ol>
+  <h3>Reorder</h3>
+  <ol>
+    <li><strong>Level here</strong> is the reorder level of this branch. Type a number to set it; empty = the level on the item (in grey); 0 = never order it here. The change is in the Audit Trail under Item.</li>
+    <li><strong>To order</strong> = the level, less the stock, less what is on order (also orders waiting for approval), less what is on the way from another branch; at least the minimum order quantity of the item.</li>
+    <li>Three lists: To order, All with a level, No level. The number on the tab is how many items are to be ordered.</li>
+    <li>Tick the items (Space) and press <strong>Purchase Order</strong> (Alt+O): one button for each supplier, the one it was last bought from. The <a href="#fin-purchase-order">Purchase Order</a> opens filled in; check it and save. Nothing is ordered before you save. Quantities are in the purchase unit, up to whole boxes.</li>
+  </ol>
+  <h3>Ageing</h3>
+  <ol>
+    <li>The stock of any day, by how long it has been here: 0–30, 31–60, 61–90, 91–180 and over 180 days, in quantity or in value. What came in first goes out first.</li>
+    <li>A sales return, goods taken back and goods found in a stock count do not make the stock new.</li>
+    <li>Items below zero have no age; a line names them.</li>
+  </ol>
+  <p>Enter on an item opens its Stock Item Ledger; Esc or Back comes back here. Print (Alt+P, tenant letterhead) and Excel (Alt+E) give the tab as it is filtered.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>The total value of Movement and of Ageing is the closing value of Stock Summary on the same day.</li>
+    <li>Sell a part of an item: Went out goes up, In stock and Stock lasts go down, and the oldest goods leave the Ageing first.</li>
+    <li>Set a level above the stock: the item is under To order with the right quantity. Set 0: it is no longer there. Empty the box: the level of the item counts again. A number below 0 is refused.</li>
+    <li>Tick items of two suppliers: two buttons. Press one, save the order, press Esc: the ordered items are gone from To order.</li>
+    <li>With a minimum order of 50 and 14 missing: To order says 50.</li>
+    <li>Another branch has its own stock and its own levels.</li>
+    <li>View only: no level boxes. Without Finance Stock Value: no values. Without Purchase Order: no order button. Without the page right: the page and its menu line are closed.</li>
+    <li>Phone (390px): cards, no sideways scrolling.</li>
+  </ul></div>
 </section>
 <section id="jp-dashboard" data-app="Job Portal">
   <h2>63. Job Portal dashboard</h2>
@@ -4930,6 +4968,7 @@
     <tr><td>2026-12-29</td><td>Finance › Inventory › Job Work (new page; company script 112, main script 131): material sent to a job worker on a delivery challan (JWO), finished goods received (JWI) with the material used, back unused, lost or still there, by-products, job work charge and other costs in the cost of the goods; Fill from BOM; pending material by challan or item with the last day to return, print and Excel. The godowns of job workers are used on this page only. Rights: Finance Job Work, off until ticked. The list under a box in a Finance dialog now opens right under the box.</td></tr>
     <tr><td>2026-12-29</td><td>Finance › Reports › Batch / Expiry (new page; company script 113, main script 132): batches in stock by the days left or by item, cards for expired, soon and later, any day, print and Excel; one batch with its movements and the customers who have it. An expired batch on a Sales Invoice or Delivery Note line gives a warning; saving is not refused. Right: Finance Batch Expiry (View), nobody has it until it is ticked.</td></tr>
     <tr><td>2026-12-29</td><td>Finance › Reports › Serial Tracking (new page; company script 114, main script 133): where every serial number is now, who bought it, until when its warranty runs, and its whole history; a scan and Enter opens the piece; cards, print and Excel. New on Items: Warranty (months), kept with each sale, so a later change does not touch what is sold. Right: Finance Serial Tracking (View), nobody has it until it is ticked.</td></tr>
+    <tr><td>2026-12-29</td><td>Finance › Reports › Stock Analysis (new page; company script 115, main script 134): Movement (fast, normal, slow, not moving, out of stock), Reorder (what to buy, with a reorder level for each branch and a Purchase Order filled in for each supplier) and Ageing (how long the stock has been here); print and Excel. Right: Finance Stock Analysis (View; Edit sets the level), nobody has it until it is ticked.</td></tr>
   </table>
 </section>
 

@@ -55,4 +55,4 @@ export interface GstResultLine { key?: string | null; gstRate: number; taxable: 
 export interface GstResult { taxMode: string; placeOfSupply?: string | null; lines: GstResultLine[]; taxable: number; tax: number; total: number; }
 
 /** Stock of an item (GET api/finance/items/{id}/stock). */
-export interface ItemStock { total: number; rows: { locationId: number; godownName: string; qty: number }[]; }
+export interface ItemStock { total: number; /** The reorder level of this branch; null = the item's. */ branchLevel?: number | null; rows: { locationId: number; godownName: string; qty: number }[]; }

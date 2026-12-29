@@ -4,7 +4,7 @@
  */
 /** icon (Material icon) and hint (one short line) show in the sub-menu for pages that are built. */
 /** right: the FinanceMe rights the link needs View on (hidden without it). */
-export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'branchTransfer' | 'bom' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss' | 'balanceSheet' | 'voucherRegister' | 'outstanding' | 'accounts' | 'creditNote' | 'debitNote' | 'recurring' | 'hsn' | 'items' | 'itemGroups' | 'priceLists' | 'booksLock' | 'purchaseOrder' | 'goodsReceived' | 'purchase' | 'purchaseReturn' | 'salesInvoice' | 'deliveryNote' | 'salesReturn' | 'salesRegister' | 'purchaseRegister' | 'stockSummary' | 'closingStock' | 'physicalStock' | 'godownTransfer' | 'stockJournal' | 'jobWork' | 'batchExpiry' | 'serialTracking'; }
+export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'stockAnalysis' | 'branchTransfer' | 'bom' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss' | 'balanceSheet' | 'voucherRegister' | 'outstanding' | 'accounts' | 'creditNote' | 'debitNote' | 'recurring' | 'hsn' | 'items' | 'itemGroups' | 'priceLists' | 'booksLock' | 'purchaseOrder' | 'goodsReceived' | 'purchase' | 'purchaseReturn' | 'salesInvoice' | 'deliveryNote' | 'salesReturn' | 'salesRegister' | 'purchaseRegister' | 'stockSummary' | 'closingStock' | 'physicalStock' | 'godownTransfer' | 'stockJournal' | 'jobWork' | 'batchExpiry' | 'serialTracking'; }
 /** section: a small heading shown above the group in the open menu. */
 export interface FinanceMenuGroup { id: string; label: string; icon: string; section?: string; items: FinanceMenuItem[]; }
 
@@ -53,6 +53,7 @@ export const FINANCE_MENU: FinanceMenuGroup[] = [
       { label: 'Stock Summary', path: '/finance/reports/stock-summary', icon: 'inventory_2', hint: 'Stock in quantity and at cost: by group, item, godown, batch', right: 'stockSummary' },
       { label: 'Batch / Expiry', path: '/finance/reports/batches', icon: 'event_busy', hint: 'Batches expired or about to, and who has a batch', right: 'batchExpiry' },
       { label: 'Serial Tracking', path: '/finance/reports/serials', icon: 'qr_code_2', hint: 'Where a serial number is, its warranty and its history', right: 'serialTracking' },
+      { label: 'Stock Analysis', path: '/finance/reports/stock-analysis', icon: 'insights', hint: 'What moves, what to buy, how old the stock is', right: 'stockAnalysis' },
       { label: 'Profit' },
     ],
   },

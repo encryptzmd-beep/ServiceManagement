@@ -46,5 +46,7 @@ namespace EncryptzBL.DTO_s
         public decimal Total { get; set; }
         public List<StockOnHandDto> Rows { get; set; } = new();
         public List<StockSerialDto> Serials { get; set; } = new();
+        /// <summary>The reorder level of the caller's branch (page 47); null = the level on the item.</summary>
+        public decimal? BranchLevel { get; set; }
     }
 }

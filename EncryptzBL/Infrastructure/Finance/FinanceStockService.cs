@@ -14,6 +14,8 @@ namespace EncryptzBL.Infrastructure.Finance
         /// <summary>Replaces the stock lines of one source (a voucher, or the openings of a branch). Ok carries the negative-stock warnings.</summary>
         Task<ApiResponse<List<string>>> Write(int companyId, int sourceKind, int sourceId, IReadOnlyList<StockMoveInput> moves);
         Task<ApiResponse<StockItemDto>> OnHand(int companyId, int itemId, int? locationId, int? godownId, DateTime? asOn);
+        /// <summary>The reorder level of an item at one branch; null = the level on the item (or ProjectDB 115 has not run).</summary>
+        Task<decimal?> BranchLevel(int companyId, int locationId, int itemId);
     }
 
     public sealed class FinanceStockService : BaseRepository, IFinanceStockService
@@ -54,6 +56,16 @@ namespace EncryptzBL.Infrastructure.Finance
             });
             return ApiResponse<List<string>>.Ok(StockRules.Warnings(warnings.Value as string));
         });
+
+        public async Task<decimal?> BranchLevel(int companyId, int locationId, int itemId)
+        {
+            try
+            {
+                var t = (await GetDataSetAsync("fin.sp_ItemBranchLevel_Get", new[] { In("@CompanyId", companyId), In("@LocationId", locationId), In("@ItemId", itemId) })).Tables[0];
+                return t.Rows.Count == 0 ? null : Convert.ToDecimal(t.Rows[0][0]);
+            }
+            catch (SqlException ex) when (ex.Number is 2812 or 208) { return null; }
+        }
 
         public Task<ApiResponse<StockItemDto>> OnHand(int companyId, int itemId, int? locationId, int? godownId, DateTime? asOn) => Guard(async () =>
         {

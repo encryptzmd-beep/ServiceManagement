@@ -80,6 +80,12 @@ namespace EncryptzBL.Infrastructure.Finance
         /// <summary>Serial Tracking (page 46): where every piece of the branch is now, a part of the list at a time.</summary>
         Task<ApiResponse<SerialListDto>> Serials(int companyId, int locationId, SerialQueryDto q);
         Task<ApiResponse<SerialDetailDto>> Serial(int companyId, int locationId, int itemId, string? serialNo);
+        /// <summary>Stock Analysis (page 47): what moves in the last days up to a day, what to order today, how old the stock is.</summary>
+        Task<ApiResponse<StockMovementDto>> Movement(int companyId, int locationId, DateTime? on, int? days, bool showValue);
+        Task<ApiResponse<StockReorderDto>> Reorder(int companyId, int locationId, bool showRate);
+        Task<ApiResponse<StockAgeingDto>> Ageing(int companyId, int locationId, DateTime? on, bool showValue);
+        /// <summary>The reorder level of an item at the branch; null = the level on the item again.</summary>
+        Task<ApiResponse<bool>> SetLevel(int companyId, int locationId, int itemId, decimal? level, int userId, string? ip);
     }
 
     public sealed class FinanceStockReportService : BaseRepository, IFinanceStockReportService
@@ -253,6 +259,62 @@ namespace EncryptzBL.Infrastructure.Finance
             {
                 On = list.On, Piece = piece, Papers = ds.Tables[0].ToList<SerialPapersDto>()[0], Lines = ds.Tables[1].ToList<SerialMoveDto>(),
             });
+        });
+
+        private static List<string> Names(DataTable pending, bool showValue) => showValue ? pending.ToList<StockPendingRow>().Select(p => p.Name).ToList() : new();
+
+        public Task<ApiResponse<StockMovementDto>> Movement(int companyId, int locationId, DateTime? on, int? days, bool showValue) => Guard(async () =>
+        {
+            if (locationId <= 0) return ApiResponse<StockMovementDto>.Fail(FinanceVoucherService.NoBranch);
+            if (showValue) await Cost(companyId, locationId);
+            var (day, asked) = (Day(on), StockAnalysisRules.Period(days));
+            var ds = await GetDataSetAsync("fin.sp_StockAnalysis_Movement", new[]
+            {
+                In("@CompanyId", companyId), In("@LocationId", locationId), In("@On", day), In("@Days", asked),
+            });
+            var span = ds.Tables[0].ToList<StockMovementSpanRow>()[0];
+            return ApiResponse<StockMovementDto>.Ok(new StockMovementDto
+            {
+                From = span.From, On = day, Days = span.Days, Asked = asked, ShowValue = showValue,
+                Rows = StockAnalysisRules.Movement(ds.Tables[1].ToList<StockMovementRowDto>(), span.Days, showValue),
+                Groups = ds.Tables[2].ToList<StockGroupDto>(), Updating = Names(ds.Tables[3], showValue),
+            });
+        });
+
+        public Task<ApiResponse<StockReorderDto>> Reorder(int companyId, int locationId, bool showRate) => Guard(async () =>
+        {
+            if (locationId <= 0) return ApiResponse<StockReorderDto>.Fail(FinanceVoucherService.NoBranch);
+            var today = Today();
+            var ds = await GetDataSetAsync("fin.sp_StockAnalysis_Reorder", new[] { In("@CompanyId", companyId), In("@LocationId", locationId), In("@Today", today) });
+            return ApiResponse<StockReorderDto>.Ok(new StockReorderDto
+            {
+                On = today, ShowRate = showRate, Rows = StockAnalysisRules.Reorder(ds.Tables[0].ToList<StockReorderRowDto>(), showRate), Groups = ds.Tables[1].ToList<StockGroupDto>(),
+            });
+        });
+
+        public Task<ApiResponse<StockAgeingDto>> Ageing(int companyId, int locationId, DateTime? on, bool showValue) => Guard(async () =>
+        {
+            if (locationId <= 0) return ApiResponse<StockAgeingDto>.Fail(FinanceVoucherService.NoBranch);
+            if (showValue) await Cost(companyId, locationId);
+            var day = Day(on);
+            var ds = await GetDataSetAsync("fin.sp_StockAnalysis_Ageing", new[] { In("@CompanyId", companyId), In("@LocationId", locationId), In("@On", day) });
+            var below = ds.Tables[2].ToList<StockBelowZeroRow>()[0];
+            return ApiResponse<StockAgeingDto>.Ok(new StockAgeingDto
+            {
+                On = day, ShowValue = showValue, Rows = StockAnalysisRules.Ageing(ds.Tables[0].ToList<StockAgeingRowDto>(), ds.Tables[1].ToList<StockAgeRow>(), day, showValue),
+                BelowZero = below.Items, BelowZeroValue = showValue ? below.Value : null, Groups = ds.Tables[3].ToList<StockGroupDto>(), Updating = Names(ds.Tables[4], showValue),
+            });
+        });
+
+        public Task<ApiResponse<bool>> SetLevel(int companyId, int locationId, int itemId, decimal? level, int userId, string? ip) => Guard(async () =>
+        {
+            if (locationId <= 0) return ApiResponse<bool>.Fail(FinanceVoucherService.NoBranch);
+            if (level is < 0 or > 99999999) return ApiResponse<bool>.Fail("The reorder level is 0 to 9,99,99,999.");
+            await ExecuteAsync("fin.sp_ItemBranchLevel_Set", new[]
+            {
+                In("@CompanyId", companyId), In("@LocationId", locationId), In("@ItemId", itemId), In("@Level", level is { } l ? Math.Round(l, 4) : null), In("@UserId", userId), In("@Ip", ip),
+            });
+            return ApiResponse<bool>.Ok(true);
         });
     }
 }

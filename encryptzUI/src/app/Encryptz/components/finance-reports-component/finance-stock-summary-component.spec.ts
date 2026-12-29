@@ -200,4 +200,15 @@ describe('FinanceStockSummaryComponent', () => {
     expect(api.stockSummary).not.toHaveBeenCalled();
     expect(text()).toContain('You do not have View on Finance › Stock Summary');
   });
+
+  it('a ledger opened from another report goes back there, also after a filter', async () => {
+    const back = '/finance/reports/stock-analysis?v=ageing&row=5';
+    const { c, router, fixture } = await create('?item=5&backName=Stock%20Analysis&back=' + encodeURIComponent(back));
+    c.setGodown('');
+    await fixture.whenStable();
+    expect(router.url).toContain('backName=Stock%20Analysis');
+    const go = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    c.closeLedger();
+    expect(go).toHaveBeenCalledWith(back);
+  });
 });

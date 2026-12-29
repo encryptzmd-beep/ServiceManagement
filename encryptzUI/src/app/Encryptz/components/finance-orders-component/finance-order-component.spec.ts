@@ -136,6 +136,19 @@ describe('FinanceOrderComponent', () => {
     expect(api.listOrders).toHaveBeenCalledWith(expect.objectContaining({ chip: 0 }));
   });
 
+  it('a new order with the lines of Reorder: the supplier, the purchase unit with whole boxes, and the last rate', async () => {
+    api.itemGet = () => ok({ item: { itemId: 5, baseUnitId: 1, unitSymbol: 'NOS', purchaseRate: 180, reorderLevel: 10, units: [{ unitId: 2, unitSymbol: 'BOX', factor: 10, isPurchaseDefault: true }] } });
+    api.itemStock = () => ok({ total: 5, rows: [], branchLevel: 25 });
+    params.next(convertToParamMap({ open: 'new', supplier: '9', lines: '5:25:175,77:3:10', back: '/finance/reports/stock-analysis?v=reorder', backName: 'Reorder' }));
+    const c = (await create()).componentInstance, o = c.form()!;
+    expect([o.partyLedgerId, o.godownId, o.items.length]).toEqual([9, 3, 2]);          // item 77 is not in the list
+    expect([o.items[0].itemId, o.items[0].unitSymbol, o.items[0].qty, o.items[0].rate]).toEqual([5, 'BOX', 3, 1750]);
+    c.cur.set(0);
+    expect(c.itemPanel()!.reorder).toBe(25);                                            // the level of this branch
+    expect(c.dirty()).toBe(true);
+    expect(c.backTo()!.name).toBe('Reorder');
+  });
+
   it('without View it says so', async () => {
     const f = await create({ view: false, create: false, edit: false });
     expect(el(f).textContent).toContain('You do not have View on Finance › Purchase Order');

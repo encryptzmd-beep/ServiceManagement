@@ -20,6 +20,7 @@ import { JobWork, JobWorkListQuery, JobWorkPage, JobWorkPending, JobWorkReceive 
 import { StockLedger, StockLedgerQuery, StockSummary, StockSummaryQuery } from '../Models/StockReportModels';
 import { BatchDetail, BatchList } from '../Models/BatchExpiryModels';
 import { SerialDetail, SerialList, SerialQuery } from '../Models/SerialTrackingModels';
+import { Ageing, Movement, Reorder } from '../Models/StockAnalysisModels';
 import { GstRegisterMonths, GstRegisterQuery, GstRegisterRows, GstSide } from '../Models/GstRegisterModels';
 import { SalesInvoice, SalesInvoiceComputed, SalesInvoiceListQuery, SalesInvoicePage, SalesInvoiceSaved, SalesItemInfo, SalesParty, SalesmanPick } from '../Models/SalesInvoiceModels';
 import { GstPreview, GstResult, ItemStock, Order, OrderAction, OrderListQuery, OrderPage, OrderSaved } from '../Models/OrderModels';
@@ -921,5 +922,15 @@ export class FinanceService {
   }
   serial(itemId: number, serial: string): Observable<ApiResponse<SerialDetail>> {
     return this.http.get<ApiResponse<SerialDetail>>(`${this.base}/stock-report/serials/${itemId}`, { params: { serial } });
+  }
+  /** Stock Analysis (page 47): what moved in the last days up to a day, what to order today, how old the stock is. */
+  stockMovement(on: string, days: number): Observable<ApiResponse<Movement>> {
+    return this.http.get<ApiResponse<Movement>>(`${this.base}/stock-report/movement`, { params: { on, days } });
+  }
+  stockReorder(): Observable<ApiResponse<Reorder>> { return this.http.get<ApiResponse<Reorder>>(`${this.base}/stock-report/reorder`); }
+  stockAgeing(on: string): Observable<ApiResponse<Ageing>> { return this.http.get<ApiResponse<Ageing>>(`${this.base}/stock-report/ageing`, { params: { on } }); }
+  /** The reorder level of an item at this branch; null = the level on the item again. */
+  setReorderLevel(itemId: number, level: number | null): Observable<ApiResponse<boolean>> {
+    return this.http.put<ApiResponse<boolean>>(`${this.base}/stock-report/reorder/${itemId}/level`, { level });
   }
 }

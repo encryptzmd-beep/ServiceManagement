@@ -48,6 +48,15 @@ export function lineTaxable(qty: number, rate: number, discountPct: number): num
   return round2((+qty || 0) * (+rate || 0) * (1 - (+discountPct || 0) / 100));
 }
 
+/** What another page asks a new order for (&lines=item:quantity:rate,… in the base unit; Stock Analysis › Reorder). */
+export interface WantedLine { itemId: number; qty: number; rate: number; }
+export function wantedLines(text: string | null): WantedLine[] {
+  const out = (text ?? '').split(',').map(p => p.split(':').map(Number)).filter(([id, q, r]) => Number.isInteger(id) && id > 0 && q > 0 && Number.isFinite(q) && (r ?? 0) >= 0 && Number.isFinite(r ?? 0));
+  return out.filter((p, i) => out.findIndex(x => x[0] === p[0]) === i).slice(0, MAX_ORDER_LINES).map(([itemId, qty, rate]) => ({ itemId, qty, rate: rate ?? 0 }));
+}
+/** The quantity in a bigger unit, whole: 25 pieces = 3 boxes of 10. */
+export function inUnit(baseQty: number, factor: number): number { return factor === 1 ? baseQty : Math.ceil(+(baseQty / factor).toFixed(6)); }
+
 export function blankItem(): OrderItem {
   return { voucherItemId: 0, itemId: 0, itemName: '', qty: 0, unitId: 0, factor: 1, rate: 0, discountPct: 0, taxable: 0, gstRate: 0, cgst: 0, sgst: 0, igst: 0, cess: 0, amount: 0, dueDate: null };
 }

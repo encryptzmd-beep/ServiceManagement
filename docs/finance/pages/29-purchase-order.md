@@ -32,7 +32,8 @@ Cycle: Purchase Order → Goods Received (GRV, type 12) → Purchase bill (type 
 
 ## Not in this page (waits for GRV / bill)
 
-- Alt+R "add the items below reorder level", the "last 3 purchases" card and the warning when a rate is above the last purchase.
+- Items below reorder level: done from Stock Analysis › Reorder (page 47), which opens a filled-in order.
+- The "last 3 purchases" card and the warning when a rate is above the last purchase.
 - Receive (Alt+G) from the list: opens a GRV with the pending lines.
 - Tally's Alt+F4 key is not used: in a browser it closes the window. New is Alt+N.
 
