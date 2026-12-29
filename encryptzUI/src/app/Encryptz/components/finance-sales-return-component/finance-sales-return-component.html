@@ -260,7 +260,7 @@
                           </select>
                         </td>
                         <td class="c-r">
-                          @if (l.sourceItemId) { <span class="amt">{{ money(l.rate) }}</span>@if (l.rateIncludesGst) { <small class="muted">incl. GST</small> } }
+                          @if (l.sourceItemId) { <span class="amt">{{ money(l.rate) }}</span>@if (l.rateIncludesGst) { <small class="muted">&nbsp;incl. GST</small> } }
                           @else {
                             <input class="inp r" type="number" min="0" step="0.01" [attr.name]="'rate' + i" [(ngModel)]="l.rate" (ngModelChange)="picked.rateTyped(l); changed()" [attr.aria-label]="'Line ' + (i + 1) + ' rate'" />
                             @if (l.itemId) { <label class="incl"><input type="checkbox" [attr.name]="'incl' + i" [ngModel]="!!l.rateIncludesGst" (ngModelChange)="l.rateIncludesGst = $event; changed()" /> incl. GST</label> }
@@ -283,7 +283,7 @@
                           @if (l.serials.length) { <small class="srl ok">@for (s of l.serials; track $index) { <span class="chip">{{ s }}</span> }</small> }</td>
                         <td class="amt">{{ isGoods(l) ? (l.godownName || godownName(l.godownId) || f.godownName) : '—' }}</td>
                         <td class="r amt"><b>{{ qtyText(l.qty) }}</b></td><td class="amt">{{ l.unitSymbol }}</td>
-                        <td class="r amt">{{ money(l.rate) }}@if (l.rateIncludesGst) { <small class="muted">incl. GST</small> }</td><td class="r amt">{{ l.discountPct ? l.discountPct : '' }}</td>
+                        <td class="r amt">{{ money(l.rate) }}@if (l.rateIncludesGst) { <small class="muted">&nbsp;incl. GST</small> }</td><td class="r amt">{{ l.discountPct ? l.discountPct : '' }}</td>
                         <td class="r amt">{{ money(l.taxable) }}</td><td class="r amt">{{ l.gstRate != null ? l.gstRate + '%' : '' }}</td><td class="r amt">{{ money(l.amount) }}</td>
                       </tr>
                     }

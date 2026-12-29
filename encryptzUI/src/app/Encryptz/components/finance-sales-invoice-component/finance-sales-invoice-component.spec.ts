@@ -94,6 +94,7 @@ describe('Sales invoice lines from a delivery note', () => {
     const l = lineFromDc(DC_LINES[0] as any);
     expect(l).toEqual(expect.objectContaining({ sourceItemId: 501, sourceNo: 'DC/0001', godownId: 2, qty: 2, rate: 41000, rateIncludesGst: false, sourceStockOut: true, amount: 82000 }));
     expect(l.serials).toEqual(['LG15IV2603120', 'LG15IV2603121']);
+    expect(lineFromDc({ ...DC_LINES[1], rateIncludesGst: true } as any).rateIncludesGst).toBe(true);
     const r = lineFromDc(DC_LINES[1] as any);
     r.qty = 7;
     expect(salesProblem(inv([r]), '2026-12-24', 0)).toBe('Compressor relay: 7 is more than is left on DC/0002 (6).');

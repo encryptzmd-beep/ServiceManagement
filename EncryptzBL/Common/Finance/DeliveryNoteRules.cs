@@ -81,7 +81,7 @@ namespace EncryptzBL.Common.Finance
         public static string ItemsJson(IEnumerable<DeliveryNoteItemDto> items)
             => System.Text.Json.JsonSerializer.Serialize(items.Select(i => new
             {
-                itemId = i.ItemId, godownId = i.GodownId, qty = i.Qty, unitId = i.UnitId, factor = i.Factor, rate = i.Rate, discountPct = i.DiscountPct,
+                itemId = i.ItemId, godownId = i.GodownId, qty = i.Qty, unitId = i.UnitId, factor = i.Factor, rate = i.Rate, rateIncludesGst = i.RateIncludesGst ?? false, discountPct = i.DiscountPct,
                 taxable = i.Taxable, batchNo = i.BatchNo, lineNote = i.LineNote, serials = i.Serials,
             }));
 

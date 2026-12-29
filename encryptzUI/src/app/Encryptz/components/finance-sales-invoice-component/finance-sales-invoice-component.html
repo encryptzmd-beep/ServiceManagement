@@ -314,7 +314,7 @@
                           @if (l.serials.length) { <small class="srl ok">@for (s of l.serials; track $index) { <span class="chip">{{ s }}</span> }</small> }</td>
                         <td class="amt">{{ isGoods(l) ? (l.godownName || godownName(l.godownId) || f.godownName) : '—' }}</td>
                         <td class="r amt"><b>{{ qtyText(l.qty) }}</b></td><td class="amt">{{ l.unitSymbol }}</td>
-                        <td class="r amt">{{ money(l.rate) }}@if (l.rateIncludesGst) { <small class="muted">incl. GST</small> }</td><td class="r amt">{{ l.discountPct ? l.discountPct : '' }}</td>
+                        <td class="r amt">{{ money(l.rate) }}@if (l.rateIncludesGst) { <small class="muted">&nbsp;incl. GST</small> }</td><td class="r amt">{{ l.discountPct ? l.discountPct : '' }}</td>
                         <td class="r amt">{{ money(l.taxable) }}</td><td class="r amt">{{ l.gstRate != null ? l.gstRate + '%' : '' }}</td><td class="r amt">{{ money(l.amount) }}</td>
                       </tr>
                     }
@@ -568,7 +568,7 @@
                       <td class="mono">{{ o.sourceNo }}</td><td>{{ dmy(o.sourceDate) }}</td>
                       <td>{{ o.itemName }}@if (o.batchNo) { <small class="muted"> · {{ o.batchNo }}</small> }@if (o.serials.length) { <small class="srl ok">@for (s of o.serials; track s) { <span class="chip">{{ s }}</span> }</small> }</td>
                       <td class="r amt">{{ qtyText(o.qty) }} {{ o.unitSymbol }}</td><td class="r amt"><b>{{ qtyText(o.openQty) }}</b></td>
-                      <td class="r amt">{{ money(o.rate) }}</td><td>{{ o.stockOut ? 'Out' : 'Challan' }}</td>
+                      <td class="r amt">{{ money(o.rate) }}@if (o.rateIncludesGst) { <small class="muted">&nbsp;incl. GST</small> }</td><td>{{ o.stockOut ? 'Out' : 'Challan' }}</td>
                     </tr>
                   }
                 </tbody>

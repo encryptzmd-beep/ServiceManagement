@@ -260,7 +260,7 @@
                             @for (u of unitsOf(l); track u.unitId) { <option [ngValue]="u.unitId">{{ u.symbol }}</option> }
                           </select>
                         </td>
-                        <td class="c-r"><input class="inp r" type="number" min="0" step="0.01" [attr.name]="'rate' + i" [(ngModel)]="l.rate" (ngModelChange)="picked.rateTyped(l); l.rateSource = null; lineChanged()" [attr.aria-label]="'Line ' + (i + 1) + ' rate'" /></td>
+                        <td class="c-r"><input class="inp r" type="number" min="0" step="0.01" [attr.name]="'rate' + i" [(ngModel)]="l.rate" (ngModelChange)="picked.rateTyped(l); l.rateSource = null; lineChanged()" [attr.aria-label]="'Line ' + (i + 1) + ' rate'" />@if (l.rateIncludesGst) { <small class="muted">incl. GST</small> }</td>
                         <td class="c-d"><input class="inp r" type="number" min="0" max="100" step="0.01" [attr.name]="'disc' + i" [(ngModel)]="l.discountPct" (ngModelChange)="lineChanged()" [attr.aria-label]="'Line ' + (i + 1) + ' discount'" /></td>
                         <td class="c-a r amt">{{ l.itemId ? money(l.amount) : '' }}</td>
                         <td class="c-x">@if (l.itemId) { <button type="button" class="xb" (click)="removeLine(i)" [attr.aria-label]="'Remove line ' + (i + 1)">✕</button> }</td>
@@ -272,7 +272,7 @@
                           @if (l.serials.length) { <small class="srl ok">@for (s of l.serials; track $index) { <span class="chip">{{ s }}</span> }</small> }</td>
                         <td class="amt">{{ l.godownName || godownName(l.godownId) || f.godownName }}</td>
                         <td class="r amt"><b>{{ qtyText(l.qty) }}</b></td><td class="amt">{{ l.unitSymbol }}</td>
-                        <td class="r amt">{{ money(l.rate) }}</td><td class="r amt">{{ l.discountPct ? l.discountPct : '' }}</td><td class="r amt">{{ money(l.amount) }}</td>
+                        <td class="r amt">{{ money(l.rate) }}@if (l.rateIncludesGst) { <small class="muted">&nbsp;incl. GST</small> }</td><td class="r amt">{{ l.discountPct ? l.discountPct : '' }}</td><td class="r amt">{{ money(l.amount) }}</td>
                       </tr>
                     }
                   }
@@ -281,7 +281,7 @@
             </div>
             @if (editing()) {
               <div class="po-hint muted">
-                <kbd>Alt+S</kbd> serial numbers of the line · batches and serial numbers come from the stock at the line's godown · the rate is the customer's price list or the item's sale rate, without GST
+                <kbd>Alt+S</kbd> serial numbers of the line · batches and serial numbers come from the stock at the line's godown · the rate is the customer's price list or the item's sale rate; incl. GST under a rate means GST is in it
               </div>
             }
           </div>
@@ -291,7 +291,7 @@
             @for (l of lines(); track $index) {
               @if (l.itemId) {
                 <div class="lc"><b>{{ l.itemName }}</b><span class="amt">{{ qtyText(l.qty) }} {{ l.unitSymbol }}</span>
-                  <small>{{ l.godownName || godownName(l.godownId) || f.godownName }}@if (l.batchNo) { · batch {{ l.batchNo }} }@if (l.serials.length) { · {{ l.serials.join(', ') }} } · {{ money(l.rate) }} · {{ money(l.amount) }}</small></div>
+                  <small>{{ l.godownName || godownName(l.godownId) || f.godownName }}@if (l.batchNo) { · batch {{ l.batchNo }} }@if (l.serials.length) { · {{ l.serials.join(', ') }} } · {{ money(l.rate) }}@if (l.rateIncludesGst) { incl. GST } · {{ money(l.amount) }}</small></div>
               }
             }
           </div>
@@ -325,7 +325,7 @@
             <div class="card tots">
               <div class="sub"><span>Lines</span><b>{{ sum().lines }}</b></div>
               <div class="sub"><span>Quantity</span><b>{{ qtyText(sum().qty) }}</b></div>
-              <div class="sub big"><span>Value (no GST)</span><b>{{ money(sum().value) }}</b></div>
+              <div class="sub big"><span>Value</span><b>{{ money(sum().value) }}</b></div>
               <div class="sub"><span class="muted sm">No GST and no accounts on a DC: the invoice brings them, starting from these rates.</span></div>
             </div>
           </div>

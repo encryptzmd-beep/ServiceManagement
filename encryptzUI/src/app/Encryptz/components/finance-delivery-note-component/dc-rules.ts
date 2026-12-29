@@ -31,14 +31,14 @@ export function dcStateClass(state: number): string {
 }
 
 export function blankDcItem(): DcItem {
-  return { voucherItemId: 0, itemId: 0, itemName: '', godownId: null, qty: 0, unitId: 0, factor: 1, rate: 0, discountPct: 0, taxable: 0, amount: 0, serials: [], sourceItemId: null };
+  return { voucherItemId: 0, itemId: 0, itemName: '', godownId: null, qty: 0, unitId: 0, factor: 1, rate: 0, rateIncludesGst: false, discountPct: 0, taxable: 0, amount: 0, serials: [], sourceItemId: null };
 }
 export function dcItemUsed(i: DcItem): boolean { return i.itemId > 0 || (+i.qty || 0) !== 0; }
 
 /** Base units of the line (the stock it sends). */
 export function dcBase(i: DcItem): number { return (+i.qty || 0) * (+i.factor || 1); }
 
-/** The value of each line (qty × rate less the discount); no GST on a DC. */
+/** The value of each line (qty × rate less the discount); no GST is added on a DC. */
 export function applyDcValues(items: DcItem[]): void {
   for (const i of items) i.taxable = i.amount = lineTaxable(i.qty, i.rate, i.discountPct);
 }
@@ -93,7 +93,7 @@ export function dcToSave(d: DeliveryNote): DeliveryNote {
   return {
     ...d,
     items: d.items.filter(dcItemUsed).map(i => ({
-      ...i, qty: +i.qty || 0, rate: +i.rate || 0, discountPct: +i.discountPct || 0, sourceItemId: null,
+      ...i, qty: +i.qty || 0, rate: +i.rate || 0, rateIncludesGst: !!i.rateIncludesGst, discountPct: +i.discountPct || 0, sourceItemId: null,
       batchNo: i.trackBatch ? (i.batchNo ?? '').trim() || null : null, expiryDate: null,
       serials: i.trackSerial ? i.serials.map(s => s.trim()).filter(Boolean) : [],
     })),
@@ -103,11 +103,11 @@ export function dcToSave(d: DeliveryNote): DeliveryNote {
 interface Snap {
   voucherNo?: string; voucherDate?: string; customer?: string; orderNo?: string; orderDate?: string; despatchFrom?: string; salesman?: string; shipTo?: string;
   vehicle?: string; transport?: string; narration?: string; amount?: number; stock?: string; reason?: string;
-  items?: { lineNum: number; item: string; qty: number; unit: string; rate: number; discountPct?: number; godown?: string; batch?: string; amount: number; serials?: string }[];
+  items?: { lineNum: number; item: string; qty: number; unit: string; rate: number; inclGst?: boolean; discountPct?: number; godown?: string; batch?: string; amount: number; serials?: string }[];
 }
 function parse(s: string | null | undefined): Snap { try { return s ? JSON.parse(s) as Snap : {}; } catch { return {}; } }
 function itemText(i: NonNullable<Snap['items']>[number]): string {
-  return `${i.item} · ${qtyText(i.qty)} ${i.unit} × ${money(i.rate)}${i.discountPct ? ' less ' + i.discountPct + '%' : ''} = ${money(i.amount)}`
+  return `${i.item} · ${qtyText(i.qty)} ${i.unit} × ${money(i.rate)}${i.inclGst ? ' incl. GST' : ''}${i.discountPct ? ' less ' + i.discountPct + '%' : ''} = ${money(i.amount)}`
     + `${i.godown ? ' · ' + i.godown : ''}${i.batch ? ' · batch ' + i.batch : ''}${i.serials ? ' · ' + i.serials : ''}`;
 }
 

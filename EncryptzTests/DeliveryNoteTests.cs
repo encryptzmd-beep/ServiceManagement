@@ -103,6 +103,18 @@ namespace EncryptzTests
         }
 
         [Fact]
+        public void A_line_keeps_whether_its_rate_includes_gst()
+        {
+            var i = Line(1, 2, 25); i.RateIncludesGst = true;
+            Assert.Contains("\"rateIncludesGst\":true", DeliveryNoteRules.ItemsJson(new[] { i }));
+            Assert.Contains("\"rateIncludesGst\":false", DeliveryNoteRules.ItemsJson(new[] { Line(1, 2, 25) }));
+            var sql = Project("109_Finance_Delivery_Note_Rate_Gst.sql");
+            foreach (var p in new[] { "Save", "Get", "Open" }) Assert.Contains("CREATE OR ALTER PROCEDURE fin.sp_DeliveryNote_" + p + "\n", sql);
+            Assert.DoesNotMatch(new Regex(@"\bDROP\s|\bTRUNCATE\b|\bUSE\s+\[", RegexOptions.IgnoreCase), sql);
+            Assert.Contains(@"Database\ProjectDB\109_Finance_Delivery_Note_Rate_Gst.sql", Source("EncryptzAPI", "EncryptzAPI.csproj"));
+        }
+
+        [Fact]
         public void Scripts_only_add_and_are_safe_to_re_run()
         {
             var sql = Project("99_Finance_Delivery_Note.sql");

@@ -17,7 +17,7 @@ export function salesItemUsed(i: SalesItem): boolean { return i.itemId > 0 || (+
 /** Base units the line takes out of stock. */
 export function salesBase(i: SalesItem): number { return (+i.qty || 0) * (+i.factor || 1); }
 
-/** A line picked from a delivery note line (Alt+O): what is left on it, at the DC's godown, unit, batch and rate (without GST); its serial
+/** A line picked from a delivery note line (Alt+O): what is left on it, at the DC's godown, unit, batch and rate (with GST in it when the DC says so); its serial
  *  numbers ticked when all that is left is taken. */
 export function lineFromDc(o: DcOpenLine): SalesItem {
   const qty = +o.openQty || 0;
@@ -27,7 +27,7 @@ export function lineFromDc(o: DcOpenLine): SalesItem {
     godownId: o.godownId, godownName: o.godownName, qty, freeQty: 0, unitId: o.unitId, unitSymbol: o.unitSymbol, decimals: o.decimals, factor: +o.factor || 1,
     rate: +o.rate || 0, discountPct: +o.discountPct || 0, taxable: 0, amount: 0, batchNo: o.batchNo, expiryDate: null,
     serials: o.trackSerial && o.serials.length === qty * (+o.factor || 1) ? [...o.serials] : [],
-    sourceItemId: o.voucherItemId, sourceId: o.sourceId, sourceNo: o.sourceNo, sourceType: 11, openQty: qty, sourceStockOut: o.stockOut, rateIncludesGst: false,
+    sourceItemId: o.voucherItemId, sourceId: o.sourceId, sourceNo: o.sourceNo, sourceType: 11, openQty: qty, sourceStockOut: o.stockOut, rateIncludesGst: !!o.rateIncludesGst,
   };
   i.taxable = i.amount = lineValue(i.qty, i.rate, i.discountPct);
   return i;

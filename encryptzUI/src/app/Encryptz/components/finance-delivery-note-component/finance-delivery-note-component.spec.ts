@@ -40,6 +40,13 @@ describe('Delivery note rules', () => {
     expect(dcSerialsAt(INFO, 2)).toEqual(['LG24B0101']);
     expect(dcStateName(6)).toBe('Part invoiced');
   });
+  it('a rate that includes GST stays marked on the save and in the history', () => {
+    expect(dcToSave(dc([line({ rateIncludesGst: true })])).items[0].rateIncludesGst).toBe(true);
+    expect(dcToSave(dc([line({ rateIncludesGst: null })])).items[0].rateIncludesGst).toBe(false);
+    const h = dcHistory([{ auditId: 1, version: 1, action: 'C', changedByName: 'Leo', changedAt: '2026-12-24T10:00:00',
+      snapshot: JSON.stringify({ items: [{ lineNum: 1, item: 'PVC Insulation Tape', qty: 2, unit: 'NOS', rate: 25, inclGst: true, amount: 50 }] }) }]);
+    expect(h.changes.get(1)!.find(c => c.field === 'Line 1')!.new).toContain('25.00 incl. GST = 50.00');
+  });
   it('the history shows the stock mode and a cancel reason', () => {
     const h = dcHistory([
       { auditId: 1, version: 1, action: 'C', snapshot: JSON.stringify({ voucherNo: 'DC/0001', customer: 'Joseph Engineering Works', stock: 'Challan only', vehicle: 'KL-64-C-2210', items: [] }), changedByName: 'Leo', changedAt: '2026-12-24T10:00:00' },

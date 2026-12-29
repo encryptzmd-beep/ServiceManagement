@@ -5,6 +5,8 @@ namespace EncryptzBL.DTO_s
     /// <summary>One line of a delivery note (fin.VoucherItem): goods only, rate and value without GST.</summary>
     public class DeliveryNoteItemDto : GrvItemDto
     {
+        /// <summary>The rate includes GST (null on DCs saved before ProjectDB 109: without GST).</summary>
+        public bool? RateIncludesGst { get; set; }
         public byte ItemKind { get; set; } = 1;
         public string? HsnCode { get; set; }
         /// <summary>Taken by invoices made from this line (in the line's unit).</summary>
@@ -153,6 +155,7 @@ namespace EncryptzBL.DTO_s
         public byte Decimals { get; set; }
         public decimal Factor { get; set; } = 1;
         public decimal Rate { get; set; }
+        public bool? RateIncludesGst { get; set; }
         public decimal DiscountPct { get; set; }
         public string? BatchNo { get; set; }
         public decimal OpenQty { get; set; }

@@ -35,7 +35,7 @@ interface ItemMaster { units: UnitPick[]; salesUnitId: number; unit: string; tra
  * Finance › Vouchers › Delivery Note (approved mock docs/mockups/finance-delivery-note.html, ProjectDB 99).
  * The challan that goes with the goods to a customer before the invoice; nothing is posted to the accounts. Whether it takes the
  * stock out follows Finance Settings › Stock reduces on (Despatch: the DC takes it out; Invoice: a challan only, the invoice made from
- * it takes it out); each DC keeps what it did on the day. Lines carry the item's sale rate (no GST); batches and serial numbers are
+ * it takes it out); each DC keeps what it did on the day. Lines carry the item's sale rate (marked when it includes GST); batches and serial numbers are
  * picked from those in stock. Make invoice (Alt+I) opens a new Sales Invoice with the lines of this DC not yet invoiced.
  * Keys: Alt+N new, Alt+E edit, Ctrl+A save, Esc discard, Alt+D cancel, Alt+P print, Alt+I make invoice, Alt+S serial numbers,
  * PgUp/PgDn, Ctrl+F, F2 date.
@@ -549,6 +549,7 @@ export class FinanceDeliveryNoteComponent {
       if (may.rate) {
         const r = rateOf(stock, l.factor);
         if (r > 0) { l.rate = r; l.rateSource = stock.source; }
+        l.rateIncludesGst = r > 0 && !!stock.rateIncludesGst;
         if (stock.discountPct && !+l.discountPct) l.discountPct = +stock.discountPct;
       }
       // one batch in stock at the godown: take it
@@ -781,12 +782,12 @@ export class FinanceDeliveryNoteComponent {
           { title: 'Rate', right: true }, { title: 'Value', right: true }],
         rows: [
           ...used.map((l, n) => ({ cells: [String(n + 1), [l.itemName ?? '', l.itemCode ?? ''].filter(Boolean).join(' · '), l.hsnCode ?? '', qtyText(l.qty), l.unitSymbol ?? '',
-            [l.batchNo ? 'Batch ' + l.batchNo : '', l.serials.join(', ')].filter(Boolean).join(' · '), money(l.rate), money(l.amount)] })),
+            [l.batchNo ? 'Batch ' + l.batchNo : '', l.serials.join(', ')].filter(Boolean).join(' · '), money(l.rate) + (l.rateIncludesGst ? ' incl.' : ''), money(l.amount)] })),
           { cls: 'total', cells: ['', `${t.lines} lines · quantity ${qtyText(t.qty)}`, '', '', '', '', '', money(t.value)] },
         ] },
     ];
     if (f.narration) blocks.push({ kind: 'fields', fields: [['Remarks', f.narration]] });
-    blocks.push({ kind: 'note', text: 'Not a tax invoice: goods sent on delivery challan, value before GST. Received in good condition ………………  ·  For the tenant ………………' });
+    blocks.push({ kind: 'note', text: 'Not a tax invoice: goods sent on delivery challan, ' + (used.some(l => l.rateIncludesGst) ? 'rates marked incl. include GST, the others are before GST' : 'value before GST') + '. Received in good condition ………………  ·  For the tenant ………………' });
     if (f.state === DC_STATE.cancelled) blocks.unshift({ kind: 'note', text: `CANCELLED · Reason: ${f.cancelReason ?? ''}` });
     return { title: `Delivery challan · ${f.voucherNo ?? ''}`, subtitle: [dmy(f.voucherDate), f.partyName ?? ''].join(' · '), blocks };
   }

@@ -37,11 +37,11 @@ Branch: `feature/accounting-phase-1`.
 
 ## Issues from the deep test (28-12-2026)
 
-Steps and expected results, by the same numbers: `docs/finance/TESTING-2026-12-28.md`. None is fixed yet. Fix the High ones first.
+Steps and expected results, by the same numbers: `docs/finance/TESTING-2026-12-28.md`. Fix the High ones first.
 
 ### High
 
-- [ ] **Issue 1.** Sales Invoice from a Delivery Note: GST charged twice when the item rate includes GST (59.00, not 50.00).
+- [x] **Issue 1.** Sales Invoice from a Delivery Note: GST charged twice when the item rate includes GST (59.00, not 50.00). _(fixed 2026-12-29, ProjectDB 109)_
 - [ ] **Issue 2.** Prints: seller GSTIN missing on the tax invoice and Credit Note; every branch prints the Koratty address.
 - [ ] **Issue 3.** View-only role cannot open Sales Invoice, Purchase, Receipt, Journal, Delivery Note, Goods Received ("Could not load Finance"); check the other voucher pages too.
 - [ ] **Issue 4.** Credit / Debit Notes without goods do not open from Daybook, Ledger, Group Vouchers (came with `cfd4ddc`).
@@ -59,7 +59,7 @@ Steps and expected results, by the same numbers: `docs/finance/TESTING-2026-12-2
 - [ ] **Issue 13.** Esc and the "back to the report" bar on Purchase, Sales Invoice, Goods Received, Delivery Note.
 - [ ] **Issue 14.** F8 Sales and F9 Purchase in the reports and the Voucher Register.
 - [ ] **Issue 15.** Daybook: filter by every voucher type.
-- [ ] **Issue 16.** 📱 Sales Invoice: readable line form at 390px.
+- [ ] **Issue 16.** 📱 Sales Invoice: readable line form at 390px; the same on a new Delivery Note (seen 2026-12-29).
 
 ### Low
 
@@ -379,3 +379,4 @@ e-Invoice, e-Way bill, multi-currency, budgets, cheque printing, WhatsApp remind
 - 2026-12-27: page 42 BOM: what an item is made of; a stock journal is filled from it for the quantity made. A BOM changes no stock.
 - 2026-12-27: page 43 Branch Transfer: goods to another branch by challan or tax invoice, received there with shortage handling; an account of the other branch in each branch.
 - 2026-12-28: deep test of pages 1 to 43 on a test copy: 28 issues listed (5 High, 11 Medium, 12 Low), none fixed yet.
+- 2026-12-29: issue 1 of the deep test fixed: a delivery note line keeps whether its rate includes GST, and the invoice made from it uses it (ProjectDB 109).

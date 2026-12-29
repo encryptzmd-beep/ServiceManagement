@@ -2,11 +2,13 @@
 import { VoucherNewDto } from './FinanceModels';
 import { GrvItem } from './GrvModels';
 
-/** One line of a DC: goods only, quantity and rate in the line's unit, no GST. */
+/** One line of a DC: goods only, quantity and rate in the line's unit; no GST is worked out on a DC. */
 export interface DcItem extends GrvItem {
   itemKind?: number; hsnCode?: string | null;
   /** Taken by invoices made from this line (in the line's unit). */
   invoiced?: number;
+  /** The rate includes GST (null on older DCs: without GST); the invoice made from the line keeps it. */
+  rateIncludesGst?: boolean | null;
   /** Where the rate came from when the item was picked: Party, Default, Item. */
   rateSource?: string | null;
 }
@@ -57,6 +59,6 @@ export interface DcOpenLine {
   itemId: number; itemName: string | null; itemCode: string | null; itemKind: number; hsnCode: string | null;
   trackBatch: boolean; trackSerial: boolean; trackExpiry: boolean; maintainStock: boolean;
   godownId: number | null; godownName: string | null; qty: number; unitId: number; unitSymbol: string | null; decimals: number; factor: number;
-  rate: number; discountPct: number; batchNo: string | null; openQty: number; serials: string[];
+  rate: number; rateIncludesGst?: boolean | null; discountPct: number; batchNo: string | null; openQty: number; serials: string[];
 }
 export interface DcPending { count: number; value: number; }
