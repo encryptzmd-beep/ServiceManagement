@@ -3772,7 +3772,7 @@
   <ol>
     <li><strong>By invoice</strong>: every sales invoice and return of the period with sales, cost, profit and margin. Space opens its lines, Enter opens the voucher, Back returns to the same row. Show: All, Below cost, Cost not known.</li>
     <li><strong>By item</strong>: quantity sold less returned, with the profit of each item; choose an item group (its sub-groups come too). Enter lists the invoices of the item; Esc comes back.</li>
-    <li><strong>By project</strong>: the invoices of each project; invoices without one are under <strong>No project</strong>. Material and expenses of the project are not in it yet.</li>
+    <li><strong>By project</strong>: the invoices of each project; invoices without one are under <strong>No project</strong>. When goods were issued to a project (<a href="#fin-project-material">Project Material</a>), two more columns come: <strong>Material</strong> and <strong>After material</strong> (profit less material); the margin is then after material. A project with material and no invoice is listed too. Other expenses of the project are not in it.</li>
   </ol>
   <p>The period is this month, this financial year or two dates (Alt+F2). The three tabs always have the same total. Print (Alt+P, tenant letterhead) and Excel (Alt+E) give the tab as it is filtered.</p>
   <h3>How the figures are made</h3>
@@ -3794,6 +3794,45 @@
     <li>Sell an item that never came in: "not known", not in the totals, named in the line. Enter its purchase: it is in the totals.</li>
     <li>Choose a project on an invoice: By project shows it there; its return too.</li>
     <li>Another branch shows only its own sales. Without the right: the page and its menu line are closed.</li>
+    <li>Phone (390px): cards, no sideways scrolling.</li>
+  </ul></div>
+</section>
+<section id="fin-project-material" data-app="Finance">
+  <h2>62zx. Finance: Project Material (goods used for a project)</h2>
+  <p class="where">Finance › Inventory › Project Material (<code>/finance/inventory/project-material</code>)</p>
+  <p>Goods that leave the godown <strong>for a project</strong>, what comes back, and what each project used. The cost is the one of <a href="#fin-stock-summary">Stock Summary</a>. <strong>No ledger entry is made</strong>: the purchase is already in the books.</p>
+  <p>Right (Users &amp; Roles): <strong>Finance Project Material</strong> (View, Create, Edit, Delete). Nobody has it until it is ticked. Costs are shown only with Finance Stock Value. Projects are made in Finance Settings › Cost centres &amp; projects.</p>
+  <h3>Issue goods (number series PMI)</h3>
+  <ol>
+    <li>New issue (Alt+N). Choose the date, the project, the godown and who takes the goods.</li>
+    <li>Add the items: type a name, scan a barcode or serial number, or tick them in <strong>Pick from stock</strong> (Alt+O). Type the quantity; tick the serial numbers.</li>
+    <li>The side card shows the cost of the project before and after. Save (Ctrl+A). The print (Alt+P) goes with the goods and has no cost on it.</li>
+  </ol>
+  <h3>Take goods back (number series PMR)</h3>
+  <ol>
+    <li>Take back (Alt+R) and choose the project. Every issue line of which something is still out is listed.</li>
+    <li>Type what came back, choose the godown it goes into, and save. The goods come back <strong>at the cost they went out at</strong>.</li>
+  </ol>
+  <h3>Rules</h3>
+  <ul>
+    <li>Not more can come back than is still out, and not before the day of the issue.</li>
+    <li>A closed project gets no new goods; goods can still come back from it. An issue made before it was closed can be corrected, but not to a larger quantity.</li>
+    <li>An issue from which goods came back cannot be edited or cancelled until that return is cancelled. A return is not edited: cancel it and make it again.</li>
+    <li>Cancel needs a reason; the goods go back to where they were. History shows every change.</li>
+    <li>Do not issue goods here that are also on a Sales Invoice or Delivery Note: they would leave the stock twice.</li>
+    <li>Locked books, the start of the books and the negative stock setting count here too.</li>
+  </ul>
+  <h3>By project</h3>
+  <p>Issued, taken back and used for each project in a period. Space opens the items of a project, Enter on an item lists its issues and returns, Enter there opens the voucher, Back returns. Print (Alt+P) and Excel (Alt+E). When a purchase is corrected later, the cost of the project follows. The same cost is in <a href="#fin-gross-profit">Gross Profit</a> › By project.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Issue 6 pieces that cost 100: the stock goes down by 6, By project shows 600, no ledger changes.</li>
+    <li>Take 2 back: used is 400, the stock is up by 2. Try to take back 5 more: refused.</li>
+    <li>Try to cancel the issue: refused, it names the return. Cancel the return, then the issue: the stock is as before.</li>
+    <li>Issue a serial number: Serial Tracking says "used" and names the project; only that number can come back.</li>
+    <li>Correct the rate of the purchase: the cost of the project changes.</li>
+    <li>Close the project: it is not offered for a new issue, but for Take back.</li>
+    <li>Gross Profit › By project: Material is the same amount as here for the same period.</li>
+    <li>Without Finance Stock Value: no costs. Another branch: only its own projects.</li>
     <li>Phone (390px): cards, no sideways scrolling.</li>
   </ul></div>
 </section>
@@ -5006,6 +5045,7 @@
     <tr><td>2026-12-29</td><td>Finance › Reports › Serial Tracking (new page; company script 114, main script 133): where every serial number is now, who bought it, until when its warranty runs, and its whole history; a scan and Enter opens the piece; cards, print and Excel. New on Items: Warranty (months), kept with each sale, so a later change does not touch what is sold. Right: Finance Serial Tracking (View), nobody has it until it is ticked.</td></tr>
     <tr><td>2026-12-29</td><td>Finance › Reports › Stock Analysis (new page; company script 115, main script 134): Movement (fast, normal, slow, not moving, out of stock), Reorder (what to buy, with a reorder level for each branch and a Purchase Order filled in for each supplier) and Ageing (how long the stock has been here); print and Excel. Right: Finance Stock Analysis (View; Edit sets the level), nobody has it until it is ticked.</td></tr>
     <tr><td>2026-12-29</td><td>Finance › Reports › Gross Profit (new page; company script 116, main script 135): profit by invoice, item and project, below cost in red, vouchers with an unknown cost named and left out, print and Excel. New on Sales Invoice: Project, shown only when the branch has a project; it is kept on the invoice, its income posting and its returns. Right: Finance Gross Profit (View), nobody has it until it is ticked.</td></tr>
+    <tr><td>2026-12-29</td><td>Finance › Inventory › Project Material (new page; company script 117, main script 136): goods issued to a project and taken back, with batches and serial numbers, and what each project used at the cost of the stock; no ledger entry. Gross Profit › By project shows Material and After material. Right: Finance Project Material, nobody has it until it is ticked.</td></tr>
   </table>
 </section>
 

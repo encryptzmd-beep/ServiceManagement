@@ -11,7 +11,7 @@ Where: Finance › Reports › Gross Profit (`/finance/reports/gross-profit`; `?
 - Three tabs with the same total: by invoice, by item, by project.
 - Own right, off until ticked. It shows cost and profit without Finance Stock Value.
 - Project on Sales Invoice: optional, shown only when the branch has a project besides General; the customer's projects first. A return takes the project of its invoice. Older invoices are "No project".
-- Material and expenses of a project come with the task Project material.
+- Material of a project (page 49, Project Material) is in two columns of By project: Material and After material. Other expenses of a project are not in it.
 - Gross profit of Profit & Loss may differ (entered closing stock, direct expenses).
 
 ## Data (ProjectDB 116, MainDB 135)

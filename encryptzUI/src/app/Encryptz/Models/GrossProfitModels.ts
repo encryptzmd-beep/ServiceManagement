@@ -24,7 +24,10 @@ export interface ProfitItemRow extends ProfitFigures {
   /** Null = credit and debit notes without goods. */
   itemId: number | null; name: string | null; code: string | null; itemGroupId: number | null; unitSymbol: string | null; decimals: number | null; qty: number;
 }
-export interface ProfitProjectRow extends ProfitFigures { finProjectId: number | null; name: string | null; costCentre: string | null; vouchers: number; }
+export interface ProfitProjectRow extends ProfitFigures { finProjectId: number | null; name: string | null; costCentre: string | null; vouchers: number;
+  /** Goods issued to the project less what came back, at cost (page 49). It is not in the cost. */
+  material: number; afterMaterial: number; afterMargin: number | null;
+}
 export interface ProfitLine extends ProfitFigures { lineNum: number; itemId: number | null; name: string | null; unitSymbol: string | null; qty: number; costUnknown: boolean; }
 export interface ProfitLeftOut { voucherNo: string | null; sales: number; items: string | null; vouchers: number; }
 export interface GrossProfit {

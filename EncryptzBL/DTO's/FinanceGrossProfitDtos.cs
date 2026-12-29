@@ -59,6 +59,10 @@ namespace EncryptzBL.DTO_s
         public string? Name { get; set; }
         public string? CostCentre { get; set; }
         public int Vouchers { get; set; }
+        /// <summary>Goods issued to the project less what came back, at cost (page 49, ProjectDB 117). Not part of Cost.</summary>
+        public decimal Material { get; set; }
+        public decimal AfterMaterial => Profit - Material;
+        public decimal? AfterMargin => Sales > 0 ? Math.Round(AfterMaterial / Sales * 100, 1, MidpointRounding.AwayFromZero) : null;
     }
 
     /// <summary>A line of one voucher (Space opens it).</summary>

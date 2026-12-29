@@ -28,6 +28,8 @@ const PAGES: Record<number, MovePage> = {
   17: { path: '/finance/inventory/job-work', right: 'jobWork', name: 'Job Work' },
   18: { path: '/finance/inventory/job-work', right: 'jobWork', name: 'Job Work' },
   20: { path: '/finance/inventory/godown-transfer', right: 'godownTransfer', name: 'Godown Transfer' },
+  21: { path: '/finance/inventory/project-material', right: 'projectMaterial', name: 'Project Material' },
+  22: { path: '/finance/inventory/project-material', right: 'projectMaterial', name: 'Project Material' },
 };
 export function movePage(voucherTypeId: number): MovePage | null { return PAGES[voucherTypeId] ?? null; }
 /** The page of a report's voucher: a Credit / Debit Note without items is not a goods voucher (null: its own page opens). */

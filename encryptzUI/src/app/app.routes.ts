@@ -286,6 +286,8 @@ export const routes: Routes = [
       { path: 'inventory/physical-stock', loadComponent: () => import('./Encryptz/components/finance-stock-count-component/finance-stock-count-component').then(m => m.FinanceStockCountComponent), canActivate: [authGuard], data: { title: 'Physical Stock' } },
       // Job Work (page 44): /finance/inventory/job-work?open=5
       { path: 'inventory/job-work', loadComponent: () => import('./Encryptz/components/finance-job-work-component/finance-job-work-component').then(m => m.FinanceJobWorkComponent), canActivate: [authGuard], data: { title: 'Job Work' } },
+      // Project Material (page 49): /finance/inventory/project-material?open=5
+      { path: 'inventory/project-material', loadComponent: () => import('./Encryptz/components/finance-project-material-component/finance-project-material-component').then(m => m.FinanceProjectMaterialComponent), canActivate: [authGuard], data: { title: 'Project Material' } },
       // Branch Transfer (page 43): /finance/inventory/branch-transfer?open=5
       { path: 'inventory/branch-transfer', loadComponent: () => import('./Encryptz/components/finance-branch-transfer-component/finance-branch-transfer-component').then(m => m.FinanceBranchTransferComponent), canActivate: [authGuard], data: { title: 'Branch Transfer' } },
       // Godown Transfer (page 40): /finance/inventory/godown-transfer?open=5

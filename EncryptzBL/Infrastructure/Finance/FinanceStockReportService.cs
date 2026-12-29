@@ -279,15 +279,27 @@ namespace EncryptzBL.Infrastructure.Finance
                 In("@CompanyId", companyId), In("@LocationId", locationId), In("@From", from), In("@To", to), In("@View", view),
                 In("@ItemId", view == 1 ? q.ItemId : null), In("@FinProjectId", view == 1 ? q.ProjectId : null),
             });
+            var projects = view == 3 ? ds.Tables[1].ToList<ProfitProjectRowDto>() : null;
+            if (projects != null) ProjectMaterialRules.AddTo(projects, await Material(companyId, locationId, from, to));
             return ApiResponse<GrossProfitDto>.Ok(new GrossProfitDto
             {
                 From = from, To = to, Totals = ds.Tables[0].ToList<ProfitTotalsDto>()[0],
                 Invoices = view == 1 ? ds.Tables[1].ToList<ProfitInvoiceRowDto>() : null,
                 Items = view == 2 ? ds.Tables[1].ToList<ProfitItemRowDto>() : null,
-                Projects = view == 3 ? ds.Tables[1].ToList<ProfitProjectRowDto>() : null,
+                Projects = projects,
                 LeftOut = ds.Tables[2].ToList<ProfitLeftOutDto>(), Groups = ds.Tables[3].ToList<StockGroupDto>(), Updating = Names(ds.Tables[4], true),
             });
         });
+
+        /// <summary>The material of the projects; none while script 117 has not been run.</summary>
+        private async Task<List<ProjectMaterialCostRow>> Material(int companyId, int locationId, DateTime from, DateTime to)
+        {
+            try
+            {
+                return await GetListAsync<ProjectMaterialCostRow>("fin.sp_ProjectMaterial_Cost", new[] { In("@CompanyId", companyId), In("@LocationId", locationId), In("@From", from), In("@To", to) });
+            }
+            catch (SqlException ex) when (ex.Number == 2812) { return new(); }
+        }
 
         public Task<ApiResponse<List<ProfitLineDto>>> ProfitLines(int companyId, int locationId, int voucherId) => Guard(async () =>
         {

@@ -16,6 +16,7 @@ import { BranchReceive, BranchTransfer, BranchTransferListQuery, BranchTransferN
 import { StockCount, StockCountListQuery, StockCountPage, StockCountSaved, StockCountSheet, StockCountSheetQuery } from '../Models/StockCountModels';
 import { Bom, BomItem, BomPage, BomRow } from '../Models/BomModels';
 import { StockJournal, StockJournalItem, StockJournalListQuery, StockJournalPage } from '../Models/StockJournalModels';
+import { ProjectMaterial, ProjectMaterialListQuery, ProjectMaterialOpen, ProjectMaterialPage, ProjectMaterialProject, ProjectMaterialReport } from '../Models/ProjectMaterialModels';
 import { JobWork, JobWorkListQuery, JobWorkPage, JobWorkPending, JobWorkReceive } from '../Models/JobWorkModels';
 import { StockLedger, StockLedgerQuery, StockSummary, StockSummaryQuery } from '../Models/StockReportModels';
 import { BatchDetail, BatchList } from '../Models/BatchExpiryModels';
@@ -821,6 +822,36 @@ export class FinanceService {
   sendJobWork(j: JobWork): Observable<ApiResponse<GodownTransferSaved>> { return this.http.post<ApiResponse<GodownTransferSaved>>(this.jobWork(), j); }
   receiveJobWork(id: number, body: JobWorkReceive): Observable<ApiResponse<GodownTransferSaved>> { return this.http.post<ApiResponse<GodownTransferSaved>>(`${this.jobWork()}/${id}/receive`, body); }
   cancelJobWork(id: number, body: OrderAction): Observable<ApiResponse<GodownTransferSaved>> { return this.http.post<ApiResponse<GodownTransferSaved>>(`${this.jobWork()}/${id}/cancel`, body); }
+
+  // ── Project Material (page 49, ProjectDB 117) ──
+  private projectMaterial = () => `${this.base}/project-material`;
+  /** The number series of an issue (PMI), or of a return (PMR). */
+  newProjectMaterial(back = false): Observable<ApiResponse<VoucherNewDto>> { return this.http.get<ApiResponse<VoucherNewDto>>(`${this.projectMaterial()}/${back ? 'new-return' : 'new'}`); }
+  listProjectMaterial(q: ProjectMaterialListQuery): Observable<ApiResponse<ProjectMaterialPage>> {
+    const params: Record<string, string> = { kind: String(q.kind), skip: String(q.skip ?? 0), take: String(q.take ?? 100) };
+    if (q.projectId) params['projectId'] = String(q.projectId);
+    if (q.itemId) params['itemId'] = String(q.itemId);
+    if (q.showCancelled) params['showCancelled'] = 'true';
+    if (q.from) params['from'] = q.from;
+    if (q.to) params['to'] = q.to;
+    if (q.search) params['search'] = q.search;
+    return this.http.get<ApiResponse<ProjectMaterialPage>>(this.projectMaterial(), { params });
+  }
+  /** What a godown has on a date; voucherId: the issue being changed, left out. */
+  projectMaterialStock(q: GodownStockQuery): Observable<ApiResponse<GodownStock>> {
+    return this.http.get<ApiResponse<GodownStock>>(`${this.projectMaterial()}/stock`, { params: { asOn: q.asOn, fromGodownId: q.fromGodownId, ...(q.voucherId ? { voucherId: q.voucherId } : {}) } });
+  }
+  projectMaterialProjects(): Observable<ApiResponse<ProjectMaterialProject[]>> { return this.http.get<ApiResponse<ProjectMaterialProject[]>>(`${this.projectMaterial()}/projects`); }
+  /** What can still come back from a project. */
+  projectMaterialOpen(projectId: number): Observable<ApiResponse<ProjectMaterialOpen[]>> { return this.http.get<ApiResponse<ProjectMaterialOpen[]>>(`${this.projectMaterial()}/open`, { params: { projectId } }); }
+  projectMaterialReport(from: string, to: string, projectId?: number | null): Observable<ApiResponse<ProjectMaterialReport>> {
+    return this.http.get<ApiResponse<ProjectMaterialReport>>(`${this.projectMaterial()}/report`, { params: { from, to, ...(projectId ? { projectId } : {}) } });
+  }
+  getProjectMaterial(id: number): Observable<ApiResponse<ProjectMaterial>> { return this.http.get<ApiResponse<ProjectMaterial>>(`${this.projectMaterial()}/${id}`); }
+  projectMaterialHistory(id: number): Observable<ApiResponse<VoucherAuditDto[]>> { return this.http.get<ApiResponse<VoucherAuditDto[]>>(`${this.projectMaterial()}/${id}/history`); }
+  saveProjectMaterial(m: ProjectMaterial): Observable<ApiResponse<GodownTransferSaved>> { return this.http.post<ApiResponse<GodownTransferSaved>>(this.projectMaterial(), m); }
+  returnProjectMaterial(m: ProjectMaterial): Observable<ApiResponse<GodownTransferSaved>> { return this.http.post<ApiResponse<GodownTransferSaved>>(`${this.projectMaterial()}/return`, m); }
+  cancelProjectMaterial(id: number, body: OrderAction): Observable<ApiResponse<GodownTransferSaved>> { return this.http.post<ApiResponse<GodownTransferSaved>>(`${this.projectMaterial()}/${id}/cancel`, body); }
 
   // ── Branch Transfer (page 43, ProjectDB 108) ──
   private branchTransfers = () => `${this.base}/branch-transfers`;

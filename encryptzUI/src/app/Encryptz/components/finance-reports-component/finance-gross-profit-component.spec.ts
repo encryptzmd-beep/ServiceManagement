@@ -3,7 +3,7 @@ import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { FinanceService } from '../../Services/finance-service';
 import { FinanceGrossProfitComponent } from './finance-gross-profit-component';
-import { belowCost, invoiceRows, itemRows, leftOutText, marginText, sumProfit } from './gross-profit-rules';
+import { belowCost, invoiceRows, itemRows, leftOutText, marginText, sumMaterial, sumProfit } from './gross-profit-rules';
 
 const fig = (sales: number, cost: number, noCost = false) => ({ sales, cost, profit: sales - cost, margin: sales > 0 ? Math.round((sales - cost) / sales * 1000) / 10 : null, noCost });
 const inv = (voucherId: number, voucherNo: string, partyName: string, f: any, x: any = {}) => ({ voucherId, voucherNo, partyName, voucherTypeId: 1, kind: 1, voucherDate: '2026-12-15T00:00:00', partyLedgerId: 1, projectName: null, salesmanName: null, costUnknown: false, items: 'Compressor relay', ...f, ...x });
@@ -128,6 +128,19 @@ describe('FinanceGrossProfitComponent', () => {
     await settle(fixture);
     expect(api.grossProfit.mock.lastCall[0]).toEqual(expect.objectContaining({ view: 'item', itemId: null }));
     expect(c.cursor()).toBe(1);
+  });
+
+  it('by project: the material stands beside the profit, in the table, the total and the print; without material no column', async () => {
+    const rows = [{ ...fig(1000, 400), finProjectId: 3, name: 'ABC Hospital AMC', costCentre: 'Service', vouchers: 2, material: 150, afterMaterial: 450, afterMargin: 45 }, { ...fig(0, 0, true), finProjectId: 4, name: 'New job', costCentre: 'Service', vouchers: 0, material: 80, afterMaterial: -80, afterMargin: null }];
+    expect(sumMaterial(rows as any)).toEqual({ material: 230, after: 370, margin: 37 });
+    expect(text((await create('?v=project')).fixture, 'table.st')).not.toContain('Material');
+    api.grossProfit = vi.fn((q: any) => ok({ from: q.from, to: q.to, totals: TOTALS, invoices: null, items: null, projects: rows, leftOut: [], groups: [], updating: [] }));
+    const { fixture, c } = await create('?v=project');
+    expect(text(fixture, 'table.st')).toContain('After material');
+    expect(text(fixture, 'table.st')).toContain('450.00');
+    const table = c.printDoc().blocks[1] as any;
+    expect(table.columns.length).toBe(9);
+    expect(table.rows.at(-1).cells.slice(-3)).toEqual(['230.00', '370.00', '37.0%']);
   });
 
   it('by project: no project is a line too, and opens with 0', async () => {

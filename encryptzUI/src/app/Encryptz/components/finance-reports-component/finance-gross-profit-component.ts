@@ -10,7 +10,7 @@ import { FinancePrintDoc, FinancePrintService, PrintColumn, PrintRow } from '../
 import { REG_PERIODS, RegPeriod } from '../finance-vouchers-component/voucher-register-rules';
 import { dmy, periodRange } from '../finance-vouchers-component/voucher-rules';
 import { TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
-import { NOTES_NAME, NO_PROJECT, PROFIT_SHOWS, PROFIT_TABS, ProfitShow, ProfitTab, belowCost, countText, invoiceRows, itemRows, leftOutText, marginText, sumProfit } from './gross-profit-rules';
+import { NOTES_NAME, NO_PROJECT, PROFIT_SHOWS, PROFIT_TABS, ProfitShow, ProfitTab, belowCost, countText, invoiceRows, itemRows, leftOutText, marginText, sumMaterial, sumProfit } from './gross-profit-rules';
 import { smoney } from './gst-register-rules';
 import { qty } from './stock-summary-rules';
 
@@ -89,6 +89,9 @@ export class FinanceGrossProfitComponent {
   readonly projectsShown = computed(() => this.projects().slice(0, this.limit()));
   readonly shownCount = computed(() => Math.min(this.limit(), this.rows().length));
   readonly sum = computed(() => sumProfit(this.rows()));
+  readonly material = computed(() => sumMaterial(this.projects()));
+  /** The columns of the material show once a project has some. */
+  readonly hasMaterial = computed(() => (this.data()?.projects ?? []).some(p => !!+(p.material ?? 0)));
   readonly note = computed(() => leftOutText(this.data()?.leftOut ?? []));
   readonly narrowed = computed(() => this.itemId() !== null || this.projectId() !== null);
   readonly hasProjects = computed(() => (this.data()?.invoices ?? []).some(r => r.projectName));
@@ -259,12 +262,13 @@ export class FinanceGrossProfitComponent {
   onPrint(): void { if (this.data()) this.printer.print(() => Promise.resolve(this.printDoc())); }
   printDoc(): FinancePrintDoc {
     const R = (title: string): PrintColumn => ({ title, right: true }), t = this.tab(), s = this.sum();
-    const four = [R('Sales'), R('Cost'), R('Profit'), R('Margin')], figures = (r: ProfitFigures) => [smoney(r.sales), this.costText(r), this.profitText(r), this.marginOfRow(r)];
+    const mat = t === 'project' && this.hasMaterial(), x = this.material();
+    const four = [R('Sales'), R('Cost'), R('Profit'), ...(mat ? [R('Material'), R('After material')] : []), R('Margin')], figures = (r: ProfitFigures) => [smoney(r.sales), this.costText(r), this.profitText(r), this.marginOfRow(r)];
     const heads: PrintColumn[] = t === 'invoice' ? [{ title: 'Date' }, { title: 'Number', mono: true }, { title: 'Customer' }, { title: 'Project' }, { title: 'Salesman' }] : t === 'item' ? [{ title: 'Item' }, R('Sold less returned')] : [{ title: 'Project' }, { title: 'Cost centre' }, R('Vouchers')];
     const rows: PrintRow[] = t === 'invoice' ? this.invoices().map(r => ({ cells: [dmy(r.voucherDate), r.voucherNo ?? '', r.partyName ?? '', r.projectName ?? '', r.salesmanName ?? '', ...figures(r)] }))
       : t === 'item' ? this.items().map(r => ({ cells: [this.itemName(r), r.itemId === null ? '' : `${qty(r.qty)} ${r.unitSymbol}`, ...figures(r)] }))
-        : this.projects().map(r => ({ cells: [r.name ?? NO_PROJECT, r.costCentre ?? '', String(r.vouchers), ...figures(r)] }));
-    rows.push({ cls: 'total', cells: [this.totalText(), ...heads.slice(1).map(() => ''), smoney(s.sales), smoney(s.cost), smoney(s.profit), marginText(s.margin)] });
+        : this.projects().map(r => ({ cells: [r.name ?? NO_PROJECT, r.costCentre ?? '', String(r.vouchers), ...(mat ? [...figures(r).slice(0, 3), r.material ? smoney(r.material) : '—', smoney(r.afterMaterial), marginText(r.afterMargin)] : figures(r))] }));
+    rows.push({ cls: 'total', cells: [this.totalText(), ...heads.slice(1).map(() => ''), smoney(s.sales), smoney(s.cost), smoney(s.profit), ...(mat ? [smoney(x.material), smoney(x.after), marginText(x.margin)] : [marginText(s.margin)])] });
     return {
       title: this.title(), subtitle: this.periodText(), landscape: true,
       blocks: [{ kind: 'fields', fields: [['Period', this.periodText()], ['Shown', this.filtersText() || 'All'], ...(this.note() ? [['Note', this.note()] as [string, string]] : [])] }, { kind: 'table', columns: [...heads, ...four], rows }],
@@ -282,11 +286,11 @@ export class FinanceGrossProfitComponent {
       const rows: Record<string, string | number | null>[] = t === 'invoice'
         ? this.invoices().map(r => ({ date: dmy(r.voucherDate), no: r.voucherNo ?? '', party: r.partyName ?? '', project: r.projectName ?? '', salesman: r.salesmanName ?? '', items: r.items ?? '', ...fig(r), note: r.costUnknown ? 'Cost not known, not in the totals' : '' }))
         : t === 'item' ? this.items().map(r => ({ name: r.itemId === null ? NOTES_NAME : r.name ?? '', code: r.code ?? '', unit: r.unitSymbol ?? '', qty: r.itemId === null ? null : +r.qty, ...fig(r) }))
-          : this.projects().map(r => ({ name: r.name ?? NO_PROJECT, cc: r.costCentre ?? '', count: r.vouchers, ...fig(r) }));
+          : this.projects().map(r => ({ name: r.name ?? NO_PROJECT, cc: r.costCentre ?? '', count: r.vouchers, ...fig(r), material: +(r.material ?? 0), after: +(r.afterMaterial ?? 0), afterMargin: r.afterMargin ?? null }));
       const heads = t === 'invoice' ? [{ key: 'date', title: 'Date' }, { key: 'no', title: 'Number' }, { key: 'party', title: 'Customer' }, { key: 'project', title: 'Project' }, { key: 'salesman', title: 'Salesman' }, { key: 'items', title: 'Items' }]
         : t === 'item' ? [{ key: 'name', title: 'Item' }, { key: 'code', title: 'Code' }, { key: 'unit', title: 'Unit' }, n('qty', 'Sold less returned')] : [{ key: 'name', title: 'Project' }, { key: 'cc', title: 'Cost centre' }, n('count', 'Vouchers')];
       await exportExcel({ key: `gross-profit-${t}`, title: this.title(), filters: [this.periodText(), this.filtersText(), this.note()].filter(Boolean).join(' · '), companyName: '', rows,
-        columns: [...heads, m('sales', 'Sales'), m('cost', 'Cost'), m('profit', 'Profit'), n('margin', 'Margin %'), ...(t === 'invoice' ? [{ key: 'note', title: 'Note' }] : [])], fileName: `Gross-Profit-${t}-${d.from.slice(0, 10)}-${d.to.slice(0, 10)}.xlsx` });
+        columns: [...heads, m('sales', 'Sales'), m('cost', 'Cost'), m('profit', 'Profit'), n('margin', 'Margin %'), ...(t === 'project' && this.hasMaterial() ? [m('material', 'Material'), m('after', 'After material'), n('afterMargin', 'Margin after material %')] : []), ...(t === 'invoice' ? [{ key: 'note', title: 'Note' }] : [])], fileName: `Gross-Profit-${t}-${d.from.slice(0, 10)}-${d.to.slice(0, 10)}.xlsx` });
     } catch (e) { this.toasts.flash((e as Error)?.message || 'Could not make the Excel.', 'error'); }
   }
 }

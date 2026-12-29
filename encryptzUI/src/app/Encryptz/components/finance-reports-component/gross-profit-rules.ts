@@ -1,4 +1,4 @@
-import { ProfitFigures, ProfitInvoiceRow, ProfitItemRow, ProfitLeftOut } from '../../Models/GrossProfitModels';
+import { ProfitFigures, ProfitInvoiceRow, ProfitItemRow, ProfitLeftOut, ProfitProjectRow } from '../../Models/GrossProfitModels';
 import { StockGroup } from '../../Models/StockReportModels';
 import { smoney } from './gst-register-rules';
 import { round2, withSubGroups } from './stock-summary-rules';
@@ -32,6 +32,12 @@ export function sumProfit(rows: (ProfitFigures & { costUnknown?: boolean })[]): 
   const known = rows.filter(r => !r.costUnknown), add = (k: 'sales' | 'cost') => round2(known.reduce((t, r) => t + +r[k], 0));
   const sales = add('sales'), cost = add('cost'), profit = round2(sales - cost);
   return { count: known.length, sales, cost, profit, margin: marginOf(sales, profit) };
+}
+
+/** The material of the projects shown, and what is left of the profit after it. */
+export function sumMaterial(rows: ProfitProjectRow[]): { material: number; after: number; margin: number | null } {
+  const s = sumProfit(rows), material = round2(rows.reduce((t, r) => t + +(r.material ?? 0), 0)), after = round2(s.profit - material);
+  return { material, after, margin: marginOf(s.sales, after) };
 }
 
 export function leftOutText(list: ProfitLeftOut[]): string {

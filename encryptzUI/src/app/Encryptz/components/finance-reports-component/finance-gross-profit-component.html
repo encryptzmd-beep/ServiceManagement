@@ -95,15 +95,17 @@
                   </tbody>
                 }
                 @default {
-                  <thead><tr><th>Project</th><th>Cost centre</th><th class="a">Vouchers</th><th class="a">Sales</th><th class="a">Cost</th><th class="a">Profit</th><th class="a">Margin</th></tr></thead>
+                  <thead><tr><th>Project</th><th>Cost centre</th><th class="a">Vouchers</th><th class="a">Sales</th><th class="a">Cost</th><th class="a">Profit</th>@if (hasMaterial()) { <th class="a">Material</th><th class="a">After material</th> }<th class="a">Margin</th></tr></thead>
                   <tbody>
                     @for (r of projectsShown(); track r.finProjectId; let i = $index) {
                       <tr class="mo" [class.sel]="i === cursor()" (click)="pick(i)" (dblclick)="narrow(r)">
                         <td><a (click)="$event.stopPropagation(); pick(i); narrow(r)"><b>{{ r.name || noProject }}</b></a></td><td>{{ r.costCentre || '—' }}</td><td class="a qn">{{ r.vouchers }}</td>
-                        <td class="a amt">{{ money(r.sales) }}</td><td class="a amt" [class.dim]="r.noCost">{{ costText(r) }}</td><td class="a amt cl" [class.loss]="r.sales > 0 && below(r)">{{ profitText(r) }}</td><td class="a amt" [class.loss]="r.sales > 0 && below(r)">{{ marginOfRow(r) }}</td>
+                        <td class="a amt">{{ money(r.sales) }}</td><td class="a amt" [class.dim]="r.noCost">{{ costText(r) }}</td><td class="a amt cl" [class.loss]="r.sales > 0 && below(r)">{{ profitText(r) }}</td>
+                        @if (hasMaterial()) { <td class="a amt" [class.dim]="!r.material">{{ r.material ? money(r.material) : '—' }}</td><td class="a amt cl" [class.loss]="r.sales > 0 && r.afterMaterial < 0">{{ money(r.afterMaterial) }}</td><td class="a amt" [class.loss]="r.sales > 0 && r.afterMaterial < 0">{{ margin(r.afterMargin) }}</td> }
+                        @else { <td class="a amt" [class.loss]="r.sales > 0 && below(r)">{{ marginOfRow(r) }}</td> }
                       </tr>
-                    } @empty { <tr><td colspan="7" class="none">{{ find() ? 'No project for this find.' : 'No sales in this period.' }}</td></tr> }
-                    @if (sum().count) { <tr class="tt tot"><td colspan="3">{{ totalText() }}</td><td class="a amt">{{ money(sum().sales) }}</td><td class="a amt">{{ money(sum().cost) }}</td><td class="a amt">{{ money(sum().profit) }}</td><td class="a amt">{{ margin(sum().margin) }}</td></tr> }
+                    } @empty { <tr><td colspan="9" class="none">{{ find() ? 'No project for this find.' : 'No sales in this period.' }}</td></tr> }
+                    @if (sum().count) { <tr class="tt tot"><td colspan="3">{{ totalText() }}</td><td class="a amt">{{ money(sum().sales) }}</td><td class="a amt">{{ money(sum().cost) }}</td><td class="a amt">{{ money(sum().profit) }}</td>@if (hasMaterial()) { <td class="a amt">{{ money(material().material) }}</td><td class="a amt">{{ money(material().after) }}</td> }<td class="a amt">{{ margin(hasMaterial() ? material().margin : sum().margin) }}</td></tr> }
                   </tbody>
                 }
               }
@@ -128,7 +130,7 @@
               @default {
                 @for (r of projectsShown(); track r.finProjectId; let i = $index) {
                   <button type="button" class="sc" (click)="pick(i); narrow(r)"><span class="n">{{ r.name || noProject }}</span><b class="q" [class.loss]="r.sales > 0 && below(r)">{{ profitText(r) }}</b>
-                    <small>{{ count(r.vouchers, 'voucher') }} · sales {{ money(r.sales) }}</small><span class="v">{{ marginOfRow(r) }}</span></button>
+                    <small>{{ count(r.vouchers, 'voucher') }} · sales {{ money(r.sales) }}@if (r.material) { <br />Material {{ money(r.material) }} · after {{ money(r.afterMaterial) }} }</small><span class="v">{{ marginOfRow(r) }}</span></button>
                 }
               }
             }
@@ -141,7 +143,7 @@
           @if (tab() === 'invoice') { <span><kbd>Enter</kbd> open the voucher</span><span><kbd>Space</kbd> lines</span> } @else { <span><kbd>Enter</kbd> invoices of the {{ tab() }}</span> }
           @if (narrowed()) { <span><kbd>Esc</kbd> back</span> }
           <span><kbd>Alt+F2</kbd> period</span><span>Cost = what the goods left the stock at, as in Stock Summary. A service has no cost here.</span>
-          @if (tab() === 'project') { <span>The project is chosen on the Sales Invoice.</span> }
+          @if (tab() === 'project') { <span>The project is chosen on the Sales Invoice. Material = goods issued in Project Material, not part of the cost; the margin is after it.</span> }
         </div>
       </div>
     }
