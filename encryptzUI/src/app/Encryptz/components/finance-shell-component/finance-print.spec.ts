@@ -1,4 +1,4 @@
-import { financePrintHtml, letterheadHtml, screenToBlocks } from './finance-print';
+import { financePrintHtml, letterheadHtml, printSeller, screenToBlocks } from './finance-print';
 
 const who = { name: 'Login Tenant', address: 'Koratty', phone: '0480 1', printedBy: 'Leo Joseph', printedAt: new Date(2026, 11, 18, 17, 42) };
 const doc = {
@@ -37,6 +37,21 @@ describe('Finance print frame', () => {
     const img = letterheadHtml({ 'Print.HeaderMode': 'image', 'Print.HeaderImage': 'data:image/png;base64,AAA' }, who);
     expect(img).toContain('class="banner" src="data:image/png;base64,AAA"');
     expect(letterheadHtml({ 'Print.HeaderMode': 'image', 'Print.HeaderImage': 'javascript:alert(1)' }, who)).not.toContain('javascript');
+  });
+
+  it('shows the legal name, address and GSTIN of the branch that sells, never those of another branch', () => {
+    const tenant = { 'Print.CompanyName': 'ZELOVA', 'Print.CompanyAddress': 'Koratty', 'Print.CompanyGSTIN': '32AABCZ1234F1ZT' };
+    const kovai = letterheadHtml({ ...tenant, 'Branch.Name': 'Coimbatore', 'Branch.LegalName': 'Zelova Technologies Pvt Ltd', 'Branch.Address': 'Avinashi Road', 'Branch.GSTIN': '33AABCZ1234F1ZR', 'Branch.HeadOffice': '0' }, who);
+    expect(kovai).toContain('Zelova Technologies Pvt Ltd');
+    expect(kovai).toContain('Coimbatore · Avinashi Road');
+    expect(kovai).toContain('GSTIN <b>33AABCZ1234F1ZR</b>');
+    expect(kovai).not.toContain('Koratty');
+    // nothing filled in for a branch: its name only; the head office takes Settings › Print
+    expect(printSeller({ ...tenant, 'Branch.Name': 'Aluva', 'Branch.HeadOffice': '0' }, who)).toEqual({ name: 'ZELOVA', branch: 'Aluva', address: '', gstin: '' });
+    expect(printSeller({ ...tenant, 'Branch.Name': 'Koratty', 'Branch.HeadOffice': '1' }, who)).toEqual({ name: 'ZELOVA', branch: 'Koratty', address: 'Koratty', gstin: '32AABCZ1234F1ZT' });
+    expect(printSeller({ ...tenant, 'Branch.Name': 'Koratty', 'Branch.HeadOffice': '1', 'Branch.Unregistered': '1' }, who).gstin).toBe('');
+    const img = letterheadHtml({ 'Print.HeaderMode': 'image', 'Print.HeaderImage': 'data:image/png;base64,AAA', 'Branch.Name': 'Aluva', 'Branch.GSTIN': '32AABCZ1234F1ZT' }, who);
+    expect(img).toContain('<div class="band">Aluva · GSTIN 32AABCZ1234F1ZT</div>');
   });
 
   it('reads a settings screen into fields and tables, never its HTML', () => {

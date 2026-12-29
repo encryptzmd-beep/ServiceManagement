@@ -255,7 +255,7 @@ INSERT INTO fin.VoucherSeries SELECT 100 + t.T * 10 + l.L, 7, t.T, l.L, N'Main',
                 Assert.Equal((30m, 5m, 4m, 0m), (await Held(1, 5), await Held(1, 9), await Held(1, 4), await Net(1, "BRANCH_2")));
 
                 // ── another state: IGST, the rate of 8536 is chosen on the line, rounded to the rupee ─────
-                Assert.Contains("Choose the rate of the line", await No(Send(T(3, L(5, 3, 33.33m)))));
+                Assert.Contains("choose the GST rate of", await No(Send(T(3, L(5, 3, 33.33m)))));
                 var line = L(5, 3, 33.33m); line.GstRateChoice = 18;
                 var p = (await svc.Preview(7, 1, new() { VoucherDate = new(2026, 11, 28), FromGodownId = 3, ToLocationId = 3, Lines = { line, L(4, 2, 1000, null, "A1", "A2") } }, true)).Data!;
                 Assert.Equal(("IGST", 2, 2099.99m, 378m, 0.01m, 2478m), (p.TaxMode, p.Document, p.GoodsValue, p.Igst, p.RoundOff, p.Total));

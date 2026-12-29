@@ -14,6 +14,8 @@ namespace EncryptzBL.Infrastructure.Finance
         Task<ApiResponse<int>> SaveGroup(int companyId, int userId, string? ip, AccountGroupDto dto);
         Task<ApiResponse<LedgerPageDto>> ListLedgers(int companyId, int userId, LedgerQueryDto query);
         Task<ApiResponse<LedgerDto>> GetLedger(int companyId, int ledgerId);
+        /// <summary>The balance left, in words, asked before it is deactivated; empty when none.</summary>
+        Task<ApiResponse<string>> InUse(int companyId, int id);
         Task<ApiResponse<int>> SaveLedger(int companyId, int userId, string? ip, LedgerDto dto);
 
         // customer ledgers (F1.7, script 66)
@@ -109,6 +111,9 @@ namespace EncryptzBL.Infrastructure.Finance
             var page = new LedgerPageDto { HasMore = rows.Count > take, Rows = rows.Take(take).ToList() };
             return ApiResponse<LedgerPageDto>.Ok(page);
         });
+
+        public Task<ApiResponse<string>> InUse(int companyId, int id) => Guard(async () => ApiResponse<string>.Ok(InUseRules.Text(InUseRules.Ledger,
+            await GetListAsync<InUseRow>("fin.sp_Master_InUse", new[] { In("@CompanyId", companyId), In("@Kind", InUseRules.Ledger), In("@Id", id) }))));
 
         public Task<ApiResponse<LedgerDto>> GetLedger(int companyId, int ledgerId) => Guard(async () =>
         {

@@ -102,3 +102,7 @@ export function sourceOf(r: { productMasterId: number | null; sparePartId: numbe
 export function money(v: number | null | undefined): string {
   return v == null ? '—' : v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
+
+/** An HSN / SAC as typed, without spaces and dots. */
+export function hsnTyped(v: string | null | undefined): string { return (v ?? '').replace(/[\s.]/g, ''); }
+export function notInHsnList(typed: string): string { return `HSN "${typed.trim()}" is not in your HSN list. Pick one from the list, or clear it.`; }

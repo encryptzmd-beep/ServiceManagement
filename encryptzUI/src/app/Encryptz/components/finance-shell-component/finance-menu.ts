@@ -82,7 +82,7 @@ export const PAGE_KEYS: { path: string; keys: string[] }[] = [
   { path: '/finance/masters/items', keys: ['Alt+G'] },
   // a voucher page: Alt+L line narration, Alt+R duplicate the voucher on screen
   { path: '/finance/vouchers/', keys: ['Alt+L', 'Alt+R'] },
-  // the ledger report: F4-F7 make a voucher for the ledger on screen, Alt+I inserts one on the row's date
+  // the ledger report: F4-F9 make a voucher for the ledger on screen, Alt+I inserts one on the row's date
   { path: '/finance/reports/ledger', keys: ['F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'Alt+I', 'Alt+D', 'Alt+P'] },
   // the Daybook: the same keys, and F2 another day
   { path: '/finance/reports/daybook', keys: ['F2', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'Alt+I', 'Alt+D', 'Alt+P'] },

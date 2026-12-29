@@ -1,7 +1,11 @@
 // Finance › Vouchers › Purchase Order (ProjectDB 94, MainDB 115). Dates come as yyyy-MM-ddT00:00:00.
 
+import { GstRateLine, GstRatePick } from './PurchaseModels';
+
 /** One item line of an order; the GST is the engine's estimate. */
-export interface OrderItem {
+export interface OrderItem extends GstRateLine {
+  /** The HSN has more than one GST rate and none is chosen: the estimate has no GST for the line. */
+  needsRate?: boolean;
   voucherItemId: number; lineNum?: number; itemId: number; itemName?: string | null; itemCode?: string | null; hsnCode?: string | null;
   /** Null = the order's deliver-to godown. */
   godownId?: number | null; godownName?: string | null;
@@ -45,9 +49,9 @@ export interface OrderSaved { voucherId: number; voucherNo: string | null; statu
 export interface OrderAction { version?: number | null; reason?: string | null; }
 
 /** The GST engine's estimate (POST api/finance/gst/preview), the parts the order uses. */
-export interface GstPreviewLine { key?: string; itemId: number; qty: number; rate: number; discountPercent?: number | null; }
+export interface GstPreviewLine { key?: string; itemId: number; qty: number; rate: number; discountPercent?: number | null; gstRateChoice?: number | null; }
 export interface GstPreview { locationId: number; partyLedgerId?: number | null; date: string; side: 1 | 2; lines: GstPreviewLine[]; }
-export interface GstResultLine { key?: string | null; gstRate: number; taxable: number; cgst: number; sgst: number; igst: number; cess: number; charged: boolean; }
+export interface GstResultLine { key?: string | null; gstRate: number; taxable: number; cgst: number; sgst: number; igst: number; cess: number; charged: boolean; gstRates?: GstRatePick[]; gstRateAuto?: number | null; gstRateAutoBy?: string | null; needsRate?: boolean; }
 export interface GstResult { taxMode: string; placeOfSupply?: string | null; lines: GstResultLine[]; taxable: number; tax: number; total: number; }
 
 /** Stock of an item (GET api/finance/items/{id}/stock). */

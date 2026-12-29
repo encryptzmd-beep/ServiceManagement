@@ -32,6 +32,12 @@ namespace EncryptzBL.DTO_s
         /// <summary>Qty × rate less the discount, plus the charge share: the value GST is on.</summary>
         public decimal Taxable { get; set; }
         public decimal? GstRate { get; set; }
+        /// <summary>The rate chosen on the line when its HSN has more than one (null = the item's, or by the value per unit). It is saved as the line's GST rate.</summary>
+        public decimal? GstRateChoice { get; set; }
+        /// <summary>Worked out: the rates to choose from (empty = one rate), and the rate taken when none is chosen with the reason: "item" or "value".</summary>
+        public List<ItemGstOptionDto> GstRates { get; set; } = new();
+        public decimal? GstRateAuto { get; set; }
+        public string? GstRateAutoBy { get; set; }
         public decimal Cgst { get; set; }
         public decimal Sgst { get; set; }
         public decimal Igst { get; set; }

@@ -104,6 +104,15 @@ namespace EncryptzBL.DTO_s
         public decimal Discount { get; set; }
         public decimal Taxable { get; set; }
         public decimal GstRate { get; set; }
+        /// <summary>The rate of the HSN the line took (GstRate can be another one: merchant export); null = none taken.</summary>
+        public decimal? HsnRate { get; set; }
+        /// <summary>The rates of the HSN on the date to choose from; empty when there is only one.</summary>
+        public List<ItemGstOptionDto> GstRates { get; set; } = new();
+        /// <summary>The rate the line takes when none is chosen on it, and why: "item" (chosen on the item) or "value" (the value per unit).</summary>
+        public decimal? GstRateAuto { get; set; }
+        public string? GstRateAutoBy { get; set; }
+        /// <summary>The HSN has more than one rate and none is chosen: nothing is worked out for the line.</summary>
+        public bool NeedsRate { get; set; }
         public decimal Cgst { get; set; }
         public decimal Sgst { get; set; }
         public decimal Igst { get; set; }

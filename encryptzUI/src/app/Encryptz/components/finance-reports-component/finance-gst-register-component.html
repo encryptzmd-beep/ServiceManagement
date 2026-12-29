@@ -2,7 +2,7 @@
   <div class="tb-wrap">
     <app-transaction-toolbar
       [keys]="true" mode="view" [label]="info.title" caption="Finance › Reports › Registers"
-      [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="false" [canDiscard]="false"
+      [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="false" [canFind]="month() !== null" [canDiscard]="false"
       [canBack]="month() !== null" backLabel="Back to the months" (back)="backToMonths()"
       [canPrint]="!!months()" [busy]="busy() || loading()" [previousId]="null" [nextId]="null"
       (print)="onPrint()" (find)="onFind()">

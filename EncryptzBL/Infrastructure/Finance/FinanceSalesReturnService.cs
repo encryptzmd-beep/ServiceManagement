@@ -101,8 +101,8 @@ namespace EncryptzBL.Infrastructure.Finance
             var list = ids.Where(i => i is > 0).Select(i => i!.Value).Distinct().ToList();
             if (list.Count == 0) return new();
             var dt = await GetDataTableByQueryAsync(
-                "SELECT x.VoucherItemId, x.ItemId, x.UnitId, x.Factor, x.Rate, x.RateIncludesGst, x.DiscountPct, x.GstRate, x.BatchNo " +
-                "FROM fin.VoucherItem x JOIN fin.Voucher v ON v.VoucherId = x.VoucherId " +
+                "SELECT x.VoucherItemId, x.ItemId, x.UnitId, x.Factor, x.Rate, ISNULL(x.RateIncludesGst, t.RatesIncludeGst) AS RateIncludesGst, x.DiscountPct, x.GstRate, x.BatchNo " +
+                "FROM fin.VoucherItem x JOIN fin.Voucher v ON v.VoucherId = x.VoucherId JOIN fin.Item t ON t.ItemId = x.ItemId " +
                 "WHERE x.CompanyId = @CompanyId AND v.VoucherTypeId = 1 AND x.VoucherItemId IN (SELECT TRY_CONVERT(INT, value) FROM OPENJSON(@Ids))",
                 new[] { In("@CompanyId", companyId), In("@Ids", JsonSerializer.Serialize(list)) });
             return dt.ToList<SalesReturnSourceLine>().ToDictionary(s => s.VoucherItemId);
@@ -221,7 +221,7 @@ namespace EncryptzBL.Infrastructure.Finance
             if (dt.Rows.Count == 0) return ApiResponse<PurchaseSavedDto>.Fail("Could not save. Please try again");
             var r = dt.Rows[0];
             if (Convert.ToInt32(r["Success"]) != 1) return ApiResponse<PurchaseSavedDto>.Fail(r["Message"]?.ToString() ?? "");
-            var warnings = bill.Warnings.Concat(PurchaseRules.Warnings(r["Warnings"] == DBNull.Value ? null : r["Warnings"]?.ToString())).Distinct().ToList();
+            var warnings = GstEngine.AfterSave(bill.Warnings).Concat(PurchaseRules.Warnings(r["Warnings"] == DBNull.Value ? null : r["Warnings"]?.ToString())).Distinct().ToList();
             return ApiResponse<PurchaseSavedDto>.Ok(new PurchaseSavedDto
             {
                 VoucherId = Convert.ToInt32(r["Id"]), VoucherNo = r["VoucherNo"]?.ToString(), Warnings = warnings,

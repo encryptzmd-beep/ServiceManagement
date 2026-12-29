@@ -15,6 +15,8 @@ namespace EncryptzBL.Infrastructure.Finance
         Task<ApiResponse<ItemPageDto>> Page(int companyId, int userId);
         Task<ApiResponse<ItemListDto>> List(int companyId, ItemListQuery query);
         Task<ApiResponse<ItemDetailDto>> Get(int companyId, int itemId);
+        /// <summary>The stock left, in words, asked before it is deactivated; empty when none.</summary>
+        Task<ApiResponse<string>> InUse(int companyId, int id);
         Task<ApiResponse<int>> Save(int companyId, int userId, string? ip, ItemDto dto);
         Task<ApiResponse<int>> SaveGroup(int companyId, int userId, string? ip, ItemGroupDto dto);
         Task<ApiResponse<ItemErpSummaryDto>> ErpSummary(int companyId);
@@ -52,6 +54,9 @@ namespace EncryptzBL.Infrastructure.Finance
             foreach (DataRow r in dt.Rows) map[r["SettingKey"]?.ToString() ?? ""] = r["SettingValue"]?.ToString() ?? "";
             return map;
         }
+
+        public Task<ApiResponse<string>> InUse(int companyId, int id) => Guard(async () => ApiResponse<string>.Ok(InUseRules.Text(InUseRules.Item,
+            await GetListAsync<InUseRow>("fin.sp_Master_InUse", new[] { In("@CompanyId", companyId), In("@Kind", InUseRules.Item), In("@Id", id) }))));
 
         public Task<ApiResponse<ItemPageDto>> Page(int companyId, int userId) => Guard(async () =>
         {

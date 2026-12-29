@@ -103,7 +103,7 @@
                         @if (l.kind === 'head') {
                           <button type="button" class="tw" [attr.aria-expanded]="l.open" [attr.aria-label]="(l.open ? 'Close ' : 'Open ') + l.name" (click)="$event.stopPropagation(); pick(i); toggle(l)"><span class="material-icons">{{ l.open ? 'expand_more' : 'chevron_right' }}</span></button>
                         }
-                        <a [class.mono]="l.kind === 'batch'" (click)="$event.stopPropagation(); pick(i); openLine(l)">{{ l.name }}</a>@if (l.code) { <small class="cd">{{ l.code }}</small> }</td>
+                        <a [class.mono]="l.kind === 'batch'" (click)="$event.stopPropagation(); pick(i); openLine(l)">{{ l.name }}</a>@if (l.code) { <small class="cd">{{ l.code }}</small> }@if (full() && l.kind === 'item' && +l.figures.closeQty >= 0 && below().get(l.itemId!); as b) { <small class="neg">&nbsp;{{ b }}</small> }</td>
                       @if (full()) {
                         <td class="a qn bl">{{ l.unit ? q0(l.figures.openQty) : '' }}</td>@if (flowVal()) { <td class="a amt">{{ amt(l.figures.openValue) }}</td> }
                         <td class="a qn bl">{{ l.unit ? q0(l.figures.inQty) : '' }}</td>@if (flowVal()) { <td class="a amt">{{ amt(l.figures.inValue) }}</td> }
@@ -141,7 +141,7 @@
                 <button type="button" class="sc" [class.hd]="l.kind === 'head'" (click)="pick(i); openLine(l)">
                   <span class="n">@if (l.kind === 'head') { <span class="material-icons">{{ l.open ? 'expand_more' : 'chevron_right' }}</span> }{{ l.name }}</span>
                   <b class="q" [class.neg]="+l.figures.closeQty < 0">{{ l.unit ? qty(l.figures.closeQty) + ' ' + l.unit : '' }}</b>
-                  <small>@if (full() && l.unit) { Open {{ qty(l.figures.openQty) }} · In {{ qty(l.figures.inQty) }} · Out {{ qty(l.figures.outQty) }} } @else if (l.expiry) { Expires {{ dmy(l.expiry) }} }</small>
+                  <small>@if (full() && l.unit) { Open {{ qty(l.figures.openQty) }} · In {{ qty(l.figures.inQty) }} · Out {{ qty(l.figures.outQty) }}@if (l.kind === 'item' && +l.figures.closeQty >= 0 && below().get(l.itemId!); as b) { <span class="neg"> · {{ b }}</span> } } @else if (l.expiry) { Expires {{ dmy(l.expiry) }} }</small>
                   @if (val()) { <span class="v">{{ amt(l.figures.closeValue) }}</span> }
                 </button>
               } @empty { <div class="none">{{ find() ? 'Nothing matches the find.' : show() === 'negative' ? 'No item has negative stock.' : 'Nothing to show.' }}</div> }

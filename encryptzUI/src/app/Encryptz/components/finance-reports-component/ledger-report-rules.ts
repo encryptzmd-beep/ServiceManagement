@@ -1,4 +1,4 @@
-import { LedgerReportAllocDto, LedgerReportLineDto, LedgerReportRowDto, VOUCHER_TYPE } from '../../Models/FinanceModels';
+import { FinanceMe, LedgerReportAllocDto, LedgerReportLineDto, LedgerReportRowDto, VOUCHER_TYPE } from '../../Models/FinanceModels';
 import { money } from '../finance-ledgers-component/finance-masters';
 import { ALLOC_NAMES, instrumentText } from '../finance-vouchers-component/voucher-rules';
 
@@ -20,15 +20,27 @@ export const VOUCHER_RIGHT: Record<number, 'contra' | 'payment' | 'receipt' | 'j
   [VOUCHER_TYPE.creditNote]: 'creditNote', [VOUCHER_TYPE.debitNote]: 'debitNote',
 };
 
-/** Tally's voucher keys: F4 Contra, F5 Payment, F6 Receipt, F7 Journal; F8 Sales and F9 Purchase are not built yet. */
-export const NEW_KEYS: { key: string; type: number | null; name: string }[] = [
+/** Sales Invoice (1) and Purchase (2): made on their own pages. */
+const GOODS_NEW: Record<number, { path: string; right: 'salesInvoice' | 'purchase' }> = {
+  1: { path: '/finance/vouchers/sales-invoice', right: 'salesInvoice' }, 2: { path: '/finance/vouchers/purchase', right: 'purchase' },
+};
+/** The page a new voucher of a type is made on. */
+export function newPath(type: number): string { return GOODS_NEW[type]?.path ?? VOUCHER_PATH[type]; }
+/** May the caller make a voucher of this type? */
+export function mayMake(me: FinanceMe | null, type: number | null): boolean {
+  return !!type && !!me?.[GOODS_NEW[type]?.right ?? VOUCHER_RIGHT[type]]?.create;
+}
+
+/** Tally's voucher keys: F4 Contra, F5 Payment, F6 Receipt, F7 Journal, F8 Sales, F9 Purchase. */
+export const NEW_KEYS: { key: string; type: number; name: string }[] = [
   { key: 'F4', type: VOUCHER_TYPE.contra, name: 'Contra' }, { key: 'F5', type: VOUCHER_TYPE.payment, name: 'Payment' },
   { key: 'F6', type: VOUCHER_TYPE.receipt, name: 'Receipt' }, { key: 'F7', type: VOUCHER_TYPE.journal, name: 'Journal' },
-  { key: 'F8', type: null, name: 'Sales' }, { key: 'F9', type: null, name: 'Purchase' },
+  { key: 'F8', type: 1, name: 'Sales Invoice' }, { key: 'F9', type: 2, name: 'Purchase' },
 ];
 
-/** Can a new voucher of this type take the ledger? A Contra takes only cash and bank. */
+/** Can a new voucher of this type take the ledger? A Contra takes only cash and bank, a Sales Invoice or Purchase only a party. */
 export function typeTakes(type: number, ledgerKind: number): boolean {
+  if (type === 1 || type === 2) return ledgerKind === 1;   // a customer or supplier
   return type !== VOUCHER_TYPE.contra || ledgerKind === 2 || ledgerKind === 3;
 }
 

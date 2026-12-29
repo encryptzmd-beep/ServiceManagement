@@ -231,12 +231,12 @@ namespace EncryptzTests
             var c = Ctx(lines: Line(4, 1, 100));
             c.Rates["6205"] = new() { Rate(5, cond: 3), Rate(12, cond: 3) };
             var undecided = GstEngine.Compute(c);
-            Assert.Contains(undecided.Problems, p => p.Contains("Choose the rate"));
+            Assert.Contains(undecided.Problems, p => p == "Line 5: choose the GST rate of Shirt (5% or 12%).");
             Assert.Empty(undecided.Hsn);
             c.Lines[0].GstRateChoice = 12;
             Assert.Equal(12m, GstEngine.Compute(c).Lines[0].GstRate);
             c.Lines[0].GstRateChoice = 40;
-            Assert.Contains(GstEngine.Compute(c).Problems, p => p.Contains("40% is not a GST rate"));
+            Assert.Contains(GstEngine.Compute(c).Problems, p => p == "Line 5: choose the GST rate of Shirt (5% or 12%).");
 
             // the rate chosen once on the item; the line still wins
             c.Lines[0].GstRateChoice = null;

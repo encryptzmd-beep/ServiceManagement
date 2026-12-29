@@ -163,6 +163,18 @@ namespace EncryptzBL.Infrastructure.Finance
             return ApiResponse<List<SalesmanPickDto>>.Ok(dt.ToList<SalesmanPickDto>());
         });
 
+        /// <summary>A line sent without the mark takes the item's own setting, and is saved with it (a return of the line reads the mark).</summary>
+        private async Task MarkRates(int companyId, List<SalesItemDto> items)
+        {
+            var open = items.Where(i => i.RateIncludesGst == null && i.ItemId > 0).ToList();
+            if (open.Count == 0) return;
+            var dt = await GetDataTableByQueryAsync(
+                "SELECT ItemId, RatesIncludeGst FROM fin.Item WHERE CompanyId = @CompanyId AND ItemId IN (SELECT TRY_CONVERT(INT, value) FROM OPENJSON(@Ids))",
+                new[] { In("@CompanyId", companyId), In("@Ids", JsonSerializer.Serialize(open.Select(i => i.ItemId).Distinct())) });
+            var incl = dt.Rows.Cast<System.Data.DataRow>().ToDictionary(r => Convert.ToInt32(r["ItemId"]), r => r["RatesIncludeGst"] != DBNull.Value && Convert.ToBoolean(r["RatesIncludeGst"]));
+            foreach (var i in open) i.RateIncludesGst = incl.GetValueOrDefault(i.ItemId);
+        }
+
         /// <summary>Runs the GST engine (outward; a second pass shares the charges over the lines), makes the ledger lines with their
         /// names and works out the customer's credit.</summary>
         private async Task<(SalesInvoiceComputedDto? Bill, List<PurchaseLedgerLine>? Ledger, string? Problem)> Work(int companyId, int locationId, SalesInvoiceDto dto)
@@ -170,6 +182,7 @@ namespace EncryptzBL.Infrastructure.Finance
             var date = dto.VoucherDate!.Value.Date;
             var (party, ledgers, mode) = await Context(companyId, dto.PartyLedgerId, dto.Charges.Select(c => c.LedgerId).Append(dto.ItemLedgerId ?? 0), dto.VoucherId);
             var shipTo = party?.ShipTo.FirstOrDefault(a => a.AddressId == dto.ShipToAddressId);
+            await MarkRates(companyId, dto.Items);
             var preview = new GstPreviewDto
             {
                 LocationId = locationId, PartyLedgerId = dto.PartyLedgerId, Date = date, Side = GstEngine.Outward, PlaceOfSupply = dto.PlaceOfSupply,
@@ -304,7 +317,7 @@ namespace EncryptzBL.Infrastructure.Finance
                     : ApiResponse<SalesInvoiceSavedDto>.Fail(r["Message"]?.ToString() ?? "");
             }
             // the credit warning comes back from the procedure when it was saved anyway
-            var warnings = bill.Warnings.Where(w => !w.Contains("credit limit")).Concat(PurchaseRules.Warnings(r["Warnings"] == DBNull.Value ? null : r["Warnings"]?.ToString())).Distinct().ToList();
+            var warnings = GstEngine.AfterSave(bill.Warnings).Where(w => !w.Contains("credit limit")).Concat(PurchaseRules.Warnings(r["Warnings"] == DBNull.Value ? null : r["Warnings"]?.ToString())).Distinct().ToList();
             return ApiResponse<SalesInvoiceSavedDto>.Ok(new SalesInvoiceSavedDto
             {
                 VoucherId = Convert.ToInt32(r["Id"]), VoucherNo = r["VoucherNo"]?.ToString(), ReceiptNo = r["ReceiptNo"] == DBNull.Value ? null : r["ReceiptNo"]?.ToString(),

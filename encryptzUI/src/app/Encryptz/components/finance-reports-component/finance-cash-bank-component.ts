@@ -9,7 +9,7 @@ import { money } from '../finance-ledgers-component/finance-masters';
 import { FinancePrintDoc, FinancePrintService, PrintRow } from '../finance-shell-component/finance-print';
 import { TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
 import { Period, dmy, periodRange, ymd } from '../finance-vouchers-component/voucher-rules';
-import { NEW_KEYS, VOUCHER_PATH, VOUCHER_RIGHT, newVoucherDate } from './ledger-report-rules';
+import { NEW_KEYS, mayMake, newPath, VOUCHER_PATH, VOUCHER_RIGHT, newVoucherDate } from './ledger-report-rules';
 import { drcr, tbMatches } from './trial-balance-rules';
 import { CB_PERIODS, belowText, cbFind, monthKey, monthName, neighbour } from './cash-bank-rules';
 
@@ -17,7 +17,7 @@ import { CB_PERIODS, belowText, cbFind, monthKey, monthName, neighbour } from '.
  * Finance › Reports › Cash / Bank book (page 16): every cash and bank ledger of the branch chosen at the top (Tally Cash/Bank
  * Books): opening, money in, money out and closing, grouped. Enter on a ledger shows it month by month; Enter on a month opens
  * the Ledger report of that month, then a voucher; Esc goes back up. A cash ledger that went below zero is marked in red.
- * F4–F7 open a new voucher with the selected ledger filled.
+ * F4–F9 open a new voucher with the selected ledger filled.
  */
 @Component({
   selector: 'app-finance-cash-bank',
@@ -72,7 +72,7 @@ export class FinanceCashBankComponent {
   readonly forVoucher = computed(() => this.ledger() ?? (this.selected()?.kind === 'L' ? this.selected()!.id : null));
   readonly canLedger = computed(() => !!this.me()?.ledgerReport?.view);
 
-  canNew(type: number | null): boolean { return !!type && !!this.me()?.[VOUCHER_RIGHT[type]]?.create; }
+  canNew(type: number | null): boolean { return mayMake(this.me(), type); }
   key(r: TrialBalanceRowDto): string { return r.kind + r.id; }
   belowOf(r: TrialBalanceRowDto): string { return r.kind === 'L' ? belowText(this.below().get(r.id)) : ''; }
   quiet(m: CashBankMonthDto): boolean { return !m.debit && !m.credit; }
@@ -235,15 +235,15 @@ export class FinanceCashBankComponent {
     return `Cash / Bank book${name ? ': ' + name : ''}`;
   }
 
-  /** F4–F7: a new voucher with the selected (or opened) cash / bank ledger; back here after Save. */
+  /** F4–F9: a new voucher with the selected (or opened) cash / bank ledger; back here after Save. */
   newVoucher(type: number | null): void {
     const name = NEW_KEYS.find(k => k.type === type)?.name ?? '';
-    if (!type) { this.toasts.flash('Sales and Purchase come with their own pages (not built yet).', 'error'); return; }
+    if (!type) return;
     if (!this.canNew(type)) { this.toasts.flash(`You do not have Create on Finance › ${name}.`, 'error'); return; }
     const m = this.selectedMonth();
     const date = newVoucherDate(m ? { from: m.from.slice(0, 10), to: m.to.slice(0, 10) } : this.dates(), this.today, null);
     const ledger = this.forVoucher();
-    this.router.navigate([VOUCHER_PATH[type]], {
+    this.router.navigate([newPath(type)], {
       queryParams: { open: 'new', ledger, date, back: this.backUrl(), backName: this.backName() },
     });
   }

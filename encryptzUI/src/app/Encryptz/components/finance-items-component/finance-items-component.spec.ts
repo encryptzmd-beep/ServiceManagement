@@ -155,10 +155,24 @@ describe('FinanceItemsComponent', () => {
     expect(api.itemSave).toHaveBeenCalledWith(expect.objectContaining({ itemId: 11, productMasterId: 5, salesRate: 41000, version: 7 }));
   });
 
+  it('an HSN typed in full is taken; one that is not in the list is refused (deep test, issue 7)', async () => {
+    const f = create();
+    const c = f.componentInstance;
+    c.onEdit();
+    c.hsnText.set(' 8415 99 ');
+    await c.onSave();
+    expect(api.itemSave).not.toHaveBeenCalled();
+    expect(c.formError()).toBe('HSN "8415 99" is not in your HSN list. Pick one from the list, or clear it.');
+    c.hsnText.set('8415.10');
+    await c.onSave();
+    expect(api.itemSave).toHaveBeenCalledWith(expect.objectContaining({ itemId: 11, hsnCode: '841510' }));
+  });
+
   it('Deactivate asks first and says the product goes too', async () => {
     const f = create();
+    api.itemInUse = vi.fn(() => ok('It still has stock: 5 NOS in Aluva.'));
     await f.componentInstance.onCancelDoc();
-    expect(dialog.confirm).toHaveBeenCalledWith('Deactivate Split AC 1.5 ton? The product is deactivated too.');
+    expect(dialog.confirm).toHaveBeenCalledWith('Deactivate Split AC 1.5 ton? The product is deactivated too. It still has stock: 5 NOS in Aluva.');
     expect(api.itemSave).toHaveBeenCalledWith(expect.objectContaining({ itemId: 11, isActive: false }));
   });
 

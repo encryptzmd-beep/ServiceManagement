@@ -128,7 +128,7 @@
                 @if (g.ledgerName) { <dt>Job worker</dt><dd>{{ g.ledgerName }}</dd> }
                 <dt>Address</dt><dd>{{ g.kind === 9 ? '—' : g.address || 'Branch address' }}</dd>
                 <dt>Status</dt><dd [class.ok]="g.isActive" [class.off]="!g.isActive">● {{ g.isActive ? 'Active' : 'Inactive' }}</dd>
-                <dt>Stock</dt><dd class="muted">No stock yet. Stock comes with the Items and stock pages.</dd>
+                <dt>Stock now</dt><dd [class.muted]="!stock()">{{ stock() ?? '…' }}</dd>
               </dl>
               @if (g.kind === 9) {
                 <div class="lock-note"><span class="material-icons" aria-hidden="true">lock</span><span>Stock sent from another branch to {{ branchName() }} waits here until {{ branchName() }} receives it. Used only by branch transfers; nothing here can change.</span></div>

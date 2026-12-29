@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { FinanceAuditDto, GodownBranchDto, GodownDto, LedgerRowDto } from '../../Models/FinanceModels';
+import { AuthService } from '../../Auth/auth-service';
 import { FinanceService } from '../../Services/finance-service';
 import { ToastService } from '../../Services/toast-service';
 import { LedgerPopupComponent, isCreateKey } from '../finance-ledgers-component/ledger-popup';
@@ -58,6 +59,7 @@ export function godownProblem(f: GodownForm, godowns: GodownDto[], branchName: s
 export class FinanceGodownsComponent {
   private ask = inject(DialogService);
   private api = inject(FinanceService);
+  private auth = inject(AuthService);
   private toasts = inject(ToastService);
   private host = inject(ElementRef<HTMLElement>);
   private printer = inject(FinancePrintService);
@@ -130,6 +132,9 @@ export class FinanceGodownsComponent {
     return { prev: at > 0 ? list[at - 1].godownId : null, next: at >= 0 && at < list.length - 1 ? list[at + 1].godownId : null };
   });
 
+  /** What is in the selected godown, in words; null while it loads. */
+  readonly stock = signal<string | null>(null);
+
   constructor() { this.load(); }
 
   load(selectId?: number): void {
@@ -146,7 +151,7 @@ export class FinanceGodownsComponent {
         this.branches.set(d.branches ?? []);
         this.godowns.set(d.godowns ?? []);
         if (!this.branches().some(b => b.locationId === this.branchId()))
-          this.branchId.set((this.branches().find(b => b.isHeadOffice) ?? this.branches()[0])?.locationId ?? null);
+          this.branchId.set((this.branches().find(b => b.locationId === this.auth.selectedLocationId()) ?? this.branches().find(b => b.isHeadOffice) ?? this.branches()[0])?.locationId ?? null);
         const keep = selectId ?? this.selectedId();
         this.select(this.shown().some(g => g.godownId === keep) ? keep! : this.shown()[0]?.godownId ?? null);
       },
@@ -164,6 +169,8 @@ export class FinanceGodownsComponent {
     if (this.editing()) return;
     this.selectedId.set(id);
     this.history.set(null);
+    this.stock.set(null);
+    if (id) this.api.godownInUse(id).subscribe({ next: r => { if (this.selectedId() === id) this.stock.set(r.data || 'None'); }, error: () => {} });
     if (id) this.api.getAudit('Godown', id).subscribe(r => this.history.set(r.success && r.data ? r.data : []));
   }
 

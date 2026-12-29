@@ -2,6 +2,7 @@ import { FinanceAuditDto, VoucherAuditDto } from '../../Models/FinanceModels';
 import { Purchase, PurchaseComputed, PurchaseItem, PurchaseOpenLine } from '../../Models/PurchaseModels';
 import { money } from '../finance-ledgers-component/finance-masters';
 import { dmy, round2 } from '../finance-vouchers-component/voucher-rules';
+import { rateProblem, takeRates } from '../finance-shell-component/gst-rate';
 import { qtyText } from '../finance-orders-component/order-rules';
 
 export const MAX_PURCHASE_LINES = 200;
@@ -52,7 +53,7 @@ export function applyComputed(items: PurchaseItem[], c: PurchaseComputed | null)
   used.forEach((i, n) => {
     const s = c?.items?.[n];
     if (s && s.itemId === i.itemId) {
-      i.chargeShare = +(s.chargeShare ?? 0); i.taxable = +s.taxable; i.gstRate = s.gstRate ?? null;
+      i.chargeShare = +(s.chargeShare ?? 0); i.taxable = +s.taxable; i.gstRate = s.gstRate ?? null; takeRates(i, s);
       i.cgst = +(s.cgst ?? 0); i.sgst = +(s.sgst ?? 0); i.igst = +(s.igst ?? 0); i.cess = +(s.cess ?? 0); i.amount = +s.amount; i.stockValue = s.stockValue ?? null;
     } else {
       i.chargeShare = 0; i.taxable = i.amount = lineValue(i.qty, i.rate, i.discountPct); i.gstRate = null; i.cgst = i.sgst = i.igst = i.cess = 0;
@@ -80,6 +81,8 @@ export function purchaseProblem(p: Purchase, today: string): string | null {
     if (!(+i.qty > 0)) return `Type the quantity of ${i.itemName || 'line ' + (n + 1)}.`;
     if (+i.freeQty < 0) return `The free quantity of ${i.itemName} cannot be below 0.`;
     if (+i.rate < 0 || +i.discountPct < 0 || +i.discountPct > 100) return `The rate of ${i.itemName} is 0 or more, the discount 0 to 100%.`;
+    const rate = rateProblem(i, n);
+    if (rate) return rate;
     if (overOpen(i, used)) return fromGrv(i)
       ? `Line ${n + 1} bills ${qtyText(+i.qty + (+i.freeQty || 0))} of ${i.itemName} but ${i.sourceNo} has only ${qtyText(+i.openQty!)} not billed.`
       : `Billed ${qtyText(+i.qty)} of ${i.itemName} is more than pending on ${i.sourceNo} (${qtyText(+i.openQty!)}). Take the extra on a line without the order.`;

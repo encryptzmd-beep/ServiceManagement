@@ -10,7 +10,7 @@ import { money } from '../finance-ledgers-component/finance-masters';
 import { FinancePrintDoc, FinancePrintService, PrintRow } from '../finance-shell-component/finance-print';
 import { TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
 import { Period, dmy, periodRange, ymd } from '../finance-vouchers-component/voucher-rules';
-import { NEW_KEYS, VOUCHER_PATH, VOUCHER_RIGHT, newVoucherDate } from './ledger-report-rules';
+import { NEW_KEYS, mayMake, newPath, VOUCHER_PATH, VOUCHER_RIGHT, newVoucherDate } from './ledger-report-rules';
 import { TB_PERIODS, drcr, tbCrumbs, tbVisible } from './trial-balance-rules';
 import { PlLine, plAmount, plMatches, plOpens, plSides, plTreeOf, plVertical } from './profit-loss-rules';
 
@@ -83,7 +83,7 @@ export class FinanceProfitLossComponent {
   readonly canLedger = computed(() => !!this.me()?.ledgerReport?.view);
   readonly canStock = computed(() => !!this.me()?.closingStock?.view);
 
-  canNew(type: number | null): boolean { return !!type && !!this.me()?.[VOUCHER_RIGHT[type]]?.create; }
+  canNew(type: number | null): boolean { return mayMake(this.me(), type); }
   hit(l: PlLine): boolean { return plMatches(l, this.find()); }
 
   constructor() {
@@ -286,13 +286,13 @@ export class FinanceProfitLossComponent {
     return `Profit & Loss${g ? ' › ' + g.name : ''}${r ? ': ' + dmy(r.from) + ' – ' + dmy(r.to) : ''}`;
   }
 
-  /** F4–F7: a new voucher on the period's last day (today when the period runs to today); back here after Save. */
+  /** F4–F9: a new voucher on the period's last day (today when the period runs to today); back here after Save. */
   newVoucher(type: number | null): void {
     const name = NEW_KEYS.find(k => k.type === type)?.name ?? '';
-    if (!type) { this.toasts.flash('Sales and Purchase come with their own pages (not built yet).', 'error'); return; }
+    if (!type) return;
     if (!this.canNew(type)) { this.toasts.flash(`You do not have Create on Finance › ${name}.`, 'error'); return; }
     const date = newVoucherDate(this.dates(), this.today, null);
-    this.router.navigate([VOUCHER_PATH[type]], { queryParams: { open: 'new', date, back: this.backUrl(), backName: this.backName() } });
+    this.router.navigate([newPath(type)], { queryParams: { open: 'new', date, back: this.backUrl(), backName: this.backName() } });
   }
 
   onFind(): void { setTimeout(() => (this.host.nativeElement.querySelector('.find-box') as HTMLInputElement | null)?.focus()); }

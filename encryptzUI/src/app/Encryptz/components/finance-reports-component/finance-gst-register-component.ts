@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { ApiResponse } from '../../Models/ApiModels';
 import { FinanceMe } from '../../Models/FinanceModels';
 import { GstRegisterMonths, GstRegisterQuery, GstRegisterRow, GstRegisterRows, GstRegisterTotals, GstSide } from '../../Models/GstRegisterModels';
+import { AuthService } from '../../Auth/auth-service';
 import { FinanceService } from '../../Services/finance-service';
 import { ToastService } from '../../Services/toast-service';
 import { exportExcel } from '../crm-reports-component/crm-export';
@@ -32,6 +33,7 @@ const PAGE = 500;
 })
 export class FinanceGstRegisterComponent {
   private api = inject(FinanceService);
+  private auth = inject(AuthService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private host = inject(ElementRef<HTMLElement>);
@@ -298,7 +300,7 @@ export class FinanceGstRegisterComponent {
     return {
       title: this.info.title, subtitle: `${dmy(r.from)} – ${dmy(r.to)}`, landscape: true,
       blocks: [
-        { kind: 'fields', fields: [['Period', `${dmy(r.from)} to ${dmy(r.to)}`], ['Shown', this.filtersText()], ['Cancelled', `${r.totals.cancelled} (not counted)`]] },
+        { kind: 'fields', fields: [['Branch', this.auth.selectedLocationName()], ['Period', `${dmy(r.from)} to ${dmy(r.to)}`], ['Shown', this.filtersText()], ['Cancelled', `${r.totals.cancelled} (not counted)`]] },
         { kind: 'table', columns: [{ title: 'Month' }, { title: this.side === 'sales' ? 'Invoices' : 'Bills', right: true }, { title: 'Returns', right: true }, ...this.taxCols], rows },
       ],
     };
@@ -316,7 +318,7 @@ export class FinanceGstRegisterComponent {
     return {
       title: this.info.title, subtitle: this.listTitle(), landscape: true,
       blocks: [
-        { kind: 'fields', fields: [['Period', `${dmy(this.listDates().from)} to ${dmy(this.listDates().to)}`], ['Shown', this.filtersText()]] },
+        { kind: 'fields', fields: [['Branch', this.auth.selectedLocationName()], ['Period', `${dmy(this.listDates().from)} to ${dmy(this.listDates().to)}`], ['Shown', this.filtersText()]] },
         { kind: 'table', columns: [{ title: 'Date' }, { title: 'Number', mono: true }, { title: this.info.party }, { title: 'GSTIN', mono: true },
           { title: pur ? "Supplier's bill" : 'POS' }, ...this.taxCols], rows },
       ],
@@ -334,7 +336,7 @@ export class FinanceGstRegisterComponent {
           cgst: +l.month!.cgst, sgst: +l.month!.sgst, igst: +l.month!.igst, cess: +l.month!.cess, total: +l.month!.total,
         }));
         await exportExcel({
-          key: `gst-register-${this.side}-months`, title: this.info.title, filters: this.filtersText(), companyName: '', rows,
+          key: `gst-register-${this.side}-months`, title: this.info.title, filters: [this.auth.selectedLocationName(), this.filtersText()].filter(Boolean).join(' · '), companyName: '', rows,
           fileName: `${name}-${r.from.slice(0, 10)}-${r.to.slice(0, 10)}.xlsx`,
           columns: [{ key: 'month', title: 'Month' }, { key: 'invoices', title: this.side === 'sales' ? 'Invoices' : 'Bills', kind: 'number' }, { key: 'returns', title: 'Returns', kind: 'number' },
                     { key: 'cancelled', title: 'Cancelled', kind: 'number' }, { key: 'taxable', title: 'Taxable', kind: 'money' }, { key: 'cgst', title: 'CGST', kind: 'money' },
@@ -350,7 +352,7 @@ export class FinanceGstRegisterComponent {
         taxable: +x.taxable, cgst: +x.cgst, sgst: +x.sgst, igst: +x.igst, cess: +x.cess, total: +x.total,
       }));
       await exportExcel({
-        key: `gst-register-${this.side}`, title: this.info.title, filters: this.filtersText(), companyName: '', rows,
+        key: `gst-register-${this.side}`, title: this.info.title, filters: [this.auth.selectedLocationName(), this.filtersText()].filter(Boolean).join(' · '), companyName: '', rows,
         fileName: `${name}-${this.listDates().from}-${this.listDates().to}.xlsx`,
         columns: [
           { key: 'date', title: 'Date' }, { key: 'number', title: 'Number' }, { key: 'kind', title: 'Document' }, { key: 'status', title: 'Status' },

@@ -9,12 +9,16 @@ import { ItemListRow, ItemUnit } from '../../Models/ItemModels';
 import { ORDER_STATE, Order, OrderCounts, OrderItem, OrderPage, OrderRow } from '../../Models/OrderModels';
 import { ApiResponse } from '../../Models/ApiModels';
 import { FinanceService } from '../../Services/finance-service';
+import { softRefusal } from '../../Services/api-soft';
 import { ToastService } from '../../Services/toast-service';
 import { DialogService } from '../../Services/dialog-service';
 import { TransactionMode, TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
 import { FinanceHistoryComponent, HistoryChange } from '../finance-shell-component/finance-history';
 import { FloatListDirective } from '../finance-shell-component/float-list.directive';
+import { FinanceGstRateComponent } from '../finance-shell-component/finance-gst-rate';
+import { clearRate, hasRates, keepRate } from '../finance-shell-component/gst-rate';
 import { PickedLines } from '../finance-shell-component/picked-lines';
+import { FinanceBackTo, financeBackTo, financeBackUrl, financeNewDate } from '../finance-shell-component/finance-back';
 import { FinancePrintDoc, FinancePrintService } from '../finance-shell-component/finance-print';
 import { exportExcel } from '../crm-reports-component/crm-export';
 import { money } from '../finance-ledgers-component/finance-masters';
@@ -41,7 +45,7 @@ interface ItemInfo { units: UnitPick[]; purchaseUnitId: number; purchaseRate: nu
 @Component({
   selector: 'app-finance-order',
   standalone: true,
-  imports: [FormsModule, DatePipe, TransactionToolbarComponent, FinanceHistoryComponent, FloatListDirective],
+  imports: [FormsModule, DatePipe, TransactionToolbarComponent, FinanceHistoryComponent, FloatListDirective, FinanceGstRateComponent],
   templateUrl: './finance-order-component.html',
   styleUrls: ['../finance-shell-component/finance-page.scss', '../finance-vouchers-component/finance-voucher-component.scss', './finance-order-component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -60,6 +64,7 @@ export class FinanceOrderComponent {
   readonly dmy = dmy;
   readonly ymd = ymd;
   readonly qtyText = qtyText;
+  readonly hasRates = hasRates;
   readonly stateName = stateName;
   readonly stateClass = stateClass;
   readonly receivedText = receivedText;
@@ -194,7 +199,7 @@ export class FinanceOrderComponent {
   constructor() {
     this.searchTyped.pipe(debounceTime(250), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadList());
     this.gstTyped.pipe(debounceTime(350), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.estimate());
-    forkJoin({ me: this.api.me(), info: this.api.newOrder() }).subscribe({
+    forkJoin({ me: this.api.me(), info: softRefusal(this.api.newOrder()) }).subscribe({
       next: r => {
         const rt = r.me.data?.purchaseOrder;
         this.enabled.set(!!r.me.data?.enabled);
@@ -208,6 +213,9 @@ export class FinanceOrderComponent {
         this.loadMasters();
         this.loadList();
         this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(p => {
+          const backTo = financeBackTo(p.get('back'), p.get('backName'));
+          if (backTo) this.backTo.set(backTo);   // kept while the page moves between orders
+          this.newDate = financeNewDate(p.get('date'));
           if (p.get('open') !== this.openKey) { this.openKey = p.get('open'); this.openFromRoute(this.openKey); }
         });
       },
@@ -309,7 +317,8 @@ export class FinanceOrderComponent {
 
   private startNew(): void {
     const info = this.info();
-    const day = ymd(info?.voucherDate ?? new Date());
+    const day = this.newDate ?? ymd(info?.voucherDate ?? new Date());
+    this.newDate = null;
     const g = this.branchGodownsOf(info?.locationId ?? 0);
     const f: Order = {
       voucherId: 0, locationId: info?.locationId, seriesId: info?.seriesId ?? null, voucherDate: day, amount: 0, status: 1, state: ORDER_STATE.open,
@@ -334,6 +343,7 @@ export class FinanceOrderComponent {
         o.dueDate = o.dueDate ? ymd(o.dueDate) : null;
         o.items = (o.items ?? []).map(i => ({ ...i, qty: +i.qty, rate: +i.rate, discountPct: +i.discountPct, factor: +i.factor, amount: +i.amount,
           dueDate: i.dueDate ? ymd(i.dueDate) : null, received: +(i.received ?? 0), pending: +(i.pending ?? 0) }));
+        o.items.filter(i => +i.gstRate > 0).forEach(keepRate);
         const open = [ORDER_STATE.open, ORDER_STATE.waiting, ORDER_STATE.partly].includes(o.state as 1 | 2 | 6);
         this.setForm(o, edit && open ? 'edit' : 'view');
         const at = this.rows().findIndex(x => x.voucherId === id);
@@ -396,6 +406,8 @@ export class FinanceOrderComponent {
     this.focus('dueDate');
   }
 
+  /** The GST rate picked in the box of the line. */
+  chooseRate(l: OrderItem, rate: number): void { l.gstRateChoice = rate; l.gstRate = rate; l.gstRateKept = false; l.needsRate = false; this.touch(true); }
   pickItem(i: number, row: ItemListRow | undefined): void {
     const f = this.form();
     if (!f || !row) return;
@@ -404,6 +416,8 @@ export class FinanceOrderComponent {
     l.itemName = row.name;
     l.itemCode = row.code;
     l.hsnCode = row.hsnCode;
+    clearRate(l);
+    l.gstRate = 0; l.needsRate = false;
     l.unitId = row.baseUnitId;
     l.unitSymbol = row.unitSymbol;
     l.factor = 1;
@@ -477,7 +491,7 @@ export class FinanceOrderComponent {
     if (!used.length || !f.voucherDate) { applyGst(f.items, null); this.touch(); return; }
     this.api.gstPreview({
       locationId: f.locationId || this.info()?.locationId || 0, partyLedgerId: f.partyLedgerId, date: f.voucherDate, side: 2,
-      lines: used.map(x => ({ key: String(x.n), itemId: x.l.itemId, qty: +x.l.qty, rate: +x.l.rate || 0, discountPercent: +x.l.discountPct || 0 })),
+      lines: used.map(x => ({ key: String(x.n), itemId: x.l.itemId, qty: +x.l.qty, rate: +x.l.rate || 0, discountPercent: +x.l.discountPct || 0, gstRateChoice: x.l.gstRateChoice ?? null })),
     }).subscribe({
       next: r => {
         const g = this.form();
@@ -521,7 +535,7 @@ export class FinanceOrderComponent {
   async onDiscard(): Promise<void> {
     this.conflict.set('');
     if (!(await this.confirmLeave())) return;
-    if (this.mode() === 'new') { this.open(null); return; }
+    if (this.mode() === 'new') { const b = this.backTo(); if (b) this.router.navigateByUrl(b.url); else this.open(null); return; }
     const f = this.form();
     if (f) this.loadOrder(f.voucherId);
   }
@@ -626,7 +640,15 @@ export class FinanceOrderComponent {
     if (this.view() === 'form') { if (!(await this.confirmLeave())) return; this.open(null).then(() => this.focusFind()); return; }
     this.focusFind();
   }
-  async backToList(): Promise<void> { if ((await this.confirmLeave())) this.open(null); }
+  /** Opened from a report (&back=): Back goes there; else to the list. */
+  readonly backTo = signal<FinanceBackTo | null>(null);
+  /** The date a report asked a new order for (Alt+I). */
+  private newDate: string | null = null;
+  async backToList(): Promise<void> {
+    if (!(await this.confirmLeave())) return;
+    const b = this.backTo();
+    if (b && this.view() === 'form') this.router.navigateByUrl(financeBackUrl(this.router, b, this.form()?.voucherId)); else this.open(null);
+  }
   private async confirmLeave(): Promise<boolean> { return !this.dirty() || (await this.ask.confirm('Leave without saving the changes?')); }
 
   // ── print (Alt+P): framed by the tenant's letterhead ──
@@ -691,6 +713,8 @@ export class FinanceOrderComponent {
       if (e.key === 'Escape' && this.pickAt() === null) { e.preventDefault(); this.onDiscard(); return; }
       return;
     }
+    // opened from a report: Esc goes back to it
+    if (this.view() === 'form' && this.backTo() && plain && e.key === 'Escape') { e.preventDefault(); this.backToList(); return; }
     if (this.view() !== 'list') return;
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement | null)?.tagName ?? '');
     const inSearch = (e.target as HTMLElement | null)?.classList?.contains('find-box');

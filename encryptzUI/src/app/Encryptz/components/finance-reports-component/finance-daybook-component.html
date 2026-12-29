@@ -95,7 +95,7 @@
                     }
                   }
                 } @empty {
-                  <div class="none">{{ find() ? 'No voucher matches the find.' : 'No voucher at ' + (r.branchName || 'this branch') + (oneDay() ? ' on ' + dmy(r.from) : ' in this period') + '. F4–F7 make one.' }}</div>
+                  <div class="none">{{ find() ? 'No voucher matches the find.' : 'No voucher at ' + (r.branchName || 'this branch') + (oneDay() ? ' on ' + dmy(r.from) : ' in this period') + '. F4–F9 make one.' }}</div>
                 }
                 @if (r.hasMore && !find()) { <div class="more"><button type="button" class="xbtn" (click)="load(true)">Show more ({{ r.items.length }} of {{ r.rows }})</button></div> }
                 @if (r.items.length) {
@@ -103,7 +103,7 @@
                     <span class="a amt">{{ money(r.debit) }}</span><span class="a amt">{{ money(r.credit) }}</span><span></span></div>
                 }
               </div>
-              <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> alter the voucher</span><span><kbd>F4</kbd>–<kbd>F7</kbd> new voucher</span><span><kbd>F2</kbd> another day</span><span>Oldest first · amount in the column of the main ledger's side{{ cancelled() ? '' : ' · cancelled vouchers left out' }}</span></div>
+              <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> alter the voucher</span><span><kbd>F4</kbd>–<kbd>F9</kbd> new voucher</span><span><kbd>F2</kbd> another day</span><span>Oldest first · amount in the column of the main ledger's side{{ cancelled() ? '' : ' · cancelled vouchers left out' }}</span></div>
             } @else {
               <div class="none">Loading…</div>
             }

@@ -103,7 +103,7 @@ namespace EncryptzBL.Common.Finance
             => items.Select((i, n) => new GstLineInput
             {
                 Key = n.ToString(CultureInfo.InvariantCulture), ItemId = i.ItemId, Qty = i.Qty, Rate = i.Rate, DiscountPercent = i.DiscountPct,
-                RatesIncludeGst = i.RateIncludesGst,
+                RatesIncludeGst = i.RateIncludesGst, GstRateChoice = i.GstRateChoice,
             }).ToList();
 
         /// <summary>The taxable value of each line from the first pass (a refused line: 0).</summary>
@@ -121,14 +121,14 @@ namespace EncryptzBL.Common.Finance
         /// </summary>
         public static List<GstLineInput> ChargeLines(IReadOnlyList<SalesItemDto> items, GstResultDto first, IReadOnlyList<decimal> values, IReadOnlyList<decimal> share)
         {
-            var rates = first.Lines.Where(l => l.Key != null).ToDictionary(l => l.Key!, l => l.GstRate);
+            var rates = first.Lines.Where(l => l.Key != null).ToDictionary(l => l.Key!, l => l.HsnRate);
             return items.Select((i, n) =>
             {
                 var key = n.ToString(CultureInfo.InvariantCulture);
                 return new GstLineInput
                 {
                     Key = key, ItemId = i.ItemId, Qty = i.Qty, Rate = i.Qty == 0 ? 0 : (values[n] + share[n]) / i.Qty, Discount = 0, RatesIncludeGst = false,
-                    GstRateChoice = rates.TryGetValue(key, out var r) && r > 0 ? r : null,
+                    GstRateChoice = rates.GetValueOrDefault(key) ?? items[n].GstRateChoice,
                 };
             }).ToList();
         }
@@ -157,7 +157,7 @@ namespace EncryptzBL.Common.Finance
                 var charged = g?.Charged ?? false;
                 i.ChargeShare = share[n];
                 i.Taxable = g?.Taxable ?? 0;
-                i.GstRate = g?.GstRate;
+                PurchaseRules.TakeRate(i, g, t);
                 i.Cgst = charged ? g!.Cgst : 0;
                 i.Sgst = charged ? g!.Sgst : 0;
                 i.Igst = charged ? g!.Igst : 0;

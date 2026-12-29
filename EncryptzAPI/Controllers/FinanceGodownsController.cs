@@ -38,6 +38,10 @@ namespace EncryptzAPI.Controllers
         [HttpGet("godowns")]
         public async Task<IActionResult> GetGodowns() => Ok(await _godowns.GetPage(Company(), Caller()));
 
+        /// <summary>What is in the godown now, in words.</summary>
+        [HttpGet("godowns/{id:int}/in-use")]
+        public async Task<IActionResult> InUse(int id) => Ok(await _godowns.InUse(Company(), id));
+
         /// <summary>Create needs Create on Finance › Godowns, a change (default, deactivating) needs Edit. The tenant admin always may.</summary>
         [HttpPost("godowns")]
         [MenuRight("/finance/masters/godowns", MenuRightKind.Save, IdProperty = nameof(GodownDto.GodownId))]

@@ -3,7 +3,7 @@
     <app-transaction-toolbar
       [keys]="true" [mode]="toolbarMode()" [label]="selectedLabel()" caption="Finance › Settings › Finance Settings"
       [canNew]="canNew()" [canEdit]="canEdit()" [canSave]="canSave()" [canCancel]="canCancel()" [cancelLabel]="cancelLabel()"
-      [canPrint]="canPrint()" [canDiscard]="canDiscard()" [busy]="busy() || loading()"
+      [canPrint]="canPrint()" [canFind]="recordTab()" [canDiscard]="canDiscard()" [busy]="busy() || loading()"
       [previousId]="position().prev" [nextId]="position().next"
       (newDoc)="onNew()" (edit)="onEdit()" (discard)="onDiscard()" (save)="onSave()" (print)="onPrint()"
       (cancelDoc)="onCancelDoc()" (previous)="onPrevious()" (next)="onNext()" (find)="onFind()">

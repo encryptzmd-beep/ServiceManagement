@@ -1,5 +1,6 @@
 import { ApprovalRuleDto, FinanceAuditDto, VoucherAuditDto } from '../../Models/FinanceModels';
 import { GstResult, ORDER_STATE, Order, OrderItem } from '../../Models/OrderModels';
+import { takeRates } from '../finance-shell-component/gst-rate';
 import { money } from '../finance-ledgers-component/finance-masters';
 import { dmy, round2 } from '../finance-vouchers-component/voucher-rules';
 
@@ -59,6 +60,7 @@ export function applyGst(items: OrderItem[], gst: GstResult | null): void {
     i.taxable = lineTaxable(i.qty, i.rate, i.discountPct);
     const g = gst?.lines.find(x => x.key === String(n));
     i.gstRate = g?.gstRate ?? i.gstRate ?? 0;
+    if (g) { takeRates(i, g); i.needsRate = !!g.needsRate; }
     const c = !!g?.charged;
     i.cgst = g && c ? g.cgst : 0; i.sgst = g && c ? g.sgst : 0; i.igst = g && c ? g.igst : 0; i.cess = g && c ? g.cess : 0;
     if (g) i.taxable = g.taxable;

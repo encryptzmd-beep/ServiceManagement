@@ -8,7 +8,7 @@
     <app-transaction-toolbar
       [keys]="true" mode="view" label="Profit & Loss" caption="Finance › Reports"
       [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="false"
-      [canPrint]="!!report()" [canDiscard]="false" [busy]="busy() || loading()"
+      [canPrint]="!!report()" [canFind]="group() === null" [canDiscard]="false" [busy]="busy() || loading()"
       [previousId]="null" [nextId]="null"
       (print)="onPrint()" (find)="onFind()">
       <span class="tb-chips">
@@ -122,7 +122,7 @@
                     </div>
                   </div>
                 }
-                <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> move</span><span><kbd>Enter</kbd> open the group, the ledger or the closing stock</span><span><kbd>F4</kbd>–<kbd>F7</kbd> new voucher</span>
+                <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> move</span><span><kbd>Enter</kbd> open the group, the ledger or the closing stock</span><span><kbd>F4</kbd>–<kbd>F9</kbd> new voucher</span>
                   <span>Cancelled vouchers have no effect · {{ r.closingStockOn ? 'closing stock as entered by the user' : 'stock from the Stock-in-Hand ledgers' }}</span></div>
               }
             } @else {
@@ -144,7 +144,7 @@
           }
           <h4>Report</h4>
           <button type="button" [disabled]="!report()" (click)="onPrint()">Print <kbd>Alt+P</kbd></button>
-          <button type="button" (click)="onFind()">Find <kbd>Ctrl+F</kbd></button>
+          <button type="button" [disabled]="group() !== null" (click)="onFind()">Find <kbd>Ctrl+F</kbd></button>
         </aside>
       </div>
       <button type="button" class="keys-ph xbtn" (click)="keysOpen.set(!keysOpen())"><span class="material-icons">keyboard</span> {{ keysOpen() ? 'Hide actions' : 'Actions' }}</button>

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, HostListener, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { firstValueFrom, forkJoin } from 'rxjs';
 import { FinanceAuditDto } from '../../Models/FinanceModels';
 import { HsnListRow } from '../../Models/HsnModels';
 import { Item, ItemCounts, ItemDetail, ItemGroup, ItemGstOption, ItemListRow, ItemPage, ItemUnit } from '../../Models/ItemModels';
@@ -12,7 +12,7 @@ import { FinanceHistoryComponent } from '../finance-shell-component/finance-hist
 import { FinancePrintService, PrintRow } from '../finance-shell-component/finance-print';
 import { downloadSheet } from '../shared/hsn/hsn-rules';
 import { TransactionMode, TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
-import { GOODS, ITC_TYPES, SERVICE, TAXABILITY, blankItem, cleanItem, groupTree, itemProblem, money, pct, sourceOf, taxabilityName } from './item-rules';
+import { GOODS, ITC_TYPES, SERVICE, TAXABILITY, blankItem, cleanItem, groupTree, hsnTyped, itemProblem, money, notInHsnList, pct, sourceOf, taxabilityName } from './item-rules';
 
 const PAGE = 100;
 const EMPTY_COUNTS: ItemCounts = { allCount: 0, goods: 0, services: 0, fromProducts: 0, fromSpareParts: 0, financeOnly: 0 };
@@ -95,6 +95,8 @@ export class FinanceItemsComponent {
   readonly units = computed(() => (this.page()?.units ?? []).filter(u => u.isActive || this.form()?.baseUnitId === u.unitId || this.form()?.units.some(x => x.unitId === u.unitId)));
   readonly editing = computed(() => this.mode() !== 'view');
   readonly canSave = computed(() => this.editing() && (this.mode() === 'new' ? this.canAdd() : this.canChange()));
+  /** The selected item as the list has it (its stock now). */
+  readonly listed = computed(() => this.rows().find(r => r.itemId === this.selectedId()) ?? null);
   readonly selected = computed(() => this.detail()?.item.itemId === this.selectedId() ? this.detail()!.item : null);
   readonly linked = computed(() => !!(this.form()?.productMasterId || this.form()?.sparePartId));
   readonly costingDefault = computed(() => this.page()?.costing ?? 'Average');
@@ -211,7 +213,10 @@ export class FinanceItemsComponent {
 
   onDiscard(): void { this.form.set(null); this.formError.set(''); this.hsnOpen.set(false); this.groupAsk.set(null); this.mode.set('view'); }
 
-  onSave(): void {
+  async onSave(): Promise<void> {
+    if (!this.form() || !this.canSave() || this.busy()) return;
+    // an HSN typed and not picked from the list
+    if (this.hsnText().trim() && !(await this.takeTypedHsn())) { this.formError.set(notInHsnList(this.hsnText())); return; }
     const f = this.form();
     if (!f || !this.canSave() || this.busy()) return;
     const problem = itemProblem(f);
@@ -224,7 +229,8 @@ export class FinanceItemsComponent {
     if (!it || !this.canCancel()) return;
     const on = !it.isActive;
     const where = it.productMasterId ? ' The product is deactivated too.' : it.sparePartId ? ' The spare part is deactivated too.' : '';
-    if (!(await this.ask.confirm(`${on ? 'Activate' : 'Deactivate'} ${it.name}?${on ? '' : where}`))) return;
+    const left = on ? '' : (await firstValueFrom(this.api.itemInUse(it.itemId)).catch(() => null))?.data;
+    if (!(await this.ask.confirm(`${on ? 'Activate' : 'Deactivate'} ${it.name}?${on ? '' : where}${left ? ' ' + left : ''}`))) return;
     this.save({ ...structuredClone(it), isActive: on }, true);
   }
 
@@ -347,7 +353,17 @@ export class FinanceItemsComponent {
   // HSN picker: the tenant's list, found as you type
   hsnInput(v: string): void { this.hsnText.set(v); this.hsnOpen.set(true); this.hsnCursor.set(0); this.searchHsn(v); }
   hsnFocus(): void { this.hsnOpen.set(true); this.searchHsn(this.hsnText()); }
-  hsnBlur(): void { setTimeout(() => this.hsnOpen.set(false), 150); }
+  hsnBlur(): void { setTimeout(() => { this.hsnOpen.set(false); if (this.hsnText().trim()) this.takeTypedHsn(); }, 150); }
+  /** The code typed in full counts as picked; false when it is not in the tenant's list. */
+  private async takeTypedHsn(): Promise<boolean> {
+    const typed = this.hsnText(), code = hsnTyped(typed), f = this.form();
+    if (!f || !code) return false;
+    const r = await firstValueFrom(this.api.hsnList({ search: code, kind: f.kind === SERVICE ? 'S' : 'G', take: 20 })).catch(() => null);
+    if (this.form()?.itemId !== f.itemId || this.hsnText() !== typed) return !this.hsnText().trim();   // picked or changed meanwhile
+    const h = r?.data?.rows.find(x => hsnTyped(x.code) === code);
+    if (h) this.pickHsn(h);
+    return !!h;
+  }
   hsnKey(e: KeyboardEvent): void {
     const list = this.hsnMatches();
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {

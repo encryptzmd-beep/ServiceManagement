@@ -29,6 +29,8 @@ table.po { width: 100%; border-collapse: collapse; font-size: 12.5px;
   td.amt { padding-top: 13px; }
   .inp { min-height: 32px; padding: 4px 8px; width: 100%; }
   .inp.r { text-align: right; }
+  td.c-g:has(app-finance-gst-rate) { padding-top: 6px; }
+  .c-u .inp { padding-left: 6px; padding-right: 2px; }
   .c-n { width: 28px; padding-top: 13px; } .c-q { width: 84px; } .c-u { width: 78px; } .c-r { width: 104px; } .c-d { width: 66px; } .c-g { width: 52px; }
   .c-a { width: 112px; } .c-due { width: 140px; } .c-x { width: 26px; } .c-prog { width: 160px; }
   .it { min-width: 220px; b { display: block; font-size: 13px; } small { display: block; color: var(--fin-muted); font-size: 11px; margin-top: 2px; } }

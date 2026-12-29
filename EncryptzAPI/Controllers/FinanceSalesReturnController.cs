@@ -41,8 +41,8 @@ namespace EncryptzAPI.Controllers
         private int Branch() => _tenant.LocationId;
         private string? Ip() => HttpContext.Connection.RemoteIpAddress?.ToString();
 
-        [HttpGet("new")]
-        [MenuRight(Menu, MenuRightKind.Create)]
+        [HttpGet("new")]   // the list needs it too (series, date, books start): View is enough, the save asks for Create
+        [MenuRight(Menu, MenuRightKind.View)]
         public async Task<IActionResult> New([FromQuery] DateTime? date = null) => Ok(await _returns.NewReturn(Company(), Branch(), Caller(), date));
 
         [HttpGet]

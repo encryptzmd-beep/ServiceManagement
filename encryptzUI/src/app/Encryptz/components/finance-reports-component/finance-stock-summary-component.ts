@@ -12,7 +12,7 @@ import { REG_PERIODS, RegPeriod } from '../finance-vouchers-component/voucher-re
 import { dmy, periodRange } from '../finance-vouchers-component/voucher-rules';
 import { smoney } from './gst-register-rules';
 import {
-  STOCK_SHOWS, STOCK_VIEWS, StockLine, StockShow, StockView, batchLines, filterItems, godownLines, groupLines, movePage, moveMatches, moveRate, qty, sumStock,
+  STOCK_SHOWS, STOCK_VIEWS, StockLine, StockShow, StockView, batchLines, belowZero, filterItems, godownLines, groupLines, movePage, moveMatches, moveRate, qty, sumStock,
 } from './stock-summary-rules';
 
 const PAGE = 500;
@@ -70,7 +70,9 @@ export class FinanceStockSummaryComponent {
   private asked = 0;
 
   readonly dates = computed(() => periodRange(this.period(), new Date(), this.range()));
-  readonly items = computed(() => { const d = this.data(); return d ? filterItems(d.items, this.show(), this.find(), this.groupId(), d.groups) : []; });
+  readonly items = computed(() => { const d = this.data(); return d ? filterItems(d.items, this.show(), this.find(), this.groupId(), d.groups, this.below()) : []; });
+  /** What is below zero in a godown or a batch, by item. */
+  readonly below = computed(() => { const d = this.data(); return d ? belowZero(d) : new Map<number, string>(); });
   readonly totals = computed(() => sumStock(this.items()));
   private readonly every = new Set<string>();
   readonly lines = computed<StockLine[]>(() => this.linesOf(this.closed()));
@@ -82,7 +84,7 @@ export class FinanceStockSummaryComponent {
   /** Groups and Items show the whole movement; Godowns and Batches only the closing stock. */
   readonly full = computed(() => this.view() === 'groups' || this.view() === 'items');
   readonly inStock = computed(() => this.items().filter(i => +i.closeQty > 0).length);
-  readonly negative = computed(() => this.items().filter(i => +i.closeQty < 0).length);
+  readonly negative = computed(() => this.items().filter(i => +i.closeQty < 0 || this.below().has(i.itemId)).length);
   readonly godownName = computed(() => this.data()?.godowns.find(g => g.godownId === this.godownId())?.name ?? '');
   readonly viewTotals = computed(() => {
     const heads = this.lines().filter(l => l.depth === 0);

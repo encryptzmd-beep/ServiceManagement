@@ -51,8 +51,8 @@ namespace EncryptzAPI.Controllers
 
         // ── Journal (type 5): rights on Finance › Journal ──
 
-        [HttpGet("vouchers/new")]
-        [MenuRight(JournalMenu, MenuRightKind.Create)]
+        [HttpGet("vouchers/new")]   // the list needs it too: View is enough, the save asks for Create
+        [MenuRight(JournalMenu, MenuRightKind.View)]
         public Task<IActionResult> NewVoucher([FromQuery] DateTime? date = null) => New(VoucherRules.Journal, date);
 
         [HttpGet("vouchers")]
@@ -79,8 +79,8 @@ namespace EncryptzAPI.Controllers
 
         // ── Contra (type 6, page 10): rights on Finance › Contra ──
 
-        [HttpGet("vouchers/contra/new")]
-        [MenuRight(ContraMenu, MenuRightKind.Create)]
+        [HttpGet("vouchers/contra/new")]   // the list needs it too: View is enough, the save asks for Create
+        [MenuRight(ContraMenu, MenuRightKind.View)]
         public Task<IActionResult> ContraNew([FromQuery] DateTime? date = null) => New(VoucherRules.Contra, date);
 
         [HttpGet("vouchers/contra")]
@@ -105,8 +105,8 @@ namespace EncryptzAPI.Controllers
 
         // ── Receipt (type 3, page 11): rights on Finance › Receipt ──
 
-        [HttpGet("vouchers/receipt/new")]
-        [MenuRight(ReceiptMenu, MenuRightKind.Create)]
+        [HttpGet("vouchers/receipt/new")]   // the list needs it too: View is enough, the save asks for Create
+        [MenuRight(ReceiptMenu, MenuRightKind.View)]
         public Task<IActionResult> ReceiptNew([FromQuery] DateTime? date = null) => New(VoucherRules.Receipt, date);
 
         [HttpGet("vouchers/receipt")]
@@ -137,8 +137,8 @@ namespace EncryptzAPI.Controllers
 
         // ── Payment (type 4, page 12): rights on Finance › Payment ──
 
-        [HttpGet("vouchers/payment/new")]
-        [MenuRight(PaymentMenu, MenuRightKind.Create)]
+        [HttpGet("vouchers/payment/new")]   // the list needs it too: View is enough, the save asks for Create
+        [MenuRight(PaymentMenu, MenuRightKind.View)]
         public Task<IActionResult> PaymentNew([FromQuery] DateTime? date = null) => New(VoucherRules.Payment, date);
 
         [HttpGet("vouchers/payment")]
@@ -169,8 +169,8 @@ namespace EncryptzAPI.Controllers
 
         // ── Credit Note (type 7, page 21): rights on Finance › Credit Note ──
 
-        [HttpGet("vouchers/credit-note/new")]
-        [MenuRight(CreditNoteMenu, MenuRightKind.Create)]
+        [HttpGet("vouchers/credit-note/new")]   // the list needs it too: View is enough, the save asks for Create
+        [MenuRight(CreditNoteMenu, MenuRightKind.View)]
         public Task<IActionResult> CreditNoteNew([FromQuery] DateTime? date = null) => New(VoucherRules.CreditNote, date);
 
         [HttpGet("vouchers/credit-note")]
@@ -201,8 +201,8 @@ namespace EncryptzAPI.Controllers
 
         // ── Debit Note (type 8, page 21): rights on Finance › Debit Note ──
 
-        [HttpGet("vouchers/debit-note/new")]
-        [MenuRight(DebitNoteMenu, MenuRightKind.Create)]
+        [HttpGet("vouchers/debit-note/new")]   // the list needs it too: View is enough, the save asks for Create
+        [MenuRight(DebitNoteMenu, MenuRightKind.View)]
         public Task<IActionResult> DebitNoteNew([FromQuery] DateTime? date = null) => New(VoucherRules.DebitNote, date);
 
         [HttpGet("vouchers/debit-note")]

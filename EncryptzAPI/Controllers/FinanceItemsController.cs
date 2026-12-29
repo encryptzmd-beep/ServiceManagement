@@ -58,6 +58,10 @@ namespace EncryptzAPI.Controllers
         [HttpGet("{id:int}")]
         public async Task<IActionResult> Get(int id) => Ok(await _items.Get(Company(), id));
 
+        /// <summary>What is still in stock, shown before the item is deactivated.</summary>
+        [HttpGet("{id:int}/in-use")]
+        public async Task<IActionResult> InUse(int id) => Ok(await _items.InUse(Company(), id));
+
         [HttpGet("{id:int}/stock")]
         public async Task<IActionResult> Stock(int id, [FromQuery] int? locationId, [FromQuery] int? godownId, [FromQuery] DateTime? asOn)
             => Ok(await _stock.OnHand(Company(), id, locationId, godownId, asOn));

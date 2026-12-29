@@ -12,6 +12,8 @@ namespace EncryptzBL.Infrastructure.Finance
         Task<ApiResponse<FinanceSettingsDto>> SaveSettings(int companyId, int userId, string? ip, FinanceSettingsSaveDto dto);
 
         Task<ApiResponse<FinanceStructureDto>> GetStructure(int companyId, bool includeInactive);
+        /// <summary>The branch a print is of; null when it is not a branch of the tenant.</summary>
+        Task<PrintBranchDto?> GetPrintBranch(int companyId, int locationId);
         Task<ApiResponse<int>> SaveBranch(int companyId, int userId, string? ip, FinanceBranchDto dto);
         Task<ApiResponse<int>> SaveCostCentre(int companyId, int userId, string? ip, CostCentreDto dto);
         Task<ApiResponse<int>> SaveProject(int companyId, int userId, string? ip, FinProjectDto dto);

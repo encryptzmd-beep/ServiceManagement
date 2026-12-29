@@ -3,7 +3,7 @@ import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { FinanceService } from '../../Services/finance-service';
 import { FinanceStockSummaryComponent } from './finance-stock-summary-component';
-import { batchLines, filterItems, godownLines, groupLines, movePage, moveMatches, moveRate, qty, sumStock } from './stock-summary-rules';
+import { batchLines, belowZero, filterItems, godownLines, groupLines, goodsPage, movePage, moveMatches, moveRate, qty, sumStock } from './stock-summary-rules';
 
 const item = (itemId: number, name: string, itemGroupId: number | null, x: any = {}) => ({
   itemId, name, code: null, itemGroupId, unitSymbol: 'NOS', decimals: 0, trackBatch: false, trackSerial: false, rate: null,
@@ -51,6 +51,10 @@ describe('Stock Summary rules', () => {
     const all = [...DATA.items, minus, zero] as any;
     expect(filterItems(all, 'stock', '', null, GROUPS)).toHaveLength(4);
     expect(filterItems(all, 'negative', '', null, GROUPS).map(i => i.name)).toEqual(['Copper pipe']);
+    // a batch or a godown below zero counts, though the item as a whole is above (issue 19)
+    const below = belowZero({ batches: [{ itemId: 5, batchNo: 'B2-06', expiryDate: null, qty: -0.75, value: null }], byGodown: [{ godownId: 2, itemId: 5, qty: -1, value: null }], godowns: [{ godownId: 2, name: 'Shop' }] });
+    expect(below.get(5)).toBe('batch B2-06: −0.75, Shop: −1');
+    expect(filterItems(all, 'negative', '', null, GROUPS, below).map(i => i.itemId)).toContain(5);
     expect(filterItems(all, 'moved', '', 4, GROUPS).map(i => i.itemId)).toEqual([7, 4]);
     expect(filterItems(all, 'moved', '', 0, GROUPS).map(i => i.itemId)).toEqual([9]);
     expect(filterItems(all, 'moved', 'cr-2', null, GROUPS).map(i => i.itemId)).toEqual([5]);
@@ -70,6 +74,10 @@ describe('Stock Summary rules', () => {
     expect([movePage(15)!.path, movePage(16)!.path]).toEqual(['/finance/inventory/branch-transfer', '/finance/inventory/branch-transfer']);
     expect(movePage(20)!.path).toBe('/finance/inventory/godown-transfer');
     expect(movePage(5)).toBeNull();
+    // a note without goods opens on the Credit / Debit Note page
+    expect(goodsPage({ voucherTypeId: 7 })).toBeNull();
+    expect(goodsPage({ voucherTypeId: 8, withItems: true })!.path).toBe('/finance/vouchers/purchase-return');
+    expect(goodsPage({ voucherTypeId: 1 })!.path).toBe('/finance/vouchers/sales-invoice');
     expect(moveRate(LEDGER.rows[1] as any)).toBeCloseTo(235.066);
     expect(moveMatches(LEDGER.rows[1] as any, 'lg2')).toBe(true);
     expect(moveMatches(LEDGER.rows[1] as any, 'delivery')).toBe(true);

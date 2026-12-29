@@ -599,7 +599,8 @@ export class FinanceLedgersComponent implements OnInit {
       if (!r.success || !r.data) { this.toasts.flash(r.message || 'Ledger not found.', 'error'); return; }
       const l = r.data;
       const on = !l.isActive;
-      if (!(await this.ask.confirm(`${on ? 'Activate' : 'Deactivate'} ${l.name}?${on ? '' : ' It is hidden from pickers; its history stays.'}`))) return;
+      const left = on ? '' : (await firstValueFrom(this.api.ledgerInUse(id)).catch(() => null))?.data;
+      if (!(await this.ask.confirm(`${on ? 'Activate' : 'Deactivate'} ${l.name}?${on ? '' : ' It is hidden from pickers; its history stays.'}${left ? ' ' + left : ''}`))) return;
       this.busy.set(true);
       // customValues null: the More details stay as they are (a required field added later does not block this)
       this.api.saveLedger({ ...l, isActive: on, customValues: null }).subscribe({

@@ -12,7 +12,7 @@ import { FinanceService } from '../../Services/finance-service';
 import { ToastService } from '../../Services/toast-service';
 import { money } from '../finance-ledgers-component/finance-masters';
 import { qtyText } from '../finance-orders-component/order-rules';
-import { FinanceBackTo, financeBackTo } from '../finance-shell-component/finance-back';
+import { FinanceBackTo, financeBackTo, financeBackUrl } from '../finance-shell-component/finance-back';
 import { FinanceHistoryComponent, HistoryChange } from '../finance-shell-component/finance-history';
 import { FinancePrintDoc, FinancePrintService } from '../finance-shell-component/finance-print';
 import { PERIODS, Period, dmy, isLockedDay, periodRange, ymd } from '../finance-vouchers-component/voucher-rules';
@@ -581,7 +581,7 @@ export class FinanceStockCountComponent {
   async goBack(): Promise<void> {
     if (!(await this.confirmLeave())) return;
     const b = this.backTo();
-    if (b && this.view() === 'form') this.router.navigateByUrl(b.url); else this.open(null);
+    if (b && this.view() === 'form') this.router.navigateByUrl(financeBackUrl(this.router, b, this.form()?.voucherId)); else this.open(null);
   }
   private async confirmLeave(): Promise<boolean> { return !this.dirty() || (await this.ask.confirm('Leave without saving the changes?')); }
 

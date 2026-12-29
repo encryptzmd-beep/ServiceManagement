@@ -3,7 +3,7 @@
     <app-transaction-toolbar
       [keys]="true" mode="view" label="Balance Sheet" caption="Finance › Reports"
       [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="false"
-      [canPrint]="!!report()" [canDiscard]="false" [busy]="busy() || loading()"
+      [canPrint]="!!report()" [canFind]="group() === null" [canDiscard]="false" [busy]="busy() || loading()"
       [previousId]="null" [nextId]="null"
       (print)="onPrint()" (find)="onFind()">
       <span class="tb-chips">
@@ -114,7 +114,7 @@
                     </div>
                   </div>
                 }
-                <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> move</span><span><kbd>Enter</kbd> open the group, the ledger or the Profit &amp; Loss</span><span><kbd>F4</kbd>–<kbd>F7</kbd> new voucher</span>
+                <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> move</span><span><kbd>Enter</kbd> open the group, the ledger or the Profit &amp; Loss</span><span><kbd>F4</kbd>–<kbd>F9</kbd> new voucher</span>
                   <span>Cancelled vouchers have no effect · {{ r.closingStockOn ? 'closing stock as entered by the user, ' + dmy(r.closingStockOn) : 'stock from the Stock-in-Hand ledgers' }}</span>
                   @if (r.difference !== r.openingDifference) { <span class="diffnote">{{ money(r.difference - r.openingDifference) }} of the difference comes from entries on Stock-in-Hand ledgers ({{ r.closingStockOn ? 'the entered closing stock takes their place' : 'counted again as closing stock' }})</span> }</div>
               }
@@ -137,7 +137,7 @@
           }
           <h4>Report</h4>
           <button type="button" [disabled]="!report()" (click)="onPrint()">Print <kbd>Alt+P</kbd></button>
-          <button type="button" (click)="onFind()">Find <kbd>Ctrl+F</kbd></button>
+          <button type="button" [disabled]="group() !== null" (click)="onFind()">Find <kbd>Ctrl+F</kbd></button>
         </aside>
       </div>
       <button type="button" class="keys-ph xbtn" (click)="keysOpen.set(!keysOpen())"><span class="material-icons">keyboard</span> {{ keysOpen() ? 'Hide actions' : 'Actions' }}</button>

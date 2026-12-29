@@ -3,7 +3,7 @@
     <app-transaction-toolbar
       [keys]="true" mode="view" label="Outstanding" caption="Finance › Reports"
       [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="false"
-      [canPrint]="!!report()" [canDiscard]="false" [busy]="busy() || loading()"
+      [canPrint]="!!report()" [canFind]="!party()" [canDiscard]="false" [busy]="busy() || loading()"
       [previousId]="null" [nextId]="null"
       (print)="onPrint()" (find)="onFind()">
       <span class="tb-chips"><span class="pill navyp">as on {{ dmy(asOn()) }}</span></span>

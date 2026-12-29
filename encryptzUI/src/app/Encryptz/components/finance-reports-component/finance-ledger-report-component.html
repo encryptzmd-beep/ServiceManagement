@@ -8,7 +8,7 @@
     <app-transaction-toolbar
       [keys]="true" mode="view" label="Ledger" caption="Finance › Reports"
       [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="canCancelSel() && tab() === 'entries'" cancelLabel="Cancel"
-      [canPrint]="!!report()" [canDiscard]="false" [busy]="busy() || loading()"
+      [canPrint]="!!report()" [canFind]="tab() === 'entries'" [canDiscard]="false" [busy]="busy() || loading()"
       [previousId]="position().prev" [nextId]="position().next"
       (print)="onPrint()" (cancelDoc)="cancelSelected()" (previous)="onPrevious()" (next)="onNext()" (find)="onFind()">
       <span class="tb-chips">
@@ -118,20 +118,20 @@
                   <div class="r tt"><span></span><span></span><span></span><span class="pt"><b>Total for the period</b></span><span class="a amt">{{ money(r.debit) }}</span><span class="a amt">{{ money(r.credit) }}</span><span></span></div>
                   <div class="r cb"><span>{{ dmy(r.to) }}</span><span></span><span></span><span class="pt"><b>Closing balance</b></span><span></span><span></span><span class="a bal">{{ balText(r.closing) }}</span></div>
                 </div>
-                <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> alter the voucher</span><span><kbd>F4</kbd>–<kbd>F7</kbd> new voucher for this ledger</span><span><kbd>PgUp</kbd> <kbd>PgDn</kbd> previous / next ledger</span><span>Oldest first · cancelled vouchers are left out</span></div>
+                <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> alter the voucher</span><span><kbd>F4</kbd>–<kbd>F9</kbd> new voucher for this ledger</span><span><kbd>PgUp</kbd> <kbd>PgDn</kbd> previous / next ledger</span><span>Oldest first · cancelled vouchers are left out</span></div>
               } @else {
                 <div class="head bh"><span>Type</span><span>Ref no</span><span>Date</span><span>Due</span><span class="a">Original</span><span class="a">Settled</span><span class="a">Pending</span><span>Settled by</span></div>
                 <div class="rows">
                   @for (b of bills() ?? []; track $index) {
                     <div class="r bh">
-                      <span><span class="at" [class.adv]="b.refKind === 3">{{ b.refKind === 3 ? 'ADVANCE' : b.refKind === 2 ? 'NEW REF' : 'BILL' }}</span></span>
-                      <span class="mono">{{ b.refNo }}</span>
-                      <span>{{ dmy(b.refDate) }}</span>
+                      <span><span class="at" [class.adv]="b.refKind === 3">{{ b.refKind === 4 ? 'ON A/C' : b.refKind === 3 ? 'ADVANCE' : b.refKind === 2 ? 'NEW REF' : 'BILL' }}</span></span>
+                      <span class="mono">{{ b.refKind === 4 ? '—' : b.refNo }}</span>
+                      <span>{{ b.refKind === 4 ? '—' : dmy(b.refDate) }}</span>
                       <span>{{ b.dueDate ? dmy(b.dueDate) : '—' }}@if (b.overdueDays) { <span class="od">{{ b.overdueDays }} days</span> }</span>
                       <span class="a amt">{{ money(b.original) }} {{ b.drCr === 'D' ? 'Dr' : 'Cr' }}</span>
                       <span class="a amt">{{ money(b.settled) }}</span>
                       <span class="a amt">{{ money(b.pending) }} {{ b.drCr === 'D' ? 'Dr' : 'Cr' }}</span>
-                      <span class="mono sb">{{ b.settledBy || '—' }}</span>
+                      <span class="mono sb">{{ b.refKind === 4 ? 'not against a bill' : b.settledBy || '—' }}</span>
                     </div>
                   } @empty {
                     <div class="none">{{ bills() === null ? 'Loading…' : showSettled() ? 'No bills.' : 'No pending bills.' }}</div>

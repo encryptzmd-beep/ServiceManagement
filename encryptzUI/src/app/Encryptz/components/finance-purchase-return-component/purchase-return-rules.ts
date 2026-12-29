@@ -1,3 +1,4 @@
+import { rateProblem } from '../finance-shell-component/gst-rate';
 import { FinanceAuditDto, OpenBillDto, VoucherAuditDto } from '../../Models/FinanceModels';
 import { PurchaseItem } from '../../Models/PurchaseModels';
 import { PurchaseReturn, ReturnAllocation, ReturnableLine } from '../../Models/PurchaseReturnModels';
@@ -49,6 +50,8 @@ export function returnProblem(p: PurchaseReturn, today: string): string | null {
     if (!(+i.qty > 0)) return `Type the quantity of ${i.itemName || 'line ' + (n + 1)}.`;
     if (!fromBill(i) && !(+i.rate > 0)) return `Type the rate of ${i.itemName} (above 0).`;
     if (+i.discountPct < 0 || +i.discountPct > 100) return `The discount of ${i.itemName} is 0 to 100%.`;
+    const rate = i.sourceItemId ? null : rateProblem(i, n);
+    if (rate) return rate;
     if (overReturnable(i, used))
       return `Line ${n + 1} returns ${qtyText(+i.qty)} ${i.unitSymbol ?? ''} of ${i.itemName} but ${i.sourceNo} has only ${qtyText(+i.openQty!)} ${i.unitSymbol ?? ''} left to return.`;
     if (i.maintainStock === false) continue;
@@ -89,20 +92,28 @@ export function billOf(bills: OpenBillDto[], voucherNo: string | null | undefine
 }
 
 /**
- * What the save does on its own (no Alt+B): the bills the lines came from in line order, each up to its pending; the rest On account.
- * As fin.sp_PurchaseReturn_Save works it out.
+ * What the save does on its own (no Alt+B): each bill is taken off by its own lines, up to its pending; what is left (charges, round off)
+ * goes on the bills in line order, the rest On account. As fin.sp_PurchaseReturn_Save and fin.sp_SalesReturn_Save work it out.
  */
 export function autoAllocations(items: PurchaseItem[], bills: OpenBillDto[], total: number): ReturnAllocation[] {
   let left = round2(total);
   const out: ReturnAllocation[] = [];
   const nos = [...new Set(items.filter(i => purchaseItemUsed(i) && i.sourceNo).map(i => i.sourceNo!))];
-  for (const no of nos) {
-    const b = billOf(bills, no);
-    if (!b || left <= 0) continue;
-    const take = round2(Math.min(left, +b.pending));
-    if (take <= 0) continue;
-    out.push({ allocType: 1, againstAllocationId: b.allocationId ?? null, refNo: b.refNo ?? null, billVoucherNo: b.voucherNo ?? null, amount: take });
-    left = round2(left - take);
+  const mine = nos.map(no => ({ no, bill: billOf(bills, no), take: 0 })).filter(x => x.bill && +x.bill.pending > 0);
+  for (const m of mine)
+    m.take = Math.max(0, round2(Math.min(+m.bill!.pending, items.filter(i => purchaseItemUsed(i) && i.sourceNo === m.no).reduce((n, i) => n + (+i.amount || 0), 0))));
+  // a round off or a minus charge can make the return less than its lines: the biggest gives way
+  for (let over = round2(mine.reduce((n, m) => n + m.take, 0) - left); over > 0;) {
+    const big = mine.reduce((a, b) => (b.take > a.take ? b : a));
+    const cut = Math.min(big.take, over);
+    big.take = round2(big.take - cut);
+    over = round2(over - cut);
+  }
+  left = round2(left - mine.reduce((n, m) => n + m.take, 0));
+  for (const m of mine) {
+    const more = round2(Math.min(left, +m.bill!.pending - m.take));
+    if (more > 0) { m.take = round2(m.take + more); left = round2(left - more); }
+    if (m.take > 0) out.push({ allocType: 1, againstAllocationId: m.bill!.allocationId ?? null, refNo: m.bill!.refNo ?? null, billVoucherNo: m.bill!.voucherNo ?? null, amount: m.take });
   }
   if (left > 0) out.push({ allocType: 4, amount: left });
   return out;

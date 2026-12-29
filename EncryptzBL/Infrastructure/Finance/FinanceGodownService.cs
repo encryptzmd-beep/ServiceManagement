@@ -10,6 +10,8 @@ namespace EncryptzBL.Infrastructure.Finance
     {
         Task<ApiResponse<GodownPageDto>> GetPage(int companyId, int userId);
         Task<ApiResponse<int>> SaveGodown(int companyId, int userId, string? ip, GodownDto dto);
+        /// <summary>What is in the godown now, in words; empty when nothing.</summary>
+        Task<ApiResponse<string>> InUse(int companyId, int id);
     }
 
     /// <summary>On the company database (ProjectDB/68_Finance_Godowns.sql). Every save writes fin.MasterAudit (entity Godown).</summary>
@@ -51,6 +53,11 @@ namespace EncryptzBL.Infrastructure.Finance
             return false;
         }
 
+        private Task<List<InUseRow>> Holds(int companyId, int id)
+            => GetListAsync<InUseRow>("fin.sp_Master_InUse", new[] { In("@CompanyId", companyId), In("@Kind", InUseRules.Godown), In("@Id", id) });
+
+        public Task<ApiResponse<string>> InUse(int companyId, int id) => Guard(async () => ApiResponse<string>.Ok(InUseRules.Text(InUseRules.Godown, await Holds(companyId, id))));
+
         public Task<ApiResponse<int>> SaveGodown(int companyId, int userId, string? ip, GodownDto dto) => Guard(async () =>
         {
             if (dto == null) return ApiResponse<int>.Fail("Nothing to save.");
@@ -63,6 +70,8 @@ namespace EncryptzBL.Infrastructure.Finance
                 old = before.FirstOrDefault(g => g.GodownId == dto.GodownId);
                 if (old == null) return ApiResponse<int>.Fail("Godown not found.");
                 if (GodownRules.ChangeProblem(old, dto) is { } locked) return ApiResponse<int>.Fail(locked);
+                if (old.IsActive && !dto.IsActive && InUseRules.GodownProblem(old.Name, await Holds(companyId, old.GodownId)) is { } holds)
+                    return ApiResponse<int>.Fail(holds);
             }
             else dto.IsActive = true;
 

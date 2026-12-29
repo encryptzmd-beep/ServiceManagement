@@ -50,9 +50,9 @@ export class FinanceService {
     return this.http.put<ApiResponse<string>>(`${this.base}/me/theme`, { theme });
   }
 
-  /** The tenant's letterhead (Settings › Print) every Finance print is framed in. Read only. */
-  getPrintHeader(): Observable<ApiResponse<Record<string, string>>> {
-    return this.http.get<ApiResponse<Record<string, string>>>(`${this.base}/print-header`);
+  /** The letterhead every Finance print is framed in: Settings › Print and the branch (the one worked in, or the one given). Read only. */
+  getPrintHeader(branch?: number | null): Observable<ApiResponse<Record<string, string>>> {
+    return this.http.get<ApiResponse<Record<string, string>>>(`${this.base}/print-header${branch ? '?branch=' + branch : ''}`);
   }
 
   getSettings(): Observable<ApiResponse<FinanceSettingsDto>> {
@@ -471,6 +471,12 @@ export class FinanceService {
     return this.http.get<ApiResponse<ItemList>>(`${this.base}/items`, { params });
   }
   itemGet(id: number): Observable<ApiResponse<ItemDetail>> { return this.http.get<ApiResponse<ItemDetail>>(`${this.base}/items/${id}`); }
+  /** What is in the godown now, in words ('' = nothing). */
+  godownInUse(id: number): Observable<ApiResponse<string>> { return this.http.get<ApiResponse<string>>(`${this.base}/godowns/${id}/in-use`); }
+  /** The stock left, in words ('' = none), asked before the item is deactivated. */
+  itemInUse(id: number): Observable<ApiResponse<string>> { return this.http.get<ApiResponse<string>>(`${this.base}/items/${id}/in-use`); }
+  /** The balance left, in words ('' = none), asked before the ledger is deactivated. */
+  ledgerInUse(id: number): Observable<ApiResponse<string>> { return this.http.get<ApiResponse<string>>(`${this.base}/ledgers/${id}/in-use`); }
   itemSave(item: Item): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.base}/items`, item); }
   itemGroupSave(group: Partial<ItemGroup>): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.base}/items/groups`, group); }
   itemErpSummary(): Observable<ApiResponse<ItemErpSummary>> { return this.http.get<ApiResponse<ItemErpSummary>>(`${this.base}/items/erp-summary`); }

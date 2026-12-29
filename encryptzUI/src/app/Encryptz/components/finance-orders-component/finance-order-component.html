@@ -1,7 +1,12 @@
 <div class="fp-page">
+  @if (view() !== 'list' && backTo(); as b) {
+    <button type="button" class="backbar" (click)="backToList()" title="Back to the report (Esc)">
+      <span class="material-icons" aria-hidden="true">arrow_back</span><b>{{ b.name }}</b><span class="bk">Esc back to the report</span>
+    </button>
+  }
   <div class="tb-wrap">
     <app-transaction-toolbar
-      [keys]="true" [canBack]="view() !== 'list' && !loading()" backLabel="Back to purchase orders" (back)="backToList()" [mode]="toolbarMode()" [label]="label()" [caption]="caption()"
+      [keys]="true" [canBack]="view() !== 'list' && !loading()" [backLabel]="backTo() ? 'Back to ' + backTo()!.name : 'Back to purchase orders'" (back)="backToList()" [mode]="toolbarMode()" [label]="label()" [caption]="caption()"
       [canNew]="canAdd()" [canEdit]="canEdit()" [canSave]="canSave()" [canCancel]="canCancel()" cancelLabel="Cancel"
       [canPrint]="view() === 'list' || (!!form() && !isNew())" [canDiscard]="mode() === 'new' || dirty() || editing()" [busy]="busy() || loading()"
       [previousId]="position().prev" [nextId]="position().next"
@@ -231,7 +236,7 @@
                         </td>
                         <td class="c-r"><input class="inp r" type="number" min="0" step="0.01" [attr.name]="'rate' + i" [(ngModel)]="l.rate" (ngModelChange)="picked.rateTyped(l); lineChanged()" [attr.aria-label]="'Line ' + (i + 1) + ' rate'" /></td>
                         <td class="c-d"><input class="inp r" type="number" min="0" max="100" [attr.name]="'disc' + i" [(ngModel)]="l.discountPct" (ngModelChange)="lineChanged()" [attr.aria-label]="'Line ' + (i + 1) + ' discount'" /></td>
-                        <td class="c-g r amt">{{ l.itemId ? +l.gstRate + '%' : '' }}</td>
+                        <td class="c-g r amt">@if (l.itemId && hasRates(l)) { <app-finance-gst-rate [rates]="l.gstRates ?? []" [rate]="l.needsRate ? null : +l.gstRate" [name]="'gst' + i" [label]="'Line ' + (i + 1)" (chosen)="chooseRate(l, $event)" /> } @else { {{ l.itemId ? +l.gstRate + '%' : '' }} }</td>
                         <td class="c-a r amt">{{ l.itemId ? money(l.amount) : '' }}</td>
                         <td class="c-due"><input class="inp" type="date" [attr.name]="'due' + i" [min]="f.voucherDate" [(ngModel)]="l.dueDate" (ngModelChange)="touch()" [attr.aria-label]="'Line ' + (i + 1) + ' due by'" /></td>
                         <td class="c-x">@if (l.itemId) { <button type="button" class="xb" (click)="removeLine(i)" [attr.aria-label]="'Remove line ' + (i + 1)">✕</button> }</td>

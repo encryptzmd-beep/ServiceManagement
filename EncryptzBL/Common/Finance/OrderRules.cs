@@ -93,6 +93,7 @@ namespace EncryptzBL.Common.Finance
         public static List<GstLineInput> GstLines(OrderDto dto) => dto.Items.Select((i, n) => new GstLineInput
         {
             Key = n.ToString(CultureInfo.InvariantCulture), ItemId = i.ItemId, Qty = i.Qty, Rate = i.Rate, DiscountPercent = i.DiscountPct,
+            GstRateChoice = i.GstRateChoice,
         }).ToList();
 
         public static string ItemsJson(IEnumerable<OrderItemDto> items)

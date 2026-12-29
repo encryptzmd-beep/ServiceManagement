@@ -44,8 +44,8 @@ namespace EncryptzAPI.Controllers
         private string? Ip() => HttpContext.Connection.RemoteIpAddress?.ToString();
         private bool IsOwner() => ModuleAccess.IsCompanyAdminRole(User.FindFirst(ClaimTypes.Role)?.Value);
 
-        [HttpGet("new")]
-        [MenuRight(Menu, MenuRightKind.Create)]
+        [HttpGet("new")]   // the list needs it too (series, date, books start): View is enough, the save asks for Create
+        [MenuRight(Menu, MenuRightKind.View)]
         public async Task<IActionResult> New([FromQuery] DateTime? date = null) => Ok(await _orders.NewOrder(Company(), Branch(), Caller(), date));
 
         [HttpGet]

@@ -221,7 +221,7 @@ namespace EncryptzBL.Infrastructure.Finance
             if (dt.Rows.Count == 0) return ApiResponse<PurchaseSavedDto>.Fail("Could not save. Please try again");
             var r = dt.Rows[0];
             if (Convert.ToInt32(r["Success"]) != 1) return ApiResponse<PurchaseSavedDto>.Fail(r["Message"]?.ToString() ?? "");
-            var warnings = bill.Warnings.Concat(PurchaseRules.Warnings(r["Warnings"] == DBNull.Value ? null : r["Warnings"]?.ToString())).Distinct().ToList();
+            var warnings = GstEngine.AfterSave(bill.Warnings).Concat(PurchaseRules.Warnings(r["Warnings"] == DBNull.Value ? null : r["Warnings"]?.ToString())).Distinct().ToList();
             return ApiResponse<PurchaseSavedDto>.Ok(new PurchaseSavedDto
             {
                 VoucherId = Convert.ToInt32(r["Id"]), VoucherNo = r["VoucherNo"]?.ToString(), Warnings = warnings,

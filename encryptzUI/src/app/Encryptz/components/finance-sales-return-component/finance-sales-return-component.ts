@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListene
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { FinanceBackTo, financeBackTo } from '../finance-shell-component/finance-back';
+import { FinanceBackTo, financeBackTo, financeBackUrl, financeNewDate } from '../finance-shell-component/finance-back';
 import { Subject, debounceTime, firstValueFrom, forkJoin } from 'rxjs';
 import { FinanceAuditDto, FinanceRights, GodownDto, LedgerPageDto, LedgerRowDto, OpenBillDto, VoucherNewDto, VoucherSeriesPickDto } from '../../Models/FinanceModels';
 import { ItemListRow, ItemUnit } from '../../Models/ItemModels';
@@ -12,11 +12,15 @@ import { SalesInvoiceComputed, SalesItem, SalesParty } from '../../Models/SalesI
 import { SalesReturn, SalesReturnPage, SalesReturnRow, SalesReturnableLine, SalesReturnableSerial } from '../../Models/SalesReturnModels';
 import { ApiResponse } from '../../Models/ApiModels';
 import { FinanceService } from '../../Services/finance-service';
+import { softRefusal } from '../../Services/api-soft';
 import { ToastService } from '../../Services/toast-service';
 import { DialogService } from '../../Services/dialog-service';
 import { TransactionMode, TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
 import { FinanceHistoryComponent, HistoryChange } from '../finance-shell-component/finance-history';
 import { FloatListDirective } from '../finance-shell-component/float-list.directive';
+import { GstRateLine } from '../../Models/PurchaseModels';
+import { FinanceGstRateComponent } from '../finance-shell-component/finance-gst-rate';
+import { hasRates, keepRate, clearRate, needsRate } from '../finance-shell-component/gst-rate';
 import { PickedLines } from '../finance-shell-component/picked-lines';
 import { FinancePrintDoc, FinancePrintService } from '../finance-shell-component/finance-print';
 import { exportExcel } from '../crm-reports-component/crm-export';
@@ -50,7 +54,7 @@ interface ItemInfo {
 @Component({
   selector: 'app-finance-sales-return',
   standalone: true,
-  imports: [FormsModule, TransactionToolbarComponent, FinanceHistoryComponent, FloatListDirective],
+  imports: [FormsModule, TransactionToolbarComponent, FinanceHistoryComponent, FloatListDirective, FinanceGstRateComponent],
   templateUrl: './finance-sales-return-component.html',
   styleUrls: ['../finance-shell-component/finance-page.scss', '../finance-vouchers-component/finance-voucher-component.scss',
     '../finance-orders-component/finance-order-component.scss', '../finance-grv-component/finance-grv-component.scss',
@@ -74,6 +78,8 @@ export class FinanceSalesReturnComponent {
   readonly qtyText = qtyText;
   readonly periods = PERIODS;
   readonly baseQty = baseQty;
+  readonly hasRates = hasRates;
+  readonly needsRate = needsRate;
   readonly fromInvoice = fromInvoice;
   readonly reasons = RETURN_REASONS;
   readonly reasonName = returnReasonName;
@@ -274,7 +280,7 @@ export class FinanceSalesReturnComponent {
   constructor() {
     this.searchTyped.pipe(debounceTime(250), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadList());
     this.recalcAsked.pipe(debounceTime(350), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.compute());
-    forkJoin({ me: this.api.me(), info: this.api.newSalesReturn() }).subscribe({
+    forkJoin({ me: this.api.me(), info: softRefusal(this.api.newSalesReturn()) }).subscribe({
       next: r => {
         const rt = r.me.data?.salesReturn;
         this.enabled.set(!!r.me.data?.enabled);
@@ -288,6 +294,7 @@ export class FinanceSalesReturnComponent {
         this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(p => {
           const backTo = financeBackTo(p.get('back'), p.get('backName'));
           if (backTo) this.backTo.set(backTo);   // kept while the page moves between documents
+          this.newDate = financeNewDate(p.get('date'));
           const party = Number(p.get('party')), invoice = Number(p.get('invoice'));
           this.fromInvoiceNote = party > 0 && invoice > 0 ? { party, invoice } : null;
           if (p.get('open') !== this.openKey) { this.openKey = p.get('open'); this.openFromRoute(this.openKey); }
@@ -418,7 +425,7 @@ export class FinanceSalesReturnComponent {
     const info = this.info();
     const g = this.branchGodownsOf(info?.locationId ?? 0);
     const f: SalesReturn = {
-      voucherId: 0, locationId: info?.locationId, seriesId: info?.seriesId ?? null, voucherDate: ymd(info?.voucherDate ?? new Date()), amount: 0, status: 1,
+      voucherId: 0, locationId: info?.locationId, seriesId: info?.seriesId ?? null, voucherDate: this.takeNewDate() ?? ymd(info?.voucherDate ?? new Date()), amount: 0, status: 1,
       partyLedgerId: null, partyRefNo: null, partyRefDate: null, dueDate: null, itemLedgerId: null, noteReason: 1, receivedAmount: 0,
       godownId: (g.find(x => x.isDefault) ?? g[0])?.godownId ?? null, items: [blankSalesItem()], charges: [], allocations: null,
     };
@@ -464,6 +471,7 @@ export class FinanceSalesReturnComponent {
         p.items = (p.items ?? []).map(i => ({ ...i, godownId: i.godownId ?? null, qty: +i.qty, freeQty: 0, rate: +i.rate, discountPct: +i.discountPct, factor: +i.factor,
           rateIncludesGst: !!i.rateIncludesGst, amount: +i.amount, taxable: +i.taxable, expiryDate: i.expiryDate ? ymd(i.expiryDate) : null,
           openQty: i.openQty == null ? null : +i.openQty, serials: i.serials ?? [] }));
+        p.items.filter(i => !i.sourceItemId).forEach(keepRate);
         p.allocations = (p.allocations ?? []).map(a => ({ ...a, amount: +a.amount }));
         // a typed line in the return's own godown shows it as the default choice
         p.items.filter(i => !i.sourceItemId && i.godownId === p.godownId).forEach(i => i.godownId = null);
@@ -522,7 +530,12 @@ export class FinanceSalesReturnComponent {
         this.computing.set(false);
         if (this.form() === f) {
           if (!r.success || !r.data) this.worked.set(null);
-          else { this.worked.set(r.data); if (this.editing()) applySalesComputed(f.items.filter(i => i.itemId > 0), r.data); }
+          else {
+            this.worked.set(r.data);
+            // the server's figures are no change of the person's
+            const same = !this.dirty();
+            if (this.editing()) { applySalesComputed(f.items.filter(i => i.itemId > 0), r.data); if (same) this.original.set(JSON.stringify(f)); }
+          }
           this.touch();
         }
         done();
@@ -613,6 +626,7 @@ export class FinanceSalesReturnComponent {
     l.itemCode = row.code;
     l.itemKind = row.kind;
     l.hsnCode = row.hsnCode;
+    clearRate(l);
     l.unitId = row.baseUnitId;
     l.unitSymbol = row.unitSymbol;
     l.factor = 1;
@@ -696,6 +710,8 @@ export class FinanceSalesReturnComponent {
     this.cur.set(Math.min(this.cur(), f.items.length - 1));
     this.changed();
   }
+  /** The GST rate picked in the box of the line. */
+  chooseRate(l: GstRateLine, rate: number): void { l.gstRateChoice = rate; l.gstRate = rate; l.gstRateKept = false; this.changed(); }
   focusLine(i: number): void { if (this.cur() !== i) { this.cur.set(i); this.serialText.set(''); } }
   over(l: SalesItem): boolean { return overReturnable(l, this.lines()); }
   godownName(id: number | null | undefined): string { return this.godowns().find(g => g.godownId === id)?.name ?? ''; }
@@ -863,10 +879,12 @@ export class FinanceSalesReturnComponent {
     this.changed();
   }
 
+  /** A new document given up: back to the report it was asked from, else the list. */
+  private leaveNew(): void { const b = this.backTo(); if (b) this.router.navigateByUrl(b.url); else this.open(null); }
   async onDiscard(): Promise<void> {
     this.conflict.set('');
     if (!(await this.confirmLeave())) return;
-    if (this.mode() === 'new') { this.open(null); return; }
+    if (this.mode() === 'new') { this.leaveNew(); return; }
     const f = this.form();
     if (f) this.loadReturn(f.voucherId);
   }
@@ -961,10 +979,13 @@ export class FinanceSalesReturnComponent {
   }
   /** Opened from a report (&back=): Back goes there; else to the list. */
   readonly backTo = signal<FinanceBackTo | null>(null);
+  /** The date a report asked a new document for (F8 / F9, Alt+I). */
+  private newDate: string | null = null;
+  private takeNewDate(): string | null { const d = this.newDate; this.newDate = null; return d; }
   async backToList(): Promise<void> {
     if (!(await this.confirmLeave())) return;
     const b = this.backTo();
-    if (b && this.view() === 'form') this.router.navigateByUrl(b.url); else this.open(null);
+    if (b && this.view() === 'form') this.router.navigateByUrl(financeBackUrl(this.router, b, this.form()?.voucherId)); else this.open(null);
   }
   private async confirmLeave(): Promise<boolean> { return !this.dirty() || (await this.ask.confirm('Leave without saving the changes?')); }
   openInvoice(id: number | null | undefined): void { if (id) this.router.navigate(['/finance/vouchers/sales-invoice'], { queryParams: { open: id } }); }
@@ -1071,6 +1092,8 @@ export class FinanceSalesReturnComponent {
       if (e.key === 'Escape' && this.pickAt() === null) { e.preventDefault(); this.onDiscard(); return; }
       return;
     }
+    // opened from a report: Esc goes back to it
+    if (this.view() === 'form' && this.backTo() && plain && e.key === 'Escape') { e.preventDefault(); this.backToList(); return; }
     if (this.view() !== 'list') return;
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement | null)?.tagName ?? '');
     const inSearch = (e.target as HTMLElement | null)?.classList?.contains('find-box');

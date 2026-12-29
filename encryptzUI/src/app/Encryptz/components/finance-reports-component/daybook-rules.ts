@@ -15,10 +15,15 @@ export function dayRange(p: DayPeriod, today: Date, range: { from: string; to: s
   return periodRange(p, today, range);
 }
 
-/** The voucher types the Daybook can filter on (the pages built so far). */
+/** The voucher types the Daybook can filter on: every type it lists. */
 export const DAY_TYPES: { id: number; name: string }[] = [
-  { id: VOUCHER_TYPE.journal, name: 'Journal' }, { id: VOUCHER_TYPE.contra, name: 'Contra' },
+  { id: 1, name: 'Sales Invoice' }, { id: 2, name: 'Purchase' },
   { id: VOUCHER_TYPE.receipt, name: 'Receipt' }, { id: VOUCHER_TYPE.payment, name: 'Payment' },
+  { id: VOUCHER_TYPE.journal, name: 'Journal' }, { id: VOUCHER_TYPE.contra, name: 'Contra' },
+  { id: VOUCHER_TYPE.creditNote, name: 'Credit Note' }, { id: VOUCHER_TYPE.debitNote, name: 'Debit Note' },
+  { id: 10, name: 'Purchase Order' }, { id: 12, name: 'Goods Received' }, { id: 11, name: 'Delivery Note' },
+  { id: 13, name: 'Stock Journal' }, { id: 14, name: 'Physical Stock' }, { id: 20, name: 'Godown Transfer' },
+  { id: 15, name: 'Branch Transfer Out' }, { id: 16, name: 'Branch Transfer In' },
 ];
 
 /** Tally's Particulars of a voucher: the main ledger, "+ n more", and under it the cheque / transfer and the bills of the main ledger. */

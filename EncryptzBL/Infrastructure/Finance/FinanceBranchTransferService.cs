@@ -263,7 +263,7 @@ namespace EncryptzBL.Infrastructure.Finance
             {
                 var total = gst?.Total ?? dto.Lines.Sum(l => l.Value ?? 0);
                 saved.Data!.Warnings.AddRange(BranchTransferRules.SendWarnings(dto, total));
-                if (gst != null) saved.Data.Warnings.AddRange(gst.Warnings);
+                if (gst != null) saved.Data.Warnings.AddRange(GstEngine.AfterSave(gst.Warnings));
             }
             return saved;
         });

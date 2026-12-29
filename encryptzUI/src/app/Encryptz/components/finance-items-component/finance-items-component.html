@@ -63,7 +63,7 @@
                 <span class="c-gst">@if (r.gstMulti && r.gstRateChoice != null) { <b>{{ pct(r.gstRateChoice) }}</b> <span class="gtag ch">chosen</span> }
                   @else if (r.gstMulti) { {{ r.gstText }} <span class="gtag amb">choose</span> }
                   @else { <b>{{ r.gstText || '—' }}</b> }</span>
-                <span class="c-stk num" [class.dash]="!r.stockQty" [title]="r.stockQty ? 'Opening stock, all branches' : ''">{{ stockText(r.stockQty) }}</span>
+                <span class="c-stk num" [class.dash]="!r.stockQty" [title]="r.stockQty ? 'Stock now, all branches' : ''">{{ stockText(r.stockQty) }}</span>
                 <span class="c-rate num">{{ money(r.salesRate) }}</span>
                 <span class="c-mrp num">{{ money(r.mrp) }}</span>
                 <span class="c-src"><span class="src" [class.p]="r.productMasterId" [class.s]="r.sparePartId">{{ sourceOf(r) }}</span></span>
@@ -74,7 +74,7 @@
             }
           </div>
           <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Alt+N</kbd> new</span><span><kbd>Ctrl+F</kbd> find</span>
-            <span>Stock is the opening stock until vouchers come</span></div>
+            <span>Stock: as it is now, all branches together</span></div>
         </div>
 
         <aside class="side" [class.on-top]="editing()">
@@ -265,8 +265,9 @@
                   @else if (detail()?.gstOptions?.length) { {{ detail()!.gstText }} <span class="gtag amb">choose on Edit</span> }
                   @else { <b>{{ detail()?.gstText || '—' }}</b> }@if (detail()?.gstComing) { <span class="coming">{{ detail()!.gstComing }}</span> }</dd>
                 @if (it.kind === GOODS) {
-                  <dt>Stock</dt><dd>@for (s of detail()?.stock ?? []; track s.locationId) { <span class="stk-b">{{ s.locationName }}: {{ stockText(s.qty) }} {{ it.unitSymbol }} · {{ money(s.amount) }}</span> }
-                    @empty { <span class="muted">No opening stock</span> }
+                  <dt>Stock now</dt><dd>{{ stockText(listed()?.stockQty ?? 0) }} {{ it.unitSymbol }} <span class="muted">all branches</span></dd>
+                  <dt>Opening stock</dt><dd>@for (s of detail()?.stock ?? []; track s.locationId) { <span class="stk-b">{{ s.locationName }}: {{ stockText(s.qty) }} {{ it.unitSymbol }} · {{ money(s.amount) }}</span> }
+                    @empty { <span class="muted">None</span> }
                     <a class="stk-l" routerLink="/finance/masters/openings" [queryParams]="{ tab: 'stock' }">Opening stock ›</a></dd>
                   <dt>Tracking</dt><dd>{{ trackingText(it) }}</dd>
                 }

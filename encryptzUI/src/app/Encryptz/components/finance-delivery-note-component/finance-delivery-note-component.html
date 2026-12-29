@@ -1,4 +1,9 @@
 <div class="fp-page">
+  @if (view() !== 'list' && backTo(); as b) {
+    <button type="button" class="backbar" (click)="backToList()" title="Back to the report (Esc)">
+      <span class="material-icons" aria-hidden="true">arrow_back</span><b>{{ b.name }}</b><span class="bk">Esc back to the report</span>
+    </button>
+  }
   <div class="tb-wrap">
     <app-transaction-toolbar
       [keys]="true" [canBack]="view() !== 'list' && !loading()" [backLabel]="backTo() ? 'Back to ' + backTo()!.name : 'Back to delivery notes'" (back)="backToList()" [mode]="toolbarMode()" [label]="label()" [caption]="caption()"
@@ -208,9 +213,70 @@
             </div>
           </div>
 
+          <!-- the item box of a line: in the table, and in the phone form -->
+          <ng-template #itemBox let-l="l" let-i="i">
+            <input class="inp" [attr.name]="'item' + i" autocomplete="off" placeholder="Item: name, code or barcode" [attr.aria-label]="'Line ' + (i + 1) + ' item'"
+                   [ngModel]="pickAt() === i ? pickText() : (l.itemName ?? '')" (focus)="openPickAt(i, '')" (blur)="closePick()"
+                   (ngModelChange)="onPickText(i, $event)" (keydown)="pickKey(i, $event)" />
+            @if (pickAt() === i) {
+              <div class="lp-list" role="listbox" floatList>
+                @for (m of itemMatches(); track m.itemId; let k = $index) {
+                  <div class="lp-opt" role="option" [class.on]="k === pickCursor()" (mousedown)="pickItem(i, m)">
+                    <span><b>{{ m.name }}</b><small class="muted"> {{ m.code }}@if (m.groupName) { · {{ m.groupName }} }</small></span><span class="muted">{{ m.unitSymbol }}</span>
+                  </div>
+                } @empty { <div class="lp-none">No goods item matches. Add one in Finance › Items.</div> }
+              </div>
+            }
+          </ng-template>
+
           <!-- the lines -->
-          <div class="card lines-card po-card" [class.edit-panel]="editing()">
+          <div class="card lines-card po-card" [class.edit-panel]="editing()" [class.pl-on]="editing() && phone()">
             <div class="po-wrap">
+              @if (editing() && phone()) {
+                <!-- phone: one line open as a form, the others short cards -->
+                <div class="pl">
+                  @for (l of lines(); track $index; let i = $index) {
+                    @if (i === cur()) {
+                      <div class="pl-o" (focusin)="focusLine(i)">
+                        <div class="pl-t"><b>Line {{ i + 1 }}</b>@if (l.itemId) { <button type="button" class="xb" (click)="removeLine(i)" [attr.aria-label]="'Remove line ' + (i + 1)">✕</button> }</div>
+                        <div class="pl-g">
+                          <div class="w"><span class="f">Item</span><div class="lp"><ng-container *ngTemplateOutlet="itemBox; context: { l: l, i: i }" /></div>
+                            @if (l.itemId) { <small>@if (l.hsnCode) { HSN {{ l.hsnCode }} }@if (itemPanel(); as p) { @if (p.keeps && p.stock !== null) { · {{ qtyText(p.stock) }} {{ p.unit }} in stock } }</small> }
+                          </div>
+                          <div><span class="f">Quantity</span><input class="inp r" type="number" inputmode="decimal" min="0" [attr.name]="'qty' + i" [(ngModel)]="l.qty" (ngModelChange)="lineChanged()" [attr.aria-label]="'Line ' + (i + 1) + ' quantity'" /></div>
+                          <div><span class="f">Unit</span>
+                            <select class="inp" [attr.name]="'unit' + i" [ngModel]="l.unitId" (ngModelChange)="setUnit(i, $event)" [disabled]="!l.itemId" [attr.aria-label]="'Line ' + (i + 1) + ' unit'">
+                              @for (u of unitsOf(l); track u.unitId) { <option [ngValue]="u.unitId">{{ u.symbol }}</option> }
+                            </select>
+                          </div>
+                          <div><span class="f">Rate</span><input class="inp r" type="number" inputmode="decimal" min="0" step="0.01" [attr.name]="'rate' + i" [(ngModel)]="l.rate" (ngModelChange)="picked.rateTyped(l); l.rateSource = null; lineChanged()" [attr.aria-label]="'Line ' + (i + 1) + ' rate'" /></div>
+                          <div><span class="f">Discount %</span><input class="inp r" type="number" inputmode="decimal" min="0" max="100" step="0.01" [attr.name]="'disc' + i" [(ngModel)]="l.discountPct" (ngModelChange)="lineChanged()" [attr.aria-label]="'Line ' + (i + 1) + ' discount'" /></div>
+                          @if (l.itemId) { <label class="tick w"><input type="checkbox" [attr.name]="'incl' + i" [ngModel]="!!l.rateIncludesGst" (ngModelChange)="l.rateIncludesGst = $event; lineChanged()" /> Rate includes GST</label> }
+                          @if (l.itemId) { <div class="w"><span class="f">Godown</span>
+                            <select class="inp" [attr.name]="'godown' + i" [(ngModel)]="l.godownId" (ngModelChange)="setGodown(i)" [attr.aria-label]="'Line ' + (i + 1) + ' godown'">
+                              <option [ngValue]="null">{{ godownName(f.godownId) || '—' }}</option>
+                              @for (g of branchGodowns(); track g.godownId) { @if (g.godownId !== f.godownId) { <option [ngValue]="g.godownId">{{ g.name }}</option> } }
+                            </select></div> }
+                          @if (l.itemId && l.trackBatch && l.maintainStock !== false) { <div class="w"><span class="f">Batch</span>
+                            <select class="inp" [attr.name]="'batch' + i" [(ngModel)]="l.batchNo" (ngModelChange)="touch()" [attr.aria-label]="'Line ' + (i + 1) + ' batch'">
+                              <option [ngValue]="null">Choose</option>
+                              @for (b of batchesOf(l); track b.batchNo) { <option [ngValue]="b.batchNo">{{ b.batchNo }} · {{ qtyText(b.qty) }} left@if (b.expiryDate) { · exp {{ dmy(b.expiryDate) }} }</option> }
+                            </select></div> }
+                          @if (l.itemId && l.trackSerial && l.maintainStock !== false) { <div class="w"><span class="f">Serial numbers</span>
+                            <button type="button" class="inp pick" [class.ok]="l.serials.length === dcBase(l)" (click)="focusSerials()"><span>{{ l.serials.length }} of {{ qtyText(dcBase(l)) }} picked</span><b>Pick</b></button></div> }
+                        </div>
+                        @if (l.itemId) { <div class="pl-s"><span>Value</span><b>{{ money(l.amount) }}</b></div> }
+                      </div>
+                    } @else if (l.itemId) {
+                      <button type="button" class="pl-c" (click)="focusLine(i)" [attr.aria-label]="'Change line ' + (i + 1) + ', ' + l.itemName">
+                        <b>{{ i + 1 }} · {{ l.itemName }}</b><b class="am">{{ qtyText(l.qty) }} {{ l.unitSymbol }}</b>
+                        <small>× {{ money(l.rate) }}@if (l.rateIncludesGst) { incl. GST }@if (l.discountPct) { less {{ l.discountPct }}% } · {{ godownName(l.godownId ?? f.godownId) }}</small><small class="tap">Tap to change</small>
+                      </button>
+                    }
+                  }
+                  @if (lines()[cur()]?.itemId) { <button type="button" class="pl-add" (click)="addLine()">＋ Add line</button> }
+                </div>
+              } @else {
               <table class="po">
                 <thead>
                   <tr><th class="c-n">#</th><th>Item</th><th class="c-gd">Godown</th><th class="r c-q">Qty</th><th class="c-u">Unit</th>
@@ -222,18 +288,7 @@
                       <tr [class.cur]="i === cur()" (focusin)="focusLine(i)" (click)="focusLine(i)">
                         <td class="c-n muted">{{ i + 1 }}</td>
                         <td class="it lp">
-                          <input class="inp" [attr.name]="'item' + i" autocomplete="off" placeholder="Item: name, code or barcode" [attr.aria-label]="'Line ' + (i + 1) + ' item'"
-                                 [ngModel]="pickAt() === i ? pickText() : (l.itemName ?? '')" (focus)="openPickAt(i, '')" (blur)="closePick()"
-                                 (ngModelChange)="onPickText(i, $event)" (keydown)="pickKey(i, $event)" />
-                          @if (pickAt() === i) {
-                            <div class="lp-list" role="listbox" floatList>
-                              @for (m of itemMatches(); track m.itemId; let k = $index) {
-                                <div class="lp-opt" role="option" [class.on]="k === pickCursor()" (mousedown)="pickItem(i, m)">
-                                  <span><b>{{ m.name }}</b><small class="muted"> {{ m.code }}@if (m.groupName) { · {{ m.groupName }} }</small></span><span class="muted">{{ m.unitSymbol }}</span>
-                                </div>
-                              } @empty { <div class="lp-none">No goods item matches. Add one in Finance › Items.</div> }
-                            </div>
-                          }
+                          <ng-container *ngTemplateOutlet="itemBox; context: { l: l, i: i }" />
                           @if (l.itemId) { <small>{{ l.itemCode }}@if (l.maintainStock === false) { · keeps no stock }@if (l.rateSource) { · {{ sourceText(l.rateSource) }} }</small> }
                           @if (l.itemId && l.trackBatch && l.maintainStock !== false) {
                             <div class="bt">
@@ -278,6 +333,7 @@
                   }
                 </tbody>
               </table>
+              }
             </div>
             @if (editing()) {
               <div class="po-hint muted">
@@ -362,7 +418,7 @@
       </div>
 
       @if (editing()) {
-        <div class="sticky-tot"><span>Value</span><span>{{ money(sum().value) }}</span></div>
+        <div class="sticky-tot go"><span><small>Total</small><b>{{ money(sum().value) }}</b></span><button type="button" class="btn" (click)="onSave()" [disabled]="!canSave() || busy()">Save</button></div>
       }
 
       @if (cancelAsk()) {

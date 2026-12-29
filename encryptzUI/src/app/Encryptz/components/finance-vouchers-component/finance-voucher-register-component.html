@@ -3,7 +3,7 @@
     <app-transaction-toolbar
       [keys]="true" mode="view" label="Voucher Register" caption="Finance › Vouchers"
       [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="canCancelSel()" cancelLabel="Cancel"
-      [canPrint]="!!months()" [canDiscard]="false" [busy]="busy() || loading()"
+      [canPrint]="!!months()" [canFind]="month() !== null" [canDiscard]="false" [busy]="busy() || loading()"
       [previousId]="null" [nextId]="null"
       (print)="onPrint()" (cancelDoc)="cancelSelected()" (find)="onFind()">
       <span class="tb-chips">
@@ -209,7 +209,7 @@
           }
           <h4>Report</h4>
           <button type="button" [disabled]="!months()" (click)="onPrint()">{{ tick().count ? 'Print ticked' : 'Print' }} <kbd>Alt+P</kbd></button>
-          <button type="button" (click)="onFind()">Find <kbd>Ctrl+F</kbd></button>
+          <button type="button" [disabled]="month() === null" (click)="onFind()">Find <kbd>Ctrl+F</kbd></button>
         </aside>
       </div>
       <button type="button" class="keys-ph xbtn" (click)="keysOpen.set(!keysOpen())"><span class="material-icons">keyboard</span> {{ keysOpen() ? 'Hide actions' : 'Actions' }}</button>

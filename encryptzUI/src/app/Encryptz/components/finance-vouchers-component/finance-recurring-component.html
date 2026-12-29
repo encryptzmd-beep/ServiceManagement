@@ -3,7 +3,7 @@
     <app-transaction-toolbar
       [keys]="true" [canBack]="view() !== 'list' && !loading()" backLabel="Back to schedules" (back)="backToList()" [mode]="toolbarMode()" [label]="label()" [caption]="caption()"
       [canNew]="!!rt()?.create" [canEdit]="canEdit()" [canSave]="canSave()" [canCancel]="canPause()" [cancelLabel]="pauseLabel()" cancelKey="Alt+X"
-      [canPrint]="view() === 'list'" [canDiscard]="view() === 'form'" [busy]="busy() || loading()"
+      [canPrint]="view() === 'list'" [canFind]="false" [canDiscard]="view() === 'form'" [busy]="busy() || loading()"
       (newDoc)="onNew()" (edit)="onEdit()" (discard)="onDiscard()" (save)="onSave()" (print)="onPrint()" (cancelDoc)="togglePause()">
       <span class="tb-chips">
         @if (view() === 'list') { <span class="pill navyp">{{ schedules().length }} {{ schedules().length === 1 ? 'schedule' : 'schedules' }}</span> }

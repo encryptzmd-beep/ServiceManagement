@@ -44,6 +44,10 @@ namespace EncryptzBL.Common.Finance
     /// </summary>
     public static class GstEngine
     {
+        private const string NotVerified = "is not verified yet.";
+        /// <summary>The warnings worth a stop after a save. "The rate is not verified yet" is shown on the open form (and on the HSN page), not again after every save.</summary>
+        public static IEnumerable<string> AfterSave(IEnumerable<string> warnings) => warnings.Where(w => !(w.StartsWith("HSN ") && w.EndsWith(NotVerified)));
+
         public const byte Outward = 1;
         public const byte Inward = 2;
 
@@ -193,13 +197,26 @@ namespace EncryptzBL.Common.Finance
                 var rows = (c.Rates.TryGetValue(item.HsnCode, out var all) ? all : new List<HsnRateDto>())
                     .Where(x => x.FromDate.Date <= date && (x.ToDate == null || x.ToDate.Value.Date >= date)).ToList();
                 var inclusive = line.RatesIncludeGst ?? item.RatesIncludeGst;
+                res.GstRates = ItemRules.GstOptions(rows);
+                if (res.GstRates.Count > 1)
+                {
+                    res.GstRateAuto = PickRate(rows, new GstLineInput { Qty = line.Qty }, value, inclusive, out _, item.GstRateChoice)?.GstRate;
+                    res.GstRateAutoBy = res.GstRateAuto == null ? null : item.GstRateChoice != null ? "item" : "value";
+                }
                 var pick = PickRate(rows, line, value, inclusive, out var problem, item.GstRateChoice);
+                if (pick == null && res.GstRates.Count > 1)
+                {
+                    res.NeedsRate = true;
+                    r.Problems.Add(ChooseRate(line.Key, item.Name, res.GstRates.Select(x => x.Rate)));
+                    return;
+                }
                 if (pick == null)
                 {
                     r.Problems.Add($"{item.Name}: " + (problem ?? $"HSN {item.HsnCode} has no GST rate on {date:dd-MM-yyyy}."));
                     return;
                 }
                 res.GstRate = pick.GstRate;
+                res.HsnRate = pick.GstRate;
                 res.CessPercent = pick.CessType is 1 or 3 ? pick.CessPercent ?? 0 : 0;
                 res.CessPerUnit = pick.CessType is 2 or 3 ? pick.CessPerUnit ?? 0 : 0;
                 if (withoutTax)
@@ -220,7 +237,7 @@ namespace EncryptzBL.Common.Finance
                 if (!pick.IsVerified)
                 {
                     res.RateNotVerified = true;
-                    var w = $"HSN {item.HsnCode}: the rate {Pct(pick.GstRate)} is not verified yet.";
+                    var w = $"HSN {item.HsnCode}: the rate {Pct(pick.GstRate)} {NotVerified}";
                     if (!r.Warnings.Contains(w)) r.Warnings.Add(w);
                 }
 
@@ -306,6 +323,15 @@ namespace EncryptzBL.Common.Finance
             SupplyMerchantExport => "Supply to merchant exporter at concessional rate",
             _ => null,
         };
+
+        /// <summary>"Line 3: choose the GST rate of Knitted jacket (5% or 18%)." (the key of a voucher line is its index).</summary>
+        public static string ChooseRate(string? key, string name, IEnumerable<decimal> rates)
+        {
+            var all = rates.Distinct().OrderBy(x => x).Select(Pct).ToList();
+            var text = all.Count < 2 ? string.Join("", all) : string.Join(", ", all.Take(all.Count - 1)) + " or " + all[^1];
+            var line = int.TryParse(key, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var n) ? $"Line {n + 1}: choose" : "Choose";
+            return $"{line} the GST rate of {name} ({text}).";
+        }
 
         /// <summary>
         /// The rate row for a line: the only rate; the one the line chose; the one whose value-per-unit condition fits;

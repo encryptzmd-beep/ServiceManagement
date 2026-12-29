@@ -1,23 +1,28 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { FinanceBackTo, financeBackTo } from '../finance-shell-component/finance-back';
+import { FinanceBackTo, financeBackTo, financeBackUrl, financeNewDate } from '../finance-shell-component/finance-back';
 import { Subject, debounceTime, firstValueFrom, forkJoin } from 'rxjs';
 import { FinanceAuditDto, FinanceRights, GodownDto, LedgerPageDto, LedgerRowDto, VoucherNewDto, VoucherSeriesPickDto } from '../../Models/FinanceModels';
 import { ItemListRow, ItemUnit } from '../../Models/ItemModels';
-import { PurchaseCharge, PurchasePosting } from '../../Models/PurchaseModels';
+import { GstRateLine, PurchaseCharge, PurchasePosting } from '../../Models/PurchaseModels';
 import {
   INSTRUMENTS, SalesInvoice, SalesInvoiceComputed, SalesInvoicePage, SalesInvoiceRow, SalesItem, SalesItemInfo, SalesParty, SalesmanPick, instrumentName,
 } from '../../Models/SalesInvoiceModels';
 import { ApiResponse } from '../../Models/ApiModels';
 import { DcOpenLine } from '../../Models/DeliveryNoteModels';
 import { FinanceService } from '../../Services/finance-service';
+import { softRefusal } from '../../Services/api-soft';
 import { ToastService } from '../../Services/toast-service';
 import { DialogService } from '../../Services/dialog-service';
 import { TransactionMode, TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
 import { FinanceHistoryComponent, HistoryChange } from '../finance-shell-component/finance-history';
 import { FloatListDirective } from '../finance-shell-component/float-list.directive';
+import { FinanceGstRateComponent } from '../finance-shell-component/finance-gst-rate';
+import { hasRates, keepRate, clearRate, needsRate, rateNote } from '../finance-shell-component/gst-rate';
+import { phoneWidth } from '../finance-shell-component/finance-phone';
 import { PickedLines } from '../finance-shell-component/picked-lines';
 import { FinancePrintDoc, FinancePrintService } from '../finance-shell-component/finance-print';
 import { exportExcel } from '../crm-reports-component/crm-export';
@@ -55,11 +60,11 @@ interface ItemMaster {
 @Component({
   selector: 'app-finance-sales-invoice',
   standalone: true,
-  imports: [FormsModule, TransactionToolbarComponent, FinanceHistoryComponent, FloatListDirective],
+  imports: [FormsModule, TransactionToolbarComponent, FinanceHistoryComponent, FloatListDirective, FinanceGstRateComponent, NgTemplateOutlet],
   templateUrl: './finance-sales-invoice-component.html',
   styleUrls: ['../finance-shell-component/finance-page.scss', '../finance-vouchers-component/finance-voucher-component.scss',
     '../finance-orders-component/finance-order-component.scss', '../finance-grv-component/finance-grv-component.scss',
-    '../finance-purchase-component/finance-purchase-component.scss', './finance-sales-invoice-component.scss'],
+    '../finance-purchase-component/finance-purchase-component.scss', '../finance-shell-component/finance-phone-lines.scss', './finance-sales-invoice-component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FinanceSalesInvoiceComponent {
@@ -79,6 +84,10 @@ export class FinanceSalesInvoiceComponent {
   readonly periods = PERIODS;
   readonly salesBase = salesBase;
   readonly keepsStock = keepsStock;
+  readonly hasRates = hasRates;
+  readonly needsRate = needsRate;
+  readonly rateNote = rateNote;
+  readonly phone = phoneWidth();
   readonly payState = payState;
   readonly instruments = INSTRUMENTS;
   readonly instrumentName = instrumentName;
@@ -306,7 +315,7 @@ export class FinanceSalesInvoiceComponent {
   constructor() {
     this.searchTyped.pipe(debounceTime(250), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadList());
     this.recalcAsked.pipe(debounceTime(350), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.compute());
-    forkJoin({ me: this.api.me(), info: this.api.newSalesInvoice() }).subscribe({
+    forkJoin({ me: this.api.me(), info: softRefusal(this.api.newSalesInvoice()) }).subscribe({
       next: r => {
         const rt = r.me.data?.salesInvoice;
         this.enabled.set(!!r.me.data?.enabled);
@@ -321,8 +330,10 @@ export class FinanceSalesInvoiceComponent {
         this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(p => {
           const backTo = financeBackTo(p.get('back'), p.get('backName'));
           if (backTo) this.backTo.set(backTo);   // kept while the page moves between documents
+          this.newDate = financeNewDate(p.get('date'));
           const party = Number(p.get('party')), dc = Number(p.get('dc'));
           this.fromDc = party > 0 && dc > 0 ? { party, dc } : null;
+          this.newParty = party > 0 && !dc ? party : 0;
           if (p.get('open') !== this.openKey) { this.openKey = p.get('open'); this.openFromRoute(this.openKey); }
         });
       },
@@ -394,10 +405,12 @@ export class FinanceSalesInvoiceComponent {
   open(id: number | 'new' | null, replaceUrl = false): Promise<boolean> {
     return this.router.navigate([], { relativeTo: this.route, queryParams: { open: id, party: null, dc: null }, queryParamsHandling: 'merge', replaceUrl });
   }
+  /** What is left of the bill; null for a customer who is not bill-wise (nothing is kept per invoice). */
+  readonly pendingShown = computed(() => { const p = this.party(); return p && !p.isBillWise ? null : this.toReceive(); });
   statusText(r: { status: number; amount: number; toReceive: number | null }): string {
     if (r.status === 3) return 'Cancelled';
     const s = payState(+r.amount, r.toReceive);
-    return s === 'paid' ? 'Paid' : s === 'part' ? 'Part paid' : 'To receive';
+    return s === null ? 'On account' : s === 'paid' ? 'Paid' : s === 'part' ? 'Part paid' : 'To receive';
   }
   statusClass(r: { status: number; amount: number; toReceive: number | null }): string {
     if (r.status === 3) return 'stt can';
@@ -426,7 +439,7 @@ export class FinanceSalesInvoiceComponent {
     try {
       const rows = (await this.allRows()).map(r => ({
         date: dmy(r.voucherDate), number: r.voucherNo ?? '', customer: r.partyName ?? '', gstin: r.partyGstin ?? '', salesman: r.salesmanName ?? '',
-        taxable: +r.taxable, gst: +r.gst, amount: +r.amount, toReceive: r.status === 3 ? 0 : +(r.toReceive ?? 0), status: this.statusText(r),
+        taxable: +r.taxable, gst: +r.gst, amount: +r.amount, toReceive: r.status === 3 ? 0 : r.toReceive == null ? null : +r.toReceive, status: this.statusText(r),
       }));
       await exportExcel({
         key: 'sales-invoices', title: 'Sales invoices', filters: this.filterText(), companyName: '', rows, fileName: `Sales-invoices-${ymd(new Date())}.xlsx`,
@@ -459,7 +472,7 @@ export class FinanceSalesInvoiceComponent {
     const info = this.info();
     const g = this.branchGodownsOf(info?.locationId ?? 0);
     const f: SalesInvoice = {
-      voucherId: 0, locationId: info?.locationId, seriesId: info?.seriesId ?? null, voucherDate: ymd(info?.voucherDate ?? new Date()), amount: 0, status: 1,
+      voucherId: 0, locationId: info?.locationId, seriesId: info?.seriesId ?? null, voucherDate: this.takeNewDate() ?? ymd(info?.voucherDate ?? new Date()), amount: 0, status: 1,
       partyLedgerId: null, partyRefNo: null, partyRefDate: null, dueDate: null, itemLedgerId: null, salesmanId: null, shipToAddressId: null, placeOfSupply: null,
       godownId: (g.find(x => x.isDefault) ?? g[0])?.godownId ?? null, receivedAmount: 0, receivedLedgerId: null, receivedInstrument: null, receivedRef: null,
       items: [blankSalesItem()], charges: [],
@@ -475,7 +488,21 @@ export class FinanceSalesInvoiceComponent {
     const from = this.fromDc;
     this.fromDc = null;
     if (from) this.invoiceDc(from.party, from.dc);
+    else if (this.newParty) this.startWith(this.newParty);
     else this.focus('party');
+  }
+  /** The customer a report asked a new invoice for (F8 in the ledger report). */
+  private newParty = 0;
+  private startWith(party: number): void {
+    const f = this.form();
+    this.newParty = 0;
+    if (!f) return;
+    f.partyLedgerId = party;
+    f.partyName = this.customers().find(c => c.ledgerId === party)?.name ?? null;
+    this.original.set(JSON.stringify(f));
+    this.touch();
+    this.loadParty(true);
+    this.focus('item0');
   }
 
   /** Make invoice (from the delivery note page): the customer and every line of that DC not invoiced. */
@@ -514,6 +541,7 @@ export class FinanceSalesInvoiceComponent {
         p.receivedAmount = +(p.receivedAmount ?? 0);
         p.items = (p.items ?? []).map(i => ({ ...i, godownId: i.godownId && (i.sourceItemId || i.godownId !== p.godownId) ? i.godownId : null, openQty: i.openQty == null ? null : +i.openQty, qty: +i.qty, freeQty: 0, rate: +i.rate, discountPct: +i.discountPct, factor: +i.factor,
           amount: +i.amount, taxable: +i.taxable, expiryDate: i.expiryDate ? ymd(i.expiryDate) : null, serials: i.serials ?? [] }));
+        p.items.forEach(keepRate);
         p.charges = (p.charges ?? []).map(c => ({ ...c, amount: +c.amount }));
         const saved = new Map<number, number>();
         if (p.status !== 3) p.items.forEach(i => saved.set(i.itemId, (saved.get(i.itemId) ?? 0) + salesBase(i)));
@@ -563,7 +591,12 @@ export class FinanceSalesInvoiceComponent {
         this.computing.set(false);
         if (this.form() === f) {
           if (!r.success || !r.data) this.worked.set(null);
-          else { this.worked.set(r.data); if (this.editing()) applySalesComputed(f.items.filter(i => i.itemId > 0), r.data); }
+          else {
+            this.worked.set(r.data);
+            // the server's figures are no change of the person's
+            const same = !this.dirty();
+            if (this.editing()) { applySalesComputed(f.items.filter(i => i.itemId > 0), r.data); if (same) this.original.set(JSON.stringify(f)); }
+          }
           this.touch();
         }
         done();
@@ -620,17 +653,18 @@ export class FinanceSalesInvoiceComponent {
     this.party.set(null);
     if (!id) return;
     this.loadDcLines();
-    this.api.salesParty(id, f?.voucherId ?? 0).subscribe({
+    // the balance without this invoice while it is changed; as it stands now when it is only looked at
+    this.api.salesParty(id, this.editing() ? f?.voucherId ?? 0 : 0).subscribe({
       next: r => {
         if (this.form()?.partyLedgerId !== id || !r.success || !r.data) return;
         this.party.set(r.data);
-        if (!this.form()!.partyName) this.form()!.partyName = r.data.name;
         const keep = !this.dirty();
+        if (!this.form()!.partyName) this.form()!.partyName = r.data.name;
         if (pick && this.editing()) {
           const d = r.data.shipTo.find(s => s.isDefault);
           if (d && r.data.shipTo.length) this.setShipTo(d.addressId, false);
         }
-        if (keep && this.mode() === 'view') this.original.set(JSON.stringify(this.form()));
+        if (keep) this.original.set(JSON.stringify(this.form()));
         this.touch();
       },
       error: () => {},
@@ -656,6 +690,7 @@ export class FinanceSalesInvoiceComponent {
     l.itemCode = row.code;
     l.itemKind = row.kind;
     l.hsnCode = row.hsnCode;
+    clearRate(l);
     l.unitId = row.baseUnitId;
     l.unitSymbol = row.unitSymbol;
     l.factor = 1;
@@ -767,6 +802,21 @@ export class FinanceSalesInvoiceComponent {
     if (!f.items.length || salesItemUsed(f.items[f.items.length - 1])) f.items.push(blankSalesItem());
     this.cur.set(Math.min(this.cur(), f.items.length - 1));
     this.changed();
+  }
+  /** The GST rate picked in the box of the line. */
+  chooseRate(l: GstRateLine, rate: number): void { l.gstRateChoice = rate; l.gstRate = rate; l.gstRateKept = false; this.changed(); }
+  /** The taxable value of a line; while its GST rate is not chosen, what was typed (unknown when GST is in the rate). */
+  taxableText(l: SalesItem): string { return !needsRate(l) ? money(l.taxable) : l.rateIncludesGst ? '—' : money(lineValue(l.qty, l.rate, l.discountPct)); }
+  /** Phone: opens the empty line at the end. */
+  addLine(): void {
+    const f = this.form();
+    if (!f) return;
+    this.ensureBlank();
+    const at = f.items.findIndex(x => !x.itemId);
+    if (at < 0) return;
+    this.focusLine(at);
+    this.touch();
+    this.focus('item' + at);
   }
   focusLine(i: number): void { if (this.cur() !== i) { this.cur.set(i); this.serialFind.set(''); } }
   godownName(id: number | null | undefined): string { return this.godowns().find(g => g.godownId === id)?.name ?? ''; }
@@ -917,7 +967,7 @@ export class FinanceSalesInvoiceComponent {
     if (hit) { this.tickSerial(hit); this.serialFind.set(''); }
     else if (w) this.toasts.flash(`Serial number ${this.serialFind().trim()} is not in stock at this godown.`, 'error');
   }
-  private focusSerials(): void {
+  focusSerials(): void {
     const need = (l: SalesItem) => l.trackSerial && keepsStock(l);
     const at = this.lines().findIndex((l, n) => n >= this.cur() && need(l) && l.serials.length !== salesBase(l));
     const n = at >= 0 ? at : this.lines().findIndex(need);
@@ -940,15 +990,18 @@ export class FinanceSalesInvoiceComponent {
     const f = this.form();
     if (!f) return;
     this.mode.set('edit');
+    this.loadParty();
     if (!f.items.some(i => !salesItemUsed(i))) f.items.push(blankSalesItem());
     this.original.set(JSON.stringify(f));
     this.changed();
   }
 
+  /** A new document given up: back to the report it was asked from, else the list. */
+  private leaveNew(): void { const b = this.backTo(); if (b) this.router.navigateByUrl(b.url); else this.open(null); }
   async onDiscard(): Promise<void> {
     this.conflict.set('');
     if (!(await this.confirmLeave())) return;
-    if (this.mode() === 'new') { this.open(null); return; }
+    if (this.mode() === 'new') { this.leaveNew(); return; }
     const f = this.form();
     if (f) this.loadInvoice(f.voucherId);
   }
@@ -963,7 +1016,12 @@ export class FinanceSalesInvoiceComponent {
     // received now is checked against the invoice as worked out after the last change
     if (this.received() > 0 && (this.calcDue || this.computing())) { void this.compute().then(() => this.onSave(confirmCredit)); return; }
     const p = salesProblem(f, ymd(new Date()), this.worked() ? this.total() : 0);
-    if (p) { this.toasts.flash(p, 'error'); return; }
+    if (p) {
+      this.toasts.flash(p, 'error');
+      const at = f.items.findIndex(x => needsRate(x));
+      if (at >= 0 && p.includes('choose the GST rate')) { this.cur.set(at); this.focus('gst' + at); }
+      return;
+    }
     const body = salesToSave(f);
     body.confirmCredit = confirmCredit;
     this.busy.set(true);
@@ -1042,10 +1100,13 @@ export class FinanceSalesInvoiceComponent {
   }
   /** Opened from a report (&back=): Back goes there; else to the list. */
   readonly backTo = signal<FinanceBackTo | null>(null);
+  /** The date a report asked a new document for (F8 / F9, Alt+I). */
+  private newDate: string | null = null;
+  private takeNewDate(): string | null { const d = this.newDate; this.newDate = null; return d; }
   async backToList(): Promise<void> {
     if (!(await this.confirmLeave())) return;
     const b = this.backTo();
-    if (b && this.view() === 'form') this.router.navigateByUrl(b.url); else this.open(null);
+    if (b && this.view() === 'form') this.router.navigateByUrl(financeBackUrl(this.router, b, this.form()?.voucherId)); else this.open(null);
   }
   private async confirmLeave(): Promise<boolean> { return !this.dirty() || (await this.ask.confirm('Leave without saving the changes?')); }
 
@@ -1112,7 +1173,7 @@ export class FinanceSalesInvoiceComponent {
         columns: [{ title: 'Date' }, { title: 'Number', mono: true }, { title: 'Customer' }, { title: 'Salesman' }, { title: 'Taxable', right: true },
           { title: 'GST', right: true }, { title: 'Amount', right: true }, { title: 'To receive', right: true }, { title: 'Status' }],
         rows: rows.map(r => ({ cells: [dmy(r.voucherDate), r.voucherNo ?? '', r.partyName ?? '', r.salesmanName ?? '', money(+r.taxable), money(+r.gst), money(+r.amount),
-          r.status === 3 ? '' : money(+(r.toReceive ?? 0)), this.statusText(r)] })),
+          r.status === 3 ? '' : r.toReceive == null ? '—' : money(+r.toReceive), this.statusText(r)] })),
       }],
     };
   }
@@ -1149,6 +1210,8 @@ export class FinanceSalesInvoiceComponent {
       if (e.key === 'Escape' && this.pickAt() === null) { e.preventDefault(); this.onDiscard(); return; }
       return;
     }
+    // opened from a report: Esc goes back to it
+    if (this.view() === 'form' && this.backTo() && plain && e.key === 'Escape') { e.preventDefault(); this.backToList(); return; }
     if (this.view() !== 'list') return;
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement | null)?.tagName ?? '');
     const inSearch = (e.target as HTMLElement | null)?.classList?.contains('find-box');

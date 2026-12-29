@@ -132,7 +132,17 @@ namespace EncryptzBL.Common.Finance
             {
                 Key = n.ToString(CultureInfo.InvariantCulture), ItemId = i.ItemId, Qty = i.Qty,
                 Rate = i.Qty == 0 ? 0 : (values[n] + share[n]) / i.Qty, Discount = 0, RatesIncludeGst = false, ReverseCharge = reverseCharge,
+                GstRateChoice = i.GstRateChoice,
             }).ToList();
+
+        /// <summary>The GST rate of a line, or the rates it can take, from the engine's result (no rate while one has to be chosen).</summary>
+        public static void TakeRate(PurchaseItemDto item, GstLineResult? final, GstLineResult? typed)
+        {
+            item.GstRate = final is { NeedsRate: false } ? final.GstRate : null;
+            item.GstRates = typed?.GstRates ?? new();
+            item.GstRateAuto = typed?.GstRateAuto;
+            item.GstRateAutoBy = typed?.GstRateAutoBy;
+        }
 
         /// <summary>
         /// Works the bill out from the engine's result: the line taxes and amounts, stock values, totals and the ledger lines.
@@ -158,7 +168,7 @@ namespace EncryptzBL.Common.Finance
                 var eligible = g?.ItcEligible ?? false;
                 i.ChargeShare = share[n];
                 i.Taxable = taxable;
-                i.GstRate = g?.GstRate;
+                TakeRate(i, g, g);
                 var charged = g?.Charged ?? false;
                 i.Cgst = charged ? g!.Cgst : 0;
                 i.Sgst = charged ? g!.Sgst : 0;

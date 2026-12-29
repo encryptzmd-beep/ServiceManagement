@@ -6,7 +6,7 @@
     <app-transaction-toolbar
       [keys]="true" mode="view" label="Group Vouchers" caption="Finance › Reports › Accounts"
       [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="false"
-      [canPrint]="!!report()" [canDiscard]="false" [busy]="busy() || loading()"
+      [canPrint]="!!report()" [canFind]="false" [canDiscard]="false" [busy]="busy() || loading()"
       [previousId]="null" [nextId]="null"
       (print)="onPrint()">
       <span class="tb-chips">@if (report(); as r) { <span class="pill navyp">{{ dmy(r.from) }} – {{ dmy(r.to) }}</span> }</span>
@@ -79,7 +79,7 @@
                 <div class="r gv tt"><span class="pt">Total · {{ r.rows }} entries</span><span></span><span></span><span></span><span></span><span class="a amt">{{ money(r.debit) }}</span><span class="a amt">{{ money(r.credit) }}</span><span class="a bal">{{ bal(r.closing) }}</span>
                   <span class="ph"><b class="phamt">{{ bal(r.closing) }}</b></span></div>
               </div>
-              <div class="foot"><span><kbd>Enter</kbd> open the voucher (Esc there comes back)</span><span><kbd>F4</kbd>–<kbd>F7</kbd> new voucher</span><span>An entry between two ledgers of the group shows once for each ledger</span></div>
+              <div class="foot"><span><kbd>Enter</kbd> open the voucher (Esc there comes back)</span><span><kbd>F4</kbd>–<kbd>F9</kbd> new voucher</span><span>An entry between two ledgers of the group shows once for each ledger</span></div>
             } @else {
               <div class="none">Loading…</div>
             }

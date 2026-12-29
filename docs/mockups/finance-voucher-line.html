@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mock: voucher line, GST rate and phone form</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef2f6;color:#1f2d3d;font:14px/1.45 "Segoe UI",system-ui,sans-serif;padding:24px}
+h1{font-size:20px;margin:0 0 4px;color:#0f2d4a}h2{font-size:15px;margin:28px 0 4px;color:#0f2d4a}p{margin:0 0 12px;color:#54657a;max-width:900px}
+.card{background:#fff;border:1px solid #dde5ee;border-radius:10px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:1060px}th{font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:#66788c;text-align:left;padding:9px 8px;border-bottom:1px solid #dde5ee}
+td{padding:8px;border-bottom:1px solid #edf1f5;vertical-align:top}.r{text-align:right}.n{font-family:Consolas,monospace;font-size:13px}
+small{display:block;font-size:11.5px;color:#66788c}.box{border:1px solid #c9d5e2;border-radius:7px;background:#fff;padding:6px 9px;min-height:32px;display:flex;align-items:center;justify-content:space-between;gap:6px;white-space:nowrap}
+.box.r{justify-content:flex-end}.box.need{border-color:#b7791f;background:#fff8e6;color:#8a5a0b;font-weight:600}.box.focus{border-color:#1b4a7a;outline:2px solid #cfe0f1}
+.ar{color:#66788c;font-size:11px}tr.cur td{background:#f1f6fb}
+.drop{border:1px solid #c9d5e2;border-radius:8px;background:#fff;box-shadow:0 6px 18px rgba(15,45,74,.14);width:330px;margin-top:4px}
+.drop div{padding:8px 11px;border-bottom:1px solid #edf1f5}.drop div:last-child{border:0}.drop div.on{background:#e8f0f8}.drop b{color:#1b4a7a}
+.tag{display:inline-block;font-size:10.5px;font-weight:700;border-radius:5px;padding:1px 6px;background:#fff3d6;color:#8a5a0b}
+.msg{margin:12px;padding:9px 12px;border-radius:8px;background:#fdecec;color:#a32020;font-size:13px}
+.phones{display:flex;gap:26px;flex-wrap:wrap}.phones>div{width:390px;max-width:100%}.ph{width:390px;max-width:100%;background:#f3f6f9;border:1px solid #c9d5e2;border-radius:14px;overflow:hidden}
+.ph>header{background:#fff;padding:10px 12px;border-bottom:1px solid #dde5ee;display:flex;justify-content:space-between;align-items:center;font-weight:700;color:#0f2d4a}
+.ph .bd{padding:12px}.cap{font-size:12px;font-weight:600;color:#54657a;margin:0 0 6px}
+.ln{background:#fff;border:1px solid #dde5ee;border-radius:10px;padding:10px 12px;margin-bottom:9px}.ln.cl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;min-height:44px}
+.ln.cl b,.ln.op b{color:#0f2d4a}.ln.op{border-color:#1b4a7a}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.x{color:#66788c;width:44px;height:32px;display:flex;align-items:center;justify-content:flex-end}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:9px}.g .w{grid-column:1/-1}label,.lb{display:block;font-size:11.5px;color:#54657a;font-weight:600;margin-bottom:3px}
+.ph .box{min-height:42px;font-size:15px}.tick{display:flex;align-items:center;gap:7px;font-size:13px;margin-top:6px;color:#33475b}.tick i{width:17px;height:17px;border:1px solid #9fb1c4;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:12px}
+.tick i.on{background:#1b4a7a;border-color:#1b4a7a;color:#fff}.sum{display:flex;justify-content:space-between;border-top:1px solid #edf1f5;margin-top:10px;padding-top:8px}.sum b{font-family:Consolas,monospace}
+.add{display:block;text-align:center;border:1px dashed #9fb1c4;border-radius:10px;padding:11px;color:#1b4a7a;font-weight:600;background:#fff}
+.bar{background:#fff;border-top:1px solid #dde5ee;padding:10px 12px;display:flex;justify-content:space-between;align-items:center}.btn{background:#1b4a7a;color:#fff;border-radius:8px;padding:10px 22px;font-weight:600}
+@media(max-width:600px){body{padding:12px}.phones{gap:18px}}
+</style></head><body>
+<h1>Voucher line: GST rate box, and the line on a phone</h1>
+<p>Deep test issues 6 and 16. Sales Invoice, Purchase and Delivery Note.</p>
+
+<h2>1. Desktop: the GST rate box (Sales Invoice, Purchase)</h2>
+<p>An item with one rate shows it as today. An item whose HSN has two or more rates gets a box: filled with the rate chosen on the item, else empty and amber. The voucher is not saved until a rate is chosen.</p>
+<div class="card"><table>
+<thead><tr><th>#</th><th style="width:25%">Item</th><th>Godown</th><th class="r">Qty</th><th>Unit</th><th class="r">Rate</th><th class="r">Disc %</th><th class="r">Taxable</th><th style="width:150px">GST</th><th class="r">Amount</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><b>Cassette AC 2 ton</b><small>HSN 8415</small></td><td><div class="box">Main godown <span class="ar">▾</span></div></td><td><div class="box r n">2</div></td><td>NOS</td><td><div class="box r n">50,000.00</div></td><td><div class="box r n">0</div></td><td class="r n">1,00,000.00</td><td class="n" style="padding-top:14px">18%</td><td class="r n">1,18,000.00</td></tr>
+<tr><td>2</td><td><b>Cotton T-shirt</b><small>HSN 6109 · rate chosen on the item</small></td><td><div class="box">Main godown <span class="ar">▾</span></div></td><td><div class="box r n">10</div></td><td>NOS</td><td><div class="box r n">900.00</div></td><td><div class="box r n">0</div></td><td class="r n">9,000.00</td><td><div class="box n">5% <span class="ar">▾</span></div></td><td class="r n">9,450.00</td></tr>
+<tr class="cur"><td>3</td><td><b>Knitted jacket</b><small>HSN 6109 · 5% / 18%</small></td><td><div class="box">Main godown <span class="ar">▾</span></div></td><td><div class="box r n">1</div></td><td>NOS</td><td><div class="box r n">3,200.00</div></td><td><div class="box r n">0</div></td><td class="r n">3,200.00</td><td><div class="box need">Choose <span class="ar">▾</span></div></td><td class="r n">—</td></tr>
+<tr><td colspan="6"></td><td colspan="4"><span class="lb">The box open:</span><div class="drop" style="margin-left:auto"><div class="on"><b>5%</b> <small>Sale value up to 2,500 a piece</small></div><div><b>18%</b> <span class="tag">not verified</span><small>Sale value above 2,500 a piece</small></div></div></td></tr>
+</tbody></table><div class="msg">Line 3: choose the GST rate of Knitted jacket (5% or 18%).</div></div>
+
+<h2>2. Phone, 390px</h2>
+<p>One line is open at a time; the others are short cards, tap to open. Every box has its name above it and is wide enough to read. Two boxes on a row.</p>
+<div class="phones">
+<div><p class="cap">New Sales Invoice (Purchase looks the same, with Free qty)</p><div class="ph"><header><span>Sales Invoice</span><span style="font-weight:400;font-size:13px">New</span></header><div class="bd">
+<div class="ln cl"><b>1 · Cassette AC 2 ton</b><b class="n">1,18,000.00</b><small>2 NOS × 50,000.00 · 18% · Main godown</small><small class="r">Tap to change</small></div>
+<div class="ln op"><div class="top"><b>Line 2</b><span class="x">✕</span></div><div class="g">
+<div class="w"><label>Item</label><div class="box">Knitted jacket <span class="ar">▾</span></div><small>HSN 6109 · 14 NOS in stock</small></div>
+<div><label>Quantity</label><div class="box r n focus">1</div></div><div><label>Unit</label><div class="box">NOS <span class="ar">▾</span></div></div>
+<div><label>Rate</label><div class="box r n">3,200.00</div></div><div><label>Discount %</label><div class="box r n">0</div></div>
+<div class="w"><span class="tick" style="margin:0"><i></i> Rate includes GST</span></div>
+<div class="w"><label>GST rate</label><div class="box need">Choose: 5% or 18% <span class="ar">▾</span></div></div>
+<div class="w"><label>Godown</label><div class="box">Main godown <span class="ar">▾</span></div></div>
+</div><div class="sum"><span>Taxable 3,200.00</span><b>—</b></div></div>
+<span class="add">＋ Add line</span></div><div class="bar"><div><small>Invoice amount</small><b class="n" style="font-size:17px">1,18,000.00</b></div><span class="btn">Save</span></div></div></div>
+
+<div><p class="cap">New Delivery Note, item with batch and serial numbers</p><div class="ph"><header><span>Delivery Note</span><span style="font-weight:400;font-size:13px">New</span></header><div class="bd">
+<div class="ln cl"><b>1 · Compressor relay</b><b class="n">5 NOS</b><small>× 130.00 incl. GST · Main godown</small><small class="r">Tap to change</small></div>
+<div class="ln op"><div class="top"><b>Line 2</b><span class="x">✕</span></div><div class="g">
+<div class="w"><label>Item</label><div class="box">Split AC 1.5 ton Inverter 5 star <span class="ar">▾</span></div><small>HSN 8415 · 8 NOS in stock</small></div>
+<div><label>Quantity</label><div class="box r n">2</div></div><div><label>Unit</label><div class="box">NOS <span class="ar">▾</span></div></div>
+<div><label>Rate</label><div class="box r n">42,500.00</div></div><div><label>Discount %</label><div class="box r n">0</div></div>
+<div class="w"><span class="tick" style="margin:0"><i class="on">✓</i> Rate includes GST</span></div>
+<div class="w"><label>Godown</label><div class="box">Main godown <span class="ar">▾</span></div></div>
+<div class="w"><label>Batch</label><div class="box">B1-01 · 10 NOS <span class="ar">▾</span></div></div>
+<div class="w"><label>Serial numbers</label><div class="box">1 of 2 picked <span style="color:#1b4a7a;font-weight:600">Pick</span></div></div>
+</div><div class="sum"><span>Value</span><b>85,000.00</b></div></div>
+<span class="add">＋ Add line</span></div><div class="bar"><div><small>Total</small><b class="n" style="font-size:17px">85,650.00</b></div><span class="btn">Save</span></div></div></div>
+</div>
+</body></html>

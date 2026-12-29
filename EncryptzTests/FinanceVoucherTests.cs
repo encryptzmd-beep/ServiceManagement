@@ -183,7 +183,7 @@ namespace EncryptzTests
             var type = typeof(FinanceVouchersController);
             MenuRightAttribute? Right(string method) => type.GetMethod(method)!.GetCustomAttribute<MenuRightAttribute>();
             foreach (var (m, kind) in new[] { ("PaymentList", MenuRightKind.View), ("PaymentGet", MenuRightKind.View), ("PaymentHistory", MenuRightKind.View),
-                                              ("PaymentOpenBills", MenuRightKind.View), ("PaymentNew", MenuRightKind.Create), ("PaymentSave", MenuRightKind.Save),
+                                              ("PaymentOpenBills", MenuRightKind.View), ("PaymentNew", MenuRightKind.View), ("PaymentSave", MenuRightKind.Save),
                                               ("PaymentCancel", MenuRightKind.Delete) })
             {
                 Assert.Equal(kind, Right(m)!.Right);
@@ -217,7 +217,7 @@ namespace EncryptzTests
             var type = typeof(FinanceVouchersController);
             MenuRightAttribute? Right(string method) => type.GetMethod(method)!.GetCustomAttribute<MenuRightAttribute>();
             foreach (var (m, kind) in new[] { ("ReceiptList", MenuRightKind.View), ("ReceiptGet", MenuRightKind.View), ("ReceiptHistory", MenuRightKind.View),
-                                              ("ReceiptOpenBills", MenuRightKind.View), ("ReceiptNew", MenuRightKind.Create), ("ReceiptSave", MenuRightKind.Save),
+                                              ("ReceiptOpenBills", MenuRightKind.View), ("ReceiptNew", MenuRightKind.View), ("ReceiptSave", MenuRightKind.Save),
                                               ("ReceiptCancel", MenuRightKind.Delete) })
             {
                 Assert.Equal(kind, Right(m)!.Right);
@@ -253,7 +253,7 @@ namespace EncryptzTests
             var type = typeof(FinanceVouchersController);
             MenuRightAttribute? Right(string method) => type.GetMethod(method)!.GetCustomAttribute<MenuRightAttribute>();
             foreach (var (m, kind) in new[] { ("ContraList", MenuRightKind.View), ("ContraGet", MenuRightKind.View), ("ContraHistory", MenuRightKind.View),
-                                              ("ContraNew", MenuRightKind.Create), ("ContraSave", MenuRightKind.Save), ("ContraCancel", MenuRightKind.Delete) })
+                                              ("ContraNew", MenuRightKind.View), ("ContraSave", MenuRightKind.Save), ("ContraCancel", MenuRightKind.Delete) })
             {
                 Assert.Equal(kind, Right(m)!.Right);
                 Assert.Equal("/finance/vouchers/contra", Right(m)!.MenuPath);
@@ -299,7 +299,7 @@ namespace EncryptzTests
             Assert.Equal(MenuRightKind.View, Right("List")!.Right);
             Assert.Equal(MenuRightKind.View, Right("Get")!.Right);
             Assert.Equal(MenuRightKind.View, Right("History")!.Right);
-            Assert.Equal(MenuRightKind.Create, Right("NewVoucher")!.Right);
+            Assert.Equal(MenuRightKind.View, Right("NewVoucher")!.Right);
             Assert.Equal(MenuRightKind.Save, Right("Save")!.Right);
             Assert.Equal(nameof(VoucherDto.VoucherId), Right("Save")!.IdProperty);
             Assert.Equal(MenuRightKind.Delete, Right("Cancel")!.Right);

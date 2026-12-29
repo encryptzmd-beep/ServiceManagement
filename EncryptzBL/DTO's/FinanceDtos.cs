@@ -191,6 +191,20 @@ namespace EncryptzBL.DTO_s
         public DateTime? LutTo { get; set; }
     }
 
+    /// <summary>What a print shows of the branch it is of (dbo.Locations).</summary>
+    public class PrintBranchDto
+    {
+        public string LocationName { get; set; } = "";
+        public bool IsHeadOffice { get; set; }
+        public string? LegalName { get; set; }
+        public string? GSTIN { get; set; }
+        public int? GstRegType { get; set; }
+        public string? InvoiceAddress { get; set; }
+        public string? InvoicePin { get; set; }
+        public string? Address { get; set; }
+        public string? City { get; set; }
+    }
+
     /// <summary>A row of fin.BranchLut.</summary>
     public class BranchLutDto
     {

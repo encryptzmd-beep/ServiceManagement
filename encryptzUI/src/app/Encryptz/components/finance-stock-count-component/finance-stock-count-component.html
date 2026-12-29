@@ -1,4 +1,9 @@
 <div class="fp-page">
+  @if (view() !== 'list' && backTo(); as b) {
+    <button type="button" class="backbar" (click)="goBack()" title="Back to the report (Esc)">
+      <span class="material-icons" aria-hidden="true">arrow_back</span><b>{{ b.name }}</b><span class="bk">Esc back to the report</span>
+    </button>
+  }
   <div class="tb-wrap">
     <app-transaction-toolbar
       [keys]="true" [canBack]="view() !== 'list' && !loading()" [backLabel]="backTo() ? 'Back to ' + backTo()!.name : 'Back to the counts'" (back)="goBack()"

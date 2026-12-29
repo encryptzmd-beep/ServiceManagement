@@ -10,7 +10,7 @@ import { FinancePrintDoc, FinancePrintService, PrintRow } from '../finance-shell
 import { TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
 import { dmy, ymd } from '../finance-vouchers-component/voucher-rules';
 import { VOUCHER_PATH, VOUCHER_RIGHT } from './ledger-report-rules';
-import { movePage } from './stock-summary-rules';
+import { goodsPage } from './stock-summary-rules';
 import { AgeCol, BillRow, ageCols, amt, balanceText, billWise, lineRef, partiesShown, partyGroups, partyNote, phoneNote, sideOf, statementRows, totalOf } from './outstanding-rules';
 
 /**
@@ -190,7 +190,7 @@ export class FinanceOutstandingComponent {
       this.toasts.flash(b.opening ? 'An opening bill is changed in Masters › Opening Balances.' : 'This line has no voucher to open.', 'error');
       return;
     }
-    const goods = movePage(b.voucherTypeId);   // sales, purchase and stock vouchers have their own pages
+    const goods = goodsPage(b);   // sales, purchase and stock vouchers have their own pages
     if (goods) {
       if (!(this.me()?.[goods.right] as { view?: boolean } | undefined)?.view) { this.toasts.flash(`You do not have View on Finance › ${goods.name}.`, 'error'); return; }
       this.router.navigate([goods.path], { queryParams: { [goods.param ?? 'open']: b.voucherId, back: this.backUrl(), backName: this.backName() } });

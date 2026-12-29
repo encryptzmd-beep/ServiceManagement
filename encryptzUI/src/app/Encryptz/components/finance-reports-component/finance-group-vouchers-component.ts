@@ -9,8 +9,8 @@ import { money } from '../finance-ledgers-component/finance-masters';
 import { FinancePrintDoc, FinancePrintService, PrintRow } from '../finance-shell-component/finance-print';
 import { TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
 import { PERIODS, Period, dmy, periodRange, ymd } from '../finance-vouchers-component/voucher-rules';
-import { NEW_KEYS, VOUCHER_PATH, VOUCHER_RIGHT, balText, newVoucherDate } from './ledger-report-rules';
-import { movePage } from './stock-summary-rules';
+import { NEW_KEYS, mayMake, newPath, VOUCHER_PATH, VOUCHER_RIGHT, balText, newVoucherDate } from './ledger-report-rules';
+import { goodsPage } from './stock-summary-rules';
 
 /** Every group in tree order, each with its depth (the picker). */
 export function groupTree(groups: AccountGroupDto[]): { id: number; name: string; depth: number }[] {
@@ -26,7 +26,7 @@ export function groupTree(groups: AccountGroupDto[]): { id: number; name: string
 /**
  * Finance › Reports › Accounts › Group Vouchers (page 20): every entry of the ledgers of a group and its sub-groups in a period,
  * oldest first, with the group's running balance (Tally's Group Vouchers). Enter opens the voucher (Esc there comes back);
- * F4–F7 make a new voucher.
+ * F4–F9 make a new voucher.
  */
 @Component({
   selector: 'app-finance-group-vouchers',
@@ -70,7 +70,7 @@ export class FinanceGroupVouchersComponent {
   readonly rows = computed<GroupVoucherRowDto[]>(() => this.report()?.items ?? []);
   readonly selected = computed(() => this.rows()[this.cursor()] ?? null);
 
-  canNew(type: number | null): boolean { return !!type && !!this.me()?.[VOUCHER_RIGHT[type]]?.create; }
+  canNew(type: number | null): boolean { return mayMake(this.me(), type); }
 
   constructor() {
     const q = this.route.snapshot.queryParamMap;
@@ -150,7 +150,7 @@ export class FinanceGroupVouchersComponent {
 
   open(r: GroupVoucherRowDto | null = this.selected()): void {
     if (!r) return;
-    const goods = movePage(r.voucherTypeId);   // sales, purchase and stock vouchers have their own pages
+    const goods = goodsPage(r);   // sales, purchase and stock vouchers have their own pages
     if (goods) {
       if (!(this.me()?.[goods.right] as { view?: boolean } | undefined)?.view) { this.toasts.flash(`You do not have View on Finance › ${goods.name}.`, 'error'); return; }
       this.router.navigate([goods.path], { queryParams: { [goods.param ?? 'open']: r.voucherId, back: this.backUrl(), backName: this.backName() } });
@@ -165,10 +165,10 @@ export class FinanceGroupVouchersComponent {
 
   newVoucher(type: number | null): void {
     const name = NEW_KEYS.find(k => k.type === type)?.name ?? '';
-    if (!type) { this.toasts.flash('Sales and Purchase come with their own pages (not built yet).', 'error'); return; }
+    if (!type) return;
     if (!this.canNew(type)) { this.toasts.flash(`You do not have Create on Finance › ${name}.`, 'error'); return; }
     const date = newVoucherDate(this.dates(), this.today, null);
-    this.router.navigate([VOUCHER_PATH[type]], { queryParams: { open: 'new', date, back: this.backUrl(), backName: this.backName() } });
+    this.router.navigate([newPath(type)], { queryParams: { open: 'new', date, back: this.backUrl(), backName: this.backName() } });
   }
 
   goBack(): void { const b = this.backTo(); if (b) this.router.navigateByUrl(b.url); }

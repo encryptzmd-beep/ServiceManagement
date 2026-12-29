@@ -18,6 +18,7 @@ const PAGES: Record<number, MovePage> = {
   2: { path: '/finance/vouchers/purchase', right: 'purchase', name: 'Purchase' },
   7: { path: '/finance/vouchers/sales-return', right: 'salesReturn', name: 'Sales Return' },
   8: { path: '/finance/vouchers/purchase-return', right: 'purchaseReturn', name: 'Purchase Return' },
+  10: { path: '/finance/vouchers/purchase-order', right: 'purchaseOrder', name: 'Purchase Order' },
   11: { path: '/finance/vouchers/delivery-note', right: 'deliveryNote', name: 'Delivery Note' },
   12: { path: '/finance/vouchers/goods-received', right: 'goodsReceived', name: 'Goods Received' },
   13: { path: '/finance/inventory/stock-journal', right: 'stockJournal', name: 'Stock Journal' },
@@ -27,6 +28,11 @@ const PAGES: Record<number, MovePage> = {
   20: { path: '/finance/inventory/godown-transfer', right: 'godownTransfer', name: 'Godown Transfer' },
 };
 export function movePage(voucherTypeId: number): MovePage | null { return PAGES[voucherTypeId] ?? null; }
+/** The page of a report's voucher: a Credit / Debit Note without items is not a goods voucher (null: its own page opens). */
+export function goodsPage(r: { voucherTypeId: number | null; withItems?: boolean }): MovePage | null {
+  const t = r.voucherTypeId ?? 0;
+  return (t === 7 || t === 8) && !r.withItems ? null : movePage(t);
+}
 
 /** 1,200 or 2.5, with a minus sign; "" shows as a dash on the page. */
 export function qty(n: number | null | undefined): string {
@@ -51,14 +57,23 @@ export function sumStock(items: StockItem[]): StockTotals {
   return t;
 }
 
+/** The items with a godown or a batch below zero, although the item as a whole need not be: item → 'batch B2-06: −0.75'. */
+export function belowZero(d: { byGodown: StockGodownItem[]; batches: StockBatch[]; godowns: { godownId: number; name: string }[] }): Map<number, string> {
+  const out = new Map<number, string>();
+  const add = (id: number, text: string) => out.set(id, out.has(id) ? `${out.get(id)}, ${text}` : text);
+  for (const b of d.batches) if (+b.qty < 0) add(b.itemId, `batch ${b.batchNo}: ${qty(b.qty)}`);
+  for (const g of d.byGodown) if (+g.qty < 0) add(g.itemId, `${d.godowns.find(x => x.godownId === g.godownId)?.name ?? 'godown'}: ${qty(g.qty)}`);
+  return out;
+}
+
 /** The chips and the find box (name or code) and the group with its sub-groups (0 = no group). */
-export function filterItems(items: StockItem[], show: StockShow, find: string, groupId: number | null, groups: StockGroup[]): StockItem[] {
+export function filterItems(items: StockItem[], show: StockShow, find: string, groupId: number | null, groups: StockGroup[], below: Map<number, string> = new Map()): StockItem[] {
   const f = find.trim().toLowerCase();
   const inGroup = groupId === null ? null : groupId === 0 ? new Set<number>() : withSubGroups(groupId, groups);
   return items.filter(i => {
     const q = +i.closeQty;
     if (show === 'stock' && q <= 0) return false;
-    if (show === 'negative' && q >= 0) return false;
+    if (show === 'negative' && q >= 0 && !below.has(i.itemId)) return false;
     if (inGroup && (groupId === 0 ? i.itemGroupId !== null : !inGroup.has(i.itemGroupId ?? -1))) return false;
     return !f || i.name.toLowerCase().includes(f) || (i.code ?? '').toLowerCase().includes(f);
   });

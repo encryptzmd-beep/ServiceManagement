@@ -219,7 +219,7 @@ namespace EncryptzBL.Infrastructure.Finance
                     ? new ApiResponse<PurchaseSavedDto> { Success = false, Message = r["Message"]?.ToString() ?? "", Data = new PurchaseSavedDto { NeedsConfirm = true } }
                     : ApiResponse<PurchaseSavedDto>.Fail(r["Message"]?.ToString() ?? "");
             }
-            var warnings = bill.Warnings.Concat(PurchaseRules.Warnings(r["Warnings"] == DBNull.Value ? null : r["Warnings"]?.ToString())).Distinct().ToList();
+            var warnings = GstEngine.AfterSave(bill.Warnings).Concat(PurchaseRules.Warnings(r["Warnings"] == DBNull.Value ? null : r["Warnings"]?.ToString())).Distinct().ToList();
             return ApiResponse<PurchaseSavedDto>.Ok(new PurchaseSavedDto
             {
                 VoucherId = Convert.ToInt32(r["Id"]), VoucherNo = r["VoucherNo"]?.ToString(), Warnings = warnings,

@@ -135,15 +135,18 @@ namespace EncryptzAPI.Controllers
         };
 
         /// <summary>
-        /// Read only, for every Finance user: the tenant's letterhead (name, address, GSTIN, logo, header and footer).
+        /// Read only, for every Finance user: the tenant's letterhead (name, address, GSTIN, logo, header and footer) and, as Branch.*,
+        /// the branch the print is of: the branch worked in, or @branch (a transfer sent by another branch).
         /// Bank details, terms and the rest of Settings › Print are not sent; changing them stays with the admin.
         /// </summary>
         [HttpGet("print-header")]
-        public async Task<IActionResult> PrintHeader([FromServices] EncryptzBL.Infrastructure.Settings.Modules.ISettingsService settings)
+        public async Task<IActionResult> PrintHeader([FromServices] EncryptzBL.Infrastructure.Settings.Modules.ISettingsService settings, [FromQuery] int branch = 0)
         {
             var rows = await settings.GetAll("Print");
             var map = rows.Where(r => PrintHeaderKeys.Contains(r.SettingKey))
                 .ToDictionary(r => r.SettingKey, r => r.SettingValue ?? string.Empty);
+            if (branch <= 0) int.TryParse(User.FindFirst("LocationId")?.Value, out branch);
+            foreach (var (key, value) in EncryptzBL.Common.Finance.PrintBranchRules.Keys(await _finance.GetPrintBranch(Company(), branch))) map[key] = value;
             return Ok(ApiResponse<Dictionary<string, string>>.Ok(map));
         }
 

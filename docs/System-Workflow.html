@@ -1800,6 +1800,7 @@
     <li>Select Sundry Creditors, New, name "Staff Payables", Ctrl+A: it appears under Sundry Creditors with Party form. Edit it and try to put it under Indirect Expenses: not offered (other nature).</li>
     <li>Ledgers: New, group Sundry Creditors: role is Supplier, bill-wise on, credit days from Finance Settings, opening Cr.</li>
     <li>Print (Alt+P or Ctrl+P) on Ledgers (list or one ledger), Groups and Finance Settings: a print document opens with the tenant's letterhead (logo, name, address, GSTIN, phone, e-mail from Settings › Print, or the header image) and a footer on every page (printed by, date and time, Page X of Y). The screen itself is never printed. A long list repeats the letterhead and table head on each page.</li>
+    <li><strong>Branch on every Finance print</strong>: the letterhead names the branch worked in with its own address and GSTIN (Finance Settings › Structure, the branch; its invoice name and address when they are filled). A branch without an address or GSTIN prints without them, never those of another branch; only the head office takes them from Settings › Print. With a header image the branch, address and GSTIN stand under the picture. A Branch Transfer always prints the branch that sent it. Test: print an invoice at Aluva, switch the branch to Coimbatore and print again without reloading: each has its own address and GSTIN; print a Credit Note, a Trial Balance and two ticked vouchers of the Voucher Register.</li>
     <li>Groups: the page opens with the first level only; Expand all shows every group; Collapse all folds them again. Liabilities chip shows only liability groups; fold Current Liabilities with ←, open it with →; Collapse all hides every sub-group.</li>
     <li>Ledgers list: type "credi" in the group filter, Enter: only Sundry Creditors ledgers (and its sub-groups) are listed; × shows all again.</li>
     <li>Type a GSTIN with a wrong last character: "check digit does not match", Save refused. A correct one fills the state and PAN.</li>
@@ -1815,6 +1816,7 @@
     <li>Tick Edit on Finance Ledgers for that role: the user can now change and deactivate a ledger.</li>
     <li>Open a customer's ledger and Edit: mobile, e-mail, address, PIN and the GST registered tick are grey; the name can be changed and saved.</li>
     <li>Phone (390px): the list shows cards; the form fits one column.</li>
+    <li>Deactivate a ledger with a balance: the question names the balance and the branch; Yes still deactivates it.</li>
   </ul></div>
 </section>
 
@@ -1950,7 +1952,7 @@
   <p>Everyone with Finance can look at this page. Who may add or change godowns is set in <strong>Settings › Roles</strong>: tick Finance, then Create and Edit on <strong>Finance Godowns</strong>. The owner always may. Without these ticks the page shows <strong>Read only</strong>.</p>
   <h3>The list</h3>
   <ul>
-    <li><strong>Branch picker</strong> at the top: the godowns of one branch at a time. The page opens on the head office.</li>
+    <li><strong>Branch picker</strong> at the top: the godowns of one branch at a time. The page opens on the branch the person is signed in to (the head office when that branch is not in the list).</li>
     <li><strong>Each row</strong>: name, type (Main, Store, Shop, Production, Job worker, In transit), address ("Branch address" when empty), ★ for the default, status.</li>
     <li><strong>Filters</strong>: chips All · Own · System, Find (name, address or job worker), and <strong>Show inactive</strong>.</li>
   </ul>
@@ -1967,7 +1969,7 @@
       The GSTIN and state always come from the branch.</li>
     <li><strong>Save and discard</strong>: <strong>Ctrl+A</strong> saves; <strong>Esc</strong> discards. A name already used in the branch, or a Job worker godown without a party ledger, is refused with the reason under the form.</li>
     <li><strong>Default</strong>: ticking it on another godown moves the ★ there; the old default loses it, and both Histories show the change. The default cannot be unticked or deactivated; make another godown the default first.</li>
-    <li><strong>Edit and deactivate</strong>: <strong>Edit</strong> (Alt+E, or Enter / double-click on a row) changes a godown. Main godown can be renamed and its type and address changed. <strong>Deactivate</strong> (Alt+D) hides a godown; godowns are never deleted. If someone else saved the same godown meanwhile, the save is refused: open it again.</li>
+    <li><strong>Edit and deactivate</strong>: <strong>Edit</strong> (Alt+E, or Enter / double-click on a row) changes a godown. Main godown can be renamed and its type and address changed. <strong>Deactivate</strong> is refused while goods are in the godown: move them with a Godown Transfer first. <strong>Deactivate</strong> (Alt+D) hides a godown; godowns are never deleted. If someone else saved the same godown meanwhile, the save is refused: open it again.</li>
     <li><strong>History</strong> (on the right) lists every change: who, when, field old → new.</li>
   </ol>
   <p>Print (Alt+P): the godowns of the branch as filtered, inside the tenant letterhead.</p>
@@ -1991,6 +1993,7 @@
     <li><strong>Deactivate</strong>: deactivate Main godown (no longer the default). It leaves the list; Show inactive shows it; Activate brings it back.</li>
     <li><strong>Read only</strong>: a user whose role has View only on Finance Godowns sees Read only; New and Edit are off.</li>
     <li><strong>Phone (390px)</strong>: the godowns are cards with the ★ on the right; New opens the form on top.</li>
+    <li><strong>Stock in it</strong>: the panel shows "Stock now". Deactivate a godown with goods: refused with what is in it. Move the goods out and deactivate: it works.</li>
   </ul></div>
 </section>
 
@@ -2002,7 +2005,7 @@
   <p>Everyone with Finance can look at this page. Who may add or change salesmen is set in <strong>Settings › Roles</strong>: tick Finance, then Create and Edit on <strong>Finance Salesman</strong>. The owner always may. Without these ticks the page shows <strong>Read only</strong>.</p>
   <h3>The list</h3>
   <ul>
-    <li><strong>Branch picker</strong> at the top. The page opens on the head office.</li>
+    <li><strong>Branch picker</strong> at the top. The page opens on the branch the person is signed in to (the head office when that branch is not in the list).</li>
     <li><strong>Each row</strong>: name, code, mobile, linked ERP user ("—" when none), status.</li>
     <li><strong>Find</strong> searches name, code, mobile and user. <strong>Show inactive</strong> also lists deactivated salesmen.</li>
   </ul>
@@ -2181,7 +2184,8 @@
     <li><strong>Conflict</strong>: open the same journal for editing in two browsers; save in one, then in the other: "Changed by … Reload to see the latest." with Reload.</li>
     <li><strong>Cancel</strong>: Alt+D asks for the reason; after cancelling the red banner shows who, when and why; Edit and Cancel are off; the ledger balances drop back; the number stays used (the next journal gets the next number).</li>
     <li><strong>List</strong>: This month lists the journal; the cancelled one shows only with Show cancelled; Find by narration, reference or amount; Excel and Print.</li>
-    <li><strong>Rights</strong>: a role with View only sees the list but New, Edit and Cancel are off; without View the menu link is hidden; without the fourth tick Cancel is off.</li>
+    <li><strong>Rights</strong>: a role with View only sees the list but New, Edit and Cancel are off; without View the menu link is hidden; without the fourth tick Cancel is off. The same on every voucher page: Sales Invoice, Purchase, Receipt, Payment, Contra, Credit Note, Debit Note, Sales Return, Purchase Return, Delivery Note, Goods Received, Purchase Order.</li>
+    <li><strong>Several people at once</strong>: saves of one tenant that touch the ledgers or the stock wait their turn, some milliseconds each. Test: four people save purchases, invoices, journals and branch transfers at the same moment: every one is saved, no number is missing or used twice.</li>
     <li><strong>Other branch</strong>: switch the branch picker to another branch: the journals of Koratty are not listed there.</li>
     <li><strong>Phone (390px)</strong>: the list is cards, each line is a card, "+ Add line" adds one and the totals bar stays at the bottom.</li>
   </ul></div>
@@ -2305,13 +2309,13 @@
     <li>The strip shows the <strong>opening</strong> on the first day, the period's <strong>debit</strong> and <strong>credit</strong>, the <strong>closing</strong> on the last day and the number of entries. A bill-wise party also shows its <strong>overdue</strong> amount in red.</li>
     <li>Each row is one voucher, oldest first: date, number, type, <strong>Particulars</strong> (the other ledger of the voucher, "+ n more" when there are more, then the cheque or UTR and the bills settled), debit, credit and the balance after it (Dr or Cr). Cancelled vouchers are left out.</li>
     <li><strong>Detailed</strong> (Alt+F5) shows under each row the other lines of the voucher with their amounts, line notes and the narration.</li>
-    <li>For a bill-wise party the <strong>Bills</strong> tab lists its references at the branch: opening bills, New refs and Advances, with date, due date, overdue days (red), original, settled, pending and the vouchers that settled them. "Show settled" adds the bills already paid. The last row is the net pending.</li>
+    <li>For a bill-wise party the <strong>Bills</strong> tab lists its references at the branch: opening bills, New refs and Advances, with date, due date, overdue days (red), original, settled, pending and the vouchers that settled them. "Show settled" adds the bills already paid. The last row is the net pending. What of the balance is on no bill shows as <strong>On a/c</strong> (On account), so the net pending equals the closing balance as of now.</li>
   </ol>
   <h3>Tally keys (also in the key bar on the right)</h3>
   <ul>
     <li><strong>Enter</strong> (or a click on the number): the voucher opens on its own page ready to change (Alter). Without the Edit right it opens to view only. A navy bar at the top names the ledger; <strong>Esc</strong> or Save brings you back to the report, to the same row (a saved voucher is marked in yellow for a moment).</li>
     <li><strong>Ctrl+Enter</strong>: the ledger itself opens in Masters › Ledgers.</li>
-    <li><strong>F4 Contra, F5 Payment, F6 Receipt, F7 Journal</strong>: a new voucher with this ledger already filled in: a cash or bank ledger goes in "Received in" / "Paid from" (Receipt, Payment) or on line 1 (Contra, Journal); a party or expense goes on the first "Received from" / "Paid to" line. Its date is today, or the last day of the period when the period is over. A Contra takes only cash and bank ledgers. F8 Sales and F9 Purchase are grey until those pages are built.</li>
+    <li><strong>F4 Contra, F5 Payment, F6 Receipt, F7 Journal, F8 Sales Invoice, F9 Purchase</strong>: a new voucher with this ledger already filled in (F8 and F9 for a customer or supplier): a cash or bank ledger goes in "Received in" / "Paid from" (Receipt, Payment) or on line 1 (Contra, Journal); a party or expense goes on the first "Received from" / "Paid to" line. Its date is today, or the last day of the period when the period is over. A Contra takes only cash and bank ledgers. F8 Sales and F9 Purchase are grey until those pages are built.</li>
     <li><strong>Alt+I</strong>: a new voucher of the selected row's type, on that row's date. <strong>Alt+2</strong>: a copy of the selected voucher as a new one (new number, today's date, no bills ticked, no cheque number).</li>
     <li><strong>Alt+D</strong>: cancel the selected voucher: it opens and asks the reason, then comes back. <strong>Alt+P</strong> print, <strong>Ctrl+F</strong> find (number, ledger, amount, narration), Excel.</li>
   </ul>
@@ -2332,6 +2336,7 @@
     <li><strong>Print and Excel</strong>: the statement in the letterhead with opening, rows, totals and closing; Excel has the same.</li>
     <li><strong>Rights</strong>: without View on Finance Ledger Report the menu link is hidden and the page says so.</li>
     <li><strong>Phone (390px)</strong>: the page fits without sideways scrolling; each voucher is a card with its date and balance.</li>
+    <li>A party with money or a return on account: the Bills tab has an On a/c line and the net pending equals the closing balance. F8 on a customer: the new Sales Invoice has the customer; Esc comes back without a question.</li>
   </ul></div>
 </section>
 <section id="fin-daybook" data-app="Finance">
@@ -2350,8 +2355,8 @@
   </ol>
   <h3>Tally keys (also in the key bar on the right)</h3>
   <ul>
-    <li><strong>Enter</strong> (or a click on the number): the voucher opens ready to change; without the Edit right, or when it is cancelled, to view only. A navy bar names the Daybook; <strong>Esc</strong> or Save comes back to the same row (a saved voucher is marked in yellow for a moment).</li>
-    <li><strong>F4 Contra, F5 Payment, F6 Receipt, F7 Journal</strong>: a new voucher dated today, or the last day of the period when the period is over. F8 Sales and F9 Purchase are grey until those pages are built.</li>
+    <li><strong>Enter</strong> (or a click on the number): the voucher opens ready to change; without the Edit right, or when it is cancelled, to view only. A navy bar names the Daybook; <strong>Esc</strong> or Save comes back to the same row (a saved voucher is marked in yellow for a moment). A Credit or Debit Note with goods opens the Sales Return or Purchase Return page; one without goods (a rate difference, a discount) opens the Credit Note or Debit Note page. The same from the Ledger report, Group Vouchers and Outstanding.</li>
+    <li><strong>F4 Contra, F5 Payment, F6 Receipt, F7 Journal, F8 Sales Invoice, F9 Purchase</strong>: a new voucher dated today, or the last day of the period when the period is over. The key is grey without the Create right. Enter on any voucher (also a Purchase Order, a transfer or a stock voucher) opens it on its own page with a blue bar "Back to the report"; Esc comes back to the same row. The voucher type buttons have every type.</li>
     <li><strong>Alt+I</strong>: a new voucher of the selected row's type on its date. <strong>Alt+2</strong>: a copy of the selected voucher. <strong>Alt+D</strong>: cancel it (asks the reason, then comes back). <strong>Alt+P</strong> print, <strong>Ctrl+F</strong> find (number, any ledger, amount, narration), Excel.</li>
   </ul>
   <p>Print is the Day Book in the tenant's letterhead: branch, period, vouchers per type, every voucher (with its lines when Detailed is on), day lines and the total. Excel has the same rows (one row per line with Detailed). On a phone each voucher is a card (number and type, main ledger, amount with Dr / Cr), the strip shows vouchers and total, and "Actions" shows the key bar.</p>
@@ -2370,6 +2375,7 @@
     <li><strong>Print and Excel</strong>: the Day Book in the letterhead with the totals; Excel has the same.</li>
     <li><strong>Rights</strong>: without View on Finance Daybook the menu link is hidden and the page says so; without Create on Payment, F5 gives a message.</li>
     <li><strong>Phone (390px)</strong>: the page fits without sideways scrolling; each voucher is a card.</li>
+    <li>Click each voucher type, Enter on a Purchase Order, Purchase, Sales Invoice and Branch Transfer: each opens on its own page with the bar; Esc comes back to the same row. F8 and F9 open a new Sales Invoice and Purchase; Esc gives it up and comes back.</li>
   </ul></div>
 </section>
 
@@ -2628,7 +2634,7 @@
   <h3>Group Vouchers</h3>
   <ol>
     <li>Every entry of the ledgers of a group and its sub-groups in the period (This month by default), oldest first: date, number, type, ledger, the other side, debit, credit and the group's running balance, from the opening line to the total.</li>
-    <li><strong>Enter</strong> opens the voucher; Esc there comes back to the same row. F4–F7 make a new voucher. An entry between two ledgers of the same group shows once for each ledger.</li>
+    <li><strong>Enter</strong> opens the voucher; Esc there comes back to the same row. F4–F9 make a new voucher. An entry between two ledgers of the same group shows once for each ledger.</li>
     <li>Alt+P prints it (landscape, in the letterhead); Excel exports it.</li>
   </ol>
   <h3>Registers</h3>
@@ -2794,6 +2800,8 @@
     <li>Deactivate a linked item: asked first, and the product shows Inactive too.</li>
     <li>A user with View only on Finance Items: Read only; New and Edit are off.</li>
     <li>Phone (390px): items are cards; New opens the form on top; the HSN picker fits the screen.</li>
+    <li>Type an HSN in full (8415 or 84.15) without picking it and leave the box: it is taken. Type one that is not in the list and save: refused with the code named.</li>
+    <li>Deactivate an item with stock: the question names the stock and the branch. The panel shows "Stock now" (all branches) and "Opening stock".</li>
   </ul></div>
 </section>
 
@@ -2955,6 +2963,7 @@
     <li><strong>Cancel</strong> (Alt+D, with a reason): only while nothing has been received; otherwise short-close it.</li>
     <li>The list has chips Open, Waiting approval, Overdue (a pending line past its due date, shown in red with the days late), Closed and All, a period, Find (number, supplier, item, quote ref), Excel and Print. History lists every change, approval, send back and short-close.</li>
     <li>Print (Alt+P) is in the tenant letterhead with the supplier, due dates, lines, GST estimate and terms.</li>
+    <li><strong>GST rate box</strong>: an item whose HSN has two or more GST rates has a box in the GST column. The GST of an order is an estimate, so an order can be saved without choosing; the estimate then has no GST for that line.</li>
   </ul>
   <div class="test"><h4>Test</h4><ul>
     <li><strong>New order</strong>: supplier Kerala Electricals Supply, Compressor relay 20 × 180.00 with 5% discount: line amount 4,035.60 (taxable 3,420.00 + GST 18%); Save gives PO/0001, status Open.</li>
@@ -2969,6 +2978,7 @@
     <li><strong>Rate typed at once</strong>: pick an item and type its rate (0 too) straight away: the rate you typed stays, the item's purchase rate does not replace it; pick an item and type nothing: its purchase rate fills in.</li>
     <li><strong>Rights</strong>: without View on Finance Purchase Order the menu item is hidden and the page says so; a person without the approver role sees no Approve button.</li>
     <li><strong>Phone (390px)</strong>: the list and a saved order fit the screen; the lines show as cards.</li>
+    <li>An item with HSN 6109 on an order: choose 18% in the GST box; the estimate changes.</li>
   </ul></div>
 </section>
 
@@ -3039,6 +3049,8 @@
     <li>Edit changes the bill, its postings and its stock together. A bill settled by a payment keeps its supplier and cannot go below the settled amount. <strong>Cancel</strong> (Alt+D, with a reason) takes out the postings, the bill to pay and the stock the bill brought in (goods from a GRV stay in); it is refused while a payment settles the bill. The number is kept.</li>
     <li><strong>Return goods</strong> (Alt+U, needs Create on Finance Purchase Return) opens a new purchase return with the supplier and every line of this bill that can still go back. A bill with returns shows "Returned on DN/…" (a click opens the return) and <strong>Part returned</strong>; it cannot be changed or cancelled until its returns are cancelled ("PI/0009 has returns (DN/0002): cancel the return first.").</li>
     <li>The list has a period, Show cancelled, Find (number, supplier, bill number, item, serial number, amount), Excel and Print. Print (Alt+P) is in the tenant letterhead. History lists every change and the cancel.</li>
+    <li><strong>GST rate box</strong>: an item whose HSN has one GST rate shows it as text. When the HSN has two or more rates on the date, the GST column has a box: the rate chosen on the item, or (for a rate that depends on the value of one piece) the rate of that value, or an amber "Choose". Click it, or press the down arrow, to see each rate with what the notification says and whether it is verified; a rate picked here is for this line only and stays when the voucher is changed later. The voucher is not saved until every line has a rate.</li>
+    <li><strong>On a phone (up to 600px wide)</strong> the lines are a form: one line is open with a name above each box, the others are short cards; tap a card to open it, ✕ removes the open line, "＋ Add line" starts a new one. Type opens the serial numbers under the lines. The total and Save stay at the bottom of the screen.</li>
   </ul>
   <div class="test"><h4>Test</h4><ul>
     <li><strong>Make bill</strong>: on GRN/0001 (Not billed) press Make bill (Alt+B): a new purchase with Kerala Electricals Supply and both GRV lines tagged GRN, godown shown as fixed.</li>
@@ -3056,6 +3068,9 @@
     <li><strong>Rights</strong>: without View on Finance Purchase the page says so; without Create the GRV page shows no Make bill.</li>
     <li><strong>Phone (390px)</strong>: the list (cards), a saved bill (lines and charges as cards) and a new bill fit the screen.</li>
     <li><strong>Returns</strong>: on PI/0009 press Return goods (Alt+U): a new purchase return opens with its lines. After the return is saved, PI/0009 shows Part returned and "Returned on DN/…"; Edit and Cancel are off. Cancel the return: PI/0009 can be changed again.</li>
+    <li>Cancel a bill made from a GRV: the message says the goods received on the GRV stay in stock.</li>
+    <li><strong>GST rate box</strong>: add an item whose HSN has two rates (6109) and no rate chosen on the item: the box says "Choose" and Save answers "Line 2: choose the GST rate of … (5% or 18%)." Choose 18% and save: the bill has 18%. Edit it: 18% is kept. An item with a rate chosen on it shows that rate by itself.</li>
+    <li><strong>Phone line form (390px)</strong>: add two lines, open the first again by tapping its card, change its quantity, remove the second with ✕ and save with the button at the bottom. No box is cut off and nothing scrolls sideways.</li>
   </ul></div>
 </section>
 
@@ -3074,7 +3089,7 @@
     <li><strong>Serial numbers</strong> (Alt+S): a bill line ticks them from the list of serial numbers that came on that bill (or its GRV) and are still in stock, one for each piece. A typed line types them; each must be in stock in that godown.</li>
     <li><strong>Supplier's credit note no</strong> and date: optional, when the supplier sends one. Type the <strong>Supplier's credit note total</strong> to check it ("✓ matches" or "differs by …"; Save asks before saving a difference).</li>
     <li><strong>Place of supply</strong>, <strong>Reverse charge</strong> and the <strong>Purchase ledger</strong> are taken from the first bill picked; they can be changed.</li>
-    <li><strong>Taken off</strong> (right side, for a bill-wise supplier) shows which bill the return comes off: the bill the lines came from, up to what is pending on it; the rest On account. <strong>Alt+B</strong> chooses the bills by hand (Fill puts what is left on a bill; "As the lines (automatic)" goes back). A bill cannot take more than its pending, and the bills together not more than the return.</li>
+    <li><strong>Taken off</strong> (right side, for a bill-wise supplier) shows which bills the return comes off: each bill by its own lines, up to what is pending on it; what is then left (a round off) goes on the bills in line order, the rest On account. <strong>Alt+B</strong> chooses the bills by hand (Fill puts what is left on a bill; "As the lines (automatic)" goes back). A bill cannot take more than its pending, and the bills together not more than the return.</li>
     <li>Alt+V shows what it posts. Save (Ctrl+A): "DN/0002 saved."</li>
   </ol>
   <h3>After saving</h3>
@@ -3085,6 +3100,7 @@
     <li>Outstanding: the bill's pending goes down by what was taken off it; On account shows as an amount the supplier owes back (a Receipt from them or a later Payment takes it).</li>
     <li>Edit changes the return, its postings, its stock and what it takes off together. <strong>Cancel</strong> (Alt+D, with a reason) takes them all out; the stock comes back in and the bill can be changed again. The number is kept.</li>
     <li>The list: Date, Number, Supplier, Against bill (+ typed), Reason, Taxable, GST, Amount, Status; period, Show cancelled, Find, Excel, Print (Alt+P, in the tenant letterhead). History lists every change and the cancel.</li>
+    <li><strong>GST rate box</strong>: a line typed without the bill and whose HSN has two or more GST rates has the box to choose the rate, as on the Sales Invoice; a line from the bill keeps its rate.</li>
   </ul>
   <div class="test"><h4>Test</h4><ul>
     <li><strong>From a bill</strong>: on PI/0009 press Return goods (Alt+U): a new return for Joseph Engineering Works with the bill's lines tagged PI/0009, place of supply 32 "From PI/0009".</li>
@@ -3099,6 +3115,8 @@
     <li><strong>Cancel</strong>: cancel with a reason: Cancelled bar, the stock comes back, the supplier's balance goes back, PI/0009 can be changed again.</li>
     <li><strong>Rights</strong>: without View on Finance Purchase Return the page says so; without Create the Purchase page shows no Return goods.</li>
     <li><strong>Phone (390px)</strong>: the list (cards), a saved return (lines as cards, serial numbers) and a new return fit the screen.</li>
+    <li>Return one line each from two bills: each bill goes down by its own line.</li>
+    <li>A line typed without a bill, item with HSN 6109: choose 5% or 18% in the GST box before saving.</li>
   </ul></div>
 </section>
 
@@ -3129,7 +3147,9 @@
     <li>Stock: each line goes out of its godown (batch and serial numbers too), costed later at the stock's cost. Negative stock Allow / Warn / Block applies.</li>
     <li>Edit changes the invoice, its postings, its stock and its receipt together. <strong>Cancel</strong> (Alt+D, with a reason) takes them all out, cancels the receipt saved with it and brings the stock back. An invoice settled by other receipts or credit notes cannot be cancelled until those are.</li>
     <li><strong>Return goods</strong> (Alt+U, with Create on Finance Sales Return) opens a new <a href="#fin-sales-return">Sales Return</a> with this customer and the lines that can still come back. An invoice with returns shows Part returned and "Returned on CN/…", and cannot be changed or cancelled until the returns are cancelled.</li>
-    <li>The list: series chips, Date, Number, Customer, Salesman, Taxable, GST, Amount, To receive, Status (To receive / Part paid / Paid / Cancelled); period, Show cancelled, Find, Excel, Print. Print (Alt+P) is a tax invoice in the tenant letterhead: bill to, ship to, place of supply, lines with HSN, the HSN tax table, totals, received and balance, and, while something is left to receive and Finance Settings › Approvals &amp; printing has a UPI ID, a <strong>UPI QR</strong> for the balance with "Scan to pay … by UPI to … · quote INV/…" (a UPI app that scans it fills the payee, the amount and the invoice number).</li>
+    <li>The list: series chips, Date, Number, Customer, Salesman, Taxable, GST, Amount, To receive, Status (To receive / Part paid / Paid / Cancelled; <strong>On account</strong>, with a dash under To receive, for a customer who is not bill-wise); period, Show cancelled, Find, Excel, Print. Print (Alt+P) is a tax invoice in the tenant letterhead: bill to, ship to, place of supply, lines with HSN, the HSN tax table, totals, received and balance, and, while something is left to receive and Finance Settings › Approvals &amp; printing has a UPI ID, a <strong>UPI QR</strong> for the balance with "Scan to pay … by UPI to … · quote INV/…" (a UPI app that scans it fills the payee, the amount and the invoice number).</li>
+    <li><strong>GST rate box</strong>: an item whose HSN has one GST rate shows it as text. When the HSN has two or more rates on the date, the GST column has a box: the rate chosen on the item, or (for a rate that depends on the value of one piece) the rate of that value, or an amber "Choose". Click it, or press the down arrow, to see each rate with what the notification says and whether it is verified; a rate picked here is for this line only and stays when the voucher is changed later. The voucher is not saved until every line has a rate.</li>
+    <li><strong>On a phone (up to 600px wide)</strong> the lines are a form: one line is open with a name above each box, the others are short cards; tap a card to open it, ✕ removes the open line, "＋ Add line" starts a new one. Pick opens the serial numbers under the lines. The total and Save stay at the bottom of the screen.</li>
   </ul>
   <div class="test"><h4>Test</h4><ul>
     <li><strong>Layout</strong>: New: Customer is the first box; pick Joseph Engineering Works: the strip shows JE, the GSTIN and the balance; the summary shows the amount and the words; turn Received now on: the Received now card opens with the cash ledger; turn it off: the amount goes back to 0. Back (Alt+←) goes to the list.</li>
@@ -3150,6 +3170,9 @@
     <li><strong>From a delivery note</strong>: Alt+O lists the customer's DC lines not invoiced; Add a line with 2 left, type 3: Save says "…: 3 is more than is left on DC/… (2)." Invoice 1 of 2: the DC shows Part invoiced.</li>
     <li><strong>Return goods</strong>: on a saved invoice press Alt+U: a new sales return with its lines; after saving it the invoice shows Part returned and Edit and Cancel are greyed out.</li>
     <li><strong>Phone (390px)</strong>: the list (cards), a saved invoice (lines as cards, received now) and a new invoice fit the screen.</li>
+    <li>After saving, the balance at the side has this invoice in it; on Edit it says "without this invoice". An invoice to Cash Sales (not bill-wise) shows On account.</li>
+    <li><strong>GST rate box</strong>: add an item whose HSN has two rates (6109) and no rate chosen on the item: the box says "Choose" and Save answers "Line 2: choose the GST rate of … (5% or 18%)." Choose 18% and save: the invoice has 18%. Edit it: 18% is kept. An item with a rate chosen on it shows that rate by itself.</li>
+    <li><strong>Phone line form (390px)</strong>: add two lines, open the first again by tapping its card, change its quantity, remove the second with ✕ and save with the button at the bottom. No box is cut off and nothing scrolls sideways.</li>
   </ul></div>
 </section>
 
@@ -3177,6 +3200,7 @@
     <li>Status: <strong>Not invoiced</strong>, <strong>Part invoiced</strong>, <strong>Invoiced</strong>, Cancelled; a DC with an invoice shows the invoice numbers and is read only (change or cancel the invoice first).</li>
     <li>Edit changes a DC not invoiced (it keeps its stock mode). <strong>Cancel</strong> (Alt+D, with a reason) brings the stock back when the DC took it out; refused when it is invoiced.</li>
     <li>The list: chips Not invoiced / Part invoiced / Invoiced / All, Date, Number, Customer, Customer order, Vehicle, Qty, Value, Stock (Out / Challan), Status; period, Show cancelled, Find, Excel, Print. Print (Alt+P) is a delivery challan in the tenant letterhead (not a tax invoice) with a signature line for the customer.</li>
+    <li><strong>On a phone (up to 600px wide)</strong> the lines are a form: one line is open with a name above each box, the others are short cards; tap a card to open it, ✕ removes the open line, "＋ Add line" starts a new one. Pick opens the serial numbers under the lines; "Rate includes GST" is a tick. The total and Save stay at the bottom of the screen.</li>
   </ul>
   <div class="test"><h4>Test</h4><ul>
     <li><strong>Challan only</strong> (Stock reduces on Invoice): new DC: the grey bar says challan only. Joseph Engineering Works, Split AC × 2 with 2 serial numbers ticked: "DC/… saved."; the list shows Challan; the stock does not change. Make invoice (Alt+I): the invoice has the line with DC/… under the item and the same serial numbers; save it: the stock goes down by 2 and the DC shows Invoiced.</li>
@@ -3189,6 +3213,7 @@
     <li><strong>Print</strong>: Alt+P: tenant header, ship to, vehicle, lines with batch and serial numbers, "Not a tax invoice".</li>
     <li><strong>Rights</strong>: without View on Finance Delivery Note the page says so; without Create on Sales Invoice there is no Make invoice.</li>
     <li><strong>Phone (390px)</strong>: the list (cards), a saved DC and a new DC fit the screen.</li>
+    <li><strong>Phone line form (390px)</strong>: add two lines, open the first again by tapping its card, change its quantity, remove the second with ✕ and save with the button at the bottom. No box is cut off and nothing scrolls sideways.</li>
   </ul></div>
 </section>
 
@@ -3220,6 +3245,7 @@
     <li>Outstanding: the invoice's pending goes down by what was taken off it; On account shows as an amount owed back to the customer (a Payment to them or their next invoice takes it).</li>
     <li>Edit changes the return, its postings, its stock and what it takes off together. <strong>Cancel</strong> (Alt+D, with a reason) takes them all out; the goods go out of stock again and the invoice can be changed again. A return whose credit is used by another voucher cannot be cancelled until that one is. The number is kept.</li>
     <li>The list: Date, Number, Customer, Against invoice (+ typed), Reason, Taxable, GST, Amount, Status; period, Show cancelled, Find, Excel, Print. Print (Alt+P) is a Credit Note in the tenant letterhead: the invoices it is against with their dates, the reason, the customer's debit note, the lines with HSN and serial numbers, the HSN tax table, the amount in words and what it took off.</li>
+    <li><strong>GST rate box</strong>: a line typed without the invoice and whose HSN has two or more GST rates has the box to choose the rate, as on the Sales Invoice; a line from the invoice keeps its rate.</li>
   </ul>
   <div class="test"><h4>Test</h4><ul>
     <li><strong>From an invoice</strong>: on INV/26-27/0004 press Return goods (Alt+U): a new return for Joseph Engineering Works with that invoice's lines tagged INV/26-27/0004, place of supply "From INV/26-27/0004".</li>
@@ -3235,6 +3261,8 @@
     <li><strong>Rights</strong>: without View on Finance Sales Return the page says so; without Create the Sales Invoice page shows no Return goods.</li>
     <li><strong>Themes</strong>: the page in Navy, Teal, Light and Dark.</li>
     <li><strong>Phone (390px)</strong>: the list (cards), a saved return (lines as cards) and a new return fit the screen.</li>
+    <li>Return one line each from two invoices: each invoice goes down by its own line, not the first one by both.</li>
+    <li>A line typed without an invoice, item with HSN 6109: choose 5% or 18% in the GST box before saving.</li>
   </ul></div>
 </section>
 
@@ -3328,6 +3356,7 @@
     <li><strong>Rights</strong>: without Finance Stock Value only quantities show; without Finance Stock Summary the page says so. Another branch shows its own stock.</li>
     <li><strong>Excel</strong> and <strong>Print</strong>: the same figures as the page.</li>
     <li><strong>Themes</strong>: Navy, Teal, Light and Dark. <strong>Phone (390px)</strong>: cards that fit the screen.</li>
+    <li>Sell from a batch that has no stock: Negative stock counts 1 and the item shows the batch below zero, though the item as a whole is above.</li>
   </ul></div>
 </section>
 
@@ -4770,6 +4799,9 @@
     <tr><td>2026-12-27</td><td>Finance › Masters › BOM: what an item is made of (components with a loss %, by-products and scrap, extra costs), the cost of one at today's stock cost, Deactivate, history, print without cost. Stock Journal: Fill from BOM (Alt+B). An item on a BOM keeps its base unit.</td></tr>
     <tr><td>2026-12-27</td><td>Finance › Inventory › Branch Transfer: goods sent to another branch with a delivery challan (same GSTIN) or a tax invoice (another GSTIN), received there; short goods are not sent (taken back), lost, or still on the way; an account of the other branch in each branch. Stock Summary shows what is on the way. The Daybook, Ledger, Group Vouchers and Outstanding now open sales, purchase and stock vouchers too.</td></tr>
     <tr><td>2026-12-29</td><td>Finance Delivery Note (company script 109): a line keeps whether its rate includes GST (shown as incl. GST on the page, history and print), and the Sales Invoice made from it (Make invoice, Alt+O) uses it, so GST is no longer added twice.</td></tr>
+    <tr><td>2026-12-29</td><td>Finance deep test, issues 2 to 5 (company script 110): every Finance print shows the branch with its own address and GSTIN; a role with View only opens every voucher page, with New off; Credit and Debit Notes without goods open their own page from the reports; saves of several people at the same time wait their turn, so none fails.</td></tr>
+    <tr><td>2026-12-29</td><td>Finance deep test, issues 7 to 15 and 17 to 28 (company script 111): an HSN typed in full is taken, an unknown one refused; Salesman and Godowns open on the branch signed in to; a return of several bills reduces each bill by its own lines; a godown with stock cannot be deactivated, an item or ledger asks first with its stock or balance; On account in the Bills tab; F8 Sales Invoice and F9 Purchase, every voucher type, the bar and Esc back to the same row in the reports; Find is grey where there is nothing to find; batches below zero counted; clearer texts, status, prints and widths.</td></tr>
+    <tr><td>2026-12-29</td><td>Finance deep test, issues 6 and 16: a voucher line whose HSN has more than one GST rate has a box to choose the rate (Sales Invoice, Purchase, Purchase Order, and Credit / Debit Note lines typed without a bill), and the voucher is refused with the line and the rates until one is chosen (not the order); on a phone the lines of Sales Invoice, Purchase and Delivery Note are a form, one line open at a time, with the total and Save at the bottom.</td></tr>
   </table>
 </section>
 

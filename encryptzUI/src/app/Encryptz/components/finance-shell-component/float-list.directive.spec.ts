@@ -34,4 +34,14 @@ describe('placeList (picker list outside a sideways-scrolling box)', () => {
     expect(list.style.width).toBe('374px');
     expect(list.style.left).toBe('8px');
   });
+
+  it('under a button when the list has no input next to it (the GST rate box), as narrow as the list asks', () => {
+    const cell = document.createElement('div'), button = document.createElement('button'), list = document.createElement('div');
+    button.getBoundingClientRect = () => ({ left: 700, top: 463, right: 780, bottom: 495, width: 80, height: 32, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
+    list.dataset['min'] = '330';
+    cell.append(button, list);
+    placeList(list, 1484, 950);
+    expect(list.style.top).toBe('499px');
+    expect(list.style.width).toBe('330px');
+  });
 });

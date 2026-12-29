@@ -1,5 +1,13 @@
 import { GOODS, SERVICE, blankItem, cleanItem, groupTree, itemProblem, money, sourceOf, taxabilityName } from './item-rules';
 
+import { hsnTyped, notInHsnList } from './item-rules';
+describe('a typed HSN (deep test, issue 7)', () => {
+  it('is compared without spaces and dots, and named when it is not in the list', () => {
+    expect(hsnTyped(' 8415.10 10 ')).toBe('84151010');
+    expect(notInHsnList(' 99999 ')).toBe('HSN "99999" is not in your HSN list. Pick one from the list, or clear it.');
+  });
+});
+
 describe('item rules', () => {
   const item = (change: object = {}) => ({ ...blankItem(4), name: 'Split AC 1.5 ton', ...change });
 

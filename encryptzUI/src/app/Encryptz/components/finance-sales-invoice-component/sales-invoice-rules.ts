@@ -4,6 +4,7 @@ import { DcOpenLine } from '../../Models/DeliveryNoteModels';
 import { money } from '../finance-ledgers-component/finance-masters';
 import { dmy, round2 } from '../finance-vouchers-component/voucher-rules';
 import { qtyText } from '../finance-orders-component/order-rules';
+import { rateProblem, takeRates } from '../finance-shell-component/gst-rate';
 import { lineValue } from '../finance-purchase-component/purchase-rules';
 
 export const MAX_SALES_LINES = 200;
@@ -42,7 +43,7 @@ export function applySalesComputed(items: SalesItem[], c: SalesInvoiceComputed |
   used.forEach((i, n) => {
     const s = c?.items?.[n];
     if (s && s.itemId === i.itemId) {
-      i.chargeShare = +(s.chargeShare ?? 0); i.taxable = +s.taxable; i.gstRate = s.gstRate ?? null;
+      i.chargeShare = +(s.chargeShare ?? 0); i.taxable = +s.taxable; i.gstRate = s.gstRate ?? null; takeRates(i, s);
       i.cgst = +(s.cgst ?? 0); i.sgst = +(s.sgst ?? 0); i.igst = +(s.igst ?? 0); i.cess = +(s.cess ?? 0); i.amount = +s.amount;
     } else {
       i.chargeShare = 0; i.taxable = i.amount = lineValue(i.qty, i.rate, i.discountPct); i.gstRate = null; i.cgst = i.sgst = i.igst = i.cess = 0;
@@ -83,6 +84,8 @@ export function salesProblem(p: SalesInvoice, today: string, total: number): str
     if (!i.itemId) return `Line ${n + 1}: choose an item.`;
     if (!(+i.qty > 0)) return `Type the quantity of ${i.itemName || 'line ' + (n + 1)}.`;
     if (!(+i.rate > 0)) return `Line ${n + 1} rate 0.00: type the selling rate of ${i.itemName}.`;
+    const rate = rateProblem(i, n);
+    if (rate) return rate;
     if (+i.discountPct < 0 || +i.discountPct > 100) return `The discount of ${i.itemName} is 0 to 100%.`;
     if (i.sourceItemId && i.openQty != null && +i.qty > +i.openQty + 1e-9) return `${i.itemName}: ${qtyText(+i.qty)} is more than is left on ${i.sourceNo} (${qtyText(+i.openQty)}).`;
     if (!keepsStock(i)) continue;

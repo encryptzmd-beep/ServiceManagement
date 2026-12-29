@@ -42,39 +42,39 @@ Steps and expected results, by the same numbers: `docs/finance/TESTING-2026-12-2
 ### High
 
 - [x] **Issue 1.** Sales Invoice from a Delivery Note: GST charged twice when the item rate includes GST (59.00, not 50.00). _(fixed 2026-12-29, ProjectDB 109)_
-- [ ] **Issue 2.** Prints: seller GSTIN missing on the tax invoice and Credit Note; every branch prints the Koratty address.
-- [ ] **Issue 3.** View-only role cannot open Sales Invoice, Purchase, Receipt, Journal, Delivery Note, Goods Received ("Could not load Finance"); check the other voucher pages too.
-- [ ] **Issue 4.** Credit / Debit Notes without goods do not open from Daybook, Ledger, Group Vouchers (came with `cfd4ddc`).
-- [ ] **Issue 5.** Saves fail when several people save at once: one lock order for stock and financial year in all save procedures.
+- [x] **Issue 2.** Prints: seller GSTIN missing on the tax invoice and Credit Note; every branch prints the Koratty address. _(fixed 2026-12-29)_
+- [x] **Issue 3.** View-only role cannot open Sales Invoice, Purchase, Receipt, Journal, Delivery Note, Goods Received ("Could not load Finance"); check the other voucher pages too. _(fixed 2026-12-29)_
+- [x] **Issue 4.** Credit / Debit Notes without goods do not open from Daybook, Ledger, Group Vouchers (came with `cfd4ddc`). _(fixed 2026-12-29)_
+- [x] **Issue 5.** Saves fail when several people save at once: one lock order for stock and financial year in all save procedures. _(fixed 2026-12-29, ProjectDB 110)_
 
 ### Medium
 
-- [ ] **Issue 6.** GST rate box on the voucher line for an item whose HSN has two rates (Sales Invoice, Purchase).
-- [ ] **Issue 7.** Items: an HSN typed but not picked is lost without a message.
-- [ ] **Issue 8.** Salesman and Godowns pages open on the header branch, not always Koratty.
-- [ ] **Issue 9.** Sales Return from two invoices: take each invoice's own lines off it; check Purchase Return for the same.
-- [ ] **Issue 10.** Warning or refusal when an item, godown or customer with stock or a balance is deactivated.
-- [ ] **Issue 11.** Ledger report, Bills tab: show "On account".
-- [ ] **Issue 12.** Daybook: Enter opens a Purchase Order.
-- [ ] **Issue 13.** Esc and the "back to the report" bar on Purchase, Sales Invoice, Goods Received, Delivery Note.
-- [ ] **Issue 14.** F8 Sales and F9 Purchase in the reports and the Voucher Register.
-- [ ] **Issue 15.** Daybook: filter by every voucher type.
-- [ ] **Issue 16.** 📱 Sales Invoice: readable line form at 390px; the same on a new Delivery Note (seen 2026-12-29).
+- [x] **Issue 6.** GST rate box on the voucher line for an item whose HSN has two rates (Sales Invoice, Purchase).
+- [x] **Issue 7.** Items: an HSN typed but not picked is lost without a message. _(fixed 2026-12-29)_
+- [x] **Issue 8.** Salesman and Godowns pages open on the header branch, not always Koratty. _(fixed 2026-12-29)_
+- [x] **Issue 9.** Sales Return from two invoices: take each invoice's own lines off it; check Purchase Return for the same. _(fixed 2026-12-29, ProjectDB 111)_
+- [x] **Issue 10.** Warning or refusal when an item, godown or customer with stock or a balance is deactivated. _(fixed 2026-12-29, ProjectDB 111)_
+- [x] **Issue 11.** Ledger report, Bills tab: show "On account". _(fixed 2026-12-29, ProjectDB 111)_
+- [x] **Issue 12.** Daybook: Enter opens a Purchase Order. _(fixed 2026-12-29)_
+- [x] **Issue 13.** Esc and the "back to the report" bar on Purchase, Sales Invoice, Goods Received, Delivery Note. _(fixed 2026-12-29)_
+- [x] **Issue 14.** F8 Sales and F9 Purchase in the reports and the Voucher Register. _(fixed 2026-12-29)_
+- [x] **Issue 15.** Daybook: filter by every voucher type. _(fixed 2026-12-29)_
+- [x] **Issue 16.** 📱 Sales Invoice: readable line form at 390px; the same on a new Delivery Note (seen 2026-12-29).
 
 ### Low
 
-- [ ] **Issue 17.** Find button does nothing in 13 places.
-- [ ] **Issue 18.** Sales Invoice list: status "To receive" with 0.00 for a customer who is not bill-wise.
-- [ ] **Issue 19.** Stock Summary: count a batch below zero as negative stock.
-- [ ] **Issue 20.** Daybook: keep the opened row selected after coming back from stock and transfer vouchers.
-- [ ] **Issue 21.** Sales Invoice: customer balance at the side is old after saving.
-- [ ] **Issue 22.** Old texts on Godowns, Items and Books Lock.
-- [ ] **Issue 23.** Purchase cancel message says the stock is taken out when it came in on a GRV.
-- [ ] **Issue 24.** "HSN rate is not verified yet" shown after almost every save.
-- [ ] **Issue 25.** Outstanding table is cut at 1,536px.
-- [ ] **Issue 26.** Sales / Purchase Register prints: name the branch.
-- [ ] **Issue 27.** Ledger Excel file name has a time in it.
-- [ ] **Issue 28.** Sales Return through the API: an invoice line without the "rate includes GST" mark is credited 18% too much.
+- [x] **Issue 17.** Find button does nothing in 13 places. _(fixed 2026-12-29)_
+- [x] **Issue 18.** Sales Invoice list: status "To receive" with 0.00 for a customer who is not bill-wise. _(fixed 2026-12-29)_
+- [x] **Issue 19.** Stock Summary: count a batch below zero as negative stock. _(fixed 2026-12-29)_
+- [x] **Issue 20.** Daybook: keep the opened row selected after coming back from stock and transfer vouchers. _(fixed 2026-12-29)_
+- [x] **Issue 21.** Sales Invoice: customer balance at the side is old after saving. _(fixed 2026-12-29)_
+- [x] **Issue 22.** Old texts on Godowns, Items and Books Lock. _(fixed 2026-12-29)_
+- [x] **Issue 23.** Purchase cancel message says the stock is taken out when it came in on a GRV. _(fixed 2026-12-29, ProjectDB 111)_
+- [x] **Issue 24.** "HSN rate is not verified yet" shown after almost every save. _(fixed 2026-12-29)_
+- [x] **Issue 25.** Outstanding table is cut at 1,536px. _(fixed 2026-12-29)_
+- [x] **Issue 26.** Sales / Purchase Register prints: name the branch. _(fixed 2026-12-29)_
+- [x] **Issue 27.** Ledger Excel file name has a time in it. _(fixed 2026-12-29)_
+- [x] **Issue 28.** Sales Return through the API: an invoice line without the "rate includes GST" mark is credited 18% too much. _(fixed 2026-12-29, ProjectDB 111)_
 
 ### Still to test
 
@@ -380,3 +380,6 @@ e-Invoice, e-Way bill, multi-currency, budgets, cheque printing, WhatsApp remind
 - 2026-12-27: page 43 Branch Transfer: goods to another branch by challan or tax invoice, received there with shortage handling; an account of the other branch in each branch.
 - 2026-12-28: deep test of pages 1 to 43 on a test copy: 28 issues listed (5 High, 11 Medium, 12 Low), none fixed yet.
 - 2026-12-29: issue 1 of the deep test fixed: a delivery note line keeps whether its rate includes GST, and the invoice made from it uses it (ProjectDB 109).
+- 2026-12-29: issues 2 to 5 of the deep test fixed: branch address and GSTIN on every print; View-only roles open the voucher pages; notes without goods open from the reports; one lock order for all saves (ProjectDB 110; 1,094 saves by 4 at once, none failed).
+- 2026-12-29: issues 7 to 15 and 17 to 28 of the deep test fixed (ProjectDB 111); 6 and 16 change the layout: mocks first.
+- 2026-12-29: issues 6 and 16 of the deep test fixed (mock docs/mockups/finance-voucher-line.html approved): GST rate box on the line, phone line form. All 28 issues are fixed.

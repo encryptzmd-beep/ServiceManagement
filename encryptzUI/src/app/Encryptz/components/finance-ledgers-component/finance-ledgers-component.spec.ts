@@ -140,9 +140,11 @@ describe('FinanceLedgersComponent', () => {
   it('leaves the More details alone when a ledger is deactivated', async () => {
     api.getCustomFields = () => ok([cf({ isRequired: true })]);
     const f = await create(true, '?open=7');
-    vi.spyOn(TestBed.inject(DialogService), 'confirm').mockResolvedValue(true);
+    api.ledgerInUse = () => ok('It still has a balance: 500.00 Dr in Aluva.');
+    const asked = vi.spyOn(TestBed.inject(DialogService), 'confirm').mockResolvedValue(true);
     await f.componentInstance.onCancelDoc();
-    expect(api.saveLedger).toHaveBeenCalledWith(expect.objectContaining({ isActive: false, customValues: null }));
+    await vi.waitFor(() => expect(api.saveLedger).toHaveBeenCalledWith(expect.objectContaining({ isActive: false, customValues: null })));
+    expect(asked.mock.calls[0][0]).toContain('It still has a balance: 500.00 Dr in Aluva.');
   });
 
   it('lists the ledgers with type, GSTIN and balance', async () => {

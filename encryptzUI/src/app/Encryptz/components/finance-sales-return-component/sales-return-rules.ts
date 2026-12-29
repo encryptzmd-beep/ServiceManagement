@@ -1,3 +1,4 @@
+import { rateProblem } from '../finance-shell-component/gst-rate';
 import { FinanceAuditDto, VoucherAuditDto } from '../../Models/FinanceModels';
 import { SalesItem } from '../../Models/SalesInvoiceModels';
 import { SalesReturn, SalesReturnableLine } from '../../Models/SalesReturnModels';
@@ -57,6 +58,8 @@ export function returnProblem(p: SalesReturn, today: string): string | null {
     if (!(+i.qty > 0)) return `Type the quantity of ${i.itemName || 'line ' + (n + 1)}.`;
     if (!fromInvoice(i) && !(+i.rate > 0)) return `Type the rate of ${i.itemName} (above 0).`;
     if (+i.discountPct < 0 || +i.discountPct > 100) return `The discount of ${i.itemName} is 0 to 100%.`;
+    const rate = i.sourceItemId ? null : rateProblem(i, n);
+    if (rate) return rate;
     if (overReturnable(i, used))
       return `Line ${n + 1} returns ${qtyText(+i.qty)} ${i.unitSymbol ?? ''} of ${i.itemName} but ${i.sourceNo} has only ${qtyText(+i.openQty!)} ${i.unitSymbol ?? ''} left to return.`;
     if (i.maintainStock === false) continue;

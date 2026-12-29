@@ -81,8 +81,10 @@ namespace EncryptzBL.Infrastructure.Finance
             var rows = ds.Tables[2].ToList<LedgerReportRowDto>();
             var lines = ds.Tables[3].ToList<LedgerReportLineDto>();
             var allocs = ds.Tables[4].ToList<LedgerReportAllocDto>();
+            var goods = await NotesWithItems(companyId, rows.Select(r => ((int?)r.VoucherId, (int?)r.VoucherTypeId)));
             foreach (var r in rows)
             {
+                r.WithItems = goods.Contains(r.VoucherId);
                 r.Lines = lines.Where(l => l.VoucherId == r.VoucherId).ToList();
                 r.Allocations = allocs.Where(a => a.VoucherId == r.VoucherId).ToList();
             }
@@ -181,8 +183,10 @@ namespace EncryptzBL.Infrastructure.Finance
             var items = ds.Tables[3].ToList<DaybookRowDto>();
             var lines = ds.Tables[4].ToList<LedgerReportLineDto>();
             var allocs = ds.Tables[5].ToList<LedgerReportAllocDto>();
+            var goods = await NotesWithItems(companyId, items.Select(r => ((int?)r.VoucherId, (int?)r.VoucherTypeId)));
             foreach (var r in items)
             {
+                r.WithItems = goods.Contains(r.VoucherId);
                 r.Lines = lines.Where(l => l.VoucherId == r.VoucherId).ToList();
                 r.Allocations = allocs.Where(a => a.VoucherId == r.VoucherId).ToList();
                 SetMainLedger(r);
@@ -698,6 +702,17 @@ namespace EncryptzBL.Infrastructure.Finance
         // Outstanding (page 20)
         // ---------------------------------------------------------------------
 
+        /// <summary>Of these notes, the ones with items (goods returned): the others open on the Credit / Debit Note page.</summary>
+        private async Task<HashSet<int>> NotesWithItems(int companyId, IEnumerable<(int? Id, int? Type)> rows)
+        {
+            var ids = rows.Where(r => r.Id is > 0 && r.Type is VoucherRules.CreditNote or VoucherRules.DebitNote).Select(r => r.Id!.Value).Distinct().ToList();
+            if (ids.Count == 0) return new();
+            var t = await GetDataTableByQueryAsync(
+                "SELECT DISTINCT x.VoucherId FROM OPENJSON(@Ids) j JOIN fin.VoucherItem x ON x.VoucherId = CAST(j.value AS INT) WHERE x.CompanyId = @CompanyId",
+                new[] { In("@Ids", System.Text.Json.JsonSerializer.Serialize(ids)), In("@CompanyId", companyId) });
+            return t.Rows.Cast<DataRow>().Select(r => Convert.ToInt32(r["VoucherId"])).ToHashSet();
+        }
+
         public const string NoGroup = "Choose a group.";
         public const string GroupNotFound = "Group not found.";
 
@@ -819,6 +834,9 @@ namespace EncryptzBL.Infrastructure.Finance
             var report = BuildOutstanding(ds.Tables[1].ToList<OutstandingPartyRow>(), ds.Tables[2].ToList<OutstandingRefRow>(),
                                           ds.Tables[3].ToList<OutstandingEntryRow>(), asOn, byBill);
             report.BranchName = ds.Tables[0].Rows[0]["LocationName"]?.ToString();
+            var bills = new[] { report.Receivables, report.Payables }.SelectMany(s => s.Parties).SelectMany(p => p.Lines).ToList();
+            var goods = await NotesWithItems(companyId, bills.Select(b => (b.VoucherId, b.VoucherTypeId)));
+            foreach (var b in bills) b.WithItems = b.VoucherId is { } id && goods.Contains(id);
             return ApiResponse<OutstandingDto>.Ok(report);
         });
 
@@ -845,6 +863,8 @@ namespace EncryptzBL.Infrastructure.Finance
                 From = from, To = to, Opening = Dec(head["Opening"]), Debit = Dec(head["Debit"]), Credit = Dec(head["Credit"]),
                 Rows = Convert.ToInt32(head["RowsFound"]), Items = ds.Tables[1].ToList<GroupVoucherRowDto>(),
             };
+            var goods = await NotesWithItems(companyId, r.Items.Select(x => ((int?)x.VoucherId, (int?)x.VoucherTypeId)));
+            foreach (var x in r.Items) x.WithItems = goods.Contains(x.VoucherId);
             r.Closing = r.Opening + r.Debit - r.Credit;
             r.HasMore = skip + r.Items.Count < r.Rows;
             return ApiResponse<GroupVouchersDto>.Ok(r);

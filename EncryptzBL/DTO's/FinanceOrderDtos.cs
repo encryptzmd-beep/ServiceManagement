@@ -23,6 +23,8 @@ namespace EncryptzBL.DTO_s
         public decimal DiscountPct { get; set; }
         public decimal Taxable { get; set; }
         public decimal GstRate { get; set; }
+        /// <summary>The rate chosen on the line when its HSN has more than one (null = the item's); saved as the line's GST rate.</summary>
+        public decimal? GstRateChoice { get; set; }
         public decimal Cgst { get; set; }
         public decimal Sgst { get; set; }
         public decimal Igst { get; set; }

@@ -56,6 +56,17 @@ describe('Purchase return rules', () => {
     expect(sent.allocations).toBeNull();
   });
 
+  it('a return of lines of two bills takes each bill off by its own lines (deep test, issue 9)', () => {
+    const bills = BILLS.map(b => ({ ...b, pending: 5000 }));
+    const a = { ...lineFromReturnable(LINES[0]), amount: 700 }, b = { ...a, sourceNo: 'PI/0004', amount: 300 };
+    const takes = (list: PurchaseItem[], total: number, of = bills) => autoAllocations(list, of, total).map(x => [x.againstAllocationId ?? null, x.amount]);
+    expect(takes([a, b], 1000)).toEqual([[301, 700], [280, 300]]);
+    expect(takes([a, b], 1010)).toEqual([[301, 710], [280, 300]]);          // a charge or round off: line order
+    expect(takes([a, b], 990)).toEqual([[301, 690], [280, 300]]);           // less than its lines: the biggest gives way
+    expect(takes([a, b], 1000, [bills[0], { ...bills[1], pending: 100 }])).toEqual([[301, 900], [280, 100]]);
+    expect(takes([a, b], 1000, [{ ...bills[0], pending: 500 }, { ...bills[1], pending: 100 }])).toEqual([[301, 500], [280, 100], [null, 400]]);
+  });
+
   it('takes the return off the bill it came from up to its pending, the rest On account', () => {
     const items = [lineFromReturnable(LINES[0]), typed()];
     expect(autoAllocations(items, BILLS, 1500)).toEqual([

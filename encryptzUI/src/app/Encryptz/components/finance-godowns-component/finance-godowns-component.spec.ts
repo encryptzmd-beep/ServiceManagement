@@ -41,7 +41,7 @@ describe('FinanceGodownsComponent', () => {
 
   beforeEach(() => {
     api = {
-      saveGodown: vi.fn(() => ok(9)), getAudit: () => ok([]),
+      saveGodown: vi.fn(() => ok(9)), getAudit: () => ok([]), godownInUse: vi.fn(() => ok('4 NOS of Fan motor')),
       listLedgers: vi.fn(() => ok({ rows: [{ ledgerId: 12, name: 'JOSEPH COATINGS', groupName: 'Sundry Creditors' }], hasMore: false })),
     };
   });
@@ -53,6 +53,7 @@ describe('FinanceGodownsComponent', () => {
     expect(el(f).querySelectorAll('.g .star').length).toBe(1);
     expect(el(f).querySelectorAll('.g .lock').length).toBe(1);
     expect(el(f).textContent).toContain('Branch address');
+    expect(el(f).textContent).toContain('4 NOS of Fan motor');
     c.setFilter('own'); f.detectChanges();
     expect(names(f)).toEqual(['Showroom']);
     c.setFilter('all'); c.showInactive.set(true); f.detectChanges();
@@ -94,6 +95,14 @@ describe('FinanceGodownsComponent', () => {
     expect(el(f).querySelector('.hint.e')!.textContent).toContain('"showroom" is already a godown in Koratty.');
     expect(api.saveGodown).not.toHaveBeenCalled();
     expect(godownProblem({ godownId: 0, locationId: 2, name: 'Showroom', kind: 3, ledgerId: null, ledgerName: null, address: '', isDefault: false, isActive: true }, GODOWNS as any, 'Chalakudy')).toBeNull();
+  });
+
+  it('opens on the branch the person is signed in to', () => {
+    const f = create();
+    const c = f.componentInstance as any;
+    vi.spyOn(c.auth, 'selectedLocationId').mockReturnValue(2);
+    c.branchId.set(null); c.load(); f.detectChanges();
+    expect(names(f)).toEqual(['Main godown', 'In transit']);
   });
 
   it('In transit cannot be edited or deactivated; the default cannot be deactivated and its ★ box is locked', async () => {

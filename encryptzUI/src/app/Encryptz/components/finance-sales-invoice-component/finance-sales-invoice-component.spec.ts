@@ -334,4 +334,48 @@ describe('FinanceSalesInvoiceComponent', () => {
     c.addTickedDc();
     expect(c.form()!.items.filter(i => i.itemId).map(i => i.sourceItemId)).toEqual([501, 502]);
   });
+
+  it('issue 6: a line whose HSN has two rates gets a box, the save is refused until a rate is chosen, and the rate is sent', async () => {
+    api.computeSalesInvoice = vi.fn((b: any) => ok({ items: b.items.map((i: any) => ({ ...i, gstRates: [{ rate: 5, text: 'as described', isVerified: true }, { rate: 18, text: '', isVerified: false }], gstRate: i.gstRateChoice ?? null, taxable: 0, amount: 0 })), warnings: [], problems: [], postings: [], hsn: [], total: 0 }));
+    params.next(convertToParamMap({ open: 'new' }));
+    const f = await create();
+    const c = f.componentInstance;
+    c.form()!.partyLedgerId = 38;
+    c.form()!.items = [line({ itemName: 'Knitted jacket', hsnCode: '6109', qty: 1, rate: 3200 }), blankSalesItem()];
+    c.changed();
+    await new Promise(r => setTimeout(r, 400));
+    f.detectChanges();
+    expect(el(f).querySelector('.c-g button.need')?.textContent).toContain('Choose');
+    expect(el(f).textContent).toContain('5% / 18%');
+    c.onSave();
+    expect(api.saveSalesInvoice).not.toHaveBeenCalled();
+    c.chooseRate(c.form()!.items[0], 5);
+    c.onSave();
+    expect(api.saveSalesInvoice.mock.calls[0][0].items[0].gstRateChoice).toBe(5);
+  });
+
+  it('issue 16: on a phone one line is open as a form, the others are cards; Add line opens the empty one', async () => {
+    const real = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q.includes('600px'), media: q, addEventListener() {}, removeEventListener() {} })) as any;
+    try {
+      params.next(convertToParamMap({ open: 'new' }));
+      const f = await create();
+      const c = f.componentInstance;
+      c.form()!.items = [line({ itemName: 'Cassette AC', unitSymbol: 'NOS' }), line({ itemName: 'Relay' }), blankSalesItem()];
+      c.focusLine(1);
+      c.touch();
+      f.detectChanges();
+      expect(el(f).querySelector('table.si:not(.chg)')).toBeNull();
+      expect(el(f).querySelectorAll('.pl-o').length).toBe(1);
+      expect(el(f).querySelector('.pl-o')!.textContent).toContain('Line 2');
+      const card = el(f).querySelector('.pl-c') as HTMLButtonElement;
+      expect(card.textContent).toContain('1 · Cassette AC');
+      card.click(); f.detectChanges();
+      expect(el(f).querySelector('.pl-o')!.textContent).toContain('Line 1');
+      (el(f).querySelector('.pl-add') as HTMLButtonElement).click(); f.detectChanges();
+      expect(el(f).querySelector('.pl-o')!.textContent).toContain('Line 3');
+      expect(el(f).querySelector('.pl-add')).toBeNull();
+      expect(el(f).querySelector('.sticky-tot button')?.textContent).toContain('Save');
+    } finally { window.matchMedia = real; }
+  });
 });

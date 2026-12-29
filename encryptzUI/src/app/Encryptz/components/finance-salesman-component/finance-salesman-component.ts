@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, HostListener, computed,
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { FinanceAuditDto, GodownBranchDto, SalesmanDto, SalesmanUserDto } from '../../Models/FinanceModels';
+import { AuthService } from '../../Auth/auth-service';
 import { FinanceService } from '../../Services/finance-service';
 import { ToastService } from '../../Services/toast-service';
 import { FinanceHistoryComponent } from '../finance-shell-component/finance-history';
@@ -54,6 +55,7 @@ export function salesmanProblem(f: SalesmanForm, salesmen: SalesmanDto[], users:
 export class FinanceSalesmanComponent {
   private ask = inject(DialogService);
   private api = inject(FinanceService);
+  private auth = inject(AuthService);
   private toasts = inject(ToastService);
   private host = inject(ElementRef<HTMLElement>);
   private printer = inject(FinancePrintService);
@@ -122,7 +124,7 @@ export class FinanceSalesmanComponent {
         this.salesmen.set(d.salesmen ?? []);
         this.users.set(d.users ?? []);
         if (!this.branches().some(b => b.locationId === this.branchId()))
-          this.branchId.set((this.branches().find(b => b.isHeadOffice) ?? this.branches()[0])?.locationId ?? null);
+          this.branchId.set((this.branches().find(b => b.locationId === this.auth.selectedLocationId()) ?? this.branches().find(b => b.isHeadOffice) ?? this.branches()[0])?.locationId ?? null);
         const keep = selectId ?? this.selectedId();
         this.select(this.shown().some(s => s.salesmanId === keep) ? keep! : this.shown()[0]?.salesmanId ?? null);
       },

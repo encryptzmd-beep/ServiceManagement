@@ -1,4 +1,9 @@
 <div class="fp-page">
+  @if (view() !== 'list' && backTo(); as b) {
+    <button type="button" class="backbar" (click)="backToList()" title="Back to the report (Esc)">
+      <span class="material-icons" aria-hidden="true">arrow_back</span><b>{{ b.name }}</b><span class="bk">Esc back to the report</span>
+    </button>
+  }
   <div class="tb-wrap">
     <app-transaction-toolbar
       [keys]="true" [canBack]="view() !== 'list' && !loading()" [backLabel]="backTo() ? 'Back to ' + backTo()!.name : 'Back to returns'" (back)="backToList()" [mode]="toolbarMode()" [label]="label()" [caption]="caption()"
@@ -271,8 +276,8 @@
                           @else { <input class="inp r" type="number" min="0" max="100" step="0.01" [attr.name]="'disc' + i" [(ngModel)]="l.discountPct" (ngModelChange)="changed()" [attr.aria-label]="'Line ' + (i + 1) + ' discount'" /> }
                         </td>
                         <td class="c-a r amt">{{ l.itemId ? money(l.taxable) : '' }}</td>
-                        <td class="c-g r amt">{{ l.itemId && l.gstRate != null ? l.gstRate + '%' : '' }}</td>
-                        <td class="c-a r amt">{{ l.itemId ? money(l.amount) : '' }}</td>
+                        <td class="c-g r amt">@if (l.itemId && hasRates(l) && !l.sourceItemId) { <app-finance-gst-rate [rates]="l.gstRates ?? []" [rate]="l.gstRate" [name]="'gst' + i" [label]="'Line ' + (i + 1)" (chosen)="chooseRate(l, $event)" /> } @else { {{ l.itemId && l.gstRate != null ? l.gstRate + '%' : '' }} }</td>
+                        <td class="c-a r amt">{{ !l.itemId ? '' : needsRate(l) ? '—' : money(l.amount) }}</td>
                         <td class="c-x">@if (l.itemId) { <button type="button" class="xb" (click)="removeLine(i)" [attr.aria-label]="'Remove line ' + (i + 1)">✕</button> }</td>
                       </tr>
                     } @else {

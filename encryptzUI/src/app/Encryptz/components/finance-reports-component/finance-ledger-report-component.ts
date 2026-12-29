@@ -11,15 +11,15 @@ import { money } from '../finance-ledgers-component/finance-masters';
 import { FinancePrintDoc, FinancePrintService, PrintRow } from '../finance-shell-component/finance-print';
 import { TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
 import { ALLOC_NAMES, PERIODS, Period, dmy, periodRange, ymd } from '../finance-vouchers-component/voucher-rules';
-import { NEW_KEYS, VOUCHER_PATH, VOUCHER_RIGHT, balText, detailLines, newVoucherDate, particulars, rowMatches, typeTakes } from './ledger-report-rules';
-import { movePage } from './stock-summary-rules';
+import { NEW_KEYS, mayMake, newPath, VOUCHER_PATH, VOUCHER_RIGHT, balText, detailLines, newVoucherDate, particulars, rowMatches, typeTakes } from './ledger-report-rules';
+import { goodsPage } from './stock-summary-rules';
 
 const PAGE = 500;
 
 /**
  * Finance › Reports › Ledger (page 13): every voucher of one ledger in a period at the branch chosen at the top,
  * with the opening, a running balance, totals and the closing; a bill-wise party also has a Bills tab.
- * Like Tally: Enter changes the voucher, Ctrl+Enter the ledger, F4–F7 make a new voucher for this ledger,
+ * Like Tally: Enter changes the voucher, Ctrl+Enter the ledger, F4–F9 make a new voucher for this ledger,
  * Alt+I one on the row's date, Alt+2 a copy, Alt+D cancels, Alt+F5 Detailed, Alt+F2 the period, PgUp / PgDn the ledger.
  * The voucher opens on its own page; Esc or Save there comes back here, to the same row.
  */
@@ -100,8 +100,7 @@ export class FinanceLedgerReportComponent {
   /** May the caller make a voucher of this type for the ledger on screen? */
   canNew(type: number | null): boolean {
     if (!type || !this.ledgerId()) return false;
-    const r = this.me()?.[VOUCHER_RIGHT[type]];
-    return !!r?.create && typeTakes(type, this.kind());
+    return mayMake(this.me(), type) && typeTakes(type, this.kind());
   }
   private rightOf(type: number) { return this.me()?.[VOUCHER_RIGHT[type]]; }
 
@@ -262,7 +261,7 @@ export class FinanceLedgerReportComponent {
     return this.router.serializeUrl(t);
   }
   private goVoucher(type: number, params: Record<string, string | number | null>): void {
-    const path = VOUCHER_PATH[type];
+    const path = params['open'] === 'new' ? newPath(type) : VOUCHER_PATH[type];
     if (!path) { this.toasts.flash('That voucher type has no page yet.', 'error'); return; }
     this.router.navigate([path], { queryParams: { ...params, back: this.backUrl(), backName: `Ledger: ${this.head()?.name ?? this.ledger()?.name ?? ''}` } });
   }
@@ -270,7 +269,7 @@ export class FinanceLedgerReportComponent {
   /** Enter: the voucher opens to change (Tally Alter); to view only without the Edit right. */
   alter(r: LedgerReportRowDto | null = this.selected()): void {
     if (!r) return;
-    const goods = movePage(r.voucherTypeId);   // sales, purchase and stock vouchers have their own pages
+    const goods = goodsPage(r);   // sales, purchase and stock vouchers have their own pages
     if (goods) {
       if (!(this.me()?.[goods.right] as { view?: boolean } | undefined)?.view) { this.toasts.flash(`You do not have View on Finance › ${goods.name}.`, 'error'); return; }
       this.router.navigate([goods.path], { queryParams: { [goods.param ?? 'open']: r.voucherId, back: this.backUrl(), backName: `Ledger: ${this.head()?.name ?? this.ledger()?.name ?? ''}` } });
@@ -281,22 +280,29 @@ export class FinanceLedgerReportComponent {
     this.goVoucher(r.voucherTypeId, { open: r.voucherId, edit: rt.edit ? 1 : null });
   }
 
-  /** F4–F7: a new voucher with this ledger; Alt+I on the selected row's date. */
+  /** F4–F9: a new voucher with this ledger; Alt+I on the selected row's date. */
   newVoucher(type: number | null, onRow = false): void {
     const name = NEW_KEYS.find(k => k.type === type)?.name ?? '';
-    if (!type) { this.toasts.flash('Sales and Purchase come with their own pages (not built yet).', 'error'); return; }
+    if (!type) return;
     if (!this.ledgerId()) { this.toasts.flash('Choose a ledger first.', 'error'); return; }
-    if (!this.rightOf(type)?.create) { this.toasts.flash(`You do not have Create on Finance › ${name}.`, 'error'); return; }
-    if (!typeTakes(type, this.kind())) { this.toasts.flash('A Contra takes only cash and bank ledgers.', 'error'); return; }
+    if (!mayMake(this.me(), type)) { this.toasts.flash(`You do not have Create on Finance › ${name}.`, 'error'); return; }
+    if (!typeTakes(type, this.kind())) { this.toasts.flash(type <= 2 ? `A ${name} takes only a customer or supplier.` : 'A Contra takes only cash and bank ledgers.', 'error'); return; }
     const date = newVoucherDate(this.dates(), ymd(new Date()), onRow ? this.selected()?.voucherDate : null);
-    this.goVoucher(type, { open: 'new', ledger: this.ledgerId(), date });
+    this.goVoucher(type, { open: 'new', [type <= 2 ? 'party' : 'ledger']: this.ledgerId(), date });
   }
-  /** Alt+I: a voucher of the selected row's type, on its date. */
-  insert(): void { const r = this.selected(); if (r) this.newVoucher(VOUCHER_PATH[r.voucherTypeId] ? r.voucherTypeId : null, true); }
+  /** Alt+I: a voucher of the selected row's type, on its date. The other goods vouchers are made on their own pages. */
+  insert(): void {
+    const r = this.selected();
+    if (!r) return;
+    if (r.voucherTypeId <= 2 || !goodsPage(r)) { this.newVoucher(r.voucherTypeId, true); return; }
+    this.ownPage(r.voucherTypeName);
+  }
+  private ownPage(name: string | null | undefined): void { this.toasts.flash(`Open the ${name ?? 'voucher'} (Enter) and do this on its own page.`, 'error'); }
   /** Alt+2: a copy of the selected voucher. */
   duplicate(): void {
     const r = this.selected();
     if (!r) return;
+    if (goodsPage(r)) { this.ownPage(r.voucherTypeName); return; }
     if (!this.rightOf(r.voucherTypeId)?.create) { this.toasts.flash(`You do not have Create on Finance › ${r.voucherTypeName ?? ''}.`, 'error'); return; }
     this.goVoucher(r.voucherTypeId, { open: 'new', copy: r.voucherId, date: ymd(new Date()) });
   }
@@ -304,10 +310,11 @@ export class FinanceLedgerReportComponent {
   cancelSelected(): void {
     const r = this.selected();
     if (!r) return;
+    if (goodsPage(r)) { this.ownPage(r.voucherTypeName); return; }
     if (!this.rightOf(r.voucherTypeId)?.delete) { this.toasts.flash(`You do not have the right to cancel on Finance › ${r.voucherTypeName ?? ''}.`, 'error'); return; }
     this.goVoucher(r.voucherTypeId, { open: r.voucherId, cancel: 1 });
   }
-  readonly canCancelSel = computed(() => { const r = this.selected(); return !!r && !!this.me()?.[VOUCHER_RIGHT[r.voucherTypeId]]?.delete; });
+  readonly canCancelSel = computed(() => { const r = this.selected(); return !!r && !goodsPage(r) && !!this.me()?.[VOUCHER_RIGHT[r.voucherTypeId]]?.delete; });
 
   /** Ctrl+Enter: the ledger itself, in Masters › Ledgers. */
   alterLedger(): void {
@@ -426,7 +433,7 @@ export class FinanceLedgerReportComponent {
       ];
       await exportExcel({
         key: 'ledger-report', title: `Ledger · ${r.ledger.name}`, filters: `${r.branchName ?? ''} · ${dmy(r.from)} to ${dmy(r.to)}`, companyName: '', rows,
-        fileName: `Ledger-${r.ledger.name.replace(/[^A-Za-z0-9]+/g, '-')}-${r.from}-${r.to}.xlsx`,
+        fileName: `Ledger-${r.ledger.name.replace(/[^A-Za-z0-9]+/g, '-')}-${r.from.slice(0, 10)}-${r.to.slice(0, 10)}.xlsx`,
         columns: [
           { key: 'date', title: 'Date' }, { key: 'number', title: 'Number' }, { key: 'type', title: 'Type' }, { key: 'particulars', title: 'Particulars' },
           { key: 'debit', title: 'Debit', kind: 'money' }, { key: 'credit', title: 'Credit', kind: 'money' }, { key: 'balance', title: 'Balance' },

@@ -59,6 +59,8 @@ namespace EncryptzBL.DTO_s
         public int RowNo { get; set; }
         public int VoucherId { get; set; }
         public int VoucherTypeId { get; set; }
+        /// <summary>A Credit / Debit Note with items: it opens on the Sales / Purchase Return page.</summary>
+        public bool WithItems { get; set; }
         public string? VoucherTypeName { get; set; }
         public string? VoucherNo { get; set; }
         public DateTime VoucherDate { get; set; }
@@ -100,9 +102,9 @@ namespace EncryptzBL.DTO_s
     /// <summary>A reference of a bill-wise party at the branch (Bills tab).</summary>
     public class LedgerBillDto
     {
-        /// <summary>O = opening bill, V = made by a voucher (New ref / Advance).</summary>
+        /// <summary>O = opening bill, V = made by a voucher (New ref / Advance), A = the part of the balance on no bill.</summary>
         public string? Source { get; set; }
-        /// <summary>1 bill, 2 new ref, 3 advance.</summary>
+        /// <summary>1 bill, 2 new ref, 3 advance, 4 on account.</summary>
         public int RefKind { get; set; }
         public string? RefNo { get; set; }
         public DateTime RefDate { get; set; }
@@ -172,6 +174,8 @@ namespace EncryptzBL.DTO_s
         public int RowNo { get; set; }
         public int VoucherId { get; set; }
         public int VoucherTypeId { get; set; }
+        /// <summary>A Credit / Debit Note with items: it opens on the Sales / Purchase Return page.</summary>
+        public bool WithItems { get; set; }
         public string? VoucherTypeName { get; set; }
         public string? VoucherNo { get; set; }
         public DateTime VoucherDate { get; set; }
@@ -703,6 +707,8 @@ namespace EncryptzBL.DTO_s
         public DateTime? DueDate { get; set; }
         public int? VoucherId { get; set; }
         public int? VoucherTypeId { get; set; }
+        /// <summary>A Credit / Debit Note with items: it opens on the Sales / Purchase Return page.</summary>
+        public bool WithItems { get; set; }
         public string? VoucherNo { get; set; }
         public bool Opening { get; set; }
         public decimal Original { get; set; }
@@ -786,6 +792,8 @@ namespace EncryptzBL.DTO_s
         public DateTime PostDate { get; set; }
         public int VoucherId { get; set; }
         public int VoucherTypeId { get; set; }
+        /// <summary>A Credit / Debit Note with items: it opens on the Sales / Purchase Return page.</summary>
+        public bool WithItems { get; set; }
         public string? VoucherTypeName { get; set; }
         public string? VoucherNo { get; set; }
         public int LedgerId { get; set; }

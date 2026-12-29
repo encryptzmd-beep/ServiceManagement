@@ -12,7 +12,7 @@ import { money } from '../finance-ledgers-component/finance-masters';
 import { FinancePrintDoc, FinancePrintService, PrintRow } from '../finance-shell-component/finance-print';
 import { TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
 import { FinanceDuplicateDialogComponent } from './finance-duplicate-dialog';
-import { NEW_KEYS, VOUCHER_PATH, VOUCHER_RIGHT, newVoucherDate } from '../finance-reports-component/ledger-report-rules';
+import { NEW_KEYS, mayMake, newPath, VOUCHER_PATH, VOUCHER_RIGHT, newVoucherDate } from '../finance-reports-component/ledger-report-rules';
 import { dmy, periodRange, ymd } from './voucher-rules';
 import { voucherPrintDoc } from './voucher-print';
 import {
@@ -112,7 +112,7 @@ export class FinanceVoucherRegisterComponent {
   readonly ledgerName = computed(() => this.ledgers().find(l => l.ledgerId === this.filters().ledgerId)?.name ?? '');
   readonly canCancelSel = computed(() => { const r = this.selected(); return !!r && r.status !== 3 && !!this.me()?.[VOUCHER_RIGHT[r.voucherTypeId]]?.delete; });
 
-  canNew(type: number | null): boolean { return !!type && !!this.me()?.[VOUCHER_RIGHT[type]]?.create; }
+  canNew(type: number | null): boolean { return mayMake(this.me(), type); }
   private rightOf(type: number) { return this.me()?.[VOUCHER_RIGHT[type]]; }
   count(l: MonthLine, type: number): number | '' { return l.byType[type] || ''; }
   entered(r: VoucherRegisterRowDto): string { return r.enteredAt ? `${r.enteredAt.slice(8, 10)}-${r.enteredAt.slice(5, 7)} · ${r.enteredAt.slice(11, 16)}` : ''; }
@@ -356,7 +356,7 @@ export class FinanceVoucherRegisterComponent {
   }
   private backName(): string { return `Voucher Register: ${this.listTitle()}`; }
   private goVoucher(type: number, params: Record<string, string | number | null>): void {
-    const path = VOUCHER_PATH[type];
+    const path = params['open'] === 'new' ? newPath(type) : VOUCHER_PATH[type];
     if (!path) { this.toasts.flash('That voucher type has no page yet.', 'error'); return; }
     this.router.navigate([path], { queryParams: { ...params, back: this.backUrl(), backName: this.backName() } });
   }
@@ -368,8 +368,8 @@ export class FinanceVoucherRegisterComponent {
   }
   newVoucher(type: number | null): void {
     const name = NEW_KEYS.find(k => k.type === type)?.name ?? '';
-    if (!type) { this.toasts.flash('Sales and Purchase come with their own pages (not built yet).', 'error'); return; }
-    if (!this.rightOf(type)?.create) { this.toasts.flash(`You do not have Create on Finance › ${name}.`, 'error'); return; }
+    if (!type) return;
+    if (!this.canNew(type)) { this.toasts.flash(`You do not have Create on Finance › ${name}.`, 'error'); return; }
     this.goVoucher(type, { open: 'new', date: newVoucherDate(this.listDates(), this.today, null) });
   }
   duplicate(): void {

@@ -26,6 +26,8 @@ export interface FinancePrintDoc {
   /** Right of the title: filters, status, "As on …". */
   subtitle?: string;
   landscape?: boolean;
+  /** The branch the document is of, when it may not be the branch worked in (a transfer sent by another branch). */
+  branchId?: number | null;
   blocks: PrintBlock[];
 }
 
@@ -47,22 +49,39 @@ function initials(name: string): string {
   return name.split(/\s+/).filter(w => /[A-Za-z0-9]/.test(w)).slice(0, 2).map(w => w[0]!.toUpperCase()).join('') || '•';
 }
 
+/**
+ * Who the print is of: the branch that sells (legal name, address, GSTIN), else the tenant of Settings › Print. A branch without an
+ * address or GSTIN never shows those of another branch; only the head office takes them from Settings › Print.
+ */
+export function printSeller(h: Letterhead, fallback: { name?: string | null; address?: string | null }): { name: string; branch: string; address: string; gstin: string } {
+  const own = !h['Branch.Name'] || h['Branch.HeadOffice'] === '1';
+  return {
+    name: (h['Branch.LegalName'] || h['Print.CompanyName'] || fallback.name || '').trim(),
+    branch: h['Branch.Name'] ?? '',
+    address: h['Branch.Address'] || (own ? lines(h['Print.CompanyAddress']).join(', ') || (fallback.address ?? '') : ''),
+    gstin: h['Branch.GSTIN'] || (own && h['Branch.Unregistered'] !== '1' ? h['Print.CompanyGSTIN'] ?? '' : ''),
+  };
+}
+
 /** The letterhead at the top of every page. */
 export function letterheadHtml(h: Letterhead, fallback: { name?: string | null; address?: string | null; phone?: string | null }): string {
   const hm = mode(h, 'Header');
-  if (hm === 'image') return `<img class="banner" src="${esc(safeUrl(h['Print.HeaderImage']))}" alt="">`;
-  const name = (h['Print.CompanyName'] || fallback.name || '').trim();
-  const address = lines(h['Print.CompanyAddress']).join(', ') || (fallback.address ?? '');
+  const { name, branch, address, gstin } = printSeller(h, fallback);
+  if (hm === 'image') {
+    // the picture is the tenant's: the branch is named under it
+    const of = branch ? [branch, address, gstin ? 'GSTIN ' + gstin : ''].filter(Boolean).join(' · ') : '';
+    return `<img class="banner" src="${esc(safeUrl(h['Print.HeaderImage']))}" alt="">${of ? `<div class="band">${esc(of)}</div>` : ''}`;
+  }
   const phone = h['Print.CompanyPhone'] || fallback.phone || '';
   const logo = safeUrl(h['Print.CompanyLogo']);
   const facts = [
-    h['Print.CompanyGSTIN'] ? `GSTIN <b>${esc(h['Print.CompanyGSTIN'])}</b>` : '',
+    gstin ? `GSTIN <b>${esc(gstin)}</b>` : '',
     phone ? esc(phone) : '',
     h['Print.CompanyEmail'] ? esc(h['Print.CompanyEmail']) : '',
   ].filter(Boolean).join('<br>');
   const band = hm === 'text' ? `<div class="band">${lines(h['Print.HeaderText']).map(esc).join('<br>')}</div>` : '';
   return `${band}<div class="lh">${logo ? `<img class="logo" src="${esc(logo)}" alt="">` : `<span class="logo txt">${esc(initials(name))}</span>`}
-<div class="who"><div class="n">${esc(name)}</div><div class="a">${esc(address)}</div></div><div class="facts">${facts}</div></div>`;
+<div class="who"><div class="n">${esc(name)}</div><div class="a">${esc([branch, address].filter(Boolean).join(' · '))}</div></div><div class="facts">${facts}</div></div>`;
 }
 
 function blockHtml(b: PrintBlock): string {
@@ -201,7 +220,6 @@ export function screenToBlocks(root: Element): PrintBlock[] {
 export class FinancePrintService {
   private api = inject(FinanceService);
   private auth = inject(AuthService);
-  private letterhead: Letterhead | null = null;
 
   /** Opens the print document in a new window and prints it once its pictures have loaded. */
   async print(make: FinancePrintDoc | (() => Promise<FinancePrintDoc>)): Promise<void> {
@@ -217,14 +235,14 @@ export class FinancePrintService {
     let docs: FinancePrintDoc[];
     try { docs = await make(); } catch { win.close(); return; }
     if (!docs.length) { win.close(); return; }
-    if (!this.letterhead) {
-      try {
-        const r = await firstValueFrom(this.api.getPrintHeader());
-        this.letterhead = r.success && r.data ? r.data : {};
-      } catch { this.letterhead = {}; }
-    }
+    // read for each print: the branch may have been switched, or its GSTIN or address changed
+    let letterhead: Letterhead = {};
+    try {
+      const r = await firstValueFrom(this.api.getPrintHeader(docs[0]!.branchId));
+      if (r.success && r.data) letterhead = r.data;
+    } catch { /* printed with the tenant's name only */ }
     const company = printCompanyOf(this.auth);
-    const html = financePrintManyHtml(docs, this.letterhead, { ...company, printedBy: this.auth.userName(), printedAt: new Date() });
+    const html = financePrintManyHtml(docs, letterhead, { ...company, printedBy: this.auth.userName(), printedAt: new Date() });
     win.document.open();
     win.document.write(html);
     win.document.close();

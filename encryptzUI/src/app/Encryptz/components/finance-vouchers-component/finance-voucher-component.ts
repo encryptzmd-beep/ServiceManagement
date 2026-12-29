@@ -10,6 +10,7 @@ import {
 } from '../../Models/FinanceModels';
 import { ApiResponse } from '../../Models/ApiModels';
 import { FinanceService } from '../../Services/finance-service';
+import { softRefusal } from '../../Services/api-soft';
 import { ToastService } from '../../Services/toast-service';
 import { TransactionMode, TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
 import { FinanceHistoryComponent, HistoryChange } from '../finance-shell-component/finance-history';
@@ -267,7 +268,7 @@ export class FinanceVoucherComponent {
 
   constructor() {
     this.searchTyped.pipe(debounceTime(250), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadList());
-    forkJoin({ me: this.api.me(), structure: this.api.getStructure(), info: this.api.newVoucher(this.type) }).subscribe({
+    forkJoin({ me: this.api.me(), structure: this.api.getStructure(), info: softRefusal(this.api.newVoucher(this.type)) }).subscribe({
       next: r => {
         const key = RIGHT_OF[this.type];
         const rt = r.me.data?.[key];

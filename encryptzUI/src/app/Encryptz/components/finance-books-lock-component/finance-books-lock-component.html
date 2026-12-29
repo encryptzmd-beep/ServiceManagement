@@ -2,7 +2,7 @@
   <div class="tb-wrap">
     <app-transaction-toolbar
       [keys]="true" mode="view" label="Books Lock" caption="Finance › Settings › Books Lock"
-      [canNew]="false" [canSave]="false" [canCancel]="false" [canDiscard]="false"
+      [canNew]="false" [canSave]="false" [canCancel]="false" [canFind]="false" [canDiscard]="false"
       editLabel="Reopen" [canEdit]="canChange() && !!current() && !reopening()" [canPrint]="true" [busy]="busy() || loading()"
       (edit)="openReopen()" (print)="onPrint()">
       <span class="tb-chips">
@@ -79,7 +79,7 @@
             }
             <h3 class="what-h">What a lock does</h3>
             <ul class="what">
-              <li>No voucher dated on or before the date can be added, edited or cancelled: Journal, Contra, Receipt, Payment, Credit / Debit Notes, and Purchase and Sales when they come.</li>
+              <li>No voucher dated on or before the date can be added, edited or cancelled: Journal, Contra, Receipt, Payment, Credit / Debit Notes, sales, purchases, returns, goods received, delivery notes and stock vouchers.</li>
               <li>Opening balances and stock openings are locked too when the date is on or after the books start{{ booksStart() ? ' (' + showDay(booksStart()) + ')' : '' }}.</li>
               <li>Vouchers stay readable and printable; reports do not change.</li>
               <li>To correct a locked day, <b>Reopen</b> moves the date back (or removes the lock) with a reason; lock again when the correction is done. Both are in the history.</li>

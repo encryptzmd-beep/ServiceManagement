@@ -1,7 +1,20 @@
 // Finance › Vouchers › Purchase (purchase invoice, ProjectDB 96, MainDB 117). Dates come as yyyy-MM-ddT00:00:00.
 
+/** A GST rate of an HSN with more than one, with what the notification says. */
+export interface GstRatePick { rate: number; text: string; isVerified: boolean; }
+/** What a voucher line knows of its GST rate (gst-rate.ts). */
+export interface GstRateLine {
+  itemName?: string | null; hsnCode?: string | null; gstRate?: number | null;
+  /** Chosen on the line; null = the item's, or by the value per unit. */
+  gstRateChoice?: number | null;
+  /** From the server: the rates to choose from (empty = one rate), and the one taken when none is chosen, with why ("item" or "value"). */
+  gstRates?: GstRatePick[]; gstRateAuto?: number | null; gstRateAutoBy?: string | null;
+  /** The choice is the rate the voucher was saved with, not yet compared with the one taken by itself. */
+  gstRateKept?: boolean;
+}
+
 /** One item line of a bill: quantity and rate in the line's unit. */
-export interface PurchaseItem {
+export interface PurchaseItem extends GstRateLine {
   voucherItemId: number; lineNum?: number; itemId: number; itemName?: string | null; itemCode?: string | null; itemKind?: number; hsnCode?: string | null;
   trackBatch?: boolean; trackSerial?: boolean; trackExpiry?: boolean; maintainStock?: boolean;
   /** Null = the bill's godown. */

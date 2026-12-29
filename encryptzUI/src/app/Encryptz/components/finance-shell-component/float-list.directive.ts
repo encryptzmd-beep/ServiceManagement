@@ -27,10 +27,10 @@ export class FloatListDirective implements AfterViewInit, OnDestroy {
 
 /** Puts the list under (or above) the input next to it, inside the window. */
 export function placeList(list: HTMLElement, vw = window.innerWidth, vh = window.innerHeight): void {
-  const anchor = list.parentElement?.querySelector('input') ?? list.parentElement;
+  const anchor = list.parentElement?.querySelector('input') ?? list.parentElement?.querySelector(':scope > button') ?? list.parentElement;
   if (!anchor) return;
   const r = anchor.getBoundingClientRect();
-  const width = Math.min(Math.max(r.width, 460), vw - 16);
+  const width = Math.min(Math.max(r.width, +(list.dataset['min'] ?? 460)), vw - 16);
   const left = Math.max(8, Math.min(r.left, vw - width - 8));
   const below = vh - r.bottom - 8, above = r.top - 8;
   const s = list.style;

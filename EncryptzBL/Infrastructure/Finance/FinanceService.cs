@@ -124,6 +124,16 @@ namespace EncryptzBL.Infrastructure.Finance
                 { b.LutArn = lut.Arn; b.LutFrom = lut.ValidFrom; b.LutTo = lut.ValidTo; }
         }
 
+        public async Task<PrintBranchDto?> GetPrintBranch(int companyId, int locationId)
+        {
+            if (locationId <= 0) return null;
+            var t = await GetDataTableByQueryAsync(
+                "SELECT LocationName, IsHeadOffice, LegalName, GSTIN, GstRegType, InvoiceAddress, InvoicePin, Address, City " +
+                "FROM dbo.Locations WHERE CompanyId = @CompanyId AND LocationId = @LocationId",
+                new[] { In("@CompanyId", companyId), In("@LocationId", locationId) });
+            return t.ToList<PrintBranchDto>().FirstOrDefault();
+        }
+
         public Task<ApiResponse<int>> SaveBranch(int companyId, int userId, string? ip, FinanceBranchDto dto) => Guard(async () =>
         {
             if (dto == null || dto.LocationId <= 0) return ApiResponse<int>.Fail("Choose a branch.");

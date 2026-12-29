@@ -8,7 +8,8 @@ import { ItemListRow, ItemUnit } from '../../Models/ItemModels';
 import { GRV_STATE, Grv, GrvCounts, GrvItem, GrvPage, GrvRow, OrderLine } from '../../Models/GrvModels';
 import { ApiResponse } from '../../Models/ApiModels';
 import { FinanceService } from '../../Services/finance-service';
-import { FinanceBackTo, financeBackTo } from '../finance-shell-component/finance-back';
+import { softRefusal } from '../../Services/api-soft';
+import { FinanceBackTo, financeBackTo, financeBackUrl, financeNewDate } from '../finance-shell-component/finance-back';
 import { ToastService } from '../../Services/toast-service';
 import { DialogService } from '../../Services/dialog-service';
 import { TransactionMode, TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
@@ -217,7 +218,7 @@ export class FinanceGrvComponent {
 
   constructor() {
     this.searchTyped.pipe(debounceTime(250), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadList());
-    forkJoin({ me: this.api.me(), info: this.api.newGrv() }).subscribe({
+    forkJoin({ me: this.api.me(), info: softRefusal(this.api.newGrv()) }).subscribe({
       next: r => {
         const rt = r.me.data?.goodsReceived;
         this.enabled.set(!!r.me.data?.enabled);
@@ -232,6 +233,7 @@ export class FinanceGrvComponent {
         this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(p => {
           const backTo = financeBackTo(p.get('back'), p.get('backName'));
           if (backTo) this.backTo.set(backTo);   // kept while the page moves between documents
+          this.newDate = financeNewDate(p.get('date'));
           const party = Number(p.get('party')), order = Number(p.get('order'));
           this.fromOrder = party > 0 && order > 0 ? { party, order } : null;
           if (p.get('open') !== this.openKey) { this.openKey = p.get('open'); this.openFromRoute(this.openKey); }
@@ -349,7 +351,7 @@ export class FinanceGrvComponent {
     const info = this.info();
     const g = this.branchGodownsOf(info?.locationId ?? 0);
     const f: Grv = {
-      voucherId: 0, locationId: info?.locationId, seriesId: info?.seriesId ?? null, voucherDate: ymd(info?.voucherDate ?? new Date()), amount: 0, status: 1,
+      voucherId: 0, locationId: info?.locationId, seriesId: info?.seriesId ?? null, voucherDate: this.takeNewDate() ?? ymd(info?.voucherDate ?? new Date()), amount: 0, status: 1,
       state: GRV_STATE.notBilled, partyLedgerId: null, godownId: (g.find(x => x.isDefault) ?? g[0])?.godownId ?? null, items: [blankGrvItem()],
     };
     this.orderLines.set(null);
@@ -635,10 +637,12 @@ export class FinanceGrvComponent {
     this.touch();
   }
 
+  /** A new document given up: back to the report it was asked from, else the list. */
+  private leaveNew(): void { const b = this.backTo(); if (b) this.router.navigateByUrl(b.url); else this.open(null); }
   async onDiscard(): Promise<void> {
     this.conflict.set('');
     if (!(await this.confirmLeave())) return;
-    if (this.mode() === 'new') { this.open(null); return; }
+    if (this.mode() === 'new') { this.leaveNew(); return; }
     const f = this.form();
     if (f) this.loadGrv(f.voucherId);
   }
@@ -719,10 +723,13 @@ export class FinanceGrvComponent {
   }
   /** Opened from a report (&back=): Back goes there; else to the list. */
   readonly backTo = signal<FinanceBackTo | null>(null);
+  /** The date a report asked a new document for (F8 / F9, Alt+I). */
+  private newDate: string | null = null;
+  private takeNewDate(): string | null { const d = this.newDate; this.newDate = null; return d; }
   async backToList(): Promise<void> {
     if (!(await this.confirmLeave())) return;
     const b = this.backTo();
-    if (b && this.view() === 'form') this.router.navigateByUrl(b.url); else this.open(null);
+    if (b && this.view() === 'form') this.router.navigateByUrl(financeBackUrl(this.router, b, this.form()?.voucherId)); else this.open(null);
   }
   private async confirmLeave(): Promise<boolean> { return !this.dirty() || (await this.ask.confirm('Leave without saving the changes?')); }
 
@@ -805,6 +812,8 @@ export class FinanceGrvComponent {
       if (e.key === 'Escape' && this.pickAt() === null) { e.preventDefault(); this.onDiscard(); return; }
       return;
     }
+    // opened from a report: Esc goes back to it
+    if (this.view() === 'form' && this.backTo() && plain && e.key === 'Escape') { e.preventDefault(); this.backToList(); return; }
     if (this.view() !== 'list') return;
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement | null)?.tagName ?? '');
     const inSearch = (e.target as HTMLElement | null)?.classList?.contains('find-box');

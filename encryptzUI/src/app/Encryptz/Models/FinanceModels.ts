@@ -530,6 +530,8 @@ export interface LedgerReportLineDto {
 export interface LedgerReportAllocDto { voucherId: number; lineNum: number; ledgerId: number; allocType: number; amount: number; refNo: string | null; }
 /** One voucher of the period: the ledger's debit and credit in it, and the balance after it (+ Dr, − Cr). */
 export interface LedgerReportRowDto {
+  /** A Credit / Debit Note with items (goods returned): it opens on the Sales / Purchase Return page. */
+  withItems?: boolean;
   rowNo: number; voucherId: number; voucherTypeId: number; voucherTypeName: string | null; voucherNo: string | null; voucherDate: string;
   reference: string | null; narration: string | null; debit: number; credit: number; balance: number;
   lines: LedgerReportLineDto[]; allocations: LedgerReportAllocDto[];
@@ -541,6 +543,8 @@ export interface LedgerReportDto {
 
 // ── Finance › Reports › Daybook (page 14) ──
 export interface DaybookRowDto {
+  /** A Credit / Debit Note with items (goods returned): it opens on the Sales / Purchase Return page. */
+  withItems?: boolean;
   rowNo: number; voucherId: number; voucherTypeId: number; voucherTypeName: string | null; voucherNo: string | null; voucherDate: string;
   reference: string | null; narration: string | null; amount: number; status: number; cancelReason: string | null;
   enteredBy: string | null; enteredAt: string | null; mainLedgerId: number | null; mainLedger: string | null; side: 'D' | 'C' | null; more: number;
@@ -564,7 +568,8 @@ export interface TrialBalanceDto {
   closingDebit: number; closingCredit: number; ledgers: number;
 }
 export interface LedgerBillDto {
-  source: 'O' | 'V'; refKind: number; refNo: string | null; refDate: string; dueDate: string | null; drCr: 'D' | 'C';
+  /** Source A, refKind 4: On account, what of the balance is on no bill. */
+  source: 'O' | 'V' | 'A'; refKind: number; refNo: string | null; refDate: string; dueDate: string | null; drCr: 'D' | 'C';
   voucherId: number | null; voucherTypeId: number | null; voucherNo: string | null;
   original: number; settled: number; pending: number; overdueDays: number | null; settledBy: string | null;
 }
@@ -653,6 +658,8 @@ export interface OutstandingAgeing {
 }
 /** A line of a party: bill, advance (minus), entry (a party that is not bill-wise), onaccount. bucket 0 not due … 4 over 90, -1 not aged. */
 export interface OutstandingBillDto {
+  /** A Credit / Debit Note with items (goods returned): it opens on the Sales / Purchase Return page. */
+  withItems?: boolean;
   kind: 'bill' | 'advance' | 'entry' | 'onaccount'; refNo: string | null; refDate: string | null; dueDate: string | null;
   voucherId: number | null; voucherTypeId: number | null; voucherNo: string | null; opening: boolean;
   original: number; settled: number; pending: number; settledBy: string | null; overdueDays: number | null; bucket: number;
@@ -665,6 +672,8 @@ export interface OutstandingSideDto extends OutstandingAgeing { side: 'D' | 'C';
 export interface OutstandingDto { asOn: string; basis: 'due' | 'bill'; branchName: string | null; receivables: OutstandingSideDto; payables: OutstandingSideDto; }
 
 export interface GroupVoucherRowDto {
+  /** A Credit / Debit Note with items (goods returned): it opens on the Sales / Purchase Return page. */
+  withItems?: boolean;
   rowNo: number; postDate: string; voucherId: number; voucherTypeId: number; voucherTypeName: string | null; voucherNo: string | null;
   ledgerId: number; ledgerName: string | null; against: string | null; debit: number; credit: number; balance: number; narration: string | null;
 }

@@ -55,6 +55,10 @@ namespace EncryptzAPI.Controllers
         [HttpGet("ledgers/{id:int}")]
         public async Task<IActionResult> GetLedger(int id) => Ok(await _ledgers.GetLedger(Company(), id));
 
+        /// <summary>The balance still on it, shown before the ledger is deactivated.</summary>
+        [HttpGet("ledgers/{id:int}/in-use")]
+        public async Task<IActionResult> LedgerInUse(int id) => Ok(await _ledgers.InUse(Company(), id));
+
         /// <summary>Create needs Create on Finance › Ledgers, a change (or deactivating) needs Edit. The tenant admin always may.</summary>
         [HttpPost("ledgers")]
         [MenuRight("/finance/masters/ledgers", MenuRightKind.Save, IdProperty = nameof(LedgerDto.LedgerId))]

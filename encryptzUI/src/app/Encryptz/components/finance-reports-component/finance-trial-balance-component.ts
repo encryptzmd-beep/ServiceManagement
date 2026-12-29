@@ -9,7 +9,7 @@ import { money } from '../finance-ledgers-component/finance-masters';
 import { FinancePrintDoc, FinancePrintService, PrintRow } from '../finance-shell-component/finance-print';
 import { TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
 import { Period, dmy, periodRange, ymd } from '../finance-vouchers-component/voucher-rules';
-import { NEW_KEYS, VOUCHER_PATH, VOUCHER_RIGHT, newVoucherDate } from './ledger-report-rules';
+import { NEW_KEYS, mayMake, newPath, VOUCHER_PATH, VOUCHER_RIGHT, newVoucherDate } from './ledger-report-rules';
 import { TB_PERIODS, closingCols, drcr, tbCrumbs, tbMatches, tbVisible } from './trial-balance-rules';
 
 /**
@@ -81,7 +81,7 @@ export class FinanceTrialBalanceComponent {
   readonly groupOptions = computed(() => (this.report()?.rows ?? []).filter(r => r.kind === 'G').map(r => ({ id: r.id, name: '\u00a0\u00a0\u00a0'.repeat(Math.max(0, r.level - 1)) + (r.name ?? '') })));
   readonly canGroupVouchers = computed(() => !!this.me()?.accounts?.view);
 
-  canNew(type: number | null): boolean { return !!type && !!this.me()?.[VOUCHER_RIGHT[type]]?.create; }
+  canNew(type: number | null): boolean { return mayMake(this.me(), type); }
   key(r: TrialBalanceRowDto): string { return r.kind + r.id; }
 
   constructor() {
@@ -237,12 +237,12 @@ export class FinanceTrialBalanceComponent {
     return `${this.label}${g ? ' › ' + g.name : ''}${r ? ': ' + dmy(r.from) + ' – ' + dmy(r.to) : ''}`;
   }
 
-  /** F4–F7: a new voucher on the period's last day (today when the period runs to today); back here after Save. */
+  /** F4–F9: a new voucher on the period's last day (today when the period runs to today); back here after Save. */
   newVoucher(type: number | null): void {
     const name = NEW_KEYS.find(k => k.type === type)?.name ?? '';
-    if (!type) { this.toasts.flash('Sales and Purchase come with their own pages (not built yet).', 'error'); return; }
-    if (!this.me()?.[VOUCHER_RIGHT[type]]?.create) { this.toasts.flash(`You do not have Create on Finance › ${name}.`, 'error'); return; }
-    const path = VOUCHER_PATH[type];
+    if (!type) return;
+    if (!this.canNew(type)) { this.toasts.flash(`You do not have Create on Finance › ${name}.`, 'error'); return; }
+    const path = newPath(type);
     const date = newVoucherDate(this.dates(), this.today, null);
     this.router.navigate([path], { queryParams: { open: 'new', date, back: this.backUrl(), backName: this.backName() } });
   }

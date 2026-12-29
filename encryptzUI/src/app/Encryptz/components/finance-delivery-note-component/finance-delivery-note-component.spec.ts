@@ -186,4 +186,24 @@ describe('FinanceDeliveryNoteComponent', () => {
     const f = await create(undefined, false);
     expect(f.componentInstance.invoiceable()).toBe(false);
   });
+
+  it('issue 16: on a phone one line is open as a form, the others are cards', async () => {
+    const real = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q.includes('600px'), media: q, addEventListener() {}, removeEventListener() {} })) as any;
+    try {
+      params.next(convertToParamMap({ open: 'new' }));
+      const f = await create();
+      const c = f.componentInstance;
+      const one = { ...blankDcItem(), itemId: 5, itemName: 'Compressor relay', qty: 2, unitId: 1, unitSymbol: 'NOS', rate: 260 };
+      c.form()!.items = [one, { ...one, itemName: 'Split AC' }, blankDcItem()];
+      c.touch();
+      f.detectChanges();
+      expect(el(f).querySelectorAll('.pl-o').length).toBe(1);
+      expect(el(f).querySelector('.pl-o')!.textContent).toContain('Rate includes GST');
+      expect(el(f).querySelectorAll('.pl-c').length).toBe(1);
+      expect(el(f).querySelector('.pl-c')!.textContent).toContain('2 · Split AC');
+      (el(f).querySelector('.pl-add') as HTMLButtonElement).click(); f.detectChanges();
+      expect(el(f).querySelector('.pl-o')!.textContent).toContain('Line 3');
+    } finally { window.matchMedia = real; }
+  });
 });

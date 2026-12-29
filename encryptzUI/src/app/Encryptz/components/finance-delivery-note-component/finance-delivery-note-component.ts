@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -9,12 +10,14 @@ import { DC_STATE, DcItem, DcPending, DeliveryNote, DeliveryNoteCounts, Delivery
 import { SalesItemInfo, SalesParty, SalesmanPick } from '../../Models/SalesInvoiceModels';
 import { ApiResponse } from '../../Models/ApiModels';
 import { FinanceService } from '../../Services/finance-service';
-import { FinanceBackTo, financeBackTo } from '../finance-shell-component/finance-back';
+import { softRefusal } from '../../Services/api-soft';
+import { FinanceBackTo, financeBackTo, financeBackUrl, financeNewDate } from '../finance-shell-component/finance-back';
 import { ToastService } from '../../Services/toast-service';
 import { DialogService } from '../../Services/dialog-service';
 import { TransactionMode, TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
 import { FinanceHistoryComponent, HistoryChange } from '../finance-shell-component/finance-history';
 import { FloatListDirective } from '../finance-shell-component/float-list.directive';
+import { phoneWidth } from '../finance-shell-component/finance-phone';
 import { PickedLines } from '../finance-shell-component/picked-lines';
 import { FinancePrintDoc, FinancePrintService } from '../finance-shell-component/finance-print';
 import { exportExcel } from '../crm-reports-component/crm-export';
@@ -43,11 +46,11 @@ interface ItemMaster { units: UnitPick[]; salesUnitId: number; unit: string; tra
 @Component({
   selector: 'app-finance-delivery-note',
   standalone: true,
-  imports: [FormsModule, TransactionToolbarComponent, FinanceHistoryComponent, FloatListDirective],
+  imports: [FormsModule, TransactionToolbarComponent, FinanceHistoryComponent, FloatListDirective, NgTemplateOutlet],
   templateUrl: './finance-delivery-note-component.html',
   styleUrls: ['../finance-shell-component/finance-page.scss', '../finance-vouchers-component/finance-voucher-component.scss',
     '../finance-orders-component/finance-order-component.scss', '../finance-grv-component/finance-grv-component.scss',
-    '../finance-purchase-component/finance-purchase-component.scss', '../finance-sales-invoice-component/finance-sales-invoice-component.scss',
+    '../finance-purchase-component/finance-purchase-component.scss', '../finance-sales-invoice-component/finance-sales-invoice-component.scss', '../finance-shell-component/finance-phone-lines.scss',
     './finance-delivery-note-component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -71,6 +74,7 @@ export class FinanceDeliveryNoteComponent {
   readonly periods = PERIODS;
   readonly S = DC_STATE;
   readonly dcBase = dcBase;
+  readonly phone = phoneWidth();
   readonly Math = Math;
   readonly typeName = 'Delivery Note';
   readonly today = new Date();
@@ -223,7 +227,7 @@ export class FinanceDeliveryNoteComponent {
 
   constructor() {
     this.searchTyped.pipe(debounceTime(250), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadList());
-    forkJoin({ me: this.api.me(), info: this.api.newDeliveryNote() }).subscribe({
+    forkJoin({ me: this.api.me(), info: softRefusal(this.api.newDeliveryNote()) }).subscribe({
       next: r => {
         const rt = r.me.data?.deliveryNote;
         this.enabled.set(!!r.me.data?.enabled);
@@ -238,6 +242,7 @@ export class FinanceDeliveryNoteComponent {
         this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(p => {
           const backTo = financeBackTo(p.get('back'), p.get('backName'));
           if (backTo) this.backTo.set(backTo);   // kept while the page moves between documents
+          this.newDate = financeNewDate(p.get('date'));
           if (p.get('open') !== this.openKey) { this.openKey = p.get('open'); this.openFromRoute(this.openKey); }
         });
       },
@@ -354,7 +359,7 @@ export class FinanceDeliveryNoteComponent {
     const info = this.info();
     const g = this.branchGodownsOf(info?.locationId ?? 0);
     const f: DeliveryNote = {
-      voucherId: 0, locationId: info?.locationId, seriesId: info?.seriesId ?? null, voucherDate: ymd(info?.voucherDate ?? new Date()), amount: 0, status: 1,
+      voucherId: 0, locationId: info?.locationId, seriesId: info?.seriesId ?? null, voucherDate: this.takeNewDate() ?? ymd(info?.voucherDate ?? new Date()), amount: 0, status: 1,
       state: DC_STATE.notInvoiced, partyLedgerId: null, partyRefNo: null, partyRefDate: null, salesmanId: null, shipToAddressId: null,
       godownId: (g.find(x => x.isDefault) ?? g[0])?.godownId ?? null, items: [blankDcItem()],
     };
@@ -606,6 +611,17 @@ export class FinanceDeliveryNoteComponent {
     this.cur.set(Math.min(this.cur(), f.items.length - 1));
     this.touch();
   }
+  /** Phone: opens the empty line at the end. */
+  addLine(): void {
+    const f = this.form();
+    if (!f) return;
+    this.ensureBlank();
+    const at = f.items.findIndex(x => !x.itemId);
+    if (at < 0) return;
+    this.focusLine(at);
+    this.touch();
+    this.focus('item' + at);
+  }
   focusLine(i: number): void { if (this.cur() !== i) { this.cur.set(i); this.serialFind.set(''); } }
   godownName(id: number | null | undefined): string { return this.godowns().find(g => g.godownId === id)?.name ?? ''; }
   sourceText(s: string | null | undefined): string {
@@ -635,7 +651,7 @@ export class FinanceDeliveryNoteComponent {
     if (hit) { this.tickSerial(hit); this.serialFind.set(''); }
     else if (w) this.toasts.flash(`Serial number ${this.serialFind().trim()} is not in stock at this godown.`, 'error');
   }
-  private focusSerials(): void {
+  focusSerials(): void {
     const need = (l: DcItem) => !!l.trackSerial && l.maintainStock !== false;
     const at = this.lines().findIndex((l, n) => n >= this.cur() && need(l) && l.serials.length !== dcBase(l));
     const n = at >= 0 ? at : this.lines().findIndex(need);
@@ -663,10 +679,12 @@ export class FinanceDeliveryNoteComponent {
     this.touch();
   }
 
+  /** A new document given up: back to the report it was asked from, else the list. */
+  private leaveNew(): void { const b = this.backTo(); if (b) this.router.navigateByUrl(b.url); else this.open(null); }
   async onDiscard(): Promise<void> {
     this.conflict.set('');
     if (!(await this.confirmLeave())) return;
-    if (this.mode() === 'new') { this.open(null); return; }
+    if (this.mode() === 'new') { this.leaveNew(); return; }
     const f = this.form();
     if (f) this.loadNote(f.voucherId);
   }
@@ -747,10 +765,13 @@ export class FinanceDeliveryNoteComponent {
   }
   /** Opened from a report (&back=): Back goes there; else to the list. */
   readonly backTo = signal<FinanceBackTo | null>(null);
+  /** The date a report asked a new document for (F8 / F9, Alt+I). */
+  private newDate: string | null = null;
+  private takeNewDate(): string | null { const d = this.newDate; this.newDate = null; return d; }
   async backToList(): Promise<void> {
     if (!(await this.confirmLeave())) return;
     const b = this.backTo();
-    if (b && this.view() === 'form') this.router.navigateByUrl(b.url); else this.open(null);
+    if (b && this.view() === 'form') this.router.navigateByUrl(financeBackUrl(this.router, b, this.form()?.voucherId)); else this.open(null);
   }
   private async confirmLeave(): Promise<boolean> { return !this.dirty() || (await this.ask.confirm('Leave without saving the changes?')); }
 
@@ -828,6 +849,8 @@ export class FinanceDeliveryNoteComponent {
       if (e.key === 'Escape' && this.pickAt() === null) { e.preventDefault(); this.onDiscard(); return; }
       return;
     }
+    // opened from a report: Esc goes back to it
+    if (this.view() === 'form' && this.backTo() && plain && e.key === 'Escape') { e.preventDefault(); this.backToList(); return; }
     if (this.view() !== 'list') return;
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement | null)?.tagName ?? '');
     const inSearch = (e.target as HTMLElement | null)?.classList?.contains('find-box');

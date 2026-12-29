@@ -131,7 +131,7 @@
                   }
                 }
               </div>
-              <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open the group or the ledger</span><span><kbd>Esc</kbd> up one level</span>@if (gs) { <span><kbd>Alt+F1</kbd> group vouchers</span> }<span><kbd>F4</kbd>–<kbd>F7</kbd> new voucher</span>
+              <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open the group or the ledger</span><span><kbd>Esc</kbd> up one level</span>@if (gs) { <span><kbd>Alt+F1</kbd> group vouchers</span> }<span><kbd>F4</kbd>–<kbd>F9</kbd> new voucher</span>
                 <span>{{ opening() ? dmy(r.from) + ' to ' + dmy(r.to) : 'Closing on ' + dmy(r.to) }} · cancelled vouchers have no effect{{ zero() ? '' : ' · zero balances hidden' }}</span></div>
             } @else {
               <div class="none">Loading…</div>

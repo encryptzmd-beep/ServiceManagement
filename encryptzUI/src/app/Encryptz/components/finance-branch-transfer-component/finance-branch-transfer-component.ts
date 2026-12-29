@@ -13,7 +13,7 @@ import { ToastService } from '../../Services/toast-service';
 import { money } from '../finance-ledgers-component/finance-masters';
 import { smoney } from '../finance-reports-component/gst-register-rules';
 import { qtyText } from '../finance-orders-component/order-rules';
-import { FinanceBackTo, financeBackTo } from '../finance-shell-component/finance-back';
+import { FinanceBackTo, financeBackTo, financeBackUrl } from '../finance-shell-component/finance-back';
 import { FinanceHistoryComponent, HistoryChange } from '../finance-shell-component/finance-history';
 import { FinancePrintDoc, FinancePrintService } from '../finance-shell-component/finance-print';
 import { FloatListDirective } from '../finance-shell-component/float-list.directive';
@@ -734,13 +734,17 @@ export class FinanceBranchTransferComponent {
 
   onPrevious(): void { const id = this.position().prev; if (id) this.open(id); }
   onNext(): void { const id = this.position().next; if (id) this.open(id); }
-  onFind(): void { setTimeout(() => (this.host.nativeElement.querySelector('.find-box') as HTMLInputElement | null)?.focus()); }
+  /** The find or scan box of the page; an opened one has none: back to the list, find there. */
+  async onFind(): Promise<void> {
+    if (this.view() === 'form' && !this.host.nativeElement.querySelector('.find-box')) { if (!(await this.confirmLeave())) return; await this.open(null); }
+    setTimeout(() => (this.host.nativeElement.querySelector('.find-box') as HTMLInputElement | null)?.focus(), 50);
+  }
   readonly backTo = signal<FinanceBackTo | null>(null);
   async goBack(): Promise<void> {
     if (!(await this.confirmLeave())) return;
     if (this.receiving()) { this.stopReceive(); return; }
     const b = this.backTo();
-    if (b && this.view() === 'form') this.router.navigateByUrl(b.url); else this.open(null);
+    if (b && this.view() === 'form') this.router.navigateByUrl(financeBackUrl(this.router, b, this.form()?.voucherId)); else this.open(null);
   }
   private stopReceive(): void { this.receiving.set(false); this.recv.set(null); this.recvAll.set([]); this.conflict.set(''); this.touch(); }
   private async confirmLeave(): Promise<boolean> { return !this.dirty() || (await this.ask.confirm('Leave without saving the changes?')); }
@@ -779,7 +783,7 @@ export class FinanceBranchTransferComponent {
       { kind: 'note', text: `Sent by ${line}   ·   Driver ${line}   ·   Received by ${line}` },
     ];
     if (t.status === CANCELLED) blocks.unshift({ kind: 'note', text: `CANCELLED · Reason: ${t.cancelReason ?? ''}` });
-    return { title: `${name} · ${t.voucherNo}`, subtitle: `${t.fromBranch} to ${t.toBranch} · ${dmy(t.voucherDate)}`, blocks };
+    return { title: `${name} · ${t.voucherNo}`, branchId: t.fromLocationId, subtitle: `${t.fromBranch} to ${t.toBranch} · ${dmy(t.voucherDate)}`, blocks };
   }
   /** Goods received (no values), or what the sender took back: a credit note when tax was charged. */
   printReceipt(r: BranchReceipt): void { this.printer.print(() => this.receiptPrint(r)); }
