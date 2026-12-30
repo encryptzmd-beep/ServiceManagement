@@ -3870,6 +3870,47 @@
     <li>Phone (390px): cards, no sideways scrolling of the page.</li>
   </ul></div>
 </section>
+<section id="fin-gstr1" data-app="Finance">
+  <h2>62zz. Finance: GSTR-1 (the monthly return of sales)</h2>
+  <p class="where">Finance › GST &amp; TDS › GSTR-1 (<code>/finance/gst/gstr1</code>)</p>
+  <p>The return of outward supplies of <strong>one GSTIN with all its branches</strong>, for a month or a quarter. It opens on the month before. It shows what goes in each table of the return, what has to be corrected first, and gives the JSON file for the GST portal.</p>
+  <p>Right (Users &amp; Roles): <strong>Finance GSTR-1</strong>. View opens the page and gives the file, Edit is needed to type a shipping bill. Nobody has it until it is ticked. The return holds the documents of every branch of the GSTIN, so a person who may not work in one of them gets no return, and the page says which branch.</p>
+  <h3>Which document goes where</h3>
+  <ul>
+    <li><strong>B2B</strong> (4A): invoices to customers with a GSTIN. Supplies to an <strong>SEZ</strong> and <strong>deemed exports</strong> have lines of their own.</li>
+    <li><strong>B2C Large</strong> (5A): to a customer without a GSTIN in another state, invoice above 1,00,000 (above 2,50,000 before 01-08-2024). <strong>B2C Small</strong> (7): all other sales to customers without a GSTIN, less their returns, by state and rate.</li>
+    <li><strong>Exports</strong> (6A): with the shipping bill when it is typed.</li>
+    <li><strong>Nil rated, exempt, non-GST</strong> (8).</li>
+    <li><strong>Credit notes</strong> (9B): sales returns with items, to customers with a GSTIN and to the others.</li>
+    <li><strong>HSN</strong> (12): by HSN / SAC code, rate and unit, B2B and B2C apart. <strong>Documents</strong> (13): the numbers issued in each series, with the cancelled ones.</li>
+    <li>A tax invoice of a <a href="#fin-branch-transfer">Branch Transfer</a> to a branch with another GSTIN is in the return, though it is not a sale. The line under the table shows it apart from the Sales Registers.</li>
+  </ul>
+  <h3>Working with it</h3>
+  <ol class="steps">
+    <li>Choose the GSTIN and the month (F2) or quarter.</li>
+    <li>Open <strong>Checks</strong>. <strong>Correct</strong> has to be put right before there is a JSON file: a registered customer without a GSTIN, a wrong GSTIN, a missing place of supply, an item without an HSN code. <strong>Look at</strong> is only a warning: an export without a shipping bill, a place of supply that differs from the GSTIN, an HSN of 4 digits, credit notes without items.</li>
+    <li>Enter on a check opens the ledger, the item or the document, or the box for the shipping bill (port code, number, date).</li>
+    <li>Enter on a table lists its documents, Enter there opens the document; Back and Esc return to the same row. A document of another branch opens only after changing to that branch.</li>
+    <li><strong>JSON</strong> (Alt+J): the file for the portal. Try it in the GST offline tool first. Excel (Alt+E) and Print (Alt+P) give what is on the page.</li>
+  </ol>
+  <h3>Rules to know</h3>
+  <ul>
+    <li>The customer's GSTIN, registration and supply type, and the HSN code of each line, are <strong>kept with the document</strong> when it is saved. A later change of the ledger or item does not change an old document. Open the document and save it again to take the new details. A GSTIN that was missing is taken from the ledger as soon as it is typed there.</li>
+    <li>A sales return is in the return as what its invoice was sold as.</li>
+    <li>Not in the file: advances (table 11) and amendments of earlier months. Type them on the portal.</li>
+    <li>When more of an HSN was returned than sold, the portal refuses the minus quantity: the file has 0 and Checks says so.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Make an invoice to a registered customer, to an SEZ, to a person in another state above and below 1,00,000, an export, an exempt item and a sales return: each is in its own table, once.</li>
+    <li>Two branches with one GSTIN are in one return; a branch with another GSTIN has a return of its own.</li>
+    <li>Take the GSTIN away from a registered customer and save an invoice: Checks has one to correct and there is no JSON. Type the GSTIN: the JSON comes.</li>
+    <li>Change the GSTIN of a customer: the invoices already made keep the old one.</li>
+    <li>Cancel an invoice: it leaves the tables, and is counted as cancelled under Documents.</li>
+    <li>The total agrees with the Sales Register of the branches, plus the tax invoices between branches.</li>
+    <li>View without Edit: no Shipping bill button. Without the right: not in the menu, and the page says so.</li>
+    <li>Phone (390px): cards, no sideways scrolling of the page.</li>
+  </ul></div>
+</section>
 <section id="jp-dashboard" data-app="Job Portal">
   <h2>63. Job Portal dashboard</h2>
   <p class="where">Workspace page → Personal → Job Portal (<code>/apps/jobs</code>)</p>
@@ -5081,6 +5122,7 @@
     <tr><td>2026-12-29</td><td>Finance › Reports › Gross Profit (new page; company script 116, main script 135): profit by invoice, item and project, below cost in red, vouchers with an unknown cost named and left out, print and Excel. New on Sales Invoice: Project, shown only when the branch has a project; it is kept on the invoice, its income posting and its returns. Right: Finance Gross Profit (View), nobody has it until it is ticked.</td></tr>
     <tr><td>2026-12-29</td><td>Finance › Inventory › Project Material (new page; company script 117, main script 136): goods issued to a project and taken back, with batches and serial numbers, and what each project used at the cost of the stock; no ledger entry. Gross Profit › By project shows Material and After material. Right: Finance Project Material, nobody has it until it is ticked.</td></tr>
     <tr><td>2026-12-29</td><td>Finance › Reports › Project Statement (new page; company script 118, main script 137): income, goods sold, material, expenses and profit of each project and cost centre, line by line down to the voucher, by month, and 2 to 5 projects side by side. Purchase: optional Project for its services and expenses. Own right, off until ticked.</td></tr>
+    <tr><td>2026-12-30</td><td>Finance › GST &amp; TDS › GSTR-1 (new page; company script 119, main script 138): the return of outward supplies of a GSTIN with all its branches, by month or quarter: tables, documents, HSN, documents issued, checks, JSON for the portal, print and Excel. Sales, purchases and their returns now keep the GSTIN, registration and HSN they were saved with. Shipping bill of an export.</td></tr>
   </table>
 </section>
 

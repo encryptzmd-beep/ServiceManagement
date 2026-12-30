@@ -16,6 +16,7 @@ import { BranchReceive, BranchTransfer, BranchTransferListQuery, BranchTransferN
 import { StockCount, StockCountListQuery, StockCountPage, StockCountSaved, StockCountSheet, StockCountSheetQuery } from '../Models/StockCountModels';
 import { Bom, BomItem, BomPage, BomRow } from '../Models/BomModels';
 import { StockJournal, StockJournalItem, StockJournalListQuery, StockJournalPage } from '../Models/StockJournalModels';
+import { Gstr1, Gstr1Docs, Gstr1File, Gstr1Query, ShippingBill } from '../Models/Gstr1Models';
 import { ProjectStatement, ProjectStatementList, ProjectStatementQuery, ProjectStatementVoucher } from '../Models/ProjectStatementModels';
 import { ProjectMaterial, ProjectMaterialListQuery, ProjectMaterialOpen, ProjectMaterialPage, ProjectMaterialProject, ProjectMaterialReport } from '../Models/ProjectMaterialModels';
 import { JobWork, JobWorkListQuery, JobWorkPage, JobWorkPending, JobWorkReceive } from '../Models/JobWorkModels';
@@ -973,6 +974,14 @@ export class FinanceService {
   projectStatementLines(q: ProjectStatementQuery): Observable<ApiResponse<ProjectStatement>> { return this.http.get<ApiResponse<ProjectStatement>>(`${this.base}/project-statement/lines`, { params: this.statementParams(q) }); }
   projectStatementVouchers(q: ProjectStatementQuery): Observable<ApiResponse<ProjectStatementVoucher[]>> { return this.http.get<ApiResponse<ProjectStatementVoucher[]>>(`${this.base}/project-statement/vouchers`, { params: this.statementParams(q) }); }
   private statementParams(q: ProjectStatementQuery): Record<string, string | number | boolean> {
+    return Object.fromEntries(Object.entries(q).filter(([, v]) => v !== undefined && v !== null && v !== '')) as Record<string, string | number | boolean>;
+  }
+  /** GSTR-1 (page 51): the return of a GSTIN, the documents of a table, the file for the portal. */
+  gstr1(q: Gstr1Query): Observable<ApiResponse<Gstr1>> { return this.http.get<ApiResponse<Gstr1>>(`${this.base}/gstr1`, { params: this.filled(q) }); }
+  gstr1Documents(q: Gstr1Query): Observable<ApiResponse<Gstr1Docs>> { return this.http.get<ApiResponse<Gstr1Docs>>(`${this.base}/gstr1/documents`, { params: this.filled(q) }); }
+  gstr1File(q: Gstr1Query): Observable<ApiResponse<Gstr1File>> { return this.http.get<ApiResponse<Gstr1File>>(`${this.base}/gstr1/file`, { params: this.filled(q) }); }
+  saveShippingBill(b: ShippingBill): Observable<ApiResponse<number>> { return this.http.put<ApiResponse<number>>(`${this.base}/gstr1/shipping-bill`, b); }
+  private filled(q: object): Record<string, string | number | boolean> {
     return Object.fromEntries(Object.entries(q).filter(([, v]) => v !== undefined && v !== null && v !== '')) as Record<string, string | number | boolean>;
   }
   /** Stock Analysis (page 47): what moved in the last days up to a day, what to order today, how old the stock is. */

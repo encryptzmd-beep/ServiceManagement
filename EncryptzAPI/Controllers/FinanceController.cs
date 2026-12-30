@@ -113,6 +113,7 @@ namespace EncryptzAPI.Controllers
                 JobWork = FinanceMenuRightsDto.Of(rights, FinanceJobWorkController.Menu),
                 ProjectMaterial = FinanceMenuRightsDto.Of(rights, FinanceProjectMaterialController.Menu),
                 ProjectStatement = FinanceMenuRightsDto.Of(rights, FinanceProjectStatementController.Menu),
+                Gstr1 = FinanceMenuRightsDto.Of(rights, FinanceGstr1Controller.Menu),
                 BatchExpiry = FinanceMenuRightsDto.Of(rights, FinanceStockReportController.BatchMenu),
                 SerialTracking = FinanceMenuRightsDto.Of(rights, FinanceStockReportController.SerialMenu),
                 StockAnalysis = FinanceMenuRightsDto.Of(rights, FinanceStockReportController.AnalysisMenu),
