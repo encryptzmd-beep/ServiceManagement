@@ -2,6 +2,7 @@ import { Component, signal, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { apiErrorMessage } from '../../Auth/api-error';
 import { CustomerAuthService, CustomerTenantProject, customerEntryUrl } from '../../Services/customer-auth-service';
 import { AuthIllustrationComponent } from '../shared/auth-illustration/auth-illustration';
 
@@ -185,6 +186,20 @@ import { AuthIllustrationComponent } from '../shared/auth-illustration/auth-illu
               @if (mobileField.invalid && mobileField.touched) {
                 <div class="error-hint">Enter a valid 10-digit number</div>
               }
+              @switch (existing()?.state) {
+                @case ('NeedMobileCode') {
+                  <div class="known" role="status"><b>You are already a customer here.</b>
+                    {{ mobileOtpSent() ? 'Enter the SMS code sent to this mobile' : 'Press Send SMS code and enter the code' }}: your earlier complaints will be in your account.</div>
+                }
+                @case ('HasAccount') {
+                  <div class="known" role="status"><b>This mobile has an account already</b>@if (existing()?.maskedEmail) {, with the e-mail {{ existing()?.maskedEmail }}}.
+                    <a [routerLink]="'/customer/login'">Sign in</a>, or use Forgot password there. Another e-mail now? Ask {{ tenantCompanyName() }} to change it.</div>
+                }
+                @case ('NoSms') { <div class="known" role="status"><ng-container *ngTemplateOutlet="askOffice" /></div> }
+                @case ('Office') { <div class="known" role="status"><ng-container *ngTemplateOutlet="askOffice" /></div> }
+              }
+              <ng-template #askOffice><b>You are already a customer here.</b>&ngsp;
+                <a [routerLink]="'/customer/login'">Sign in</a>, or use Forgot password there. No e-mail with {{ tenantCompanyName() }} yet? Ask them to add it first.</ng-template>
               @if (mobileOtpRequired()) {
                 <button type="button" class="btn-cancel otp-btn" (click)="requestMobileOtp()" [disabled]="isLoading()">
                   {{ mobileOtpSent() ? 'Resend SMS code' : 'Send SMS code' }}
@@ -409,6 +424,8 @@ export class CustomerRegisterComponent implements OnInit {
   successMessage = signal<string | null>(null);
   errorMessage = signal<string | null>(null);
   existingUserId = signal<number>(0);
+  /** The mobile is a customer the office added: what the API said about it. */
+  existing = signal<{ state: string; maskedEmail?: string } | null>(null);
   showCompanyPopup = signal(false);
   selectedCompanyId = signal<number | null>(null);
   companyList = signal<any[]>([]);
@@ -513,6 +530,8 @@ export class CustomerRegisterComponent implements OnInit {
 
   /** The e-mail code, or with SMS on the SMS code instead: one of the two is enough. */
   codeReady(): boolean {
+    // a customer the office added: only the SMS code proves the mobile is theirs
+    if (this.existing()?.state === 'NeedMobileCode') return this.mobileCodeReady();
     return this.emailCodeReady() || this.mobileCodeReady();
   }
 
@@ -549,11 +568,16 @@ export class CustomerRegisterComponent implements OnInit {
     };
 
     this.isLoading.set(true);
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
     this.authService.register(payload).subscribe({
       next: (res: any) => {
         this.isLoading.set(false);
 
-        if (res.success && res.data.message != 'UserAlreadyExists') {
+        if (res.success && res.data.state === 'Ready') {
+          this.router.navigate(['/customer/login'], { state: { accountReady: true, email: this.email.trim() } });
+        }
+        else if (res.success && res.data.message != 'UserAlreadyExists') {
           this.successMessage.set('Registration successful');
           this.router.navigate(['/customer/login']);
         }
@@ -565,9 +589,15 @@ export class CustomerRegisterComponent implements OnInit {
           this.errorMessage.set(res.message);
         }
       },
-      error: () => {
+      error: err => {
         this.isLoading.set(false);
-        this.errorMessage.set('Unable to register');
+        const known = err?.error?.data;
+        if (['NeedMobileCode', 'HasAccount', 'NoSms', 'Office'].includes(known?.state)) {
+          this.successMessage.set(null);
+          this.existing.set({ state: known.state, maskedEmail: known.maskedEmail });
+          return;
+        }
+        this.errorMessage.set(apiErrorMessage(err, 'Unable to register'));
       }
     });
   }
@@ -587,6 +617,7 @@ export class CustomerRegisterComponent implements OnInit {
   }
 
   mobileChanged(): void {
+    this.existing.set(null);
     if (this.digits(this.mobileNumber) !== this.mobileOtpSentFor) {
       this.mobileOtpSent.set(false);
       this.mobileOtpSentFor = '';

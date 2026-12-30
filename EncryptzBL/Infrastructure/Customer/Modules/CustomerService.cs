@@ -1,5 +1,6 @@
 using EncryptzBL.Common.Security;
 using EncryptzBL.Common;
+using EncryptzBL.Common.Provisioning;
 using EncryptzBL.Common.Tenant;
 using EncryptzBL.DTO_s;
 using EncryptzBL.DTO_s.EncryptzBL.DTO_s;
@@ -328,6 +329,9 @@ namespace EncryptzBL.Infrastructure.Customer.Modules
             if (invalid != null)
                 return ApiResponse<RegisterResponse_Dto>.Fail(invalid);
 
+            var claim = await ClaimAccount(dto);
+            if (claim != null) return claim;
+
             var existingUser = await GetDataTableByQueryAsync(
                 @"SELECT TOP 1 UserId FROM dbo.Users
                   WHERE Email = @Email OR MobileNumber = @MobileNumber",
@@ -375,6 +379,61 @@ namespace EncryptzBL.Infrastructure.Customer.Modules
 
             return ApiResponse<RegisterResponse_Dto>.Fail(result?.Message ?? "Registration failed");
         }
+        /// <summary>
+        /// The mobile is a customer the office added: with the SMS code of that mobile, the e-mail and the password are
+        /// saved on that customer. Null = no such customer, register as usual. Nothing about the customer is told before the code was right.
+        /// </summary>
+        private async Task<ApiResponse<RegisterResponse_Dto>?> ClaimAccount(CustomerRegister_Dto dto)
+        {
+            string found;
+            try { found = (await ReadClaim(dto, null)).State; }
+            catch (Exception ex) when (CompanyCreateRules.IsNotInstalled(ex)) { return null; }   // a tenant database without script 127
+            if (found == CustomerClaimRules.None) return null;
+
+            if (dto.PasswordHash is null || dto.PasswordHash.Length < 6)
+                return ApiResponse<RegisterResponse_Dto>.Fail("Password must be at least 6 characters");
+
+            var codes = await RegistrationVerification.Check(_accountEmailOtp, _accountMobileOtp,
+                dto.Email, dto.EmailOtpCode, dto.MobileNumber, dto.MobileOtpCode);
+            if (codes.Error != null)
+                return ApiResponse<RegisterResponse_Dto>.Fail(codes.Error);
+
+            var proved = codes.MobileOtpId != null;
+            var state = CustomerClaimRules.StateFor(found, proved || await _accountMobileOtp.IsRequired(), proved);
+            string? masked = null;
+            if (state == CustomerClaimRules.Ready)
+            {
+                if (!await _accountMobileOtp.ConsumeRegistrationCode(codes.MobileOtpId!.Value, codes.MobileE164!))
+                    return ApiResponse<RegisterResponse_Dto>.Fail("The mobile verification code is invalid, expired, or already used");
+                if (codes.EmailOtpId != null)
+                    await _accountEmailOtp.ConsumeRegistrationCode(codes.EmailOtpId.Value, dto.Email);
+                state = (await ReadClaim(dto, BCrypt.Net.BCrypt.HashPassword(dto.PasswordHash))).State;
+            }
+            if (state == CustomerClaimRules.HasAccount)
+                masked = CustomerClaimRules.MaskEmail((await ReadClaim(dto, null)).Email);
+
+            var message = CustomerClaimRules.MessageOf(state);
+            return new ApiResponse<RegisterResponse_Dto>
+            {
+                Success = state == CustomerClaimRules.Ready,
+                Message = message,
+                Data = new RegisterResponse_Dto { Success = state == CustomerClaimRules.Ready, Message = message, State = state, MaskedEmail = masked }
+            };
+        }
+
+        /// <summary>The state of the customer with this mobile; with a password hash the account is saved on it (sp_Customer_ClaimAccount).</summary>
+        private async Task<(string State, string? Email)> ReadClaim(CustomerRegister_Dto dto, string? passwordHash)
+        {
+            var dt = await GetDataTableAsync("sp_Customer_ClaimAccount", new[]
+            {
+                SqlParameterHelper.Input("@MobileNumber", dto.MobileNumber?.Trim()),
+                SqlParameterHelper.Input("@Email", dto.Email),
+                SqlParameterHelper.Input("@PasswordHash", (object?)passwordHash ?? DBNull.Value),
+                SqlParameterHelper.Input("@Apply", passwordHash != null)
+            });
+            return dt.Rows.Count == 0 ? (CustomerClaimRules.None, null) : (dt.Rows[0]["State"].ToString()!, dt.Rows[0]["Email"] as string);
+        }
+
         /// <summary>
         /// A customer office staff add while registering a ticket: the e-mail is optional (saved as NULL when
         /// blank) and no e-mail code is asked, because the customer is not signing up themselves.
@@ -1013,13 +1072,13 @@ namespace EncryptzBL.Infrastructure.Customer.Modules
                 }
                 else
                 {
-                    // 2. New customer — register with mobile as default password
+                    // 2. New customer, with a password nobody knows: they register on the portal, or use Forgot password
                     var registerDto = new CustomerRegister_Dto
                     {
                         FullName = dto.FullName,
                         Email = dto.Email,
                         MobileNumber = dto.MobileNumber,
-                        PasswordHash = dto.MobileNumber
+                        PasswordHash = CustomerClaimRules.UnknownPassword()
                     };
                     var regResult = enteredByStaff
                         ? await RegisterCustomerByStaff(registerDto)

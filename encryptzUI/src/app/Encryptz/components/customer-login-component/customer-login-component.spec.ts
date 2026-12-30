@@ -33,4 +33,13 @@ describe('CustomerLoginComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('says the account is ready after registering, with the e-mail filled in', () => {
+    expect(component.accountReady()).toBe(false);
+    window.history.replaceState({ accountReady: true, email: 'rahul@example.invalid' }, '');
+    component.ngOnInit();
+    expect(component.accountReady()).toBe(true);
+    expect(component.email).toBe('rahul@example.invalid');
+    window.history.replaceState({}, '');
+  });
 });

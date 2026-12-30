@@ -2374,6 +2374,10 @@ namespace EncryptzBL.DTO_s
             public string Message { get; set; } = null!;
             public int? UserId { get; set; }
             public int? CustomerId { get; set; }
+            /// <summary>The mobile is a customer already (CustomerClaimRules): what the register page shows; null otherwise.</summary>
+            public string? State { get; set; }
+            /// <summary>a•••@example.com, only after the SMS code of the mobile was right.</summary>
+            public string? MaskedEmail { get; set; }
         }
         public class ProductMaster
         {

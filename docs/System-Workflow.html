@@ -1052,6 +1052,8 @@
   <h3>Register and sign in</h3>
   <ol class="steps">
     <li>Register: full name, e-mail (with a six-digit verification code), mobile (10 digits), password (at least 6) and confirm. When the platform has Verify mobile by SMS on, <strong>Send SMS code</strong> under the mobile sends a six-digit code; then the e-mail code <em>or</em> the SMS code is enough and Register stays off until one of them is typed (the phone keyboard offers it); with it off the e-mail code is needed. A company with several projects asks the customer to pick one.</li>
+    <li><strong>A customer the office added</strong> (a ticket, a sale, the customer master) registers with the same mobile: the page says "You are already a customer here" and asks for the <strong>SMS code</strong> of that mobile; an e-mail code alone is not enough. Then the e-mail and password are saved on that customer, and the earlier complaints are in My Complaints. When the customer has an e-mail already, nothing is changed: they sign in or use Forgot password. With SMS codes switched off, the office adds the e-mail to the customer and the customer uses Forgot password.</li>
+    <li>A customer made while a ticket is registered gets no usable password (before, it was the mobile number): they register as above, or use Forgot password when the office saved an e-mail.</li>
     <li>Sign in with e-mail and password. <strong>Reset customer password</strong>: an e-mailed code and a new password.</li>
     <li>Without a link, the customer enters the company code.</li>
   </ol>
@@ -1069,6 +1071,9 @@
     <li>A complaint without a location on the map is refused at step 3.</li>
     <li>A 6th photo is refused ("Maximum 5 images allowed").</li>
     <li>Confirm &amp; Close is offered only after the work is completed.</li>
+    <li>Register a ticket for a new customer without an e-mail. Open the customer link, Register with that mobile and an e-mail code: "You are already a customer here". Send the SMS code and register: "Your account is ready"; sign in: the ticket is in My Complaints.</li>
+    <li>A wrong SMS code is refused. The mobile of a customer with an e-mail: "This mobile has an account already" with the e-mail masked. An e-mail of another account is refused.</li>
+    <li>A customer made by a ticket cannot sign in with the mobile number as password.</li>
     <li>Sign in with a right e-mail and password: My Complaints opens and stays open; refresh the page: still signed in.</li>
     <li>A wrong password, or an account without a portal password (a member of the staff): "Invalid email or password".</li>
     <li>My Complaints of a customer with more than 10 complaints: Total, Open and Closed are of all of them; Show more brings the rest, each once, and the button goes away when all are shown. Cancel one: Open is one less, Total stays.</li>
@@ -5231,6 +5236,7 @@
     <tr><td>2026-12-30</td><td>Customer portal › My Complaints: the Timeline button is on every complaint (it was never shown) and opens the steps with the technician and time. Remarks and names of the staff are no longer sent to the customer (tenant script 124).</td></tr>
     <tr><td>2026-12-30</td><td>Ticket window › Comments: the Internal note tick is kept and the comment shows the tag "Internal" (tenant script 125). Before, the tick was lost; comments posted earlier have no tag.</td></tr>
     <tr><td>2026-12-30</td><td>Customer portal › My Complaints: all complaints can be seen (Show more; before, only the last 10) and Total, Open and Closed count all of them. Description, serial number, nature of job, warranty and "You confirmed closure" are shown; SLA Breached, which always said 0, is taken away (tenant script 126).</td></tr>
+    <tr><td>2026-12-30</td><td>Customer portal › Register: a customer the office added registers with the same mobile and its SMS code, and finds the earlier complaints (tenant script 127); before, the page asked for a password the customer never had. The page shows why a registration is refused. A new customer made by a ticket no longer gets the mobile number as password; customers from before keep theirs.</td></tr>
   </table>
 </section>
 

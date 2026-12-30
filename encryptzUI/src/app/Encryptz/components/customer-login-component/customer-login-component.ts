@@ -77,6 +77,12 @@ import { apiErrorMessage } from '../../Auth/api-error';
           </div>
         } @else {
 
+        @if (accountReady()) {
+          <div class="alert alert-success" role="status">
+            <span><b>Your account is ready.</b> Sign in with your e-mail and the password you chose.</span>
+          </div>
+        }
+
         @if (errorMessage()) {
           <div class="alert-error">
             <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -238,6 +244,8 @@ export class CustomerLoginComponent implements OnInit {
 
   isLoading = signal(false);
   errorMessage = signal<string | null>(null);
+  /** Just registered as a customer the office added (the register page sends the e-mail along). */
+  accountReady = signal(false);
   forgotPasswordOpen = signal(false);
   forgotPasswordStep = signal<'email' | 'otp'>('email');
   forgotPasswordLoading = signal(false);
@@ -262,6 +270,10 @@ export class CustomerLoginComponent implements OnInit {
   linkCode = '';
 
   ngOnInit(): void {
+    if (window.history.state?.accountReady) {
+      this.accountReady.set(true);
+      this.email = window.history.state.email || '';
+    }
     const linkCode = new URLSearchParams(window.location.search).get('c')?.trim();
     const companyCode = this.route.snapshot.paramMap.get('companyCode');
     if (linkCode || companyCode) {
