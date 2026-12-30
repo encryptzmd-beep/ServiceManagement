@@ -252,6 +252,7 @@ namespace EncryptzAPI.SrvInjection
             services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceProjectStatementService, EncryptzBL.Infrastructure.Finance.FinanceProjectStatementService>(); // Finance project statement (ProjectDB 118)
             services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceGstr1Service, EncryptzBL.Infrastructure.Finance.FinanceGstr1Service>(); // Finance GSTR-1 (ProjectDB 119)
             services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceGstr3bService, EncryptzBL.Infrastructure.Finance.FinanceGstr3bService>(); // Finance GSTR-3B (ProjectDB 120)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceGstFiledService, EncryptzBL.Infrastructure.Finance.FinanceGstFiledService>(); // Finance Filed Returns (ProjectDB 121)
             services.AddHostedService<FinanceStockCostingWorker>();   // stock costs in the background: off until PlatformSettings.FinanceStockCosting = 1
 
             return services;

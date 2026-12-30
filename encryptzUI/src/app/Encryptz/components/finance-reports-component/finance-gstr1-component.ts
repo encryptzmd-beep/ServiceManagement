@@ -9,6 +9,7 @@ import { exportExcel } from '../crm-reports-component/crm-export';
 import { FinancePrintDoc, FinancePrintService } from '../finance-shell-component/finance-print';
 import { dmy } from '../finance-vouchers-component/voucher-rules';
 import { TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
+import { GstFiledStripComponent } from './gst-filed-strip-component';
 import { smoney } from './gst-register-rules';
 import { FIX_TEXT, GSTR1_TABS, Gstr1Tab, checkText, docTarget, gstOf, monthOf, monthValue, periodName, shippingProblem, stepMonth } from './gstr1-rules';
 import { qty } from './stock-summary-rules';
@@ -24,7 +25,7 @@ type Cell = string | number | null;
 @Component({
   selector: 'app-finance-gstr1',
   standalone: true,
-  imports: [TransactionToolbarComponent],
+  imports: [TransactionToolbarComponent, GstFiledStripComponent],
   templateUrl: './finance-gstr1-component.html',
   styleUrls: ['../finance-shell-component/finance-page.scss', './finance-ledger-report-component.scss', '../finance-vouchers-component/finance-voucher-register-component.scss', './finance-stock-summary-component.scss', './finance-batch-expiry-component.scss', './finance-stock-analysis-component.scss', './finance-gross-profit-component.scss', './finance-gstr1-component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

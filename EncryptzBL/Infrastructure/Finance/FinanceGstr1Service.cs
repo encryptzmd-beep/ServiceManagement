@@ -17,7 +17,11 @@ namespace EncryptzBL.Infrastructure.Finance
         Task<ApiResponse<int>> SaveShippingBill(Gstr1Caller who, int userId, GstShippingBillDto dto);
         /// <summary>The return with its lines in their places, for GSTR-3B; Problem says why there is none.</summary>
         Task<(Gstr1Placed? Data, string? Problem)> Placed(Gstr1Caller who, Gstr1QueryDto q);
+        /// <summary>The GSTIN (that of the branch when none is given) and the ones to choose from; Problem says why there is none.</summary>
+        Task<(Gstr1Scope? Data, string? Problem)> Scope(Gstr1Caller who, string? gstin);
     }
+
+    public sealed record Gstr1Scope(string Gstin, List<Gstr1GstinDto> Gstins, List<Gstr1BranchRow> Branches);
 
     public sealed record Gstr1Placed(Gstr1Dto Head, IReadOnlyList<Gstr1Rules.Placed> Rows, IReadOnlyList<Gstr1BranchRow> Branches);
 
@@ -49,37 +53,46 @@ namespace EncryptzBL.Infrastructure.Finance
             public List<Gstr1BranchRow> Branches = new();
         }
 
-        private async Task<(Data? Data, string? Problem)> Read(Gstr1Caller who, Gstr1QueryDto? q)
+        private static string Closed(string gstin, IEnumerable<string> names) => $"This return also has the documents of {string.Join(", ", names)}, a branch you cannot open. Ask the owner for access to every branch of {gstin}.";
+
+        public async Task<(Gstr1Scope? Data, string? Problem)> Scope(Gstr1Caller who, string? wanted)
         {
             if (who.LocationId <= 0) return (null, FinanceVoucherService.NoBranch);
-            q ??= new Gstr1QueryDto();
-            var before = Today().AddMonths(-1);
-            var ym = q.Ym == 0 ? before.Year * 100 + before.Month : q.Ym;
-            if (Gstr1Rules.Period(ym, q.Quarter) is not { } period) return (null, "Choose a month.");
-
             var branches = (await GetDataTableAsync("fin.sp_Gstr1_Branches", new[] { In("@CompanyId", who.CompanyId), In("@MainUserId", who.MainUserId), In("@IsAdmin", who.IsAdmin) })).ToList<Gstr1BranchRow>();
             // a composition or unregistered branch does not file this return
             var filing = branches.Where(b => b.Gstin != null && GstEngine.RegOf(b.RegType, b.Gstin) is (GstEngine.RegRegular or GstEngine.RegSez)).ToList();
             if (filing.Count == 0) return (null, "No branch has the GSTIN of a regular taxpayer: set it in Finance Settings › Branches & GST.");
             var mine = filing.GroupBy(b => b.Gstin!).Where(g => g.Any(b => b.Allowed)).ToList();
-            var gstin = string.IsNullOrWhiteSpace(q.Gstin) ? filing.FirstOrDefault(b => b.LocationId == who.LocationId)?.Gstin ?? mine.FirstOrDefault()?.Key : q.Gstin.Trim().ToUpperInvariant();
+            var gstin = string.IsNullOrWhiteSpace(wanted) ? filing.FirstOrDefault(b => b.LocationId == who.LocationId)?.Gstin ?? mine.FirstOrDefault()?.Key : wanted.Trim().ToUpperInvariant();
             var chosen = mine.FirstOrDefault(g => g.Key == gstin);
             if (chosen == null) return (null, "That GSTIN is not one of your branches.");
-            string Closed(IEnumerable<string> names) => $"This return also has the documents of {string.Join(", ", names)}, a branch you cannot open. Ask the owner for access to every branch of {gstin}.";
             var closed = chosen.Where(b => b.IsActive && !b.Allowed).Select(b => b.Name).ToList();
-            if (closed.Count > 0) return (null, Closed(closed));
+            if (closed.Count > 0) return (null, Closed(gstin!, closed));
+            return (new Gstr1Scope(gstin!, mine.Select(g => new Gstr1GstinDto { Gstin = g.Key, State = Gstr1Rules.StateName(g.Key[..2]), Branches = g.Where(b => b.IsActive).Select(b => b.Name).ToList() }).ToList(), branches), null);
+        }
+
+        private async Task<(Data? Data, string? Problem)> Read(Gstr1Caller who, Gstr1QueryDto? q)
+        {
+            q ??= new Gstr1QueryDto();
+            var before = Today().AddMonths(-1);
+            var ym = q.Ym == 0 ? before.Year * 100 + before.Month : q.Ym;
+            if (Gstr1Rules.Period(ym, q.Quarter) is not { } period) return (null, "Choose a month.");
+
+            var (scope, problem) = await Scope(who, q.Gstin);
+            if (scope == null) return (null, problem);
+            var (gstin, branches) = (scope.Gstin, scope.Branches);
 
             var ds = await GetDataSetAsync("fin.sp_Gstr1_Read", new[] { In("@CompanyId", who.CompanyId), In("@Gstin", gstin), In("@From", period.From), In("@To", period.To) });
-            var d = new Data { Branches = branches, State = gstin![..2], Docs = ds.Tables[0].ToList<Gstr1DocRow>(), Lines = ds.Tables[1].ToList<Gstr1LineRow>(), NotesWithoutItems = Convert.ToInt32(ds.Tables[3].Rows[0][0]) };
+            var d = new Data { Branches = branches, State = gstin[..2], Docs = ds.Tables[0].ToList<Gstr1DocRow>(), Lines = ds.Tables[1].ToList<Gstr1LineRow>(), NotesWithoutItems = Convert.ToInt32(ds.Tables[3].Rows[0][0]) };
             // a branch that had this GSTIN when it made the document
             var others = d.Docs.Where(x => branches.Any(b => b.LocationId == x.LocationId && !b.Allowed)).Select(x => x.BranchName).Distinct().ToList();
-            if (others.Count > 0) return (null, Closed(others));
+            if (others.Count > 0) return (null, Closed(gstin, others));
 
             d.Rows = Gstr1Rules.Place(d.Docs, d.Lines, d.State);
             d.Head = new Gstr1Dto
             {
                 Gstin = gstin, LocationId = who.LocationId, Ym = ym, Quarter = q.Quarter, From = period.From, To = period.To,
-                Gstins = mine.Select(g => new Gstr1GstinDto { Gstin = g.Key, State = Gstr1Rules.StateName(g.Key[..2]), Branches = g.Where(b => b.IsActive).Select(b => b.Name).ToList() }).ToList(),
+                Gstins = scope.Gstins,
                 Issued = ds.Tables[2].ToList<Gstr1IssuedDto>(),
             };
             foreach (var i in d.Head.Issued) i.Name = Gstr1Rules.IssuedName(i.DocNum);

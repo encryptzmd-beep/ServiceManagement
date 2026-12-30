@@ -10,6 +10,7 @@ import { exportExcel } from '../crm-reports-component/crm-export';
 import { FinancePrintDoc, FinancePrintService } from '../finance-shell-component/finance-print';
 import { dmy } from '../finance-vouchers-component/voucher-rules';
 import { TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
+import { GstFiledStripComponent } from './gst-filed-strip-component';
 import { smoney } from './gst-register-rules';
 import { checkText, docTarget, gstOf, monthOf, monthValue, periodName, stepMonth } from './gstr1-rules';
 import { AMOUNTS, AmountForm, FIX3B_TEXT, GSTR3B_TABS, Gstr3bTab, TAXES, TYPED_LINES, TaxKey, amountForm, boxName, cards, groups, readAmounts, sum, taxOf } from './gstr3b-rules';
@@ -27,7 +28,7 @@ type Cell = string | number | null;
 @Component({
   selector: 'app-finance-gstr3b',
   standalone: true,
-  imports: [TransactionToolbarComponent],
+  imports: [TransactionToolbarComponent, GstFiledStripComponent],
   templateUrl: './finance-gstr3b-component.html',
   styleUrls: ['../finance-shell-component/finance-page.scss', './finance-ledger-report-component.scss', '../finance-vouchers-component/finance-voucher-register-component.scss', './finance-stock-summary-component.scss', './finance-batch-expiry-component.scss', './finance-stock-analysis-component.scss', './finance-gross-profit-component.scss', './finance-gstr1-component.scss', './finance-gstr3b-component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

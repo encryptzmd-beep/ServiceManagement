@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, catchError, from, of, switchMap, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse } from '../Models/ApiModels';
 import { HsnDetail, HsnImportResult, HsnImportRow, HsnList, HsnListQuery, HsnMode, HsnRateAdd, HsnSave, HsnStdChange } from '../Models/HsnModels';
@@ -17,6 +17,8 @@ import { StockCount, StockCountListQuery, StockCountPage, StockCountSaved, Stock
 import { Bom, BomItem, BomPage, BomRow } from '../Models/BomModels';
 import { StockJournal, StockJournalItem, StockJournalListQuery, StockJournalPage } from '../Models/StockJournalModels';
 import { Gstr1, Gstr1Docs, Gstr1File, Gstr1Query, ShippingBill } from '../Models/Gstr1Models';
+import { GstFiledReport, GstFiledStatus, GstFiledYear } from '../Models/GstFiledModels';
+import { DialogService } from './dialog-service';
 import { Gstr3b, Gstr3bAmount, Gstr3bDocs, Gstr3bTax } from '../Models/Gstr3bModels';
 import { ProjectStatement, ProjectStatementList, ProjectStatementQuery, ProjectStatementVoucher } from '../Models/ProjectStatementModels';
 import { ProjectMaterial, ProjectMaterialListQuery, ProjectMaterialOpen, ProjectMaterialPage, ProjectMaterialProject, ProjectMaterialReport } from '../Models/ProjectMaterialModels';
@@ -49,6 +51,26 @@ import {
 export class FinanceService {
   private http = inject(HttpClient);
   private base = `${environment.apiUrl}/api/finance`;
+
+  private dialogs = inject(DialogService);
+  /** The save that was said yes to, so that its second try (a duplicate number, a credit limit) does not ask again. */
+  private yes = '';
+
+  /**
+   * Filed Returns (page 53): asks first when the document is, or would be, in a GST return marked as filed. It never refuses:
+   * when the question cannot be read, the save goes on. No date = the document as it is.
+   */
+  private asked<T>(d: { id: number | null | undefined; date?: string | null; inward?: boolean; what?: 'save' | 'cancel' | 'bill'; transfer?: number; to?: number }, call: () => Observable<ApiResponse<T>>): Observable<ApiResponse<T>> {
+    if (!d.id && !d.date) return call();
+    const what = d.what ?? 'save', key = `${what}|${d.id ?? 0}|${d.date ?? ''}|${d.inward ? 1 : 0}|${d.transfer ?? 0}`;
+    const done = () => call().pipe(tap(r => { if (r?.success) this.yes = ''; }));
+    if (this.yes === key) return done();
+    this.yes = '';
+    return this.http.get<ApiResponse<string>>(`${this.base}/gst-filed/ask`, { params: this.filled({ voucherId: d.id || null, date: d.date?.slice(0, 10) ?? null, inward: d.inward || undefined, transferId: d.transfer, toLocationId: d.to, what }) }).pipe(
+      catchError(() => of(null)),
+      switchMap(r => !r?.success || !r.data ? call() : from(this.dialogs.confirm({ title: 'The GST return is filed', message: r.data, okText: what === 'cancel' ? 'Cancel the document' : 'Save', cancelText: what === 'cancel' ? 'Keep it' : 'Cancel' })).pipe(
+        switchMap(ok => { if (!ok) return of({ success: false, message: what === 'cancel' ? 'Not cancelled.' : 'Not saved.' } as ApiResponse<T>); this.yes = key; return done(); }))));
+  }
 
   me(): Observable<ApiResponse<FinanceMe>> {
     return this.http.get<ApiResponse<FinanceMe>>(`${this.base}/me`);
@@ -582,8 +604,8 @@ export class FinanceService {
   getPurchase(id: number): Observable<ApiResponse<Purchase>> { return this.http.get<ApiResponse<Purchase>>(`${this.purchases()}/${id}`); }
   /** The GST, charges, totals and postings of a bill being typed; nothing saved. */
   computePurchase(p: Purchase): Observable<ApiResponse<PurchaseComputed>> { return this.http.post<ApiResponse<PurchaseComputed>>(`${this.purchases()}/compute`, p); }
-  savePurchase(p: Purchase): Observable<ApiResponse<PurchaseSaved>> { return this.http.post<ApiResponse<PurchaseSaved>>(this.purchases(), p); }
-  cancelPurchase(id: number, body: OrderAction): Observable<ApiResponse<PurchaseSaved>> { return this.http.post<ApiResponse<PurchaseSaved>>(`${this.purchases()}/${id}/cancel`, body); }
+  savePurchase(p: Purchase): Observable<ApiResponse<PurchaseSaved>> { return this.asked({ id: p.voucherId, date: p.voucherDate, inward: true }, () => this.http.post<ApiResponse<PurchaseSaved>>(this.purchases(), p)); }
+  cancelPurchase(id: number, body: OrderAction): Observable<ApiResponse<PurchaseSaved>> { return this.asked({ id, what: 'cancel', inward: true }, () => this.http.post<ApiResponse<PurchaseSaved>>(`${this.purchases()}/${id}/cancel`, body)); }
   purchaseHistory(id: number): Observable<ApiResponse<VoucherAuditDto[]>> { return this.http.get<ApiResponse<VoucherAuditDto[]>>(`${this.purchases()}/${id}/history`); }
   /** The GRV lines not billed and the order lines not received of a supplier, to pick on a bill. */
   purchaseOpenLines(party: number, id = 0): Observable<ApiResponse<PurchaseOpenLine[]>> {
@@ -605,8 +627,8 @@ export class FinanceService {
   }
   getSalesInvoice(id: number): Observable<ApiResponse<SalesInvoice>> { return this.http.get<ApiResponse<SalesInvoice>>(`${this.salesInvoices()}/${id}`); }
   computeSalesInvoice(p: SalesInvoice): Observable<ApiResponse<SalesInvoiceComputed>> { return this.http.post<ApiResponse<SalesInvoiceComputed>>(`${this.salesInvoices()}/compute`, p); }
-  saveSalesInvoice(p: SalesInvoice): Observable<ApiResponse<SalesInvoiceSaved>> { return this.http.post<ApiResponse<SalesInvoiceSaved>>(this.salesInvoices(), p); }
-  cancelSalesInvoice(id: number, body: OrderAction): Observable<ApiResponse<SalesInvoiceSaved>> { return this.http.post<ApiResponse<SalesInvoiceSaved>>(`${this.salesInvoices()}/${id}/cancel`, body); }
+  saveSalesInvoice(p: SalesInvoice): Observable<ApiResponse<SalesInvoiceSaved>> { return this.asked({ id: p.voucherId, date: p.voucherDate }, () => this.http.post<ApiResponse<SalesInvoiceSaved>>(this.salesInvoices(), p)); }
+  cancelSalesInvoice(id: number, body: OrderAction): Observable<ApiResponse<SalesInvoiceSaved>> { return this.asked({ id, what: 'cancel' }, () => this.http.post<ApiResponse<SalesInvoiceSaved>>(`${this.salesInvoices()}/${id}/cancel`, body)); }
   salesInvoiceHistory(id: number): Observable<ApiResponse<VoucherAuditDto[]>> { return this.http.get<ApiResponse<VoucherAuditDto[]>>(`${this.salesInvoices()}/${id}/history`); }
   /** The customer: credit limit, balance at all branches (without invoice id), ship-to addresses. */
   salesParty(party: number, id = 0): Observable<ApiResponse<SalesParty>> {
@@ -666,8 +688,8 @@ export class FinanceService {
   getPurchaseReturn(id: number): Observable<ApiResponse<PurchaseReturn>> { return this.http.get<ApiResponse<PurchaseReturn>>(`${this.purchaseReturns()}/${id}`); }
   /** The GST (at the bill's rates), totals and postings of a return being typed; nothing saved. */
   computePurchaseReturn(p: PurchaseReturn): Observable<ApiResponse<PurchaseComputed>> { return this.http.post<ApiResponse<PurchaseComputed>>(`${this.purchaseReturns()}/compute`, p); }
-  savePurchaseReturn(p: PurchaseReturn): Observable<ApiResponse<PurchaseSaved>> { return this.http.post<ApiResponse<PurchaseSaved>>(this.purchaseReturns(), p); }
-  cancelPurchaseReturn(id: number, body: OrderAction): Observable<ApiResponse<PurchaseSaved>> { return this.http.post<ApiResponse<PurchaseSaved>>(`${this.purchaseReturns()}/${id}/cancel`, body); }
+  savePurchaseReturn(p: PurchaseReturn): Observable<ApiResponse<PurchaseSaved>> { return this.asked({ id: p.voucherId, date: p.voucherDate, inward: true }, () => this.http.post<ApiResponse<PurchaseSaved>>(this.purchaseReturns(), p)); }
+  cancelPurchaseReturn(id: number, body: OrderAction): Observable<ApiResponse<PurchaseSaved>> { return this.asked({ id, what: 'cancel', inward: true }, () => this.http.post<ApiResponse<PurchaseSaved>>(`${this.purchaseReturns()}/${id}/cancel`, body)); }
   purchaseReturnHistory(id: number): Observable<ApiResponse<VoucherAuditDto[]>> { return this.http.get<ApiResponse<VoucherAuditDto[]>>(`${this.purchaseReturns()}/${id}/history`); }
   /** The supplier's open bills at the branch (Alt+B), without this return. */
   purchaseReturnOpenBills(party: number, id = 0): Observable<ApiResponse<PartyOpenBillsDto>> {
@@ -696,8 +718,8 @@ export class FinanceService {
   getSalesReturn(id: number): Observable<ApiResponse<SalesReturn>> { return this.http.get<ApiResponse<SalesReturn>>(`${this.salesReturns()}/${id}`); }
   /** The GST (at the invoice's rates), totals, postings and the customer's balance of a return being typed; nothing saved. */
   computeSalesReturn(p: SalesReturn): Observable<ApiResponse<SalesInvoiceComputed>> { return this.http.post<ApiResponse<SalesInvoiceComputed>>(`${this.salesReturns()}/compute`, p); }
-  saveSalesReturn(p: SalesReturn): Observable<ApiResponse<PurchaseSaved>> { return this.http.post<ApiResponse<PurchaseSaved>>(this.salesReturns(), p); }
-  cancelSalesReturn(id: number, body: OrderAction): Observable<ApiResponse<PurchaseSaved>> { return this.http.post<ApiResponse<PurchaseSaved>>(`${this.salesReturns()}/${id}/cancel`, body); }
+  saveSalesReturn(p: SalesReturn): Observable<ApiResponse<PurchaseSaved>> { return this.asked({ id: p.voucherId, date: p.voucherDate }, () => this.http.post<ApiResponse<PurchaseSaved>>(this.salesReturns(), p)); }
+  cancelSalesReturn(id: number, body: OrderAction): Observable<ApiResponse<PurchaseSaved>> { return this.asked({ id, what: 'cancel' }, () => this.http.post<ApiResponse<PurchaseSaved>>(`${this.salesReturns()}/${id}/cancel`, body)); }
   salesReturnHistory(id: number): Observable<ApiResponse<VoucherAuditDto[]>> { return this.http.get<ApiResponse<VoucherAuditDto[]>>(`${this.salesReturns()}/${id}/history`); }
   /** The customer's open bills at the branch (Alt+B), without this return. */
   salesReturnOpenBills(party: number, id = 0): Observable<ApiResponse<PartyOpenBillsDto>> {
@@ -887,10 +909,10 @@ export class FinanceService {
   getBranchTransfer(id: number): Observable<ApiResponse<BranchTransfer>> { return this.http.get<ApiResponse<BranchTransfer>>(`${this.branchTransfers()}/${id}`); }
   /** With the values: a challan and an invoice must show them. */
   printBranchTransfer(id: number): Observable<ApiResponse<BranchTransfer>> { return this.http.get<ApiResponse<BranchTransfer>>(`${this.branchTransfers()}/${id}/print`); }
-  saveBranchTransfer(t: BranchTransfer): Observable<ApiResponse<GodownTransferSaved>> { return this.http.post<ApiResponse<GodownTransferSaved>>(this.branchTransfers(), t); }
-  receiveBranchTransfer(id: number, body: BranchReceive): Observable<ApiResponse<GodownTransferSaved>> { return this.http.post<ApiResponse<GodownTransferSaved>>(`${this.branchTransfers()}/${id}/receive`, body); }
-  takeBackBranchTransfer(id: number, body: BranchReceive): Observable<ApiResponse<GodownTransferSaved>> { return this.http.post<ApiResponse<GodownTransferSaved>>(`${this.branchTransfers()}/${id}/take-back`, body); }
-  cancelBranchTransfer(id: number, body: OrderAction): Observable<ApiResponse<GodownTransferSaved>> { return this.http.post<ApiResponse<GodownTransferSaved>>(`${this.branchTransfers()}/${id}/cancel`, body); }
+  saveBranchTransfer(t: BranchTransfer): Observable<ApiResponse<GodownTransferSaved>> { return this.asked({ id: t.voucherId, date: t.voucherDate, to: t.toLocationId }, () => this.http.post<ApiResponse<GodownTransferSaved>>(this.branchTransfers(), t)); }
+  receiveBranchTransfer(id: number, body: BranchReceive): Observable<ApiResponse<GodownTransferSaved>> { return this.asked({ id: 0, date: body.voucherDate, inward: true, transfer: id }, () => this.http.post<ApiResponse<GodownTransferSaved>>(`${this.branchTransfers()}/${id}/receive`, body)); }
+  takeBackBranchTransfer(id: number, body: BranchReceive): Observable<ApiResponse<GodownTransferSaved>> { return this.asked({ id: 0, date: body.voucherDate, transfer: id }, () => this.http.post<ApiResponse<GodownTransferSaved>>(`${this.branchTransfers()}/${id}/take-back`, body)); }
+  cancelBranchTransfer(id: number, body: OrderAction): Observable<ApiResponse<GodownTransferSaved>> { return this.asked({ id, what: 'cancel' }, () => this.http.post<ApiResponse<GodownTransferSaved>>(`${this.branchTransfers()}/${id}/cancel`, body)); }
   branchTransferHistory(id: number): Observable<ApiResponse<VoucherAuditDto[]>> { return this.http.get<ApiResponse<VoucherAuditDto[]>>(`${this.branchTransfers()}/${id}/history`); }
 
   // ── Stock Journal (page 41, ProjectDB 106) ──
@@ -981,12 +1003,19 @@ export class FinanceService {
   gstr1(q: Gstr1Query): Observable<ApiResponse<Gstr1>> { return this.http.get<ApiResponse<Gstr1>>(`${this.base}/gstr1`, { params: this.filled(q) }); }
   gstr1Documents(q: Gstr1Query): Observable<ApiResponse<Gstr1Docs>> { return this.http.get<ApiResponse<Gstr1Docs>>(`${this.base}/gstr1/documents`, { params: this.filled(q) }); }
   gstr1File(q: Gstr1Query): Observable<ApiResponse<Gstr1File>> { return this.http.get<ApiResponse<Gstr1File>>(`${this.base}/gstr1/file`, { params: this.filled(q) }); }
-  saveShippingBill(b: ShippingBill): Observable<ApiResponse<number>> { return this.http.put<ApiResponse<number>>(`${this.base}/gstr1/shipping-bill`, b); }
+  saveShippingBill(b: ShippingBill): Observable<ApiResponse<number>> { return this.asked({ id: b.voucherId, what: 'bill' }, () => this.http.put<ApiResponse<number>>(`${this.base}/gstr1/shipping-bill`, b)); }
   /** GSTR-3B (page 52): the summary of a GSTIN, the documents of a line, the credit the period before left, the typed amounts. */
   gstr3b(q: Gstr1Query): Observable<ApiResponse<Gstr3b>> { return this.http.get<ApiResponse<Gstr3b>>(`${this.base}/gstr3b`, { params: this.filled(q) }); }
   gstr3bDocuments(q: Gstr1Query): Observable<ApiResponse<Gstr3bDocs>> { return this.http.get<ApiResponse<Gstr3bDocs>>(`${this.base}/gstr3b/documents`, { params: this.filled(q) }); }
   gstr3bLeft(q: Gstr1Query): Observable<ApiResponse<Gstr3bTax>> { return this.http.get<ApiResponse<Gstr3bTax>>(`${this.base}/gstr3b/left`, { params: this.filled(q) }); }
   saveGstr3bAmounts(b: { gstin: string; ym: number; quarter: boolean; amounts: Gstr3bAmount[] }): Observable<ApiResponse<number>> { return this.http.put<ApiResponse<number>>(`${this.base}/gstr3b/amounts`, b); }
+  /** Filed Returns (page 53): the returns of a year with what changed since, one return, and the marks. */
+  gstFiled(q: { gstin?: string | null; fy?: number | null; quarter?: boolean | null }): Observable<ApiResponse<GstFiledYear>> { return this.http.get<ApiResponse<GstFiledYear>>(`${this.base}/gst-filed`, { params: this.filled(q) }); }
+  gstFiledStatus(q: { gstin: string; ym: number; quarter: boolean; type: number; figures?: boolean }): Observable<ApiResponse<GstFiledStatus>> { return this.http.get<ApiResponse<GstFiledStatus>>(`${this.base}/gst-filed/status`, { params: this.filled(q) }); }
+  markGstFiled(b: { gstin: string; returnType: number; ym: number; quarter: boolean; filedOn: string; arn: string; note: string }): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.base}/gst-filed/mark`, b); }
+  undoGstFiled(b: { gstin: string; filedId: number; reason: string }): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.base}/gst-filed/undo`, b); }
+  reportGstChange(b: GstFiledReport): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.base}/gst-filed/report`, b); }
+  undoGstChange(b: { gstin: string; key: string }): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.base}/gst-filed/report-undo`, b); }
   private filled(q: object): Record<string, string | number | boolean> {
     return Object.fromEntries(Object.entries(q).filter(([, v]) => v !== undefined && v !== null && v !== '')) as Record<string, string | number | boolean>;
   }

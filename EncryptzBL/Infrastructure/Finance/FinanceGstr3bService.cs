@@ -14,7 +14,13 @@ namespace EncryptzBL.Infrastructure.Finance
         /// <summary>The credit left by the period before, to start from.</summary>
         Task<ApiResponse<Gstr3bTaxDto>> LeftBefore(Gstr1Caller who, Gstr1QueryDto q);
         Task<ApiResponse<int>> SaveAmounts(Gstr1Caller who, int userId, Gstr3bAmountsDto dto);
+        /// <summary>The whole return with its documents, for Filed Returns; Problem says why there is none.</summary>
+        Task<(Gstr3bPlaced? Data, string? Problem)> Placed(Gstr1Caller who, Gstr1QueryDto q);
+        /// <summary>The GSTIN and the ones to choose from, for somebody who may open every branch of it.</summary>
+        Task<(Gstr1Scope? Data, string? Problem)> Scope(Gstr1Caller who, string? gstin);
     }
+
+    public sealed record Gstr3bPlaced(Gstr1Placed Sales, string State, IReadOnlyList<Gstr3bInwardRow> Purchases, IReadOnlyList<Gstr3bLineDto> Lines, IReadOnlyList<Gstr3bPayDto> Pay);
 
     /// <summary>GSTR-3B (page 52) on the company database (ProjectDB/120_Finance_Gstr3b.sql). The sales come from GSTR-1. Reads only, besides the typed amounts.</summary>
     public sealed class FinanceGstr3bService : BaseRepository, IFinanceGstr3bService
@@ -54,6 +60,13 @@ namespace EncryptzBL.Infrastructure.Finance
             return (new Data(sales, state, purchases, amounts, ds.Tables[2].ToList<Gstr3bJournalRow>(), ds.Tables[3].ToList<Gstr3bTaxDto>().Single(), Gstr3bRules.Lines(state, sales.Rows, purchases, amounts)), null);
         }
 
+        public async Task<(Gstr3bPlaced? Data, string? Problem)> Placed(Gstr1Caller who, Gstr1QueryDto q)
+        {
+            var (d, problem) = await Read(who, q);
+            return d == null ? (null, problem) : (new Gstr3bPlaced(d.Sales, d.State, d.Purchases, d.Lines, Gstr3bRules.Pay(d.Lines, d.Amounts)), null);
+        }
+        public Task<(Gstr1Scope? Data, string? Problem)> Scope(Gstr1Caller who, string? gstin) => _gstr1.Scope(who, gstin);
+
         public Task<ApiResponse<Gstr3bDto>> Return(Gstr1Caller who, Gstr1QueryDto q) => Guard(async () =>
         {
             var (d, problem) = await Read(who, q);
@@ -92,10 +105,21 @@ namespace EncryptzBL.Infrastructure.Finance
             return ApiResponse<Gstr3bTaxDto>.Ok(new Gstr3bTaxDto { Igst = pay[0].Left, Cgst = pay[1].Left, Sgst = pay[2].Left, Cess = pay[3].Left });
         });
 
+        private async Task<bool> IsFiled(Gstr1Caller who, string gstin, DateTime from, DateTime to)
+        {
+            try
+            {
+                var filed = (await GetDataTableAsync("fin.sp_GstFiled_List", new[] { In("@CompanyId", who.CompanyId), In("@Gstin", gstin), In("@From", from), In("@To", to) })).ToList<GstFiledDto>();
+                return GstFiledRules.Covering(filed, GstFiledRules.Gstr3b, from, to) is { } f && f.FromDate == from && f.ToDate == to;
+            }
+            catch (SqlException ex) when (ex.Number == 2812 || ex.Number == 208) { return false; }   // script 121 not run yet
+        }
+
         public Task<ApiResponse<int>> SaveAmounts(Gstr1Caller who, int userId, Gstr3bAmountsDto dto) => Guard(async () =>
         {
             if (dto == null || string.IsNullOrWhiteSpace(dto.Gstin) || Gstr1Rules.Period(dto.Ym, dto.Quarter) is not { } p) return ApiResponse<int>.Fail("Choose a GSTIN and a month.");
             if (Gstr3bRules.AmountsProblem(dto.Amounts) is { } wrong) return ApiResponse<int>.Fail(wrong);
+            if (await IsFiled(who, dto.Gstin.Trim().ToUpperInvariant(), p.From, p.To)) return ApiResponse<int>.Fail(FinanceGstFiledService.FiledAmounts(GstFiledRules.PeriodName(p.From, p.To, dto.Quarter)));
             var rows = JsonSerializer.Serialize(dto.Amounts.Select(a => new { kind = a.Kind, igst = a.Igst, cgst = a.Cgst, sgst = a.Sgst, cess = a.Cess }));
             var r = (await GetDataTableAsync("fin.sp_Gstr3bAmount_Save", new[]
             {

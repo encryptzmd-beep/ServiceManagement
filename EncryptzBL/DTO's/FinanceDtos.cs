@@ -102,6 +102,8 @@ namespace EncryptzBL.DTO_s
         /// <summary>Finance › GST & TDS › GSTR-1 (MainDB 138): View the return and its files, Edit a shipping bill.</summary>
         public FinanceMenuRightsDto Gstr1 { get; set; } = new();
         public FinanceMenuRightsDto Gstr3b { get; set; } = new();
+        /// <summary>Filed Returns (MainDB 140): edit marks a return filed or a change reported.</summary>
+        public FinanceMenuRightsDto GstFiled { get; set; } = new();
         /// <summary>Finance › Reports › Batch / Expiry (MainDB 132).</summary>
         public FinanceMenuRightsDto BatchExpiry { get; set; } = new();
         /// <summary>Finance › Reports › Serial Tracking (MainDB 133).</summary>

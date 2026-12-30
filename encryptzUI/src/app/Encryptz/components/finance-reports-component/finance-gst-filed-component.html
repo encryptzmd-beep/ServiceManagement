@@ -1,0 +1,115 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" mode="view" label="Filed Returns" caption="Finance › GST & TDS"
+      [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="false" [canDiscard]="false"
+      [canPrint]="canPrint()" [busy]="busy() || loading()" [previousId]="null" [nextId]="null"
+      (print)="onPrint()" (find)="onFind()" />
+  </div>
+
+  @if (!error() && !loading()) {
+    <div class="antabs" role="tablist">
+      <button type="button" role="tab" [class.on]="tab() === 'returns'" [attr.aria-selected]="tab() === 'returns'" (click)="setTab('returns')">Returns</button>
+      <button type="button" role="tab" [class.on]="tab() === 'changes'" [attr.aria-selected]="tab() === 'changes'" (click)="setTab('changes')">Changes after filing@if (data()?.changes?.length) { <span class="cnt">{{ data()!.changes.length }}</span> }</button>
+    </div>
+  }
+
+  <section class="content">
+    @if (error()) {
+      <div class="card denied"><span class="material-icons">lock</span><span>{{ error() }}</span></div>
+    } @else if (loading()) {
+      <div class="card none">Loading…</div>
+    } @else {
+      <div class="card g1bar">
+        @if ((data()?.gstins?.length ?? 0) > 1) {
+          <select name="gstin" aria-label="GSTIN" (change)="setGstin($any($event.target).value)">@for (g of data()!.gstins; track g.gstin) { <option [value]="g.gstin" [selected]="g.gstin === data()!.gstin">{{ g.gstin }} · {{ g.state }}</option> }</select>
+        } @else if (data()) { <b class="one">{{ data()!.gstin }} · {{ data()!.gstins[0]?.state }}</b> }
+        <span class="mon fyb"><button type="button" aria-label="Year before" (click)="stepFy(-1)"><span class="material-icons">chevron_left</span></button><b>{{ fyName(fy()) }}</b>
+          <button type="button" aria-label="Year after" [disabled]="fy() >= lastFy()" (click)="stepFy(1)"><span class="material-icons">chevron_right</span></button></span>
+        @if (tab() === 'returns') { <span class="chips" role="group" aria-label="Month or quarter"><button type="button" [class.on]="!quarter()" [attr.aria-pressed]="!quarter()" (click)="setQuarter(false)">Month</button><button type="button" [class.on]="quarter()" [attr.aria-pressed]="!!quarter()" (click)="setQuarter(true)">Quarter</button></span> }
+        @else { <span class="chips" role="group" aria-label="Show">@for (f of filters; track f.id) { <button type="button" [class.on]="filter() === f.id" [attr.aria-pressed]="filter() === f.id" (click)="setFilter(f.id)">{{ f.name }}</button> }</span> }
+        @if (branches()) { <span class="brs">Branches: {{ branches() }}</span> }
+        <span class="sp"></span>
+        <button type="button" class="btn" [disabled]="!canPrint()" (click)="onExcel()">Excel <small class="hide-ph">Alt+E</small></button>
+      </div>
+
+      @if (refused()) { <div class="card none ref"><span class="material-icons">info</span> {{ refused() }}</div> }
+      @if (data(); as d) {
+        <div class="card list ss be an gp g1 gf">
+          @if (tab() === 'returns') {
+            <div class="mt-wrap st-wrap"><table class="mt st">
+              <thead><tr><th>{{ d.quarter ? 'Quarter' : 'Month' }}</th><th>GSTR-1</th><th></th><th>GSTR-3B</th><th></th></tr></thead>
+              <tbody>
+                @for (r of rows(); track r.p.ym) {
+                  <tr class="mo"><td class="nw"><b>{{ periodOf(r.p) }}</b></td>
+                    @for (c of r.cells; track c.type) {
+                      <td [class.cs]="cur() === r.p.ym + '-' + c.type" (click)="pick(r.p.ym + '-' + c.type)" (dblclick)="openReturn(r.p.ym, c.type)">
+                        @if (c.state === 'soon') { <span class="dim">{{ c.text }}</span> } @else {
+                          <a class="go" (click)="$event.stopPropagation(); openReturn(r.p.ym, c.type)"><span class="pill" [class.ok]="c.state !== 'open'" [class.warn]="c.late">{{ c.text }}</span></a>
+                          @if (c.state === 'filed' && c.mark!.changes) { <button type="button" class="link" (click)="$event.stopPropagation(); setTab('changes')">{{ c.mark!.changes }} change{{ c.mark!.changes === 1 ? '' : 's' }} since</button> }
+                          <span class="sm2">{{ c.under }}</span> }
+                      </td>
+                      <td class="act">@if (canEdit()) { @if (c.state === 'open') { <button type="button" class="btn navy sm" (click)="mark(r.p.ym, c.type)">Mark filed</button> } @else if (c.state === 'filed') { <button type="button" class="btn sm" (click)="undo(c)">Undo</button> } }</td>
+                    }</tr>
+                }
+              </tbody></table></div>
+            <div class="scards">
+              @for (r of rows(); track r.p.ym) {
+                <div class="pc"><b>{{ periodOf(r.p) }}</b>
+                  @for (c of r.cells; track c.type) {
+                    <div class="rt"><b>{{ c.type === 1 ? 'GSTR-1' : 'GSTR-3B' }}</b>
+                      @if (c.state === 'soon') { <span class="dim">{{ c.text }}</span> } @else {
+                        <a class="go" (click)="openReturn(r.p.ym, c.type)"><span class="pill" [class.ok]="c.state !== 'open'" [class.warn]="c.late">{{ c.text }}</span></a>
+                        @if (c.state === 'filed' && c.mark!.changes) { <button type="button" class="link" (click)="setTab('changes')">{{ c.mark!.changes }} change{{ c.mark!.changes === 1 ? '' : 's' }} since</button> }
+                        <span class="sm2">{{ c.under }}</span>
+                        @if (canEdit() && c.state === 'open') { <button type="button" class="btn navy sm" (click)="mark(r.p.ym, c.type)">Mark filed</button> } @else if (canEdit() && c.state === 'filed') { <button type="button" class="btn sm" (click)="undo(c)">Undo</button> } }</div>
+                  }</div>
+              }
+            </div>
+            <div class="foot"><span><kbd>Enter</kbd> opens the return</span><span><kbd>←</kbd> <kbd>→</kbd> GSTR-1 or GSTR-3B</span>@if (canEdit()) { <span><kbd>Alt+M</kbd> mark filed</span> }<span>Nothing is sent to the portal: this only records what you filed there.</span></div>
+          } @else {
+            <div class="bar"><div class="find"><span class="material-icons">search</span><input class="find-box" type="text" name="find" placeholder="Find number, party" [value]="find()" (input)="find.set($any($event.target).value)" /></div></div>
+            @if (!list().length) { <div class="none">{{ find() ? 'No document for this find.' : filter() === 'done' ? 'Nothing was reported yet.' : 'No document was changed after filing.' }}</div> } @else {
+              <div class="mt-wrap st-wrap"><table class="mt st">
+                <thead><tr><th>Document</th><th>Return</th><th>Party</th><th>What changed</th><th class="a">Taxable</th><th class="a">GST</th><th>By</th><th>Where it goes</th><th></th></tr></thead>
+                <tbody>
+                  @for (c of list(); track rowKey(c)) {
+                    <tr class="mo" [class.sel]="cur() === rowKey(c)" (click)="pick(rowKey(c))" (dblclick)="openDoc(c)">
+                      <td class="nw"><a (click)="$event.stopPropagation(); openDoc(c)"><b>{{ c.voucherNo }}</b></a><span class="sm2">{{ dmy(c.voucherDate) }} · {{ c.branchName }}</span></td><td>{{ returnsOf(c) }}<span class="sm2">{{ markPeriod(c) }}</span></td><td>{{ c.partyName || '—' }}</td>
+                      <td class="wr"><b>{{ whatName(c) }}</b><span class="sm2">{{ c.text }}</span></td><td class="a amt">{{ money(c.taxable) }}</td><td class="a amt">{{ money(c.tax) }}</td>
+                      <td>{{ c.byName || '—' }}@if (c.at) { <span class="sm2">{{ dmy(c.at) }} {{ c.at.slice(11, 16) }}</span> }</td>
+                      <td class="wr">@if (c.reportedYm) { Reported in {{ monthName(c.reportedYm) }}<span class="sm2">{{ c.note }}</span> } @else { {{ c.goes }} }</td>
+                      <td class="act">@if (canEdit()) { @if (!c.reportedYm) { <button type="button" class="btn sm" (click)="$event.stopPropagation(); report(c)">Reported</button> } @else if (c.canUndo) { <button type="button" class="btn sm" (click)="$event.stopPropagation(); undoReport(c)">Undo</button> } }</td></tr>
+                  }
+                  @for (s of sums(); track s.name) { <tr class="tt tot"><td colspan="4">Total difference, {{ s.name.toLowerCase() }}</td><td class="a amt">{{ money(s.taxable) }}</td><td class="a amt">{{ money(s.tax) }}</td><td colspan="3"></td></tr> }
+                </tbody></table></div>
+              <div class="scards">
+                @for (c of list(); track rowKey(c)) {
+                  <div class="chkc"><a (click)="openDoc(c)"><b>{{ c.voucherNo }}</b></a> · {{ whatName(c) }}<small>{{ c.partyName }}</small><small>{{ returnsOf(c) }} · {{ markPeriod(c) }} · {{ c.branchName }}</small>
+                    <div class="fig"><span>Taxable <b>{{ money(c.taxable) }}</b></span><span>GST <b>{{ money(c.tax) }}</b></span></div><p>{{ c.text }}</p><small>{{ c.byName }}@if (c.at) { · {{ dmy(c.at) }} {{ c.at.slice(11, 16) }} }</small>
+                    <p>{{ c.reportedYm ? 'Reported in ' + monthName(c.reportedYm) + (c.note ? ': ' + c.note : '') : c.goes }}</p>
+                    @if (canEdit()) { @if (!c.reportedYm) { <button type="button" class="btn sm" (click)="report(c)">Reported</button> } @else if (c.canUndo) { <button type="button" class="btn sm" (click)="undoReport(c)">Undo</button> } }</div>
+                }
+                @for (s of sums(); track s.name) { <div class="stot"><span>{{ s.name }} · GST {{ money(s.tax) }}</span><b>{{ money(s.taxable) }}</b></div> }
+              </div>
+            }
+            <div class="foot"><span><kbd>Enter</kbd> opens the document, Back returns here</span><span>Usual last day to report changes of {{ fyName(d.fy) }}: {{ dmy(d.lastDay) }}</span><span>They are not put in the next return by themselves: enter them on the portal.</span></div>
+          }
+        </div>
+
+        @if (marking(); as m) { <app-gst-mark-filed [gstin]="d.gstin" [ym]="m.ym" [quarter]="d.quarter" [type]="m.type" [branches]="branches()" (done)="marked()" (closed)="marking.set(null)" /> }
+        @if (reporting(); as r) {
+          <div class="ov" (click)="reporting.set(null)"><div class="card sb rd" role="dialog" aria-modal="true" [attr.aria-label]="r.change.voucherNo + ': reported'" (click)="$event.stopPropagation()">
+            <h3>{{ r.change.voucherNo }}: reported</h3>
+            <p class="sm2">{{ whatName(r.change) }} after {{ returnsOf(r.change) }} of {{ markPeriod(r.change) }}: taxable {{ money(r.change.taxable) }}, GST {{ money(r.change.tax) }}. {{ r.change.goes }}</p>
+            <div class="f3"><label>Reported in the return of<select class="inp" name="reportedYm" (change)="setReport({ ym: +$any($event.target).value })">@for (m of months(); track m) { <option [value]="m" [selected]="m === r.ym">{{ monthName(m) }}</option> }</select></label>
+              <label class="wd">Note (optional)<input class="inp" type="text" name="reportNote" maxlength="200" [value]="r.note" (input)="setReport({ note: $any($event.target).value })" /></label></div>
+            <p class="sm2">The document of today becomes the filed one. If it is changed again, it is listed again.</p>
+            @if (formError()) { <div class="hint e" role="alert">{{ formError() }}</div> }
+            <div class="act"><button type="button" class="btn navy" [disabled]="busy()" (click)="saveReport()">Save</button><button type="button" class="btn" (click)="reporting.set(null)">Cancel</button></div>
+          </div></div>
+        }
+      }
+    }
+  </section>
+</div>

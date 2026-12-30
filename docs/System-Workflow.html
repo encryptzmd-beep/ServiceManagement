@@ -3943,6 +3943,7 @@
   <ul>
     <li>The input credit type of the item is <strong>kept with the purchase bill</strong>. Changing the item later does not change an old bill. Bills saved before this page came use the item as it is now.</li>
     <li>A quarter has its own Other amounts, apart from those of its months.</li>
+    <li>After filing, mark it in <a href="#fin-gst-filed">Filed Returns</a>: later changes are then listed, and Other amounts of the period are closed.</li>
   </ul>
   <div class="test"><h4>Test</h4><ul>
     <li>Enter a local bill, a bill from another state, a reverse charge bill, an ineligible item, an exempt item, a bill of a composition supplier and a purchase return: each is on its own line.</li>
@@ -3951,6 +3952,42 @@
     <li>Type interest and a late fee: they are added to the cash. Take the credit of the period before: less cash.</li>
     <li>Change the input credit of an item: the bills already made stay on their line.</li>
     <li>View without Edit: Other amounts cannot be typed. Without the right: not in the menu, and the page says so.</li>
+    <li>Phone (390px): cards, no sideways scrolling of the page.</li>
+  </ul></div>
+</section>
+<section id="fin-gst-filed" data-app="Finance">
+  <h2>62zzb. Finance: Filed Returns (what was filed, and what changed after that)</h2>
+  <p class="where">Finance › GST &amp; TDS › Filed Returns (<code>/finance/gst/filed</code>)</p>
+  <p>Keeps which <a href="#fin-gstr1">GSTR-1</a> and <a href="#fin-gstr3b">GSTR-3B</a> were filed, for <strong>one GSTIN with all its branches</strong>, and lists the documents that were added, changed or cancelled after that. <strong>Nothing is sent to the GST portal</strong>: file there first, then mark it here.</p>
+  <p>Right (Users &amp; Roles): <strong>Finance Filed Returns</strong>. View shows the page and the strip on GSTR-1 and GSTR-3B, Edit marks and undoes. Nobody has it until it is ticked. A person who may not work in every branch of the GSTIN cannot see or mark its returns.</p>
+  <h3>Mark a return as filed</h3>
+  <ol class="steps">
+    <li>Choose the GSTIN, the financial year, and Month or Quarter. The list shows both returns of each period, with the usual last day to file; a day that is over is shown in amber.</li>
+    <li>Press <strong>Mark filed</strong> (Alt+M), here or on GSTR-1 / GSTR-3B. Type the day it was filed and, if you have it, the ARN (15 letters and digits). A period that is not over cannot be marked. If Checks still has something to correct the box says so; it can be marked all the same.</li>
+    <li>The figures and documents of that moment are kept. GSTR-1 and GSTR-3B then show <strong>Filed</strong>, the figures as filed and, when something changed, the figures now.</li>
+    <li><strong>Undo</strong> takes a wrong mark away. It needs a reason, and the Audit Trail keeps it.</li>
+  </ol>
+  <h3>Saving a document of a filed period</h3>
+  <ul>
+    <li>Sales Invoice, Sales Return, Purchase, Purchase Return, Branch Transfer with a tax invoice, and the shipping bill of an export: saving or cancelling one with a date in a filed period <strong>asks first</strong>. Cancel leaves everything as it was, Save goes on. It is never refused: use the Books Lock when nobody should change a month.</li>
+    <li>A purchase asks only when GSTR-3B is filed: purchases are not in GSTR-1.</li>
+    <li>Other amounts of a filed GSTR-3B cannot be changed: undo the mark first.</li>
+  </ul>
+  <h3>Tab Changes after filing</h3>
+  <ul>
+    <li><strong>Added later</strong>, <strong>Changed</strong>, <strong>Cancelled</strong>, or <strong>No longer in it</strong> (its date was moved to another period), with the difference in taxable value and GST, who did it and when. Sales and purchases have their own totals. A change of GSTIN, HSN, place of supply, number or date also counts, though the amount is the same.</li>
+    <li><strong>Where it goes</strong> names the table of a later GSTR-1 (an invoice left out: with its own date; a changed invoice 9A, a credit note 9C, small sales 10), or the credit to take or give back in a later GSTR-3B. While GSTR-3B of the period is not filed, GSTR-1A can be used.</li>
+    <li>The changes are <strong>not put in the next return by themselves</strong>: enter them on the portal, then press <strong>Reported</strong> and choose the month. If the document is changed again after that, it is listed again.</li>
+    <li>The usual last day for a financial year is 30 November after it.</li>
+    <li>Enter opens the document and Back returns to the same row. Excel (Alt+E) and Print (Alt+P) give what is on the page.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Mark GSTR-1 of last month: the pill, the ARN and the figures are shown on both pages. This month cannot be marked. The quarter of a marked month cannot be marked.</li>
+    <li>In the filed month change an amount, add an invoice, cancel a purchase, move a date out: each asks, and each is listed with the right difference. Cancel in the question saves nothing.</li>
+    <li>A document of a month that is not filed, and a delivery challan between branches, ask nothing.</li>
+    <li>Press Reported: the change goes to Reported. Change the invoice again: it is listed with the new difference only. Undo brings it back.</li>
+    <li>Undo a mark without a reason: refused. With a reason: the changes are gone from the list, and the Audit Trail has it.</li>
+    <li>View without Edit: no buttons. Without the right: not in the menu, no strip on GSTR-1; the question is still asked.</li>
     <li>Phone (390px): cards, no sideways scrolling of the page.</li>
   </ul></div>
 </section>
@@ -5167,6 +5204,7 @@
     <tr><td>2026-12-29</td><td>Finance › Reports › Project Statement (new page; company script 118, main script 137): income, goods sold, material, expenses and profit of each project and cost centre, line by line down to the voucher, by month, and 2 to 5 projects side by side. Purchase: optional Project for its services and expenses. Own right, off until ticked.</td></tr>
     <tr><td>2026-12-30</td><td>Finance › GST &amp; TDS › GSTR-1 (new page; company script 119, main script 138): the return of outward supplies of a GSTIN with all its branches, by month or quarter: tables, documents, HSN, documents issued, checks, JSON for the portal, print and Excel. Sales, purchases and their returns now keep the GSTIN, registration and HSN they were saved with. Shipping bill of an export.</td></tr>
     <tr><td>2026-12-30</td><td>Finance › GST &amp; TDS › GSTR-3B (new page; company script 120, main script 139): tax on sales, input tax credit and what is to be paid, of a GSTIN with all its branches, by month or quarter; documents of each line, how the credit is used, checks, Other amounts, print and Excel. Purchases and their returns now keep the input credit type of the item. Own right, off until ticked.</td></tr>
+    <tr><td>2026-12-30</td><td>Finance › GST &amp; TDS › Filed Returns (new page; company script 121, main script 140): GSTR-1 and GSTR-3B of a GSTIN marked as filed with day and ARN; the documents added, changed or cancelled after that, where they are reported, and a mark when they are. A strip on GSTR-1 and GSTR-3B; a question before a document of a filed period is saved or cancelled (never refused); Other amounts of a filed GSTR-3B are closed. Own right, off until ticked.</td></tr>
   </table>
 </section>
 

@@ -166,7 +166,7 @@ namespace EncryptzTests
 
         // ── on a real server (LocalDB; only when EZ_LOCALDB_TESTS=1) ─────
 
-        private const string More = @"
+        internal const string More = @"
 ALTER TABLE fin.Item ADD ItcType TINYINT NOT NULL DEFAULT 1;
 ALTER TABLE fin.Ledger ADD StateCode CHAR(2), SystemKey VARCHAR(20);
 ALTER TABLE fin.Voucher ADD PartyRefNo NVARCHAR(50);

@@ -1,0 +1,10 @@
+/* Finance › GST & TDS › Filed Returns: the approved mock docs/mockups/finance-gst-filed.html (on top of the styles of GSTR-1). Theme tokens only. */
+.gf { td { vertical-align: top; } .pill { margin: 0 6px 0 0; } .sm2 { display: block; margin-top: 3px; color: var(--fin-muted); font-size: 12px; white-space: normal; }
+  a.go { cursor: pointer; } td.act { width: 1%; white-space: nowrap; } td.cs { outline: 2px solid var(--fin-focus); outline-offset: -2px; } td.wr { min-width: 170px; }
+  .neg { white-space: nowrap; } }
+.fyb { display: inline-flex; align-items: center; b { min-width: 92px; text-align: center; color: var(--fin-ink); } }
+.gf .scards .pc { padding: 12px; border-bottom: 1px solid var(--fin-line-2); > b { color: var(--fin-ink); } .rt { margin-top: 8px; font-size: 13px; > b { margin-right: 6px; color: var(--fin-ink-2); } .btn { margin-top: 6px; } } }
+.gf .scards .chkc .fig { display: flex; justify-content: space-between; margin: 5px 0; b { color: var(--fin-ink); } }
+.rd { width: min(560px, 100%); }
+.rd { .sm2 { margin: 0 0 12px; color: var(--fin-muted); font-size: 12.5px; } .f3 { grid-template-columns: 1fr 1.6fr; } .f3 + .sm2 { margin: 12px 0 0; } }
+@media (max-width: 600px) { .rd .f3 { grid-template-columns: 1fr; } }

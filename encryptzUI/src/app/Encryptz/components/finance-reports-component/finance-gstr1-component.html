@@ -38,6 +38,7 @@
 
       @if (refused()) { <div class="card none ref"><span class="material-icons">info</span> {{ refused() }}</div> }
       @if (data(); as d) {
+        @if (me()?.gstFiled?.view && level() === 'return') { <app-gst-filed-strip [gstin]="d.gstin" [ym]="d.ym" [quarter]="d.quarter" [type]="1" [branches]="branches()" [canEdit]="!!me()?.gstFiled?.edit" [of]="d" /> }
         @if (must().length && level() === 'return') {
           <div class="must" role="status"><b>{{ must().length }} thing{{ must().length === 1 ? '' : 's' }} to correct before the JSON file.</b> @if (must()[0].voucherNo) { {{ must()[0].voucherNo }}: } {{ must()[0].text }} <button type="button" class="link" (click)="setTab('checks')">Open Checks</button></div>
         }

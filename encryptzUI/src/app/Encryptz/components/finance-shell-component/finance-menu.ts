@@ -4,7 +4,7 @@
  */
 /** icon (Material icon) and hint (one short line) show in the sub-menu for pages that are built. */
 /** right: the FinanceMe rights the link needs View on (hidden without it). */
-export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'gstr1' | 'gstr3b' | 'projectMaterial' | 'projectStatement' | 'stockAnalysis' | 'grossProfit' | 'branchTransfer' | 'bom' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss' | 'balanceSheet' | 'voucherRegister' | 'outstanding' | 'accounts' | 'creditNote' | 'debitNote' | 'recurring' | 'hsn' | 'items' | 'itemGroups' | 'priceLists' | 'booksLock' | 'purchaseOrder' | 'goodsReceived' | 'purchase' | 'purchaseReturn' | 'salesInvoice' | 'deliveryNote' | 'salesReturn' | 'salesRegister' | 'purchaseRegister' | 'stockSummary' | 'closingStock' | 'physicalStock' | 'godownTransfer' | 'stockJournal' | 'jobWork' | 'batchExpiry' | 'serialTracking'; }
+export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'gstr1' | 'gstr3b' | 'gstFiled' | 'projectMaterial' | 'projectStatement' | 'stockAnalysis' | 'grossProfit' | 'branchTransfer' | 'bom' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss' | 'balanceSheet' | 'voucherRegister' | 'outstanding' | 'accounts' | 'creditNote' | 'debitNote' | 'recurring' | 'hsn' | 'items' | 'itemGroups' | 'priceLists' | 'booksLock' | 'purchaseOrder' | 'goodsReceived' | 'purchase' | 'purchaseReturn' | 'salesInvoice' | 'deliveryNote' | 'salesReturn' | 'salesRegister' | 'purchaseRegister' | 'stockSummary' | 'closingStock' | 'physicalStock' | 'godownTransfer' | 'stockJournal' | 'jobWork' | 'batchExpiry' | 'serialTracking'; }
 /** section: a small heading shown above the group in the open menu. */
 export interface FinanceMenuGroup { id: string; label: string; icon: string; section?: string; items: FinanceMenuItem[]; }
 
@@ -60,8 +60,9 @@ export const FINANCE_MENU: FinanceMenuGroup[] = [
   },
   {
     id: 'gst', label: 'GST & TDS', icon: 'percent', items: [
-      { label: 'GSTR-1', path: '/finance/gst/gstr1', icon: 'request_quote', hint: 'The return of sales of a GSTIN, with the JSON file for the GST portal', right: 'gstr1' }, { label: 'GSTR-3B', path: '/finance/gst/gstr3b', icon: 'account_balance_wallet', hint: 'Tax on sales, input tax credit and what is to be paid, of a GSTIN', right: 'gstr3b' }, { label: 'GSTR-2A / 2B Reconciliation' }, { label: 'HSN Summary, Amendments' },
-      { label: 'Mark Return Filed' }, { label: 'TDS (26Q)' }, { label: 'TCS (27EQ)' },
+      { label: 'GSTR-1', path: '/finance/gst/gstr1', icon: 'request_quote', hint: 'The return of sales of a GSTIN, with the JSON file for the GST portal', right: 'gstr1' }, { label: 'GSTR-3B', path: '/finance/gst/gstr3b', icon: 'account_balance_wallet', hint: 'Tax on sales, input tax credit and what is to be paid, of a GSTIN', right: 'gstr3b' },
+      { label: 'Filed Returns', path: '/finance/gst/filed', icon: 'task_alt', hint: 'Which GST returns were filed, and what was changed after that', right: 'gstFiled' }, { label: 'GSTR-2A / 2B Reconciliation' },
+      { label: 'TDS (26Q)' }, { label: 'TCS (27EQ)' },
     ],
   },
   {
