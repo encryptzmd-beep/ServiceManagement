@@ -116,6 +116,9 @@ namespace EncryptzBL.DTO_s
         /// <summary>The purchase ledger the items are debited to; null = Purchase.</summary>
         public int? ItemLedgerId { get; set; }
         public string? ItemLedgerName { get; set; }
+        /// <summary>The project the services of the bill are for (fin.Project, ProjectDB 118); empty = none. Its goods go into stock.</summary>
+        public int? FinProjectId { get; set; }
+        public string? ProjectName { get; set; }
         /// <summary>Empty = the branch's state.</summary>
         public string? PlaceOfSupply { get; set; }
         /// <summary>The branch pays the GST (reverse charge) on the whole bill.</summary>

@@ -98,6 +98,7 @@ describe('FinancePurchaseComponent', () => {
     confirm = vi.fn(async () => true);
     api = {
       newPurchase: vi.fn(() => ok(NEW_INFO)),
+      purchaseProjects: vi.fn(() => ok([])),
       listPurchases: vi.fn(() => ok({ allCount: 1, total: 105222, rows: ROWS, hasMore: false })),
       purchaseHistory: vi.fn(() => ok([])),
       purchaseOpenLines: vi.fn(() => ok(OPEN)),
@@ -121,6 +122,24 @@ describe('FinancePurchaseComponent', () => {
     expect(text).toContain('KES/2026/1412');
     expect(text).toContain('GRN/0001');
     expect(text).toContain('22,302.00');
+  });
+
+  it('the Project box shows only when the branch has a project; it says which lines are for it, and is saved', async () => {
+    params.next(convertToParamMap({ open: 'new', party: '23', grv: '28' }));
+    expect(el(await create()).querySelector('[name=finProjectId]')).toBeNull();
+    api.purchaseProjects = vi.fn(() => ok([{ finProjectId: 3, name: 'ABC Hospital AMC', costCentre: 'Service', customerLedgerId: null }]));
+    const f = await create(), c = f.componentInstance;
+    expect(el(f).querySelector('[name=finProjectId]')!.textContent).toContain('ABC Hospital AMC');
+    const goods = c.form()!.items[0], service = { ...goods, itemKind: 2, maintainStock: false };
+    expect(c.projectNote(goods)).toBe('');
+    c.form()!.finProjectId = 3;
+    expect([c.projectNote(goods), c.projectNote(service), c.projectNote({ ...goods, itemId: 0 })]).toEqual([' · into stock', ' · to the project', '']);
+    c.form()!.partyRefNo = 'KES/9'; c.form()!.partyRefDate = '2026-12-21';
+    c.onSave();
+    await new Promise(r => setTimeout(r));
+    expect(api.savePurchase.mock.calls[0][0].finProjectId).toBe(3);
+    const h = purchaseHistory([{ auditId: 1, version: 1, action: 'C', snapshot: JSON.stringify({ voucherNo: 'PI/1' }), changedByName: 'Leo', changedAt: '2026-12-23T10:00:00' }, { auditId: 2, version: 2, action: 'U', snapshot: JSON.stringify({ voucherNo: 'PI/1', project: 'ABC Hospital AMC' }), changedByName: 'Leo', changedAt: '2026-12-23T11:00:00' }]);
+    expect(h.changes.get(2)).toEqual([{ field: 'Project', old: '—', new: 'ABC Hospital AMC' }]);
   });
 
   it('without View it says so', async () => {

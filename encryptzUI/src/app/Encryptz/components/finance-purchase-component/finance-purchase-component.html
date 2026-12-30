@@ -209,6 +209,17 @@
                   </select>
                 } @else { <div class="inp ro">{{ f.godownName || '—' }}</div> }
               </div>
+              @if (projectList().length) {
+                <div class="s2"><label class="f" for="p-prj">Project</label>
+                  @if (editing()) {
+                    <select id="p-prj" class="inp" name="finProjectId" [(ngModel)]="f.finProjectId" (ngModelChange)="touch()">
+                      <option [ngValue]="null">—</option>
+                      @for (p of projectList(); track p.finProjectId) { <option [ngValue]="p.finProjectId">{{ p.name }}@if (p.costCentre) { · {{ p.costCentre }} }</option> }
+                    </select>
+                    <div class="hint">For services and expenses on this bill. Goods go into stock: issue them in Project Material.</div>
+                  } @else { <div class="inp ro">{{ f.projectName || '—' }}</div> }
+                </div>
+              }
             </div>
           </div>
 
@@ -275,7 +286,7 @@
                     } @else if (l.itemId) {
                       <button type="button" class="pl-c" [class.bad]="over(l)" (click)="focusLine(i)" [attr.aria-label]="'Change line ' + (i + 1) + ', ' + l.itemName">
                         <b>{{ i + 1 }} · {{ l.itemName }}</b><b class="am">{{ needsRate(l) ? '—' : money(l.amount) }}</b>
-                        <small>{{ qtyText(l.qty) }}@if (l.freeQty) { + {{ qtyText(l.freeQty) }} free } {{ l.unitSymbol }} × {{ money(l.rate) }}@if (l.discountPct) { less {{ l.discountPct }}% }@if (needsRate(l)) { · <span class="need">choose the GST rate</span> } @else if (l.gstRate != null) { · {{ l.gstRate }}% }@if (isGoods(l)) { · {{ (fromGrv(l) ? l.godownName : '') || godownName(l.godownId ?? f.godownId) }} }@if (l.sourceItemId) { · {{ l.sourceNo }} }</small><small class="tap">Tap to change</small>
+                        <small>{{ qtyText(l.qty) }}@if (l.freeQty) { + {{ qtyText(l.freeQty) }} free } {{ l.unitSymbol }} × {{ money(l.rate) }}@if (l.discountPct) { less {{ l.discountPct }}% }@if (needsRate(l)) { · <span class="need">choose the GST rate</span> } @else if (l.gstRate != null) { · {{ l.gstRate }}% }@if (isGoods(l)) { · {{ (fromGrv(l) ? l.godownName : '') || godownName(l.godownId ?? f.godownId) }} }@if (l.sourceItemId) { · {{ l.sourceNo }} }{{ projectNote(l) }}</small><small class="tap">Tap to change</small>
                       </button>
                     }
                   }
@@ -295,10 +306,10 @@
                         <td class="it lp">
                           @if (l.sourceItemId) {
                             <b>{{ l.itemName }}</b> <span [class]="srcClass(l)">{{ l.sourceNo }}</span>
-                            <small>{{ l.itemCode }}@if (l.hsnCode) { · HSN {{ l.hsnCode }} }@if (hasRates(l)) { · {{ rateNote(l) }} } · {{ srcNote(l) }}@if (fromGrv(l) && l.batchNo) { · batch {{ l.batchNo }} }</small>
+                            <small>{{ l.itemCode }}@if (l.hsnCode) { · HSN {{ l.hsnCode }} }@if (hasRates(l)) { · {{ rateNote(l) }} } · {{ srcNote(l) }}@if (fromGrv(l) && l.batchNo) { · batch {{ l.batchNo }} }{{ projectNote(l) }}</small>
                           } @else {
                             <ng-container *ngTemplateOutlet="itemBox; context: { l: l, i: i }" />
-                            @if (l.itemId) { <small>{{ l.itemCode }}@if (l.hsnCode) { · HSN {{ l.hsnCode }} }@if (hasRates(l)) { · {{ rateNote(l) }} }@if (l.maintainStock === false) { · keeps no stock }</small> }
+                            @if (l.itemId) { <small>{{ l.itemCode }}@if (l.hsnCode) { · HSN {{ l.hsnCode }} }@if (hasRates(l)) { · {{ rateNote(l) }} }@if (l.maintainStock === false) { · keeps no stock }{{ projectNote(l) }}</small> }
                           }
                           @if (l.itemId && l.trackBatch && !fromGrv(l) && l.maintainStock !== false) {
                             <div class="bt">
@@ -342,7 +353,7 @@
                       <tr [class.cur]="i === cur()" (click)="focusLine(i)">
                         <td class="c-n muted">{{ i + 1 }}</td>
                         <td class="it"><b>{{ l.itemName }}</b>@if (l.sourceNo) { <span [class]="srcClass(l)">{{ l.sourceNo }}</span> }
-                          <small>{{ l.itemCode }}@if (l.hsnCode) { · HSN {{ l.hsnCode }} }@if (l.batchNo) { · batch {{ l.batchNo }}@if (l.expiryDate) { · exp {{ dmy(l.expiryDate) }} } }</small>
+                          <small>{{ l.itemCode }}@if (l.hsnCode) { · HSN {{ l.hsnCode }} }@if (l.batchNo) { · batch {{ l.batchNo }}@if (l.expiryDate) { · exp {{ dmy(l.expiryDate) }} } }{{ projectNote(l) }}</small>
                           @if (l.serials.length) { <small class="srl ok">@for (s of l.serials; track $index) { <span class="chip">{{ s }}</span> }</small> }</td>
                         <td class="amt">{{ isGoods(l) ? (l.godownName || godownName(l.godownId) || f.godownName) : '—' }}</td>
                         <td class="r amt"><b>{{ qtyText(l.qty) }}</b></td><td class="r amt">{{ l.freeQty ? qtyText(l.freeQty) : '' }}</td><td class="amt">{{ l.unitSymbol }}</td>

@@ -8,6 +8,7 @@ import { Subject, debounceTime, firstValueFrom, forkJoin } from 'rxjs';
 import { FinanceAuditDto, FinanceRights, GodownDto, LedgerPageDto, LedgerRowDto, VoucherNewDto, VoucherSeriesPickDto } from '../../Models/FinanceModels';
 import { ItemListRow, ItemUnit } from '../../Models/ItemModels';
 import { GstRateLine, Purchase, PurchaseCharge, PurchaseComputed, PurchaseItem, PurchaseOpenLine, PurchasePage, PurchasePosting, PurchaseRow } from '../../Models/PurchaseModels';
+import { SalesProjectPick } from '../../Models/SalesInvoiceModels';
 import { ApiResponse } from '../../Models/ApiModels';
 import { FinanceService } from '../../Services/finance-service';
 import { softRefusal } from '../../Services/api-soft';
@@ -102,6 +103,14 @@ export class FinancePurchaseComponent {
   readonly costLedgers = signal<LedgerRowDto[]>([]);
   readonly items = signal<ItemListRow[]>([]);
   readonly godowns = signal<GodownDto[]>([]);
+  readonly projects = signal<SalesProjectPick[]>([]);
+  /** The open projects; a closed one already on the bill stays in the list. */
+  readonly projectList = computed(() => {
+    this.rev();
+    const f = this.form(), all = [...this.projects()];
+    if (f?.finProjectId && !all.some(p => p.finProjectId === f.finProjectId)) all.push({ finProjectId: f.finProjectId, name: f.projectName ?? 'Project', costCentre: null, customerLedgerId: null });
+    return all;
+  });
   readonly itemInfo = signal<ReadonlyMap<number, ItemInfo>>(new Map());
   /** what each line held when its item was picked: the late defaults fill only what is unchanged */
   protected readonly picked = new PickedLines();
@@ -280,6 +289,7 @@ export class FinancePurchaseComponent {
   }
 
   private async loadMasters(): Promise<void> {
+    this.api.purchaseProjects().subscribe({ next: r => { if (r.success && r.data) this.projects.set(r.data); }, error: () => { } });
     this.api.getGodowns().subscribe(r => { if (r.success && r.data) { this.godowns.set(r.data.godowns); this.defaultGodown(); } });
     this.api.itemList({ take: 5000 }).subscribe(r => { if (r.success && r.data) this.items.set(r.data.rows.filter(i => i.isActive)); });
     await this.loadLedgers();
@@ -404,7 +414,7 @@ export class FinancePurchaseComponent {
     const g = this.branchGodownsOf(info?.locationId ?? 0);
     const f: Purchase = {
       voucherId: 0, locationId: info?.locationId, seriesId: info?.seriesId ?? null, voucherDate: this.takeNewDate() ?? ymd(info?.voucherDate ?? new Date()), amount: 0, status: 1,
-      partyLedgerId: null, partyRefNo: null, partyRefDate: null, dueDate: null, isReverseCharge: false, itemLedgerId: null,
+      partyLedgerId: null, partyRefNo: null, partyRefDate: null, dueDate: null, finProjectId: null, isReverseCharge: false, itemLedgerId: null,
       godownId: (g.find(x => x.isDefault) ?? g[0])?.godownId ?? null, items: [blankPurchaseItem()], charges: [],
     };
     this.openLines.set(null);
@@ -687,6 +697,8 @@ export class FinancePurchaseComponent {
   over(l: PurchaseItem): boolean { return overOpen(l, this.lines()); }
   godownName(id: number | null | undefined): string { return this.godowns().find(g => g.godownId === id)?.name ?? ''; }
   isGoods(l: PurchaseItem): boolean { return (l.itemKind ?? 1) === 1; }
+  /** With a project on the bill: which lines are its cost now, and which go into stock. */
+  projectNote(l: PurchaseItem): string { return !this.form()?.finProjectId || !l.itemId ? '' : this.isGoods(l) && l.maintainStock !== false ? ' · into stock' : ' · to the project'; }
   srcClass(l: PurchaseItem): string { return fromGrv(l) ? 'src' : 'src po'; }
   /** The small line under a picked line: where it came from and what it does to the stock. */
   srcNote(l: PurchaseItem): string {
@@ -940,7 +952,7 @@ export class FinancePurchaseComponent {
     const s = this.sum();
     const blocks: FinancePrintDoc['blocks'] = [
       { kind: 'fields', fields: [['Number', f.voucherNo ?? ''], ['Date', dmy(f.voucherDate)], ['Supplier', f.partyName ?? ''], ['GSTIN', f.partyGstin ?? ''],
-        ['Supplier bill', this.billText(f)], ['Due date', f.dueDate ? dmy(f.dueDate) : ''], ['Purchase ledger', f.itemLedgerName ?? ''],
+        ['Supplier bill', this.billText(f)], ['Due date', f.dueDate ? dmy(f.dueDate) : ''], ['Purchase ledger', f.itemLedgerName ?? ''], ...(f.projectName ? [['Project', f.projectName] as [string, string]] : []),
         ['Reverse charge', f.isReverseCharge ? 'Yes' : 'No'], ['Reference', f.reference ?? ''], ['Entered by', f.createdByName ?? '']] },
       { kind: 'table', columns: [{ title: '#' }, { title: 'Item' }, { title: 'From' }, { title: 'Qty', right: true }, { title: 'Free', right: true }, { title: 'Unit' },
           { title: 'Rate', right: true }, { title: 'Disc %', right: true }, { title: 'Taxable', right: true }, { title: 'GST', right: true }, { title: 'Amount', right: true }],

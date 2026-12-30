@@ -49,6 +49,11 @@ namespace EncryptzAPI.Controllers
         [MenuRight(Menu, MenuRightKind.View)]
         public async Task<IActionResult> List([FromQuery] PurchaseListQueryDto q) => Ok(await _purchase.List(Company(), Branch(), q));
 
+        /// <summary>The open projects of the branch besides General (ProjectDB 118).</summary>
+        [HttpGet("projects")]
+        [MenuRight(Menu, MenuRightKind.View)]
+        public async Task<IActionResult> Projects() => Ok(await _purchase.Projects(Company(), Branch()));
+
         [HttpGet("{id:int}")]
         [MenuRight(Menu, MenuRightKind.View)]
         public async Task<IActionResult> Get(int id) => Ok(await _purchase.Get(Company(), Branch(), id));

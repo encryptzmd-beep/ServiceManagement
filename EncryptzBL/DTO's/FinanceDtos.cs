@@ -97,6 +97,8 @@ namespace EncryptzBL.DTO_s
         public FinanceMenuRightsDto JobWork { get; set; } = new();
         /// <summary>Finance › Inventory › Project Material (MainDB 136).</summary>
         public FinanceMenuRightsDto ProjectMaterial { get; set; } = new();
+        /// <summary>Finance › Reports › Project Statement (MainDB 137).</summary>
+        public FinanceMenuRightsDto ProjectStatement { get; set; } = new();
         /// <summary>Finance › Reports › Batch / Expiry (MainDB 132).</summary>
         public FinanceMenuRightsDto BatchExpiry { get; set; } = new();
         /// <summary>Finance › Reports › Serial Tracking (MainDB 133).</summary>

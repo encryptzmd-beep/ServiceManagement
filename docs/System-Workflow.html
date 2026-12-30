@@ -3035,6 +3035,7 @@
     <li><strong>Supplier</strong> (required): its GSTIN shows under the box, with CGST + SGST or IGST once the tax is worked out. Choosing it opens the list of what is <strong>not billed</strong> (Alt+O, or the From GRV / PO button): goods received not billed come first and are ticked, then open lines of approved orders. Tick and press Add.</li>
     <li><strong>Supplier bill no</strong> and <strong>Bill date</strong> are required, from the supplier's paper. The bill date cannot be after the voucher date.</li>
     <li><strong>Due date</strong>: blank = bill date + the supplier's credit days (shown under it). <strong>Place of supply</strong>: blank = the branch's state (where the goods come in). <strong>Reverse charge</strong>: tick when the branch pays the GST, not the supplier. <strong>Purchase ledger</strong>: blank = the system Purchase ledger; another expense ledger can be chosen.</li>
+    <li><strong>Project</strong> (shown only when the branch has an open project besides General): the project the <strong>services and expenses</strong> of the bill are for. Under each line stands "to the project" or "into stock": goods always go into stock, issue them in <a href="#fin-project-material">Project Material</a>. A purchase return takes the project of its bill. The project is in the history and on the print, and is used in the <a href="#fin-project-statement">Project Statement</a>.</li>
     <li>Each line: item, godown, quantity, <strong>free</strong> quantity (goods only, comes into stock at no charge), unit, rate, discount %. The GST rate comes from the item's HSN on the bill date; taxable, GST and amount are worked out by the system as you type.</li>
     <li>A line from a GRV is tagged <strong>GRN</strong>: its stock already came in, so its godown, unit, batch and serial numbers stay as on the GRV; only quantity, rate and discount change. A line from an order is tagged <strong>PO</strong>: its stock comes in now and the order counts it as received. A line with no tag is a direct purchase.</li>
     <li>Batch items need a batch, serial items one serial number per piece (Alt+S), as on the GRV (not for GRN lines).</li>
@@ -3054,6 +3055,7 @@
     <li><strong>On a phone (up to 600px wide)</strong> the lines are a form: one line is open with a name above each box, the others are short cards; tap a card to open it, ✕ removes the open line, "＋ Add line" starts a new one. Type opens the serial numbers under the lines. The total and Save stay at the bottom of the screen.</li>
   </ul>
   <div class="test"><h4>Test</h4><ul>
+    <li><strong>Project</strong>: a bill with a service and goods and a project: only the service is in the expenses of the Project Statement. In a branch without projects the box is not there.</li>
     <li><strong>Make bill</strong>: on GRN/0001 (Not billed) press Make bill (Alt+B): a new purchase with Kerala Electricals Supply and both GRV lines tagged GRN, godown shown as fixed.</li>
     <li><strong>Required</strong>: Save without the bill number: "Type the supplier's bill number and date."</li>
     <li><strong>GST</strong>: GST and amount fill on each line; the GST by HSN card and the totals show CGST and SGST for a Kerala supplier.</li>
@@ -3834,6 +3836,38 @@
     <li>Gross Profit › By project: Material is the same amount as here for the same period.</li>
     <li>Without Finance Stock Value: no costs. Another branch: only its own projects.</li>
     <li>Phone (390px): cards, no sideways scrolling.</li>
+  </ul></div>
+</section>
+<section id="fin-project-statement" data-app="Finance">
+  <h2>62zy. Finance: Project Statement (what each project and cost centre earned and what it cost)</h2>
+  <p class="where">Finance › Reports › Project Statement (<code>/finance/reports/project-statement</code>)</p>
+  <p><strong>Profit = income − goods sold − material − expenses</strong>, for each project and cost centre of the branch signed in to.</p>
+  <p>Right (Users &amp; Roles): <strong>Finance Project Statement</strong> (View). Nobody has it until it is ticked. It shows costs, also without Finance Stock Value. Projects are made in Finance Settings › Cost centres &amp; projects.</p>
+  <h3>Where the amounts come from</h3>
+  <ul>
+    <li><strong>Income</strong>: sales without GST less returns, and other income entries. The project is chosen on the Sales Invoice, or on the line of a Receipt or Journal.</li>
+    <li><strong>Goods sold</strong>: what the goods on the invoices cost, as in <a href="#fin-gross-profit">Gross Profit</a>.</li>
+    <li><strong>Material</strong>: goods issued less taken back, as in <a href="#fin-project-material">Project Material</a>.</li>
+    <li><strong>Expenses</strong>: lines of a Payment, Journal or note on an expense ledger that is tracked by project or cost centre, and the <strong>services</strong> of a <a href="#fin-purchase">Purchase</a> with a project.</li>
+    <li>The <strong>goods</strong> of a purchase are not an expense here: they go into stock and count when they are sold or issued. So the total differs from Profit &amp; Loss by what is still in stock.</li>
+    <li>What has no project is under <strong>Not for a project</strong>. An invoice whose goods have no known cost yet is left out and named above the table.</li>
+  </ul>
+  <h3>The page</h3>
+  <ul>
+    <li><strong>Projects</strong>: every open project, and closed ones with entries in the period. Enter opens the statement, Space ticks a project to compare.</li>
+    <li><strong>Statement of a project</strong>: income, goods sold, material and expenses line by line with the percent of the income, the months, and a card with the customer, the dates, the invoices and what is still to be received on them. Enter on a line lists its vouchers, Enter there opens the voucher; Back and Esc return to the same row.</li>
+    <li><strong>Cost centres</strong>: the same amounts by cost centre. Space shows its projects and what is <strong>on the cost centre itself</strong>. The total is the one of the Projects tab.</li>
+    <li><strong>Compare</strong>: 2 to 5 projects side by side.</li>
+    <li>Period: This month, This FY, Whole project (from the day the books start up to today) or two dates (Alt+F2). The lists begin with This FY, a statement with Whole project. Find, Print (Alt+P), Excel (Alt+E).</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Make a Sales Invoice, a Purchase with a service, a Payment and a Project Material issue for one project: each amount is in the statement of that project.</li>
+    <li>Return part of the invoice: income and goods sold go down. Cancel the payment: it leaves the expenses.</li>
+    <li>Goods sold is the cost in Gross Profit, Material is the one of Project Material › By project, for the same period.</li>
+    <li>The Projects tab and the Cost centres tab have the same total.</li>
+    <li>Enter down to a voucher and Back: the same line and voucher are chosen.</li>
+    <li>Without the right: not in the menu, and the page says so. Another branch: only its own projects.</li>
+    <li>Phone (390px): cards, no sideways scrolling of the page.</li>
   </ul></div>
 </section>
 <section id="jp-dashboard" data-app="Job Portal">
@@ -5046,6 +5080,7 @@
     <tr><td>2026-12-29</td><td>Finance › Reports › Stock Analysis (new page; company script 115, main script 134): Movement (fast, normal, slow, not moving, out of stock), Reorder (what to buy, with a reorder level for each branch and a Purchase Order filled in for each supplier) and Ageing (how long the stock has been here); print and Excel. Right: Finance Stock Analysis (View; Edit sets the level), nobody has it until it is ticked.</td></tr>
     <tr><td>2026-12-29</td><td>Finance › Reports › Gross Profit (new page; company script 116, main script 135): profit by invoice, item and project, below cost in red, vouchers with an unknown cost named and left out, print and Excel. New on Sales Invoice: Project, shown only when the branch has a project; it is kept on the invoice, its income posting and its returns. Right: Finance Gross Profit (View), nobody has it until it is ticked.</td></tr>
     <tr><td>2026-12-29</td><td>Finance › Inventory › Project Material (new page; company script 117, main script 136): goods issued to a project and taken back, with batches and serial numbers, and what each project used at the cost of the stock; no ledger entry. Gross Profit › By project shows Material and After material. Right: Finance Project Material, nobody has it until it is ticked.</td></tr>
+    <tr><td>2026-12-29</td><td>Finance › Reports › Project Statement (new page; company script 118, main script 137): income, goods sold, material, expenses and profit of each project and cost centre, line by line down to the voucher, by month, and 2 to 5 projects side by side. Purchase: optional Project for its services and expenses. Own right, off until ticked.</td></tr>
   </table>
 </section>
 

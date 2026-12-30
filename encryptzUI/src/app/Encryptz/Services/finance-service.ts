@@ -16,6 +16,7 @@ import { BranchReceive, BranchTransfer, BranchTransferListQuery, BranchTransferN
 import { StockCount, StockCountListQuery, StockCountPage, StockCountSaved, StockCountSheet, StockCountSheetQuery } from '../Models/StockCountModels';
 import { Bom, BomItem, BomPage, BomRow } from '../Models/BomModels';
 import { StockJournal, StockJournalItem, StockJournalListQuery, StockJournalPage } from '../Models/StockJournalModels';
+import { ProjectStatement, ProjectStatementList, ProjectStatementQuery, ProjectStatementVoucher } from '../Models/ProjectStatementModels';
 import { ProjectMaterial, ProjectMaterialListQuery, ProjectMaterialOpen, ProjectMaterialPage, ProjectMaterialProject, ProjectMaterialReport } from '../Models/ProjectMaterialModels';
 import { JobWork, JobWorkListQuery, JobWorkPage, JobWorkPending, JobWorkReceive } from '../Models/JobWorkModels';
 import { StockLedger, StockLedgerQuery, StockSummary, StockSummaryQuery } from '../Models/StockReportModels';
@@ -574,6 +575,8 @@ export class FinanceService {
     if (q.search) params['search'] = q.search;
     return this.http.get<ApiResponse<PurchasePage>>(this.purchases(), { params });
   }
+  /** The open projects of the branch besides General: none = no Project box. */
+  purchaseProjects(): Observable<ApiResponse<SalesProjectPick[]>> { return this.http.get<ApiResponse<SalesProjectPick[]>>(`${this.purchases()}/projects`); }
   getPurchase(id: number): Observable<ApiResponse<Purchase>> { return this.http.get<ApiResponse<Purchase>>(`${this.purchases()}/${id}`); }
   /** The GST, charges, totals and postings of a bill being typed; nothing saved. */
   computePurchase(p: Purchase): Observable<ApiResponse<PurchaseComputed>> { return this.http.post<ApiResponse<PurchaseComputed>>(`${this.purchases()}/compute`, p); }
@@ -965,6 +968,13 @@ export class FinanceService {
     return this.http.get<ApiResponse<GrossProfit>>(`${this.base}/stock-report/gross-profit`, { params });
   }
   grossProfitLines(voucherId: number): Observable<ApiResponse<ProfitLine[]>> { return this.http.get<ApiResponse<ProfitLine[]>>(`${this.base}/stock-report/gross-profit/${voucherId}`); }
+  /** Project Statement (page 50): what each project and cost centre earned and what it cost. */
+  projectStatement(q: ProjectStatementQuery): Observable<ApiResponse<ProjectStatementList>> { return this.http.get<ApiResponse<ProjectStatementList>>(`${this.base}/project-statement`, { params: this.statementParams(q) }); }
+  projectStatementLines(q: ProjectStatementQuery): Observable<ApiResponse<ProjectStatement>> { return this.http.get<ApiResponse<ProjectStatement>>(`${this.base}/project-statement/lines`, { params: this.statementParams(q) }); }
+  projectStatementVouchers(q: ProjectStatementQuery): Observable<ApiResponse<ProjectStatementVoucher[]>> { return this.http.get<ApiResponse<ProjectStatementVoucher[]>>(`${this.base}/project-statement/vouchers`, { params: this.statementParams(q) }); }
+  private statementParams(q: ProjectStatementQuery): Record<string, string | number | boolean> {
+    return Object.fromEntries(Object.entries(q).filter(([, v]) => v !== undefined && v !== null && v !== '')) as Record<string, string | number | boolean>;
+  }
   /** Stock Analysis (page 47): what moved in the last days up to a day, what to order today, how old the stock is. */
   stockMovement(on: string, days: number): Observable<ApiResponse<Movement>> {
     return this.http.get<ApiResponse<Movement>>(`${this.base}/stock-report/movement`, { params: { on, days } });

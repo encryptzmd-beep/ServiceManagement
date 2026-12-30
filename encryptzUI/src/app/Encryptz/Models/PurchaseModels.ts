@@ -43,6 +43,8 @@ export interface Purchase {
   partyLedgerId: number | null; partyName?: string | null; partyGstin?: string | null;
   /** The supplier's bill number and date. */
   partyRefNo?: string | null; partyRefDate?: string | null; dueDate?: string | null;
+  /** The project its services are for; the goods go into stock. */
+  finProjectId?: number | null; projectName?: string | null;
   godownId: number | null; godownName?: string | null; itemLedgerId?: number | null; itemLedgerName?: string | null;
   placeOfSupply?: string | null; isReverseCharge: boolean; createdByName?: string | null;
   billRef?: string | null; settled?: number; previousId?: number | null; nextId?: number | null;

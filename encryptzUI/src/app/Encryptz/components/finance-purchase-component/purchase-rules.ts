@@ -128,7 +128,7 @@ export function billDifference(typed: number | null | undefined, total: number):
 
 interface Snap {
   voucherNo?: string; voucherDate?: string; supplier?: string; billNo?: string; billDate?: string; dueDate?: string; purchaseLedger?: string;
-  placeOfSupply?: string; reverseCharge?: boolean; reference?: string; narration?: string; amount?: number; reason?: string;
+  placeOfSupply?: string; reverseCharge?: boolean; reference?: string; narration?: string; amount?: number; reason?: string; project?: string;
   items?: { lineNum: number; item: string; from?: string; qty: number; free?: number; unit: string; rate: number; discountPct?: number; gstRate?: number; godown?: string; batch?: string; amount: number }[];
   charges?: { lineNum: number; ledger: string; amount: number; addToCost?: boolean }[];
 }
@@ -159,6 +159,7 @@ export function purchaseHistory(rows: VoucherAuditDto[]): { items: FinanceAuditD
       add('Bill date', d(p.billDate), d(s.billDate));
       add('Due date', d(p.dueDate), d(s.dueDate));
       add('Purchase ledger', p.purchaseLedger, s.purchaseLedger);
+      if (p.project || s.project) add('Project', p.project, s.project);
       add('Reverse charge', p.reverseCharge ? 'Yes' : prev ? 'No' : null, s.reverseCharge ? 'Yes' : 'No');
       add('Bill amount', p.amount != null ? money(+p.amount) : null, s.amount != null ? money(+s.amount) : null);
       const n = Math.max(p.items?.length ?? 0, s.items?.length ?? 0);

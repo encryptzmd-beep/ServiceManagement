@@ -249,6 +249,7 @@ namespace EncryptzAPI.SrvInjection
             services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceBranchTransferService, EncryptzBL.Infrastructure.Finance.FinanceBranchTransferService>(); // Finance branch transfer: goods sent to another branch and received there (ProjectDB 108)
             services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceJobWorkService, EncryptzBL.Infrastructure.Finance.FinanceJobWorkService>(); // Finance job work: material sent to a job worker, finished goods received (ProjectDB 112)
             services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceProjectMaterialService, EncryptzBL.Infrastructure.Finance.FinanceProjectMaterialService>(); // Finance project material: goods issued to a project and taken back (ProjectDB 117)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceProjectStatementService, EncryptzBL.Infrastructure.Finance.FinanceProjectStatementService>(); // Finance project statement (ProjectDB 118)
             services.AddHostedService<FinanceStockCostingWorker>();   // stock costs in the background: off until PlatformSettings.FinanceStockCosting = 1
 
             return services;
