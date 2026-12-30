@@ -772,7 +772,7 @@
     <tr><td>Technicians</td><td>Every assignment: <strong>Assign Technician</strong>, <strong>Start</strong>, <strong>Complete</strong> (work done required, parts used, remarks), <strong>Reassign</strong>, remove, <strong>Work as technician</strong> (for a technician without a login: the back office does the steps for them). Opened from the Tickets list, the window has <strong>Add technician</strong> instead of Assign Technician: choose the technician (those already on the job are not offered), the role (Primary, or Supporting when someone is already on the job), the visit date and a note, then <strong>Add technician</strong>; the new technician appears in the list and gets the job in their work orders. Needs the Create right of Assign. <strong>Complete</strong> needs the minimum completion photos of Settings › Service Workflow (upload them in the Photos tab first).</td></tr>
     <tr><td>Spares</td><td>Spare requests of the ticket (part, quantity, urgency, status); delete a request that is still pending.</td></tr>
     <tr><td>Repairs</td><td>Repair requests: serial, date, images, status.</td></tr>
-    <tr><td>Comments</td><td>Comments and the timeline of every change, with who and when; <strong>Post</strong> a comment or an internal note. Every change of status is listed, with "Status: ..." under the name, also when no remark was given.</td></tr>
+    <tr><td>Comments</td><td>Comments and the timeline of every change, with who and when; <strong>Post</strong> a comment or an internal note: with <strong>Internal note</strong> ticked it carries the tag "Internal". The tag is for the staff; the customer sees no comment, with or without it. Every change of status is listed, with "Status: ..." under the name, also when no remark was given.</td></tr>
     <tr><td>Photos</td><td>Photos by type (from Settings › Service Workflow); upload JPG, PNG or WEBP.</td></tr>
     <tr><td>Payments</td><td>Payments of the ticket; <strong>Record Payment</strong> (see Collecting payment); download the receipt.</td></tr>
   </table>
@@ -790,6 +790,7 @@
     <li>Try to complete a ticket with no technician: "Assign a technician first".</li>
     <li>Complete an assignment without "work done": refused.</li>
     <li>Every edit shows in Comments &amp; Timeline with the user's name.</li>
+    <li>Comments: post one with Internal note ticked and one without. Only the first has the tag "Internal", also after closing and opening the ticket; the tick is cleared after Post. The customer portal shows neither.</li>
     <li>Mark Resolved: Resolve stays off until a reason is typed. Type a reason and resolve: the ticket is Work Completed and Comments shows the reason, your name and "Status: Work Completed" at the right time.</li>
     <li>Switch on Resolve needs a technician; Mark Resolved on a ticket no technician completed: refused with "No technician has worked on this ticket...". Switch it off again: the same ticket can be resolved with a reason.</li>
   </ul></div>
@@ -5225,6 +5226,7 @@
     <tr><td>2026-12-30</td><td>Timeline of a work order and of the customer's complaint: lines saved by an earlier version as "Status ? Completed" are corrected to "Status → Completed" (company script 123).</td></tr>
     <tr><td>2026-12-30</td><td>Customer portal: after signing in, the customer was sent back to the sign-in page (the API refused the customer's token); now the portal opens. An account without a portal password is told "Invalid email or password".</td></tr>
     <tr><td>2026-12-30</td><td>Customer portal › My Complaints: the Timeline button is on every complaint (it was never shown) and opens the steps with the technician and time. Remarks and names of the staff are no longer sent to the customer (tenant script 124).</td></tr>
+    <tr><td>2026-12-30</td><td>Ticket window › Comments: the Internal note tick is kept and the comment shows the tag "Internal" (tenant script 125). Before, the tick was lost; comments posted earlier have no tag.</td></tr>
   </table>
 </section>
 
