@@ -55,6 +55,8 @@ namespace EncryptzBL.Common.Finance
         private static bool IsNote(Gstr1DocRow d) => d.Kind is 2 or 4;
         private static bool IsExport(Gstr1DocRow d) => Supply(d) is GstEngine.SupplyExportLut or GstEngine.SupplyExportIgst;
         private static bool IsSez(Gstr1DocRow d) => Supply(d) is GstEngine.SupplySezLut or GstEngine.SupplySezIgst;
+        /// <summary>An export or a supply to an SEZ, or a credit note of one.</summary>
+        public static bool ZeroRated(Gstr1DocRow d) => IsExport(d) || IsSez(d);
         private static bool WithoutTax(Gstr1DocRow d) => Supply(d) is GstEngine.SupplyExportLut or GstEngine.SupplySezLut;
         private static string Pos(Gstr1DocRow d, string state) => GstEngine.IsStateCode(d.PlaceOfSupply) ? d.PlaceOfSupply! : state;
 

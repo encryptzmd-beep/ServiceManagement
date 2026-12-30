@@ -15,7 +15,11 @@ namespace EncryptzBL.Infrastructure.Finance
         /// <summary>The JSON file for the GST portal; refused while something must be corrected.</summary>
         Task<ApiResponse<Gstr1FileDto>> File(Gstr1Caller who, Gstr1QueryDto q);
         Task<ApiResponse<int>> SaveShippingBill(Gstr1Caller who, int userId, GstShippingBillDto dto);
+        /// <summary>The return with its lines in their places, for GSTR-3B; Problem says why there is none.</summary>
+        Task<(Gstr1Placed? Data, string? Problem)> Placed(Gstr1Caller who, Gstr1QueryDto q);
     }
+
+    public sealed record Gstr1Placed(Gstr1Dto Head, IReadOnlyList<Gstr1Rules.Placed> Rows, IReadOnlyList<Gstr1BranchRow> Branches);
 
     /// <summary>GSTR-1 (page 51) on the company database (ProjectDB/119_Finance_Gstr1.sql). Reads only, besides the shipping bill.</summary>
     public sealed class FinanceGstr1Service : BaseRepository, IFinanceGstr1Service
@@ -42,6 +46,7 @@ namespace EncryptzBL.Infrastructure.Finance
             public List<Gstr1LineRow> Lines = new();
             public List<Gstr1Rules.Placed> Rows = new();
             public int NotesWithoutItems;
+            public List<Gstr1BranchRow> Branches = new();
         }
 
         private async Task<(Data? Data, string? Problem)> Read(Gstr1Caller who, Gstr1QueryDto? q)
@@ -65,7 +70,7 @@ namespace EncryptzBL.Infrastructure.Finance
             if (closed.Count > 0) return (null, Closed(closed));
 
             var ds = await GetDataSetAsync("fin.sp_Gstr1_Read", new[] { In("@CompanyId", who.CompanyId), In("@Gstin", gstin), In("@From", period.From), In("@To", period.To) });
-            var d = new Data { State = gstin![..2], Docs = ds.Tables[0].ToList<Gstr1DocRow>(), Lines = ds.Tables[1].ToList<Gstr1LineRow>(), NotesWithoutItems = Convert.ToInt32(ds.Tables[3].Rows[0][0]) };
+            var d = new Data { Branches = branches, State = gstin![..2], Docs = ds.Tables[0].ToList<Gstr1DocRow>(), Lines = ds.Tables[1].ToList<Gstr1LineRow>(), NotesWithoutItems = Convert.ToInt32(ds.Tables[3].Rows[0][0]) };
             // a branch that had this GSTIN when it made the document
             var others = d.Docs.Where(x => branches.Any(b => b.LocationId == x.LocationId && !b.Allowed)).Select(x => x.BranchName).Distinct().ToList();
             if (others.Count > 0) return (null, Closed(others));
@@ -105,6 +110,12 @@ namespace EncryptzBL.Infrastructure.Finance
             var (d, problem) = await Whole(who, q);
             return d == null ? ApiResponse<Gstr1Dto>.Fail(problem!) : ApiResponse<Gstr1Dto>.Ok(d.Head);
         });
+
+        public async Task<(Gstr1Placed? Data, string? Problem)> Placed(Gstr1Caller who, Gstr1QueryDto q)
+        {
+            var (d, problem) = await Whole(who, q);
+            return d == null ? (null, problem) : (new Gstr1Placed(d.Head, d.Rows, d.Branches), null);
+        }
 
         public Task<ApiResponse<Gstr1DocsDto>> Documents(Gstr1Caller who, Gstr1QueryDto q) => Guard(async () =>
         {

@@ -161,7 +161,7 @@ namespace EncryptzTests
                 ? Task.FromResult(((IEnumerable<string>)a![1]!).ToDictionary(c => c, c => new HsnListRowDto { Code = c, Description = "Name of " + c })) : throw new NotSupportedException(m.Name);
         }
 
-        private const string Tables = @"
+        internal const string Tables = @"
 CREATE SCHEMA fin;
 GO
 CREATE TABLE dbo.Locations (LocationId INT PRIMARY KEY, CompanyId INT, LocationName NVARCHAR(100), GSTIN CHAR(15), GstRegType TINYINT, IsActive BIT);

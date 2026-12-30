@@ -307,6 +307,8 @@ export const routes: Routes = [
       { path: 'reports/gross-profit', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-gross-profit-component').then(m => m.FinanceGrossProfitComponent), canActivate: [authGuard], data: { title: 'Gross Profit' } },
       // GSTR-1 (page 51): /finance/gst/gstr1?m=202612&s=b2b
       { path: 'gst/gstr1', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-gstr1-component').then(m => m.FinanceGstr1Component), canActivate: [authGuard], data: { title: 'GSTR-1' } },
+      // GSTR-3B (page 52): /finance/gst/gstr3b?m=202612&v=pay
+      { path: 'gst/gstr3b', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-gstr3b-component').then(m => m.FinanceGstr3bComponent), canActivate: [authGuard], data: { title: 'GSTR-3B' } },
       // Project Statement (page 50): /finance/reports/project-statement?proj=3
       { path: 'reports/project-statement', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-project-statement-component').then(m => m.FinanceProjectStatementComponent), canActivate: [authGuard], data: { title: 'Project Statement' } },
       // Stock Summary and Stock Item Ledger (page 37): /finance/reports/stock-summary?v=items&item=5

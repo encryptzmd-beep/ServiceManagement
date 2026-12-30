@@ -25,7 +25,7 @@ export const monthValue = (ym: number): string => ym ? `${Math.floor(ym / 100)}-
 export const monthOf = (v: string): number => { const m = /^(\d{4})-(\d{2})$/.exec(v); return m ? +m[1] * 100 + +m[2] : 0; };
 
 /** 1 to correct, 2 to look at. */
-export function checkText(checks: Gstr1Check[]): string {
+export function checkText(checks: Pick<Gstr1Check, 'mustCorrect'>[]): string {
   const must = checks.filter(c => c.mustCorrect).length, look = checks.length - must;
   return [must ? `${must} to correct` : '', look ? `${look} to look at` : ''].filter(Boolean).join(', ') || 'All right';
 }

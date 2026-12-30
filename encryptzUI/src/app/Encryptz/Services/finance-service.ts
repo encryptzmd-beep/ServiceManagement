@@ -17,6 +17,7 @@ import { StockCount, StockCountListQuery, StockCountPage, StockCountSaved, Stock
 import { Bom, BomItem, BomPage, BomRow } from '../Models/BomModels';
 import { StockJournal, StockJournalItem, StockJournalListQuery, StockJournalPage } from '../Models/StockJournalModels';
 import { Gstr1, Gstr1Docs, Gstr1File, Gstr1Query, ShippingBill } from '../Models/Gstr1Models';
+import { Gstr3b, Gstr3bAmount, Gstr3bDocs, Gstr3bTax } from '../Models/Gstr3bModels';
 import { ProjectStatement, ProjectStatementList, ProjectStatementQuery, ProjectStatementVoucher } from '../Models/ProjectStatementModels';
 import { ProjectMaterial, ProjectMaterialListQuery, ProjectMaterialOpen, ProjectMaterialPage, ProjectMaterialProject, ProjectMaterialReport } from '../Models/ProjectMaterialModels';
 import { JobWork, JobWorkListQuery, JobWorkPage, JobWorkPending, JobWorkReceive } from '../Models/JobWorkModels';
@@ -981,6 +982,11 @@ export class FinanceService {
   gstr1Documents(q: Gstr1Query): Observable<ApiResponse<Gstr1Docs>> { return this.http.get<ApiResponse<Gstr1Docs>>(`${this.base}/gstr1/documents`, { params: this.filled(q) }); }
   gstr1File(q: Gstr1Query): Observable<ApiResponse<Gstr1File>> { return this.http.get<ApiResponse<Gstr1File>>(`${this.base}/gstr1/file`, { params: this.filled(q) }); }
   saveShippingBill(b: ShippingBill): Observable<ApiResponse<number>> { return this.http.put<ApiResponse<number>>(`${this.base}/gstr1/shipping-bill`, b); }
+  /** GSTR-3B (page 52): the summary of a GSTIN, the documents of a line, the credit the period before left, the typed amounts. */
+  gstr3b(q: Gstr1Query): Observable<ApiResponse<Gstr3b>> { return this.http.get<ApiResponse<Gstr3b>>(`${this.base}/gstr3b`, { params: this.filled(q) }); }
+  gstr3bDocuments(q: Gstr1Query): Observable<ApiResponse<Gstr3bDocs>> { return this.http.get<ApiResponse<Gstr3bDocs>>(`${this.base}/gstr3b/documents`, { params: this.filled(q) }); }
+  gstr3bLeft(q: Gstr1Query): Observable<ApiResponse<Gstr3bTax>> { return this.http.get<ApiResponse<Gstr3bTax>>(`${this.base}/gstr3b/left`, { params: this.filled(q) }); }
+  saveGstr3bAmounts(b: { gstin: string; ym: number; quarter: boolean; amounts: Gstr3bAmount[] }): Observable<ApiResponse<number>> { return this.http.put<ApiResponse<number>>(`${this.base}/gstr3b/amounts`, b); }
   private filled(q: object): Record<string, string | number | boolean> {
     return Object.fromEntries(Object.entries(q).filter(([, v]) => v !== undefined && v !== null && v !== '')) as Record<string, string | number | boolean>;
   }

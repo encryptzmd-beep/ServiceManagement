@@ -3911,6 +3911,49 @@
     <li>Phone (390px): cards, no sideways scrolling of the page.</li>
   </ul></div>
 </section>
+<section id="fin-gstr3b" data-app="Finance">
+  <h2>62zza. Finance: GSTR-3B (the monthly summary and what is to be paid)</h2>
+  <p class="where">Finance › GST &amp; TDS › GSTR-3B (<code>/finance/gst/gstr3b</code>)</p>
+  <p>The summary return of <strong>one GSTIN with all its branches</strong>, for a month or a quarter: the tax on sales, the input tax credit of the purchases, and what is left to pay in cash. It opens on the month before. The figures are typed or compared on the GST portal: this page gives no file for the portal.</p>
+  <p>Right (Users &amp; Roles): <strong>Finance GSTR-3B</strong>. View opens the page, Edit is needed for Other amounts. Nobody has it until it is ticked. A person who may not work in every branch of the GSTIN gets no return, and the page says which branch.</p>
+  <h3>Tab Return: which document is on which line</h3>
+  <ul>
+    <li><strong>3.1 and 3.2 sales</strong>: the same documents as <a href="#fin-gstr1">GSTR-1</a>, credit notes taken off. The portal fills these lines from GSTR-1: compare them. 3.2 shows the sales to other states without a GSTIN, by state.</li>
+    <li><strong>3.1 (d) reverse charge</strong>: purchases where we pay the tax. The same tax is a credit in 4 (A)(3), or 4 (A)(2) for a service from abroad.</li>
+    <li><strong>4 (A)(5) all other</strong>: the tax on purchase bills, less purchase returns, and goods received from a branch with another GSTIN on its tax invoice.</li>
+    <li><strong>4 (B)(1) taken back for good</strong>: tax on items whose credit is Ineligible (Items › Input credit). It is counted in 4 (A) first and taken back here, as the portal wants it.</li>
+    <li><strong>5</strong>: purchases without tax: composition suppliers, exempt, nil rated, non-GST. A purchase without tax from a supplier without a GSTIN is on no line; the amount is told under the table.</li>
+  </ul>
+  <h3>Tab To pay</h3>
+  <ul>
+    <li>The credit is used in the order of the law: IGST credit first, for IGST and then CGST and SGST, until it is used up. CGST credit pays CGST and then IGST, SGST credit pays SGST and then IGST. They never pay each other. Cess credit pays only cess.</li>
+    <li>Reverse charge, interest and late fee are always paid in cash.</li>
+    <li>The second table shows the credit left for the next period. <strong>It is a proposal</strong>: what is paid is decided on the portal. Enter what was paid as a <a href="#fin-payment">Payment</a>.</li>
+  </ul>
+  <h3>Working with it</h3>
+  <ol class="steps">
+    <li>Choose the GSTIN and the month (F2) or quarter.</li>
+    <li>Open <strong>Checks</strong>. <strong>Correct</strong>: GSTR-1 has something to correct. <strong>Look at</strong>: input tax from a supplier without a GSTIN or with a wrong one, a bill without the supplier's bill number, a journal on a GST ledger (it is not in the return), a ledger that differs from the return. Enter opens what has to be corrected.</li>
+    <li><strong>Other amounts</strong> (Alt+O): what the books do not hold: tax paid on import of goods, credit from an input service distributor, credit taken back or taken again, credit from the period before, interest, late fee. "Take what the period before left" fills in the credit. The amounts are kept with the period; no ledger entry is made.</li>
+    <li>Enter on a line lists its documents, Enter there opens the document; Back and Esc return to the same row. A document of another branch opens only after changing to that branch.</li>
+    <li>Excel (Alt+E) and Print (Alt+P) give what is on the page.</li>
+    <li><strong>Compare the input tax with GSTR-2B on the portal before filing.</strong> This page shows what is in the books, not what the suppliers have filed.</li>
+  </ol>
+  <h3>Rules to know</h3>
+  <ul>
+    <li>The input credit type of the item is <strong>kept with the purchase bill</strong>. Changing the item later does not change an old bill. Bills saved before this page came use the item as it is now.</li>
+    <li>A quarter has its own Other amounts, apart from those of its months.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Enter a local bill, a bill from another state, a reverse charge bill, an ineligible item, an exempt item, a bill of a composition supplier and a purchase return: each is on its own line.</li>
+    <li>3.1 agrees with GSTR-1 of the same month; Checks does not say that a ledger differs.</li>
+    <li>A month with more IGST credit than IGST: the rest pays CGST and SGST. CGST credit is not used for SGST.</li>
+    <li>Type interest and a late fee: they are added to the cash. Take the credit of the period before: less cash.</li>
+    <li>Change the input credit of an item: the bills already made stay on their line.</li>
+    <li>View without Edit: Other amounts cannot be typed. Without the right: not in the menu, and the page says so.</li>
+    <li>Phone (390px): cards, no sideways scrolling of the page.</li>
+  </ul></div>
+</section>
 <section id="jp-dashboard" data-app="Job Portal">
   <h2>63. Job Portal dashboard</h2>
   <p class="where">Workspace page → Personal → Job Portal (<code>/apps/jobs</code>)</p>
@@ -5123,6 +5166,7 @@
     <tr><td>2026-12-29</td><td>Finance › Inventory › Project Material (new page; company script 117, main script 136): goods issued to a project and taken back, with batches and serial numbers, and what each project used at the cost of the stock; no ledger entry. Gross Profit › By project shows Material and After material. Right: Finance Project Material, nobody has it until it is ticked.</td></tr>
     <tr><td>2026-12-29</td><td>Finance › Reports › Project Statement (new page; company script 118, main script 137): income, goods sold, material, expenses and profit of each project and cost centre, line by line down to the voucher, by month, and 2 to 5 projects side by side. Purchase: optional Project for its services and expenses. Own right, off until ticked.</td></tr>
     <tr><td>2026-12-30</td><td>Finance › GST &amp; TDS › GSTR-1 (new page; company script 119, main script 138): the return of outward supplies of a GSTIN with all its branches, by month or quarter: tables, documents, HSN, documents issued, checks, JSON for the portal, print and Excel. Sales, purchases and their returns now keep the GSTIN, registration and HSN they were saved with. Shipping bill of an export.</td></tr>
+    <tr><td>2026-12-30</td><td>Finance › GST &amp; TDS › GSTR-3B (new page; company script 120, main script 139): tax on sales, input tax credit and what is to be paid, of a GSTIN with all its branches, by month or quarter; documents of each line, how the credit is used, checks, Other amounts, print and Excel. Purchases and their returns now keep the input credit type of the item. Own right, off until ticked.</td></tr>
   </table>
 </section>
 
