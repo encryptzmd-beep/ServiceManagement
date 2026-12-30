@@ -1,6 +1,7 @@
 using EncryptzBL.Common.Security;
 using EncryptzBL.Common;
 using EncryptzBL.Common.Provisioning;
+using EncryptzBL.Common.Service;
 using EncryptzBL.Common.Tenant;
 using EncryptzBL.DTO_s;
 using EncryptzBL.DTO_s.EncryptzBL.DTO_s;
@@ -435,11 +436,11 @@ namespace EncryptzBL.Infrastructure.Customer.Modules
         }
 
         /// <summary>
-        /// A customer office staff add while registering a ticket: the e-mail is optional (saved as NULL when
-        /// blank) and no e-mail code is asked, because the customer is not signing up themselves.
+        /// A customer added with a ticket (Register Complaint of the office, or the Quick Complaint page after its
+        /// code was right): the e-mail is optional (saved as NULL when blank) and no portal account is made.
         /// The procedure refuses a mobile or e-mail that already belongs to a user (UserAlreadyExists).
         /// </summary>
-        private async Task<ApiResponse<RegisterResponse_Dto>> RegisterCustomerByStaff(CustomerRegister_Dto dto)
+        private async Task<ApiResponse<RegisterResponse_Dto>> RegisterCustomerOfTicket(CustomerRegister_Dto dto)
         {
             var email = dto.Email?.Trim();
             if (string.IsNullOrEmpty(email)) email = null;
@@ -1072,7 +1073,14 @@ namespace EncryptzBL.Infrastructure.Customer.Modules
                 }
                 else
                 {
-                    // 2. New customer, with a password nobody knows: they register on the portal, or use Forgot password
+                    // 2. New customer: on the public page the mobile is proved with a code first
+                    if (!enteredByStaff)
+                    {
+                        var refused = await ProveNewCustomer(dto);
+                        if (refused != null) return ApiResponse<dynamic>.Fail(refused);
+                    }
+
+                    // with a password nobody knows: they register on the portal with the same mobile, or use Forgot password
                     var registerDto = new CustomerRegister_Dto
                     {
                         FullName = dto.FullName,
@@ -1080,9 +1088,7 @@ namespace EncryptzBL.Infrastructure.Customer.Modules
                         MobileNumber = dto.MobileNumber,
                         PasswordHash = CustomerClaimRules.UnknownPassword()
                     };
-                    var regResult = enteredByStaff
-                        ? await RegisterCustomerByStaff(registerDto)
-                        : await Register_Customer(registerDto);
+                    var regResult = await RegisterCustomerOfTicket(registerDto);
                     if (!regResult.Success || regResult.Data == null)
                         return ApiResponse<dynamic>.Fail(regResult.Message ?? "Registration failed");
 
@@ -1132,6 +1138,50 @@ namespace EncryptzBL.Infrastructure.Customer.Modules
             {
                 return ApiResponse<dynamic>.Fail(ex.Message);
             }
+        }
+
+        /// <summary>
+        /// The public page: the code of a mobile that is not a customer yet is checked and used up. Null = go on, else
+        /// why not. Whether the mobile or e-mail is on another login is told only after the code was right.
+        /// </summary>
+        private async Task<string?> ProveNewCustomer(PublicQuickComplaintRequest_Dto dto)
+        {
+            var smsOn = await _accountMobileOtp.IsRequired();
+            var problem = QuickComplaintRules.Problem(dto, smsOn);
+            if (problem != null) return problem;
+
+            dto.MobileNumber = StaffComplaintRules.NormaliseMobile(dto.MobileNumber)!;
+            var email = dto.Email?.Trim() ?? string.Empty;
+
+            int otpId;
+            var e164 = string.Empty;
+            if (smsOn)
+            {
+                var verified = await _accountMobileOtp.VerifyRegistrationCode(dto.MobileNumber, dto.Code!);
+                if (!verified.Success) return QuickComplaintRules.WrongCode;
+                (otpId, e164) = verified.Data;
+            }
+            else
+            {
+                var verified = await _accountEmailOtp.VerifyRegistrationCode(email, dto.Code!);
+                if (!verified.Success) return QuickComplaintRules.WrongCode;
+                otpId = verified.Data;
+            }
+
+            // before the code is used up, so the same code still works after the e-mail is corrected
+            var taken = await GetDataTableByQueryAsync(
+                "SELECT TOP 1 CASE WHEN MobileNumber = @MobileNumber THEN 1 ELSE 0 END AS ByMobile FROM dbo.Users WHERE MobileNumber = @MobileNumber OR Email = @Email ORDER BY ByMobile DESC",
+                Scoped(
+                    SqlParameterHelper.Input("@MobileNumber", dto.MobileNumber),
+                    SqlParameterHelper.Input("@Email", email.Length == 0 ? DBNull.Value : email)));
+            if (taken != null && taken.Rows.Count > 0)
+                return Convert.ToInt32(taken.Rows[0]["ByMobile"]) == 1 ? QuickComplaintRules.MobileTaken
+                    : smsOn ? QuickComplaintRules.EmailTaken : QuickComplaintRules.EmailTakenNoSms;
+
+            var used = smsOn
+                ? await _accountMobileOtp.ConsumeRegistrationCode(otpId, e164)
+                : await _accountEmailOtp.ConsumeRegistrationCode(otpId, email);
+            return used ? null : QuickComplaintRules.WrongCode;
         }
 
         public async Task<ApiResponse<string>> UploadComplaintImage(

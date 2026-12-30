@@ -484,6 +484,8 @@ submitPublicQuickComplaint(data: {
   imageBase64?: string;
   imageName?: string;
   contentType?: string;
+  /** New customer only: the code sent by SMS (by e-mail when SMS codes are off). */
+  code?: string;
 }): Observable<any> {
   return this.http.post<any>(`${this.api}/Customer/public-quick-complaint`, data);
 }

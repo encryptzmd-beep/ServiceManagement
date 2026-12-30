@@ -1090,12 +1090,20 @@
   <p class="where"><code>/customer/public-complaint?c=&lt;code&gt;</code>, made for a 390px phone</p>
   <ol class="steps">
     <li>The page shows the company's name and logo ("Quick Complaint · company").</li>
-    <li>The customer enters full name, mobile (10 digits), e-mail, category (optional), brand, model, the problem, and the location (search a city or area, or use the current location).</li>
-    <li>Submit: "Complaint #… registered successfully." The ticket reaches the back office as New.</li>
+    <li>The customer enters the mobile (10 digits). A known customer, also one saved as +91 98470-12345, is greeted with the name masked and types nothing more about themselves. A new customer enters the full name and, if they want, the e-mail.</li>
+    <li>Then the subject and, all optional: category, brand, model, description, a photo and the location (search a city or area, or use the current location).</li>
+    <li>Submit. A known customer's complaint is registered at once. A <b>new</b> customer first gets a 6-digit code by SMS and enters it under "Confirm your mobile", then Confirm and Submit. The code is valid for 5 minutes, a new one can be sent after a minute, and Back to the complaint keeps everything that was typed.</li>
+    <li>"Complaint #… registered successfully." The ticket reaches the back office as New. The new customer is in the customer master without a portal account; they make one later on Register with the same mobile and find the complaint there.</li>
+    <li>With SMS codes switched off (Platform console › Settings), a new customer has to give the e-mail and the code is sent to it.</li>
+    <li>A refusal shows its reason on the page, for example an e-mail of another account or a mobile of a staff login.</li>
   </ol>
   <div class="test"><h4>Test</h4><ul>
     <li>A link with a wrong or old code: "This link is not valid."</li>
     <li>The registered complaint appears on the dashboard with the customer's mobile.</li>
+    <li>A new mobile: Submit asks for the SMS code; a wrong code is refused and nothing is registered; with the right code the complaint number is shown.</li>
+    <li>Back to the complaint: the subject, photo and location are still there, and Submit asks for the same code without another SMS.</li>
+    <li>A customer the office saved with +91 is recognised by the 10 digits and needs no code. Register Complaint of the office finds the same customer.</li>
+    <li>A new customer without an e-mail registers a complaint, then registers on the portal with the same mobile: the complaint is in My Complaints.</li>
     <li>The page fits a 390px phone without sideways scrolling.</li>
   </ul></div>
 </section>
@@ -5237,6 +5245,7 @@
     <tr><td>2026-12-30</td><td>Ticket window › Comments: the Internal note tick is kept and the comment shows the tag "Internal" (tenant script 125). Before, the tick was lost; comments posted earlier have no tag.</td></tr>
     <tr><td>2026-12-30</td><td>Customer portal › My Complaints: all complaints can be seen (Show more; before, only the last 10) and Total, Open and Closed count all of them. Description, serial number, nature of job, warranty and "You confirmed closure" are shown; SLA Breached, which always said 0, is taken away (tenant script 126).</td></tr>
     <tr><td>2026-12-30</td><td>Customer portal › Register: a customer the office added registers with the same mobile and its SMS code, and finds the earlier complaints (tenant script 127); before, the page asked for a password the customer never had. The page shows why a registration is refused. A new customer made by a ticket no longer gets the mobile number as password; customers from before keep theirs.</td></tr>
+    <tr><td>2026-12-30</td><td>Quick complaint (no sign-in): a new customer can register a complaint again; before, every new mobile was refused and the page only said "check your connection". After Submit the page asks for a code sent by SMS; the e-mail is optional. A customer saved as +91… is recognised (tenant script 128), and every refusal shows its reason.</td></tr>
   </table>
 </section>
 

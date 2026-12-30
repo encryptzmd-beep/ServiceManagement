@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Quick Complaint: code for a new customer (mock)</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 "Segoe UI",Arial,sans-serif;color:#1a2332;background:#e2e8f0;padding:24px}
+h1{font-size:18px;margin:0 0 4px}.note{color:#475569;margin:0 0 18px}h2{font-size:14px;margin:0 0 8px;color:#0f2d4a}
+.row{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start;margin-bottom:28px}.phone{width:390px;max-width:100%}
+.desk{background:#f5f7fa;padding:40px 24px;display:flex;justify-content:center;border:1px solid #cbd5e1}.desk .card{width:520px;max-width:100%}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden}
+.brand{padding:14px 16px;border-bottom:1px solid #e2e8f0;font-size:16px;font-weight:700;color:#1b4a7a}
+.sec{padding:18px 16px;border-top:1px solid #e2e8f0}.brand+.sec{border-top:0}
+.t{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#5a6a7e}
+label{display:block;font-weight:600;margin:12px 0 6px}label i{color:#d42b2b;font-style:normal}label span{font-weight:400;color:#5a6a7e;font-size:13px}
+.in{border:1px solid #e2e8f0;border-radius:8px;min-height:46px;display:flex;align-items:center;padding:0 12px;font-size:16px}
+.in.code{letter-spacing:.35em;font-weight:600;border-color:#1b4a7a}.in.bad{border-color:#d42b2b}
+.err{color:#d42b2b;font-size:13px;margin-top:6px}
+.go{display:block;border:0;background:#d42b2b;color:#fff;font:600 16px "Segoe UI",Arial;border-radius:8px;height:48px;width:100%;margin-top:16px}
+.info{background:#eef4fa;border:1px solid #b9cde2;border-radius:8px;padding:10px 12px;color:#0f2d4a}
+.ok{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:10px 12px;color:#166534}
+.links{display:flex;justify-content:space-between;gap:8px;margin-top:6px}.links b{min-height:44px;display:flex;align-items:center;color:#1b4a7a;font-weight:600}.links .off{color:#5a6a7e;font-weight:400}
+.dots{color:#5a6a7e;margin:10px 0 0}
+</style></head><body>
+<h1>Quick Complaint: a new customer confirms the mobile with a code</h1>
+<p class="note">Only a mobile that is not a customer yet is asked for a code, at the end, after the complaint is filled in. A known customer submits as today, with no code.</p>
+<div class="row">
+<div class="phone"><h2>1. New customer fills in the page (as today)</h2><div class="card"><div class="brand">Arjun Electricals</div>
+<div class="sec"><div class="t">Your details</div><label>Mobile Number <i>*</i></label><div class="in">9847012345</div><label>Full Name <i>*</i></label><div class="in">Rahul Nair</div><label>Email <span>(optional)</span></label><div class="in"></div></div>
+<div class="sec"><div class="t">Complaint details</div><label>Subject <i>*</i></label><div class="in">Mixer grinder not starting</div><p class="dots">Category, brand, model, description, photo, location: no change</p>
+<button class="go">Submit Complaint</button></div></div></div>
+
+<div class="phone"><h2>2. Submit sends the code and asks for it</h2><div class="card"><div class="brand">Arjun Electricals</div>
+<div class="sec"><div class="t">Confirm your mobile</div><div class="info" style="margin-top:10px">We sent a 6-digit code by SMS to <b>98470 12345</b>. Enter it to register your complaint. It is valid for 5 minutes.</div>
+<label>SMS code <i>*</i></label><div class="in code">482915</div>
+<div class="links"><b>Back to the complaint</b><b class="off">Send again in 0:42</b></div>
+<button class="go" style="margin-top:6px">Confirm and Submit</button></div></div>
+<h2 style="margin-top:20px">3. Wrong or old code</h2><div class="card"><div class="sec" style="border:0"><label style="margin-top:0">SMS code <i>*</i></label><div class="in code bad">111111</div><div class="err">The code is wrong or no longer valid. Check it, or send a new one.</div>
+<div class="links"><b>Back to the complaint</b><b>Send again</b></div><button class="go" style="margin-top:6px">Confirm and Submit</button></div></div></div>
+
+<div class="phone"><h2>4. Registered</h2><div class="card"><div class="brand">Arjun Electricals</div><div class="sec"><div class="ok"><b>Complaint #CMP-2026-0148 registered successfully.</b><br>Note this number. We will contact you on 98470 12345.</div></div></div>
+<h2 style="margin-top:20px">5. SMS codes are switched off: code by e-mail</h2><div class="card"><div class="sec" style="border:0"><div class="t">Your details</div><label>Email <i>*</i></label><div class="in">rahul.nair@example.invalid</div><div class="dots">A code is sent to this e-mail when you submit.</div></div></div>
+<h2 style="margin-top:20px">6. Any other refusal shows its reason</h2><div class="card"><div class="sec" style="border:0"><div class="err" style="margin:0">This e-mail is already used by another account here. Use another e-mail, or leave it empty.</div><div class="dots">Before: always "Failed to submit. Please check your connection", also when the connection was fine.</div></div></div></div>
+</div>
+<h2>Desktop: the same step</h2>
+<div class="desk"><div class="card"><div class="brand">Arjun Electricals</div><div class="sec"><div class="t">Confirm your mobile</div><div class="info" style="margin-top:10px">We sent a 6-digit code by SMS to <b>98470 12345</b>. Enter it to register your complaint. It is valid for 5 minutes.</div><label>SMS code <i>*</i></label><div class="in code">482915</div><div class="links"><b>Back to the complaint</b><b class="off">Send again in 0:42</b></div><button class="go" style="margin-top:6px">Confirm and Submit</button></div></div></div>
+</body></html>

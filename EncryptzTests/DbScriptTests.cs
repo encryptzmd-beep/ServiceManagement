@@ -99,6 +99,7 @@ namespace EncryptzTests
         [InlineData("125_Internal_Note.sql", "125_Internal_Note")]
         [InlineData("126_Customer_My_Complaints.sql", "126_Customer_My_Complaints")]
         [InlineData("127_Customer_Claim_Account.sql", "127_Customer_Claim_Account")]
+        [InlineData("128_Customer_Check_By_Mobile.sql", "128_Customer_Check_By_Mobile")]
         [InlineData("01_Initial_Schema.sql", null)]     // the base scripts are not company scripts
         [InlineData("readme.txt", null)]
         public void Only_numbered_files_from_10_up_are_company_scripts(string file, string? key)

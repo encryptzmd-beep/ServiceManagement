@@ -1,10 +1,10 @@
-import { AppToastComponent } from '../app-toast-component/app-toast-component';
-import { Component, ElementRef, ViewChild, signal, AfterViewInit, OnInit, NgZone, inject } from '@angular/core';
+import { Component, ElementRef, ViewChild, signal, AfterViewInit, OnInit, OnDestroy, NgZone, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../Services/API/api-service';
 import { LeafletLoaderService } from '../../Services/leaflet-loader-service';
 import { DialogService } from '../../Services/dialog-service';
+import { CustomerAuthService } from '../../Services/customer-auth-service';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Title } from '@angular/platform-browser';
 import { environment } from '../../../../environments/environment';
@@ -14,7 +14,7 @@ declare var L: any;
 @Component({
   selector: 'app-public-quick-complaint',
   standalone: true,
-  imports: [AppToastComponent, CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule],
   template: `
     <div class="page-wrapper">
       <div class="page-card">
@@ -46,8 +46,46 @@ declare var L: any;
           </div>
         } @else {
 
+        @if (step() === 'done') {
+          <div class="section">
+            <div class="done-box" role="status">
+              <strong>{{ successMessage() }}</strong>
+              <span>Note this number. We will contact you on <span class="nowrap">{{ spacedMobile() }}</span>.</span>
+            </div>
+            <button class="btn-plain" type="button" (click)="another()">Register another complaint</button>
+          </div>
+        }
+
+        <!-- ── PHASE 3: the code, new customers only. The form below stays as it was typed ── -->
+        @if (step() === 'code') {
+          <form class="section code-section" (ngSubmit)="submitCode()">
+            <div class="section-title">{{ codeBySms() ? 'Confirm your mobile' : 'Confirm your e-mail' }}</div>
+            <div class="info-box" role="status">
+              We sent a 6-digit code by {{ codeBySms() ? 'SMS' : 'e-mail' }} to <strong [class.nowrap]="codeBySms()">{{ codeBySms() ? spacedMobile() : email.trim() }}</strong>.
+              Enter it to register your complaint. It is valid for 5 minutes.
+            </div>
+            <div class="form-field" [class.error]="!!refusal()">
+              <label for="qc-code">{{ codeBySms() ? 'SMS code' : 'E-mail code' }} <span class="req">*</span></label>
+              <input id="qc-code" class="input-field code-field" type="text" name="code" [(ngModel)]="code" maxlength="6"
+                inputmode="numeric" autocomplete="one-time-code" (input)="onCodeInput()" />
+              @if (refusal()) { <div class="error-msg" role="alert">{{ refusal() }}</div> }
+            </div>
+            <div class="code-links">
+              <button type="button" class="link-btn" (click)="backToForm()" [disabled]="isSubmitting()">Back to the complaint</button>
+              @if (waitSeconds() > 0) {
+                <span class="wait">Send again in {{ waitText() }}</span>
+              } @else {
+                <button type="button" class="link-btn" (click)="sendCode()" [disabled]="isSending() || isSubmitting()">{{ isSending() ? 'Sending...' : 'Send again' }}</button>
+              }
+            </div>
+            <button type="submit" class="btn-submit" [disabled]="isSubmitting() || code.length !== 6">
+              @if (isSubmitting()) { <span class="spinner"></span> {{ loadingStatus() || 'Submitting...' }} } @else { Confirm and Submit }
+            </button>
+          </form>
+        }
+
         <!-- ── PHASE 1: Identity ─────────────────────────────────────────── -->
-        <div class="section identity-section">
+        <div class="section identity-section" [hidden]="step() !== 'form'">
           <div class="section-title">
             <span class="material-icons">person</span>
             Your Details
@@ -130,7 +168,7 @@ declare var L: any;
             <div class="form-field">
               <label>
                 <span class="material-icons">email</span>
-                Email <span class="optional">(optional)</span>
+                Email @if (codeBySms()) { <span class="optional">(optional)</span> } @else { <span class="req">*</span> }
               </label>
               <input
                 type="email"
@@ -140,6 +178,7 @@ declare var L: any;
                 class="input-field"
                 inputmode="email"
               />
+              @if (!codeBySms()) { <p class="photo-hint">A code is sent to this e-mail when you submit.</p> }
             </div>
           }
 
@@ -149,7 +188,7 @@ declare var L: any;
                 class="btn-continue"
                 type="button"
                 (click)="confirmIdentity()"
-                [disabled]="!isValidMobile() || (!isExistingCustomer() && !name.trim())"
+                [disabled]="!identityComplete()"
               >
                 <span class="material-icons">arrow_downward</span>
                 Continue to Complaint
@@ -160,7 +199,7 @@ declare var L: any;
 
         <!-- ── PHASE 2: Complaint Form (accordion) ─────────────────────── -->
         @if (identityConfirmed()) {
-          <div class="section complaint-section">
+          <div class="section complaint-section" [hidden]="step() !== 'form'">
             <div class="section-title">
               <span class="material-icons">report_problem</span>
               Complaint Details
@@ -364,15 +403,17 @@ declare var L: any;
                 }
               </div>
 
+              @if (refusal()) { <div class="error-msg" role="alert">{{ refusal() }}</div> }
+
               <!-- Submit -->
               <button
                 type="submit"
                 class="btn-submit"
-                [disabled]="isSubmitting() || !subject.trim() || (uploadProgress() > 0 && uploadProgress() < 100)"
+                [disabled]="isSubmitting() || isSending() || !identityComplete() || !subject.trim() || (uploadProgress() > 0 && uploadProgress() < 100)"
               >
-                @if (isSubmitting()) {
+                @if (isSubmitting() || isSending()) {
                   <span class="spinner"></span>
-                  {{ loadingStatus() || 'Submitting...' }}
+                  {{ isSending() ? 'Sending the code...' : loadingStatus() || 'Submitting...' }}
                 } @else {
                   <span class="material-icons">send</span>
                   Submit Complaint
@@ -392,9 +433,6 @@ declare var L: any;
 
       </div>
     </div>
-
-    <!-- Success Toast -->
-    @if (showSuccess()) { <app-toast title="Complaint Submitted!" [text]="successMessage()" kind="success" /> }
   `,
   styles: [`
     /* Public quick complaint: a customer reports a fault from a phone, usually from an SMS link.
@@ -579,11 +617,21 @@ declare var L: any;
     .spin { animation: spin 1s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* success */
-    @keyframes slideUp { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+    /* the code of a new customer, and the result */
+    .section[hidden] { display: none; }
+    .info-box { padding: 10px 12px; border-radius: 8px; background: #eef4fa; border: 1px solid #b9cde2; color: #0f2d4a; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+    .done-box { display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: 8px; background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; font-size: 14px; line-height: 1.5; }
+    .nowrap { white-space: nowrap; }
+    .code-field { letter-spacing: .35em; font-weight: 600; }
+    .code-links { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: -8px 0; }
+    .link-btn { min-height: 44px; padding: 0; border: 0; background: none; color: var(--qc-navy); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .link-btn:disabled { opacity: .5; cursor: not-allowed; }
+    .wait { font-size: 14px; color: var(--qc-muted); }
+    .btn-plain { min-height: 46px; border: 1px solid var(--qc-border); border-radius: 8px; background: #fff; color: var(--qc-navy); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+    .btn-plain:hover { background: #f8fafc; }
   `]
 })
-export class PublicQuickComplaintComponent implements OnInit, AfterViewInit {
+export class PublicQuickComplaintComponent implements OnInit, AfterViewInit, OnDestroy {
   private dialog = inject(DialogService);
   /** Complaint categories of the tenant (configured per project, not hardcoded). */
   categories = signal<string[]>([]);
@@ -632,8 +680,21 @@ export class PublicQuickComplaintComponent implements OnInit, AfterViewInit {
   // Submit state
   isSubmitting  = signal(false);
   loadingStatus = signal('');
-  showSuccess   = signal(false);
   successMessage = signal('');
+  /** Why the server or the page refused, in the server's words. */
+  refusal       = signal('');
+
+  // The code of a new customer: asked after Submit, because it is valid for 5 minutes only
+  private customerAuth = inject(CustomerAuthService);
+  step        = signal<'form' | 'code' | 'done'>('form');
+  /** By SMS; by e-mail when the platform has SMS codes switched off. */
+  codeBySms   = signal(true);
+  isSending   = signal(false);
+  waitSeconds = signal(0);
+  code = '';
+  private waitTimer: ReturnType<typeof setInterval> | undefined;
+  /** Where the last code went and until when it is valid: coming back to it needs no second SMS. */
+  private sent = { to: '', until: 0 };
 
   private leaflet = inject(LeafletLoaderService);
 
@@ -672,6 +733,8 @@ export class PublicQuickComplaintComponent implements OnInit, AfterViewInit {
 
   ngAfterViewInit(): void {}
 
+  ngOnDestroy(): void { clearInterval(this.waitTimer); }
+
   // ─── Identity logic ───────────────────────────────────────────────────────
 
   isValidMobile(): boolean {
@@ -692,13 +755,17 @@ export class PublicQuickComplaintComponent implements OnInit, AfterViewInit {
 
   onMobileBlur(): void {
     this.mobileTouched = true;
-    if (this.isValidMobile() && !this.identityConfirmed()) {
+    // not a second time for the same number: it would clear the name being typed
+    if (this.isValidMobile() && !this.identityConfirmed() && this.lookedUp !== this.mobile) {
       this.lookupMobile();
     }
   }
 
+  private lookedUp = '';
+
   private lookupMobile(): void {
     if (this.isLooking()) return;
+    this.lookedUp = this.mobile;
     this.isLooking.set(true);
     this.showIdentityFields.set(false);
     this.isExistingCustomer.set(false);
@@ -714,6 +781,8 @@ export class PublicQuickComplaintComponent implements OnInit, AfterViewInit {
         if (res.success && res.data?.exists) {
           this.isExistingCustomer.set(true);
           this.maskedName.set(res.data.maskedName || '');
+        } else {
+          this.loadCodeWay();
         }
         this.showIdentityFields.set(true);
       },
@@ -721,19 +790,37 @@ export class PublicQuickComplaintComponent implements OnInit, AfterViewInit {
         this.isLooking.set(false);
         this.isExistingCustomer.set(false);
         this.showIdentityFields.set(true);
+        this.loadCodeWay();
       }
     });
   }
 
+  /** SMS or e-mail for the code of a new customer (platform setting). */
+  private loadCodeWay(): void {
+    this.customerAuth.getRegistrationOptions().subscribe({
+      next: res => { if (res?.success && res.data) this.codeBySms.set(!!res.data.mobileOtp); },
+      error: () => {},   // SMS stays; sending the code tells when it is off
+    });
+  }
+
+  /** A known customer needs the mobile only; a new one the name, and an e-mail when the code goes there. */
+  identityComplete(): boolean {
+    return this.isValidMobile() && (this.isExistingCustomer() || (!!this.name.trim() && (this.codeBySms() || !!this.email.trim())));
+  }
+
+  spacedMobile(): string { return this.mobile.replace(/^(\d{5})(\d{5})$/, '$1 $2'); }
+
   confirmIdentity(): void {
     this.nameTouched = true;
-    if (!this.isValidMobile() || (!this.isExistingCustomer() && !this.name.trim())) return;
+    if (!this.identityComplete()) return;
     this.identityConfirmed.set(true);
     setTimeout(() => this.leaflet.load().then(() => this.initMiniMap()).catch(() => {}), 150);
   }
 
   resetIdentity(): void {
     this.identityConfirmed.set(false);
+    this.refusal.set('');
+    this.lookedUp = '';
     this.showIdentityFields.set(false);
     this.isExistingCustomer.set(false);
     this.mobileTouched = false;
@@ -928,8 +1015,80 @@ export class PublicQuickComplaintComponent implements OnInit, AfterViewInit {
 
   submit(): void {
     this.subjectTouched = true;
-    if (!this.subject.trim()) return;
+    this.nameTouched = true;
+    this.refusal.set('');
+    if (!this.subject.trim() || !this.identityComplete()) return;
 
+    if (this.isExistingCustomer()) { this.send(); return; }
+    // the code that was sent is still good: ask for it, without another SMS
+    if (this.sent.to === this.codeTarget() && Date.now() < this.sent.until) this.step.set('code');
+    else this.sendCode();
+  }
+
+  // ─── The code of a new customer ──────────────────────────────────────────
+
+  private codeTarget(): string { return this.codeBySms() ? this.mobile : this.email.trim().toLowerCase(); }
+
+  sendCode(): void {
+    if (this.isSending()) return;
+    this.refusal.set('');
+    this.isSending.set(true);
+    const to = this.codeTarget();
+    const call = this.codeBySms()
+      ? this.customerAuth.sendRegistrationMobileOtp(this.mobile)
+      : this.customerAuth.sendRegistrationEmailOtp(this.email.trim());
+    call.subscribe({
+      next: res => {
+        this.isSending.set(false);
+        // "sent recently": the page was opened again within the minute, the code of before is still good
+        const recently = !res?.success && /sent recently/i.test(res?.message || '');
+        if (!res?.success && !recently) { this.refusal.set(res?.message || 'The code could not be sent. Try again.'); return; }
+        this.sent = { to, until: Date.now() + (recently ? 4 : 5) * 60_000 };
+        this.code = '';
+        this.step.set('code');
+        this.startWait();
+      },
+      error: (err: HttpErrorResponse) => { this.isSending.set(false); this.refusal.set(this.reasonOf(err)); },
+    });
+  }
+
+  /** One code a minute (the server's rule). */
+  private startWait(): void {
+    clearInterval(this.waitTimer);
+    const end = Date.now() + 60_000;
+    this.waitSeconds.set(60);
+    this.waitTimer = setInterval(() => {
+      const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      this.waitSeconds.set(left);
+      if (left === 0) clearInterval(this.waitTimer);
+    }, 1000);
+  }
+
+  waitText(): string { return `${Math.floor(this.waitSeconds() / 60)}:${String(this.waitSeconds() % 60).padStart(2, '0')}`; }
+
+  onCodeInput(): void {
+    this.code = this.code.replace(/\D/g, '').slice(0, 6);
+    this.refusal.set('');
+  }
+
+  backToForm(): void { this.refusal.set(''); this.step.set('form'); }
+
+  submitCode(): void { if (this.code.length === 6 && !this.isSubmitting()) this.send(this.code); }
+
+  another(): void {
+    this.successMessage.set('');
+    this.step.set('form');
+    this.resetIdentity();
+    this.lookupMobile();   // a customer by now
+  }
+
+  private reasonOf(err: HttpErrorResponse): string {
+    if (err.status === 0) return 'Failed to submit. Please check your connection and try again.';
+    if (err.status === 429) return 'Too many tries. Wait a minute and try again.';
+    return err.error?.message || 'The complaint could not be registered. Try again.';
+  }
+
+  private send(code?: string): void {
     this.isSubmitting.set(true);
     this.loadingStatus.set('Preparing...');
 
@@ -944,7 +1103,8 @@ export class PublicQuickComplaintComponent implements OnInit, AfterViewInit {
       description:  this.description || undefined,
       latitude:     this.latitude,
       longitude:    this.longitude,
-      locationName: this.locationName || undefined
+      locationName: this.locationName || undefined,
+      code
     };
 
     if (this.compressedBase64 && this.selectedPhoto) {
@@ -961,17 +1121,18 @@ export class PublicQuickComplaintComponent implements OnInit, AfterViewInit {
         if (res.success) {
           const num = res.data?.complaintNumber || '';
           this.successMessage.set(num ? `Complaint #${num} registered successfully.` : 'Your complaint has been registered.');
-          this.showSuccess.set(true);
-          setTimeout(() => this.showSuccess.set(false), 5000);
+          this.sent = { to: '', until: 0 };
+          this.code = '';
           this.resetComplaintOnly();
+          this.step.set('done');
         } else {
-          this.dialog.alert(res.message || 'Failed to submit complaint.');
+          this.refusal.set(res.message || 'The complaint could not be registered. Try again.');
         }
       },
-      error: (err) => {
+      error: (err: HttpErrorResponse) => {
         this.isSubmitting.set(false);
         this.loadingStatus.set('');
-        this.dialog.alert('Failed to submit. Please check your connection and try again.');
+        this.refusal.set(this.reasonOf(err));
       }
     });
   }
@@ -985,7 +1146,5 @@ export class PublicQuickComplaintComponent implements OnInit, AfterViewInit {
     this.searchResults.set([]);
     this.removePhoto();
     if (this.map) { this.map.remove(); this.map = null; }
-    // Re-init map after brief delay so the form is still visible
-    setTimeout(() => this.leaflet.load().then(() => this.initMiniMap()).catch(() => {}), 200);
   }
 }

@@ -2493,6 +2493,8 @@ namespace EncryptzBL.DTO_s
             public string ImageBase64 { get; set; } = null!;
             public string ImageName { get; set; } = null!;
             public string ContentType { get; set; } = null!;
+            /// <summary>Public page, new customer only: the code sent by SMS (by e-mail when SMS codes are off).</summary>
+            public string? Code { get; set; }
         }
         // Models/ComplaintDetailModels.cs - Fixed Version
 
