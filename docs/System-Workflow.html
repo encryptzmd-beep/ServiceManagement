@@ -2965,6 +2965,7 @@
     <li>The list has chips Open, Waiting approval, Overdue (a pending line past its due date, shown in red with the days late), Closed and All, a period, Find (number, supplier, item, quote ref), Excel and Print. History lists every change, approval, send back and short-close.</li>
     <li>Print (Alt+P) is in the tenant letterhead with the supplier, due dates, lines, GST estimate and terms.</li>
     <li><strong>GST rate box</strong>: an item whose HSN has two or more GST rates has a box in the GST column. The GST of an order is an estimate, so an order can be saved without choosing; the estimate then has no GST for that line.</li>
+    <li>A line of the order can be dropped when the GRV or the purchase made from it was cancelled; while a live one holds the line, the order keeps it.</li>
   </ul>
   <div class="test"><h4>Test</h4><ul>
     <li><strong>New order</strong>: supplier Kerala Electricals Supply, Compressor relay 20 × 180.00 with 5% discount: line amount 4,035.60 (taxable 3,420.00 + GST 18%); Save gives PO/0001, status Open.</li>
@@ -2980,6 +2981,7 @@
     <li><strong>Rights</strong>: without View on Finance Purchase Order the menu item is hidden and the page says so; a person without the approver role sees no Approve button.</li>
     <li><strong>Phone (390px)</strong>: the list and a saved order fit the screen; the lines show as cards.</li>
     <li>An item with HSN 6109 on an order: choose 18% in the GST box; the estimate changes.</li>
+    <li><strong>Cancelled GRV</strong>: make a GRV from an order of two lines and cancel it; Edit the order, drop the second line and Save: it is saved. The cancelled GRV still opens; the dropped line shows no order.</li>
   </ul></div>
 </section>
 
@@ -3006,6 +3008,7 @@
     <li>Edit changes the GRV and its stock together. <strong>Cancel</strong> (Alt+D, with a reason) takes its stock out again; it is refused when that stock was already used and the tenant blocks negative stock. The number is kept.</li>
     <li><strong>Make bill</strong> (Alt+B, shown on a GRV not fully billed to users with Create on Purchase) opens a new purchase with the supplier and every line of the GRV not billed. A billed GRV names its bills in the grey bar; click one to open it.</li>
     <li>The list has chips Not billed, Billed and All, a period, Show cancelled, Find (number, supplier, challan, item, serial number), Excel and Print. Print (Alt+P) is in the tenant letterhead with the challan, lines, batches and serial numbers. History lists every change and the cancel.</li>
+    <li>After the purchase bill made from it is cancelled, the GRV can be changed again. The lines of the cancelled bill then point to the changed lines of the same item; when the item was removed, that line of the cancelled bill shows no GRV.</li>
   </ul>
   <div class="test"><h4>Test</h4><ul>
     <li><strong>From the order</strong>: on an approved order (Compressor relay 20, Split AC 4) press Receive goods (Alt+G): a new GRV with both lines and the supplier filled.</li>
@@ -3021,6 +3024,7 @@
     <li><strong>List</strong>: Not billed shows the new GRV with its challan and order; Show cancelled + All shows the cancelled one struck through; Find by a serial number finds its GRV.</li>
     <li><strong>Rights</strong>: without View on Finance Goods Received the menu item is hidden and the page says so; without Create the order page shows no Receive goods button.</li>
     <li><strong>Phone (390px)</strong>: the list, a saved GRV and a new GRV fit the screen; saved lines show as cards.</li>
+    <li><strong>Cancelled bill</strong>: pick the GRV on a purchase, save it, cancel the purchase; Edit the GRV, change the quantity and Save: it is saved, and the cancelled purchase still names the GRV.</li>
   </ul></div>
 </section>
 
@@ -3053,6 +3057,7 @@
     <li>The list has a period, Show cancelled, Find (number, supplier, bill number, item, serial number, amount), Excel and Print. Print (Alt+P) is in the tenant letterhead. History lists every change and the cancel.</li>
     <li><strong>GST rate box</strong>: an item whose HSN has one GST rate shows it as text. When the HSN has two or more rates on the date, the GST column has a box: the rate chosen on the item, or (for a rate that depends on the value of one piece) the rate of that value, or an amber "Choose". Click it, or press the down arrow, to see each rate with what the notification says and whether it is verified; a rate picked here is for this line only and stays when the voucher is changed later. The voucher is not saved until every line has a rate.</li>
     <li><strong>On a phone (up to 600px wide)</strong> the lines are a form: one line is open with a name above each box, the others are short cards; tap a card to open it, ✕ removes the open line, "＋ Add line" starts a new one. Type opens the serial numbers under the lines. The total and Save stay at the bottom of the screen.</li>
+    <li>After its return is cancelled, the bill can be changed again. The lines of the cancelled return then point to the changed lines of the same item; when the item was removed, that line of the cancelled return shows no bill.</li>
   </ul>
   <div class="test"><h4>Test</h4><ul>
     <li><strong>Project</strong>: a bill with a service and goods and a project: only the service is in the expenses of the Project Statement. In a branch without projects the box is not there.</li>
@@ -3074,6 +3079,7 @@
     <li>Cancel a bill made from a GRV: the message says the goods received on the GRV stay in stock.</li>
     <li><strong>GST rate box</strong>: add an item whose HSN has two rates (6109) and no rate chosen on the item: the box says "Choose" and Save answers "Line 2: choose the GST rate of … (5% or 18%)." Choose 18% and save: the bill has 18%. Edit it: 18% is kept. An item with a rate chosen on it shows that rate by itself.</li>
     <li><strong>Phone line form (390px)</strong>: add two lines, open the first again by tapping its card, change its quantity, remove the second with ✕ and save with the button at the bottom. No box is cut off and nothing scrolls sideways.</li>
+    <li><strong>Cancelled return</strong>: return a line, cancel the return, Edit the bill, change it and Save: it is saved, and the cancelled return still names the bill.</li>
   </ul></div>
 </section>
 
@@ -3154,6 +3160,7 @@
     <li>The list: series chips, Date, Number, Customer, Salesman, Taxable, GST, Amount, To receive, Status (To receive / Part paid / Paid / Cancelled; <strong>On account</strong>, with a dash under To receive, for a customer who is not bill-wise); period, Show cancelled, Find, Excel, Print. Print (Alt+P) is a tax invoice in the tenant letterhead: bill to, ship to, place of supply, lines with HSN, the HSN tax table, totals, received and balance, and, while something is left to receive and Finance Settings › Approvals &amp; printing has a UPI ID, a <strong>UPI QR</strong> for the balance with "Scan to pay … by UPI to … · quote INV/…" (a UPI app that scans it fills the payee, the amount and the invoice number).</li>
     <li><strong>GST rate box</strong>: an item whose HSN has one GST rate shows it as text. When the HSN has two or more rates on the date, the GST column has a box: the rate chosen on the item, or (for a rate that depends on the value of one piece) the rate of that value, or an amber "Choose". Click it, or press the down arrow, to see each rate with what the notification says and whether it is verified; a rate picked here is for this line only and stays when the voucher is changed later. The voucher is not saved until every line has a rate.</li>
     <li><strong>On a phone (up to 600px wide)</strong> the lines are a form: one line is open with a name above each box, the others are short cards; tap a card to open it, ✕ removes the open line, "＋ Add line" starts a new one. Pick opens the serial numbers under the lines. The total and Save stay at the bottom of the screen.</li>
+    <li>After its return is cancelled, the invoice can be changed again. The lines of the cancelled return then point to the changed lines of the same item; when the item was removed, that line of the cancelled return shows no invoice.</li>
   </ul>
   <div class="test"><h4>Test</h4><ul>
     <li><strong>Layout</strong>: New: Customer is the first box; pick Joseph Engineering Works: the strip shows JE, the GSTIN and the balance; the summary shows the amount and the words; turn Received now on: the Received now card opens with the cash ledger; turn it off: the amount goes back to 0. Back (Alt+←) goes to the list.</li>
@@ -3178,6 +3185,7 @@
     <li>After saving, the balance at the side has this invoice in it; on Edit it says "without this invoice". An invoice to Cash Sales (not bill-wise) shows On account.</li>
     <li><strong>GST rate box</strong>: add an item whose HSN has two rates (6109) and no rate chosen on the item: the box says "Choose" and Save answers "Line 2: choose the GST rate of … (5% or 18%)." Choose 18% and save: the invoice has 18%. Edit it: 18% is kept. An item with a rate chosen on it shows that rate by itself.</li>
     <li><strong>Phone line form (390px)</strong>: add two lines, open the first again by tapping its card, change its quantity, remove the second with ✕ and save with the button at the bottom. No box is cut off and nothing scrolls sideways.</li>
+    <li><strong>Cancelled return</strong>: return a line, cancel the return, Edit the invoice, change it and Save: it is saved, and the cancelled return still names the invoice. With a live return Edit stays greyed out.</li>
   </ul></div>
 </section>
 
@@ -3206,6 +3214,7 @@
     <li>Edit changes a DC not invoiced (it keeps its stock mode). <strong>Cancel</strong> (Alt+D, with a reason) brings the stock back when the DC took it out; refused when it is invoiced.</li>
     <li>The list: chips Not invoiced / Part invoiced / Invoiced / All, Date, Number, Customer, Customer order, Vehicle, Qty, Value, Stock (Out / Challan), Status; period, Show cancelled, Find, Excel, Print. Print (Alt+P) is a delivery challan in the tenant letterhead (not a tax invoice) with a signature line for the customer.</li>
     <li><strong>On a phone (up to 600px wide)</strong> the lines are a form: one line is open with a name above each box, the others are short cards; tap a card to open it, ✕ removes the open line, "＋ Add line" starts a new one. Pick opens the serial numbers under the lines; "Rate includes GST" is a tick. The total and Save stay at the bottom of the screen.</li>
+    <li>After the invoice made from it is cancelled, the delivery note can be changed again. The lines of the cancelled invoice then point to the changed lines of the same item; when the item was removed, that line of the cancelled invoice shows no delivery note.</li>
   </ul>
   <div class="test"><h4>Test</h4><ul>
     <li><strong>Challan only</strong> (Stock reduces on Invoice): new DC: the grey bar says challan only. Joseph Engineering Works, Split AC × 2 with 2 serial numbers ticked: "DC/… saved."; the list shows Challan; the stock does not change. Make invoice (Alt+I): the invoice has the line with DC/… under the item and the same serial numbers; save it: the stock goes down by 2 and the DC shows Invoiced.</li>
@@ -3219,6 +3228,7 @@
     <li><strong>Rights</strong>: without View on Finance Delivery Note the page says so; without Create on Sales Invoice there is no Make invoice.</li>
     <li><strong>Phone (390px)</strong>: the list (cards), a saved DC and a new DC fit the screen.</li>
     <li><strong>Phone line form (390px)</strong>: add two lines, open the first again by tapping its card, change its quantity, remove the second with ✕ and save with the button at the bottom. No box is cut off and nothing scrolls sideways.</li>
+    <li><strong>Cancelled invoice</strong>: pick the delivery note on an invoice, save it, cancel the invoice; Edit the delivery note, change the quantity and Save: it is saved, and the cancelled invoice still names it.</li>
   </ul></div>
 </section>
 
@@ -5205,6 +5215,7 @@
     <tr><td>2026-12-30</td><td>Finance › GST &amp; TDS › GSTR-1 (new page; company script 119, main script 138): the return of outward supplies of a GSTIN with all its branches, by month or quarter: tables, documents, HSN, documents issued, checks, JSON for the portal, print and Excel. Sales, purchases and their returns now keep the GSTIN, registration and HSN they were saved with. Shipping bill of an export.</td></tr>
     <tr><td>2026-12-30</td><td>Finance › GST &amp; TDS › GSTR-3B (new page; company script 120, main script 139): tax on sales, input tax credit and what is to be paid, of a GSTIN with all its branches, by month or quarter; documents of each line, how the credit is used, checks, Other amounts, print and Excel. Purchases and their returns now keep the input credit type of the item. Own right, off until ticked.</td></tr>
     <tr><td>2026-12-30</td><td>Finance › GST &amp; TDS › Filed Returns (new page; company script 121, main script 140): GSTR-1 and GSTR-3B of a GSTIN marked as filed with day and ARN; the documents added, changed or cancelled after that, where they are reported, and a mark when they are. A strip on GSTR-1 and GSTR-3B; a question before a document of a filed period is saved or cancelled (never refused); Other amounts of a filed GSTR-3B are closed. Own right, off until ticked.</td></tr>
+    <tr><td>2026-12-30</td><td>Finance › Vouchers: a sales invoice, purchase, delivery note or GRV can be changed again after the return or bill made from it was cancelled, and a line of a purchase order can be dropped after its GRV or purchase was cancelled (company script 122). Before, the save failed with "Something went wrong". A live return or bill still keeps them closed.</td></tr>
   </table>
 </section>
 

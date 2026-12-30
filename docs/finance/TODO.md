@@ -393,3 +393,4 @@ e-Invoice, e-Way bill, multi-currency, budgets, cheque printing, WhatsApp remind
 - 2026-12-30: page 51 GSTR-1: the return of a GSTIN with all its branches, checks, JSON for the portal; GST details kept with the voucher (ProjectDB 119, MainDB 138).
 - 2026-12-30: page 52 GSTR-3B: tax on sales, input tax credit and what is to be paid, of a GSTIN with all its branches; input credit type kept with the purchase (ProjectDB 120, MainDB 139).
 - 2026-12-30: page 53 Filed Returns: GSTR-1 and GSTR-3B marked as filed, changes after filing and where they are reported, question before saving in a filed period (ProjectDB 121, MainDB 140).
+- 2026-12-30: fix: a voucher whose later voucher was cancelled (sales return, purchase return, invoice of a DC, purchase of a GRV, GRV or purchase of an order) can be changed again (ProjectDB 122, five save procedures).
