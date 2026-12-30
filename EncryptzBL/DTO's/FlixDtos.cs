@@ -494,6 +494,52 @@ namespace EncryptzBL.DTO_s
         public int TotalCount { get; set; }
     }
 
+    /// <summary>A complaint in My Complaints of the customer portal.</summary>
+    public class MyComplaintDto : ComplaintListDto
+    {
+        public string? Description { get; set; }
+        public string? SerialNumber { get; set; }
+        /// <summary>The customer pressed Confirm &amp; Close.</summary>
+        public bool IsCustomerConfirmed { get; set; }
+        public DateTime? ClosedAt { get; set; }
+    }
+
+    /// <summary>One page of the customer's complaints, with the counts of all of them (a cancelled one is in TotalCount only).</summary>
+    public class MyComplaintsPage : PagedResult<MyComplaintDto>
+    {
+        public int OpenCount { get; set; }
+        public int ClosedCount { get; set; }
+
+        public MyComplaintsPage() { }
+        public MyComplaintsPage(List<CustomerComplaintListDto> rows, int page, int size)
+            : base(rows.Select(x => new MyComplaintDto
+            {
+                ComplaintId = x.ComplaintId,
+                ComplaintNumber = x.ComplaintNumber,
+                Subject = x.Subject,
+                Description = x.Description,
+                Priority = x.Priority,
+                StatusName = x.StatusName,
+                StatusColor = x.StatusColor,
+                ProductName = x.ProductName,
+                SerialNumber = x.SerialNumber,
+                NatureOfJob = x.NatureOfJob,
+                IsWarranty = x.IsWarranty,
+                WarrantyExpiryDate = x.WarrantyExpiryDate,
+                WarrantyStatus = x.WarrantyStatus,
+                SLADeadline = x.SLADeadline,
+                CreatedAt = x.CreatedAt,
+                IsCustomerConfirmed = x.IsCustomerConfirmed,
+                ClosedAt = x.ClosedAt,
+                TotalCount = x.TotalCount
+            }).ToList(), rows.FirstOrDefault()?.TotalCount ?? 0, page, size, 0)
+        {
+            TotalPages = (int)Math.Ceiling((double)TotalCount / size);
+            OpenCount = rows.FirstOrDefault()?.OpenCount ?? 0;
+            ClosedCount = rows.FirstOrDefault()?.ClosedCount ?? 0;
+        }
+    }
+
     // --- TECHNICIAN ASSIGNMENT ---
     public class TechnicianAssignmentDto
     {
@@ -1765,7 +1811,11 @@ namespace EncryptzBL.DTO_s
         public string StatusName { get; set; } = string.Empty;
         public string? StatusColor { get; set; }
         public DateTime? AssignedAt { get; set; }
+        public bool IsCustomerConfirmed { get; set; }
+        public DateTime? ClosedAt { get; set; }
         public int TotalCount { get; set; }
+        public int OpenCount { get; set; }
+        public int ClosedCount { get; set; }
     }
 
 

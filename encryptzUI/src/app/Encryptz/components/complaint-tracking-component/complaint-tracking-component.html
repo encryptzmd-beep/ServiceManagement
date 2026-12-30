@@ -12,36 +12,34 @@
 
   <!-- Stats Summary -->
   @if (complaints().length > 0) {
-  <div class="fx-stats-row">
+  <div class="fx-stats-row counts">
     <div class="fx-stat-card">
       <div class="fx-stat-label">Total</div>
-      <div class="fx-stat-val">{{ complaints().length }}</div>
+      <div class="fx-stat-val">{{ total() }}</div>
       <div class="fx-stat-pill pill-navy">All complaints</div>
     </div>
     <div class="fx-stat-card">
       <div class="fx-stat-label">Open</div>
-      <div class="fx-stat-val is-pending">{{ getOpenCount() }}</div>
+      <div class="fx-stat-val is-pending">{{ openCount() }}</div>
       <div class="fx-stat-pill pill-amber">In progress</div>
     </div>
     <div class="fx-stat-card">
       <div class="fx-stat-label">Closed</div>
-      <div class="fx-stat-val is-active">{{ getClosedCount() }}</div>
+      <div class="fx-stat-val is-active">{{ closedCount() }}</div>
       <div class="fx-stat-pill pill-green">Resolved</div>
     </div>
-    <div class="fx-stat-card">
-      <div class="fx-stat-label">SLA Breached</div>
-      <div class="fx-stat-val is-inactive">{{ getBreachedCount() }}</div>
-      <div class="fx-stat-pill" [class.pill-red]="getBreachedCount() > 0" [class.pill-green]="getBreachedCount() === 0">
-        {{ getBreachedCount() > 0 ? 'Needs attention' : 'All on track' }}
-      </div>
-    </div>
   </div>
+  }
+
+  @if (listState() === 'error') {
+  <p class="list-note list-error" role="alert">Your complaints could not be loaded.
+    <button type="button" class="tl-retry" (click)="loadComplaints()">Try again</button></p>
   }
 
   <!-- Complaints List -->
   <div class="complaints-list">
     @for (c of complaints(); track c.complaintId) {
-    <div class="complaint-card" [class.breached-border]="c.isSLABreached">
+    <div class="complaint-card">
       <!-- Card Header -->
       <div class="card-header">
         <div class="card-header-left">
@@ -56,14 +54,14 @@
               <span class="material-icons">qr_code</span> {{ serial }}
             </span>
             }
-            @if ($any(c).natureOfJob) {
-            <span class="meta-item"><span class="job-chip">{{ $any(c).natureOfJob }}</span></span>
+            @if (c.natureOfJob) {
+            <span class="meta-item"><span class="job-chip">{{ c.natureOfJob }}</span></span>
             }
-            @if ($any(c).warrantyStatus) {
-            <span class="meta-item" [title]="$any(c).warrantyExpiryDate ? 'Warranty till ' + ($any(c).warrantyExpiryDate | date:'dd MMM yyyy') : ''">
-              <span class="warranty-chip" [class.ok]="$any(c).warrantyStatus === 'In Warranty'" [class.expired]="$any(c).warrantyStatus === 'Expired'">
-                <span class="material-icons">{{ $any(c).warrantyStatus === 'In Warranty' ? 'verified_user' : 'gpp_bad' }}</span>
-                {{ $any(c).warrantyStatus }}@if ($any(c).warrantyExpiryDate) { · till {{ $any(c).warrantyExpiryDate | date:'dd MMM yyyy' }} }
+            @if (c.warrantyStatus) {
+            <span class="meta-item" [title]="c.warrantyExpiryDate ? 'Warranty till ' + (c.warrantyExpiryDate | date:'dd MMM yyyy') : ''">
+              <span class="warranty-chip" [class.ok]="c.warrantyStatus === 'In Warranty'" [class.expired]="c.warrantyStatus === 'Expired'">
+                <span class="material-icons">{{ c.warrantyStatus === 'In Warranty' ? 'verified_user' : 'gpp_bad' }}</span>
+                {{ c.warrantyStatus }}@if (c.warrantyExpiryDate) { · till {{ c.warrantyExpiryDate | date:'dd MMM yyyy' }} }
               </span>
             </span>
             }
@@ -95,17 +93,6 @@
       @if (c.description) {
       <div class="complaint-desc">
         <p>{{ c.description }}</p>
-      </div>
-      }
-
-      <!-- SLA Alert -->
-      @if (c.isSLABreached) {
-      <div class="sla-alert">
-        <span class="material-icons">warning_amber</span>
-        <div>
-          <strong>SLA Breached</strong>
-          <span>Deadline was {{ c.slaDeadline | date:'dd MMM yyyy, hh:mm a' }}</span>
-        </div>
       </div>
       }
 
@@ -166,7 +153,7 @@
       </div>
 
       <!-- Confirm Closure Bar -->
-      @if (c.statusName === 'WorkCompleted' && !c.isCustomerConfirmed) {
+      @if (c.statusName === 'WorkCompleted') {
       <div class="confirm-bar">
         <div class="confirm-info">
           <span class="material-icons">task_alt</span>
@@ -186,14 +173,17 @@
       }
 
       <!-- Closed Confirmation -->
-      @if (c.isCustomerConfirmed) {
+      @if (c.isCustomerConfirmed && c.statusName === 'Closed') {
       <div class="confirmed-bar">
         <span class="material-icons">verified</span>
-        <span>You confirmed closure on {{ c.updatedAt | date:'dd MMM yyyy' }}</span>
+        <span>You confirmed closure@if (c.closedAt) { on {{ c.closedAt | date:'dd MMM yyyy' }}}</span>
       </div>
       }
     </div>
     } @empty {
+    @if (listState() === 'loading') {
+    <p class="list-note">Loading your complaints…</p>
+    } @else if (listState() === 'ready') {
     <div class="empty-state">
       <span class="material-icons empty-icon">inbox</span>
       <h3>No Complaints Yet</h3>
@@ -203,7 +193,21 @@
       </a>
     </div>
     }
+    }
   </div>
+
+  @if (complaints().length > 0) {
+  <div class="more" aria-live="polite">
+    <span>Showing {{ complaints().length }} of {{ total() }}</span>
+    @if (moreState() === 'error') {
+    <p class="list-note list-error">The next complaints could not be loaded.
+      <button type="button" class="tl-retry" (click)="showMore()">Try again</button></p>
+    } @else if (complaints().length < total()) {
+    <button type="button" class="more-btn" (click)="showMore()" [disabled]="moreState() === 'loading'">
+      {{ moreState() === 'loading' ? 'Loading…' : 'Show more' }}</button>
+    }
+  </div>
+  }
 
   <!-- Confirmation Dialog -->
   @if (confirmVisible()) {

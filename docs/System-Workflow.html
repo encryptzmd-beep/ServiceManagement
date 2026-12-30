@@ -1058,7 +1058,7 @@
   <h3>Inside the portal</h3>
   <ul>
     <li><strong>Home</strong>: total, active and resolved complaints; products, in and out of warranty; recent complaints.</li>
-    <li><strong>My Complaints</strong>: the customer's complaints with status, priority and date. <strong>Timeline</strong> on each opens its steps, newest first: Complaint registered, Technician assigned / changed / unassigned, Work started, Work completed (with the technician's name), and changes of status such as On Hold, Closed or Cancelled; above them the assigned technicians. The remarks, comments and names of the staff are never shown to the customer.</li>
+    <li><strong>My Complaints</strong>: all complaints of the customer, the newest first, with status, priority, date, product, serial number, nature of job, warranty and description. On top the counts of all of them: <strong>Total</strong>, <strong>Open</strong> and <strong>Closed</strong>; a cancelled complaint is in Total only. Ten are shown first ("Showing 10 of 23"); <strong>Show more</strong> adds the next ten below. A complaint closed by the customer says "You confirmed closure on" with the day. The SLA is not shown to the customer. <strong>Timeline</strong> on each opens its steps, newest first: Complaint registered, Technician assigned / changed / unassigned, Work started, Work completed (with the technician's name), and changes of status such as On Hold, Closed or Cancelled; above them the assigned technicians. The remarks, comments and names of the staff are never shown to the customer.</li>
     <li><strong>Register a Complaint</strong> in steps: 1. which product has the issue, 2. subject, description, priority, up to 5 photos (JPG, PNG or WEBP, up to 10 MB), 3. service location on the map (or "Use my current location"), then <strong>Review</strong> and submit.</li>
     <li>Until the work is completed the customer can <strong>edit</strong> or <strong>delete</strong> the complaint. After completion: <strong>Confirm &amp; Close</strong>.</li>
     <li><strong>My Products</strong>: register a product (from the catalogue, or name, serial number, brand, model, purchase date).</li>
@@ -1071,6 +1071,9 @@
     <li>Confirm &amp; Close is offered only after the work is completed.</li>
     <li>Sign in with a right e-mail and password: My Complaints opens and stays open; refresh the page: still signed in.</li>
     <li>A wrong password, or an account without a portal password (a member of the staff): "Invalid email or password".</li>
+    <li>My Complaints of a customer with more than 10 complaints: Total, Open and Closed are of all of them; Show more brings the rest, each once, and the button goes away when all are shown. Cancel one: Open is one less, Total stays.</li>
+    <li>Confirm &amp; Close: the complaint says "You confirmed closure on" today, Open is one less and Closed one more, and as many complaints as before are shown.</li>
+    <li>With the server stopped, My Complaints says the complaints could not be loaded (not "No Complaints Yet"); <strong>Try again</strong> reads them when the server is back.</li>
     <li>My Complaints: every complaint has Timeline, also a new one ("Complaint registered"). Assign a technician, start and complete the job: each step is there with the technician and the right time.</li>
     <li>Add a comment in the ticket window, put the ticket On Hold or cancel it with a reason: the customer sees On Hold or Cancelled, never the comment or the reason.</li>
     <li>With the server stopped, Timeline says it could not be loaded; <strong>Try again</strong> reads it when the server is back.</li>
@@ -5227,6 +5230,7 @@
     <tr><td>2026-12-30</td><td>Customer portal: after signing in, the customer was sent back to the sign-in page (the API refused the customer's token); now the portal opens. An account without a portal password is told "Invalid email or password".</td></tr>
     <tr><td>2026-12-30</td><td>Customer portal › My Complaints: the Timeline button is on every complaint (it was never shown) and opens the steps with the technician and time. Remarks and names of the staff are no longer sent to the customer (tenant script 124).</td></tr>
     <tr><td>2026-12-30</td><td>Ticket window › Comments: the Internal note tick is kept and the comment shows the tag "Internal" (tenant script 125). Before, the tick was lost; comments posted earlier have no tag.</td></tr>
+    <tr><td>2026-12-30</td><td>Customer portal › My Complaints: all complaints can be seen (Show more; before, only the last 10) and Total, Open and Closed count all of them. Description, serial number, nature of job, warranty and "You confirmed closure" are shown; SLA Breached, which always said 0, is taken away (tenant script 126).</td></tr>
   </table>
 </section>
 

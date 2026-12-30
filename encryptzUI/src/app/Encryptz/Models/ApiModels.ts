@@ -228,6 +228,10 @@ export interface Complaint {
   slaDeadline?: string;
   isSLABreached: boolean;
   isCustomerConfirmed: boolean;
+  closedAt?: string;
+  natureOfJob?: string;
+  warrantyStatus?: string;
+  warrantyExpiryDate?: string;
   createdAt: string;
   updatedAt: string;
   images: ComplaintImage[];

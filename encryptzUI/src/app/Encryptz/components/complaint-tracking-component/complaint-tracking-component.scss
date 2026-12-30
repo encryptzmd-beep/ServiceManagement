@@ -110,10 +110,6 @@
    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
  }
 
- .complaint-card.breached-border {
-   border-left: 4px solid #ef4444;
- }
-
  .card-header {
    display: flex;
    justify-content: space-between;
@@ -211,34 +207,6 @@
 
  .complaint-desc p {
    margin: 0;
- }
-
- /* SLA Alert */
- .sla-alert {
-   display: flex;
-   align-items: center;
-   gap: 12px;
-   margin: 0 24px 16px;
-   padding: 12px 16px;
-   background: #fef2f2;
-   border: 1px solid #fecaca;
-   border-radius: 10px;
- }
-
- .sla-alert .material-icons {
-   font-size: 24px;
-   color: #ef4444;
- }
-
- .sla-alert strong {
-   font-size: 14px;
-   color: #dc2626;
-   display: block;
- }
-
- .sla-alert span {
-   font-size: 12px;
-   color: #b91c1c;
  }
 
  /* Technicians */
@@ -746,3 +714,24 @@
   &.expired { background: #f9e8e8; color: #D42B2B; }
 }
 .job-chip { padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; background: #e8eef5; color: #1B4A7A; }
+
+/* the counts, the texts of the list and Show more */
+.fx-stats-row.counts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.list-note { margin: 0 0 16px; font-size: 14px; color: #64748b; }
+.list-error { color: #b91c1c; }
+.more {
+  display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 16px;
+  font-size: 13px; color: #64748b;
+  .list-note { margin: 0; }
+}
+.more-btn {
+  min-width: 200px; min-height: 44px; padding: 0 14px; background: #fff; border: 1px solid #cbd5e1;
+  border-radius: 8px; font: inherit; font-weight: 600; color: #1b4a7a; cursor: pointer;
+  &:hover { background: #f8fafc; }
+  &:disabled { opacity: .6; cursor: default; }
+}
+@media (max-width: 768px) {
+  .fx-stats-row.counts { gap: 10px; }
+  .fx-stats-row.counts .fx-stat-pill { display: none; }
+  .more-btn { width: 100%; }
+}

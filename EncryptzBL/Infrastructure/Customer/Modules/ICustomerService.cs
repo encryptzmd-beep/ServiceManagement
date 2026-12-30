@@ -20,7 +20,7 @@ namespace EncryptzBL.Infrastructure.Customer.Modules
         Task<ApiResponse<string>> RequestCustomerPasswordReset(string email);
         Task<ApiResponse<string>> ResetCustomerPassword(string email, string otpCode, string newPassword);
         Task<ApiResponse<dynamic>> CreateComplaint(int userId, ComplaintCreateDto dto);
-        Task<ApiResponse<PagedResult<ComplaintListDto>>> GetMyComplaints(int userId, int? statusFilter, int page, int size);
+        Task<ApiResponse<MyComplaintsPage>> GetMyComplaints(int userId, int? statusFilter, int page, int size);
         Task<ApiResponse> UpdateComplaint(int userId, int complaintId, ComplaintUpdateDto dto);
         Task<ApiResponse> DeleteComplaint(int userId, int complaintId);
         Task<ApiResponse> ConfirmClosure(int userId, int complaintId);

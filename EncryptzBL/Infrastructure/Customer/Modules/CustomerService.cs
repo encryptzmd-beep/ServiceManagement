@@ -769,7 +769,7 @@ namespace EncryptzBL.Infrastructure.Customer.Modules
             }, "Complaint created");
         }
 
-        public async Task<ApiResponse<PagedResult<ComplaintListDto>>> GetMyComplaints(
+        public async Task<ApiResponse<MyComplaintsPage>> GetMyComplaints(
       int userId, int? statusFilter, int page, int size)
         {
             // bounded here too, for callers that do not come through the controller
@@ -778,7 +778,7 @@ namespace EncryptzBL.Infrastructure.Customer.Modules
 
             var customerId = await GetCustomerId(userId);
             if (customerId == null)
-                return ApiResponse<PagedResult<ComplaintListDto>>.Fail("Customer not found");
+                return ApiResponse<MyComplaintsPage>.Fail("Customer not found");
 
             var p = new[]
             {
@@ -790,34 +790,7 @@ namespace EncryptzBL.Infrastructure.Customer.Modules
 
             var list = await GetListAsync<CustomerComplaintListDto>("sp_Customer_GetMyComplaints", p);
 
-            var total = list.FirstOrDefault()?.TotalCount ?? 0;
-
-            var mappedList = list.Select(x => new ComplaintListDto
-            {
-                ComplaintId = x.ComplaintId,
-                ComplaintNumber = x.ComplaintNumber,
-                Subject = x.Subject,
-                Priority = x.Priority,
-                ProductName = x.ProductName,
-                SLADeadline = x.SLADeadline,
-                CreatedAt = x.CreatedAt,
-                TotalCount = x.TotalCount,
-
-                // Optional if your SP returns them
-                StatusName = x.StatusName,
-                StatusColor = x.StatusColor,
-                CustomerName = ""
-            }).ToList();
-
-            var result = new PagedResult<ComplaintListDto>(
-                mappedList,
-                total,
-                page,
-                size,
-                (int)Math.Ceiling((double)total / size)
-            );
-
-            return ApiResponse<PagedResult<ComplaintListDto>>.Ok(result);
+            return ApiResponse<MyComplaintsPage>.Ok(new MyComplaintsPage(list, page, size));
         }
         public async Task<ApiResponse> UpdateComplaint(int userId, int complaintId, ComplaintUpdateDto dto)
         {

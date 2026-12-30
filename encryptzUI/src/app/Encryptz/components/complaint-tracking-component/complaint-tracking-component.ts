@@ -8,6 +8,8 @@ import { AssignedTech, Complaint, TimelineItem } from '../../Models/ApiModels';
 import { FormsModule } from '@angular/forms';
 
 
+const PAGE_SIZE = 10;
+
 interface OpenTimeline {
   state: 'loading' | 'ready' | 'error';
   lines: TimelineItem[];
@@ -27,6 +29,14 @@ export class ComplaintTrackingComponent implements OnInit {
   private api = inject(ApiService);
 
   complaints = signal<Complaint[]>([]);
+  /** The counts of all complaints, not only of the ones on the screen; a cancelled one is in the total only. */
+  total = signal(0);
+  openCount = signal(0);
+  closedCount = signal(0);
+  listState = signal<'loading' | 'ready' | 'error'>('loading');
+  moreState = signal<'ready' | 'loading' | 'error'>('ready');
+  /** A page asked for before the last reload is not used any more. */
+  private listRead = 0;
   confirming = signal(false);
   /** The opened timelines, by complaint. */
   timelines = signal<Record<number, OpenTimeline | undefined>>({});
@@ -52,14 +62,50 @@ export class ComplaintTrackingComponent implements OnInit {
     this.loadComplaints();
   }
 
+  /** Reads the list again from the top, with as many complaints as were shown (the API gives 100 at most). */
   loadComplaints(): void {
-    this.api.getMyComplaints().subscribe({
+    const read = ++this.listRead;
+    const size = Math.min(100, Math.max(1, Math.ceil(this.complaints().length / PAGE_SIZE)) * PAGE_SIZE);
+    this.listState.set('loading');
+    this.moreState.set('ready');
+    this.api.getMyComplaints(undefined, 1, size).subscribe({
       next: (res) => {
+        if (read !== this.listRead) return;
+        if (!res.success || !res.data) { this.listState.set('error'); return; }
         this.timelines.set({});
         this.complaints.set(res.data.items);
+        this.setCounts(res.data);
+        this.listState.set('ready');
       },
-      error: () => {}
+      error: () => { if (read === this.listRead) this.listState.set('error'); },
     });
+  }
+
+  /** Adds the next page below; opened timelines stay open. */
+  showMore(): void {
+    if (this.moreState() === 'loading') return;
+    const read = this.listRead;
+    this.moreState.set('loading');
+    this.api.getMyComplaints(undefined, Math.floor(this.complaints().length / PAGE_SIZE) + 1, PAGE_SIZE).subscribe({
+      next: (res) => {
+        if (read !== this.listRead) return;
+        if (!res.success || !res.data) { this.moreState.set('error'); return; }
+        // a complaint registered meanwhile moves the pages: one that is shown already is not added again
+        const shown = new Set(this.complaints().map(c => c.complaintId));
+        const added = (res.data.items as Complaint[]).filter(c => !shown.has(c.complaintId));
+        this.moreState.set('ready');
+        if (!added.length) { this.loadComplaints(); return; }
+        this.complaints.update(all => [...all, ...added]);
+        this.setCounts(res.data);
+      },
+      error: () => { if (read === this.listRead) this.moreState.set('error'); },
+    });
+  }
+
+  private setCounts(page: { totalCount: number; openCount: number; closedCount: number }): void {
+    this.total.set(page.totalCount);
+    this.openCount.set(page.openCount);
+    this.closedCount.set(page.closedCount);
   }
 
   toggleTimeline(complaintId: number): void {
@@ -200,17 +246,5 @@ export class ComplaintTrackingComponent implements OnInit {
       clearTimeout(this.toastTimeoutId);
       this.toastTimeoutId = null;
     }
-  }
-
-  getOpenCount(): number {
-    return this.complaints().filter((c) => c.statusName !== 'Closed').length;
-  }
-
-  getClosedCount(): number {
-    return this.complaints().filter((c) => c.statusName === 'Closed').length;
-  }
-
-  getBreachedCount(): number {
-    return this.complaints().filter((c) => c.isSLABreached).length;
   }
 }
