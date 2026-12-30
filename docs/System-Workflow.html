@@ -883,6 +883,7 @@
     <li>Download the job card of an installation job: the file is named Customer name_Installation_Job ID.pdf; of a service job: Customer name_Service_Job ID.pdf.</li>
     <li>Job card of an installation of 2 products (one of them 2 units): both products are listed with Qty 1 and Qty 2; no warranty text and no "+1 more".</li>
     <li>Job card of an installation whose sales order had a delivery address: Delivery address shows that address, Billing address the customer's own; the message shared with it gives the delivery address.</li>
+    <li>Timeline tab of a work order: after Start and Complete it says "Status changed to InProgress" and "Status changed to Completed"; older lines say "Status → InProgress" with an arrow, never with a question mark.</li>
   </ul></div>
 </section>
 
@@ -5218,6 +5219,7 @@
     <tr><td>2026-12-30</td><td>Finance › GST &amp; TDS › GSTR-3B (new page; company script 120, main script 139): tax on sales, input tax credit and what is to be paid, of a GSTIN with all its branches, by month or quarter; documents of each line, how the credit is used, checks, Other amounts, print and Excel. Purchases and their returns now keep the input credit type of the item. Own right, off until ticked.</td></tr>
     <tr><td>2026-12-30</td><td>Finance › GST &amp; TDS › Filed Returns (new page; company script 121, main script 140): GSTR-1 and GSTR-3B of a GSTIN marked as filed with day and ARN; the documents added, changed or cancelled after that, where they are reported, and a mark when they are. A strip on GSTR-1 and GSTR-3B; a question before a document of a filed period is saved or cancelled (never refused); Other amounts of a filed GSTR-3B are closed. Own right, off until ticked.</td></tr>
     <tr><td>2026-12-30</td><td>Finance › Vouchers: a sales invoice, purchase, delivery note or GRV can be changed again after the return or bill made from it was cancelled, and a line of a purchase order can be dropped after its GRV or purchase was cancelled (company script 122). Before, the save failed with "Something went wrong". A live return or bill still keeps them closed.</td></tr>
+    <tr><td>2026-12-30</td><td>Timeline of a work order and of the customer's complaint: lines saved by an earlier version as "Status ? Completed" are corrected to "Status → Completed" (company script 123).</td></tr>
     <tr><td>2026-12-30</td><td>Customer portal: after signing in, the customer was sent back to the sign-in page (the API refused the customer's token); now the portal opens. An account without a portal password is told "Invalid email or password".</td></tr>
   </table>
 </section>
