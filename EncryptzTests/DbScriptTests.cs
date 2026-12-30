@@ -18,6 +18,15 @@ namespace EncryptzTests
     /// <summary>SaaS plan, Phase 5: company database scripts (registry, test run, publish, runs, schema history).</summary>
     public class DbScriptTests
     {
+        [Fact]
+        public void The_dev_database_script_reads_the_scripts_as_utf_8()
+        {
+            var dir = new DirectoryInfo(AppContext.BaseDirectory);
+            while (dir != null && !Directory.Exists(Path.Combine(dir.FullName, "tools", "dev-db"))) dir = dir.Parent;
+            var js = File.ReadAllText(Path.Combine(dir!.FullName, "tools", "dev-db", "build-dev-db.js"));
+            Assert.Contains("['-S', SERVER, '-b', '-I', '-f', '65001', ...a]", js);     // else "›" is stored as three wrong characters
+        }
+
         private static string Root()
         {
             var dir = AppContext.BaseDirectory;
