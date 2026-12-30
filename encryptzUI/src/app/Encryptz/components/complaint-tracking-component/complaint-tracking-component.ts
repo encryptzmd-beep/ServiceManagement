@@ -4,9 +4,16 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { ApiService } from '../../Services/API/api-service';
-import { Complaint } from '../../Models/ApiModels';
+import { AssignedTech, Complaint, TimelineItem } from '../../Models/ApiModels';
 import { FormsModule } from '@angular/forms';
 
+
+interface OpenTimeline {
+  state: 'loading' | 'ready' | 'error';
+  lines: TimelineItem[];
+  technicians: AssignedTech[];
+  serialNumber?: string;
+}
 
 @Component({
   selector: 'app-complaint-tracking',
@@ -21,7 +28,8 @@ export class ComplaintTrackingComponent implements OnInit {
 
   complaints = signal<Complaint[]>([]);
   confirming = signal(false);
-  expandedTimelines = new Set<number>();
+  /** The opened timelines, by complaint. */
+  timelines = signal<Record<number, OpenTimeline | undefined>>({});
 
   // Confirmation dialog signals
   confirmVisible = signal(false);
@@ -47,6 +55,7 @@ export class ComplaintTrackingComponent implements OnInit {
   loadComplaints(): void {
     this.api.getMyComplaints().subscribe({
       next: (res) => {
+        this.timelines.set({});
         this.complaints.set(res.data.items);
       },
       error: () => {}
@@ -54,54 +63,30 @@ export class ComplaintTrackingComponent implements OnInit {
   }
 
   toggleTimeline(complaintId: number): void {
-  if (this.expandedTimelines.has(complaintId)) {
-    this.expandedTimelines.delete(complaintId);
-    return;
+    if (this.timelines()[complaintId]) {
+      this.setTimeline(complaintId, undefined);
+      return;
+    }
+    this.loadTimeline(complaintId);
   }
 
-  this.expandedTimelines.add(complaintId);
-
-  const complaint = this.complaints().find(c => c.complaintId === complaintId);
-
-  // ✅ Only fetch if timeline is missing OR empty
-  if (complaint && (!complaint.timeline || complaint.timeline.length === 0)) {
+  /** Read again at every opening, so a step added meanwhile is there. */
+  loadTimeline(complaintId: number): void {
+    const opened: OpenTimeline = { state: 'loading', lines: [], technicians: [] };
+    this.setTimeline(complaintId, opened);
+    // closed or opened again while it was read: this answer is not needed any more
+    const show = (t: OpenTimeline) => { if (this.timelines()[complaintId] === opened) this.setTimeline(complaintId, t); };
     this.api.getComplaintDetail(complaintId).subscribe({
-     next: (res) => {
-  if (!res.success || !res.data) return;
-
-  const data = res.data; // ✅ store in local variable
-
-  this.complaints.update(list => {
-    const index = list.findIndex(c => c.complaintId === complaintId);
-
-    if (index !== -1) {
-      const existing = list[index];
-
-      list[index] = {
-        ...existing,
-        ...data,
-        timeline: Array.isArray(data.timeline)
-          ? data.timeline.map((t: any) => ({
-              timelineId: t.timelineId ?? t.id ?? 0,
-              statusName: t.statusName ?? t.status ?? '',
-              actionAt: t.actionAt ?? t.date ?? new Date().toISOString(),
-              statusColor: t.statusColor ?? '#94a3b8',
-              remarks: t.remarks ?? '',
-              actionByName: t.actionByName ?? ''
-            }))
-          : []
-      };
-    }
-
-    return [...list];
-  });
-},
-      error: () => {
-        console.error('Failed to load complaint details');
-      }
+      next: (res) => show(res.success && res.data
+        ? { state: 'ready', lines: res.data.timeline ?? [], technicians: res.data.technicians ?? [], serialNumber: res.data.serialNumber }
+        : { ...opened, state: 'error' }),
+      error: () => show({ ...opened, state: 'error' }),
     });
   }
-}
+
+  private setTimeline(complaintId: number, value: OpenTimeline | undefined): void {
+    this.timelines.update(all => ({ ...all, [complaintId]: value }));
+  }
 
   confirmClosure(complaintId: number): void {
     this.confirming.set(true);

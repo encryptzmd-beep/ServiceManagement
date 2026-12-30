@@ -51,9 +51,11 @@
             <span class="meta-item">
               <span class="material-icons">inventory_2</span> {{ c.productName }}
             </span>
+            @if (c.serialNumber || timelines()[c.complaintId]?.serialNumber; as serial) {
             <span class="meta-item">
-              <span class="material-icons">qr_code</span> {{ c.serialNumber }}
+              <span class="material-icons">qr_code</span> {{ serial }}
             </span>
+            }
             @if ($any(c).natureOfJob) {
             <span class="meta-item"><span class="job-chip">{{ $any(c).natureOfJob }}</span></span>
             }
@@ -107,58 +109,61 @@
       </div>
       }
 
-      <!-- Assigned Technicians -->
-      @if ($any(c.assignments)?.length) {
-      <div class="technicians-bar">
-        <span class="section-label">Assigned Technicians</span>
-        <div class="tech-chips">
-          @for (a of c.assignments; track a.assignmentId) {
-          <div class="tech-chip">
-            <div class="tech-avatar">{{ a.technicianName.charAt(0) }}</div>
-            <div class="tech-info">
-              <strong>{{ a.technicianName }}</strong>
-              <small>{{ a.assignmentRole }} • {{ a.status }}</small>
+      <!-- Timeline: read when it is opened -->
+      <div class="timeline-section">
+        <button type="button" class="timeline-toggle" (click)="toggleTimeline(c.complaintId)"
+          [attr.aria-expanded]="!!timelines()[c.complaintId]" [attr.aria-controls]="'timeline-' + c.complaintId">
+          <span class="material-icons" aria-hidden="true">{{ timelines()[c.complaintId] ? 'expand_less' : 'expand_more' }}</span>
+          Timeline
+        </button>
+
+        @if (timelines()[c.complaintId]; as tl) {
+        <div class="timeline animate-in" [id]="'timeline-' + c.complaintId" aria-live="polite">
+          @if (tl.state === 'loading') {
+          <p class="tl-note">Loading the timeline…</p>
+          } @else if (tl.state === 'error') {
+          <p class="tl-note tl-error">The timeline could not be loaded.
+            <button type="button" class="tl-retry" (click)="loadTimeline(c.complaintId)">Try again</button></p>
+          } @else {
+          @if (tl.technicians.length) {
+          <div class="technicians-bar">
+            <span class="section-label">Assigned Technicians</span>
+            <div class="tech-chips">
+              @for (a of tl.technicians; track a.assignmentId) {
+              <div class="tech-chip">
+                <div class="tech-avatar">{{ (a.technicianName || '?').charAt(0) }}</div>
+                <div class="tech-info">
+                  <strong>{{ a.technicianName }}</strong>
+                  <small>{{ a.assignmentRole }} • {{ statusText(a.status) }}</small>
+                </div>
+              </div>
+              }
             </div>
           </div>
           }
-        </div>
-      </div>
-      }
-
-      <!-- Timeline -->
-      @if ($any(c.timeline)?.length) {
-      <div class="timeline-section">
-        <button class="timeline-toggle" (click)="toggleTimeline(c.complaintId)">
-          <span class="material-icons">{{ expandedTimelines.has(c.complaintId) ? 'expand_less' : 'expand_more' }}</span>
-          Timeline ({{ c.timeline.length }} updates)
-        </button>
-
-        @if (expandedTimelines.has(c.complaintId)) {
-        <div class="timeline animate-in">
-          @for (t of c.timeline; track t.timelineId) {
+          @for (t of tl.lines; track t.timelineId) {
           <div class="tl-item">
             <div class="tl-dot" [style.background]="t.statusColor || '#94a3b8'"></div>
-            <div class="tl-line"></div>
             <div class="tl-content">
               <div class="tl-top">
                 <strong class="tl-status">{{ statusText(t.statusName) }}</strong>
                 <span class="tl-time">{{ t.actionAt | date:'dd MMM, hh:mm a' }}</span>
               </div>
+              @if (t.technicianName) {
+              <p class="tl-remarks">Technician: {{ t.technicianName }}</p>
+              }
               @if (t.remarks) {
               <p class="tl-remarks">{{ t.remarks }}</p>
               }
-              @if (t.actionByName) {
-              <span class="tl-actor">
-                <span class="material-icons">person</span> {{ t.actionByName }}
-              </span>
-              }
             </div>
           </div>
+          } @empty {
+          <p class="tl-note">No updates yet.</p>
+          }
           }
         </div>
         }
       </div>
-      }
 
       <!-- Confirm Closure Bar -->
       @if (c.statusName === 'WorkCompleted' && !c.isCustomerConfirmed) {

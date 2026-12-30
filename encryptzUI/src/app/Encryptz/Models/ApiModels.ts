@@ -1205,6 +1205,10 @@ export interface AssignedTech {
 }
 
 export interface TimelineItem {
+  timelineId: number;
+  statusName: string;
+  statusColor?: string;
+  actionAt: string;
   auditId: number;
   action: string;
   remarks?: string;

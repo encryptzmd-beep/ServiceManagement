@@ -275,7 +275,7 @@
    width: 32px;
    height: 32px;
    border-radius: 50%;
-   background: #8b5cf6;
+   background: #1b4a7a;
    color: #fff;
    display: flex;
    align-items: center;
@@ -304,24 +304,50 @@
    display: flex;
    align-items: center;
    gap: 6px;
-   padding: 14px 24px;
-   background: none;
-   border: none;
-   width: 100%;
-   font-size: 14px;
+   min-height: 44px;
+   margin: 14px 24px;
+   padding: 0 14px;
+   background: #fff;
+   border: 1px solid #cbd5e1;
+   border-radius: 8px;
+   font-size: 13px;
    font-weight: 600;
-   color: #475569;
+   color: #1b4a7a;
    cursor: pointer;
-   text-align: left;
  }
 
  .timeline-toggle:hover {
-   background: #fafbff;
+   background: #f8fafc;
  }
 
  .timeline-toggle .material-icons {
    font-size: 20px;
-   color: #94a3b8;
+ }
+
+ .tl-note {
+   margin: 0;
+   font-size: 13px;
+   color: #64748b;
+ }
+
+ .tl-error {
+   color: #b91c1c;
+ }
+
+ .tl-retry {
+   min-height: 44px;
+   padding: 0 6px;
+   background: none;
+   border: none;
+   font: inherit;
+   font-weight: 600;
+   color: #1b4a7a;
+   text-decoration: underline;
+   cursor: pointer;
+ }
+
+ .timeline .technicians-bar {
+   padding: 0 0 16px;
  }
 
  .timeline {
@@ -371,8 +397,8 @@
  }
 
  .tl-time {
-   font-size: 11px;
-   color: #94a3b8;
+   font-size: 12px;
+   color: #64748b;
    white-space: nowrap;
  }
 
@@ -380,19 +406,6 @@
    font-size: 13px;
    color: #475569;
    margin: 4px 0 0;
- }
-
- .tl-actor {
-   display: flex;
-   align-items: center;
-   gap: 4px;
-   font-size: 11px;
-   color: #94a3b8;
-   margin-top: 4px;
- }
-
- .tl-actor .material-icons {
-   font-size: 14px;
  }
 
  .animate-in {
@@ -533,6 +546,27 @@
 
  /* Mobile */
  @media (max-width: 768px) {
+   .timeline-toggle {
+     width: calc(100% - 48px);
+     justify-content: center;
+   }
+
+   /* the name of the step, the technician, then the time */
+   .tl-content {
+     display: flex;
+     flex-direction: column;
+     align-items: flex-start;
+   }
+
+   .tl-top {
+     display: contents;
+   }
+
+   .tl-time {
+     order: 1;
+     margin-top: 4px;
+   }
+
    .page-header {
      flex-direction: column;
    }
@@ -560,11 +594,6 @@
      align-items: flex-start;
    }
 
-   .tl-top {
-     flex-direction: column;
-     align-items: flex-start;
-     gap: 2px;
-   }
  }
 
   /* --- Edit Modal & Common Form Styles --- */
