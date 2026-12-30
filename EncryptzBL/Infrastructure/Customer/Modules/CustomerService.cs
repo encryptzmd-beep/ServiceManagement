@@ -1,3 +1,4 @@
+using EncryptzBL.Common.Security;
 using EncryptzBL.Common;
 using EncryptzBL.Common.Tenant;
 using EncryptzBL.DTO_s;
@@ -289,8 +290,8 @@ namespace EncryptzBL.Infrastructure.Customer.Modules
 
             var customer = ds.Tables[0].ToList<Customer_DTO>().FirstOrDefault();
 
-            // Verify password in C# with BCrypt
-            if (customer == null || !BCrypt.Net.BCrypt.Verify(dto.Password, customer.PasswordHash))
+            // Verify password in C# with BCrypt. An account without a portal password (staff) gets the same answer.
+            if (customer == null || string.IsNullOrEmpty(customer.PasswordHash) || !BCrypt.Net.BCrypt.Verify(dto.Password, customer.PasswordHash))
                 return ApiResponse<CustomerLoginResponse_Dto>.Fail("Invalid email or password");
 
             // Remove PasswordHash before sending to client
@@ -410,31 +411,20 @@ namespace EncryptzBL.Infrastructure.Customer.Modules
 
         private string GenerateJwtToken(Customer_DTO customer)
         {
-            var tokenHandler = new JwtSecurityTokenHandler();
-            // Signed with Jwt:Key only: no built-in fallback key that anyone could read in the source.
-            var signingKey = EncryptzBL.Common.Security.TenantJwtKeys.SigningKey(_configuration);
-            var tokenDescriptor = new SecurityTokenDescriptor
+            return CustomerToken.Create(_configuration, DateTime.UtcNow.AddHours(CustomerTokenHours), new[]
             {
-                Subject = new ClaimsIdentity(new[]
-                {
-                    new Claim(ClaimTypes.NameIdentifier, customer.UserId.ToString()),
-                    new Claim(ClaimTypes.Email, customer.Email),
-                    new Claim(ClaimTypes.Role, "Customer"),
-                    new Claim("CustomerId", customer.CustomerId.ToString()),
-                    // Route every later customer request to the company the customer logged in to.
-                    // ProjectKey is the old name of the same value (see TenantClaims).
-                    new Claim(TenantClaims.TenantKey, ProjectKey),
-                    new Claim(TenantClaims.LegacyProjectKey, ProjectKey),
-                    new Claim("CompanyId", CompanyId.ToString()),
-                    new Claim("ProjectId", ProjectId.ToString()),
-                    new Claim("LocationId", LocationId.ToString())
-                }),
-                // "Expires" is read as UTC. Hours, not days: the token sits in the browser storage.
-                Expires = DateTime.UtcNow.AddHours(CustomerTokenHours),
-                SigningCredentials = new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256Signature)
-            };
-            var token = tokenHandler.CreateToken(tokenDescriptor);
-            return tokenHandler.WriteToken(token);
+                new Claim(ClaimTypes.NameIdentifier, customer.UserId.ToString()),
+                new Claim(ClaimTypes.Email, customer.Email),
+                new Claim(ClaimTypes.Role, "Customer"),
+                new Claim("CustomerId", customer.CustomerId.ToString()),
+                // Route every later customer request to the company the customer logged in to.
+                // ProjectKey is the old name of the same value (see TenantClaims).
+                new Claim(TenantClaims.TenantKey, ProjectKey),
+                new Claim(TenantClaims.LegacyProjectKey, ProjectKey),
+                new Claim("CompanyId", CompanyId.ToString()),
+                new Claim("ProjectId", ProjectId.ToString()),
+                new Claim("LocationId", LocationId.ToString())
+            });
         }
 
 

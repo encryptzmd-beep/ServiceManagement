@@ -1679,7 +1679,7 @@ namespace EncryptzBL.Infrastructure.User.Modules
             var row = ds.Tables[0].Rows[0];
             var passwordHash = row["PasswordHash"]?.ToString() ?? string.Empty;
 
-            if (!BCrypt.Net.BCrypt.Verify(password, passwordHash))
+            if (string.IsNullOrEmpty(passwordHash) || !BCrypt.Net.BCrypt.Verify(password, passwordHash))
             {
                 return ApiResponse<CustomerLoginResponseDto>.Fail("Invalid credentials");
             }
