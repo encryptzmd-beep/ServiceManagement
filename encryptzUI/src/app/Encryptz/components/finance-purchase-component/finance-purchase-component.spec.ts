@@ -142,6 +142,13 @@ describe('FinancePurchaseComponent', () => {
     expect(h.changes.get(2)).toEqual([{ field: 'Project', old: '—', new: 'ABC Hospital AMC' }]);
   });
 
+  it('from GSTR-2B Reconciliation: a new bill with the supplier, its number and date', async () => {
+    params.next(convertToParamMap({ open: 'new', party: '23', ref: 'MCS/884', refDate: '2026-12-18' }));
+    const c = (await create()).componentInstance, f = c.form()!;
+    expect([f.partyLedgerId, f.partyRefNo, f.partyRefDate]).toEqual([23, 'MCS/884', '2026-12-18']);
+    expect(c.dirty()).toBe(false);
+  });
+
   it('without View it says so', async () => {
     const f = await create({ view: false });
     expect(el(f).textContent).toContain('You do not have View on Finance › Purchase');

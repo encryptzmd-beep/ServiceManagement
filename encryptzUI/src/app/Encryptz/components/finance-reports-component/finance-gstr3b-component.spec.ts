@@ -121,6 +121,15 @@ describe('FinanceGstr3bComponent', () => {
     expect(paths).toEqual(['/finance/gst/gstr1', '/finance/masters/ledgers', '/finance/vouchers/purchase', '/finance/vouchers/journal']);
   });
 
+  it('the line about GSTR-2B opens the reconciliation of the month', async () => {
+    api.gstr3b = vi.fn(() => ok(DATA({ checks: [CHECK({ voucherId: null, voucherNo: null, text: 'The books take 15.00 GST that is not in GSTR-2B.', fix: 'gstr2b' })] })));
+    const { fixture, c, router } = await create('?v=checks', { ...RIGHTS, gstr2b: { view: true } });
+    expect(fixture.nativeElement.querySelector('table.chk .btn').textContent.trim()).toBe('Open GSTR-2B Reconciliation');
+    const go = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    c.enter('0');
+    expect(go.mock.lastCall).toEqual([['/finance/gst/gstr2b'], { queryParams: { g: '32AABCZ1234F1ZT', m: 202612 } }]);
+  });
+
   it('print and Excel rows are those of the page', async () => {
     const { c } = await create();
     let doc = await c.printDoc();

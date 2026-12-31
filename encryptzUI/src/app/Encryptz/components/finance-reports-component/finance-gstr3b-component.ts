@@ -226,6 +226,7 @@ export class FinanceGstr3bComponent {
   fix(c: Gstr3bCheck): void {
     if (c.fix === 'ledger' && c.partyLedgerId) { if (this.may('ledgers', 'Ledgers')) this.router.navigate(['/finance/masters/ledgers'], { queryParams: { open: c.partyLedgerId } }); }
     else if (c.fix === 'gstr1') { if (this.may('gstr1', 'GSTR-1')) this.router.navigate(['/finance/gst/gstr1'], { queryParams: { g: this.gstin(), m: this.ym() || null, q: this.quarter() ? 1 : null, v: 'checks' } }); }
+    else if (c.fix === 'gstr2b') { if (this.may('gstr2b', 'GSTR-2B Reconciliation')) this.router.navigate(['/finance/gst/gstr2b'], { queryParams: { g: this.gstin(), m: this.ym() || null } }); }
     else if (c.fix === 'journal') this.openJournal(c);
     else if (c.voucherId) this.openDoc(c);
   }

@@ -106,6 +106,8 @@ namespace EncryptzBL.DTO_s
         public FinanceMenuRightsDto GstFiled { get; set; } = new();
         /// <summary>HSN Summary (MainDB 141).</summary>
         public FinanceMenuRightsDto HsnSummary { get; set; } = new();
+        /// <summary>GSTR-2B Reconciliation (MainDB 142): create imports a file, edit matches and accepts.</summary>
+        public FinanceMenuRightsDto Gstr2b { get; set; } = new();
         /// <summary>Finance › Reports › Batch / Expiry (MainDB 132).</summary>
         public FinanceMenuRightsDto BatchExpiry { get; set; } = new();
         /// <summary>Finance › Reports › Serial Tracking (MainDB 133).</summary>

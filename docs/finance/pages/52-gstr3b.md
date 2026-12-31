@@ -12,7 +12,7 @@ Where: Finance › GST & TDS › GSTR-3B (`/finance/gst/gstr3b`; `?g=<GSTIN>&m=2
 - The input credit type of the item is kept with the purchase and its return.
 - To pay: IGST credit first until it is used up (rule 88A), CGST and SGST credit then pay their own tax and IGST. Reverse charge, interest and late fee in cash. A proposal: nothing is posted.
 - Other amounts: 8 kinds, typed for the period, Edit right, no ledger entry. A quarter has its own.
-- Not in it: a file for the portal, GSTR-2B matching (F5.7b), a filed marker (F5.8), e-commerce tables (3.1.1).
+- Not in it: a file for the portal, GSTR-2B matching (came with page 55), a filed marker (F5.8), e-commerce tables (3.1.1).
 
 ## Data (ProjectDB 120, MainDB 139)
 

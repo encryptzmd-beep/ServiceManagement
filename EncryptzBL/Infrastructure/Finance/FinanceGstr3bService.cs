@@ -26,8 +26,9 @@ namespace EncryptzBL.Infrastructure.Finance
     public sealed class FinanceGstr3bService : BaseRepository, IFinanceGstr3bService
     {
         private readonly IFinanceGstr1Service _gstr1;
+        private readonly IFinanceGstr2bService? _gstr2b;
 
-        public FinanceGstr3bService(DbHelper db, IFinanceGstr1Service gstr1) : base(db) => _gstr1 = gstr1;
+        public FinanceGstr3bService(DbHelper db, IFinanceGstr1Service gstr1, IFinanceGstr2bService? gstr2b = null) : base(db) { _gstr1 = gstr1; _gstr2b = gstr2b; }
 
         private static SqlParameter In(string name, object? value) => SqlParameterHelper.Input(name, value ?? DBNull.Value);
 
@@ -72,11 +73,13 @@ namespace EncryptzBL.Infrastructure.Finance
             var (d, problem) = await Read(who, q);
             if (d == null) return ApiResponse<Gstr3bDto>.Fail(problem!);
             var h = d.Sales.Head;
+            var checks = Gstr3bRules.Checks(h.Gstin, h.Checks.Count(c => c.MustCorrect), d.Purchases, d.Journals, d.Lines, d.Amounts, d.Posted);
+            if (_gstr2b != null && await _gstr2b.Check(who.CompanyId, h.Gstin, h.From, h.To) is { } said) checks.Add(new Gstr1CheckDto { Text = said, Fix = "gstr2b" });
             return ApiResponse<Gstr3bDto>.Ok(new Gstr3bDto
             {
                 Gstins = h.Gstins, Gstin = h.Gstin, LocationId = h.LocationId, Ym = h.Ym, Quarter = h.Quarter, From = h.From, To = h.To,
                 Lines = d.Lines, Amounts = d.Amounts, Pay = Gstr3bRules.Pay(d.Lines, d.Amounts), OutsidePurchases = Gstr3bRules.OutsidePurchases(d.State, d.Purchases),
-                Checks = Gstr3bRules.Checks(h.Gstin, h.Checks.Count(c => c.MustCorrect), d.Purchases, d.Journals, d.Lines, d.Amounts, d.Posted),
+                Checks = checks,
             });
         });
 

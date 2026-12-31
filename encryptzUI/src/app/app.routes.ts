@@ -313,6 +313,8 @@ export const routes: Routes = [
       { path: 'gst/filed', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-gst-filed-component').then(m => m.FinanceGstFiledComponent), canActivate: [authGuard], data: { title: 'Filed Returns' } },
       // HSN Summary (page 54): /finance/gst/hsn-summary?v=purchases&m=202612
       { path: 'gst/hsn-summary', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-hsn-summary-component').then(m => m.FinanceHsnSummaryComponent), canActivate: [authGuard], data: { title: 'HSN Summary' } },
+      // GSTR-2B Reconciliation (page 55): /finance/gst/gstr2b?g=<gstin>&m=202612&v=agreed
+      { path: 'gst/gstr2b', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-gstr2b-component').then(m => m.FinanceGstr2bComponent), canActivate: [authGuard], data: { title: 'GSTR-2B Reconciliation' } },
       // Project Statement (page 50): /finance/reports/project-statement?proj=3
       { path: 'reports/project-statement', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-project-statement-component').then(m => m.FinanceProjectStatementComponent), canActivate: [authGuard], data: { title: 'Project Statement' } },
       // Stock Summary and Stock Item Ledger (page 37): /finance/reports/stock-summary?v=items&item=5

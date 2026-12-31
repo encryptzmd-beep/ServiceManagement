@@ -16,7 +16,7 @@ export const AUDIT_MASTERS: { key: string; label: string }[] = [
   { key: 'FinancialYear', label: 'Financial year' }, { key: 'Group', label: 'Group' }, { key: 'Ledger', label: 'Ledger' },
   { key: 'Unit', label: 'Unit' }, { key: 'Godown', label: 'Godown' }, { key: 'Salesman', label: 'Salesman' },
   { key: 'Item', label: 'Item' }, { key: 'ItemGroup', label: 'Item group' }, { key: 'PriceList', label: 'Price list' }, { key: 'Bom', label: 'BOM' },
-  { key: 'ClosingStock', label: 'Closing stock' }, { key: 'CustomField', label: 'Custom field' }, { key: 'GstReturn', label: 'Filed GST return' },
+  { key: 'ClosingStock', label: 'Closing stock' }, { key: 'CustomField', label: 'Custom field' }, { key: 'GstReturn', label: 'Filed GST return' }, { key: 'Gstr2b', label: 'GSTR-2B' },
 ];
 
 export const AUDIT_ACTIONS: Record<string, string> = { C: 'Created', U: 'Changed', D: 'Deactivated' };
@@ -89,6 +89,7 @@ export function recordLink(r: Pick<AuditTrailRowDto, 'entityName' | 'entityId' |
     case 'Salesman': return { path: '/finance/masters/salesman', label: 'Masters › Salesman' };
     case 'ClosingStock': return { path: '/finance/inventory/closing-stock', label: 'Inventory › Closing Stock' };
     case 'GstReturn': return { path: '/finance/gst/filed', label: 'GST & TDS › Filed Returns' };
+    case 'Gstr2b': return { path: '/finance/gst/gstr2b', label: 'GST & TDS › GSTR-2B Reconciliation' };
     case 'CustomField': return { path: '/finance/settings/custom', label: 'Finance Settings › Custom fields' };
     default: return null;
   }

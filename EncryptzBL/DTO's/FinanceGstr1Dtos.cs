@@ -151,7 +151,7 @@ namespace EncryptzBL.DTO_s
         public int LocationId { get; set; }
         public string? BranchName { get; set; }
         public string Text { get; set; } = "";
-        /// <summary>Where it is corrected: ledger, voucher, item, shipping; on GSTR-3B also gstr1, journal; empty = nowhere.</summary>
+        /// <summary>Where it is corrected: ledger, voucher, item, shipping; on GSTR-3B also gstr1, gstr2b, journal; empty = nowhere.</summary>
         public string? Fix { get; set; }
     }
 

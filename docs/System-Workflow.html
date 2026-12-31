@@ -3970,7 +3970,7 @@
     <li><strong>Other amounts</strong> (Alt+O): what the books do not hold: tax paid on import of goods, credit from an input service distributor, credit taken back or taken again, credit from the period before, interest, late fee. "Take what the period before left" fills in the credit. The amounts are kept with the period; no ledger entry is made.</li>
     <li>Enter on a line lists its documents, Enter there opens the document; Back and Esc return to the same row. A document of another branch opens only after changing to that branch.</li>
     <li>Excel (Alt+E) and Print (Alt+P) give what is on the page.</li>
-    <li><strong>Compare the input tax with GSTR-2B on the portal before filing.</strong> This page shows what is in the books, not what the suppliers have filed.</li>
+    <li><strong>Compare the input tax with GSTR-2B before filing</strong>, in <a href="#fin-gstr2b">GSTR-2B Reconciliation</a>. This page shows what is in the books, not what the suppliers have filed. When GSTR-2B of the month is imported, Checks say how much differs.</li>
   </ol>
   <h3>Rules to know</h3>
   <ul>
@@ -4056,6 +4056,57 @@
     <li>Year, and From – to: the total is that of the days chosen. A last date before the first is refused.</li>
     <li>Buy the same item once from a supplier without a GSTIN: the note above the table names the code, and the link shows that bill.</li>
     <li>A person with one branch sees that branch only. Without the right: not in the menu, and the address says so.</li>
+    <li>Phone (390px): cards, no sideways scrolling of the page.</li>
+  </ul></div>
+</section>
+<section id="fin-gstr2b" data-app="Finance">
+  <h2>62zzd. Finance: GSTR-2B Reconciliation (the purchases compared with what the suppliers filed)</h2>
+  <p class="where">Finance › GST &amp; TDS › GSTR-2B Reconciliation (<code>/finance/gst/gstr2b</code>)</p>
+  <p>GSTR-2B is the list the GST portal makes every month, from what the suppliers filed. Input tax can be taken only for what is in it. The page imports its <strong>JSON file</strong> and compares it, document by document, with the purchases, purchase returns and other bills in the books. Nothing is sent to the portal and no voucher is changed.</p>
+  <p>Right (Users &amp; Roles): <strong>Finance GSTR-2B Reconciliation</strong>. View opens the page, <strong>Create</strong> imports a file, <strong>Edit</strong> matches, accepts and undoes. Nobody has it until it is ticked. GSTR-2B is of the whole GSTIN, so only a person who may open every branch of the GSTIN can use the page.</p>
+  <h3>Import</h3>
+  <ol class="steps">
+    <li>On the GST portal: Returns › GSTR-2B › the month › Download › <strong>JSON</strong> (not the Excel, and not a ZIP: unpack it first).</li>
+    <li>Import GSTR-2B (Alt+I) and choose the file. When the portal gives more than one file for the month, choose them together (at most 20 MB).</li>
+    <li>The box shows the GSTIN, the month, the documents and the GST. Import saves it. A file of another month may be imported: the box says so, and the page then shows that month.</li>
+    <li>Refused: another kind of file, a file of a GSTIN that is not the one on the page, a month still to come.</li>
+    <li>Import the month again when the portal has a newer file: it takes the place of the old one. What was matched or accepted stays, unless the figures changed.</li>
+  </ol>
+  <h3>Read the page</h3>
+  <ul>
+    <li>At the top: GST in GSTR-2B, GST in the books, Agreed, and the number To look at. Tabs: <strong>To look at</strong>, <strong>Agreed</strong>, <strong>All</strong>. F2 goes to the month.</li>
+    <li><strong>Agreed</strong>: same supplier GSTIN, same number, same financial year, and figures that differ by at most 1.00. Capitals, signs and zeros in front do not matter: INV/0045 and inv-45 are the same number.</li>
+    <li><strong>Different figures</strong>: the document is found, but date, taxable value, GST or reverse charge differs; or credit was taken that GSTR-2B says is not available.</li>
+    <li><strong>Perhaps the same bill</strong>: same supplier and amount with another number (within 45 days), or the same number and amount with another GSTIN or none.</li>
+    <li><strong>In GSTR-2B, not in the books</strong>: a bill not entered yet, or not ours. <strong>In the books, not in GSTR-2B</strong>: the supplier has not filed it, or filed it wrongly.</li>
+    <li>A supplier's credit note is compared with the Purchase Return. A document the supplier amended later is replaced by its correction.</li>
+    <li>A bill entered in one month and filed by the supplier in another is matched too. The side of the other month is grey and not in the totals.</li>
+    <li>Import of goods and credit from an input service distributor are <strong>only listed</strong>. Parts of the file the page does not know are named as "Not read from the file": look at those on the portal.</li>
+  </ul>
+  <h3>What to do with a row</h3>
+  <ul>
+    <li>Enter shows both sides and the difference.</li>
+    <li><strong>Open the bill</strong> to correct it. A bill of another branch opens only after changing to that branch.</li>
+    <li><strong>Enter the purchase</strong> (credit note: <strong>Enter the return</strong>). A new purchase opens with the supplier, bill number and date filled in; the items are entered as always.</li>
+    <li><strong>Same bill</strong> puts the two together. In the box of a document that is not in the books, a bill can be chosen by hand. <strong>Not the same bill</strong> takes them apart.</li>
+    <li><strong>Accept</strong>, with a reason, leaves a difference as it is. <strong>Not ours</strong>: the supplier used our GSTIN by mistake.</li>
+    <li><strong>Undo</strong> takes any of these back. A decision ends by itself when the figures change later.</li>
+    <li>Each import and decision is in the <strong>Audit trail</strong>, with who and when. Excel (Alt+E) and Print (Alt+P) give what is on the page.</li>
+  </ul>
+  <h3>With GSTR-3B</h3>
+  <p>When the month is imported, Checks of <a href="#fin-gstr3b">GSTR-3B</a> say how much GST the books take that is not in GSTR-2B; Enter opens this page. The amounts of GSTR-3B are not changed: hold back credit through Other amounts, or correct the bill.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Without the right: not in the menu, and the address says so. With View only: no Import and no Accept, Same bill, Not ours or Undo.</li>
+    <li>Choose the Excel file of the portal, a GSTR-1 JSON, and a file of another GSTIN: each is refused with the reason, and nothing is saved.</li>
+    <li>Import a month: the number of documents and the GST are those the portal shows.</li>
+    <li>A bill with the same number written another way, INV/0045 and inv-45: Agreed.</li>
+    <li>Change the taxable value of a bill by 100: Different figures, and the box shows the difference. Correct it: Agreed.</li>
+    <li>Accept without a reason is refused; with a reason the row moves to Agreed with name and day. Undo brings it back.</li>
+    <li>Enter the purchase from a row, save it and come back: the row is Agreed.</li>
+    <li>Import the same file again: matched and accepted rows stay.</li>
+    <li>A bill of November that the supplier filed in December: matched, and grey in the month it is not of.</li>
+    <li>GSTR-3B › Checks of the month shows the line, Enter opens this page, and the tables of GSTR-3B are unchanged.</li>
+    <li>A person with one branch of a GSTIN with two is refused, with the reason.</li>
     <li>Phone (390px): cards, no sideways scrolling of the page.</li>
   </ul></div>
 </section>
@@ -5282,6 +5333,7 @@
     <tr><td>2026-12-30</td><td>Customer portal › Register: a customer the office added registers with the same mobile and its SMS code, and finds the earlier complaints (tenant script 127); before, the page asked for a password the customer never had. The page shows why a registration is refused. A new customer made by a ticket no longer gets the mobile number as password; customers from before keep theirs.</td></tr>
     <tr><td>2026-12-30</td><td>Quick complaint (no sign-in): a new customer can register a complaint again; before, every new mobile was refused and the page only said "check your connection". After Submit the page asks for a code sent by SMS; the e-mail is optional. A customer saved as +91… is recognised (tenant script 128), and every refusal shows its reason.</td></tr>
     <tr><td>2026-12-31</td><td>Finance › GST &amp; TDS › HSN Summary (new page; tenant script 129, main script 141): sales and purchases by HSN / SAC code and GST rate, returns taken off, for a month, quarter, year or any dates; one branch or all; 6 or 4 digits; B2B and B2C apart; the documents of a code; codes bought at 0% and also with GST. An administrator ticks the right in Users &amp; Roles.</td></tr>
+    <tr><td>2026-12-31</td><td>Finance › GST &amp; TDS › GSTR-2B Reconciliation (new page; tenant script 130, main script 142): the GSTR-2B JSON of the GST portal is imported per GSTIN and month and compared with the purchases and purchase returns; differences are corrected, matched by hand or accepted with a reason; a missing purchase opens filled in. GSTR-3B › Checks has a line about it, its amounts are unchanged. Right "Finance GSTR-2B Reconciliation", off until ticked.</td></tr>
   </table>
 </section>
 

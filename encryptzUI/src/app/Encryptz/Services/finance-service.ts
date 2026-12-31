@@ -18,6 +18,7 @@ import { Bom, BomItem, BomPage, BomRow } from '../Models/BomModels';
 import { StockJournal, StockJournalItem, StockJournalListQuery, StockJournalPage } from '../Models/StockJournalModels';
 import { Gstr1, Gstr1Docs, Gstr1File, Gstr1Query, ShippingBill } from '../Models/Gstr1Models';
 import { HsnSummary, HsnSummaryDocs, HsnSummaryQuery } from '../Models/HsnSummaryModels';
+import { Gstr2b, Gstr2bChoice, Gstr2bDecide, Gstr2bImport, Gstr2bPreview } from '../Models/Gstr2bModels';
 import { GstFiledReport, GstFiledStatus, GstFiledYear } from '../Models/GstFiledModels';
 import { DialogService } from './dialog-service';
 import { Gstr3b, Gstr3bAmount, Gstr3bDocs, Gstr3bTax } from '../Models/Gstr3bModels';
@@ -1005,6 +1006,13 @@ export class FinanceService {
   gstr1Documents(q: Gstr1Query): Observable<ApiResponse<Gstr1Docs>> { return this.http.get<ApiResponse<Gstr1Docs>>(`${this.base}/gstr1/documents`, { params: this.filled(q) }); }
   gstr1File(q: Gstr1Query): Observable<ApiResponse<Gstr1File>> { return this.http.get<ApiResponse<Gstr1File>>(`${this.base}/gstr1/file`, { params: this.filled(q) }); }
   saveShippingBill(b: ShippingBill): Observable<ApiResponse<number>> { return this.asked({ id: b.voucherId, what: 'bill' }, () => this.http.put<ApiResponse<number>>(`${this.base}/gstr1/shipping-bill`, b)); }
+  /** GSTR-2B Reconciliation (page 55): the month (0 = the last one imported), the downloaded file, and what was decided. */
+  gstr2b(gstin: string | null, ym: number): Observable<ApiResponse<Gstr2b>> { return this.http.get<ApiResponse<Gstr2b>>(`${this.base}/gstr2b`, { params: this.filled({ gstin, ym }) }); }
+  gstr2bChoices(gstin: string, ym: number, docKey: string): Observable<ApiResponse<Gstr2bChoice[]>> { return this.http.get<ApiResponse<Gstr2bChoice[]>>(`${this.base}/gstr2b/choices`, { params: this.filled({ gstin, ym, docKey }) }); }
+  gstr2bPreview(dto: Gstr2bImport): Observable<ApiResponse<Gstr2bPreview>> { return this.http.post<ApiResponse<Gstr2bPreview>>(`${this.base}/gstr2b/preview`, dto); }
+  gstr2bImport(dto: Gstr2bImport): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.base}/gstr2b/import`, dto); }
+  gstr2bDecide(dto: Gstr2bDecide): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.base}/gstr2b/decide`, dto); }
+  gstr2bUndo(gstin: string, decisionId: number): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.base}/gstr2b/undo`, { gstin, decisionId }); }
   /** HSN Summary (page 54): sales or purchases by code and rate, and the documents of a row. */
   hsnSummary(q: HsnSummaryQuery): Observable<ApiResponse<HsnSummary>> { return this.http.get<ApiResponse<HsnSummary>>(`${this.base}/hsn-summary`, { params: this.filled(q) }); }
   hsnSummaryDocuments(q: HsnSummaryQuery): Observable<ApiResponse<HsnSummaryDocs>> { return this.http.get<ApiResponse<HsnSummaryDocs>>(`${this.base}/hsn-summary/documents`, { params: this.filled(q) }); }

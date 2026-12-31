@@ -1,0 +1,163 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="!importing() && !comparing()" mode="view" label="GSTR-2B Reconciliation" caption="Finance › GST & TDS"
+      [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="false" [canDiscard]="false" [canBack]="false"
+      [canPrint]="canPrint()" [busy]="busy() || loading()" [previousId]="null" [nextId]="null"
+      (print)="onPrint()" (find)="onFind()">
+      @if (data()) { <span class="tb-chips"><span class="pill navyp">{{ monthName(data()!.ym) }}</span></span> }
+    </app-transaction-toolbar>
+  </div>
+
+  @if (!error() && !loading()) {
+    <div class="antabs" role="tablist">
+      <button type="button" role="tab" [class.on]="tab() === 'look'" [attr.aria-selected]="tab() === 'look'" (click)="setTab('look')">To look at @if (data()?.toLookAt) { <span class="cnt">{{ data()!.toLookAt }}</span> }</button>
+      <button type="button" role="tab" [class.on]="tab() === 'agreed'" [attr.aria-selected]="tab() === 'agreed'" (click)="setTab('agreed')">Agreed</button>
+      <button type="button" role="tab" [class.on]="tab() === 'all'" [attr.aria-selected]="tab() === 'all'" (click)="setTab('all')">All</button>
+    </div>
+  }
+
+  <section class="content">
+    @if (error()) {
+      <div class="card denied"><span class="material-icons">lock</span><span>{{ error() }}</span></div>
+    } @else if (loading()) {
+      <div class="card none">Loading…</div>
+    } @else {
+      <div class="card g1bar g2bar">
+        @if ((data()?.gstins?.length ?? 0) > 1) {
+          <select name="gstin" aria-label="GSTIN" (change)="setGstin($any($event.target).value)">@for (g of data()!.gstins; track g.gstin) { <option [value]="g.gstin" [selected]="g.gstin === data()!.gstin">{{ g.gstin }} · {{ g.state }}</option> }</select>
+        } @else if (data()) { <b class="one">{{ data()!.gstin }} · {{ state() }}</b> }
+        <span class="mon"><button type="button" aria-label="Month before" (click)="step(-1)"><span class="material-icons">chevron_left</span></button><input type="month" name="period" aria-label="Month" [value]="monthValue(ym())" (change)="setMonth($any($event.target).value)" /><button type="button" aria-label="Month after" (click)="step(1)"><span class="material-icons">chevron_right</span></button></span>
+        @if (data(); as d) { <span class="brs">@if (d.file; as f) { GSTR-2B{{ f.generatedOn ? ' of ' + dmy(f.generatedOn) : '' }}, {{ f.documents }} document{{ f.documents === 1 ? '' : 's' }} } @else { GSTR-2B not imported }</span> }
+        <span class="sp"></span>
+        @if (canImport()) { <button type="button" class="btn navy" [disabled]="!data() || busy()" (click)="openImport()">Import GSTR-2B <small class="hide-ph">Alt+I</small></button> }
+        @if (ready()) {
+          <div class="find"><span class="material-icons">search</span><input class="find-box" type="text" name="find" placeholder="Find supplier, number" [value]="find()" (input)="setFind($any($event.target).value)" /></div>
+          <button type="button" class="btn" [disabled]="!canPrint()" (click)="onExcel()">Excel <small class="hide-ph">Alt+E</small></button>
+        }
+      </div>
+
+      @if (refused()) { <div class="card none ref"><span class="material-icons">info</span> {{ refused() }}</div> }
+      @if (!data() && !refused()) { <div class="card none">Loading…</div> }
+      @if (data(); as d) {
+        @if (!ready()) {
+          <div class="card none g2none"><b>GSTR-2B of {{ monthName(d.ym) }} is not imported.</b><p>On the GST portal: Returns › GSTR-2B › the month › Download › JSON. Then import the file here, to compare it with the purchases in the books.</p>
+            @if (canImport()) { <button type="button" class="btn navy" (click)="openImport()">Import GSTR-2B</button> } @else { <p>You may look at this page; ask the owner for Create to import a file.</p> }</div>
+        } @else {
+          <div class="gpk">
+            <div><span>GST in GSTR-2B</span><b>{{ money(gst(d.inFile)) }}</b><small>{{ d.file ? d.inFile.documents + ' document' + (d.inFile.documents === 1 ? '' : 's') : 'this month is not imported' }}@if (d.onlyListed) { · {{ d.onlyListed }} only listed }</small></div>
+            <div><span>GST in the books</span><b>{{ money(gst(d.inBooks)) }}</b><small>{{ d.inBooks.documents }} bill{{ d.inBooks.documents === 1 ? '' : 's' }}</small></div>
+            <div><span>Agreed</span><b>{{ money(gst(d.agreed)) }}</b><small>{{ d.agreed.documents }} document{{ d.agreed.documents === 1 ? '' : 's' }}</small></div>
+            <div><span>To look at</span><b>{{ d.toLookAt }}</b><small>{{ apartText() }}</small></div>
+          </div>
+
+          <div class="card list ss be an gp g1 g2">
+            @if (!found().length) {
+              <div class="none">{{ find() ? 'Nothing for this find.' : tab() === 'look' ? 'Nothing to look at: the books and GSTR-2B agree.' : tab() === 'agreed' ? 'Nothing agrees yet.' : 'Nothing in this month.' }}</div>
+            } @else {
+              <div class="mt-wrap st-wrap"><table class="mt st">
+                <thead><tr><th rowspan="2">Supplier</th><th colspan="3" class="gl">In GSTR-2B</th><th colspan="3" class="gl">In the books</th><th rowspan="2" class="gl">What to see</th><th rowspan="2"></th></tr>
+                  <tr><th class="gl">Number, date</th><th class="a">Taxable</th><th class="a">GST</th><th class="gl">Number, voucher</th><th class="a">Taxable</th><th class="a">GST</th></tr></thead>
+                <tbody>
+                  @for (s of sections(); track s.state) {
+                    <tr class="sec"><td colspan="9">{{ s.name }}</td></tr>
+                    @for (r of s.rows; track r.key) {
+                      <tr class="mo" [class.sel]="cur() === r.key" (click)="pick(r.key)" (dblclick)="compare(r)">
+                        <td class="wn"><b>{{ r.supplier || '—' }}</b><span class="sm2">{{ r.gstin || 'No GSTIN' }}</span></td>
+                        @if (r.doc; as x) {
+                          <td class="nw gl" [class.oth]="!x.inMonth"><b>{{ x.number }}</b><span class="sm2">{{ dmy(x.date) }}@if (x.kind === 2) { · credit note } @else if (x.kind === 3) { · debit note }</span></td><td class="a amt" [class.oth]="!x.inMonth">{{ amt(x.taxable) }}</td><td class="a amt" [class.oth]="!x.inMonth">{{ amt(gst(x)) }}</td>
+                        } @else { <td class="gl">—</td><td class="a">—</td><td class="a">—</td> }
+                        @if (r.bill; as b) {
+                          <td class="nw gl" [class.oth]="!b.inMonth"><b>{{ b.number || 'No number' }}</b><span class="sm2"><a (click)="$event.stopPropagation(); pick(r.key); openBill(r)">{{ b.voucherNo }}</a> · {{ dmy(b.date || b.voucherDate) }}</span></td><td class="a amt" [class.oth]="!b.inMonth">{{ amt(b.taxable) }}</td><td class="a amt" [class.oth]="!b.inMonth">{{ amt(gst(b)) }}</td>
+                        } @else { <td class="gl">—</td><td class="a">—</td><td class="a">—</td> }
+                        <td class="wr gl">{{ r.text }}@if (r.state >= 6 && r.decisionId) { <span class="sm2">{{ saidBy(r) }}</span> }</td>
+                        <td class="act">
+                          @if (r.state === 2 && canEdit()) { <button type="button" class="btn sm" [disabled]="busy()" (click)="$event.stopPropagation(); pick(r.key); sameBill(r)">Same bill</button> }
+                          @if (r.state === 3) { <button type="button" class="btn sm" (click)="$event.stopPropagation(); pick(r.key); enterBill(r)">{{ r.doc!.kind === 2 ? 'Enter the return' : 'Enter the purchase' }}</button> @if (canEdit()) { <button type="button" class="btn sm" [disabled]="busy()" (click)="$event.stopPropagation(); pick(r.key); notOurs(r)">Not ours</button> } }
+                          @if (r.bill && r.state <= 4) { <button type="button" class="btn sm" (click)="$event.stopPropagation(); pick(r.key); openBill(r)">Open the bill</button> }
+                          @if ((r.state === 1 || r.state === 4) && canEdit()) { <button type="button" class="btn sm" (click)="$event.stopPropagation(); accept(r)">Accept</button> }
+                          @if (r.state >= 5 && r.state <= 7 && r.decisionId && canEdit()) { <button type="button" class="btn sm" [disabled]="busy()" (click)="$event.stopPropagation(); pick(r.key); undo(r)">Undo</button> }
+                        </td></tr>
+                    }
+                  }
+                  @if (tab() !== 'look' && totals().doc.documents + totals().bill.documents) { <tr class="tt tot"><td>{{ tab() === 'agreed' ? 'Total agreed' : 'Total' }}</td><td class="gl"></td><td class="a amt">{{ amt(totals().doc.taxable) }}</td><td class="a amt">{{ amt(gst(totals().doc)) }}</td><td class="gl"></td><td class="a amt">{{ amt(totals().bill.taxable) }}</td><td class="a amt">{{ amt(gst(totals().bill)) }}</td><td colspan="2" class="gl"></td></tr> }
+                </tbody></table></div>
+              <div class="scards">
+                @for (s of sections(); track s.state) {
+                  <div class="sc sec"><span class="n">{{ s.name }}</span></div>
+                  @for (r of s.rows; track r.key) {
+                    <div class="chkc"><a (click)="compare(r)"><b>{{ r.supplier || r.gstin }}</b></a>
+                      <small>GSTR-2B: {{ r.doc ? r.doc.number + ' · ' + amt(gst(r.doc)) : '—' }}</small><small>Books: {{ r.bill ? (r.bill.number || r.bill.voucherNo) + ' · ' + amt(gst(r.bill)) : '—' }}</small><p>{{ r.text }}</p>
+                      @if (r.state >= 6 && r.decisionId) { <small>{{ saidBy(r) }}</small> }
+                      <span class="pa">
+                        @if (r.state === 2 && canEdit()) { <button type="button" class="btn sm" [disabled]="busy()" (click)="sameBill(r)">Same bill</button> }
+                        @if (r.state === 3) { <button type="button" class="btn sm" (click)="enterBill(r)">{{ r.doc!.kind === 2 ? 'Enter the return' : 'Enter the purchase' }}</button> @if (canEdit()) { <button type="button" class="btn sm" [disabled]="busy()" (click)="notOurs(r)">Not ours</button> } }
+                        @if (r.bill && r.state <= 4) { <button type="button" class="btn sm" (click)="openBill(r)">Open the bill</button> }
+                        @if ((r.state === 1 || r.state === 4) && canEdit()) { <button type="button" class="btn sm" (click)="accept(r)">Accept</button> }
+                        @if (r.state >= 5 && r.state <= 7 && r.decisionId && canEdit()) { <button type="button" class="btn sm" [disabled]="busy()" (click)="undo(r)">Undo</button> }
+                      </span></div>
+                  }
+                }
+                @if (tab() !== 'look' && totals().doc.documents + totals().bill.documents) { <div class="stot"><span>GST in GSTR-2B</span><b>{{ amt(gst(totals().doc)) }}</b></div><div class="stot"><span>GST in the books</span><b>{{ amt(gst(totals().bill)) }}</b></div> }
+              </div>
+              @if (keys().length < found().length) { <div class="more"><button type="button" class="btn" (click)="most.set(most() + 200)">Show more ({{ keys().length }} of {{ found().length }})</button></div> }
+            }
+            <div class="foot"><span><kbd>Enter</kbd> compare</span><span><kbd>F2</kbd> month</span><span>A difference up to 1.00 is agreed</span>@if (others()) { <span>Grey: of another month, not in the totals</span> }<span>Nothing is sent to the GST portal</span></div>
+          </div>
+        }
+      }
+
+      @if (importing(); as i) {
+        <div class="ov" (click)="closeImport()"><div class="card sb" role="dialog" aria-modal="true" aria-label="Import GSTR-2B" (click)="$event.stopPropagation()">
+          <h3>Import GSTR-2B</h3>
+          @if (i.preview; as p) {
+            <table class="kvs"><tbody>
+              <tr><td>File</td><td><b>{{ p.fileName }}</b></td></tr><tr><td>GSTIN</td><td>{{ p.gstin }} · {{ p.state }}</td></tr><tr><td>Month</td><td><b>{{ monthName(p.ym) }}</b>{{ p.generatedOn ? ', made on ' + dmy(p.generatedOn) : '' }}</td></tr>
+              <tr><td>Documents</td><td>{{ contents(p) }}</td></tr><tr><td>GST</td><td>{{ money(p.tax) }}</td></tr></tbody></table>
+            @if (p.importedBefore) { <div class="g2note">{{ monthName(p.ym) }} was imported before ({{ dmy(p.importedBefore) }}). The new file takes its place; what you matched or accepted stays, unless the document changed.</div> }
+            @if (p.ym !== ym()) { <div class="g2note">The page is on {{ monthName(ym()) }}; after the import it shows {{ monthName(p.ym) }}.</div> }
+            @if (p.notRead.length) { <div class="g2note">Not read from the file: {{ p.notRead.join(', ') }}. Look at these on the GST portal.</div> }
+            @if (i.problem) { <div class="hint e" role="alert">{{ i.problem }}</div> }
+            <div class="act"><button type="button" class="btn navy" [disabled]="busy()" (click)="saveImport()">Import</button><button type="button" class="btn" [disabled]="busy()" (click)="closeImport()">Cancel</button></div>
+          } @else {
+            <p class="sm2">On the GST portal: Returns › GSTR-2B › the month › Download › JSON. When the portal gives more than one file, choose them together.</p>
+            <button type="button" class="fdrop" [class.over]="i.over" [disabled]="busy()" (click)="pickFile.click()" (dragover)="dragOver($event, true)" (dragleave)="dragOver($event, false)" (drop)="drop($event)">{{ busy() ? 'Reading the file…' : 'Choose the JSON file, or drop it here' }}</button>
+            <input #pickFile type="file" name="file" accept=".json,application/json" multiple hidden (change)="choose(pickFile.files, pickFile)" />
+            @if (i.problem) { <div class="hint e" role="alert">{{ i.problem }}</div> }
+            <div class="act"><button type="button" class="btn" [disabled]="busy()" (click)="closeImport()">Cancel</button></div>
+          }
+        </div></div>
+      }
+      @if (comparing(); as r) {
+        <div class="ov" (click)="closeCompare()"><div class="card sb cmpbox" role="dialog" aria-modal="true" aria-label="Compare" (click)="$event.stopPropagation()">
+          <h3>{{ r.doc?.number || r.bill?.number || r.bill?.voucherNo }} · {{ r.supplier }}</h3>
+          <table class="cmp"><thead><tr><th></th><th class="a">GSTR-2B{{ r.doc && !r.doc.inMonth ? ' of ' + monthName(r.doc.ym) : '' }}</th><th class="a">Books{{ r.bill ? ' (' + r.bill.voucherNo + ')' : '' }}</th><th class="a">Difference</th></tr></thead>
+            <tbody>@for (l of lines(); track l.name) { <tr><td>{{ l.name }}</td><td class="a">{{ l.doc }}</td><td class="a">{{ l.bill }}</td><td class="a"><b>{{ l.diff }}</b></td></tr> }</tbody></table>
+          <p class="see">{{ r.text }}</p>
+          @if (r.decisionId) { <p class="sm2">{{ saidBy(r) }}</p> }
+          @if (canEdit() && r.state <= 4 && r.state !== 2) {
+            @if (r.state === 3 && choices()?.length) {
+              <label class="fl">It is this bill of the books<span class="ln"><select class="inp" name="choice" (change)="choice.set(+$any($event.target).value)"><option value="0">Choose a bill</option>@for (c of choices(); track c.voucherId) { <option [value]="c.voucherId">{{ c.voucherNo }} · {{ c.number || 'no number' }} · {{ dmy(c.voucherDate) }} · {{ money(c.taxable) }}</option> }</select><button type="button" class="btn" [disabled]="busy()" (click)="matchChosen(r)">Same bill</button></span></label>
+            }
+            <label class="fl">Reason, to accept it as it is<input class="inp" type="text" name="reason" maxlength="300" placeholder="e.g. The supplier will correct it in January" [value]="reason()" (input)="reason.set($any($event.target).value)" (keydown.enter)="$event.preventDefault(); saveAccept(r)" /></label>
+          }
+          @if (formError()) { <div class="hint e" role="alert">{{ formError() }}</div> }
+          <div class="act">
+            @if (canEdit()) {
+              @if (r.state === 2) { <button type="button" class="btn navy" [disabled]="busy()" (click)="sameBill(r)">Same bill</button> }
+              @if (r.state === 1 || r.state === 3 || r.state === 4) { <button type="button" class="btn navy" [disabled]="busy()" (click)="saveAccept(r)">Accept</button> }
+            }
+            @if (r.bill) { <button type="button" class="btn" (click)="openBill(r)">Open the bill</button> }
+            @if (r.state === 3) { <button type="button" class="btn" (click)="enterBill(r)">{{ r.doc!.kind === 2 ? 'Enter the return' : 'Enter the purchase' }}</button> }
+            @if (canEdit()) {
+              @if (r.state === 3) { <button type="button" class="btn" [disabled]="busy()" (click)="notOurs(r)">Not ours</button> }
+              @if (r.doc && r.bill && r.state !== 8 && r.state !== 6) { <button type="button" class="btn" [disabled]="busy()" (click)="notSame(r)">Not the same bill</button> }
+              @if (r.decisionId) { <button type="button" class="btn" [disabled]="busy()" (click)="undo(r)">Undo</button> }
+            }
+            <button type="button" class="btn cancel" (click)="closeCompare()">Cancel</button>
+          </div>
+        </div></div>
+      }
+    }
+  </section>
+</div>

@@ -113,7 +113,7 @@ namespace EncryptzTests
 
         // ── on a real server (LocalDB; only when EZ_LOCALDB_TESTS=1) ─────
 
-        private const string Audit = @"
+        internal const string Audit = @"
 CREATE TABLE dbo.Users (UserId INT PRIMARY KEY, FullName NVARCHAR(100));
 ALTER TABLE fin.Voucher ADD CreatedAt DATETIME2(0) NOT NULL DEFAULT '2026-11-20', CreatedBy INT DEFAULT 5, ModifiedAt DATETIME2(0), ModifiedBy INT, CancelledAt DATETIME2(0), CancelledBy INT;
 ALTER TABLE fin.Ledger ADD ModifiedAt DATETIME2(0);

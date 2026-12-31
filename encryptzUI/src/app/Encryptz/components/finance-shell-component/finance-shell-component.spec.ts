@@ -102,6 +102,7 @@ describe('FinanceShellComponent', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F7', cancelable: true }));
     expect(go).toHaveBeenCalledWith('/finance/vouchers/journal?open=new');
     expect(pageOwnsKey('/finance/vouchers/journal?open=3', 'Alt+L')).toBe(true);
+    expect(pageOwnsKey('/finance/gst/gstr2b?m=202612', 'Alt+I')).toBe(true);
     expect(pageOwnsKey('/finance/masters/groups', 'Alt+L')).toBe(false);
     f.destroy();
   });

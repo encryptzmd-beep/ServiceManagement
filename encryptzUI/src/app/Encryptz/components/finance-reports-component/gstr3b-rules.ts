@@ -3,7 +3,7 @@ import { Gstr3b, Gstr3bAmount, Gstr3bLine, Gstr3bTax } from '../../Models/Gstr3b
 /** GSTR-3B (page 52, approved mock docs/mockups/finance-gstr3b.html). */
 export type Gstr3bTab = 'return' | 'pay' | 'checks';
 export const GSTR3B_TABS: { id: Gstr3bTab; name: string }[] = [{ id: 'return', name: 'Return' }, { id: 'pay', name: 'To pay' }, { id: 'checks', name: 'Checks' }];
-export const FIX3B_TEXT: Record<string, string> = { ledger: 'Open the ledger', voucher: 'Open the bill', journal: 'Open the voucher', gstr1: 'Open GSTR-1' };
+export const FIX3B_TEXT: Record<string, string> = { ledger: 'Open the ledger', voucher: 'Open the bill', journal: 'Open the voucher', gstr1: 'Open GSTR-1', gstr2b: 'Open GSTR-2B Reconciliation' };
 
 export type TaxKey = keyof Gstr3bTax;
 export const TAXES: { key: TaxKey; name: string }[] = [{ key: 'igst', name: 'IGST' }, { key: 'cgst', name: 'CGST' }, { key: 'sgst', name: 'SGST' }, { key: 'cess', name: 'Cess' }];

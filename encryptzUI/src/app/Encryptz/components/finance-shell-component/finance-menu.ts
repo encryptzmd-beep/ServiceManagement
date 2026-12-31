@@ -4,7 +4,7 @@
  */
 /** icon (Material icon) and hint (one short line) show in the sub-menu for pages that are built. */
 /** right: the FinanceMe rights the link needs View on (hidden without it). */
-export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'gstr1' | 'gstr3b' | 'gstFiled' | 'hsnSummary' | 'projectMaterial' | 'projectStatement' | 'stockAnalysis' | 'grossProfit' | 'branchTransfer' | 'bom' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss' | 'balanceSheet' | 'voucherRegister' | 'outstanding' | 'accounts' | 'creditNote' | 'debitNote' | 'recurring' | 'hsn' | 'items' | 'itemGroups' | 'priceLists' | 'booksLock' | 'purchaseOrder' | 'goodsReceived' | 'purchase' | 'purchaseReturn' | 'salesInvoice' | 'deliveryNote' | 'salesReturn' | 'salesRegister' | 'purchaseRegister' | 'stockSummary' | 'closingStock' | 'physicalStock' | 'godownTransfer' | 'stockJournal' | 'jobWork' | 'batchExpiry' | 'serialTracking'; }
+export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'gstr1' | 'gstr3b' | 'gstFiled' | 'hsnSummary' | 'gstr2b' | 'projectMaterial' | 'projectStatement' | 'stockAnalysis' | 'grossProfit' | 'branchTransfer' | 'bom' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss' | 'balanceSheet' | 'voucherRegister' | 'outstanding' | 'accounts' | 'creditNote' | 'debitNote' | 'recurring' | 'hsn' | 'items' | 'itemGroups' | 'priceLists' | 'booksLock' | 'purchaseOrder' | 'goodsReceived' | 'purchase' | 'purchaseReturn' | 'salesInvoice' | 'deliveryNote' | 'salesReturn' | 'salesRegister' | 'purchaseRegister' | 'stockSummary' | 'closingStock' | 'physicalStock' | 'godownTransfer' | 'stockJournal' | 'jobWork' | 'batchExpiry' | 'serialTracking'; }
 /** section: a small heading shown above the group in the open menu. */
 export interface FinanceMenuGroup { id: string; label: string; icon: string; section?: string; items: FinanceMenuItem[]; }
 
@@ -61,7 +61,7 @@ export const FINANCE_MENU: FinanceMenuGroup[] = [
   {
     id: 'gst', label: 'GST & TDS', icon: 'percent', items: [
       { label: 'GSTR-1', path: '/finance/gst/gstr1', icon: 'request_quote', hint: 'The return of sales of a GSTIN, with the JSON file for the GST portal', right: 'gstr1' }, { label: 'GSTR-3B', path: '/finance/gst/gstr3b', icon: 'account_balance_wallet', hint: 'Tax on sales, input tax credit and what is to be paid, of a GSTIN', right: 'gstr3b' },
-      { label: 'Filed Returns', path: '/finance/gst/filed', icon: 'task_alt', hint: 'Which GST returns were filed, and what was changed after that', right: 'gstFiled' }, { label: 'HSN Summary', path: '/finance/gst/hsn-summary', icon: 'tag', hint: 'What was sold and bought, by HSN / SAC code and GST rate', right: 'hsnSummary' }, { label: 'GSTR-2A / 2B Reconciliation' },
+      { label: 'Filed Returns', path: '/finance/gst/filed', icon: 'task_alt', hint: 'Which GST returns were filed, and what was changed after that', right: 'gstFiled' }, { label: 'HSN Summary', path: '/finance/gst/hsn-summary', icon: 'tag', hint: 'What was sold and bought, by HSN / SAC code and GST rate', right: 'hsnSummary' }, { label: 'GSTR-2B Reconciliation', path: '/finance/gst/gstr2b', icon: 'compare_arrows', hint: 'What the suppliers filed, beside the purchases in the books', right: 'gstr2b' },
       { label: 'TDS (26Q)' }, { label: 'TCS (27EQ)' },
     ],
   },
@@ -106,6 +106,7 @@ export const PAGE_KEYS: { path: string; keys: string[] }[] = [
   { path: '/finance/vouchers/register', keys: ['F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'Alt+D', 'Alt+P', 'Alt+V'] },
   // Purchase: Alt+V shows what the bill posts; Goods Received: Alt+B makes the bill
   { path: '/finance/vouchers/purchase', keys: ['Alt+V', 'Alt+U'] },
+  { path: '/finance/gst/gstr2b', keys: ['Alt+I'] },   // import the file
   // Purchase Return: Alt+O the bill lines that can go back, Alt+B the bills it is taken off, Alt+V what it posts
   { path: '/finance/vouchers/purchase-return', keys: ['Alt+O', 'Alt+B', 'Alt+V'] },
   { path: '/finance/vouchers/goods-received', keys: ['Alt+B'] },

@@ -117,6 +117,7 @@ namespace EncryptzAPI.Controllers
                 Gstr3b = FinanceMenuRightsDto.Of(rights, FinanceGstr3bController.Menu),
                 GstFiled = FinanceMenuRightsDto.Of(rights, FinanceGstFiledController.Menu),
                 HsnSummary = FinanceMenuRightsDto.Of(rights, FinanceHsnSummaryController.Menu),
+                Gstr2b = FinanceMenuRightsDto.Of(rights, FinanceGstr2bController.Menu),
                 BatchExpiry = FinanceMenuRightsDto.Of(rights, FinanceStockReportController.BatchMenu),
                 SerialTracking = FinanceMenuRightsDto.Of(rights, FinanceStockReportController.SerialMenu),
                 StockAnalysis = FinanceMenuRightsDto.Of(rights, FinanceStockReportController.AnalysisMenu),

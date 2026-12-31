@@ -278,6 +278,7 @@ export class FinancePurchaseComponent {
           const backTo = financeBackTo(p.get('back'), p.get('backName'));
           if (backTo) this.backTo.set(backTo);   // kept while the page moves between documents
           this.newDate = financeNewDate(p.get('date'));
+          this.newRef = p.get('ref') ? { no: p.get('ref')!.slice(0, 40), date: financeNewDate(p.get('refDate')) } : null;
           const party = Number(p.get('party')), grv = Number(p.get('grv'));
           this.fromGrvNote = party > 0 && grv > 0 ? { party, grv } : null;
           this.newParty = party > 0 && !grv ? party : 0;
@@ -356,7 +357,7 @@ export class FinancePurchaseComponent {
   setRange(part: 'from' | 'to', v: string): void { this.range.set({ ...this.range(), [part]: v }); if (this.range().from && this.range().to) this.loadList(); }
   pick(i: number): void { this.cursor.set(i); }
   open(id: number | 'new' | null, replaceUrl = false): Promise<boolean> {
-    return this.router.navigate([], { relativeTo: this.route, queryParams: { open: id, party: null, grv: null }, queryParamsHandling: 'merge', replaceUrl });
+    return this.router.navigate([], { relativeTo: this.route, queryParams: { open: id, party: null, grv: null, ref: null, refDate: null }, queryParamsHandling: 'merge', replaceUrl });
   }
 
   private async allRows(): Promise<PurchaseRow[]> {
@@ -414,7 +415,7 @@ export class FinancePurchaseComponent {
     const g = this.branchGodownsOf(info?.locationId ?? 0);
     const f: Purchase = {
       voucherId: 0, locationId: info?.locationId, seriesId: info?.seriesId ?? null, voucherDate: this.takeNewDate() ?? ymd(info?.voucherDate ?? new Date()), amount: 0, status: 1,
-      partyLedgerId: null, partyRefNo: null, partyRefDate: null, dueDate: null, finProjectId: null, isReverseCharge: false, itemLedgerId: null,
+      partyLedgerId: null, partyRefNo: this.newRef?.no ?? null, partyRefDate: this.newRef?.date ?? null, dueDate: null, finProjectId: null, isReverseCharge: false, itemLedgerId: null,
       godownId: (g.find(x => x.isDefault) ?? g[0])?.godownId ?? null, items: [blankPurchaseItem()], charges: [],
     };
     this.openLines.set(null);
@@ -423,12 +424,15 @@ export class FinancePurchaseComponent {
     this.billTotal.set(null);
     this.setForm(f, 'new');
     this.original.set(JSON.stringify(f));
+    this.newRef = null;
     const from = this.fromGrvNote;
     this.fromGrvNote = null;
     if (from) this.billGrv(from.party, from.grv);
     else if (this.newParty) this.startWith(this.newParty);
     else this.focus('party');
   }
+  /** The supplier's bill number and date, from GSTR-2B Reconciliation. */
+  private newRef: { no: string; date: string | null } | null = null;
   /** The supplier a report asked a new bill for (F9 in the ledger report). */
   private newParty = 0;
   private startWith(party: number): void {
