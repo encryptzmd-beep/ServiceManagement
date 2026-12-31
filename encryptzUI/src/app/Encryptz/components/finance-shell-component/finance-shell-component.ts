@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, HostListener, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, HostListener, inject, NgZone, signal } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -10,6 +10,16 @@ import { FinanceMe } from '../../Models/FinanceModels';
 import { FinanceService } from '../../Services/finance-service';
 import { FINANCE_THEME_ATTR, FINANCE_THEME_KEY, FINANCE_THEMES, FinanceTheme, financeTheme, nextTheme } from './finance-theme';
 import { FINANCE_MENU, FinanceMenuGroup, FinanceMenuItem, financeGroupOf, pageOwnsKey } from './finance-menu';
+
+const isNumberBox = (t: EventTarget | null): t is HTMLInputElement => t instanceof HTMLInputElement && t.type === 'number';
+
+/** The mouse wheel over a number box scrolls the page and never changes the number: the browser leaves a read-only box alone. */
+function holdNumber(e: Event): void {
+  const box = e.target;
+  if (!isNumberBox(box) || box.readOnly || box !== document.activeElement) return;
+  box.readOnly = true;
+  setTimeout(() => (box.readOnly = false));
+}
 
 /** Remembered per browser: the full menu pinned open. */
 export const FINANCE_PIN_KEY = 'ez.finance.menuPinned';
@@ -66,6 +76,9 @@ export class FinanceShellComponent {
     this.applyTheme(this.theme());
     // other modules keep their own look
     inject(DestroyRef).onDestroy(() => this.doc.documentElement?.removeAttribute(FINANCE_THEME_ATTR));
+    // outside Angular: turning the wheel must not check the whole page each time
+    inject(NgZone).runOutsideAngular(() => this.doc.addEventListener('wheel', holdNumber, { passive: true, capture: true }));
+    inject(DestroyRef).onDestroy(() => this.doc.removeEventListener('wheel', holdNumber, { capture: true }));
     this.finance.me().pipe(takeUntilDestroyed()).subscribe({
       next: r => {
         this.me.set(r.data ?? null);
@@ -206,6 +219,8 @@ export class FinanceShellComponent {
   onMenuKey(e: KeyboardEvent): void {
     if (this.onPrintKey(e)) return;   // one document keydown listener per component: Angular keeps only the last
     if (e.defaultPrevented) return;
+    // the browser would count an amount, quantity or rate up or down by a step
+    if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && isNumberBox(e.target)) { e.preventDefault(); return; }
     if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); this.openFind(); return; }
     // F7 and the other voucher keys: open the page with a new voucher (on that page, the page itself handles the key)
     // (Ctrl+F8 Credit Note, Ctrl+F9 Debit Note: the same with Ctrl; Alt+F7 Stock Journal: with Alt)

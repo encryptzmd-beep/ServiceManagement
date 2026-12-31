@@ -504,6 +504,16 @@ describe('FinanceVoucherComponent (Journal)', () => {
       const bills = c.billsOf(c.form()!.lines[1]);
       c.toggleBill(1, bills[0]);
       c.toggleBill(1, bills[1]);                                        // what is left of the line: 6,500
+      f.detectChanges();
+      // ↑ ↓ go from amount to amount and from tick to tick, and change nothing
+      const box = el(f).querySelector('.alloc') as HTMLElement, amounts = [...box.querySelectorAll<HTMLInputElement>('input[type=number]')], ticks = [...box.querySelectorAll<HTMLElement>('.tk')];
+      const moved = (at: HTMLElement, key: string) => { let to: unknown = null; [...amounts, ...ticks].forEach(x => (x.focus = () => { to = x; })); const e = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }); at.dispatchEvent(e); expect(e.defaultPrevented).toBe(true); return to; };
+      const before = JSON.stringify(c.form()!.lines[1].allocations);
+      expect(moved(amounts[0], 'ArrowDown')).toBe(amounts[1]);
+      expect(moved(amounts[1], 'ArrowUp')).toBe(amounts[0]);
+      expect(moved(amounts[0], 'ArrowUp')).toBeNull();
+      expect(moved(ticks[0], 'ArrowDown')).toBe(ticks[1]);
+      expect(JSON.stringify(c.form()!.lines[1].allocations)).toBe(before);
       expect(c.form()!.lines[1].allocations!.map(a => a.amount)).toEqual([18500, 6500]);
       c.allocEnter(1, new Event('keydown'));
       expect(c.allocLine()).toBe(-1);

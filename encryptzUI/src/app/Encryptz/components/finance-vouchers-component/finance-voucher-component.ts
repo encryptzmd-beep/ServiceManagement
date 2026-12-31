@@ -890,6 +890,18 @@ export class FinanceVoucherComponent {
     if (allocTotals(l).left > 0) { this.addAlloc(i, ALLOC.onAccount); return; }
     if (allocTotals(l).left === 0) this.closeAlloc();
   }
+  /** ↑ ↓ in the bill-wise box go to the bill above or below: from an amount to its amount (its tick when not settled), from a tick to its tick. */
+  allocMove(e: KeyboardEvent): void {
+    if ((e.key !== 'ArrowUp' && e.key !== 'ArrowDown') || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+    const at = e.target as HTMLElement, row = at.closest('tr');
+    if (!row || at.matches('input[type=date]')) return;      // a date keeps its own ↑ ↓
+    e.preventDefault();
+    const next = e.key === 'ArrowUp' ? row.previousElementSibling : row.nextElementSibling;
+    const tick = next?.querySelector<HTMLElement>('.tk'), amount = next?.querySelector<HTMLInputElement>('input[type=number]');
+    const to = at.matches('.tk') ? tick ?? amount : amount ?? tick;
+    to?.focus();
+    if (to instanceof HTMLInputElement) to.select();
+  }
   private dueOf(l: VoucherLineDto): string {
     const d = new Date((this.form()?.voucherDate || ymd(new Date())) + 'T00:00:00');
     d.setDate(d.getDate() + (this.bills().get(l.ledgerId)?.creditDays ?? 0));

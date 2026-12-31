@@ -453,8 +453,8 @@
   <!-- the ledger picker of a line (and of the Received in / Paid from of a Receipt / Payment, line 0) -->
   <!-- the bill-wise panel of a party line (Receipt / Payment lines, a note's party) -->
   <ng-template #allocPanel let-i let-l="l">
-        <div class="alloc" role="dialog" [attr.aria-label]="'Bill-wise for ' + l.ledgerName">
-          <div class="ah"><b>Bill-wise for {{ l.ledgerName }} · {{ branchName() }}</b><span class="muted">Enter: rest on account · Esc closes</span></div>
+        <div class="alloc" role="dialog" (keydown)="allocMove($event)" [attr.aria-label]="'Bill-wise for ' + l.ledgerName">
+          <div class="ah"><b>Bill-wise for {{ l.ledgerName }} · {{ branchName() }}</b><span class="muted">↑ ↓ bills · Enter: rest on account · Esc closes</span></div>
           <div class="at-wrap">
             <table class="atab">
               <thead><tr><th></th><th>Type</th><th>Ref no</th><th>Date</th><th>Due</th><th class="r">Pending</th><th class="r">This {{ typeName.toLowerCase() }}</th><th></th></tr></thead>

@@ -72,6 +72,26 @@ describe('FinanceShellComponent', () => {
     expect(pressed).toBe(1);
   });
 
+  it('↑ ↓ and the mouse wheel never change a number box; other boxes and handled keys are left alone', async () => {
+    const f = create(), el = f.nativeElement as HTMLElement;
+    document.body.appendChild(el);
+    const add = (type: string) => { const i = document.createElement('input'); i.type = type; el.appendChild(i); return i; };
+    const press = (i: HTMLElement, key: string) => { const e = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }); i.dispatchEvent(e); return e.defaultPrevented; };
+    const amount = add('number'), date = add('date'), text = add('text');
+    expect([press(amount, 'ArrowUp'), press(amount, 'ArrowDown'), press(amount, 'ArrowLeft'), press(amount, '5')]).toEqual([true, true, false, false]);
+    expect([press(date, 'ArrowDown'), press(text, 'ArrowDown')]).toEqual([false, false]);
+    const wheel = (i: HTMLElement) => { const e = new WheelEvent('wheel', { deltaY: 100, bubbles: true, cancelable: true }); i.dispatchEvent(e); return e.defaultPrevented; };
+    amount.focus();
+    expect(wheel(amount)).toBe(false);          // the page still scrolls
+    expect(amount.readOnly).toBe(true);         // while the browser looks at the wheel
+    await new Promise(r => setTimeout(r));
+    expect(amount.readOnly).toBe(false);
+    f.destroy();
+    document.body.appendChild(amount); amount.focus(); wheel(amount);
+    expect(amount.readOnly).toBe(false);        // only while Finance is open
+    amount.remove(); el.remove();
+  });
+
   it('» pins the full menu and remembers it', () => {
     const f = create();
     f.componentInstance.togglePin();
