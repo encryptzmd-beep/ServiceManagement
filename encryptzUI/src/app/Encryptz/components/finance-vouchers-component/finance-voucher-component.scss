@@ -223,6 +223,7 @@ button.dc { cursor: pointer; &:focus-visible { outline: 2px solid var(--fin-pri)
       td:nth-child(1) { grid-row: span 3; } td:nth-child(2) { display: none; } td:nth-child(4) { display: none; }
       td:nth-child(5), td:nth-child(6) { font-size: 11px; color: var(--fin-muted); } td:nth-child(6) { text-align: left; }
       td:nth-child(7) { grid-column: 3; grid-row: 1 / span 2; } td:nth-child(8) { grid-column: 3; }
+      td[colspan] { grid-column: 1 / -1; grid-row: auto; }      // "No open bill of …": the whole width, not the column of the tick
       .inp.num { width: 110px; } }
     .x-row td:nth-child(2) { display: block; }
   }

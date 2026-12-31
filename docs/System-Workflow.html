@@ -2288,7 +2288,7 @@
     <li><strong>Print</strong>: the letterhead, "Received with thanks from …", the lines with the bills settled in braces, the amount in words.</li>
     <li><strong>Rights</strong>: without View on Finance Receipt the menu link is hidden and the page says so.</li>
     <li><strong>Journal and Contra unchanged</strong>: both still save and list as before.</li>
-    <li><strong>Phone (390px)</strong>: Received in and the cheque boxes stack; each line is a card with its amount; the bills panel shows each bill as a row with a tick and the amount; the total stays at the bottom.</li>
+    <li><strong>Phone (390px)</strong>: Received in and the cheque boxes stack; each line is a card with its amount; the bills panel shows each bill as a row with a tick and the amount; the total stays at the bottom. For a party without an open bill, the message is one or two lines over the whole box.</li>
   </ul></div>
 </section>
 <section id="fin-payment" data-app="Finance">
@@ -5442,6 +5442,7 @@
     <tr><td>2026-12-31</td><td>Finance › Banking › Bank Reconciliation (new page; tenant script 131, main script 143): what the bank has not cleared yet, with clear dates by hand or by importing the bank statement (Excel or CSV); lines with the same number and amount are matched by themselves, the rest by hand; charges and interest are entered from their line. <strong>Statement templates</strong>: how the file of each bank is read. Balances of any day, Bank Reconciliation Statement in print. Right "Finance Bank Reconciliation", off until ticked.</td></tr>
     <tr><td>2026-12-31</td><td>Finance › Banking › Cheque Register (new page; tenant script 132, main script 144): cheques received and issued with their status (not cleared, post-dated, cleared, bounced). A bounced cheque enters the opposite voucher; its bills are owed again as …/B1 with the old due date. Undo cancels that voucher. While a cheque is bounced its two vouchers cannot be changed. Project Statement counts what came back in "still owed". Right "Finance Cheque Register" (View, Create for Bounced, Delete for Undo), off until ticked.</td></tr>
     <tr><td>2026-12-31</td><td>Finance, all pages: the ↑ ↓ keys and the mouse wheel no longer change an amount, quantity or rate (before, ↓ on a bill of 15,000.00 made it 14,999.99). In the bill-wise box ↑ ↓ go to the bill above or below.</td></tr>
+    <tr><td>2026-12-31</td><td>Finance vouchers on a phone: in the bill-wise box the message "No open bill of …" uses the whole width; before, it stood one word under the other.</td></tr>
   </table>
 </section>
 
