@@ -17,7 +17,7 @@ import { FinancePrintService, screenToBlocks } from '../finance-shell-component/
 import { ToastService } from '../../Services/toast-service';
 import { TransactionMode, TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
 import {
-  GST_NUMBER_MAX, PART_NAMES, PartCode, STATES, formatNumber, inPeriod, lutStatus, gstinProblem, longestNumberLength, nextRestart, partOrderOf, partValues, seriesProblem,
+  GST_NUMBER_MAX, PART_NAMES, PartCode, STATES, formatNumber, inPeriod, lutStatus, gstinProblem, longestNumberLength, nextRestart, nextSeq, partOrderOf, partValues, seriesProblem,
 } from './finance-rules';
 import { DialogService } from '../../Services/dialog-service';
 import { HsnMode } from '../../Models/HsnModels';
@@ -226,7 +226,7 @@ export class FinanceSettingsComponent {
     const s = this.panelSeries();
     if (!s) return [];
     const now = new Date();
-    const values = partValues(inPeriod(this.formatOf(s), s.restartOn, s.plainOn, now), Math.max(s.lastNo + 1, s.startNo), now);
+    const values = partValues(inPeriod(this.formatOf(s), s.restartOn, s.plainOn, now), this.nextOf(s), now);
     return partOrderOf(s.partOrder).map(code => ({ code, name: PART_NAMES[code], value: values[code], on: this.partOn(s, code) || (/[YM]/.test(code) && !!values[code]) }));
   });
   readonly preview = computed(() => {
@@ -235,11 +235,24 @@ export class FinanceSettingsComponent {
     const now = new Date();
     const f = this.formatOf(s);
     const shown = inPeriod(f, s.restartOn, s.plainOn, now);
-    const next = formatNumber(shown, Math.max(s.lastNo + 1, s.startNo), now);
+    const next = formatNumber(shown, this.nextOf(s), now);
     const longest = longestNumberLength(shown);
     let problem = seriesProblem(f);
     if (!problem && s.includeBranch && !(s.locationCode ?? '').trim()) problem = `Give ${s.locationName} a branch code first (Branches & GST).`;
     return { next, length: next.length, longest, problem };
+  });
+  /** What a changed start number does to a series that has numbers already. */
+  readonly startNote = computed(() => {
+    const s = this.panelSeries();
+    if (!s || s.method === 3 || !s.lastNo || !s.startNo || s.startNo === this.savedStart(s)) return '';
+    const now = new Date(), f = inPeriod(this.formatOf(s), s.restartOn, s.plainOn, now), no = (n: number) => formatNumber(f, n, now);
+    const span = s.restartOn === 2 ? 'month' : 'year';
+    if (s.startNo > s.lastNo + 1) {
+      const left = s.startNo - 1 === s.lastNo + 1 ? `${no(s.lastNo + 1)} is` : `${no(s.lastNo + 1)} to ${no(s.startNo - 1)} are`;
+      return `${left} left out. Voucher Number Gaps shows this with the reason.`;
+    }
+    if (s.startNo === s.lastNo + 1) return '';
+    return `The numbering has reached ${no(s.lastNo)} already, so ` + (s.restartOn ? `the start number counts from the next ${span}.` : 'the numbering goes on from there.');
   });
   /** How the numbers look when the series starts again; the year is added by itself when the owner left it out. */
   readonly restart = computed(() => {
@@ -866,6 +879,9 @@ export class FinanceSettingsComponent {
       fyFormat: s.fyFormat, includeMonth: s.includeMonth, partOrder: s.partOrder, digits: s.digits,
     };
   }
+
+  private savedStart = (s: VoucherSeriesDto): number => this.seriesList().series.find(x => x.seriesId === s.seriesId)?.startNo ?? s.startNo;
+  private nextOf = (s: VoucherSeriesDto): number => nextSeq(s.lastNo, s.startNo, this.savedStart(s));
 
   private partOn(s: VoucherSeriesDto, code: PartCode): boolean {
     switch (code) {

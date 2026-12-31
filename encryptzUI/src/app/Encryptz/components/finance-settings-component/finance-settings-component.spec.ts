@@ -4,7 +4,7 @@ import { of } from 'rxjs';
 import { DialogService } from '../../Services/dialog-service';
 import { FinanceService } from '../../Services/finance-service';
 import { FinanceSettingsComponent } from './finance-settings-component';
-import { formatNumber, gstinProblem, longestNumberLength, lutStatus, seriesProblem, NumberFormat, inPeriod, nextRestart } from './finance-rules';
+import { formatNumber, gstinProblem, longestNumberLength, lutStatus, seriesProblem, NumberFormat, inPeriod, nextRestart, nextSeq } from './finance-rules';
 
 const series = (over: Record<string, unknown> = {}) => ({
   seriesId: 11, voucherTypeId: 1, voucherTypeName: 'Sales', locationId: 5, locationName: 'HO – Kochi', locationCode: 'HO', name: 'B2B',
@@ -214,6 +214,28 @@ describe('FinanceSettingsComponent', () => {
     c.patchSeries({ restartOn: 0 });
     f.detectChanges();
     expect(line()).toBe('');
+  });
+
+  it('numbering: a changed start number moves the counter forward, never back', () => {
+    expect([nextSeq(0, 1, 1), nextSeq(0, 100, 1), nextSeq(6, 1, 1), nextSeq(6, 100, 100), nextSeq(6, 100, 1), nextSeq(6, 5, 1), nextSeq(6, 7, 1)]).toEqual([1, 100, 7, 7, 100, 7, 7]);
+    const f = create();
+    const c = f.componentInstance;
+    c.tab.set('numbering');
+    c.seriesId.set(11);
+    c.seriesList.update(l => ({ ...l, series: l.series.map(s => s.seriesId === 11 ? { ...s, lastNo: 6 } : s) }));
+    f.detectChanges();
+    c.onEdit();
+    const note = () => (f.nativeElement as HTMLElement).querySelector('[data-start]')?.textContent ?? '';
+    f.detectChanges();
+    expect(note()).toBe('');
+    c.patchSeries({ startNo: 100 });
+    f.detectChanges();
+    expect(c.preview()!.next).toMatch(/\/0100$/);
+    expect(note()).toMatch(/\/0007 to .*\/0099 are left out/);
+    c.patchSeries({ startNo: 5 });
+    f.detectChanges();
+    expect(c.preview()!.next).toMatch(/\/0007$/);
+    expect(note()).toContain('counts from the next year');
   });
 
   it('numbering: the parts can be reordered from the keyboard', () => {

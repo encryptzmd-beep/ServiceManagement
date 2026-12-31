@@ -9,6 +9,8 @@ namespace EncryptzBL.Infrastructure.Finance
     /// <summary>Vouchers (page 9): the shell's data, first used by Journal. Every voucher is of the caller's branch.</summary>
     public interface IFinanceVoucherService
     {
+        /// <summary>Which of the numbers are used in their series.</summary>
+        Task<HashSet<(int SeriesId, string No)>> Taken(int companyId, IEnumerable<(int SeriesId, string No)> numbers);
         Task<ApiResponse<VoucherNewDto>> NewVoucher(int companyId, int locationId, int userId, int voucherTypeId, DateTime? date);
         Task<ApiResponse<VoucherPageDto>> List(int companyId, int locationId, VoucherListQueryDto q);
         // type: the voucher type of the page (its menu right was checked); a voucher of another type is refused
@@ -57,6 +59,18 @@ namespace EncryptzBL.Infrastructure.Finance
 
         private static DateTime Today() => DateTime.UtcNow.AddMinutes(330).Date;
 
+        /// <summary>Which of the numbers are used in their series (ProjectDB 135).</summary>
+        public async Task<HashSet<(int SeriesId, string No)>> Taken(int companyId, IEnumerable<(int SeriesId, string No)> numbers)
+        {
+            var json = System.Text.Json.JsonSerializer.Serialize(numbers.Select(n => new { seriesId = n.SeriesId, no = n.No }));
+            try
+            {
+                var t = await GetDataTableAsync("fin.sp_Voucher_NumbersTaken", new[] { In("@CompanyId", companyId), In("@Numbers", json) });
+                return t.AsEnumerable().Select(r => (Convert.ToInt32(r["SeriesId"]), r["VoucherNo"].ToString()!)).ToHashSet();
+            }
+            catch (SqlException ex) when (ex.Number == 2812) { return new(); }      // a database without the script: the number is only shown, the save decides
+        }
+
         public Task<ApiResponse<VoucherNewDto>> NewVoucher(int companyId, int locationId, int userId, int voucherTypeId, DateTime? date) => Guard(async () =>
         {
             if (locationId <= 0) return ApiResponse<VoucherNewDto>.Fail(NoBranch);
@@ -76,6 +90,7 @@ namespace EncryptzBL.Infrastructure.Finance
                 In("@CompanyId", companyId), In("@LocationId", locationId), In("@VoucherTypeId", voucherTypeId),
             })).AsEnumerable().Select(r => r["Narration"]?.ToString() ?? "").Where(n => n.Length > 0).ToList();
 
+            var next = await VoucherRules.NextNos(series, counters, day, n => Taken(companyId, n));
             return ApiResponse<VoucherNewDto>.Ok(new VoucherNewDto
             {
                 VoucherTypeId = voucherTypeId,
@@ -84,7 +99,7 @@ namespace EncryptzBL.Infrastructure.Finance
                 BooksStart = books,
                 Series = series.Select(s => new VoucherSeriesPickDto
                 {
-                    SeriesId = s.SeriesId, Name = s.Name, Method = s.Method, NextNo = s.Method == 3 ? null : VoucherRules.NextNo(s, counters, day),
+                    SeriesId = s.SeriesId, Name = s.Name, Method = s.Method, NextNo = next.GetValueOrDefault(s.SeriesId),
                 }).ToList(),
                 SeriesId = (series.FirstOrDefault(s => s.IsUserDefault) ?? series.FirstOrDefault(s => s.IsDefault) ?? series.FirstOrDefault())?.SeriesId,
                 Narrations = narrations,

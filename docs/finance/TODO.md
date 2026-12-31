@@ -403,3 +403,4 @@ e-Invoice, e-Way bill, multi-currency, budgets, cheque printing, WhatsApp remind
 - 2026-12-31: page 57 Cheque Register: status of every cheque, bounced cheques and their undo (ProjectDB 132, MainDB 144).
 - 2026-12-31: page 58 Voucher Number Gaps: missing, still to come and cancelled numbers of every series, with a reason (ProjectDB 133, MainDB 145).
 - 2026-12-31: voucher numbering bug fixed: year or month added by itself in a new period, typed numbers passed over (ProjectDB 134).
+- 2026-12-31: a start number raised during the year moves the counter forward, with the reason in Voucher Number Gaps; "next" passes over typed numbers (ProjectDB 135). The speed test of the ledger list takes the best of five.

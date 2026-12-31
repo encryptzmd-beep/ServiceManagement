@@ -465,6 +465,7 @@
                     @else if (pv.longest <= gstMax) { <span class="pill ok">Up to {{ pv.longest }} of {{ gstMax }} characters · GST limit OK</span> }
                   </div>
                 }
+                @if (startNote(); as note) { <div class="hint" data-start>{{ note }}</div> }
                 @if (restart(); as r) {
                   <div class="preview-row" data-restart>
                     <span>From {{ r.on | date:'dd-MM-yyyy' }}:</span><span class="prev">{{ r.next }}</span>

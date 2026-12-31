@@ -89,6 +89,25 @@ namespace EncryptzTests
             Assert.All(Givers, g => Assert.Contains($"(N'{g}')", sql));
         }
 
+        [Fact]
+        public async Task The_next_number_shown_passes_over_the_used_ones()
+        {
+            var used = new HashSet<(int, string)>(); var calls = 0;
+            async Task<string?> Next(VoucherSeriesRow s, int last = 4)
+            {
+                calls = 0;
+                var n = await VoucherRules.NextNos(new[] { s }, new[] { new SeriesCounterRow { SeriesId = 1, PeriodKey = "2026-27", LastNo = last } }, D(31, 12, 2026), asked => { calls++; return Task.FromResult(asked.Where(a => used.Contains(a)).ToHashSet()); });
+                return n.GetValueOrDefault(1);
+            }
+            Assert.Equal(("SI/0005", 1), (await Next(Series()), calls));
+            used.Add((1, "SI/0005")); used.Add((1, "SI/0006")); used.Add((1, "SI/0008")); used.Add((2, "SI/0007"));
+            Assert.Equal(("SI/0007", 1), (await Next(Series()), calls));
+            for (var i = 5; i < 60; i++) used.Add((1, $"SI/{i:0000}"));
+            Assert.Equal(("SI/0060", 2), (await Next(Series()), calls));
+            var hand = Series(); hand.Method = 3;
+            Assert.Null(await Next(hand)); Assert.Equal(0, calls);
+        }
+
         // ── on a real server (LocalDB; only when EZ_LOCALDB_TESTS=1) ─────
 
         [Fact]
@@ -184,6 +203,41 @@ INSERT INTO dbo.Users (UserId, FullName, CompanyId, IsActive) VALUES (1, N'Nisha
                 }
                 Assert.Equal(1, await Int("SELECT CASE WHEN OBJECT_DEFINITION(OBJECT_ID('fin.sp_Series_List')) LIKE N'%MAX(c.LastNo)%' THEN 0 ELSE 1 END"));
                 await Exec(cs, "EXEC fin.sp_Series_List @CompanyId = 7");
+
+                // ── the next number shown is the one the save gives; a copy says the same ─────
+                await Exec(cs, Project("135_Finance_Start_Number.sql")); await Exec(cs, Project("135_Finance_Start_Number.sql"));
+                async Task<string?> Next(DateTime day) => (await vouchers.NewVoucher(7, 1, 1, 5, day)).Data!.Series[0].NextNo;
+                await Save(D(7, 6, 2027), "JV/27-28/0002"); await Save(D(7, 6, 2027), "JV/27-28/0003");
+                Assert.Equal("JV/27-28/0004", await Next(D(8, 6, 2027)));
+                Assert.Equal("JV/27-28/0004", await Save(D(8, 6, 2027)));
+
+                // ── the start number changed in the running year ─────
+                var fy = FinanceRules.FinancialYear(TimeHelper.IndianNow).Item1.Year; var (key, yy) = ($"{fy}-{(fy + 1) % 100:00}", $"{fy % 100:00}-{(fy + 1) % 100:00}");
+                async Task<int> Start(int no) => await Int($"EXEC fin.sp_Series_Save @CompanyId = 7, @SeriesId = {series}, @VoucherTypeId = 5, @LocationId = 1, @Name = N'Main', @PrefixText = N'JV', @Separator = N'/', @StartNo = {no}, @RestartOn = 1, @Method = 2, @IsDefault = 1, @UserId = 1");
+                async Task<int> Last() => await Int($"SELECT ISNULL(MAX(LastNo), 0) FROM fin.SeriesCounter WHERE SeriesId = {series} AND PeriodKey = '{key}'");
+                async Task Copies(DateTime day, params int[] nos)
+                {
+                    var p = await new FinanceRecurringService(h, vouchers).DuplicatePreview(7, 1, 1, new() { VoucherId = await Int("SELECT MAX(VoucherId) FROM fin.Voucher"), Mode = "dates", Dates = new() { day, day.AddDays(1) } }, _ => true);
+                    Assert.True(p.Success, p.Message); Assert.Equal(nos.Select(n => $"JV/{yy}/{n:0000}"), p.Data!.Rows.Select(x => x.Number));
+                }
+                async Task<string> Why() => await Scalar($"SELECT STRING_AGG(CONCAT(PeriodKey, ' ', FromNo, '-', ToNo, ' ', Reason), '; ') WITHIN GROUP (ORDER BY GapReasonId) FROM fin.NumberGapReason WHERE SeriesId = {series}") as string ?? "";
+                var now = D(20, 6, fy); await Save(now); var last = await Last();
+                await Save(now, $"JV/{yy}/{last + 1:0000}"); await Save(now, $"JV/{yy}/{last + 3:0000}");
+                Assert.Equal($"JV/{yy}/{last + 2:0000}", await Next(now)); await Copies(now, last + 2, last + 4);
+                Assert.Equal(1, await Start(1)); Assert.Equal((last, ""), (await Last(), await Why()));       // not changed: nothing moves
+                Assert.Equal(1, await Start(100)); Assert.Equal(99, await Last());
+                Assert.Equal($"{key} {last + 1}-99 Start number changed to 100", await Why());
+                Assert.Equal($"JV/{yy}/0100", await Next(now)); Assert.Equal($"JV/{yy}/0100", await Save(now));
+                Assert.Equal(1, await Start(5)); Assert.Equal(100, await Last());                             // never back
+                Assert.Equal($"JV/{yy}/0101", await Save(now)); Assert.Equal($"{key} {last + 1}-99 Start number changed to 100", await Why());      // the reason that is there stays
+                Assert.Equal(1, await Start(100)); Assert.Equal(101, await Last()); Assert.Equal(1, await Start(1));
+                // a year that began at 400 (the old software gave the rest) and is set back to 1 for the next one
+                await Exec(cs, $"UPDATE fin.VoucherSeries SET StartNo = 400 WHERE SeriesId = {series}; INSERT INTO fin.SeriesCounter (SeriesId, PeriodKey, LastNo) VALUES ({series}, '2019-20', 450)"); Assert.Equal(1, await Start(1));
+                Assert.Contains("2019-20 1-399 The numbers started at 400", await Why());
+                Assert.Equal(1, await Int($"SELECT COUNT(DISTINCT CompanyId * 10 + LocationId) FROM fin.NumberGapReason"));
+                var report = (await new FinanceNumberGapService(h).Read(new(7, 1, 50, false), fy)).Data!.Rows.Single(r => r.SeriesId == series);
+                Assert.All(report.Gaps.Where(g => g.Kind == "missing" && g.From > last), g => Assert.NotNull(g.Reason));
+                Assert.Contains(report.Gaps, g => g.To == 99 && g.Reason != null);
             }
             finally { await Exec(master, $"ALTER DATABASE [{db}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{db}]"); }
         }

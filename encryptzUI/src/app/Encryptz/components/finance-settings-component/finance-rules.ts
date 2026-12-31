@@ -122,6 +122,13 @@ export function inPeriod<T extends NumberFormat>(f: T, restartOn: number, plainO
   return longestNumberLength(made) > GST_NUMBER_MAX ? { ...made, fyFormat: 3 } : made;
 }
 
+/**
+ * The number a series gives next. The counter goes on; a start number that is changed now moves it forward, never back (the same rule as
+ * fin.sp_Series_Save, ProjectDB 135). savedStart = the start number as it is saved; lastNo 0 = no number yet this year (month).
+ */
+export const nextSeq = (lastNo: number, startNo: number, savedStart: number): number =>
+  lastNo > 0 && (startNo === savedStart || startNo <= lastNo) ? lastNo + 1 : Math.max(1, startNo);
+
 /** The first day of the next year (or month) of a series that restarts; null = it never does. */
 export function nextRestart(restartOn: number, today: Date): Date | null {
   if (restartOn === 2) return new Date(today.getFullYear(), today.getMonth() + 1, 1);

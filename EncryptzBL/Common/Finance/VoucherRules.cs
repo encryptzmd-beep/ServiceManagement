@@ -85,12 +85,37 @@ namespace EncryptzBL.Common.Finance
             return made;
         }
 
-        /// <summary>The number the next voucher of the series gets on the date (shown as "next: …"; the save decides).</summary>
-        public static string NextNo(VoucherSeriesRow s, IEnumerable<SeriesCounterRow> counters, DateTime date)
+        /// <summary>The last number the series gave in the period of the date; the one before the start number when it gave none.</summary>
+        public static int LastNo(VoucherSeriesRow s, IEnumerable<SeriesCounterRow> counters, DateTime date)
         {
             var key = PeriodKey(s.RestartOn, date);
-            var last = counters.FirstOrDefault(c => c.SeriesId == s.SeriesId && c.PeriodKey == key)?.LastNo ?? s.StartNo - 1;
-            return FinanceRules.FormatNumber(FormatOf(s, date), last + 1, date);
+            return counters.FirstOrDefault(c => c.SeriesId == s.SeriesId && c.PeriodKey == key)?.LastNo ?? s.StartNo - 1;
+        }
+
+        /// <summary>The number the next voucher of the series gets on the date, numbers typed by hand not looked at (NextNos does).</summary>
+        public static string NextNo(VoucherSeriesRow s, IEnumerable<SeriesCounterRow> counters, DateTime date)
+            => FinanceRules.FormatNumber(FormatOf(s, date), LastNo(s, counters, date) + 1, date);
+
+        /// <summary>
+        /// The number each series gives next on the date (shown as "next: …"; the save decides): like the save it passes over the numbers
+        /// that are used already. taken answers which of the asked numbers are used; asked in growing steps, one call for all series.
+        /// </summary>
+        public static async Task<Dictionary<int, string>> NextNos(IEnumerable<VoucherSeriesRow> series, IReadOnlyCollection<SeriesCounterRow> counters, DateTime date,
+            Func<IReadOnlyCollection<(int SeriesId, string No)>, Task<HashSet<(int, string)>>> taken)
+        {
+            var made = new Dictionary<int, string>();
+            var open = series.Where(s => s.Method != 3).Select(s => (s, last: LastNo(s, counters, date))).ToList();
+            for (var (step, round) = (10, 0); open.Count > 0 && round < 4; step *= 10, round++)
+            {
+                var asked = open.Select(o => (o.s, o.last, nos: Enumerable.Range(1, step).Select(i => FinanceRules.FormatNumber(FormatOf(o.s, date), o.last + i, date)).ToList())).ToList();
+                var used = await taken(asked.SelectMany(a => a.nos.Select(n => (a.s.SeriesId, n))).ToList());
+                open.Clear();
+                foreach (var a in asked)
+                    if (a.nos.FirstOrDefault(n => !used.Contains((a.s.SeriesId, n))) is { } free) made[a.s.SeriesId] = free;
+                    else open.Add((a.s, a.last + step));
+            }
+            foreach (var o in open) made[o.s.SeriesId] = FinanceRules.FormatNumber(FormatOf(o.s, date), o.last + 1, date);
+            return made;
         }
 
         /// <summary>The date a new voucher starts with: today, or the last date the user used (Finance Settings › General).</summary>

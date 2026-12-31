@@ -276,7 +276,9 @@ namespace EncryptzBL.Infrastructure.Finance
                 Roles = ds.Tables.Count > 3 ? ds.Tables[3].ToList<FinanceRoleDto>() : new(),
             };
             var today = TimeHelper.IndianNow;
-            foreach (var s in list.Series) s.NextNumber = PreviewSeries(s, today).NextNumber;
+            // the counter goes on; the start number is for a year (month) that has no number yet
+            foreach (var s in list.Series)
+                s.NextNumber = FinanceRules.FormatNumber(VoucherRules.InPeriod(FormatOf(s), s.RestartOn, s.PlainOn, today), s.LastNo > 0 ? s.LastNo + 1 : s.StartNo, today);
             list.Types = list.Series.GroupBy(s => s.VoucherTypeId)
                 .Select(g => new VoucherTypeDto { VoucherTypeId = g.Key, Name = g.First().VoucherTypeName })
                 .OrderBy(t => t.VoucherTypeId).ToList();

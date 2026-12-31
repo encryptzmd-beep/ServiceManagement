@@ -70,15 +70,23 @@ namespace EncryptzBL.Infrastructure.Finance
         }
 
         /// <summary>The numbers the copies will likely get, in date order (each period counts on from its counter).</summary>
-        private static void Number(List<DuplicateRowDto> rows, VoucherSeriesRow s, List<SeriesCounterRow> counters)
+        private async Task Number(int companyId, List<DuplicateRowDto> rows, VoucherSeriesRow s, List<SeriesCounterRow> counters)
         {
-            var last = new Dictionary<string, int>();
-            foreach (var r in rows.Where(x => x.Ok))
+            // numbers typed by hand are passed over, as the save does; those met are remembered and the rows numbered again
+            var used = new HashSet<string>();
+            for (var round = 0; round < 50; round++)
             {
-                var key = VoucherRules.PeriodKey(s.RestartOn, r.Date);
-                if (!last.TryGetValue(key, out var n)) n = counters.FirstOrDefault(c => c.SeriesId == s.SeriesId && c.PeriodKey == key)?.LastNo ?? s.StartNo - 1;
-                last[key] = ++n;
-                r.Number = FinanceRules.FormatNumber(VoucherRules.FormatOf(s, r.Date), n, r.Date);
+                var last = new Dictionary<string, int>();
+                foreach (var r in rows.Where(x => x.Ok))
+                {
+                    var key = VoucherRules.PeriodKey(s.RestartOn, r.Date);
+                    if (!last.TryGetValue(key, out var n)) n = VoucherRules.LastNo(s, counters, r.Date);
+                    do r.Number = FinanceRules.FormatNumber(VoucherRules.FormatOf(s, r.Date), ++n, r.Date); while (used.Contains(r.Number));
+                    last[key] = n;
+                }
+                var met = await _vouchers.Taken(companyId, rows.Where(x => x.Ok).Select(x => (s.SeriesId, x.Number!)));
+                if (met.Count == 0) return;
+                used.UnionWith(met.Select(m => m.No));
             }
         }
 
@@ -115,7 +123,7 @@ namespace EncryptzBL.Infrastructure.Finance
                 var p = RecurringRules.DateProblem(d, info.BooksStart, today);
                 rows.Add(new DuplicateRowDto { Date = d, Ok = p == null, Problem = p, Narration = DupNarration(v, d, r.AddMonth) });
             }
-            Number(rows, series, info.Counters);
+            await Number(companyId, rows, series, info.Counters);
             return (v, info, series, rows, null);
         }
 

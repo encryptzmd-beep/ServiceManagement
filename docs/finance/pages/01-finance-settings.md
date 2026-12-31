@@ -36,6 +36,7 @@ Left tab list (keyboard: Alt+1 … Alt+7, Ctrl+A save, Esc back). Each tab saves
    - A grid of series per voucher type and branch: name, start no, restart (yearly / monthly / never), method (Automatic / Automatic with manual override / Manual), renumbering ON/OFF, prevent duplicates, default.
    - Live preview of the next number (`INV/HO/2728/0001`); the longest possible number over 16 characters blocks Save.
    - A series that restarts without the year (or month) in its number keeps its look in the period it began in (`fin.VoucherSeries.PlainOn`); in every other period the missing part is added by itself (`SI/27-28/0001`; `2728` when 27-28 would pass 16). The page shows the first number of the next period, with a warning when even that is over 16. A number typed by hand is passed over (ProjectDB 134).
+   - Start number: a higher one moves the counter of the running year (month) forward at once, a lower one never moves it back and counts from the next period. The numbers left out get a reason in Voucher Number Gaps (ProjectDB 135).
    - Add series: any number per voucher type and branch (e.g. Sales: B2B, Retail, Export, Service, Counter 1, Counter 2), each with its own number sequence.
    - Default series per branch, and optionally per user (counter staff always bill in their own series).
    - On the Sales Invoice the series is chosen in the header (Alt+S cycles series); the number follows that series.
