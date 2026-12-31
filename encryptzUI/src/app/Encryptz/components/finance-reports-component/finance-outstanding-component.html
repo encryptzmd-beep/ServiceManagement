@@ -70,6 +70,7 @@
 
               @switch (mode()) {
                 @case ('party') {
+                  <div class="wt">
                   <div class="head ph-h"><span>Party</span><span class="a">Bills</span>
                     @for (c of cols(); track c.key) { <span class="a">{{ c.title }}</span> }
                     <span class="a">On account</span><span class="a">Pending</span><span class="a">Ledger balance</span></div>
@@ -95,10 +96,12 @@
                         <span class="ph"><b class="phamt">{{ money(t.pending) }}</b></span></div>
                     }
                   </div>
+                  </div>
                   <div class="foot"><span><kbd>Enter</kbd> the party's bills</span><span><kbd>F5</kbd> / <kbd>F6</kbd> payables / receivables</span><span><kbd>Alt+F5</kbd> bill-wise</span><span><kbd>Ctrl+P</kbd> party statement</span>
                     <span>A party that is not bill-wise is aged by its newest entries (first in, first out) · advances and on-account amounts are in brackets</span></div>
                 }
                 @case ('bills') {
+                  <div class="wt bw">
                   <div class="head bw"><span>Bill date</span><span>Ref no</span><span>Party</span><span>Due on</span><span class="a">Overdue</span><span class="a">Pending</span></div>
                   <div class="rows">
                     @for (x of bills(); track x.party.ledgerId + '-' + $index; let i = $index) {
@@ -119,10 +122,12 @@
                         <span class="ph"><b class="phamt">{{ money(billsTotal()) }}</b></span></div>
                     }
                   </div>
+                  </div>
                   <div class="foot"><span><kbd>Enter</kbd> open the voucher</span><span><kbd>Alt+F5</kbd> party-wise</span><span>Parties that are not bill-wise are in the party-wise list only</span></div>
                 }
                 @case ('lines') {
                   @let p = party()!;
+                  <div class="wt ln">
                   <div class="head ln"><span>Bill date</span><span>Ref no</span><span>Voucher</span><span>Due on</span><span class="a">Overdue</span><span class="a">Bill amount</span><span class="a">{{ side() === 'D' ? 'Received' : 'Paid' }}</span><span class="a">Pending</span><span>Settled by</span></div>
                   <div class="rows">
                     @for (b of lines(); track $index; let i = $index) {
@@ -142,6 +147,7 @@
                     }
                     <div class="r ln tt"><span class="pt">Pending · {{ p.bills }} {{ p.isBillWise ? (p.bills === 1 ? 'bill' : 'bills') : (p.bills === 1 ? 'entry' : 'entries') }}</span><span></span><span></span><span></span><span class="a amt bal">{{ money(p.pending) }}</span><span></span>
                       <span class="ph"><b class="phamt">{{ money(p.pending) }}</b></span></div>
+                  </div>
                   </div>
                   <div class="foot"><span><kbd>Enter</kbd> open the voucher</span><span><kbd>F6</kbd> Receipt / <kbd>F5</kbd> Payment for {{ p.name }}</span><span><kbd>Ctrl+P</kbd> party statement</span><span><kbd>Ctrl+L</kbd> Ledger report</span><span><kbd>Esc</kbd> back</span></div>
                 }

@@ -96,3 +96,17 @@
       .tb-caption { display: none; } .tb-no { font-size: 15px; } }
   }
 }
+
+/* Finance on a small tablet: buttons and title do not fit in one row, so the title stands below them, as on a phone */
+@media (min-width: 641px) and (max-width: 1040px) {
+  .tb.ribbon {
+    flex-wrap: wrap; row-gap: 2px; min-height: 0;
+    .tb-doc { margin-left: 0; width: 100%; justify-content: flex-start; text-align: left; padding: 4px 4px 2px; .tb-caption { display: none; } }
+  }
+}
+@media (min-width: 641px) and (max-width: 850px) {
+  .tb.ribbon {
+    .tb-group { gap: 2px; & + .tb-group { margin-left: 8px; padding-left: 8px; } }
+    .tb-btn:not(.back) { min-width: 54px; padding: 5px 2px; }
+  }
+}

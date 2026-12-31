@@ -50,6 +50,9 @@ $cols: 92px 92px 74px minmax(0, 1fr) 120px 120px 140px;
 .head, .r { display: grid; grid-template-columns: $cols; gap: 10px; align-items: center; padding: 0 16px; }
 $bcols: 80px minmax(0, 1fr) 92px 150px 130px 110px 130px minmax(0, .8fr);
 .head.bh, .r.bh { grid-template-columns: $bcols; }
+/* a page narrower than its columns: headings and rows scroll together inside the card (--wt = what the columns need) */
+.wt { --wt: 820px; &.bills { --wt: 940px; } }
+@media (min-width: 601px) { .wt { overflow-x: auto; > * { min-width: var(--wt); } } }
 .head { font-size: 10.5px; color: var(--fin-subtle); text-transform: uppercase; letter-spacing: .05em; font-weight: 700; height: 34px; border-bottom: 1px solid var(--fin-line-2); }
 .a { text-align: right; }
 .rows { max-height: calc(100vh - 380px); min-height: 160px; overflow-y: auto; }

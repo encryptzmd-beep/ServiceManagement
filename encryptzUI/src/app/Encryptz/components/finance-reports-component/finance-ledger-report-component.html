@@ -87,6 +87,7 @@
                   </div>
                   <button type="button" class="xbtn xl" (click)="onExcel()"><span class="material-icons">download</span> Excel</button>
                 </div>
+                <div class="wt">
                 <div class="head"><span>Date</span><span>Number</span><span>Type</span><span>Particulars</span><span class="a">Debit</span><span class="a">Credit</span><span class="a">Balance</span></div>
                 <div class="rows">
                   <div class="r ob"><span>{{ dmy(r.from) }}</span><span></span><span></span><span class="pt"><b>Opening balance</b></span><span class="a"></span><span class="a"></span><span class="a bal">{{ balText(r.opening) }}</span></div>
@@ -118,8 +119,10 @@
                   <div class="r tt"><span></span><span></span><span></span><span class="pt"><b>Total for the period</b></span><span class="a amt">{{ money(r.debit) }}</span><span class="a amt">{{ money(r.credit) }}</span><span></span></div>
                   <div class="r cb"><span>{{ dmy(r.to) }}</span><span></span><span></span><span class="pt"><b>Closing balance</b></span><span></span><span></span><span class="a bal">{{ balText(r.closing) }}</span></div>
                 </div>
+                </div>
                 <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> alter the voucher</span><span><kbd>F4</kbd>–<kbd>F9</kbd> new voucher for this ledger</span><span><kbd>PgUp</kbd> <kbd>PgDn</kbd> previous / next ledger</span><span>Oldest first · cancelled vouchers are left out</span></div>
               } @else {
+                <div class="wt bills">
                 <div class="head bh"><span>Type</span><span>Ref no</span><span>Date</span><span>Due</span><span class="a">Original</span><span class="a">Settled</span><span class="a">Pending</span><span>Settled by</span></div>
                 <div class="rows">
                   @for (b of bills() ?? []; track $index) {
@@ -139,6 +142,7 @@
                   @if ((bills() ?? []).length) {
                     <div class="r bh tt"><span></span><span class="pt"><b>Net pending</b></span><span></span><span></span><span></span><span></span><span class="a bal">{{ balText(netPending()) }}</span><span></span></div>
                   }
+                </div>
                 </div>
               }
             } @else {

@@ -56,6 +56,7 @@
                   </div>
                   <button type="button" class="xbtn xl" (click)="onExcel()"><span class="material-icons">download</span> Excel</button>
                 </div>
+                <div class="wt">
                 <div class="th"><span>Particulars</span><span class="a">Opening</span><span class="a">Money in (Dr)</span><span class="a">Money out (Cr)</span><span class="a">Closing</span></div>
                 <div class="rows">
                   @for (row of rows(); track key(row); let i = $index) {
@@ -83,6 +84,7 @@
                       <span class="ph">{{ drcr(r.closing) || '0.00' }}</span></div>
                   }
                 </div>
+                </div>
                 <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> month-wise summary of the ledger</span><span><kbd>F4</kbd> <kbd>F5</kbd> <kbd>F6</kbd> new voucher with this ledger</span>
                   <span>Cash-in-Hand, Bank Accounts and Bank OD ledgers · cancelled vouchers have no effect{{ zero() ? '' : ' · zero balances hidden' }}</span></div>
               } @else {
@@ -96,6 +98,7 @@
                     <span class="mx">Opening {{ drcr(m.opening) || '0.00' }} · Closing {{ drcr(m.closing) || '0.00' }}</span>
                     <button type="button" class="xbtn xl" (click)="onExcel()"><span class="material-icons">download</span> Excel</button>
                   </div>
+                  <div class="wt months">
                   <div class="th"><span>Month</span><span class="a">Money in (Dr)</span><span class="a">Money out (Cr)</span><span class="a">Closing balance</span></div>
                   <div class="rows">
                     <div class="t ob"><span class="nm">Opening balance</span><span></span><span></span><span class="a amt cl">{{ drcr(m.opening) || '0.00' }}</span><span class="ph">{{ drcr(m.opening) || '0.00' }}</span></div>
@@ -111,6 +114,7 @@
                     }
                     <div class="t tt"><span class="nm">Total</span><span class="a amt">{{ money(m.debit) }}</span><span class="a amt">{{ money(m.credit) }}</span><span class="a amt cl">{{ drcr(m.closing) || '0.00' }}</span>
                       <span class="ph">{{ drcr(m.closing) || '0.00' }}</span></div>
+                  </div>
                   </div>
                   <div class="foot"><span><kbd>Enter</kbd> the month's entries (Ledger report)</span><span><kbd>Esc</kbd> back to the list</span><span>Every month of the period is listed; months without entries in grey</span></div>
                 } @else {

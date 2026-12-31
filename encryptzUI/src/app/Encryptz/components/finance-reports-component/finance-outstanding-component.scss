@@ -20,15 +20,18 @@
 .rows > .r:not(.tt) { cursor: pointer; }
 .rows { overflow-x: auto; }
 .list .head { overflow: hidden; }
+.wt { --wt: 1230px; &.bw { --wt: 790px; } &.ln { --wt: 1000px; } }
 
 @media (max-width: 1700px) {
   .head, .r, .bb .head, .bb .r { font-size: 12px; }
   .head:not(.bw):not(.ln), .r:not(.bw):not(.ln) { grid-template-columns: minmax(150px, 1fr) 40px repeat(5, 92px) 92px 104px 116px; }
+  .wt:not(.bw):not(.ln) { --wt: 1090px; }
   .bb .head:not(.bw):not(.ln), .bb .r:not(.bw):not(.ln) { grid-template-columns: minmax(150px, 1fr) 40px repeat(4, 92px) 92px 104px 116px; }
 }
 
 @media (max-width: 1400px) {
   .head:not(.bw):not(.ln), .r:not(.bw):not(.ln) { grid-template-columns: minmax(130px, 1fr) 34px repeat(5, 84px) 84px 98px 116px; }
+  .wt:not(.bw):not(.ln) { --wt: 1010px; }
   .bb .head:not(.bw):not(.ln), .bb .r:not(.bw):not(.ln) { grid-template-columns: minmax(130px, 1fr) 34px repeat(4, 84px) 84px 98px 116px; }
 }
 
