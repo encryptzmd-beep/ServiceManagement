@@ -4217,6 +4217,38 @@
     <li>Print is on the letterhead. All four themes. Phone (390px): cards, no sideways scrolling of the page.</li>
   </ul></div>
 </section>
+
+<section id="fin-number-gaps" data-app="Finance">
+  <h2>62zzg. Finance: Voucher Number Gaps (is every number there?)</h2>
+  <p class="where">Finance › Audit › Voucher Number Gaps (<code>/finance/audit/number-gaps</code>)</p>
+  <p>For the owner, the accountant and the auditor: every number series of a financial year, with the numbers that are missing, the ones that were cancelled and who cancelled them. Finance has no Delete: a cancelled voucher keeps its number, and an automatic number is given only when the voucher is saved. So a series is normally without a gap.</p>
+  <h3>What the page shows</h3>
+  <ul>
+    <li>One row for each series: first and last number, how many are used (the cancelled ones too), cancelled, not there, and the status. Choose the year, the voucher type and the branch. Only the branches the person may open are shown.</li>
+    <li>The boxes at the top count, and a click shows only those: <strong>Missing</strong>, <strong>Still to come</strong>, <strong>Cancelled</strong>, <strong>No gaps</strong>.</li>
+    <li>A click on a row (Enter) opens its numbers. Each missing number or range stands with the voucher before and after it and their dates; each cancelled one with the person, the time and the reason. A click on a number opens the voucher.</li>
+    <li>A series that restarts every month has a row for each month. A series numbered by hand has a row for each paper book (CB-…, DB-…), from its first number to its last.</li>
+  </ul>
+  <h3>Missing, or still to come</h3>
+  <ul>
+    <li><strong>Missing</strong>: the series has passed the number, and no voucher has it. For example a page torn from a receipt book, a number left out when typing, or a row taken out of the database outside the program.</li>
+    <li><strong>Still to come</strong>: somebody typed a number ahead (PUR/0030 while the automatic number is at PUR/0022). PUR/0023 to PUR/0029 are given to the next vouchers. When the year or month is over, they count as missing.</li>
+    <li>A typed number that does not look like the series (FEB-2026) is listed apart and makes no gap.</li>
+  </ul>
+  <h3>The reason</h3>
+  <p><strong>Reason…</strong> beside missing numbers: type why they are missing. The name and time are kept, the status becomes "Reason written", and the reason is on the print. It can be changed; the old and the new text are in the <strong>Audit Trail</strong> under Voucher series.</p>
+  <p>Rights (Users &amp; Roles, "Finance Voucher Number Gaps"): <strong>View</strong> the page, <strong>Create</strong> to write a reason. Print (Alt+P) is on the letterhead, Excel is Alt+E.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Without the right: not in the menu, and the address says so. With View only: no Reason button.</li>
+    <li>Save and cancel vouchers of a type: the series has no gap; the cancelled one is listed with the person, the time and the reason.</li>
+    <li>Set a series to "Automatic, can be changed", type a number a few ahead: the numbers between are Still to come.</li>
+    <li>A series numbered by hand: enter CB-101, CB-102, CB-104: CB-103 is missing, between CB-102 and CB-104.</li>
+    <li>Write a reason without text: refused. With text: the status is "Reason written"; the Audit Trail has it.</li>
+    <li>A click on a number opens the voucher; Back returns to the same row. A voucher of another branch: the page says to change the branch.</li>
+    <li>A person without a branch does not see its series.</li>
+    <li>Print is on the letterhead. All four themes. Phone (390px): cards, no sideways scrolling of the page.</li>
+  </ul></div>
+</section>
 <section id="jp-dashboard" data-app="Job Portal">
   <h2>63. Job Portal dashboard</h2>
   <p class="where">Workspace page → Personal → Job Portal (<code>/apps/jobs</code>)</p>
@@ -5447,6 +5479,7 @@
     <tr><td>2026-12-31</td><td>Finance vouchers on a phone: in the bill-wise box the message "No open bill of …" uses the whole width; before, it stood one word under the other.</td></tr>
     <tr><td>2026-12-31</td><td>Finance Payment on a phone and a tablet: Mode, cheque number / UTR and its date stand as on a Receipt; before, the date was too narrow to read.</td></tr>
     <tr><td>2026-12-31</td><td>Finance, all pages on a small tablet (641 to 1040px): the title stands below the toolbar buttons; before, the page scrolled sideways and Find covered the title. Daybook, Ledger, Cash / Bank book and Outstanding: when the columns do not fit, the table scrolls inside its card; before, the last amounts were cut off.</td></tr>
+    <tr><td>2026-12-31</td><td>Finance › Audit › Voucher Number Gaps (new page; tenant script 133, main script 145): every number series of a year with its missing numbers (between which vouchers), the ones still to come, and the cancelled ones with who, when and why. A reason can be written for missing numbers; it is on the print and in the Audit Trail. Right "Finance Voucher Number Gaps" (View, Create to write a reason), off until ticked.</td></tr>
   </table>
 </section>
 

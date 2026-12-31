@@ -19,6 +19,7 @@ import { StockJournal, StockJournalItem, StockJournalListQuery, StockJournalPage
 import { Gstr1, Gstr1Docs, Gstr1File, Gstr1Query, ShippingBill } from '../Models/Gstr1Models';
 import { HsnSummary, HsnSummaryDocs, HsnSummaryQuery } from '../Models/HsnSummaryModels';
 import { BankClearedPage, BankEntry, BankImport, BankImported, BankOldEntry, BankPreview, BankRec, BankStatement, BankTemplate, BankTemplates } from '../Models/BankRecModels';
+import { GapReasonSave, NumberGaps } from '../Models/NumberGapModels';
 import { ChequeBounce, ChequePlan, ChequeQuery, ChequeRegister } from '../Models/ChequeModels';
 import { Gstr2b, Gstr2bChoice, Gstr2bDecide, Gstr2bImport, Gstr2bPreview } from '../Models/Gstr2bModels';
 import { GstFiledReport, GstFiledStatus, GstFiledYear } from '../Models/GstFiledModels';
@@ -1028,6 +1029,10 @@ export class FinanceService {
   bankTemplateSave(t: BankTemplate): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.bank}/templates`, t); }
   bankTemplateRemove(id: number): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.bank}/templates/remove`, { ledgerId: 0, id }); }
   private get bank(): string { return `${this.base}/bank-reconciliation`; }
+
+  /** Voucher Number Gaps (page 58): the series of a year; why numbers are missing. */
+  numberGaps(year: number | null): Observable<ApiResponse<NumberGaps>> { return this.http.get<ApiResponse<NumberGaps>>(`${this.base}/number-gaps`, { params: this.filled({ year }) }); }
+  numberGapReason(dto: GapReasonSave): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.base}/number-gaps/reason`, dto); }
 
   /** Cheque Register (page 57): the cheques; what marking one as bounced enters; entering it; undoing it. */
   cheques(q: ChequeQuery): Observable<ApiResponse<ChequeRegister>> { return this.http.get<ApiResponse<ChequeRegister>>(`${this.base}/cheques`, { params: this.filled({ ...q }) }); }

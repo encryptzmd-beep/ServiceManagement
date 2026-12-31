@@ -112,6 +112,8 @@ namespace EncryptzBL.DTO_s
         public FinanceMenuRightsDto BankRec { get; set; } = new();
         /// <summary>Cheque Register (MainDB 144): create enters a bounce, delete undoes one.</summary>
         public FinanceMenuRightsDto Cheques { get; set; } = new();
+        /// <summary>Voucher Number Gaps (MainDB 145): create writes a reason.</summary>
+        public FinanceMenuRightsDto NumberGaps { get; set; } = new();
         /// <summary>Finance › Reports › Batch / Expiry (MainDB 132).</summary>
         public FinanceMenuRightsDto BatchExpiry { get; set; } = new();
         /// <summary>Finance › Reports › Serial Tracking (MainDB 133).</summary>

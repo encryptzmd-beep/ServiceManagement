@@ -247,6 +247,8 @@ export const routes: Routes = [
       { path: 'masters/godowns', loadComponent: () => import('./Encryptz/components/finance-godowns-component/finance-godowns-component').then(m => m.FinanceGodownsComponent), canActivate: [authGuard], data: { title: 'Godowns' } },
       // Salesman (page 6): salesmen of each branch, optional staff-user link.
       // Audit (page 7): read only; needs View on Finance Audit Trail (the page says so without it).
+      // Voucher Number Gaps (page 58): /finance/audit/number-gaps?y=2026&s=missing
+      { path: 'audit/number-gaps', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-number-gaps-component').then(m => m.FinanceNumberGapsComponent), canActivate: [authGuard], data: { title: 'Voucher Number Gaps' } },
       { path: 'audit/trail', loadComponent: () => import('./Encryptz/components/finance-audit-trail-component/finance-audit-trail-component').then(m => m.FinanceAuditTrailComponent), canActivate: [authGuard], data: { title: 'Audit Trail' } },
       { path: 'masters/hsn', loadComponent: () => import('./Encryptz/components/finance-hsn-component/finance-hsn-component').then(m => m.FinanceHsnComponent), canActivate: [authGuard], data: { title: 'HSN / SAC' } },
       { path: 'masters/items', loadComponent: () => import('./Encryptz/components/finance-items-component/finance-items-component').then(m => m.FinanceItemsComponent), canActivate: [authGuard], data: { title: 'Items' } },

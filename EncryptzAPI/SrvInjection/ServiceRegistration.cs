@@ -257,6 +257,7 @@ namespace EncryptzAPI.SrvInjection
             services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceGstr2bService, EncryptzBL.Infrastructure.Finance.FinanceGstr2bService>(); // Finance GSTR-2B Reconciliation (ProjectDB 130)
             services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceBankRecService, EncryptzBL.Infrastructure.Finance.FinanceBankRecService>(); // Finance Bank Reconciliation (ProjectDB 131)
             services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceChequeService, EncryptzBL.Infrastructure.Finance.FinanceChequeService>(); // Finance Cheque Register (ProjectDB 132)
+            services.AddScoped<EncryptzBL.Infrastructure.Finance.IFinanceNumberGapService, EncryptzBL.Infrastructure.Finance.FinanceNumberGapService>(); // Voucher Number Gaps (ProjectDB 133)
             services.AddHostedService<FinanceStockCostingWorker>();   // stock costs in the background: off until PlatformSettings.FinanceStockCosting = 1
 
             return services;

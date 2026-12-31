@@ -113,7 +113,7 @@
 <tr><td>Audit Trail</td><td class="k"></td><td>Every change: who, when, old value, new value.</td><td>Owner</td></tr>
 <tr><td>Deleted Vouchers</td><td class="k"></td><td>Full copy of deleted vouchers, read only.</td><td>Owner</td></tr>
 <tr><td>Chronological Errors</td><td class="k"></td><td>Vouchers whose date does not follow their number, shown in red with the reason; open a rectification draft to fix them; finalize and lock the sequence once clean.</td><td>Owner, Accountant</td></tr>
-<tr><td>Voucher Number Gaps</td><td class="k"></td><td>Missing numbers per series with the reason.</td><td>Owner, Accountant</td></tr>
+<tr><td>Voucher Number Gaps</td><td class="k"></td><td>Missing numbers per series with the reason; numbers still to come; cancelled numbers with who, when and why.</td><td>Owner, Accountant</td></tr>
 <tr><td>Approvals</td><td class="k"></td><td>Vouchers waiting for approval (when switched on).</td><td>Owner</td></tr>
 
 <tr><td colspan="4" class="grp">Settings &amp; tools</td></tr>
@@ -179,7 +179,7 @@
 <li>Example: purchase → sold → payment made → purchase rate edited. Stock value, cost of goods sold, profit and the supplier's outstanding all update; the payment stays linked; if the bill becomes smaller than what was paid, the extra moves to On Account.</li>
 <li>In a month marked GST-filed, a warning is shown and the change is listed under GST Amendments.</li>
 <li><b>Renumbering</b> (when ON for the series in Settings › Numbering): open Renumber Vouchers, then insert a missing bill in between (Ctrl+I), drag and drop, move a bill to a typed number, or resequence by date. Vouchers whose date is out of order for their number are shown in <span style="color:#d42b2b;font-weight:700">red</span>; a filter shows only those. Corrections are kept as a draft that can be resumed later. A preview shows every old → new number with warnings (GST-filed month, invoices already printed or sent). Finalize applies it, and is blocked while red errors remain; Undo reverses it before finalizing. After a clean check the Owner can lock the sequence up to a date: those numbers are frozen and renumbering is off for that range. New vouchers continue from the latest finalized number. Old and new numbers stay in the audit.</li>
-<li>Delete keeps a full copy in the audit; the number is never reused and shows in Voucher Number Gaps.</li>
+<li>There is no Delete: a voucher is cancelled, its number is never reused, and Voucher Number Gaps lists it with who cancelled it and why.</li>
 <li>Two users on the same voucher: the second gets "changed by X, reload".</li>
 </ul>
 

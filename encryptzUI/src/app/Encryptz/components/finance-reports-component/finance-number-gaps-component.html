@@ -1,0 +1,103 @@
+<ng-template #details let-s>
+  @if (s.gaps.length || s.otherCount) {
+    <div class="half">
+      @if (missing(s).length) {
+        <div><h4>Missing numbers</h4>
+          @for (g of missing(s); track g.from) {
+            <div class="gr"><div class="gn"><b>{{ name(g) }}</b>@if (g.count > 1) { <span class="sm2">{{ count(g.count) }} numbers</span> }</div>
+              <div class="ga">@if (g.before) { <span>after <a (click)="open(s, g.before)">{{ g.before.voucherNo }}</a>, {{ dmy(g.before.date) }}</span> } @else { <span>from the start of the series</span> }
+                @if (g.after) { <span>before <a (click)="open(s, g.after)">{{ g.after.voucherNo }}</a>, {{ dmy(g.after.date) }}</span> } @else { <span>up to the last number given</span> }</div>
+              <div class="gw">@if (g.reason) { {{ g.reason }}<span class="sm2">{{ g.writtenBy }}, {{ when(g.writtenAt) }}</span> } @else { <span class="dim">Reason not written yet</span> }</div>
+              <div class="gb">@if (canWrite()) { <button type="button" class="btn sm" [disabled]="busy()" (click)="write(s, g)">{{ g.reason ? 'Change…' : 'Reason…' }}</button> }</div></div>
+          }
+        </div>
+      }
+      @if (later(s).length) {
+        <div><h4>Still to come</h4>
+          @for (g of later(s); track g.from) { <div class="gl2"><b>{{ name(g) }}</b><span class="sm2">{{ g.after!.voucherNo }} was typed by hand, and the automatic number has not come so far. These are not lost: the next vouchers take them.</span></div> }
+        </div>
+      }
+      @if (s.otherCount) { <div><h4>Typed numbers that do not follow the series</h4><p class="oth">{{ s.others.join(', ') }}{{ s.otherCount > s.others.length ? ' …' : '' }}</p></div> }
+    </div>
+  }
+  @if (s.cancelled) {
+    <div><h4>Cancelled numbers</h4>
+      @for (c of s.cancelledNos; track c.voucherId) {
+        <div class="gr gc"><div class="gn"><a (click)="open(s, c)"><b>{{ c.voucherNo }}</b></a><span class="sm2">{{ dmy(c.voucherDate) }}</span></div><div>{{ c.cancelledBy || '—' }}<span class="sm2">{{ when(c.cancelledAt) }}</span></div><div class="gw">{{ c.cancelReason || '—' }}</div></div>
+      }
+    </div>
+  }
+  @if (!s.gaps.length && !s.cancelled && !s.otherCount) { <p class="oth">No number is missing or cancelled.</p> }
+</ng-template>
+
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" mode="view" label="Voucher Number Gaps" caption="Finance › Audit"
+      [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="false" [canDiscard]="false" [canBack]="false"
+      [canPrint]="canPrint() && !writing()" [canFind]="!writing()" [busy]="busy() || loading()" [previousId]="null" [nextId]="null"
+      (print)="onPrint()" (find)="onFind()"></app-transaction-toolbar>
+  </div>
+
+  <section class="content">
+    @if (error()) {
+      <div class="card denied"><span class="material-icons">lock</span><span>{{ error() }}</span></div>
+    } @else if (loading() || (!data() && !refused())) {
+      <div class="card none">Loading…</div>
+    } @else {
+      @if (refused()) { <div class="card none ref"><span class="material-icons">info</span> {{ refused() }}</div> }
+      @if (data(); as d) {
+        <div class="card g1bar ngb">
+          <select name="year" aria-label="Year" (change)="setYear($any($event.target).value)">@for (y of d.years; track y) { <option [value]="y" [selected]="y === d.year">Year {{ yearName(y) }}</option> }</select>
+          <select name="type" aria-label="Voucher type" (change)="setType($any($event.target).value)"><option value="0" [selected]="!type()">All voucher types</option>@for (t of types(); track t.id) { <option [value]="t.id" [selected]="t.id === type()">{{ t.name }}</option> }</select>
+          @if (d.branches.length > 1) { <select name="branch" aria-label="Branch" (change)="setBranch($any($event.target).value)"><option value="0" [selected]="!branch()">All branches</option>@for (b of d.branches; track b.locationId) { <option [value]="b.locationId" [selected]="b.locationId === branch()">{{ b.name }}</option> }</select> }
+          @else if (d.branches.length) { <span class="brs">{{ d.branches[0].name }}</span> }
+          <span class="sp"></span>
+          <div class="find"><span class="material-icons">search</span><input class="find-box" type="text" name="find" placeholder="Find number, series, reason" [value]="find()" (input)="setFind($any($event.target).value)" /></div>
+          <button type="button" class="btn" [disabled]="!canPrint()" (click)="onExcel()">Excel <small class="hide-ph">Alt+E</small></button>
+        </div>
+        <div class="ckb" role="group" aria-label="Show">
+          @for (b of boxes(); track b.id) { <button type="button" [class.on]="box() === b.id" [attr.aria-pressed]="box() === b.id" (click)="setBox(b.id)"><span>{{ b.name }}</span><b>{{ b.figure }}</b><small>{{ b.text }}</small></button> }
+        </div>
+        @if (d.cut) { <div class="g2note cut" role="status">There are more cancelled numbers than fit on the page: only the newest are listed. The counts are right.</div> }
+
+        <div class="card list ss be an gp g1 g2 cq ng">
+          @if (!rows().length) {
+            <div class="none">{{ emptyText() }}</div>
+          } @else {
+            <div class="mt-wrap st-wrap"><table class="mt st">
+              <thead><tr><th>Voucher type</th><th>Series</th><th>Branch</th><th>First</th><th>Last</th><th class="a">Used</th><th class="a">Cancelled</th><th class="a">Not there</th><th>Status</th></tr></thead>
+              <tbody>
+                @for (s of rows(); track keyOf(s)) {
+                  <tr class="mo" [class.sel]="cur() === keyOf(s)" [attr.aria-expanded]="opened() === keyOf(s)" (click)="toggle(s)">
+                    <td class="wn"><b>{{ s.typeName }}</b></td><td class="wn">{{ s.seriesName }}@if (period(s)) { <span class="sm2">{{ period(s) }}</span> }</td><td class="wn">{{ s.branchName }}</td><td class="nw">{{ s.firstNo || '—' }}</td><td class="nw">{{ s.lastNo || '—' }}</td>
+                    <td class="a">{{ count(s.used) }}</td><td class="a">{{ s.cancelled ? count(s.cancelled) : '' }}</td><td class="a">{{ s.missing + s.toCome ? count(s.missing + s.toCome) : '' }}</td><td class="stt"><span [class]="'pill ' + pills[status(s)]">{{ statusText(s) }}</span></td>
+                  </tr>
+                  @if (opened() === keyOf(s)) { <tr class="det"><td colspan="9"><div class="dt"><ng-container [ngTemplateOutlet]="details" [ngTemplateOutletContext]="{ $implicit: s }" /></div></td></tr> }
+                }
+              </tbody></table></div>
+            <div class="scards">
+              @for (s of rows(); track keyOf(s)) {
+                <div class="chkc"><button type="button" class="ngc" [attr.aria-expanded]="opened() === keyOf(s)" (click)="toggle(s)"><span><b>{{ s.typeName }}</b><small>{{ s.seriesName }}{{ period(s) ? ' · ' + period(s) : '' }} · {{ s.branchName }}</small><small>{{ s.firstNo || '—' }} to {{ s.lastNo || '—' }}</small><small>{{ count(s.used) }} used, {{ count(s.cancelled) }} cancelled</small></span>
+                    <span [class]="'pill ' + pills[status(s)]">{{ statusText(s) }}</span></button>
+                  @if (opened() === keyOf(s)) { <div class="dt"><ng-container [ngTemplateOutlet]="details" [ngTemplateOutletContext]="{ $implicit: s }" /></div> }</div>
+              }
+            </div>
+          }
+          <div class="foot">@if (rows().length) { <span><kbd>Enter</kbd> open or close</span> }<span>Used counts the cancelled numbers too: a cancelled number is kept and never given again.</span></div>
+        </div>
+      }
+
+      @if (writing(); as w) {
+        <div class="ov" (click)="closeBox()"><div class="card sb" role="dialog" aria-modal="true" aria-label="Reason" (click)="$event.stopPropagation()">
+          <h3>Reason for {{ name(w.gap) }}</h3>
+          <p class="see">{{ w.series.typeName }} · {{ w.series.seriesName }} · {{ w.series.branchName }}{{ between(w.gap) }}</p>
+          <label class="why">Reason<input class="inp" type="text" name="reason" maxlength="200" [value]="w.reason" (input)="setReason($any($event.target).value)" (keydown.enter)="$event.preventDefault(); save()" /></label>
+          <p class="sm2">Your name and the time are kept with it.</p>
+          @if (formError()) { <div class="hint e" role="alert">{{ formError() }}</div> }
+          <div class="act"><button type="button" class="btn navy" [disabled]="busy()" (click)="save()">Save <small class="hide-ph">Ctrl+A</small></button><button type="button" class="btn" [disabled]="busy()" (click)="closeBox()">Cancel</button></div>
+        </div></div>
+      }
+    }
+  </section>
+</div>
