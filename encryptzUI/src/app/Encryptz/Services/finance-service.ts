@@ -19,6 +19,7 @@ import { StockJournal, StockJournalItem, StockJournalListQuery, StockJournalPage
 import { Gstr1, Gstr1Docs, Gstr1File, Gstr1Query, ShippingBill } from '../Models/Gstr1Models';
 import { HsnSummary, HsnSummaryDocs, HsnSummaryQuery } from '../Models/HsnSummaryModels';
 import { BankClearedPage, BankEntry, BankImport, BankImported, BankOldEntry, BankPreview, BankRec, BankStatement, BankTemplate, BankTemplates } from '../Models/BankRecModels';
+import { ChequeBounce, ChequePlan, ChequeQuery, ChequeRegister } from '../Models/ChequeModels';
 import { Gstr2b, Gstr2bChoice, Gstr2bDecide, Gstr2bImport, Gstr2bPreview } from '../Models/Gstr2bModels';
 import { GstFiledReport, GstFiledStatus, GstFiledYear } from '../Models/GstFiledModels';
 import { DialogService } from './dialog-service';
@@ -1027,6 +1028,12 @@ export class FinanceService {
   bankTemplateSave(t: BankTemplate): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.bank}/templates`, t); }
   bankTemplateRemove(id: number): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.bank}/templates/remove`, { ledgerId: 0, id }); }
   private get bank(): string { return `${this.base}/bank-reconciliation`; }
+
+  /** Cheque Register (page 57): the cheques; what marking one as bounced enters; entering it; undoing it. */
+  cheques(q: ChequeQuery): Observable<ApiResponse<ChequeRegister>> { return this.http.get<ApiResponse<ChequeRegister>>(`${this.base}/cheques`, { params: this.filled({ ...q }) }); }
+  chequePlan(voucherId: number, lineNum: number): Observable<ApiResponse<ChequePlan>> { return this.http.get<ApiResponse<ChequePlan>>(`${this.base}/cheques/bounce`, { params: this.filled({ voucherId, lineNum }) }); }
+  chequeBounce(dto: ChequeBounce): Observable<ApiResponse<{ voucherId: number; voucherNo: string }>> { return this.http.post<ApiResponse<{ voucherId: number; voucherNo: string }>>(`${this.base}/cheques/bounce`, dto); }
+  chequeUndo(voucherId: number, reason: string): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.base}/cheques/undo`, { voucherId, reason }); }
 
   /** GSTR-2B Reconciliation (page 55): the month (0 = the last one imported), the downloaded file, and what was decided. */
   gstr2b(gstin: string | null, ym: number): Observable<ApiResponse<Gstr2b>> { return this.http.get<ApiResponse<Gstr2b>>(`${this.base}/gstr2b`, { params: this.filled({ gstin, ym }) }); }

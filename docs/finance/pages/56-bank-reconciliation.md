@@ -20,7 +20,7 @@ Where: Finance › Banking › Bank Reconciliation (`/finance/banking/reconcilia
 
 - Everything was tried with files made for the test: **try a real statement of each bank before live**.
 - PDF and old .xls are refused. At most 10 MB and 20,000 lines a file.
-- Bounced cheques belong to the Cheque Register (F5.12).
+- Bounced cheques are entered on the Cheque Register (page 57).
 
 ## Data (ProjectDB 131, MainDB 143)
 

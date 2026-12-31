@@ -2225,7 +2225,7 @@
     <li>A <strong>bank line</strong> can carry its <strong>instrument</strong> (optional): the type (Cheque, NEFT, RTGS, IMPS, UPI, Other), the cheque number or UTR (up to 30 characters) and the date, which starts as the voucher date. A number typed without a type is saved as Other. A cash line has none. The instrument shows under the ledger, is printed, and <strong>Find</strong> finds a contra by its cheque number or UTR.</li>
     <li><strong>Alt+C</strong> in a ledger box opens the ledger form in Bank Accounts (a new bank account). A ledger saved there in another group is not put on the line.</li>
     <li>Typical entries: cash withdrawn: Dr Cash, Cr Bank with Cheque (self); cash deposited: Dr Bank, Cr Cash with the deposit slip; transfer: Dr SBI, Cr Federal Bank with NEFT and the UTR.</li>
-    <li>Cheque status (cleared, bounced) comes later with Bank reconciliation.</li>
+    <li>Whether a cheque is cleared or bounced is on the <strong>Cheque Register</strong> (Finance › Banking).</li>
   </ul>
   <div class="test"><h4>Test</h4><ul>
     <li><strong>New</strong>: press F4 on any Finance page (also on the Contra list): a new contra opens with the next CV number.</li>
@@ -2271,7 +2271,7 @@
     <li>Two people settling the last pending of the same bill at the same moment: the second save is refused with the amount still pending.</li>
   </ul>
   <p>The list shows date, number, received from (and "+ n more"), received in with the cheque or UTR, amount, narration and status. <strong>Find</strong> also finds a receipt by a bill number it settled, or by the cheque / UTR. Print shows "Received with thanks from …", the amount in words, the mode and the bills settled.</p>
-  <p class="muted">Not yet: TDS on a receipt, receipts against Sales invoices (with Sales), post-dated cheques and cheque status (with banking).</p>
+  <p class="muted">Not yet: TDS on a receipt, receipts against Sales invoices (with Sales). A cheque that bounces is entered on the <strong>Cheque Register</strong> (Finance › Banking).</p>
   <div class="test"><h4>Test</h4><ul>
     <li><strong>Setup</strong>: a bill-wise party (for example Joseph Engineering Works) with two opening bills in Opening Balances › Party bills.</li>
     <li><strong>New</strong>: press F6 on any Finance page: a new receipt opens with the next RV number; Received in shows only cash and bank ledgers; Received from shows no cash or bank ledger.</li>
@@ -2465,7 +2465,7 @@
     <li><strong>Alt+P</strong> print, <strong>Ctrl+F</strong> find a ledger by name or amount, Excel.</li>
   </ul>
   <p>Print is the list (or one ledger's month summary) in the tenant's letterhead with the branch and period. Excel has the same rows with numbers as numbers. On a phone the strip shows Opening and Closing; each ledger and month is a card with money in and out under the name.</p>
-  <p class="muted">Not yet: bank reconciliation (cleared / not cleared cheques), the cheque register, the cash flow statement, All branches together.</p>
+  <p class="muted">Not yet: the cash flow statement, All branches together. What the bank has cleared is on Bank Reconciliation, the cheques are on the Cheque Register.</p>
   <div class="test"><h4>Test</h4><ul>
     <li><strong>Open</strong>: Finance › Reports › Cash / Bank book: This FY, every cash and bank ledger under its group; each closing equals the Trial Balance's closing of the same ledger.</li>
     <li><strong>Totals</strong>: opening + money in − money out = closing on every row and on the Total.</li>
@@ -4153,7 +4153,7 @@
     <li><strong>Clear older entries</strong>: everything up to a day before the first statement is cleared on its own date. If one of them was not cleared by then, undo it in Cleared.</li>
     <li><strong>Add an entry from before the books</strong>: a cheque from before the books started that the bank had not cleared then. It is in the opening balance, so no voucher is made.</li>
   </ul>
-  <p>Print (Alt+P) gives the Bank Reconciliation Statement of the day; on the tab Cleared, that list. Excel (Alt+E) gives the tab. Every date, match, import and template is in the <strong>Audit trail</strong>. A bounced cheque is not entered here.</p>
+  <p>Print (Alt+P) gives the Bank Reconciliation Statement of the day; on the tab Cleared, that list. Excel (Alt+E) gives the tab. Every date, match, import and template is in the <strong>Audit trail</strong>. A bounced cheque is entered on the <strong>Cheque Register</strong>, only its bank charges here. The cheque and its opposite voucher then wait here as two entries, for the two lines of the bank.</p>
   <div class="test"><h4>Test</h4><ul>
     <li>Without the right: not in the menu, and the address says so. With View only: no Import, no clear dates, no Same, Choose or Undo; templates can only be looked at.</li>
     <li>A person without one of the branches that use the account is refused, with the name of the branch.</li>
@@ -4166,6 +4166,50 @@
     <li>Change the amount of that payment, then cancel it: each time it is no longer in Cleared and the line is open again.</li>
     <li>As on a day in the middle: entries cleared after it are listed with their date, and the balances of that day agree.</li>
     <li>Take back the import: its lines are gone, the vouchers are not cleared.</li>
+    <li>Print is on the letterhead. All four themes. Phone (390px): cards, no sideways scrolling of the page.</li>
+  </ul></div>
+</section>
+<section id="fin-cheques" data-app="Finance">
+  <h2>62zzf. Finance: Cheque Register (every cheque, and what became of it)</h2>
+  <p class="where">Finance › Banking › Cheque Register (<code>/finance/banking/cheques</code>)</p>
+  <p>Every cheque in the vouchers: <strong>Received</strong> on one tab, <strong>Issued</strong> on the other (with cash drawn from the bank by cheque). Nothing is typed here twice: a cheque is on the page when its voucher has the mode Cheque. The page is also where a cheque that came back from the bank is entered.</p>
+  <h3>What the page shows</h3>
+  <ul>
+    <li>Choose the days (this month, last month, quarter, year, or dates), the bank and the branch. The days are those of the voucher. Only the branches the person may open are shown.</li>
+    <li>The boxes at the top count and add up the cheques, and a click shows only those:
+      <strong>Not cleared</strong> (with the days since the voucher), <strong>Post-dated</strong> (the date on the cheque is after today), <strong>Cleared</strong> (with the day at the bank, from Bank Reconciliation) and <strong>Bounced</strong> (day, reason and the voucher that was entered).</li>
+    <li>Find looks in the party, the cheque number, the bank, the voucher and the amount. Enter opens the voucher, Back returns to the same cheque. A voucher of another branch opens after changing to that branch.</li>
+    <li>A post-dated cheque is in the books on the date of its voucher, not on the date of the cheque.</li>
+  </ul>
+  <h3>A cheque bounced</h3>
+  <ol>
+    <li>Choose <strong>Bounced…</strong> on its row (Space). Give the day it came back and the reason; "Other" needs a note.</li>
+    <li>The box shows what will be entered: the <strong>opposite voucher</strong> on that day (a Payment for a Receipt, a Receipt for a Payment, a Contra for a Contra), and the bills that are owed again.</li>
+    <li>Save. The voucher of the cheque stays as it is; in the bank book are the cheque and its return.</li>
+  </ol>
+  <ul>
+    <li><strong>The bills come back under a new name with the old due date</strong>: INV/0412 becomes INV/0412/B1, the second time INV/0412/B2. So the days overdue are right, and the next receipt settles the new name.</li>
+    <li>An advance or new reference made with the cheque is closed. If a later voucher used a part of it, that part is owed again. On account stays on account.</li>
+    <li>The charges of the bank are a line of their own in the statement: enter them from Bank Reconciliation.</li>
+    <li>Several parties paid with one cheque are all taken back. When the cheque is not alone on its side of the voucher, the page refuses and asks for a Journal.</li>
+  </ul>
+  <h3>Undo</h3>
+  <ul>
+    <li><strong>Undo</strong> on the row, with a reason, cancels the opposite voucher; what the cheque had settled is settled again. Cancelling that voucher on its own page does the same.</li>
+    <li>Refused while a later voucher settles a bill that came back: cancel that one first (its number is named).</li>
+    <li>While a cheque is bounced, neither its voucher nor the opposite voucher can be changed; the message says where to undo it.</li>
+  </ul>
+  <p>Rights (Users &amp; Roles, "Finance Cheque Register"): <strong>View</strong> the page, <strong>Create</strong> for Bounced, <strong>Delete</strong> for Undo. Bounced also needs Create on the page of the opposite voucher, Undo needs Cancel there. Print (Alt+P) is on the letterhead, Excel is Alt+E. The opposite voucher is in the Audit trail like every voucher.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Without the right: not in the menu, and the address says so. With View only: no Bounced, no Undo.</li>
+    <li>A Receipt by cheque that settles a bill in part: it is in Received, Not cleared. Clear it in Bank Reconciliation: Cleared, with the day.</li>
+    <li>Bounced without a reason, before the voucher date and after today: refused with the reason.</li>
+    <li>Bounced: a Payment is saved, the bill is in Receivables again as …/B1 with the old due date, the balance of the party is as before the cheque, the cheque and its return are in the bank book.</li>
+    <li>Change and Cancel the Receipt, and change the Payment: refused, with where to undo.</li>
+    <li>Settle …/B1 with a new Receipt, then Undo: refused with its number. Cancel it, Undo: the bill is settled again, …/B1 is gone.</li>
+    <li>A cheque drawn for cash (Contra) and one paid to a supplier: the same on the tab Issued.</li>
+    <li>A cheque dated next month is in Post-dated.</li>
+    <li>A person without a branch does not see its cheques.</li>
     <li>Print is on the letterhead. All four themes. Phone (390px): cards, no sideways scrolling of the page.</li>
   </ul></div>
 </section>
@@ -5394,6 +5438,7 @@
     <tr><td>2026-12-31</td><td>Finance › GST &amp; TDS › HSN Summary (new page; tenant script 129, main script 141): sales and purchases by HSN / SAC code and GST rate, returns taken off, for a month, quarter, year or any dates; one branch or all; 6 or 4 digits; B2B and B2C apart; the documents of a code; codes bought at 0% and also with GST. An administrator ticks the right in Users &amp; Roles.</td></tr>
     <tr><td>2026-12-31</td><td>Finance › GST &amp; TDS › GSTR-2B Reconciliation (new page; tenant script 130, main script 142): the GSTR-2B JSON of the GST portal is imported per GSTIN and month and compared with the purchases and purchase returns; differences are corrected, matched by hand or accepted with a reason; a missing purchase opens filled in. GSTR-3B › Checks has a line about it, its amounts are unchanged. Right "Finance GSTR-2B Reconciliation", off until ticked.</td></tr>
     <tr><td>2026-12-31</td><td>Finance › Banking › Bank Reconciliation (new page; tenant script 131, main script 143): what the bank has not cleared yet, with clear dates by hand or by importing the bank statement (Excel or CSV); lines with the same number and amount are matched by themselves, the rest by hand; charges and interest are entered from their line. <strong>Statement templates</strong>: how the file of each bank is read. Balances of any day, Bank Reconciliation Statement in print. Right "Finance Bank Reconciliation", off until ticked.</td></tr>
+    <tr><td>2026-12-31</td><td>Finance › Banking › Cheque Register (new page; tenant script 132, main script 144): cheques received and issued with their status (not cleared, post-dated, cleared, bounced). A bounced cheque enters the opposite voucher; its bills are owed again as …/B1 with the old due date. Undo cancels that voucher. While a cheque is bounced its two vouchers cannot be changed. Project Statement counts what came back in "still owed". Right "Finance Cheque Register" (View, Create for Bounced, Delete for Undo), off until ticked.</td></tr>
   </table>
 </section>
 

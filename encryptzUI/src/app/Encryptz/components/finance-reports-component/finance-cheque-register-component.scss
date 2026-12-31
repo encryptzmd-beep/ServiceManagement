@@ -1,0 +1,23 @@
+/* Finance › Banking › Cheque Register: the approved mock docs/mockups/finance-cheque-register.html (on top of the styles of
+   GSTR-2B). Theme tokens only. */
+.pill.bad { background: var(--fin-danger-tint); color: var(--fin-danger-ink); border-color: var(--fin-danger-line); }
+.ckb { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px;
+  button { text-align: left; font: inherit; cursor: pointer; background: var(--fin-surface); border: 1px solid var(--fin-line); border-radius: 12px; padding: 10px 14px; min-width: 0; }
+  button.on { border-color: var(--fin-pri); box-shadow: inset 0 -3px 0 var(--fin-pri); } button:focus-visible { outline: 2px solid var(--fin-focus); outline-offset: 2px; }
+  span, small { display: block; color: var(--fin-muted); font-size: 12px; } small { font-size: 11.5px; }
+  b { display: block; font-size: 18px; color: var(--fin-ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; } }
+.g2note.cut { margin: 0 0 10px; }
+.cqb .chips button { min-height: 32px; }
+.cq { .mt tbody td { vertical-align: top; } .stt { min-width: 150px; .pill { margin-left: 0; } } td.act { white-space: nowrap; } .stl { margin-top: 7px; color: var(--fin-muted); .pill { margin: 0 6px 0 0; } } }
+.cl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+.am { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; b { display: block; } .btn { margin-top: 8px; } }
+.see { margin: 0 0 12px; color: var(--fin-ink); font-size: 13px; }
+.why { display: grid; gap: 4px; font-size: 12px; color: var(--fin-muted); }
+.cqx { width: min(760px, 100%); h4 { margin: 14px 0 4px; font-size: 12.5px; color: var(--fin-ink); } .inp { box-sizing: border-box; width: 100%; } > .sm2 { margin: 12px 0 0; } }
+.xt { width: 100%; border-collapse: collapse; th, td { text-align: left; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--fin-line-2); color: var(--fin-ink); font-size: 13px; vertical-align: top; } th { color: var(--fin-muted); font-size: 11.5px; font-weight: 600; } .a { text-align: right; padding-right: 0; } .dim { color: var(--fin-muted); } td { overflow-wrap: anywhere; } .amt, .nw { white-space: nowrap; font-variant-numeric: tabular-nums; } }
+@media (max-width: 1100px) { .ckb { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 600px) {
+  .ckb { grid-template-columns: 1fr 1fr; gap: 8px; button { padding: 9px 11px; } b { font-size: 16px; } }
+  .cqb .chips { width: 100%; button { flex: 1; padding-left: 4px; padding-right: 4px; } } .cqb .dts { order: 0; } .rng { width: 100%; } .cqb .find { flex: 1; }
+  .xt th, .xt td { font-size: 12.5px; }
+}

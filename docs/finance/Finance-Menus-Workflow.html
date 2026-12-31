@@ -79,7 +79,7 @@
 
 <tr><td colspan="4" class="grp">Banking</td></tr>
 <tr><td>Bank Reconciliation</td><td class="k">Alt+B</td><td>Clear dates by hand, or import the bank statement (Excel / CSV, one template per bank): same number and amount are matched by themselves. Charges and interest are entered from their line. Shows why the bank and the books differ.</td><td>Accountant</td></tr>
-<tr><td>Cheque Register</td><td class="k"></td><td>Cheques issued and received: cleared, pending, bounced.</td><td>Accountant</td></tr>
+<tr><td>Cheque Register</td><td class="k"></td><td>Cheques issued and received: not cleared, post-dated, cleared, bounced. A bounced cheque enters the opposite voucher.</td><td>Accountant</td></tr>
 
 <tr><td colspan="4" class="grp">Masters</td></tr>
 <tr><td>Groups</td><td class="k"></td><td>Tally's primary groups (fixed) plus your sub-groups.</td><td>Accountant</td></tr>
@@ -203,7 +203,7 @@
 </ul>
 
 <h3>3.7 Banking</h3>
-<div class="flow"><span>Bank statement (import) or bank book</span><b>→</b><span>Match / tick with clear date</span><b>→</b><span>BRS: book vs bank balance</span><b>→</b><span>Bounced cheque → reversal</span></div>
+<div class="flow"><span>Bank statement (import) or bank book</span><b>→</b><span>Match / tick with clear date</span><b>→</b><span>BRS: book vs bank balance</span><b>→</b><span>Bounced cheque (Cheque Register) → opposite voucher, bill owed again</span></div>
 
 <h3>3.8 Month end</h3>
 <div class="flow"><span>BRS</span><b>→</b><span>Stock take</span><b>→</b><span>GSTR-2B reconciliation</span><b>→</b><span>GSTR-1 (per GSTIN)</span><b>→</b><span>GSTR-3B</span><b>→</b><span>Mark filed</span><b>→</b><span>TDS 26Q / TCS 27EQ (quarter)</span><b>→</b><span>P&amp;L by project</span></div>

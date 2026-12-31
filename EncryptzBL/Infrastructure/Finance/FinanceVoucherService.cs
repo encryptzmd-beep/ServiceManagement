@@ -18,6 +18,8 @@ namespace EncryptzBL.Infrastructure.Finance
         Task<ApiResponse<VoucherSavedDto>> Save(int companyId, int locationId, int userId, string? ip, int type, VoucherDto dto);
         /// <summary>A new voucher made by a duplicate or recurring run (page 21): saved as Save does, in the batch.</summary>
         Task<ApiResponse<VoucherSavedDto>> SaveInBatch(int companyId, int locationId, int userId, string? ip, VoucherDto dto, int batchId);
+        /// <summary>The voucher that takes a bounced cheque back (page 57): saved as Save does; bounceOf is kept with it in the same transaction.</summary>
+        Task<ApiResponse<VoucherSavedDto>> SaveBounce(int companyId, int locationId, int userId, string? ip, VoucherDto dto, string bounceOf);
         /// <summary>A voucher of the branch, of any type (the caller checks the right of its type).</summary>
         Task<ApiResponse<VoucherDto>> GetAny(int companyId, int locationId, int voucherId);
         Task<ApiResponse<int>> Cancel(int companyId, int locationId, int userId, string? ip, int type, int voucherId, VoucherCancelDto dto);
@@ -199,7 +201,10 @@ namespace EncryptzBL.Infrastructure.Finance
             return SaveCore(companyId, locationId, userId, ip, dto?.VoucherTypeId ?? 0, dto!, batchId);
         }
 
-        private Task<ApiResponse<VoucherSavedDto>> SaveCore(int companyId, int locationId, int userId, string? ip, int type, VoucherDto dto, int? batchId) => Guard(async () =>
+        public Task<ApiResponse<VoucherSavedDto>> SaveBounce(int companyId, int locationId, int userId, string? ip, VoucherDto dto, string bounceOf)
+            => SaveCore(companyId, locationId, userId, ip, dto.VoucherTypeId, dto, null, bounceOf);
+
+        private Task<ApiResponse<VoucherSavedDto>> SaveCore(int companyId, int locationId, int userId, string? ip, int type, VoucherDto dto, int? batchId, string? bounceOf = null) => Guard(async () =>
         {
             if (dto == null) return ApiResponse<VoucherSavedDto>.Fail("Nothing to save.");
             if (locationId <= 0) return ApiResponse<VoucherSavedDto>.Fail(NoBranch);
@@ -225,14 +230,16 @@ namespace EncryptzBL.Infrastructure.Finance
             var template = series == null ? "{N}" : FinanceRules.NumberTemplate(VoucherRules.FormatOf(series), date);
             var period = series == null ? "ALL" : VoucherRules.PeriodKey(series.RestartOn, date);
 
-            var dt = await GetDataTableAsync("fin.sp_Voucher_Save", new[]
+            var values = new List<SqlParameter>
             {
                 In("@CompanyId", companyId), In("@LocationId", locationId), In("@VoucherId", dto.VoucherId), In("@Version", dto.Version),
                 In("@VoucherTypeId", dto.VoucherTypeId), In("@SeriesId", dto.SeriesId), In("@VoucherDate", date), In("@PeriodKey", period),
                 In("@Template", template), In("@ManualNo", dto.VoucherId == 0 ? dto.ManualNo : null), In("@Reference", dto.Reference),
                 In("@Narration", dto.Narration), In("@Lines", VoucherRules.LinesJson(dto.Lines)), In("@UserId", userId), In("@Ip", ip),
                 In("@NoteReason", dto.NoteReason), In("@BatchId", batchId),
-            });
+            };
+            if (bounceOf != null) values.Add(In("@BounceOf", bounceOf));      // only then: a database before ProjectDB 132 does not know it
+            var dt = await GetDataTableAsync("fin.sp_Voucher_Save", values.ToArray());
             if (dt.Rows.Count == 0) return ApiResponse<VoucherSavedDto>.Fail("Could not save. Please try again");
             var r = dt.Rows[0];
             if (Convert.ToInt32(r["Success"]) != 1) return ApiResponse<VoucherSavedDto>.Fail(r["Message"]?.ToString() ?? "");

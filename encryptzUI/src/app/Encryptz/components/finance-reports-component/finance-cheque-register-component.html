@@ -1,0 +1,110 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" mode="view" label="Cheque Register" caption="Finance › Banking"
+      [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="false" [canDiscard]="false" [canBack]="false"
+      [canPrint]="canPrint() && !open()" [canFind]="!open()" [busy]="busy() || loading()" [previousId]="null" [nextId]="null"
+      (print)="onPrint()" (find)="onFind()">
+      <span class="tb-chips"><span class="pill navyp">{{ issued() ? 'Issued' : 'Received' }}</span></span>
+    </app-transaction-toolbar>
+  </div>
+
+  @if (!error() && !loading()) {
+    <div class="antabs" role="tablist">
+      <button type="button" role="tab" [class.on]="!issued()" [attr.aria-selected]="!issued()" (click)="setTab(false)">Received</button>
+      <button type="button" role="tab" [class.on]="issued()" [attr.aria-selected]="issued()" (click)="setTab(true)">Issued</button>
+    </div>
+  }
+
+  <section class="content">
+    @if (error()) {
+      <div class="card denied"><span class="material-icons">lock</span><span>{{ error() }}</span></div>
+    } @else if (loading()) {
+      <div class="card none">Loading…</div>
+    } @else {
+      <div class="card g1bar cqb">
+        <span class="chips" role="group" aria-label="Period">@for (p of periods; track p.id) { <button type="button" [class.on]="period() === p.id" (click)="setPeriod(p.id)">{{ p.name }}</button> }</span>
+        @if (period() === 'range') {
+          <span class="mon rng"><input type="date" name="from" aria-label="From" [value]="from()" (change)="setDate('from', $any($event.target).value)" /> <span>to</span> <input type="date" name="to" aria-label="To" [value]="to()" (change)="setDate('to', $any($event.target).value)" /></span>
+        } @else if (data(); as d) { <span class="brs dts">{{ dmy(d.from) }} to {{ dmy(d.to) }}</span> }
+        @if (data(); as d) {
+          @if (d.banks.length > 1) { <select name="bank" aria-label="Our bank" (change)="setBank($any($event.target).value)"><option value="0" [selected]="!bank()">All banks</option>@for (b of d.banks; track b.id) { <option [value]="b.id" [selected]="b.id === bank()">{{ b.name }}</option> }</select> }
+          @if (d.branches.length > 1) { <select name="branch" aria-label="Branch" (change)="setBranch($any($event.target).value)"><option value="0" [selected]="!branch()">All branches</option>@for (b of d.branches; track b.id) { <option [value]="b.id" [selected]="b.id === branch()">{{ b.name }}</option> }</select> }
+          @else if (d.branches.length) { <span class="brs">{{ d.branches[0].name }}</span> }
+          <span class="sp"></span>
+          <div class="find"><span class="material-icons">search</span><input class="find-box" type="text" name="find" placeholder="Find party, cheque number, amount" [value]="find()" (input)="setFind($any($event.target).value)" /></div>
+          <button type="button" class="btn" [disabled]="!canPrint()" (click)="onExcel()">Excel <small class="hide-ph">Alt+E</small></button>
+        }
+      </div>
+
+      @if (refused()) { <div class="card none ref"><span class="material-icons">info</span> {{ refused() }}</div> }
+      @if (!data() && !refused()) { <div class="card none">Loading…</div> }
+      @if (data(); as d) {
+        <div class="ckb" role="group" aria-label="Show">
+          @for (b of boxes(); track b.id) { <button type="button" [class.on]="box() === b.id" [attr.aria-pressed]="box() === b.id" (click)="setBox(b.id)"><span>{{ b.name }}</span><b>{{ money(b.amount) }}</b><small>{{ b.text }}</small></button> }
+        </div>
+        @if (d.cut) { <div class="g2note cut" role="status">There are more cheques than fit on the page: only the newest {{ d.rows.length }} are here. Choose fewer days.</div> }
+
+        <div class="card list ss be an gp g1 g2 cq">
+          @if (!rows().length) {
+            <div class="none">{{ find() ? 'No cheque for this find.' : d.rows.length ? 'No cheque here.' : issued() ? 'No cheque was issued in these days.' : 'No cheque was received in these days.' }}</div>
+          } @else {
+            <div class="mt-wrap st-wrap"><table class="mt st">
+              <thead><tr><th>Cheque date</th><th>Cheque no</th><th>{{ issued() ? 'Paid to' : 'Received from' }}</th>@if (!issued()) { <th>Drawn on</th> }<th>Our bank</th><th class="a">Amount</th><th>Voucher</th><th>Branch</th><th>Status</th><th></th></tr></thead>
+              <tbody>
+                @for (c of shown(); track keyOf(c)) {
+                  <tr class="mo" [class.sel]="cur() === keyOf(c)" (click)="pick(c)" (dblclick)="openVoucher(c)">
+                    <td class="nw">{{ dmy(c.chequeDate) }}</td><td class="nw"><b>{{ c.chequeNo || '—' }}</b></td><td class="wn">{{ partyText(c) }}</td>@if (!issued()) { <td class="wn">{{ c.drawnOn || '—' }}</td> }<td class="wn">{{ c.bankName }}</td><td class="a amt">{{ money(c.amount) }}</td>
+                    <td class="nw"><a (click)="$event.stopPropagation(); openVoucher(c)"><b>{{ c.voucherNo }}</b></a><span class="sm2">{{ dmy(c.voucherDate) }}</span></td><td>{{ c.branchName }}</td>
+                    <td class="stt"><span class="pill" [class]="'pill ' + pills[c.status]">{{ names[c.status] }}</span><span class="sm2" [title]="c.note || ''">{{ under(c) }}</span></td>
+                    <td class="act">@if (c.status === 'bounced') { @if (canUndo()) { <button type="button" class="btn sm" [disabled]="busy()" (click)="$event.stopPropagation(); openUndo(c)">Undo</button> } } @else if (canBounce()) { <button type="button" class="btn sm" [disabled]="busy()" (click)="$event.stopPropagation(); openBounce(c)">Bounced…</button> }</td></tr>
+                }
+                <tr class="tt tot"><td [attr.colspan]="issued() ? 4 : 5">{{ chequesText(rows().length) }}</td><td class="a amt">{{ money(total()) }}</td><td colspan="4"></td></tr>
+              </tbody></table></div>
+            <div class="scards">
+              @for (c of shown(); track keyOf(c)) {
+                <div class="chkc"><div class="cl"><span><a (click)="openVoucher(c)"><b>{{ partyText(c) }}</b></a><small>Cheque {{ c.chequeNo || '—' }} · {{ dmy(c.chequeDate) }}</small>@if (c.drawnOn) { <small>{{ c.drawnOn }}</small> }<small>{{ c.voucherNo }} · {{ c.branchName }}</small></span>
+                    <span class="am"><b>{{ money(c.amount) }}</b>@if (c.status === 'bounced') { @if (canUndo()) { <button type="button" class="btn sm" [disabled]="busy()" (click)="openUndo(c)">Undo</button> } } @else if (canBounce()) { <button type="button" class="btn sm" [disabled]="busy()" (click)="openBounce(c)">Bounced…</button> }</span></div>
+                  <div class="stl"><span class="pill" [class]="'pill ' + pills[c.status]">{{ names[c.status] }}</span> {{ under(c) }}</div></div>
+              }
+              <div class="stot"><span>{{ chequesText(rows().length) }}</span><b>{{ money(total()) }}</b></div>
+            </div>
+            @if (shown().length < rows().length) { <div class="more"><button type="button" class="btn" (click)="most.set(most() + 200)">Show more ({{ shown().length }} of {{ rows().length }})</button></div> }
+          }
+          <div class="foot">@if (rows().length) { <span><kbd>Enter</kbd> open the voucher</span>@if (canBounce()) { <span><kbd>Space</kbd> bounced</span> } }<span>The days are those of the voucher. Cleared comes from Bank Reconciliation.</span></div>
+        </div>
+      }
+
+      @if (bouncing(); as b) {
+        <div class="ov" (click)="closeBox()"><div class="card sb cqx" role="dialog" aria-modal="true" aria-label="Cheque bounced" (click)="$event.stopPropagation()">
+          <h3>Cheque {{ b.plan.chequeNo }} bounced</h3>
+          <p class="see">{{ partyText(b.cheque) }} · {{ money(b.plan.amount) }} · {{ b.plan.voucherNo }} of {{ dmy(b.plan.voucherDate) }} · {{ b.cheque.bankName }}</p>
+          <div class="f3"><label>Date it came back<input class="inp" type="date" name="bounceDate" [min]="b.plan.voucherDate.slice(0, 10)" [max]="today" [value]="b.form.date" (change)="set({ date: $any($event.target).value })" /></label>
+            <label>Reason<select class="inp" name="reason" (change)="set({ reason: +$any($event.target).value })"><option value="0" [selected]="!b.form.reason">Choose</option>@for (r of reasons; track r.id) { <option [value]="r.id" [selected]="r.id === b.form.reason">{{ r.name }}</option> }</select></label>
+            <label>Note<input class="inp" type="text" name="note" maxlength="100" placeholder="Return memo" [value]="b.form.note" (input)="set({ note: $any($event.target).value })" /></label>
+            @if (b.plan.numberByHand) { <label>{{ typeName[b.plan.newTypeId] }} number<input class="inp" type="text" name="manualNo" maxlength="30" [value]="b.form.manualNo" (input)="set({ manualNo: $any($event.target).value })" /></label> }</div>
+          <h4>What is entered</h4>
+          <table class="xt"><tbody>@for (l of b.plan.lines; track $index) { <tr><td>{{ $first ? typeName[b.plan.newTypeId] + (b.form.date ? ', ' + dmy(b.form.date) : '') : '' }}</td><td>{{ l.name }} <span class="dim">{{ l.drCr === 'D' ? 'Dr' : 'Cr' }}</span></td><td class="a amt">{{ money(l.amount) }}</td></tr> }</tbody></table>
+          @if (owed().length) {
+            <h4>{{ issued() ? 'Open again' : 'Owed again' }}</h4>
+            <table class="xt"><thead><tr><th>Bill</th><th>Comes back as</th><th>Due</th><th class="a">Amount</th></tr></thead>
+              <tbody>@for (x of owed(); track $index) { <tr><td>{{ x.kind === 'account' ? 'On account' : x.bill }}</td><td>{{ x.kind === 'account' ? 'On account' : x.kind === 'closed' ? 'Closed' : x.backAs }}</td><td class="nw">{{ x.dueDate ? dmy(x.dueDate) : '' }}</td><td class="a amt">{{ money(x.amount) }}</td></tr> }</tbody></table>
+          }
+          <p class="sm2">{{ b.plan.voucherNo }} stays as it is. The bank's charges are a line of their own in the statement: enter them from Bank Reconciliation.</p>
+          @if (formError()) { <div class="hint e" role="alert">{{ formError() }}</div> }
+          <div class="act"><button type="button" class="btn navy" [disabled]="busy()" (click)="saveBounce()">Save <small class="hide-ph">Ctrl+A</small></button><button type="button" class="btn" [disabled]="busy()" (click)="closeBox()">Cancel</button></div>
+        </div></div>
+      }
+
+      @if (undoing(); as u) {
+        <div class="ov" (click)="closeBox()"><div class="card sb" role="dialog" aria-modal="true" aria-label="Undo the bounce" (click)="$event.stopPropagation()">
+          <h3>Undo the bounce of cheque {{ u.cheque.chequeNo }}?</h3>
+          <p class="see">{{ u.cheque.bounceVoucherNo }} is cancelled (its number is kept), and what {{ u.cheque.voucherNo }} settled is settled again.</p>
+          <label class="why">Reason<input class="inp" type="text" name="undoReason" maxlength="200" [value]="u.reason" (input)="setUndo($any($event.target).value)" (keydown.enter)="$event.preventDefault(); saveUndo()" /></label>
+          @if (formError()) { <div class="hint e" role="alert">{{ formError() }}</div> }
+          <div class="act"><button type="button" class="btn navy" [disabled]="busy()" (click)="saveUndo()">Undo the bounce</button><button type="button" class="btn" [disabled]="busy()" (click)="closeBox()">Close</button></div>
+        </div></div>
+      }
+    }
+  </section>
+</div>
