@@ -1,0 +1,12 @@
+/* Finance › GST & TDS › HSN Summary: the approved mock docs/mockups/finance-hsn-summary.html (on top of the styles of GSTR-1). Theme
+   tokens only. */
+.hsb { .ln { flex: 1 1 100%; height: 1px; background: var(--fin-line-2); } .lb { color: var(--fin-muted); font-size: 12.5px; } .mb { display: none; } .rng span { color: var(--fin-muted); padding: 0 6px; }
+  .find { display: flex; align-items: center; gap: 6px; border: 1px solid var(--fin-line); border-radius: 8px; padding: 0 10px; min-height: 34px; background: var(--fin-surface); color: var(--fin-muted); .material-icons { font-size: 18px; } input { border: 0; outline: 0; background: none; color: var(--fin-ink); font: inherit; min-width: 180px; } &:focus-within { outline: 2px solid var(--fin-focus); } } }
+.hsn-note { background: var(--fin-surface); border: 1px solid var(--fin-line); border-left: 4px solid var(--fin-pri); border-radius: 8px; padding: 10px 14px; margin-bottom: 10px; color: var(--fin-ink-2); font-size: 13px; b { color: var(--fin-ink); } .link { font-size: 12.5px; margin-right: 12px; } }
+.hs { .bar .ttl { min-width: 0; flex: 1 1 260px; } .bar .dim { color: var(--fin-muted); font-size: 12.5px; } table.st tr.tt.sub td { font-weight: 700; color: var(--fin-ink); } td.wr .ds { display: -webkit-inline-box; vertical-align: bottom; } }
+
+@media (max-width: 600px) {
+  .hsb { .mb { display: inline-flex; } .x, .ln { display: none; }
+    &.more { .x { display: inline-flex; } .chips.x { width: 100%; } .lb.x { width: 100%; } .find.x { flex: 1; } } .rng { flex: 1 1 100%; } .find input { min-width: 0; width: 100%; } .mon select { flex: 1; min-width: 0; width: auto; } }
+  .hs .bar .dim { flex: 1 1 100%; }
+}

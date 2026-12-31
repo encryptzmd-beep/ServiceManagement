@@ -19,6 +19,10 @@ namespace EncryptzBL.Infrastructure.Finance
         Task<(Gstr1Placed? Data, string? Problem)> Placed(Gstr1Caller who, Gstr1QueryDto q);
         /// <summary>The GSTIN (that of the branch when none is given) and the ones to choose from; Problem says why there is none.</summary>
         Task<(Gstr1Scope? Data, string? Problem)> Scope(Gstr1Caller who, string? gstin);
+        /// <summary>As Scope, also for who may open only some branches of the GSTIN (HSN Summary): the caller keeps the others out.</summary>
+        Task<(Gstr1Scope? Data, string? Problem)> OpenScope(Gstr1Caller who, string? gstin);
+        /// <summary>The placed sales lines of a GSTIN in any period, of every branch: the caller keeps out those the person may not open.</summary>
+        Task<List<Gstr1Rules.Placed>> SalesLines(int companyId, string gstin, DateTime from, DateTime to);
     }
 
     public sealed record Gstr1Scope(string Gstin, List<Gstr1GstinDto> Gstins, List<Gstr1BranchRow> Branches);
@@ -55,7 +59,16 @@ namespace EncryptzBL.Infrastructure.Finance
 
         private static string Closed(string gstin, IEnumerable<string> names) => $"This return also has the documents of {string.Join(", ", names)}, a branch you cannot open. Ask the owner for access to every branch of {gstin}.";
 
-        public async Task<(Gstr1Scope? Data, string? Problem)> Scope(Gstr1Caller who, string? wanted)
+        public async Task<List<Gstr1Rules.Placed>> SalesLines(int companyId, string gstin, DateTime from, DateTime to)
+        {
+            var ds = await GetDataSetAsync("fin.sp_Gstr1_Read", new[] { In("@CompanyId", companyId), In("@Gstin", gstin), In("@From", from), In("@To", to) });
+            return Gstr1Rules.Place(ds.Tables[0].ToList<Gstr1DocRow>(), ds.Tables[1].ToList<Gstr1LineRow>(), gstin[..2]);
+        }
+
+        public Task<(Gstr1Scope? Data, string? Problem)> Scope(Gstr1Caller who, string? gstin) => ScopeOf(who, gstin, true);
+        public Task<(Gstr1Scope? Data, string? Problem)> OpenScope(Gstr1Caller who, string? gstin) => ScopeOf(who, gstin, false);
+
+        private async Task<(Gstr1Scope? Data, string? Problem)> ScopeOf(Gstr1Caller who, string? wanted, bool whole)
         {
             if (who.LocationId <= 0) return (null, FinanceVoucherService.NoBranch);
             var branches = (await GetDataTableAsync("fin.sp_Gstr1_Branches", new[] { In("@CompanyId", who.CompanyId), In("@MainUserId", who.MainUserId), In("@IsAdmin", who.IsAdmin) })).ToList<Gstr1BranchRow>();
@@ -67,7 +80,7 @@ namespace EncryptzBL.Infrastructure.Finance
             var chosen = mine.FirstOrDefault(g => g.Key == gstin);
             if (chosen == null) return (null, "That GSTIN is not one of your branches.");
             var closed = chosen.Where(b => b.IsActive && !b.Allowed).Select(b => b.Name).ToList();
-            if (closed.Count > 0) return (null, Closed(gstin!, closed));
+            if (whole && closed.Count > 0) return (null, Closed(gstin!, closed));
             return (new Gstr1Scope(gstin!, mine.Select(g => new Gstr1GstinDto { Gstin = g.Key, State = Gstr1Rules.StateName(g.Key[..2]), Branches = g.Where(b => b.IsActive).Select(b => b.Name).ToList() }).ToList(), branches), null);
         }
 

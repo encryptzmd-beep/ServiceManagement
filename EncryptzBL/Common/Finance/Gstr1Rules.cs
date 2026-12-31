@@ -130,9 +130,12 @@ namespace EncryptzBL.Common.Finance
 
         // ── table 12 ──
 
+        /// <summary>In the B2B part of table 12; exports are in the other part.</summary>
+        public static bool B2bInHsn(Gstr1DocRow d) => Registered(d) && !IsExport(d);
+
         public static List<Gstr1HsnDto> Hsn(List<Placed> rows, IReadOnlyDictionary<string, string>? names = null)
             => rows.Where(r => !string.IsNullOrWhiteSpace(r.Line.HsnCode))
-                .GroupBy(r => (Reg: Registered(r.Doc) && !IsExport(r.Doc), Code: r.Line.HsnCode!.Trim(), r.Rate, Uqc: r.Line.HsnCode!.StartsWith("99") ? "NA" : string.IsNullOrWhiteSpace(r.Line.Uqc) ? "OTH" : r.Line.Uqc!.Trim()))
+                .GroupBy(r => (Reg: B2bInHsn(r.Doc), Code: r.Line.HsnCode!.Trim(), r.Rate, Uqc: r.Line.HsnCode!.StartsWith("99") ? "NA" : string.IsNullOrWhiteSpace(r.Line.Uqc) ? "OTH" : r.Line.Uqc!.Trim()))
                 .OrderByDescending(g => g.Key.Reg).ThenBy(g => g.Key.Code, StringComparer.Ordinal).ThenBy(g => g.Key.Rate).ThenBy(g => g.Key.Uqc, StringComparer.Ordinal)
                 .Select(g => Sum(new Gstr1HsnDto
                 {

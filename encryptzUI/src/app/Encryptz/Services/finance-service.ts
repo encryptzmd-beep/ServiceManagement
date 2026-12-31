@@ -17,6 +17,7 @@ import { StockCount, StockCountListQuery, StockCountPage, StockCountSaved, Stock
 import { Bom, BomItem, BomPage, BomRow } from '../Models/BomModels';
 import { StockJournal, StockJournalItem, StockJournalListQuery, StockJournalPage } from '../Models/StockJournalModels';
 import { Gstr1, Gstr1Docs, Gstr1File, Gstr1Query, ShippingBill } from '../Models/Gstr1Models';
+import { HsnSummary, HsnSummaryDocs, HsnSummaryQuery } from '../Models/HsnSummaryModels';
 import { GstFiledReport, GstFiledStatus, GstFiledYear } from '../Models/GstFiledModels';
 import { DialogService } from './dialog-service';
 import { Gstr3b, Gstr3bAmount, Gstr3bDocs, Gstr3bTax } from '../Models/Gstr3bModels';
@@ -1004,6 +1005,9 @@ export class FinanceService {
   gstr1Documents(q: Gstr1Query): Observable<ApiResponse<Gstr1Docs>> { return this.http.get<ApiResponse<Gstr1Docs>>(`${this.base}/gstr1/documents`, { params: this.filled(q) }); }
   gstr1File(q: Gstr1Query): Observable<ApiResponse<Gstr1File>> { return this.http.get<ApiResponse<Gstr1File>>(`${this.base}/gstr1/file`, { params: this.filled(q) }); }
   saveShippingBill(b: ShippingBill): Observable<ApiResponse<number>> { return this.asked({ id: b.voucherId, what: 'bill' }, () => this.http.put<ApiResponse<number>>(`${this.base}/gstr1/shipping-bill`, b)); }
+  /** HSN Summary (page 54): sales or purchases by code and rate, and the documents of a row. */
+  hsnSummary(q: HsnSummaryQuery): Observable<ApiResponse<HsnSummary>> { return this.http.get<ApiResponse<HsnSummary>>(`${this.base}/hsn-summary`, { params: this.filled(q) }); }
+  hsnSummaryDocuments(q: HsnSummaryQuery): Observable<ApiResponse<HsnSummaryDocs>> { return this.http.get<ApiResponse<HsnSummaryDocs>>(`${this.base}/hsn-summary/documents`, { params: this.filled(q) }); }
   /** GSTR-3B (page 52): the summary of a GSTIN, the documents of a line, the credit the period before left, the typed amounts. */
   gstr3b(q: Gstr1Query): Observable<ApiResponse<Gstr3b>> { return this.http.get<ApiResponse<Gstr3b>>(`${this.base}/gstr3b`, { params: this.filled(q) }); }
   gstr3bDocuments(q: Gstr1Query): Observable<ApiResponse<Gstr3bDocs>> { return this.http.get<ApiResponse<Gstr3bDocs>>(`${this.base}/gstr3b/documents`, { params: this.filled(q) }); }

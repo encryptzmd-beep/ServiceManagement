@@ -4024,6 +4024,41 @@
     <li>Phone (390px): cards, no sideways scrolling of the page.</li>
   </ul></div>
 </section>
+<section id="fin-hsn-summary" data-app="Finance">
+  <h2>62zzc. Finance: HSN Summary (sales and purchases by HSN / SAC code)</h2>
+  <p class="where">Finance › GST &amp; TDS › HSN Summary (<code>/finance/gst/hsn-summary</code>)</p>
+  <p>What was sold and what was bought, by <strong>HSN / SAC code, unit and GST rate</strong>, for one GSTIN and any period. Sales Returns and Purchase Returns are taken off. The page only shows figures; nothing is saved.</p>
+  <p>Right (Users &amp; Roles): <strong>Finance HSN Summary</strong>, View. Nobody has it until it is ticked. A person who may not work in every branch of the GSTIN sees one branch at a time, only their own branches. Composition and unregistered branches are not in it.</p>
+  <h3>Choose what to see</h3>
+  <ul>
+    <li>Tabs <strong>Sales</strong> and <strong>Purchases</strong>.</li>
+    <li>GSTIN, then <strong>All branches</strong> or one branch.</li>
+    <li><strong>Month</strong>, <strong>Quarter</strong>, <strong>Year</strong> (April to March) or <strong>From – to</strong> (at most 24 months). The arrows go one period back or on; F2 goes to the period. The page opens on last month.</li>
+    <li><strong>HSN digits</strong>: as on the item, or 6 or 4 digits (codes with the same first digits come together).</li>
+    <li><strong>Customers</strong> (Sales): together, or <strong>B2B and B2C apart</strong> as in table 12 of <a href="#fin-gstr1">GSTR-1</a>, each with its total.</li>
+    <li>Find a code or a name; the total is then of the rows shown. On a phone the choices are under <strong>More</strong>.</li>
+  </ul>
+  <h3>Read the table</h3>
+  <ul>
+    <li>Each row: code, description, unit of the GST returns, quantity, GST rate, taxable value, IGST, CGST, SGST, total. A service has no quantity.</li>
+    <li>Sales of a month or quarter with all branches are the same figures as HSN in GSTR-1. The GST of Purchases is the input tax credit of <a href="#fin-gstr3b">GSTR-3B</a> before anything is taken back.</li>
+    <li><strong>Reverse charge</strong>: the GST is not on the supplier's bill, we pay it.</li>
+    <li>A bill without GST is at 0%. When a code was bought at 0% and also with GST, a note says so with a link to the bills: check that the supplier's bill really has no GST.</li>
+    <li><strong>Without a code</strong> counts the items that have no HSN / SAC: enter it in Finance › Masters › Items.</li>
+    <li>Enter shows the documents of a row (a return is a minus row), Enter again opens the document, and Back returns to the same row. A document of another branch opens after changing to that branch at the top.</li>
+    <li>Excel (Alt+E) and Print (Alt+P) give what is on the page; the documents of a code all of them.</li>
+  </ul>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Sales of a month, all branches, B2B and B2C apart: the same rows as GSTR-1 › HSN of that month.</li>
+    <li>Purchases of the month: the GST is 4 (A) of GSTR-3B, reverse charge included.</li>
+    <li>Make a Sales Return: the quantity and value of the code go down, and it is a minus row in its documents.</li>
+    <li>4 digits: codes with the same first four digits are one row and the total stays the same.</li>
+    <li>Year, and From – to: the total is that of the days chosen. A last date before the first is refused.</li>
+    <li>Buy the same item once from a supplier without a GSTIN: the note above the table names the code, and the link shows that bill.</li>
+    <li>A person with one branch sees that branch only. Without the right: not in the menu, and the address says so.</li>
+    <li>Phone (390px): cards, no sideways scrolling of the page.</li>
+  </ul></div>
+</section>
 <section id="jp-dashboard" data-app="Job Portal">
   <h2>63. Job Portal dashboard</h2>
   <p class="where">Workspace page → Personal → Job Portal (<code>/apps/jobs</code>)</p>
@@ -5246,6 +5281,7 @@
     <tr><td>2026-12-30</td><td>Customer portal › My Complaints: all complaints can be seen (Show more; before, only the last 10) and Total, Open and Closed count all of them. Description, serial number, nature of job, warranty and "You confirmed closure" are shown; SLA Breached, which always said 0, is taken away (tenant script 126).</td></tr>
     <tr><td>2026-12-30</td><td>Customer portal › Register: a customer the office added registers with the same mobile and its SMS code, and finds the earlier complaints (tenant script 127); before, the page asked for a password the customer never had. The page shows why a registration is refused. A new customer made by a ticket no longer gets the mobile number as password; customers from before keep theirs.</td></tr>
     <tr><td>2026-12-30</td><td>Quick complaint (no sign-in): a new customer can register a complaint again; before, every new mobile was refused and the page only said "check your connection". After Submit the page asks for a code sent by SMS; the e-mail is optional. A customer saved as +91… is recognised (tenant script 128), and every refusal shows its reason.</td></tr>
+    <tr><td>2026-12-31</td><td>Finance › GST &amp; TDS › HSN Summary (new page; tenant script 129, main script 141): sales and purchases by HSN / SAC code and GST rate, returns taken off, for a month, quarter, year or any dates; one branch or all; 6 or 4 digits; B2B and B2C apart; the documents of a code; codes bought at 0% and also with GST. An administrator ticks the right in Users &amp; Roles.</td></tr>
   </table>
 </section>
 
