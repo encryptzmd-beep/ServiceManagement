@@ -17,7 +17,7 @@ import { FinancePrintService, screenToBlocks } from '../finance-shell-component/
 import { ToastService } from '../../Services/toast-service';
 import { TransactionMode, TransactionToolbarComponent } from '../shared/transaction-toolbar/transaction-toolbar';
 import {
-  GST_NUMBER_MAX, PART_NAMES, PartCode, STATES, formatNumber, lutStatus, gstinProblem, longestNumberLength, partOrderOf, partValues, seriesProblem,
+  GST_NUMBER_MAX, PART_NAMES, PartCode, STATES, formatNumber, inPeriod, lutStatus, gstinProblem, longestNumberLength, nextRestart, partOrderOf, partValues, seriesProblem,
 } from './finance-rules';
 import { DialogService } from '../../Services/dialog-service';
 import { HsnMode } from '../../Models/HsnModels';
@@ -225,18 +225,34 @@ export class FinanceSettingsComponent {
   readonly parts = computed(() => {
     const s = this.panelSeries();
     if (!s) return [];
-    const values = partValues(this.formatOf(s), Math.max(s.lastNo + 1, s.startNo), new Date());
-    return partOrderOf(s.partOrder).map(code => ({ code, name: PART_NAMES[code], value: values[code], on: this.partOn(s, code) }));
+    const now = new Date();
+    const values = partValues(inPeriod(this.formatOf(s), s.restartOn, s.plainOn, now), Math.max(s.lastNo + 1, s.startNo), now);
+    return partOrderOf(s.partOrder).map(code => ({ code, name: PART_NAMES[code], value: values[code], on: this.partOn(s, code) || (/[YM]/.test(code) && !!values[code]) }));
   });
   readonly preview = computed(() => {
     const s = this.panelSeries();
     if (!s) return null;
+    const now = new Date();
     const f = this.formatOf(s);
-    const next = formatNumber(f, Math.max(s.lastNo + 1, s.startNo), new Date());
-    const longest = longestNumberLength(f);
+    const shown = inPeriod(f, s.restartOn, s.plainOn, now);
+    const next = formatNumber(shown, Math.max(s.lastNo + 1, s.startNo), now);
+    const longest = longestNumberLength(shown);
     let problem = seriesProblem(f);
     if (!problem && s.includeBranch && !(s.locationCode ?? '').trim()) problem = `Give ${s.locationName} a branch code first (Branches & GST).`;
     return { next, length: next.length, longest, problem };
+  });
+  /** How the numbers look when the series starts again; the year is added by itself when the owner left it out. */
+  readonly restart = computed(() => {
+    const s = this.panelSeries();
+    const on = s && s.method !== 3 ? nextRestart(s.restartOn, new Date()) : null;
+    if (!s || !on) return null;
+    const own = this.formatOf(s);
+    const f = inPeriod(own, s.restartOn, s.plainOn ?? new Date().toLocaleDateString('en-CA'), on);
+    const longest = longestNumberLength(f);
+    return {
+      on, next: formatNumber(f, s.startNo, on), longest: longest > GST_NUMBER_MAX && !seriesProblem(own) ? longest : 0,
+      added: f === own ? '' : own.fyFormat > 0 ? 'month' : own.includeMonth || s.restartOn !== 2 ? 'year' : 'year and the month',
+    };
   });
   readonly seriesUsers = computed(() => {
     const s = this.panelSeries();

@@ -230,7 +230,7 @@ namespace EncryptzBL.Infrastructure.Finance
             if (all.Count == 0) { await _finance.EnsureDefaults(companyId, userId); all = await Series(); }
             var series = seriesId is > 0 ? all.FirstOrDefault(x => x.SeriesId == seriesId) : all.FirstOrDefault(x => x.IsUserDefault) ?? all.FirstOrDefault();
             return series == null ? (seriesId, "{N}", "ALL")                              // the procedure refuses a new number without a series
-                : (series.SeriesId, FinanceRules.NumberTemplate(VoucherRules.FormatOf(series), on), VoucherRules.PeriodKey(series.RestartOn, on));
+                : (series.SeriesId, FinanceRules.NumberTemplate(VoucherRules.FormatOf(series, on), on), VoucherRules.PeriodKey(series.RestartOn, on));
         }
 
         private async Task<string?> NotOn(int companyId)

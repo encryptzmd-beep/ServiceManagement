@@ -253,7 +253,7 @@ namespace EncryptzBL.Infrastructure.Finance
 
         public SeriesPreviewDto PreviewSeries(VoucherSeriesDto dto, DateTime today)
         {
-            var f = FormatOf(dto);
+            var f = VoucherRules.InPeriod(FormatOf(dto), dto.RestartOn, dto.PlainOn, today);
             var next = FinanceRules.FormatNumber(f, Math.Max(dto.LastNo + 1, dto.StartNo), today);
             return new SeriesPreviewDto
             {

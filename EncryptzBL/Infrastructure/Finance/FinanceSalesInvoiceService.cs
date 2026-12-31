@@ -304,7 +304,7 @@ namespace EncryptzBL.Infrastructure.Finance
             });
             var series = ds.Tables[0].ToList<VoucherSeriesRow>().FirstOrDefault(x => x.SeriesId == dto.SeriesId);
             if (series == null && dto.VoucherId == 0) return ApiResponse<SalesInvoiceSavedDto>.Fail("Choose a number series of this branch (Finance Settings › Numbering).");
-            var template = series == null ? "{N}" : FinanceRules.NumberTemplate(VoucherRules.FormatOf(series), date);
+            var template = series == null ? "{N}" : FinanceRules.NumberTemplate(VoucherRules.FormatOf(series, date), date);
             var period = series == null ? "ALL" : VoucherRules.PeriodKey(series.RestartOn, date);
 
             // the receipt of the money received now: numbered in the receipt series (a change keeps its number)
@@ -335,7 +335,7 @@ namespace EncryptzBL.Infrastructure.Finance
                 In("@Ledger", PurchaseRules.LedgerJson(ledger)), In("@Gst", PurchaseRules.GstJson(bill.Hsn)),
                 In("@ReceivedLedgerId", dto.ReceivedLedgerId), In("@ReceivedAmount", dto.ReceivedAmount), In("@ReceivedInstrument", dto.ReceivedInstrument),
                 In("@ReceivedRef", dto.ReceivedRef), In("@ReceiptSeriesId", rs?.SeriesId),
-                In("@ReceiptTemplate", rs == null ? null : FinanceRules.NumberTemplate(VoucherRules.FormatOf(rs), date)),
+                In("@ReceiptTemplate", rs == null ? null : FinanceRules.NumberTemplate(VoucherRules.FormatOf(rs, date), date)),
                 In("@ReceiptPeriodKey", rs == null ? null : VoucherRules.PeriodKey(rs.RestartOn, date)),
                 In("@ConfirmCredit", dto.ConfirmCredit), In("@UserId", userId), In("@Ip", ip),
             });

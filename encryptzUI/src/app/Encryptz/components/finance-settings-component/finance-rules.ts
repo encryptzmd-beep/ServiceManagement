@@ -105,6 +105,29 @@ export function longestNumberLength(f: NumberFormat): number {
   return formatNumber(f, Math.pow(10, digits) - 1, new Date(2099, 11, 1)).length;
 }
 
+const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+
+/**
+ * The look of the numbers on a date (the same rule as the API, VoucherRules.InPeriod): a series that restarts without the year (or month)
+ * in its number keeps its look in the period of plainOn; in every other period the missing part is added: SI/0001, then SI/27-28/0001.
+ */
+export function inPeriod<T extends NumberFormat>(f: T, restartOn: number, plainOn: string | null | undefined, date: Date): T {
+  const monthly = restartOn === 2;
+  if ((restartOn !== 1 && !monthly) || !plainOn || (f.fyFormat > 0 && (!monthly || f.includeMonth))) return f;
+  const [y, m, d] = plainOn.substring(0, 10).split('-').map(Number);
+  const plain = new Date(y, m - 1, d);
+  const key = (x: Date) => monthly && !f.includeMonth ? ymd(x) : ymd(fyStart(x));
+  if (key(plain) === key(date)) return f;
+  const made = { ...f, fyFormat: f.fyFormat > 0 ? f.fyFormat : 1, includeMonth: f.includeMonth || monthly };
+  return longestNumberLength(made) > GST_NUMBER_MAX ? { ...made, fyFormat: 3 } : made;
+}
+
+/** The first day of the next year (or month) of a series that restarts; null = it never does. */
+export function nextRestart(restartOn: number, today: Date): Date | null {
+  if (restartOn === 2) return new Date(today.getFullYear(), today.getMonth() + 1, 1);
+  return restartOn === 1 ? new Date(fyStart(today).getFullYear() + 1, 3, 1) : null;
+}
+
 /** Null when the series can be saved; otherwise why not. */
 export function seriesProblem(f: NumberFormat): string | null {
   if (f.digits < 3 || f.digits > 6) return 'Number digits must be 3 to 6.';

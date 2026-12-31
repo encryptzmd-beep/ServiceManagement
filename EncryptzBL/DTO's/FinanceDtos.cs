@@ -299,6 +299,8 @@ namespace EncryptzBL.DTO_s
         public int StartNo { get; set; } = 1;
         /// <summary>0 never, 1 yearly, 2 monthly.</summary>
         public int RestartOn { get; set; } = 1;
+        /// <summary>A day of the period whose numbers keep their look; in any other period the year (month) is added when it is not in the number.</summary>
+        public DateTime? PlainOn { get; set; }
         /// <summary>1 automatic, 2 automatic + manual override, 3 manual.</summary>
         public int Method { get; set; } = 1;
         public bool RenumberOn { get; set; } = true;

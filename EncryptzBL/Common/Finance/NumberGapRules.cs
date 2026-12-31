@@ -112,7 +112,7 @@ namespace EncryptzBL.Common.Finance
             return found;
         }
 
-        private static string Look(VoucherSeriesRow s, int no, DateTime date) => FinanceRules.FormatNumber(VoucherRules.FormatOf(s), no, date);
+        private static string Look(VoucherSeriesRow s, int no, DateTime date) => FinanceRules.FormatNumber(VoucherRules.FormatOf(s, date), no, date);
 
         /// <summary>
         /// The missing number as it would be written: in the look of the series when a voucher beside it has that look, else as the

@@ -35,6 +35,7 @@ Left tab list (keyboard: Alt+1 … Alt+7, Ctrl+A save, Esc back). Each tab saves
    - Number parts built visually: prefix text, separator (/ - . none), branch code on/off, financial year format (27-28 / 2027-28 / 2728 / none), month on/off, digits (3–6), suffix text; parts reordered by drag and drop.
    - A grid of series per voucher type and branch: name, start no, restart (yearly / monthly / never), method (Automatic / Automatic with manual override / Manual), renumbering ON/OFF, prevent duplicates, default.
    - Live preview of the next number (`INV/HO/2728/0001`); the longest possible number over 16 characters blocks Save.
+   - A series that restarts without the year (or month) in its number keeps its look in the period it began in (`fin.VoucherSeries.PlainOn`); in every other period the missing part is added by itself (`SI/27-28/0001`; `2728` when 27-28 would pass 16). The page shows the first number of the next period, with a warning when even that is over 16. A number typed by hand is passed over (ProjectDB 134).
    - Add series: any number per voucher type and branch (e.g. Sales: B2B, Retail, Export, Service, Counter 1, Counter 2), each with its own number sequence.
    - Default series per branch, and optionally per user (counter staff always bill in their own series).
    - On the Sales Invoice the series is chosen in the header (Alt+S cycles series); the number follows that series.

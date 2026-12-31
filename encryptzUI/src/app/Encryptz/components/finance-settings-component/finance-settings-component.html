@@ -462,7 +462,14 @@
                   <div class="preview-row">
                     <span>Next number:</span><span class="prev">{{ pv.next }}</span>
                     @if (pv.problem) { <span class="pill bad">{{ pv.problem }}</span> }
-                    @else { <span class="pill ok">Up to {{ pv.longest }} of {{ gstMax }} characters · GST limit OK</span> }
+                    @else if (pv.longest <= gstMax) { <span class="pill ok">Up to {{ pv.longest }} of {{ gstMax }} characters · GST limit OK</span> }
+                  </div>
+                }
+                @if (restart(); as r) {
+                  <div class="preview-row" data-restart>
+                    <span>From {{ r.on | date:'dd-MM-yyyy' }}:</span><span class="prev">{{ r.next }}</span>
+                    @if (r.longest) { <span class="pill warn">Up to {{ r.longest }} characters; GST allows {{ gstMax }}. Shorten the prefix, suffix or digits before then.</span> }
+                    @else if (r.added) { <span class="hint">The {{ r.added }} is added by itself, so that no number comes twice.</span> }
                   </div>
                 }
 

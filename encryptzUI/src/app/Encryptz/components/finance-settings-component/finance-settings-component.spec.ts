@@ -4,7 +4,7 @@ import { of } from 'rxjs';
 import { DialogService } from '../../Services/dialog-service';
 import { FinanceService } from '../../Services/finance-service';
 import { FinanceSettingsComponent } from './finance-settings-component';
-import { formatNumber, gstinProblem, longestNumberLength, lutStatus, seriesProblem } from './finance-rules';
+import { formatNumber, gstinProblem, longestNumberLength, lutStatus, seriesProblem, NumberFormat, inPeriod, nextRestart } from './finance-rules';
 
 const series = (over: Record<string, unknown> = {}) => ({
   seriesId: 11, voucherTypeId: 1, voucherTypeName: 'Sales', locationId: 5, locationName: 'HO – Kochi', locationCode: 'HO', name: 'B2B',
@@ -174,6 +174,46 @@ describe('FinanceSettingsComponent', () => {
     expect(c.preview()!.next).toMatch(/^INV\/HO\/\d{4}\/0001$/);
     c.onSave();
     expect(api.saveSeries).toHaveBeenCalled();
+  });
+
+  it('numbering: the year (or month) is added when the series starts again', () => {
+    const f: NumberFormat = { prefixText: 'SI', separator: '/', includeBranch: false, branchCode: 'KRT', fyFormat: 0, includeMonth: false, digits: 4 };
+    const no = (x: NumberFormat, restart: number, plain: string | null, d: Date) => formatNumber(inPeriod(x, restart, plain, d), 1, d);
+    expect(no(f, 1, '2026-04-01', new Date(2027, 2, 31))).toBe('SI/0001');
+    expect(no(f, 1, '2026-04-01T00:00:00', new Date(2027, 3, 1))).toBe('SI/27-28/0001');
+    expect(no(f, 1, null, new Date(2027, 3, 1))).toBe('SI/0001');
+    expect(no(f, 0, '2026-04-01', new Date(2027, 3, 1))).toBe('SI/0001');
+    expect(no({ ...f, fyFormat: 3 }, 1, '2026-04-01', new Date(2027, 3, 1))).toBe('SI/2728/0001');
+    expect(no({ ...f, includeBranch: true }, 1, '2026-04-01', new Date(2027, 3, 1))).toBe('SI/KRT/2728/0001');
+    expect(no(f, 2, '2026-12-01', new Date(2027, 0, 1))).toBe('SI/26-27/01/0001');
+    expect(no({ ...f, includeMonth: true }, 2, '2026-12-01', new Date(2027, 0, 1))).toBe('SI/01/0001');
+    expect(no({ ...f, includeMonth: true }, 2, '2026-12-01', new Date(2027, 11, 1))).toBe('SI/27-28/12/0001');
+    expect(nextRestart(1, new Date(2026, 11, 31))).toEqual(new Date(2027, 3, 1));
+    expect(nextRestart(2, new Date(2026, 11, 31))).toEqual(new Date(2027, 0, 1));
+    expect(nextRestart(0, new Date())).toBeNull();
+  });
+
+  it('numbering: the settings show the first number of the next year', () => {
+    const f = create();
+    const c = f.componentInstance;
+    c.tab.set('numbering');
+    c.seriesId.set(11);
+    f.detectChanges();
+    c.onEdit();
+    c.patchSeries({ prefixText: 'SI', includeBranch: false, fyFormat: 0, restartOn: 1, plainOn: null });
+    f.detectChanges();
+    const line = () => (f.nativeElement as HTMLElement).querySelector('[data-restart]')?.textContent ?? '';
+    expect(line()).toMatch(/From 01-04-\d{4}:\s*SI\/\d\d-\d\d\/0001/);
+    expect(line()).toContain('The year is added by itself');
+    c.patchSeries({ prefixText: 'WHOLESALE' });
+    f.detectChanges();
+    expect(line()).toContain('19 characters');
+    c.patchSeries({ prefixText: 'SI', fyFormat: 1 });
+    f.detectChanges();
+    expect(line()).not.toContain('by itself');
+    c.patchSeries({ restartOn: 0 });
+    f.detectChanges();
+    expect(line()).toBe('');
   });
 
   it('numbering: the parts can be reordered from the keyboard', () => {

@@ -78,7 +78,7 @@ namespace EncryptzBL.Infrastructure.Finance
                 var key = VoucherRules.PeriodKey(s.RestartOn, r.Date);
                 if (!last.TryGetValue(key, out var n)) n = counters.FirstOrDefault(c => c.SeriesId == s.SeriesId && c.PeriodKey == key)?.LastNo ?? s.StartNo - 1;
                 last[key] = ++n;
-                r.Number = FinanceRules.FormatNumber(VoucherRules.FormatOf(s), n, r.Date);
+                r.Number = FinanceRules.FormatNumber(VoucherRules.FormatOf(s, r.Date), n, r.Date);
             }
         }
 

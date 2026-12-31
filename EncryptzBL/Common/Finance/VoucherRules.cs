@@ -58,19 +58,39 @@ namespace EncryptzBL.Common.Finance
             return "ALL";
         }
 
-        /// <summary>The look of a series' numbers, from the series row of fin.sp_Voucher_NewInfo.</summary>
-        public static NumberFormat FormatOf(VoucherSeriesRow s) => new()
+        /// <summary>The look of a series' numbers on a date, from the series row of fin.sp_Voucher_NewInfo.</summary>
+        public static NumberFormat FormatOf(VoucherSeriesRow s, DateTime date) => InPeriod(new NumberFormat
         {
             PrefixText = s.PrefixText, SuffixText = s.SuffixText, Separator = s.Separator, IncludeBranch = s.IncludeBranch,
             BranchCode = s.BranchCode, FyFormat = s.FyFormat, IncludeMonth = s.IncludeMonth, PartOrder = s.PartOrder, Digits = s.Digits,
-        };
+        }, s.RestartOn, s.PlainOn, date);
+
+        /// <summary>
+        /// A series that restarts without the year (or month) in its number would give the same number twice. It keeps its look in the
+        /// period of plainOn, the day it was made; in every other period the missing part is added: SI/0001, then SI/27-28/0001.
+        /// The year is written 2728 when the number would be longer than GST allows. plainOn null = never added (ProjectDB 134 not run, or a new series).
+        /// </summary>
+        public static NumberFormat InPeriod(NumberFormat f, int restartOn, DateTime? plainOn, DateTime date)
+        {
+            var monthly = restartOn == 2;
+            if (restartOn is not (1 or 2) || plainOn == null || (f.FyFormat > 0 && (!monthly || f.IncludeMonth))) return f;
+            var span = monthly && !f.IncludeMonth ? 2 : 1;      // with the month in it, a number comes back only after a year
+            if (PeriodKey(span, plainOn.Value) == PeriodKey(span, date)) return f;
+            var made = new NumberFormat
+            {
+                PrefixText = f.PrefixText, SuffixText = f.SuffixText, Separator = f.Separator, IncludeBranch = f.IncludeBranch, BranchCode = f.BranchCode,
+                FyFormat = f.FyFormat > 0 ? f.FyFormat : 1, IncludeMonth = f.IncludeMonth || monthly, PartOrder = f.PartOrder, Digits = f.Digits,
+            };
+            if (FinanceRules.LongestNumberLength(made) > FinanceRules.GstNumberMaxLength) made.FyFormat = 3;
+            return made;
+        }
 
         /// <summary>The number the next voucher of the series gets on the date (shown as "next: …"; the save decides).</summary>
         public static string NextNo(VoucherSeriesRow s, IEnumerable<SeriesCounterRow> counters, DateTime date)
         {
             var key = PeriodKey(s.RestartOn, date);
             var last = counters.FirstOrDefault(c => c.SeriesId == s.SeriesId && c.PeriodKey == key)?.LastNo ?? s.StartNo - 1;
-            return FinanceRules.FormatNumber(FormatOf(s), last + 1, date);
+            return FinanceRules.FormatNumber(FormatOf(s, date), last + 1, date);
         }
 
         /// <summary>The date a new voucher starts with: today, or the last date the user used (Finance Settings › General).</summary>
@@ -204,6 +224,8 @@ namespace EncryptzBL.Common.Finance
         public int Digits { get; set; } = 4;
         public int StartNo { get; set; } = 1;
         public int RestartOn { get; set; } = 1;
+        /// <summary>A day of the period whose numbers carry no year (ProjectDB 134).</summary>
+        public DateTime? PlainOn { get; set; }
         public int Method { get; set; } = 1;
         public bool IsDefault { get; set; }
         public bool IsUserDefault { get; set; }

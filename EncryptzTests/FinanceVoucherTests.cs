@@ -71,10 +71,10 @@ namespace EncryptzTests
             Assert.Equal("2027-28", VoucherRules.PeriodKey(1, new DateTime(2027, 4, 1)));
             Assert.Equal("2026-12", VoucherRules.PeriodKey(2, dec));
             Assert.Equal("ALL", VoucherRules.PeriodKey(0, dec));
-            Assert.Equal("JV/26-27/{N}", FinanceRules.NumberTemplate(VoucherRules.FormatOf(s), dec));
+            Assert.Equal("JV/26-27/{N}", FinanceRules.NumberTemplate(VoucherRules.FormatOf(s, dec), dec));
             Assert.Equal("JV/26-27/0012", VoucherRules.NextNo(s, new[] { new SeriesCounterRow { SeriesId = 4, PeriodKey = "2026-27", LastNo = 11 } }, dec));
             Assert.Equal("JV/27-28/0001", VoucherRules.NextNo(s, new[] { new SeriesCounterRow { SeriesId = 4, PeriodKey = "2026-27", LastNo = 11 } }, new DateTime(2027, 4, 2)));
-            Assert.Equal("JV/26-27/0001", FinanceRules.FormatNumber(VoucherRules.FormatOf(s), 1, dec));   // the same look as Finance Settings › Numbering
+            Assert.Equal("JV/26-27/0001", FinanceRules.FormatNumber(VoucherRules.FormatOf(s, dec), 1, dec));   // the same look as Finance Settings › Numbering
         }
 
         [Fact]

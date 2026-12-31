@@ -138,7 +138,7 @@ namespace EncryptzBL.Infrastructure.Finance
                 dto.SeriesId = series?.SeriesId ?? dto.SeriesId;                       // the procedure refuses a new number without a series
                 if (series != null)
                 {
-                    template = FinanceRules.NumberTemplate(VoucherRules.FormatOf(series), dto.AsOn!.Value);
+                    template = FinanceRules.NumberTemplate(VoucherRules.FormatOf(series, dto.AsOn!.Value), dto.AsOn!.Value);
                     period = VoucherRules.PeriodKey(series.RestartOn, dto.AsOn.Value);
                 }
             }

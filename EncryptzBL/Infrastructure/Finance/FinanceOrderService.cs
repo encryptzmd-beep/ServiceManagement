@@ -121,7 +121,7 @@ namespace EncryptzBL.Infrastructure.Finance
             });
             var series = ds.Tables[0].ToList<VoucherSeriesRow>().FirstOrDefault(x => x.SeriesId == dto.SeriesId);
             if (series == null && dto.VoucherId == 0) return ApiResponse<OrderSavedDto>.Fail("Choose a number series of this branch (Finance Settings › Numbering).");
-            var template = series == null ? "{N}" : FinanceRules.NumberTemplate(VoucherRules.FormatOf(series), date);
+            var template = series == null ? "{N}" : FinanceRules.NumberTemplate(VoucherRules.FormatOf(series, date), date);
             var period = series == null ? "ALL" : VoucherRules.PeriodKey(series.RestartOn, date);
 
             var dt = await GetDataTableAsync("fin.sp_Order_Save", new[]

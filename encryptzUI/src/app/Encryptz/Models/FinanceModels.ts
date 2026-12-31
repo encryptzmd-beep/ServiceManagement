@@ -84,6 +84,8 @@ export interface VoucherSeriesDto {
   isDefault: boolean;
   isActive: boolean;
   lastNo: number;
+  /** A day of the period whose numbers carry no year (null = a new series: today). */
+  plainOn?: string | null;
   nextNumber: string;
 }
 
