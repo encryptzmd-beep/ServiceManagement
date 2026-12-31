@@ -4110,6 +4110,65 @@
     <li>Phone (390px): cards, no sideways scrolling of the page.</li>
   </ul></div>
 </section>
+<section id="fin-bank-rec" data-app="Finance">
+  <h2>62zze. Finance: Bank Reconciliation (the books compared with the statement of the bank)</h2>
+  <p class="where">Finance › Banking › Bank Reconciliation (<code>/finance/banking/reconciliation</code>, Alt+B)</p>
+  <p>A cheque is in the books on the day it is written, and at the bank days later. The page shows, for a bank account on any day, what the bank has not cleared yet, what is in the bank statement and not in the books (charges, interest), and why the two balances differ. It changes no voucher.</p>
+  <p>Right (Users &amp; Roles): <strong>Finance Bank Reconciliation</strong>. View opens the page, <strong>Create</strong> imports a statement and takes it back, <strong>Edit</strong> gives clear dates, matches, undoes, and makes templates. Nobody has it until it is ticked. The balance at the bank is of the whole account, so only a person who may open <strong>every branch that uses the account</strong> can use it.</p>
+  <h3>The five figures</h3>
+  <p>Balance in the books, plus what was paid and is not yet at the bank, less what was received and is not yet at the bank, is what <strong>the bank should have</strong>. Beside it is what the <strong>bank statement has</strong>, and the difference. A part that no line of the statement explains is named: look for a day that was not imported, an entry cleared by hand that is not in the statement, a cheque from before the books, or the opening balance.</p>
+  <h3>Without a statement file</h3>
+  <ul>
+    <li>Tab <strong>Not cleared</strong>: type the day the bank cleared the entry in its row. <strong>Space</strong> gives the date typed last to the chosen row. The entry goes to Cleared.</li>
+    <li>The date may not be after today, nor more than 60 days before the entry.</li>
+    <li>F2 goes to As on. On an earlier day, an entry that was cleared later is shown as not cleared, with that date.</li>
+  </ul>
+  <h3>Statement templates (once per bank)</h3>
+  <ol class="steps">
+    <li>Every bank writes its file differently. A template says which column is the date, the description, the cheque number, the amounts and the balance. Open <strong>Statement templates</strong> on the page, or make one while importing.</li>
+    <li>Choose a sample file of the bank. The columns are found and filled in; correct them. The first lines are shown as they will be read. The sample is not saved.</li>
+    <li>Amounts: withdrawn and deposited in two columns, one amount with Dr / Cr, or one amount where minus is withdrawn. Choose also how dates are written.</li>
+    <li>Tick the accounts that use it. Two accounts at the same bank use the same template.</li>
+    <li>Copy makes another from it. Delete leaves imported statements as they are.</li>
+  </ol>
+  <h3>Import the statement</h3>
+  <ol class="steps">
+    <li>In net banking download the account statement as <strong>Excel (.xlsx) or CSV</strong>. A PDF and an old .xls are refused; open an old .xls in Excel and save it as .xlsx.</li>
+    <li>Import statement (Alt+I), choose the file. The template of the account is used. The box shows the days, the number of lines and the closing balance, and checks that every balance follows from the line before.</li>
+    <li>A file of another bank is refused with the name of the missing column. When the file names another account number than the ledger, the box asks.</li>
+    <li>The same days may be imported again: lines that are there already are left out.</li>
+    <li>Imported to the wrong account? Import statement › Imported before › <strong>Take back</strong>. What its lines had cleared is open again.</li>
+  </ol>
+  <h3>Match</h3>
+  <ul>
+    <li><strong>By itself</strong>: the same amount and the same cheque number, UTR or reference, and only one that fits. Vouchers entered later are matched when the page is opened.</li>
+    <li><strong>Perhaps the same</strong>: the same amount without a number to be sure. <strong>Same</strong> says yes.</li>
+    <li><strong>Choose</strong> (Enter): pick the entries by hand. Several vouchers can be one line of the bank; together they must be its amount.</li>
+    <li><strong>Enter the payment / receipt</strong> (F5, F6; F4 a contra): bank charges and interest are not in the books. The voucher opens with the account, day, amount, number and description; choose the ledger and save. Back on the page it is matched with the line.</li>
+    <li>Tab <strong>Cleared</strong> says how and by whom each was cleared; <strong>Undo</strong> opens it again. A pair taken apart is not matched again by itself.</li>
+    <li>A voucher whose amount, bank or cheque number is changed after it was cleared, or that is cancelled, is no longer cleared; its line in the statement is open again.</li>
+  </ul>
+  <h3>The first time</h3>
+  <ul>
+    <li><strong>Clear older entries</strong>: everything up to a day before the first statement is cleared on its own date. If one of them was not cleared by then, undo it in Cleared.</li>
+    <li><strong>Add an entry from before the books</strong>: a cheque from before the books started that the bank had not cleared then. It is in the opening balance, so no voucher is made.</li>
+  </ul>
+  <p>Print (Alt+P) gives the Bank Reconciliation Statement of the day; on the tab Cleared, that list. Excel (Alt+E) gives the tab. Every date, match, import and template is in the <strong>Audit trail</strong>. A bounced cheque is not entered here.</p>
+  <div class="test"><h4>Test</h4><ul>
+    <li>Without the right: not in the menu, and the address says so. With View only: no Import, no clear dates, no Same, Choose or Undo; templates can only be looked at.</li>
+    <li>A person without one of the branches that use the account is refused, with the name of the branch.</li>
+    <li>Type a clear date: the entry goes, "The bank should have" changes by its amount. Undo in Cleared: both are back.</li>
+    <li>Make a template from a file with two amount columns, one with Dr / Cr, and one with minus: the lines shown are those of the file, on the right side.</li>
+    <li>Choose a PDF, and the file of another bank: refused with the reason, nothing is saved.</li>
+    <li>Import a month: cheques with their number are in Cleared. Import the same file again: "All of them were imported before".</li>
+    <li>Two receipts paid in together: Choose both for the one deposit. A sum that differs cannot be saved.</li>
+    <li>Bank charges: Enter the payment, save: back on the page the line is gone. When nothing is left: "the same: reconciled", difference 0.</li>
+    <li>Change the amount of that payment, then cancel it: each time it is no longer in Cleared and the line is open again.</li>
+    <li>As on a day in the middle: entries cleared after it are listed with their date, and the balances of that day agree.</li>
+    <li>Take back the import: its lines are gone, the vouchers are not cleared.</li>
+    <li>Print is on the letterhead. All four themes. Phone (390px): cards, no sideways scrolling of the page.</li>
+  </ul></div>
+</section>
 <section id="jp-dashboard" data-app="Job Portal">
   <h2>63. Job Portal dashboard</h2>
   <p class="where">Workspace page → Personal → Job Portal (<code>/apps/jobs</code>)</p>
@@ -5334,6 +5393,7 @@
     <tr><td>2026-12-30</td><td>Quick complaint (no sign-in): a new customer can register a complaint again; before, every new mobile was refused and the page only said "check your connection". After Submit the page asks for a code sent by SMS; the e-mail is optional. A customer saved as +91… is recognised (tenant script 128), and every refusal shows its reason.</td></tr>
     <tr><td>2026-12-31</td><td>Finance › GST &amp; TDS › HSN Summary (new page; tenant script 129, main script 141): sales and purchases by HSN / SAC code and GST rate, returns taken off, for a month, quarter, year or any dates; one branch or all; 6 or 4 digits; B2B and B2C apart; the documents of a code; codes bought at 0% and also with GST. An administrator ticks the right in Users &amp; Roles.</td></tr>
     <tr><td>2026-12-31</td><td>Finance › GST &amp; TDS › GSTR-2B Reconciliation (new page; tenant script 130, main script 142): the GSTR-2B JSON of the GST portal is imported per GSTIN and month and compared with the purchases and purchase returns; differences are corrected, matched by hand or accepted with a reason; a missing purchase opens filled in. GSTR-3B › Checks has a line about it, its amounts are unchanged. Right "Finance GSTR-2B Reconciliation", off until ticked.</td></tr>
+    <tr><td>2026-12-31</td><td>Finance › Banking › Bank Reconciliation (new page; tenant script 131, main script 143): what the bank has not cleared yet, with clear dates by hand or by importing the bank statement (Excel or CSV); lines with the same number and amount are matched by themselves, the rest by hand; charges and interest are entered from their line. <strong>Statement templates</strong>: how the file of each bank is read. Balances of any day, Bank Reconciliation Statement in print. Right "Finance Bank Reconciliation", off until ticked.</td></tr>
   </table>
 </section>
 

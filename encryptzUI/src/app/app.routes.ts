@@ -313,6 +313,9 @@ export const routes: Routes = [
       { path: 'gst/filed', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-gst-filed-component').then(m => m.FinanceGstFiledComponent), canActivate: [authGuard], data: { title: 'Filed Returns' } },
       // HSN Summary (page 54): /finance/gst/hsn-summary?v=purchases&m=202612
       { path: 'gst/hsn-summary', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-hsn-summary-component').then(m => m.FinanceHsnSummaryComponent), canActivate: [authGuard], data: { title: 'HSN Summary' } },
+      // Bank Reconciliation (page 56): /finance/banking/reconciliation?b=<ledger>&d=2026-12-31&v=lines
+      { path: 'banking/reconciliation', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-bank-rec-component').then(m => m.FinanceBankRecComponent), canActivate: [authGuard], data: { title: 'Bank Reconciliation' } },
+      { path: 'banking/templates', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-bank-templates-component').then(m => m.FinanceBankTemplatesComponent), canActivate: [authGuard], data: { title: 'Statement templates' } },
       // GSTR-2B Reconciliation (page 55): /finance/gst/gstr2b?g=<gstin>&m=202612&v=agreed
       { path: 'gst/gstr2b', loadComponent: () => import('./Encryptz/components/finance-reports-component/finance-gstr2b-component').then(m => m.FinanceGstr2bComponent), canActivate: [authGuard], data: { title: 'GSTR-2B Reconciliation' } },
       // Project Statement (page 50): /finance/reports/project-statement?proj=3

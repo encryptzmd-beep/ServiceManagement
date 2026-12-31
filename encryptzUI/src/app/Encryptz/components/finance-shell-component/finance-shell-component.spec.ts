@@ -103,6 +103,7 @@ describe('FinanceShellComponent', () => {
     expect(go).toHaveBeenCalledWith('/finance/vouchers/journal?open=new');
     expect(pageOwnsKey('/finance/vouchers/journal?open=3', 'Alt+L')).toBe(true);
     expect(pageOwnsKey('/finance/gst/gstr2b?m=202612', 'Alt+I')).toBe(true);
+    expect(['Alt+I', 'F4', 'F5', 'F6', 'Alt+B'].map(k => pageOwnsKey('/finance/banking/reconciliation?b=28', k))).toEqual([true, true, true, true, false]);
     expect(pageOwnsKey('/finance/masters/groups', 'Alt+L')).toBe(false);
     f.destroy();
   });

@@ -384,6 +384,8 @@ export class FinanceVoucherComponent {
   /** The report this voucher was opened from, and the ledger it is about. */
   readonly backTo = signal<{ url: string; name: string } | null>(null);
   private prefill: { ledgerId: number; date: string | null } | null = null;
+  /** From a line of the bank statement (Bank Reconciliation): the amount, the side of the bank, and how it was paid. */
+  private fromBank: { ledgerId: number; amount: number; side: Side; type: number | null; no: string | null; narration: string | null } | null = null;
   private copyOf = 0;
   private cancelNext = false;
 
@@ -399,6 +401,9 @@ export class FinanceVoucherComponent {
     const ledger = Number(p.get('ledger')) || 0;
     const date = p.get('date');
     this.prefill = open === 'new' && ledger > 0 ? { ledgerId: ledger, date: date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null } : null;
+    const amount = Number(p.get('amount')) || 0, side = p.get('side');
+    this.fromBank = this.prefill && amount > 0 && (side === 'D' || side === 'C')
+      ? { ledgerId: ledger, amount: Math.round(amount * 100) / 100, side, type: Number(p.get('ins')) || null, no: p.get('insNo')?.slice(0, 30) || null, narration: p.get('narr')?.slice(0, 200) || null } : null;
     this.copyOf = open === 'new' ? Number(p.get('copy')) || 0 : 0;
   }
 
@@ -428,8 +433,21 @@ export class FinanceVoucherComponent {
     if (this.isNote && cashBank) return;
     if (this.isContra && !cashBank) return;
     this.pickLedger(at, r);
+    this.applyFromBank(f, at);
     // what the report filled is the starting point, not a change
     this.original.set(JSON.stringify(f));
+  }
+
+  private applyFromBank(f: VoucherDto, at: number): void {
+    const b = this.fromBank;
+    this.fromBank = null;
+    if (!b || f.lines[at]?.ledgerId !== b.ledgerId) return;
+    const bank = f.lines[at], other = f.lines[at === 0 ? 1 : 0];
+    Object.assign(bank, { drCr: b.side, amount: b.amount, instrumentType: b.type, instrumentNo: b.no, instrumentDate: f.voucherDate });
+    if (other) Object.assign(other, { drCr: b.side === 'D' ? 'C' : 'D', amount: b.amount });
+    f.narration = b.narration;
+    this.touch();
+    if (other) this.focusLine(at === 0 ? 1 : 0, 'ledger');
   }
 
   /** Duplicate (Alt+2 on the report): the lines of a saved voucher as a new one; no bills, no number. */

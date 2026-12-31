@@ -1,0 +1,30 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar [keys]="true" mode="view" label="Statement templates" caption="Finance › Banking › Bank Reconciliation"
+      [canNew]="canEdit() && !!data() && !form()" [canEdit]="canEdit() && !!cur() && !form()" [canSave]="false" [canCancel]="false" [canDiscard]="false" [canBack]="!form()" [canPrint]="false" [canFind]="false" [busy]="busy() || loading()" [previousId]="null" [nextId]="null"
+      (newDoc)="add()" (edit)="edit(cur())" (back)="back()" />
+  </div>
+  <section class="content">
+    @if (error()) { <div class="card denied"><span class="material-icons">lock</span><span>{{ error() }}</span></div> }
+    @else if (refused()) { <div class="card none ref"><span class="material-icons">info</span> {{ refused() }}</div> }
+    @else if (!data()) { <div class="card none">Loading…</div> }
+    @else {
+      <div class="card list ss be an gp g1 g2 br">
+        @if (!rows().length) {
+          <div class="none g2none"><b>There is no template yet.</b><p>A template says which column of a bank's statement file is the date, the description and the amount. Make one from a statement of the bank; every account at that bank can use it.</p>
+            @if (canEdit()) { <button type="button" class="btn navy" (click)="add()">New template</button> }</div>
+        } @else {
+          <div class="mt-wrap st-wrap"><table class="mt st"><thead><tr><th>Template</th><th>Amounts</th><th>Dates</th><th>Used by the accounts</th><th></th></tr></thead>
+            <tbody>@for (t of rows(); track t.templateId) {
+              <tr class="mo" [class.sel]="cur() === t" (click)="at.set($index)" (dblclick)="edit(t)"><td class="wn"><b>{{ t.name }}</b></td><td class="wn">{{ amounts(t) }}</td><td class="wn">{{ dates(t) }}</td><td class="wn">{{ accounts(t) }}</td>
+                <td class="act">@if (canEdit()) { <button type="button" class="btn sm" (click)="$event.stopPropagation(); at.set($index); edit(t)">Edit</button><button type="button" class="btn sm" (click)="$event.stopPropagation(); copy(t)">Copy</button><button type="button" class="btn sm" [disabled]="busy()" (click)="$event.stopPropagation(); remove(t)">Delete</button> }</td></tr>
+            }</tbody></table></div>
+          <div class="scards">@for (t of rows(); track t.templateId) { <div class="chkc"><b>{{ t.name }}</b><small>{{ amounts(t) }}</small><small>{{ dates(t) }}</small><small>Used by: {{ accounts(t) }}</small>
+            @if (canEdit()) { <span class="pa"><button type="button" class="btn sm" (click)="edit(t)">Edit</button><button type="button" class="btn sm" (click)="copy(t)">Copy</button><button type="button" class="btn sm" [disabled]="busy()" (click)="remove(t)">Delete</button></span> }</div> }</div>
+        }
+        <div class="foot">@if (canEdit()) { <span><kbd>Alt+N</kbd> new</span><span><kbd>Enter</kbd> edit</span> }<span><kbd>Esc</kbd> back to Bank Reconciliation</span></div>
+      </div>
+      @if (form(); as f) { <app-bank-template-form [template]="f.template" [banks]="data()!.banks" (saved)="saved($event)" (closed)="form.set(null)" /> }
+    }
+  </section>
+</div>

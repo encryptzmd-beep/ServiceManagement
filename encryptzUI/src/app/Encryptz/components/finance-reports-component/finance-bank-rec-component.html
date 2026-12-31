@@ -1,0 +1,224 @@
+<div class="fp-page">
+  <div class="tb-wrap">
+    <app-transaction-toolbar
+      [keys]="true" mode="view" label="Bank Reconciliation" caption="Finance › Banking"
+      [canNew]="false" [canEdit]="false" [canSave]="false" [canCancel]="false" [canDiscard]="false" [canBack]="false"
+      [canPrint]="canPrint() && !open()" [canFind]="!open()" [busy]="busy() || loading()" [previousId]="null" [nextId]="null"
+      (print)="onPrint()" (find)="onFind()">
+      @if (account()) { <span class="tb-chips"><span class="pill navyp">{{ account()!.name }}</span></span> }
+    </app-transaction-toolbar>
+  </div>
+
+  @if (!error() && !loading()) {
+    <div class="antabs" role="tablist">
+      <button type="button" role="tab" [class.on]="tab() === 'open'" [attr.aria-selected]="tab() === 'open'" (click)="setTab('open')">Not cleared @if (data()?.entryCount) { <span class="cnt">{{ data()!.entryCount }}</span> }</button>
+      <button type="button" role="tab" [class.on]="tab() === 'lines'" [attr.aria-selected]="tab() === 'lines'" (click)="setTab('lines')">Bank statement @if (data()?.lineCount) { <span class="cnt">{{ data()!.lineCount }}</span> }</button>
+      <button type="button" role="tab" [class.on]="tab() === 'cleared'" [attr.aria-selected]="tab() === 'cleared'" (click)="setTab('cleared')">Cleared</button>
+    </div>
+  }
+
+  <section class="content">
+    @if (error()) {
+      <div class="card denied"><span class="material-icons">lock</span><span>{{ error() }}</span></div>
+    } @else if (loading()) {
+      <div class="card none">Loading…</div>
+    } @else {
+      <div class="card g1bar g2bar">
+        @if ((data()?.banks?.length ?? 0) > 1) {
+          <select name="bank" aria-label="Bank account" (change)="setBank($any($event.target).value)">@for (b of data()!.banks; track b.ledgerId) { <option [value]="b.ledgerId" [selected]="b.ledgerId === data()!.ledgerId">{{ b.name }}</option> }</select>
+        } @else if (account()) { <b class="one">{{ account()!.name }}</b> }
+        <label class="ason">As on <input class="inp" type="date" name="to" [value]="to()" (change)="setTo($any($event.target).value)" /></label>
+        @if (data(); as d) { <span class="brs">All branches · {{ d.lastLine ? 'statement imported up to ' + dmy(d.lastLine) : 'no statement imported' }}</span> }
+        <span class="sp"></span>
+        @if (data()) {
+          @if (canImport()) { <button type="button" class="btn navy" [disabled]="busy()" (click)="openImport()">Import statement <small class="hide-ph">Alt+I</small></button> }
+          <button type="button" class="btn" (click)="toTemplates()">Statement templates</button>
+          <div class="find"><span class="material-icons">search</span><input class="find-box" type="text" name="find" placeholder="Find party, number, amount" [value]="find()" (input)="setFind($any($event.target).value)" /></div>
+          <button type="button" class="btn" [disabled]="!canPrint()" (click)="onExcel()">Excel <small class="hide-ph">Alt+E</small></button>
+        }
+      </div>
+
+      @if (refused()) { <div class="card none ref"><span class="material-icons">info</span> {{ refused() }}</div> }
+      @if (!data() && !refused()) { <div class="card none">Loading…</div> }
+      @if (data(); as d) {
+        <div class="gpk five">
+          <div><span>Balance in the books</span><b>{{ bookText(d.bookBalance, money) }}</b><small>all branches</small></div>
+          <div><span>Paid, not yet at the bank</span><b>{{ money(d.paid) }}</b><small>{{ entriesText(d.paidCount) }}</small></div>
+          <div><span>Received, not yet at the bank</span><b>{{ money(d.received) }}</b><small>{{ entriesText(d.receivedCount) }}</small></div>
+          <div><span>The bank should have</span><b>{{ bankText(d.shouldBe, money) }}</b><small>{{ d.ahead ? 'with ' + entriesText(d.aheadEntries.length) + ' dated later' : 'on ' + dmy(d.to) }}</small></div>
+          <div><span>The bank statement has</span><b>{{ d.bankBalance === null ? '—' : bankText(d.bankBalance, money) }}</b><small>{{ why() }}</small></div>
+        </div>
+        @if (d.bankBalance !== null && d.notExplained) { <div class="g2note bn">{{ money(d.notExplained < 0 ? -d.notExplained : d.notExplained) }} is not explained. {{ notExplained }}</div> }
+
+        <div class="card list ss be an gp g1 g2 br">
+          @switch (tab()) {
+            @case ('open') {
+              @if (!foundEntries().length && !ahead().length) {
+                <div class="none">{{ find() ? 'Nothing for this find.' : 'Everything up to this day is cleared at the bank.' }}</div>
+              } @else {
+                <div class="mt-wrap st-wrap"><table class="mt st">
+                  <thead><tr><th>Date</th><th>Voucher</th><th>Party</th><th>Cheque / reference</th><th class="a">Paid</th><th class="a">Received</th><th>Branch</th><th>Cleared at the bank on</th></tr></thead>
+                  <tbody>
+                    @for (e of shownEntries(); track e.key) {
+                      <tr class="mo" [class.sel]="cur() === e.key" (click)="pick(e.key)" (dblclick)="openEntry(e, e.key)">
+                        <td class="nw">{{ dmy(e.date) }}</td>
+                        <td class="nw">@if (e.voucherId) { <a (click)="$event.stopPropagation(); pick(e.key); openEntry(e, e.key)"><b>{{ e.voucherNo }}</b></a> } @else { <b>Before the books</b> }</td>
+                        <td class="wn">{{ e.party || '—' }}</td><td class="wn">{{ refText(e) }}</td><td class="a amt">{{ amt(e.paid) }}</td><td class="a amt">{{ amt(e.received) }}</td><td>{{ e.branchName }}</td>
+                        <td class="nw cdt">@if (e.clearDate) { {{ dmy(e.clearDate) }} <span class="sm2 in">after this day</span> } @else if (canEdit()) {
+                          <input #cd class="inp cd" type="date" [attr.aria-label]="'Cleared on, ' + voucherText(e)" [max]="today" (focus)="pick(e.key)" (change)="setClear(e, cd.value, cd)" />
+                          @if (e.oldEntryId) { <button type="button" class="btn sm" (click)="$event.stopPropagation(); removeOld(e)">Remove</button> } } @else { — }</td></tr>
+                    }
+                    @if (foundEntries().length) { <tr class="tt tot"><td colspan="4">Not cleared{{ find() ? ', found' : '' }}</td><td class="a amt">{{ amt(openTotal().paid) }}</td><td class="a amt">{{ amt(openTotal().received) }}</td><td colspan="2"></td></tr> }
+                    @if (ahead().length) {
+                      <tr class="sec"><td colspan="8">At the bank already, the voucher is dated later</td></tr>
+                      @for (e of ahead(); track e.key) { <tr class="mo"><td class="nw">{{ dmy(e.date) }}</td><td class="nw"><b>{{ voucherText(e) }}</b></td><td class="wn">{{ e.party }}</td><td class="wn">{{ refText(e) }}</td><td class="a amt">{{ amt(e.paid) }}</td><td class="a amt">{{ amt(e.received) }}</td><td>{{ e.branchName }}</td><td class="nw">{{ dmy(e.clearDate!) }}</td></tr> }
+                    }
+                  </tbody></table></div>
+                <div class="scards">
+                  @for (e of shownEntries(); track e.key) {
+                    <div class="chkc"><div class="cl"><span><a (click)="openEntry(e, e.key)"><b>{{ e.party || voucherText(e) }}</b></a><small>{{ voucherText(e) }} · {{ dmy(e.date) }}{{ refText(e) ? ' · ' + refText(e) : '' }}</small></span><span class="am"><b>{{ amt(e.paid) || amt(e.received) }}</b><small>{{ e.paid ? 'paid' : 'received' }}</small></span></div>
+                      @if (e.clearDate) { <small>Cleared on {{ dmy(e.clearDate) }}, after this day</small> } @else if (canEdit()) { <label class="cdl">Cleared on <input #cd2 class="inp cd" type="date" [max]="today" (change)="setClear(e, cd2.value, cd2)" /></label> @if (e.oldEntryId) { <span class="pa"><button type="button" class="btn sm" (click)="removeOld(e)">Remove</button></span> } }</div>
+                  }
+                  @for (e of ahead(); track e.key) { <div class="chkc"><div class="cl"><span><b>{{ e.party || voucherText(e) }}</b><small>{{ voucherText(e) }} · {{ dmy(e.date) }} · at the bank already on {{ dmy(e.clearDate!) }}</small></span><span class="am"><b>{{ amt(e.paid) || amt(e.received) }}</b><small>{{ e.paid ? 'paid' : 'received' }}</small></span></div></div> }
+                  <div class="stot"><span>Paid, not cleared</span><b>{{ money(openTotal().paid) }}</b></div><div class="stot"><span>Received, not cleared</span><b>{{ money(openTotal().received) }}</b></div>
+                </div>
+                @if (shownEntries().length < foundEntries().length) { <div class="more"><button type="button" class="btn" (click)="most.set(most() + 200)">Show more ({{ shownEntries().length }} of {{ foundEntries().length }})</button></div> }
+                @if (d.entries.length < d.entryCount) { <div class="more">The oldest {{ d.entries.length }} of {{ d.entryCount }} entries are here; the totals are of all. Clear older entries first.</div> }
+              }
+              <div class="foot">@if (canEdit() && d.entryCount) { <span><kbd>Space</kbd> cleared, with the date before</span> }<span><kbd>Enter</kbd> open the voucher</span><span><kbd>F2</kbd> as on</span>
+                @if (canEdit()) { <span class="fb"><button type="button" class="btn sm" (click)="openOld()">Add an entry from before the books</button> @if (d.entryCount) { <button type="button" class="btn sm" (click)="openOlder()">Clear older entries</button> }</span> }</div>
+            }
+            @case ('lines') {
+              @if (!foundLines().length) {
+                <div class="none">{{ find() ? 'Nothing for this find.' : d.lastLine ? 'Nothing to look at: every line of the statement is in the books.' : 'No statement is imported yet. In net banking, download the account statement as Excel or CSV, and import it here.' }}</div>
+              } @else {
+                <div class="mt-wrap st-wrap"><table class="mt st">
+                  <thead><tr><th>Date</th><th>In the bank statement</th><th class="a">Withdrawn</th><th class="a">Deposited</th><th>In the books</th><th></th></tr></thead>
+                  <tbody>@for (g of groups(); track g.name) {
+                    <tr class="sec"><td colspan="6">{{ g.name }}</td></tr>
+                    @for (l of g.rows; track l.lineId) {
+                      <tr class="mo" [class.sel]="cur() === 'l' + l.lineId" (click)="pick('l' + l.lineId)" (dblclick)="openChoose(l)"><td class="nw">{{ dmy(l.date) }}</td><td class="wr tx">{{ l.text }}@if (l.refNo) { <span class="sm2">{{ l.refNo }}</span> }</td><td class="a amt">{{ amt(l.withdrawn) }}</td><td class="a amt">{{ amt(l.deposited) }}</td>
+                        <td class="wn">@if (l.perhaps; as p) { <a (click)="$event.stopPropagation(); openEntry(p, 'l' + l.lineId)"><b>{{ voucherText(p) }}</b></a> · {{ dmy(p.date) }} · {{ p.party }}@if (l.others) { <span class="sm2">{{ l.others }} more with this amount</span> } } @else { — }</td>
+                        <td class="act">@if (canEdit()) { @if (l.perhaps) { <button type="button" class="btn sm" [disabled]="busy()" (click)="$event.stopPropagation(); same(l)">Same</button> } @else { <button type="button" class="btn sm" (click)="$event.stopPropagation(); pick('l' + l.lineId); enter(l)">{{ l.deposited ? 'Enter the receipt' : 'Enter the payment' }}</button> }<button type="button" class="btn sm" (click)="$event.stopPropagation(); openChoose(l)">Choose</button> }</td></tr>
+                    } }</tbody></table></div>
+                <div class="scards">@for (g of groups(); track g.name) {
+                  <div class="sc sec"><span class="n">{{ g.name }}</span></div>
+                  @for (l of g.rows; track l.lineId) {
+                    <div class="chkc"><div class="cl"><span><b class="tx">{{ l.text }}</b><small>{{ dmy(l.date) }}{{ l.refNo ? ' · ' + l.refNo : '' }}</small>@if (l.perhaps; as p) { <small>Books: {{ voucherText(p) }} · {{ dmy(p.date) }} · {{ p.party }}</small> }</span><span class="am"><b>{{ amt(l.withdrawn) || amt(l.deposited) }}</b><small>{{ l.withdrawn ? 'withdrawn' : 'deposited' }}</small></span></div>
+                      @if (canEdit()) { <span class="pa">@if (l.perhaps) { <button type="button" class="btn sm" [disabled]="busy()" (click)="same(l)">Same</button> } @else { <button type="button" class="btn sm" (click)="enter(l)">{{ l.deposited ? 'Enter the receipt' : 'Enter the payment' }}</button> }<button type="button" class="btn sm" (click)="openChoose(l)">Choose</button></span> }</div>
+                  } }</div>
+                @if (keys().length < foundLines().length) { <div class="more"><button type="button" class="btn" (click)="most.set(most() + 200)">Show more ({{ keys().length }} of {{ foundLines().length }})</button></div> }
+                @if (d.lines.length < d.lineCount) { <div class="more">The oldest {{ d.lines.length }} of {{ d.lineCount }} lines are here.</div> }
+              }
+              <div class="foot"><span>A line with the cheque number or UTR and the amount of an entry goes to Cleared by itself</span>@if (canEdit() && foundLines().length) { <span><kbd>Enter</kbd> choose</span><span><kbd>F5</kbd> payment</span><span><kbd>F6</kbd> receipt</span><span><kbd>F4</kbd> contra</span> }</div>
+            }
+            @case ('cleared') {
+              @if (cleared(); as c) {
+                @if (!c.rows.length) { <div class="none">{{ find() ? 'Nothing for this find.' : 'Nothing is cleared yet.' }}</div> } @else {
+                  <div class="mt-wrap st-wrap"><table class="mt st">
+                    <thead><tr><th>Cleared on</th><th>Date</th><th>Voucher</th><th>Party</th><th>Cheque / reference</th><th class="a">Paid</th><th class="a">Received</th><th>How</th><th></th></tr></thead>
+                    <tbody>@for (r of c.rows; track r.matchId + r.key) {
+                      <tr class="mo" [class.sel]="cur() === 'm' + r.matchId + '|' + r.key" (click)="pick('m' + r.matchId + '|' + r.key)" (dblclick)="openEntry(r, 'm' + r.matchId + '|' + r.key)"><td class="nw"><b>{{ dmy(r.clearDate!) }}</b></td><td class="nw">{{ dmy(r.date) }}</td><td class="nw">@if (r.voucherId) { <a (click)="$event.stopPropagation(); openEntry(r, 'm' + r.matchId + '|' + r.key)">{{ r.voucherNo }}</a> } @else { Before the books }</td>
+                        <td class="wn">{{ r.party }}</td><td class="wn">{{ refText(r) }}</td><td class="a amt">{{ amt(r.paid) }}</td><td class="a amt">{{ amt(r.received) }}</td><td class="wr how">{{ howText(r) }}@if (r.lineText) { <span class="sm2 tx">{{ r.lineText }}</span> }</td>
+                        <td class="act">@if (canEdit()) { <button type="button" class="btn sm" [disabled]="busy()" (click)="$event.stopPropagation(); undo(r)">Undo</button> }</td></tr>
+                    }</tbody></table></div>
+                  <div class="scards">@for (r of c.rows; track r.matchId + r.key) {
+                    <div class="chkc"><div class="cl"><span><a (click)="openEntry(r, '')"><b>{{ r.party || voucherText(r) }}</b></a><small>{{ voucherText(r) }} · {{ dmy(r.date) }}{{ refText(r) ? ' · ' + refText(r) : '' }}</small><small>Cleared on {{ dmy(r.clearDate!) }}: {{ howText(r) }}</small></span><span class="am"><b>{{ amt(r.paid) || amt(r.received) }}</b><small>{{ r.paid ? 'paid' : 'received' }}</small></span></div>
+                      @if (canEdit()) { <span class="pa"><button type="button" class="btn sm" [disabled]="busy()" (click)="undo(r)">Undo</button></span> }</div>
+                  }</div>
+                  @if (c.rows.length < c.total) { <div class="more"><button type="button" class="btn" (click)="loadCleared(true)">Show more ({{ c.rows.length }} of {{ c.total }})</button></div> }
+                }
+              } @else { <div class="none">Loading…</div> }
+              <div class="foot"><span>A voucher changed later (amount, bank, cheque number) or cancelled goes back to Not cleared</span></div>
+            }
+          }
+        </div>
+      }
+
+      @if (importing(); as i) {
+        @if (i.form) {
+          <app-bank-template-form [template]="editing()" [banks]="data()?.banks ?? []" [account]="ledgerId()" [sample]="i.sheet ? { name: i.name, sheet: i.sheet } : null" (saved)="templateSaved($event)" (closed)="importing.set({ name: i.name, sheet: i.sheet, templateId: i.templateId, read: i.read, preview: i.preview, problem: i.problem, over: false, form: null })" />
+        } @else {
+          <div class="ov" (click)="closeImport()"><div class="card sb im" role="dialog" aria-modal="true" aria-label="Import the bank statement" (click)="$event.stopPropagation()">
+            <h3>Import the bank statement</h3>
+            @if (!i.sheet) {
+              <p class="sm2">{{ account()?.name }}. In net banking, download the account statement as Excel or CSV (not PDF).</p>
+              <button type="button" class="fdrop" [class.over]="i.over" [disabled]="busy()" (click)="pickFile.click()" (dragover)="dragOver($event, true)" (dragleave)="dragOver($event, false)" (drop)="drop($event)">{{ busy() ? 'Reading the file…' : 'Choose the file, or drop it here' }}</button>
+              @if (i.problem) { <div class="hint e" role="alert">{{ i.problem }}</div> }
+              @if (files()?.length) {
+                <h4>Imported before</h4>
+                <div class="fls">@for (s of files(); track s.statementId) { <div><span><b>{{ s.fileName }}</b><small>{{ dmy(s.fromDate) }} to {{ dmy(s.toDate) }}, {{ s.lines }} line{{ s.lines === 1 ? '' : 's' }}{{ s.byName ? ', by ' + s.byName : '' }}</small></span><button type="button" class="btn sm" [disabled]="busy()" (click)="takeBack(s)">Take back</button></div> }</div>
+              }
+              <div class="act"><button type="button" class="btn" [disabled]="busy()" (click)="closeImport()">Cancel</button></div>
+            } @else {
+              <table class="kvs"><tbody><tr><td>File</td><td><b>{{ i.name }}</b></td></tr><tr><td>Account</td><td>{{ account()?.name }}</td></tr>
+                <tr><td>Template</td><td>@if (templates().length) { <select class="inp" name="template" (change)="setTemplate(+$any($event.target).value)"><option value="0" [selected]="!i.templateId">Choose</option>@for (t of templates(); track t.templateId) { <option [value]="t.templateId" [selected]="t.templateId === i.templateId">{{ t.name }}</option> }</select> } @else { There is no template yet }</td></tr></tbody></table>
+              @if (!i.templateId && !i.problem) { <div class="g2note">{{ templates().length ? 'Choose the template of the bank' : 'A template says which column of the file is what' }}{{ canEdit() ? (templates().length ? ', or make a new one from this file.' : ': make one from this file.') : '. Somebody with Edit makes the templates.' }}</div> }
+              @if (i.read && !i.read.problem) {
+                <div class="pvw"><table class="pvt"><thead><tr><th>Date</th><th>Description</th><th class="a">Withdrawn</th><th class="a">Deposited</th><th class="a">Balance</th></tr></thead>
+                  <tbody>@for (l of i.read.lines.slice(0, 5); track $index) { <tr><td>{{ dmy(l.date) }}</td><td class="wr">{{ l.text }}@if (l.refNo) { <span class="sm2">{{ l.refNo }}</span> }</td><td class="a">{{ amt(l.withdrawn) }}</td><td class="a">{{ amt(l.deposited) }}</td><td class="a">{{ l.balance === null ? '' : bankText(l.balance, money) }}</td></tr> }</tbody></table></div>
+              }
+              @if (i.preview; as p) {
+                <div class="g2note">{{ dmy(p.from) }} to {{ dmy(p.to) }}, {{ p.lines + p.before }} lines. {{ i.read?.closing === null ? 'The file has no balance to check with.' : i.read?.broken ? '' : 'Every balance follows from the line before; closing ' + bankText(i.read!.closing!, money) + '.' }}
+                  {{ p.before ? (p.lines ? p.before + (p.before === 1 ? ' line was' : ' lines were') + ' imported before and left out.' : 'All of them were imported before.') : '' }}</div>
+              }
+              @if (i.read?.broken) { <div class="hint e" role="alert">{{ i.read!.broken === 1 ? 'One balance does' : i.read!.broken + ' balances do' }} not follow from the line before (first at {{ i.read!.brokenAt }}): a line may be missing in the file, or read wrong.</div> }
+              @if (warning()) { <div class="hint e" role="alert">The file says account {{ warning() }}; the account number of {{ account()!.name }} is {{ account()!.accountNo }}. Is it the right account?</div> }
+              @if (i.problem) { <div class="hint e" role="alert">{{ i.problem }}</div> }
+              <div class="act">
+                @if (i.preview?.lines; as n) { <button type="button" class="btn navy" [disabled]="busy()" (click)="saveImport()">Import {{ n }} line{{ n === 1 ? '' : 's' }}</button> }
+                @if (canEdit()) { @if (i.templateId) { <button type="button" class="btn" [disabled]="busy()" (click)="importing.set({ name: i.name, sheet: i.sheet, templateId: i.templateId, read: i.read, preview: i.preview, problem: i.problem, over: false, form: 'edit' })">Change the template</button> }
+                  @if (!i.preview) { <button type="button" class="btn" [class.navy]="!templates().length" [disabled]="busy()" (click)="importing.set({ name: i.name, sheet: i.sheet, templateId: i.templateId, read: i.read, preview: i.preview, problem: i.problem, over: false, form: 'new' })">New template from this file</button> } }
+                <button type="button" class="btn" [disabled]="busy()" (click)="pickFile.click()">Another file</button><button type="button" class="btn" [disabled]="busy()" (click)="closeImport()">Cancel</button></div>
+            }
+            <input #pickFile type="file" name="file" accept=".xlsx,.xls,.csv,.txt" hidden (change)="choose(pickFile.files, pickFile)" />
+          </div></div>
+        }
+      }
+
+      @if (choosing(); as l) {
+        <div class="ov" (click)="closeBox()"><div class="card sb ch" role="dialog" aria-modal="true" aria-label="Choose in the books" (click)="$event.stopPropagation()">
+          <h3>{{ canEdit() ? 'Choose in the books' : 'Line of the statement' }}</h3>
+          <p class="see tx">{{ dmy(l.date) }} · {{ l.text }}{{ l.refNo ? ' · ' + l.refNo : '' }} · {{ l.withdrawn ? 'withdrawn' : 'deposited' }} <b>{{ money(l.withdrawn || l.deposited) }}</b></p>
+          @if (canEdit()) {
+            <input class="inp" type="text" name="choiceFind" placeholder="Find party, number, amount" [value]="choiceFind()" (input)="choiceFind.set($any($event.target).value)" />
+            <div class="chs">
+              @if (!choices()) { <div class="none">Loading…</div> } @else if (!shownChoices().length) { <div class="none">{{ choiceFind() ? 'Nothing for this find.' : 'Nothing in the books near this day is open.' }}</div> }
+              @for (e of shownChoices(); track e.key) {
+                <label [class.on]="picked().includes(e.key)"><input type="checkbox" [checked]="picked().includes(e.key)" (change)="togglePick(e.key)" /><span><b>{{ voucherText(e) }}</b> · {{ dmy(e.date) }}{{ e.branchName ? ' · ' + e.branchName : '' }}<small>{{ e.party }}{{ refText(e) ? ' · ' + refText(e) : '' }}{{ e.clearDate ? ' · cleared by hand on ' + dmy(e.clearDate) : '' }}</small></span><span class="am">{{ amt(e.paid) || amt(e.received) }}<small>{{ e.paid ? 'paid' : 'received' }}</small></span></label>
+              }
+            </div>
+            <div class="sumr"><span>Chosen {{ picked().length }}</span><b>{{ money(pickedSum() < 0 ? -pickedSum() : pickedSum()) }}</b><span [class.okk]="picked().length && !pickedLeft()">{{ !picked().length ? '' : !pickedLeft() ? 'Same as the statement' : money(pickedLeft() < 0 ? -pickedLeft() : pickedLeft()) + ' apart from the statement' }}</span></div>
+          }
+          @if (formError()) { <div class="hint e" role="alert">{{ formError() }}</div> }
+          <div class="act">@if (canEdit()) { <button type="button" class="btn navy" [disabled]="busy() || !picked().length || !!pickedLeft()" (click)="saveChoose()">Same</button><button type="button" class="btn" (click)="enter(l)">{{ l.deposited ? 'Enter the receipt' : 'Enter the payment' }}</button><button type="button" class="btn" (click)="enter(l, true)">Enter a contra</button> }<button type="button" class="btn" (click)="closeBox()">Cancel</button></div>
+        </div></div>
+      }
+
+      @if (old(); as o) {
+        <div class="ov" (click)="closeBox()"><div class="card sb" role="dialog" aria-modal="true" aria-label="Entry from before the books" (click)="$event.stopPropagation()">
+          <h3>Entry from before the books</h3>
+          <p class="sm2">A cheque given or received before {{ data()?.booksStart ? dmy(data()!.booksStart!) : 'the books started' }} that the bank had not cleared then. It is in the opening balance; no voucher is made.</p>
+          <div class="f2"><label>Date<input class="inp" type="date" name="oldDate" [value]="o.date" (change)="setOld({ date: $any($event.target).value })" /></label>
+            <label>Paid / received<select class="inp" name="oldSide" (change)="setOld({ received: $any($event.target).value === 'r' })"><option value="p" [selected]="!o.received">Paid</option><option value="r" [selected]="o.received">Received</option></select></label>
+            <label class="w">Party<input class="inp" type="text" name="oldParty" maxlength="150" [value]="o.party" (input)="setOld({ party: $any($event.target).value })" /></label>
+            <label>Cheque no<input class="inp" type="text" name="oldRef" maxlength="30" [value]="o.refNo" (input)="setOld({ refNo: $any($event.target).value })" /></label>
+            <label>Amount<input class="inp num" type="text" inputmode="decimal" name="oldAmount" [value]="o.amount" (input)="setOld({ amount: $any($event.target).value })" (keydown.enter)="$event.preventDefault(); saveOld()" /></label></div>
+          @if (formError()) { <div class="hint e" role="alert">{{ formError() }}</div> }
+          <div class="act"><button type="button" class="btn navy" [disabled]="busy()" (click)="saveOld()">Save</button><button type="button" class="btn" (click)="closeBox()">Cancel</button></div>
+        </div></div>
+      }
+
+      @if (older(); as o) {
+        <div class="ov" (click)="closeBox()"><div class="card sb" role="dialog" aria-modal="true" aria-label="Clear older entries" (click)="$event.stopPropagation()">
+          <h3>Clear older entries</h3>
+          <p class="sm2">For the start: entries from before the first statement, which you know the bank has cleared. Each gets its own date as clear date. If one of them was not cleared by then, undo it afterwards in Cleared.</p>
+          <div class="f2"><label>Entries up to<input class="inp" type="date" name="upTo" [max]="today" [value]="o.upTo" (change)="setUpTo($any($event.target).value)" /></label></div>
+          @if (o.count !== null) { <p class="see">{{ o.count ? entriesText(o.count) + ' not cleared up to this day.' : 'Nothing is open up to this day.' }}</p> }
+          @if (formError()) { <div class="hint e" role="alert">{{ formError() }}</div> }
+          <div class="act"><button type="button" class="btn navy" [disabled]="busy() || !o.count" (click)="saveOlder()">Clear{{ o.count ? ' ' + entriesText(o.count) : '' }}</button><button type="button" class="btn" (click)="closeBox()">Cancel</button></div>
+        </div></div>
+      }
+    }
+  </section>
+</div>

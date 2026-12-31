@@ -18,6 +18,7 @@ import { Bom, BomItem, BomPage, BomRow } from '../Models/BomModels';
 import { StockJournal, StockJournalItem, StockJournalListQuery, StockJournalPage } from '../Models/StockJournalModels';
 import { Gstr1, Gstr1Docs, Gstr1File, Gstr1Query, ShippingBill } from '../Models/Gstr1Models';
 import { HsnSummary, HsnSummaryDocs, HsnSummaryQuery } from '../Models/HsnSummaryModels';
+import { BankClearedPage, BankEntry, BankImport, BankImported, BankOldEntry, BankPreview, BankRec, BankStatement, BankTemplate, BankTemplates } from '../Models/BankRecModels';
 import { Gstr2b, Gstr2bChoice, Gstr2bDecide, Gstr2bImport, Gstr2bPreview } from '../Models/Gstr2bModels';
 import { GstFiledReport, GstFiledStatus, GstFiledYear } from '../Models/GstFiledModels';
 import { DialogService } from './dialog-service';
@@ -1006,6 +1007,27 @@ export class FinanceService {
   gstr1Documents(q: Gstr1Query): Observable<ApiResponse<Gstr1Docs>> { return this.http.get<ApiResponse<Gstr1Docs>>(`${this.base}/gstr1/documents`, { params: this.filled(q) }); }
   gstr1File(q: Gstr1Query): Observable<ApiResponse<Gstr1File>> { return this.http.get<ApiResponse<Gstr1File>>(`${this.base}/gstr1/file`, { params: this.filled(q) }); }
   saveShippingBill(b: ShippingBill): Observable<ApiResponse<number>> { return this.asked({ id: b.voucherId, what: 'bill' }, () => this.http.put<ApiResponse<number>>(`${this.base}/gstr1/shipping-bill`, b)); }
+  /** Bank Reconciliation (page 56): an account on a day, clear dates and matches, the imported statement and the templates of the banks. */
+  bankRec(ledgerId: number, to: string): Observable<ApiResponse<BankRec>> { return this.http.get<ApiResponse<BankRec>>(`${this.bank}`, { params: this.filled({ ledgerId, to }) }); }
+  bankRecCleared(ledgerId: number, to: string, find: string | null, skip: number): Observable<ApiResponse<BankClearedPage>> { return this.http.get<ApiResponse<BankClearedPage>>(`${this.bank}/cleared`, { params: this.filled({ ledgerId, to, find, skip }) }); }
+  bankRecChoices(ledgerId: number, lineId: number): Observable<ApiResponse<BankEntry[]>> { return this.http.get<ApiResponse<BankEntry[]>>(`${this.bank}/choices`, { params: this.filled({ ledgerId, lineId }) }); }
+  bankRecClear(ledgerId: number, key: string, date: string): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.bank}/clear`, { ledgerId, key, date }); }
+  /** count null = only how many there are. */
+  bankRecClearOlder(ledgerId: number, upTo: string, count: number | null): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.bank}/clear-older`, { ledgerId, upTo, count }); }
+  bankRecSame(ledgerId: number, lineId: number, keys: string[]): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.bank}/same`, { ledgerId, lineId, keys }); }
+  bankRecMatch(ledgerId: number): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.bank}/match`, { ledgerId }); }
+  bankRecUndo(ledgerId: number, id: number): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.bank}/undo`, { ledgerId, id }); }
+  bankRecOldSave(dto: BankOldEntry): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.bank}/old`, dto); }
+  bankRecOldRemove(ledgerId: number, id: number): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.bank}/old/remove`, { ledgerId, id }); }
+  bankStatements(ledgerId: number): Observable<ApiResponse<BankStatement[]>> { return this.http.get<ApiResponse<BankStatement[]>>(`${this.bank}/statements`, { params: this.filled({ ledgerId }) }); }
+  bankImportPreview(dto: BankImport): Observable<ApiResponse<BankPreview>> { return this.http.post<ApiResponse<BankPreview>>(`${this.bank}/preview`, dto); }
+  bankImport(dto: BankImport): Observable<ApiResponse<BankImported>> { return this.http.post<ApiResponse<BankImported>>(`${this.bank}/import`, dto); }
+  bankImportTakeBack(ledgerId: number, id: number): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.bank}/take-back`, { ledgerId, id }); }
+  bankTemplates(): Observable<ApiResponse<BankTemplates>> { return this.http.get<ApiResponse<BankTemplates>>(`${this.bank}/templates`); }
+  bankTemplateSave(t: BankTemplate): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.bank}/templates`, t); }
+  bankTemplateRemove(id: number): Observable<ApiResponse<number>> { return this.http.post<ApiResponse<number>>(`${this.bank}/templates/remove`, { ledgerId: 0, id }); }
+  private get bank(): string { return `${this.base}/bank-reconciliation`; }
+
   /** GSTR-2B Reconciliation (page 55): the month (0 = the last one imported), the downloaded file, and what was decided. */
   gstr2b(gstin: string | null, ym: number): Observable<ApiResponse<Gstr2b>> { return this.http.get<ApiResponse<Gstr2b>>(`${this.base}/gstr2b`, { params: this.filled({ gstin, ym }) }); }
   gstr2bChoices(gstin: string, ym: number, docKey: string): Observable<ApiResponse<Gstr2bChoice[]>> { return this.http.get<ApiResponse<Gstr2bChoice[]>>(`${this.base}/gstr2b/choices`, { params: this.filled({ gstin, ym, docKey }) }); }

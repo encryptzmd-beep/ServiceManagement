@@ -460,6 +460,20 @@ describe('FinanceVoucherComponent (Journal)', () => {
       expect(String(nav.mock.calls[0][0])).toBe('/finance/reports/ledger?ledger=28&p=fy&mark=12&row=12');
     });
 
+    it('from a line of the bank statement: the bank, the number, both amounts and the narration are filled', async () => {
+      const f = await payment();
+      const c = f.componentInstance as any;
+      c.readFrom(convertToParamMap({ open: 'new', ledger: '28', date: '2026-12-08', amount: '590.00', side: 'C', ins: '2', insNo: 'SBIN0026123456', narr: 'BANK CHARGES DEC' }));
+      c.openFromRoute('new'); f.detectChanges();
+      expect(c.form().lines[0]).toMatchObject({ ledgerId: 28, drCr: 'C', amount: 590, instrumentType: 2, instrumentNo: 'SBIN0026123456' });
+      expect(c.form().lines[1]).toMatchObject({ drCr: 'D', amount: 590 });
+      expect(c.form().narration).toBe('BANK CHARGES DEC');
+      // a side or an amount that cannot be is left out
+      c.readFrom(convertToParamMap({ open: 'new', ledger: '28', amount: '-5', side: 'X' }));
+      c.openFromRoute('new');
+      expect(+(c.form().lines[0].amount || 0)).toBe(0);
+    });
+
     it('Paid from is cash or bank (Cr) with no drawn on; the lines are debits; a supplier\'s bills settled in part', async () => {
       const f = await payment();
       const c = f.componentInstance;

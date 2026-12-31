@@ -1,0 +1,39 @@
+<div class="ov"><div class="card sb tf" role="dialog" aria-modal="true" aria-label="Statement template">
+  <h3>{{ form().templateId ? 'Statement template: ' + template()?.name : 'New statement template' }}</h3>
+  <div class="g2note top"><span>{{ file() ? file()!.name + '. It is only read here; nothing is imported.' : 'Choose a statement of the bank: its columns are listed here. The file is only read; nothing is imported.' }}</span>
+    <button type="button" class="btn" [disabled]="busy()" (click)="pick.click()">{{ file() ? 'Another file' : 'Choose a sample file' }}</button>
+    <input #pick type="file" name="sample" accept=".xlsx,.xls,.csv,.txt" hidden (change)="choose(pick.files, pick)" /></div>
+  @if (fileProblem()) { <div class="hint e" role="alert">{{ fileProblem() }}</div> }
+  <div class="two">
+    <div>
+      <label class="tl"><span>Name</span><input class="inp" type="text" name="name" maxlength="60" placeholder="e.g. Federal Bank" [value]="form().name" (input)="set({ name: $any($event.target).value })" /></label>
+      <div class="tl"><span>Used by the accounts</span><div class="acc">@for (b of banks(); track b.ledgerId) { <label><input type="checkbox" [checked]="form().accounts.includes(b.ledgerId)" (change)="toggle(b.ledgerId)" /> {{ b.name }}</label> }</div></div>
+      @if (file()) { <label class="tl"><span>Titles are in row</span><input class="inp short" type="number" name="row" min="1" [value]="row() < 0 ? '' : row() + 1" (change)="setRow($any($event.target).value)" /></label> }
+      <label class="tl"><span>Dates are written</span><select class="inp" name="order" (change)="set({ dateOrder: +$any($event.target).value })">@for (o of orders; track o.id) { <option [value]="o.id" [selected]="o.id === form().dateOrder">{{ o.name }}</option> }</select></label>
+      <label class="tl"><span>Amounts</span><select class="inp" name="kind" (change)="setKind(+$any($event.target).value)">@for (k of kinds; track k.id) { <option [value]="k.id" [selected]="k.id === form().amountKind">{{ k.name }}</option> }</select></label>
+    </div>
+    <div>
+      @for (c of columns(); track c.key) {
+        <label class="tl"><span>{{ c.name }}@if (c.must) { <b class="req">*</b> }</span>
+          @if (titles().length) {
+            <select class="inp" [name]="c.key" (change)="setColumn(c.key, $any($event.target).value)"><option value="">{{ c.must ? 'Choose' : 'Not in the file' }}</option>
+              @if (missing(form()[c.key])) { <option [value]="form()[c.key]" selected>{{ form()[c.key] }} (not in this file)</option> }
+              @for (t of titles(); track $index) { <option [value]="t" [selected]="same(t, form()[c.key])">{{ t }}</option> }</select>
+          } @else { <input class="inp" type="text" [name]="c.key" maxlength="100" placeholder="The title in the file" [value]="form()[c.key] ?? ''" (input)="setColumn(c.key, $any($event.target).value)" /> }
+        </label>
+      }
+      @if (form().amountKind === 2) { <div class="hint">Leave Dr / Cr empty when it is written with the amount, as in 590.00 Dr.</div> }
+    </div>
+  </div>
+  @if (read(); as r) {
+    <h4>The sample read with this template</h4>
+    @if (r.problem) { <div class="hint e" role="alert">{{ r.problem }}</div> } @else {
+      <div class="pvw"><table class="pvt"><thead><tr><th>Date</th><th>Description</th><th>Cheque / reference</th><th class="a">Withdrawn</th><th class="a">Deposited</th><th class="a">Balance</th></tr></thead>
+        <tbody>@for (l of r.lines.slice(0, 5); track $index) { <tr><td>{{ dmy(l.date) }}</td><td class="wr">{{ l.text }}</td><td>{{ l.refNo }}</td><td class="a">{{ amt(l.withdrawn) }}</td><td class="a">{{ amt(l.deposited) }}</td><td class="a">{{ bal(l.balance) }}</td></tr> }</tbody></table></div>
+      @if (r.broken) { <div class="hint e" role="alert">{{ r.lines.length }} lines read, but {{ r.broken === 1 ? 'one balance does' : r.broken + ' balances do' }} not follow from the line before (first at {{ r.brokenAt }}). Look at Withdrawn and Deposited.</div> }
+      @else { <div class="hint ok">{{ r.lines.length }} line{{ r.lines.length === 1 ? '' : 's' }} read{{ r.closing === null ? '. The file has no balance to check with.' : ', every balance follows from the line before.' }}</div> }
+    }
+  }
+  @if (problem()) { <div class="hint e" role="alert">{{ problem() }}</div> }
+  <div class="act"><button type="button" class="btn navy" [disabled]="busy()" (click)="save()">Save</button><button type="button" class="btn cancel" [disabled]="busy()" (click)="closed.emit()">Cancel</button></div>
+</div></div>

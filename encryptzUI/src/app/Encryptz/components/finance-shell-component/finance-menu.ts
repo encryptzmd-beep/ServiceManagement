@@ -4,7 +4,7 @@
  */
 /** icon (Material icon) and hint (one short line) show in the sub-menu for pages that are built. */
 /** right: the FinanceMe rights the link needs View on (hidden without it). */
-export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'gstr1' | 'gstr3b' | 'gstFiled' | 'hsnSummary' | 'gstr2b' | 'projectMaterial' | 'projectStatement' | 'stockAnalysis' | 'grossProfit' | 'branchTransfer' | 'bom' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss' | 'balanceSheet' | 'voucherRegister' | 'outstanding' | 'accounts' | 'creditNote' | 'debitNote' | 'recurring' | 'hsn' | 'items' | 'itemGroups' | 'priceLists' | 'booksLock' | 'purchaseOrder' | 'goodsReceived' | 'purchase' | 'purchaseReturn' | 'salesInvoice' | 'deliveryNote' | 'salesReturn' | 'salesRegister' | 'purchaseRegister' | 'stockSummary' | 'closingStock' | 'physicalStock' | 'godownTransfer' | 'stockJournal' | 'jobWork' | 'batchExpiry' | 'serialTracking'; }
+export interface FinanceMenuItem { label: string; path?: string; key?: string; icon?: string; hint?: string; right?: 'auditTrail' | 'gstr1' | 'gstr3b' | 'gstFiled' | 'hsnSummary' | 'gstr2b' | 'bankRec' | 'projectMaterial' | 'projectStatement' | 'stockAnalysis' | 'grossProfit' | 'branchTransfer' | 'bom' | 'journal' | 'contra' | 'receipt' | 'payment' | 'ledgerReport' | 'daybook' | 'trialBalance' | 'cashBank' | 'profitLoss' | 'balanceSheet' | 'voucherRegister' | 'outstanding' | 'accounts' | 'creditNote' | 'debitNote' | 'recurring' | 'hsn' | 'items' | 'itemGroups' | 'priceLists' | 'booksLock' | 'purchaseOrder' | 'goodsReceived' | 'purchase' | 'purchaseReturn' | 'salesInvoice' | 'deliveryNote' | 'salesReturn' | 'salesRegister' | 'purchaseRegister' | 'stockSummary' | 'closingStock' | 'physicalStock' | 'godownTransfer' | 'stockJournal' | 'jobWork' | 'batchExpiry' | 'serialTracking'; }
 /** section: a small heading shown above the group in the open menu. */
 export interface FinanceMenuGroup { id: string; label: string; icon: string; section?: string; items: FinanceMenuItem[]; }
 
@@ -27,7 +27,7 @@ export const FINANCE_MENU: FinanceMenuGroup[] = [
       { label: 'Branch Transfer', path: '/finance/inventory/branch-transfer', icon: 'local_shipping', hint: 'Send goods to another branch, receive them there: challan or tax invoice', right: 'branchTransfer' }, { label: 'Job Work', path: '/finance/inventory/job-work', icon: 'precision_manufacturing', hint: 'Send material to a job worker, receive the finished goods, see what is still there', right: 'jobWork' }, { label: 'Project Material', path: '/finance/inventory/project-material', icon: 'foundation', hint: 'Issue goods from stock to a project, take back what is left, see what each project used', right: 'projectMaterial' },
     ],
   },
-  { id: 'banking', label: 'Banking', icon: 'account_balance', items: [{ label: 'Bank Reconciliation', key: 'Alt+B' }, { label: 'Cheque Register' }] },
+  { id: 'banking', label: 'Banking', icon: 'account_balance', items: [{ label: 'Bank Reconciliation', path: '/finance/banking/reconciliation', key: 'Alt+B', icon: 'account_balance', hint: 'A bank account in the books beside the statement of the bank', right: 'bankRec' }, { label: 'Cheque Register' }] },
   {
     id: 'masters', label: 'Masters', icon: 'menu_book', items: [
       { label: 'Groups', path: '/finance/masters/groups', icon: 'account_tree', hint: "Tally's 28 groups and your own" },
@@ -107,6 +107,8 @@ export const PAGE_KEYS: { path: string; keys: string[] }[] = [
   // Purchase: Alt+V shows what the bill posts; Goods Received: Alt+B makes the bill
   { path: '/finance/vouchers/purchase', keys: ['Alt+V', 'Alt+U'] },
   { path: '/finance/gst/gstr2b', keys: ['Alt+I'] },   // import the file
+  // Bank Reconciliation: Alt+I imports the statement, F4-F6 enter a line of it in the books; the templates: Alt+N
+  { path: '/finance/banking/reconciliation', keys: ['Alt+I', 'F4', 'F5', 'F6'] }, { path: '/finance/banking/templates', keys: ['Alt+N'] },
   // Purchase Return: Alt+O the bill lines that can go back, Alt+B the bills it is taken off, Alt+V what it posts
   { path: '/finance/vouchers/purchase-return', keys: ['Alt+O', 'Alt+B', 'Alt+V'] },
   { path: '/finance/vouchers/goods-received', keys: ['Alt+B'] },
